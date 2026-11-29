@@ -23,6 +23,7 @@
     <string name="ex_remove">Remove</string>
     <string name="ex_pick">Choose a currency</string>
     <string name="ex_search">Search currencies</string>
+    <string name="ex_no_rate">no rate</string>
     <string name="ex_amount">Amount</string>
     <!-- Convert ▸ Network / Data -->
     <string name="data_case_hint">Lowercase b = bits, uppercase B = bytes (1 B = 8 b); k M G T = ×1000, Ki Mi Gi Ti = ×1024.</string>

@@ -91,6 +91,7 @@ object ExchangeTags {
     fun targetRate(code: String) = "ex_target_rate_$code"
     fun remove(code: String) = "ex_remove_$code"
     fun pickerItem(code: String) = "ex_pick_$code"
+    fun pickerNoRate(code: String) = "ex_pick_norate_$code"
 }
 
 /** Which chip opened the picker. */
@@ -126,7 +127,9 @@ fun ExchangeMode(mode: Declarations.Mode) {
     var failed by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<Pick?>(null) }
     var info by remember { mutableStateOf(false) }
-    val currencies = remember(mode.id) { Exchange.currencies(api, spec.base, listOf(state.source) + state.targets) }
+    val currencies = remember(mode.id) { Exchange.pickList(api, spec.base, listOf(state.source) + state.targets) }
+    /** The currencies a rate is known for: the engine's own rows (read once) and every code in the table. */
+    val engineCodes = remember(mode.id) { Exchange.engineRows(api).map { it.name }.toSet() }
 
     fun edit(next: Exchange.State) { state = next; store.save(next) }
 
@@ -236,6 +239,7 @@ fun ExchangeMode(mode: Declarations.Mode) {
         val current = when (p) { Pick.Source -> state.source; is Pick.Target -> state.targets.getOrNull(p.index).orEmpty(); Pick.Add -> "" }
         CurrencyPicker(
             rows = currencies.filter { it.name !in taken && it.name != current },
+            rated = engineCodes + table.perBase.keys + spec.base,
             onDismiss = { pick = null },
             onPick = { code ->
                 when (p) {
@@ -321,10 +325,10 @@ private fun CurrencyChip(code: String, modifier: Modifier, onLongClick: (() -> U
 
 /** The searchable currency list, drawn over the page (no window of its own). */
 @Composable
-private fun CurrencyPicker(rows: List<com.diegonmarcos.cloudcalc.Logic.Item>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+private fun CurrencyPicker(rows: List<com.diegonmarcos.cloudcalc.Logic.Item>, rated: Set<String>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     val titles = remember(rows) { rows.associate { it.name to it.title } }
-    val shown = Exchange.filter(rows.map { it.name }, titles, query)
+    val shown = com.diegonmarcos.cloudcalc.Currencies.search(rows.map { it.name }, titles, query)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.padding(CalcMetrics.gutter)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -340,7 +344,8 @@ private fun CurrencyPicker(rows: List<com.diegonmarcos.cloudcalc.Logic.Item>, on
                     Row(Modifier.fillMaxWidth().clickable { onPick(code) }.padding(vertical = CalcMetrics.gap).testTag(ExchangeTags.pickerItem(code)), verticalAlignment = Alignment.CenterVertically) {
                         Text(Exchange.flag(code), style = MaterialTheme.typography.titleLarge)
                         Text(code, Modifier.padding(start = CalcMetrics.gap), fontWeight = FontWeight.Medium)
-                        Text(titles[code].orEmpty(), Modifier.padding(start = CalcMetrics.gap), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(titles[code].orEmpty(), Modifier.weight(1f).padding(start = CalcMetrics.gap), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        if (code !in rated) Text(stringResource(R.string.ex_no_rate), Modifier.padding(start = CalcMetrics.gap).testTag(ExchangeTags.pickerNoRate(code)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, maxLines = 1)
                     }
                 }
             }

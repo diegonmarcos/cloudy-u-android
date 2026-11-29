@@ -267,9 +267,16 @@ object Exchange {
         }
     }
 
+    /** The engine's Currency units that are 3-letter codes: the currencies it holds a rate for (empty when the engine is absent). */
+    fun engineRows(api: CalcApi): List<Logic.Item> =
+        runCatching { Logic.items(api.items("unit", "Currency", 1000)) }.getOrDefault(emptyList()).filter { it.name.matches(Regex("[A-Z]{3}")) }
+
+    /** #1988 what the picker lists: every ISO 4217 currency (bundled dataset), the engine's rows and the base / picked codes; never narrowed by the rate feed. */
+    fun pickList(api: CalcApi, base: String, picked: List<String>): List<Logic.Item> = Currencies.pickList(engineRows(api), listOf(base) + picked)
+
     /** The pickable currencies: the engine's Currency units that are 3-letter codes, always with the base; [fallback] when the engine lists none. */
     fun currencies(api: CalcApi, base: String, fallback: List<String>): List<Logic.Item> {
-        val rows = runCatching { Logic.items(api.items("unit", "Currency", 1000)) }.getOrDefault(emptyList()).filter { it.name.matches(Regex("[A-Z]{3}")) }
+        val rows = engineRows(api)
         val all = rows.ifEmpty { fallback.map { Logic.Item(it, "", "unit", "Currency") } }
         return if (all.any { it.name == base }) all else listOf(Logic.Item(base, "Euro", "unit", "Currency")) + all
     }
