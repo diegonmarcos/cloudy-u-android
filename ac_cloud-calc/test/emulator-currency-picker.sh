@@ -53,7 +53,7 @@ for m in re.finditer(r"<node [^>]*>",x):
 else: sys.exit(1)' | { read -r X Y && adb shell input tap "$X" "$Y"; } || fail "no search field: $(texts)"
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END; for i in $(seq 1 12); do adb shell input keyevent KEYCODE_DEL; done
-  adb shell input text "$1"; sleep 2; shot "$2"
+  adb shell input text "$1"; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; dump | grep -q "Choose a currency" || fail "the picker closed when the keyboard was hidden: $(texts)"; shot "$2"
 }
 search sri picker-01-sri
 has 'LKR' || fail "search 'sri' does not list LKR: $(texts)"
