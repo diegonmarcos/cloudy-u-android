@@ -72,10 +72,11 @@ class KeyloggerTest {
 
     @Test fun purgeActuallyRemovesTheRecordsFromTheFile() {
         val s = store()
-        s.append(listOf(e(8 * day), e(9 * day)), now)
+        s.append(listOf(e(0), e(1000)), now)
         val f = File(tmp.root, "keylogger/log.bin")
         assertTrue(f.length() > 0)
-        assertEquals(2, s.purge(now))
+        assertEquals(0, s.purge(now + 7 * day - 2000)) // both still inside the window
+        assertEquals(2, s.purge(now + 7 * day))        // both reach 7 days (the second one 1 s later)
         assertFalse("an emptied log leaves no file", f.exists())
     }
 
