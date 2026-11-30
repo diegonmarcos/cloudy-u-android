@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.network.WireGuardProfiles
 import com.diegonmarcos.superapp.uikit.KitConfirmDialog
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -137,7 +138,8 @@ private fun ProfileRow(store: MeshStore, profile: WireGuardProfiles.Profile, sub
     val active = (act as? ActiveProfile.Result.Match)?.id == profile.id   // #1996 the RUNNING tunnel, not the last tap
     val state = stringResource(if (active) R.string.mesh_p_active else if (key != null) R.string.mesh_p_stored else R.string.mesh_p_template)
     val usable = store.hasKey
-    Column(Modifier.fillMaxWidth().testTag("mesh:profile:${profile.id}").then(if (active) Modifier.background(Color(0x3322AA66)).testTag("mesh:profile:${profile.id}:active") else Modifier).padding(vertical = MeshDensity.dp(MeshDensity.S4))) {
+    val p = LocalKitPalette.current
+    Column(Modifier.fillMaxWidth().testTag("mesh:profile:${profile.id}").then(if (active) Modifier.background(p.surfaceSelected).testTag("mesh:profile:${profile.id}:active") else Modifier).padding(vertical = MeshDensity.dp(MeshDensity.S4))) {
         Row(horizontalArrangement = Arrangement.spacedBy(MeshDensity.dp(MeshDensity.S6)), verticalAlignment = Alignment.CenterVertically) {
             MText(if (active) "●" else "○", size = MeshDensity.T_BODY)
             MText(profile.label.ifBlank { profile.id }, Modifier.weight(1f), size = MeshDensity.T_BODY, bold = active, maxLines = 1)
