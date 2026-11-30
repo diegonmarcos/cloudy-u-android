@@ -133,6 +133,7 @@ internal fun LazyListScope.linkTab(c: WifiController, s: WifiState, now: Long, l
             l.mloLinks.forEach { m -> WKv(t(R.string.wifi_l_links) + " ${m.linkId}", "${m.bssid} ${m.band.label} ch ${m.channel}") }
         }
     }
+    lanScanItems(c, s, now)
     item("link-graph") {
         WCard {
             WTitle(t(R.string.wifi_time_graph), "timeline")

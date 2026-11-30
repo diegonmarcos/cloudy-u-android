@@ -136,4 +136,23 @@
     <string name="wifi_no_events">Nothing logged yet.</string>
     <string name="wifi_too_big">Too large to share as text: use Save.</string>
     <string name="wifi_oui" formatted="true">%1$d vendors loaded</string>
+    <string name="scan_auth_title">LAN scan authorization</string>
+    <string name="scan_auth_notice">Passive discovery (ARP table, mDNS and SSDP listening) runs freely. Active scanning (host sweep, port scan, HTTP path probe, SMB / UPnP / WS-Discovery queries) sends packets to every device on this network and may be unlawful or against a network\'s rules if you do not control it. It is limited to the network this phone is joined to, reads titles, headers and banners only, and never logs in, writes, guesses credentials or exploits anything. Scanning networks you do not own or have written permission to test is your responsibility.</string>
+    <string name="scan_auth_ack">I own or am authorized to scan this network</string>
+    <string name="scan_auth_state_on">Active scan unlocked for this network (kept in memory only, revoked when you join another network).</string>
+    <string name="scan_auth_state_off">Active scan locked: tick the acknowledgment to unlock it.</string>
+    <string name="scan_passive">Listen (passive)</string>
+    <string name="scan_active">Scan (active)</string>
+    <string name="scan_stop">Stop</string>
+    <string name="scan_clear">Clear</string>
+    <string name="scan_t_hosts">Connected devices</string>
+    <string name="scan_t_ports">Open ports and services</string>
+    <string name="scan_t_web">Web servers</string>
+    <string name="scan_t_infra">Wi-Fi and network infrastructure</string>
+    <string name="scan_t_disc">Discovery: mDNS, SSDP / UPnP, SMB / NetBIOS, WS-Discovery</string>
+    <string name="scan_t_map">UPnP IGD port forwards</string>
+    <string name="scan_empty">No rows yet.</string>
+    <string name="scan_progress" formatted="true">%1$s · %2$d / %3$d hosts probed · %4$d reachable</string>
+    <string name="scan_passive_note">Passive: ARP table, mDNS and SSDP NOTIFY listening only. No packet is sent to a host.</string>
+    <string name="scan_active_note">Active: sweep of this subnet, 16 common ports with banners, HTTP status / title / Server, five fixed paths, NetBIOS, SMB2 negotiate, UPnP and IGD query, WS-Discovery. Fingerprinting only.</string>
 </resources>

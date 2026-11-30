@@ -136,4 +136,23 @@
     <string name="wifi_no_events">Nada registrado aún.</string>
     <string name="wifi_too_big">Demasiado grande para compartir como texto: usa Guardar.</string>
     <string name="wifi_oui" formatted="true">%1$d fabricantes cargados</string>
+    <string name="scan_auth_title">Autorizacion del escaneo de red</string>
+    <string name="scan_auth_notice">El descubrimiento pasivo (tabla ARP, escucha mDNS y SSDP) funciona sin permiso. El escaneo activo (barrido de hosts, puertos, rutas HTTP, consultas SMB / UPnP / WS-Discovery) envia paquetes a cada dispositivo de esta red y puede ser ilegal o contrario a las normas de una red que no controlas. Se limita a la red a la que este telefono esta conectado, solo lee titulos, cabeceras y banners, y nunca inicia sesion, escribe, adivina credenciales ni explota nada. Escanear redes que no son tuyas o sin permiso escrito es tu responsabilidad.</string>
+    <string name="scan_auth_ack">Soy propietario o estoy autorizado a escanear esta red</string>
+    <string name="scan_auth_state_on">Escaneo activo desbloqueado para esta red (solo en memoria, se revoca al unirte a otra red).</string>
+    <string name="scan_auth_state_off">Escaneo activo bloqueado: marca la confirmacion para desbloquearlo.</string>
+    <string name="scan_passive">Escuchar (pasivo)</string>
+    <string name="scan_active">Escanear (activo)</string>
+    <string name="scan_stop">Detener</string>
+    <string name="scan_clear">Limpiar</string>
+    <string name="scan_t_hosts">Dispositivos conectados</string>
+    <string name="scan_t_ports">Puertos abiertos y servicios</string>
+    <string name="scan_t_web">Servidores web</string>
+    <string name="scan_t_infra">Wi-Fi e infraestructura de red</string>
+    <string name="scan_t_disc">Descubrimiento: mDNS, SSDP / UPnP, SMB / NetBIOS, WS-Discovery</string>
+    <string name="scan_t_map">Reenvios de puertos UPnP IGD</string>
+    <string name="scan_empty">Aun no hay filas.</string>
+    <string name="scan_progress" formatted="true">%1$s · %2$d / %3$d hosts sondeados · %4$d alcanzables</string>
+    <string name="scan_passive_note">Pasivo: solo tabla ARP y escucha mDNS y SSDP NOTIFY. No se envia ningun paquete a un host.</string>
+    <string name="scan_active_note">Activo: barrido de la subred, 16 puertos comunes con banners, estado HTTP / titulo / Server, cinco rutas fijas, NetBIOS, SMB2 negotiate, UPnP e IGD, WS-Discovery. Solo huellas.</string>
 </resources>

@@ -1,0 +1,145 @@
+# #2000 LAN scan mutation runs: each matrix leg applies ONE deliberate break to a rule of the Link tab's LAN scanner (OUI vendor
+# lookup, port to service, peer type, HTTP header parse, the authorization gate open, passive demanding the gate, the subnet scope)
+# and runs the SuperApp's LanScanTest, which must go RED on the NAMED test. A leg is a KILL only when the build COMPILED and the
+# named test failed (read from the JUnit XML); anything else is a leg ERROR, never a kill. Manual only.
+name: lan-scan-2000-mutation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: oui-prefix}
+          - {name: port-service}
+          - {name: peer-printer}
+          - {name: http-header-case}
+          - {name: gate-open}
+          - {name: gate-passive}
+          - {name: scope-open}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply mutation ${{ matrix.name }}
+        env:
+          M: ${{ matrix.name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          D = "ab_cloud-libs-shared/libs/wifi/src/main/java/com/diegonmarcos/superapp/wifi/"
+          CORE = D + "LanScanCore.kt"
+          m = {
+              "oui-prefix": [(D + "OuiTable.kt", "return hex.substring(0, 6).toIntOrNull(16)", "return hex.substring(1, 7).toIntOrNull(16)")],
+              "port-service": [(CORE, '22 to "ssh"', '22 to "telnet"')],
+              "peer-printer": [(CORE, 'has(m, "_ipp", "_printer"', 'has(m, "_ippx", "_printer"')],
+              "http-header-case": [(CORE, "l.substring(0, i).trim().lowercase() to l.substring(i + 1).trim()", "l.substring(0, i).trim() to l.substring(i + 1).trim()")],
+              "gate-open": [(CORE, "fun isActiveAllowed(networkKey: String): Boolean = networkKey.isNotBlank() && ackKey == networkKey", "fun isActiveAllowed(networkKey: String): Boolean = true")],
+              "gate-passive": [(D + "LanScanner.kt", 'sink.phase("passive")', 'sink.phase("passive"); gate.requireActive(key(l))')],
+              "scope-open": [(CORE, "if (!Ipv4.isPrivate(ip) || prefix !in 16..32) return false", "if (false) return false")],
+          }[os.environ["M"]]
+          for p, a, b in m:
+              s = open(p).read()
+              assert a in s, "mutation target missing: " + a
+              open(p, "w").write(s.replace(a, b, 1))
+          PY
+          git diff --stat
+          test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools cmake;3.22.1 ndk;28.0.13004108 ndk;26.1.10909125"
+
+      - name: Set up Gradle 8.14 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.14"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+
+      - name: Cache firestack Go modules + checksum-db tiles
+        uses: actions/cache@v4
+        with:
+          path: ab_cloud-libs-shared/.cache/gomodcache
+          key: firestack-gomodcache-${{ runner.os }}-${{ hashFiles('ab_cloud-libs-shared/libs/firewall/firestack/go.sum') }}
+          restore-keys: firestack-gomodcache-${{ runner.os }}-
+
+      - name: Checkout vault (shared Android signing key)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install sops (pinned, sha256-checked, fails at the download)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: sops
+
+      - name: Targeted test, RED expected (kill = compiled AND the named test failed)
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          M: ${{ matrix.name }}
+        run: |
+          set -u
+          CLS=com.diegonmarcos.superapp.wifi.LanScanTest
+          case "$M" in
+            oui-prefix) T="O1 the OUI registry names the vendor of a MAC, a virtual BSSID and a private address" ;;
+            port-service) T="P1 every scanned port maps to its service and web ports are the ones that speak HTTP" ;;
+            peer-printer) T="T1 a peer type is inferred from ports, mDNS, SSDP, vendor and hostname" ;;
+            http-header-case) T="H1 the HTTP status, Server header and page title are read from a raw response" ;;
+            gate-open) T="G1 active scanning is refused until the acknowledgment for this network is given" ;;
+            gate-passive) T="G2 passive discovery runs without any acknowledgment" ;;
+            scope-open) T="G3 only addresses inside the joined private subnet may be probed" ;;
+            *) echo "::error::unknown leg $M"; exit 2 ;;
+          esac
+          APP=aa_cloud-superapp
+          run_tests() {
+            rm -rf "$APP"/app/build/test-results
+            ( cd "$APP" && UNIT_TEST_FILTER="$CLS" bash ./build.sh test )
+          }
+          xml() { find "$APP" -path '*build/test-results*' -name "TEST-$CLS.xml" 2>/dev/null | head -1; }
+          run_tests > /tmp/leg.log 2>&1 || true
+          if [ -z "$(xml)" ] && grep -qE 'Could not (resolve|GET|HEAD|download)|Connection (reset|timed out)|Read timed out|Failed to fetch maven|Could not find' /tmp/leg.log; then
+            echo "dependency resolution failed; retrying once"
+            run_tests > /tmp/leg.log 2>&1 || true
+          fi
+          tail -60 /tmp/leg.log | cut -c1-300
+          X="$(xml)"
+          if [ -z "$X" ]; then echo "::error::LEG ERROR $M: no result for $CLS (the build did not compile or did not run the class); not a kill"; exit 1; fi
+          python3 -I - "$X" "$T" "$M" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          path, want, leg = sys.argv[1:]
+          root = ET.parse(path).getroot()
+          cases = {c.get("name"): c for c in root.iter("testcase")}
+          failed = sorted(n for n, c in cases.items() if c.find("failure") is not None or c.find("error") is not None)
+          print("failed tests:", failed)
+          if want not in cases:
+              print("::error::LEG ERROR %s: the named test did not run: %s" % (leg, want)); sys.exit(1)
+          if want not in failed:
+              print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (leg, want)); sys.exit(1)
+          print("KILLED %s by: %s" % (leg, want))
+          PY

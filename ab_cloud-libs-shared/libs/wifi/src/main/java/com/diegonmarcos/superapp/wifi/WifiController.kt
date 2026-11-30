@@ -51,6 +51,7 @@ data class WifiState(
     val dns: List<DnsAnswer> = emptyList(),
     val ports: PortRun = PortRun(),
     val lan: LanRun = LanRun(),
+    val scan: LanScanState = LanScanState(),
     val down: Throughput? = null,
     val up: Throughput? = null,
     val throughputRunning: Boolean = false,
@@ -80,6 +81,9 @@ class WifiController(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val src = AndroidWifiSource(ctx)
     private val tools = NetTools(ctx, cfg)
+    /** #2000 the authorization gate: active LAN scanning is refused until the owner acknowledges the notice for the joined network. */
+    val gate = ScanGate()
+    private val scanner = LanScanner(ctx, cfg, gate, { mac -> oui.lookup(mac) ?: if (OuiTable.isLocallyAdministered(mac)) "Private (randomized)" else "" }, { src.wifiNetwork })
     @Volatile private var oui: OuiTable = OuiTable.EMPTY
     private val tracker = ApTracker(cfg.alpha, cfg.historyMax, cfg.dropMs) { oui.label(it) }
     val throttle = ScanThrottle(cfg.throttleLimit, cfg.throttleWindowMs)
@@ -94,6 +98,7 @@ class WifiController(
     private var loop: Job? = null
     private var pingJob: Job? = null; private var traceJob: Job? = null; private var portJob: Job? = null
     private var lanJob: Job? = null; private var tpJob: Job? = null; private var rttJob: Job? = null; private var locJob: Job? = null
+    private var passiveJob: Job? = null; private var activeJob: Job? = null
     private var tone: ToneGenerator? = null
 
     init {
@@ -144,6 +149,7 @@ class WifiController(
         loop?.cancel(); loop = null
         unlisten?.invoke(); unlisten = null
         src.stopLink()
+        stopScan()
         setLocator(false)
     }
 
@@ -331,6 +337,63 @@ class WifiController(
     }
 
     fun stopDiscover() { lanJob?.cancel() }
+
+    // ---- #2000 LAN scan (Link tab) ----
+
+    private fun scanKey(): String = _state.value.link.let { ScanGate.networkKey(it.bssid, it.ipv4, it.prefix) }
+    private fun upd(f: (LanScanState) -> LanScanState) = _state.update { it.copy(scan = f(it.scan)) }
+    private fun ipKey(ip: String): Long = Ipv4.toInt(ip)?.toLong()?.and(0xffffffffL) ?: Long.MAX_VALUE
+
+    private val sink = object : LanSink {
+        override fun host(h: LanHost) = upd { s -> s.copy(hosts = (s.hosts.filter { it.ip != h.ip } + h).sortedBy { ipKey(it.ip) }.take(512)) }
+        override fun port(p: PortRow) = upd { s -> s.copy(ports = (s.ports.filter { !(it.ip == p.ip && it.port == p.port) } + p).sortedWith(compareBy({ ipKey(it.ip) }, { it.port })).take(4096)) }
+        override fun web(w: WebRow) = upd { s -> s.copy(web = (s.web.filter { !(it.ip == w.ip && it.port == w.port) } + w).sortedWith(compareBy({ ipKey(it.ip) }, { it.port })).take(1024)) }
+        override fun disc(d: DiscRow) = upd { s -> s.copy(disc = (s.disc.filter { !(it.proto == d.proto && it.ip == d.ip && it.name == d.name && it.detail == d.detail) } + d).sortedWith(compareBy({ it.proto }, { ipKey(it.ip) })).take(1024)) }
+        override fun mapping(ip: String, m: PortMapping) = upd { s -> s.copy(mappings = (s.mappings.filter { !(it.first == ip && it.second.ext == m.ext && it.second.proto == m.proto) } + (ip to m)).take(128)) }
+        override fun note(s: String) = upd { it.copy(notes = (it.notes.filter { n -> n != s } + s).takeLast(8)) }
+        override fun progress(done: Int, total: Int) = upd { it.copy(hostsDone = done, hostsTotal = total) }
+        override fun phase(p: String) = upd { it.copy(phase = p) }
+        override fun reach(count: Int, gatewayUp: Boolean) = upd { it.copy(reachable = count, gatewayUp = gatewayUp) }
+    }
+
+    /** The owner's acknowledgment ("I own or am authorized to scan this network"), bound to the joined network; false revokes it. */
+    fun acknowledgeScan(on: Boolean) {
+        val k = scanKey()
+        if (on && k.isNotEmpty()) { gate.acknowledge(k); event("active scan authorization acknowledged for this network") } else { gate.revoke(); event("active scan authorization revoked") }
+        upd { it.copy(ackKey = gate.acknowledgedKey.orEmpty(), refusal = "") }
+    }
+
+    /** Passive discovery: ARP table, mDNS listen, SSDP NOTIFY listen. Needs no acknowledgment. */
+    fun startPassiveScan() {
+        val l = _state.value.link
+        if (!l.connected || l.ipv4.isEmpty() || passiveJob?.isActive == true) return
+        upd { it.copy(passiveRunning = true, startedAt = System.currentTimeMillis(), refusal = "") }
+        event("passive discovery on ${l.ipv4}/${l.prefix}")
+        passiveJob = scope.launch {
+            try { scanner.passive(l, sink) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { sink.note("passive: " + (e.message ?: e.javaClass.simpleName)) }
+            finally { upd { it.copy(passiveRunning = false, phase = if (it.activeRunning) it.phase else "", isolation = scanner.isolation(it.activeProbed)) } }
+        }
+    }
+
+    /** ACTIVE scan: refused here (and again inside the scanner, per probe) unless the gate is acknowledged for this network. */
+    fun startActiveScan() {
+        val l = _state.value.link
+        val key = scanKey()
+        if (!gate.isActiveAllowed(key)) { val m = "active scan refused: acknowledge the authorization first"; upd { it.copy(refusal = m) }; event(m); return }
+        if (!l.connected || l.ipv4.isEmpty() || activeJob?.isActive == true) return
+        upd { it.copy(activeRunning = true, refusal = "", activeProbed = false) }
+        event("active scan on ${l.ipv4}/${l.prefix}")
+        activeJob = scope.launch {
+            try { scanner.active(l, sink); upd { it.copy(activeProbed = true) } }
+            catch (e: ScanNotAuthorized) { upd { s -> s.copy(refusal = e.message.orEmpty()) } }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { sink.note("active: " + (e.message ?: e.javaClass.simpleName)) }
+            finally { upd { it.copy(activeRunning = false, phase = "", isolation = scanner.isolation(it.activeProbed)) }; event("active scan: ${_state.value.scan.hosts.size} hosts, ${_state.value.scan.ports.size} ports") }
+        }
+    }
+
+    fun stopScan() { passiveJob?.cancel(); activeJob?.cancel() }
+    fun clearScan() { scanner.reset(); upd { LanScanState(ackKey = it.ackKey) } }
 
     fun throughput() {
         tpJob?.cancel()
