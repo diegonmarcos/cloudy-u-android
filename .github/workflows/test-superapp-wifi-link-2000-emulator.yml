@@ -1,0 +1,136 @@
+# #2000 SuperApp > WiFi > Link on an emulator, with the x86_64 APK a Ship Cloud SuperApp run built: the LAN scan page. Screenshots of
+# the authorization gate (locked: an active scan is refused, with the refusal shown), the unlocked page, and the five tables after
+# a passive + active scan of the emulator's own NAT network (10.0.2.0/24: a real answer from the gateway, no phone LAN needed for the
+# empty-state / gate / table layout). Evidence: sa-2000-evidence (sa-2000-*.png, ui dumps, logcat).
+name: "Test -> SuperApp WiFi Link LAN scan (emulator)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      superapp_run_id:
+        description: "Ship Cloud SuperApp run id whose x86_64 APK artifact to test"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch the Cloud SuperApp APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          W_RUN: ${{ inputs.superapp_run_id }}
+        run: |
+          set -eu
+          mkdir -p apk
+          gh api "repos/$REPO/actions/runs/$W_RUN/artifacts" --paginate --jq '.artifacts[] | select(.name|startswith("Cloud-SuperApp")) | .name' |
+          while read -r name; do gh run download "$W_RUN" -R "$REPO" -n "$name" -D "apk/$name"; done
+          pick=""
+          for want in x86_64 universal ''; do
+            pick=$(find apk -name '*.apk' | sort | grep -i -- "$want" | head -1 || true)
+            [ -n "$pick" ] && break
+          done
+          [ -n "$pick" ] || { echo "::error::no Cloud SuperApp APK"; exit 1; }
+          cp "$pick" superapp.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write the scripts
+        run: |
+          cat > findid.py <<'EOF1'
+          import re, sys
+          # Center of the node whose resource-id is argv[2] (or ends with it), from a uiautomator dump; prints "x y" or nothing.
+          xml, rid = open(sys.argv[1], errors="replace").read(), sys.argv[2]
+          for m in re.finditer(r'<node [^>]*>', xml):
+              n = m.group(0)
+              r = re.search(r'resource-id="([^"]*)"', n); b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+              if r and b and (r.group(1) == rid or r.group(1).endswith(rid)):
+                  x1, y1, x2, y2 = map(int, b.groups())
+                  if 200 < (y1 + y2) // 2 < 2150: print((x1 + x2) // 2, (y1 + y2) // 2); break
+          EOF1
+          cat > shoot.sh <<'EOF2'
+          set -u
+          mkdir -p out
+          PKG=com.diegonmarcos.superapp
+          adb install -r -g superapp.apk || exit 2
+          adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
+          adb shell pm grant "$PKG" android.permission.NEARBY_WIFI_DEVICES || true
+          adb shell cmd package set-home-activity "$PKG/.HomeActivity" || true
+          adb shell settings put global hide_error_dialogs 1 || true
+          adb shell settings put system screen_off_timeout 2147483647; adb shell svc power stayon true
+          adb shell locksettings set-disabled true || true
+          adb shell cmd location set-location-enabled true >/dev/null 2>&1 || true
+          awake() { adb shell am stopservice -n "$PKG/.floatingnav.ScreensaverService" >/dev/null 2>&1 || true; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell input keyevent 82; }
+          awake; sleep 3
+          ACT=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" | tr -d '\r' | tail -1)
+          adb shell am start -W -n "$PKG/.HomeActivity" >/dev/null; sleep 10; awake
+          openpage() { adb shell am start -n "$ACT" --es shortcut_action "page:config/wifi-link" >/dev/null; awake; sleep 8; adb shell am start -n "$ACT" --es shortcut_action "page:config/wifi-link" >/dev/null; sleep 6; }
+          dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "out/$1.xml" >/dev/null 2>&1; }
+          shot() { adb exec-out screencap -p > "out/sa-2000-$1.png"; }
+          top() { for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 540 700 540 1900 150; done; sleep 1; }
+          down() { adb shell input swipe 540 1700 540 800 500; sleep 1; }
+          # tap_id <resource-id>: from the top, scroll until the node is on screen, tap it; returns 1 when not found
+          tap_id() {
+            top
+            for i in $(seq 1 30); do
+              dump "tap"; xy=$(python3 findid.py out/tap.xml "$1")
+              if [ -n "$xy" ]; then adb shell input tap $xy; echo "tapped $1 at $xy" >> out/taps.txt; return 0; fi
+              down
+            done
+            echo "$1 not found" >> out/taps.txt; return 1
+          }
+          # scroll_to <resource-id>: leave the node on screen
+          scroll_to() {
+            top
+            for i in $(seq 1 30); do
+              dump "scroll"; xy=$(python3 findid.py out/scroll.xml "$1"); [ -n "$xy" ] && return 0; down
+            done
+            return 1
+          }
+          FAIL=0
+          openpage; sleep 6
+          shot 00-link-top
+          # 1) the gate, locked: an active scan must be refused with the refusal on screen
+          tap_id "wifi:scan-active" || FAIL=1; sleep 3
+          scroll_to "wifi:scan:auth" || FAIL=1; sleep 1; shot 01-gate-locked-refused
+          dump gate-locked; grep -o 'active scan refused[^"]*' out/gate-locked.xml | head -1 > out/refusal.txt || true
+          [ -s out/refusal.txt ] || { echo "no refusal text on screen: the gate did not refuse" >> out/taps.txt; FAIL=1; }
+          # 2) acknowledge, then the active scan; the passive listen has been running since the page opened
+          tap_id "wifi:scan:ack" || FAIL=1; sleep 2
+          scroll_to "wifi:scan:auth" || FAIL=1; shot 02-gate-unlocked
+          tap_id "wifi:scan-active" || FAIL=1
+          sleep 20; scroll_to "wifi:scan:auth" || true; shot 03-scan-running
+          sleep 70
+          for t in auth hosts ports web infra disc; do
+            scroll_to "wifi:scan:$t" || { echo "table $t not found" >> out/taps.txt; FAIL=1; }
+            sleep 1; shot "04-table-$t"; dump "table-$t"
+          done
+          timeout 60 adb logcat -d > out/logcat.txt || true
+          [ "$FAIL" = 0 ] || echo "VERDICT: a step failed (see taps.txt)" | tee out/verdict.txt
+          [ "$FAIL" = 0 ] && echo "VERDICT: gate refused locked, tables rendered" | tee out/verdict.txt
+          [ "$FAIL" = 0 ]
+          EOF2
+          chmod +x shoot.sh
+      - name: Boot emulator and walk the Link page
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_7
+          target: google_apis
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash shoot.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sa-2000-evidence
+          path: out/
+          if-no-files-found: warn
