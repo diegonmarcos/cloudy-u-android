@@ -51,7 +51,8 @@ jobs:
           for m in re.finditer(r'<node [^>]*>', xml):
               n = m.group(0)
               r = re.search(r'resource-id="([^"]*)"', n); b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
-              if r and b and (r.group(1) == rid or r.group(1).endswith(rid)):
+              t = re.search(r' text="([^"]*)"', n)
+              if b and ((r and (r.group(1) == rid or r.group(1).endswith(rid))) or (t and rid.startswith("text:") and t.group(1) == rid[5:])):
                   x1, y1, x2, y2 = map(int, b.groups())
                   if 200 < (y1 + y2) // 2 < 2150: print((x1 + x2) // 2, (y1 + y2) // 2); break
           EOF1
@@ -72,7 +73,13 @@ jobs:
           ACT=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" | tr -d '\r' | tail -1)
           adb shell am start -W -n "$PKG/.HomeActivity" >/dev/null; sleep 10; awake
           openpage() { adb shell am start -n "$ACT" --es shortcut_action "page:config/wifi-link" >/dev/null; awake; sleep 8; adb shell am start -n "$ACT" --es shortcut_action "page:config/wifi-link" >/dev/null; sleep 6; }
-          dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "out/$1.xml" >/dev/null 2>&1; }
+          dump() {
+            for k in 1 2 3; do
+              adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "out/$1.xml" >/dev/null 2>&1
+              u=$(python3 findid.py "out/$1.xml" "text:Unlock"); [ -z "$u" ] && break
+              adb shell input tap $u; echo "unlocked screensaver at $u" >> out/taps.txt; sleep 3
+            done
+          }
           shot() { adb exec-out screencap -p > "out/sa-2000-$1.png"; }
           top() { for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 540 700 540 1900 150; done; sleep 1; }
           down() { adb shell input swipe 540 1700 540 800 500; sleep 1; }
