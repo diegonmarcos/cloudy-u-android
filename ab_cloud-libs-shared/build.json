@@ -3140,7 +3140,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-2.5-flash",
-        "pricing_as_of": "2026-11-29",
+        "pricing_as_of": "2026-11-30",
         "models": [
           {
             "id": "meta-llama/llama-3.1-8b-instruct",
@@ -3167,8 +3167,8 @@
             "open": true,
             "params_b": 26,
             "quant": ["bf16", "fp4", "fp8", "int4"],
-            "trained_for": ["academia", "marketing", "roleplay", "translation"],
-            "prompt": 0.0675, "completion": 0.225,
+            "trained_for": ["academia", "marketing", "roleplay"],
+            "prompt": 0.0765, "completion": 0.255,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
@@ -3186,7 +3186,7 @@
             "name": "Gemma 4 31B",
             "open": true,
             "params_b": 31,
-            "quant": ["bf16", "fp4", "fp8"],
+            "quant": ["fp4", "fp8"],
             "trained_for": ["marketing/seo", "roleplay", "translation"],
             "prompt": 0.2, "completion": 0.4,
             "note": "Translation-ranked, served at four precisions; more headroom than the 26B."
@@ -3223,7 +3223,7 @@
             "name": "DeepSeek V4 Flash 0731",
             "open": true,
             "quant": ["fp32", "fp4", "fp8", "nvfp4"],
-            "trained_for": ["academia", "finance", "health", "marketing", "marketing/seo", "programming", "roleplay", "science", "technology", "translation", "trivia"],
+            "trained_for": ["academia", "finance", "health", "legal", "marketing", "marketing/seo", "programming", "roleplay", "science", "technology", "translation", "trivia"],
             "prompt": 0.0456, "completion": 0.27,
             "note": "Ranked in all twelve categories at the second-lowest price here."
           },
@@ -3242,7 +3242,7 @@
             "open": true,
             "quant": ["fp4", "fp8", "nvfp4"],
             "trained_for": ["academia", "finance", "health", "legal", "marketing", "marketing/seo", "programming", "roleplay", "science", "technology", "translation", "trivia"],
-            "prompt": 0.15, "completion": 0.5,
+            "prompt": 0.0356, "completion": 0.0815,
             "note": "Ranked in all twelve categories; the cheapest all-rounder after DeepSeek."
           },
           {

@@ -431,7 +431,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-2.5-flash",
-        "pricing_as_of": "2026-11-29",
+        "pricing_as_of": "2026-11-30",
         "models": [
           {
             "id": "meta-llama/llama-3.1-8b-instruct",
@@ -474,11 +474,10 @@
             "trained_for": [
               "academia",
               "marketing",
-              "roleplay",
-              "translation"
+              "roleplay"
             ],
-            "prompt": 0.0675,
-            "completion": 0.225,
+            "prompt": 0.0765,
+            "completion": 0.255,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
@@ -500,7 +499,6 @@
             "open": true,
             "params_b": 31,
             "quant": [
-              "bf16",
               "fp4",
               "fp8"
             ],
@@ -567,6 +565,7 @@
               "academia",
               "finance",
               "health",
+              "legal",
               "marketing",
               "marketing/seo",
               "programming",
@@ -621,8 +620,8 @@
               "translation",
               "trivia"
             ],
-            "prompt": 0.15,
-            "completion": 0.5,
+            "prompt": 0.0356,
+            "completion": 0.0815,
             "note": "Ranked in all twelve categories; the cheapest all-rounder after DeepSeek."
           },
           {
