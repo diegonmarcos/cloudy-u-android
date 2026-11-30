@@ -34,6 +34,7 @@ F = {
     "strip": KB + "/java/helium314/keyboard/latin/suggestions/SuggestionStripView.kt",
     "attrs": KB + "/java/helium314/keyboard/latin/InputAttributes.java",
     "settings": KB + "/java/helium314/keyboard/latin/settings/SettingsValues.java",
+    "always": KB + "/java/helium314/keyboard/latin/settings/AlwaysOnSuggestions.kt",
     "manifest": "ac_cloud-keyboard/app/src/main/AndroidManifest.xml",
 }
 
@@ -52,7 +53,7 @@ def body(src, sig):
     return src[i:]
 
 def check(files, ok):
-    ime, ctl, strip, attrs, st, man = (strip_comments(files[k]) for k in ("ime", "ctl", "strip", "attrs", "settings", "manifest"))
+    ime, ctl, strip, attrs, st, man, always = (strip_comments(files[k]) for k in ("ime", "ctl", "strip", "attrs", "settings", "manifest", "always"))
     # K1: the strip's content, top to bottom
     content = body(strip, "override fun Body()")
     i_row, i_tool, i_sugg = content.find("inlineView?.let { InlineRow("), content.find("if (toolbarRowVisible)"), content.find("if (!ownRowSuppressed)")
@@ -73,7 +74,9 @@ def check(files, ok):
     ok("if (mImeAutofill.isSuppressed()) return false;" in body(ime, "public boolean tryShowClipboardSuggestion("), "K3 no clipboard chip in Suppression Mode")
     ok("mImeAutofill.onStartInputView(editorInfo" in body(ime, "void onStartInputViewInternal("), "K3 every field start is classified")
     ok("FieldPolicy.INSTANCE.decide(editorInfo).getSuppressed()" in attrs, "K3 InputAttributes carries the suppression")
-    ok("|| mInputAttributes.mAutofillSuppressed" in st[st.find("mIncognitoModeEnabled ="):st.find("mIncognitoModeEnabled =") + 400], "K3 a suppressed field is incognito: nothing learnt or recorded")
+    # #1990 with "Make Suggestions Always on" OFF a suppressed field is incognito (the ON case is JVM-tested in AlwaysOnSuggestionsTest)
+    ok("mInputAttributes.mAutofillSuppressed" in st[st.find("mIncognitoModeEnabled ="):st.find("mIncognitoModeEnabled =") + 600]
+       and "(!alwaysOn && (noLearning || passwordField || autofillSuppressed))" in always, "K3 a suppressed field is incognito (toggle off): nothing learnt or recorded")
     # K4
     commit = body(ctl, "private fun commit(")
     ok("c.commitText(text, 1)" in commit, "K4 a candidate is committed with commitText(text, 1)")
@@ -112,7 +115,7 @@ MUT = [
      "mSuggestionStripView.setExternalSuggestionView(inlineSuggestionView, true); mImeAutofill.onInline(inlineSuggestionView, inlineSuggestions.size(), mSuggestionStripView);"),
     ("row 1 always visible", "strip", "inlineView?.let { InlineRow(it, stripHeight) }", "InlineRow(inlineView ?: View(context), stripHeight)"),
     ("suppression keeps row 2", "strip", "if (!ownRowSuppressed) {", "if (true) {"),
-    ("suppressed field learns", "settings", "|| mInputAttributes.mAutofillSuppressed", ""),
+    ("suppressed field learns", "always", "(!alwaysOn && (noLearning || passwordField || autofillSuppressed))", "(!alwaysOn && (noLearning || passwordField))"),
     ("clipboard chip on a password field", "ime", "if (mImeAutofill.isSuppressed()) return false;", ""),
     ("candidate taught to the dictionary", "ctl", "c.commitText(text, 1)", "ime.pickSuggestionManually(null)"),
     ("a candidate is logged", "ctl", "    private fun commit(text: String) {", '    private fun commit(text: String) {\n        android.util.Log.d("x", text)'),
