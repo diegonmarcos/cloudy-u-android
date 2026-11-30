@@ -55,11 +55,13 @@ fun MeshProfilesPage(store: MeshStore, modifier: Modifier = Modifier, embedded: 
             Reason(stringResource(R.string.mesh_provider_text))
         }
         if (rows) {
+            val act = ActiveProfile.of(store.snapshot)
             MHeader(stringResource(R.string.mesh_profiles_mesh))
             if (WireGuardProfiles.mesh.isEmpty()) MText(stringResource(R.string.mesh_profiles_none), size = MeshDensity.T_META, muted = true)
-            WireGuardProfiles.mesh.forEach { ProfileRow(store, it, sub) }
+            ActiveLine(act)
+            ActiveProfile.pinned(WireGuardProfiles.mesh, act).forEach { ProfileRow(store, it, sub, act) }
             MHeader(stringResource(R.string.mesh_profiles_external))
-            WireGuardProfiles.external.forEach { ProfileRow(store, it, sub) }
+            ActiveProfile.pinned(WireGuardProfiles.external, act).forEach { ProfileRow(store, it, sub, act) }
         }
         if (on("cf_warp_register") || on("cf_warp_forget") || on("cf_one_enrol")) CloudflareBlock(store)
         if (on("conf_import") || on("conf_export") || on("profile_export_folder")) {
@@ -116,20 +118,32 @@ private fun CloudflareBlock(store: MeshStore) {
     }
 }
 
+/** #1996 What is running, said on the page: the matched profile's config name, none, or a tunnel that is in no list. */
 @Composable
-private fun ProfileRow(store: MeshStore, profile: WireGuardProfiles.Profile, sub: MeshDecl.Subpage? = null) {
+private fun ActiveLine(r: ActiveProfile.Result) {
+    val (tag, text) = when (r) {
+        is ActiveProfile.Result.Match -> "match" to stringResource(R.string.mesh_active_match, r.configName)
+        is ActiveProfile.Result.Unlisted -> "unlisted" to stringResource(R.string.mesh_active_unlisted, r.configName)
+        is ActiveProfile.Result.Down -> "down" to stringResource(R.string.mesh_active_down)
+    }
+    MText(text, Modifier.testTag("mesh:profiles:active:$tag"), size = MeshDensity.T_BODY, bold = r !is ActiveProfile.Result.Down, muted = r is ActiveProfile.Result.Down)
+}
+
+@Composable
+private fun ProfileRow(store: MeshStore, profile: WireGuardProfiles.Profile, sub: MeshDecl.Subpage? = null, act: ActiveProfile.Result = ActiveProfile.of(store.snapshot)) {
     val page = store.decl.page("profiles")
     fun on(id: String) = sub == null || sub.shows(id)
     val key = store.storedKey(store.profiles, profile.id)
-    val active = store.snapshot?.cfg?.activeProfile?.substringAfterLast('/') == profile.fileName.removeSuffix(".conf")
+    val active = (act as? ActiveProfile.Result.Match)?.id == profile.id   // #1996 the RUNNING tunnel, not the last tap
     val state = stringResource(if (active) R.string.mesh_p_active else if (key != null) R.string.mesh_p_stored else R.string.mesh_p_template)
     val usable = store.hasKey
-    Column(Modifier.fillMaxWidth().testTag("mesh:profile:${profile.id}").padding(vertical = MeshDensity.dp(MeshDensity.S4))) {
+    Column(Modifier.fillMaxWidth().testTag("mesh:profile:${profile.id}").then(if (active) Modifier.background(Color(0x3322AA66)).testTag("mesh:profile:${profile.id}:active") else Modifier).padding(vertical = MeshDensity.dp(MeshDensity.S4))) {
         Row(horizontalArrangement = Arrangement.spacedBy(MeshDensity.dp(MeshDensity.S6)), verticalAlignment = Alignment.CenterVertically) {
             MText(if (active) "●" else "○", size = MeshDensity.T_BODY)
             MText(profile.label.ifBlank { profile.id }, Modifier.weight(1f), size = MeshDensity.T_BODY, bold = active, maxLines = 1)
             MText(state, size = MeshDensity.T_CAPTION, muted = !active, bold = active)
         }
+        if (active) MText(stringResource(R.string.mesh_p_active_cfg, (act as ActiveProfile.Result.Match).configName), size = MeshDensity.T_CAPTION, bold = true)
         MText(profile.fileName + " · " + profile.address, size = MeshDensity.T_CAPTION, mono = true, muted = true, maxLines = 1)
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(top = MeshDensity.dp(MeshDensity.S2)),

@@ -8700,6 +8700,24 @@
             }
           ],
           "address": ""
+        },
+        {
+          "id": "cloudflare-one",
+          "label": "Cloudflare One",
+          "comment": "wg-cloudflare-one - Cloudflare Zero Trust (team tunnel into the mesh, #994), NOT the public WARP. Import-template: keys + endpoint are filled by enrolling the device (Cloudflare block) or importing your own .conf.",
+          "dns": "1.1.1.1, 2606:4700:4700::1111",
+          "peers": [
+            {
+              "name": "cloudflare-one",
+              "mesh": "external",
+              "comment": "Cloudflare One - endpoint + public key are filled on enrolment or import.",
+              "public_key": "",
+              "endpoint": "",
+              "allowed_ips": "10.0.0.0/24, 10.1.0.0/24",
+              "persistent_keepalive": "25"
+            }
+          ],
+          "address": ""
         }
       ]
     },

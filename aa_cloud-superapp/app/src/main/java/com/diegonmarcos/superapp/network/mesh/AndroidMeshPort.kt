@@ -86,7 +86,7 @@ class AndroidMeshPort(context: Context) : MeshPort {
             val live = runCatching { stats?.peer(Key.fromBase64(p.publicKey)) }.getOrNull() ?: return@mapNotNull null
             PeerCounters(p.publicKey, live.rxBytes(), live.txBytes(), live.latestHandshakeEpochMillis())
         }
-        return Sample(nowMs, engine, up, peers)
+        return Sample(nowMs, engine, up, peers, runningTunnel = if (up) WgState.tunnel.name else "")
     }
 
     override fun probeLatency(cfg: ConfigView, timeoutMs: Int, nowMs: Long): LatencyReading {

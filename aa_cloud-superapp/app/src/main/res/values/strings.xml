@@ -532,6 +532,10 @@
     <string name="mesh_profiles_io">Import and export</string>
     <string name="mesh_profiles_none">This build carries no profiles.</string>
     <string name="mesh_p_active">ACTIVE</string>
+    <string name="mesh_p_active_cfg">running as %1$s</string>
+    <string name="mesh_active_match">Active: %1$s</string>
+    <string name="mesh_active_unlisted">Active: %1$s (not in this list)</string>
+    <string name="mesh_active_down">No tunnel is running.</string>
     <string name="mesh_p_stored">stored</string>
     <string name="mesh_p_template">template</string>
     <string name="mesh_need_key">This device has no private key yet: generate or paste one under Controls.</string>

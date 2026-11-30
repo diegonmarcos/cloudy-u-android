@@ -497,10 +497,10 @@ for fam in ("v4", "v6"):
 
 # ── #614 the two PUBLIC-VPN import-templates, in the SEPARATE (unguarded)
 #    block so the vault-locked mesh block above stays exactly the guard's four ──
-EXTERNAL = {"cloudflare-warp", "proton-vpn"}
+EXTERNAL = {"cloudflare-warp", "proton-vpn", "cloudflare-one"}
 exts = ext.get("profiles", []) or []
 extid = {p["id"]: p for p in exts}
-chk(set(extid) == EXTERNAL, "the two external profiles are cloudflare-warp + proton-vpn")
+chk(set(extid) == EXTERNAL, "the external profiles are cloudflare-warp + proton-vpn + cloudflare-one (#1996)")
 for i in sorted(EXTERNAL):
     p = extid.get(i, {})
     chk(p.get("address", "") == "", f"{i}: external template carries no baked Address")

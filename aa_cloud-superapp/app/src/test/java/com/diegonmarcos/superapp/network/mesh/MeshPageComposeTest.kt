@@ -2,7 +2,9 @@ package com.diegonmarcos.superapp.network.mesh
 
 import android.app.Application
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
@@ -141,6 +143,23 @@ class MeshPageComposeTest : KitPageHarness() {
         compose.onNodeWithTag(MeshTags.control("profile_diff") + ":" + first[0].id).performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("mesh:diff:${first[0].id}").assertExists()
+    }
+
+    @Test fun `profiles marks the row of the RUNNING tunnel, pinned first, with its config name`() {
+        val store = showStore(FakePort(up = true).apply { running = "wg-cloudflare-w"; applied = "wg-cloudflare-warp" })
+        open(store, "profiles")
+        compose.onNodeWithTag("mesh:profile:cloudflare-warp:active").assertExists()
+        compose.onNodeWithTag("mesh:profiles:active:match").assertTextContains("wg-cloudflare-warp", substring = true)
+        compose.onAllNodesWithTag("mesh:profile:cloudflare-warp:active").assertCountEquals(1)
+        compose.onNodeWithTag("mesh:profile:cloudflare-one:active").assertDoesNotExist()
+        compose.onNodeWithTag("mesh:profile:cloudflare-one").assertExists()
+    }
+
+    @Test fun `profiles says so when the running tunnel is in no list`() {
+        val store = showStore(FakePort(up = true).apply { running = "wg-mesh"; applied = "config-v4-split" })
+        open(store, "profiles")   // the stored pref says v4-split but the live tunnel is wg-mesh: the pref is not trusted
+        compose.onNodeWithTag("mesh:profiles:active:unlisted").assertTextContains("not in this list", substring = true)
+        compose.onNodeWithTag("mesh:profile:v4-split:active").assertDoesNotExist()
     }
 
     @Test fun `every control the engine cannot honour is on screen with its reason`() {

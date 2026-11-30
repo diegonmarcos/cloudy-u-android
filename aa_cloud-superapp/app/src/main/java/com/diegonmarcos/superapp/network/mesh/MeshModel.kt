@@ -90,6 +90,8 @@ data class Sample(
     val peers: List<PeerCounters>,
     /** null = not probed this tick; the last reading is carried. */
     val latency: LatencyReading? = null,
+    /** #1996 The name the running tunnel runs under ("" when down), read from the engine side. */
+    val runningTunnel: String = "",
 )
 
 /** The handshake bounds of the peer light ([MeshDecl.Decl.handshakeFreshS] / `handshakeStaleS`). */
@@ -126,6 +128,8 @@ data class MeshSnapshot(
     val newestHandshakeAgeS: Long?,
     val hubLatencyMs: Int?,
     val latencyAtMs: Long,
+    /** #1996 The running tunnel's name ("" when down). */
+    val runningTunnel: String = "",
 )
 
 data class LogEvent(val atMs: Long, val kind: String, val text: String)
@@ -201,6 +205,7 @@ object MeshReducer {
                 else -> prev?.hubLatencyMs
             },
             latencyAtMs = lat?.atMs ?: prev?.latencyAtMs ?: 0L,
+            runningTunnel = if (s.up) s.runningTunnel else "",
         )
         return snap to events(prev, snap)
     }
