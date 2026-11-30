@@ -5,8 +5,13 @@ import com.diegonmarcos.superapp.network.WireGuardProfiles.Profile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-/** #1996 The active profile comes from the RUNNING tunnel, not from the last tap. */
+/** #1996 The active profile comes from the RUNNING tunnel, not from the last tap. Robolectric: WireGuardProfiles decodes its baked blobs with android.util.Base64, which is a stub on a plain JVM (the lists would be empty). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class ActiveProfileTest {
     private fun p(id: String) = Profile(id, id, "", "", "", emptyList())
     private val list = listOf(p("v4-split"), p("v4-full"), p("cloudflare-warp"), p("cloudflare-one"), p("proton-vpn"))

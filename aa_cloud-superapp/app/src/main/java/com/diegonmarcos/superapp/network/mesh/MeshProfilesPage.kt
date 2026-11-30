@@ -139,9 +139,9 @@ private fun ProfileRow(store: MeshStore, profile: WireGuardProfiles.Profile, sub
     val state = stringResource(if (active) R.string.mesh_p_active else if (key != null) R.string.mesh_p_stored else R.string.mesh_p_template)
     val usable = store.hasKey
     val p = LocalKitPalette.current
-    Column(Modifier.fillMaxWidth().testTag("mesh:profile:${profile.id}").then(if (active) Modifier.background(p.surfaceSelected).testTag("mesh:profile:${profile.id}:active") else Modifier).padding(vertical = MeshDensity.dp(MeshDensity.S4))) {
+    Column(Modifier.fillMaxWidth().testTag("mesh:profile:${profile.id}").then(if (active) Modifier.background(p.surfaceSelected) else Modifier).padding(vertical = MeshDensity.dp(MeshDensity.S4))) {
         Row(horizontalArrangement = Arrangement.spacedBy(MeshDensity.dp(MeshDensity.S6)), verticalAlignment = Alignment.CenterVertically) {
-            MText(if (active) "●" else "○", size = MeshDensity.T_BODY)
+            MText(if (active) "●" else "○", (if (active) Modifier.testTag("mesh:profile:${profile.id}:active") else Modifier), size = MeshDensity.T_BODY)   // own node: two testTags on one node keep only the outer
             MText(profile.label.ifBlank { profile.id }, Modifier.weight(1f), size = MeshDensity.T_BODY, bold = active, maxLines = 1)
             MText(state, size = MeshDensity.T_CAPTION, muted = !active, bold = active)
         }
