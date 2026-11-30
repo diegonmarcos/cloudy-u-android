@@ -978,6 +978,36 @@
      "via": "in-process handler, no IPC leg"
     },
     {
+     "path": "/__app__/api/sub/api-auth",
+     "surface": "app",
+     "ipc": null,
+     "via": "in-process handler, no IPC leg"
+    },
+    {
+     "path": "/__app__/api/sub/sshd-auth",
+     "surface": "app",
+     "ipc": null,
+     "via": "in-process handler, no IPC leg"
+    },
+    {
+     "path": "/__app__/api/auth",
+     "surface": "app",
+     "ipc": null,
+     "via": "in-process handler, no IPC leg"
+    },
+    {
+     "path": "/__app__/api/auth/reveal",
+     "surface": "app",
+     "ipc": null,
+     "via": "in-process handler, no IPC leg"
+    },
+    {
+     "path": "/__app__/api/auth/users",
+     "surface": "app",
+     "ipc": null,
+     "via": "in-process handler, no IPC leg"
+    },
+    {
      "path": "/__app__/api/sub/pages-drive",
      "surface": "app",
      "ipc": null,

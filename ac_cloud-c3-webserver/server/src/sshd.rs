@@ -233,7 +233,7 @@ async fn accept_loop(listener: TcpListener, config: Arc<Config>, policy: Policy,
                 }
                 note(&format!("accepted {}", peer.ip()));
                 let _ = sock.set_nodelay(true);
-                let handler = Conn { peer: peer.ip(), sid: None, keys: keys.clone(), ptys: HashMap::new(), shells: HashMap::new(), rt: tokio::runtime::Handle::current() };
+                let handler = Conn { peer: match peer.ip() { IpAddr::V6(a) => a.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(IpAddr::V6(a)), v4 => v4 }, sid: None, keys: keys.clone(), ptys: HashMap::new(), shells: HashMap::new(), rt: tokio::runtime::Handle::current() };
                 let config = config.clone();
                 tokio::spawn(async move {
                     if let Ok(s) = russh::server::run_stream(config, sock, handler).await {
