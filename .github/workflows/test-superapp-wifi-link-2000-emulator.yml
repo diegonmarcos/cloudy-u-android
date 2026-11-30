@@ -18,7 +18,7 @@ permissions:
 jobs:
   page:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Fetch the Cloud SuperApp APK
         env:
@@ -64,6 +64,9 @@ jobs:
           adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
           adb shell pm grant "$PKG" android.permission.NEARBY_WIFI_DEVICES || true
           adb shell cmd package set-home-activity "$PKG/.HomeActivity" || true
+          # the SuperApp's own screensaver is an overlay window that needs "display over other apps": without it the idle screensaver never starts
+          adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny || true
+          adb shell appops set "$PKG" android:system_alert_window deny || true
           adb shell settings put global hide_error_dialogs 1 || true
           adb shell settings put system screen_off_timeout 2147483647; adb shell svc power stayon true
           adb shell locksettings set-disabled true || true
@@ -86,7 +89,7 @@ jobs:
           # tap_id <resource-id>: from the top, scroll until the node is on screen, tap it; returns 1 when not found
           tap_id() {
             top
-            for i in $(seq 1 30); do
+            for i in $(seq 1 16); do
               dump "tap"; xy=$(python3 findid.py out/tap.xml "$1")
               if [ -n "$xy" ]; then adb shell input tap $xy; echo "tapped $1 at $xy" >> out/taps.txt; return 0; fi
               down
@@ -96,7 +99,7 @@ jobs:
           # scroll_to <resource-id>: leave the node on screen
           scroll_to() {
             top
-            for i in $(seq 1 30); do
+            for i in $(seq 1 16); do
               dump "scroll"; xy=$(python3 findid.py out/scroll.xml "$1"); [ -n "$xy" ] && return 0; down
             done
             return 1
@@ -113,8 +116,8 @@ jobs:
           tap_id "wifi:scan:ack" || FAIL=1; sleep 2
           scroll_to "wifi:scan:auth" || FAIL=1; shot 02-gate-unlocked
           tap_id "wifi:scan-active" || FAIL=1
-          sleep 20; scroll_to "wifi:scan:auth" || true; shot 03-scan-running
-          sleep 70
+          sleep 15; scroll_to "wifi:scan:auth" || true; shot 03-scan-running
+          sleep 45
           for t in auth hosts ports web infra disc; do
             scroll_to "wifi:scan:$t" || { echo "table $t not found" >> out/taps.txt; FAIL=1; }
             sleep 1; shot "04-table-$t"; dump "table-$t"
