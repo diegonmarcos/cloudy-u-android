@@ -57,7 +57,9 @@ class App : Application(), WorkManagerConfiguration.Provider {
         helium314.keyboard.settings.KeyboardSettingsExtras.chrome = { route, open, content -> KeyboardChrome.Draw(route, open, content) }
         // #1754 the Grabber tab's two pages (grabber.text, grabber.screen) are drawn by GrabberHost; every other host page is a Writer page
         helium314.keyboard.settings.KeyboardSettingsExtras.hostPage = { id ->
-            if (id.startsWith("grabber.")) com.diegonmarcos.cloudkeyboard.grabber.GrabberHost.Page(id)
+            if (id == "kb.home") KeyboardHomePage() // #1991 the bottom nav's Home icon: the Configs home page
+            else if (id == "kb.keylogger") helium314.keyboard.settings.screens.KeyloggerPage() // #1991 Textboards > Keylogger
+            else if (id.startsWith("grabber.")) com.diegonmarcos.cloudkeyboard.grabber.GrabberHost.Page(id)
             else if (id.startsWith("handwrite.")) com.diegonmarcos.cloudkeyboard.handwrite.HandWriteHost.Page(id) // #1781
             else WriterHost.Page(id)
         }

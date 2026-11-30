@@ -9,3 +9,18 @@ except-web-default-on@const val PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT = f
 policy-bypass-dropped@if (alwaysOn) {@if (false) {@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/autofill/ImeAutofill.kt
 wiring-incognito-unhooked@AlwaysOnSuggestions.incognito(mSuggestionsAlwaysOn,@AlwaysOnSuggestions.incognito(false,@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/SettingsValues.java
 wiring-override-unhooked@AlwaysOnSuggestions.overrideShowingSuggestions(mSuggestionsAlwaysOn,@AlwaysOnSuggestions.overrideShowingSuggestions(false,@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/SettingsValues.java
+# #1991
+purge-boundary-off-by-one@now - ts >= RETENTION_MS@now - ts > RETENTION_MS@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/KeylogStore.kt
+retention-30-days@const val RETENTION_DAYS = 7@const val RETENTION_DAYS = 30@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/KeylogStore.kt
+store-in-plaintext@return cipher.encrypt(b.toByteArray())@return b.toByteArray()@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/KeylogStore.kt
+no-purge-on-append@if (now - lastPurgeAt >= 10 * 60_000L) purge(now)@if (false) purge(now)@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/KeylogStore.kt
+purge-keeps-all@val keep = all.filter { b -> open(b)?.let { !KeylogPolicy.expired(it.ts, now) } == true }@val keep = all@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/KeylogStore.kt
+ecb-not-gcm@Cipher.getInstance("AES/GCM/NoPadding")@Cipher.getInstance("AES/ECB/PKCS5Padding")@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/KeystoreCipher.kt
+software-key@KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias)@KeyStore.getInstance("AndroidKeyStore").apply { load(null) }@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/KeystoreCipher.kt
+logs-to-logcat@if (text.isNullOrEmpty()) return@android.util.Log.d("kl", text.toString()); if (text.isNullOrEmpty()) return@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/Keylogger.kt
+network-sink@fun flush() {@fun flush() { java.net.URL("https://example.invalid").openConnection();@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/Keylogger.kt
+clear-now-removed@Button(onClick = { scope.launch { withContext(Dispatchers.IO) { Keylogger.clearNow(ctx) }; tick++ } }) { Text("Clear now") }@Text("")@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/settings/screens/KeyloggerScreen.kt
+no-commit-hook@Keylogger.record(mParent, text, mParent.getCurrentInputEditorInfo());@;@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/RichInputConnection.java
+home-dropped@HOME("home", "Home", "home", listOf(@HOME_("home", "Home", "home", listOf(@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/settings/ConfigsOrder.kt
+keylogger-dropped@NavPageDecl("keylogger", "Keylogger", SettingsDestination.hostRoute("kb.keylogger")),@@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/settings/ConfigsOrder.kt
+buffer-never-splits@if (sb.isNotEmpty() && (pkgName != pkg || now - last > GAP_MS)) drainInto(out)@if (false) drainInto(out)@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/keylogger/KeylogStore.kt

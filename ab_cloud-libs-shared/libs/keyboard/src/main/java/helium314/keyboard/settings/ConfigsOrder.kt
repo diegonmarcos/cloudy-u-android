@@ -64,7 +64,7 @@ enum class AllSettingsPage(val section: HomeGroup) {
 }
 
 /** #1665 the homes of the app's nav: the bottom tabs (#1754 five, Grabber after Writer) plus Configs (the top bar's Configs icon, fleet default page). */
-enum class KbHome { KEYBOARD, HANDWRITE, WRITER, GRABBER, MEDIABOARDS, TEXTBOARDS, CONFIGS;
+enum class KbHome { HOME, KEYBOARD, HANDWRITE, WRITER, GRABBER, MEDIABOARDS, TEXTBOARDS, CONFIGS;
     /** The bottom tab of this home; null for Configs. */
     val tab: KbTab? get() = KbTab.entries.firstOrNull { it.name == name }
 }
@@ -84,6 +84,10 @@ class NavPageDecl(val id: String, val label: String, val route: String, val chil
  * from libs:writer-ui (cloud-writer's pages, #1652), plus Voice Transcription and Dictionary.
  */
 enum class KbTab(val id: String, val label: String, val icon: String, val pages: List<NavPageDecl>) {
+    // #1991 Home: the first icon of the bottom nav; its one page is the Configs home page (KeyboardConfigsTabBody), drawn by the host app
+    HOME("home", "Home", "home", listOf(
+        NavPageDecl("home_configs", "Home", SettingsDestination.hostRoute("kb.home")),
+    )),
     KEYBOARD("keyboard", "Keyboard", "apps", listOf(
         // #1665 the picker, then each theme's own page (preview, use it, what it sets)
         NavPageDecl("themes", "Themes", SettingsDestination.Themes, listOf(
@@ -157,6 +161,8 @@ enum class KbTab(val id: String, val label: String, val icon: String, val pages:
     TEXTBOARDS("textboards", "Textboards", "content_paste", listOf(
         // Autocomplete and Text correction moved under Writer > Configs Writer; the Clipboard stays here
         NavPageDecl("clipboard", "Clipboard", SettingsDestination.Clipboard),
+        // #1991 Keylogger beside Clipboard: 7-day encrypted local-only log of typed text, drawn by KeyloggerPage (host page kb.keylogger)
+        NavPageDecl("keylogger", "Keylogger", SettingsDestination.hostRoute("kb.keylogger")),
     ));
 
     val allPages: List<NavPageDecl> get() = pages.flatMap { it.flatten() }

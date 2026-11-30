@@ -559,6 +559,7 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onCreate() {
         mSettings.startListener();
+        helium314.keyboard.latin.keylogger.Keylogger.INSTANCE.purgeNow(this); // #1991 the 7-day purge runs whenever the keyboard starts
         KeyboardIconsSet.Companion.getInstance().loadIcons(this);
         mRichImm = RichInputMethodManager.getInstance();
         AudioAndHapticFeedbackManager.init(this);

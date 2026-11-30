@@ -15,6 +15,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import helium314.keyboard.latin.settings.AlwaysOnSuggestions
 import helium314.keyboard.latin.utils.prefs
@@ -187,4 +189,10 @@ fun SuggestionsAlwaysOnRow() {
         }
         Switch(checked = on, onCheckedChange = { on = it; prefs.edit().putBoolean(AlwaysOnSuggestions.PREF, it).apply() })
     }
+}
+
+/** #1991 Home (the first bottom-nav icon): the Configs home page, the same rows as the Configs page's keyboard tab, scrollable. */
+@Composable
+fun KeyboardHomePage() {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { KeyboardConfigsTabBody(dark = true) }
 }

@@ -382,7 +382,7 @@ kb navpages; NP="$(last navpages | sed 's/.*navpages -> //')"
 NPAGES=$(wc -w <<<"$NP"); echo "declared nav pages: $NPAGES"
 [ "$NPAGES" -ge 20 ] && ok "the APK declares $NPAGES nav pages" || bad "navpages: $(last navpages)"
 TABS="$(for e in $NP; do echo "${e%%/*}"; done | awk '!s[$0]++')"
-LABELS="Keyboard|HandWrite|Handwriting|Practice pad|Writer|Grabber|Text Selection|Screen Selection|Mediaboards|Textboards|Cloud Keyboard|Configs|Account|Search|More options|Back|Navigate up|Overview|Themes|Default|Dev|Settings|Appearance|Advanced|Preferences|Gesture typing|Gesture data|Languages|Secondary layouts|Toolbar|Enhancer|Drafter|Translator|Grammar|Tools|Voice Transcription|Configs Writer|Text enhancement|Draft Answer|Summarise|Translation|Grammar Check|Voice transcription settings|Dictionary|Personal dictionary|AI routing|Emojis|GIF|Stickers|Autocomplete|Text correction|Clipboard"
+LABELS="Home|Keylogger|Keyboard|HandWrite|Handwriting|Practice pad|Writer|Grabber|Text Selection|Screen Selection|Mediaboards|Textboards|Cloud Keyboard|Configs|Account|Search|More options|Back|Navigate up|Overview|Themes|Default|Dev|Settings|Appearance|Advanced|Preferences|Gesture typing|Gesture data|Languages|Secondary layouts|Toolbar|Enhancer|Drafter|Translator|Grammar|Tools|Voice Transcription|Configs Writer|Text enhancement|Draft Answer|Summarise|Translation|Grammar Check|Voice transcription settings|Dictionary|Personal dictionary|AI routing|Emojis|GIF|Stickers|Autocomplete|Text correction|Clipboard"
 n=0
 for t in $TABS; do
     lbl="$(tr '[:lower:]' '[:upper:]' <<<"${t:0:1}")${t:1}"; [ "$t" = handwrite ] && lbl="HandWrite"
@@ -400,7 +400,8 @@ for t in $TABS; do
         handwrite) WANT="Handwriting|Practice pad" ;;
         grabber) WANT="Text Selection|Screen Selection" ;;
         mediaboards) WANT="Emojis|GIF|Stickers" ;;
-        textboards) WANT="Clipboard" ;;
+        textboards) WANT="Clipboard|Keylogger" ;;
+        home) WANT="Home" ;;
         *) WANT="" ;;
     esac
     IFS='|' read -ra WL <<<"$WANT"

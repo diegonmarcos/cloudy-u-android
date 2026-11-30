@@ -20,8 +20,9 @@ class KeyboardNavChromeTest {
     @Test fun theBottomTabsAreInOrder() {
         // #1754 Grabber sits right after Writer; the four tabs that existed keep their relative order
         // #1781 HandWrite sits between Keyboard and Writer
-        assertEquals(listOf("Keyboard", "HandWrite", "Writer", "Grabber", "Mediaboards", "Textboards"), KbTab.entries.map { it.label })
-        assertEquals(listOf("Keyboard", "Writer", "Mediaboards", "Textboards"), KbTab.entries.map { it.label }.filter { it != "Grabber" && it != "HandWrite" })
+        // #1991 Home is the first icon of the bar
+        assertEquals(listOf("Home", "Keyboard", "HandWrite", "Writer", "Grabber", "Mediaboards", "Textboards"), KbTab.entries.map { it.label })
+        assertEquals(listOf("Keyboard", "Writer", "Mediaboards", "Textboards"), KbTab.entries.map { it.label }.filter { it != "Grabber" && it != "HandWrite" && it != "Home" })
     }
 
     /** #1781 the HandWrite tab: its settings (languages, auto-commit delay, stroke width, model download) and the practice pad, both host pages. */
@@ -84,7 +85,7 @@ class KeyboardNavChromeTest {
 
     @Test fun mediaboardsAndTextboardsSubpages() {
         assertEquals(listOf("Emojis", "GIF", "Stickers"), KbTab.MEDIABOARDS.pages.map { it.label })
-        assertEquals(listOf("Clipboard"), KbTab.TEXTBOARDS.pages.map { it.label }) // Autocomplete moved under Writer > Configs Writer
+        assertEquals(listOf("Clipboard", "Keylogger"), KbTab.TEXTBOARDS.pages.map { it.label }) // #1991 Keylogger beside Clipboard // Autocomplete moved under Writer > Configs Writer
     }
 
     /** Rule 16: every page the old nav (#1651 five tabs, Emoji, Secondary layouts, Languages, Appearance, Advanced) reached is still reachable. */

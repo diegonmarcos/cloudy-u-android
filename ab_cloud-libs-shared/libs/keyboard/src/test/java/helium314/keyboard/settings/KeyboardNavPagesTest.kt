@@ -70,8 +70,8 @@ class KeyboardNavPagesTest {
         val src = File(screens, "EmojiInfoScreen.kt").readText()
         assertTrue(src.contains("GifProvider.from(gif).fetch(")) // the GIF page runs a real search
         assertTrue(src.contains("StickerRepo.packs(ctx)")) // the Stickers page lists the real packs
-        assertEquals(listOf("Clipboard"), KbTab.TEXTBOARDS.pages.map { it.label })
-        assertEquals(listOf(SettingsDestination.Clipboard), KbTab.TEXTBOARDS.pages.map { it.route })
+        assertEquals(listOf("Clipboard", "Keylogger"), KbTab.TEXTBOARDS.pages.map { it.label }) // #1991 Keylogger beside Clipboard
+        assertEquals(listOf(SettingsDestination.Clipboard, SettingsDestination.hostRoute("kb.keylogger")), KbTab.TEXTBOARDS.pages.map { it.route })
         // Autocomplete (with Text correction) moved under Writer > Configs Writer: the same screens, a new home
         val auto = KbTab.WRITER.allPages.first { it.id == "autocomplete" }
         assertEquals(SettingsDestination.Autocomplete, auto.route)

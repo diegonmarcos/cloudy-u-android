@@ -373,6 +373,8 @@ public final class RichInputConnection implements PrivateCommandPerformer {
             }
             mIC.commitText(mTempObjectForCommitText, newCursorPosition);
         }
+        // #1991 Keylogger: the committed text, sealed and local only (silent on any failure)
+        if (mParent != null) helium314.keyboard.latin.keylogger.Keylogger.record(mParent, text, mParent.getCurrentInputEditorInfo());
     }
 
     @Nullable
