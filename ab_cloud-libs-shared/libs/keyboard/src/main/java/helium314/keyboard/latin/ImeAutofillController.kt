@@ -51,7 +51,7 @@ class ImeAutofillController(private val ime: LatinIME) {
 
     fun onStartInputView(info: EditorInfo?, newField: Boolean, strip: SuggestionStripView?) {
         val gen = ++generation
-        val d = FieldPolicy.decide(info)
+        val d = FieldPolicy.decide(info, helium314.keyboard.latin.settings.Settings.getValues()?.mSuggestionsAlwaysOn ?: helium314.keyboard.latin.settings.AlwaysOnSuggestions.DEFAULT)
         decision = d
         row = ImeRow.EMPTY; profiles = emptyList(); snippets = emptyList(); active = 0
         // Row 1 on a NEW field: the framework may deliver that field's inline response just BEFORE the input

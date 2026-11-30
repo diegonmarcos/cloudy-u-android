@@ -63,7 +63,13 @@ object FieldPolicy {
      * The decision for a field. [inputType]/[imeOptions] as EditorInfo carries them; [texts] are the
      * hint text, field name and any autofill hints the editor passed (EditorInfo.extras). Pure.
      */
-    fun decide(inputType: Int, imeOptions: Int, texts: List<String> = emptyList()): FieldDecision {
+    fun decide(inputType: Int, imeOptions: Int, texts: List<String> = emptyList(), alwaysOn: Boolean = false): FieldDecision {
+        // #1990 Make Suggestions Always on: no field suppresses the keyboard's own row. No SOT key and no snippets are taken for a
+        // field that would have been suppressed, so no profile value is ever offered into a password / OTP / card field.
+        if (alwaysOn) {
+            val d = decide(inputType, imeOptions, texts, false)
+            return if (d.suppressed) FieldDecision(FieldMode.NORMAL, reason = "always_on:${d.reason}") else d
+        }
         val cls = inputType and InputType.TYPE_MASK_CLASS
         val variation = inputType and InputType.TYPE_MASK_VARIATION
         val joined = texts.filter { it.isNotBlank() }.joinToString(" ")
@@ -118,8 +124,8 @@ object FieldPolicy {
         return out
     }
 
-    fun decide(info: EditorInfo?): FieldDecision =
-        if (info == null) FieldDecision(FieldMode.NORMAL) else decide(info.inputType, info.imeOptions, texts(info))
+    fun decide(info: EditorInfo?, alwaysOn: Boolean = false): FieldDecision =
+        if (info == null) FieldDecision(FieldMode.NORMAL) else decide(info.inputType, info.imeOptions, texts(info), alwaysOn)
 }
 
 /** What each suggestion row shows. Row 1 = Vault/inline only; row 2 = the keyboard's own. */

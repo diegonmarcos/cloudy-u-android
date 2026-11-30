@@ -1671,4 +1671,7 @@ New dictionary:
     <string name="mediaboards_sticker_none">No sticker packs installed.</string>
     <string name="mediaboards_sticker_count">%1$d stickers</string>
     <string name="writer_mode_enhance">Enhance</string>
+    <!-- #1990 Make Suggestions Always on -->
+    <string name="prefs_suggestions_always_on">Make Suggestions Always on</string>
+    <string name="prefs_suggestions_always_on_summary">Show word suggestions and learn new words in every field, including password, web and no-personalised-learning fields. Turn off to let apps suppress suggestions and learning again.</string>
 </resources>

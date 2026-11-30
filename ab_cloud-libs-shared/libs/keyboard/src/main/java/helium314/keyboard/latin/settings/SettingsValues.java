@@ -77,6 +77,8 @@ public class SettingsValues {
     public final boolean mShowsEmojiKey;
     public final boolean mVarToolbarDirection;
     public final boolean mUsePersonalizedDicts;
+    /** #1990 the "Make Suggestions Always on" toggle. */
+    public final boolean mSuggestionsAlwaysOn;
     public final boolean mUseDoubleSpacePeriod;
     public final boolean mBlockPotentiallyOffensive;
     public final KeyboardActionListener.SwipeAction mSpaceSwipeHorizontal;
@@ -264,17 +266,21 @@ public class SettingsValues {
         mGestureFastTypingCooldown = prefs.getInt(Settings.PREF_GESTURE_FAST_TYPING_COOLDOWN, Defaults.PREF_GESTURE_FAST_TYPING_COOLDOWN);
         mGestureTrailFadeoutDuration = prefs.getInt(Settings.PREF_GESTURE_TRAIL_FADEOUT_DURATION, Defaults.PREF_GESTURE_TRAIL_FADEOUT_DURATION);
         mSuggestionStripHiddenPerUserSettings = mToolbarMode == ToolbarMode.HIDDEN || mToolbarMode == ToolbarMode.TOOLBAR_KEYS;
-        mOverrideShowingSuggestions = mInputAttributes.mMayOverrideShowingSuggestions
-                && prefs.getBoolean(Settings.PREF_ALWAYS_SHOW_SUGGESTIONS, Defaults.PREF_ALWAYS_SHOW_SUGGESTIONS)
-                && ((inputAttributes.mInputType & InputType.TYPE_MASK_VARIATION) != InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
-                  || !prefs.getBoolean(Settings.PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT, Defaults.PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT));
+        // #1990 Make Suggestions Always on: suggestions and learning in every field (password, no-learning, web) while the Configs toggle is on
+        mSuggestionsAlwaysOn = prefs.getBoolean(AlwaysOnSuggestions.PREF, AlwaysOnSuggestions.DEFAULT);
+        mOverrideShowingSuggestions = AlwaysOnSuggestions.overrideShowingSuggestions(mSuggestionsAlwaysOn,
+                mInputAttributes.mMayOverrideShowingSuggestions,
+                prefs.getBoolean(Settings.PREF_ALWAYS_SHOW_SUGGESTIONS, Defaults.PREF_ALWAYS_SHOW_SUGGESTIONS),
+                prefs.getBoolean(Settings.PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT, Defaults.PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT),
+                inputAttributes.mInputType);
         mSuggestionsEnabled = prefs.getBoolean(Settings.PREF_SHOW_SUGGESTIONS, Defaults.PREF_SHOW_SUGGESTIONS)
             && (mInputAttributes.mShouldShowSuggestions || mOverrideShowingSuggestions) && !mSuggestionStripHiddenPerUserSettings;
         mSecondaryStripVisible = mToolbarMode != ToolbarMode.HIDDEN || ! mToolbarHidingGlobal;
-        mIncognitoModeEnabled = prefs.getBoolean(Settings.PREF_ALWAYS_INCOGNITO_MODE, Defaults.PREF_ALWAYS_INCOGNITO_MODE) || mInputAttributes.mNoLearning
-                || mInputAttributes.mIsPasswordField
-                // Tier 3 autofill Suppression Mode: OTP / card / no-learning fields learn nothing either.
-                || mInputAttributes.mAutofillSuppressed;
+        mIncognitoModeEnabled = AlwaysOnSuggestions.incognito(mSuggestionsAlwaysOn,
+                prefs.getBoolean(Settings.PREF_ALWAYS_INCOGNITO_MODE, Defaults.PREF_ALWAYS_INCOGNITO_MODE),
+                mInputAttributes.mNoLearning, mInputAttributes.mIsPasswordField,
+                // Tier 3 autofill Suppression Mode: OTP / card / no-learning fields learn nothing either (unless always-on)
+                mInputAttributes.mAutofillSuppressed);
         mBottomRowScale = Settings.readBottomRowScale(prefs, isLandscape, isFolded);
         mSpaceSwipeHorizontal = Settings.readHorizontalSpaceSwipe(prefs);
         mSpaceSwipeVertical = Settings.readVerticalSpaceSwipe(prefs);

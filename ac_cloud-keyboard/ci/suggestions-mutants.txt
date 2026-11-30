@@ -1,0 +1,11 @@
+# name@anchor@replacement@file : one break each, the suite must go RED (keyboard-suggestions-mutation.yml). '@' separates; no '@' in anchors.
+# #1990
+always-on-wins@if (alwaysOn) return true@if (false) return true@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/AlwaysOnSuggestions.kt
+off-keeps-prior-rule@return mayOverride && alwaysShowPref@return alwaysShowPref@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/AlwaysOnSuggestions.kt
+learn-on-password@alwaysIncognitoPref || (!alwaysOn && (noLearning@alwaysIncognitoPref || ((noLearning@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/AlwaysOnSuggestions.kt
+toggle-default-off@const val DEFAULT = true@const val DEFAULT = false@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/AlwaysOnSuggestions.kt
+always-show-default-off@const val PREF_ALWAYS_SHOW_SUGGESTIONS = true@const val PREF_ALWAYS_SHOW_SUGGESTIONS = false@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/Defaults.kt
+except-web-default-on@const val PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT = false@const val PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT = true@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/Defaults.kt
+policy-bypass-dropped@if (alwaysOn) {@if (false) {@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/autofill/ImeAutofill.kt
+wiring-incognito-unhooked@AlwaysOnSuggestions.incognito(mSuggestionsAlwaysOn,@AlwaysOnSuggestions.incognito(false,@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/SettingsValues.java
+wiring-override-unhooked@AlwaysOnSuggestions.overrideShowingSuggestions(mSuggestionsAlwaysOn,@AlwaysOnSuggestions.overrideShowingSuggestions(false,@ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/settings/SettingsValues.java

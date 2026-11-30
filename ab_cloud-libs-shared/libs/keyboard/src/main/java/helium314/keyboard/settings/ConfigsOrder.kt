@@ -69,8 +69,8 @@ enum class KbHome { KEYBOARD, HANDWRITE, WRITER, GRABBER, MEDIABOARDS, TEXTBOARD
     val tab: KbTab? get() = KbTab.entries.firstOrNull { it.name == name }
 }
 
-/** #1665 the rows of the Configs page's keyboard tab (KeyboardConfigsTabBody): the Configs-homed pages, then the grouped All settings. */
-val keyboardConfigsRows: List<String> = listOf("android_settings", "update", "about", "host_extras", "all_settings")
+/** #1990 "suggestions_always_on" is the first row: the Make Suggestions Always on toggle, above every other entry. #1665 the rows of the Configs page's keyboard tab (KeyboardConfigsTabBody): the Configs-homed pages, then the grouped All settings. */
+val keyboardConfigsRows: List<String> = listOf("suggestions_always_on", "android_settings", "update", "about", "host_extras", "all_settings")
 
 /** #1653 one page of the settings nav: [route] is an existing settings screen; [children] are its sub-pages (the top bar's dropdown). */
 class NavPageDecl(val id: String, val label: String, val route: String, val children: List<NavPageDecl> = emptyList()) {

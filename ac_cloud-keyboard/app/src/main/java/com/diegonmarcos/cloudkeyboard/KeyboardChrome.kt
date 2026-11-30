@@ -11,7 +11,13 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import helium314.keyboard.latin.settings.AlwaysOnSuggestions
+import helium314.keyboard.latin.utils.prefs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -155,6 +161,7 @@ fun KeyboardConfigsTabBody(@Suppress("UNUSED_PARAMETER") dark: Boolean) {
     }
     Column {
         keyboardConfigsRows.forEach { row ->
+            if (row == "suggestions_always_on") { SuggestionsAlwaysOnRow(); return@forEach }
             val (label, action) = when (row) {
                 "android_settings" -> "Android keyboard settings" to { runCatching { AndroidKeyboardSettings.launch(ctx) }; Unit }
                 "update" -> "Update" to { openAt("update"); Unit }
@@ -164,5 +171,20 @@ fun KeyboardConfigsTabBody(@Suppress("UNUSED_PARAMETER") dark: Boolean) {
             }
             Text(label, Modifier.fillMaxWidth().clickable { action() }.padding(16.dp))
         }
+    }
+}
+
+/** #1990 the "Make Suggestions Always on" toggle (ON by default), the first row of Configs: drives suggestions + learning in every field. */
+@Composable
+fun SuggestionsAlwaysOnRow() {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.prefs() }
+    var on by remember { mutableStateOf(prefs.getBoolean(AlwaysOnSuggestions.PREF, AlwaysOnSuggestions.DEFAULT)) }
+    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Make Suggestions Always on")
+            Text("Suggestions and learning in every field, including password, web and no-personalised-learning fields", style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = on, onCheckedChange = { on = it; prefs.edit().putBoolean(AlwaysOnSuggestions.PREF, it).apply() })
     }
 }
