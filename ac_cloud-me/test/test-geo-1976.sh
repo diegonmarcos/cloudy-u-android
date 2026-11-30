@@ -23,11 +23,11 @@ def flat(ps):
     for p in ps or []:
         yield p; yield from flat(p.get("pages"))
 # N: nav order, two rows, rename
-PROFILES = ["pers-profiles", "health", "astro", "dd"]; ACH = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
+PROFILES = ["dms-top", "pers-profiles", "health", "astro", "dd"]; ACH = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 if [p["id"] for p in pers["pages"]] != PROFILES + ACH: E("N1", "Pers pages are %r" % [p["id"] for p in pers["pages"]])
 if pers.get("nav_mode") != "horizontal_two_rows": E("N2", "Pers is not a two-row nav (nav_mode %r)" % pers.get("nav_mode"))
 if [(g["label"], g["pages"]) for g in pers.get("groups", [])] != [("Profiles", PROFILES), ("Achieves", ACH)]: E("N3", "rows are %r" % [(g["label"], g["pages"]) for g in pers.get("groups", [])])
-if [byid[i]["label"] for i in PROFILES + ACH if i in byid] != ["Media", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50"]: E("N4", "tab labels differ")
+if [byid[i]["label"] for i in PROFILES + ACH if i in byid] != ["DMs", "Media", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50"]: E("N4", "tab labels differ")
 if any("Personal Archives" in json.dumps(g) for g in pers.get("groups", [])) or "Personal Archives" in json.dumps(pers["pages"]): E("N5", "Personal Archives is not renamed to Achieves")
 ren = ui["renamed"]["pages"]
 for old, to in (("pers/pers-instagram", "pers/ig0"), ("pers/pers-social", "pers/face0"), ("pers/achieves", "pers/geo"), ("experiences/achieves", "pers/geo")):
@@ -194,9 +194,9 @@ mut "Pers is one row again" "${BJ}P['nav_mode']='horizontal_one_row';$WB"
 mut "By 50 left the Achieves row" "${BJ}P['groups'][1]['pages'].pop();$WB"
 mut "the old Achieves id no longer resolves" "${BJ}U['renamed']['pages'].pop('pers/achieves');$WB"
 mut "the old Profiles id resolves to a page that does not exist" "${BJ}U['renamed']['pages']['pers/pers-profiles']='pers/pers-gone';$WB"
-mut "Media loses its last page (Orkut)" "${BJ}P['pages'][0]['pages'].pop();$WB"
-mut "Media is re-nested: ig1 and ig2 sit under ig0" "${BJ}m=P['pages'][0]['pages'];m[1].setdefault('pages',[]).extend([m.pop(2),m.pop(2)]);$WB"
-mut "Media order changed: Personal is not first" "${BJ}m=P['pages'][0]['pages'];m.append(m.pop(0));$WB"
+mut "Media loses its last page (Orkut)" "${BJ}P['pages'][1]['pages'].pop();$WB"
+mut "Media is re-nested: ig1 and ig2 sit under ig0" "${BJ}m=P['pages'][1]['pages'];m[1].setdefault('pages',[]).extend([m.pop(2),m.pop(2)]);$WB"
+mut "Media order changed: Personal is not first" "${BJ}m=P['pages'][1]['pages'];m.append(m.pop(0));$WB"
 mut "the SuperApp target pers-profiles is no longer a declared page" "${BJ}P['pages'][0]['id']='pers-media';P['groups'][0]['pages'][0]='pers-media';$WB"
 mut "the Instagram alias is dropped" "${BJ}U['renamed']['pages'].pop('pers/pers-instagram');$WB"
 mut "a Media page file is gone (Pinterest)" 'import os,sys;os.remove(sys.argv[1]+"/data/ui/pers/pers-profiles/pinterest.json")'

@@ -55,9 +55,9 @@ if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
-if labels(secs.get("pers", {}).get("pages", [])) != [("pers-profiles", "Media"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50")]:
+if labels(secs.get("pers", {}).get("pages", [])) != [("dms-top", "DMs"), ("pers-profiles", "Media"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50")]:
     bad("tree", "Pers is not Media, Health, Astro, DD, Geo, Endurance, Personal Growth, Community, By 30, By 40, By 50 (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["pers-profiles", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"])]:
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["dms-top", "pers-profiles", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"])]:
     bad("tree", "Pers is not two rows: Profiles | Media Health Astro DD over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976)")
 if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "shelf", "vinyl", "bar", "menu", "theater", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
     bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
@@ -309,7 +309,7 @@ mutant parity "a page is dropped from Pers (Astro)" "rm data/ui/pers/astro.json;
 mutant parity "a tile target inside a page changes" "sed -i 's#\"extapp:cloud-account\"#\"extapp:cloud-mail\"#' data/ui/buro/account.json"
 mutant parity "the Health metric taxonomy loses a metric" "$J \"$BJ;S['pers']['metrics'].pop(0);$W_\""
 mutant parity "the Achieves migration is dropped" "$J \"$BJ;S['pers'].pop('migration');$W_\""
-mutant parity "the ig0 page (the old Instagram content) is dropped" "rm data/ui/pers/pers-profiles/ig0.json; $J \"$BJ;S['pers']['pages'][0]['pages'].pop(1);$W_\""
+mutant parity "the ig0 page (the old Instagram content) is dropped" "rm data/ui/pers/pers-profiles/ig0.json; $J \"$BJ;S['pers']['pages'][1]['pages'].pop(1);$W_\""
 mutant parity "a moved page is left behind as a copy in the old folder" "mkdir -p data/ui/health && cp data/ui/pers/health/trackers/tracked.json data/ui/health/tracked.json"
 mutant parity "a page is silently relabelled" "$J \"$BJ;[q.update(label='Moods') for p in S['pers']['pages'] if p['id']=='health' for t in p['pages'] if t['id']=='trackers' for q in t['pages'] if q['id']=='hr'];$W_\""
 mutant parity "the removed Prof > More folder is back (#1937)" "mkdir -p data/ui/prof/prof-profiles && echo '[]' > data/ui/prof/prof-profiles/work.json"
@@ -318,7 +318,7 @@ mutant renamed "an old page has no rename entry" "$J \"$BJ;U['renamed']['pages']
 mutant renamed "a rename names a page that does not exist" "$J \"$BJ;U['renamed']['pages']['health/home']='pers/nope';$W_\""
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
 mutant renamed "the old Social tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/social');$W_\""
-mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/pers-profiles/orkut.json; $J \"$BJ;S['pers']['pages'][0]['pages'].pop();$W_\""
+mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/pers-profiles/orkut.json; $J \"$BJ;S['pers']['pages'][1]['pages'].pop();$W_\""
 mutant renamed "the section alias is gone" "$J \"$BJ;U['renamed']['sections'].pop('health');$W_\""
 mutant renamed "a rename sends a page to a section that is not declared" "$J \"$BJ;U['renamed']['sections']['socials']='social';$W_\""
 mutant renamed "LegacyRoutes stops applying ui.renamed" "sed -i 's/table.pages\\[key\\]/table.pagesX[key]/' app/src/main/java/com/diegonmarcos/cloudme/LegacyRoutes.kt"

@@ -272,6 +272,20 @@
       "sot_url": "https://diegonmarcos.github.io/mySocials/dms.html"
     },
     {
+      "id": "pers-dms-top",
+      "section": "pers",
+      "kind": "page",
+      "label": "DMs",
+      "source": {
+        "literal": "https://diegonmarcos.github.io/mySocials/dms.html?nav=profiles"
+      },
+      "path": [
+        "dms-top"
+      ],
+      "url": "https://diegonmarcos.github.io/mySocials/dms.html?nav=profiles",
+      "sot_url": "https://diegonmarcos.github.io/mySocials/dms.html?nav=profiles"
+    },
+    {
       "id": "pers-astro",
       "section": "pers",
       "kind": "social",

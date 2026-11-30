@@ -453,7 +453,7 @@
         "icon": "ic_nav_health",
         "nav_mode": "horizontal_two_rows",
         "groups": [
-          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["pers-profiles", "health", "astro", "dd"]},
+          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["dms-top", "pers-profiles", "health", "astro", "dd"]},
           {"id": "achieves", "label": "Achieves", "icon": "ic_nav_achieves", "pages": ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]}
         ],
         "metrics": [
@@ -581,6 +581,11 @@
           }
         ],
         "pages": [
+          {
+            "id": "dms-top",
+            "label": "DMs",
+            "icon": "ic_p_identities"
+          },
           {
             "id": "pers-profiles",
             "label": "Media",

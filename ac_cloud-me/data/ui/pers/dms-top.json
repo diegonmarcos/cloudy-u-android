@@ -1,0 +1,9 @@
+[
+  {
+    "kind": "fragment",
+    "id": "web",
+    "_doc": "#1999 Pers > Profiles > DMs: first item of the Profiles row, before Media. The same mySocials page as the Media > DMs sub-tab (#1976), kept there too (nothing removed); the ?nav=profiles query only keeps the two embeds distinct (a test forbids two tabs embedding one URL) and the static page ignores it.",
+    "url": "https://diegonmarcos.github.io/mySocials/dms.html?nav=profiles",
+    "link": "https://diegonmarcos.github.io/mySocials/dms.html?nav=profiles"
+  }
+]
