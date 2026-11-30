@@ -713,7 +713,7 @@ mod tests {
     #[test]
     fn a_secret_is_masked_in_every_listing_and_revealed_only_after_confirmation() {
         let dd = d();
-        let fake = "FAKE-PLACEHOLDER-VALUE-1";
+        let fake = "FAKE-TEST-VALUE-1";
         let mut st = empty();
         apply(&dd, &mut st, &json!({"service": "api", "layer": "userpass", "setting": "password", "value": fake})).unwrap();
         let real = real();

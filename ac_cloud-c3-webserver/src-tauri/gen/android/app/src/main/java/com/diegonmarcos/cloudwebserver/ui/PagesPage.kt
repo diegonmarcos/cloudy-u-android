@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudwebserver.Api
 import com.diegonmarcos.cloudwebserver.Decl
 import com.diegonmarcos.cloudwebserver.absolute
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -421,6 +422,7 @@ fun SubPage(route: String, tick: Int, bump: () -> Unit) {
                             r.optJSONArray("badges").strs().forEach { Badge(it) }
                         }
                         r.optJSONArray("lines").strs().filter { it.isNotBlank() && it != "null" }.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        r.objs("secrets").forEach { sc -> SecretRow(r.optString("key"), sc) }
                         val links = r.objs("links"); val acts = r.objs("actions")
                         if (links.isNotEmpty() || acts.isNotEmpty()) ChipRow(inset = false) {
                             links.forEach { l -> Chip(l.str("label") + " ↗", "c3_sub_link") { openLink(ctx, l.optString("href"), actions) } }
@@ -431,5 +433,31 @@ fun SubPage(route: String, tick: Int, bump: () -> Unit) {
             }
         }
         p.optJSONObject("form")?.let { FormCard(it, actions) }
+    }
+}
+
+/** #2001 an auth secret row: masked by default; Reveal asks the server for the value at that moment (Api.AUTH_REVEAL), Hide drops it again, Copy copies it. */
+@Composable
+fun SecretRow(key: String, sc: JSONObject) {
+    val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var shown by remember { mutableStateOf<String?>(null) }
+    val parts = key.split(".")
+    fun ask(then: (String) -> Unit) {
+        scope.launch {
+            val body = JSONObject().put("service", parts.getOrElse(0) { "" }).put("layer", parts.getOrElse(1) { "" }).put("setting", sc.optString("setting"))
+                .put("confirm", "reveal $key.${sc.optString("setting")}")
+            when (val r = Api.post(Api.AUTH_REVEAL, body)) {
+                is Api.Reply.Ok -> (r.value as? JSONObject)?.optString("value")?.let(then)
+                is Api.Reply.Err -> toast(ctx, r.reason)
+            }
+        }
+    }
+    val set = sc.optBoolean("set", false)
+    Text(sc.optString("label") + ": " + (shown ?: if (set) "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 " + sc.optString("fp") else "not set"),
+        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (set) ChipRow(inset = false) {
+        Chip(if (shown == null) "Reveal" else "Hide", "c3_secret_reveal") { if (shown == null) ask { shown = it } else shown = null }
+        Chip("Copy", "c3_secret_copy") { ask { copyText(ctx, sc.optString("label"), it) } }
     }
 }

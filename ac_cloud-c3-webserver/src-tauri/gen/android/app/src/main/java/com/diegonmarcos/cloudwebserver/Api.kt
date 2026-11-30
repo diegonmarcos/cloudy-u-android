@@ -39,6 +39,8 @@ object Api {
     const val ROOTS = "/__app__/api/roots"
     const val ROOTS_LS = "/__app__/api/roots/ls"
     const val ADB_SHELL = "/__app__/api/adb-shell"
+    /** #2001 the value of one auth secret, asked only when the owner taps Reveal / Copy (never part of a page JSON). */
+    const val AUTH_REVEAL = "/__app__/api/auth/reveal"
     const val CONFIGS_OPEN = "/__app__/api/configs-open"
     const val OPEN = "/__app__/api/open"
 

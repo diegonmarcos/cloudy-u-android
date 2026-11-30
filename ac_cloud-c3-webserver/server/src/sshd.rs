@@ -149,18 +149,18 @@ pub fn start(policy: Policy) -> Result<u16, String> {
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
     let host_key = load_host_key(&policy.host_key)?;
-    let methods = [MethodKind::PublicKey];
     if let Ok(mut f) = FACTS.lock() {
         *f = Some(Facts {
             fingerprint: Some(host_key.public_key().fingerprint(russh::keys::ssh_key::HashAlg::Sha256).to_string()),
             authorized_keys: policy.keys.len(),
             host_key_path: policy.host_key.as_ref().map(|p| p.display().to_string()),
-            methods: methods.iter().map(|m| match m { MethodKind::PublicKey => "publickey".to_string(), _ => "other".to_string() }).collect(),
+            // the one method the engine offers, set on the config line below (only_public_key_auth_is_offered pins it)
+            methods: vec!["publickey".to_string()],
         });
     }
     let mut config = Config::default();
     config.keys = vec![host_key];
-    config.methods = MethodSet::from(&methods[..]);
+    config.methods = MethodSet::from(&[MethodKind::PublicKey][..]);
     config.auth_rejection_time = std::time::Duration::from_secs(1);
     config.auth_rejection_time_initial = Some(std::time::Duration::from_millis(0));
     config.inactivity_timeout = Some(std::time::Duration::from_secs(12 * 3600));

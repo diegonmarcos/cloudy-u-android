@@ -577,7 +577,7 @@ function renderSubRow(r) {
     var sv = r.key.split('.');
     return '<div class="sec" data-secret data-svc="' + esc(sv[0]) + '" data-layer="' + esc(sv[1]) + '" data-setting="' + esc(x.setting) + '"><span class="sum">' + esc(x.label) + ': </span>' +
       '<span class="sv" data-sv>' + (x.set ? '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 ' + esc(x.fp || '') : 'not set') + '</span>' +
-      (x.set ? ' <button data-reveal>Reveal</button> <button data-copy-secret>Copy</button>' : '') + '</div>';
+      (x.set ? ' <button data-secret-reveal>Reveal</button> <button data-secret-copy>Copy</button>' : '') + '</div>';
   }).join('');
   return '<div class="row"' + (r.state ? ' data-auth-state="' + esc(r.state) + '"' : '') + '><div class="v">' + head + '<div class="lines">' + lines + '</div>' + secrets + links + acts + '</div></div>';
 }
@@ -1245,17 +1245,17 @@ if (typeof module !== 'undefined') {
       return;
     }
     if (ev.target.closest('[data-rescan]')) { post('/__app__/api/served', { op: 'rescan' }).then(function () { toast('Rescanned'); refreshTab(); }).catch(function (e) { toast(e.message, true); }); return; }
-    var secBtn = ev.target.closest('[data-reveal], [data-copy-secret]');
+    var secBtn = ev.target.closest('[data-secret-reveal], [data-secret-copy]');
     if (secBtn) {   // #2001 reveal / copy ask the server for the value at that moment; hiding drops it from the page again
       var box2 = secBtn.closest('[data-secret]'); var sv = box2.querySelector('[data-sv]');
       var key = box2.getAttribute('data-svc') + '.' + box2.getAttribute('data-layer') + '.' + box2.getAttribute('data-setting');
-      if (secBtn.hasAttribute('data-reveal') && box2.getAttribute('data-shown') === '1') {
+      if (secBtn.hasAttribute('data-secret-reveal') && box2.getAttribute('data-shown') === '1') {
         sv.textContent = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'; box2.removeAttribute('data-shown'); secBtn.textContent = 'Reveal'; return;
       }
       if (!confirm('Show the value of ' + key + ' on this screen?')) return;
       post('/__app__/api/auth/reveal', { service: box2.getAttribute('data-svc'), layer: box2.getAttribute('data-layer'), setting: box2.getAttribute('data-setting'), confirm: 'reveal ' + key })
         .then(function (r) {
-          if (secBtn.hasAttribute('data-copy-secret')) { copyText(r.value, secBtn); return; }
+          if (secBtn.hasAttribute('data-secret-copy')) { copyText(r.value, secBtn); return; }
           sv.textContent = r.value; box2.setAttribute('data-shown', '1'); secBtn.textContent = 'Hide';
         }).catch(function (e) { toast(e.message, true); });
       return;
