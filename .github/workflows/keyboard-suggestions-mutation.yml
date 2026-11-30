@@ -58,7 +58,8 @@ jobs:
         run: |
           set -u
           # the suites that pin these three tickets; add a class here with its mutants in ac_cloud-keyboard/ci/suggestions-mutants.txt
-          suite() { gradle --no-daemon -p "$WORK_DIR" :libs:keyboard:testDebugUnitTest \
+          # cleanTest + no build cache: several tests READ source files of other modules (WriterSurface, the app), which Gradle does not track as inputs
+          suite() { gradle --no-daemon -p "$WORK_DIR" :libs:keyboard:cleanTestDebugUnitTest :libs:keyboard:testDebugUnitTest --no-build-cache \
             --tests 'helium314.keyboard.latin.settings.AlwaysOnSuggestionsTest' \
             --tests 'helium314.keyboard.latin.keylogger.KeyloggerTest' --tests 'helium314.keyboard.settings.KbNavDeclTest' \
             --tests 'helium314.keyboard.settings.WriterConfigsReorgTest' --tests 'helium314.keyboard.settings.KbReorgParityTest' > /tmp/suite.log 2>&1; }
