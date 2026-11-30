@@ -124,7 +124,7 @@ object FieldPolicy {
         return out
     }
 
-    fun decide(info: EditorInfo?, alwaysOn: Boolean = false): FieldDecision =
+    @JvmOverloads fun decide(info: EditorInfo?, alwaysOn: Boolean = false): FieldDecision =
         if (info == null) FieldDecision(FieldMode.NORMAL) else decide(info.inputType, info.imeOptions, texts(info), alwaysOn)
 }
 
