@@ -103,7 +103,7 @@ jobs:
           }
           FAIL=0
           openpage; sleep 6
-          shot 00-link-top
+          dump pre; shot 00-link-top
           # 1) the gate, locked: an active scan must be refused with the refusal on screen
           tap_id "wifi:scan-active" || FAIL=1; sleep 3
           scroll_to "wifi:scan:auth" || FAIL=1; sleep 1; shot 01-gate-locked-refused
