@@ -177,6 +177,7 @@ class KeyboardNavPagesTest {
     }
 
     private val before = setOf(
+        "AlwaysOnSuggestions.PREF", // #1990 Make Suggestions Always on, the one setting added since
         "AiRoutingRows.CATALOG",
         "AiRoutingRows.ENHANCE_MODEL",
         "AiRoutingRows.table(AiTask.ENHANCE)",
