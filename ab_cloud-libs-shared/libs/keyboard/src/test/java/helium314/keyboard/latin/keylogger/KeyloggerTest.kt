@@ -138,7 +138,7 @@ class KeyloggerTest {
         val c = File(kbMain, "latin/keylogger/KeystoreCipher.kt").readText()
         assertTrue(c.contains("KeyStore.getInstance(\"AndroidKeyStore\")"))
         assertTrue(c.contains("KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, \"AndroidKeyStore\")"))
-        assertTrue(c.contains("Cipher.getInstance(\"AES/GCM/NoPadding\")"))
+        assertEquals("encrypt and decrypt both use AES-GCM", 2, Regex(Regex.escape("Cipher.getInstance(\"AES/GCM/NoPadding\")")).findAll(c).count())
         assertTrue(c.contains(".setKeySize(256)"))
         assertTrue(c.contains("BLOCK_MODE_GCM"))
         assertFalse("a fresh IV per record: no caller-chosen IV", c.contains("setRandomizedEncryptionRequired(false)"))

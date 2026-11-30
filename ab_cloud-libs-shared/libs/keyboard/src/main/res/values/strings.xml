@@ -1674,4 +1674,9 @@ New dictionary:
     <!-- #1990 Make Suggestions Always on -->
     <string name="prefs_suggestions_always_on">Make Suggestions Always on</string>
     <string name="prefs_suggestions_always_on_summary">Show word suggestions and learn new words in every field, including password, web and no-personalised-learning fields. Turn off to let apps suppress suggestions and learning again.</string>
+    <!-- #1992 Suggestions: learning tools -->
+    <string name="suggestion_learning_title">Suggestion learning tools</string>
+    <string name="suggestion_learning_words">Learned words</string>
+    <string name="suggestion_learning_controls">Learning controls</string>
+    <string name="suggestion_learning_sources">Learning sources</string>
 </resources>

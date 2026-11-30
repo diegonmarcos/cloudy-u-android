@@ -100,7 +100,9 @@ enum class KbTab(val id: String, val label: String, val icon: String, val pages:
             NavPageDecl("advanced", "Advanced", SettingsDestination.Advanced),
             NavPageDecl("preferences", "Preferences", SettingsDestination.Preferences),
             NavPageDecl("gesture_typing", "Gesture typing", SettingsDestination.GestureTyping),
-            NavPageDecl("data_gathering", "Gesture data", SettingsDestination.DataGathering))),
+            NavPageDecl("data_gathering", "Gesture data", SettingsDestination.DataGathering),
+            // #1993 the Writer's Theme (light / dark / system) lives in the main keyboard config now, out of the Writer
+            NavPageDecl("writer_theme", "Writer theme", SettingsDestination.hostRoute("configs.appearance")))),
         NavPageDecl("languages", "Languages", SettingsDestination.Languages, listOf(
             NavPageDecl("secondary_layouts", "Secondary layouts", SettingsDestination.Layouts))),
         NavPageDecl("toolbar", "Toolbar", SettingsDestination.Toolbar),
@@ -119,33 +121,39 @@ enum class KbTab(val id: String, val label: String, val icon: String, val pages:
         NavPageDecl("writer_drafter", "Drafter", SettingsDestination.hostRoute("drafter")),
         NavPageDecl("writer_translator", "Translator", SettingsDestination.hostRoute("translator")),
         NavPageDecl("writer_grammar", "Grammar", SettingsDestination.hostRoute("grammar")),
-        NavPageDecl("writer_tools", "Tools", SettingsDestination.hostRoute("tools"), listOf(
-            NavPageDecl("writer_tools_enhance", "Text Enhancements", SettingsDestination.hostRoute("tools.enhance")),
-            NavPageDecl("writer_tools_translation", "Translation", SettingsDestination.hostRoute("tools.translation")),
-            NavPageDecl("writer_tools_grammar", "Grammar check", SettingsDestination.hostRoute("tools.grammar")),
-            NavPageDecl("writer_tools_ai_routing", "AI routing", SettingsDestination.hostRoute("tools.ai_routing")),
-            NavPageDecl("writer_tools_routes", "Routes", SettingsDestination.hostRoute("tools.routes")))),
         NavPageDecl("voice_transcription", "Voice Transcription", SettingsDestination.hostRoute("dictation")),
-        // Configs Writer: EVERY config page of Writer, by topic, the very last page of Writer (landing = the Writer app's own configs page)
+        // Configs Writer: EVERY config page of Writer, by topic, the very last page of Writer. #1993 the former Tools pages (a second copy of the
+        // same topics) are folded in here, each under its topic; Model, OCR and Routes sit inside AI routing; Theme lives in the main Keyboard
+        // config (Keyboard > Settings). The landing is the Writer's own configs menu (host page "settings", embedded), never the main keyboard Config menu.
         NavPageDecl("writer_configs", "Configs Writer", SettingsDestination.hostRoute("settings"), listOf(
             // topic: text tools (enhance, draft answer, summarise)
             NavPageDecl("kb_writing_tools", "Text enhancement", SettingsDestination.TextEnhance, listOf(
                 NavPageDecl("kb_drafter", "Draft Answer", SettingsDestination.DraftAnswer),
-                NavPageDecl("kb_summarise", "Summarise", SettingsDestination.TextResume))),
+                NavPageDecl("kb_summarise", "Summarise", SettingsDestination.TextResume),
+                NavPageDecl("writer_tools_enhance", "Writer enhancement", SettingsDestination.hostRoute("tools.enhance")))),
             // topic: translation
-            NavPageDecl("kb_translator", "Translation", SettingsDestination.Translation),
+            NavPageDecl("kb_translator", "Translation", SettingsDestination.Translation, listOf(
+                NavPageDecl("writer_tools_translation", "Writer translation", SettingsDestination.hostRoute("tools.translation")))),
             // topic: grammar
-            NavPageDecl("kb_grammar", "Grammar Check", SettingsDestination.GrammarCheck),
+            NavPageDecl("kb_grammar", "Grammar Check", SettingsDestination.GrammarCheck, listOf(
+                NavPageDecl("writer_tools_grammar", "Writer grammar", SettingsDestination.hostRoute("tools.grammar")))),
             // topic: autocomplete and corrections (the Autocomplete page with its user-data tables, Text correction)
             NavPageDecl("autocomplete", "Autocomplete", SettingsDestination.Autocomplete, listOf(
                 NavPageDecl("text_correction", "Text correction", SettingsDestination.TextCorrection))),
+            // #1992 topic: suggestions, the full set of suggestion Configs (the originals in Text correction keep working) and the learning tools
+            NavPageDecl("writer_suggestions", "Suggestions", SettingsDestination.Suggestions, listOf(
+                NavPageDecl("suggestion_learning", "Learning tools", SettingsDestination.SuggestionLearning))),
             // topic: voice
             NavPageDecl("voice_transcription_settings", "Voice transcription settings", SettingsDestination.VoiceTranscript),
             // topic: dictionaries
             NavPageDecl("dictionary", "Dictionary", SettingsDestination.Dictionaries, listOf(
                 NavPageDecl("personal_dictionary", "Personal dictionary", SettingsDestination.PersonalDictionaries))),
-            // topic: AI routing
-            NavPageDecl("kb_ai_routing", "AI routing", SettingsDestination.AiRouting))),
+            // topic: AI routing, with the Writer's own routing page, the Model choice, OCR and the Routes (#1993)
+            NavPageDecl("kb_ai_routing", "AI routing", SettingsDestination.AiRouting, listOf(
+                NavPageDecl("writer_tools_ai_routing", "Writer AI routing", SettingsDestination.hostRoute("tools.ai_routing")),
+                NavPageDecl("writer_models", "Model", SettingsDestination.hostRoute("configs.models")),
+                NavPageDecl("writer_ocr", "OCR", SettingsDestination.hostRoute("configs.ocr")),
+                NavPageDecl("writer_tools_routes", "Routes", SettingsDestination.hostRoute("tools.routes")))))),
     )),
     // #1754 Grabber: the text-selection toolbar entry (ACTION_PROCESS_TEXT) and the screen selection, drawn by the host app's GrabberHost
     GRABBER("grabber", "Grabber", "search", listOf(

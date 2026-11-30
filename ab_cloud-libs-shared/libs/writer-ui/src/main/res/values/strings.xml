@@ -430,4 +430,6 @@
     <!-- #1652 page titles a host (the keyboard's Writer tab) shows as top-nav subpages. -->
     <string name="writer_page_dictation">Voice transcription</string>
     <string name="writer_page_dictionary">Dictionary</string>
+    <string name="writer_configs_title">Configs Writer</string>
+    <string name="writer_configs_summary">The Writer\'s own settings, by topic. Pick a topic on the row above.</string>
 </resources>

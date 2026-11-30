@@ -21,7 +21,7 @@ object WriterHost {
     @Composable
     fun Page(id: String) {
         val activity = LocalContext.current.componentActivity() ?: return
-        val s = surface?.takeIf { it.activity === activity } ?: WriterSurface(activity, onExit = { }).also { surface = it }
+        val s = surface?.takeIf { it.activity === activity } ?: WriterSurface(activity, onExit = { }, embedded = true).also { surface = it }
         s.Page(id)
     }
 }

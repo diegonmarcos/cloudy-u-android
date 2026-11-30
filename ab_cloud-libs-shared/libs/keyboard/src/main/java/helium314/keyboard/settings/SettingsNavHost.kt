@@ -45,6 +45,8 @@ import helium314.keyboard.settings.screens.GrammarCheckScreen
 import helium314.keyboard.settings.screens.TextEnhanceScreen
 import helium314.keyboard.settings.screens.DraftAnswerScreen
 import helium314.keyboard.settings.screens.TextResumeScreen
+import helium314.keyboard.settings.screens.SuggestionLearningScreen
+import helium314.keyboard.settings.screens.SuggestionsScreen
 import helium314.keyboard.settings.screens.TextCorrectionScreen
 import helium314.keyboard.settings.screens.ToolbarScreen
 import helium314.keyboard.settings.screens.TranslationInfoScreen
@@ -217,6 +219,12 @@ fun SettingsNavHost(
         composable(SettingsDestination.Languages) {
             LanguageScreen(onClickBack = ::goBack)
         }
+        composable(SettingsDestination.Suggestions) {
+            SuggestionsScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.SuggestionLearning) {
+            SuggestionLearningScreen(onClickBack = ::goBack)
+        }
         composable(SettingsDestination.Dictionaries) {
             DictionaryScreen(onClickBack = ::goBack)
         }
@@ -291,6 +299,8 @@ object SettingsDestination {
     const val Subtype = "subtype/"
     const val Layouts = "layouts"
     const val Dictionaries = "dictionaries"
+    const val Suggestions = "suggestions" // #1992 Writer > Configs Writer > Suggestions
+    const val SuggestionLearning = "suggestion_learning" // #1992 the learning tools
     /** #1665 the route of [preset]'s own page. */
     fun themeRoute(preset: KbThemePreset): String = when (preset) {
         KbThemePreset.DEV -> ThemeDev

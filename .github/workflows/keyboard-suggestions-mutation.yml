@@ -60,7 +60,8 @@ jobs:
           # the suites that pin these three tickets; add a class here with its mutants in ac_cloud-keyboard/ci/suggestions-mutants.txt
           suite() { gradle --no-daemon -p "$WORK_DIR" :libs:keyboard:testDebugUnitTest \
             --tests 'helium314.keyboard.latin.settings.AlwaysOnSuggestionsTest' \
-            --tests 'helium314.keyboard.latin.keylogger.KeyloggerTest' --tests 'helium314.keyboard.settings.KbNavDeclTest' > /tmp/suite.log 2>&1; }
+            --tests 'helium314.keyboard.latin.keylogger.KeyloggerTest' --tests 'helium314.keyboard.settings.KbNavDeclTest' \
+            --tests 'helium314.keyboard.settings.WriterConfigsReorgTest' --tests 'helium314.keyboard.settings.KbReorgParityTest' > /tmp/suite.log 2>&1; }
           sub() { python3 -c 'import sys; p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, "anchor missing: " + a; open(p, "w").write(s.replace(a, b, 1))' "$3" "$1" "$2"; }
           suite || { tail -80 /tmp/suite.log; echo "::error::the real tree is RED"; exit 1; }
           echo "real tree: GREEN"

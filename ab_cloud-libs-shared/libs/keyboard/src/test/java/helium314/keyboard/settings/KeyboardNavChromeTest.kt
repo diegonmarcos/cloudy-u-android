@@ -71,7 +71,7 @@ class KeyboardNavChromeTest {
         val routes = KbTab.WRITER.allPages.map { it.route }.toSet()
         listOf(
             "enhancer", "drafter", "translator", "grammar", // its former bottom nav (Home is removed from the keyboard's Writer: its content moved under Voice Transcription)
-            "tools", "tools.enhance", "tools.translation", "tools.grammar", "tools.ai_routing", "tools.routes", // Tools
+            "tools.enhance", "tools.translation", "tools.grammar", "tools.ai_routing", "tools.routes", // Tools
             "dictation", "settings", // Listen and its configs
         ).forEach { assertTrue(it, SettingsDestination.hostRoute(it) in routes) }
         assertFalse("Home is removed from the keyboard's Writer", SettingsDestination.hostRoute("home") in routes)

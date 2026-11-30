@@ -358,4 +358,6 @@
     <!-- #1652 page titles a host (the keyboard's Writer tab) shows as top-nav subpages. -->
     <string name="writer_page_dictation">Transcripción de voz</string>
     <string name="writer_page_dictionary">Diccionario</string>
+    <string name="writer_configs_title">Configs Writer</string>
+    <string name="writer_configs_summary">Los ajustes propios del Writer, por tema. Elige un tema en la fila de arriba.</string>
 </resources>

@@ -38,8 +38,10 @@ class KbReorgParityTest {
     private val after: Map<String, String> = KbTab.entries.flatMap { it.allPages }.associate { it.id to it.route }
 
     @Test fun everyPreviousPageIsStillReachableWithItsRoute_exceptHome() {
-        before.filterKeys { it != "writer_home" }.forEach { (id, route) -> assertEquals("page $id", route, after[id]) }
-        assertFalse("Home is the one removal", "writer_home" in after)
+        // #1993 the Tools INDEX page (host/tools, a list of the five Tools pages) is the owner-named duplicate: gone; its five pages are re-homed under Configs Writer
+        before.filterKeys { it != "writer_home" && it != "writer_tools" }.forEach { (id, route) -> assertEquals("page $id", route, after[id]) }
+        assertFalse("Home is a removal", "writer_home" in after)
+        assertFalse("the Tools index is a removal", "writer_tools" in after)
         assertFalse("host/home" in after.values)
     }
 
@@ -47,7 +49,8 @@ class KbReorgParityTest {
         // the reorg adds structure, not pages; #1754 added exactly the two Grabber pages (a new feature, nothing re-homed)
         // #1781 added exactly the two HandWrite pages
         // #1991 added exactly Home (the first bottom-nav icon) and Keylogger (Textboards, beside Clipboard)
-        assertEquals(setOf("grabber_text", "grabber_screen", "handwrite_settings", "handwrite_practice", "home_configs", "keylogger"), after.keys - before.keys)
+        assertEquals(setOf("grabber_text", "grabber_screen", "handwrite_settings", "handwrite_practice", "home_configs", "keylogger",
+            "writer_theme", "writer_models", "writer_ocr", "writer_suggestions", "suggestion_learning"), after.keys - before.keys) // #1992 #1993
     }
 
     @Test fun autocompleteAndTextCorrectionLiveUnderConfigsWriter() {

@@ -261,6 +261,8 @@ class WriterSurface(
     private val onExit: () -> Unit = { activity.finish() },
     /** #1652 pages the HOST owns, by id (the keyboard's user Dictionary): [Page] draws these for an id it does not know. */
     private val hostPages: Map<String, @Composable () -> Unit> = emptyMap(),
+    /** #1993 true when a host app (the keyboard's Writer tab) embeds the surface: its "settings" page is the Writer's own configs menu, never the host app's General / Perms / About. */
+    private val embedded: Boolean = false,
 ) : ContextWrapper(activity) {
 
     // #1418 the four tool tabs' boxes, kept across tab switches (WYSIWYG by default).
@@ -539,6 +541,9 @@ class WriterSurface(
         PAGE_TOOL_GRAMMAR -> getString(R.string.settings_screen_grammar)
         PAGE_TOOL_AI_ROUTING -> getString(R.string.settings_screen_ai_routing)
         PAGE_TOOL_ROUTES -> getString(R.string.settings_screen_routes)
+        PAGE_CFG_APPEARANCE -> getString(R.string.theme_title)
+        PAGE_CFG_MODELS -> getString(R.string.configs_page_models)
+        PAGE_CFG_OCR -> getString(R.string.ocr_title)
         PAGE_DICTATION -> getString(R.string.writer_page_dictation)
         PAGE_DICTIONARY -> getString(R.string.writer_page_dictionary)
         else -> id
@@ -566,7 +571,9 @@ class WriterSurface(
                 if (screen.value == Screen.EDITOR) EditorScreen() else DocsScreen()
             }
             PAGE_TOOLS -> ToolsScreen()
-            PAGE_CONFIGS -> ConfigsScreen()
+            PAGE_CONFIGS -> if (embedded) WriterConfigsIndex() else ConfigsScreen()
+            // #1993 the Writer's own config pages, each a page of the keyboard's Configs Writer tree (Theme in the main Config menu, Model and OCR under AI routing)
+            PAGE_CFG_APPEARANCE, PAGE_CFG_MODELS, PAGE_CFG_OCR -> ConfigsOwnPage(id.removePrefix("configs."))
             PAGE_DICTATION -> DictationPage()
             else -> {
                 val tool = remember(id) { toolPage(id) }
@@ -1642,27 +1649,54 @@ class WriterSurface(
                 // The shared pages draw their own scroll and colours.
                 FleetConfigsPageBody(id, dark, onAppConfigs = { configsPage.value = "appearance" })
             } else {
-                Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PageGutter),
-                    verticalArrangement = Arrangement.spacedBy(BlockGap),
-                ) {
-                    when (id) {
-                        "appearance" -> {
-                            KitBridge { KitSectionHeader(stringResource(R.string.theme_title), stringResource(R.string.theme_summary)) }
-                            ChoiceRow(
-                                stringResource(R.string.theme_title),
-                                null,
-                                themes(),
-                                WriterTheme.current(activity),
-                                WriterTheme.SYSTEM,
-                            ) { WriterTheme.set(activity, it) }
-                        }
-                        "models" -> { StatusCard(); ModelSection(); NoteText(stringResource(R.string.token_note)) }
-                        "ocr" -> OcrSection()
-                    }
-                    Spacer(Modifier.height(BlockGap))
+                ConfigsOwnPage(id)
+            }
+        }
+    }
+
+    /** #1993 one of the Writer's own config pages (appearance = Theme, models, ocr), scrolling, drawn by the standalone Configs strip and as a keyboard host page. */
+    @Composable
+    private fun ConfigsOwnPage(id: String) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PageGutter),
+            verticalArrangement = Arrangement.spacedBy(BlockGap),
+        ) {
+            when (id) {
+                "appearance" -> {
+                    KitBridge { KitSectionHeader(stringResource(R.string.theme_title), stringResource(R.string.theme_summary)) }
+                    ChoiceRow(
+                        stringResource(R.string.theme_title),
+                        null,
+                        themes(),
+                        WriterTheme.current(activity),
+                        WriterTheme.SYSTEM,
+                    ) { WriterTheme.set(activity, it) }
+                }
+                "models" -> { StatusCard(); ModelSection(); NoteText(stringResource(R.string.token_note)) }
+                "ocr" -> OcrSection()
+            }
+            Spacer(Modifier.height(BlockGap))
+        }
+    }
+
+    /**
+     * #1993 the landing of the keyboard's "Configs Writer": the Writer's OWN configs menu. It used to draw the host app's fleet General page
+     * (the main keyboard Config menu); it now lists the Writer config topics and nothing of the host's General / Perms / About.
+     */
+    @Composable
+    private fun WriterConfigsIndex() {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PageGutter),
+            verticalArrangement = Arrangement.spacedBy(BlockGap),
+        ) {
+            KitBridge { KitSectionHeader(stringResource(R.string.writer_configs_title), stringResource(R.string.writer_configs_summary)) }
+            WRITER_CONFIG_TOPICS.forEach { (title, summary) ->
+                Column {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            Spacer(Modifier.height(BlockGap))
         }
     }
 
@@ -2091,6 +2125,21 @@ class WriterSurface(
         const val PAGE_TOOL_GRAMMAR = "tools.grammar"
         const val PAGE_TOOL_AI_ROUTING = "tools.ai_routing"
         const val PAGE_TOOL_ROUTES = "tools.routes"
+        /** #1993 the Writer's own config pages as host pages of the keyboard's Configs Writer tree. */
+        const val PAGE_CFG_APPEARANCE = "configs.appearance"
+        const val PAGE_CFG_MODELS = "configs.models"
+        const val PAGE_CFG_OCR = "configs.ocr"
+        /** #1993 what the embedded Configs Writer menu lists (title to what it holds); the keyboard's nav declares the same topics as its subpages. */
+        val WRITER_CONFIG_TOPICS: List<Pair<String, String>> = listOf(
+            "Text enhancement" to "Enhance, Draft Answer, Summarise and the Writer's own enhancement settings",
+            "Translation" to "The translator's engines, languages and the Writer's translation settings",
+            "Grammar Check" to "Grammar mode, highlight and the Writer's grammar settings",
+            "Autocomplete" to "Autocomplete data and Text correction",
+            "Suggestions" to "Every suggestion setting and the learning tools",
+            "Voice transcription settings" to "Dictation engine and language",
+            "Dictionary" to "Dictionaries and the personal dictionary",
+            "AI routing" to "Where each task runs, with the Model choice, OCR and Routes",
+        )
         /** Voice transcription: the Listen (dictation) panel with its transcript. */
         const val PAGE_DICTATION = "dictation"
         /** The user Dictionary: cloud-writer has none of its own, so the host supplies it through `hostPages`. */
@@ -2100,7 +2149,7 @@ class WriterSurface(
         val BOTTOM_NAV_PAGES: List<String> = WriterTabs.ORDER
         /** The Tools pages, in the order build.json::ui.sections[tools].pages declares them. */
         val TOOLS_PAGES: List<String> = listOf(PAGE_TOOL_ENHANCE, PAGE_TOOL_TRANSLATION, PAGE_TOOL_GRAMMAR, PAGE_TOOL_AI_ROUTING, PAGE_TOOL_ROUTES)
-        val ALL_PAGES: List<String> = BOTTOM_NAV_PAGES + TOOLS_PAGES + listOf(PAGE_EDITOR, PAGE_TOOLS, PAGE_CONFIGS, PAGE_DICTATION)
+        val ALL_PAGES: List<String> = BOTTOM_NAV_PAGES + TOOLS_PAGES + listOf(PAGE_EDITOR, PAGE_TOOLS, PAGE_CONFIGS, PAGE_DICTATION, PAGE_CFG_APPEARANCE, PAGE_CFG_MODELS, PAGE_CFG_OCR)
 
         /** The tool-page activity shells live in the host app (it applies the inset); the lib reaches them by their manifest name. */
         private fun activityClass(simple: String): Class<out Activity> =

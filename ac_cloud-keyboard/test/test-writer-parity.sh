@@ -43,7 +43,8 @@ BASELINE = {
     # page id of WriterSurface -> the keyboard host route id (hostRoute("<id>")) that reaches it; None = intentionally not a top-nav page
     "keyboard_routes": {
         "enhancer": "enhancer", "drafter": "drafter", "translator": "translator", "grammar": "grammar",
-        "tools": "tools", "tools.enhance": "tools.enhance", "tools.translation": "tools.translation",
+        # #1993 the Tools INDEX ("tools") is no longer a keyboard nav page (the owner-named duplicate); its five pages below are re-homed under Configs Writer
+        "tools.enhance": "tools.enhance", "tools.translation": "tools.translation",
         "tools.grammar": "tools.grammar", "tools.ai_routing": "tools.ai_routing", "tools.routes": "tools.routes",
         "dictation": "dictation", "settings": "settings",
     },
