@@ -26,7 +26,7 @@ import json, re, sys
 app, shell, build, repo = sys.argv[1:5]
 b = json.load(open(build))
 bad = []
-want = [("api", "mcp", "MCP"), ("api", "mesh", "Mesh Endpoints"), ("api", "apps", "Apps Endpoints"), ("api", "ipc", "Apps IPC"),
+want = [("api", "mcp", "MCP"), ("api", "mesh", "Mesh Endpoints"), ("api", "apps", "Apps Endpoints"), ("api", "ipc", "Apps IPC"), ("api", "auth", "Auth"), ("sshd", "auth", "Auth"),
         ("pages", "drive", "Drive"), ("pages", "terminals", "Terminals"), ("pages", "repos", "Repos"), ("pages", "git", "Git Sites")]
 got = [(p["tab"], p["id"], p["label"]) for p in b.get("subpages", [])]
 if got != want:

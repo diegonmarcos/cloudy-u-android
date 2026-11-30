@@ -125,6 +125,12 @@
             "label": "Apps IPC",
             "icon": "swap_horiz",
             "pages": []
+          },
+          {
+            "id": "auth",
+            "label": "Auth",
+            "icon": "verified_user",
+            "pages": []
           }
         ]
       },
@@ -490,6 +496,8 @@
     { "tab": "api", "id": "mesh", "label": "Mesh Endpoints", "route": "/__app__/api/sub/api-mesh" },
     { "tab": "api", "id": "apps", "label": "Apps Endpoints", "route": "/__app__/api/sub/api-apps" },
     { "tab": "api", "id": "ipc", "label": "Apps IPC", "route": "/__app__/api/sub/api-ipc" },
+    { "tab": "api", "id": "auth", "label": "Auth", "route": "/__app__/api/sub/api-auth" },
+    { "tab": "sshd", "id": "auth", "label": "Auth", "route": "/__app__/api/sub/sshd-auth" },
     { "tab": "pages", "id": "drive", "label": "Drive", "route": "/__app__/api/sub/pages-drive" },
     { "tab": "pages", "id": "terminals", "label": "Terminals", "route": "/__app__/api/sub/pages-terminals" },
     { "tab": "pages", "id": "repos", "label": "Repos", "route": "/__app__/api/sub/pages-repos" },

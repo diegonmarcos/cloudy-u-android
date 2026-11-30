@@ -569,9 +569,17 @@ function renderSubRow(r) {
   var lines = (r.lines || []).filter(function (l) { return l; }).map(function (l) { return '<div class="sum">' + esc(l) + '</div>'; }).join('');
   var links = (r.links || []).length ? '<div class="links">' + r.links.map(function (l) { return '<a href="' + esc(l.href) + '">' + esc(l.label) + '</a>'; }).join('') + '</div>' : '';
   var acts = (r.actions || []).length ? '<div class="acts">' + r.actions.map(function (a, i) {
-    return '<button data-act="' + i + '" data-post="' + esc(a.post) + '" data-body="' + esc(JSON.stringify(a.body)) + '">' + esc(a.label) + '</button>';
+    return '<button data-act="' + i + '" data-post="' + esc(a.post) + '" data-body="' + esc(JSON.stringify(a.body)) + '"' +
+      (a.confirm ? ' data-confirm="' + esc(a.confirm) + '" data-confirm-body="' + esc(JSON.stringify(a.confirm_body || {})) + '"' : '') + '>' + esc(a.label) + '</button>';
   }).join('') + '</div>' : '';
-  return '<div class="row"><div class="v">' + head + '<div class="lines">' + lines + '</div>' + links + acts + '</div></div>';
+  // #2001 a secret: masked by default, the value is fetched only when revealed (POST /__app__/api/auth/reveal), never part of the page JSON
+  var secrets = (r.secrets || []).map(function (x) {
+    var sv = r.key.split('.');
+    return '<div class="sec" data-secret data-svc="' + esc(sv[0]) + '" data-layer="' + esc(sv[1]) + '" data-setting="' + esc(x.setting) + '"><span class="sum">' + esc(x.label) + ': </span>' +
+      '<span class="sv" data-sv>' + (x.set ? '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 ' + esc(x.fp || '') : 'not set') + '</span>' +
+      (x.set ? ' <button data-reveal>Reveal</button> <button data-copy-secret>Copy</button>' : '') + '</div>';
+  }).join('');
+  return '<div class="row"' + (r.state ? ' data-auth-state="' + esc(r.state) + '"' : '') + '><div class="v">' + head + '<div class="lines">' + lines + '</div>' + secrets + links + acts + '</div></div>';
 }
 function renderForm(f) {
   var fields = f.fields.map(function (x) {
@@ -1027,7 +1035,13 @@ if (typeof module !== 'undefined') {
         return renderHome({ power: rs[0], about: rs[1], health: rs[2], served: rs[3], sshd: rs[4], serving: rs[5] });
       });
     },
-    sshd: function () { return j('/__app__/api/sshd').then(function (d) { DOORS = d; return renderSshd(d); }); },
+    // #2001 SSHd = Doors (the page as before) | Auth (build.json::subpages tab sshd)
+    sshd: function () {
+      var subs = [{ id: 'doors', label: 'Doors' }].concat(subsOf(SUBPAGES, 'sshd'));
+      var cur = subs.filter(function (p) { return p.id === subPage.sshd; })[0] || subs[0];
+      if (cur.id === 'doors') return j('/__app__/api/sshd').then(function (d) { DOORS = d; return renderSubNav(subs, cur.id) + renderSshd(d); });
+      return j(cur.route).then(function (pg) { return renderSubNav(subs, cur.id) + renderSubPage(pg); });
+    },
     configs: function () {
       var head = renderCfgTabs(cfgPage);
       if (cfgPage === 'engines') return j('/__app__/api/engines').then(function (l) { return head + renderEngines(l); });
@@ -1128,6 +1142,17 @@ if (typeof module !== 'undefined') {
     lastY = y;
   }, { passive: true });
   function refreshTab() { if (CUR) show(CUR, false); }
+  // #2001 the connected-users list refreshes by itself (every 5 s) while an Auth page is open; the rest of the page, and any revealed value, is left alone.
+  setInterval(function () {
+    var h = Array.prototype.filter.call($main.querySelectorAll('section > h2'), function (x) { return x.textContent.indexOf('Connected users') === 0; })[0];
+    if (!h || !CUR || (CUR !== 'api' && CUR !== 'sshd') || subPage[CUR] !== 'auth') return;
+    var sub = subsOf(SUBPAGES, CUR).filter(function (p) { return p.id === 'auth'; })[0];
+    if (!sub) return;
+    j(sub.route).then(function (pg) {
+      var g = pg.groups.filter(function (x) { return x.title.indexOf('Connected users') === 0; })[0];
+      if (g && h.parentNode) h.parentNode.innerHTML = '<h2>' + esc(g.title) + '</h2>' + (g.rows.length ? g.rows.map(renderSubRow).join('') : '<div class="note">none</div>');
+    }).catch(function () {});
+  }, 5000);
   $main.addEventListener('change', function (ev) {
     var box = ev.target.closest('.form');
     if (box && ev.target.getAttribute('data-f') === 'source') loadRepoList(box);
@@ -1220,10 +1245,30 @@ if (typeof module !== 'undefined') {
       return;
     }
     if (ev.target.closest('[data-rescan]')) { post('/__app__/api/served', { op: 'rescan' }).then(function () { toast('Rescanned'); refreshTab(); }).catch(function (e) { toast(e.message, true); }); return; }
+    var secBtn = ev.target.closest('[data-reveal], [data-copy-secret]');
+    if (secBtn) {   // #2001 reveal / copy ask the server for the value at that moment; hiding drops it from the page again
+      var box2 = secBtn.closest('[data-secret]'); var sv = box2.querySelector('[data-sv]');
+      var key = box2.getAttribute('data-svc') + '.' + box2.getAttribute('data-layer') + '.' + box2.getAttribute('data-setting');
+      if (secBtn.hasAttribute('data-reveal') && box2.getAttribute('data-shown') === '1') {
+        sv.textContent = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'; box2.removeAttribute('data-shown'); secBtn.textContent = 'Reveal'; return;
+      }
+      if (!confirm('Show the value of ' + key + ' on this screen?')) return;
+      post('/__app__/api/auth/reveal', { service: box2.getAttribute('data-svc'), layer: box2.getAttribute('data-layer'), setting: box2.getAttribute('data-setting'), confirm: 'reveal ' + key })
+        .then(function (r) {
+          if (secBtn.hasAttribute('data-copy-secret')) { copyText(r.value, secBtn); return; }
+          sv.textContent = r.value; box2.setAttribute('data-shown', '1'); secBtn.textContent = 'Hide';
+        }).catch(function (e) { toast(e.message, true); });
+      return;
+    }
     var act = ev.target.closest('[data-act]');
     if (act && act.disabled) return;
     if (act) {
-      post(act.getAttribute('data-post'), JSON.parse(act.getAttribute('data-body'))).then(function (r) { toast(r.url ? 'Serving ' + r.url : 'Done'); refreshTab(); }).catch(function (e) { toast(e.message, true); });
+      var abody = JSON.parse(act.getAttribute('data-body'));
+      if (act.hasAttribute('data-confirm')) {   // #2001 a protective layer is turned off only after an explicit confirmation
+        if (!confirm(act.getAttribute('data-confirm'))) return;
+        var cb = JSON.parse(act.getAttribute('data-confirm-body') || '{}'); Object.keys(cb).forEach(function (k) { abody[k] = cb[k]; });
+      }
+      post(act.getAttribute('data-post'), abody).then(function (r) { toast(r.url ? 'Serving ' + r.url : 'Done'); refreshTab(); }).catch(function (e) { toast(e.message, true); });
       return;
     }
     var submit = ev.target.closest('[data-submit]');

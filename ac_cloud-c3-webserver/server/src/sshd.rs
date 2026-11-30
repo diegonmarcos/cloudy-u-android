@@ -106,6 +106,8 @@ pub struct Facts {
     pub fingerprint: Option<String>,
     pub authorized_keys: usize,
     pub host_key_path: Option<String>,
+    /// #2001 the auth methods the embedded sshd really offers (what the Auth page's enforcement state is derived from).
+    pub methods: Vec<String>,
 }
 
 static FACTS: Mutex<Option<Facts>> = Mutex::new(None);
@@ -147,16 +149,18 @@ pub fn start(policy: Policy) -> Result<u16, String> {
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
     let host_key = load_host_key(&policy.host_key)?;
+    let methods = [MethodKind::PublicKey];
     if let Ok(mut f) = FACTS.lock() {
         *f = Some(Facts {
             fingerprint: Some(host_key.public_key().fingerprint(russh::keys::ssh_key::HashAlg::Sha256).to_string()),
             authorized_keys: policy.keys.len(),
             host_key_path: policy.host_key.as_ref().map(|p| p.display().to_string()),
+            methods: methods.iter().map(|m| match m { MethodKind::PublicKey => "publickey".to_string(), _ => "other".to_string() }).collect(),
         });
     }
     let mut config = Config::default();
     config.keys = vec![host_key];
-    config.methods = MethodSet::from(&[MethodKind::PublicKey][..]);
+    config.methods = MethodSet::from(&methods[..]);
     config.auth_rejection_time = std::time::Duration::from_secs(1);
     config.auth_rejection_time_initial = Some(std::time::Duration::from_millis(0));
     config.inactivity_timeout = Some(std::time::Duration::from_secs(12 * 3600));
@@ -221,9 +225,15 @@ async fn accept_loop(listener: TcpListener, config: Arc<Config>, policy: Policy,
                     drop(sock);
                     continue;
                 }
+                // #2001 the owner's extra IP restrictions (Auth > IP restrictions); loopback is never refused
+                if !crate::auth::ip_permitted("sshd", peer.ip()) {
+                    note(&format!("dropped {} (Auth: IP restriction)", peer.ip()));
+                    drop(sock);
+                    continue;
+                }
                 note(&format!("accepted {}", peer.ip()));
                 let _ = sock.set_nodelay(true);
-                let handler = Conn { keys: keys.clone(), ptys: HashMap::new(), shells: HashMap::new(), rt: tokio::runtime::Handle::current() };
+                let handler = Conn { peer: peer.ip(), sid: None, keys: keys.clone(), ptys: HashMap::new(), shells: HashMap::new(), rt: tokio::runtime::Handle::current() };
                 let config = config.clone();
                 tokio::spawn(async move {
                     if let Ok(s) = russh::server::run_stream(config, sock, handler).await {
@@ -250,6 +260,9 @@ struct Shell {
 }
 
 struct Conn {
+    /// #2001 the connecting address and the connected-users entry opened at login (closed on drop).
+    peer: IpAddr,
+    sid: Option<u64>,
     keys: Arc<Vec<PublicKey>>,
     ptys: HashMap<ChannelId, Pty>,
     shells: HashMap<ChannelId, Shell>,
@@ -258,6 +271,9 @@ struct Conn {
 
 impl Drop for Conn {
     fn drop(&mut self) {
+        if let Some(id) = self.sid.take() {
+            crate::auth::session_close(id);
+        }
         for (_, s) in self.shells.drain() {
             unsafe { libc::kill(s.pid, libc::SIGHUP) };
         }
@@ -342,8 +358,12 @@ impl Handler for Conn {
         Ok(if authorized(&self.keys, offer.public_key) { Auth::Accept } else { Auth::reject() })
     }
 
-    async fn auth_publickey(&mut self, _user: &str, key: VerifiedPublicKey<'_>) -> Result<Auth, Self::Error> {
+    async fn auth_publickey(&mut self, user: &str, key: VerifiedPublicKey<'_>) -> Result<Auth, Self::Error> {
         let ok = authorized(&self.keys, key.public_key);
+        if ok && self.sid.is_none() {
+            let fp = key.public_key.fingerprint(russh::keys::ssh_key::HashAlg::Sha256).to_string();
+            self.sid = Some(crate::auth::session_open("sshd", &format!("{} ({})", user, fp), "publickey", &self.peer.to_string()));
+        }
         note(if ok { "auth: key accepted" } else { "auth: key refused" });
         Ok(if ok { Auth::Accept } else { Auth::reject() })
     }
@@ -517,6 +537,9 @@ mod tests {
             let mut c = russh::client::connect(cfg.clone(), ("127.0.0.1", port), Cli).await.expect("connect");
             let r = c.authenticate_publickey("u", russh::keys::PrivateKeyWithHashAlg::new(good.clone(), None)).await.unwrap();
             assert!(r.success(), "the seeded key is accepted");
+            // #2001 a real login shows in the connected-users list: who, the layer, the peer
+            let who = crate::auth::live("sshd");
+            assert!(who.iter().any(|x| x.layer == "publickey" && x.peer == "127.0.0.1" && x.who.starts_with("u (SHA256:")), "the login is listed: {:?}", who);
             let mut ch = c.channel_open_session().await.unwrap();
             ch.exec(true, "echo sshd-ok").await.unwrap();
             let mut got = String::new();

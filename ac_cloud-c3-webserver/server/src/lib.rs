@@ -19,6 +19,7 @@
 
 pub mod about;
 pub mod apis;
+pub mod auth;
 pub mod app;
 pub mod crashes;
 pub mod diag;

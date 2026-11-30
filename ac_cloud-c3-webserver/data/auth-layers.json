@@ -1,0 +1,63 @@
+{
+  "_doc": "#2001 the Auth declaration of the API and SSHD services (server/src/auth.rs). Each layer: `default_on` (what it is declared as until the owner changes it: every layer the server enforces today is ON, nothing is weakened by default), `protective` (turning it off needs an explicit confirmed action), `relaxable` (false = the server has no code path that relaxes it: it stays enforced and cannot be switched off here), `probe` (WHICH real server state decides its enforcement; `none` = no enforcement code exists, so it can only ever read 'declared (not yet enforced)'), `settings` (id, kind: cidr_list | text | secret | info; a `secret` is held only in the app's private store or the live server, never in this file). The enforcement state is computed at request time from the server's real state, never read from here. Add a layer by adding an object to a service's `layers`.",
+  "services": [
+    {
+      "id": "api", "label": "API",
+      "layers": [
+        { "id": "geofence", "label": "Geo-fence", "kind": "geofence", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "Allowed regions. The phone has no GeoIP source, so nothing enforces this yet; the fleet geo-fence lives at the edge (rules/security.md).",
+          "settings": [ { "id": "regions", "kind": "text", "label": "Allowed regions (ISO country codes, comma separated)" } ] },
+        { "id": "ip", "label": "IP restrictions", "kind": "ip", "default_on": true, "protective": true, "relaxable": true, "probe": "api_ip",
+          "note": "The mesh listener answers mesh peers only (fixed). Allow narrows it further (a non-empty list admits only those CIDRs); deny always refuses its CIDRs.",
+          "settings": [ { "id": "allow", "kind": "cidr_list", "label": "Allow CIDRs (empty = every mesh peer)" }, { "id": "deny", "kind": "cidr_list", "label": "Deny CIDRs" } ] },
+        { "id": "token", "label": "Fleet bearer token", "kind": "token", "default_on": true, "protective": true, "relaxable": false, "probe": "api_bearer",
+          "note": "Authorization: Bearer on every path of :8004 (constant-time compare; no token set = 503, never open). The token is owned by this app (#1835).",
+          "settings": [ { "id": "scope", "kind": "info", "label": "Scope", "value": "fleet: every path of the mesh listener, /mcp and /ipc" }, { "id": "fleet_token", "kind": "secret", "label": "Fleet token", "source": "live:fleet_token" } ] },
+        { "id": "oauth", "label": "Web OAuth (fleet SSO / authelia OIDC, Cloudflare One)", "kind": "oauth", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "Fleet SSO (authelia OIDC #1147, Cloudflare One #994). This listener has no OIDC verifier yet.",
+          "settings": [ { "id": "issuer", "kind": "text", "label": "OIDC issuer URL" }, { "id": "client_id", "kind": "text", "label": "Client id" }, { "id": "client_secret", "kind": "secret", "label": "Client secret", "source": "store" } ] },
+        { "id": "userpass", "label": "Username + password", "kind": "password", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "No basic-auth code exists on this listener.",
+          "settings": [ { "id": "username", "kind": "text", "label": "Username" }, { "id": "password", "kind": "secret", "label": "Password", "source": "store" } ] },
+        { "id": "otp", "label": "OTP / TOTP", "kind": "otp", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "No TOTP verifier exists on this listener.",
+          "settings": [ { "id": "otp_seed", "kind": "secret", "label": "TOTP seed", "source": "store" } ] },
+        { "id": "passkey", "label": "Passkey (WebAuthn)", "kind": "passkey", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "No WebAuthn relying party exists on this listener.",
+          "settings": [ { "id": "rp_id", "kind": "text", "label": "Relying party id" } ] },
+        { "id": "onetime", "label": "One-use password", "kind": "onetime", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "No single-use credential check exists on this listener.",
+          "settings": [ { "id": "onetime_password", "kind": "secret", "label": "One-use password", "source": "store" } ] }
+      ]
+    },
+    {
+      "id": "sshd", "label": "SSHD",
+      "layers": [
+        { "id": "geofence", "label": "Geo-fence", "kind": "geofence", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "Allowed regions. No GeoIP source on the phone: not enforced.",
+          "settings": [ { "id": "regions", "kind": "text", "label": "Allowed regions (ISO country codes, comma separated)" } ] },
+        { "id": "ip", "label": "IP restrictions", "kind": "ip", "default_on": true, "protective": true, "relaxable": true, "probe": "sshd_ip",
+          "note": "The door's Mesh-only switch drops non-mesh sources before any SSH byte; loopback is always admitted (the local hops). Allow narrows, deny refuses.",
+          "settings": [ { "id": "allow", "kind": "cidr_list", "label": "Allow CIDRs (empty = no extra narrowing)" }, { "id": "deny", "kind": "cidr_list", "label": "Deny CIDRs" } ] },
+        { "id": "pubkey", "label": "Public key (authorized keys)", "kind": "publickey", "default_on": true, "protective": true, "relaxable": false, "probe": "sshd_pubkey",
+          "note": "The only method the embedded sshd offers: the declared fleet keys. An unknown key is refused before a signature is asked.",
+          "settings": [ { "id": "scope", "kind": "info", "label": "Scope", "value": "login on the hosted door, any user name" } ] },
+        { "id": "oauth", "label": "Web OAuth (fleet SSO / authelia OIDC, Cloudflare One)", "kind": "oauth", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "No OIDC step exists in the sshd.",
+          "settings": [ { "id": "issuer", "kind": "text", "label": "OIDC issuer URL" }, { "id": "client_id", "kind": "text", "label": "Client id" }, { "id": "client_secret", "kind": "secret", "label": "Client secret", "source": "store" } ] },
+        { "id": "userpass", "label": "Username + password", "kind": "password", "default_on": false, "protective": true, "relaxable": true, "probe": "sshd_method:password",
+          "note": "The sshd refuses password logins today (the method is not offered).",
+          "settings": [ { "id": "username", "kind": "text", "label": "Username" }, { "id": "password", "kind": "secret", "label": "Password", "source": "store" } ] },
+        { "id": "otp", "label": "OTP / TOTP", "kind": "otp", "default_on": false, "protective": true, "relaxable": true, "probe": "sshd_method:keyboardinteractive",
+          "note": "Needs keyboard-interactive, which the sshd does not offer.",
+          "settings": [ { "id": "otp_seed", "kind": "secret", "label": "TOTP seed", "source": "store" } ] },
+        { "id": "passkey", "label": "Passkey (WebAuthn / FIDO2 key)", "kind": "passkey", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "No security-key (sk-) key type check exists in the sshd.",
+          "settings": [ { "id": "rp_id", "kind": "text", "label": "Application id" } ] },
+        { "id": "onetime", "label": "One-use password", "kind": "onetime", "default_on": false, "protective": true, "relaxable": true, "probe": "none",
+          "note": "No single-use credential check exists in the sshd.",
+          "settings": [ { "id": "onetime_password", "kind": "secret", "label": "One-use password", "source": "store" } ] }
+      ]
+    }
+  ]
+}

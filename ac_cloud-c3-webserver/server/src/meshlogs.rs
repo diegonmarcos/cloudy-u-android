@@ -315,8 +315,16 @@ pub fn start(m: Mesh, stop: Arc<std::sync::atomic::AtomicBool>) -> Result<(), St
             if let Some(r) = crate::gate(crate::power::Service::Api, &crate::power::enabled_pair()) {
                 return r;
             }
+            // #2001 the bearer peers are the API's connected users (the peer was left by the filter below, on this thread)
+            let peer = crate::auth::take_peer();
+            let token = current_token();
+            if let Some(ip) = peer {
+                if authorize(req.header("authorization"), token.as_deref()).is_none() {
+                    crate::auth::session_seen("api", req.header("x-c3-peer").filter(|p| !p.is_empty() && p.len() <= 80).unwrap_or("fleet"), "token", &ip.to_string());
+                }
+            }
             match src {
-                Some(s) => route(&m, apis::apps(), req, current_token().as_deref(), &**s),
+                Some(s) => route(&m, apis::apps(), req, token.as_deref(), &**s),
                 None => Resp::json(503, "{\"error\":\"no log bridge in this process\"}".to_string()),
             }
         })
@@ -350,7 +358,7 @@ pub fn start(m: Mesh, stop: Arc<std::sync::atomic::AtomicBool>) -> Result<(), St
                     println!("c3-webserver mesh logs on http://{}:{}{}", addr, m.port, m.route);
                     let flag = Arc::new(AtomicBool::new(false));
                     let (mm, f2) = (m.clone(), flag.clone());
-                    http::listen_with(l, handler.clone(), Arc::new(move |ip| mm.is_mesh(ip)), Some(f2));
+                    http::listen_with(l, handler.clone(), Arc::new(move |ip| { crate::auth::set_peer(ip); mm.is_mesh(ip) && crate::auth::ip_permitted("api", ip) }), Some(f2));
                     held.push((addr, flag));
                 }
             }
