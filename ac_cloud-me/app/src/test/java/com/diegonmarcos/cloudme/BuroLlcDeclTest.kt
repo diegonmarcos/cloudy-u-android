@@ -44,7 +44,7 @@ class BuroLlcDeclTest {
         assertEquals("https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html", page("pers/pers-profiles", "ig0").getJSONObject(0).getString("url"))
         for ((d, p) in listOf("pers/pers-profiles" to "ig0")) assertEquals("web", page(d, p).getJSONObject(0).getString("id"))
         // nothing dropped: Pers keeps Personal, Tasks keeps Tree and Due with their groups (#1937: Prof > More, with Professional, was removed by owner order)
-        val profiles = { s: String -> sections.getValue(s).getJSONArray("pages").getJSONObject(0).getJSONArray("pages") }
+        val profiles = { s: String -> sections.getValue(s).getJSONArray("pages").getJSONObject(if (s == "pers") 1 else 0).getJSONArray("pages") }   // #1999 pers page 0 is DMs (dms-top), Media is page 1
         assertTrue("personal" in ids(profiles("pers")))
         assertEquals(listOf("roadmaps", "backlogs"), ids(sections.getValue("tasks").getJSONArray("pages")))
         assertEquals(setOf("backlogs", "roadmaps"), groups("tasks").keys)

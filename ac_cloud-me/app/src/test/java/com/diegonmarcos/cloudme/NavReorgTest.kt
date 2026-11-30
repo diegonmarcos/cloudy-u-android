@@ -58,8 +58,8 @@ class NavReorgTest {
         assertEquals(listOf("health", "trackers", "tracked"), pers.path("tracked").map { it.id })
         assertEquals(listOf("geo"), pers.path("geo").map { it.id })
         assertEquals(listOf("pers-profiles", "ig0"), pers.path("ig0").map { it.id })
-        // each container opens its first leaf; Pers opens on Media > Personal, Health on Tracked
-        assertEquals("personal", leafOf("pers", null))
+        // each container opens its first leaf; Pers opens on DMs (#1999, first of the Profiles row), Health on Tracked
+        assertEquals("dms-top", leafOf("pers", null))
         assertEquals("tracked", leafOf("pers", "health"))
         // the retired container ids resolve through ui.renamed
         assertEquals("pers" to "pers-profiles", LegacyRoutes.resolve("pers", "pers-profiles"))   // the SuperApp Me-Pers tile target stays a declared page
