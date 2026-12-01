@@ -98,7 +98,7 @@ echo "== W3: the page is the lib's, scroll and clearance wired, features present
 F="$KT/configs/WifiFragment.kt"
 grep -q 'class WifiFragment : KitComposeFragment()' "$F" && ! grep -q 'override val reportsScroll.*false' "$F" \
   && ok "WifiFragment is a KitComposeFragment that reports its scroll to the shell" || bad "WifiFragment is not a scroll-reporting KitComposeFragment"
-grep -q 'WifiPanel(controller, tab)' "$F" && grep -q 'WifiHub.controller' "$F" && grep -q 'BuildConfig.WIFI_ANALYZER_B64' "$F" \
+grep -q 'WifiPanel(controller, tab, onOpenTab' "$F" && grep -q 'WifiHub.controller' "$F" && grep -q 'BuildConfig.WIFI_ANALYZER_B64' "$F" \
   && ok "the fragment draws WifiPanel over WifiHub with build.json wifi_analyzer as the host config" || bad "the fragment does not draw the lib's panel with the host config"
 grep -q 'buildConfigField "String", "WIFI_ANALYZER_B64"' "$APP/app/build.gradle" && grep -q 'buildJson.wifi_analyzer' "$APP/app/build.gradle" \
   && ok "build.gradle bakes build.json wifi_analyzer into BuildConfig" || bad "build.json wifi_analyzer never reaches the app"
