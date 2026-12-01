@@ -394,6 +394,16 @@ mod tests {
     }
 
     #[test]
+    fn a_fresh_install_keeps_the_api_alive_by_default_2004() {
+        let d = Cfg::from_build(apis::build()).unwrap().default;
+        assert!(d.server && d.keep_alive, "Server and Keep alive default ON");
+        let st = load(Path::new("/nonexistent/power.json"), d);
+        assert!(st.sw.keep_alive && st.svc.api, "no store: keep alive ON and the API service ON");
+        assert!(may_start_from_outside(st.sw), "so the foreground service holds the :8004 door");
+        assert!(service_on(st.sw, st.svc, Service::Api));
+    }
+
+    #[test]
     fn server_off_means_no_content_listeners_but_the_admin_surface_stays_in_every_keep_alive_state() {
         for ka in [false, true] {
             let p = plan(Switches { server: false, keep_alive: ka });

@@ -190,6 +190,17 @@ pub fn plan_binds(want: &[Ipv4Addr], held: &[Ipv4Addr]) -> (Vec<Ipv4Addr>, Vec<I
     (want.iter().copied().filter(|a| !held.contains(a)).collect(), held.iter().copied().filter(|a| !want.contains(a)).collect())
 }
 
+/// #2004 the held addresses whose listener no longer answers (`alive` is the probe): they are released and bound again on the same pass,
+/// so the mesh API door re-arms itself while the service is enabled instead of staying "held" with nothing behind it.
+pub fn dead_binds(held: &[Ipv4Addr], alive: impl Fn(Ipv4Addr) -> bool) -> Vec<Ipv4Addr> {
+    held.iter().copied().filter(|a| !alive(*a)).collect()
+}
+
+/// Does something accept on `addr:port` right now? (a refused connect means the accept loop is gone)
+fn listener_alive(addr: Ipv4Addr, port: u16) -> bool {
+    std::net::TcpStream::connect_timeout(&std::net::SocketAddr::from((addr, port)), Duration::from_millis(800)).is_ok()
+}
+
 /// Every local IPv4 address of this device (getifaddrs); empty when the call fails.
 pub fn local_ipv4() -> Vec<Ipv4Addr> {
     let mut out = Vec::new();
@@ -342,6 +353,18 @@ pub fn start(m: Mesh, stop: Arc<std::sync::atomic::AtomicBool>) -> Result<(), St
                 return;
             }
             let want = m.live_binds();
+            // #2004 watchdog: a held socket that stopped answering is released so the plan below binds it again (while enabled).
+            let held_now: Vec<Ipv4Addr> = held.iter().map(|(a, _)| *a).collect();
+            let dead = dead_binds(&held_now, |a| !want.contains(&a) || listener_alive(a, m.port));
+            held.retain(|(a, f)| {
+                if dead.contains(a) {
+                    f.store(true, Ordering::SeqCst);
+                    eprintln!("c3-webserver mesh logs {}:{} stopped answering, re-arming", a, m.port);
+                    false
+                } else {
+                    true
+                }
+            });
             let have: Vec<Ipv4Addr> = held.iter().map(|(a, _)| *a).collect();
             let (add, drop) = plan_binds(&want, &have);
             held.retain(|(a, f)| {
@@ -565,6 +588,26 @@ mod tests {
         assert_eq!(plan_binds(&[ip("10.0.0.10"), ip("10.1.0.12")], &[ip("10.0.0.10"), ip("10.1.0.12")]), (vec![], vec![]), "stable: no churn");
         assert_eq!(plan_binds(&[ip("10.0.0.11"), ip("10.1.0.12")], &[ip("10.0.0.10"), ip("10.1.0.12")]), (vec![ip("10.0.0.11")], vec![ip("10.0.0.10")]), "one mesh readdressed");
         assert_eq!(plan_binds(&[], &[ip("10.0.0.10")]), (vec![], vec![ip("10.0.0.10")]), "tunnel down: everything released");
+    }
+
+    #[test]
+    fn the_watchdog_rearms_a_listener_that_exited_while_enabled_2004() {
+        let ip = |s: &str| -> Ipv4Addr { s.parse().unwrap() };
+        let (a, b) = (ip("10.0.0.10"), ip("10.1.0.12"));
+        let dead = dead_binds(&[a, b], |x| x != a);
+        assert_eq!(dead, vec![a], "the exited listener is found");
+        let have: Vec<Ipv4Addr> = [a, b].into_iter().filter(|x| !dead.contains(x)).collect();
+        assert_eq!(plan_binds(&[a, b], &have).0, vec![a], "and bound again on the same pass");
+        assert!(dead_binds(&[a, b], |_| true).is_empty(), "healthy listeners are left alone (no churn)");
+    }
+
+    #[test]
+    fn the_watchdog_probe_sees_a_closed_port_and_an_open_one_2004() {
+        let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = l.local_addr().unwrap().port();
+        assert!(listener_alive(Ipv4Addr::LOCALHOST, port));
+        drop(l);
+        assert!(!listener_alive(Ipv4Addr::LOCALHOST, port), "a closed accept loop reads as dead");
     }
 
     #[test]
