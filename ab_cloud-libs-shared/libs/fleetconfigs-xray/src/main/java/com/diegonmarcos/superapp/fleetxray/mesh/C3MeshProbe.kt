@@ -75,7 +75,8 @@ object C3MeshProbe {
 
     data class Cell(val ok: Boolean?, val text: String, val detail: String)
 
-    data class Row(val target: Target, val cells: Map<String, Cell>, val atMs: Long) {
+    /** [atMs] is when the run started; [doneMs] (#1998) when THIS row was measured (0 = not stamped), so each row shows its own time. */
+    data class Row(val target: Target, val cells: Map<String, Cell>, val atMs: Long, val doneMs: Long = 0L) {
         fun cell(id: String): Cell = cells[id] ?: Cell(null, "-", "not measured")
     }
 
@@ -123,7 +124,8 @@ object C3MeshProbe {
         fun open(url: URL, via: String): java.net.URLConnection? = null
     }
 
-    fun run(input: Input, io: Io = SystemIo, nowMs: () -> Long = System::currentTimeMillis): Report {
+    /** [onRow] (#1998) is handed each mesh row the moment it is measured, so a page can fill its table as the probes return. */
+    fun run(input: Input, io: Io = SystemIo, nowMs: () -> Long = System::currentTimeMillis, onRow: (Row) -> Unit = {}): Report {
         val steps = mutableListOf<Step>()
         val at = nowMs()
         fun timed(group: String, id: String, body: () -> String): Step {
@@ -223,7 +225,7 @@ object C3MeshProbe {
             val bad = cells.filter { (k, v) -> k != "last" && v.ok == false }.keys
             cells[OVERALL] = Cell(measured.isNotEmpty() && measured.all { it }, if (bad.isEmpty() && measured.isNotEmpty()) "OK" else "FAIL",
                 if (bad.isEmpty()) "every measured step passes" else "failing: ${bad.joinToString(", ")}")
-            Row(t, COLUMNS.associateWith { cells[it] ?: Cell(null, "-", "not measured") }, at)
+            Row(t, COLUMNS.associateWith { cells[it] ?: Cell(null, "-", "not measured") }, at, nowMs()).also(onRow)
         }
 
         // TCP :443 to each Reachability name by Android's answer (TCP/HTTPS per private name)

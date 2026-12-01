@@ -379,6 +379,9 @@ class AndroidMeshPort(context: Context) : MeshPort {
 
     override fun testFallbacks(): List<ProbeLine> = MeshTransport.test(ctx).map { ProbeLine(it.id, it.ok, it.detail) }
 
+    override fun testFallbacks(emit: (ProbeLine) -> Unit): List<ProbeLine> =
+        MeshTransport.test(ctx) { emit(ProbeLine(it.id, it.ok, it.detail)) }.map { ProbeLine(it.id, it.ok, it.detail) }
+
     override fun importText(name: String, conf: String): String {
         val r = AccountMesh.applyMesh(prefs, name, conf)
         check(r.startsWith("✓")) { r }

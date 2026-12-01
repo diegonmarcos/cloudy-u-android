@@ -414,11 +414,15 @@ object MeshTransport {
     data class Probe(val id: String, val ok: Boolean?, val detail: String)
 
     /** Every rung probed on its own, in ladder order: udp, dns, pinned, doh, relay. Blocking. */
-    fun test(ctx: Context): List<Probe> {
-        val out = ArrayList<Probe>()
+    fun test(ctx: Context, emit: (Probe) -> Unit = {}): List<Probe> {
+        // #1998 every rung is handed to [emit] the moment it is added, so the page shows each result as it returns
+        val out = object : ArrayList<Probe>() {
+            override fun add(element: Probe): Boolean = super.add(element).also { emit(element) }
+            override fun addAll(elements: Collection<Probe>): Boolean = elements.fold(false) { a, e -> add(e) || a }
+        }
         out += udpProbe(ctx)
         val relay = boot.relay
-        if (relay == null) { out += Probe("relay", false, "no TLS-443 relay is declared in data/mesh.json"); out += udpPerPeer(ctx); return out }
+        if (relay == null) { out += Probe("relay", false, "no TLS-443 relay is declared in data/mesh.json"); out += udpPerPeer(ctx); out += cloudflareProbe(); return out }
         val host = relay.host
         val pin = boot.pinned[host].orEmpty()
         val sys = DnsLadder.walk(host, listOf(DnsLadder.Rung(RUNG_SYSTEM) { InetAddress.getAllByName(it).toList() }))
@@ -491,7 +495,21 @@ object MeshTransport {
         }
         out += Probe("relay_key", key.isNotBlank(),
             if (key.isBlank()) "no relay key: ${rk.source}" else "relay key from ${rk.source} (${key.length} characters, never shown)")
+        out += cloudflareProbe()
         return out
+    }
+
+    /**
+     * #1998 Cloudflare WARP as a path of its own: the declared WARP endpoint (ui.mesh_page.cloudflare.warp.endpoint, engage.cloudflareclient.com)
+     * must resolve here. WARP is a public-VPN template, not a mesh rung, so this proves only that the path to Cloudflare can be dialled.
+     */
+    private fun cloudflareProbe(): Probe {
+        val ep = MeshDecl.baked.cloudflare.warp.endpoint
+        val host = ep.substringBeforeLast(':').trim('[', ']')
+        if (host.isBlank()) return Probe("cloudflare", false, "no Cloudflare WARP endpoint is declared")
+        val w = DnsLadder.walk(host, listOf(DnsLadder.Rung(RUNG_SYSTEM) { InetAddress.getAllByName(it).toList() }))
+        val ips = w.addrs.mapNotNull { it.hostAddress }
+        return if (w.via == null) Probe("cloudflare", false, "$host: ${w.trail}") else Probe("cloudflare", true, "$host -> ${ips.joinToString(", ")} (WARP endpoint $ep)")
     }
 
     /** #1798 Every address the relay dialer tried or skipped (Happy Eyeballs); "" from an engine too old to report them. */

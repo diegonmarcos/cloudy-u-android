@@ -101,6 +101,8 @@ interface MeshPort {
     fun setRelayKey(v: String): String
     /** Every rung probed on its own, in ladder order: Direct UDP, system DNS, pinned IP, DoH, TLS-443 relay. */
     fun testFallbacks(): List<ProbeLine>
+    /** #1998 [testFallbacks], each rung handed to [emit] the moment it returns (a port that cannot stream hands them all at the end). */
+    fun testFallbacks(emit: (ProbeLine) -> Unit): List<ProbeLine> = testFallbacks().also { it.forEach(emit) }
 
     // ── #1074 Cloudflare WARP / One (network/CloudflareWarp.kt; keys only in the encrypted CfKeyStore) ──
     fun cloudflare(): CfView
@@ -146,4 +148,5 @@ data class CfView(val warp: Boolean = false, val one: Boolean = false, val activ
 data class TransportView(val mode: String, val path: String, val detail: String, val relay: String)
 
 /** One rung of Test fallbacks ([id]: udp | dns | pinned | doh | relay); [ok] null = not testable right now, [detail] says why. */
-data class ProbeLine(val id: String, val ok: Boolean?, val detail: String)
+/** [atMs] (#1998) is when this probe returned; 0 = not stamped. */
+data class ProbeLine(val id: String, val ok: Boolean?, val detail: String, val atMs: Long = 0L)

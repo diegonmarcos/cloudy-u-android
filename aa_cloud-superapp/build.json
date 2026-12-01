@@ -8848,12 +8848,12 @@
       ],
       "_doc_mtu_probe_sizes": "#1797 IP packet sizes (bytes) of the profiler's MTU probe: EDNS0-padded DNS queries to the first mesh's resolver through the tunnel; the largest answered size is reported beside the interface MTU.",
       "mtu_probe_sizes": [576, 1200, 1280, 1340, 1380, 1420],
-      "_doc_status_sections": "#1928 The Status tab is five subpages (tabs[status].subpages): Overview, Interface, Peers, Routes, Probes. These four status sections are the ones that draw rows (Routes is the routes page); every id of the status page's `rows` is in exactly one, so no row is cut and none is drawn twice (MeshStatusSections1900Test, MeshSubpages1928Test, test-mesh-subpages-1928.sh). Before #1928 (#1900) the page was three sections, Status / Profiler / Prober, and it is kept below for the record. #1900 The Status page is three sections, so each datum is drawn once: Status (the current state: lights, tunnel, interface, peers with every handshake / traffic / latency field, DNS, Cloudflare), Profiler (measured results: the per-mesh table, Cloud C3's profiler, Reachability, the fallback path) and Prober (the run controls and the raw per-probe detail: the A..F matrix and the complete Log). Every id of the status page's `rows` is in exactly one section (MeshDeclTest, MeshStatusParityTest); `rows` stays the flat declared order the earlier tests hold. A row moves between sections here, never out of the page.",
+      "_doc_status_sections": "#1998 Overview is a SIMPLER summary (the `summary` row: one verdict and the key states) and every probe left it: the status lights and the per-mesh table moved to Probes, and the Test fallbacks list and button left Interface for the Probes `fallbacks` row (MeshProbesMove1998Test holds that no probe cell was lost). #1928 The Status tab is five subpages (tabs[status].subpages): Overview, Interface, Peers, Routes, Probes. These four status sections are the ones that draw rows (Routes is the routes page); every id of the status page's `rows` is in exactly one, so no row is cut and none is drawn twice (MeshStatusSections1900Test, MeshSubpages1928Test, test-mesh-subpages-1928.sh). Before #1928 (#1900) the page was three sections, Status / Profiler / Prober, and it is kept below for the record. #1900 The Status page is three sections, so each datum is drawn once: Status (the current state: lights, tunnel, interface, peers with every handshake / traffic / latency field, DNS, Cloudflare), Profiler (measured results: the per-mesh table, Cloud C3's profiler, Reachability, the fallback path) and Prober (the run controls and the raw per-probe detail: the A..F matrix and the complete Log). Every id of the status page's `rows` is in exactly one section (MeshDeclTest, MeshStatusParityTest); `rows` stays the flat declared order the earlier tests hold. A row moves between sections here, never out of the page.",
       "status_sections": [
-        { "id": "overview", "label": "Overview", "rows": ["lights", "state", "vpn", "meshes", "export"] },
+        { "id": "overview", "label": "Overview", "rows": ["summary", "state", "vpn", "export"] },
         { "id": "interface", "label": "Interface", "rows": ["profile", "interface", "pubkey", "transport", "endpoint", "dns", "cloudflare"] },
         { "id": "peers", "label": "Peers", "rows": ["peers", "handshake", "traffic", "latency"] },
-        { "id": "probes", "label": "Probes", "rows": ["profiler", "reachability", "prober", "log"] }
+        { "id": "probes", "label": "Probes", "rows": ["lights", "meshes", "fallbacks", "profiler", "reachability", "prober", "log"] }
       ],
       "_doc_prober": "#1900 What the Prober matrix probes (network/mesh/MeshProber.kt; nothing is a Kotlin literal). Each row is profiled first (interface, DNS, route, mesh peer, fallback), then probed, and its status is the probe's. A private_names (mesh namespace, never a public TLD, rules/addressing.md; vault is the vaultwarden container, mail the stalwart one (fleet_endpoints jmap); the `reach_hosts` and each mesh's service are probed too), B public_urls, C every WireGuard peer (handshake, endpoint, allowed IPs, keepalive), D the fallback ladder (Direct UDP, Pinned IP, DoH, TLS-443 relay: the engine's Test fallbacks), E IPv4 and F IPv6 (each mesh hub's :53 through the tunnel, plus `ip_targets`: well-known sites by fixed IP, no DNS; the DNS page's reachability targets join the IPv4 list). Each probe has its own timeout (`timeout_ms`, a hung probe becomes a FAIL row) and runs on its own thread, `parallel` at a time.",
       "prober": {
@@ -8885,11 +8885,11 @@
       "_doc_tabs": "#1074 The strip: three TABS over the sections in `pages` (a section is a former page; its controls and rows are declared there, once). Status = every config in effect (state, interface, endpoint, transport, handshakes, traffic, latency, DNS, active profile, the Cloudflare transport) then the routes and the peers; Profile = the profile table where one is chosen (with the Cloudflare WARP / One cards), then ALL former Controls (tunnel connect/reconnect, start-up, DNS preset, MTU, keepalive, identity, key, fallbacks); Logs = the journal. A section lives in exactly one tab; test-mesh-page.sh and MeshDeclTest hold that every section is reachable.",
       "tabs": [
         { "id": "status",  "label": "Status",  "icon": "ic_wg", "sections": ["status", "routes", "peers"], "subpages": [
-          { "id": "overview", "label": "Overview", "sections": ["status"], "status_section": "overview", "stamp": "snapshot", "report": ["Tunnel", "Meshes"] },
+          { "id": "overview", "label": "Overview", "sections": ["status"], "status_section": "overview", "stamp": "snapshot", "report": ["Tunnel"] },
           { "id": "interface", "label": "Interface", "sections": ["status"], "status_section": "interface", "stamp": "snapshot", "report": ["Interface", "DNS", "Transport"] },
           { "id": "peers", "label": "Peers", "sections": ["status", "peers"], "status_section": "peers", "stamp": "snapshot", "report": ["Peers", "Traffic"], "controls": ["peer_sort", "peer_add", "peer_remove", "peer_copy"] },
           { "id": "routes", "label": "Routes", "sections": ["routes"], "stamp": "snapshot", "report": ["Routes"], "controls": ["route_filter", "excluded_apps"] },
-          { "id": "probes", "label": "Probes", "sections": ["status"], "status_section": "probes", "stamp": "probes", "report": ["Reachability", "Prober", "Log"] }
+          { "id": "probes", "label": "Probes", "sections": ["status"], "status_section": "probes", "stamp": "probes", "report": ["Meshes", "Reachability", "Prober", "Log"] }
         ] },
         { "id": "profile", "label": "Profile", "icon": "ic_wg", "sections": ["profiles", "controls"], "subpages": [
           { "id": "profiles", "label": "Profiles", "sections": ["profiles"], "controls": ["provider", "profile_select", "profile_diff"] },
@@ -8960,7 +8960,9 @@
             "cloudflare",
             "profiler",
             "log",
-            "prober"
+            "prober",
+            "summary",
+            "fallbacks"
           ],
           "controls": [
             { "id": "status_copy_all", "kind": "action", "label": "Copy all", "engine": "clipboard.all" },

@@ -81,6 +81,10 @@ class MeshStore(
     var probes by mutableStateOf<List<ProbeLine>>(emptyList())
     /** #1797 When the last Test fallbacks ran (epoch ms; 0 = not yet): the lights show it beside each step. */
     var probesAtMs by mutableStateOf(0L)
+    /** #1998 The fallback rungs a run is still waiting on (shown 'probing...'); empty when no run is in flight. */
+    var probesPending by mutableStateOf<List<String>>(emptyList())
+    /** #1998 When each Reachability host last answered (epoch ms), so each probe shows its own run time. */
+    var reachTimes by mutableStateOf<Map<String, Long>>(emptyMap())
     /** #1928 The subpage of tab [tabId] that is open: the chosen one, else the first; null when the tab declares none. */
     fun subOf(tabId: String): MeshDecl.Subpage? = decl.tab(tabId)?.let { t -> t.subpage(sub[tabId]) ?: t.subpages.firstOrNull() }
 
@@ -291,19 +295,27 @@ class MeshStore(
         "transport.mode" to { a, _ -> perform("path") { port.setTransportMode(a) } },
         "prefs.relayKey" to { a, _ -> perform("relay key") { port.setRelayKey(a) } },
         "transport.test" to { _, _ ->
+            // #1998 the tap clears the earlier results at once, before the run starts
+            synchronized(proberLock) { probes = emptyList(); probesAtMs = 0L; probesPending = ladderIds() }
             perform("test fallbacks", probe = true) {
-                val r = port.testFallbacks()
-                probes = r
-                probesAtMs = clock()
+                val r = runLadder()
                 for (pr in r) journal.add(LogEvent(clock(), if (pr.ok == false) "warn" else "probe",
                     "${pr.id} ${when (pr.ok) { true -> "pass"; false -> "FAIL"; null -> "n/a" }}: ${pr.detail}"))
                 "${r.count { it.ok == true }} of ${r.size} pass" + r.filter { it.ok == false }.joinToString("") { " · ${it.id} fails" }
             }
         },
-        "reach.run" to { _, _ -> perform("reachability", probe = true) { reachNow() } },
-        "mesh.probe" to { _, _ -> perform("mesh probe", probe = true) { probeNow() } },
+        "reach.run" to { _, _ -> reach = emptyList(); reachTimes = emptyMap(); reachAtMs = 0L; perform("reachability", probe = true) { reachNow() } },   // #1998 the tap clears first
+        "mesh.probe" to { _, _ -> meshProfile = null; perform("mesh probe", probe = true) { probeNow() } },
         // #1900 the Prober matrix: profile every route, then probe off the page's thread, streaming; cancel stops it, Disconnect too
-        "prober.run" to { _, _ -> journal.add(LogEvent(clock(), "action", "prober: started")); journalRev++; startProber() },
+        // #1998 THE Probe run: tapping it CLEARS every earlier result first, then the mesh table, the fallback ladder, Reachability and
+        // the matrix all run, each one streaming its results in as they return
+        "prober.run" to { _, _ ->
+            journal.add(LogEvent(clock(), "action", "prober: started")); journalRev++
+            clearProbeResults()
+            perform("mesh probe", probe = true) { probeNow() }
+            perform("reachability", probe = true) { reachNow() }
+            startProber()
+        },
         "prober.cancel" to { _, _ -> cancelProber(); journal.add(LogEvent(clock(), "action", "prober: cancelled")); journalRev++; notice = "prober cancelled" },
         "profiler.copy" to { _, _ ->
             val r = meshProfile
@@ -370,8 +382,13 @@ class MeshStore(
     /** #1153 DNS + TCP :443 + HTTPS for each declared mesh URL; every result lands in the journal. */
     private fun reachNow(): String {
         check(decl.reachHosts.isNotEmpty()) { "no mesh URLs are declared" }
-        val r = MeshReach.run(decl.reachHosts, reachIo, nowMs = clock)
-        reach = r; reachAtMs = clock()
+        // #1998 one host at a time, each landing as it returns
+        val r = ArrayList<MeshReach.Result>()
+        reach = emptyList(); reachTimes = emptyMap()
+        for (h in decl.reachHosts) {
+            r += MeshReach.run(listOf(h), reachIo, nowMs = clock)
+            reach = r.toList(); reachAtMs = clock(); reachTimes = reachTimes + (h to reachAtMs)
+        }
         for (x in r) journal.add(LogEvent(clock(), if (x.ok) "reach" else "warn", MeshReach.text(listOf(x))))
         return "${r.count { it.ok }} of ${r.size} reachable"
     }
@@ -383,6 +400,7 @@ class MeshStore(
      */
     private fun probeNow(): String {
         check(decl.meshes.isNotEmpty()) { "no meshes are declared" }
+        meshProfile = null   // #1998 a new run clears the table first: every cell reads 'probing...' until its row returns
         val s = snapshot
         val cfg = s?.cfg ?: port.config()
         val input = C3MeshProbe.Input(
@@ -399,11 +417,43 @@ class MeshStore(
             path = transport?.path.orEmpty(),
             pathDetail = transport?.detail.orEmpty(),
         )
-        val r = C3MeshProbe.run(input, meshIo, clock)
+        // #1998 each mesh row lands in the table as it is measured (a partial report), then the whole report replaces it
+        val r = C3MeshProbe.run(input, meshIo, clock) { row ->
+            val part = meshProfile?.takeIf { it.atMs == row.atMs && it.steps.isEmpty() }
+            meshProfile = C3MeshProbe.Report(row.atMs, input, (part?.rows.orEmpty()) + row, emptyList(), null)
+        }
         meshProfile = r
         for (row in r.rows) journal.add(LogEvent(clock(), if (row.cell(C3MeshProbe.OVERALL).ok == true) "probe" else "warn",
             "${row.target.label} (${row.target.cidr}): " + C3MeshProbe.COLUMNS.joinToString(" | ") { "$it ${row.cell(it).text}" }))
         return "${r.rows.count { it.cell(C3MeshProbe.OVERALL).ok == true }} of ${r.rows.size} meshes pass"
+    }
+
+    /** #1998 Tapping Probe: every earlier result goes first, so no cell shows a value this run has not measured. */
+    private fun clearProbeResults() {
+        synchronized(proberLock) {
+            meshProfile = null; reach = emptyList(); reachTimes = emptyMap(); reachAtMs = 0L
+            probes = emptyList(); probesAtMs = 0L; prober = emptyList(); proberAtMs = 0L
+            probesPending = ladderIds()
+        }
+    }
+
+    /** #1998 The rungs one Test fallbacks run reports, so the ones not back yet read 'probing...'. */
+    private fun ladderIds(): List<String> =
+        listOf("udp", "dns", "pinned", "doh", "relay") +
+            (snapshot?.cfg?.peers ?: emptyList()).map { "udp:" + it.name.ifBlank { it.publicKey.take(8) } } +
+            runCatching { com.diegonmarcos.superapp.network.MeshTransport.decl.doh.map { "doh:" + it.label } }.getOrDefault(emptyList()) +
+            listOf("relay:v4", "relay:v6", "relay_key", "cloudflare")
+
+    /** #1998 Test fallbacks, each rung streamed into [probes] with its own time as it returns; the rungs not back yet stay pending. */
+    private fun runLadder(): List<ProbeLine> {
+        synchronized(proberLock) { probes = emptyList(); probesAtMs = 0L; probesPending = ladderIds() }
+        try {
+            port.testFallbacks { l ->
+                val x = l.copy(atMs = clock())
+                synchronized(proberLock) { probes = probes.filter { it.id != x.id } + x; probesAtMs = x.atMs; probesPending = probesPending - x.id }
+            }
+        } finally { synchronized(proberLock) { probesPending = emptyList() } }
+        return probes
     }
 
     /** #1900 What the prober probes: the declared list, plus the DNS page's declared IP targets (one list of well-known sites by IP). */
@@ -431,9 +481,7 @@ class MeshStore(
         probeRun(Runnable {
             try {
                 MeshProber.run(specs, ctx, meshIo, {
-                    val r = port.testFallbacks()
-                    probes = r; probesAtMs = clock()
-                    r
+                    runLadder()
                 }, pd.timeoutMs, pd.parallel, clock, { proberEpoch.get() != epoch }) { row ->
                     if (proberEpoch.get() == epoch) synchronized(proberLock) { prober = MeshProber.merge(prober, row) }
                 }
