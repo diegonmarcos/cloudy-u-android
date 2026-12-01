@@ -111,7 +111,7 @@ class NavReorgTest {
             ("health" to null) to ("pers" to null),
             ("experiences" to "work") to ("prof" to "prof-web"), ("experiences" to "cv") to ("prof" to "prof-web"), ("prof" to "prof-profiles") to ("prof" to "prof-web"), ("prof" to "study") to ("prof" to "prof-web"), ("experiences" to "achieves") to ("pers" to "geo"),
             ("experiences" to "geo") to ("pers" to "geo"), ("experiences" to "by50") to ("pers" to "by50"),
-            ("socials" to "socials-professional") to ("prof" to "prof-web"), ("socials" to "socials-personal") to ("pers" to "ig0"), ("pers" to "instagram") to ("pers" to "ig0"), ("pers" to "social") to ("pers" to "ig0"),
+            ("socials" to "socials-professional") to ("prof" to "prof-web"), ("socials" to "socials-personal") to ("pers" to "ig0"), ("pers" to "instagram") to ("pers" to "ig0"), ("pers" to "social") to ("pers" to "social"),
             ("lnktree" to "professional") to ("lnktree" to "lt-professional"), ("lnktree" to "personal") to ("lnktree" to "lt-personal"),
             ("lnktree" to "leafy") to ("lnktree" to "lt-leafy"), ("lnktree" to "dd") to ("lnktree" to "lt-dd"), ("lnktree" to "health") to ("lnktree" to "lt-health"),
             ("lnktree" to "lnktree-site") to ("lnktree" to "lt-lnktree-site"), ("proj" to "lnktree-site") to ("lnktree" to "lt-lnktree-site"), ("proj" to "area-unix") to ("proj" to "pj-unix"), ("proj" to "area-front") to ("proj" to "pj-projects"), ("lnktree" to "area-unix") to ("lnktree" to "lt-area-unix"),
