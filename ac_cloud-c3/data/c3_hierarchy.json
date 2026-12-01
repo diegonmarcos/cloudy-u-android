@@ -897,6 +897,42 @@
    "label": "Ops",
    "children": [
     {
+     "id": "vpn",
+     "label": "VPN",
+     "children": [
+      {
+       "id": "tiers",
+       "label": "Tiers",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "health",
+       "label": "Health",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "peers",
+       "label": "Peers",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "probes",
+       "label": "Probes",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "keys",
+       "label": "Keys",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
      "id": "net",
      "label": "Network",
      "children": [

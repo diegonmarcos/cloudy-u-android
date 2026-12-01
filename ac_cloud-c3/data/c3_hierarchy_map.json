@@ -356,6 +356,26 @@
     "devops.workflows.dagu*"
    ]
   },
+  "ops/vpn/tiers": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/vpn/health": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/vpn/peers": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/vpn/probes": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/vpn/keys": {
+   "api": [],
+   "mcp": []
+  },
   "ops/net/mesh": {
    "api": [
     "/cloud-data/wireguard-peers"

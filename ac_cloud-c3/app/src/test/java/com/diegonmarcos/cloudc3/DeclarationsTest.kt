@@ -195,7 +195,7 @@ class DeclarationsTest {
 
     @Test
     fun `the Ops tab reads Network Mail, Health Obsv with a divider before Health, and Agents moved to Orch`() {
-        assertEquals(listOf("net", "mail", "ops_health", "obs"), pageIds("ops"))
+        assertEquals(listOf("vpn", "net", "mail", "ops_health", "obs"), pageIds("ops"))
         assertEquals(listOf("ops_health"), nav().section("ops")!!.pages.filter { it.separatorBefore }.map { it.id })
         assertTrue("Agents is an Orch page", "orch_agents" in nav().section("orch")!!.allPages().map { it.id })
         assertTrue("Services and Tools are gone from Ops", pageIds("ops").none { it == "services" || it == "tools" })

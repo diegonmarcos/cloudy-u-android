@@ -776,6 +776,19 @@
         "_doc": "#1480, #1942 Ops reads Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Orch bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is obs_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
         "pages": [
           {
+            "id": "vpn",
+            "label": "VPN",
+            "icon": "ic_wg",
+            "_doc": "#2011 NEW group, just BEFORE Network (add-only, RULE 16): one sub-page per PILLAR of the multi-tier VPN/mesh framework. Every status is a real reading (GET /security/wireguard handshakes, mesh.json declarations, the on-device probe suite); a source that did not answer is 'not read: why', never a proxy colour. Auth / Keys shows status and fingerprints only, never a secret value. Body: VpnFragment (pages/VpnPages.kt) over pages/VpnModel.kt.",
+            "pages": [
+              {"id": "vpn_tiers", "label": "Tiers", "icon": "ic_wg", "_doc": "The three carry tiers (Direct WireGuard UDP, wstunnel WSS TLS-443 relay, Cloudflare One / Zero Trust Gateway), the active path and per-tier up/down."},
+              {"id": "vpn_health", "label": "Health", "icon": "ic_p_c3_health", "_doc": "Per-tier and per-peer health: tunnel up, handshake freshness, DNS reachability, cert trust, from real probes."},
+              {"id": "vpn_peers", "label": "Peers", "icon": "ic_wg", "_doc": "Peers Watch: live peer list with handshake age, endpoint, allowed-IPs, last-seen (GET /security/wireguard)."},
+              {"id": "vpn_probes", "label": "Probes", "icon": "ic_robot", "_doc": "Test and Probes: udp, dns, pinned, doh, relay, cloudflare with per-probe time; Run and Clear."},
+              {"id": "vpn_keys", "label": "Keys", "icon": "security", "_doc": "Auth / Keys Management: WG key fingerprints per peer, TLS-443 relay key status, Cloudflare One enrollment state. Status and fingerprints only."}
+            ]
+          },
+          {
             "id": "net",
             "label": "Network",
             "icon": "ic_wg",

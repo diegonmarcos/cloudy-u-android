@@ -173,7 +173,7 @@ class OpsFragment : PagedFragment() {
     override fun pageFragment(pageId: String): Fragment? = null
 
     /** A nested page `<page>_<view>`: the view is the rest of its id; the Ops pivot links open the topology views by that view id. */
-    override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
+    override fun leafFragment(parentId: String, leafId: String): Fragment? = (if (leafId == "vpn_health") VpnFragment.newInstance("health") else null) ?: when (leafId.removePrefix("${parentId}_")) {
         // #1955 A the six Network pages carry [Table|Graph]: Table is the same body as before (OpsMapBody / TopologyViewBody / MeshBody)
         "wg" -> NetViewerFragment.newInstance(leafId)
         "auth" -> NetViewerFragment.newInstance(leafId)
@@ -185,6 +185,11 @@ class OpsFragment : PagedFragment() {
         "topology_inbound" -> MailStackFragment.newInstance("inbound")
         "topology_outbound" -> MailStackFragment.newInstance("outbound")
         "uptime" -> OpsHealthFragment()
+        // #2011 Ops > VPN: one pillar page per declared view (build.json ops > vpn), all real readings (VpnPages.kt)
+        "tiers" -> VpnFragment.newInstance("tiers")
+        "peers" -> VpnFragment.newInstance("peers")
+        "probes" -> VpnFragment.newInstance("probes")
+        "keys" -> VpnFragment.newInstance("keys")
         "health" -> HealthDebugFragment.newInstance()
         "stack" -> C3StackFragment.newInstance(C3StackFragment.STACK_OBSERVABILITY)
         "logs" -> OpsLogsFragment()

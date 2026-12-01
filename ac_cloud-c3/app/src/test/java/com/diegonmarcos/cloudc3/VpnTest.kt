@@ -1,0 +1,104 @@
+package com.diegonmarcos.cloudc3
+
+import com.diegonmarcos.cloudc3.pages.NetLive
+import com.diegonmarcos.cloudc3.pages.VpnModel
+import com.diegonmarcos.cloudc3.pages.VpnProbes
+import com.diegonmarcos.cloudc3.pages.VpnTags
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * #2011 Ops > VPN: the nav declaration (VPN group just before Network, one page per pillar, no Ops page removed) and the pure pillar
+ * models over REAL-shaped readings (wg show answer, mesh.json, probe results). A source that did not answer is UNKNOWN, never green.
+ */
+class VpnTest {
+
+    private fun appDir(): File {
+        var dir = File("").absoluteFile
+        while (dir.parentFile != null && !File(dir, "build.json").isFile) dir = dir.parentFile
+        return dir
+    }
+    private fun read(p: String) = Json.parseToJsonElement(File(appDir(), p).readText()).jsonObject
+    private val ops: List<JsonObject> by lazy {
+        read("build.json")["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "ops" }["pages"]!!.jsonArray.map { it.jsonObject }
+    }
+    private fun id(o: JsonObject) = o["id"]!!.jsonPrimitive.content
+    private val mesh by lazy { read("data/mesh.json") }
+    private val cfg by lazy { VpnModel.cfg(read("data/ops_maps.json")) }
+
+    @Test
+    fun `the Ops section has a VPN group just before Network with a page per pillar`() {
+        val ids = ops.map(::id)
+        assertEquals(ids.indexOf("net") - 1, ids.indexOf("vpn"))
+        val vpn = ops.first { id(it) == "vpn" }["pages"]!!.jsonArray.map { id(it.jsonObject) }
+        assertEquals(VpnTags.VIEWS.map { "vpn_$it" }, vpn)
+    }
+
+    @Test
+    fun `no existing Ops page was removed (rule 16 parity)`() {
+        val all = ops.flatMap { g -> listOf(id(g)) + (g["pages"]?.jsonArray.orEmpty().map { id(it.jsonObject) }) }.toSet()
+        listOf("net", "net_wg", "net_auth", "net_dns", "net_network", "net_security", "mail", "mail_map", "orch", "orch_flow", "orch_agents",
+            "ops_health", "ops_health_uptime", "ops_health_tests", "obs").forEach { assertTrue("$it missing", it in all) }
+    }
+
+    private fun wg(handshake: String, endpoint: String = "35.226.147.64:51820", ips: String = "10.0.0.3/32") =
+        listOf(NetLive.WgVm("gcp-proxy", listOf(NetLive.WgPeer(endpoint, listOf(ips), handshake, "1 KiB"))))
+
+    @Test
+    fun `direct tier is up only on a fresh handshake and unknown when the API did not answer`() {
+        assertEquals(VpnModel.State.UNKNOWN, VpnModel.tiers(mesh, null, "HTTP 401", emptyList(), cfg)[0].state)
+        assertEquals(VpnModel.State.UP, VpnModel.tiers(mesh, wg("12 seconds ago"), "", emptyList(), cfg)[0].state)
+        assertEquals(VpnModel.State.DOWN, VpnModel.tiers(mesh, wg("3 hours ago"), "", emptyList(), cfg)[0].state)
+        assertEquals(VpnModel.State.DOWN, VpnModel.tiers(mesh, wg("never"), "", emptyList(), cfg)[0].state)
+    }
+
+    @Test
+    fun `a loopback endpoint is carried by the relay tier and names resolve from mesh json`() {
+        val t = VpnModel.tiers(mesh, wg("5 seconds ago", "127.0.0.1:51830"), "", emptyList(), cfg)
+        assertTrue(t[1].active); assertEquals(VpnModel.State.UP, t[1].state); assertFalse(t[0].active)
+        assertEquals("oci-mail", VpnModel.peers(mesh, wg("5 seconds ago"), cfg).first().name)
+    }
+
+    @Test
+    fun `cloudflare is planned until probed and up only with the gateway on`() {
+        assertEquals(VpnModel.State.PLANNED, VpnModel.tiers(mesh, null, "x", emptyList(), cfg)[2].state)
+        val io = fakeIo("gateway=off\nwarp=on")
+        val off = VpnProbes.run("cloudflare", mesh, null, cfg, io)
+        assertEquals(false, off.ok); assertTrue(off.detail.contains("not enrolled"))
+        assertEquals(true, VpnProbes.run("cloudflare", mesh, null, cfg, fakeIo("gateway=on\nwarp=off")).ok)
+    }
+
+    @Test
+    fun `probes time themselves report failures and the suite names every fallback`() {
+        assertEquals(listOf("udp", "dns", "pinned", "doh", "relay", "cloudflare"), cfg.probes)
+        val bad = object : VpnProbes.Io by fakeIo("") { override fun tcp(host: String, port: Int, timeoutMs: Int) { throw java.io.IOException("refused") } }
+        val r = VpnProbes.run("pinned", mesh, null, cfg, bad)
+        assertEquals(false, r.ok); assertTrue(r.detail.contains("refused"))
+        assertEquals("35.226.147.64", VpnProbes.hubIp(mesh))
+        assertNotNull(VpnProbes.run("udp", mesh, null, cfg, bad)); assertEquals(null, VpnProbes.run("udp", mesh, null, cfg, bad).ok)
+    }
+
+    @Test
+    fun `keys show fingerprints and states and never a secret`() {
+        val keys = VpnModel.keys(mesh, emptyList())
+        assertTrue(keys.any { it.name == "wg key: oci-mail" && it.fingerprint.contains("…") })
+        assertTrue(keys.any { it.name == "TLS-443 relay key" } && keys.any { it.name == "Cloudflare One enrollment" })
+        keys.forEach { assertTrue(it.name, it.fingerprint.length <= 16) }
+    }
+
+    private fun fakeIo(body: String) = object : VpnProbes.Io {
+        override fun resolve(name: String) = listOf("10.0.0.1")
+        override fun tcp(host: String, port: Int, timeoutMs: Int) {}
+        override fun tls(host: String, port: Int, timeoutMs: Int) = "trusted, expires X"
+        override fun https(url: String, accept: String, timeoutMs: Int) = body
+    }
+}
