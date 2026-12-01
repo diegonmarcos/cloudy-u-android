@@ -33,7 +33,7 @@ class NavReorgTest {
 
     @Test fun `the bar is Pers Prof Proj Lnktree Inventory Buro LLC and the app opens on Lnktree`() {
         assertEquals(listOf("Pers", "Prof", "Proj", "Lnktree", "Inventory", "Buro", "LLC"), Sections.bottom().map { it.label })
-        assertEquals(listOf("pers", "prof", "proj", "lnktree", "inventory", "buro", "llc"), Sections.bottom().map { it.id })
+        assertEquals(listOf("prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"), Sections.bottom().map { it.id })
         assertEquals("lnktree", Sections.default()?.id)
         // #1901 correction: the Lnktree bottom-nav entry is not removed, it keeps its sixteen pages
         assertEquals(16, Sections.byId("lnktree")!!.pages.size)
@@ -44,8 +44,8 @@ class NavReorgTest {
     @Test fun `Pers is two rows, Profiles Media Health Astro DD over Achieves Geo to By 50, with Health holding the whole former Health section`() {
         val pers = Sections.byId("pers")!!
         // #1976 one flat strip of pages, drawn as the two declared rows (nav_mode horizontal_two_rows, groups)
-        assertEquals(listOf("DMs", "Media", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50"), pers.pages.map { it.label })
-        assertEquals(listOf(listOf("Profiles", "dms-top", "pers-profiles", "health", "astro", "dd"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50")),
+        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50"), pers.pages.map { it.label })
+        assertEquals(listOf(listOf("Profiles", "personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50")),
             pers.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })
         // Media is ONE flat strip, Personal (the mySocials home of the others) first, no Instagram / Social grouping level
         assertEquals(listOf("personal", "shelf", "vinyl", "bar", "menu", "theater", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"), ids(pers.page("pers-profiles")!!.pages))
@@ -59,7 +59,7 @@ class NavReorgTest {
         assertEquals(listOf("geo"), pers.path("geo").map { it.id })
         assertEquals(listOf("pers-profiles", "ig0"), pers.path("ig0").map { it.id })
         // each container opens its first leaf; Pers opens on DMs (#1999, first of the Profiles row), Health on Tracked
-        assertEquals("dms-top", leafOf("pers", null))
+        assertEquals("personal-hub", leafOf("pers", null))
         assertEquals("tracked", leafOf("pers", "health"))
         // the retired container ids resolve through ui.renamed
         assertEquals("pers" to "pers-profiles", LegacyRoutes.resolve("pers", "pers-profiles"))   // the SuperApp Me-Pers tile target stays a declared page

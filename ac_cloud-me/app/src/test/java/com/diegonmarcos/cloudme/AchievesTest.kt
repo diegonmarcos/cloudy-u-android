@@ -152,10 +152,10 @@ class AchievesTest {
 
     @Test fun `the bar is Pers Prof Proj Inventory then the rest, Pers holds Personal Archives and Prof holds Profiles (LinkedIn, CV) and the three company sites`() {
         val bar = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("pers", "prof", "proj", "lnktree", "inventory", "buro", "llc"), bar)
+        assertEquals(listOf("prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"), bar)
         assertTrue(sections.none { it.getString("id") in setOf("study", "achieves", "experiences", "health", "socials") })
-        assertEquals(listOf("dms-top", "pers-profiles", "health", "astro", "dd") + tabs, sub(experiences).map { it.getString("id") })   // #1976 two rows: Profiles | Media Health Astro DD, Achieves | the tabs
-        assertEquals(listOf("DMs", "Media", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50"), sub(experiences).map { it.getString("label") })
+        assertEquals(listOf("personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd") + tabs, sub(experiences).map { it.getString("id") })   // #1976 two rows: Profiles | Media Health Astro DD, Achieves | the tabs
+        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50"), sub(experiences).map { it.getString("label") })
         // #1937 owner-ordered removal: Prof > More (Professional, Work, Study > CV, Roadmap) is gone; Prof is Profiles (LinkedIn, CV) | Leaf.y, Nexus.z, Stark.x
         assertEquals(listOf("prof-web", "leafy", "nexus", "stark"), sub(prof).map { it.getString("id") })
         assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), sub(sub(prof)[0]).map { it.getString("id") })

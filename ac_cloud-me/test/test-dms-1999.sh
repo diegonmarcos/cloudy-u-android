@@ -12,9 +12,9 @@ app = sys.argv[1]; J = lambda p: json.load(open(os.path.join(app, p), encoding="
 def E(c, m): print("%s\t%s" % (c, m))
 pers = [s for s in J("build.json")["ui"]["sections"] if s["id"] == "pers"][0]
 row = pers["groups"][0]
-if row["label"] != "Profiles" or row["pages"] != ["dms-top", "pers-profiles", "health", "astro", "dd"]: E("D1", "Profiles row is %r, want DMs first then Media Health Astro DD" % row["pages"])
+if row["label"] != "Profiles" or row["pages"] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]: E("D1", "Profiles row is %r, want Personal hub, DMs, Media, Social, Health, Astro, DD" % row["pages"])
 byid = {p["id"]: p for p in pers["pages"]}
-if [byid[i]["label"] for i in row["pages"] if i in byid] != ["DMs", "Media", "Health", "Astro", "DD"]: E("D2", "row labels are not DMs | Media | Health | Astro | DD")
+if [byid[i]["label"] for i in row["pages"] if i in byid] != ["Personal", "DMs", "Media", "Social", "Health", "Astro", "DD"]: E("D2", "row labels are not Personal | DMs | Media | Social | Health | Astro | DD")
 try: b = J("data/ui/pers/dms-top.json")
 except Exception: E("D3", "dms-top has no page file"); b = [{}]
 if not str(b[0].get("url", "")).startswith("https://diegonmarcos.github.io/mySocials/dms.html"): E("D3", "DMs does not embed dms.html (%r)" % b[0].get("url"))

@@ -49,7 +49,7 @@ print('; '.join(hits) or 'OK')
 PY
 )" "the stock BottomNavigationView is gone"
 
-echo "== T3: the bar sections, in order, are Pers | Prof | Proj | Lnktree | Inventory | Buro | LLC (#1901) =="
+echo "== T3: the bar sections, in order, are Prof | Proj | Pers | Lnktree | Inventory | Buro | LLC (#1901) =="
 check "$(python3 - "$APP/build.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -57,7 +57,7 @@ d = json.load(open(sys.argv[1]))
 secs = {s['id']: s for s in d['ui']['sections']}
 ids = d['ui'].get('bottom_nav', [])
 got = [secs[i]['label'] for i in ids if i in secs]
-want = ['Pers', 'Prof', 'Proj', 'Lnktree', 'Inventory', 'Buro', 'LLC']
+want = ['Prof', 'Proj', 'Pers', 'Lnktree', 'Inventory', 'Buro', 'LLC']
 p = []
 if len(got) != len(ids):
     p.append('ui.bottom_nav names an id that is not a ui.sections id')

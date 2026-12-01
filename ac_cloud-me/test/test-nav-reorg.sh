@@ -44,9 +44,9 @@ def sub(section, *chain):
     return cur
 
 # ---- N1 the declared tree
-if ui.get("bottom_nav") != ["pers", "prof", "proj", "lnktree", "inventory", "buro", "llc"] or \
-   [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Pers", "Prof", "Proj", "Lnktree", "Inventory", "Buro", "LLC"]:
-    bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Pers | Prof | Proj | Lnktree | Inventory | Buro | LLC (the Lnktree entry is NOT removed)")
+if ui.get("bottom_nav") != ["prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"] or \
+   [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"]:
+    bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Proj | Pers | Lnktree | Inventory | Buro | LLC (the Lnktree entry is NOT removed)")
 LT = ["lnktree-site", "professional", "leafy", "nexus", "stark", "personal", "social", "health", "dd", "astro", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front"]
 if [p["id"] for p in secs.get("lnktree", {}).get("pages", [])] != ["lt-" + x for x in LT] or secs.get("lnktree", {}).get("nav_mode") != "horizontal_two_rows" or \
    [g["id"] for g in secs.get("lnktree", {}).get("groups", [])] != ["lnktree", "prof", "pers", "proj"] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
@@ -55,9 +55,9 @@ if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
-if labels(secs.get("pers", {}).get("pages", [])) != [("dms-top", "DMs"), ("pers-profiles", "Media"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50")]:
+if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50")]:
     bad("tree", "Pers is not Media, Health, Astro, DD, Geo, Endurance, Personal Growth, Community, By 30, By 40, By 50 (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["dms-top", "pers-profiles", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"])]:
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"])]:
     bad("tree", "Pers is not two rows: Profiles | Media Health Astro DD over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976)")
 if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "shelf", "vinyl", "bar", "menu", "theater", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
     bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
@@ -170,6 +170,22 @@ if os.path.isdir(os.path.join(app, "data/ui/prof/prof-profiles")): bad("parity",
 # the bar: every old bar section is a bar section of the new tree
 for i in base["bottom_nav"]:
     if resolve(i, None)[0] not in ui.get("bottom_nav", []): bad("parity", f"the old bar section {i} resolves to {resolve(i, None)[0]}, which is not on the bar")
+# #2005 field parity: the bar only reordered (same seven entries, nothing dropped), and Pers Profiles gained ONLY personal-hub + social
+_oldbar = ["pers", "prof", "proj", "lnktree", "inventory", "buro", "llc"]
+if sorted(ui.get("bottom_nav", [])) != sorted(_oldbar): bad("parity", f"the bar entries changed, not only their order: {ui.get('bottom_nav')}")
+_pp = [p["id"] for p in secs["pers"]["pages"]]
+_old5 = ["dms-top", "pers-profiles", "health", "astro", "dd"]
+if [i for i in _pp if i in _old5] != _old5: bad("parity", f"a prior Pers Profiles page is gone or reordered: {_pp}")
+if [i for i in _pp[:_pp.index("dd") + 1] if i not in _old5] != ["personal-hub", "social"]: bad("parity", f"the Profiles row gained something other than personal-hub + social: {_pp}")
+if _pp[:7] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]: bad("parity", f"Profiles order is {_pp[:7]}")
+_grp = [g for g in secs["pers"]["groups"] if g["id"] == "profiles"][0]["pages"]
+if _grp != _pp[:7]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
+if [p["label"] for p in secs["pers"]["pages"][:7]] != ["Personal", "DMs", "Media", "Social", "Health", "Astro", "DD"]: bad("parity", "Profiles labels are not Personal | DMs | Media | Social | Health | Astro | DD")
+_hub = json.load(open(os.path.join(app, "data/ui/pers/personal-hub.json"), encoding="utf-8"))
+_tg = [l["target"] for b in _hub for l in b.get("links", [])]
+if _tg != ["page:pers/pers-profiles", "page:pers/social", "page:pers/health", "page:pers/astro"]: bad("parity", f"personal-hub links {_tg}")
+_so = json.load(open(os.path.join(app, "data/ui/pers/social.json"), encoding="utf-8"))[0]
+if _so.get("url") != "https://diegonmarcos.github.io/mySocials/social.html?nav=profiles": bad("parity", "social does not embed the mySocials social.html https URL")
 # a moved page carries its content once: every old page file exists once more (no file is left behind in a retired folder)
 for gone in ("health", "experiences", "socials"):
     if os.path.isdir(os.path.join(app, "data/ui", gone)): bad("parity", f"data/ui/{gone} is back (a copy, not a move)")
@@ -318,7 +334,7 @@ mutant renamed "an old page has no rename entry" "$J \"$BJ;U['renamed']['pages']
 mutant renamed "a rename names a page that does not exist" "$J \"$BJ;U['renamed']['pages']['health/home']='pers/nope';$W_\""
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
 mutant renamed "the old Social tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/social');$W_\""
-mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/pers-profiles/orkut.json; $J \"$BJ;S['pers']['pages'][1]['pages'].pop();$W_\""
+mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/pers-profiles/orkut.json; $J \"$BJ;S['pers']['pages'][2]['pages'].pop();$W_\""
 mutant renamed "the section alias is gone" "$J \"$BJ;U['renamed']['sections'].pop('health');$W_\""
 mutant renamed "a rename sends a page to a section that is not declared" "$J \"$BJ;U['renamed']['sections']['socials']='social';$W_\""
 mutant renamed "LegacyRoutes stops applying ui.renamed" "sed -i 's/table.pages\\[key\\]/table.pagesX[key]/' app/src/main/java/com/diegonmarcos/cloudme/LegacyRoutes.kt"
@@ -333,6 +349,9 @@ mutant tree "the Lnktree tile is back under Pers" "$J \"$BJ;S['pers']['pages'].a
 mutant tree "Prof loses its companies group" "$J \"$BJ;S['prof']['groups']=S['prof']['groups'][:1];$W_\""
 mutant tree "the Achieves row is called Personal Archives again" "$J \"$BJ;[g.update(label='Personal Archives') for g in S['pers']['groups'] if g['id']=='achieves'];$W_\""
 mutant tree "Health holds Plan before Trackers" "$J \"$BJ;[p['pages'].reverse() for p in S['pers']['pages'] if p['id']=='health'];$W_\""
+mutant parity "Social is dropped from the Pers Profiles row" "$J \"$BJ;S['pers']['pages']=[p for p in S['pers']['pages'] if p['id']!='social'];[g.update(pages=[x for x in g['pages'] if x!='social']) for g in S['pers']['groups']];$W_\""
+mutant parity "the bar loses an entry while reordered" "$J \"$BJ;U['bottom_nav'].remove('llc');$W_\""
+mutant parity "an extra page sneaks into Profiles" "$J \"$BJ;S['pers']['pages'].insert(1,{'id':'extra','label':'X','icon':'ic_p_identities'});$W_\""
 mutant tree "the Lnktree bottom-nav entry is removed from the bar" "$J \"$BJ;U['bottom_nav'].remove('lnktree');$W_\""
 mutant tree "the Lnktree section loses a page" "$J \"$BJ;S['lnktree']['pages'].pop();$W_\""
 mutant tree "the Lnktree section is removed" "$J \"$BJ;U['bottom_nav'].remove('lnktree');U['sections']=[s for s in U['sections'] if s['id']!='lnktree'];U['default_section']='proj';$W_\""

@@ -23,7 +23,7 @@ if media["id"] != "pers-profiles" or media["label"] != "Media": E("M0", "the fir
 tabs = media.get("pages", [])
 if [(t["id"], t["label"]) for t in tabs] != [(i, l) for i, l, _ in ORDER]: E("M1", "Media strip is %r" % [(t["id"], t["label"]) for t in tabs])
 if any(t.get("pages") for t in tabs) or media.get("groups"): E("M2", "Media is not one flat strip (a tab holds pages, or Media has groups)")
-if [g["pages"] for g in pers.get("groups", [])][:1] != [["dms-top", "pers-profiles", "health", "astro", "dd"]]: E("M3", "Pers rows changed")
+if [g["pages"] for g in pers.get("groups", [])][:1] != [["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]]: E("M3", "Pers rows changed")
 for i, l, page in ORDER:
     try: b = J("data/ui/pers/pers-profiles/%s.json" % i)
     except Exception: E("M4", "tab %s has no page file" % i); continue
@@ -51,7 +51,7 @@ out=$(check "$APP"); if [ -z "$out" ]; then ok "M/G: every mySocials page is a M
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/app"; mkdir -p "$T/app/data/web" "$T/app/data/media"; cp "$APP/build.json" "$T/app/"; cp -r "$APP/data/ui" "$T/app/data/"; cp "$APP/data/media/mysocials-nav.json" "$T/app/data/media/"; cp "$APP/data/web/me-links.json" "$T/app/data/web/"; cp "$APP/data/regen-media-1976.py" "$T/app/data/"
   python3 -c "$2" "$T/app"; r=$(check "$T/app"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
-BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));P=[s for s in d["ui"]["sections"] if s["id"]=="pers"][0];M=P["pages"][1];'
+BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));P=[s for s in d["ui"]["sections"] if s["id"]=="pers"][0];M=P["pages"][2];'
 WB='json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 NJ='import json,sys;p=sys.argv[1]+"/data/media/mysocials-nav.json";n=json.load(open(p,encoding="utf-8"));'
 WN='json.dump(n,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
@@ -63,6 +63,6 @@ mut "a tab is nested again (ig1 under ig0)" "${BJ}m=M['pages'];m[7]['pages']=[m.
 mut "Media gets groups" "${BJ}M['groups']=[{'id':'x','label':'x','pages':[]}];$WB"
 mut "a tab embeds the wrong page (Vinyl shows Shelf)" 'import json,sys;p=sys.argv[1]+"/data/ui/pers/pers-profiles/vinyl.json";d=json.load(open(p));d[0]["url"]=d[0]["url"].replace("vinyl","shelf");json.dump(d,open(p,"w"))'
 mut "the site gets a new page that has no Media tab" "${NJ}n['site_pages'].append('podcast.html');$WN"
-mut "Health moves into Media" "${BJ}M['pages'].append(P['pages'].pop(2));$WB"
+mut "Health moves into Media" "${BJ}M['pages'].append(P['pages'].pop(4));$WB"
 mut "me-links.json forgets a Media tab" 'import json,sys;p=sys.argv[1]+"/data/web/me-links.json";d=json.load(open(p));d["entries"]=[e for e in d["entries"] if e.get("path",[""])[-1]!="dms"];json.dump(d,open(p,"w"))'
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

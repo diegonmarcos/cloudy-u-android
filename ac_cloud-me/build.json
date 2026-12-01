@@ -339,9 +339,9 @@
       }
     ],
     "bottom_nav": [
-      "pers",
       "prof",
       "proj",
+      "pers",
       "lnktree",
       "inventory",
       "buro",
@@ -453,7 +453,7 @@
         "icon": "ic_nav_health",
         "nav_mode": "horizontal_two_rows",
         "groups": [
-          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["dms-top", "pers-profiles", "health", "astro", "dd"]},
+          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]},
           {"id": "achieves", "label": "Achieves", "icon": "ic_nav_achieves", "pages": ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]}
         ],
         "metrics": [
@@ -582,6 +582,11 @@
         ],
         "pages": [
           {
+            "id": "personal-hub",
+            "label": "Personal",
+            "icon": "ic_p_identities"
+          },
+          {
             "id": "dms-top",
             "label": "DMs",
             "icon": "ic_p_identities"
@@ -682,6 +687,11 @@
                 "icon": "ic_p_identities"
               }
             ]
+          },
+          {
+            "id": "social",
+            "label": "Social",
+            "icon": "ic_p_identities"
           },
           {
             "id": "health",

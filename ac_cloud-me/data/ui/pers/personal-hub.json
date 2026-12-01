@@ -1,0 +1,13 @@
+[
+  {
+    "kind": "link_grid",
+    "title": "Personal",
+    "_doc": "#2005 Pers > Profiles > Personal: the unified hub, first page of the Profiles row. It links to Media (pers-profiles), Social, Health and Astro; the pages themselves stay where they are (nothing moved or removed). The id is personal-hub because pers-profiles/personal.json already holds the mySocials home page.",
+    "links": [
+      {"label": "Media", "icon": "ic_p_identities", "target": "page:pers/pers-profiles"},
+      {"label": "Social", "icon": "ic_p_identities", "target": "page:pers/social"},
+      {"label": "Health", "icon": "ic_nav_health", "target": "page:pers/health"},
+      {"label": "Astro", "icon": "ic_world", "target": "page:pers/astro"}
+    ]
+  }
+]
