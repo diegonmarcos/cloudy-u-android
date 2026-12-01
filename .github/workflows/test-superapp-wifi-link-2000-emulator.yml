@@ -79,6 +79,7 @@ jobs:
           dump() {
             for k in 1 2 3; do
               adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "out/$1.xml" >/dev/null 2>&1
+              w=$(python3 findid.py "out/$1.xml" "text:Wait"); [ -n "$w" ] && { adb shell input tap $w; echo "dismissed an ANR dialog (Wait) at $w" >> out/taps.txt; sleep 2; continue; }
               u=$(python3 findid.py "out/$1.xml" "text:Unlock"); [ -z "$u" ] && break
               adb shell input tap $u; echo "unlocked screensaver at $u" >> out/taps.txt; sleep 3
             done
