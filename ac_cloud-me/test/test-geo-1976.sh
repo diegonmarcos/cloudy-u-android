@@ -23,11 +23,11 @@ def flat(ps):
     for p in ps or []:
         yield p; yield from flat(p.get("pages"))
 # N: nav order, two rows, rename
-PROFILES = ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]; ACH = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
-if [p["id"] for p in pers["pages"]] != PROFILES + ACH: E("N1", "Pers pages are %r" % [p["id"] for p in pers["pages"]])
+PROFILES = ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]; ACH = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]; REFS = ["shelf", "vinyl", "bar", "menu", "theater", "articles"]
+if [p["id"] for p in pers["pages"]] != PROFILES + ACH + REFS: E("N1", "Pers pages are %r" % [p["id"] for p in pers["pages"]])
 if pers.get("nav_mode") != "horizontal_two_rows": E("N2", "Pers is not a two-row nav (nav_mode %r)" % pers.get("nav_mode"))
-if [(g["label"], g["pages"]) for g in pers.get("groups", [])] != [("Profiles", PROFILES), ("Achieves", ACH)]: E("N3", "rows are %r" % [(g["label"], g["pages"]) for g in pers.get("groups", [])])
-if [byid[i]["label"] for i in PROFILES + ACH if i in byid] != ["Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50"]: E("N4", "tab labels differ")
+if [(g["label"], g["pages"]) for g in pers.get("groups", [])] != [("Profiles", PROFILES), ("Achieves", ACH), ("Refs", REFS)]: E("N3", "rows are %r" % [(g["label"], g["pages"]) for g in pers.get("groups", [])])
+if [byid[i]["label"] for i in PROFILES + ACH + REFS if i in byid] != ["Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"]: E("N4", "tab labels differ")
 if any("Personal Archives" in json.dumps(g) for g in pers.get("groups", [])) or "Personal Archives" in json.dumps(pers["pages"]): E("N5", "Personal Archives is not renamed to Achieves")
 ren = ui["renamed"]["pages"]
 for old, to in (("pers/pers-instagram", "pers/ig0"), ("pers/pers-social", "pers/face0"), ("pers/achieves", "pers/geo"), ("experiences/achieves", "pers/geo")):
@@ -38,9 +38,9 @@ for old, to in ren.items():
     if s not in live or (p and p not in live[s]): E("R2", "ui.renamed.pages[%s] names %s, which is not a live page" % (old, to))
 # M: Media holds the three social pages, every old profile page kept with its file
 media = byid.get("pers-profiles", {}); mp = [p["id"] for p in media.get("pages", [])]
-if mp != ["personal", "shelf", "vinyl", "bar", "menu", "theater", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"]: E("M1", "Media tabs are %r, want ONE flat strip every mySocials page (test-media-1976.sh pins the order)" % mp)
+if mp != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"]: E("M1", "Media tabs are %r, want ONE flat strip every mySocials page (test-media-1976.sh pins the order)" % mp)
 if any(p.get("pages") for p in media.get("pages", [])): E("M2", "a Media page is nested again (Instagram / Social grouping)")
-for pid in ("personal", "shelf", "vinyl", "bar", "menu", "theater", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"):
+for pid in ("personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"):
     f = "data/ui/pers/pers-profiles/%s.json" % pid
     try: b = J(f)
     except Exception: E("M4", "page %s has no file %s" % (pid, f)); continue

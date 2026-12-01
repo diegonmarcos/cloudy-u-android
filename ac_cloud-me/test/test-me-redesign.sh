@@ -116,7 +116,7 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"] + ACH_TABS or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves"]:
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs"]:
     bad("achieves", "Pers is not the two rows Profiles (Media, Health, Astro, DD) and Achieves (the seven tabs)")
 if "study" in secs or "achieves" in secs or "experiences" in secs:
     bad("achieves", "Study, Achieves or Experiences is still a section of its own")
@@ -228,7 +228,7 @@ if [p["id"] for p in _pj.get("pages", [])] != ["pj-home", "pj-repos", "pj-unix",
 if ui.get("default_section") != "lnktree" or (_lt.get("pages") or [{}])[0].get("id") != "lt-lnktree-site" or (_pj.get("pages") or [{}])[0].get("id") != "pj-home":
     bad("pages", "the app does not open on Lnktree, the Lnktree entry on its Lnktree site, or Proj on its Home (#1914)")
 _pr = {p["id"]: p for p in _sub.get("pers-profiles", {}).get("pages", [])}
-if list(_pr) != ["personal", "shelf", "vinyl", "bar", "menu", "theater", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in _pr.values()):
+if list(_pr) != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in _pr.values()):
     bad("pages", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1913, #1976)")
 if [p["id"] for p in _sub.get("health", {}).get("pages", [])] != ["trackers", "plan", "health-profile"]:
     bad("pages", "Pers > Health is not Trackers, Plan, Record")

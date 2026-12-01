@@ -25,7 +25,6 @@
         "literal": "https://diegonmarcos.github.io/mySocials/shelf.html"
       },
       "path": [
-        "pers-profiles",
         "shelf"
       ],
       "url": "https://diegonmarcos.github.io/mySocials/shelf.html",
@@ -40,7 +39,6 @@
         "literal": "https://diegonmarcos.github.io/mySocials/vinyl.html"
       },
       "path": [
-        "pers-profiles",
         "vinyl"
       ],
       "url": "https://diegonmarcos.github.io/mySocials/vinyl.html",
@@ -55,7 +53,6 @@
         "literal": "https://diegonmarcos.github.io/mySocials/bar-cellar.html"
       },
       "path": [
-        "pers-profiles",
         "bar"
       ],
       "url": "https://diegonmarcos.github.io/mySocials/bar-cellar.html",
@@ -70,7 +67,6 @@
         "literal": "https://diegonmarcos.github.io/mySocials/menu.html"
       },
       "path": [
-        "pers-profiles",
         "menu"
       ],
       "url": "https://diegonmarcos.github.io/mySocials/menu.html",
@@ -85,7 +81,6 @@
         "literal": "https://diegonmarcos.github.io/mySocials/theater.html"
       },
       "path": [
-        "pers-profiles",
         "theater"
       ],
       "url": "https://diegonmarcos.github.io/mySocials/theater.html",
@@ -270,6 +265,20 @@
       ],
       "url": "https://diegonmarcos.github.io/mySocials/dms.html",
       "sot_url": "https://diegonmarcos.github.io/mySocials/dms.html"
+    },
+    {
+      "id": "pers-articles",
+      "section": "pers",
+      "kind": "page",
+      "label": "Articles",
+      "source": {
+        "literal": "https://diegonmarcos.github.io/mySocials/articles.html"
+      },
+      "path": [
+        "articles"
+      ],
+      "url": "https://diegonmarcos.github.io/mySocials/articles.html",
+      "sot_url": "https://diegonmarcos.github.io/mySocials/articles.html"
     },
     {
       "id": "pers-dms-top",

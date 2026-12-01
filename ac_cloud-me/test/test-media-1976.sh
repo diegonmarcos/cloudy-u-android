@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Tester (#1976 correction 2): Pers > Profiles > Media holds EVERY mySocials page as ONE flat strip in the site's own nav order
-# Personal | Shelf | Vinyl | Bar | Menu | Theater | Story | ig0 | ig1 | ig2 | face0 | Pinterest | YouTube | Tidal | LinkedIn | Orkut | ICQ | DMs, each tab embedding
+# Personal | Story | ig0 | ig1 | ig2 | face0 | Pinterest | YouTube | Tidal | LinkedIn | Orkut | ICQ | DMs, each tab embedding
 # https://diegonmarcos.github.io/mySocials/<page>.html (Personal the site root). The strip is generated from the site's nav declaration (data/regen-media-1976.py); this guard fails when
-# a site page has no Media tab. Health and DD stay Pers' own native pages. Each check is proven red by a mutation of a copy.
+# a site page has no Media tab. #2013: Shelf | Vinyl | Bar | Menu | Theater moved out of Media into the Pers Refs group (top-level pages, data/ui/pers/<id>.json, with Articles), and are
+# still embedded by their mySocials pages here. Health and DD stay Pers' own native pages. Each check is proven red by a mutation of a copy.
 # Usage: test-media-1976.sh   |   test-media-1976.sh --check DIR  (exit 1 when DIR is red)
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,7 +15,8 @@ import json, os, subprocess, sys
 app = sys.argv[1]; J = lambda p: json.load(open(os.path.join(app, p), encoding="utf-8"))
 def E(c, m): print("%s\t%s" % (c, m))
 BASE = "https://diegonmarcos.github.io/mySocials/"
-ORDER = [("personal", "Personal", ""), ("shelf", "Shelf", "shelf.html"), ("vinyl", "Vinyl", "vinyl.html"), ("bar", "Bar", "bar-cellar.html"), ("menu", "Menu", "menu.html"), ("theater", "Theater", "theater.html"),
+REFS = [("shelf", "Shelf", "shelf.html"), ("vinyl", "Vinyl", "vinyl.html"), ("bar", "Bar", "bar-cellar.html"), ("menu", "Menu", "menu.html"), ("theater", "Theater", "theater.html"), ("articles", "Articles", "articles.html")]
+ORDER = [("personal", "Personal", ""),
          ("story", "Story", "social.html"), ("ig0", "ig0", "instagram-diegocnmarcos_.html"), ("ig1", "ig1", "instagram-diegocmarcos_.html"), ("ig2", "ig2", "instagram-diegonmarcos.html"),
          ("face0", "face0", "facebook-diegonmarcos.html"), ("pinterest", "Pinterest", "pinterest.html"), ("youtube", "YouTube", "youtube.html"), ("tidal", "Tidal", "tidal.html"),
          ("linkedin", "LinkedIn", "linkedin.html"), ("orkut", "Orkut", "orkut.html"), ("icq", "ICQ", "icq.html"), ("dms", "DMs", "dms.html")]
@@ -24,8 +26,9 @@ tabs = media.get("pages", [])
 if [(t["id"], t["label"]) for t in tabs] != [(i, l) for i, l, _ in ORDER]: E("M1", "Media strip is %r" % [(t["id"], t["label"]) for t in tabs])
 if any(t.get("pages") for t in tabs) or media.get("groups"): E("M2", "Media is not one flat strip (a tab holds pages, or Media has groups)")
 if [g["pages"] for g in pers.get("groups", [])][:1] != [["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]]: E("M3", "Pers rows changed")
-for i, l, page in ORDER:
-    try: b = J("data/ui/pers/pers-profiles/%s.json" % i)
+if [(g["label"], g["pages"]) for g in pers.get("groups", [])][2:] != [("Refs", [r[0] for r in REFS])] or len(pers.get("groups", [])) != 3: E("M3", "Pers has no third group Refs (Shelf Vinyl Bar Menu Theater Articles) after Achieves")
+for i, l, page in ORDER + REFS:
+    try: b = J("data/ui/pers/%s%s.json" % ("" if (i, l, page) in REFS else "pers-profiles/", i))
     except Exception: E("M4", "tab %s has no page file" % i); continue
     if len(b) != 1 or b[0].get("kind") != "fragment" or b[0].get("id") != "web" or b[0].get("url") != BASE + page: E("M4", "%s does not embed %s (%r)" % (i, BASE + page, b[0].get("url") if b else None))
 # G: every page of the site has a Media tab (the snapshot lists the site's pages; --check against the clone when it is there)
@@ -36,14 +39,17 @@ urls = set()
 for t in tabs:
     try: urls.add(J("data/ui/pers/pers-profiles/%s.json" % t["id"])[0].get("url"))
     except Exception: pass
+for r_, _, _ in REFS:
+    try: urls.add(J("data/ui/pers/%s.json" % r_)[0].get("url"))
+    except Exception: pass
 for f in nav["site_pages"]:
-    if BASE + f not in urls: E("G2", "no Media tab embeds %s%s" % (BASE, f))
+    if BASE + f not in urls: E("G2", "no Media tab or Refs page embeds %s%s" % (BASE, f))
 for n in ("health", "dd"):
     if n in [t["id"] for t in tabs] or n not in [p["id"] for p in pers["pages"]]: E("G3", "%s must stay Pers' own page, outside Media" % n)
 r = subprocess.run([sys.executable, os.path.join(app, "data/regen-media-1976.py"), "--check"], capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
 if r.returncode != 0: E("G4", (r.stderr or r.stdout).strip()[:200])
-links = {e["path"][1]: e["url"] for e in J("data/web/me-links.json")["entries"] if e.get("section") == "pers" and e.get("path", [""])[0] == "pers-profiles"}
-if links != {i: BASE + p for i, _, p in ORDER}: E("G5", "me-links.json does not declare every Media tab url")
+links = {e["path"][-1]: e["url"] for e in J("data/web/me-links.json")["entries"] if e.get("section") == "pers" and (e.get("path", [""])[0] == "pers-profiles" or e.get("path", [""])[-1] in [r[0] for r in REFS])}
+if links != {i: BASE + p for i, _, p in ORDER + REFS}: E("G5", "me-links.json does not declare every Media tab url")
 PY
 }
 if [ "${1:-}" = --check ]; then o=$(check "${2:-$APP}"); [ -z "$o" ] && exit 0; echo "$o"; exit 1; fi
@@ -58,11 +64,13 @@ WN='json.dump(n,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 mut "the DMs tab is dropped" "${BJ}M['pages'].pop();$WB"
 mut "the ICQ page file is gone" 'import os,sys;os.remove(sys.argv[1]+"/data/ui/pers/pers-profiles/icq.json")'
 mut "the Story tab is dropped" "${BJ}M['pages']=[t for t in M['pages'] if t['id']!='story'];$WB"
-mut "the strip is reordered (Shelf first)" "${BJ}M['pages'].insert(0,M['pages'].pop(1));$WB"
-mut "a tab is nested again (ig1 under ig0)" "${BJ}m=M['pages'];m[7]['pages']=[m.pop(8)];$WB"
+mut "the strip is reordered (Story first)" "${BJ}M['pages'].insert(0,M['pages'].pop(1));$WB"
+mut "a tab is nested again (ig1 under ig0)" "${BJ}m=M['pages'];m[2]['pages']=[m.pop(3)];$WB"
 mut "Media gets groups" "${BJ}M['groups']=[{'id':'x','label':'x','pages':[]}];$WB"
-mut "a tab embeds the wrong page (Vinyl shows Shelf)" 'import json,sys;p=sys.argv[1]+"/data/ui/pers/pers-profiles/vinyl.json";d=json.load(open(p));d[0]["url"]=d[0]["url"].replace("vinyl","shelf");json.dump(d,open(p,"w"))'
+mut "a Refs page embeds the wrong page (Vinyl shows Shelf)" 'import json,sys;p=sys.argv[1]+"/data/ui/pers/vinyl.json";d=json.load(open(p));d[0]["url"]=d[0]["url"].replace("vinyl","shelf");json.dump(d,open(p,"w"))'
 mut "the site gets a new page that has no Media tab" "${NJ}n['site_pages'].append('podcast.html');$WN"
 mut "Health moves into Media" "${BJ}M['pages'].append(P['pages'].pop(4));$WB"
+mut "the Refs group is dropped" "${BJ}P['groups'].pop();$WB"
+mut "Shelf moves back into Media" "${BJ}M['pages'].insert(1,{'id':'shelf','label':'Shelf','icon':'x'});$WB"
 mut "me-links.json forgets a Media tab" 'import json,sys;p=sys.argv[1]+"/data/web/me-links.json";d=json.load(open(p));d["entries"]=[e for e in d["entries"] if e.get("path",[""])[-1]!="dms"];json.dump(d,open(p,"w"))'
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

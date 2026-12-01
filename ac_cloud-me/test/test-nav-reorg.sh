@@ -55,11 +55,11 @@ if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
-if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50")]:
+if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles")]:
     bad("tree", "Pers is not Media, Health, Astro, DD, Geo, Endurance, Personal Growth, Community, By 30, By 40, By 50 (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"])]:
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"])]:
     bad("tree", "Pers is not two rows: Profiles | Media Health Astro DD over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976)")
-if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "shelf", "vinyl", "bar", "menu", "theater", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
+if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
     bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
 if labels(sub("pers", "health").get("pages", [])) != [("trackers", "Trackers"), ("plan", "Plan"), ("health-profile", "Record")]:
     bad("tree", "Pers > Health is not Trackers, Plan, Record")
@@ -186,6 +186,14 @@ _tg = [l["target"] for b in _hub for l in b.get("links", [])]
 if _tg != ["page:pers/pers-profiles", "page:pers/social", "page:pers/health", "page:pers/astro"]: bad("parity", f"personal-hub links {_tg}")
 _so = json.load(open(os.path.join(app, "data/ui/pers/social.json"), encoding="utf-8"))[0]
 if _so.get("url") != "https://diegonmarcos.github.io/mySocials/social.html?nav=profiles": bad("parity", "social does not embed the mySocials social.html https URL")
+# #2013 Refs: Shelf | Vinyl | Bar | Menu | Theater MOVED out of Media into the third Pers group (after Achieves), plus Articles (the GONZO archive); nothing dropped
+_refs = ["shelf", "vinyl", "bar", "menu", "theater", "articles"]
+if [g["id"] for g in secs["pers"]["groups"]] != ["profiles", "achieves", "refs"] or [g["pages"] for g in secs["pers"]["groups"]][2] != _refs: bad("parity", "Pers has no third group Refs (shelf vinyl bar menu theater articles) after Achieves")
+if [i for i in _refs[:5] if i in [p["id"] for p in secs["pers"]["pages"][2].get("pages", [])]] or any(not os.path.exists(os.path.join(app, "data/ui/pers", i + ".json")) for i in _refs) or any(os.path.exists(os.path.join(app, "data/ui/pers/pers-profiles", i + ".json")) for i in _refs[:5]): bad("parity", "a Refs page is still listed in Media or its file is missing (moved, not copied or dropped)")
+for _i in _refs[:5]:
+    if resolve("pers", "pers-profiles/" + _i) != ("pers", _i): bad("parity", f"the old Media path of {_i} does not resolve through ui.renamed")
+_ar = json.load(open(os.path.join(app, "data/ui/pers/articles.json"), encoding="utf-8"))[0]
+if _ar.get("url") != "https://diegonmarcos.github.io/mySocials/articles.html" or _ar.get("id") != "web": bad("parity", "articles does not embed the mySocials articles.html https URL")
 # a moved page carries its content once: every old page file exists once more (no file is left behind in a retired folder)
 for gone in ("health", "experiences", "socials"):
     if os.path.isdir(os.path.join(app, "data/ui", gone)): bad("parity", f"data/ui/{gone} is back (a copy, not a move)")
@@ -335,6 +343,11 @@ mutant renamed "a rename names a page that does not exist" "$J \"$BJ;U['renamed'
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
 mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/pers-profiles/orkut.json; $J \"$BJ;S['pers']['pages'][2]['pages'].pop();$W_\""
+mutant parity "the Refs group is dropped" "$J \"$BJ;S['pers']['groups'].pop();$W_\""
+mutant parity "Articles is dropped from Refs" "$J \"$BJ;S['pers']['groups'][2]['pages'].pop();$W_\""
+mutant parity "a moved page (Shelf) is copied back into the old Media folder" "cp data/ui/pers/shelf.json data/ui/pers/pers-profiles/shelf.json"
+mutant parity "Articles embeds another page" "sed -i 's#mySocials/articles.html#mySocials/shelf.html#' data/ui/pers/articles.json"
+mutant parity "the old Media path of Theater no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/pers-profiles/theater');$W_\""
 mutant renamed "the section alias is gone" "$J \"$BJ;U['renamed']['sections'].pop('health');$W_\""
 mutant renamed "a rename sends a page to a section that is not declared" "$J \"$BJ;U['renamed']['sections']['socials']='social';$W_\""
 mutant renamed "LegacyRoutes stops applying ui.renamed" "sed -i 's/table.pages\\[key\\]/table.pagesX[key]/' app/src/main/java/com/diegonmarcos/cloudme/LegacyRoutes.kt"

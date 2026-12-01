@@ -1,5 +1,5 @@
 {
-  "_doc": "#1976 the mySocials site's own nav, snapshotted by data/regen-media-1976.py --sync from b_Profiles/mySocials (src/typescript/main.ts THEME_SWITCH_ROW_SOCIALS + THEME_SWITCH_ROW_ACCOUNTS, then the icq and dms pages that the rows do not list). `ids` / `labels` / `page_files` are the only Cloud Me decisions: the page id of a tab (ig0 ... keep their ids), a label the site spells differently (TIDAL), and the file a nav theme ships as (bar-cellar.html; the site's `story` view ships as social.html, story.html does not exist). `not_media` are site pages that are not Media tabs (the shared instagram source, and the health and DD record pages, which are Pers' own native pages); every other src/*.html is a Media tab (test/test-media-1976.sh). The home tab (Personal) embeds the site root, which serves index.html.",
+  "_doc": "#1976 the mySocials site's own nav, snapshotted by data/regen-media-1976.py --sync from b_Profiles/mySocials (src/typescript/main.ts THEME_SWITCH_ROW_SOCIALS + THEME_SWITCH_ROW_ACCOUNTS, then the icq and dms pages that the rows do not list). `ids` / `labels` / `page_files` are the only Cloud Me decisions: the page id of a tab (ig0 ... keep their ids), a label the site spells differently (TIDAL), and the file a nav theme ships as (bar-cellar.html; the site's `story` view ships as social.html, story.html does not exist). `not_media` are site pages that are not Media tabs (the shared instagram source, articles.html (#2013 the Refs > Articles page), and the health and DD record pages, which are Pers' own native pages); every other src/*.html is a Media tab (test/test-media-1976.sh). The home tab (Personal) embeds the site root, which serves index.html.",
   "base": "https://diegonmarcos.github.io/mySocials/",
   "home": {
     "id": "personal",
@@ -46,6 +46,7 @@
   ],
   "not_media": [
     "_instagram-profile.html",
+    "articles.html",
     "dd.html",
     "health.html",
     "index.html"

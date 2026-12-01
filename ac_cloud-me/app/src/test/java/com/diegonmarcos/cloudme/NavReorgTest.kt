@@ -44,12 +44,18 @@ class NavReorgTest {
     @Test fun `Pers is two rows, Profiles Media Health Astro DD over Achieves Geo to By 50, with Health holding the whole former Health section`() {
         val pers = Sections.byId("pers")!!
         // #1976 one flat strip of pages, drawn as the two declared rows (nav_mode horizontal_two_rows, groups)
-        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50"), pers.pages.map { it.label })
-        assertEquals(listOf(listOf("Profiles", "personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50")),
+        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"), pers.pages.map { it.label })
+        assertEquals(listOf(listOf("Profiles", "personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles")),
             pers.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })
         // Media is ONE flat strip, Personal (the mySocials home of the others) first, no Instagram / Social grouping level
-        assertEquals(listOf("personal", "shelf", "vinyl", "bar", "menu", "theater", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"), ids(pers.page("pers-profiles")!!.pages))
+        assertEquals(listOf("personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"), ids(pers.page("pers-profiles")!!.pages))
         assertTrue(pers.page("pers-profiles")!!.pages.all { it.pages.isEmpty() })
+        // #2013 Refs is the third row (after Achieves): the five moved Media pages + Articles; Media lists none of the five; the old Media paths resolve through ui.renamed
+        val refs = listOf("shelf", "vinyl", "bar", "menu", "theater", "articles")
+        assertEquals(refs, pers.nav.rowGroups().last().pages.map { it.id })
+        assertTrue(pers.page("pers-profiles")!!.pages.none { it.id in refs })
+        for (r in refs) assertEquals(listOf(r), pers.path(r).map { it.id })
+        for (r in refs.dropLast(1)) assertEquals("pers" to r, LegacyRoutes.resolve("pers", "pers-profiles/$r"))
         val health = pers.page("health")!!
         assertEquals(listOf("trackers", "plan", "health-profile"), ids(health.pages))
         assertEquals(listOf("tracked", "activities", "bodycomp", "hr", "sleep"), ids(pers.page("trackers")!!.pages))

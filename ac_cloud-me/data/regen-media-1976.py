@@ -13,6 +13,10 @@ import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SNAP = os.path.join(HERE, "media", "mysocials-nav.json")
 PAGES = os.path.join(HERE, "ui", "pers", "pers-profiles"); BUILD = os.path.join(HERE, "..", "build.json"); LINKS = os.path.join(HERE, "web", "me-links.json")
 ICON = "ic_p_identities"
+# #2013 Pers > Refs: Shelf | Vinyl | Bar | Menu | Theater moved OUT of the Media strip into the Refs group (top-level pers pages, data/ui/pers/<id>.json, group listed by hand in
+# build.json ui.sections pers.groups), plus Articles (the owner's GONZO archive, mySocials src/articles.html, not a nav tab of the site).
+REFS = ("shelf", "vinyl", "bar", "menu", "theater"); ARTICLES = {"id": "articles", "label": "Articles", "page": "articles.html"}
+TOP = os.path.join(HERE, "ui", "pers")
 
 
 def rd(p): return json.load(open(p, encoding="utf-8"))
@@ -37,10 +41,10 @@ def read_site(sd):
 def outputs(snap):
     base = snap["base"]; tabs = [dict(snap["home"])] + [dict(t) for t in snap["tabs"]]
     pages, files = [], {}
-    for t in tabs:
-        tid = t["id"]; url = base + t["page"]
-        pages.append({"id": tid, "label": t["label"], "icon": ICON})
-        files[os.path.join(PAGES, tid + ".json")] = json.dumps([{"kind": "fragment", "id": "web", "_doc": "#1976 Pers > Media > %s: the mySocials page %s, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page." % (t["label"], t["page"] or "home (index.html)"), "url": url, "link": url}], ensure_ascii=False, indent=2) + "\n"
+    for t in tabs + [dict(ARTICLES)]:
+        tid = t["id"]; url = base + t["page"]; ref = tid in REFS or tid == ARTICLES["id"]
+        if not ref: pages.append({"id": tid, "label": t["label"], "icon": ICON})
+        files[os.path.join(TOP if ref else PAGES, tid + ".json")] = json.dumps([{"kind": "fragment", "id": "web", "_doc": "#1976 Pers > %s > %s: the mySocials page %s, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page." % ("Refs" if ref else "Media", t["label"], t["page"] or "home (index.html)"), "url": url, "link": url}], ensure_ascii=False, indent=2) + "\n"
     return pages, files
 
 
@@ -67,12 +71,14 @@ def apply(snap, write):
         if f not in keep:
             bad.append("stale " + f)
             if write: os.remove(os.path.join(PAGES, f))
-    d = rd(LINKS); ents = [e for e in d["entries"] if not (e.get("section") == "pers" and e.get("path", [""])[0] == "pers-profiles")]
+    refids = set("pers-" + r for r in REFS + (ARTICLES["id"],))
+    mine_of = lambda e: e.get("section") == "pers" and (e.get("path", [""])[0] == "pers-profiles" or e.get("id") in refids)
+    d = rd(LINKS); ents = [e for e in d["entries"] if not mine_of(e)]
     mine = []
-    for t in [snap["home"]] + snap["tabs"]:
+    for t in [snap["home"]] + snap["tabs"] + [dict(ARTICLES)]:
         u = snap["base"] + t["page"]
-        mine.append({"id": "pers-" + t["id"], "section": "pers", "kind": "page", "label": "Personal (mySocials home)" if t["id"] == "personal" else t["label"], "source": {"literal": u}, "path": ["pers-profiles", t["id"]], "url": u, "sot_url": u})
-    old = [e for e in d["entries"] if e.get("section") == "pers" and e.get("path", [""])[0] == "pers-profiles"]
+        mine.append({"id": "pers-" + t["id"], "section": "pers", "kind": "page", "label": "Personal (mySocials home)" if t["id"] == "personal" else t["label"], "source": {"literal": u}, "path": [t["id"]] if t["id"] in REFS + (ARTICLES["id"],) else ["pers-profiles", t["id"]], "url": u, "sot_url": u})
+    old = [e for e in d["entries"] if mine_of(e)]
     if old != mine:
         bad.append("data/web/me-links.json")
         if write:
