@@ -15,7 +15,7 @@ import com.diegonmarcos.superapp.wifi.WifiTab
 /**
  * Configs ▸ Setup ▸ Network ▸ WiFi (#1263): one tab of the page, drawn by libs:wifi's [WifiPanel] over the process-wide [WifiHub]
  * controller, so scans, the throttle window and running tools survive a tab switch. The page declares `tabs` in build.json
- * (wifi-scan, -channels, -link, -tools, -log), so the strip is the shared one; this fragment is a tab's body. The host config is
+ * (wifi-providers, -network, -log), so the strip is the shared one; this fragment is a tab's body. The host config is
  * build.json `wifi_analyzer` (BuildConfig.WIFI_ANALYZER_B64). The panel is a LazyColumn under KitComposeFragment, so its scrolling
  * reaches the shell's scroll sink, and its trailing clearance keeps the last card above the bottom bar.
  */
@@ -41,6 +41,6 @@ class WifiFragment : KitComposeFragment() {
     @Composable
     override fun Content() {
         val controller = WifiHub.controller(requireContext().applicationContext, hostConfig())
-        WifiPanel(controller, tab) { next -> (activity as? ShellActivity)?.dispatchTarget("page:config/" + pageId(next)) }
+        WifiPanel(controller, tab, onOpenTab = { next -> (activity as? ShellActivity)?.dispatchTarget("page:config/" + pageId(next)) })
     }
 }
