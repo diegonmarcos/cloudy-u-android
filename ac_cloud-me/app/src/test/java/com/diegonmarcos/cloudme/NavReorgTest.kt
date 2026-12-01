@@ -32,7 +32,7 @@ class NavReorgTest {
     // ---- the navigation tree
 
     @Test fun `the bar is Pers Prof Proj Lnktree Inventory Buro LLC and the app opens on Lnktree`() {
-        assertEquals(listOf("Pers", "Prof", "Proj", "Lnktree", "Inventory", "Buro", "LLC"), Sections.bottom().map { it.label })
+        assertEquals(listOf("Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"), Sections.bottom().map { it.label })
         assertEquals(listOf("prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"), Sections.bottom().map { it.id })
         assertEquals("lnktree", Sections.default()?.id)
         // #1901 correction: the Lnktree bottom-nav entry is not removed, it keeps its sixteen pages

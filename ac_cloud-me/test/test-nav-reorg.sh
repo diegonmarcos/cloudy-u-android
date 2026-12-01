@@ -202,7 +202,7 @@ for key in base["pages"]:
     if key.split("/", 1)[0] not in secs and key not in ren.get("pages", {}):   # a page of a section that is gone needs its entry; the live sections' ids are unchanged
         bad("renamed", f"ui.renamed.pages has no entry for the old page {key}")
 # #1913 the Instagram and Social tabs were replaced by the mySocials page tabs: their ids still resolve, to a declared tab
-for old in ("pers/instagram", "pers/social"):
+for old in ("pers/instagram",):   # #2005 pers/social is a live page again (Social), so it is no alias any more
     if ren.get("pages", {}).get(old) != "pers/ig0": bad("renamed", f"ui.renamed.pages has no alias {old} -> pers/ig0 (the replaced Pers > Profiles tab)")
 for s in base["sections"]:
     if s["id"] not in ren.get("sections", {}) and s["id"] not in secs:
@@ -333,7 +333,7 @@ mutant parity "the removed Prof > More folder is back (#1937)" "mkdir -p data/ui
 mutant renamed "an old page has no rename entry" "$J \"$BJ;U['renamed']['pages'].pop('health/home');$W_\""
 mutant renamed "a rename names a page that does not exist" "$J \"$BJ;U['renamed']['pages']['health/home']='pers/nope';$W_\""
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
-mutant renamed "the old Social tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/social');$W_\""
+mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
 mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/pers-profiles/orkut.json; $J \"$BJ;S['pers']['pages'][2]['pages'].pop();$W_\""
 mutant renamed "the section alias is gone" "$J \"$BJ;U['renamed']['sections'].pop('health');$W_\""
 mutant renamed "a rename sends a page to a section that is not declared" "$J \"$BJ;U['renamed']['sections']['socials']='social';$W_\""
