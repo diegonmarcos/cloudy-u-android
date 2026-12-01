@@ -407,8 +407,35 @@ private fun GitSites(tick: Int, bump: () -> Unit) {
 fun SubPage(route: String, tick: Int, bump: () -> Unit) {
     val pg = rememberObj(route, tick)
     val actions = rememberActions(bump)
+    Loaded(pg, route) { p -> SubPageBody(p, actions) }
+}
+
+/** #2001/#2006 the Auth pages follow the connection like the web shell: a refresh every 5 s. */
+@Composable
+fun AuthLive(bump: () -> Unit, content: @Composable () -> Unit) {
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(5000); bump() } }
+    content()
+}
+
+/** #2006 SSHd > Auth: the sub-page build.json::subpages declares for tab sshd id auth (layers + connected sessions). */
+@Composable
+fun AuthSubPage(tab: String) {
+    val (tick, bump) = rememberTick()
+    val subs = rememberArr(Api.SUBPAGES, tick)
+    PageColumn("c3_${tab}_auth") {
+        Acts { Act("Refresh", "c3_${tab}_auth_refresh") { bump() } }
+        Loaded(subs, "sub-pages") { arr ->
+            val sp = arr.objs().firstOrNull { it.optString("tab") == tab && it.optString("id") == "auth" }
+            if (sp == null) ErrorNote("build.json::subpages declares no $tab page 'auth'") else AuthLive(bump) { SubPage(sp.optString("route"), tick, bump) }
+        }
+    }
+}
+
+/** The drawn payload of a sub-page route (split from [SubPage] so a payload can be drawn without the server). */
+@Composable
+fun SubPageBody(p: JSONObject, actions: Actions) {
     val ctx = LocalContext.current
-    Loaded(pg, route) { p ->
+    run {
         p.optString("note").takeIf { it.isNotEmpty() }?.let { Note(it) }
         p.objs("groups").forEach { g ->
             Card(g.str("title"), "c3_sub_group") {

@@ -44,7 +44,7 @@ fun ApiSection(page: String) {
         Loaded(subs, "sub-pages") { arr ->
             val sp = arr.objs().firstOrNull { it.optString("tab") == "api" && it.optString("id") == page }
             DeviceAccessCards(page, tick)
-            if (sp == null) ErrorNote("build.json::subpages declares no api page '$page'") else SubPage(sp.optString("route"), tick, bump)
+            if (sp == null) ErrorNote("build.json::subpages declares no api page '$page'") else if (page == "auth") AuthLive(bump) { SubPage(sp.optString("route"), tick, bump) } else SubPage(sp.optString("route"), tick, bump)
             if (page == "apps") RoutesCard(tick)
         }
     }

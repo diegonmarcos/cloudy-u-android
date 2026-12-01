@@ -142,7 +142,21 @@
       {
         "id": "sshd",
         "label": "SSHd",
-        "icon": "terminal"
+        "icon": "terminal",
+        "pages": [
+          {
+            "id": "doors",
+            "label": "Doors",
+            "icon": "dns",
+            "pages": []
+          },
+          {
+            "id": "auth",
+            "label": "Auth",
+            "icon": "verified_user",
+            "pages": []
+          }
+        ]
       },
       {
         "id": "adb_shell",

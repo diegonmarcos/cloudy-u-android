@@ -32,6 +32,7 @@ object Decl {
     const val PAGE_SERVER = "server"
     const val PAGE_DEVICE = "device"
     const val PAGE_PERMS = "perms"   // #1724 Configs > Perms (build.json::ui configs perms)
+    const val PAGE_DOORS = "doors"   // SSHd > Doors (the door list, the page as before #2006)
     const val PAGE_ENGINES = "engines"
     const val PAGE_LINKS = "links"
     const val PAGE_FLEET_TOKEN = "fleet_token"   // Configs > Fleet token (#1835: this app owns the fleet bearer token)

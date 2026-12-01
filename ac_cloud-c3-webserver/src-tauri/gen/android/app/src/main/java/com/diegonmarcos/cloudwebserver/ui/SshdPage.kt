@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudwebserver.Api
+import com.diegonmarcos.cloudwebserver.Decl
 import org.json.JSONObject
 
 /**
@@ -26,6 +27,12 @@ import org.json.JSONObject
  * every SSH door (state, engine, port and bind, observed bind, auth, mesh-only, authorized keys, host app, uptime, sessions, note) with
  * Start / Stop / Follow Keep alive and the per-port Mesh-only switch, the other SSH servers answering on loopback, and Copy All Infos.
  */
+/** #2006 SSHd = Doors (the door list, unchanged, the default) | Auth (build.json::subpages tab sshd: layers + connected sessions). */
+@Composable
+fun SshdSection(page: String?) {
+    when (page) { Decl.PAGE_DOORS, null -> SshdPage(); else -> AuthSubPage("sshd") }
+}
+
 @Composable
 fun SshdPage() {
     val (tick, bump) = rememberTick()
