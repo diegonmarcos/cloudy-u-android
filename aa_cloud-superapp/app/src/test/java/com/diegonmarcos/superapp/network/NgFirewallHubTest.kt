@@ -83,8 +83,8 @@ class NgFirewallHubTest {
         assertFalse("no ADB Shell icon in the hub", NgFirewallHub.ITEMS.any { it.id.contains("adb") })
         assertEquals(setOf("adb-shell"), NgFirewallHub.REMOVED_ICONS)
         assertEquals(setOf("adb-shell", "apps-access"), byId.getValue("ng-firewall").getJSONArray("reaches").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() })
-        // wifi and bluetooth keep every tab
-        assertEquals(5, byId.getValue("wifi").getJSONArray("tabs").length())
+        // wifi keeps every tab-set (#2008: five old tabs became Providers / Network / Log, their subpages kept in the lib; parity in WifiNavParityTest), bluetooth keeps all five
+        assertEquals(3, byId.getValue("wifi").getJSONArray("tabs").length())
         assertEquals(7, byId.getValue("bluetooth").getJSONArray("tabs").length())
         assertEquals("action:open_apps_access", byId.getValue("apps-access").getString("action"))
         assertEquals("action:open_webserver", byId.getValue("webserver").getString("action"))
