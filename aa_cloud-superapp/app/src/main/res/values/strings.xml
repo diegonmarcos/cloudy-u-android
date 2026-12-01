@@ -627,6 +627,16 @@
     <string name="mesh_ctl_cf_one_enrol">Enrol in Cloudflare One</string>
     <!-- #1797 Status: lights, per-mesh table, peers, Cloud C3 profiler, full log -->
     <string name="mesh_row_lights">Status lights</string>
+    <string name="mesh_row_summary">Summary</string>
+    <string name="mesh_row_fallbacks">Fallback probes</string>
+    <string name="mesh_summary_how">The key states at a glance. Every probe behind them is on the Probes page.</string>
+    <string name="mesh_probing">probing...</string>
+    <string name="mesh_not_probed">not probed</string>
+    <string name="mesh_probed_at">probed %1$s</string>
+    <string name="mesh_fallbacks_none">Not tested yet: tap Test fallbacks (the earlier results are cleared first, each step shows as it returns).</string>
+    <string name="mesh_probe_cloudflare">Cloudflare WARP</string>
+    <string name="mesh_light_path_cloudflare">Path · Cloudflare WARP</string>
+    <string name="mesh_p_connected">CONNECTED</string>
     <string name="mesh_row_meshes">Meshes</string>
     <string name="mesh_meshes_none">Not probed yet: %1$d meshes are tested (handshake, route, DNS per resolver, Android\'s resolver, hub, service, IPv6).</string>
     <string name="mesh_meshes_how">Every cell is a Cloud C3 probe run from this phone through the tunnel. Tap a cell for its detail; failing cells are listed below the table.</string>

@@ -48,7 +48,7 @@ internal fun MeshProberRow(store: MeshStore, tag: String) {
                     horizontalArrangement = Arrangement.spacedBy(MeshDensity.dp(MeshDensity.S6)), verticalAlignment = Alignment.Top) {
                     Light(stateOf(r.ok), r.status)
                     Column(Modifier.weight(1f)) {
-                        MText("${r.spec.label} · ${r.status}" + if (r.done) " · ${r.ms} ms · ${r.path.ifBlank { "-" }}" else "", size = MeshDensity.T_META, bold = true)
+                        MText("${r.spec.label} · ${r.status}" + if (r.done) " · ${r.ms} ms · ${r.path.ifBlank { "-" }} · ${MeshFormat.clock(r.atMs)}" else "", size = MeshDensity.T_META, bold = true)
                         MText(r.route.line(), size = MeshDensity.T_MICRO, mono = true, muted = true, maxLines = if (open == key) Int.MAX_VALUE else 2)
                         if (r.done && (r.ok != true || open == key)) MText(r.detail, size = MeshDensity.T_MICRO, mono = true, maxLines = if (open == key) Int.MAX_VALUE else 3)
                     }

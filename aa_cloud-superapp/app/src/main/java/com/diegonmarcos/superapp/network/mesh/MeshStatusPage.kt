@@ -58,7 +58,8 @@ private fun StatusRow(id: String, store: MeshStore, s: MeshSnapshot) {
             if (store.reach.isEmpty()) MText(stringResource(R.string.mesh_reach_none, store.decl.reachHosts.size), Modifier.testTag(tag), size = MeshDensity.T_META, muted = true)
             store.reach.forEachIndexed { i, r ->
                 MText(store.decl.reachLabels[r.host]?.let { "$it · ${r.host}" } ?: r.host, Modifier.testTag(if (i == 0) tag else "mesh:reach:${r.host}"), size = MeshDensity.T_BODY, bold = true, mono = true)
-                for (st in r.steps) KvRow(st.id, stringResource(probeVerdict(st.ok)) + " · ${st.ms} ms · " + st.detail, tag = "mesh:reach:${r.host}:${st.id}")
+                // #1997 each host shows the time it answered
+                for (st in r.steps) KvRow(st.id, stringResource(probeVerdict(st.ok)) + " · ${st.ms} ms · " + st.detail + (store.reachTimes[r.host]?.let { " · " + MeshFormat.clock(it) } ?: ""), tag = "mesh:reach:${r.host}:${st.id}")
             }
             store.decl.page("status")?.control("reach_run")?.let { c ->
                 MButton(declLabel("ctl", c.id, c.label), { store.run(c.engine) },
@@ -124,10 +125,7 @@ private fun StatusRow(id: String, store: MeshStore, s: MeshSnapshot) {
             KvRow(stringResource(R.string.mesh_k_path_mode), declLabel("opt", tv?.mode.orEmpty(), tv?.mode.orEmpty()))
             if (!tv?.detail.isNullOrBlank()) Reason(tv?.detail.orEmpty())
             if (!tv?.relay.isNullOrBlank()) KvRow(stringResource(R.string.mesh_k_relay), tv?.relay.orEmpty())
-            for (pr in store.probes) KvRow(declLabel("probe", pr.id, pr.id),
-                stringResource(probeVerdict(pr.ok)) + " · " + pr.detail, tag = "mesh:probe:${pr.id}")
-            MButton(stringResource(R.string.mesh_ctl_test_fallbacks), { store.run("transport.test") },
-                Modifier.testTag("mesh:transport:test").padding(vertical = MeshDensity.dp(MeshDensity.S4)), enabled = !store.busy)
+            // #1998 the Test fallbacks list and its button moved to Probes (the `fallbacks` row): Interface keeps the path info only
         }
         "handshake" -> {
             MHeader(stringResource(R.string.mesh_row_handshake))
@@ -174,6 +172,8 @@ private fun StatusRow(id: String, store: MeshStore, s: MeshSnapshot) {
         }
         // #1797 additions (MeshProbeRows.kt): the lights on top, the per-mesh table, every peer field,
         // Cloud C3's profiler and the complete Log. Nothing above was removed or shortened.
+        "summary" -> MeshSummaryRow(store, s, tag)
+        "fallbacks" -> MeshFallbacksRow(store, tag)
         "lights" -> MeshLightsRow(store, s, tag)
         "meshes" -> MeshTableRow(store, tag)
         "peers" -> MeshPeersRow(store, s, tag)

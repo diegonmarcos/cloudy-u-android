@@ -524,6 +524,16 @@
     <string name="mesh_ctl_cf_one_enrol">Inscribir en Cloudflare One</string>
     <!-- #1797 Status: lights, per-mesh table, peers, Cloud C3 profiler, full log -->
     <string name="mesh_row_lights">Indicadores</string>
+    <string name="mesh_row_summary">Resumen</string>
+    <string name="mesh_row_fallbacks">Pruebas de respaldo</string>
+    <string name="mesh_summary_how">Los estados clave de un vistazo. Cada prueba que hay detrás está en la página Pruebas.</string>
+    <string name="mesh_probing">probando...</string>
+    <string name="mesh_not_probed">sin probar</string>
+    <string name="mesh_probed_at">probado %1$s</string>
+    <string name="mesh_fallbacks_none">Sin probar: pulsa Probar alternativas (se borran los resultados anteriores y cada paso aparece al terminar).</string>
+    <string name="mesh_probe_cloudflare">Cloudflare WARP</string>
+    <string name="mesh_light_path_cloudflare">Ruta · Cloudflare WARP</string>
+    <string name="mesh_p_connected">CONECTADO</string>
     <string name="mesh_row_meshes">Mallas</string>
     <string name="mesh_meshes_none">Aún sin sondear: se prueban %1$d mallas (handshake, ruta, DNS por resolvedor, resolvedor de Android, hub, servicio, IPv6).</string>
     <string name="mesh_meshes_how">Cada celda es una sonda de Cloud C3 lanzada desde este teléfono por el túnel. Toca una celda para ver el detalle; las celdas que fallan se listan debajo de la tabla.</string>

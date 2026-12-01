@@ -106,7 +106,7 @@ fun lightLines(
     // #1798 one light per path of the Auto ladder, in the order it tries them: ready when its own steps last passed
     fun ok(prefix: String) = probes.filter { it.id == prefix || it.id.startsWith("$prefix:") }.let { l -> if (l.isEmpty()) null else l.any { it.ok == true } }
     val active = path.ifBlank { "?" }
-    for ((pid, steps) in listOf("direct" to listOf("udp"), "pinned" to listOf("pinned"), "doh" to listOf("doh"), "relay" to listOf("relay", "relay_key"))) {
+    for ((pid, steps) in listOf("direct" to listOf("udp"), "pinned" to listOf("pinned"), "doh" to listOf("doh"), "relay" to listOf("relay", "relay_key"), "cloudflare" to listOf("cloudflare"))) {
         val v = if (pid == "relay") ok("relay")?.let { it && key?.ok != false } else steps.mapNotNull { ok(it) }.let { if (it.isEmpty()) null else it.any { x -> x } }
         out += LightLine("path:$pid", v, (if (active == pid) "active · " else "") + when (v) { true -> "ready"; false -> "not ready"; null -> "not tested" },
             probes.filter { p -> steps.any { p.id == it || p.id.startsWith("$it:") } }.joinToString(" · ") { "${it.id} ${C3MeshProbe.verdict(it.ok).trim()}" }.ifBlank { "tap Test fallbacks" } + at)
@@ -164,6 +164,9 @@ internal fun MeshTableRow(store: MeshStore, tag: String) {
                         Column(Modifier.width(MeshDensity.dp(MeshDensity.COLUMN))) {
                             MText(t.label, size = MeshDensity.T_META, bold = true)
                             MText(t.cidr, size = MeshDensity.T_MICRO, mono = true, muted = true)
+                            // #1997 the time THIS row was probed; a run in flight shows 'probing...' for the rows not back yet
+                            MText(if (row != null) stringResource(R.string.mesh_probed_at, MeshFormat.clock(row.doneMs.takeIf { it > 0 } ?: row.atMs)) else if (store.probing > 0) stringResource(R.string.mesh_probing) else stringResource(R.string.mesh_not_probed),
+                                Modifier.testTag("mesh:mesh:${t.id}:time"), size = MeshDensity.T_MICRO, mono = true, muted = true)
                         }
                         for (c in C3MeshProbe.COLUMNS) {
                             val cell = row?.cell(c)
@@ -272,5 +275,58 @@ internal fun MeshStatusLogRow(store: MeshStore, tag: String) {
             MText(e.kind, size = MeshDensity.T_CAPTION, mono = true, bold = true)
             MText(e.text, Modifier.weight(1f), size = MeshDensity.T_CAPTION, mono = true)
         }
+    }
+}
+
+/** #1998 The Overview's simple view: one verdict and the key states, each from the real light of the same name. */
+data class Summary(val ok: Boolean?, val word: String, val keys: List<LightLine>)
+
+/** The lights the verdict counts, and the ones the summary lists (the fallbacks light is listed, never counted: it needs a Probe run). */
+val SUMMARY_VERDICT = listOf("tunnel", "handshake", "dns", "path")
+val SUMMARY_KEYS = SUMMARY_VERDICT + "fallbacks_ready"
+
+fun summaryOf(lines: List<LightLine>): Summary {
+    val keys = lines.filter { it.id in SUMMARY_KEYS }
+    val counted = keys.filter { it.id in SUMMARY_VERDICT }
+    val bad = counted.count { it.ok == false }
+    val ok: Boolean? = when { bad > 0 -> false; counted.isNotEmpty() && counted.all { it.ok == true } -> true; else -> null }
+    return Summary(ok, when (ok) { true -> "All good"; false -> "$bad of ${counted.size} need attention"; null -> "Not fully measured" }, keys)
+}
+
+@Composable
+internal fun MeshSummaryRow(store: MeshStore, s: MeshSnapshot, tag: String) {
+    val sm = summaryOf(lightLines(s, store.meshProfile, store.reach, store.probes, store.probesAtMs, store.transport))
+    MHeader(stringResource(R.string.mesh_row_summary))
+    Column(Modifier.testTag(tag)) {
+        Row(Modifier.testTag("mesh:summary:verdict").padding(vertical = MeshDensity.dp(MeshDensity.S4)),
+            horizontalArrangement = Arrangement.spacedBy(MeshDensity.dp(MeshDensity.S8)), verticalAlignment = Alignment.CenterVertically) {
+            Light(stateOf(sm.ok), sm.word)
+            MText(sm.word, size = MeshDensity.T_TITLE, bold = true)
+        }
+        for (l in sm.keys) Row(Modifier.testTag("mesh:summary:${l.id}").padding(vertical = MeshDensity.dp(MeshDensity.S2)),
+            horizontalArrangement = Arrangement.spacedBy(MeshDensity.dp(MeshDensity.S6)), verticalAlignment = Alignment.CenterVertically) {
+            Light(stateOf(l.ok), l.word)
+            MText(declLabel("light", l.id, l.id), Modifier.width(MeshDensity.dp(MeshDensity.COLUMN)), size = MeshDensity.T_META, bold = true)
+            MText(l.word, size = MeshDensity.T_META)
+        }
+        Reason(stringResource(R.string.mesh_summary_how))
+    }
+}
+
+/**
+ * #1998 The fallback probes, moved here from Interface: every rung of Test fallbacks (udp, dns, pinned, doh, relay, udp per peer, doh per
+ * resolver, relay v4 / v6, relay_key, Cloudflare WARP), each with the time it returned (#1997); the rungs a run is still waiting on read
+ * 'probing...'. Tapping the button clears the earlier results first, then each rung lands as it returns.
+ */
+@Composable
+internal fun MeshFallbacksRow(store: MeshStore, tag: String) {
+    MHeader(stringResource(R.string.mesh_row_fallbacks))
+    Column(Modifier.testTag(tag)) {
+        if (store.probes.isEmpty() && store.probesPending.isEmpty()) MText(stringResource(R.string.mesh_fallbacks_none), Modifier.testTag("mesh:probe:none"), size = MeshDensity.T_META, muted = true)
+        for (pr in store.probes) KvRow(declLabel("probe", pr.id, pr.id),
+            stringResource(probeVerdict(pr.ok)) + " · " + pr.detail + if (pr.atMs > 0) " · " + MeshFormat.clock(pr.atMs) else "", tag = "mesh:probe:${pr.id}")
+        for (id in store.probesPending) KvRow(declLabel("probe", id, id), stringResource(R.string.mesh_probing), tag = "mesh:probe:pending:$id")
+        MButton(stringResource(R.string.mesh_ctl_test_fallbacks), { store.run("transport.test") },
+            Modifier.testTag("mesh:transport:test").padding(vertical = MeshDensity.dp(MeshDensity.S4)), enabled = !store.busy)
     }
 }
