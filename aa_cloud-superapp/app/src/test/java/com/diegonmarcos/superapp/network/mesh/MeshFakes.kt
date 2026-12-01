@@ -89,9 +89,11 @@ class FakePort(
     override fun setTransportMode(v: String) = rec("mode=$v").also { mode = v }
     override fun hasRelayKey() = relayKey
     override fun setRelayKey(v: String) = rec("relaykey").also { relayKey = v.isNotBlank() }
+    /** #1998 The whole ladder (udp, dns, pinned, doh, relay, per peer, per resolver, relay v4 / v6, relay_key, cloudflare) when a test sets it. */
+    var ladder: List<ProbeLine>? = null
     override fun testFallbacks(): List<ProbeLine> {
         rec("test")
-        return listOf(ProbeLine("udp", true, "handshake 4 s ago"), ProbeLine("dns", false, "answered 10.9.9.9"), ProbeLine("relay", null, "engine too old"))
+        return ladder ?: listOf(ProbeLine("udp", true, "handshake 4 s ago"), ProbeLine("dns", false, "answered 10.9.9.9"), ProbeLine("relay", null, "engine too old"))
     }
     var cfWarp = false; var cfOne = false; var cfActive = ""
     override fun cloudflare() = CfView(cfWarp, cfOne, cfActive)

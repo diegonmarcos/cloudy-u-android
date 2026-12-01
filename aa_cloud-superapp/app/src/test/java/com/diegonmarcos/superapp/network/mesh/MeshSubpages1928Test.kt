@@ -89,10 +89,11 @@ class MeshSubpages1928Test {
         assertTrue(raw.size >= 14)
         assertEquals(emptyList<String>(), rowProblems(raw, decl.sections, decl.tab("status")!!.subpages))
         // the four sections the ticket names
-        assertEquals(listOf("lights", "state", "vpn", "meshes", "export"), decl.sections.first { it.id == "overview" }.rows)
+        // #1998 Overview is the simple summary; the lights, the mesh table and the fallback list moved to Probes (MeshProbesMove1998Test holds that)
+        assertEquals(listOf("summary", "state", "vpn", "export"), decl.sections.first { it.id == "overview" }.rows)
         assertEquals(listOf("profile", "interface", "pubkey", "transport", "endpoint", "dns", "cloudflare"), decl.sections.first { it.id == "interface" }.rows)
         assertEquals(listOf("peers", "handshake", "traffic", "latency"), decl.sections.first { it.id == "peers" }.rows)
-        assertTrue(decl.sections.first { it.id == "probes" }.rows.containsAll(listOf("profiler", "reachability", "prober")))
+        assertTrue(decl.sections.first { it.id == "probes" }.rows.containsAll(listOf("lights", "meshes", "fallbacks", "profiler", "reachability", "prober")))
     }
 
     @Test fun `mutation - a status subpage removed, or a row drawn twice, turns the row parity red`() {

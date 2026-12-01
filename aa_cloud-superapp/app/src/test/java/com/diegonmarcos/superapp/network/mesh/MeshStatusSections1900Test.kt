@@ -73,7 +73,7 @@ class MeshStatusSections1900Test : KitPageHarness() {
         assertEquals(listOf("overview", "interface", "peers", "probes"), decl.sections.map { it.id })   // #1928 MOVED: Status / Profiler / Prober became Overview / Interface / Peers / Probes
         assertEquals(emptyList<String>(), problems(PREVIOUS_ROWS, page.rows, decl.sections))
         assertTrue("the Prober row is declared", "prober" in page.rows && "prober" in decl.sections.last().rows && decl.sections.last().id == "probes")
-        assertEquals("the lights open the Overview section", "lights", decl.sections.first().rows.first())
+        assertEquals("the summary opens the Overview section (#1998; the lights moved to Probes)", "summary", decl.sections.first().rows.first())
     }
 
     @Test fun `mutation - a row dropped from a section, drawn twice, or left out of the declaration turns the parity red`() {
