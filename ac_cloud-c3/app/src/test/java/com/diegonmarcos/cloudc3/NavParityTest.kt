@@ -17,7 +17,7 @@ import org.junit.Test
 /**
  * #2012 the nav-parity test: the full nav reorg (new bar Infra | Network | Services | Home | Containers | Orch | Ops, the new Network and
  * Services tabs, the Ops Network merges) lost NOTHING but the two merges the owner named, and every page the in-page sections and the
- * Services pages declare resolves to a real body. Runs against this repository's own build.json and data/*.json.
+ * Services pages declare resolves to a real body. Runs against this repository's own build.json and its data files.
  */
 class NavParityTest {
 
