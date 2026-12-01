@@ -88,14 +88,14 @@ secs = {s.get("id"): s for s in (ui.get("sections") or [])}
 ids = ui.get("bottom_nav") or []
 tabs = [secs.get(i) or {"id": i} for i in ids]
 labels = [t.get("label") for t in tabs]
-want = ["Infra", "Orch", "Home", "Containers", "Ops"]
+want = ["Infra", "Network", "Services", "Home", "Containers", "Orch", "Ops"]  # #2012
 bad = []
-if len(ids) != 5: bad.append("ui.bottom_nav declares %d tabs, not five: %s" % (len(ids), ids))
+if len(ids) != 7: bad.append("ui.bottom_nav declares %d tabs, not seven: %s" % (len(ids), ids))
 if labels != want: bad.append("ui.bottom_nav labels are %s, not %s in that order" % (labels, want))
 for i in ids:
     if i not in secs: bad.append("ui.bottom_nav names %r, which is no ui.sections id" % i)
-if len(ids) == 5 and ids[2] != "home":
-    bad.append("the CENTRE tab is %r, not home — every fleet five-tab shell puts Home centre" % ids[2])
+if len(ids) == 7 and ids[3] != "home":
+    bad.append("the CENTRE tab is %r, not home — every fleet shell puts Home centre" % ids[3])
 if ui.get("default_section") not in ids:
     bad.append("ui.default_section %r is not a declared id %s" % (ui.get("default_section"), ids))
 if ui.get("default_section") != "home":
@@ -555,7 +555,9 @@ if pids("containers") != ["all"] + _cp: bad.append("Containers pages are %s, not
 for _p in (secs.get("containers") or {}).get("pages") or []:
     if [q["id"] for q in _p.get("pages") or []] != [_p["id"] + "_topology", _p["id"] + "_table"]:
         bad.append("Containers project %r lost its Topology | Table switch (nested pages %s)" % (_p["id"], [q["id"] for q in _p.get("pages") or []]))
-if pids("ops") != ["vpn", "net", "mail", "ops_health", "obs"]: bad.append("Ops pages are %s, not VPN Network Mail | Health Obsv (#1480, #1942)" % pids("ops"))
+if pids("ops") != ["net", "mail", "ops_health", "obs"]: bad.append("Ops pages are %s, not Network Mail | Health Obsv (#1480, #1942; VPN and DNS & Caddy moved to the Network tab, #2012)" % pids("ops"))
+if pids("network") != ["vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"]: bad.append("Network pages are %s (#2012)" % pids("network"))
+if pids("services") != ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"]: bad.append("Services pages are %s (#2012)" % pids("services"))
 if pids("orch") != ["orch_home", "orch_workflows", "orch_deploys", "orch_gh_releases", "orch_ghcr", "orch_dagu", "orch_agents"]: bad.append("Orch pages are %s (#1942, #1954)" % pids("orch"))
 if "observ" in secs: bad.append("the observ section is merged into Ops and Orch (#1942)")
 _ops = (secs.get("ops") or {}).get("pages") or []

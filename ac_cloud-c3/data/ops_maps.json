@@ -357,6 +357,14 @@
           "title": "cloudy-c3-api routes",
           "rows": [
             {
+              "name": "/cloud-data/authelia-acl",
+              "note": "also /ops/net/security/cloud-data/authelia-acl"
+            },
+            {
+              "name": "/cloud-data/ntfy-acl",
+              "note": "also /ops/net/security/cloud-data/ntfy-acl"
+            },
+            {
               "name": "/security/*",
               "note": "also /ops/net/security/security/*"
             },
@@ -990,5 +998,132 @@
       "relay",
       "cloudflare"
     ]
+  },
+  "nav_views": {
+    "_doc": "#2012 What the pages of the Network and Services tabs and the in-page sections of the merged Ops Network pages show. `tabs` are in-page sections (kind net = NetViewerFragment over viewers.pages[id]; kind vpn = VpnFragment view). `auth` selects the public services of data/services_public.json by auth tier; `names` and `name_prefix` select containers of the Containers Table; `public_rest_of` is every public service not claimed by the listed pages; `link` is a page:<section>/<page> target; `infra_page` is an Infra page id. Status of every row is a live probe, never declared. No secret value here.",
+    "net_wgmesh": {
+      "tabs": [
+        {
+          "id": "net_wg",
+          "label": "Wg",
+          "kind": "net",
+          "icon": "ic_wg"
+        },
+        {
+          "id": "net_mesh",
+          "label": "Mesh",
+          "kind": "net",
+          "icon": "ic_wg"
+        },
+        {
+          "id": "ws",
+          "label": "Ws fallback",
+          "kind": "vpn",
+          "icon": "ic_wg"
+        },
+        {
+          "id": "cf1",
+          "label": "Zero Trust CF One",
+          "kind": "vpn",
+          "icon": "security"
+        }
+      ]
+    },
+    "net_security": {
+      "tabs": [
+        {
+          "id": "net_auth",
+          "label": "Auth",
+          "kind": "net",
+          "icon": "security"
+        },
+        {
+          "id": "net_security",
+          "label": "Security",
+          "kind": "net",
+          "icon": "security"
+        }
+      ]
+    },
+    "net_public_auth": {
+      "auth": [
+        "two_factor",
+        "bearer",
+        "ntfy-3tier"
+      ]
+    },
+    "net_public_open": {
+      "auth": [
+        "none",
+        "bypass"
+      ]
+    },
+    "svc_drive": {
+      "names": [
+        "cloud-drive-mcp",
+        "filebrowser_app",
+        "send_app"
+      ]
+    },
+    "svc_mail": {
+      "names": [
+        "cloud-mail-mcp",
+        "http-to-smtp-proxy-api",
+        "stalwart",
+        "maddy",
+        "mail-puller",
+        "cloud-webmail"
+      ]
+    },
+    "svc_chat": {
+      "names": [
+        "mattermost",
+        "cloud-mattermost-mcp",
+        "continuwuity",
+        "matrix-element"
+      ]
+    },
+    "svc_analytics": {
+      "names": [
+        "matomo-hybrid",
+        "umami",
+        "openobserve"
+      ]
+    },
+    "svc_dns": {
+      "names": [
+        "hickory-dns",
+        "unbound-dns64",
+        "cloudflared",
+        "auth-broker-cloudflare",
+        "caddy",
+        "caddy-public"
+      ]
+    },
+    "svc_c3": {
+      "name_prefix": [
+        "c3-"
+      ],
+      "names": [
+        "cloud-infra-mcp",
+        "cloud-services-mcp"
+      ]
+    },
+    "svc_others": {
+      "public_rest_of": [
+        "svc_drive",
+        "svc_mail",
+        "svc_chat",
+        "svc_analytics",
+        "svc_dns",
+        "svc_c3"
+      ]
+    },
+    "svc_network": {
+      "link": "page:network/vpn"
+    },
+    "net_c3": {
+      "infra_page": "api_endpoints"
+    }
   }
 }

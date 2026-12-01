@@ -200,12 +200,14 @@
   },
   "ui": {
     "_doc": "EVERY declarative list this app renders. app/build.gradle bakes each into BuildConfig as base64 JSON and Declarations.kt decodes it once; no screen reads a BuildConfig blob itself and no tab id, label or icon name is spelled in Kotlin.",
-    "_doc_nav": "#868 THE ONE navigation declaration (libs:bottomnav's NavDecl): ui.bottom_nav is the island's section ids in display order - Infra | Orch | Home | Containers | Ops (#1942), Home deliberately the centre item the way every other fleet five-tab shell places it; ui.sections[] holds each section's id, label, icon and its `pages` (the pill strip PageTabs draws over it); ui.default_section is the one it opens on (Home). Configs is a section that is NOT on the bar: the top bar's Settings > Configs opens it. Order is load-bearing: reordering ui.bottom_nav reorders the bottom nav and nothing else changes, which is the property test/test-c3-shell.sh asserts. The section ids are the ONLY tab ids in the app: C3Shell dispatches on them and the tester diffs that dispatch against the sections in both directions, so a section declared with no screen and a screen with no declared section are both build failures. ui.aliases maps the ids that moved in the 2026-10-16 renames to where they live now.",
+    "_doc_nav": "#868 THE ONE navigation declaration (libs:bottomnav's NavDecl): ui.bottom_nav is the island's section ids in display order - Infra | Network | Services | Home | Containers | Orch | Ops (#2012; was Infra | Orch | Home | Containers | Ops, #1942), Home deliberately the centre item the way every other fleet five-tab shell places it; ui.sections[] holds each section's id, label, icon and its `pages` (the pill strip PageTabs draws over it); ui.default_section is the one it opens on (Home). Configs is a section that is NOT on the bar: the top bar's Settings > Configs opens it. Order is load-bearing: reordering ui.bottom_nav reorders the bottom nav and nothing else changes, which is the property test/test-c3-shell.sh asserts. The section ids are the ONLY tab ids in the app: C3Shell dispatches on them and the tester diffs that dispatch against the sections in both directions, so a section declared with no screen and a screen with no declared section are both build failures. ui.aliases maps the ids that moved in the 2026-10-16 renames to where they live now.",
     "bottom_nav": [
       "infra",
-      "orch",
+      "network",
+      "services",
       "home",
       "containers",
+      "orch",
       "ops"
     ],
     "default_section": "home",
@@ -250,14 +252,22 @@
         "service": "containers/all_table",
         "infrastructure": "containers/all_table",
         "orchestration": "containers/all_table",
-        "network": "ops/net_network",
+        "net_wg": "ops/net_wgmesh",
+        "net_auth": "ops/net_security",
+        "vpn": "network/vpn",
+        "vpn_tiers": "network/vpn_tiers",
+        "vpn_health": "network/vpn_health",
+        "vpn_peers": "network/vpn_peers",
+        "vpn_probes": "network/vpn_probes",
+        "vpn_keys": "network/vpn_keys",
         "mail_map": "ops/mail_tables",
         "release": "orch/orch_gh_releases",
         "agents": "orch/orch_agents",
         "observability": "ops/obs_stack",
         "health": "ops/ops_health_health",
         "dagu": "orch/orch_dagu",
-        "mesh": "ops/net_mesh",
+        "mesh": "ops/net_wgmesh",
+        "net_mesh": "ops/net_wgmesh",
         "lib": "containers/pj-wiki-modernsc_topology",
         "pj-lib": "containers/pj-wiki-modernsc_topology",
         "lib_topology": "containers/pj-wiki-modernsc_topology",
@@ -414,6 +424,73 @@
             "icon": "ic_link_tile",
             "_doc": "#1969 InfraSectionFragment (Projects row, after Domains): one row per declared project of data/container_projects.json (the Cloud Me Proj set; Wiki holds the former Lib, #1968) - category, project, repos (count, public/private), containers, VMs, domains, live status (up / down / unknown with its reason, from the FleetDown read), links. Columns and filters are declared in container_projects.json::projects_table; sortable, filter chips, search; a row tap opens the project's Containers Topology."
           }
+        ]
+      },
+      {
+        "id": "network",
+        "label": "Network",
+        "icon": "ic_wg",
+        "_doc": "#2012 NEW bottom tab: VPN (the #2011 five pillar pages, MOVED from Ops) | Public Auth, Public Open | C3, DNS & Caddy (net_dns, MOVED from Ops Network). Public Auth and Public Open are the Containers Table over the public services of data/services_public.json split by auth tier; C3 is the C3 endpoints (Infra > APIs); data/ops_maps.json nav_views declares each. Ids that moved are in ui.aliases.pages.",
+        "pages": [
+          {
+            "id": "vpn",
+            "label": "VPN",
+            "icon": "ic_wg",
+            "_doc": "#2011 NEW group, just BEFORE Network (add-only, RULE 16): one sub-page per PILLAR of the multi-tier VPN/mesh framework. Every status is a real reading (GET /security/wireguard handshakes, mesh.json declarations, the on-device probe suite); a source that did not answer is 'not read: why', never a proxy colour. Auth / Keys shows status and fingerprints only, never a secret value. Body: VpnFragment (pages/VpnPages.kt) over pages/VpnModel.kt.",
+            "pages": [
+              {"id": "vpn_tiers", "label": "Tiers", "icon": "ic_wg", "_doc": "The three carry tiers (Direct WireGuard UDP, wstunnel WSS TLS-443 relay, Cloudflare One / Zero Trust Gateway), the active path and per-tier up/down."},
+              {"id": "vpn_health", "label": "Health", "icon": "ic_p_c3_health", "_doc": "Per-tier and per-peer health: tunnel up, handshake freshness, DNS reachability, cert trust, from real probes."},
+              {"id": "vpn_peers", "label": "Peers", "icon": "ic_wg", "_doc": "Peers Watch: live peer list with handshake age, endpoint, allowed-IPs, last-seen (GET /security/wireguard)."},
+              {"id": "vpn_probes", "label": "Probes", "icon": "ic_robot", "_doc": "Test and Probes: udp, dns, pinned, doh, relay, cloudflare with per-probe time; Run and Clear."},
+              {"id": "vpn_keys", "label": "Keys", "icon": "security", "_doc": "Auth / Keys Management: WG key fingerprints per peer, TLS-443 relay key status, Cloudflare One enrollment state. Status and fingerprints only."}
+            ]
+          },
+          {
+            "id": "net_public_auth",
+            "label": "Public Auth",
+            "icon": "security",
+            "_doc": "#2012 the public services behind an auth gate (two_factor, bearer, ntfy-3tier): the Containers Table over exactly those rows, with the live probe lights."
+          },
+          {
+            "id": "net_public_open",
+            "label": "Public Open",
+            "icon": "ic_link_tile",
+            "_doc": "#2012 the public services with no gate (none, bypass): the Containers Table over exactly those rows, with the live probe lights."
+          },
+          {
+            "id": "net_c3",
+            "label": "C3",
+            "icon": "ic_p_c3_stack",
+            "separator_before": true,
+            "_doc": "#2012 the C3 endpoints (public and mesh URLs of the fleet services, data/api_providers.json fleet_endpoints, the page Infra > APIs > C3 Endpoints)."
+          },
+          {
+            "id": "net_dns",
+            "label": "DNS & Caddy",
+            "icon": "ic_link_tile",
+            "_doc": "#2012 MOVED here from Ops > Network (same page, same id): the DNS and Caddy graph and table."
+          }
+        ]
+      },
+      {
+        "id": "services",
+        "label": "Services",
+        "icon": "ic_p_c3_workflows",
+        "_doc": "#2012 NEW bottom tab, two groups: User (Drive, Mail, Chat, Analytics, Others) and Infra (DNS & Caddy, C3, Network). A service page is the Containers Table over the containers data/ops_maps.json nav_views names for it (live probe lights); Others is every public service no other page claims. Network is a LINK page to the Network tab (the page:<section>/<page> grammar).",
+        "nav_mode": "horizontal_two_rows",
+        "groups": [
+          {"id": "user", "label": "User", "icon": "ic_robot", "pages": ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others"]},
+          {"id": "infra", "label": "Infra", "icon": "ic_p_sol_cloud", "pages": ["svc_dns", "svc_c3", "svc_network"]}
+        ],
+        "pages": [
+          {"id": "svc_drive", "label": "Drive", "icon": "ic_p_sol_cloud"},
+          {"id": "svc_mail", "label": "Mail", "icon": "ic_rss"},
+          {"id": "svc_chat", "label": "Chat", "icon": "ic_robot"},
+          {"id": "svc_analytics", "label": "Analytics", "icon": "ic_p_c3_reports"},
+          {"id": "svc_others", "label": "Others", "icon": "ic_link_tile"},
+          {"id": "svc_dns", "label": "DNS & Caddy", "icon": "ic_link_tile"},
+          {"id": "svc_c3", "label": "C3", "icon": "ic_p_c3_stack"},
+          {"id": "svc_network", "label": "Network", "icon": "ic_wg", "_doc": "A LINK to the Network tab (nav_views.svc_network.link, page:network/vpn)."}
         ]
       },
       {
@@ -776,37 +853,16 @@
         "_doc": "#1480, #1942 Ops reads Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Orch bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is obs_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
         "pages": [
           {
-            "id": "vpn",
-            "label": "VPN",
-            "icon": "ic_wg",
-            "_doc": "#2011 NEW group, just BEFORE Network (add-only, RULE 16): one sub-page per PILLAR of the multi-tier VPN/mesh framework. Every status is a real reading (GET /security/wireguard handshakes, mesh.json declarations, the on-device probe suite); a source that did not answer is 'not read: why', never a proxy colour. Auth / Keys shows status and fingerprints only, never a secret value. Body: VpnFragment (pages/VpnPages.kt) over pages/VpnModel.kt.",
-            "pages": [
-              {"id": "vpn_tiers", "label": "Tiers", "icon": "ic_wg", "_doc": "The three carry tiers (Direct WireGuard UDP, wstunnel WSS TLS-443 relay, Cloudflare One / Zero Trust Gateway), the active path and per-tier up/down."},
-              {"id": "vpn_health", "label": "Health", "icon": "ic_p_c3_health", "_doc": "Per-tier and per-peer health: tunnel up, handshake freshness, DNS reachability, cert trust, from real probes."},
-              {"id": "vpn_peers", "label": "Peers", "icon": "ic_wg", "_doc": "Peers Watch: live peer list with handshake age, endpoint, allowed-IPs, last-seen (GET /security/wireguard)."},
-              {"id": "vpn_probes", "label": "Probes", "icon": "ic_robot", "_doc": "Test and Probes: udp, dns, pinned, doh, relay, cloudflare with per-probe time; Run and Clear."},
-              {"id": "vpn_keys", "label": "Keys", "icon": "security", "_doc": "Auth / Keys Management: WG key fingerprints per peer, TLS-443 relay key status, Cloudflare One enrollment state. Status and fingerprints only."}
-            ]
-          },
-          {
             "id": "net",
             "label": "Network",
             "icon": "ic_wg",
+            "_doc": "#2012 Ops keeps a Network tab FOR NOW with three pages. Mesh WG WS CF1 is the MERGE of WireGuard (net_wg) and WG Mesh (net_mesh): one page with the in-page sections Wg (direct WireGuard), Mesh (the wg-mesh/v1 snapshot), Ws fallback (wstunnel WSS TLS-443) and Zero Trust CF One (Cloudflare One); Security is the MERGE of Auth (net_auth) and Security (net_security): in-page sections Auth | Security. Routes (net_network) is unchanged. The in-page sections are declared in data/ops_maps.json nav_views. DNS & Caddy (net_dns) and the VPN group MOVED to the Network bottom tab; every old id is in ui.aliases.pages.",
             "pages": [
               {
-                "id": "net_wg",
-                "label": "WireGuard",
-                "icon": "ic_wg"
-              },
-              {
-                "id": "net_auth",
-                "label": "Auth",
-                "icon": "security"
-              },
-              {
-                "id": "net_dns",
-                "label": "DNS & Caddy",
-                "icon": "ic_link_tile"
+                "id": "net_wgmesh",
+                "label": "Mesh WG WS CF1",
+                "icon": "ic_wg",
+                "_doc": "#2012 WireGuard + WG Mesh merged (RULE 16: the owner named this merge). Sections Wg | Mesh | Ws fallback | Zero Trust CF One, each a real page (NetViewerFragment net_wg / net_mesh, VpnFragment ws / cf1); data/ops_maps.json nav_views.net_wgmesh."
               },
               {
                 "id": "net_network",
@@ -818,13 +874,7 @@
                 "id": "net_security",
                 "label": "Security",
                 "icon": "security",
-                "_doc": "#1495 NEW CATEGORY: the cloudy-c3-api /security/* routes (scan, docker, ssh, tokens, topology, wireguard, secrets) and the sec.* and secrets tools had no page. Data only: OpsMapFragment maps.hier_net_security."
-              },
-              {
-                "id": "net_mesh",
-                "label": "WG Mesh",
-                "icon": "ic_wg",
-                "_doc": "#648 the SuperApp's page:wg/status — C3MeshFragment over the canonical wg-mesh/v1 snapshot (data/mesh.json), grouped by transport. It is the More row's 'WG mesh' target on the Observability stack, which is why it lives under this tab."
+                "_doc": "#2012 Auth + Security merged (RULE 16: the owner named this merge). Sections Auth (net_auth) | Security (net_security, #1495 the cloudy-c3-api /security/* routes and the sec.* and secrets tools, OpsMapFragment maps.hier_net_security); data/ops_maps.json nav_views.net_security."
               }
             ]
           },

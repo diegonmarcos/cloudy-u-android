@@ -173,23 +173,16 @@ class OpsFragment : PagedFragment() {
     override fun pageFragment(pageId: String): Fragment? = null
 
     /** A nested page `<page>_<view>`: the view is the rest of its id; the Ops pivot links open the topology views by that view id. */
-    override fun leafFragment(parentId: String, leafId: String): Fragment? = (if (leafId == "vpn_health") VpnFragment.newInstance("health") else null) ?: when (leafId.removePrefix("${parentId}_")) {
-        // #1955 A the six Network pages carry [Table|Graph]: Table is the same body as before (OpsMapBody / TopologyViewBody / MeshBody)
-        "wg" -> NetViewerFragment.newInstance(leafId)
-        "auth" -> NetViewerFragment.newInstance(leafId)
-        "dns" -> NetViewerFragment.newInstance(leafId)
+    override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
+        // #2012 Ops Network: Mesh WG WS CF1 (WireGuard + WG Mesh merged) and Security (Auth + Security merged) are pages with in-page sections
+        // (data/ops_maps.json nav_views); Routes is unchanged. DNS & Caddy and the VPN pillars moved to the Network tab.
+        "wgmesh" -> SubTabsFragment.newInstance("net_wgmesh")
         "network" -> NetViewerFragment.newInstance(leafId)
-        "security" -> NetViewerFragment.newInstance(leafId)
-        "mesh" -> NetViewerFragment.newInstance(leafId)
+        "security" -> SubTabsFragment.newInstance("net_security")
         "tables" -> MailStackFragment.newInstance("tables")
         "topology_inbound" -> MailStackFragment.newInstance("inbound")
         "topology_outbound" -> MailStackFragment.newInstance("outbound")
         "uptime" -> OpsHealthFragment()
-        // #2011 Ops > VPN: one pillar page per declared view (build.json ops > vpn), all real readings (VpnPages.kt)
-        "tiers" -> VpnFragment.newInstance("tiers")
-        "peers" -> VpnFragment.newInstance("peers")
-        "probes" -> VpnFragment.newInstance("probes")
-        "keys" -> VpnFragment.newInstance("keys")
         "health" -> HealthDebugFragment.newInstance()
         "stack" -> C3StackFragment.newInstance(C3StackFragment.STACK_OBSERVABILITY)
         "logs" -> OpsLogsFragment()
@@ -199,6 +192,34 @@ class OpsFragment : PagedFragment() {
         "notify" -> OpsMapFragment.newInstance("hier_$leafId")
         else -> null
     }
+}
+
+/**
+ * NETWORK (#2012) - the Network bottom tab: VPN (the #2011 pillars Tiers, Health, Peers, Probes, Keys) | Public Auth, Public Open | C3, DNS & Caddy.
+ * Public Auth and Public Open are the Containers Table over the public services split by auth tier (data/ops_maps.json nav_views).
+ */
+class NetworkFragment : PagedFragment() {
+    override fun pages(): List<NavPage> = Declarations.networkPages
+    override fun pageFragment(pageId: String): Fragment? = when (pageId) {
+        "net_public_auth", "net_public_open" -> navViewTable(pageId)
+        "net_c3" -> InfraSectionFragment.newInstance(NavViews.infraPage(Declarations.opsMaps, pageId))
+        "net_dns" -> NetViewerFragment.newInstance(pageId)
+        else -> null
+    }
+    /** A nested page `vpn_<view>`: the VPN pillar of that view. */
+    override fun leafFragment(parentId: String, leafId: String): Fragment? =
+        if (parentId == "vpn" && leafId.removePrefix("vpn_") in VpnTags.VIEWS) VpnFragment.newInstance(leafId.removePrefix("vpn_")) else null
+}
+
+/**
+ * SERVICES (#2012) - the Services bottom tab, two groups: User (Drive, Mail, Chat, Analytics, Others) and Infra (DNS & Caddy, C3, Network).
+ * A service page is the Containers Table over the containers its nav_views declaration names; Network is a link to the Network tab.
+ */
+class ServicesFragment : PagedFragment() {
+    override fun pages(): List<NavPage> = Declarations.servicesPages
+    override fun section() = Declarations.nav.section("services")
+    override fun pageFragment(pageId: String): Fragment? =
+        NavViews.link(Declarations.opsMaps, pageId).takeIf { it.isNotBlank() }?.let { LinkPageFragment.newInstance(it) } ?: navViewTable(pageId)
 }
 
 /**

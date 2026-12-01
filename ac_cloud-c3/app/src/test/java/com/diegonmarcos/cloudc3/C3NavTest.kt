@@ -37,9 +37,9 @@ class C3NavTest {
     }
 
     @Test
-    fun `the bottom nav order is Infra, Orch, Home, Containers, Ops`() {
-        assertEquals(listOf("infra", "orch", "home", "containers", "ops"), nav.bottomNav)
-        assertEquals(listOf("Infra", "Orch", "Home", "Containers", "Ops"), nav.bottomSections().map { it.label })
+    fun `the bottom nav order is Infra, Network, Services, Home, Containers, Orch, Ops`() {
+        assertEquals(listOf("infra", "network", "services", "home", "containers", "orch", "ops"), nav.bottomNav)
+        assertEquals(listOf("Infra", "Network", "Services", "Home", "Containers", "Orch", "Ops"), nav.bottomSections().map { it.label })
         assertNull("Configs is not on the island", nav.bottomNav.firstOrNull { it == "configs" })
         assertNotNull("but it is a declared section the top bar opens", nav.section("configs"))
     }
@@ -60,7 +60,7 @@ class C3NavTest {
         assertEquals(Target("orch"), C3Nav.resolve(nav, aliases, "orch"))
         assertEquals("#1942 Health is Ops > Health > Health", Target("ops", "ops_health_health"), C3Nav.resolve(nav, aliases, "health"))
         assertEquals(Target("orch", "orch_dagu"), C3Nav.resolve(nav, aliases, "dagu"))
-        assertEquals(Target("ops", "net_mesh"), C3Nav.resolve(nav, aliases, "mesh"))
+        assertEquals(Target("ops", "net_wgmesh"), C3Nav.resolve(nav, aliases, "mesh"))
         assertEquals(Target("ops", "obs_stack"), C3Nav.resolve(nav, aliases, "observability"))
         assertEquals("the old Table id opens the All project's Table", Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "table"))
         assertEquals(Target("containers", "pj-cg-omniverse_table"), C3Nav.resolve(nav, aliases, "pj-cg-omniverse_table"))

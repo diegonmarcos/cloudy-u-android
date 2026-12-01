@@ -40,8 +40,10 @@ object VpnTags {
     fun row(view: String, name: String) = "vpn_row_${view}_$name"
     const val RUN = "vpn_probe_run"
     const val CLEAR = "vpn_probe_clear"
-    /** The pillar views, in nav order (build.json ops > vpn). */
+    /** The pillar views, in nav order (build.json network > vpn). */
     val VIEWS = listOf("tiers", "health", "peers", "probes", "keys")
+    /** #2012 the single-tier sections of the merged Ops Network page Mesh WG WS CF1 (data/ops_maps.json nav_views.net_wgmesh): the relay tier and the Cloudflare One tier. */
+    val TIER_VIEWS = listOf("ws", "cf1")
 }
 
 /** What the pillars observe: the API's wireguard read (or why it failed) and the probe results. Shared so a probe run colours every pillar. */
@@ -132,6 +134,25 @@ fun VpnScreen(
                     StateRow(view, id, st, r?.detail ?: "not run", r?.let { "${it.ms} ms" } ?: "-")
                 }
             }
+            "ws", "cf1" -> {
+                val tiers = VpnModel.tiers(mesh, wg, wgWhy, probes, cfg)
+                val t = if (view == "ws") tiers[1] else tiers[2]
+                Note(if (view == "ws") "wstunnel WSS on TLS-443: the fallback that carries the mesh when UDP is blocked." else "Cloudflare One (Zero Trust): the gateway tier; enrollment is a status, never a secret value.")
+                Title("Tier")
+                StateRow(view, t.label, t.state, t.detail, if (t.active) "active" else t.state.name.lowercase())
+                if (view == "ws") {
+                    val carried = VpnModel.peers(mesh, wg, cfg).filter { it.tier == VpnModel.RELAY }
+                    if (wg == null) Note("Peers not read: $wgWhy")
+                    Title("Peers carried by the relay (${carried.size})")
+                    carried.forEach {
+                        StateRow(view, "${it.name} (${it.vm})", if (it.fresh) VpnModel.State.UP else VpnModel.State.DOWN,
+                            "handshake ${it.ageS?.let { a -> "${a}s" } ?: "never"} | endpoint ${it.endpoint.ifBlank { "-" }}", if (it.fresh) "fresh" else "stale")
+                    }
+                }
+                val keys = VpnModel.keys(mesh, probes).filter { if (view == "ws") it.name.startsWith("TLS-443") else it.name.startsWith("Cloudflare One") }
+                Title("Key and enrollment status")
+                keys.forEach { k -> StateRow(view, k.name, VpnModel.State.UNKNOWN, k.status, "") }
+            }
             "keys" -> {
                 val keys = VpnModel.keys(mesh, probes)
                 Note("Status and fingerprints only; a secret value is never read or shown here.")
@@ -145,7 +166,7 @@ fun VpnScreen(
     }
 }
 
-/** An Ops > VPN pillar page: reads GET /security/wireguard through the C3 API on open; the probes run on demand. */
+/** A Network > VPN pillar page (or an Ops Network section of the Mesh page): reads GET /security/wireguard through the C3 API on open; the probes run on demand. */
 class VpnFragment : KitComposeFragment() {
 
     override fun palette(): KitPalette = c3KitPalette(requireContext())

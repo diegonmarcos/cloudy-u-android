@@ -37,7 +37,9 @@ import com.diegonmarcos.cloudc3.pages.ContainersFragment
 import com.diegonmarcos.cloudc3.pages.HomeFragment
 import com.diegonmarcos.cloudc3.pages.InfraFragment
 import com.diegonmarcos.cloudc3.pages.OrchFragment
+import com.diegonmarcos.cloudc3.pages.NetworkFragment
 import com.diegonmarcos.cloudc3.pages.OpsFragment
+import com.diegonmarcos.cloudc3.pages.ServicesFragment
 import com.diegonmarcos.cloudc3.pages.PagedFragment
 import com.diegonmarcos.cloudc3.pages.c3KitPalette
 import com.diegonmarcos.superapp.ai.AiFleetChatPanel
@@ -191,6 +193,8 @@ class MainActivity : AppCompatActivity(),
     private fun fragmentFor(tabId: String, page: String?): Fragment? {
         val fragment = when (tabId) {
             "infra" -> InfraFragment()
+            "network" -> NetworkFragment()
+            "services" -> ServicesFragment()
             "containers" -> ContainersFragment()
             "orch" -> OrchFragment()
             "home" -> HomeFragment()

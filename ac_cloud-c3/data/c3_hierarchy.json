@@ -3,9 +3,11 @@
  "version": 1,
  "bottom_nav": [
   "infra",
-  "orch",
+  "network",
+  "services",
   "home",
   "containers",
+  "orch",
   "ops"
  ],
  "sections": [
@@ -161,6 +163,143 @@
       {
        "id": "projects",
        "label": "Projects",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network",
+   "label": "Network",
+   "children": [
+    {
+     "id": "vpn",
+     "label": "VPN",
+     "children": [
+      {
+       "id": "tiers",
+       "label": "Tiers",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "health",
+       "label": "Health",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "peers",
+       "label": "Peers",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "probes",
+       "label": "Probes",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "keys",
+       "label": "Keys",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "net_public_auth",
+     "label": "Public Auth",
+     "api": [],
+     "mcp": []
+    },
+    {
+     "id": "net_public_open",
+     "label": "Public Open",
+     "api": [],
+     "mcp": []
+    },
+    {
+     "id": "net_c3",
+     "label": "C3",
+     "api": [],
+     "mcp": []
+    },
+    {
+     "id": "net_dns",
+     "label": "DNS & Caddy",
+     "api": [
+      "/cloud-data/dns-services",
+      "/cloud-data/caddy-routes"
+     ],
+     "mcp": [
+      "devops.caddy.*"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "services",
+   "label": "Services",
+   "children": [
+    {
+     "id": "user",
+     "label": "User",
+     "children": [
+      {
+       "id": "svc_drive",
+       "label": "Drive",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "svc_mail",
+       "label": "Mail",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "svc_chat",
+       "label": "Chat",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "svc_analytics",
+       "label": "Analytics",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "svc_others",
+       "label": "Others",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "infra",
+     "label": "Infra",
+     "children": [
+      {
+       "id": "svc_dns",
+       "label": "DNS & Caddy",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "svc_c3",
+       "label": "C3",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "svc_network",
+       "label": "Network",
        "api": [],
        "mcp": []
       }
@@ -897,72 +1036,17 @@
    "label": "Ops",
    "children": [
     {
-     "id": "vpn",
-     "label": "VPN",
-     "children": [
-      {
-       "id": "tiers",
-       "label": "Tiers",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "health",
-       "label": "Health",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "peers",
-       "label": "Peers",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "probes",
-       "label": "Probes",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "keys",
-       "label": "Keys",
-       "api": [],
-       "mcp": []
-      }
-     ]
-    },
-    {
      "id": "net",
      "label": "Network",
      "children": [
       {
-       "id": "wg",
-       "label": "WireGuard",
+       "id": "wgmesh",
+       "label": "Mesh WG WS CF1",
        "api": [
-        "/security/wireguard"
+        "/security/wireguard",
+        "/cloud-data/wireguard-peers"
        ],
        "mcp": []
-      },
-      {
-       "id": "auth",
-       "label": "Auth",
-       "api": [
-        "/cloud-data/authelia-acl",
-        "/cloud-data/ntfy-acl"
-       ],
-       "mcp": []
-      },
-      {
-       "id": "dns",
-       "label": "DNS & Caddy",
-       "api": [
-        "/cloud-data/dns-services",
-        "/cloud-data/caddy-routes"
-       ],
-       "mcp": [
-        "devops.caddy.*"
-       ]
       },
       {
        "id": "network",
@@ -978,6 +1062,8 @@
        "id": "security",
        "label": "Security",
        "api": [
+        "/cloud-data/authelia-acl",
+        "/cloud-data/ntfy-acl",
         "/security/*",
         "/cloud-data/topology/security",
         "/files/secrets/:"
@@ -987,14 +1073,6 @@
         "devops.secrets.*",
         "devops.build.secrets_status"
        ]
-      },
-      {
-       "id": "mesh",
-       "label": "WG Mesh",
-       "api": [
-        "/cloud-data/wireguard-peers"
-       ],
-       "mcp": []
       }
      ]
     },

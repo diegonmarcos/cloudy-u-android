@@ -129,14 +129,14 @@ class C3ShellComposeTest {
     private fun item(id: String) = "bottomnav_item_$id"
 
     @Test
-    fun `the island reads Infra, Orch, Home, Containers, Ops left to right, with no Configs`() {
+    fun `the island reads Infra, Network, Services, Home, Containers, Orch, Ops left to right, with no Configs`() {
         show()
-        val ids = listOf("infra", "orch", "home", "containers", "ops")
+        val ids = listOf("infra", "network", "services", "home", "containers", "orch", "ops")
         assertEquals(ids, Declarations.nav.bottomNav)
-        assertEquals(listOf("Infra", "Orch", "Home", "Containers", "Ops"), Declarations.tabs.map { it.label })
+        assertEquals(listOf("Infra", "Network", "Services", "Home", "Containers", "Orch", "Ops"), Declarations.tabs.map { it.label })
         val lefts = ids.map { compose.onNodeWithTag(item(it)).fetchSemanticsNode().boundsInRoot.left }
         assertEquals("island order", lefts.sorted(), lefts)
-        assertEquals(5, lefts.toSet().size)
+        assertEquals(7, lefts.toSet().size)
         assertFalse("Configs is off the bar", exists(item("configs")))
     }
 

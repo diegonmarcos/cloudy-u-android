@@ -55,10 +55,10 @@ class DeclarationsTest {
     fun `the five declared tabs parse in declared order with Home centre`() {
         val tabs = nav().bottomSections()
         assertEquals("every declared tab must parse; a dropped one is an invisible missing tab",
-            5, tabs.size)
-        assertEquals("owner order, 2026-10-16: Infra | Orch | Home | Containers | Ops (#1942); Configs is off the bar",
-            listOf("Infra", "Orch", "Home", "Containers", "Ops"), tabs.map { it.label })
-        assertEquals("Home must be the centre item", "home", tabs[2].id)
+            7, tabs.size)
+        assertEquals("owner order, #2012: Infra | Network | Services | Home | Containers | Orch | Ops; Configs is off the bar",
+            listOf("Infra", "Network", "Services", "Home", "Containers", "Orch", "Ops"), tabs.map { it.label })
+        assertEquals("Home must be the centre item", "home", tabs[3].id)
         assertTrue("no tab may parse with a blank label or icon",
             tabs.all { it.label.isNotBlank() && it.icon.isNotBlank() })
     }
@@ -195,7 +195,11 @@ class DeclarationsTest {
 
     @Test
     fun `the Ops tab reads Network Mail, Health Obsv with a divider before Health, and Agents moved to Orch`() {
-        assertEquals(listOf("vpn", "net", "mail", "ops_health", "obs"), pageIds("ops"))
+        assertEquals(listOf("net", "mail", "ops_health", "obs"), pageIds("ops"))
+        assertEquals("#2012 VPN and DNS & Caddy moved to the Network tab", listOf("vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"), pageIds("network"))
+        assertEquals(listOf("net_c3"), nav().section("network")!!.pages.filter { it.separatorBefore }.map { it.id })
+        assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), pageIds("services"))
+        assertEquals(listOf(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others"), listOf("svc_dns", "svc_c3", "svc_network")), nav().section("services")!!.groups.map { g -> g.pages.map { it.id } })
         assertEquals(listOf("ops_health"), nav().section("ops")!!.pages.filter { it.separatorBefore }.map { it.id })
         assertTrue("Agents is an Orch page", "orch_agents" in nav().section("orch")!!.allPages().map { it.id })
         assertTrue("Services and Tools are gone from Ops", pageIds("ops").none { it == "services" || it == "tools" })

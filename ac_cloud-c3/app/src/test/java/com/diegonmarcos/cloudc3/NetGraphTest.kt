@@ -29,14 +29,17 @@ class NetGraphTest {
     private val viewers = NetGraph.parseViewers(opsMaps)
     private fun page(id: String): Pair<NetGraph.Table, NetGraph.Graph> = NetGraph.page(viewers, id, inputs) ?: error("$id declares no graph")
 
-    /** The net_* leaves build.json declares under Ops > Network. */
+    /** #2012 the six Network viewer pages: DNS & Caddy and Routes are declared pages, the other four are the in-page sections of the two merged Ops pages (ops_maps nav_views). */
     private val netPages: List<String> = run {
+        val nav = Json.parseToJsonElement(File(dir, "data/ops_maps.json").readText()).jsonObject["nav_views"]!!.jsonObject
+        val sections = listOf("net_wgmesh", "net_security").flatMap { p -> nav[p]!!.jsonObject["tabs"]!!.jsonArray.map { it.jsonObject }.filter { it["kind"]!!.jsonPrimitive.content == "net" }.map { it["id"]!!.jsonPrimitive.content } }
         val text = File(dir, "build.json").readText()
-        Regex("\"id\": \"(net_[a-z_]+)\"").findAll(text).map { it.groupValues[1] }.distinct().toList()
+        val declared = listOf("net_dns", "net_network").filter { text.contains("\"id\": \"$it\"") }
+        (sections + declared).distinct()
     }
 
     @Test fun `every Network page declared in build json has a viewers entry, and the six are there`() {
-        assertEquals(listOf("net_wg", "net_auth", "net_dns", "net_network", "net_security", "net_mesh"), netPages)
+        assertEquals(listOf("net_wg", "net_mesh", "net_auth", "net_security", "net_dns", "net_network"), netPages)
         netPages.forEach { assertNotNull("$it has no viewers.pages entry: a Network page cannot ship without a graph", viewers.graph(it)) }
         assertEquals(listOf("table", "graph"), viewers.modes)
         assertEquals("table", viewers.default)

@@ -62,7 +62,10 @@ class Hierarchy(unittest.TestCase):
     def test_ops_and_infra_rows_of_the_owner(self):
         by = {s["id"]: s for s in self.h["sections"]}
         self.assertEqual([g["id"] for g in by["infra"]["children"]], ["bare", "personal", "apis", "domains_row", "projects_row"])
-        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["vpn", "net", "mail", "ops_health", "obs"])
+        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["net", "mail", "ops_health", "obs"])
+        self.assertEqual([g["id"] for g in by["network"]["children"]], ["vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"])
+        self.assertEqual([g["id"] for g in by["services"]["children"]], ["user", "infra"])
+        self.assertEqual(self.h["bottom_nav"], ["infra", "network", "services", "home", "containers", "orch", "ops"])
         self.assertEqual([g["id"] for g in by["containers"]["children"]], ["all"] + [p["id"] for p in json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "container_projects.json")))["projects"]] + __import__("sys").modules["gen_vm_hosts"].page_ids("vm-", os.path.join(os.path.dirname(__file__), "..", "data")))
         self.assertEqual([f["id"] for f in self.h["containers"]["filters"]], ["mcp", "api", "apps", "db", "repo"])
 
@@ -103,14 +106,14 @@ class Hierarchy(unittest.TestCase):
             leaf = path.split("/")[-1]
             self.assertIn(path, self.leaves)
             self.assertTrue(any(k.startswith("hier_") and k.endswith(leaf) for k in ops), path)
-            m = re.search(r'"%s" -> (OpsMapFragment\.newInstance\("hier_|InfraSectionFragment\.newInstance\(InfraSections\.|NetViewerFragment\.newInstance\(leafId\)|XrayFragment\.newInstance\(\))' % re.escape(leaf), tabs)
+            m = re.search(r'"%s" -> (OpsMapFragment\.newInstance\("hier_|InfraSectionFragment\.newInstance\(InfraSections\.|NetViewerFragment\.newInstance\(leafId\)|SubTabsFragment\.newInstance\("net_|XrayFragment\.newInstance\(\))' % re.escape(leaf), tabs)
             self.assertIsNotNone(m, path)
             if m.group(1).startswith("XrayFragment"):
                 # #1955 C Tests is X-ray C3: its Suites tab must still be this hier_ catalog map
                 with open(os.path.join(APP, "app/src/main/java/com/diegonmarcos/cloudc3/pages/XrayModel.kt"), encoding="utf-8") as f:
                     self.assertRegex(f.read(), r'SUITES_MAP = "hier_[a-z_]*%s"' % re.escape(leaf), path)
-            if m.group(1).startswith("NetViewerFragment"):
-                # #1955 A a Network page behind the Table|Graph switch: its Table mode must still be the hier_ catalog map
+            if m.group(1).startswith(("NetViewerFragment", "SubTabsFragment")):
+                # #1955 A, #2012 a Network page (or an in-page section of a merged one) behind the Table|Graph switch: its Table mode must still be the hier_ catalog map
                 with open(os.path.join(APP, "app/src/main/java/com/diegonmarcos/cloudc3/pages/NetViewerFragment.kt"), encoding="utf-8") as f:
                     self.assertRegex(f.read(), r'"%s" -> "hier_' % re.escape(leaf), path)
 

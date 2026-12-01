@@ -6,7 +6,7 @@
   }
  },
  "catalog_pages": [
-   "ops/net/security",
+  "ops/net/security",
   "ops/ops_health/tests",
   "ops/obs/metrics",
   "ops/obs/alerts",
@@ -163,33 +163,10 @@
     "obs.health.declared",
     "obs.health.deployed",
     "obs.health.drift",
-
     "devops.service.*",
     "devops.docker.*",
     "obs.debug.profile_container",
     "obs.debug.profile_service"
-   ]
-  },
-  "ops/net/wg": {
-   "api": [
-    "/security/wireguard"
-   ],
-   "mcp": []
-  },
-  "ops/net/auth": {
-   "api": [
-    "/cloud-data/authelia-acl",
-    "/cloud-data/ntfy-acl"
-   ],
-   "mcp": []
-  },
-  "ops/net/dns": {
-   "api": [
-    "/cloud-data/dns-services",
-    "/cloud-data/caddy-routes"
-   ],
-   "mcp": [
-    "devops.caddy.*"
    ]
   },
   "ops/net/network": {
@@ -199,18 +176,6 @@
     "/reach/:"
    ],
    "mcp": []
-  },
-  "ops/net/security": {
-   "api": [
-    "/security/*",
-    "/cloud-data/topology/security",
-    "/files/secrets/:"
-   ],
-   "mcp": [
-    "sec.*",
-    "devops.secrets.*",
-    "devops.build.secrets_status"
-   ]
   },
   "ops/mail/tables": {
    "api": [
@@ -356,32 +321,6 @@
     "devops.workflows.dagu*"
    ]
   },
-  "ops/vpn/tiers": {
-   "api": [],
-   "mcp": []
-  },
-  "ops/vpn/health": {
-   "api": [],
-   "mcp": []
-  },
-  "ops/vpn/peers": {
-   "api": [],
-   "mcp": []
-  },
-  "ops/vpn/probes": {
-   "api": [],
-   "mcp": []
-  },
-  "ops/vpn/keys": {
-   "api": [],
-   "mcp": []
-  },
-  "ops/net/mesh": {
-   "api": [
-    "/cloud-data/wireguard-peers"
-   ],
-   "mcp": []
-  },
   "configs/general": {
    "api": [
     "/fleet/profile"
@@ -417,6 +356,100 @@
    ]
   },
   "orch/registries/orch_ghcr": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/net/wgmesh": {
+   "api": [
+    "/security/wireguard",
+    "/cloud-data/wireguard-peers"
+   ],
+   "mcp": []
+  },
+  "ops/net/security": {
+   "api": [
+    "/cloud-data/authelia-acl",
+    "/cloud-data/ntfy-acl",
+    "/security/*",
+    "/cloud-data/topology/security",
+    "/files/secrets/:"
+   ],
+   "mcp": [
+    "sec.*",
+    "devops.secrets.*",
+    "devops.build.secrets_status"
+   ]
+  },
+  "network/vpn/tiers": {
+   "api": [],
+   "mcp": []
+  },
+  "network/vpn/health": {
+   "api": [],
+   "mcp": []
+  },
+  "network/vpn/peers": {
+   "api": [],
+   "mcp": []
+  },
+  "network/vpn/probes": {
+   "api": [],
+   "mcp": []
+  },
+  "network/vpn/keys": {
+   "api": [],
+   "mcp": []
+  },
+  "network/net_public_auth": {
+   "api": [],
+   "mcp": []
+  },
+  "network/net_public_open": {
+   "api": [],
+   "mcp": []
+  },
+  "network/net_c3": {
+   "api": [],
+   "mcp": []
+  },
+  "network/net_dns": {
+   "api": [
+    "/cloud-data/dns-services",
+    "/cloud-data/caddy-routes"
+   ],
+   "mcp": [
+    "devops.caddy.*"
+   ]
+  },
+  "services/user/svc_drive": {
+   "api": [],
+   "mcp": []
+  },
+  "services/user/svc_mail": {
+   "api": [],
+   "mcp": []
+  },
+  "services/user/svc_chat": {
+   "api": [],
+   "mcp": []
+  },
+  "services/user/svc_analytics": {
+   "api": [],
+   "mcp": []
+  },
+  "services/user/svc_others": {
+   "api": [],
+   "mcp": []
+  },
+  "services/infra/svc_dns": {
+   "api": [],
+   "mcp": []
+  },
+  "services/infra/svc_c3": {
+   "api": [],
+   "mcp": []
+  },
+  "services/infra/svc_network": {
    "api": [],
    "mcp": []
   }

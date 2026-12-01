@@ -541,6 +541,9 @@ class RoutesTableFragment : KitComposeFragment() {
     /** The Containers sub-page's project (ContainerProjects); an id the declaration does not know is All. */
     private val project: String? get() = arguments?.getString(ARG_PROJECT)?.takeIf { Declarations.containerProjects.scopeKnown(it) }
 
+    /** #2012 the Network and Services tabs show the Table over the container names a declaration lists (nav_views); null = every row of the scope. */
+    private val only: Set<String>? get() = arguments?.getStringArrayList(ARG_ONLY)?.toSet()
+
     override fun palette(): KitPalette = c3KitPalette(requireContext())
 
     @Composable
@@ -569,7 +572,7 @@ class RoutesTableFragment : KitComposeFragment() {
                     TopologyModel.Inputs(ContainersSource.current(), slice, TopologyModel.parseInfra(Declarations.infraSlice), live, Declarations.topology),
                     // the undeclared containers belong to All and to the VM page of their host
                     extras = { vm -> decl.scopeOf(scope).let { sc -> scope == null || (sc.project == null && sc.category == null && (sc.vm == null || sc.vm.removePrefix(decl.vm.prefix).let { it == decl.vm.all || it == vm })) } },
-                )
+                ).let { all -> only?.let { names -> all.filter { it.container in names } } ?: all }
             },
             initial = initial,
             onState = store::save,
@@ -598,8 +601,12 @@ class RoutesTableFragment : KitComposeFragment() {
 
     companion object {
         private const val ARG_PROJECT = "project"
-        fun newInstance(project: String? = null) = RoutesTableFragment().apply {
-            arguments = Bundle().apply { project?.let { putString(ARG_PROJECT, it) } }
+        private const val ARG_ONLY = "only"
+        fun newInstance(project: String? = null, only: Set<String>? = null) = RoutesTableFragment().apply {
+            arguments = Bundle().apply {
+                project?.let { putString(ARG_PROJECT, it) }
+                only?.let { putStringArrayList(ARG_ONLY, ArrayList(it)) }
+            }
         }
     }
 }

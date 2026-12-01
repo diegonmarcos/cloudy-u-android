@@ -81,6 +81,8 @@ object Declarations {
     val orchPages: List<NavPage> get() = pages("orch")
     val configsPages: List<NavPage> get() = pages("configs")
     val opsPages: List<NavPage> get() = pages("ops")
+    val networkPages: List<NavPage> get() = pages("network")
+    val servicesPages: List<NavPage> get() = pages("services")
 
     /** The Orch pages and the nested Ops pages (`<page>_<view>`) that show a topology [view]: its pivot target and label. */
     fun opsViewPage(view: String): NavPage? = (orchPages + opsPages.flatMap { it.pages }).firstOrNull { it.id.endsWith("_$view") }

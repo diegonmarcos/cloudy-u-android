@@ -28,26 +28,28 @@ class VpnTest {
         return dir
     }
     private fun read(p: String) = Json.parseToJsonElement(File(appDir(), p).readText()).jsonObject
-    private val ops: List<JsonObject> by lazy {
-        read("build.json")["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "ops" }["pages"]!!.jsonArray.map { it.jsonObject }
-    }
+    private fun section(sid: String): List<JsonObject> =
+        read("build.json")["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == sid }["pages"]!!.jsonArray.map { it.jsonObject }
+    private val ops: List<JsonObject> by lazy { section("ops") }
+    private val network: List<JsonObject> by lazy { section("network") }
     private fun id(o: JsonObject) = o["id"]!!.jsonPrimitive.content
     private val mesh by lazy { read("data/mesh.json") }
     private val cfg by lazy { VpnModel.cfg(read("data/ops_maps.json")) }
 
     @Test
-    fun `the Ops section has a VPN group just before Network with a page per pillar`() {
-        val ids = ops.map(::id)
-        assertEquals(ids.indexOf("net") - 1, ids.indexOf("vpn"))
-        val vpn = ops.first { id(it) == "vpn" }["pages"]!!.jsonArray.map { id(it.jsonObject) }
+    fun `#2012 the VPN group moved from Ops to the Network tab, first, with a page per pillar`() {
+        assertFalse("vpn left Ops", ops.map(::id).contains("vpn"))
+        assertEquals("vpn", id(network.first()))
+        val vpn = network.first { id(it) == "vpn" }["pages"]!!.jsonArray.map { id(it.jsonObject) }
         assertEquals(VpnTags.VIEWS.map { "vpn_$it" }, vpn)
     }
 
     @Test
     fun `no existing Ops page was removed (rule 16 parity)`() {
         val all = ops.flatMap { g -> listOf(id(g)) + (g["pages"]?.jsonArray.orEmpty().map { id(it.jsonObject) }) }.toSet()
-        listOf("net", "net_wg", "net_auth", "net_dns", "net_network", "net_security", "mail", "mail_map", "orch", "orch_flow", "orch_agents",
-            "ops_health", "ops_health_uptime", "ops_health_tests", "obs").forEach { assertTrue("$it missing", it in all) }
+        // #2012 the two owner-named merges (net_wg + net_mesh, net_auth + net_security) and the move of net_dns: their ids resolve through ui.aliases (OrchOpsReorgTest)
+        listOf("net", "net_wgmesh", "net_network", "net_security", "mail", "mail_tables", "mail_topology_inbound", "mail_topology_outbound",
+            "ops_health", "ops_health_uptime", "ops_health_tests", "ops_health_health", "obs", "obs_logs", "obs_metrics", "obs_alerts", "obs_notify", "obs_stack").forEach { assertTrue("$it missing", it in all) }
     }
 
     private fun wg(handshake: String, endpoint: String = "35.226.147.64:51820", ips: String = "10.0.0.3/32") =
