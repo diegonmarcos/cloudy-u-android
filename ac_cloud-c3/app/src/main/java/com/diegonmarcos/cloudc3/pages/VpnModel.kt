@@ -24,7 +24,7 @@ object VpnModel {
 
     data class Cfg(
         val freshS: Long = 180, val timeoutMs: Int = 4000, val relayHost: String = "", val dnsName: String = "",
-        val dohUrl: String = "", val cloudflareTrace: String = "", val probes: List<String> = emptyList(),
+        val cloudflareTrace: String = "", val probes: List<String> = emptyList(),
     )
 
     data class Tier(val id: String, val label: String, val state: State, val detail: String, val active: Boolean = false)
@@ -43,7 +43,7 @@ object VpnModel {
         val o = opsMaps["vpn"] as? JsonObject ?: return Cfg()
         return Cfg(
             ((o["fresh_s"] as? JsonPrimitive)?.intOrNull ?: 180).toLong(), (o["timeout_ms"] as? JsonPrimitive)?.intOrNull ?: 4000,
-            o.str("relay_host"), o.str("dns_name"), o.str("doh_url"), o.str("cloudflare_trace"),
+            o.str("relay_host"), o.str("dns_name"), o.str("cloudflare_trace"),
             (o["probes"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
         )
     }
@@ -120,7 +120,7 @@ object VpnModel {
             val r = probe(probes, id)
             out += Line(label, when (r?.ok) { true -> State.UP; false -> State.DOWN; null -> State.UNKNOWN }, r?.let { "${it.ms} ms: ${it.detail}" } ?: "not probed")
         }
-        p("dns", "DNS reachability"); p("doh", "DNS over HTTPS"); p("relay", "relay TLS / cert trust"); p("pinned", "pinned IP")
+        p("dns", "DNS reachability"); p("doh", "DNS over HTTPS (mesh app rung)"); p("relay", "relay TLS / cert trust"); p("pinned", "pinned IP")
         return out
     }
 

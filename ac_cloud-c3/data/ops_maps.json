@@ -976,12 +976,11 @@
     }
   },
   "vpn": {
-    "_doc": "#2011 Ops > VPN config: thresholds and probe targets only; every verdict is a live reading (GET /security/wireguard, on-device probes), never declared. No secret value here, only public hosts and public resolver IPs.",
+    "_doc": "#2011 Ops > VPN config: thresholds and probe targets only; every verdict is a live reading (GET /security/wireguard, on-device probes), never declared. No secret value here, only public hosts. DoH is the mesh app's rung and is not probed from Cloud C3 (dns-resolver guard: no public DNS IP or DoH endpoint outside the mesh app).",
     "fresh_s": 180,
     "timeout_ms": 4000,
     "relay_host": "vpn.diegonmarcos.com",
     "dns_name": "vpn.diegonmarcos.com",
-    "doh_url": "https://1.1.1.1/dns-query?name=vpn.diegonmarcos.com&type=A",
     "cloudflare_trace": "https://www.cloudflare.com/cdn-cgi/trace",
     "probes": [
       "udp",

@@ -83,6 +83,7 @@ class VpnTest {
         val bad = object : VpnProbes.Io by fakeIo("") { override fun tcp(host: String, port: Int, timeoutMs: Int) { throw java.io.IOException("refused") } }
         val r = VpnProbes.run("pinned", mesh, null, cfg, bad)
         assertEquals(false, r.ok); assertTrue(r.detail.contains("refused"))
+        assertEquals(null, VpnProbes.run("doh", mesh, null, cfg, bad).ok)
         assertEquals("35.226.147.64", VpnProbes.hubIp(mesh))
         assertNotNull(VpnProbes.run("udp", mesh, null, cfg, bad)); assertEquals(null, VpnProbes.run("udp", mesh, null, cfg, bad).ok)
     }

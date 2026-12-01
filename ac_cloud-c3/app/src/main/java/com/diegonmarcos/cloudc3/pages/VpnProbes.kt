@@ -60,11 +60,8 @@ object VpnProbes {
                     val ip = hubIp(mesh); if (ip.isBlank()) return skip("hub public IP not declared")
                     io.tcp(ip, 443, cfg.timeoutMs); VpnModel.Probe(id, true, ms(), "TCP $ip:443 connected, no DNS")
                 }
-                "doh" -> {
-                    if (cfg.dohUrl.isBlank()) return skip("no doh_url declared")
-                    val b = io.https(cfg.dohUrl, "application/dns-json", cfg.timeoutMs)
-                    VpnModel.Probe(id, b.contains("\"Answer\""), ms(), if (b.contains("\"Answer\"")) "resolved over HTTPS by IP" else "no answer in the DoH reply")
-                }
+                // DoH is the mesh app's own rung (DnsLadder): the fleet's dns-resolver guard forbids a DoH endpoint or public DNS IP anywhere else
+                "doh" -> skip("not probed here: DoH is the mesh app's rung, Cloud C3 resolves through Android only")
                 "relay" -> {
                     if (cfg.relayHost.isBlank()) return skip("no relay_host declared")
                     val c = io.tls(cfg.relayHost, 443, cfg.timeoutMs); VpnModel.Probe(id, true, ms(), "TLS-443 ${cfg.relayHost}: $c")
