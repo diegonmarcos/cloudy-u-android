@@ -107,7 +107,7 @@ object SectionPages {
         sectionId == "config" && pageId == "panels-tools" -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_TOOLS)
         sectionId == "config" && pageId == "kde"            -> com.diegonmarcos.superapp.kdeconnect.KdeConnectFragment.newInstance()
         // Configs ▸ Fleet ▸ Bluetooth (#1221): the `bluetooth` page declares `tabs`, so the strip branch at the top answered it;
-        // these are its five tabs, one fragment over libs:bluetooth's page and the one shared stack.
+        // these are its three tabs (#2008: Providers, Network, Log; the first two hold subpages), one fragment over libs:bluetooth's page and the one shared stack.
         sectionId == "config" && pageId == "bluetooth-find" -> com.diegonmarcos.superapp.configs.BluetoothFragment.newInstance(com.diegonmarcos.superapp.bluetooth.BtTab.Find)
         sectionId == "config" && pageId == "bluetooth-analyze" -> com.diegonmarcos.superapp.configs.BluetoothFragment.newInstance(com.diegonmarcos.superapp.bluetooth.BtTab.Analyze)
         sectionId == "config" && pageId == "bluetooth-locate" -> com.diegonmarcos.superapp.configs.BluetoothFragment.newInstance(com.diegonmarcos.superapp.bluetooth.BtTab.Locate)
@@ -116,11 +116,9 @@ object SectionPages {
         sectionId == "config" && pageId == "bluetooth-debug" -> com.diegonmarcos.superapp.configs.BluetoothFragment.newInstance(com.diegonmarcos.superapp.bluetooth.BtTab.Debug)
         sectionId == "config" && pageId == "bluetooth-dev" -> com.diegonmarcos.superapp.configs.BluetoothFragment.newInstance(com.diegonmarcos.superapp.bluetooth.BtTab.Dev)
         // Configs ▸ Setup ▸ Network ▸ WiFi (#1263): the `wifi` page declares `tabs`, so the strip branch at the top answered it;
-        // these are its five tabs, one fragment over libs:wifi's page and the one shared controller.
-        sectionId == "config" && pageId == "wifi-scan" -> com.diegonmarcos.superapp.configs.WifiFragment.newInstance(com.diegonmarcos.superapp.wifi.WifiTab.Scan)
-        sectionId == "config" && pageId == "wifi-channels" -> com.diegonmarcos.superapp.configs.WifiFragment.newInstance(com.diegonmarcos.superapp.wifi.WifiTab.Channels)
-        sectionId == "config" && pageId == "wifi-link" -> com.diegonmarcos.superapp.configs.WifiFragment.newInstance(com.diegonmarcos.superapp.wifi.WifiTab.Link)
-        sectionId == "config" && pageId == "wifi-tools" -> com.diegonmarcos.superapp.configs.WifiFragment.newInstance(com.diegonmarcos.superapp.wifi.WifiTab.Tools)
+        // these are its three tabs (#2008: Providers, Network, Log; the first two hold subpages), one fragment over libs:wifi's page and the one shared controller.
+        sectionId == "config" && pageId == "wifi-providers" -> com.diegonmarcos.superapp.configs.WifiFragment.newInstance(com.diegonmarcos.superapp.wifi.WifiTab.Providers)
+        sectionId == "config" && pageId == "wifi-network" -> com.diegonmarcos.superapp.configs.WifiFragment.newInstance(com.diegonmarcos.superapp.wifi.WifiTab.Network)
         sectionId == "config" && pageId == "wifi-log" -> com.diegonmarcos.superapp.configs.WifiFragment.newInstance(com.diegonmarcos.superapp.wifi.WifiTab.Log)
         // Store's two tabs (#563). The `store` page itself declares `tabs`, so
         // the strip branch at the top already answered it.

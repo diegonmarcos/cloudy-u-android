@@ -2,7 +2,7 @@
 # Tester: #1263 Configs > Setup > Network > WiFi over libs:wifi. Static (no device, no build); the rules themselves are JVM-tested in
 # app/src/test/.../wifi/WifiLibTest.kt.
 #
-#   W1 the page is declared right after ADB Shell (Setup, subgroup Network), five hidden tabs Scan | Channels | Link | Tools | Log, every
+#   W1 the page is declared right after ADB Shell (Setup, subgroup Network), three hidden tabs Providers | Network | Log (#2008), every
 #      tab routed to WifiFragment, WifiTab ids equal the declared tabs and the lib's default tab list
 #   W2 the Configs group row holds the page and its tabs (horizontal_two_rows: every page in exactly one group)
 #   W3 the page is the lib's: WifiFragment is a scroll-reporting KitComposeFragment over WifiHub with the host config from build.json; the
@@ -36,7 +36,7 @@ for f in "$BJ" "$KT/configs/WifiFragment.kt" "$KT/launcher/SectionPages.kt" "$LI
 done
 command -v python3 >/dev/null 2>&1 || { echo "  ABORT: python3 missing"; exit 2; }
 
-echo "== W1: the page, its place and its five tabs =="
+echo "== W1: the page, its place and its three tabs =="
 check "$(python3 - "$BJ" "$FL/wifi-config.json" <<'PY'
 import json, sys
 sec = next(s for s in json.load(open(sys.argv[1]))['ui']['sections'] if s['id'] == 'config')
@@ -48,24 +48,24 @@ if (w.get('group'), w.get('subgroup'), w.get('label'), w.get('icon')) != ('Netwo
 # #1737 Wi-Fi is the first icon after the NG Firewall hub in the Network group (the | between them is a separator page, not a tile)
 vis = [p['id'] for p in pages if not p.get('hidden') and not p.get('is_action') and not p.get('separator')]
 if 'ng-firewall' not in vis or vis[vis.index('ng-firewall') + 1:vis.index('ng-firewall') + 2] != ['wifi']: probs.append('Wi-Fi is not the tile right after the NG Firewall hub: %r' % vis)
-want = ['wifi-scan', 'wifi-channels', 'wifi-link', 'wifi-tools', 'wifi-log']
+want = ['wifi-providers', 'wifi-network', 'wifi-log']
 if w.get('tabs') != want: probs.append('tabs = %r' % w.get('tabs'))
-for t, label in zip(want, ['Scan', 'Channels', 'Link', 'Tools', 'Log']):
+for t, label in zip(want, ['Providers', 'Network', 'Log']):
     p = by.get(t)
     if not p or p.get('label') != label or not p.get('hidden') or not p.get('icon'): probs.append('tab %s = %r' % (t, p))
 cfg = json.load(open(sys.argv[2]))
 if ['wifi-' + t for t in cfg['tabs']] != want: probs.append('lib default tabs = %r' % cfg['tabs'])
 print('; '.join(probs) or 'OK')
 PY
-)" "wifi: Setup > Network, right after ADB Shell, label WiFi, tabs Scan | Channels | Link | Tools | Log, each a hidden page with an icon"
-for tab in scan channels link tools log; do
+)" "wifi: Setup > Network, right after ADB Shell, label WiFi, tabs Providers | Network | Log (#2008), each a hidden page with an icon"
+for tab in providers network log; do
   grep -qE "pageId == \"wifi-$tab\" +-> .*WifiFragment.newInstance\(.*WifiTab\." "$KT/launcher/SectionPages.kt" \
     && ok "config/wifi-$tab routes to WifiFragment" || bad "config/wifi-$tab is not routed"
 done
-python3 - "$LK/WifiUi.kt" <<'PY' && ok "WifiTab ids are exactly scan, channels, link, tools, log" || bad "WifiTab ids drifted from the declared tabs"
+python3 - "$LK/WifiUi.kt" <<'PY' && ok "WifiTab ids are exactly providers, network, log" || bad "WifiTab ids drifted from the declared tabs"
 import re, sys
-ids = re.findall(r'(?:Scan|Channels|Link|Tools|Log)\("(\w+)"', open(sys.argv[1]).read())
-sys.exit(0 if ids == ['scan', 'channels', 'link', 'tools', 'log'] else 1)
+ids = re.findall(r'(?:Providers|Network|Log)\("(\w+)"', open(sys.argv[1]).read())
+sys.exit(0 if ids == ['providers', 'network', 'log'] else 1)
 PY
 [ -f "$APP/app/src/main/res/drawable/ic_wifi.xml" ] && ok "ic_wifi resolves to a drawable" || bad "ic_wifi is not a drawable (the tile would fall back to ic_link_tile)"
 
@@ -73,7 +73,7 @@ echo "== W2: the group row holds the page and its tabs =="
 # #1623 Configs is one page of six top-level groups; ADB Shell, WiFi and Bluetooth
 # belong to the Network group (no subgroup), none to Launcher/Apps/Connect/Tools/
 # Configs — asserted by test-configs-restructure R6. This row check moved to the
-# 'network' group in lockstep; the page + its five tabs must all sit in network,
+# 'network' group in lockstep; the page + its three tabs must all sit in network,
 # WiFi must be the visible Network tile right after ADB Shell, and every Configs
 # page must still live in exactly one group.
 check "$(python3 - "$BJ" <<'PY'
@@ -82,7 +82,7 @@ sec = next(s for s in json.load(open(sys.argv[1]))['ui']['sections'] if s['id'] 
 network = next(g for g in sec['groups'] if g['id'] == 'network')['pages']
 others  = [i for g in sec['groups'] if g['id'] != 'network' for i in g['pages']]
 probs = []
-need = ['wifi', 'wifi-scan', 'wifi-channels', 'wifi-link', 'wifi-tools', 'wifi-log']
+need = ['wifi', 'wifi-providers', 'wifi-network', 'wifi-log']
 if any(i not in network for i in need): probs.append('network group lacks %r' % [i for i in need if i not in network])
 if any(i in others for i in need): probs.append('another group still lists wifi pages %r' % [i for i in need if i in others])
 net = [p['id'] for p in sec['pages'] if p.get('group') == 'Network' and not p.get('hidden') and not p.get('separator')]   # #1737 visible tiles in order
@@ -92,7 +92,7 @@ seen = [i for g in sec['groups'] for i in g['pages']]
 if sorted(seen) != sorted(p['id'] for p in sec['pages']): probs.append('a page is not in exactly one group')
 print('; '.join(probs) or 'OK')
 PY
-)" "Network group row: Wi-Fi (+ its five tabs) right after the NG Firewall hub, in the network group; every Configs page in exactly one group"
+)" "Network group row: Wi-Fi (+ its three tabs) right after the NG Firewall hub, in the network group; every Configs page in exactly one group"
 
 echo "== W3: the page is the lib's, scroll and clearance wired, features present =="
 F="$KT/configs/WifiFragment.kt"

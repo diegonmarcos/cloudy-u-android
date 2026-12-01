@@ -337,7 +337,7 @@ BEFORE = {'network', 'bluetooth-analyze', 'bluetooth-locate', 'presets', 'contro
           'agents-watchtower', # #1548 Configs ▸ Agents ▸ Watchtower, the same hub over Observability only; #1552 unique id, page:config/watchtower is a page_alias
           'dns',        # #740 added on purpose: Configs ▸ Mesh ▸ DNS (the fleet resolver)
           'bluetooth', 'bluetooth-find', 'bluetooth-connect', 'bluetooth-interact', 'bluetooth-debug', 'bluetooth-dev',  # #1221 added on purpose: Configs ▸ Fleet ▸ Bluetooth and its five hidden tabs
-          'wifi', 'wifi-scan', 'wifi-channels', 'wifi-link', 'wifi-tools', 'wifi-log',  # #1263 added on purpose: Configs ▸ Setup ▸ Network ▸ WiFi and its five hidden tabs
+          'wifi', 'wifi-providers', 'wifi-network', 'wifi-log',  # #1263 added on purpose, #2008 three tabs: Configs ▸ Setup ▸ Network ▸ WiFi and its hidden tabs
           'agents', 'agents-superapp', 'agents-fleet',  # added on purpose: Configs ▸ Fleet ▸ Agents and its two tabs
           'diagnostics',  # added on purpose: Configs ▸ Observability ▸ Diagnostics (device numbers + remote read)
           'xray-app', 'logcat-fleet', 'launcher-sep-1',  # added on purpose (2026-11): Setup ▸ Launcher ▸ X-Ray App (app-only diagnosis), Setup ▸ Watchtower - Obsv ▸ Logcat Fleet, and the | after Notify

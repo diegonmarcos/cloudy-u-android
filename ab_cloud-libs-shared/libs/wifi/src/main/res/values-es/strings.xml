@@ -155,4 +155,24 @@
     <string name="scan_progress" formatted="true">%1$s · %2$d / %3$d hosts sondeados · %4$d alcanzables</string>
     <string name="scan_passive_note">Pasivo: solo tabla ARP y escucha mDNS y SSDP NOTIFY. No se envia ningun paquete a un host.</string>
     <string name="scan_active_note">Activo: barrido de la subred, 16 puertos comunes con banners, estado HTTP / titulo / Server, cinco rutas fijas, NetBIOS, SMB2 negotiate, UPnP e IGD, WS-Discovery. Solo huellas.</string>
+    <!-- #2008 navegacion en dos niveles: Proveedores (Tabla / Canal / Herramientas), Red (Enlace / Pares / Escaneo / Herramientas) -->
+    <string name="wifi_top_providers">Proveedores</string>
+    <string name="wifi_top_network">Red</string>
+    <string name="wifi_top_log">Registro</string>
+    <string name="wifi_sub_table">Tabla</string>
+    <string name="wifi_sub_channel">Canal</string>
+    <string name="wifi_sub_tools">Herramientas</string>
+    <string name="wifi_sub_link">Enlace</string>
+    <string name="wifi_sub_peers">Pares</string>
+    <string name="wifi_sub_scan">Escaneo</string>
+    <string name="wifi_tool_probe">Sondeo de servicios y escaneo HTTP / HTTPS</string>
+    <string name="wifi_probe_note">Sondea la LAN conectada en busca de servicios y endpoints web abiertos (requiere la confirmacion de arriba). Los resultados aparecen abajo y en Escaneo.</string>
+    <string name="wifi_probe_counts" formatted="true">%1$d puertos abiertos · %2$d http · %3$d https</string>
+    <string name="wifi_heat_goto_log">Elige el punto de acceso a mapear y registra celdas en la pestana Registro.</string>
+    <string name="wifi_tool_audit">Auditoria de seguridad de redes cercanas</string>
+    <string name="wifi_audit_note">Se lee solo del escaneo; no se envia nada a estas redes.</string>
+    <string name="wifi_audit_open" formatted="true">Abiertas: %1$d</string>
+    <string name="wifi_audit_weak" formatted="true">Debiles: %1$d</string>
+    <string name="wifi_audit_wps" formatted="true">WPS: %1$d</string>
+    <string name="wifi_audit_nopmf" formatted="true">Sin PMF: %1$d</string>
 </resources>

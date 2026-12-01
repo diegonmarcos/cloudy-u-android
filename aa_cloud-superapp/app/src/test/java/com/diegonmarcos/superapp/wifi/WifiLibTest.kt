@@ -125,7 +125,7 @@ class WifiLibTest {
         val c = WifiConfig.parse(asset("wifi-config.json"), over.toString())
         assertEquals(over.getJSONObject("throughput").getString("download_url"), c.downloadUrl)
         assertTrue(c.downloadUrlFor(1000).endsWith("bytes=1000"))
-        assertEquals(listOf("scan", "channels", "link", "tools", "log"), c.tabs)
+        assertEquals(listOf("providers", "network", "log"), c.tabs)
         assertEquals(WifiTab.entries.map { it.id }, c.tabs)
         assertEquals(4, c.throttleLimit); assertEquals(120_000L, c.throttleWindowMs)
         assertTrue(c.nsdTypes.contains("_googlecast._tcp")); assertEquals("https", c.portNames[443])

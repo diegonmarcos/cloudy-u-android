@@ -133,9 +133,8 @@ internal fun LazyListScope.linkTab(c: WifiController, s: WifiState, now: Long, l
             l.mloLinks.forEach { m -> WKv(t(R.string.wifi_l_links) + " ${m.linkId}", "${m.bssid} ${m.band.label} ch ${m.channel}") }
         }
     }
-    lanScanItems(c, s, now)
     item("link-graph") {
-        WCard {
+        WCard(Modifier.testTag("wifi:link:graph")) {
             WTitle(t(R.string.wifi_time_graph), "timeline")
             TimeChart(listOf(l.bssid.ifEmpty { "link" } to s.linkHistory), 5 * 60_000L, layout.chart, now = now)
         }
@@ -143,9 +142,9 @@ internal fun LazyListScope.linkTab(c: WifiController, s: WifiState, now: Long, l
     item("caps") {
         val y = t(R.string.wifi_yes); val n = t(R.string.wifi_no)
         fun yn(b: Boolean) = if (b) y else n
-        WCard { WTitle(t(R.string.wifi_device_caps), "settings"); WMuted(t(R.string.wifi_caps_line, yn(s.caps.band5), yn(s.caps.band6), yn(s.caps.wifi7), yn(s.caps.rtt), yn(s.caps.staAp))) }
+        WCard(Modifier.testTag("wifi:link:caps")) { WTitle(t(R.string.wifi_device_caps), "settings"); WMuted(t(R.string.wifi_caps_line, yn(s.caps.band5), yn(s.caps.band6), yn(s.caps.wifi7), yn(s.caps.rtt), yn(s.caps.staAp))) }
     }
-    item("roams-title") { WTitle(t(R.string.wifi_roaming), "history") }
+    item("roams-title") { Box(Modifier.testTag("wifi:link:roams")) { WTitle(t(R.string.wifi_roaming), "history") } }
     if (s.roams.isEmpty()) item("roams-empty") { WMuted(t(R.string.wifi_no_roams)) }
     items(s.roams.reversed(), key = { "roam" + it.t + it.toBssid }) { r ->
         WMuted("${clock(r.t)} ${r.kind} ${r.ssid}: ${r.fromBssid.ifEmpty { "-" }} (${r.fromRssi}) -> ${r.toBssid.ifEmpty { "-" }} (${r.toRssi}) ${r.fromFreq}->${r.toFreq} MHz", mono = true)
@@ -154,15 +153,57 @@ internal fun LazyListScope.linkTab(c: WifiController, s: WifiState, now: Long, l
 
 // ---- Tools ----
 
-internal fun LazyListScope.toolsTab(c: WifiController, s: WifiState, now: Long, layout: WifiLayout) {
+/** Providers / Tools (#2008): the professional tools for networks this phone is NOT joined to, over the nearby scan. */
+internal fun LazyListScope.providersToolsTab(c: WifiController, s: WifiState, now: Long, layout: WifiLayout) {
+    item("rtt") { RttCard(c, s, now) }
+    item("locator") { LocatorCard(c, s, layout) }
+    item("heat-target") { HeatTargetCard(c, s) }
+    item("audit") { AuditCard(s) }
+}
+
+/** Network / Tools (#2008): the professional tools for the joined network: the notice first, then the probes. */
+internal fun LazyListScope.networkToolsTab(c: WifiController, s: WifiState, now: Long, layout: WifiLayout) {
+    scanAuthItem(c, s, false)
     item("ping") { PingCard(c, s, layout) }
     item("trace") { TraceCard(c, s) }
     item("dns") { DnsCard(c, s) }
     item("ports") { PortCard(c, s) }
+    lanProbeItems(c, s, now)
     item("lan") { LanCard(c, s) }
     item("tp") { ThroughputCard(c, s, layout) }
-    item("rtt") { RttCard(c, s, now) }
-    item("locator") { LocatorCard(c, s, layout) }
+}
+
+@Composable
+private fun HeatTargetCard(c: WifiController, s: WifiState) {
+    val target = s.heat.target
+    val top = s.aps.sortedByDescending { it.smoothed }.take(10)
+    WCard(Modifier.testTag("wifi:tool:heat-target")) {
+        WTitle(t(R.string.wifi_heat_target), "map")
+        WMuted(if (target.isEmpty()) t(R.string.wifi_no_target) else t(R.string.wifi_target, (s.aps.firstOrNull { it.bssid == target }?.displaySsid ?: "") + " " + target))
+        WRow { top.forEach { ap -> WChoice(ap.displaySsid.take(14) + " " + ap.bssid.takeLast(5), target == ap.bssid, "heat-${ap.bssid}") { c.heatTarget(ap.bssid) } } }
+        WMuted(t(R.string.wifi_heat_goto_log))
+    }
+}
+
+@Composable
+private fun AuditCard(s: WifiState) {
+    val open = s.aps.filter { it.security.level == 0 }
+    val weak = s.aps.filter { it.security.level != 0 && it.security.weak }
+    val wps = s.aps.filter { it.security.wps }
+    val noPmf = s.aps.filter { it.security.level != 0 && it.security.pmf == Pmf.None }
+    WCard(Modifier.testTag("wifi:tool:audit")) {
+        WTitle(t(R.string.wifi_tool_audit), "key")
+        WMuted(t(R.string.wifi_audit_note))
+        WRow {
+            WPill(t(R.string.wifi_audit_open, open.size), if (open.isEmpty()) WifiOk else WifiBad)
+            WPill(t(R.string.wifi_audit_weak, weak.size), if (weak.isEmpty()) WifiOk else WifiBad)
+            WPill(t(R.string.wifi_audit_wps, wps.size), if (wps.isEmpty()) WifiOk else WifiWarn)
+            WPill(t(R.string.wifi_audit_nopmf, noPmf.size), if (noPmf.isEmpty()) WifiOk else WifiWarn)
+        }
+        (open + weak + wps).distinctBy { it.bssid }.take(12).forEach { ap ->
+            WKv(ap.displaySsid.take(18) + " " + ap.bssid.takeLast(5), ap.security.label + if (ap.security.wps) " · WPS" else "", securityColor(ap.security))
+        }
+    }
 }
 
 @Composable

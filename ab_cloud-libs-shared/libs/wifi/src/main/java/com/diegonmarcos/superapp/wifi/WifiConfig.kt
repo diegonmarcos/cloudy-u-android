@@ -65,7 +65,7 @@ data class WifiConfig(
             val tr = obj("traceroute"); val dn = obj("dns"); val ps = obj("port_scan"); val sw = obj("sweep"); val tp = obj("throughput")
             val lo = obj("locator"); val hm = obj("heatmap"); val pn = obj("ports")
             return WifiConfig(
-                tabs = strs(o.optJSONArray("tabs")).ifEmpty { listOf("scan", "channels", "link", "tools", "log") },
+                tabs = strs(o.optJSONArray("tabs")).ifEmpty { listOf("providers", "network", "log") },
                 rssi = RssiThresholds(r.optInt("excellent", -55), r.optInt("good", -67), r.optInt("fair", -75), r.optInt("poor", -85), r.optInt("noise_floor_dbm", -95)),
                 alpha = sm.optDouble("alpha", 0.35).coerceIn(0.05, 1.0), historyMax = sm.optInt("history", 90).coerceIn(10, 1000),
                 staleMs = sm.optLong("stale_ms", 45_000), dropMs = sm.optLong("drop_ms", 600_000),

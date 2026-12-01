@@ -5854,10 +5854,8 @@
               "adb-term",
               "adb-perms",
               "adb-all",
-              "wifi-scan",
-              "wifi-channels",
-              "wifi-link",
-              "wifi-tools",
+              "wifi-providers",
+              "wifi-network",
               "wifi-log",
               "bluetooth-find",
               "bluetooth-analyze",
@@ -6097,15 +6095,13 @@
             "subgroup": ""
           },
           {
-            "_doc": "#1263 Configs ▸ Setup ▸ Network ▸ WiFi: the phone's Wi-Fi analyzer as a page over libs:wifi (WifiFragment draws WifiPanel), right after ADB Shell. Five tabs over one process-wide controller, so scans, the throttle window and running tools survive a tab switch: Scan (live AP list: SSID / BSSID / vendor from the IEEE OUI asset, smoothed RSSI + sparkline, band / channel / width / centre, 802.11 standard, security incl. WPA3 / OWE / Enterprise / PMF / WPS, hidden, 802.11mc / az RTT, Wi-Fi 7 MLO, age; filter, sort, search, group by SSID; the scan throttle state), Channels (spectrum per band, channel rating and best-channel recommendation per regulatory plan, congestion, RSSI over time), Link (the connected network: speeds, frequency, signal / quality / SNR estimate, IPv4 / IPv6 / gateway / DNS / DHCP lease / MTU, captive / validated / metered / private DNS, MAC randomization, roaming log), Tools (ping / jitter / loss, traceroute, DNS, bounded port scan, LAN discovery via NSD / SSDP / sweep / NetBIOS, throughput to build.json wifi_analyzer.throughput, RTT ranging, hot / cold locator) and Log (heatmap grid, events, CSV / JSON / PCAP export and share). Vendors, channel plans and defaults are DATA in the lib's assets; this app's overrides are build.json wifi_analyzer. hidden tabs: reached through the WiFi strip.",
+            "_doc": "#1263 Configs ▸ Setup ▸ Network ▸ WiFi: the phone's Wi-Fi analyzer as a page over libs:wifi (WifiFragment draws WifiPanel), right after ADB Shell. Three tabs (#2008: Providers = Table | Channel | Tools, Network = Link | Peers | Scan | Tools, Log; the old Scan / Channels / Link / Tools tabs are their subpages) over one process-wide controller, so scans, the throttle window and running tools survive a tab switch: Scan (live AP list: SSID / BSSID / vendor from the IEEE OUI asset, smoothed RSSI + sparkline, band / channel / width / centre, 802.11 standard, security incl. WPA3 / OWE / Enterprise / PMF / WPS, hidden, 802.11mc / az RTT, Wi-Fi 7 MLO, age; filter, sort, search, group by SSID; the scan throttle state), Channels (spectrum per band, channel rating and best-channel recommendation per regulatory plan, congestion, RSSI over time), Link (the connected network: speeds, frequency, signal / quality / SNR estimate, IPv4 / IPv6 / gateway / DNS / DHCP lease / MTU, captive / validated / metered / private DNS, MAC randomization, roaming log), Tools (ping / jitter / loss, traceroute, DNS, bounded port scan, LAN discovery via NSD / SSDP / sweep / NetBIOS, throughput to build.json wifi_analyzer.throughput, RTT ranging, hot / cold locator) and Log (heatmap grid, events, CSV / JSON / PCAP export and share). Vendors, channel plans and defaults are DATA in the lib's assets; this app's overrides are build.json wifi_analyzer. hidden tabs: reached through the WiFi strip.",
             "id": "wifi",
             "label": "Wi-Fi",
             "icon": "ic_wifi",
             "tabs": [
-              "wifi-scan",
-              "wifi-channels",
-              "wifi-link",
-              "wifi-tools",
+              "wifi-providers",
+              "wifi-network",
               "wifi-log"
             ],
             "group": "Network",
@@ -6414,37 +6410,19 @@
             "subgroup": ""
           },
           {
-            "_doc": "WiFi tab: the live AP list, filters and the scan throttle (#1263). hidden = reached through the WiFi strip, not as its own Configs tile.",
-            "id": "wifi-scan",
-            "label": "Scan",
+            "_doc": "WiFi tab (#2008, merges Scan + Channels): subpages Table (the live AP list, filters, scan throttle), Channel (spectrum, rating, best channel, RSSI over time) and Tools (RTT ranging, locator, heatmap target, security audit: for networks not joined). hidden = reached through the WiFi strip, not as its own Configs tile.",
+            "id": "wifi-providers",
+            "label": "Providers",
             "icon": "ic_search",
             "hidden": true,
             "group": "Network",
             "subgroup": ""
           },
           {
-            "_doc": "WiFi tab: spectrum, channel rating, best channel, RSSI over time (#1263). hidden = reached through the WiFi strip, not as its own Configs tile.",
-            "id": "wifi-channels",
-            "label": "Channels",
-            "icon": "ic_monitor_heart",
-            "hidden": true,
-            "group": "Network",
-            "subgroup": ""
-          },
-          {
-            "_doc": "WiFi tab: the connected network and the roaming log (#1263). hidden = reached through the WiFi strip, not as its own Configs tile.",
-            "id": "wifi-link",
-            "label": "Link",
+            "_doc": "WiFi tab (#2008, renames Link): subpages Link (the connected network and the roaming log), Peers (LAN hosts, types, infrastructure, discovery), Scan (authorized LAN scan: ports, web) and Tools (ping, traceroute, DNS, port scan, service probe, HTTP / HTTPS scan, LAN discovery, throughput). hidden = reached through the WiFi strip, not as its own Configs tile.",
+            "id": "wifi-network",
+            "label": "Network",
             "icon": "ic_world",
-            "hidden": true,
-            "group": "Network",
-            "subgroup": ""
-          },
-          {
-            "_doc": "WiFi tab: ping, traceroute, DNS, port scan, LAN discovery, throughput, RTT, locator (#1263). hidden = reached through the WiFi strip, not as its own Configs tile.",
-            "id": "wifi-tools",
-            "label": "Tools",
-            "icon": "ic_terminal",
             "hidden": true,
             "group": "Network",
             "subgroup": ""

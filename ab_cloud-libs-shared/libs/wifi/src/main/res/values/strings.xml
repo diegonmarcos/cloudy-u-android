@@ -155,4 +155,24 @@
     <string name="scan_progress" formatted="true">%1$s · %2$d / %3$d hosts probed · %4$d reachable</string>
     <string name="scan_passive_note">Passive: ARP table, mDNS and SSDP NOTIFY listening only. No packet is sent to a host.</string>
     <string name="scan_active_note">Active: sweep of this subnet, 16 common ports with banners, HTTP status / title / Server, five fixed paths, NetBIOS, SMB2 negotiate, UPnP and IGD query, WS-Discovery. Fingerprinting only.</string>
+    <!-- #2008 two-level nav: Providers (Table / Channel / Tools), Network (Link / Peers / Scan / Tools) -->
+    <string name="wifi_top_providers">Providers</string>
+    <string name="wifi_top_network">Network</string>
+    <string name="wifi_top_log">Log</string>
+    <string name="wifi_sub_table">Table</string>
+    <string name="wifi_sub_channel">Channel</string>
+    <string name="wifi_sub_tools">Tools</string>
+    <string name="wifi_sub_link">Link</string>
+    <string name="wifi_sub_peers">Peers</string>
+    <string name="wifi_sub_scan">Scan</string>
+    <string name="wifi_tool_probe">Service probe and HTTP / HTTPS scan</string>
+    <string name="wifi_probe_note">Probes the joined LAN for open services and web endpoints (needs the acknowledgement above). Results fill in below and on Scan.</string>
+    <string name="wifi_probe_counts" formatted="true">%1$d open ports · %2$d http · %3$d https</string>
+    <string name="wifi_heat_goto_log">Pick the access point to map, then record cells on the Log tab.</string>
+    <string name="wifi_tool_audit">Security audit of nearby networks</string>
+    <string name="wifi_audit_note">Read from the scan only; nothing is sent to these networks.</string>
+    <string name="wifi_audit_open" formatted="true">Open: %1$d</string>
+    <string name="wifi_audit_weak" formatted="true">Weak: %1$d</string>
+    <string name="wifi_audit_wps" formatted="true">WPS: %1$d</string>
+    <string name="wifi_audit_nopmf" formatted="true">No PMF: %1$d</string>
 </resources>

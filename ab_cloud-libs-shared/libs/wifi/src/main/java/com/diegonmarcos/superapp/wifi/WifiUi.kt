@@ -67,11 +67,57 @@ import com.diegonmarcos.superapp.uiicons.UiIcons
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** The five tabs of the WiFi page (#1263). [id] is the page id suffix a host declares (`wifi-scan`, ...). */
+/**
+ * The three top tabs of the WiFi page (#2008). [id] is the page id suffix a host declares (`wifi-providers`, ...). Providers and Network
+ * each hold subpages ([ProvidersSub], [NetworkSub]) chosen in-page through [WifiNav]; the old Scan / Channels / Link / Tools top tabs
+ * are subpages now, so their ids still resolve (to the tab that holds them) for a host still declaring them.
+ */
 enum class WifiTab(val id: String, val label: String) {
-    Scan("scan", "Scan"), Channels("channels", "Channels"), Link("link", "Link"), Tools("tools", "Tools"), Log("log", "Log");
+    Providers("providers", "Providers"), Network("network", "Network"), Log("log", "Log");
 
-    companion object { fun of(id: String?): WifiTab = entries.firstOrNull { it.id == id } ?: Scan }
+    companion object {
+        fun of(id: String?): WifiTab = entries.firstOrNull { it.id == id } ?: when (id) {
+            "scan", "channels" -> Providers
+            "link", "tools" -> Network
+            else -> Providers
+        }
+    }
+}
+
+/** Providers subpages: the nearby scan, the channel analysis and the tools for networks not joined. */
+enum class ProvidersSub(val id: String) { Table("table"), Channel("channel"), Tools("tools") }
+
+/** Network subpages: the joined network's link, its LAN peers, a LAN scan and the tools for it. */
+enum class NetworkSub(val id: String) { Link("link"), Peers("peers"), Scan("scan"), Tools("tools") }
+
+/** The selected subpage of each two-level tab; process-wide so a button on one subpage (Locate) can send the user to another. */
+object WifiNav {
+    var providers by mutableStateOf(ProvidersSub.Table)
+    var network by mutableStateOf(NetworkSub.Link)
+}
+
+/** #2008 parity map: every card (test tag) of the old Scan / Channels / Link / Tools top tabs and the subpage that now draws it. */
+object WifiParity {
+    data class Cell(val oldTab: String, val tag: String, val tab: WifiTab, val sub: String)
+    val cells: List<Cell> = listOf(
+        Cell("scan", "wifi:throttle", WifiTab.Providers, "table"), Cell("scan", "wifi:filters", WifiTab.Providers, "table"),
+        Cell("channels", "wifi:channels:spectrum", WifiTab.Providers, "channel"), Cell("channels", "wifi:channels:best", WifiTab.Providers, "channel"),
+        Cell("channels", "wifi:channels:ratings", WifiTab.Providers, "channel"), Cell("channels", "wifi:channels:time", WifiTab.Providers, "channel"),
+        Cell("link", "wifi:link", WifiTab.Network, "link"), Cell("link", "wifi:link:graph", WifiTab.Network, "link"),
+        Cell("link", "wifi:link:caps", WifiTab.Network, "link"), Cell("link", "wifi:link:roams", WifiTab.Network, "link"),
+        Cell("link", "wifi:scan:hosts", WifiTab.Network, "peers"), Cell("link", "wifi:scan:infra", WifiTab.Network, "peers"), Cell("link", "wifi:scan:disc", WifiTab.Network, "peers"),
+        Cell("link", "wifi:scan:auth", WifiTab.Network, "scan"), Cell("link", "wifi:scan:ports", WifiTab.Network, "scan"), Cell("link", "wifi:scan:web", WifiTab.Network, "scan"),
+        Cell("tools", "wifi:tool:ping", WifiTab.Network, "tools"), Cell("tools", "wifi:tool:trace", WifiTab.Network, "tools"),
+        Cell("tools", "wifi:tool:dns", WifiTab.Network, "tools"), Cell("tools", "wifi:tool:ports", WifiTab.Network, "tools"),
+        Cell("tools", "wifi:tool:lan", WifiTab.Network, "tools"), Cell("tools", "wifi:tool:throughput", WifiTab.Network, "tools"),
+        Cell("tools", "wifi:tool:rtt", WifiTab.Providers, "tools"), Cell("tools", "wifi:tool:locator", WifiTab.Providers, "tools"),
+        Cell("log", "wifi:heatmap", WifiTab.Log, ""), Cell("log", "wifi:export", WifiTab.Log, ""),
+    )
+    /** New tools added by #2008 (no old home). */
+    val added: List<Cell> = listOf(
+        Cell("new", "wifi:tool:heat-target", WifiTab.Providers, "tools"), Cell("new", "wifi:tool:audit", WifiTab.Providers, "tools"),
+        Cell("new", "wifi:tools:auth", WifiTab.Network, "tools"), Cell("new", "wifi:tool:probe", WifiTab.Network, "tools"),
+    )
 }
 
 internal val WifiOk = Color(0xFF7FC98F)
@@ -85,7 +131,7 @@ internal data class WifiLayout(val wide: Boolean) { val chart: Dp get() = if (wi
 /**
  * The entry composable (#1263): one tab of the analyzer over the shared [controller]. A host draws it in a scrolling container of
  * its own chrome (the body is a LazyColumn, so a scroll sink sees it scroll); [onOpenTab] lets a tab send the user on (a Locate /
- * Range button goes to Tools). [bottomClearance] is the space the host's bottom bar needs below the last item.
+ * Range button goes to Providers / Tools). [bottomClearance] is the space the host's bottom bar needs below the last item.
  */
 @Composable
 fun WifiPanel(
@@ -94,28 +140,46 @@ fun WifiPanel(
     modifier: Modifier = Modifier,
     bottomClearance: Dp = 96.dp,
     onOpenTab: (WifiTab) -> Unit = {},
+    live: Boolean = true,
 ) {
     val s by controller.state.collectAsState()
+    val pSub = WifiNav.providers; val nSub = WifiNav.network
     // #1666 the page's scans, scan-result reads and link samples (all location accesses) run only while the page is on screen
     // AND the app is started: leaving the page, or the app going to the background with the page open, detaches.
-    WifiLifecycle.Attach(controller)
+    if (live) WifiLifecycle.Attach(controller)   // [live] false: a test draws the page without the scan lifecycle and the clock
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
+    if (live) LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val layout = WifiLayout(maxWidth >= 600.dp)
-        LazyColumn(Modifier.fillMaxSize().testTag("wifi:${tab.id}"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize().testTag("wifi:${tab.id}" + if (tab == WifiTab.Providers) ":${pSub.id}" else if (tab == WifiTab.Network) ":${nSub.id}" else ""), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item("gate") { WifiGate(controller, s) }
+            if (tab == WifiTab.Providers) item("subnav") {
+                WRow { ProvidersSub.entries.forEach { p -> WChoice(t(providersLabel(p)), pSub == p, "sub-providers-${p.id}") { WifiNav.providers = p } } }
+            }
+            if (tab == WifiTab.Network) item("subnav") {
+                WRow { NetworkSub.entries.forEach { n -> WChoice(t(networkLabel(n)), nSub == n, "sub-network-${n.id}") { WifiNav.network = n } } }
+            }
             when (tab) {
-                WifiTab.Scan -> scanTab(controller, s, now, layout, onOpenTab)
-                WifiTab.Channels -> channelsTab(controller, s, now, layout)
-                WifiTab.Link -> linkTab(controller, s, now, layout)
-                WifiTab.Tools -> toolsTab(controller, s, now, layout)
+                WifiTab.Providers -> when (pSub) {
+                    ProvidersSub.Table -> scanTab(controller, s, now, layout, onOpenTab)
+                    ProvidersSub.Channel -> channelsTab(controller, s, now, layout)
+                    ProvidersSub.Tools -> providersToolsTab(controller, s, now, layout)
+                }
+                WifiTab.Network -> when (nSub) {
+                    NetworkSub.Link -> linkTab(controller, s, now, layout)
+                    NetworkSub.Peers -> lanPeersItems(controller, s, now)
+                    NetworkSub.Scan -> lanScanItems(controller, s, now)
+                    NetworkSub.Tools -> networkToolsTab(controller, s, now, layout)
+                }
                 WifiTab.Log -> logTab(controller, s, now, layout)
             }
             item("end") { Spacer(Modifier.height(bottomClearance)) }
         }
     }
 }
+
+private fun providersLabel(p: ProvidersSub): Int = when (p) { ProvidersSub.Table -> R.string.wifi_sub_table; ProvidersSub.Channel -> R.string.wifi_sub_channel; ProvidersSub.Tools -> R.string.wifi_sub_tools }
+private fun networkLabel(n: NetworkSub): Int = when (n) { NetworkSub.Link -> R.string.wifi_sub_link; NetworkSub.Peers -> R.string.wifi_sub_peers; NetworkSub.Scan -> R.string.wifi_sub_scan; NetworkSub.Tools -> R.string.wifi_sub_tools }
 
 // ---- shared bits ----
 
@@ -365,8 +429,8 @@ internal fun ApRow(c: WifiController, s: WifiState, ap: AccessPoint, now: Long, 
             WMuted(t(R.string.wifi_first_seen, clock(ap.firstSeenMs)))
             WMuted(ap.capabilities, mono = true)
             WRow {
-                WButton(t(R.string.wifi_locate), tag = "locate") { c.setLocator(true, ap.bssid); open(WifiTab.Tools) }
-                if (ap.rtt80211mc) WButton(t(R.string.wifi_range), tag = "range") { c.startRtt(listOf(ap.bssid), true); open(WifiTab.Tools) }
+                WButton(t(R.string.wifi_locate), tag = "locate") { c.setLocator(true, ap.bssid); WifiNav.providers = ProvidersSub.Tools; open(WifiTab.Providers) }
+                if (ap.rtt80211mc) WButton(t(R.string.wifi_range), tag = "range") { c.startRtt(listOf(ap.bssid), true); WifiNav.providers = ProvidersSub.Tools; open(WifiTab.Providers) }
                 WButton(t(R.string.wifi_heat_target), tag = "heat") { c.heatTarget(ap.bssid); open(WifiTab.Log) }
                 WButton(t(R.string.wifi_copy), tag = "copy") { copy(ctx, "${ap.ssid} ${ap.bssid} ch${ap.channel} ${ap.rssi}dBm ${ap.security.label}") }
             }

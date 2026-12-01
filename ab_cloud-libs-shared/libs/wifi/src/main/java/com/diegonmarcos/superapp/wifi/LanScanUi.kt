@@ -40,45 +40,53 @@ internal fun WTable(tag: String, headers: List<String>, widths: List<Int>, rows:
     }
 }
 
-internal fun LazyListScope.lanScanItems(c: WifiController, s: WifiState, now: Long) {
+/** The authorization card (#2000). [controls] adds the passive / active / clear buttons and the progress (Network / Scan); without it the card is the notice and the acknowledgement only (Network / Tools). */
+internal fun LazyListScope.scanAuthItem(c: WifiController, s: WifiState, controls: Boolean) {
     val l = s.link
     val sc = s.scan
     val key = ScanGate.networkKey(l.bssid, l.ipv4, l.prefix)
     val unlocked = key.isNotEmpty() && sc.ackKey == key
-
-    item("scan-auth") {
-        WCard(Modifier.testTag("wifi:scan:auth")) {
+    item(if (controls) "scan-auth" else "tools-auth") {
+        WCard(Modifier.testTag(if (controls) "wifi:scan:auth" else "wifi:tools:auth")) {
             WTitle(t(R.string.scan_auth_title), "router")
             WMuted(t(R.string.scan_auth_notice))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(unlocked, { c.acknowledgeScan(it) }, Modifier.testTag("wifi:scan:ack"), enabled = key.isNotEmpty())
+                Checkbox(unlocked, { c.acknowledgeScan(it) }, Modifier.testTag(if (controls) "wifi:scan:ack" else "wifi:tools:ack"), enabled = key.isNotEmpty())
                 Text(t(R.string.scan_auth_ack), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             WPill(t(if (unlocked) R.string.scan_auth_state_on else R.string.scan_auth_state_off), if (unlocked) WifiOk else WifiWarn)
-            LaunchedEffect(l.connected, key) { if (l.connected && key.isNotEmpty() && sc.hosts.isEmpty() && !sc.passiveRunning) c.startPassiveScan() }
-            WRow {
-                if (sc.passiveRunning) WButton(t(R.string.scan_stop), tag = "scan-stop") { c.stopScan() }
-                else WButton(t(R.string.scan_passive), enabled = l.connected, tag = "scan-passive") { c.startPassiveScan() }
-                if (sc.activeRunning) WButton(t(R.string.scan_stop), tag = "scan-active-stop") { c.stopScan() }
-                else WButton(t(R.string.scan_active), primary = true, enabled = l.connected, tag = "scan-active") { c.startActiveScan() }
-                WButton(t(R.string.scan_clear), tag = "scan-clear") { c.clearScan() }
+            if (controls) {
+                WRow {
+                    if (sc.passiveRunning) WButton(t(R.string.scan_stop), tag = "scan-stop") { c.stopScan() }
+                    else WButton(t(R.string.scan_passive), enabled = l.connected, tag = "scan-passive") { c.startPassiveScan() }
+                    if (sc.activeRunning) WButton(t(R.string.scan_stop), tag = "scan-active-stop") { c.stopScan() }
+                    else WButton(t(R.string.scan_active), primary = true, enabled = l.connected, tag = "scan-active") { c.startActiveScan() }
+                    WButton(t(R.string.scan_clear), tag = "scan-clear") { c.clearScan() }
+                }
+                WMuted(t(R.string.scan_passive_note)); WMuted(t(R.string.scan_active_note))
             }
-            WMuted(t(R.string.scan_passive_note)); WMuted(t(R.string.scan_active_note))
             if (sc.hostsTotal > 0 || sc.activeRunning || sc.passiveRunning) WMuted(t(R.string.scan_progress, sc.phase.ifEmpty { "idle" }, sc.hostsDone, sc.hostsTotal, sc.reachable), mono = true)
             if (sc.refusal.isNotEmpty()) WPill(sc.refusal, WifiBad)
             sc.notes.forEach { WMuted(it, mono = true) }
         }
     }
+}
 
-    item("scan-hosts") {
-        WCard(Modifier.testTag("wifi:scan:hosts")) {
-            WTitle(t(R.string.scan_t_hosts) + " · ${sc.hosts.size}", "lan")
-            WTable("wifi:scan:hosts-table", listOf("IP", "MAC", "Vendor (OUI)", "Hostname", "Type", "Why", "Via", "RTT", "Seen"), listOf(104, 128, 150, 130, 74, 150, 110, 52, 58),
-                sc.hosts.map { h -> listOf(h.ip + if (h.ip == l.gateway) " *gw" else "", h.mac, h.vendor, h.hostname, h.kind.label, h.why, h.sources.joinToString("+"), h.rttMs?.let { "%.0fms".format(java.util.Locale.ROOT, it) }.orEmpty(), ago(now - h.at)) },
-                t(R.string.scan_empty))
-        }
-    }
+/** The passive listener starts when the page opens on a joined network (Network / Peers and Network / Scan). */
+private fun LazyListScope.scanAutostartItem(c: WifiController, s: WifiState) {
+    val l = s.link
+    val sc = s.scan
+    val key = ScanGate.networkKey(l.bssid, l.ipv4, l.prefix)
+    item("scan-autostart") { LaunchedEffect(l.connected, key) { if (l.connected && key.isNotEmpty() && sc.hosts.isEmpty() && !sc.passiveRunning) c.startPassiveScan() } }
+}
 
+/** Network / Scan: run a scan on the joined LAN, behind the authorization card; the ports and web tables fill as it runs. */
+internal fun LazyListScope.lanScanItems(c: WifiController, s: WifiState, now: Long) {
+    val l = s.link
+    val sc = s.scan
+    scanAuthItem(c, s, true)
+    scanAutostartItem(c, s)
+    // the hosts table is on Peers; Scan shows what the sweep found per port and per web endpoint
     item("scan-ports") {
         WCard(Modifier.testTag("wifi:scan:ports")) {
             WTitle(t(R.string.scan_t_ports) + " · ${sc.ports.size}", "lan")
@@ -94,6 +102,22 @@ internal fun LazyListScope.lanScanItems(c: WifiController, s: WifiState, now: Lo
             WTable("wifi:scan:web-table", listOf("IP:port", "Scheme", "HTTP", "Title", "Server", "X-Powered-By", "robots", "sitemap") + PathProbe.PATHS + listOf("Seen"),
                 listOf(140, 56, 44, 170, 130, 100, 52, 56) + PathProbe.PATHS.map { 62 } + listOf(52),
                 sc.web.map { w -> listOf("${w.ip}:${w.port}", w.scheme, w.status.toString(), w.title, w.server, w.poweredBy, w.robots, w.sitemap) + PathProbe.PATHS.map { p -> w.paths[p].orEmpty() } + listOf(ago(now - w.at)) },
+                t(R.string.scan_empty))
+        }
+    }
+
+}
+
+/** Network / Peers: the LAN's hosts with their types, the infrastructure summary and discovery / port mappings. */
+internal fun LazyListScope.lanPeersItems(c: WifiController, s: WifiState, now: Long) {
+    val l = s.link
+    val sc = s.scan
+    scanAutostartItem(c, s)
+    item("scan-hosts") {
+        WCard(Modifier.testTag("wifi:scan:hosts")) {
+            WTitle(t(R.string.scan_t_hosts) + " · ${sc.hosts.size}", "lan")
+            WTable("wifi:scan:hosts-table", listOf("IP", "MAC", "Vendor (OUI)", "Hostname", "Type", "Why", "Via", "RTT", "Seen"), listOf(104, 128, 150, 130, 74, 150, 110, 52, 58),
+                sc.hosts.map { h -> listOf(h.ip + if (h.ip == l.gateway) " *gw" else "", h.mac, h.vendor, h.hostname, h.kind.label, h.why, h.sources.joinToString("+"), h.rttMs?.let { "%.0fms".format(java.util.Locale.ROOT, it) }.orEmpty(), ago(now - h.at)) },
                 t(R.string.scan_empty))
         }
     }
@@ -135,6 +159,25 @@ internal fun LazyListScope.lanScanItems(c: WifiController, s: WifiState, now: Lo
             WTitle(t(R.string.scan_t_map) + " · ${sc.mappings.size}", "router")
             WTable("wifi:scan:map-table", listOf("Gateway", "Ext port", "Proto", "Internal client", "Int port", "Description", "On"), listOf(104, 64, 52, 120, 64, 150, 36),
                 sc.mappings.map { (ip, m) -> listOf(ip, m.ext.toString(), m.proto, m.internalClient, m.internalPort.toString(), m.desc, if (m.enabled) "yes" else "no") }, t(R.string.scan_empty))
+        }
+    }
+}
+
+/** Network / Tools: the service probe and HTTP / HTTPS scan of the joined LAN, run on demand (same gate and notice as Scan). */
+internal fun LazyListScope.lanProbeItems(c: WifiController, s: WifiState, now: Long) {
+    val l = s.link
+    val sc = s.scan
+    item("scan-probe") {
+        WCard(Modifier.testTag("wifi:tool:probe")) {
+            WTitle(t(R.string.wifi_tool_probe), "search")
+            WMuted(t(R.string.wifi_probe_note))
+            WRow {
+                if (sc.activeRunning) WButton(t(R.string.scan_stop), tag = "probe-stop") { c.stopScan() }
+                else WButton(t(R.string.scan_active), primary = true, enabled = l.connected, tag = "probe-start") { c.startActiveScan() }
+            }
+            WMuted(t(R.string.wifi_probe_counts, sc.ports.size, sc.web.count { it.scheme == "http" }, sc.web.count { it.scheme == "https" }), mono = true)
+            WTable("wifi:tool:probe-table", listOf("IP:port", "Service", "Scheme", "HTTP", "Server"), listOf(140, 190, 56, 44, 160),
+                sc.ports.map { p -> listOf("${p.ip}:${p.port}", p.service, if (sc.web.any { it.ip == p.ip && it.port == p.port }) sc.web.first { it.ip == p.ip && it.port == p.port }.scheme else "", p.http, p.banner) }, t(R.string.scan_empty), 40)
         }
     }
 }

@@ -196,7 +196,7 @@ check "$(python3 - "$BJ" <<'PY'
 import json, sys
 BEFORE = """profile store controls onehand app-folders notify firewall dns webserver wg apps-access adb-shell wifi xray logcat perms app-about
 agents-watchdog agents-watchtower c3 kde bluetooth presets panels panels-ui panels-tools battery bluetooth-find bluetooth-analyze
-bluetooth-locate bluetooth-connect bluetooth-interact bluetooth-debug bluetooth-dev wifi-scan wifi-channels wifi-link wifi-tools wifi-log
+bluetooth-locate bluetooth-connect bluetooth-interact bluetooth-debug bluetooth-dev wifi-providers wifi-network wifi-log
 store-cloud store-phone update kde_connect animations xray-app logcat-fleet launcher-sep-1 adb-status adb-term adb-perms adb-all panels-all panels-battery focus""".split()
 sec = next(s for s in json.load(open(sys.argv[1]))['ui']['sections'] if s['id'] == 'config')
 now = {p['id'] for p in sec['pages']}
