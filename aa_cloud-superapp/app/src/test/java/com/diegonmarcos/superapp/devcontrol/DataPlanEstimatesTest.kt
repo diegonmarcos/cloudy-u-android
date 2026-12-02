@@ -1,6 +1,6 @@
-package com.diegonmarcos.superapp.datausage
+package com.diegonmarcos.superapp.devcontrol
 
-import com.diegonmarcos.superapp.datausage.DataPlanEstimates.PlanKind
+import com.diegonmarcos.superapp.devcontrol.DataPlanEstimates.PlanKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

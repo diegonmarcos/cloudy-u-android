@@ -7,7 +7,7 @@ package com.diegonmarcos.superapp.xray
 object XrayTree {
     const val WALKED = "X-Ray (walked page)"
 
-    val PAGES = listOf("perms", "logcat", "xray-app", "app-about", "xray", "logcat-fleet", "battery")
+    val PAGES = listOf("perms", "logcat", "xray-app", "app-about", "xray", "logcat-fleet", "battery", "data-usage")
 
     /** page id → how the export covers it. */
     val COVERAGE: Map<String, String> = mapOf(
@@ -18,6 +18,8 @@ object XrayTree {
         "logcat" to XrayProbes.G_LOGCAT,
         "perms" to XrayProbes.G_PERMS,
         "battery" to XrayProbes.G_BATTERY,
+        // #2032 X-Ray Device > Data usage: the network tracker's usage probes stand for it
+        "data-usage" to XrayProbes.G_NETWORK,
     )
 
     fun manifest(pages: List<String>, walked: Boolean): List<XSection> = listOf(

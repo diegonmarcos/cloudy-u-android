@@ -1,4 +1,4 @@
-package com.diegonmarcos.superapp.datausage
+package com.diegonmarcos.superapp.devcontrol
 
 import com.diegonmarcos.superapp.network.DataBadgeModel
 import org.json.JSONObject

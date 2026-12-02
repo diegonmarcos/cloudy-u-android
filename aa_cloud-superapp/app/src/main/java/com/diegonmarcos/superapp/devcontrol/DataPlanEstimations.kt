@@ -1,4 +1,4 @@
-package com.diegonmarcos.superapp.datausage
+package com.diegonmarcos.superapp.devcontrol
 
 import android.content.Context
 import androidx.compose.foundation.horizontalScroll

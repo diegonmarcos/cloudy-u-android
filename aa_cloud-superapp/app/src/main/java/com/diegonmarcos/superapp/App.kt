@@ -53,7 +53,7 @@ class App : Application(), WorkManagerConfiguration.Provider {
         // #1728 the X-Ray App > Performance benchmarks of this app
         runCatching { com.diegonmarcos.superapp.xray.SuperAppBenchmarks.register() }
         // #2032 the Data Usage page's Estimations table (plan sizes from Cloud Dialer) under every host of the page
-        runCatching { com.diegonmarcos.superapp.datausage.DataPlanEstimations.install() }
+        runCatching { com.diegonmarcos.superapp.devcontrol.DataPlanEstimations.install() }
         // #1693 the Mattermost login and password are typed in Cloud Account (App credentials): the chat page reads them over the provider.
         com.diegonmarcos.superapp.chat.ChatCredentials.read = { c, id ->
             val x = com.diegonmarcos.superapp.fleetendpoints.android.AccountClient.credential(c, id)

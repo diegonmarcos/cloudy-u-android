@@ -11,14 +11,14 @@ ok()  { PASS=$((PASS+1)); echo "  PASS: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 SA=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp
 DI=ac_cloud-dialer/app/src/main
-FILES="$SA/datausage/DataPlanEstimations.kt $SA/datausage/DataPlanEstimates.kt $SA/App.kt $DI/kotlin/org/fossify/phone/sim/SimAllowanceApi.kt $DI/AndroidManifest.xml $DI/kotlin/org/fossify/phone/sim/SimPages.kt $DI/kotlin/org/fossify/phone/activities/MainActivity.kt"
+FILES="$SA/devcontrol/DataPlanEstimations.kt $SA/devcontrol/DataPlanEstimates.kt $SA/App.kt $DI/kotlin/org/fossify/phone/sim/SimAllowanceApi.kt $DI/AndroidManifest.xml $DI/kotlin/org/fossify/phone/sim/SimPages.kt $DI/kotlin/org/fossify/phone/activities/MainActivity.kt"
 check() { python3 - "$1" <<'PY'
 import os, re, sys
 root = sys.argv[1]
 SA = "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp"
 DI = "ac_cloud-dialer/app/src/main"
 rd = lambda p: open(os.path.join(root, p)).read()
-est, app = rd(SA + "/datausage/DataPlanEstimations.kt"), rd(SA + "/App.kt")
+est, app = rd(SA + "/devcontrol/DataPlanEstimations.kt"), rd(SA + "/App.kt")
 api, man, pages, main = rd(DI + "/kotlin/org/fossify/phone/sim/SimAllowanceApi.kt"), rd(DI + "/AndroidManifest.xml"), rd(DI + "/kotlin/org/fossify/phone/sim/SimPages.kt"), rd(DI + "/kotlin/org/fossify/phone/activities/MainActivity.kt")
 # E1 the ops the SuperApp calls are the ops Cloud Dialer registers
 grp = re.search(r'const val GROUP = "([a-z]+)"', api)
@@ -47,10 +47,10 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/r"; for f in $FILES; do mkdir -p "$T/r/$(dirname "$f")"; cp "$ROOT/$f" "$T/r/$f"; done
   python3 -c "$3" "$T/r/$2"; r=$(check "$T/r"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
 rep() { echo "import sys;p=sys.argv[1];s=open(p).read();assert '$1' in s, 'anchor';open(p,'w').write(s.replace('$1','$2',1))"; }
-mut "the SuperApp calls an op the Dialer does not serve" "$SA/datausage/DataPlanEstimations.kt" "$(rep 'OP_SET = \"sim/allowance-set\"' 'OP_SET = \"sim/plan-set\"')"
+mut "the SuperApp calls an op the Dialer does not serve" "$SA/devcontrol/DataPlanEstimations.kt" "$(rep 'OP_SET = \"sim/allowance-set\"' 'OP_SET = \"sim/plan-set\"')"
 mut "the provider exported" "$DI/AndroidManifest.xml" "import sys,re;p=sys.argv[1];s=open(p).read();t=re.sub(r'(simallowanceapi\"\s*\n\s*android:exported=\")false','\\g<1>true',s);assert t!=s;open(p,'w').write(t)"
-mut "a second plan store in the SuperApp" "$SA/datausage/DataPlanEstimations.kt" "$(rep 'object DataPlanTags {' 'private fun x(c: Context) = c.getSharedPreferences(\"plans\", 0)\nobject DataPlanTags {')"
-mut "HTTP fallback on a plan call" "$SA/datausage/DataPlanEstimations.kt" "$(rep 'httpFallback = false' 'httpFallback = true')"
+mut "a second plan store in the SuperApp" "$SA/devcontrol/DataPlanEstimations.kt" "$(rep 'object DataPlanTags {' 'private fun x(c: Context) = c.getSharedPreferences(\"plans\", 0)\nobject DataPlanTags {')"
+mut "HTTP fallback on a plan call" "$SA/devcontrol/DataPlanEstimations.kt" "$(rep 'httpFallback = false' 'httpFallback = true')"
 mut "the raw store key (ICCID) crosses" "$DI/kotlin/org/fossify/phone/sim/SimAllowanceApi.kt" "$(rep '.put(\"key\", opaque(key))' '.put(\"key\", key)')"
 mut "the table not installed" "$SA/App.kt" "$(rep 'DataPlanEstimations.install()' 'DataPlanEstimations.hashCode()')"
 mut "no link back from the Dialer" "$DI/kotlin/org/fossify/phone/sim/SimPages.kt" "$(rep 'SimPages.superAppDataUsage(ctx)?' 'null?')"
