@@ -361,6 +361,13 @@
       "llc"
     ],
     "default_section": "lnktree",
+    "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order.",
+    "bottom_nav_paging": {
+      "pages": [
+        ["prof", "lnktree", "pers", "proj"],
+        ["inventory", "buro", "llc"]
+      ]
+    },
     "renamed": {
       "_doc": "#1901 the old section and page ids of the Cloud Me layout before Health became Pers, Experiences Prof and Socials Proj (and the Lnktree section was spread over Pers, Prof and Proj). LegacyRoutes reads it after its own table, so a deep link (page:<old section>/<old page>, e.g. the SuperApp's Me row), a shortcut or a saved state written against the old ids still lands on the page that now holds that content. `pages` maps \"<old section>/<old page>\" to \"<section>/<page>\" (the page is a leaf or a container; every page of the old tree is listed, test-nav-reorg.sh proves it against test/fixtures/nav-baseline-1901.json); `sections` maps an old section id alone (or one whose page is not listed) to the section that took its place. Professional and Personal were two copies of the same LinkedIn and Instagram pages (Lnktree and Socials): both ids point at the one page that now holds them.",
       "sections": {

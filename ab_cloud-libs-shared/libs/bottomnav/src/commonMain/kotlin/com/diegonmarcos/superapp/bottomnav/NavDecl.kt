@@ -11,6 +11,8 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  *   ui.default_section <section id>          one of ui.bottom_nav
  *   ui.style           "fleet" (default) | "search-html"   see [NavStyle]; only the apps nav-shape.json::variants
  *                                            names may declare anything but the default (rule N8)
+ *   ui.bottom_nav_paging {icons_per_page:N} | {pages:[[ids],...]}   #2043 the bar in pages of icons, a swipe turns the
+ *                                            page ([NavPaging], [NavBarPages]); absent = one page, the bar as it always was
  *
  * A section's `pages` are its TOP tab strip ([PageTabs]); a page's own `pages` are a SECOND strip
  * below it, to any depth (Cloud Me's Projects > Health > Workout > Gym is three deep). The app
@@ -180,13 +182,31 @@ public class NavDecl(
     public val defaultSection: String = "",
     /** `ui.style`: which look the island is drawn in. Fleet for every app but the declared exception. */
     public val style: NavStyle = NavStyle.Fleet,
+    /** #2043 `ui.bottom_nav_paging`: the bar's pages of icons ([NONE][NavPaging.NONE] = one page, today's bar). */
+    public val paging: NavPaging = NavPaging.NONE,
 ) {
     private val index: Map<String, NavSection> = sections.associateBy { it.id }
 
     public fun section(id: String?): NavSection? = if (id == null) null else index[id]
 
-    /** The island's sections, in bottom_nav order, at most [MAX_BOTTOM]; an id with no section is skipped. */
+    /** The island's sections, in bottom_nav order, at most [MAX_BOTTOM]; an id with no section is skipped. A paged bar (#2043)
+     *  keeps this membership order; [bottomPages] is the order it is DRAWN in. */
     public fun bottomSections(): List<NavSection> = bottomNav.take(MAX_BOTTOM).mapNotNull { index[it] }
+
+    /**
+     * #2043 the bar's pages of sections, in display order ([NavBarPages.resolve]): one page holding the whole bar when nothing
+     * is declared or the declaration has [pagingProblems] (fail soft, no item is ever lost). Empty pages are dropped.
+     */
+    public fun bottomPages(): List<List<NavSection>> {
+        val bar = bottomNav.take(MAX_BOTTOM)
+        return NavBarPages.resolve(paging, bar).map { p -> p.mapNotNull { index[it] } }.filter { it.isNotEmpty() }
+    }
+
+    /** #2043 the bar's pages as section ids, what libs:ui-nav-bars' NavBarBottom takes as `pages`. */
+    public fun bottomPageIds(): List<List<String>> = bottomPages().map { p -> p.map { it.id } }
+
+    /** #2043 what is wrong with `ui.bottom_nav_paging` (empty = valid or not declared): every bar id on exactly one page. */
+    public fun pagingProblems(): List<String> = NavBarPages.problems(paging, bottomNav)
 
     /** The strip surface for section [sectionId] (see [NavSection.stripSurface]); Dark when it is not declared. */
     public fun stripSurface(sectionId: String?, darkTheme: Boolean, pageId: String? = null): TabSurface =
@@ -202,6 +222,7 @@ public class NavDecl(
         if (bottomNav.size > MAX_BOTTOM) add("ui.bottom_nav has ${bottomNav.size} ids, the island holds at most $MAX_BOTTOM")
         bottomNav.filter { it !in index }.forEach { add("ui.bottom_nav id '$it' is not a ui.sections id") }
         if (defaultSection.isNotBlank() && defaultSection !in bottomNav) add("ui.default_section '$defaultSection' is not one of ui.bottom_nav")
+        addAll(pagingProblems())
     }
 
     /** Every section and page, at any depth, whose declaration carries no icon (#1157; empty = valid). */
@@ -234,11 +255,14 @@ public class NavDecl(
             uiBottomNav: String = "",
             uiDefaultSection: String = "",
             uiStyle: String = "",
+            /** #2043 base64 of `ui.bottom_nav_paging` (blank = one page). Unreadable = one page, the rest still parses. */
+            uiBottomNavPagingB64: String = "",
         ): NavDecl = runCatching {
             // Android's decoder skipped whitespace and tolerated missing padding; so does this.
             val b64 = Base64.Default.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL)
             val json = b64.decode(uiSectionsB64.filterNot { it.isWhitespace() }).decodeToString()
-            parse(json, uiBottomNav, uiDefaultSection, uiStyle)
+            val paging = runCatching { b64.decode(uiBottomNavPagingB64.filterNot { it.isWhitespace() }).decodeToString() }.getOrDefault("")
+            parse(json, uiBottomNav, uiDefaultSection, uiStyle, paging)
         }.getOrDefault(EMPTY)
 
         /**
@@ -247,13 +271,13 @@ public class NavDecl(
          * this common code never names the type. [bottomNav] is JSON array text or a comma list.
          * Throws on anything that is not a JSON array; [fromBuildConfig] turns that into [EMPTY].
          */
-        public fun parse(sections: Any, bottomNav: String = "", defaultSection: String = "", style: String = ""): NavDecl {
+        public fun parse(sections: Any, bottomNav: String = "", defaultSection: String = "", style: String = "", paging: String = ""): NavDecl {
             val array = MiniJson.parse(sections.toString()) as? List<*>
                 ?: throw IllegalArgumentException("ui.sections is not a JSON array")
             val parsed = array.mapNotNull { (it as? Map<*, *>)?.let(::section) }
             // Kept as declared, so [problems] can see a bar that is too long; the island draws MAX_BOTTOM.
             val bar = bottomIds(bottomNav).ifEmpty { parsed.map { it.id }.take(MAX_BOTTOM) }
-            return NavDecl(bar, parsed, defaultSection, NavStyle.of(style) ?: NavStyle.Fleet)
+            return NavDecl(bar, parsed, defaultSection, NavStyle.of(style) ?: NavStyle.Fleet, NavPaging.parse(paging))
         }
 
         private fun bottomIds(text: String): List<String> {

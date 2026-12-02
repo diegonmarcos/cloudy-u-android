@@ -12,7 +12,9 @@ DECLARATION  1_cicd/src/data/nav-shape.json (the rules, the forbidden widgets, a
   N1  ui.bottom_nav is min_bottom..max_bottom ids (2..8, exactly 1 for an app named in nav-shape.json::single_bottom, or empty for an app named in no_bottom, whose default_section may then be any section; the owner lifted the old cap of 5,
       and the island never scrolls: a crowded bar widens and scales down so every item fits,
       8 on a 360dp phone being 44dp cells), each one a ui.sections id;
-      ui.default_section is one of them
+      ui.default_section is one of them; #2043 ui.bottom_nav_paging (the bar in pages of icons, optional) is either
+      {icons_per_page: N >= 1} or {pages: [[ids], ...]} whose pages are non-empty and name every ui.bottom_nav id exactly once
+      and no other id (libs:bottomnav NavBarPages.problems states the same rule at runtime)
   N2  the app compiles libs:bottomnav
   N3  no hand-rolled nav widget (BottomNavigationView, NavigationBar, NavigationRail,
       BottomAppBar, TabLayout, TabRow, ScrollableTabRow, PrimaryTabRow, a local
@@ -301,6 +303,29 @@ def check_variants(root, apps, uis, spec, exempt, bad):
             bad.append(f"N8 {app}: draws BottomNavIsland as well as its variant — one island per app")
 
 
+def paging_problems(paging, bar):
+    """#2043 what is wrong with ui.bottom_nav_paging for the bar ids [bar] (empty = valid): libs:bottomnav NavBarPages.problems."""
+    if not isinstance(paging, dict):
+        return ["ui.bottom_nav_paging is not an object"]
+    out = []
+    if "icons_per_page" in paging and "pages" in paging:
+        out.append("ui.bottom_nav_paging declares both icons_per_page and pages; declare one")
+    per = paging.get("icons_per_page")
+    if "icons_per_page" in paging and (isinstance(per, bool) or not isinstance(per, int) or per < 1):
+        out.append(f"ui.bottom_nav_paging.icons_per_page is {per!r}, a page holds at least 1 icon")
+    if "pages" in paging:
+        pages = paging["pages"]
+        if not isinstance(pages, list) or not pages or any(not isinstance(p, list) or not p for p in pages):
+            return out + ["ui.bottom_nav_paging.pages is not a list of non-empty id lists"]
+        named = [i for p in pages for i in p]
+        out += [f"ui.bottom_nav_paging.pages names {i!r} on {named.count(i)} pages" for i in sorted(set(map(str, named))) if named.count(i) > 1]
+        out += [f"ui.bottom_nav_paging.pages names {i!r}, which is not a ui.bottom_nav id" for i in sorted(set(map(str, named))) if i not in bar]
+        out += [f"ui.bottom_nav_paging.pages leaves ui.bottom_nav id {i!r} on no page" for i in bar if i not in named]
+    if not ("icons_per_page" in paging or "pages" in paging) and any(not k.startswith("_") for k in paging):
+        out.append(f"ui.bottom_nav_paging declares {sorted(k for k in paging if not k.startswith('_'))}, not icons_per_page or pages")
+    return out
+
+
 def check_n1(app, ui, spec, bad):
     """N1: ui.bottom_nav is 2..8 ids, each a ui.sections id, and the default is one of them. Returns (sections, ids)."""
     sections = [s for s in (ui.get("sections") or []) if isinstance(s, dict)]
@@ -336,6 +361,10 @@ def check_n1(app, ui, spec, bad):
     # single_bottom: the one bar item is a verb (Search), the app opens on a page section that is not on the bar
     if ui.get("default_section") not in (ids if single else bar):
         bad.append(f"N1 {app}: ui.default_section {ui.get('default_section')!r} is not one of {'ui.sections' if single else 'ui.bottom_nav'}")
+    # #2043 the bar in pages of icons: every bar id on exactly one page
+    if "bottom_nav_paging" in ui:
+        for p in paging_problems(ui["bottom_nav_paging"], bar):
+            bad.append(f"N1 {app}: {p}")
     return sections, ids
 
 

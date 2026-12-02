@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.bottomnav.BottomNavTags
@@ -116,11 +117,26 @@ class MeBottomNavTest {
             .fetchSemanticsNodes().isNotEmpty()
     }
 
+    /** #2043 the bar is DRAWN in its pages' order (build.json::ui.bottom_nav_paging): page 1 left to right, then page 2 (off screen
+     *  to the right until a swipe); one page = ui.bottom_nav order. */
+    private val drawn get() = Sections.bottomPages().flatten().mapNotNull { Sections.byId(it) }
+
+    /** #2043 swipes the bar to the page that holds [id], as a finger would, so a tap can reach it. */
+    private fun reveal(id: String) {
+        val page = Sections.bottomPages().indexOfFirst { id in it }
+        repeat(page.coerceAtLeast(0)) {
+            compose.onNodeWithTag(BottomNavTags.ISLAND).performTouchInput { swipeLeft() }
+            compose.waitForIdle()
+        }
+    }
+
     @Test
     fun `the bar is build_json's bar sections, left to right in their order`() {
         show(pages.first().id)
         assertTrue("build.json declares no bar sections", bar.isNotEmpty())
-        val xs = bar.map { bounds(BottomNavTags.item(it.id)).left }
+        assertEquals("#2043 the pages hold every bar section once", bar.map { it.id }.sorted(), drawn.map { it.id }.sorted())
+        // unclipped positions: a second page waits off screen to the right of the first (#2043)
+        val xs = drawn.map { compose.onNodeWithTag(BottomNavTags.item(it.id), useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x }
         assertEquals("the items are not drawn in `order`, left to right: $xs", xs.sorted(), xs)
         for (s in bar) {
             compose.onNodeWithTag(BottomNavTags.label(s.id), useUnmergedTree = true).assertTextEquals(s.label)
@@ -152,6 +168,7 @@ class MeBottomNavTest {
         val next = pages.last().id
         val launch = bar.firstOrNull { it.target.isNotBlank() }
         show(start)
+        reveal(next)
         compose.onNodeWithTag(BottomNavTags.item(next), useUnmergedTree = true).performClick()
         compose.waitForIdle()
         assertEquals("a tap on $next did not open it", listOf(next), opened)
@@ -161,6 +178,7 @@ class MeBottomNavTest {
             useUnmergedTree = true,
         ).assertExists()
         if (launch != null) {
+            reveal(launch.id)
             compose.onNodeWithTag(BottomNavTags.item(launch.id), useUnmergedTree = true).performClick()
             compose.waitForIdle()
             assertEquals("a tap on ${launch.id} did not launch its target", listOf(launch.target), launched)

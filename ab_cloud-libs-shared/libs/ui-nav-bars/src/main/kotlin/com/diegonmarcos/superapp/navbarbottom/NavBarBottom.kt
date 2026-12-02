@@ -1,6 +1,30 @@
 package com.diegonmarcos.superapp.navbarbottom
 
+import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.unit.IntOffset
+import com.diegonmarcos.superapp.bottomnav.NavBarPages
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -107,6 +132,18 @@ public object BottomSpec {
         return maxOf(LABEL_MIN.value, room.value / (label.length * EM_ADVANCE)).sp
     }
 
+    /** #2043 a PAGED bar (2+ pages): the room below the icons, inside the bar, that holds the page dots. A one-page bar has none. */
+    public val PAGER_ROOM: Dp = 8.dp
+    /** #2043 one page dot (the approved mockup: 5 px dots 5 px apart, centred below the icons). */
+    public val DOT: Dp = 5.dp
+    public val DOT_GAP: Dp = 5.dp
+    public val DOT_BOTTOM: Dp = 3.dp
+    /** #2043 the current page's dot is drawn this much larger as well as brighter. */
+    public const val DOT_ON_SCALE: Float = 1.15f
+    /** #2043 a page dot's ink: the current page's bright, the others faint (the mockup's #ffffffc0 / #ffffff38 on the dark bar). */
+    public fun dotInk(dark: Boolean, current: Boolean): Color =
+        (if (dark) Color.White else Color.Black).copy(alpha = if (current) 0xC0 / 255f else 0x38 / 255f)
+
     /** The width of one cell on a bar of [barWidth] holding [count] items: [CELL], or less when the bar is crowded. */
     public fun cellWidth(barWidth: Dp, count: Int): Dp =
         if (count <= 0) CELL else minOf(CELL, (barWidth - INNER_PAD * 2) / count)
@@ -124,7 +161,39 @@ public object BottomTags {
     public fun item(id: String): String = BottomNavTags.item(id)
     public fun icon(id: String): String = BottomNavTags.icon(id)
     public fun label(id: String): String = BottomNavTags.label(id)
+    /** #2043 the page dots of a paged bar (absent on a one-page bar). */
+    public const val PAGER: String = "bottomnav_pager"
+    /** #2043 page [index]'s row of a paged bar. */
+    public fun page(index: Int): String = "bottomnav_page_$index"
+    /** #2043 page [index]'s dot. */
+    public fun dot(index: Int): String = "bottomnav_page_dot_$index"
 }
+
+/** #2043 true on the dot of the page the bar shows (a test reads it; the dot carries no text and nothing TalkBack reads). */
+public val NavBarPageDotCurrent: SemanticsPropertyKey<Boolean> = SemanticsPropertyKey("NavBarPageDotCurrent")
+private var SemanticsPropertyReceiver.pageDotCurrent by NavBarPageDotCurrent
+
+/**
+ * #2043 where a paged bar remembers the page it shows, per split ([NavBarPages.key]), so the bar comes back on that page after
+ * the screen or the app is recreated. Default: the app's own SharedPreferences ([LocalNavBarPageStore] null); a test provides one.
+ */
+public interface NavBarPageStore {
+    public fun read(key: String): Int?
+    public fun write(key: String, page: Int)
+}
+
+/** #2043 test seam of the remembered page; null (the default) = the app's SharedPreferences [PAGE_PREFS]. */
+public val LocalNavBarPageStore: androidx.compose.runtime.ProvidableCompositionLocal<NavBarPageStore?> = staticCompositionLocalOf { null }
+
+/** #2043 the SharedPreferences file a paged bar remembers its page in. */
+public const val PAGE_PREFS: String = "navbar_bottom_pages"
+
+private class PrefsPageStore(ctx: Context) : NavBarPageStore {
+    private val prefs = ctx.getSharedPreferences(PAGE_PREFS, Context.MODE_PRIVATE)
+    override fun read(key: String): Int? = if (prefs.contains(key)) prefs.getInt(key, 0) else null
+    override fun write(key: String, page: Int) { prefs.edit().putInt(key, page).apply() }
+}
+
 
 /**
  * THE bottom nav of every app (#1154). Selection is Cloud Search's: the selected item's icon and label take the
@@ -144,6 +213,12 @@ public fun NavBarBottom(
     collapsed: Boolean = LocalNavChromeCollapse.current?.collapsed ?: false,
     /** HIDDEN scroll state (a downward drag in progress): the whole bar is away. Default: the chrome's shared state. */
     hidden: Boolean = LocalNavChromeCollapse.current?.hidden ?: false,
+    /**
+     * #2043 the bar's PAGES of icons, entry ids in display order (NavDecl.bottomPageIds(), from build.json::ui.bottom_nav_paging).
+     * Two or more pages that name every entry exactly once: one page is shown, a horizontal swipe on the bar turns it, dots below
+     * the icons show which. Anything else (the default: none) = the bar as it always was, one row, the same pixels.
+     */
+    pages: List<List<String>> = emptyList(),
 ) {
     // #1160 the keyboard HIDES the bar (it used to be lifted above it); the host gives the room back to the content.
     if (navHiddenByIme()) return
@@ -160,6 +235,12 @@ public fun NavBarBottom(
     ) {
         val shape = RoundedCornerShape(BottomSpec.RADIUS)
         BoxWithConstraints(Modifier.widthIn(max = BottomSpec.MAX_WIDTH).fillMaxWidth()) {
+            // #2043 a declared split that names every entry once is drawn paged; anything else is the one row below, unchanged.
+            val groups = NavBarPages.group(entries.map { it.id }, pages)
+            if (groups != null) {
+                PagedBar(entries, groups, selectedId, onSelect, dark, clean, collapsed, tokens, shape, maxWidth)
+                return@BoxWithConstraints
+            }
             val cell = BottomSpec.cellWidth(maxWidth, entries.size)
             // #1698 each label's room: its share of the bar (at least the cell)
             val labelRoom = maxOf(cell, maxWidth / maxOf(1, entries.size))
@@ -177,41 +258,170 @@ public fun NavBarBottom(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 entries.forEachIndexed { index, e ->
-                    val on = e.id == selectedId
-                    val ink = if (on) BottomSpec.selectedInk(dark) else BottomSpec.idleInk(dark)
-                    // #1159 at rest EVERY item shows its label; scrolled down only the selected one does.
-                    val labelled = !clean && (!collapsed || on)
-                    val lift by animateDpAsState(if (labelled) -BottomSpec.LIFT else 0.dp, label = "navbottom_lift")
-                    val show by animateFloatAsState(if (labelled) 1f else 0f, label = "navbottom_label")
-                    Box(
-                        // #1415 no clip: a CircleShape clip cut the label's ends ("Contacts" on a six-item bar). The touch
-                        // feedback keeps its circle as an unbounded ripple of the cell's radius.
-                        Modifier.size(cell, cellHeight).testTag(BottomTags.item(e.id))
-                            .selectable(
-                                selected = on, interactionSource = null,
-                                indication = androidx.compose.material3.ripple(bounded = false, radius = minOf(cell, cellHeight) / 2),
-                                role = Role.Tab, onClick = { onSelect(e) },
-                            )
-                            .semantics { collectionItemInfo = CollectionItemInfo(0, 1, index, 1); if (clean) contentDescription = e.label },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(Modifier.offset(y = lift)) {
-                            Icon(e.icon, contentDescription = null, tint = if (e.tinted) ink else Color.Unspecified, modifier = Modifier.size(if (clean) tokens.cleanIconSize else BottomSpec.ICON).testTag(BottomTags.icon(e.id)))
-                        }
-                        // The label fades with the state and leaves the tree once faded out (a hidden label is not a node).
-                        if (show > 0f) Text(
-                            // #1698 a long label shrinks to fit (BottomSpec.labelSize) and is never cut: unbounded width, no ellipsis.
-                            e.label, color = ink, fontSize = BottomSpec.labelSize(e.label, labelRoom), fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
-                            modifier = Modifier.align(Alignment.BottomCenter).wrapContentWidth(unbounded = true).padding(bottom = BottomSpec.LABEL_BOTTOM)
-                                .testTag(BottomTags.label(e.id))
-                                .graphicsLayer { alpha = show },
-                        )
-                    }
+                    BarCell(e, index, e.id == selectedId, onSelect, dark, clean, collapsed, cell, cellHeight, labelRoom, tokens)
                 }
             }
         }
     }
+    }
+}
+
+/**
+ * One item of the bar: the cell, its icon (lifted while labelled) and its label. The one-page row and every page of a paged bar
+ * (#2043) draw this same cell, so paging changes where a cell sits and nothing about how it looks.
+ */
+@Composable
+private fun BarCell(
+    e: BottomNavEntry, index: Int, on: Boolean, onSelect: (BottomNavEntry) -> Unit, dark: Boolean, clean: Boolean, collapsed: Boolean,
+    cell: Dp, cellHeight: Dp, labelRoom: Dp, tokens: NavTokens,
+) {
+    val ink = if (on) BottomSpec.selectedInk(dark) else BottomSpec.idleInk(dark)
+    // #1159 at rest EVERY item shows its label; scrolled down only the selected one does.
+    val labelled = !clean && (!collapsed || on)
+    val lift by animateDpAsState(if (labelled) -BottomSpec.LIFT else 0.dp, label = "navbottom_lift")
+    val show by animateFloatAsState(if (labelled) 1f else 0f, label = "navbottom_label")
+    Box(
+        // #1415 no clip: a CircleShape clip cut the label's ends ("Contacts" on a six-item bar). The touch
+        // feedback keeps its circle as an unbounded ripple of the cell's radius.
+        Modifier.size(cell, cellHeight).testTag(BottomTags.item(e.id))
+            .selectable(
+                selected = on, interactionSource = null,
+                indication = androidx.compose.material3.ripple(bounded = false, radius = minOf(cell, cellHeight) / 2),
+                role = Role.Tab, onClick = { onSelect(e) },
+            )
+            .semantics { collectionItemInfo = CollectionItemInfo(0, 1, index, 1); if (clean) contentDescription = e.label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.offset(y = lift)) {
+            Icon(e.icon, contentDescription = null, tint = if (e.tinted) ink else Color.Unspecified, modifier = Modifier.size(if (clean) tokens.cleanIconSize else BottomSpec.ICON).testTag(BottomTags.icon(e.id)))
+        }
+        // The label fades with the state and leaves the tree once faded out (a hidden label is not a node).
+        if (show > 0f) Text(
+            // #1698 a long label shrinks to fit (BottomSpec.labelSize) and is never cut: unbounded width, no ellipsis.
+            e.label, color = ink, fontSize = BottomSpec.labelSize(e.label, labelRoom), fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
+            modifier = Modifier.align(Alignment.BottomCenter).wrapContentWidth(unbounded = true).padding(bottom = BottomSpec.LABEL_BOTTOM)
+                .testTag(BottomTags.label(e.id))
+                .graphicsLayer { alpha = show },
+        )
+    }
+}
+
+/**
+ * #2043 a bar in PAGES of icons ([groups]: the entry indexes of each page, in display order, from [NavBarPages.group]).
+ *
+ * One page fills the bar at a time. A horizontal drag on the bar slides the whole row with the finger (past the first or the last
+ * page at a third of the travel, the rubber band) and on release it SNAPS: to the next or previous page when the drag passed
+ * [NavBarPages.TURN_FRACTION] of the width or was flung, else back ([NavBarPages.settle]); it never rests between two pages, so
+ * half an icon is never shown. Below the icons, inside the bar, one small dot per page in a centred row, the current page's dot
+ * brighter; no text. Taps, labels, the selected state and the scroll collapse/hide are the one-page bar's: every cell is [BarCell].
+ * A selection that lands on another page turns the bar to it; the shown page is remembered per split ([NavBarPageStore]).
+ */
+@Composable
+private fun PagedBar(
+    entries: List<BottomNavEntry>,
+    groups: List<List<Int>>,
+    selectedId: String?,
+    onSelect: (BottomNavEntry) -> Unit,
+    dark: Boolean,
+    clean: Boolean,
+    collapsed: Boolean,
+    tokens: NavTokens,
+    shape: RoundedCornerShape,
+    maxWidth: Dp,
+) {
+    val pages = groups.map { g -> g.map { entries[it].id } }
+    val count = groups.size
+    // every page draws cells of the fullest page's size, so the icons do not change size from page to page
+    val perPage = groups.maxOf { it.size }
+    val cell = BottomSpec.cellWidth(maxWidth, perPage)
+    val labelRoom = maxOf(cell, maxWidth / maxOf(1, perPage))
+    val barHeight by animateDpAsState(
+        if (clean) tokens.cleanBarHeight else if (collapsed) BottomSpec.COLLAPSED_HEIGHT else BottomSpec.HEIGHT, label = "navbottom_height",
+    )
+    val cellHeight = if (clean) tokens.cleanCellHeight else if (collapsed) BottomSpec.COLLAPSED_CELL else BottomSpec.CELL
+
+    val ctx = LocalContext.current
+    val store = LocalNavBarPageStore.current ?: remember(ctx) { PrefsPageStore(ctx.applicationContext) }
+    val key = NavBarPages.key(pages)
+    var page by rememberSaveable(key) { mutableIntStateOf(NavBarPages.initial(pages, store.read(key), selectedId)) }
+    // where the row is, in pages (animated between them), and the finger's travel of the drag in progress, in px
+    val pos = remember(key) { Animatable(page.toFloat()) }
+    var drag by remember(key) { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val widthPx = with(density) { maxWidth.toPx() }
+    val flingPx = with(density) { NavBarPages.FLING_DP_PER_S.dp.toPx() }
+    val settleSpec = tween<Float>(NavBarPages.SETTLE_MS, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))
+
+    // a selection that lands on another page (a tap there, a deep link, a restored section) turns the bar to that page
+    var seen by remember(key) { mutableStateOf(selectedId) }
+    LaunchedEffect(selectedId, key) {
+        if (selectedId == seen) return@LaunchedEffect
+        seen = selectedId
+        val target = NavBarPages.pageOf(pages, selectedId)
+        if (target >= 0 && target != page) {
+            page = target
+            store.write(key, target)
+            pos.animateTo(page.toFloat(), settleSpec)
+        }
+    }
+
+    val dragState = rememberDraggableState { delta -> drag += delta }
+    Box(
+        Modifier.fillMaxWidth().height(barHeight + BottomSpec.PAGER_ROOM).testTag(BottomTags.BAR)
+            .clip(shape).background(BottomSpec.fill(dark)).border(1.dp, BottomSpec.border(dark), shape)
+            .draggable(
+                dragState, Orientation.Horizontal,
+                onDragStarted = { scope.launch(start = CoroutineStart.UNDISPATCHED) { pos.stop() } },
+                onDragStopped = { velocity ->
+                    val from = page
+                    val target = NavBarPages.settle(from, drag, velocity, widthPx, flingPx, count)
+                    // hand the finger's offset over to the animation without a jump (all before the next frame), then settle on a whole page
+                    val shown = if (widthPx > 0f) pos.value - NavBarPages.dragOffset(from, drag, widthPx, count) / widthPx else pos.value
+                    if (target != page) { page = target; store.write(key, target) }
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        pos.snapTo(shown)
+                        drag = 0f
+                        pos.animateTo(target.toFloat(), settleSpec)
+                    }
+                },
+            )
+            .selectableGroup()
+            .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = entries.size) },
+    ) {
+        // a cell's tab position (TalkBack's "n of N") is where it is drawn: page 1 left to right, then page 2
+        val shownAt = groups.flatten().withIndex().associate { (at, i) -> i to at }
+        groups.forEachIndexed { p, g ->
+            Row(
+                Modifier.fillMaxWidth().height(barHeight).align(Alignment.TopStart)
+                    // physical, not mirrored: the finger's travel and the row's are the same direction in any layout direction
+                    .absoluteOffset { IntOffset((((p - pos.value) * widthPx) + NavBarPages.dragOffset(page, drag, widthPx, count)).roundToInt(), 0) }
+                    .testTag(BottomTags.page(p))
+                    .padding(horizontal = BottomSpec.INNER_PAD),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                g.forEach { i -> BarCell(entries[i], shownAt.getValue(i), entries[i].id == selectedId, onSelect, dark, clean, collapsed, cell, cellHeight, labelRoom, tokens) }
+            }
+        }
+        // the indicator: one dot per page, centred below the icons, the current one brighter (and a touch larger); no text
+        Row(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = BottomSpec.DOT_BOTTOM).testTag(BottomTags.PAGER),
+            horizontalArrangement = Arrangement.spacedBy(BottomSpec.DOT_GAP),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(count) { i ->
+                val current = i == page
+                val grow by animateFloatAsState(if (current) BottomSpec.DOT_ON_SCALE else 1f, label = "navbottom_dot")
+                Box(
+                    Modifier.size(BottomSpec.DOT).graphicsLayer { scaleX = grow; scaleY = grow }
+                        .clip(CircleShape).background(BottomSpec.dotInk(dark, current))
+                        .testTag(BottomTags.dot(i))
+                        .semantics { pageDotCurrent = current },
+                )
+            }
+        }
     }
 }
 
@@ -237,6 +447,8 @@ public fun NavBarBottomHost(
     onSelect: (BottomNavEntry) -> Unit,
     modifier: Modifier = Modifier,
     dark: Boolean = true,
+    /** #2043 the bar's pages of icons (see [NavBarBottom]); none = one page, the bar as it always was. */
+    pages: List<List<String>> = emptyList(),
     content: @Composable () -> Unit,
 ) {
     // #1157 one connection for the whole chrome: an outer scaffold's, else this host's own (provided to everything inside).
@@ -267,7 +479,7 @@ public fun NavBarBottomHost(
                 .testTag(NAV_BAR_BOTTOM_CONTENT_TAG),
         ) { content() }
         Box(Modifier.fillMaxWidth().heightIn(min = slot).testTag(NAV_BAR_BOTTOM_SLOT_TAG), contentAlignment = Alignment.BottomCenter) {
-            NavBarBottom(entries, selectedId, onSelect, dark, collapsed = collapse.collapsed,
+            NavBarBottom(entries, selectedId, onSelect, dark, collapsed = collapse.collapsed, pages = pages,
                 modifier = Modifier.onSizeChanged { sz -> if (navBottomSlotShouldMeasure(collapse.collapsed, collapse.hidden)) expandedPx = sz.height })
         }
     }

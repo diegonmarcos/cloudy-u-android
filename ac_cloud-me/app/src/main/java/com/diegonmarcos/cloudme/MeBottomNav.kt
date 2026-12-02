@@ -62,6 +62,8 @@ fun MeBottomBar(
         dark = true,
         modifier = modifier,
         collapsed = collapsed,
+        // #2043 build.json::ui.bottom_nav_paging: Prof, Lnktree, Pers, Proj | Inventory, Buro, LLC; a swipe on the bar turns the page
+        pages = Sections.bottomPages(),
     )
 }
 
