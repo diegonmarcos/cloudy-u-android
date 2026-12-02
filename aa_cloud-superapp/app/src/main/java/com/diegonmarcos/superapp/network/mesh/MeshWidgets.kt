@@ -71,6 +71,8 @@ object MeshTags {
     fun row(id: String) = "mesh:row:$id"
     fun peer(i: Int) = "mesh:peer:$i"
     const val NOTICE = "mesh:notice"
+    /** #2033 The Mesh board (Notify > Boards > Mesh): the Overview subpage alone. */
+    const val BOARD = "mesh:board"
 }
 
 /** A label from the string table named `mesh_<kind>_<id>`, else the declared English [fallback]. */

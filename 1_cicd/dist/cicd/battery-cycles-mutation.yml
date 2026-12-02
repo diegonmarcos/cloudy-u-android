@@ -75,7 +75,7 @@ jobs:
           P=$D/BatteryPrivileged.kt
           W=$D/BatteryRows.kt
           L=$D/BatteryLabels.kt
-          U=$D/BatteryEstimatePopup.kt
+          U=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/boards/battery/BatteryBoardTable.kt
           S=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/batterystats/BatteryStatsFragment.kt
           # Only the battery suites run (the package under proof): an unrelated test must not decide whether a mutant is caught.
           suite() { ( cd aa_cloud-superapp && UNIT_TEST_FILTER="com.diegonmarcos.superapp.batterystats.*" bash ./build.sh test ) > /tmp/suite.log 2>&1; }

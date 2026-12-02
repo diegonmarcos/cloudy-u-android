@@ -4,6 +4,7 @@
 #                 a page with 0 bytes carries the recorded reason; no entry is left for a page that is no longer declared
 #   S2 whole      the measurement counts the media named in data files: its unique total is far above a page-load-only figure and names videos
 #   S4 lazy       (#2038) the page draws from static data at once; a disk read is a cell with a time limit, a meta file is read once per pass, the last answers are kept, the report copies as Markdown
+#   S5 load      (#2038 3a) the load policy switch, app-wide and per page, honoured by the background job and the section pager
 #   S3 wired      Configs declares the Cache & Data page, its page file names the cache_manager fragment, SectionScreen draws CacheManagerScreen,
 #                 the screen reads the page-sizes asset, and site storage has a declared per-origin cap enforced at start
 # Each check has a mutation that must turn it red. No network.
@@ -48,6 +49,16 @@ scan = read("CacheScan.kt")
 for needle, why in (("withTimeoutOrNull(timeoutMs)", "the time limit of one read"), ("Cell.Status.TIMEOUT", "the no-answer state"), ("Cell.Status.ERROR", "the failed state"), ("k.save(snap)", "the kept last answers")):
     if needle not in scan: E("S4", "the scan lost %s (%s)" % (why, needle))
 if not ((b["ui"]["lnktree_cache"].get("manager") or {}).get("scan_timeout_s", 0) > 0): E("S4", "manager.scan_timeout_s is not declared")
+# #2038 3a S5: the load policy (Prefetch on Wi-Fi / Lazy load, app-wide and per page) is shown and changed on the page, and honoured by the
+# background job (it plans only the Prefetch pages and is not scheduled without one) and by the section pager (a lazy page only when on screen)
+for f, needle, why in (("LnktreeWeb.kt", "LoadPolicy.current(applicationContext).background(every)", "the background job plans only the Prefetch on Wi-Fi pages"),
+                       ("LnktreeWeb.kt", "if (!LoadPolicy.current(ctx).anyBackground) { cancel(ctx); return }", "no background job under Lazy load"),
+                       ("SectionScreen.kt", "lazy = { LoadPolicy.current(ctx).lazy(it) }", "the pager is told which pages are lazy"),
+                       ("PageFetchQueue.kt", "this.order.filterNot(lazy)", "the pager leaves a lazy page off screen alone"),
+                       ("CacheManagerScreen.kt", "LoadPolicy.set(ctx, c)", "the switch is kept and applied"),
+                       ("CacheManagerScreen.kt", "load.withPage(p.id, m)", "the per-page override"),
+                       ("LoadPolicy.kt", "val anyBackground: Boolean get() = mode == Mode.PREFETCH || overrides.values.any { it == Mode.PREFETCH }", "the rule of when a background job exists")):
+    if needle not in read(f): E("S5", "%s lost %s (%s)" % (f, why, needle))
 PY
 ) }
 n=0
@@ -79,6 +90,13 @@ mut "Copy as Markdown is gone" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace
 mut "the page table is gone" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheManagerModel.table(pages, st.sizes','listOf<CacheManagerModel.TableRow>(); listOf(pages, st.sizes');open(p,'w',encoding='utf-8').write(s)" S4
 mut "data/no_backup is one unexplained row again" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheManagerModel.namedStore(CacheManagerModel.APK_STORE_LABEL','listOf(CacheManagerModel.APK_STORE_LABEL');open(p,'w',encoding='utf-8').write(s)" S4
 mut "the CSV export is gone" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheExport.csv(it)','it.app');open(p,'w',encoding='utf-8').write(s)" S4
+mut "the background job fills lazy pages too" "$(printf "$KT" LnktreeWeb.kt)s=s.replace('LoadPolicy.current(applicationContext).background(every)','every');open(p,'w',encoding='utf-8').write(s)" S5
+mut "the background job is scheduled under Lazy load" "$(printf "$KT" LnktreeWeb.kt)s=s.replace('if (!LoadPolicy.current(ctx).anyBackground) { cancel(ctx); return }','');open(p,'w',encoding='utf-8').write(s)" S5
+mut "the pager fills lazy pages off screen" "$(printf "$KT" SectionScreen.kt)s=s.replace(', lazy = { LoadPolicy.current(ctx).lazy(it) }','');open(p,'w',encoding='utf-8').write(s)" S5
+mut "the queue ignores the lazy pages" "$(printf "$KT" PageFetchQueue.kt)s=s.replace('this.order.filterNot(lazy)','this.order');open(p,'w',encoding='utf-8').write(s)" S5
+mut "the switch is not kept" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('LoadPolicy.set(ctx, c)','Unit');open(p,'w',encoding='utf-8').write(s)" S5
+mut "no per-page override" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('load.withPage(p.id, m)','load');open(p,'w',encoding='utf-8').write(s)" S5
+mut "a per-page Prefetch does not keep the job under Lazy load" "$(printf "$KT" LoadPolicy.kt)s=s.replace(' || overrides.values.any { it == Mode.PREFETCH }','');open(p,'w',encoding='utf-8').write(s)" S5
 mut "the last answers are not kept" "$(printf "$KT" CacheScan.kt)s=s.replace('k.save(snap)','Unit');open(p,'w',encoding='utf-8').write(s)" S4
 mut "the scan timeout is not declared" "${BJ}d['ui']['lnktree_cache'].pop('manager')$W" S4
 mut "no site storage cap" "${BJ}d['ui']['lnktree_cache'].pop('site_storage')$W" S3

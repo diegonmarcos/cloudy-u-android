@@ -76,7 +76,7 @@ done
 
 echo "== T3: every battery surface reads the SoT report =="
 miss=""
-for f in "$NC/BatteryBadgeService.kt" "$LIB/BatteryEstimatePopup.kt" "$LIB/EnergyUsageDialog.kt" \
+for f in "$NC/BatteryBadgeService.kt" "$APP/app/src/main/java/com/diegonmarcos/superapp/boards/battery/BatteryBoardTable.kt" "$LIB/EnergyUsageDialog.kt" \
          "$LIB/EnergyWatchdog.kt" "$LIB/ChargeSnapshot.kt" \
          "$APP/app/src/main/java/com/diegonmarcos/superapp/batterystats/BatteryStatsFragment.kt" \
          "$APP/app/src/main/java/com/diegonmarcos/superapp/devcontrol/DevControlServer.kt" \

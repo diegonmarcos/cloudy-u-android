@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -155,7 +156,7 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
     fun report(): CacheExport.Report = CacheExport.Report(
         "Cloud Me", BuildConfig.GIT_SHORT_SHA, BuildConfig.BUILD_TIMESTAMP, System.currentTimeMillis(), CacheManagerScreenText.totals(st, pages, sc, now),
         pages.map { CacheExport.PageLine(it.id, it.url, st.sizes.of(it.id), sc.rows[it.id]) }, sc.folderSpecs.value.orEmpty().mapNotNull { sc.folders[it.label] }, sc.android,
-        CacheManagerScreenText.dataUse(sc, now), CacheManagerScreenText.loops(sc, now), CacheManagerModel.policy(cfg), sc.stores.value.orEmpty(),
+        CacheManagerScreenText.dataUse(sc, now), CacheManagerScreenText.loops(sc, now), CacheManagerModel.policy(cfg) + CacheManagerModel.loadPolicy(LoadPolicy.current(ctx)), sc.stores.value.orEmpty(),
     )
     // #2038 Export > Save: the system's own "save to" picker (SAF); the file is written where the owner puts it and nowhere else
     var pendingSave by remember { mutableStateOf("") }
@@ -167,6 +168,11 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
         }
     }
     fun save(ext: String, text: (CacheExport.Report) -> String) { val r = report(); pendingSave = text(r); runCatching { saver.launch(CacheExport.fileName(r, ext)) }.onFailure { note = "No app on this phone saves files"; pendingSave = "" } }
+    // #2038 3a the page load policy (Prefetch on Wi-Fi / Lazy load, app-wide and per page): kept in files/load-policy.json, applied at once
+    var load by remember { mutableStateOf(LoadPolicy.current(ctx)) }
+    val modeName = mapOf(LoadPolicy.Mode.PREFETCH to stringResource(R.string.cache_load_prefetch), LoadPolicy.Mode.LAZY to stringResource(R.string.cache_load_lazy))
+    val savedText = stringResource(R.string.cache_load_saved, "%s")
+    fun choose(c: LoadPolicy.Choice, what: String) { load = c; note = savedText.replace("%s", what); scope.launch { withContext(Dispatchers.IO) { runCatching { LoadPolicy.set(ctx, c) } } } }
     var sort by remember { mutableStateOf(CacheManagerModel.Sort.DECLARED) }
     var filter by remember { mutableStateOf(CacheManagerModel.Filter.ALL) }
     LazyColumn(modifier.fillMaxWidth().testTag("cache-manager").padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -260,6 +266,16 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
                 else Action("Clear all site storage", c, "site-clear-all") { confirm = "sites" }
             }
         }
+        item(key = "load-policy") {
+            ConfigsCard(stringResource(R.string.cache_load_title), c, Modifier.testTag("cache-load-policy")) {
+                ConfigsRow(stringResource(R.string.cache_load_title), modeName.getValue(load.mode), c, Modifier.testTag("cache-load-mode"))
+                ConfigsRow(modeName.getValue(load.mode), stringResource(if (load.mode == LoadPolicy.Mode.LAZY) R.string.cache_load_lazy_help else R.string.cache_load_prefetch_help), c)
+                if (load.overrides.isNotEmpty()) ConfigsRow(stringResource(R.string.cache_load_overrides, load.overrides.size), load.overrides.entries.sortedBy { it.key }.joinToString(", ") { it.key + ": " + modeName.getValue(it.value) }, c)
+                Row {
+                    for (m in LoadPolicy.Mode.values()) Action((if (m == load.mode) "● " else "") + modeName.getValue(m), c, "cache-load-${m.id}") { choose(load.withMode(m), modeName.getValue(m)) }
+                }
+            }
+        }
         item(key = "policy") { ConfigsCard("Policy (declared, read-only)", c) { CacheManagerModel.policy(cfg).forEach { (k, v) -> ConfigsRow(k, v, c) } } }
         // one card per declared page, in the declared order of size (static: the list does not move while the device is read)
         items(pages.sortedByDescending { st.sizes.of(it.id)?.bytes ?: 0L }, key = { "page:" + it.id }) { p ->
@@ -280,6 +296,12 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
                     ConfigsRow("Downloaded in total", CacheManagerModel.nets(r.total), c)
                     ConfigsRow("Loop detector", "${r.loops} repeated requests refused", c)
                     ConfigsRow("Read from the device", date(cell.at), c)
+                }
+                // #2038 3a this page's own load choice, or the app-wide one
+                ConfigsRow(stringResource(R.string.cache_load_page), load.overrides[p.id]?.let { modeName.getValue(it) } ?: stringResource(R.string.cache_load_follow, modeName.getValue(load.mode)), c, Modifier.testTag("cache-load-${p.id}"))
+                Row {
+                    for (m in LoadPolicy.Mode.values()) Action((if (load.overrides[p.id] == m) "● " else "") + modeName.getValue(m), c, "cache-load-${p.id}-${m.id}") { choose(load.withPage(p.id, m), p.id + ": " + modeName.getValue(m)) }
+                    if (load.overrides.containsKey(p.id)) Action(stringResource(R.string.cache_load_follow, modeName.getValue(load.mode)), c, "cache-load-${p.id}-follow") { choose(load.withPage(p.id, null), p.id + ": " + modeName.getValue(load.mode)) }
                 }
                 Row {
                     Action("Refresh", c, "cache-refresh-${p.id}") { io("Refreshing ${p.id}", { sc.refresh(p) }) { LnktreeCache.hardRefresh(ctx, p.id); LnktreeCache.refill(ctx, p.id, p.url) } }

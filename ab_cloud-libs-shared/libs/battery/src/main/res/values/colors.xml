@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The battery energy page's and bubble's palette as KitPalette roles (EnergyUsageDialog and
-     BatteryEstimatePopup build their CloudKitTheme from these), so no colour is spelled in Kotlin. Prefixed
+     the SuperApp's Battery table, boards/battery, draw from these), so no colour is spelled in Kotlin. Prefixed
      battery_: this library is merged into the app's resources and must not collide with its names. -->
 <resources>
     <color name="battery_bg">#FF0A0A0F</color>

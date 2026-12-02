@@ -61,4 +61,14 @@
     <string name="qr_save_failed">The QR code could not be saved.</string>
     <string name="qr_code_of">QR code of %1$s</string>
     <string name="qr_no_link">This link is not declared.</string>
+    <!-- #2038 3a Configs > Cache & Data: page load policy -->
+    <string name="cache_load_title">Page load policy</string>
+    <string name="cache_load_prefetch">Prefetch on Wi-Fi</string>
+    <string name="cache_load_lazy">Lazy load</string>
+    <string name="cache_load_prefetch_help">The background job stores the pages and their files on an unmetered Wi-Fi, once, and keeps them.</string>
+    <string name="cache_load_lazy_help">Nothing is downloaded in the background: a page and its files are stored only when you open it, once, and kept.</string>
+    <string name="cache_load_overrides">Pages with their own choice: %1$d</string>
+    <string name="cache_load_page">Load</string>
+    <string name="cache_load_follow">Follow the app (%1$s)</string>
+    <string name="cache_load_saved">Load policy: %1$s</string>
 </resources>

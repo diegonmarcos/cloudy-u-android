@@ -485,6 +485,6 @@ internal class AggregatorState(
 
     companion object {
         /** The panel kinds whose body is a child fragment. */
-        val EMBED_KINDS = setOf("c3_public", "c3_private", "wg_mesh", "rss", "calendar_month", "calendar_agenda", "tasks")
+        val EMBED_KINDS = setOf("c3_public", "c3_private", "wg_mesh", "mesh_overview", "rss", "calendar_month", "calendar_agenda", "tasks")
     }
 }

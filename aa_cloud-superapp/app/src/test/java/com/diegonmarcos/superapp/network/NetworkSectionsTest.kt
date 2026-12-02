@@ -89,7 +89,7 @@ class NetworkSectionsTest {
     @Test fun `the popup lays out via NetworkSections layout, the strip via the declared status bar`() {
         val src = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { File(it, "src/main/java/com/diegonmarcos/superapp") }.first { it.isDirectory }
-        val popup = File(src, "network/NetworkInfoPopup.kt").readText()
+        val popup = File(src, "boards/network/NetworkBoardTable.kt").readText()   // #2033 the dropdown's table is the Network board's
         assertTrue("the popup must lay out via NetworkSections.layout", popup.contains("NetworkSections.layout()"))
         assertTrue("the popup draws the divider item", popup.contains("is NetworkSections.Item.Divider -> PopDivider()"))
         assertTrue("every header carries its settings link", popup.contains("NetworkSections.SETTINGS.getValue(key)"))

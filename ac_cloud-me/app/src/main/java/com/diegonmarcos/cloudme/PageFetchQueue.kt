@@ -9,7 +9,7 @@ import kotlinx.coroutines.CancellationException
  * show on that page) and the queue goes on. At most [maxRetained] fetched pages are kept: past that the least recently viewed one is RELEASED (its cached copy is
  * dropped by the caller) and is fetched again only when it becomes the page on screen or Retry is pressed. Nothing here touches Android.
  */
-class PageFetchQueue(private val order: List<String>, private val maxRetained: Int) {
+class PageFetchQueue(private val order: List<String>, private val maxRetained: Int, private val lazy: (String) -> Boolean = { false }) {   // #2038 3a [lazy]: a page set to Lazy load is fetched only while it is on screen
     enum class State { IDLE, LOADING, DONE, FAILED, RELEASED }
 
     private val state = LinkedHashMap<String, State>().apply { order.forEach { put(it, State.IDLE) } }
@@ -31,6 +31,7 @@ class PageFetchQueue(private val order: List<String>, private val maxRetained: I
     fun next(): String? {
         if (inFlight != null) return null
         val v = visible
+        val order = this.order.filterNot(lazy)   // #2038 3a a Lazy load page is never filled while it is off screen
         val pick = if (v != null && state[v] in setOf(State.IDLE, State.RELEASED)) v else order.firstOrNull { state[it] == State.IDLE }
         if (pick != null) { state[pick] = State.LOADING; inFlight = pick; errors.remove(pick) }
         return pick
