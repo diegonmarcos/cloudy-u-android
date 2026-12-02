@@ -37,4 +37,14 @@
     <string name="fleetcfg_cache_copy_failed">El portapapeles rechazó el informe.</string>
     <string name="fleetcfg_cache_share_csv">Compartir CSV</string>
     <string name="fleetcfg_cache_share_json">Compartir JSON</string>
+    <string name="fleetcfg_cache_stores">Almacenes declarados</string>
+    <string name="fleetcfg_cache_stores_none">Ningún almacén declarado en build.json (background_network.stores). Las carpetas de más de 1 MB aparecen abajo como no declaradas.</string>
+    <string name="fleetcfg_cache_entries">%1$d entradas</string>
+    <string name="fleetcfg_cache_age">antigüedad %1$s</string>
+    <string name="fleetcfg_cache_refetch">volver a descargar: %1$s</string>
+    <string name="fleetcfg_cache_invalidation">se invalida: %1$s</string>
+    <string name="fleetcfg_cache_survives_yes">se conserva al actualizar</string>
+    <string name="fleetcfg_cache_survives_no">se vacía al actualizar</string>
+    <string name="fleetcfg_cache_undeclared_title">Carpetas no declaradas de más de 1 MB</string>
+    <string name="fleetcfg_cache_undeclared">no declarada</string>
 </resources>

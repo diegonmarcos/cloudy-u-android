@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -331,7 +332,8 @@ class FleetCacheDataTest {
 
     @Test fun the_device_rows_are_resolved_without_measuring_and_cover_android_cache_data_and_sites() {
         val ctx: Context = RuntimeEnvironment.getApplication()
-        val specs = FleetCacheAndroid.specs(ctx)
+        // no declared store and no app section here: the app this library is built into may declare its own (#2030)
+        val specs = FleetCacheAndroid.specs(ctx, stores = emptyList(), details = emptyList())
         assertEquals(
             listOf("android", "cache_dir", "code_cache", "external_cache", "files", "no_backup", "databases", "shared_prefs", "app_webview", "other", "external_files", "sites"),
             specs.map { it.id },
@@ -344,5 +346,122 @@ class FleetCacheDataTest {
         assertEquals(12, model.rows().size)
         assertTrue(model.rows().all { it.state is CacheRowState.Reading })
         assertEquals(0, ran.get())
+    }
+
+    // ── #2030 declared stores, undeclared folders, the per-app detail hook ─────────────────────────────────────────
+
+    @After fun forgetDetails() = FleetCacheDetails.clearForTest()
+
+    private fun store(id: String, path: String, survives: Boolean = true) = CacheStoreDecl(id, id, path, "what $id", "cost $id", "rule $id", survives)
+
+    @Test fun build_json_stores_are_parsed_from_the_baked_declaration() {
+        val d = FleetConfigs.parse(
+            """{"app":"ac_x","cache_stores":[
+                {"id":"apks","label":"APK cache","path":"/cache/apks/","what":"downloaded APKs","refetch_cost":"MB per app","invalidation":"after install","survives_update":false},
+                {"id":"tiles","path":"files/tiles"},
+                {"id":"","path":"files/nameless"},
+                {"id":"nopath","path":""}]}""",
+        )
+        assertEquals(listOf("apks", "tiles"), d.cacheStores.map { it.id })
+        assertEquals(CacheStoreDecl("apks", "APK cache", "cache/apks", "downloaded APKs", "MB per app", "after install", false), d.cacheStores[0])
+        assertEquals("tiles", d.cacheStores[1].label)          // the id stands in for a missing label
+        assertTrue(d.cacheStores[1].survivesUpdate)              // a store survives an update unless it says otherwise
+        assertTrue(FleetConfigs.parse("""{"app":"ac_y"}""").cacheStores.isEmpty())
+    }
+
+    @Test fun declared_stores_are_rows_by_name_and_read_folders_files_and_patterns() {
+        val data = tmp.newFolder("data")
+        val ext = tmp.newFolder("ext")
+        File(data, "cache/apks").mkdirs(); File(data, "cache/apks/a.apk").writeBytes(ByteArray(300)); File(data, "cache/apks/b.apk").writeBytes(ByteArray(200))
+        File(data, "databases").mkdirs(); File(data, "databases/mail.db").writeBytes(ByteArray(40)); File(data, "databases/mail2.db").writeBytes(ByteArray(60)); File(data, "databases/other.db").writeBytes(ByteArray(999))
+        File(ext, "mirrors/site").mkdirs(); File(ext, "mirrors/site/index.html").writeBytes(ByteArray(7))
+        val stores = listOf(store("apks", "cache/apks"), store("mail", "databases/mail*.db"), store("mirrors", "external_files/mirrors"), store("gone", "files/none"))
+        val specs = FleetCacheStores.specs(stores) { FleetCacheStores.resolve(it, data, { null }, { ext }) }
+        assertEquals(listOf("store:apks", "store:mail", "store:mirrors", "store:gone"), specs.map { it.id })
+        assertTrue(specs.all { it.kind == CacheKind.STORES })
+        assertEquals("cache/apks", specs[0].path)
+        val read = specs.associate { it.id to it.loader.load { false } }
+        assertEquals(500L, read.getValue("store:apks").bytes); assertEquals(2L, read.getValue("store:apks").files)
+        assertEquals(100L, read.getValue("store:mail").bytes)   // mail.db + mail2.db, not other.db
+        assertEquals(listOf("mail2.db", "mail.db"), read.getValue("store:mail").children.map { it.name })
+        assertEquals(7L, read.getValue("store:mirrors").bytes)
+        assertEquals(CacheReading(0, 0, 0), read.getValue("store:gone"))
+        assertNull(FleetCacheStores.resolve("external_cache/x", data))  // no external cache: nothing to read
+        assertEquals(stores[1], FleetCacheStores.storeOf("store:mail", stores))
+        assertNull(FleetCacheStores.storeOf("cache_dir", stores))
+    }
+
+    private fun doneRows(vararg rows: Pair<String, List<CacheChild>>): List<CacheRow> = rows.map { (id, kids) ->
+        CacheRow(CacheRowSpec(id, id, CacheKind.DATA, "/d/$id", CacheLoader { CacheReading(0, 0, 0) }),
+            CacheRowState.Done(CacheStamped(CacheReading(kids.sumOf { it.bytes }, kids.sumOf { it.files }, 1L, kids), 1L)))
+    }
+
+    @Test fun a_folder_over_one_mb_that_no_store_covers_is_undeclared() {
+        val mb = 1L shl 20
+        val rows = doneRows(
+            FleetCacheFolders.ID_CACHE to listOf(CacheChild("apks", 3 * mb, 2, 5), CacheChild("junk", 2 * mb, 9, 6), CacheChild("small", 10_000, 1, 1)),
+            FleetCacheFolders.ID_CODE_CACHE to listOf(CacheChild("big", 9 * mb, 1, 1)),
+            FleetCacheFolders.ID_FILES to listOf(CacheChild(CacheFolderWalk.LOOSE, 2 * mb, 3, 1), CacheChild("osm", 5 * mb, 4, 1)),
+            FleetCacheFolders.ID_DATABASES to listOf(CacheChild(CacheFolderWalk.LOOSE, 5 * mb, 2, 1)),
+            FleetCacheFolders.ID_OTHER to listOf(CacheChild("app_tiles", 4 * mb, 7, 1), CacheChild("app_models", 6 * mb, 1, 1)),
+            FleetCacheFolders.ID_SITES to listOf(CacheChild("https://big.example", 50 * mb, 0, 0)),
+        )
+        val stores = listOf(store("apks", "cache/apks"), store("state", "files/state.json"), store("tiles", "app_*"), store("osm", "files/osm/tiles"))
+        val und = FleetCacheStores.undeclared(rows, stores)
+        // junk (cache) and the loose database files; small is under 1 MB, code_cache and the WebView origins are never the app's stores
+        assertEquals(listOf("databases/(files)", "cache/junk"), und.map { it.path })
+        assertEquals(2 * mb, und.single { it.path == "cache/junk" }.bytes)
+        assertEquals(FleetCacheFolders.ID_CACHE, und.single { it.path == "cache/junk" }.rowId)
+        // mutations: drop a store and its folder is undeclared again
+        assertTrue("cache/apks" in FleetCacheStores.undeclared(rows, stores - stores[0]).map { it.path })
+        assertTrue("files/(files)" in FleetCacheStores.undeclared(rows, stores - stores[1]).map { it.path })
+        assertTrue("app_models" in FleetCacheStores.undeclared(rows, stores - stores[2]).map { it.path })
+        assertTrue("files/osm" in FleetCacheStores.undeclared(rows, stores - stores[3]).map { it.path })
+        // with no declaration at all every folder over 1 MB is undeclared
+        assertEquals(setOf("cache/apks", "cache/junk", "files/(files)", "files/osm", "databases/(files)", "app_tiles", "app_models"), FleetCacheStores.undeclared(rows, emptyList()).map { it.path }.toSet())
+        assertTrue(FleetCacheStores.covers("cache/apks", "cache/apks/x"))
+        assertTrue(FleetCacheStores.covers("cache/apks/x", "cache/apks"))
+        assertFalse(FleetCacheStores.covers("cache/apks", "cache/apk"))
+        assertFalse(FleetCacheStores.covers("", "cache"))
+    }
+
+    @Test fun the_reports_carry_the_stores_and_the_undeclared_folders() {
+        val mb = 1L shl 20
+        val stores = listOf(store("apks", "cache/apks", survives = false))
+        val rows = doneRows(FleetCacheFolders.ID_CACHE to listOf(CacheChild("junk", 2 * mb, 9, 6))) + CacheRow(
+            CacheRowSpec("store:apks", "apks", CacheKind.STORES, "cache/apks", CacheLoader { CacheReading(0, 0, 0) }),
+            CacheRowState.Done(CacheStamped(CacheReading(500, 2, meta.at - 3 * 86_400_000L), 1L)),
+        )
+        val md = FleetCacheReport.markdown(meta, rows, stores)
+        assertTrue(md, "## Declared stores" in md)
+        assertTrue(md, md.lines().any { it.startsWith("| apks | cache/apks | 500 B | 2 |") && "| 3 d | what apks | cost apks | rule apks | no | done |" in it })
+        assertTrue(md, "| cache/junk | 2.00 MB | 9 |" in md)
+        assertTrue(FleetCacheReport.markdown(meta, emptyList()).contains("No store declared"))
+        val o = JSONObject(FleetCacheReport.json(meta, rows, stores))
+        val st = o.getJSONArray("rows").getJSONObject(1).getJSONObject("store")
+        assertEquals("cost apks", st.getString("refetch_cost")); assertFalse(st.getBoolean("survives_update"))
+        assertEquals("cache/junk", o.getJSONArray("undeclared").getJSONObject(0).getString("path"))
+        assertEquals("3 d", FleetCacheReport.age(10 * 86_400_000L, 7 * 86_400_000L))
+        assertEquals("5 h", FleetCacheReport.age(5 * 3_600_000L + 1L, 1L))
+        assertEquals("", FleetCacheReport.age(5L, 0L))
+    }
+
+    @Test fun an_app_section_is_registered_once_and_drawn_after_the_device_rows() {
+        val ctx: Context = RuntimeEnvironment.getApplication()
+        FleetCacheDetails.register(FleetCacheDetail("pins", "Offline pins", "albums kept offline", CacheLoader { CacheReading(1, 1, 1, listOf(CacheChild("Album A", 1, 1, 1))) }))
+        FleetCacheDetails.register(FleetCacheDetail("pins", "Offline pins (2)", loader = CacheLoader { CacheReading(2, 2, 2) }))   // same id replaces
+        assertEquals(1, FleetCacheDetails.all().size)
+        assertEquals("Offline pins (2)", FleetCacheDetails.of("detail:pins")!!.title)
+        assertNull(FleetCacheDetails.of("pins"))
+        val specs = FleetCacheAndroid.specs(ctx, listOf(store("apks", "cache/apks")), FleetCacheDetails.all())
+        // add-only: the twelve device rows stay first and in order, the declared store and the app section follow
+        assertEquals(
+            listOf("android", "cache_dir", "code_cache", "external_cache", "files", "no_backup", "databases", "shared_prefs", "app_webview", "other", "external_files", "sites", "store:apks", "detail:pins"),
+            specs.map { it.id },
+        )
+        assertEquals(CacheKind.DETAIL, specs.last().kind)
+        assertEquals(CacheReading(2, 2, 2), specs.last().loader.load { false })
+        assertEquals(CacheKind.PAGE.toSet(), specs.map { it.kind }.toSet())
+        assertTrue(CacheKind.PAGE.containsAll(CacheKind.ALL))
     }
 }

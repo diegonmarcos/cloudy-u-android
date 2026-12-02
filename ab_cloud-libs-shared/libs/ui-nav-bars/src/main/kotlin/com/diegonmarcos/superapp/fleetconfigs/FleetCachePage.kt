@@ -64,6 +64,9 @@ public object FleetCacheTags {
     public fun group(kind: String): String = "fleetcfg_cache_group_$kind"
     public fun row(id: String): String = "fleetcfg_cache_row_$id"
     public fun state(id: String): String = "fleetcfg_cache_state_$id"
+    /** #2030 the line of one undeclared folder (its path under the data directory). */
+    public fun undeclared(path: String): String = "fleetcfg_cache_undeclared_$path"
+    public const val STORES_NONE: String = "fleetcfg_cache_stores_none"
 }
 
 /** The device side of the page: this app's own directories, Android's storage figures, WebView site storage, the saved readings. */
@@ -85,7 +88,7 @@ public object FleetCacheAndroid {
     }
 
     /** Android's figures, the folder rows of [FleetCacheFolders] and the WebView origins. Only paths are resolved here; nothing is measured. */
-    public fun specs(ctx: Context): List<CacheRowSpec> {
+    public fun specs(ctx: Context, stores: List<CacheStoreDecl> = FleetConfigs.current.cacheStores, details: List<FleetCacheDetail> = FleetCacheDetails.all()): List<CacheRowSpec> {
         val dataDir = File(ctx.applicationInfo.dataDir)
         val folders = FleetCacheFolders.specs(
             dataDir = dataDir,
@@ -103,7 +106,12 @@ public object FleetCacheAndroid {
         )
         val android = CacheRowSpec(FleetCacheFolders.ID_ANDROID, "Android", CacheKind.ANDROID, "", CacheLoader { androidStats(ctx) })
         val sites = CacheRowSpec(FleetCacheFolders.ID_SITES, "WebView", CacheKind.SITES, File(dataDir, "app_webview").path, CacheLoader { c -> siteStorage(dataDir, c) })
-        return listOf(android) + folders.filter { it.kind == CacheKind.CACHE } + external[0] + folders.filter { it.kind == CacheKind.DATA } + external[1] + sites
+        // #2030 the declared stores (by name) and the app's own sections; their paths are resolved by their loaders, off the main thread
+        val declared = FleetCacheStores.specs(stores) { path ->
+            FleetCacheStores.resolve(path, dataDir, { runCatching { ctx.externalCacheDir }.getOrNull() }, { runCatching { ctx.getExternalFilesDir(null) }.getOrNull() })
+        }
+        return listOf(android) + folders.filter { it.kind == CacheKind.CACHE } + external[0] + folders.filter { it.kind == CacheKind.DATA } + external[1] + sites +
+            declared + FleetCacheDetails.specs(details)
     }
 
     private fun scanOrEmpty(dir: File?, cancelled: () -> Boolean): CacheReading =
@@ -226,29 +234,46 @@ public fun FleetCacheSections(dark: Boolean, modifier: Modifier = Modifier, mode
                 Modifier.padding(top = 4.dp), color = c.inkDim, fontSize = 11.sp,
             )
         }
-        CacheKind.ALL.forEach { kind ->
+        val stores = remember { FleetConfigs.current.cacheStores }
+        CacheKind.PAGE.forEach { kind ->
             val mine = rows.filter { it.spec.kind == kind }
-            val folders = kind == CacheKind.CACHE || kind == CacheKind.DATA
-            val title = stringResource(
-                when (kind) {
-                    CacheKind.ANDROID -> R.string.fleetcfg_cache_android
-                    CacheKind.CACHE -> R.string.fleetcfg_cache_by_folder
-                    CacheKind.DATA -> R.string.fleetcfg_cache_data_by_folder
-                    else -> R.string.fleetcfg_cache_sites
-                },
-            )
-            val total = if (!folders) "" else FleetCacheReport.human(mine.sumOf { it.state.last?.reading?.bytes ?: 0L }) + if (mine.all { it.state is CacheRowState.Done }) "" else " …"
-            SectionCard(title, Icons.Filled.Storage, c, Modifier.testTag(FleetCacheTags.group(kind)), state = total) {
-                if (kind == CacheKind.ANDROID) Text(stringResource(R.string.fleetcfg_cache_android_note), color = c.inkDim, fontSize = 10.sp)
+            if (kind == CacheKind.DETAIL) {
+                // #2030 each section an app contributes is its own card, titled by the app
                 mine.forEach { r ->
+                    SectionCard(r.spec.label, Icons.Filled.Storage, c, Modifier.testTag(FleetCacheTags.group(kind))) {
+                        FleetCacheDetails.of(r.spec.id)?.note?.takeIf { it.isNotBlank() }?.let { Text(it, color = c.inkDim, fontSize = 10.sp) }
+                        FolderRow(r, c)
+                    }
+                }
+            } else if (kind == CacheKind.STORES) {
+                SectionCard(stringResource(R.string.fleetcfg_cache_stores), Icons.Filled.Storage, c, Modifier.testTag(FleetCacheTags.group(kind))) {
+                    if (mine.isEmpty()) Text(stringResource(R.string.fleetcfg_cache_stores_none), Modifier.testTag(FleetCacheTags.STORES_NONE), color = c.inkDim, fontSize = 11.sp)
+                    mine.forEach { r -> StoreRow(r, FleetCacheStores.storeOf(r.spec.id, stores), c) }
+                    UndeclaredRows(remember(version) { FleetCacheStores.undeclared(rows, stores) }, c)
+                }
+            } else {
+                val folders = kind == CacheKind.CACHE || kind == CacheKind.DATA
+                val title = stringResource(
                     when (kind) {
-                        CacheKind.ANDROID -> AndroidRows(r, c)
-                        CacheKind.SITES -> SiteRows(r, c) { origin, msg ->
-                            FleetCacheAndroid.clearSite(origin); note = msg
-                            // WebView deletes on its own thread: the origins are read again a moment later
-                            FleetCacheAndroid.run { Thread.sleep(600); model.refresh(listOf(r.spec.id)) }
+                        CacheKind.ANDROID -> R.string.fleetcfg_cache_android
+                        CacheKind.CACHE -> R.string.fleetcfg_cache_by_folder
+                        CacheKind.DATA -> R.string.fleetcfg_cache_data_by_folder
+                        else -> R.string.fleetcfg_cache_sites
+                    },
+                )
+                val total = if (!folders) "" else FleetCacheReport.human(mine.sumOf { it.state.last?.reading?.bytes ?: 0L }) + if (mine.all { it.state is CacheRowState.Done }) "" else " …"
+                SectionCard(title, Icons.Filled.Storage, c, Modifier.testTag(FleetCacheTags.group(kind)), state = total) {
+                    if (kind == CacheKind.ANDROID) Text(stringResource(R.string.fleetcfg_cache_android_note), color = c.inkDim, fontSize = 10.sp)
+                    mine.forEach { r ->
+                        when (kind) {
+                            CacheKind.ANDROID -> AndroidRows(r, c)
+                            CacheKind.SITES -> SiteRows(r, c) { origin, msg ->
+                                FleetCacheAndroid.clearSite(origin); note = msg
+                                // WebView deletes on its own thread: the origins are read again a moment later
+                                FleetCacheAndroid.run { Thread.sleep(600); model.refresh(listOf(r.spec.id)) }
+                            }
+                            else -> FolderRow(r, c)
                         }
-                        else -> FolderRow(r, c)
                     }
                 }
             }
@@ -275,7 +300,7 @@ public fun FleetCacheSections(dark: Boolean, modifier: Modifier = Modifier, mode
                 Text(stringResource(R.string.fleetcfg_cache_export), Modifier.padding(top = 4.dp), color = c.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ActionButton(stringResource(R.string.fleetcfg_cache_copy_md), c, FleetCacheTags.COPY_MD) {
-                        note = if (FleetCacheAndroid.copyMarkdown(ctx, FleetCacheReport.markdown(FleetCacheAndroid.meta(ctx), model.rows()))) copied else copyFailed
+                        note = if (FleetCacheAndroid.copyMarkdown(ctx, FleetCacheReport.markdown(FleetCacheAndroid.meta(ctx), model.rows(), stores))) copied else copyFailed
                     }
                     ActionButton(stringResource(R.string.fleetcfg_cache_share_csv), c, FleetCacheTags.SHARE_CSV) {
                         val meta = FleetCacheAndroid.meta(ctx)
@@ -283,7 +308,7 @@ public fun FleetCacheSections(dark: Boolean, modifier: Modifier = Modifier, mode
                     }
                     ActionButton(stringResource(R.string.fleetcfg_cache_share_json), c, FleetCacheTags.SHARE_JSON) {
                         val meta = FleetCacheAndroid.meta(ctx)
-                        open(ctx, FleetCacheAndroid.shareIntent(FleetCacheReport.json(meta, model.rows()), "application/json", FleetCacheReport.fileName(meta, "json")))
+                        open(ctx, FleetCacheAndroid.shareIntent(FleetCacheReport.json(meta, model.rows(), stores), "application/json", FleetCacheReport.fileName(meta, "json")))
                     }
                 }
             }
@@ -393,5 +418,56 @@ private fun SiteRows(r: CacheRow, c: ThemeColors, onClear: (String, String) -> U
                 }
             }
         }
+    }
+}
+
+/**
+ * #2030 One declared store: its name with size, entries, newest date and age; what it holds; its path, refetch cost, invalidation
+ * rule and whether it survives an update; then its first-level entries (largest first).
+ */
+@Composable
+private fun StoreRow(r: CacheRow, st: CacheStoreDecl?, c: ThemeColors) {
+    val last = r.state.last?.reading
+    val now = remember(r.state) { System.currentTimeMillis() }
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag(FleetCacheTags.row(r.spec.id))) {
+        Line(r.spec.label, when {
+            last == null -> stateText(r.state).ifEmpty { "–" }
+            last.files == 0L && last.bytes == 0L -> stringResource(R.string.fleetcfg_cache_empty)
+            else -> listOfNotNull(
+                FleetCacheReport.human(last.bytes),
+                stringResource(R.string.fleetcfg_cache_entries, last.files.toInt()),
+                last.newest.takeIf { it > 0 }?.let { stringResource(R.string.fleetcfg_cache_newest, FleetCacheReport.date(it).take(10)) },
+                last.newest.takeIf { it > 0 }?.let { stringResource(R.string.fleetcfg_cache_age, FleetCacheReport.age(now, it)) },
+            ).joinToString("  ·  ")
+        }, c, mono = false)
+        if (last != null) StateLine(r, c)
+        if (st != null) {
+            if (st.what.isNotBlank()) Text(st.what, color = c.inkDim, fontSize = 11.sp)
+            Text(
+                listOfNotNull(
+                    r.spec.path,
+                    st.refetchCost.takeIf { it.isNotBlank() }?.let { stringResource(R.string.fleetcfg_cache_refetch, it) },
+                    st.invalidation.takeIf { it.isNotBlank() }?.let { stringResource(R.string.fleetcfg_cache_invalidation, it) },
+                    stringResource(if (st.survivesUpdate) R.string.fleetcfg_cache_survives_yes else R.string.fleetcfg_cache_survives_no),
+                ).joinToString("  ·  "),
+                color = c.inkDim, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
+            )
+        }
+        last?.children.orEmpty().take(MAX_CHILDREN).forEach { k -> Line(k.name, figures(k.bytes, k.files, k.newest), c, indent = true) }
+        val more = (last?.children?.size ?: 0) - MAX_CHILDREN
+        if (more > 0) Text(stringResource(R.string.fleetcfg_cache_more, more), Modifier.padding(start = 12.dp), color = c.inkDim, fontSize = 10.sp)
+    }
+}
+
+/** #2030 Every folder over 1 MB that no store declares, marked "undeclared" (the CI guard fails such a folder too). */
+@Composable
+private fun UndeclaredRows(list: List<UndeclaredFolder>, c: ThemeColors) {
+    if (list.isEmpty()) return
+    Text(stringResource(R.string.fleetcfg_cache_undeclared_title), Modifier.padding(top = 4.dp), color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    list.forEach { u ->
+        Line(
+            u.path, stringResource(R.string.fleetcfg_cache_undeclared) + "  ·  " + figures(u.bytes, u.files, u.newest), c,
+            Modifier.testTag(FleetCacheTags.undeclared(u.path)),
+        )
     }
 }

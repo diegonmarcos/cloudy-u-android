@@ -61,6 +61,12 @@ public object CacheKind {
     /** WebView site storage, one child per origin. */
     public const val SITES: String = "sites"
     public val ALL: List<String> = listOf(ANDROID, CACHE, DATA, SITES)
+    /** #2030 The stores the app declares (build.json::background_network.stores[]), by name, and every undeclared folder over 1 MB. */
+    public const val STORES: String = "stores"
+    /** #2030 The richer sections an app contributes ([FleetCacheDetails]): offline pins, offline bodies, tiles, mirrors, models. */
+    public const val DETAIL: String = "detail"
+    /** The groups of the page in drawing order: the declared stores and the app's own sections come right after Android's figures. */
+    public val PAGE: List<String> = listOf(ANDROID, STORES, DETAIL, CACHE, DATA, SITES)
 }
 
 /** One row of the page, known with no disk access: its [id], [label], group [kind], the [path] it measures ("" when it is no folder) and how to read it. */
@@ -214,6 +220,129 @@ public object FleetCacheFolders {
     }
 }
 
+/** #2030 A folder over the threshold that no declared store covers: the page shows it as "undeclared", the CI guard fails it. */
+public data class UndeclaredFolder(val rowId: String, val path: String, val bytes: Long, val files: Long, val newest: Long)
+
+/**
+ * #2030 The declared stores of an app (build.json::background_network.stores[], baked into [FleetConfigsDecl.cacheStores]) as rows
+ * of the page, and the folders that no store declares.
+ */
+public object FleetCacheStores {
+    public const val ROW_PREFIX: String = "store:"
+    /** A folder over this size that no store covers is "undeclared" (1 MB). */
+    public const val UNDECLARED_BYTES: Long = 1L shl 20
+
+    public fun rowId(storeId: String): String = ROW_PREFIX + storeId
+
+    /** The store a row shows, or null when the row is no store. */
+    public fun storeOf(rowId: String, stores: List<CacheStoreDecl>): CacheStoreDecl? =
+        if (!rowId.startsWith(ROW_PREFIX)) null else rowId.removePrefix(ROW_PREFIX).let { id -> stores.firstOrNull { it.id == id } }
+
+    /** The first path segment of each folder row (the segment a store's path starts with); code_cache is Android's own and absent. */
+    public fun prefixOf(rowId: String): String? = when (rowId) {
+        FleetCacheFolders.ID_CACHE -> "cache"
+        FleetCacheFolders.ID_FILES -> "files"
+        FleetCacheFolders.ID_NO_BACKUP -> "no_backup"
+        FleetCacheFolders.ID_DATABASES -> "databases"
+        FleetCacheFolders.ID_SHARED_PREFS -> "shared_prefs"
+        FleetCacheFolders.ID_WEBVIEW -> "app_webview"
+        FleetCacheFolders.ID_EXTERNAL_CACHE -> "external_cache"
+        FleetCacheFolders.ID_EXTERNAL_FILES -> "external_files"
+        FleetCacheFolders.ID_OTHER -> ""
+        else -> null
+    }
+
+    /** The file or folder a store [path] names: external_cache/... and external_files/... under the external folders, the rest under [dataDir]. */
+    public fun resolve(path: String, dataDir: File, externalCache: () -> File? = { null }, externalFiles: () -> File? = { null }): File? {
+        val p = path.trim('/')
+        val first = p.substringBefore('/')
+        val rest = p.substringAfter('/', "")
+        return when (first) {
+            "external_cache" -> externalCache()?.let { if (rest.isEmpty()) it else File(it, rest) }
+            "external_files" -> externalFiles()?.let { if (rest.isEmpty()) it else File(it, rest) }
+            else -> File(dataDir, p)
+        }
+    }
+
+    /** Reads one store: a folder is walked ([CacheFolderWalk.scan]), a file counts once, a last segment with `*` sums every match. */
+    public fun read(target: File?, cancelled: () -> Boolean = { false }): CacheReading {
+        if (target == null) return CacheReading(0, 0, 0)
+        if (target.name.contains('*')) {
+            val rx = glob(target.name)
+            val hits = target.parentFile?.listFiles().orEmpty().filter { rx.matches(it.name) }.sortedBy { it.name }
+            val kids = hits.map { h -> one(h, cancelled).let { CacheChild(h.name, it.bytes, it.files, it.newest) } }
+            return CacheReading(kids.sumOf { it.bytes }, kids.sumOf { it.files }, kids.maxOfOrNull { it.newest } ?: 0L, kids.sortedByDescending { it.bytes })
+        }
+        return one(target, cancelled)
+    }
+
+    private fun one(f: File, cancelled: () -> Boolean): CacheReading = when {
+        f.isDirectory -> CacheFolderWalk.scan(f, emptySet(), cancelled)
+        f.isFile -> CacheReading(f.length(), 1, f.lastModified())
+        else -> CacheReading(0, 0, 0)
+    }
+
+    private fun glob(segment: String): Regex = Regex(segment.split('*').joinToString("[^/]*") { Regex.escape(it) })
+
+    /** One row per declared store, in declaration order; nothing is read here. */
+    public fun specs(stores: List<CacheStoreDecl>, locate: (String) -> File?): List<CacheRowSpec> = stores.map { st ->
+        CacheRowSpec(rowId(st.id), st.label, CacheKind.STORES, st.path, CacheLoader { c -> read(locate(st.path), c) })
+    }
+
+    /** True when the store path [decl] names [path], a folder inside it, or a folder that holds it (segment-wise, `*` = any name). */
+    public fun covers(decl: String, path: String): Boolean {
+        val d = decl.trim('/').split('/').filter { it.isNotEmpty() }
+        val p = path.trim('/').split('/').filter { it.isNotEmpty() }
+        if (d.isEmpty() || p.isEmpty()) return false
+        return (0 until minOf(d.size, p.size)).all { i -> glob(d[i]).matches(p[i]) }
+    }
+
+    /**
+     * Every first-level folder of the folder rows (and the loose files of a folder, as `<folder>/(files)`) over [threshold] bytes
+     * that no store in [stores] covers, by the rows' last readings. code_cache, Android's figures and the WebView origins are not
+     * the app's stores and are never listed.
+     */
+    public fun undeclared(rows: List<CacheRow>, stores: List<CacheStoreDecl>, threshold: Long = UNDECLARED_BYTES): List<UndeclaredFolder> =
+        rows.flatMap { r ->
+            val prefix = prefixOf(r.spec.id) ?: return@flatMap emptyList()
+            r.state.last?.reading?.children.orEmpty().filter { it.bytes > threshold }.mapNotNull { k ->
+                val loose = k.name == CacheFolderWalk.LOOSE
+                val path = if (loose) prefix else listOf(prefix, k.name).filter { it.isNotEmpty() }.joinToString("/")
+                val covered = if (loose) {
+                    // loose files: covered by a store on the folder itself or on a file (or `*` pattern) directly in it
+                    stores.any { st -> val sp = st.path.trim('/'); sp == prefix || (prefix.isNotEmpty() && sp.substringBeforeLast('/', "") == prefix) }
+                } else stores.any { covers(it.path, path) }
+                if (covered || path.isEmpty()) null
+                else UndeclaredFolder(r.spec.id, if (loose) "$path/${CacheFolderWalk.LOOSE}" else path, k.bytes, k.files, k.newest)
+            }
+        }.sortedByDescending { it.bytes }
+}
+
+/**
+ * #2030 The per-app detail hook: an app with rich stores (Gallery's offline pins, Mail's offline bodies, Nav's tiles, Browser's
+ * site mirrors, Store's torrents and APK cache, Keyboard's models) registers a section here, in its Application.onCreate (before
+ * any Configs page opens). The page draws it under the declared stores: its [title], its [note] and the [loader]'s reading (one
+ * line per entry, with size, files and date), read off the main thread like every other row.
+ */
+public class FleetCacheDetail(public val id: String, public val title: String, public val note: String = "", public val loader: CacheLoader)
+
+public object FleetCacheDetails {
+    public const val ROW_PREFIX: String = "detail:"
+    private val registered = LinkedHashMap<String, FleetCacheDetail>()
+
+    /** Adds [detail], replacing an earlier one with the same id. */
+    public fun register(detail: FleetCacheDetail): Unit = synchronized(registered) { registered[detail.id] = detail }
+
+    public fun all(): List<FleetCacheDetail> = synchronized(registered) { registered.values.toList() }
+
+    public fun clearForTest(): Unit = synchronized(registered) { registered.clear() }
+
+    public fun of(rowId: String): FleetCacheDetail? = if (!rowId.startsWith(ROW_PREFIX)) null else synchronized(registered) { registered[rowId.removePrefix(ROW_PREFIX)] }
+
+    public fun specs(details: List<FleetCacheDetail> = all()): List<CacheRowSpec> =
+        details.map { CacheRowSpec(ROW_PREFIX + it.id, it.title, CacheKind.DETAIL, "", it.loader) }
+}
+
 /**
  * The live state of the page. [launch] runs a loader off the caller's thread, [after] runs a block once a delay passed (the row
  * timeout); both are seams so a test drives them by hand. [onChange] is called (on any thread) whenever a row changed.
@@ -343,6 +472,18 @@ public object FleetCacheReport {
         return if (u == 0) "$bytes B" else String.format(java.util.Locale.ROOT, "%.2f %s", v, units[u])
     }
 
+    /** How old a date is, the short way ("12 min", "5 h", "3 d"); "" for no date. */
+    public fun age(now: Long, ms: Long): String {
+        if (ms <= 0) return ""
+        val s = maxOf(0L, now - ms) / 1000
+        return when {
+            s < 60 -> "${s} s"
+            s < 3600 -> "${s / 60} min"
+            s < 86_400 -> "${s / 3600} h"
+            else -> "${s / 86_400} d"
+        }
+    }
+
     public fun date(ms: Long): String = if (ms <= 0) "" else java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT)
         .apply { timeZone = java.util.TimeZone.getDefault() }.format(java.util.Date(ms))
 
@@ -367,14 +508,37 @@ public object FleetCacheReport {
             last?.reading?.children.orEmpty().map { line(it.name, it.bytes, it.files, it.newest) }
     }
 
-    public fun markdown(meta: Meta, rows: List<CacheRow>): String = buildString {
+    public fun markdown(meta: Meta, rows: List<CacheRow>, stores: List<CacheStoreDecl> = emptyList()): String = buildString {
         append("# Cache & Data: ").append(meta.app.ifBlank { meta.pkg }).append("\n\n")
         append("- Package: `").append(meta.pkg).append("`\n")
         append("- Version: ").append(meta.version.ifBlank { "?" }).append("\n")
         append("- Build: ").append(meta.sha.ifBlank { "local" }).append("\n")
         append("- Report time: ").append(date(meta.at)).append("\n")
-        for (kind in CacheKind.ALL) {
+        for (kind in CacheKind.PAGE) {
             val mine = rows.filter { it.spec.kind == kind }
+            if (kind == CacheKind.STORES) {
+                // #2030 the declared stores with what they hold, and every undeclared folder over 1 MB
+                append("\n## ").append(title(kind)).append("\n\n")
+                if (mine.isEmpty()) append("No store declared (build.json background_network.stores).\n")
+                else {
+                    append("| Store | Path | Size | Entries | Newest | Age | What | Refetch cost | Invalidation | Survives update | State |\n|---|---|---:|---:|---|---|---|---|---|---|---|\n")
+                    for (r in mine) {
+                        val st = FleetCacheStores.storeOf(r.spec.id, stores)
+                        val rd = r.state.last?.reading
+                        append("| ").append(listOf(
+                            r.spec.label, r.spec.path, rd?.let { human(it.bytes) }.orEmpty(), rd?.files?.toString().orEmpty(), rd?.let { date(it.newest) }.orEmpty(),
+                            rd?.let { age(meta.at, it.newest) }.orEmpty(), st?.what.orEmpty(), st?.refetchCost.orEmpty(), st?.invalidation.orEmpty(),
+                            st?.let { if (it.survivesUpdate) "yes" else "no" }.orEmpty(), r.state.name,
+                        ).joinToString(" | ") { it.replace("|", "\\|").replace("\n", " ") }).append(" |\n")
+                    }
+                }
+                val und = FleetCacheStores.undeclared(rows, stores)
+                if (und.isNotEmpty()) {
+                    append("\nUndeclared folders over 1 MB:\n\n| Path | Size | Files | Newest |\n|---|---:|---:|---|\n")
+                    und.forEach { u -> append("| ").append(u.path).append(" | ").append(human(u.bytes)).append(" | ").append(u.files).append(" | ").append(date(u.newest)).append(" |\n") }
+                }
+                continue
+            }
             if (mine.isEmpty()) continue
             append("\n## ").append(title(kind))
             if (kind == CacheKind.CACHE || kind == CacheKind.DATA) append(": ").append(human(mine.sumOf { it.state.last?.reading?.bytes ?: 0L }))
@@ -390,6 +554,8 @@ public object FleetCacheReport {
         CacheKind.CACHE -> "Cache by folder"
         CacheKind.DATA -> "Data by folder"
         CacheKind.SITES -> "Site storage per origin (WebView)"
+        CacheKind.STORES -> "Declared stores"
+        CacheKind.DETAIL -> "App sections"
         else -> kind
     }
 
@@ -397,7 +563,7 @@ public object FleetCacheReport {
         line.joinToString(",") { cell -> if (cell.any { it == ',' || it == '"' || it == '\n' }) "\"" + cell.replace("\"", "\"\"") + "\"" else cell }
     }
 
-    public fun json(meta: Meta, rows: List<CacheRow>): String = JSONObject()
+    public fun json(meta: Meta, rows: List<CacheRow>, stores: List<CacheStoreDecl> = emptyList()): String = JSONObject()
         .put("app", meta.app).put("package", meta.pkg).put("version", meta.version).put("build", meta.sha).put("report_time", date(meta.at)).put("report_time_ms", meta.at)
         .put("rows", JSONArray().also { a ->
             rows.forEach { r ->
@@ -405,7 +571,15 @@ public object FleetCacheReport {
                 (r.state as? CacheRowState.Failed)?.let { o.put("error", it.why) }
                 (r.state as? CacheRowState.TimedOut)?.let { o.put("timeout_ms", it.afterMs) }
                 r.state.last?.let { o.put("measured_ms", it.at).put("reading", it.reading.toJson()) }
+                FleetCacheStores.storeOf(r.spec.id, stores)?.let { st ->
+                    o.put("store", JSONObject().put("id", st.id).put("what", st.what).put("refetch_cost", st.refetchCost)
+                        .put("invalidation", st.invalidation).put("survives_update", st.survivesUpdate))
+                }
                 a.put(o)
+            }
+        }).put("undeclared", JSONArray().also { a ->
+            FleetCacheStores.undeclared(rows, stores).forEach { u ->
+                a.put(JSONObject().put("row", u.rowId).put("path", u.path).put("bytes", u.bytes).put("files", u.files).put("newest", u.newest))
             }
         }).toString(2)
 

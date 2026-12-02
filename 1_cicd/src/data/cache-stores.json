@@ -1,0 +1,22 @@
+{
+  "_doc": "#2030 Configs > Cache & Data, declared stores. Each app lists its on-device stores in build.json::background_network.stores[] ({id, label?, path, what, refetch_cost, invalidation, survives_update}); libs:ui-nav-bars shows them by name with size, entries, date and age, and shows any folder over 1 MB that no store covers as 'undeclared'. path is under the app's data directory: its first segment is cache, files, no_backup, databases, shared_prefs, app_webview, external_cache, external_files, or another first-level folder of the data directory (app_<name> for Context.getDir); a segment may use * for any name. Guard: 1_cicd/src/scripts/cloud-android-cache-stores-guard.py (tester 1_cicd/src/scripts/test/cache-stores-guard.test.sh).",
+  "order": [
+    "ac_cloud-store", "ac_cloud-browser", "ac_cloud-gallery", "ac_cloud-mail", "ac_cloud-nav", "ac_cloud-keyboard", "ac_cloud-tasks",
+    "ac_cloud-calc", "ac_cloud-drive", "ac_cloud-myterminal", "ac_cloud-dialer"
+  ],
+  "_doc_required": "Apps whose declaration is done: each must keep at least one store, and every folder its sources name must stay declared. An app joins when its declaration ships (#2030 part b, one app per ship in `order`).",
+  "required": [],
+  "path_roots": ["cache", "files", "no_backup", "databases", "shared_prefs", "app_webview", "external_cache", "external_files"],
+  "lib_needles": {
+    "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt": [
+      "public object FleetCacheStores", "public const val UNDECLARED_BYTES: Long = 1L shl 20", "public fun undeclared(", "public object FleetCacheDetails"
+    ],
+    "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt": [
+      "public data class CacheStoreDecl(", "optJSONArray(\"cache_stores\")"
+    ],
+    "ab_cloud-libs-shared/libs/ui-nav-bars/fleet-configs.gradle": ["cache_stores  :", "app.background_network.stores"],
+    "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt": [
+      "UndeclaredRows(", "StoreRow(", "CacheKind.PAGE.forEach"
+    ]
+  }
+}
