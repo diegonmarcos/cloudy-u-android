@@ -157,7 +157,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "z-ai/glm-5.3-flash",
-        "pricing_as_of": "2026-11-30",
+        "pricing_as_of": "2026-12-02",
         "models": [
           {
             "id": "meta-llama/llama-3.1-8b-instruct",
@@ -200,7 +200,8 @@
             "trained_for": [
               "academia",
               "marketing",
-              "roleplay"
+              "roleplay",
+              "translation"
             ],
             "prompt": 0.0765,
             "completion": 0.255,
@@ -216,7 +217,7 @@
             ],
             "trained_for": [],
             "prompt": 0.08,
-            "completion": 0.16,
+            "completion": 0.45,
             "note": "Ranked for marketing/SEO only; light and predictable on short rewrites."
           },
           {
@@ -225,6 +226,7 @@
             "open": true,
             "params_b": 31,
             "quant": [
+              "bf16",
               "fp4",
               "fp8"
             ],
@@ -298,8 +300,7 @@
               "roleplay",
               "science",
               "technology",
-              "translation",
-              "trivia"
+              "translation"
             ],
             "prompt": 0.0456,
             "completion": 0.27,
@@ -315,12 +316,13 @@
             ],
             "trained_for": [
               "academia",
+              "health",
               "legal",
               "programming",
               "roleplay"
             ],
             "prompt": 0.007,
-            "completion": 6.8,
+            "completion": 5.8,
             "note": "Ranked in ten categories including translation; the formal-register GLM."
           },
           {
@@ -346,8 +348,8 @@
               "translation",
               "trivia"
             ],
-            "prompt": 0.0356,
-            "completion": 0.0815,
+            "prompt": 0.15,
+            "completion": 0.5,
             "note": "The provider default: ranked in all twelve categories, and the cheapest all-rounder after DeepSeek."
           },
           {
