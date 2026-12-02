@@ -1183,7 +1183,7 @@ class DevControlFragment : KitComposeFragment() {
             small("Per-app, per-network, per-period data usage — read live from NetworkStatsManager (needs Usage Access).")
             // #2032 the Data Usage page is a child page of X-Ray Device now (page:config/data-usage), like Battery stats.
             button("Data Usage ›", gray = true) {
-                runCatching { com.diegonmarcos.superapp.datausage.DataUsagePageNav.open(requireActivity()) }
+                runCatching { com.diegonmarcos.superapp.devcontrol.DataUsagePageNav.open(requireActivity()) }
             }
         }
 

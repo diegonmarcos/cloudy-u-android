@@ -52,7 +52,10 @@ data class Section(
 object Sections {
 
     private val decl: NavDecl by lazy {
-        NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
+        NavDecl.fromBuildConfig(
+            BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION,
+            uiBottomNavPagingB64 = BuildConfig.UI_BOTTOM_NAV_PAGING_B64,
+        )
     }
     private val entries: List<Section> by lazy { load() }
     private val index: Map<String, Section> by lazy { entries.associateBy { it.id } }
@@ -61,8 +64,15 @@ object Sections {
 
     fun byId(id: String?): Section? = if (id == null) null else index[id]
 
-    /** The bottom bar, in `ui.bottom_nav` order (the island holds at most eight). */
+    /** The bottom bar, in `ui.bottom_nav` order (the island holds at most eight). A paged bar (#2043) is DRAWN in
+     *  [bottomPages] order: page 1 left to right, then page 2. */
     fun bottom(): List<Section> = decl.bottomSections().mapNotNull { index[it.id] }
+
+    /** #2043 the bar's pages of section ids (`ui.bottom_nav_paging`), what NavBarBottom draws one at a time; one page when none is declared. */
+    fun bottomPages(): List<List<String>> = decl.bottomPageIds()
+
+    /** #2043 what is wrong with the declared pages (empty = valid); app/build.gradle already refuses a bad split. */
+    fun pagingProblems(): List<String> = decl.pagingProblems()
 
     /** The Settings entries, drawn as visible buttons at the top right (`ui.settings`, section ids, in order). */
     fun settings(): List<Section> = BuildConfig.UI_SETTINGS.split(',').mapNotNull { index[it.trim()] }

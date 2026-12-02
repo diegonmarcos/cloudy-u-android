@@ -1,0 +1,161 @@
+# #2043 bottom nav in pages of icons: the proof runs. `baseline` runs the three #2043 suites on the code as it is (libs:bottomnav
+# NavBarPages2043Test, libs:ui-nav-bars NavBarBottomPages2043Test, Cloud Me MeBottomNavPages2043Test + MeBottomNavTest) inside Cloud Me's
+# Gradle build, must find every one of their tests GREEN, and uploads the Compose screenshots of both pages of Cloud Me's bar
+# (app/build/reports/bottomnav-pages-2043/page-1.png, page-2.png). Every other leg applies ONE deliberate break and runs the suite whose
+# named test must catch it: the JOB is green only when that test FAILED (KILLED); a mutation it survives, or a test that never ran,
+# fails the job. Manual only.
+name: bottomnav-pages-2043-mutation
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'baseline | no-turn | half-page | no-rubber | dots-one-page | dot-stuck | no-follow | no-remember | decl-dup | decl-missing | me-one-page'
+        required: true
+permissions:
+  contents: read
+env:
+  WORK_DIR: ac_cloud-me
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply mutation
+        env:
+          M: ${{ inputs.name }}
+        run: |
+          P=ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt
+          B=ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
+          S=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/Sections.kt
+          case "$M" in
+            baseline)      : ;;
+            # a released drag never turns the page
+            no-turn)       sed -i 's/return (current + step).coerceIn(0, count - 1)/return current.coerceIn(0, count - 1)/' $P ;;
+            # the row rests where the finger left it (half an icon shown) instead of settling on a whole page
+            half-page)     sed -i "s/pos.animateTo(target.toFloat(), settleSpec)/Unit/" $B ;;
+            # no rubber band: past the ends the row follows the finger one to one
+            no-rubber)     sed -i 's/RUBBER_BAND: Float = 3f/RUBBER_BAND: Float = 1f/' $P ;;
+            # a one-page bar is drawn paged (dots, a taller bar)
+            dots-one-page) sed -i 's/if (pages.size < 2 || pages.any { it.isEmpty() }) return null/if (pages.size < 1 || pages.any { it.isEmpty() }) return null/' $P ;;
+            # the first dot stays the bright one whatever page is shown
+            dot-stuck)     sed -i 's/val current = i == page$/val current = i == 0/' $B ;;
+            # a selection on another page leaves the bar where it is
+            no-follow)     sed -i 's/if (target >= 0 \&\& target != page) {/if (target < -1) {/' $B ;;
+            # the swiped-to page is not stored
+            no-remember)   sed -i 's/if (target != page) { page = target; store.write(key, target) }/if (target != page) { page = target }/' $B ;;
+            # the declaration check lets a section sit on two pages
+            decl-dup)      sed -i '/more than once")/d' $P ;;
+            # the declaration check lets a section sit on no page
+            decl-missing)  sed -i '/on no page")/d' $P ;;
+            # Cloud Me draws its bar as one page again
+            me-one-page)   sed -i 's/fun bottomPages(): List<List<String>> = decl.bottomPageIds()/fun bottomPages(): List<List<String>> = listOf(decl.bottomSections().map { it.id })/' $S ;;
+            *) echo "unknown mutation"; exit 2 ;;
+          esac
+          git diff --stat
+          [ "$M" = baseline ] || test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
+          case "$M" in
+            baseline)                                            T=":libs:bottomnav:testDebugUnitTest :libs:ui-nav-bars:testDebugUnitTest :app:testDebugUnitTest" ;;
+            no-turn|no-rubber|decl-dup|decl-missing)             T=":libs:bottomnav:testDebugUnitTest" ;;
+            half-page|dots-one-page|dot-stuck|no-follow|no-remember) T=":libs:ui-nav-bars:testDebugUnitTest" ;;
+            me-one-page)                                         T=":app:testDebugUnitTest" ;;
+          esac
+          echo "TASKS=$T" >> "$GITHUB_ENV"
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      # Cloud Me's build.sh runs the ONE task build.json::tests.unit.task names; each suite is run through it in turn (the lib suites
+      # are compiled inside Cloud Me's build, which links both libs).
+      - name: JVM unit tests (a mutation leg is RED by design; the verdict step reads the XML)
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          cp "$WORK_DIR/build.json" "$RUNNER_TEMP/build.json.orig"
+          for t in $TASKS; do
+            jq --arg t "$t" '.tests.unit.task = $t' "$RUNNER_TEMP/build.json.orig" > "$WORK_DIR/build.json"
+            sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" || echo "::warning::$t exited non-zero"
+          done
+          cp "$RUNNER_TEMP/build.json.orig" "$WORK_DIR/build.json"
+      - name: Verdict
+        env:
+          M: ${{ inputs.name }}
+        run: |
+          python3 -I - "$M" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          leg = sys.argv[1]
+          kill = {
+              "no-turn":       ("NavBarPages2043Test", "a swipe snaps to the next page, one page at a time, and a short one snaps back"),
+              "no-rubber":     ("NavBarPages2043Test", "past either end the row follows the finger at a third (rubber band), elsewhere one to one"),
+              "decl-dup":      ("NavBarPages2043Test", "the declaration validates every section exactly once"),
+              "decl-missing":  ("NavBarPages2043Test", "the declaration validates every section exactly once"),
+              "half-page":     ("NavBarBottomPages2043Test", "a swipe slides the whole row and snaps to the next page, never half an icon"),
+              "dots-one-page": ("NavBarBottomPages2043Test", "one page draws no indicator and exactly the pixels of today's bar"),
+              "dot-stuck":     ("NavBarBottomPages2043Test", "the indicator is a row of dots below the icons, only with 2+ pages, the current one brighter, no text"),
+              "no-follow":     ("NavBarBottomPages2043Test", "selecting a section on another page moves the bar there, and a tap there selects as always"),
+              "no-remember":   ("NavBarBottomPages2043Test", "the page shown is remembered when the bar comes back"),
+              "me-one-page":   ("MeBottomNavPages2043Test", "Cloud Me declares Prof Lnktree Pers Proj then Inventory Buro LLC, every bar section exactly once"),
+          }
+          def cases(cls):
+              paths = glob.glob("**/build/test-results/**/TEST-*.%s.xml" % cls, recursive=True)
+              out = {}
+              for p in paths:
+                  for c in ET.parse(p).getroot().iter("testcase"):
+                      out[c.get("name")] = c.find("failure") is not None or c.find("error") is not None
+              return out
+          if leg == "baseline":
+              bad = []
+              for cls in ("NavBarPages2043Test", "NavBarBottomPages2043Test", "MeBottomNavPages2043Test", "MeBottomNavTest"):
+                  c = cases(cls)
+                  if not c: bad.append("%s did not run" % cls)
+                  bad += ["%s FAILED: %s" % (cls, n) for n, f in sorted(c.items()) if f]
+                  print("%s: %d tests, %d failed" % (cls, len(c), sum(c.values())))
+              for png in ("page-1.png", "page-2.png"):
+                  if not glob.glob("ac_cloud-me/app/build/reports/bottomnav-pages-2043/" + png): bad.append("no screenshot " + png)
+              if bad: print("::error::" + "; ".join(bad)); sys.exit(1)
+              print("BASELINE GREEN"); sys.exit(0)
+          cls, want = kill[leg]
+          c = cases(cls)
+          print("failed tests of %s:" % cls, sorted(n for n, f in c.items() if f))
+          if want not in c: print("::error::LEG ERROR %s: the named test did not run: %s" % (leg, want)); sys.exit(1)
+          if not c[want]: print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (leg, want)); sys.exit(1)
+          print("KILLED %s by: %s" % (leg, want))
+          PY
+      - name: Screenshots of both pages (Compose, Robolectric)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bottomnav-pages-2043-${{ inputs.name }}
+          path: ac_cloud-me/app/build/reports/bottomnav-pages-2043/
+          if-no-files-found: ignore
+      - name: Failed tests
+        if: always()
+        run: grep -rl "<failure" --include="TEST-*.xml" ac_cloud-me/app/build ab_cloud-libs-shared/libs/bottomnav/build ab_cloud-libs-shared/libs/ui-nav-bars/build 2>/dev/null | xargs -r grep -h -o 'testcase name="[^"]*"' | head -60 || true
