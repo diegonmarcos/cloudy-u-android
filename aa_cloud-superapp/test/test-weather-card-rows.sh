@@ -24,6 +24,8 @@ elif not (i["testTag(BadgeCardTags.title("] < i["if (!weather) {"] < i["Text(d.h
     print("W2 the title, the guarded headline block, the graphic and the rows are not in that order")
 j = (tl.find("LegendRow(m.legend"), tl.find("footer?.invoke(snap)"), tl.find("val notes ="))
 if min(j) < 0 or not (j[0] < j[1] < j[2]): print("W3 the footer rows are not drawn after the graphic")
+body = tl[tl.find("internal fun DayTimelinesBody"):].split("\nprivate fun ")[0]
+if body.count("footer?.invoke(") != 1: print("W8 the footer is drawn from %d call sites: its remembered state (the open Details view) is lost when the snapshot loads (#2026)" % body.count("footer?.invoke("))
 if "17.625 * tC / (243.04 + tC)" not in rows or "243.04 * g / (17.625 - g)" not in rows: print("W5 dew point is not Magnus-Tetens with a = 17.625, b = 243.04")
 if not re.search(r'DEW_BANDS.*?Double\.NEGATIVE_INFINITY to "Dry and crisp".*?10\.0 to "Comfortable".*?16\.0 to "Noticeably humid".*?21\.0 to "Muggy and oppressive"', rows, re.S): print("W6 dew point bands differ from the declared 10 / 16 / 21 C bands")
 svc = rd("notificationcenter/WeatherBadgeService.kt")
@@ -33,7 +35,7 @@ for need in ("d.headline", "d.sub", "d.subText", "d.progress", "d.lines"):
     if need not in det: print("W4 the detail view dropped %s" % need)
 PY
 }
-out=$(check "$APP"); if [ -z "$out" ]; then ok "W1-W4 rows, labels, order, empty gap, detail view"; else bad "$out"; fi
+out=$(check "$APP"); if [ -z "$out" ]; then ok "W1-W8 rows, labels, order, empty gap, detail view, one footer call site"; else bad "$out"; fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/app"; mkdir -p "$T/app/$D/daytimelines" "$T/app/$D/launcher" "$T/app/$D/notificationcenter"
   for f in daytimelines/WeatherRows.kt daytimelines/DayTimelinesCard.kt launcher/BadgeCards.kt notificationcenter/WeatherBadgeService.kt; do cp "$APP/$D/$f" "$T/app/$D/$f"; done
@@ -53,5 +55,6 @@ mut "pressure row moved before precipitation" $R "import sys;p=sys.argv[1];s=ope
 mut "a row dropped" $R "$(rep '        Triple("update_place", "Last update: time", "Location"),' '')"
 mut "headline drawn between title and graphic again" $B "$(rep 'if (!weather) {' 'if (true) {')"
 mut "rows drawn before the graphic" $C "$(rep 'footer?.invoke(snap)' '')"
+mut "the footer drawn from a second call site while loading (#2026)" $C "$(rep 'modifier = Modifier.testTag(DayTimelinesTags.STATUS))' 'modifier = Modifier.testTag(DayTimelinesTags.STATUS)); footer?.invoke(null)')"
 mut "the detail view loses the hourly lines" $B "$(rep 'for (l in d.lines) Row(Modifier.fillMaxWidth().padding(top = 4.dp))' 'for (l in emptyList<BadgeCardData.Line>()) Row(Modifier.fillMaxWidth().padding(top = 4.dp))')"
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

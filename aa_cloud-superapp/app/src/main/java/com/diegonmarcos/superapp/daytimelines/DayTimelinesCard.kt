@@ -124,7 +124,6 @@ internal fun DayTimelinesBody(
     Column(modifier.fillMaxWidth().clickable { json = !json }.testTag(DayTimelinesTags.CARD)) {
         if (snap == null) {
             Text("Day timelines: loading", color = dimColor, fontSize = 11.sp, fontFamily = MONO, modifier = Modifier.testTag(DayTimelinesTags.STATUS))
-            footer?.invoke(null)
         } else {
             val m = snap.model
             Row(Modifier.fillMaxWidth().testTag(DayTimelinesTags.HEADER), verticalAlignment = Alignment.CenterVertically) {
@@ -145,7 +144,12 @@ internal fun DayTimelinesBody(
                 Axis(dimColor)
                 LegendRow(m.legend, textColor)
             }
-            footer?.invoke(snap)
+        }
+        // #2026 ONE call site for the footer, whether the card is loading (null) or loaded. It used to be invoked once in each branch
+        // above; those are two different groups to Compose, so everything the footer remembered (the Weather card's open Details view)
+        // was disposed the moment the first snapshot landed and the view closed by itself. Keep this outside the branches.
+        footer?.invoke(snap)
+        if (snap != null) {
             val notes = listOfNotNull(snap.status.line(), snap.locationNote).joinToString(" | ")
             Text(notes, color = if (snap.status.kind == DataStatus.Kind.LIVE && snap.locationNote == null) dimColor else AMBER, fontSize = 10.sp,
                 fontFamily = MONO, modifier = Modifier.padding(top = 4.dp).testTag(DayTimelinesTags.STATUS))
