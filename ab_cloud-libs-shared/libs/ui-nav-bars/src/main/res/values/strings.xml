@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- libs:ui-nav-bars: Configs > Cache & Data (#2030 / #2031), the shared tab every app shows right before Perms. -->
+<resources>
+    <string name="fleetcfg_cache_title">Cache &amp; Data</string>
+    <string name="fleetcfg_cache_android">Android storage</string>
+    <string name="fleetcfg_cache_android_note">As Android\'s storage screen counts this app.</string>
+    <string name="fleetcfg_cache_android_app">App</string>
+    <string name="fleetcfg_cache_android_data">Data</string>
+    <string name="fleetcfg_cache_android_cache">Cache</string>
+    <string name="fleetcfg_cache_by_folder">Cache by folder</string>
+    <string name="fleetcfg_cache_data_by_folder">Data by folder</string>
+    <string name="fleetcfg_cache_sites">Site storage per origin (WebView)</string>
+    <string name="fleetcfg_cache_sites_none">No site storage reported.</string>
+    <string name="fleetcfg_cache_actions">Actions</string>
+    <string name="fleetcfg_cache_export">Export</string>
+    <string name="fleetcfg_cache_reading">reading…</string>
+    <string name="fleetcfg_cache_error">error: %1$s</string>
+    <string name="fleetcfg_cache_timeout">timed out after %1$d s</string>
+    <string name="fleetcfg_cache_last">last reading %1$s</string>
+    <string name="fleetcfg_cache_files">%1$d files</string>
+    <string name="fleetcfg_cache_newest">newest %1$s</string>
+    <string name="fleetcfg_cache_empty">empty</string>
+    <string name="fleetcfg_cache_more">%1$d more folders (all are in the export)</string>
+    <string name="fleetcfg_cache_measured">Measured %1$s</string>
+    <string name="fleetcfg_cache_measuring">Measuring in the background…</string>
+    <string name="fleetcfg_cache_remeasure">Re-measure</string>
+    <string name="fleetcfg_cache_clear">Clear cache folder</string>
+    <string name="fleetcfg_cache_clear_confirm">Confirm: clear the cache folder</string>
+    <string name="fleetcfg_cache_clear_note">Deletes what is in cache and the external cache. Data is not touched.</string>
+    <string name="fleetcfg_cache_cancel">Cancel</string>
+    <string name="fleetcfg_cache_cleared">Cache folder cleared.</string>
+    <string name="fleetcfg_cache_site_clear">Clear</string>
+    <string name="fleetcfg_cache_site_clear_confirm">Confirm: clear this site\'s storage</string>
+    <string name="fleetcfg_cache_site_cleared">Site storage of %1$s cleared.</string>
+    <string name="fleetcfg_cache_copy_md">Copy as Markdown</string>
+    <string name="fleetcfg_cache_copied">Report copied to the clipboard.</string>
+    <string name="fleetcfg_cache_copy_failed">The clipboard refused the report.</string>
+    <string name="fleetcfg_cache_share_csv">Share CSV</string>
+    <string name="fleetcfg_cache_share_json">Share JSON</string>
+</resources>

@@ -16,6 +16,7 @@
   var S = root.MediaSync || (typeof require === 'function' ? require('./media-sync.js') : null);
   var MOVIE_KEY = 'cmc_sources_v1', USER_KEY = 'cmc_user_sources_v1';
   var ACCOUNT_INTENT = 'intent:#Intent;action=com.diegonmarcos.cloudaccount.OPEN;package=com.diegonmarcos.cloudaccount;end';
+  // #2031 Cache & Data sits right before Perms: the shared native page of libs:ui-nav-bars (storage figures, folders, export), opened like Agents.
   // #1630 the fleet tail after the `|`: Agents, Perms, Logcat, X-Ray App, About. Agents, Logcat and X-Ray App are the shared native pages of
   // libs:ui-nav-bars (FleetConfigsActivity, whose own strip carries the same tail): a tap here fires an intent: URI addressed to this app's own
   // package (no Kotlin in this app), the tab id travels as the fleet_configs_page extra. Perms and About stay this page's own HTML pages.
@@ -45,6 +46,7 @@
     { id: 'apify', label: 'Apify', icon: '⚡', special: true },
     { id: 'general', label: 'General', icon: '⚙', special: true },
     { id: 'agents', label: 'Agents', icon: '✦', special: true, native: true, sep: true },
+    { id: 'cache', label: 'Cache & Data', icon: '▣', special: true, native: true },
     { id: 'perms', label: 'Perms', icon: '🛡', special: true },
     { id: 'logcat', label: 'Logcat', icon: '▤', special: true, native: true },
     { id: 'xray', label: 'X-Ray App', icon: '◎', special: true, native: true },

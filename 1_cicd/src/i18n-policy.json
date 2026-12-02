@@ -105,6 +105,9 @@
     "ab_cloud-libs-shared/libs/wifi": {
       "base_language": "host"
     },
+    "ab_cloud-libs-shared/libs/ui-nav-bars": {
+      "base_language": "host"
+    },
     "ab_cloud-libs-shared/libs/clock-tools": {
       "base_language": "host"
     },

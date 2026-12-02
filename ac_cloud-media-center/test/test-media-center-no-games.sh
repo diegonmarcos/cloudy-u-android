@@ -45,7 +45,7 @@ ok(!/^jni\s*=|^ndk-context\s*=/m.test(cargo) && !/name = "cloud-media-center"[\s
 const OLD = par.media_center_bottom_nav_before_games;
 ok(JSON.stringify(bottom) === JSON.stringify(OLD), 'the other bottom-nav entries are unchanged and in order: ' + OLD.join(', '));
 const cfg = C.TABS.map((t) => t.id);
-ok(JSON.stringify(cfg) === JSON.stringify(['music', 'videos', 'gallery', 'books', 'feed', 'movies', 'library', 'apify', 'general', 'agents', 'perms', 'logcat', 'xray', 'about']), 'the Configs tabs are unchanged');
+ok(JSON.stringify(cfg) === JSON.stringify(['music', 'videos', 'gallery', 'books', 'feed', 'movies', 'library', 'apify', 'general', 'agents', 'cache', 'perms', 'logcat', 'xray', 'about']), 'the Configs tabs are unchanged');
 ok(fs.existsSync(path.join(web, 'library/index.html')), 'the Library page file is kept');
 OLD.forEach((id) => ok(fs.existsSync(path.join(web, id, 'index.html')), 'page kept: ' + id));
 process.exit(fails.length ? 1 : 0);

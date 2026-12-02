@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudcalc.ui
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bluetooth
@@ -70,6 +71,7 @@ object IconCatalog {
         "info" -> Icons.Filled.Info
         "science" -> Icons.Filled.Science
         "memory" -> Icons.Filled.Memory
+        "storage" -> Icons.Filled.Storage   // #2031 Configs > Cache & Data
         "functions" -> Icons.Filled.Functions
         "bolt" -> Icons.Filled.Bolt
         "straighten" -> Icons.Filled.Straighten
