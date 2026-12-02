@@ -180,7 +180,7 @@
     {
      "tool": "devops.build.secrets_status",
      "tree": "c3_ops net.security.devops_build_secrets_status",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
@@ -210,19 +210,19 @@
     {
      "tool": "devops.secrets.list",
      "tree": "c3_ops net.security.devops_secrets_list",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
      "tool": "devops.secrets.set",
      "tree": "c3_ops net.security.devops_secrets_set",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
      "tool": "devops.secrets.delete",
      "tree": "c3_ops net.security.devops_secrets_delete",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
@@ -740,9 +740,9 @@
     },
     {
      "tool": "devops.caddy.cert_repair",
-     "tree": "c3_ops net.dns.devops_caddy_cert_repair",
-     "route": "/ops/net/dns <- /cloud-data/dns-services /cloud-data/caddy-routes",
-     "node": "ops/net/dns"
+     "tree": "c3_network net_dns.devops_caddy_cert_repair",
+     "route": "/network/net_dns <- /cloud-data/dns-services /cloud-data/caddy-routes",
+     "node": "network/net_dns"
     },
     {
      "tool": "obs.debug.docker_logs_search",
@@ -1002,43 +1002,43 @@
     {
      "tool": "sec.all",
      "tree": "c3_ops net.security.sec_all",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
      "tool": "sec.scan",
      "tree": "c3_ops net.security.sec_scan",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
      "tool": "sec.docker",
      "tree": "c3_ops net.security.sec_docker",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
      "tool": "sec.ssh_keys",
      "tree": "c3_ops net.security.sec_ssh_keys",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
      "tool": "sec.tokens",
      "tree": "c3_ops net.security.sec_tokens",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
      "tool": "sec.topology",
      "tree": "c3_ops net.security.sec_topology",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
      "tool": "sec.secrets_status",
      "tree": "c3_ops net.security.sec_secrets_status",
-     "route": "/ops/net/security <- /security/* /cloud-data/topology/security /files/secrets/:",
+     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
      "node": "ops/net/security"
     },
     {
