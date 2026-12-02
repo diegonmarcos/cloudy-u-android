@@ -2196,6 +2196,26 @@
    ],
    "endpoints": [
     {
+     "id": "op:sim/allowance-set",
+     "kind": "op",
+     "name": "sim/allowance-set",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sim/SimAllowanceApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:sim/allowances",
+     "kind": "op",
+     "name": "sim/allowances",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sim/SimAllowanceApi.kt",
+     "callers": []
+    },
+    {
      "permission": null,
      "level": "none",
      "source": "ac_cloud-dialer/app/src/main/AndroidManifest.xml",
