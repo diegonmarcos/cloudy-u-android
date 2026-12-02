@@ -6674,10 +6674,13 @@ class MailRepository(
         window: OfflineWindow,
         limit: OfflineAttachmentLimit,
         nowMillis: Long = System.currentTimeMillis(),
+        // #2039 (audit #2029 B5) the IMAP fill obeys the same device conditions as the JMAP full sync, and the day's metered budget
+        conditions: () -> PrefetchConditions = { PrefetchConditions.UNRESTRICTED },
+        meteredLeft: Int = Int.MAX_VALUE,
     ): OfflineSyncResult {
         // #1869 step 11: as in [fullSync], the queued read states first.
         runCatching { flushReadQueue(credentials) }
-        return syncSerial.withLock { OfflineSync(offlinePort(credentials)).run(window, limit, nowMillis) }
+        return syncSerial.withLock { OfflineSync(offlinePort(credentials)).run(window, limit, nowMillis, conditions, meteredLeft) }
     }
 
     // ---- Background full sync (#1768) -------------------------------------------------------
@@ -6694,11 +6697,12 @@ class MailRepository(
         conditions: () -> PrefetchConditions,
         stopRequested: () -> Boolean = { false },
         nowMillis: Long = System.currentTimeMillis(),
+        meteredBodiesLeft: Int = Int.MAX_VALUE,
     ): FullSyncResult {
         val port = fullSyncPort(credentials, window, limit)
         // #1869 step 11: read states queued offline go first, before any header sync can read the server's older ones.
         runCatching { flushReadQueue(credentials) }
-        return syncSerial.withLock { FullSync(port, conditions, policy, bodyCapBytes = bodyCacheLimit.bytes, stopRequested = stopRequested).run(window, nowMillis) }
+        return syncSerial.withLock { FullSync(port, conditions, policy, bodyCapBytes = bodyCacheLimit.bytes, stopRequested = stopRequested, meteredBodiesLeft = meteredBodiesLeft).run(window, nowMillis) }
     }
 
     /** Bytes of downloaded attachments one account holds (Configs shows it per account). */

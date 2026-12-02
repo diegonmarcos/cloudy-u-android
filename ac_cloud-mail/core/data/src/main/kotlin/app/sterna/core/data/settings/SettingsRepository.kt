@@ -298,6 +298,14 @@ class SettingsRepository(context: Context) {
         dataStore.edit { it[KEY_OFFLINE_LAST_SYNC] = millis }
     }
 
+    /** #2039 the day ([app.sterna.core.data.mail.MeteredDayBudget.dayKey]) and the message bodies the background offline fill
+     *  fetched on a metered link that day. */
+    val meteredBodiesToday: Flow<Pair<Long, Int>> = dataStore.data.map { (it[KEY_METERED_BODIES_DAY] ?: -1L) to (it[KEY_METERED_BODIES_USED] ?: 0) }
+
+    suspend fun setMeteredBodies(day: Long, used: Int) {
+        dataStore.edit { it[KEY_METERED_BODIES_DAY] = day; it[KEY_METERED_BODIES_USED] = used }
+    }
+
     /** Reading text size for the message body. */
     val messageTextSize: Flow<MessageTextSize> = dataStore.data.map { prefs ->
         prefs[KEY_MESSAGE_TEXT_SIZE]?.let { runCatching { MessageTextSize.valueOf(it) }.getOrNull() }
@@ -597,6 +605,8 @@ class SettingsRepository(context: Context) {
         private val KEY_OFFLINE_ATTACHMENTS = stringPreferencesKey("offline_attachment_limit")
         private val KEY_OFFLINE_ATTACHMENT_POLICY = stringPreferencesKey(OFFLINE_ATTACHMENT_POLICY_KEY)
         private val KEY_OFFLINE_LAST_SYNC = longPreferencesKey("offline_last_sync")
+        private val KEY_METERED_BODIES_DAY = longPreferencesKey("metered_bodies_day")
+        private val KEY_METERED_BODIES_USED = intPreferencesKey("metered_bodies_used")
         private val KEY_CONTACT_SUGGESTIONS = booleanPreferencesKey("contact_suggestions")
         private val KEY_HAS_SEEN_WELCOME = booleanPreferencesKey("has_seen_welcome")
         private val KEY_HAS_PRIMED_CONTACTS = booleanPreferencesKey("has_primed_contacts")

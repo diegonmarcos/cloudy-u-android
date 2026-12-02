@@ -53,7 +53,8 @@ def check(root, ok):
     # O2
     ok("return BrowserHostHooks.intercept?.invoke(r)" in frag, "O2 the shared host serves through the hook, after the tracker block")
     ok("var intercept" in hooks and "var gpuPage" in hooks and "var action" in hooks, "O2 the hooks default to nothing")
-    ok("BrowserHostHooks.intercept = { req -> SiteMirrorStore.intercept(app, pinned(app), req) }" in off, "O2 the app plugs web-core's store in")
+    # #2039 the hook now passes PinNetRule first (metered = only what the copy holds); the store is still what serves the copy
+    ok("BrowserHostHooks.intercept = { req -> if (handToCopy(app, req)) SiteMirrorStore.intercept(app, pinned(app), req) else null }" in off, "O2 the app plugs web-core's store in")
     # O3
     menu = {m["id"]: m for m in b["menu"]["items"]}
     # #1856 the owner ordered Pin this site offline and Download full site out of the page menu (test-browser-tools-regroup.sh lists them as the only authorised removals); the engine behind them stays

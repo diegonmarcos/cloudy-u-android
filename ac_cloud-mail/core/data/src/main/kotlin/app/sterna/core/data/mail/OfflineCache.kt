@@ -117,16 +117,75 @@ interface OfflineSyncPort {
     suspend fun evictOlderThan(cutoffMillis: Long): Int
 }
 
-data class OfflineSyncResult(val fetched: Int, val evicted: Int)
+/** [pending] (#2039) messages of the window this pass left for a later one (its budget was spent); [metered] the pass ran on a
+ *  metered link, so [fetched] counts against the day's metered budget ([MeteredDayBudget]). */
+data class OfflineSyncResult(val fetched: Int, val evicted: Int, val pending: Int = 0, val metered: Boolean = false)
+
+/**
+ * #2039 (audit #2029 B5) what one IMAP offline pass may fetch: the same device conditions as the JMAP full sync
+ * ([PrefetchConditions]). No network or battery saver: nothing. A metered link: text bodies only (no attachment), at most
+ * [FULL_SYNC_METERED_TEXT_PER_RUN] messages and never more than what the day's metered budget has left ([meteredLeft]).
+ * Unmetered: the whole window, attachments up to [limit].
+ */
+data class ImapOfflineBudget(val maxMessages: Int, val attachmentMaxBytes: Long)
+
+fun imapOfflineBudget(c: PrefetchConditions, limit: OfflineAttachmentLimit, meteredLeft: Int): ImapOfflineBudget = when {
+    !c.connected || c.batterySaver -> ImapOfflineBudget(0, 0L)
+    !c.unmetered -> ImapOfflineBudget(minOf(FULL_SYNC_METERED_TEXT_PER_RUN, meteredLeft.coerceAtLeast(0)), 0L)
+    else -> ImapOfflineBudget(Int.MAX_VALUE, limit.bytes)
+}
 
 class OfflineSync(private val port: OfflineSyncPort, private val batch: Int = 50) {
-    suspend fun run(window: OfflineWindow, limit: OfflineAttachmentLimit, nowMillis: Long): OfflineSyncResult {
+    /** [conditions] is read at the start and before every batch (#2039); a link that goes away or battery saver ends the pass. */
+    suspend fun run(
+        window: OfflineWindow,
+        limit: OfflineAttachmentLimit,
+        nowMillis: Long,
+        conditions: () -> PrefetchConditions = { PrefetchConditions.UNRESTRICTED },
+        meteredLeft: Int = Int.MAX_VALUE,
+    ): OfflineSyncResult {
         val cutoff = window.cutoffMillis(nowMillis)
         val evicted = if (cutoff != null) port.evictOlderThan(cutoff) else 0
+        val c0 = conditions()
+        val budget = imapOfflineBudget(c0, limit, meteredLeft)
+        val metered = c0.connected && !c0.unmetered
+        if (budget.maxMessages <= 0) return OfflineSyncResult(fetched = 0, evicted = evicted, metered = metered)
         val ids = port.idsInWindow(cutoff)
         val cached = port.cachedIds(ids)
         val missing = ids.filter { it !in cached }
-        missing.chunked(batch).forEach { port.fetchAndStore(it, limit.bytes) }
-        return OfflineSyncResult(fetched = missing.size, evicted = evicted)
+        val take = missing.take(budget.maxMessages)
+        var fetched = 0
+        for (chunk in take.chunked(batch)) {
+            val c = conditions()
+            if (!c.connected || c.batterySaver) break
+            // a pass that began unmetered ends when the link turns metered: the next pass runs under the metered budget
+            if (!metered && !c.unmetered) break
+            port.fetchAndStore(chunk, if (metered) 0L else budget.attachmentMaxBytes)
+            fetched += chunk.size
+        }
+        return OfflineSyncResult(fetched = fetched, evicted = evicted, pending = missing.size - fetched, metered = metered)
     }
+}
+
+/**
+ * #2039 (audit #2029 B5) the DAY's metered budget of the background offline fill, on top of the per-run counts: a metered
+ * link fetches at most [BODIES_PER_DAY] message bodies per day (build.json::mail_cache.bodies.metered_per_day), every
+ * account and both paths (JMAP full sync, IMAP offline fill) together; past it the fill waits for unmetered Wi-Fi or the
+ * next day, and no continuation is queued. Headers and new-mail fetch are not counted (they stay on any link).
+ */
+object MeteredDayBudget {
+    const val BODIES_PER_DAY = 1000
+    private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+
+    /** The local day [nowMillis] falls on (days since the epoch in [zone]). */
+    fun dayKey(nowMillis: Long, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): Long =
+        Math.floorDiv(nowMillis + zone.getOffset(nowMillis), DAY_MILLIS)
+
+    /** Bodies a metered link may still fetch [today]; what was stored for another day does not count. */
+    fun left(storedDay: Long, storedUsed: Int, today: Long, perDay: Int = BODIES_PER_DAY): Int =
+        (perDay - (if (storedDay == today) storedUsed else 0)).coerceAtLeast(0)
+
+    /** The day's usage after a pass that fetched [fetched] bodies on a metered link. */
+    fun after(storedDay: Long, storedUsed: Int, today: Long, fetched: Int): Int =
+        (if (storedDay == today) storedUsed else 0) + fetched.coerceAtLeast(0)
 }
