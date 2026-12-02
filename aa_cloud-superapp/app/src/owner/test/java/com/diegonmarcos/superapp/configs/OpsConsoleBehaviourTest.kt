@@ -45,6 +45,21 @@ class OpsConsoleBehaviourTest : KitPageHarness() {
 
     private val brokerOnly = ShellStatus(true, true, "local-server", "ok", 1_000L, adb = AdbLink.WIRELESS_OFF)
 
+    /**
+     * The terminal's palette and its destructive-command rules are the shell declaration, a fleet-private served dataset since #1566
+     * (fleet/shell-allowlist, no longer an APK asset; not served = deny-all and no rules). A unit test has no Cloud Store provider, so the
+     * REAL private copy CI materialises (1_cicd/src/data/fleet-private-paths.json: fleet-private-data/shell-allowlist.json) is placed as
+     * the client's last-known-good copy, the one the reader falls back to: the terminal reads exactly what production reads. Without it
+     * T1 could only ever see an empty rule list (red since #1566).
+     */
+    @org.junit.Before fun seedShellDeclaration() {
+        val src = File("../../fleet-private-data/shell-allowlist.json")
+        assertTrue("the fleet-private shell declaration is materialised (.github/actions/fleet-private) at ${src.absolutePath}", src.isFile)
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        val dir = File(ctx.filesDir, "fleetdata-lkg").apply { mkdirs() }
+        File(dir, "shared__fleet__shell-allowlist.json").writeText(src.readText())
+    }
+
     @Test fun `T1 destructive commands wait for confirmation`() {
         showKit { AdbTerminal(brokerOnly, onReconnect = {}) }
         compose.onNodeWithTag("term:input").performTextInput("pm clear com.example.x")
