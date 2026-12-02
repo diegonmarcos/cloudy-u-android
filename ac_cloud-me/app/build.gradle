@@ -94,6 +94,24 @@ checkPages = { sectionId, pages, dir ->
 // runtime through libs:bottomnav's NavDecl together with UI_SECTIONS_B64.
 def uiBottomNav       = (buildJson.ui.bottom_nav ?: []).join(',')
 def uiDefaultSection  = (buildJson.ui.default_section ?: '').toString()
+// #2043 ui.bottom_nav_paging: the bar in pages of icons, read at runtime by NavDecl (NavPaging). The same rules as
+// NavBarPages.problems, so a bad split fails here instead of falling back to one page on the phone: one of icons_per_page (>= 1)
+// or pages; explicit pages name every ui.bottom_nav id exactly once, no other id, and no page is empty.
+def uiPaging = buildJson.ui.bottom_nav_paging ?: [:]
+if (uiPaging) {
+    def barIds = (buildJson.ui.bottom_nav ?: []).collect { it.toString() }
+    if (uiPaging.containsKey('icons_per_page') && uiPaging.containsKey('pages')) throw new GradleException("ui.bottom_nav_paging declares both icons_per_page and pages; declare one")
+    if (uiPaging.containsKey('icons_per_page') && !(uiPaging.icons_per_page instanceof Integer && uiPaging.icons_per_page >= 1)) throw new GradleException("ui.bottom_nav_paging.icons_per_page is ${uiPaging.icons_per_page}, a page holds at least 1 icon")
+    if (uiPaging.containsKey('pages')) {
+        def pg = uiPaging.pages
+        if (!(pg instanceof List) || pg.isEmpty() || pg.any { !(it instanceof List) || it.isEmpty() }) throw new GradleException("ui.bottom_nav_paging.pages is not a list of non-empty id lists")
+        def named = pg.flatten().collect { it.toString() }
+        named.countBy { it }.findAll { it.value > 1 }.each { id, n -> throw new GradleException("ui.bottom_nav_paging.pages names '${id}' ${n} times; every ui.bottom_nav id is on exactly one page") }
+        named.findAll { !(it in barIds) }.each { throw new GradleException("ui.bottom_nav_paging.pages names '${it}', which is not a ui.bottom_nav id") }
+        barIds.findAll { !(it in named) }.each { throw new GradleException("ui.bottom_nav_paging.pages leaves ui.bottom_nav id '${it}' on no page") }
+    }
+}
+def uiBottomNavPagingB64 = uiPaging ? b64(uiPaging) : ''
 // ui.settings: the section ids drawn as the visible Settings entries at the top right (Profile, Configs).
 def uiSettings        = (buildJson.ui.settings ?: []).join(',')
 (buildJson.ui.settings ?: []).each { id ->
@@ -275,6 +293,7 @@ android {
         buildConfigField "String", "UI_SECTIONS_B64",      "\"${uiSectionsB64}\""
         buildConfigField "String", "UI_BOTTOM_NAV",        "\"${uiBottomNav}\""
         buildConfigField "String", "UI_DEFAULT_SECTION",   "\"${uiDefaultSection}\""
+        buildConfigField "String", "UI_BOTTOM_NAV_PAGING_B64", "\"${uiBottomNavPagingB64}\""
         buildConfigField "String", "UI_SETTINGS",          "\"${uiSettings}\""
         buildConfigField "String", "UI_EXTERNAL_APPS_B64", "\"${uiExternalAppsB64}\""
         buildConfigField "String", "UI_EXTERNAL_LINKS_B64", "\"${uiExternalLinksB64}\""

@@ -42,7 +42,7 @@ import java.io.File
  *
  * The REAL page runs here: WebPageFragment added into the content host the shell configured exactly as ShellActivity does, its own
  * WebView (CloudWeb, inside its PullDownToRefresh box) scrolled through its own View scroll.
- * Mutation: .github/workflows/webview-chrome-2045-mutation.yml (superapp-shell-unwired: the content host's scroll is no longer hooked).
+ * Mutation: .github/workflows/webview-chrome-2045-mutation.yml (superapp-scroll-unmeasured: the island no longer answers a scroll measured in the content host).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h800dp-xxhdpi")
@@ -100,8 +100,18 @@ class WebPageScrollCollapse2045Test {
         return w
     }
 
+    /**
+     * The page's own View scroll, then the window's scroll notification as the frame after it delivers it on a phone
+     * (ViewRootImpl.draw calls ViewTreeObserver.dispatchOnScrollChanged once a view scrolled). Robolectric draws no frame, and its
+     * WebView has no content, so neither of the island driver's two channels (that frame's notification, or the direct listener it
+     * puts on a view that can scroll) would fire here on its own; the notification is delivered by hand, exactly once per scroll.
+     */
     private fun scrollPage(w: WebView, y: Int) {
-        compose.runOnUiThread { w.scrollTo(0, y); assertEquals("the page did not scroll", y, w.scrollY) }
+        compose.runOnUiThread {
+            w.scrollTo(0, y)
+            assertEquals("the page did not scroll", y, w.scrollY)
+            android.view.ViewTreeObserver::class.java.getDeclaredMethod("dispatchOnScrollChanged").apply { isAccessible = true }.invoke(w.viewTreeObserver)
+        }
         compose.waitForIdle()
     }
 
