@@ -30,6 +30,7 @@
     "triggering": "Being built once in ab_cloud-libs-shared/libs/ops — Dagu POST /api/v1/dags/{name}/start with a fresh client_credentials token per run, plus a server-side GHA dispatch proxy. Morpheus will call that client rather than grow a second one to keep in sync with Authelia. Until then the Workflows tab shows Dagu's own Start button, which does work.",
     "live_probe_results": "The Health tab shows DECLARATIONS. Live results come from the cloud-health-*.sh family, scheduled by Dagu and published to ntfy. A green tile drawn here would be a colour with nothing behind it."
   },
+  "tests": {"_doc": "#2045 read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds: the JVM suite in app/src/test (the dashboard's hide-on-scroll test, Robolectric), through build.sh test.", "unit": {"task": ":app:testDebugUnitTest", "enabled": true}},
   "android": {
     "application_id": "com.diegonmarcos.morpheus",
     "_doc_application_id": "NEW app, so there is no update chain to break — but the fleet updater identifies apps by package id, so this is fixed from the first publish. The obvious mirror of com.diegonmarcos.watchdog.",

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned'
         required: true
 permissions:
   contents: read
@@ -36,6 +36,7 @@ jobs:
           C3_UNIT = "cd {dir} && ./build.sh unit"
           MAIL = "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt"
           WATCHDOG = "ac_c3-watchdog/app/src/main/java/com/diegonmarcos/watchdog/MainActivity.kt"
+          MORPHEUS = "ac_c3-morpheus/app/src/main/java/com/diegonmarcos/morpheus/MainActivity.kt"
           STORE = "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/GamesPage.kt"
           LEGS = {
               # the Chronos WebView is never attached to the chrome's collapse (the code before #2045)
@@ -95,6 +96,15 @@ jobs:
               "watchdog-menu-pinned": dict(dir="ac_c3-watchdog", run=ENGINE, cls="DashboardScrollHide2045Test",
                   test="the dashboard hides its chrome on a downward scroll and shows it on an upward one",
                   edits=[(WATCHDOG, "hidden = !collapse.firstRowVisible) {", "hidden = false) {")]),
+              # the Morpheus WebView is never attached to the chrome's collapse
+              "morpheus-unbridged": dict(dir="ac_c3-morpheus", run=ENGINE, cls="TabsScrollHide2045Test",
+                  test="a web tab hides the tab row on a downward scroll and shows it on an upward one",
+                  edits=[(MORPHEUS, "                                    ChromeWebScroll.attach(this, collapse)\n", ""),
+                         (MORPHEUS, "                            update = { ChromeWebScroll.attach(web ?: it, collapse) },\n", "")]),
+              # the tab row no longer follows the collapse
+              "morpheus-tabs-pinned": dict(dir="ac_c3-morpheus", run=ENGINE, cls="TabsScrollHide2045Test",
+                  test="a web tab hides the tab row on a downward scroll and shows it on an upward one",
+                  edits=[(MORPHEUS, "hidden = !collapse.firstRowVisible) {", "hidden = false) {")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:

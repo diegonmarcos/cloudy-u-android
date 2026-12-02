@@ -37,6 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.testTag
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
+import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
+import com.diegonmarcos.superapp.bottomnav.NavChromeScroll
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsMenu
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -69,6 +73,11 @@ import org.json.JSONObject
  */
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        /** #2045 the test tag of the tab row (the screen's nav chrome), the part that hides on a downward scroll of a web tab. */
+        const val TABS_TAG = "morpheus:tabs"
+    }
+
     private var web: WebView? = null
     /** Non-null while a notice replaces the page; the WebView is then GONE, as before. */
     private var notice by mutableStateOf<String?>(null)
@@ -96,7 +105,13 @@ class MainActivity : AppCompatActivity() {
             CloudKitTheme(palette) {
                 val p = LocalKitPalette.current
                 LaunchedEffect(Unit) { select(Tab.WORKFLOWS) }
+                // #2045 the tab row hides on a downward scroll of the page and comes back on an upward one, like the nav chrome of every page
+                // of the fleet: the screen owns the fleet's ONE chrome collapse (NavChromeScroll, the scroll policy in force), the WebView's
+                // scroll is bridged to it (libs:bottomnav ChromeWebScroll, before the first load and on every composition) and the row is
+                // drawn through ChromeBarVisibility. Never setOnTouchListener / setOnScrollChangeListener on the WebView: the bridge holds both.
+                NavChromeScroll { collapse ->
                 Column(Modifier.fillMaxSize().background(p.surface)) {
+                    ChromeBarVisibility(Modifier.testTag(TABS_TAG), hidden = !collapse.firstRowVisible) {
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         Tab.values().forEach { t ->
                             Button(
@@ -110,6 +125,7 @@ class MainActivity : AppCompatActivity() {
                         // #1352 Configs ▸ General / ▸ About (libs:ui-nav-bars)
                         FleetConfigsMenu(tint = p.accent)
                     }
+                    }
                     Box(Modifier.fillMaxWidth().weight(1f)) {
                         AndroidView(
                             modifier = Modifier.fillMaxSize(),
@@ -117,6 +133,16 @@ class MainActivity : AppCompatActivity() {
                                 CloudWeb.create(ctx, WebProfile.APP_PAGE).apply {   // Dagu and Paca: fleet SPAs
                                     setBackgroundColor(p.surface.toArgb())
                                     webViewClient = object : CloudWebClient(WebProfile.APP_PAGE) {
+                                        /** #2045 the inner-scroller reporter, in every loaded page (Dagu and Paca scroll containers). */
+                                        override fun onPageFinished(view: WebView?, url: String?) {
+                                            super.onPageFinished(view, url)
+                                            view?.let { ChromeWebScroll.inject(it) }
+                                        }
+
+                                        override fun onRecovered(dead: WebView, fresh: WebView?) {
+                                            if (fresh != null) { if (web === dead) web = fresh; ChromeWebScroll.attach(fresh, collapse) }
+                                        }
+
                                         override fun onReceivedError(
                                             view: WebView?, req: WebResourceRequest?, err: WebResourceError?
                                         ) {
@@ -128,8 +154,11 @@ class MainActivity : AppCompatActivity() {
                                         }
                                     }
                                     web = this
+                                    // the bridge's JavaScript interface must exist BEFORE the first load
+                                    ChromeWebScroll.attach(this, collapse)
                                 }
                             },
+                            update = { ChromeWebScroll.attach(web ?: it, collapse) },
                         )
                         // Scrollable, because these notices are long on purpose: an
                         // explanation that is cut off at the fold explains nothing.
@@ -144,6 +173,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     }
+                }
                 }
             }
         }
