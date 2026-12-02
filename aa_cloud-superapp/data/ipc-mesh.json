@@ -2203,7 +2203,9 @@
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
      "level": "signature",
      "source": "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sim/SimAllowanceApi.kt",
-     "callers": []
+     "callers": [
+      "aa_cloud-superapp"
+     ]
     },
     {
      "id": "op:sim/allowances",
@@ -2213,7 +2215,9 @@
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
      "level": "signature",
      "source": "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sim/SimAllowanceApi.kt",
-     "callers": []
+     "callers": [
+      "aa_cloud-superapp"
+     ]
     },
     {
      "permission": null,
