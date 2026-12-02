@@ -55,7 +55,7 @@ class GeneralTabOwnedTest {
 
     @Test fun a_declaration_naming_a_tab_is_filtered_by_rule_not_by_name() {
         FleetConfigsExtensions.register(FleetConfigsTab("custom", "Custom", "x") { })
-        val d = FleetConfigs.parse("""{"general":{"sections":[{"id":"perms"},{"id":"agents"},{"id":"about"},{"id":"xray"},{"id":"logcat"},{"id":"custom"},{"id":"battery"}]}}""")
+        val d = FleetConfigs.parse("""{"general":{"sections":[{"id":"perms"},{"id":"agents"},{"id":"about"},{"id":"xray"},{"id":"logcat"},{"id":"cache"},{"id":"custom"},{"id":"battery"}]}}""")
         assertEquals(listOf("update", "battery"), d.general.map { it.id })
     }
 

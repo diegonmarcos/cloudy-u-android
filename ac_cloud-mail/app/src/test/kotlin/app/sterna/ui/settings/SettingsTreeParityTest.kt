@@ -56,6 +56,9 @@ class SettingsTreeParityTest {
 
     private val oldFleetPages = listOf("general", "agents", "perms", "logcat", "xray", "about")
 
+    /** #2031 the strip today: Cache & Data joined it right before Perms; every former page is still there, in its former order. */
+    private val fleetPages = listOf("general", "agents", "cache", "perms", "logcat", "xray", "about")
+
     /** Everything both menus had, as the keys [settingsTreeReach] holds. */
     private fun expectedKeys(): Set<String> =
         (oldRoutes.filter { it != "hub" && !it.contains("{") } + oldHubRows + oldFleetPages.map { "fleet/$it" } +
@@ -141,7 +144,8 @@ class SettingsTreeParityTest {
         assertEquals(listOf("appearance", "reading", "inline:navigation"), SETTINGS_TREE.first { it.id == "ui" }.children.map { it.route })
         val app = SETTINGS_TREE.first { it.id == "app" }.children.map { it.route }
         assertEquals(listOf("notifications", "privacy", "storage", "backup", "update"), app.take(5))
-        assertEquals(oldFleetPages.map { "fleet/$it" }, app.filter { it.startsWith("fleet/") })
+        assertEquals(fleetPages.map { "fleet/$it" }, app.filter { it.startsWith("fleet/") })
+        assertEquals(oldFleetPages, fleetPages - "cache")
         // #1828 the app's own About rows now live on the ONE About page (fleet/about), drawn above the fleet's About body.
         val about = SETTINGS_TREE.first { it.id == "app" }.children.first { it.route == "fleet/about" }
         assertEquals(listOf("url:version", "url:source", "url:license", "url:author"), about.children.map { it.route })
@@ -206,8 +210,9 @@ class SettingsTreeParityTest {
         assertTrue("cannot read ${ext.path}", ext.isFile)
         val tail = Regex("""TAIL_IDS: List<String> = listOf\(([^)]*)\)""").find(ext.readText())!!.groupValues[1]
             .let { Regex(""""([a-z_]+)"""").findAll(it).map { m -> m.groupValues[1] }.toList() }
-        assertEquals(tail, oldFleetPages)
-        assertEquals(oldFleetPages, FLEET_PAGE_IDS)
+        assertEquals(tail, fleetPages)
+        assertEquals(fleetPages, FLEET_PAGE_IDS)
+        assertEquals("perms", fleetPages[fleetPages.indexOf("cache") + 1])
         val tree = TREE.readText()
         for (needle in listOf("FleetConfigsPageBody(", "isFleetConfigsPage(", "FleetConfigsExtensions.withTail(")) assertTrue("SettingsTree.kt no longer uses $needle", needle in tree)
     }

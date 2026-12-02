@@ -83,7 +83,7 @@ fun ToolsShell(model: ToolsModel) {
             Decl.SECTION_MLS -> MlsPage(model.mls, pageId ?: Decl.PAGE_ML_LITE, model.mlsNote)
             Decl.SECTION_SENSORS -> SensorsPage(pageId ?: Decl.PAGE_SENSORS_INBUILT, model.sensorsJson)
             Decl.SECTION_SETTINGS -> when (pageId) {
-                "perms", "about", "agents", "logcat", "xray" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId)
+                "perms", "about", "agents", "cache", "logcat", "xray" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId)   // #2031 Cache & Data
                 else -> SettingsPage(model)
             }
             else -> {}
@@ -101,7 +101,7 @@ fun ToolsLoadingShell() {
     var section by remember { mutableStateOf(Decl.nav.default()?.id ?: Decl.nav.bottomNav.firstOrNull().orEmpty()) }
     var page by remember { mutableStateOf<String?>(null) }
     ToolsChrome(section, page, onOpen = { s, p -> section = s; page = p }) { s, pageId ->
-        if (s == Decl.SECTION_SETTINGS && pageId in setOf("perms", "about", "agents", "logcat", "xray")) {
+        if (s == Decl.SECTION_SETTINGS && pageId in setOf("perms", "about", "agents", "cache", "logcat", "xray")) {
             com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId!!)
         } else {
             Box(Modifier.fillMaxSize().padding(ToolsMetrics.gap).testTag(Tags.LOADING), contentAlignment = Alignment.Center) {

@@ -245,11 +245,6 @@
             "icon": "update"
           },
           {
-            "id": "cache",
-            "label": "Cache",
-            "icon": "cached"
-          },
-          {
             "id": "layers",
             "label": "Layers",
             "icon": "layers"
@@ -260,6 +255,12 @@
             "icon": "smartphone"
           },
           {"id": "general", "label": "General", "icon": "settings"},
+          {
+            "_doc": "#2031 the fleet's Cache & Data tab, right before Perms: Cloud Nav's own page (map caches with their Clear actions) with the shared breakdown of libs:ui-nav-bars (FleetCacheSections) below it.",
+            "id": "cache",
+            "label": "Cache & Data",
+            "icon": "cached"
+          },
           {"id": "perms", "label": "Perms", "icon": "security"},
           {"id": "about", "label": "About", "icon": "info"}
         ]

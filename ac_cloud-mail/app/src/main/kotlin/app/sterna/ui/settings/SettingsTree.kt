@@ -116,8 +116,8 @@ internal const val FOCUS_SIGNATURES = "signatures"
 internal const val FOCUS_FOLDERS = "folders"
 internal const val FOCUS_OTHERS = "others"
 
-/** The fleet Configs pages, in the lib's strip order: General, then FleetConfigsExtensions.TAIL_IDS (Agents, Perms, Logcat, X-Ray App, About). */
-internal val FLEET_PAGE_IDS = listOf("general", "agents", "perms", "logcat", "xray", "about")
+/** The fleet Configs pages, in the lib's strip order: FleetConfigsExtensions.TAIL_IDS (General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About; #2031). */
+internal val FLEET_PAGE_IDS = listOf("general", "agents", "cache", "perms", "logcat", "xray", "about")
 
 private fun fleetNode(id: String, icon: ImageVector) =
     TreeNode("fleet_$id", TreeKind.FLEET, "fleet/$id", 0, icon, group = "configs")
@@ -184,6 +184,7 @@ internal val SETTINGS_TREE: List<TreeNode> = listOf(
             page("update", "update", R.string.settings_update_title, Icons.Filled.Refresh, R.string.settings_update_summary, "app"),
             fleetNode("general", Icons.Filled.Settings),
             fleetNode("agents", Icons.Filled.Hub),
+            fleetNode("cache", Icons.Filled.Storage),   // #2031 Cache & Data, right before Perms
             fleetNode("perms", Icons.Filled.Lock),
             fleetNode("logcat", Icons.Filled.Code),
             fleetNode("xray", Icons.Filled.Search),

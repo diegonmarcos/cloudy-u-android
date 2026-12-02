@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- libs:ui-nav-bars: Configs > Cache & Data (#2030 / #2031), la pestaña compartida que cada app muestra justo antes de Perms. -->
+<resources>
+    <string name="fleetcfg_cache_title">Caché y datos</string>
+    <string name="fleetcfg_cache_android">Almacenamiento de Android</string>
+    <string name="fleetcfg_cache_android_note">Como la pantalla de almacenamiento de Android cuenta esta app.</string>
+    <string name="fleetcfg_cache_android_app">App</string>
+    <string name="fleetcfg_cache_android_data">Datos</string>
+    <string name="fleetcfg_cache_android_cache">Caché</string>
+    <string name="fleetcfg_cache_by_folder">Caché por carpeta</string>
+    <string name="fleetcfg_cache_data_by_folder">Datos por carpeta</string>
+    <string name="fleetcfg_cache_sites">Almacenamiento de sitios por origen (WebView)</string>
+    <string name="fleetcfg_cache_sites_none">Ningún almacenamiento de sitios.</string>
+    <string name="fleetcfg_cache_actions">Acciones</string>
+    <string name="fleetcfg_cache_export">Exportar</string>
+    <string name="fleetcfg_cache_reading">leyendo…</string>
+    <string name="fleetcfg_cache_error">error: %1$s</string>
+    <string name="fleetcfg_cache_timeout">sin respuesta tras %1$d s</string>
+    <string name="fleetcfg_cache_last">última lectura %1$s</string>
+    <string name="fleetcfg_cache_files">%1$d archivos</string>
+    <string name="fleetcfg_cache_newest">más reciente %1$s</string>
+    <string name="fleetcfg_cache_empty">vacía</string>
+    <string name="fleetcfg_cache_more">%1$d carpetas más (todas están en la exportación)</string>
+    <string name="fleetcfg_cache_measured">Medido %1$s</string>
+    <string name="fleetcfg_cache_measuring">Midiendo en segundo plano…</string>
+    <string name="fleetcfg_cache_remeasure">Medir de nuevo</string>
+    <string name="fleetcfg_cache_clear">Vaciar la carpeta de caché</string>
+    <string name="fleetcfg_cache_clear_confirm">Confirmar: vaciar la carpeta de caché</string>
+    <string name="fleetcfg_cache_clear_note">Borra lo que hay en cache y en la caché externa. Los datos no se tocan.</string>
+    <string name="fleetcfg_cache_cancel">Cancelar</string>
+    <string name="fleetcfg_cache_cleared">Carpeta de caché vaciada.</string>
+    <string name="fleetcfg_cache_site_clear">Borrar</string>
+    <string name="fleetcfg_cache_site_clear_confirm">Confirmar: borrar el almacenamiento de este sitio</string>
+    <string name="fleetcfg_cache_site_cleared">Almacenamiento del sitio %1$s borrado.</string>
+    <string name="fleetcfg_cache_copy_md">Copiar como Markdown</string>
+    <string name="fleetcfg_cache_copied">Informe copiado al portapapeles.</string>
+    <string name="fleetcfg_cache_copy_failed">El portapapeles rechazó el informe.</string>
+    <string name="fleetcfg_cache_share_csv">Compartir CSV</string>
+    <string name="fleetcfg_cache_share_json">Compartir JSON</string>
+</resources>

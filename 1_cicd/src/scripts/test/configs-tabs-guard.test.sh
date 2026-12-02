@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# configs-tabs-guard.test — prove the Configs guard ({own tabs} | General, Agents, Perms, Logcat, X-Ray App, About; #1439, #1852) passes on the real tree and FAILS,
+# configs-tabs-guard.test — prove the Configs guard ({own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About; #1439, #1852, #2031) passes on the real tree and FAILS,
 # naming the rule, on each way an app or the shared lib can break the order. python3 and coreutils only; no build.
 set -uo pipefail
 
@@ -39,19 +39,22 @@ J='import json
 def load(p): return json.load(open(p))
 def save(p, d): json.dump(d, open(p, "w"), indent=2)
 '
-mutant "Cloud Me Configs opens on General again (shared tab before its own)" T1 "$J
-d = load('ac_cloud-me/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
-g = [p for p in s['pages'] if p['id'] == 'general'][0]; s['pages'].remove(g); s['pages'].insert(0, g); save('ac_cloud-me/build.json', d)
+# #2031 Cloud Me is named in tabs.pending until its declaration lists its page `cache` right before Perms, so a pending app cannot be the
+# fixture of a T1 / T3 mutant: Cloud Contacts (own tabs Import, Channels, then General, Perms, About) is.
+OWN=ac_cloud-contacts
+mutant "Cloud Contacts Configs opens on General again (shared tab before its own)" T1 "$J
+d = load('$OWN/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
+g = [p for p in s['pages'] if p['id'] == 'general'][0]; s['pages'].remove(g); s['pages'].insert(0, g); save('$OWN/build.json', d)
 "
-mutant "Cloud Me Configs puts About before Perms" T1 "$J
-d = load('ac_cloud-me/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
-ids = [p['id'] for p in s['pages']]; i, j = ids.index('perms'), ids.index('about'); s['pages'][i], s['pages'][j] = s['pages'][j], s['pages'][i]; save('ac_cloud-me/build.json', d)"
+mutant "Cloud Contacts Configs puts About before Perms" T1 "$J
+d = load('$OWN/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
+ids = [p['id'] for p in s['pages']]; i, j = ids.index('perms'), ids.index('about'); s['pages'][i], s['pages'][j] = s['pages'][j], s['pages'][i]; save('$OWN/build.json', d)"
 mutant "Cloud Nav's own Tracker tab after About" T1 "$J
 d = load('ac_cloud-nav/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
 t = [p for p in s['pages'] if p['id'] == 'tracker'][0]; s['pages'].remove(t); s['pages'].append(t); save('ac_cloud-nav/build.json', d)"
-mutant "Cloud Me Configs loses About" T1 "$J
-d = load('ac_cloud-me/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
-s['pages'] = [p for p in s['pages'] if p['id'] != 'about']; save('ac_cloud-me/build.json', d)"
+mutant "Cloud Contacts Configs loses About" T1 "$J
+d = load('$OWN/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
+s['pages'] = [p for p in s['pages'] if p['id'] != 'about']; save('$OWN/build.json', d)"
 mutant "Calc Configs mode order (About before X-Ray App)" T1 "$J
 d = load('ac_cloud-calc/build.json'); m = [x for x in d['ui']['modes'] if x.get('tab') == 'configs']
 i, j = d['ui']['modes'].index(m[-1]), d['ui']['modes'].index(m[-2]); d['ui']['modes'][i], d['ui']['modes'][j] = m[-2], m[-1]
@@ -60,8 +63,8 @@ mutant "Dialer General back at the front" T1 "$J
 d = load('ac_cloud-dialer/build.json'); t = d['configs_pages']['top_nav']; a = [x for x in t if x['id'] == 'general'][0]
 t.remove(a); t.insert(0, a); save('ac_cloud-dialer/build.json', d)"
 mutant "two Configs declarations disagree" T1 "$J
-d = load('ac_cloud-me/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
-d['configs_pages']['top_nav'] = s['pages'][:3]; save('ac_cloud-me/build.json', d)"
+d = load('$OWN/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
+d['configs_pages']['top_nav'] = s['pages'][:3]; save('$OWN/build.json', d)"
 mutant "the shared screen puts About before Perms" T0 "
 p = '$LIB'; s = open(p).read()
 a = '    Perms(\"perms\", \"Perms\", \"security\"),\n'; b = '    About(\"about\", \"About\", \"info\"),\n'
@@ -70,7 +73,10 @@ mutant "the shared screen drops its tab strip" T0 "
 p = '$LIB'; s = open(p).read(); n = 'FleetConfigsTabs(shown, dark)'
 assert n in s; open(p, 'w').write(s.replace(n, 'Unit // tabs gone'))"
 mutant "a conforming app stays pending (stale)" T3 "$J
-d = load('$DATA'); d['tabs']['pending']['ac_cloud-me'] = 'x' * 40; save('$DATA', d)"
+d = load('$DATA'); d['tabs']['pending']['$OWN'] = 'x' * 40; save('$DATA', d)"
+mutant "Cloud Me lists its page cache right before Perms yet stays pending (stale)" T3 "$J
+d = load('ac_cloud-me/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
+c = [p for p in s['pages'] if p['id'] == 'cache'][0]; s['pages'].remove(c); s['pages'].insert([p['id'] for p in s['pages']].index('perms'), c); save('ac_cloud-me/build.json', d)"
 mutant "pending names no app" T3 "$J
 d = load('$DATA'); d['tabs']['pending']['ac_cloud-nope'] = 'x' * 40; save('$DATA', d)"
 mutant "pending reason too short" T3 "$J
@@ -101,11 +107,62 @@ d = load('$DATA'); d['pending']['ac_cloud-camera'] = 'x' * 40; save('$DATA', d)"
 
 # #1630 the fleet-default tail: Agents, Perms, Logcat, X-Ray App, About after a | (T7)
 mutant "the lib reorders the tail (Logcat before Perms)" T7 "
-p = '$EXT'; s = open(p).read(); a = 'listOf(\"general\", \"agents\", \"perms\", \"logcat\"'; assert a in s
-open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"agents\", \"logcat\", \"perms\"'))"
+p = '$EXT'; s = open(p).read(); a = 'listOf(\"general\", \"agents\", \"cache\", \"perms\", \"logcat\"'; assert a in s
+open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"agents\", \"cache\", \"logcat\", \"perms\"'))"
 mutant "the lib moves General to the end of the tail, after About" T7 "
-p = '$EXT'; s = open(p).read(); a = 'listOf(\"general\", \"agents\", \"perms\", \"logcat\", \"xray\", \"about\")'; assert a in s
-open(p, 'w').write(s.replace(a, 'listOf(\"agents\", \"perms\", \"logcat\", \"xray\", \"about\", \"general\")'))"
+p = '$EXT'; s = open(p).read(); a = 'listOf(\"general\", \"agents\", \"cache\", \"perms\", \"logcat\", \"xray\", \"about\")'; assert a in s
+open(p, 'w').write(s.replace(a, 'listOf(\"agents\", \"cache\", \"perms\", \"logcat\", \"xray\", \"about\", \"general\")'))"
+
+# #2031 Cache & Data: every app, right before Perms, drawn by the lib with no declaration
+TAIL7='listOf(\"general\", \"agents\", \"cache\", \"perms\", \"logcat\", \"xray\", \"about\")'
+mutant "the lib moves Cache & Data after Perms" T7 "
+p = '$EXT'; s = open(p).read(); a = '$TAIL7'; assert a in s
+open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"agents\", \"perms\", \"cache\", \"logcat\", \"xray\", \"about\")'))"
+mutant "the lib moves Cache & Data before Agents" T7 "
+p = '$EXT'; s = open(p).read(); a = '$TAIL7'; assert a in s
+open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"cache\", \"agents\", \"perms\", \"logcat\", \"xray\", \"about\")'))"
+mutant "the lib drops Cache & Data from the tail" T7 "
+p = '$EXT'; s = open(p).read(); a = '$TAIL7'; assert a in s
+open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"agents\", \"perms\", \"logcat\", \"xray\", \"about\")'))"
+mutant "the declaration moves Cache & Data after Perms while the lib keeps it before" T7 "$J
+d = load('$DATA'); i = d['tabs']['tail']['ids']; i.remove('cache'); i.insert(i.index('perms') + 1, 'cache'); save('$DATA', d)"
+mutant "the tail stops building the Cache & Data tab for every app" T7 "
+p = '$EXT'; s = open(p).read(); a = 'CACHE_ID -> cacheTab(extras).let { page(it.id, it.label, it.icon) }'; assert s.count(a) == 2
+open(p, 'w').write(s.replace(a, 'CACHE_ID -> null'))"
+mutant "the generic Cache & Data page is no longer behind the tab" T7 "
+p = '$EXT'; s = open(p).read(); a = '{ dark -> FleetCachePage(dark) }'; assert a in s
+open(p, 'w').write(s.replace(a, '{ }'))"
+mutant "Cloud Calc stops declaring its Cache & Data mode" T7 "$J
+d = load('ac_cloud-calc/build.json'); d['ui']['modes'] = [m for m in d['ui']['modes'] if m.get('kind') != 'fleet_cache']; save('ac_cloud-calc/build.json', d)"
+mutant "Cloud Calc orders Cache & Data after Perms" T7 "
+p = 'ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/ui/CalcShell.kt'; s = open(p).read()
+a = '\"fleet_cache\", \"fleet_perms\"'; assert a in s
+open(p, 'w').write(s.replace(a, '\"fleet_perms\", \"fleet_cache\"'))"
+mutant "Media Center's Configs tabs lose Cache & Data" T7 "$J
+d = load('ac_cloud-media-center/build.json'); d['configs_pages']['top_nav'] = [t for t in d['configs_pages']['top_nav'] if t['id'] != 'cache']; save('ac_cloud-media-center/build.json', d)"
+mutant "Cloud Code's Configs page drops its Cache & Data button" T7 "
+p = 'ac_cloud-code/src/cloud/profile.js'; s = open(p).read(); a = '[\"cache\", \"Cache & Data\"], '; assert a in s
+open(p, 'w').write(s.replace(a, ''))"
+mutant "Cloud Notes' vault Configs puts Cache & Data after Perms" T1 "$J
+d = load('ac_cloud-notes/build.json'); p = d['vault']['configs']['pages']; ids = [x['id'] for x in p]
+i, j = ids.index('cache'), ids.index('perms'); p[i], p[j] = p[j], p[i]; save('ac_cloud-notes/build.json', d)"
+mutant "Cloud Notes' vault Configs loses Cache & Data" T7 "$J
+d = load('ac_cloud-notes/build.json'); d['vault']['configs']['pages'] = [x for x in d['vault']['configs']['pages'] if x['id'] != 'cache']; save('ac_cloud-notes/build.json', d)"
+mutant "Cloud Nav lists its own Cache page among its own tabs again (before General)" T1 "$J
+d = load('ac_cloud-nav/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
+c = [p for p in s['pages'] if p['id'] == 'cache'][0]; s['pages'].remove(c); s['pages'].insert(0, c); save('ac_cloud-nav/build.json', d)"
+
+# #2031 rule 16 field parity of the tail: Cache & Data was ADDED; the six former tabs are all there, in their former order, in the
+# declaration and in the lib, and Cache & Data is the tab right before Perms.
+if (cd "$ROOT" && python3 - "$DATA" "$EXT" <<'PY'
+import json, re, sys
+former = ["general", "agents", "perms", "logcat", "xray", "about"]
+decl = json.load(open(sys.argv[1]))["tabs"]["tail"]["ids"]
+lib = re.findall(r'"([a-z_]+)"', re.search(r"TAIL_IDS: List<String> = listOf\(([^)]*)\)", open(sys.argv[2]).read()).group(1))
+ok = decl == lib and [i for i in decl if i != "cache"] == former and decl.index("cache") + 1 == decl.index("perms") and len(decl) == len(former) + 1
+sys.exit(0 if ok else 1)
+PY
+); then ok "parity: the tail keeps its six former tabs in order and gains Cache & Data right before Perms"; else fail "parity: the tail lost or reordered a former tab, or Cache & Data is not right before Perms"; fi
 mutant "the lib puts the shared tabs before the app's own tabs" T7 "
 p = '$EXT'; s = open(p).read(); a = 'return own + tail'; assert a in s
 open(p, 'w').write(s.replace(a, 'return tail + own'))"
@@ -159,8 +216,8 @@ p = 'ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/configs/DialerConfigs
 a = 'FleetConfigsExtensions.withTail('; assert a in s; open(p, 'w').write(s.replace(a, 'listOf<Any>('))"
 mutant "Cloud Calc orders its Configs modes with Logcat before Perms" T7 "
 p = 'ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/ui/CalcShell.kt'; s = open(p).read()
-a = '\"fleet_agents\", \"fleet_perms\", \"fleet_logcat\"'; assert a in s
-open(p, 'w').write(s.replace(a, '\"fleet_agents\", \"fleet_logcat\", \"fleet_perms\"'))"
+a = '\"fleet_perms\", \"fleet_logcat\"'; assert a in s
+open(p, 'w').write(s.replace(a, '\"fleet_logcat\", \"fleet_perms\"'))"
 mutant "Cloud Calc stops declaring its X-Ray App mode" T7 "$J
 d = load('ac_cloud-calc/build.json'); d['ui']['modes'] = [m for m in d['ui']['modes'] if m.get('kind') != 'fleet_xray']; save('ac_cloud-calc/build.json', d)"
 mutant "the lib loses withTail (no | for the own hosts)" T7 "

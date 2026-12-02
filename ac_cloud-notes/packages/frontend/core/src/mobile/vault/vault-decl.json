@@ -632,6 +632,12 @@
         "native": "agents"
       },
       {
+        "id": "cache",
+        "label": "Cache & Data",
+        "icon": "folder",
+        "native": "cache"
+      },
+      {
         "id": "perms",
         "label": "Perms",
         "icon": "lock",
