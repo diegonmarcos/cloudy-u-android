@@ -40,11 +40,6 @@
           "url": null
         },
         {
-          "pkg": "com.sec.android.app.clockpackage",
-          "label": "Clock",
-          "url": null
-        },
-        {
           "pkg": "com.google.android.apps.translate",
           "label": "Translate",
           "url": "https://translate.google.com"
@@ -158,6 +153,11 @@
           "pkg": "co.mangotechnologies.clickup",
           "label": "ClickUp",
           "url": "https://app.clickup.com"
+        },
+        {
+          "pkg": "com.sec.android.app.clockpackage",
+          "label": "Clock",
+          "url": null
         },
         {
           "pkg": "com.x8bit.bitwarden",

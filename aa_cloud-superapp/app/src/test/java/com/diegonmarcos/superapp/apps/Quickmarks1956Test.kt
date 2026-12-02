@@ -37,7 +37,8 @@ class Quickmarks1956Test {
         val loose = before.getJSONObject("packages")
         for (k in loose.keys()) for (p in pkgs(loose.getJSONArray(k))) if (p !in all) lost += "$k:$p"
         val labels = phone.flatMap { g -> objs(g.optJSONArray("folders")).map { g.getString("title") + "/" + it.getString("label") } }.toSet()
-        for (k in folders.keys()) if (k !in labels) lost += "folder $k"
+        val renamed = mapOf("Data/Agenda" to "Data/Tasks")   // #2037 owner-named folder rename
+        for (k in folders.keys()) if ((renamed[k] ?: k) !in labels) lost += "folder $k"
         assertEquals(emptyList<String>(), lost)
         assertTrue("Prime Video is still in the Media Center folder", primeVideo !in members("Services · Leisure", "Media Center"))
     }

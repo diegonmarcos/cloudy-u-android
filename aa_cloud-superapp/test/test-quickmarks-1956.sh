@@ -22,7 +22,8 @@ def checks(d):
     ph, cl = view(d); r = {}
     allp = {pk(p) for g in ph for p in g.get('packages', [])} | {pk(p) for g in ph for f in g.get('folders', []) for p in f['packages']}
     labels = {g['title'] + '/' + f['label'] for g in ph for f in g.get('folders', [])}
-    r['parity'] = all(p in allp or p == PV for k, v in before['folders'].items() for p in v) and all(k in labels for k in before['folders']) and PV not in mem(ph, 'Services · Leisure', 'Media Center')
+    RENAMED = {'Data/Agenda': 'Data/Tasks'}   # #2037 owner-named folder rename
+    r['parity'] = all(p in allp or p == PV for k, v in before['folders'].items() for p in v) and all(RENAMED.get(k, k) in labels for k in before['folders']) and PV not in mem(ph, 'Services · Leisure', 'Media Center')
     r['socials'] = all(p in mem(ph, 'Me', 'Me-Pers') for p in SOC) and not [p for p in mem(ph, 'Me', 'Me-Prj') if p in SOC]
     r['link'] = any(l['url'] == 'https://linktree.diegonmarcos.com' for l in lk(ph, 'Me', 'Me-Prj'))
     r['lnktree'] = mem(ph, 'Me', 'Lnktree') == mem(ph, 'Me', 'Me-Prj') and lk(ph, 'Me', 'Lnktree') == lk(ph, 'Me', 'Me-Prj') and bool(lk(ph, 'Me', 'Lnktree'))

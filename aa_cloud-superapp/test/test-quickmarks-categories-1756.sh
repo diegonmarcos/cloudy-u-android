@@ -134,7 +134,7 @@ for g in phone:
 WANT_FOLDERS = {
  'Primary': ['Nav', 'Camera', 'Canvas', 'Keyboard', 'Calc'],  # #1916 MOVED: Drive, Browser, Wallet to Data
  'Communication': ['Mail', 'Chat', 'Messenger', 'Dialer', 'Contacts'],
- 'Data': ['Drive', 'Browser', 'Gallery', 'Notes', 'Agenda', 'Vault', 'Wallet', 'Office'],  # #1916
+ 'Data': ['Drive', 'Browser', 'Gallery', 'Notes', 'Tasks', 'Vault', 'Wallet', 'Office'],  # #1916 (#2037 Agenda renamed Tasks)
  'Me': ['Lnktree', 'Me-Pers', 'Me-Prof', 'Me-Prj', 'Me-Buro'],   # #1956 Lnktree leads like the Cloud row; #1903 (were Me-Health, Experiences, Socials)
  'Services · City': ['Money', 'Shopping', 'Health', 'Real Estate', 'Jobs & Business', 'City Mobility', 'Transports', 'Hotels'],  # #1902 (#1806 order)
  'Services · Leisure': ['News', 'Events', 'Media Center', 'Social', 'Games'],  # #1902 Social opens the media_social All Apps folder
@@ -143,7 +143,7 @@ WANT_FOLDERS = {
 }
 _me_labels = [t.get('label') for g_ in cloud if g_['title'] == 'Me' for t in g_['tiles']]
 # #1769 the Cloud Me row's second tile is Experienc. today and Socials once renamed; both folders follow that tile.
-CLOUD_LABEL = {'Lnktree': 'Lnktree', 'Nav': 'Navigation', 'Agenda': 'Tasks', 'Me-Pers': 'Me-Pers', 'Me-Prof': 'Me-Prof', 'Me-Prj': 'Me-Prj', 'Me-Buro': 'Me-Buro'}   # #1903 the phone folders carry the Cloud tile names
+CLOUD_LABEL = {'Lnktree': 'Lnktree', 'Nav': 'Navigation', 'Agenda': 'Tasks', 'Tasks': 'Tasks', 'Me-Pers': 'Me-Pers', 'Me-Prof': 'Me-Prof', 'Me-Prj': 'Me-Prj', 'Me-Buro': 'Me-Buro'}   # #1903 the phone folders carry the Cloud tile names
 fleet_pkgs = set()
 for e in bj['external_apps']:
     for p_ in [e.get('hub_package'), e.get('alt_package'), e.get('install_package')] + list((e.get('forks') or {}).values()):

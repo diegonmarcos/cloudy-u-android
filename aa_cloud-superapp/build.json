@@ -3985,10 +3985,6 @@
                   "label": "Calculator"
                 },
                 {
-                  "pkg": "com.sec.android.app.clockpackage",
-                  "label": "Clock"
-                },
-                {
                   "pkg": "com.google.android.apps.translate",
                   "label": "Translate"
                 }
@@ -4146,7 +4142,7 @@
               "icon_res": "ic_notes"
             },
             {
-              "label": "Agenda",
+              "label": "Tasks",
               "icon_pkg": "com.diegonmarcos.cloudagenda",
               "packages": [
                 {
@@ -4160,6 +4156,10 @@
                 {
                   "pkg": "co.mangotechnologies.clickup",
                   "label": "ClickUp"
+                },
+                {
+                  "pkg": "com.sec.android.app.clockpackage",
+                  "label": "Clock"
                 }
               ],
               "icon_res": "ic_calendar"
