@@ -42,11 +42,18 @@ import com.diegonmarcos.clouddrive.ui.DriveTags
 import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
+import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
+import com.diegonmarcos.superapp.bottomnav.currentScrollPolicy
+import com.diegonmarcos.superapp.bottomnav.rememberBottomNavCollapse
 
 /** #1395 the menu of the repository web viewer, in order; pure so RepoWebViewerTest pins it. */
 object RepoWebMenu {
     enum class Item { OTHER_BROWSER, CHROME, COPY, SHARE, RELOAD }
     val ORDER = listOf(Item.OTHER_BROWSER, Item.CHROME, Item.COPY, Item.SHARE, Item.RELOAD)
+
+    /** #2045 the test tag of the viewer's bar (close, title, menu), the bar that hides on a downward scroll. */
+    const val BAR = "sync_git_storage_web_bar"
 
     /** The system chooser over every app that views [url] (never this viewer). */
     fun chooser(url: String, title: String): Intent =
@@ -59,6 +66,11 @@ object RepoWebMenu {
 /**
  * #1395 Git ▸ Open repo on web, IN the app: libs:web-core's CloudWeb with the BROWSER profile (the fleet's one web view, not a
  * fork), full screen; a top-right ⋮ menu (Open in another browser, Open in Chrome, Copy link, Share, Reload); Back closes it.
+ *
+ * #2045 the viewer's bar hides on a downward scroll of the page and comes back on an upward one, like the nav chrome of every other page:
+ * the full-screen dialog covers the app's bars, so it keeps its OWN chrome collapse (the fleet's scroll policy in force) and bridges the
+ * WebView's scroll to it with libs:bottomnav ChromeWebScroll. Never setOnTouchListener / setOnScrollChangeListener on the WebView: the
+ * bridge holds both slots (cloud-android-webview-chrome-guard.py).
  */
 @Composable
 fun RepoWebViewer(url: String, onClose: () -> Unit) {
@@ -68,8 +80,11 @@ fun RepoWebViewer(url: String, onClose: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BackHandler(onBack = onClose)
+        val collapse = rememberBottomNavCollapse()
+        collapse.policy = currentScrollPolicy()
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).systemBarsPadding().testTag(DriveTags.SYNC_GIT_STORAGE + "_web")) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = DriveMetrics.gap), verticalAlignment = Alignment.CenterVertically) {
+            ChromeBarVisibility(hidden = !collapse.firstRowVisible) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = DriveMetrics.gap).testTag(RepoWebMenu.BAR), verticalAlignment = Alignment.CenterVertically) {
                 com.diegonmarcos.clouddrive.ui.IslandAction(Icons.Filled.Close, stringResource(R.string.repo_status_window_close)) { onClose() }
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Box {
@@ -101,15 +116,25 @@ fun RepoWebViewer(url: String, onClose: () -> Unit) {
                     }
                 }
             }
+            }
             AndroidView(
                 factory = { c: Context ->
                     CloudWeb.create(c, WebProfile.BROWSER).apply {
                         webViewClient = object : CloudWebClient(WebProfile.BROWSER) {
-                            override fun onPageFinished(view: WebView?, u: String?) { super.onPageFinished(view, u); view?.title?.takeIf { it.isNotBlank() }?.let { title = it } }
+                            override fun onPageFinished(view: WebView?, u: String?) {
+                                super.onPageFinished(view, u)
+                                view?.title?.takeIf { it.isNotBlank() }?.let { title = it }
+                                view?.let { ChromeWebScroll.inject(it) }   // #2045 the inner-scroller reporter, in every loaded page
+                            }
+
+                            override fun onRecovered(dead: WebView, fresh: WebView?) { if (fresh != null) { web = fresh; ChromeWebScroll.attach(fresh, collapse) } }
                         }
+                        // the bridge's JavaScript interface must exist BEFORE the first load: one added later only reaches pages loaded after it
+                        ChromeWebScroll.attach(this, collapse)
                         loadUrl(url)
                     }.also { web = it }
                 },
+                update = { ChromeWebScroll.attach(web ?: it, collapse) },
                 onRelease = { it.destroy() },
                 modifier = Modifier.fillMaxSize(),
             )

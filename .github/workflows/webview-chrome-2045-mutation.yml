@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned'
         required: true
 permissions:
   contents: read
@@ -26,6 +26,7 @@ jobs:
           import os, sys
           ENGINE = "sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit {dir}"
           WIKI = "ac_cloud-wiki/app/src/main/java/com/diegonmarcos/cloudwiki/ui/ChronosPage.kt"
+          DRIVE = "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/sync/RepoWebViewer.kt"
           STORE = "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/GamesPage.kt"
           LEGS = {
               # the Chronos WebView is never attached to the chrome's collapse (the code before #2045)
@@ -46,6 +47,15 @@ jobs:
               "store-no-restore": dict(dir="ac_cloud-store", run=ENGINE, cls="GamesScrollHide2045Test",
                   test="the Games page opens with the chrome in full",
                   edits=[(STORE, "        LaunchedEffect(collapse) { collapse?.restore() }\n", "")]),
+              # the repository viewer's WebView is never attached to the viewer's chrome collapse
+              "drive-unbridged": dict(dir="ac_cloud-drive", run=ENGINE, cls="RepoWebScrollHide2045Test",
+                  test="the repository web viewer hides its bar on a downward scroll and shows it on an upward one",
+                  edits=[(DRIVE, "                        ChromeWebScroll.attach(this, collapse)\n", ""),
+                         (DRIVE, "                update = { ChromeWebScroll.attach(web ?: it, collapse) },\n", "")]),
+              # the viewer's bar no longer follows the collapse
+              "drive-bar-pinned": dict(dir="ac_cloud-drive", run=ENGINE, cls="RepoWebScrollHide2045Test",
+                  test="the repository web viewer hides its bar on a downward scroll and shows it on an upward one",
+                  edits=[(DRIVE, "ChromeBarVisibility(hidden = !collapse.firstRowVisible) {", "ChromeBarVisibility(hidden = false) {")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:
