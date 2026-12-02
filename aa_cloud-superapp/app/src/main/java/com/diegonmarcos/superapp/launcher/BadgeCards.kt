@@ -101,6 +101,16 @@ internal object BadgeCardTags {
  * choice is the owner's, per badge, and survives the launcher restarts (committed, not applied). Default: expanded,
  * which is what the page drew before #1672.
  */
+/** #2016 A notification action may carry no icon (id 0) or an id this app cannot resolve: painterResource would throw, so fall back to a glyph that exists. */
+internal object BadgeActionIcon {
+    val FALLBACK = com.diegonmarcos.superapp.R.drawable.ic_info
+    fun resolve(ctx: android.content.Context, id: Int): Int {
+        if (id == 0) return FALLBACK
+        val ok = runCatching { ctx.resources.getResourceTypeName(id) in setOf("drawable", "mipmap") }.getOrDefault(false)
+        return if (ok) id else FALLBACK
+    }
+}
+
 internal object BadgeCollapse {
     private const val PREFS = "notify_badge_collapse"
     private fun p(ctx: android.content.Context) =
@@ -612,7 +622,7 @@ private fun ActionRow(d: BadgeCardData.Data, accent: Color, hostView: android.vi
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(accent.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-                Icon(painterResource(a.icon), null, tint = accent, modifier = Modifier.size(22.dp))
+                Icon(painterResource(BadgeActionIcon.resolve(LocalContext.current, a.icon)), null, tint = accent, modifier = Modifier.size(22.dp))
             }
             Text(a.label, color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = NotifCard.font,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
