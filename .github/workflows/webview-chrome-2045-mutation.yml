@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned'
         required: true
 permissions:
   contents: read
@@ -35,6 +35,7 @@ jobs:
           # Cloud-C3-WebServer runs its JVM suite through its own build.sh (no build.json tests.unit), as its ship workflow does
           C3_UNIT = "cd {dir} && ./build.sh unit"
           MAIL = "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt"
+          WATCHDOG = "ac_c3-watchdog/app/src/main/java/com/diegonmarcos/watchdog/MainActivity.kt"
           STORE = "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/GamesPage.kt"
           LEGS = {
               # the Chronos WebView is never attached to the chrome's collapse (the code before #2045)
@@ -85,6 +86,15 @@ jobs:
               "mail-pool-keeps-chrome": dict(dir="ac_cloud-mail", run=ENGINE, cls="BodyScrollHide2045Test",
                   test="EmailWebView bridges its body in the factory, on every update and detaches it on release",
                   edits=[(MAIL, "            bodyFeedsChrome(webView, null)   // #2045 an idle pooled body feeds no chrome\n", "")]),
+              # the dashboard's WebView is never attached to the chrome's collapse
+              "watchdog-unbridged": dict(dir="ac_c3-watchdog", run=ENGINE, cls="DashboardScrollHide2045Test",
+                  test="the dashboard hides its chrome on a downward scroll and shows it on an upward one",
+                  edits=[(WATCHDOG, "                            ChromeWebScroll.attach(this, collapse)\n", ""),
+                         (WATCHDOG, "                    update = { ChromeWebScroll.attach(it, collapse) },\n", "")]),
+              # the Configs menu no longer follows the collapse
+              "watchdog-menu-pinned": dict(dir="ac_c3-watchdog", run=ENGINE, cls="DashboardScrollHide2045Test",
+                  test="the dashboard hides its chrome on a downward scroll and shows it on an upward one",
+                  edits=[(WATCHDOG, "hidden = !collapse.firstRowVisible) {", "hidden = false) {")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:
