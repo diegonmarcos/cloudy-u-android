@@ -119,15 +119,15 @@ jobs:
                   edits=[(SERVED, "    LaunchedEffect(file) { collapse?.restore() }\n", "")]),
               # the View shell's island no longer answers a scroll measured in the content host (a web page then moves nothing); in the lib,
               # because the island hooks its own parent when a host names no content, so dropping the app's collapseOnScrollIn call survives
-              "superapp-scroll-unmeasured": dict(dir="aa_cloud-superapp", run=ENGINE, cls="WebPageScrollCollapse2045Test",
+              "superapp-scroll-unmeasured": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="WebPageScrollCollapse2045Test",
                   test="scrolling the web page down hides both shell bars and scrolling back up shows them",
                   edits=[(ISLAND, "        collapsed = collapseFor(collapsed, (now - collapseOffset).toFloat())\n", "        collapsed = collapsed\n")]),
               # the View shell's island folds to its icons under Hide instead of leaving (the code before #2045's lib change)
-              "superapp-island-folds": dict(dir="aa_cloud-superapp", run=ENGINE, cls="WebPageScrollCollapse2045Test",
+              "superapp-island-folds": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="WebPageScrollCollapse2045Test",
                   test="scrolling the web page down hides both shell bars and scrolling back up shows them",
                   edits=[(ISLAND, "val away = collapsed && policy == ChromeScrollPolicy.Hide", "val away = false")]),
               # the toolbar island no longer follows the bottom island
-              "superapp-topbar-stays": dict(dir="aa_cloud-superapp", run=ENGINE, cls="WebPageScrollCollapse2045Test",
+              "superapp-topbar-stays": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="WebPageScrollCollapse2045Test",
                   test="scrolling the web page down hides both shell bars and scrolling back up shows them",
                   edits=[(SUPERAPP, "        nav.onHiddenChange = { away -> topBar?.let { slideTopBar(it, away) } }\n", "")]),
           }
@@ -137,7 +137,7 @@ jobs:
               if old not in s: sys.exit("mutation target missing in %s: %r" % (path, old))
               open(path, "w").write(s.replace(old, new))
           with open(os.environ["GITHUB_ENV"], "a") as env:
-              env.write("WORK_DIR=%s\nUNIT_CMD=%s\nTEST_CLASS=%s\nTEST_NAME=%s\nJDK=%s\nRESULTS_DIR=%s\n" % (leg["dir"], leg["run"].format(dir=leg["dir"]), leg["cls"], leg["test"], leg.get("jdk", "17"), leg.get("results", leg["dir"])))
+              env.write("WORK_DIR=%s\nUNIT_CMD=%s\nTEST_CLASS=%s\nTEST_NAME=%s\nJDK=%s\nRESULTS_DIR=%s\nGRADLE=%s\n" % (leg["dir"], leg["run"].format(dir=leg["dir"]), leg["cls"], leg["test"], leg.get("jdk", "17"), leg.get("results", leg["dir"]), leg.get("gradle", "8.10.2")))
           PY
           git diff --stat
           test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
@@ -150,10 +150,10 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
-      - name: Set up Gradle 8.10.2 (cached)
+      - name: Set up Gradle (8.10.2; the leg's own where its ship pins another)
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.10.2"
+          gradle-version: ${{ env.GRADLE }}
       # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
       # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
