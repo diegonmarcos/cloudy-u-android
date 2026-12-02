@@ -194,12 +194,70 @@ class CacheScan2038Test {
     @Test fun `the folders are listed first and measured one by one with the same result as the whole breakdown`() {
         val data = tmp.newFolder("data"); val cache = File(data, "cache"); val code = File(data, "code_cache"); val files = File(data, "files")
         fun w(path: String, n: Int) = File(data, path).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(n)) }
-        w("cache/lnktree-cache/a/1.body", 5000); w("cache/other/y", 70); w("code_cache/z", 11); w("files/cloud-me-api/r.json", 90); w("no_backup/store/big.apk", 77_000); w("shared_prefs/p.xml", 20)
+        w("cache/lnktree-cache/a/1.body", 5000); w("cache/other/y", 70); w("code_cache/z", 11); w("files/cloud-me-api/r.json", 90); w("shared_prefs/p.xml", 20)
+        w("no_backup/updater/apk-cache/cloud-mail.apk", 77_000); w("no_backup/updater/apk-cache/cloud-mail.apk.record", 120); w("no_backup/updater/apk-cache/cloud-nav.apk", 50_000); w("no_backup/androidx.work.workdb/x", 300)
         val specs = CacheManagerModel.bucketSpecs(data, cache, code, files)
-        assertTrue("the unexplained folder has a row of its own", "data/no_backup" in specs.map { it.label })
+        val labels = specs.map { it.label }
+        assertTrue("the updater's APK downloads have a row of their own: $labels", CacheManagerModel.APK_STORE_LABEL in labels)
+        assertTrue("whatever else is in no_backup keeps its own name", "data/no_backup/androidx.work.workdb" in labels)
+        assertFalse("no_backup is no longer one unexplained row", "data/no_backup" in labels)
         val seen = HashSet<Any>()
-        assertEquals(CacheManagerModel.buckets(data, cache, code, files), specs.map { CacheManagerModel.scan(it, seen) })
-        assertEquals(77_000L, specs.first { it.label == "data/no_backup" }.let { CacheManagerModel.scan(it, HashSet()) }.folder.bytes)
+        val measured = specs.map { CacheManagerModel.scan(it, seen) }
+        assertEquals(CacheManagerModel.buckets(data, cache, code, files), measured)
+        assertEquals(127_120L, measured.first { it.label == CacheManagerModel.APK_STORE_LABEL }.folder.bytes)
+        assertEquals("nothing is left out and nothing is counted twice", FolderScan.of("all", data).bytes, measured.sumOf { it.folder.bytes })
+        // the named store lists its real files, largest first, and counts every one
+        val store = CacheManagerModel.namedStore(CacheManagerModel.APK_STORE_LABEL, File(data, "no_backup/updater"), "the rule", max = 2)
+        assertEquals(3, store.files); assertEquals(127_120L, store.bytes); assertEquals("the rule", store.rule)
+        assertEquals(listOf("apk-cache/cloud-mail.apk" to 77_000L, "apk-cache/cloud-nav.apk" to 50_000L), store.shown.map { it.path.replace(File.separatorChar, '/') to it.bytes })
+        assertEquals(0, CacheManagerModel.namedStore("x", File(data, "absent"), "r").files)
+    }
+
+    @Test fun `the page table follows the manifest and the declared sizes, sorted and filtered as asked`() {
+        val sizes = PageSizes.parse("""{"pages":{"a":{"url":"u","bytes":1000,"files":1},"b":{"url":"u","bytes":4000,"files":1},"c":{"url":"u","bytes":2000,"files":1}}}""")
+        fun usageOf(doc: Long, asset: Long) = LnktreeCacheStore.PageUsage(doc, 1, asset, 1, 0)
+        val rows = mapOf("a" to pageRow(a, 0).copy(stored = usageOf(500, 500), state = "complete"), "b" to pageRow(b, 0).copy(stored = usageOf(100, 900), state = "incomplete"))
+        fun t(sort: CacheManagerModel.Sort, f: CacheManagerModel.Filter = CacheManagerModel.Filter.ALL) = CacheManagerModel.table(static, sizes, { rows[it] }, sort, f)
+        assertEquals(listOf(CacheManagerModel.TableRow("b", 4000, 1000, 25, "incomplete"), CacheManagerModel.TableRow("c", 2000, null, null, "not read"), CacheManagerModel.TableRow("a", 1000, 1000, 100, "complete")), t(CacheManagerModel.Sort.DECLARED))
+        assertEquals(listOf("a", "b", "c"), t(CacheManagerModel.Sort.NAME).map { it.id })
+        assertEquals(listOf("a", "b", "c"), t(CacheManagerModel.Sort.PERCENT).map { it.id })
+        assertEquals(listOf("a", "b", "c"), t(CacheManagerModel.Sort.ON_DISK).map { it.id })
+        assertEquals(listOf("a"), t(CacheManagerModel.Sort.NAME, CacheManagerModel.Filter.COMPLETE).map { it.id })
+        assertEquals(listOf("b"), t(CacheManagerModel.Sort.NAME, CacheManagerModel.Filter.INCOMPLETE).map { it.id })
+        assertEquals(listOf("c"), t(CacheManagerModel.Sort.NAME, CacheManagerModel.Filter.UNREAD).map { it.id })
+        assertEquals(emptyList<String>(), t(CacheManagerModel.Sort.NAME, CacheManagerModel.Filter.NO_COPY).map { it.id })
+        assertNull(CacheManagerModel.percent(0, 5)); assertNull(CacheManagerModel.percent(null, 5)); assertEquals(150, CacheManagerModel.percent(100, 150))
+    }
+
+    @Test fun `the JSON and CSV exports round-trip, and the file is named after the app, the time and the build`() {
+        val r = report()
+        val o = org.json.JSONObject(CacheExport.json(r))
+        assertEquals("Cloud Me", o.getString("app")); assertEquals("abc12345", o.getString("build")); assertEquals(1_800_000_000_000L, o.getLong("report_time"))
+        val pages = o.getJSONArray("pages")
+        assertEquals(3, pages.length())
+        val first = pages.getJSONObject(0)
+        assertEquals(CacheExport.CSV_COLUMNS.toSet(), first.keys().asSequence().toSet())
+        assertEquals("a", first.getString("page")); assertEquals(11500L, first.getLong("declared_bytes")); assertEquals(1100L, first.getLong("on_disk_bytes")); assertEquals("complete", first.getString("state")); assertEquals("OK", first.getString("read_status"))
+        assertTrue("a page that was not read has no size, not a zero", pages.getJSONObject(2).isNull("on_disk_bytes")); assertEquals("IDLE", pages.getJSONObject(2).getString("read_status"))
+        assertEquals(100L, o.getJSONObject("android_storage").getLong("data_bytes")); assertEquals("data/no_backup", o.getJSONArray("folders").getJSONObject(0).getString("folder"))
+        assertEquals("none", o.getJSONObject("policy").getString("Size cap")); assertEquals("3 declared", o.getJSONObject("totals").getString("Pages"))
+        val csv = CacheExport.csv(r).trimEnd('\n').split("\n")
+        assertEquals(CacheExport.CSV_COLUMNS.joinToString(","), csv[0]); assertEquals(4, csv.size)
+        assertTrue(csv[1], csv[1].startsWith("a,https://site.example/a.html,11500,5,0,1100,100,1,1000,2,0,9,complete,0,"))
+        assertTrue("a value with a comma or a quote is quoted", CacheExport.csv(CacheExport.Report("A", "b", "c", 0, emptyList(), listOf(CacheExport.PageLine("x,\"y\"", "u", null, null)), emptyList(), Cell(), emptyList(), emptyList(), emptyList())).contains("\"x,\"\"y\"\"\",u,"))
+        assertTrue(CacheExport.fileName(r, "json"), Regex("^cloud-me-cache-\\d{8}-\\d{4}-abc12345\\.json$").matches(CacheExport.fileName(r, "json")))
+        assertTrue(CacheExport.fileName(r, "csv").endsWith(".csv"))
+        for (secret in listOf("token", "password", "authorization", "cookie")) assertFalse("the export holds no $secret", CacheExport.json(r).lowercase().contains(secret))
+    }
+
+    @Test fun `a named store is part of the Markdown and JSON report with its rule and its files`() {
+        val store = CacheManagerModel.NamedStore(CacheManagerModel.APK_STORE_LABEL, "/data/x/no_backup/updater", "kept until installed", 1610612736L, 51, listOf(CacheManagerModel.StoreFile("apk-cache/cloud-mail.apk", 280_000_000L, 1_700_000_000_000L)))
+        val base = report()
+        val r = CacheExport.Report(base.app, base.build, base.built, base.time, base.totals, base.pages, base.folders, base.android, base.dataUse, base.loops, base.policy, listOf(store))
+        val md = CacheExport.markdown(r)
+        assertTrue(md, md.contains("## APK downloads (updater)") && md.contains("| Size | 1.50 GB |") && md.contains("| Files | 51 |") && md.contains("| Rule | kept until installed |") && md.contains("| apk-cache/cloud-mail.apk | 267.0 MB |"))
+        val s = org.json.JSONObject(CacheExport.json(r)).getJSONArray("stores").getJSONObject(0)
+        assertEquals(51, s.getInt("files")); assertEquals("apk-cache/cloud-mail.apk", s.getJSONArray("listed").getJSONObject(0).getString("file"))
     }
 
     // ---- Export > Copy as Markdown
