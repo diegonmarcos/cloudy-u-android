@@ -5,7 +5,7 @@
     "ac_cloud-calc", "ac_cloud-drive", "ac_cloud-myterminal", "ac_cloud-dialer"
   ],
   "_doc_required": "Apps whose declaration is done: each must keep at least one store, and every folder its sources name must stay declared. An app joins when its declaration ships (#2030 part b, one app per ship in `order`).",
-  "required": ["ac_cloud-store"],
+  "required": ["ac_cloud-store", "ac_cloud-browser"],
   "path_roots": ["cache", "files", "no_backup", "databases", "shared_prefs", "app_webview", "external_cache", "external_files"],
   "lib_needles": {
     "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt": [

@@ -2664,6 +2664,191 @@
       ]
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "site-mirrors",
+        "label": "Site mirrors (pinned sites)",
+        "path": "files/site-cache-v2",
+        "what": "The permanent offline copy of each pinned site (web-core SiteCache: per host a manifest and content-addressed blobs), served cache-first.",
+        "refetch_cost": "The whole site again, page by page (MB per site); a pinned site refetches only on Refresh.",
+        "invalidation": "Never expires; replaced only by Refresh or removed when the site is unpinned.",
+        "survives_update": true
+      },
+      {
+        "id": "offline-copies",
+        "label": "Offline copies",
+        "path": "files/offline",
+        "what": "Saved pages and sites as MHTML archives with one index.json (libs:browser OfflineSites).",
+        "refetch_cost": "Each page loaded and archived again.",
+        "invalidation": "Only when the user deletes a copy.",
+        "survives_update": true
+      },
+      {
+        "id": "browser-core",
+        "label": "Browser lists and session",
+        "path": "files/browser-core",
+        "what": "Tabs session, bookmarks, history, downloads list and their backups (browser-core-rs databases).",
+        "refetch_cost": "Not refetchable: local browsing data.",
+        "invalidation": "Clear browsing data, per list.",
+        "survives_update": true
+      },
+      {
+        "id": "tab-state",
+        "label": "Saved tab state",
+        "path": "files/tabstate",
+        "what": "Each tab's WebView state (back stack, scroll) restored after a restart.",
+        "refetch_cost": "None; tabs reopen without history.",
+        "invalidation": "Removed when its tab is closed.",
+        "survives_update": true
+      },
+      {
+        "id": "tab-previews",
+        "label": "Tab previews",
+        "path": "cache/tabs",
+        "what": "Snapshots of tabs for the tab switcher, a bounded disk cache.",
+        "refetch_cost": "None; drawn again from the open tab.",
+        "invalidation": "Oldest first past the bound; Clear browsing data > previews.",
+        "survives_update": true
+      },
+      {
+        "id": "favicons",
+        "label": "Favicons",
+        "path": "cache/favicons",
+        "what": "Site icons of the tab strip, one PNG per host.",
+        "refetch_cost": "A few KB per site at its next visit.",
+        "invalidation": "Clear browsing data > previews; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "webview-http-cache",
+        "label": "WebView HTTP cache",
+        "path": "cache/WebView",
+        "what": "Chromium's HTTP cache of the visited pages (read per site by Files Cached).",
+        "refetch_cost": "Each resource again at its next load.",
+        "invalidation": "HTTP cache rules; Clear browsing data > cache.",
+        "survives_update": true
+      },
+      {
+        "id": "webview",
+        "label": "WebView profile",
+        "path": "app_webview",
+        "what": "Cookies, site storage (IndexedDB, local storage) and the profile's own caches.",
+        "refetch_cost": "Site storage is not refetchable; caches load again.",
+        "invalidation": "Per origin on this page or Clear browsing data.",
+        "survives_update": true
+      },
+      {
+        "id": "mhtml",
+        "label": "Opened archives",
+        "path": "cache/mhtml",
+        "what": "MHTML archives and images opened from other apps, copied for viewing.",
+        "refetch_cost": "None; opened again from the source app.",
+        "invalidation": "Replaced at each open; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "text-open",
+        "label": "Opened text files",
+        "path": "cache/textopen",
+        "what": "Text files opened from other apps, copied for viewing.",
+        "refetch_cost": "None.",
+        "invalidation": "Replaced at each open; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "weby-icons",
+        "label": "Sites icons",
+        "path": "files/weby_icons",
+        "what": "Icons of the Sites page entries.",
+        "refetch_cost": "A few KB per site.",
+        "invalidation": "Replaced when a site's icon changes.",
+        "survives_update": true
+      },
+      {
+        "id": "downloads",
+        "label": "Downloads",
+        "path": "external_files/Download",
+        "what": "Files downloaded by the browser (libs:browser DlQueue), in the app's external Download folder.",
+        "refetch_cost": "Each file downloaded again.",
+        "invalidation": "Only when the user deletes a download.",
+        "survives_update": true
+      },
+      {
+        "id": "downloads-fallback",
+        "label": "Downloads (no external storage)",
+        "path": "files/downloads",
+        "what": "Downloads saved when no external storage is mounted.",
+        "refetch_cost": "Each file downloaded again.",
+        "invalidation": "Only when the user deletes a download.",
+        "survives_update": true
+      },
+      {
+        "id": "ai",
+        "label": "AI chat",
+        "path": "files/ai-*",
+        "what": "AI chat sessions and generated images (libs:ai).",
+        "refetch_cost": "Not refetchable: the chats are local.",
+        "invalidation": "Only when the user deletes a chat or an image.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-attachments",
+        "label": "AI attachments",
+        "path": "cache/ai-attach",
+        "what": "Files attached to an AI chat, copied before sending.",
+        "refetch_cost": "None.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "model-catalogue",
+        "label": "Model catalogue",
+        "path": "files/model-catalogue",
+        "what": "The AI model list kept for offline use (libs:model-catalogue).",
+        "refetch_cost": "One small catalogue request.",
+        "invalidation": "Replaced when its TTL expires.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash reports",
+        "path": "files/crashes",
+        "what": "The crash ring of libs:crash.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Oldest reports roll off the ring.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions",
+        "label": "Decisions relay",
+        "path": "cache/decisions-*",
+        "what": "Images and relay payloads handed to Cloud Decisions (libs:decisions-link).",
+        "refetch_cost": "None.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [

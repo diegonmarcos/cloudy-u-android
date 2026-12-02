@@ -151,6 +151,8 @@ class MainActivity : AppCompatActivity() {
         // #1856 the Scrapper tab's bearer for cloudy-browser-headless: read from the encrypted store by key name, never held
         com.diegonmarcos.superapp.browser.BrowserHostHooks.secret = { k -> com.diegonmarcos.superapp.headless.HeadlessStore(applicationContext).get(k) }
         com.diegonmarcos.cloudbrowser.offline.SiteOffline.seedDeclared(this)
+        // #2030 Configs > Cache & Data: the site mirrors and the offline copies as sections of their own (nothing is read until the page measures)
+        com.diegonmarcos.cloudbrowser.offline.BrowserCacheDetails.register(this)
         com.diegonmarcos.superapp.browser.BrowserHostHooks.gpuPage = { GpuPageBlock() }
         com.diegonmarcos.cloudlib.web.CloudChromeClient.fullscreenListener =
             com.diegonmarcos.cloudlib.web.CloudChromeClient.FullscreenListener { on -> runOnUiThread { refreshRate.fullscreen(on) } }
