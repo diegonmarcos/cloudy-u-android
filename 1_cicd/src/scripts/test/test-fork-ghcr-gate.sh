@@ -4,7 +4,8 @@
 # page while GHCR refused streams) into jq under `set -e -o pipefail`: "jq: parse error" failed the publish step, so a
 # published APK read as "published nothing". The gate must stay undecided on such a reply: return 0, keep the mirror (never
 # reach the DELETE), and say so. It must still delete a mirror that is really private (JSON token, manifest not 200), and
-# pass a public one. Each engine's own function is extracted and run with stub curl / gh; no network.
+# pass a public one. Each engine's own function, and the copy in every app's build.sh, is extracted and run with stub
+# curl / gh; no network.
 # Mutation: the former one-liner (curl | jq straight into token=) is swapped back in and must go red.
 set -uo pipefail
 
@@ -62,11 +63,31 @@ open(sys.argv[2], "w").write(s[:new.start()] + sys.argv[3] + "\n" + s[new.end():
 PY
     [ "$(run "$WORK/mut.sh" 'Forbidden' '')" != "rc=0 deleted=0" ] && ok "$n: mutation proven red (the former curl | jq pipeline)" || bad "$n: mutation NOT caught (the former pipeline passes too)"
 done
-# every vendored ./build.sh copy of a fork engine (the app's build.sh names the engine's SPLIT header) carries the same gate
-for b in "$ROOT"/ac_*/build.sh; do
-    grep -q '^_ghcr_gate_public() {' "$b" && grep -q 'SPLIT (2026-07-30)\|byte-identical copy of 1_cicd/src/scripts/cloud-' "$b" || continue
+# every app's own build.sh that carries the gate (the vendored fork copies and the ~34 hand-kept app dispatchers alike) runs
+# the same four cases and the same mutation: a copy left on the former pipeline is red here
+copies=0
+for b in "$ROOT"/a*/build.sh; do
+    grep -q '^_ghcr_gate_public() {' "$b" || continue
+    copies=$((copies + 1))
+    n="${b#$ROOT/}"
     extract "$b" > "$WORK/b.sh"
-    grep -q 'answered no JSON' "$WORK/b.sh" && ok "${b#$ROOT/}: carries the fixed gate" || bad "${b#$ROOT/}: carries the former gate"
+    grep -q 'answered no JSON' "$WORK/b.sh" && ok "$n: carries the fixed gate" || bad "$n: carries the former gate"
+    [ "$(run "$WORK/b.sh" 'Forbidden' '')" = "rc=0 deleted=0" ] && ok "$n: a non-JSON token reply keeps the mirror" || bad "$n: a non-JSON token reply fails the publish or deletes the mirror"
+    [ "$(run "$WORK/b.sh" '{"token":"t"}' '200')" = "rc=0 deleted=0" ] && ok "$n: a public mirror passes" || bad "$n: a public mirror does not pass"
+    [ "$(run "$WORK/b.sh" '{"token":"t"}' '401')" = "rc=0 deleted=1" ] && ok "$n: a private mirror is still deleted" || bad "$n: a private mirror is no longer deleted"
 done
+# the scan itself must find the fleet's copies (an empty glob would pass vacuously)
+[ "$copies" -ge 40 ] && ok "$copies app build.sh copies of the gate checked" || bad "only $copies app build.sh copies of the gate found (expected 40 or more)"
+# mutation of the app-copy check: one copy reverted to the former pipeline must be red
+first=$(grep -l '^_ghcr_gate_public() {' "$ROOT"/a*/build.sh | head -1)
+extract "$first" > "$WORK/b.sh"
+python3 - "$WORK/b.sh" "$WORK/bmut.sh" "$OLD" <<'PY2'
+import re, sys
+s = open(sys.argv[1]).read()
+new = re.search(r'  local reply\n.*?\n  fi\n', s, re.S)
+assert new, "fixed block not found"
+open(sys.argv[2], "w").write(s[:new.start()] + sys.argv[3] + "\n" + s[new.end():])
+PY2
+[ "$(run "$WORK/bmut.sh" 'Forbidden' '')" != "rc=0 deleted=0" ] && ok "app copy mutation proven red (${first#$ROOT/} with the former pipeline)" || bad "app copy mutation NOT caught"
 echo "test-fork-ghcr-gate: $pass ok, $fail failure(s)"
 [ "$fail" -eq 0 ]
