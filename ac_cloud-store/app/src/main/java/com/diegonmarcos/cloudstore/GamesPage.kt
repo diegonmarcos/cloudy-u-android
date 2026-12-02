@@ -7,6 +7,7 @@ import android.net.Uri
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.viewinterop.AndroidView
@@ -16,6 +17,9 @@ import androidx.webkit.WebViewFeature
 import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
+import com.diegonmarcos.superapp.bottomnav.BottomNavCollapse
+import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
+import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -76,29 +80,45 @@ object GamesPage {
 
     fun open(ctx: Context, url: String) { ctx.startActivity(intentFor(url)) }
 
-    private class Client(private val app: Context) : CloudWebClient(WebProfile.APP_PAGE, CloudWeb.assetLoader(app)) {
+    private class Client(private val app: Context, private val collapse: BottomNavCollapse?) : CloudWebClient(WebProfile.APP_PAGE, CloudWeb.assetLoader(app)) {
         /** The page never navigates away: a link off the asset origin goes to the system. */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (request.url.host == CloudWeb.ASSET_HOST) return false
             runCatching { open(app, request.url.toString()) }
             return true
         }
-        override fun onRecovered(dead: WebView, fresh: WebView?) { if (fresh != null) bridge(fresh) }
+        override fun onRecovered(dead: WebView, fresh: WebView?) { if (fresh != null) { ChromeWebScroll.attach(fresh, collapse); bridge(fresh) } }
+
+        /** #2045 the nav chrome's scroll reporter goes into the loaded page (an inner scroller never moves the WebView's own scrollY). */
+        override fun onPageFinished(view: WebView, url: String?) {
+            super.onPageFinished(view, url)
+            ChromeWebScroll.inject(view)
+        }
     }
 
     @SuppressLint("RequiresFeature")
     private fun bridge(wv: WebView) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
         val app = wv.context.applicationContext
-        WebViewCompat.addWebMessageListener(wv, BRIDGE, setOf("https://${CloudWeb.ASSET_HOST}")) { _, msg: WebMessageCompat, _, isMainFrame, proxy ->
-            if (isMainFrame) msg.data?.let { proxy.postMessage(handle(app, it)) }
+        // #2045 a WebView that reports the feature yet refuses the listener (UnsupportedOperationException: a Robolectric shadow, a
+        // half-updated provider) leaves the page without the bridge instead of taking the Games pane down, as when the feature is absent
+        runCatching {
+            WebViewCompat.addWebMessageListener(wv, BRIDGE, setOf("https://${CloudWeb.ASSET_HOST}")) { _, msg: WebMessageCompat, _, isMainFrame, proxy ->
+                if (isMainFrame) msg.data?.let { proxy.postMessage(handle(app, it)) }
+            }
         }
     }
 
-    fun webView(c: Context): WebView {
+    /**
+     * #2045 [collapse] is the nav chrome's ONE scroll collapse: the page's scroll hides the bars reading down and brings them back reading
+     * up (libs:bottomnav ChromeWebScroll), attached before the first load so its JavaScript reporter reaches the page. Never
+     * setOnTouchListener / setOnScrollChangeListener on this WebView: the bridge holds both slots (cloud-android-webview-chrome-guard.py).
+     */
+    fun webView(c: Context, collapse: BottomNavCollapse? = null): WebView {
         val wv = CloudWeb.create(c, WebProfile.APP_PAGE)
-        wv.webViewClient = Client(c.applicationContext)
+        wv.webViewClient = Client(c.applicationContext, collapse)
         bridge(wv)
+        ChromeWebScroll.attach(wv, collapse)
         wv.loadUrl(URL)
         return wv
     }
@@ -106,6 +126,9 @@ object GamesPage {
     /** The pane libs:appstore's Search > Games draws ([com.diegonmarcos.superapp.appstore.StorePages.gamesPane]). */
     @Composable
     fun Pane(modifier: Modifier) {
-        AndroidView(factory = { c -> webView(c) }, modifier = modifier.testTag(TAG))
+        val collapse = LocalNavChromeCollapse.current
+        // the Games page opens with the chrome in full (the collapse is the shell's ONE state; a page left scrolled must not hand it on)
+        LaunchedEffect(collapse) { collapse?.restore() }
+        AndroidView(factory = { c -> webView(c, collapse) }, update = { ChromeWebScroll.attach(it, collapse) }, modifier = modifier.testTag(TAG))
     }
 }
