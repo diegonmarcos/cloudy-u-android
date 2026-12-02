@@ -215,8 +215,8 @@ for gone in ("house", "work"):
         bad("pages", f"data/ui/{gone} is back")
 # #1901 the Lnktree section is gone: Prof = Profiles | Leaf.y, Nexus.z, Stark.x; Pers holds Profiles, Health, Astro, DD, Personal Archives; Proj = Lnktree | the areas
 _lt = secs.get("lnktree", {})   # #1901 correction: the Lnktree bottom-nav entry is restored with its sixteen pages (lt- prefix, N12)
-if "lnktree" not in ui.get("bottom_nav", []) or [p["id"] for p in _lt.get("pages", [])] != ["lt-" + x for x in ["lnktree-site", "professional", "leafy", "nexus", "stark", "personal", "social", "health", "dd", "astro", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front"]]:
-    bad("pages", "the Lnktree bottom-nav entry with its sixteen pages is missing")
+if "lnktree" not in ui.get("bottom_nav", []) or [p["id"] for p in _lt.get("pages", [])] != ["lt-" + x for x in ["lnktree-site", "professional", "leafy", "nexus", "stark", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front", "qrcode", "vcard-personal", "vcard-professional", "personal", "social", "health", "dd", "astro"]]:
+    bad("pages", "the Lnktree bottom-nav entry with its nineteen pages (#2019) is missing")
 _pf = secs.get("prof", {})
 if [p["id"] for p in _pf.get("pages", [])] != ["prof-web", "leafy", "nexus", "stark"] or \
    [p["id"] for p in (_pf.get("pages") or [{}])[0].get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"] or \

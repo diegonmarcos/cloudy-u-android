@@ -35,8 +35,8 @@ class NavReorgTest {
         assertEquals(listOf("Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"), Sections.bottom().map { it.label })
         assertEquals(listOf("prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"), Sections.bottom().map { it.id })
         assertEquals("lnktree", Sections.default()?.id)
-        // #1901 correction: the Lnktree bottom-nav entry is not removed, it keeps its sixteen pages
-        assertEquals(16, Sections.byId("lnktree")!!.pages.size)
+        // #1901 correction: the Lnktree bottom-nav entry is not removed, it keeps its sixteen pages (#2019 plus the three VCards pages)
+        assertEquals(19, Sections.byId("lnktree")!!.pages.size)
         assertEquals("lt-lnktree-site", leafOf("lnktree", null))
         for (gone in listOf("health", "experiences", "socials")) assertEquals("$gone moved, it is no section", null, Sections.byId(gone))
     }
@@ -87,7 +87,10 @@ class NavReorgTest {
         // the groups are the declared rows: Prof is `Profiles | Leaf.y, Nexus.z, Stark.x`, Proj is `Lnktree` over the areas
         fun groups(s: String) = arr(ui.getJSONArray("sections")).first { it.getString("id") == s }.getJSONArray("groups").let { g -> arr(g).associate { it.getString("id") to (0 until it.getJSONArray("pages").length()).map { i -> it.getJSONArray("pages").getString(i) } } }
         assertEquals(mapOf("profiles" to listOf("prof-web"), "companies" to listOf("leafy", "nexus", "stark")), groups("prof"))
-        assertEquals(listOf("lnktree", "prof", "pers", "proj"), groups("lnktree").keys.toList())
+        // #2019 rows Lnktree, Prof, Proj, VCards, Pers; VCards holds the QR Codes page and the two vCards of the linktree site
+        assertEquals(listOf("lnktree", "prof", "proj", "vcards", "pers"), groups("lnktree").keys.toList())
+        assertEquals(listOf("lt-qrcode", "lt-vcard-personal", "lt-vcard-professional"), groups("lnktree").getValue("vcards"))
+        assertEquals(listOf("Lnktree", "Prof", "Proj", "VCards", "Pers"), Sections.byId("lnktree")!!.nav.rowGroups().map { it.label })
         assertEquals(listOf("lt-lnktree-site"), groups("lnktree").getValue("lnktree"))
     }
 
@@ -156,6 +159,8 @@ class NavReorgTest {
             Triple("prof", "stark", "https://diegonmarcos.github.io/stark/"),
             Triple("pers", "personal", "https://diegonmarcos.github.io/mySocials/"), Triple("pers", "ig0", "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"),
             Triple("pers", "astro", "https://diegonmarcos.github.io/myAstro/"), Triple("lnktree", "lt-lnktree-site", "https://linktree.diegonmarcos.com/"),
+            Triple("lnktree", "lt-qrcode", "https://linktree.diegonmarcos.com/qrcode.html"), Triple("lnktree", "lt-vcard-personal", "https://linktree.diegonmarcos.com/vcard-personal.html"),
+            Triple("lnktree", "lt-vcard-professional", "https://linktree.diegonmarcos.com/vcard-professional.html"),
         )
         for ((section, page, url) in want) {
             val chain = Sections.byId(section)!!.path(page).map { it.id }
@@ -171,7 +176,7 @@ class NavReorgTest {
             val chain = Sections.byId(s)!!.path(p).map { it.id }
             LnktreePages.fromStack(p, JSONArray(BuroLlcTestData.text("data/ui/$s/${chain.joinToString("/")}.json")), cfg)
         }
-        assertEquals(setOf("leafy", "nexus", "stark", "personal", "ig0", "astro", "lt-lnktree-site"), cached.map { it.id }.toSet())
+        assertEquals(setOf("leafy", "nexus", "stark", "personal", "ig0", "astro", "lt-lnktree-site", "lt-qrcode", "lt-vcard-personal", "lt-vcard-professional"), cached.map { it.id }.toSet())
         assertTrue(cfg.cachedSections().containsAll(listOf("pers", "prof", "proj")))   // #1951 every section with https pages is cached
     }
 }

@@ -47,10 +47,20 @@ def sub(section, *chain):
 if ui.get("bottom_nav") != ["prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"] or \
    [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"]:
     bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Proj | Pers | Lnktree | Inventory | Buro | LLC (the Lnktree entry is NOT removed)")
-LT = ["lnktree-site", "professional", "leafy", "nexus", "stark", "personal", "social", "health", "dd", "astro", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front"]
+LT = ["lnktree-site", "professional", "leafy", "nexus", "stark", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front", "qrcode", "vcard-personal", "vcard-professional", "personal", "social", "health", "dd", "astro"]   # #2019 rows Lnktree, Prof, Proj, VCards, Pers
 if [p["id"] for p in secs.get("lnktree", {}).get("pages", [])] != ["lt-" + x for x in LT] or secs.get("lnktree", {}).get("nav_mode") != "horizontal_two_rows" or \
-   [g["id"] for g in secs.get("lnktree", {}).get("groups", [])] != ["lnktree", "prof", "pers", "proj"] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
-    bad("tree", "the Lnktree bottom-nav section does not hold its sixteen pages in the rows Lnktree / Prof / Pers / Proj, opening on lt-lnktree-site (#1914)")
+   [g["id"] for g in secs.get("lnktree", {}).get("groups", [])] != ["lnktree", "prof", "proj", "vcards", "pers"] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
+    bad("tree", "the Lnktree bottom-nav section does not hold its nineteen pages in the rows Lnktree / Prof / Proj / VCards / Pers, opening on lt-lnktree-site (#1914)")
+# #2019 VCards row: group vcards (label VCards) holds QR Codes, VCard Personal, VCard Professional, each embedding its live linktree page
+_lg = {g["id"]: g for g in secs.get("lnktree", {}).get("groups", [])}
+if _lg.get("vcards", {}).get("label") != "VCards" or _lg.get("vcards", {}).get("pages") != ["lt-qrcode", "lt-vcard-personal", "lt-vcard-professional"] or \
+   [g["label"] for g in secs.get("lnktree", {}).get("groups", [])] != ["Lnktree", "Prof", "Proj", "VCards", "Pers"]:
+    bad("tree", "#2019 the Lnktree rows are not Lnktree, Prof, Proj, VCards (QR Codes, VCard Personal, VCard Professional), Pers")
+for _n in ("qrcode", "vcard-personal", "vcard-professional"):
+    try: _u = json.load(open(os.path.join(app, f"data/ui/lnktree/lt-{_n}.json")))[0].get("url")
+    except Exception: _u = None
+    if _u != f"https://linktree.diegonmarcos.com/{_n}.html": bad("tree", f"#2019 lt-{_n} does not embed https://linktree.diegonmarcos.com/{_n}.html")
+    if ren.get("pages", {}).get(f"lnktree/{_n}") != f"lnktree/lt-{_n}": bad("renamed", f"#2019 lnktree/{_n} has no alias to lt-{_n}")
 if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on the Lnktree entry")
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
@@ -326,6 +336,10 @@ mutant parity "a page's content is emptied (DD)" "echo '[]' > data/ui/pers/dd.js
 mutant parity "a ledger field is dropped from a moved Personal Archives tab" "$J \"import json;f='data/ui/pers/by40.json';d=json.load(open(f));l=d[0]['ledgers'][0];l['fields']=l['fields'][1:];json.dump(d,open(f,'w'))\""
 mutant renamed "a removed Prof page id (work) no longer resolves to Profiles (#1937)" "$J \"$BJ;U['renamed']['pages'].pop('prof/work');$W_\""
 mutant parity "an old experiences id (cv) resolves elsewhere than Profiles (#1937)" "$J \"$BJ;U['renamed']['pages']['experiences/cv']='pers/geo';$W_\""
+mutant tree "the VCards group is dropped (#2019)" "$J \"$BJ;S['lnktree']['groups']=[g for g in S['lnktree']['groups'] if g['id']!='vcards'];$W_\""
+mutant tree "Pers is back before Proj (#2019 row order)" "$J \"$BJ;g=S['lnktree']['groups'];g.insert(2,g.pop());$W_\""
+mutant tree "a vCard page embeds another URL (#2019)" "sed -i 's#vcard-personal.html#vcard-professional.html#' data/ui/lnktree/lt-vcard-personal.json"
+mutant renamed "the QR Codes alias is gone (#2019)" "$J \"$BJ;U['renamed']['pages'].pop('lnktree/qrcode');$W_\""
 mutant tree "Prof > More is declared again (#1937)" "$J \"$BJ;S['prof']['pages'].insert(1,{'id':'prof-profiles','label':'More','icon':'ic_nav_me'});$W_\""
 mutant parity "a Health plan page's content is changed" "sed -i 's/\"page\": \"circadian\"/\"page\": \"circadian2\"/' data/ui/pers/health/plan/circadian.json"
 mutant parity "a Health tracker page file is lost" "rm data/ui/pers/health/trackers/sleep.json; $J \"$BJ;h=[p for p in S['pers']['pages'] if p['id']=='health'][0];h['pages'][0]['pages']=[p for p in h['pages'][0]['pages'] if p['id']!='sleep'];$W_\""
