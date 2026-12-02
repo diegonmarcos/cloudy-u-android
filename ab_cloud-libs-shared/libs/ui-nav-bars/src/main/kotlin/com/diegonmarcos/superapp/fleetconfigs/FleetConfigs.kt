@@ -69,6 +69,25 @@ public data class FleetConfigsDecl(
     val update: UpdateDecl,
     /** #1630 build.json::fleet_agents of this app, drawn by the Agents tab (libs:fleetconfigs-agents). Empty when none declared. */
     val agents: List<FleetAgentRow> = emptyList(),
+    /** #2030 build.json::background_network.stores of this app, drawn by Configs > Cache & Data by name. Empty when none declared. */
+    val cacheStores: List<CacheStoreDecl> = emptyList(),
+)
+
+/**
+ * #2030 One store an app keeps on the device (build.json::background_network.stores[]): its [id], a [label] for people, the [path]
+ * under the app's data directory (first segment cache, code_cache, files, no_backup, databases, shared_prefs, app_webview,
+ * external_cache, external_files, or another first-level folder of the data directory such as app_tiles; a last segment may end
+ * in `*`), [what] it holds, what refetching it costs ([refetchCost]), when it is invalidated ([invalidation]) and whether it
+ * survives an app update ([survivesUpdate]).
+ */
+public data class CacheStoreDecl(
+    val id: String,
+    val label: String,
+    val path: String,
+    val what: String,
+    val refetchCost: String,
+    val invalidation: String,
+    val survivesUpdate: Boolean,
 )
 
 /** #1630 One row of build.json::fleet_agents as the Agents tab shows it (the shape is aa_cloud-superapp/build.json::_doc_fleet_agents). */
@@ -206,6 +225,14 @@ public object FleetConfigs {
             agents = o.optJSONArray("agents").objects().map {
                 FleetAgentRow(it.optString("id"), it.optString("name").ifBlank { it.optString("id") }, it.optString("kind"), it.optString("trigger"), it.optString("summary"))
             },
+            cacheStores = o.optJSONArray("cache_stores").objects().map {
+                val id = it.optString("id")
+                CacheStoreDecl(
+                    id = id, label = it.optString("label").ifBlank { id }, path = it.optString("path").trim('/'), what = it.optString("what"),
+                    refetchCost = it.optString("refetch_cost"), invalidation = it.optString("invalidation"),
+                    survivesUpdate = it.optBoolean("survives_update", true),
+                )
+            }.filter { it.id.isNotBlank() && it.path.isNotBlank() },
         )
     }
 

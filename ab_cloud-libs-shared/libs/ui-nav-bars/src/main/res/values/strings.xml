@@ -37,4 +37,14 @@
     <string name="fleetcfg_cache_copy_failed">The clipboard refused the report.</string>
     <string name="fleetcfg_cache_share_csv">Share CSV</string>
     <string name="fleetcfg_cache_share_json">Share JSON</string>
+    <string name="fleetcfg_cache_stores">Declared stores</string>
+    <string name="fleetcfg_cache_stores_none">No store declared in build.json (background_network.stores). Folders over 1 MB are listed below as undeclared.</string>
+    <string name="fleetcfg_cache_entries">%1$d entries</string>
+    <string name="fleetcfg_cache_age">age %1$s</string>
+    <string name="fleetcfg_cache_refetch">refetch: %1$s</string>
+    <string name="fleetcfg_cache_invalidation">invalidated: %1$s</string>
+    <string name="fleetcfg_cache_survives_yes">survives an update</string>
+    <string name="fleetcfg_cache_survives_no">emptied by an update</string>
+    <string name="fleetcfg_cache_undeclared_title">Undeclared folders over 1 MB</string>
+    <string name="fleetcfg_cache_undeclared">undeclared</string>
 </resources>

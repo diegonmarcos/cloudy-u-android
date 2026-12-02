@@ -111,7 +111,7 @@
       ]
     },
     "nav-shape-guard.yml": {
-      "_doc": "#868 (+#1160 nav icons: every nav declaration's sources and the icon catalog; + the Configs ▸ General / ▸ About guard: configs-pages.json, every app's build.json, debug-api.json and Kotlin/Java sources, the licence map and libs:ui-nav-bars): every app's build.json and gradle scripts (N1/N2/N4 bake), the sources of the apps that are NOT exempt (N3/N4/N5; none today, declared so the first migrated app is already covered), and libs:bottomnav's NavDecl/PageTabs/PageTabsView (N0).",
+      "_doc": "#868 (+#1160 nav icons: every nav declaration's sources and the icon catalog; + the Configs ▸ General / ▸ About guard: configs-pages.json, every app's build.json, debug-api.json and Kotlin/Java sources, the licence map and libs:ui-nav-bars): every app's build.json and gradle scripts (N1/N2/N4 bake), the sources of the apps that are NOT exempt (N3/N4/N5; none today, declared so the first migrated app is already covered), and libs:bottomnav's NavDecl/PageTabs/PageTabsView (N0). (+#2030 the Cache & Data declared-stores guard: cache-stores.json, every app's build.json background_network.stores and Kotlin/Java sources, libs:ui-nav-bars)",
       "paths": [
         "1_cicd/src/data/nav-shape.json",
         "1_cicd/src/scripts/cloud-android-nav-shape-guard.py",
@@ -122,6 +122,9 @@
         "1_cicd/src/data/configs-pages.json",
         "1_cicd/src/scripts/cloud-android-configs-pages-guard.py",
         "1_cicd/src/scripts/test/configs-pages-guard.test.sh",
+        "1_cicd/src/data/cache-stores.json",
+        "1_cicd/src/scripts/cloud-android-cache-stores-guard.py",
+        "1_cicd/src/scripts/test/cache-stores-guard.test.sh",
         "licenses/curated.json",
         "*/debug-api.json",
         "a[acd]_*/**/*.kt",

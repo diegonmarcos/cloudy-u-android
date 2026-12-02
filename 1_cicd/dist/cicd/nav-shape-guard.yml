@@ -41,12 +41,15 @@ on:
       - "*/src-tauri/gen/android/app/src/main/**"
       - "*/src/main/**"
       - "1_cicd/src/cicd/nav-shape-guard.yml"
+      - "1_cicd/src/data/cache-stores.json"
       - "1_cicd/src/data/configs-pages.json"
       - "1_cicd/src/data/nav-icons.json"
       - "1_cicd/src/data/nav-shape.json"
+      - "1_cicd/src/scripts/cloud-android-cache-stores-guard.py"
       - "1_cicd/src/scripts/cloud-android-configs-pages-guard.py"
       - "1_cicd/src/scripts/cloud-android-nav-icons-guard.py"
       - "1_cicd/src/scripts/cloud-android-nav-shape-guard.py"
+      - "1_cicd/src/scripts/test/cache-stores-guard.test.sh"
       - "1_cicd/src/scripts/test/configs-pages-guard.test.sh"
       - "1_cicd/src/scripts/test/nav-icons-guard.test.sh"
       - "1_cicd/src/scripts/test/nav-shape-guard.test.sh"
@@ -105,3 +108,8 @@ jobs:
         run: python3 1_cicd/src/scripts/cloud-android-configs-pages-guard.py
       - name: The configs-pages guard still fails on each way an app can lose General or About
         run: bash 1_cicd/src/scripts/test/configs-pages-guard.test.sh
+
+      - name: Every app's on-device stores are declared (build.json background_network.stores) for Configs ▸ Cache & Data (#2030)
+        run: python3 1_cicd/src/scripts/cloud-android-cache-stores-guard.py
+      - name: The cache-stores guard still fails on each way a store can go undeclared
+        run: bash 1_cicd/src/scripts/test/cache-stores-guard.test.sh
