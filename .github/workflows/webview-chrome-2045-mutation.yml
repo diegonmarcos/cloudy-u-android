@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome'
         required: true
 permissions:
   contents: read
@@ -18,6 +18,10 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Apply mutation ${{ inputs.name }}
         env:
           M: ${{ inputs.name }}
@@ -30,6 +34,7 @@ jobs:
           C3 = "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/WebFrame.kt"
           # Cloud-C3-WebServer runs its JVM suite through its own build.sh (no build.json tests.unit), as its ship workflow does
           C3_UNIT = "cd {dir} && ./build.sh unit"
+          MAIL = "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt"
           STORE = "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/GamesPage.kt"
           LEGS = {
               # the Chronos WebView is never attached to the chrome's collapse (the code before #2045)
@@ -72,6 +77,14 @@ jobs:
               "c3-no-restore": dict(dir="ac_cloud-c3-webserver", run=C3_UNIT, jdk="21", cls="WebFrameScrollHide2045Test",
                   test="a web frame opens with the chrome in full",
                   edits=[(C3, "    LaunchedEffect(url) { collapse?.restore() }\n", "")]),
+              # a message body is never attached to the chrome's collapse
+              "mail-unbridged": dict(dir="ac_cloud-mail", run=ENGINE, cls="BodyScrollHide2045Test",
+                  test="a message body hides the nav chrome on a downward scroll and shows it on an upward one, its own touch handling intact",
+                  edits=[(MAIL, "= ChromeWebScroll.attach(webView, chrome)", "= Unit")]),
+              # a body released into the pool keeps feeding the reading pane's chrome
+              "mail-pool-keeps-chrome": dict(dir="ac_cloud-mail", run=ENGINE, cls="BodyScrollHide2045Test",
+                  test="EmailWebView bridges its body in the factory, on every update and detaches it on release",
+                  edits=[(MAIL, "            bodyFeedsChrome(webView, null)   // #2045 an idle pooled body feeds no chrome\n", "")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:
@@ -113,6 +126,8 @@ jobs:
         uses: ./.github/actions/install-pinned-tools
         with:
           tools: oras sops
+      - name: Cache Robolectric android-all (fetched from Maven Central at test time)
+        uses: ./.github/actions/robolectric-cache
       - name: JVM unit tests (RED expected; the verdict step reads the XML)
         env:
           BYPASS_NIX: "1"

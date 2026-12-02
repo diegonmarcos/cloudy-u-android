@@ -23,7 +23,7 @@
    "file": "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/WebFrame.kt",
    "chrome": "bridge"
   },
-    {"app": "Cloud Mail", "usage": "message body", "profile": "UNTRUSTED_HTML", "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt", "chrome": "pending"},
+    {"app": "Cloud Mail", "usage": "message body", "profile": "UNTRUSTED_HTML", "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt", "chrome": "bridge"},
     {"app": "Cloud Mail", "usage": "html fragment (quoted part)", "profile": "UNTRUSTED_HTML", "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/HtmlFragmentView.kt", "chrome": "none"},
     {"app": "Cloud Mail", "usage": "compose editor (sandboxed JS)", "profile": "UNTRUSTED_HTML", "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/compose/HtmlBodyEditor.kt", "chrome": "none"},
     {"app": "Cloud Mail", "usage": "signature preview", "profile": "UNTRUSTED_HTML", "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/settings/SignatureWebPreview.kt", "chrome": "none"},

@@ -7,6 +7,9 @@ import app.sterna.ui.components.rememberSentDeliveryTimeline
 import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
+import com.diegonmarcos.superapp.bottomnav.BottomNavCollapse
+import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
+import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
 import app.sterna.BuildConfig
 import app.sterna.appLocale
 import androidx.compose.material.icons.filled.Search
@@ -4605,6 +4608,15 @@ private const val HEIGHT_REPORT_BACKSTOP_MS = 1_200L
 private const val RESIZE_PROBE_TICKS = 20
 private const val RESIZE_PROBE_MS = 50L
 
+/**
+ * #2045 wire a message body to the nav chrome's collapse ([chrome] null detaches): libs:bottomnav ChromeWebScroll owns the WebView's ONE
+ * touch and ONE scroll-change listener slot. [BodyWebView] routes its own drags in onTouchEvent and reports its scroll in onScrollChanged
+ * (overrides, which run after the listeners), so nothing of the body's gesture handling sets a listener over the bridge; never call
+ * setOnTouchListener / setOnScrollChangeListener on a body (cloud-android-webview-chrome-guard.py). The body runs no script, so the
+ * bridge's JavaScript interface is unreachable from the message and only the native scroll feeds the chrome.
+ */
+internal fun bodyFeedsChrome(webView: WebView, chrome: BottomNavCollapse?) = ChromeWebScroll.attach(webView, chrome)
+
 @Composable
 private fun EmailWebView(
     html: String,
@@ -4709,11 +4721,16 @@ private fun EmailWebView(
         if (fadeExposure) NavFadeGuard.arm(context)
         onDispose { if (fadeExposure) NavFadeGuard.disarm(context) }
     }
+    // #2045 the body's scroll feeds the shell's ONE chrome collapse where the reader sits inside the nav chrome (the two-pane inbox's
+    // reading pane): the first row and the bars hide reading down and come back reading up, as on every other page. Null (the full-screen
+    // reader, no chrome) feeds nothing.
+    val chrome = LocalNavChromeCollapse.current
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
             // #1869 step 10: a pooled body view when one is idle (ReaderWebViews), rebound to this page's context.
             val webView = ReaderWebViews.pool.acquire(ctx)
+            bodyFeedsChrome(webView, chrome)
             webView.apply {
                 // Compositing path. The hardware-accelerated GLFunctor lets the WebView tile its own
                 // paint, but on devices whose HWUI/GPU blobs are mismatched it dereferences a null
@@ -4741,6 +4758,7 @@ private fun EmailWebView(
         },
         update = { frame ->
             val webView = frame.getChildAt(0) as BodyWebView
+            bodyFeedsChrome(webView, chrome)
             CloudWeb.remoteImages(webView, !blockRemote)
             // Match the WebView's own background to the theme so it doesn't flash white.
             webView.setBackgroundColor(backgroundColor)
@@ -4853,6 +4871,7 @@ private fun EmailWebView(
         onRelease = { frame ->
             val webView = frame.getChildAt(0) as? BodyWebView ?: return@AndroidView
             frame.removeView(webView)
+            bodyFeedsChrome(webView, null)   // #2045 an idle pooled body feeds no chrome
             ReaderWebViews.pool.release(webView)
         },
     )
