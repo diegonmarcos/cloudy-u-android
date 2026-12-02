@@ -66,14 +66,16 @@ data class OfflineModeUiState(
     val forceOffline: Boolean = false,
     val connected: Boolean = true,
     val cacheOnView: Boolean = true,
-    val cacheWifiOnly: Boolean = false,
+    val cacheWifiOnly: Boolean = OfflineModeManager.DEFAULT_CACHE_WIFI_ONLY,
     val budgetMb: Int = OfflineModeManager.DEFAULT_BUDGET_MB,
     val autoCacheBytes: Long = 0L,
     val pinnedBytes: Long = 0L,
     val accounts: List<OfflineAccount> = emptyList(),
     val downloading: Boolean = false,
     val downloadDone: Int = 0,
-    val downloadTotal: Int = 0
+    val downloadTotal: Int = 0,
+    /** #2039 the pinned download is queued and waits for unmetered Wi-Fi ("Wi-Fi only" is on and the network is metered). */
+    val waitingForWifi: Boolean = false
 )
 
 @HiltViewModel
@@ -90,6 +92,8 @@ class OfflineModeViewModel @Inject constructor(
     /** auto bytes, pinned bytes, per-account cache bytes keyed by configId. */
     private val _sizes = MutableStateFlow(CacheSizes())
     private val _downloadInfo = MutableStateFlow(Triple(false, 0, 0)) // running, done, total
+    /** #2039 the unique work is ENQUEUED (not running yet). */
+    private val _downloadQueued = MutableStateFlow(false)
 
     private val _accountSheet = MutableStateFlow<AccountCacheSheetState?>(null)
     val accountSheet: StateFlow<AccountCacheSheetState?> = _accountSheet.asStateFlow()
@@ -114,8 +118,10 @@ class OfflineModeViewModel @Inject constructor(
         configDao.getAll(),
         pinDao.getAll(),
         _sizes,
-        _downloadInfo
-    ) { base, configs, pins, sizes, dl ->
+        // #2039 the download's progress, whether it is only queued, and the live network, so "waiting for Wi-Fi" is the real state
+        combine(_downloadInfo, _downloadQueued, manager.unmetered) { info, queued, unmetered -> Triple(info, queued, unmetered) }
+    ) { base, configs, pins, sizes, dlq ->
+        val dl = dlq.first
         val pinnedIds = pins.map { it.serverConfigId }.toSet()
         base.copy(
             autoCacheBytes = sizes.auto,
@@ -131,7 +137,8 @@ class OfflineModeViewModel @Inject constructor(
             },
             downloading = dl.first,
             downloadDone = dl.second,
-            downloadTotal = dl.third
+            downloadTotal = dl.third,
+            waitingForWifi = OfflineDownloadStatus.waitingForWifi(dlq.second, base.cacheWifiOnly, dlq.third)
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OfflineModeUiState())
 
@@ -156,6 +163,7 @@ class OfflineModeViewModel @Inject constructor(
             workManager.getWorkInfosForUniqueWorkFlow(CloudOfflineDownloadWorker.WORK_NAME).collect { infos ->
                 val info = infos.firstOrNull()
                 val running = info?.state == WorkInfo.State.RUNNING || info?.state == WorkInfo.State.ENQUEUED
+                _downloadQueued.value = info?.state == WorkInfo.State.ENQUEUED
                 val done = info?.progress?.getInt(CloudOfflineDownloadWorker.KEY_DONE, 0) ?: 0
                 val total = info?.progress?.getInt(CloudOfflineDownloadWorker.KEY_TOTAL, 0) ?: 0
                 _downloadInfo.value = Triple(running, done, total)
@@ -303,4 +311,11 @@ class OfflineModeViewModel @Inject constructor(
         val pinned: Long = 0L,
         val perAccount: Map<Long, Long> = emptyMap()
     )
+}
+
+/** #2039 (audit #2029 B4) pure: what the "Available offline" download is doing, for the Offline & Cache page. */
+object OfflineDownloadStatus {
+    /** Queued and not running, "Wi-Fi only" on, and the network is not unmetered: it waits for Wi-Fi (WorkManager holds it). */
+    fun waitingForWifi(queued: Boolean, wifiOnly: Boolean, unmetered: Boolean): Boolean = queued && wifiOnly && !unmetered
+
 }

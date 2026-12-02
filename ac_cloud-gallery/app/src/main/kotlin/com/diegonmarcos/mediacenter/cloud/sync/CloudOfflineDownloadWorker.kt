@@ -122,9 +122,12 @@ class CloudOfflineDownloadWorker @AssistedInject constructor(
             Variant("preview", ThumbnailSize.PREVIEW)
         )
 
+        /** #2039 the pinned download's network: unmetered while "Wi-Fi only" is on (the default), any network once the user turned it off. */
+        fun networkFor(wifiOnly: Boolean): NetworkType = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+
         fun triggerNow(workManager: WorkManager, wifiOnly: Boolean) {
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                .setRequiredNetworkType(networkFor(wifiOnly))
                 .build()
             val request = OneTimeWorkRequestBuilder<CloudOfflineDownloadWorker>()
                 .setConstraints(constraints)

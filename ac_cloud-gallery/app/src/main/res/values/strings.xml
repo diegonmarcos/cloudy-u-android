@@ -1989,5 +1989,8 @@
     <string name="shell_maps_loading_body">The position of each photo is being read from its metadata.</string>
     <string name="shell_maps_none_title">No photos without a location</string>
     <string name="shell_maps_none_body">Every photo that has been read carries a position.</string>
+    <!-- #2039 the "Available offline" download waits for unmetered Wi-Fi -->
+    <string name="offline_waiting_wifi_line">Waiting for unmetered Wi-Fi (Cache on Wi-Fi only is on): nothing is downloaded on mobile data</string>
+    <string name="offline_waiting_wifi_button">Waiting for Wi-Fi…</string>
 </resources>
 

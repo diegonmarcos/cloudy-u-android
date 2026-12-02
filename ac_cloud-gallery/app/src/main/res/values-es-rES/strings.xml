@@ -1332,4 +1332,7 @@
     <string name="cloud_net_external_hint">https://immich.example.com</string>
     <string name="cloud_net_remove">Remove</string>
     <string name="folder_request_not_found">No se ha encontrado contenido en %1$s</string>
+    <!-- #2039 the "Available offline" download waits for unmetered Wi-Fi -->
+    <string name="offline_waiting_wifi_line">Esperando a una Wi-Fi sin límite de datos (Caché solo con Wi-Fi está activado): no se descarga nada con datos móviles</string>
+    <string name="offline_waiting_wifi_button">Esperando a la Wi-Fi…</string>
 </resources>
