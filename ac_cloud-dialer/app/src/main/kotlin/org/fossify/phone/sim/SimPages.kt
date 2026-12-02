@@ -51,7 +51,10 @@ object SimPages {
 
     /** #2032 Cloud SuperApp's Data Usage page (page:config/data-usage) through its MainActivity's shortcut route; null when not installed. */
     const val SUPERAPP_PKG = "com.diegonmarcos.superapp"
-    const val SUPERAPP_DATA_USAGE = "page:config/data-usage"
+    // Cloud SuperApp's own route (its build.json declares section config, page data-usage), not a page of this app.
+    const val SUPERAPP_SECTION = "config"
+    const val SUPERAPP_PAGE = "data-usage"
+    const val SUPERAPP_DATA_USAGE = "page:" + SUPERAPP_SECTION + "/" + SUPERAPP_PAGE
     fun superAppDataUsage(ctx: android.content.Context): Intent? {
         val i = Intent().setClassName(SUPERAPP_PKG, "$SUPERAPP_PKG.MainActivity").putExtra("shortcut_action", SUPERAPP_DATA_USAGE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

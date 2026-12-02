@@ -353,6 +353,7 @@
       "ids": [
         "add",
         "apps",
+        "battery",
         "configs",
         "grid",
         "identities",
