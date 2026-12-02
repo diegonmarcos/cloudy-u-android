@@ -47,6 +47,9 @@ import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import org.json.JSONObject
 
+/** #2045 the test tag of the tab row (the screen's nav chrome), the part that hides on a downward scroll of a web tab. */
+internal const val TABS_TAG = "morpheus:tabs"
+
 /**
  * Cloud-Morpheus, v1.
  *
@@ -72,11 +75,6 @@ import org.json.JSONObject
  * outage.
  */
 class MainActivity : AppCompatActivity() {
-
-    companion object {
-        /** #2045 the test tag of the tab row (the screen's nav chrome), the part that hides on a downward scroll of a web tab. */
-        const val TABS_TAG = "morpheus:tabs"
-    }
 
     private var web: WebView? = null
     /** Non-null while a notice replaces the page; the WebView is then GONE, as before. */

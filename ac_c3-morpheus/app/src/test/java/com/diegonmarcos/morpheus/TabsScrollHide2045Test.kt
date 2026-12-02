@@ -80,7 +80,7 @@ class TabsScrollHide2045Test {
         compose.waitForIdle()
     }
 
-    private fun bars() = compose.onAllNodesWithTag(MainActivity.TABS_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun bars() = compose.onAllNodesWithTag(TABS_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test fun `a web tab hides the tab row on a downward scroll and shows it on an upward one`() {
         compose.waitForIdle()
