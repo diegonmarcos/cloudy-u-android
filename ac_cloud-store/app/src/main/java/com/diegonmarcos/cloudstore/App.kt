@@ -92,6 +92,9 @@ class App : Application() {
         runCatching {
             com.diegonmarcos.superapp.torrent.TorrentEngines.get(this).onDownloadStarted = { TorrentService.start(this) }
         }.onFailure { Log.w(TAG, "torrent host not set", it) }
+        // #2030 Configs > Cache & Data: the torrents and the APK cache as sections of their own (registered before any page opens;
+        // nothing is read until the page measures)
+        runCatching { StoreCacheDetails.register(this) }.onFailure { Log.w(TAG, "cache sections not registered", it) }
     }
 
     private companion object { const val TAG = "CloudStore" }

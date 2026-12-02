@@ -517,6 +517,164 @@
       ]
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "apk-cache",
+        "label": "APK cache",
+        "path": "no_backup/updater/apk-cache",
+        "what": "Downloaded APKs between fetch and install, one per app build, with a download-record sidecar (libs:updater ApkCache).",
+        "refetch_cost": "One release download per app: a few MB for most apps, about 1 GB for the rootfs libs.",
+        "invalidation": "Superseded builds first, then the oldest, when the cache passes its derived bound (release.apk_cache) or downloads.cache_max_mb / cache_max_age_days; never an APK still waiting to be installed.",
+        "survives_update": true
+      },
+      {
+        "id": "torrent-list",
+        "label": "Torrents (list and ledger)",
+        "path": "files/torrent",
+        "what": "The torrents the user added (torrents.json: magnet or kept .torrent, save folder, state), the kept .torrent files and the byte ledger (libs:torrent).",
+        "refetch_cost": "Nothing to download; a lost list forgets which torrents exist and where they save.",
+        "invalidation": "An entry goes when the user removes its torrent.",
+        "survives_update": true
+      },
+      {
+        "id": "torrent-data",
+        "label": "Torrent downloads",
+        "path": "external_files/Download/Cloudy-store/Torrent",
+        "what": "The downloaded torrent payloads in the default save folder (a torrent saved to another folder is measured in the Torrents section).",
+        "refetch_cost": "The whole torrent again from its swarm, on an unmetered network only.",
+        "invalidation": "Only when the user deletes the torrent with its data.",
+        "survives_update": true
+      },
+      {
+        "id": "downloads-queue",
+        "label": "Download queue",
+        "path": "files/store-downloads.json",
+        "what": "The Store download engine's queue and records (libs:appstore).",
+        "refetch_cost": "None; queued downloads are forgotten.",
+        "invalidation": "A record is dropped when its download is installed or removed.",
+        "survives_update": true
+      },
+      {
+        "id": "store-images",
+        "label": "Store images",
+        "path": "cache/store-images",
+        "what": "App icons and screenshots of the Store pages.",
+        "refetch_cost": "Small: each image again when its page is opened (KB each).",
+        "invalidation": "Android may purge it under storage pressure; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "fdroid-index",
+        "label": "F-Droid indexes",
+        "path": "cache/repo-index-*.jar",
+        "what": "The signed F-Droid repository index of each source.",
+        "refetch_cost": "One index per source (a few MB each) at the next catalogue refresh.",
+        "invalidation": "Replaced at each catalogue refresh; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "apps-mesh",
+        "label": "Fleet apps cache",
+        "path": "cache/apps-mesh-cache.json",
+        "what": "The last fleet apps list from the mesh, shown while offline.",
+        "refetch_cost": "One small JSON request on the mesh.",
+        "invalidation": "Overwritten at each successful fleet refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "ai",
+        "label": "AI chat",
+        "path": "files/ai-*",
+        "what": "AI chat sessions (ai-sessions.json) and generated images (ai-images) of libs:ai.",
+        "refetch_cost": "Not refetchable: the chats are local.",
+        "invalidation": "Only when the user deletes a chat or an image.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-attachments",
+        "label": "AI attachments",
+        "path": "cache/ai-attach",
+        "what": "Files attached to an AI chat, copied before sending.",
+        "refetch_cost": "None; re-attached by the user.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "model-catalogue",
+        "label": "Model catalogue",
+        "path": "files/model-catalogue",
+        "what": "The AI model list, kept for offline use (libs:model-catalogue).",
+        "refetch_cost": "One small catalogue request.",
+        "invalidation": "Replaced when its TTL expires and the catalogue is fetched again.",
+        "survives_update": true
+      },
+      {
+        "id": "fleetdata",
+        "label": "Fleet data",
+        "path": "files/fleetdata",
+        "what": "Fleet datasets this app serves and reads (libs:fleet-data-provider), with its access log and status.",
+        "refetch_cost": "One request per dataset at its next refresh.",
+        "invalidation": "Each dataset is replaced at its refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash reports",
+        "path": "files/crashes",
+        "what": "The crash ring of libs:crash.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Oldest reports roll off the ring.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions",
+        "label": "Decisions relay",
+        "path": "cache/decisions-*",
+        "what": "Images and relay payloads handed to Cloud Decisions (libs:decisions-link).",
+        "refetch_cost": "None.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "shell-stage",
+        "label": "Install staging",
+        "path": "external_files/shell-stage",
+        "what": "An APK staged for an install through the SuperApp shell broker (libs:updater).",
+        "refetch_cost": "Copied again from the APK cache.",
+        "invalidation": "Removed after its install.",
+        "survives_update": true
+      },
+      {
+        "id": "webview",
+        "label": "WebView profile",
+        "path": "app_webview",
+        "what": "The WebView profile of the Games and web pages: HTTP cache, cookies, site storage.",
+        "refetch_cost": "Each page's assets again when opened.",
+        "invalidation": "WebView's own cache rules; site storage per origin can be cleared on this page.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [
