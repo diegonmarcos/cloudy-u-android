@@ -18,6 +18,7 @@ import androidx.work.WorkerParameters
 import app.sterna.container
 import app.sterna.core.data.account.MailProtocol
 import app.sterna.core.data.mail.FullSyncSchedule
+import app.sterna.core.data.mail.MeteredDayBudget
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -42,18 +43,31 @@ class OfflineSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
         val policy = settings.attachmentPolicy.first()
         var failed = false
         var pending = false
+        // #2039 (audit #2029 B5) the day's metered budget, shared by every account and both paths
+        val today = MeteredDayBudget.dayKey(System.currentTimeMillis())
+        val (storedDay, storedUsed) = settings.meteredBodiesToday.first()
+        var meteredLeft = MeteredDayBudget.left(storedDay, storedUsed, today)
+        var meteredFetched = 0
+        var meteredRun = false
+        val conditions = { DevicePrefetchConditions.read(applicationContext) }
         for (credentials in container.accountStore.allCredentials()) {
             if (credentials.protocol == MailProtocol.IMAP) {
-                runCatching { container.mailRepository.syncOffline(credentials, window, limit) }
-                    .onSuccess { Log.i(TAG, "offline sync ${credentials.id}: fetched=${it.fetched} evicted=${it.evicted}") }
+                runCatching { container.mailRepository.syncOffline(credentials, window, limit, conditions = conditions, meteredLeft = meteredLeft) }
+                    .onSuccess {
+                        Log.i(TAG, "offline sync ${credentials.id}: fetched=${it.fetched} evicted=${it.evicted} pending=${it.pending} metered=${it.metered}")
+                        if (it.metered) { meteredRun = true; meteredFetched += it.fetched; meteredLeft = (meteredLeft - it.fetched).coerceAtLeast(0) }
+                        if (it.pending > 0) pending = true
+                    }
                     .onFailure { failed = true; Log.w(TAG, "offline sync failed for ${credentials.id}", it) }
                 continue
             }
+            val metered = conditions().let { it.connected && !it.unmetered }
             runCatching {
                 container.mailRepository.fullSync(
                     credentials, window, limit, policy,
                     conditions = { DevicePrefetchConditions.read(applicationContext) },
                     stopRequested = { isStopped },
+                    meteredBodiesLeft = meteredLeft,
                 )
             }
                 .onSuccess {
@@ -64,9 +78,11 @@ class OfflineSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
                     )
                     if (it.errors > 0) failed = true
                     if (it.morePending) pending = true
+                    if (metered) { meteredRun = true; meteredFetched += it.bodies; meteredLeft = (meteredLeft - it.bodies).coerceAtLeast(0) }
                 }
                 .onFailure { failed = true; Log.w(TAG, "full sync failed for ${credentials.id}", it) }
         }
+        if (meteredFetched > 0) runCatching { settings.setMeteredBodies(today, MeteredDayBudget.after(storedDay, storedUsed, today, meteredFetched)) }
         if (failed) {
             // Exponential backoff (BackoffPolicy.EXPONENTIAL from BACKOFF_SECONDS); a cycle that keeps failing is given up
             // and the next period tries again.
@@ -74,11 +90,16 @@ class OfflineSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         settings.setOfflineLastSync(System.currentTimeMillis())
         // The window is not complete yet (budget of one run spent): a continuation picks up where this one stopped.
-        if (pending && !isStopped) continueSoon(applicationContext)
+        // #2039 a metered run whose day budget is spent queues no continuation: the fill waits for Wi-Fi or the next day
+        if (shouldContinue(pending, isStopped, meteredRun, meteredLeft)) continueSoon(applicationContext)
         return Result.success()
     }
 
     companion object {
+        /** #2039 pure: an unfinished window queues its continuation, except after a metered run that spent the day's budget. */
+        fun shouldContinue(pending: Boolean, stopped: Boolean, meteredRun: Boolean, meteredLeft: Int): Boolean =
+            pending && !stopped && !(meteredRun && meteredLeft <= 0)
+
         private const val TAG = "OfflineSyncWorker"
         private const val PERIODIC = "offline-sync-periodic"
         private const val NOW = "offline-sync-now"
