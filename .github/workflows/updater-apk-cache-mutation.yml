@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 env:
-  WORK_DIR: ac_cloud-store
+  WORK_DIR: ac_cloud-me   # a libs:updater consumer that links no libs:ai (ai-gateway.gradle needs fleet-private-data, not in this job)
 jobs:
   mutate:
     runs-on: ubuntu-latest
