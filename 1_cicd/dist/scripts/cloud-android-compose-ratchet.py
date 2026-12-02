@@ -145,6 +145,25 @@ def discover(root, plan):
     return units
 
 
+# A qualifier that names a Kotlin type (`BackgroundApps.Button(`) and a class the file
+# declares itself (`class Button(val label: String, ...)`) are the file's own data types,
+# not android.widget's. A lowercase package qualifier (`android.widget.Button(`) still counts.
+TYPE_QUALIFIER = re.compile(r"\b[A-Z]\w*\s*\.\s*$")
+
+
+def ambiguous_views(marker, text):
+    """True when an ambiguous name (Button( / Switch( / Chip() in the text builds a View."""
+    own = set(re.findall(r"\bclass\s+(\w+)", text))
+    for m in marker.finditer(text):
+        name = re.match(r"\w+", m.group(0)).group(0)
+        if name in own and not re.search(r"\.\s*$", text[max(0, m.start() - 80):m.start()]):
+            continue
+        if TYPE_QUALIFIER.search(text[max(0, m.start() - 80):m.start()]):
+            continue
+        return True
+    return False
+
+
 def scan(root, plan):
     rules = plan["rules"]
     screen_bases = set(rules["screen_bases"])
@@ -212,7 +231,7 @@ def scan(root, plan):
             # Button( / Switch( / Chip( name a Compose function as readily as a View, so they
             # count only in a file with no Compose code in it.
             draws_views = bool(view_marker.search(text)) or (
-                not is_compose and bool(view_marker_ambiguous.search(text)))
+                not is_compose and ambiguous_views(view_marker_ambiguous, text))
             for name, supers in classes(rel, text):
                 if set(supers) & views:
                     found["custom_views"].append("%s %s" % (rel, name))

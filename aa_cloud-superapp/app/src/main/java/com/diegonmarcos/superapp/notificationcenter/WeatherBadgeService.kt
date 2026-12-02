@@ -21,7 +21,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Locale
 
 /**
  * The "Weather" badge: current temperature, the day's max/min and the
@@ -117,23 +116,9 @@ class WeatherBadgeService : Service() {
 
     /** What to show before the first refresh lands (and after a crash in it): the persisted fix and the last good
      *  forecast, so a restart or a reboot never shows an empty card while a position is known. */
-    private fun initialState(): WeatherFace.State {
-        val fix = store.load()
-        if (fix == null) {
-            // #1690 the position is Cloud Nav's (asked in compute()); before that answer the card says it is looking,
-            // or, when Cloud Nav is not even installed, names that at once.
-            val r = if (!com.diegonmarcos.superapp.devtools.FleetIpc.hasDoor(this, com.diegonmarcos.superapp.location.NavLocation.PKG))
-                WeatherLocation.Reason.NAV_UNAVAILABLE else WeatherLocation.Reason.SEARCHING
-            return WeatherFace.State.NoLocation(r)
-        }
-        return cachedState(fix) ?: WeatherFace.State.Loading(coords(fix.lat, fix.lon), fix)
-    }
+    private fun initialState(): WeatherFace.State = cachedFace(this, store)
 
-    private fun cachedState(fix: WeatherLocation.Fix?): WeatherFace.State.Forecast? {
-        val c = store.loadForecast() ?: return null
-        val f = WeatherModel.parse(c.body, Instant.now(), ZoneId.systemDefault()) ?: return null
-        return WeatherFace.State.Forecast(WeatherToday(c.place, c.lat, c.lon, f), fix)
-    }
+    private fun cachedState(fix: WeatherLocation.Fix?): WeatherFace.State.Forecast? = cachedForecast(store, fix)
 
     private fun compute(): WeatherFace.State {
         // Inside the 4 h window: the cached forecast stands, no location request, no fetch.
@@ -147,7 +132,9 @@ class WeatherBadgeService : Service() {
         }
         val fix = (res as? WeatherLocation.Result.Found)?.fix
             ?: return WeatherFace.State.NoLocation((res as WeatherLocation.Result.None).reason)
-        val today = runCatching { fetchToday(fix) }.getOrNull()
+        val today = runCatching { fetchToday(fix) }
+            .onFailure { e -> runCatching { store.saveError(WeatherFixStore.FetchError("${e.javaClass.simpleName}: ${e.message.orEmpty()}".trimEnd(' ', ':'), System.currentTimeMillis())) } }
+            .getOrNull()
         // A failed fetch keeps the last good forecast; only a position with no forecast at all is "loading".
         return if (today != null) WeatherFace.State.Forecast(today, fix)
         else cachedState(fix) ?: WeatherFace.State.Loading(coords(fix.lat, fix.lon), fix)
@@ -169,12 +156,18 @@ class WeatherBadgeService : Service() {
             setRequestProperty("Accept", "application/json")
         }
         val body = try {
-            if (conn.responseCode !in 200..299) return null
+            if (conn.responseCode !in 200..299) {
+                store.saveError(WeatherFixStore.FetchError("HTTP ${conn.responseCode} from api.met.no", System.currentTimeMillis()))
+                return null
+            }
             conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
         }
-        val f = WeatherModel.parse(body, Instant.now(), ZoneId.systemDefault()) ?: return null
+        val f = WeatherModel.parse(body, Instant.now(), ZoneId.systemDefault()) ?: run {
+            store.saveError(WeatherFixStore.FetchError("api.met.no answered a body that does not parse as locationforecast", System.currentTimeMillis()))
+            return null
+        }
         val place = placeName(loc)
         store.saveForecast(WeatherFixStore.Cached(place, loc.lat, loc.lon, body, System.currentTimeMillis()))
         return WeatherToday(place, loc.lat, loc.lon, f)
@@ -186,37 +179,22 @@ class WeatherBadgeService : Service() {
     private fun placeName(loc: WeatherLocation.Fix): String = PlaceName.resolve(this, loc.lat, loc.lon)
 
     private fun build(state: WeatherFace.State, snap: com.diegonmarcos.superapp.daytimelines.DayRepo.Snapshot? = null): android.app.Notification {
-        val b = badge()
-        val showHourly = b?.let { BadgeCustomization.bool(this, it, "show_hourly") } ?: true
+        // #2033 every line the badge posts comes from WeatherBadgeLines, the list Notify > Boards > Weather draws first.
+        val lines = WeatherBadgeLines.of(this, state, snap, showHourly(this), System.currentTimeMillis())
         val today = (state as? WeatherFace.State.Forecast)?.today
-        val face = WeatherFace.of(this, state)
+        val face = lines.face
         val title = face.title
         val text = face.text
 
         val pinned = BadgeServices.pinned(this, BADGE_ID)
         return FleetNotify.dataWidgetBuilder(this, R.drawable.ic_stat_notify, title, listOf(text), channelId = CHANNEL_ID,
-                pinned = pinned, color = 0xFF0A0A0A.toInt(), subText = "Cloud SA - Weather")
+                pinned = pinned, color = 0xFF0A0A0A.toInt(), subText = WeatherBadgeLines.SUB_TEXT_VALUE)
             .let { nb -> BadgeModel.add(nb, face.action?.let { a -> actionPi(a)?.let { BadgeModel.Action(a.name.lowercase(), WeatherFace.iconFor(a), face.actionLabel.orEmpty(), it) } }) }
             .apply { if (pinned) setDeleteIntent(BadgeServices.repostOnDismiss(this@WeatherBadgeService, NOTIF_ID)) }
             // Weather is not sensitive — unlike the Health badge this one may
             // sit on the lockscreen, which is exactly where a forecast helps.
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .apply {
-                val rowsText = if (snap == null) "" else com.diegonmarcos.superapp.daytimelines.WeatherRows.notificationText(
-                    com.diegonmarcos.superapp.daytimelines.WeatherRows.rows(snap))
-                if (rowsText.isNotEmpty() && !(today != null && showHourly && today.forecast.hours.isNotEmpty()))
-                    setStyle(NotificationCompat.BigTextStyle().bigText("$text\n\n$rowsText"))
-                if (today != null && showHourly && today.forecast.hours.isNotEmpty()) {
-                    // Every 3rd hour: 8 readings span the day and still fit.
-                    val rows = today.forecast.hours.filter { it.first % 3 == 0 }
-                        .joinToString("   ") { (h, t) ->
-                            String.format(Locale.US, "%02dh %.0f°", h, t)
-                        }
-                    val pos = (state as WeatherFace.State.Forecast).fix
-                        ?.let { "\n" + WeatherFace.position(this@WeatherBadgeService, it, System.currentTimeMillis()) }.orEmpty()
-                    setStyle(NotificationCompat.BigTextStyle().bigText(if (rowsText.isEmpty()) "$text\n\n$rows$pos" else "$text\n\n$rowsText\n\n$rows$pos"))
-                }
-            }
+            .apply { lines.bigText?.let { setStyle(NotificationCompat.BigTextStyle().bigText(it)) } }
             // Tap = the SOURCE's page for this position, the way Markets opens its ticker page.
             .setContentIntent(BadgeClick.pi(this, BadgeClick.weatherUrl(today?.lat, today?.lon)))
             .let { NotifyGroups.attach(this, it, BADGE_ID) } // #777 group G1
@@ -256,5 +234,32 @@ class WeatherBadgeService : Service() {
 
         /** This badge's id in build.json::ui.notification_center.producers. */
         const val BADGE_ID = "weather_today"
+
+        /** The badge's own `show_hourly` customization (default on). */
+        fun showHourly(ctx: android.content.Context): Boolean =
+            BadgeServices.declared.firstOrNull { it.id == BADGE_ID }?.let { BadgeCustomization.bool(ctx, it, "show_hourly") } ?: true
+
+        /** The last good forecast for [fix] from the store, null when none is cached or it no longer parses. */
+        fun cachedForecast(store: WeatherFixStore, fix: WeatherLocation.Fix?): WeatherFace.State.Forecast? {
+            val c = store.loadForecast() ?: return null
+            val f = WeatherModel.parse(c.body, Instant.now(), ZoneId.systemDefault()) ?: return null
+            return WeatherFace.State.Forecast(WeatherToday(c.place, c.lat, c.lon, f), fix)
+        }
+
+        /**
+         * What the card shows before (and without) a fetch: the persisted fix and the last good forecast, so a restart or a
+         * reboot never shows an empty card while a position is known. #2033 also the state Notify > Boards > Weather draws.
+         */
+        fun cachedFace(ctx: android.content.Context, store: WeatherFixStore): WeatherFace.State {
+            val fix = store.load()
+            if (fix == null) {
+                // #1690 the position is Cloud Nav's (asked in compute()); before that answer the card says it is looking,
+                // or, when Cloud Nav is not even installed, names that at once.
+                val r = if (!com.diegonmarcos.superapp.devtools.FleetIpc.hasDoor(ctx, com.diegonmarcos.superapp.location.NavLocation.PKG))
+                    WeatherLocation.Reason.NAV_UNAVAILABLE else WeatherLocation.Reason.SEARCHING
+                return WeatherFace.State.NoLocation(r)
+            }
+            return cachedForecast(store, fix) ?: WeatherFace.State.Loading(PlaceName.coords(fix.lat, fix.lon), fix)
+        }
     }
 }

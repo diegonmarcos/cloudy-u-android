@@ -183,6 +183,9 @@ fun WorldClockScreen(modifier: Modifier = Modifier) {
                 Text(stringResource(R.string.clock_add_city))
             }
         }
+        // #2034 under the list: the 2D day/night map (tap a city to add it, a pin to remove it) and the 3D globe; they write the
+        // same zone list as the rows above
+        item(key = "earth") { WorldEarth(zones, home, ref, cat, onZones = { setZones(it) }) }
     }
     if (adding) ZonePicker(cat, stringResource(R.string.clock_add_city), onDismiss = { adding = false }) { id ->
         adding = false

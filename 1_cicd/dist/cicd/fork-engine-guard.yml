@@ -66,6 +66,10 @@ jobs:
         run: bash 1_cicd/src/scripts/test/test-fork-engine-helpers.sh
       - name: A fork key with a hyphen still resolves in every engine's jq lookups
         run: bash 1_cicd/src/scripts/test/test-fork-key-hyphen.sh
+      # #1477 the GHCR visibility gate after the push: a token endpoint answering no JSON leaves it undecided (mirror kept,
+      # publish not failed), a private mirror is still deleted (Ship Cloud Gallery 46933685521 failed on the parse error).
+      - name: The GHCR gate of every fork engine survives a non-JSON token reply and still deletes a private mirror
+        run: bash 1_cicd/src/scripts/test/test-fork-ghcr-gate.sh
       # #628. The two terminal engines publish a SECOND signed, versioned APK
       # beside the app's own — a companion — and that is how each terminal's
       # ~400 MB root filesystem became an installable fleet LIBRARY instead of a

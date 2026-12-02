@@ -567,6 +567,9 @@ for old in ("wifi_scan", "wifi_channels", "wifi_link", "wifi_tools"):
     if moved.get(old) not in ids:
         bad.append("C17 the former Wi-Fi mode %s opens %r, not a declared mode (CalcState.WIFI_MOVED)" % (old, moved.get(old)))
 rs = code(os.path.join(src, "ui", "RadioScreens.kt"))
+# #2008 WifiPanel's last parameter is `live` now: the tab switch must be passed by name, a trailing lambda no longer reaches it
+if 'onOpenTab = { next -> state.show("wifi_" + next.id) }' not in rs:
+    bad.append("C17 ui/RadioScreens.kt must pass WifiPanel's tab switch as onOpenTab = { next -> state.show(\"wifi_\" + next.id) }")
 for tok in ("WifiPanel(", "BluetoothPanel(", "NfcPanel(", "WifiHub.controller(", "BluetoothHub.controller(", "NfcHub.controller("):
     if tok not in rs:
         bad.append("C17 ui/RadioScreens.kt must call %s (the shared page, over the lib's hub)" % tok)
@@ -695,6 +698,7 @@ mutate nav-order-swapped build.json 's.replace("\"bottom_nav\": [\"calculator\",
 mutate configs-on-bar build.json 's.replace("\"bottom_nav\": [\"calculator\", \"sheet\", \"home\", \"measure\", \"toolkit\"]", "\"bottom_nav\": [\"calculator\", \"sheet\", \"home\", \"measure\", \"settings\"]")' "C15 ui.bottom_nav must be exactly"
 mutate radio-bt-page-gone build.json 's.replace("\"id\": \"bluetooth\",\n            \"label\"", "\"id\": \"bluetoothx\",\n            \"label\"", 1)' "C17 the measure section must hold the bluetooth page"
 mutate radio-nfc-tab-typo build.json 's.replace("\"tab\": \"history\"\n        },\n        \"_doc\": \"#1264 libs:nfc", "\"tab\": \"histroy\"\n        },\n        \"_doc\": \"#1264 libs:nfc", 1)' "C17 mode nfc_history names NfcTab"
+mutate radio-wifi-switch-trailing "$J/ui/RadioScreens.kt" 's.replace(", onOpenTab = { next -> state.show(\"wifi_\" + next.id) })", ") { next -> state.show(\"wifi_\" + next.id) }", 1)' "C17 ui/RadioScreens.kt must pass WifiPanel"
 mutate radio-wifi-mode-misnamed build.json 's.replace("\"id\": \"wifi_network\"", "\"id\": \"wifi_net\"", 1)' "C17 mode wifi_net must be named wifi_network"
 mutate radio-wifi-old-tab build.json 's.replace("\"tab\": \"providers\"", "\"tab\": \"scan\"", 1)' "C17 mode wifi_providers names WifiTab tab"
 mutate radio-wifi-moved-dangling "$J/ui/CalcState.kt" 's.replace("\"wifi_tools\" to \"wifi_network\"", "\"wifi_tools\" to \"wifi_toolsx\"", 1)' "C17 the former Wi-Fi mode wifi_tools opens"

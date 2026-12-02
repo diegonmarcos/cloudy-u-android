@@ -163,13 +163,21 @@ class FleetConfigTest {
         }
         val provider = Robolectric.setupContentProvider(FleetConfigProvider::class.java, FleetConfig.authority(ctx.packageName))
         ctx.getSharedPreferences("launcher_theme_prefs", Context.MODE_PRIVATE).edit().putString("theme", "cloud_minimalist_black").commit()
-        val out = provider.call(FleetConfig.METHOD_EXPORT, null, null)
+        // #1477 since 8c9c6c76b the manifest is a served fleet-private dataset, not an asset of this APK: the caller hands it over
+        // with the call (KEY_MANIFEST), exactly as the SuperApp / Cloud-Lib-Fleetconfig do on a phone.
+        val manifest = java.io.File("../../fleet-private-data/fleet-config.json").readText()
+        val withManifest = { b: Bundle -> b.apply { putString(FleetConfig.KEY_MANIFEST, manifest) } }
+        val out = provider.call(FleetConfig.METHOD_EXPORT, null, withManifest(Bundle()))
+        assertNull("export refused: " + out.getString(FleetConfig.KEY_ERROR), out.getString(FleetConfig.KEY_ERROR))
         val json = JSONObject(out.getString(FleetConfig.KEY_JSON)!!)
         assertEquals("account", json.getString("app"))
         assertEquals("cloud_minimalist_black", json.getJSONObject("stores").getJSONObject("launcher_theme_prefs").getString("theme"))
         val body = JSONObject().put("stores", JSONObject().put("launcher_theme_prefs", JSONObject().put("theme", "cloud")))
-        val r = provider.call(FleetConfig.METHOD_IMPORT, null, Bundle().apply { putString(FleetConfig.KEY_JSON, body.toString()) })
+        val r = provider.call(FleetConfig.METHOD_IMPORT, null, withManifest(Bundle().apply { putString(FleetConfig.KEY_JSON, body.toString()) }))
+        assertNull("import refused: " + r.getString(FleetConfig.KEY_ERROR), r.getString(FleetConfig.KEY_ERROR))
         assertEquals(1, JSONObject(r.getString(FleetConfig.KEY_JSON)!!).getInt("written"))
+        // with no manifest from the caller (and this APK serves none of its own) the provider refuses instead of answering
+        assertNotNull(provider.call(FleetConfig.METHOD_EXPORT, null, null).getString(FleetConfig.KEY_ERROR))
         assertEquals("cloud", ctx.getSharedPreferences("launcher_theme_prefs", Context.MODE_PRIVATE).getString("theme", null))
         assertNotNull(provider.call("delete_everything", null, null).getString(FleetConfig.KEY_ERROR))
     }

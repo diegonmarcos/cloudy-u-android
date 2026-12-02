@@ -296,8 +296,10 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
             }
             // #1947 pull-down at the top of the page reloads it, cached or not. SwipeRefreshLayout reads the WebView's real scroll state;
             // a page that scrolls inside an inner element is asked through JS on touch-down, so a pull while scrolling up inside the page never refreshes.
+            // #2042 through the scroll bridge, never setOnTouchListener: a View keeps ONE touch listener, and this one used to replace the bridge's
+            // (09f753934), so no scroll of a Prof, Pers or Lnktree page ever hid the bars. The bridge runs first, then this probe.
             var innerScrolled = false
-            view.setOnTouchListener { v, ev ->
+            com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.hostTouch(view) { v, ev ->
                 if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
                     val d = v.resources.displayMetrics.density
                     (v as WebView).evaluateJavascript(WebPullRefresh.innerScrolledJs(ev.x / d, ev.y / d)) { r -> innerScrolled = r?.trim() == "true" }

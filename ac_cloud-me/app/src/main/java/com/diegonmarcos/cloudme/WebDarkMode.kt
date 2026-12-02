@@ -22,7 +22,9 @@ object WebDarkMode {
 
     fun apply(settings: WebSettings): Plan {
         val p = plan(WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING), WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK))
-        when (p) {
+        // #2042 a WebView provider that reports the feature and then refuses the call (UnsupportedOperationException: the framework and the
+        // WebView APK disagree; Robolectric's provider does the same) leaves the page undarkened instead of taking the whole page down
+        val applied = runCatching { when (p) {
             Plan.ALGORITHMIC_PREFER_WEB -> WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, true)
             Plan.FORCE_DARK_PREFER_WEB -> {
                 @Suppress("DEPRECATION") WebSettingsCompat.setForceDark(settings, WebSettingsCompat.FORCE_DARK_ON)
@@ -30,7 +32,7 @@ object WebDarkMode {
                     @Suppress("DEPRECATION") WebSettingsCompat.setForceDarkStrategy(settings, WebSettingsCompat.DARK_STRATEGY_PREFER_WEB_THEME_OVER_USER_AGENT_DARKENING)
             }
             Plan.NONE -> Unit
-        }
-        return p
+        } }.isSuccess
+        return if (applied) p else Plan.NONE
     }
 }

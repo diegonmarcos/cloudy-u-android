@@ -14,6 +14,12 @@ import java.util.WeakHashMap
  * scroll offset, plus any inner scroller of the page (a container with overflow:auto never moves the WebView's scrollY) through
  * [SCRIPT]. Reading down hides the first row and compacts the second row and the bottom nav; reading up restores them.
  * Call [attach] with the scaffold's [LocalNavChromeCollapse] value on every composition, and [inject] when a page finishes loading.
+ *
+ * #2042 a View keeps ONE OnTouchListener and ONE OnScrollChangeListener: a host that sets its own on the WebView after [attach]
+ * silently replaced the bridge (Cloud Me's pull-to-refresh probe did, 09f753934), the bridge never saw a finger, every scroll was
+ * dropped as "untouched" and no bar hid on any embedded page. So the bridge owns both slots: [attach] re-installs them on every
+ * call, and a host's own touch handling goes through [hostTouch], which runs after the bridge on the same event.
+ * cloud-android-webview-guard.py fails a file that wires the bridge and still calls setOnTouchListener/setOnScrollChangeListener.
  */
 public object ChromeWebScroll {
     public const val BRIDGE: String = "NavChrome"
@@ -29,6 +35,8 @@ public object ChromeWebScroll {
 
     private class Feed : View.OnScrollChangeListener, View.OnTouchListener {
         @Volatile var target: BottomNavCollapse? = null
+        /** #2042 the host's own touch handling ([hostTouch]), run after the bridge's on every event. */
+        @Volatile var host: View.OnTouchListener? = null
         private val main = Handler(Looper.getMainLooper())
         /** The finger is on the page: a downward read is a DRAG (everything hidden), else a settle (shrunk). */
         private var fingerDown = false
@@ -84,7 +92,7 @@ public object ChromeWebScroll {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { readingUp = e.y - downY > SLOP; fingerDown = false; target?.onFinger(false); target?.onRelease() }
             }
-            return false
+            return host?.onTouch(v, e) ?: false
         }
     }
 
@@ -92,17 +100,33 @@ public object ChromeWebScroll {
 
     private val feeds: MutableMap<WebView, Feed> = Collections.synchronizedMap(WeakHashMap())
 
-    /** Wire [webView]'s scroll to [collapse] (null detaches). Idempotent; safe to call from every composition. */
+    private fun feedOf(webView: WebView): Feed = feeds.getOrPut(webView) { Feed().also { webView.addJavascriptInterface(it, BRIDGE) } }
+
+    /**
+     * Wire [webView]'s scroll to [collapse] (null detaches). Idempotent; safe to call from every composition. #2042 every call puts the
+     * bridge back in the WebView's touch and scroll-change slots, so a listener set over it is undone at the next composition.
+     */
     public fun attach(webView: WebView, collapse: BottomNavCollapse?) {
-        val feed = feeds.getOrPut(webView) {
-            Feed().also {
-                webView.setOnScrollChangeListener(it)
-                webView.setOnTouchListener(it)
-                webView.addJavascriptInterface(it, BRIDGE)
-            }
-        }
+        val feed = feedOf(webView)
+        webView.setOnScrollChangeListener(feed)
+        webView.setOnTouchListener(feed)
         feed.target = collapse
     }
+
+    /**
+     * #2042 the host's own touch handling on a bridged WebView (a pull-to-refresh probe, a gesture claim): it runs after the bridge on
+     * every event and its result is the touch listener's result. ONE per WebView (a second call replaces the first, like
+     * setOnTouchListener), so a kept WebView re-attached by a new composition does not stack them. Never call
+     * webView.setOnTouchListener on a bridged WebView: it removes the bridge (the bars never hide).
+     */
+    public fun hostTouch(webView: WebView, listener: View.OnTouchListener?) {
+        val feed = feedOf(webView)
+        feed.host = listener
+        webView.setOnTouchListener(feed)
+    }
+
+    /** #2042 the listener the bridge installs in [webView]'s touch and scroll-change slots (null = never bridged): tests compare it with the View's own slots. */
+    public fun bridgeOf(webView: WebView): View.OnTouchListener? = feeds[webView]
 
     /** Install the inner-scroller reporter in the loaded page (call from onPageFinished). */
     public fun inject(webView: WebView) {

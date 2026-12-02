@@ -104,7 +104,7 @@ class NotifyPage1672Test : KitPageHarness() {
     fun `1 the sub-pages and the badge sections are in the declared order`() {
         val sec = Sections.byId("communication")!!
         assertEquals(listOf("All", "Persistents", "Cloudy Apps", "Phone Apps", "Configs"), sec.pages.take(5).map { it.label }) // #1848 the Cards row
-        assertEquals(listOf("Me", "Inboxes", "Tasks", "Markets", "Weather", "Mobility", "AI", "Mesh", "Data", "Battery", "Network", "Device", "X-Ray Device"), sec.pages.drop(5).map { it.label })   // #2017 the two Boards rows
+        assertEquals(listOf("Me", "Inboxes", "Tasks", "Markets", "Weather", "Mobility", "AI", "Network", "Mesh", "Data", "Device", "Battery", "X-Ray Device"), sec.pages.drop(5).map { it.label })   // #2017 the two Boards rows
         page("notify-badges")
         val order = listOf("media", "live", "network", "actions").map { BadgeCardTags.section(it) }
         val tops = order.map { top(it) }

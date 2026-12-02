@@ -21,4 +21,8 @@ fun seedServedComposer(app: android.content.Context) {
     val lkg = java.io.File(app.filesDir, "fleetdata-lkg").apply { mkdirs() }
     java.io.File(lkg, "app__${app.packageName}__composer.json")
         .writeBytes(java.io.File("../../data/fleet/app/com.diegonmarcos.cloudsearch/composer.json").readBytes())
+    // #1477 libs:ai's contract (gateway chat path, protocol) is the fleet-private served dataset fleet/ai since 31197d73e: with no
+    // copy, AiConfig answers NOT_SERVED (empty chat path) and the gateway call goes to the bare gateway address. Seed the copy the
+    // phone keeps once synced, from the materialised fleet-private data.
+    java.io.File(lkg, "shared__fleet__ai.json").writeBytes(java.io.File("../../fleet-private-data/ai.json").readBytes())
 }

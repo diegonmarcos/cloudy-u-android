@@ -112,6 +112,9 @@ class Boards2033ComposeTest : KitPageHarness() {
         val board = fieldIds(roots.first)
         compose.runOnUiThread { which = 1 }
         compose.waitForIdle(); ready()
+        // the group rows (adb probes) arrive asynchronously: give the second surface the same time the first had to fill in;
+        // a surface that really lacks a field still differs after the wait and the assertEquals below goes red
+        runCatching { compose.waitUntil(10_000) { fieldIds(roots.second).containsAll(board) } }
         val dropdown = fieldIds(roots.second)
         return board to dropdown
     }

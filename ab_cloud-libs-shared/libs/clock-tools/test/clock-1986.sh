@@ -87,11 +87,14 @@ WORLD_PINS = {
     "AnalogDial": "d131b529f7665c31ae330074a5232f23c2c10deeb2cd0e109baecfbf3c1a4860",
     "shared readers (ClockMetrics, rememberClock, rememberNow, HHMM, HHMMSS, DAY)": "de6e767348a59e8aff382ebec2952b0c25b442b2e002e5e71af3ad0dd9ba66cd",
 }
+EARTH_ITEM = '        item(key = "earth") { WorldEarth(zones, home, ref, cat, onZones = { setZones(it) }) }\n'
 def world_parts(f):
     w = f["world"]; s = code(f["screens"])
     i = s.find("internal object ClockMetrics"); j = s.find("private fun firstDay()")
     return {
-        "WorldClock.kt up to FullClock": w[: w.find("const val CITY_LIST_TAG")],
+        # #2034 adds ONE item under the list (the day/night map and the globe, clock-2034.sh checks it): the pin holds for
+        # everything else of the page, byte for byte as before #1986
+        "WorldClock.kt up to FullClock": w[: w.find("const val CITY_LIST_TAG")].replace(EARTH_ITEM, "", 1),
         "AnalogDial": body(code(f["widgets"]), "AnalogDial"),
         "shared readers (ClockMetrics, rememberClock, rememberNow, HHMM, HHMMSS, DAY)": s[i:j] if i >= 0 and j > i else "",
     }

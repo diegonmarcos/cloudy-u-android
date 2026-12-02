@@ -114,7 +114,7 @@
     "pdf",
     "scanner",
     "odf",
-    "json-viewer",
+    "json-viewer", "json-canvas",
     "panoramaviewer",
     "cgc-3d",
     "cad-3dm",
