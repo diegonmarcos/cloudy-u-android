@@ -2993,7 +2993,7 @@
           {"_doc": "#2033 kept from the #2017 Battery board (rule 16): the battery rows and the per-app use per charge cycle / month the Battery table does not carry.", "kind": "board_resources", "resource": "battery", "title": "Battery use per app", "subtitle": "Level, state, health, temperature, voltage, cycles; per-app use per cycle or month"}
         ],
         "stack_markets": [
-          {"_doc": "The Markets badge's own card (notificationcenter MarketsBadgeService quotes, last good values with their age), the very card Notify > Persistents draws. A badge that is off says why; no price is invented.", "kind": "board_badge", "resource": "markets_prices", "title": "Markets", "subtitle": "Fin Terminal Markets: the declared instruments, last good quote"}
+          {"_doc": "#2033 point 6: a FULL market data page (boards/markets/MarketsBoard): first every line, value and button of the Markets badge (notificationcenter/MarketsBadgeLines, the list the badge posts; replaces the #2017 badge card, whose fields are all among them), then every instrument of ui.notification_center.markets_board by asset class (last, change, % change, day range, previous close, 52-week range, volume, quote time and age, source), the yield curves (chart and tenor table for today, 1 week, 1 month, 1 year ago; 2s10s and 3M10Y), the policy rates and the sources with their terms.", "kind": "board_markets", "resource": "markets_prices", "title": "Markets", "subtitle": "Badge, every instrument, yield curves, policy rates"}
         ],
         "stack_ai": [
           {"_doc": "The AI badge's own card (c3-infra-api /ai/usage: Claude session and weekly use, OpenRouter balance and spend), the very card Notify > Persistents draws. A badge that is off or unread says why.", "kind": "board_badge", "resource": "ai_usage", "title": "AI", "subtitle": "Claude session and weekly use, OpenRouter balance and spend"}
@@ -11987,6 +11987,176 @@
     },
     "_doc_notification_center": "Configs ▸ Launcher ▸ Notify ▸ persistent badges (#497; the Push tab until #580 merged it into Notify) — the ONE declaration of every notification-center / badge producer this app ships, and the source the badge panes render verbatim: nothing it lists is invented in Kotlin, and nothing this app draws as a badge or a notification is missing from it. Diego asked for 'the kde badge, the music badge, the quickmarks badge….' and trailed off on purpose — that trailing off is what makes this a declaration instead of his list of three: BadgePanes iterates `producers` and draws whatever is here, so adding or dropping an entry changes the tab with no Kotlin edit, the same contract configs/DeviceControls.kt keeps for Control.\n\nSplit exactly like Control/DeviceControls: this file owns PRESENTATION — which producers exist, what each one IS (label/subtitle/icon), which surface it occupies (`surface`: a system notification, an in-app card, or a launcher-icon badge count) and whether it is declared on. The CAPABILITY — the actual channel, the actual notify()/cancel() calls, the actual read of NotificationListenerService — stays owned by that producer's own Kotlin file, named in `owner` below, exactly where DeviceControls keeps a control's read/set next to the declaration that names it.\n\n`enabled` is the declared default of the owner's per-badge switch (BadgeCustomization); #1794: that switch is the ONE answer: the Configs switch, the status line and the posting decision all read BadgeCustomization.isEnabled; a group's on/off (`groups` below) is derived from its members' switches and no longer stored (a #777 group switch left off by an older build had made every member read OFF under an ON switch). A producer with no capability behind it — an id with no file in `owner` implementing it — is exactly the DeviceControls failure mode (a row that draws and means nothing), which is why the tester for this page checks `owner` resolves to a real file, not just that the JSON parses.\n\nQUICKMARKS: swept for an actual unread-count badge on Phone ▸ Apps ▸ Quickmarks tiles and found none — AppIconTile draws a 'Not installed' placeholder glyph, not a notification count. What IS real and what an owner would call 'the quickmarks badge' is the system launcher-icon badge every tile can carry, driven by whichever channels below have `shows_badge: true` and cleared when a notification surface calls cancelAll() — declared here as `launcher_icon_badge`, coupled to `phone_notification_listener` rather than invented as a fourth independent mechanism.",
     "notification_center": {
+      "markets_board": {
+        "_doc": "#2033 point 6: Notify > Boards > Markets (boards/markets). Every endpoint the board reads, all keyless and free, terms checked 2026-12-02. quote_source: the Markets badge's own quote source, one request per instrument ({symbol} URL-encoded). curves: government yield curves, today and 1 week / 1 month / 1 year ago; US Treasury from the Federal Reserve Board H.15 Data Download Program (Treasury constant maturities, the Treasury par yield curve; the home.treasury.gov CSV and XML routes answered 404 on 2026-12-02; public domain, cite the Board); euro area from the ECB Data Portal (AAA and all-issuer spot curves; ECB publishes no 1M point; free reuse with the source quoted), the year-ago window fetched once a day. policy: ECB key rates (dataset FM) and the NY Fed EFFR with the FOMC target range (NY Fed terms: notice that use is subject to its Terms of Use). refresh_minutes: how old a cached answer may be before the open board fetches it again (floor 15).",
+        "refresh_minutes": 30,
+        "quote_source": {
+          "name": "Yahoo Finance chart v8",
+          "endpoint": "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=1d",
+          "key": "none",
+          "terms": "the Markets badge's source (#517)"
+        },
+        "classes": [
+          {
+            "id": "equity",
+            "label": "Equity indices",
+            "instruments": [
+              {"symbol": "^GSPC", "label": "S&P 500", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5EGSPC"},
+              {"symbol": "^IXIC", "label": "Nasdaq Composite", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5EIXIC"},
+              {"symbol": "^DJI", "label": "Dow Jones", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5EDJI"},
+              {"symbol": "^RUT", "label": "Russell 2000", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5ERUT"},
+              {"symbol": "^STOXX50E", "label": "Euro Stoxx 50", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5ESTOXX50E"},
+              {"symbol": "^GDAXI", "label": "DAX", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5EGDAXI"},
+              {"symbol": "^FCHI", "label": "CAC 40", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5EFCHI"},
+              {"symbol": "^FTSE", "label": "FTSE 100", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5EFTSE"},
+              {"symbol": "^IBEX", "label": "IBEX 35", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5EIBEX"},
+              {"symbol": "^N225", "label": "Nikkei 225", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5EN225"},
+              {"symbol": "^HSI", "label": "Hang Seng", "decimals": 2, "url": "https://finance.yahoo.com/quote/%5EHSI"},
+              {"symbol": "^BVSP", "label": "Ibovespa", "decimals": 0, "url": "https://finance.yahoo.com/quote/%5EBVSP"}
+            ]
+          },
+          {
+            "id": "fx",
+            "label": "FX",
+            "instruments": [
+              {"symbol": "EURUSD=X", "label": "EUR/USD", "decimals": 4, "url": "https://finance.yahoo.com/quote/EURUSD%3DX"},
+              {"symbol": "BRL=X", "label": "USD/BRL", "decimals": 4, "url": "https://finance.yahoo.com/quote/BRL%3DX"},
+              {"symbol": "EURBRL=X", "label": "EUR/BRL", "decimals": 4, "url": "https://finance.yahoo.com/quote/EURBRL%3DX"},
+              {"symbol": "GBPUSD=X", "label": "GBP/USD", "decimals": 4, "url": "https://finance.yahoo.com/quote/GBPUSD%3DX"},
+              {"symbol": "JPY=X", "label": "USD/JPY", "decimals": 3, "url": "https://finance.yahoo.com/quote/JPY%3DX"},
+              {"symbol": "CHF=X", "label": "USD/CHF", "decimals": 4, "url": "https://finance.yahoo.com/quote/CHF%3DX"},
+              {"symbol": "DX-Y.NYB", "label": "US Dollar Index", "decimals": 3, "url": "https://finance.yahoo.com/quote/DX-Y.NYB"}
+            ]
+          },
+          {
+            "id": "rates",
+            "label": "Rates (US Treasury yields, %)",
+            "instruments": [
+              {"symbol": "^IRX", "label": "13-week T-bill", "decimals": 3, "url": "https://finance.yahoo.com/quote/%5EIRX"},
+              {"symbol": "^FVX", "label": "5-year Treasury", "decimals": 3, "url": "https://finance.yahoo.com/quote/%5EFVX"},
+              {"symbol": "^TNX", "label": "10-year Treasury", "decimals": 3, "url": "https://finance.yahoo.com/quote/%5ETNX"},
+              {"symbol": "^TYX", "label": "30-year Treasury", "decimals": 3, "url": "https://finance.yahoo.com/quote/%5ETYX"}
+            ]
+          },
+          {
+            "id": "commodities",
+            "label": "Commodities",
+            "instruments": [
+              {"symbol": "CL=F", "label": "WTI", "decimals": 2, "url": "https://finance.yahoo.com/quote/CL%3DF"},
+              {"symbol": "BZ=F", "label": "Brent", "decimals": 2, "url": "https://finance.yahoo.com/quote/BZ%3DF"},
+              {"symbol": "NG=F", "label": "Natural gas", "decimals": 3, "url": "https://finance.yahoo.com/quote/NG%3DF"},
+              {"symbol": "GC=F", "label": "Gold", "decimals": 2, "url": "https://finance.yahoo.com/quote/GC%3DF"},
+              {"symbol": "SI=F", "label": "Silver", "decimals": 3, "url": "https://finance.yahoo.com/quote/SI%3DF"},
+              {"symbol": "HG=F", "label": "Copper", "decimals": 4, "url": "https://finance.yahoo.com/quote/HG%3DF"},
+              {"symbol": "ZW=F", "label": "Wheat", "decimals": 2, "url": "https://finance.yahoo.com/quote/ZW%3DF"}
+            ]
+          },
+          {
+            "id": "crypto",
+            "label": "Crypto",
+            "instruments": [
+              {"symbol": "BTC-USD", "label": "Bitcoin", "decimals": 0, "url": "https://finance.yahoo.com/quote/BTC-USD"},
+              {"symbol": "ETH-USD", "label": "Ether", "decimals": 2, "url": "https://finance.yahoo.com/quote/ETH-USD"},
+              {"symbol": "SOL-USD", "label": "Solana", "decimals": 2, "url": "https://finance.yahoo.com/quote/SOL-USD"}
+            ]
+          }
+        ],
+        "curves": [
+          {
+            "id": "ust",
+            "label": "US Treasury par yield curve",
+            "source": "Federal Reserve Board H.15, Treasury constant maturities",
+            "format": "fed_h15_csv",
+            "endpoint": "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=bf17364827e38702b42a58cf8eaa3f78&lastobs=300&from=&to=&filetype=csv&label=include&layout=seriescolumn&type=package",
+            "endpoint_year_ago": "",
+            "tenors": [
+              ["RIFLGFCM01_N.B", "1M"],
+              ["RIFLGFCM03_N.B", "3M"],
+              ["RIFLGFCM06_N.B", "6M"],
+              ["RIFLGFCY01_N.B", "1Y"],
+              ["RIFLGFCY02_N.B", "2Y"],
+              ["RIFLGFCY03_N.B", "3Y"],
+              ["RIFLGFCY05_N.B", "5Y"],
+              ["RIFLGFCY07_N.B", "7Y"],
+              ["RIFLGFCY10_N.B", "10Y"],
+              ["RIFLGFCY20_N.B", "20Y"],
+              ["RIFLGFCY30_N.B", "30Y"]
+            ],
+            "terms": "https://www.federalreserve.gov/disclaimer.htm",
+            "attribution": "Source: Board of Governors of the Federal Reserve System (US), H.15"
+          },
+          {
+            "id": "ecb_aaa",
+            "label": "Euro area AAA government spot curve",
+            "source": "ECB Data Portal, dataset YC (AAA-rated euro area central government bonds)",
+            "format": "ecb_csv",
+            "endpoint": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_3M+SR_6M+SR_1Y+SR_2Y+SR_3Y+SR_5Y+SR_7Y+SR_10Y+SR_20Y+SR_30Y?format=csvdata&detail=dataonly&lastNObservations=25",
+            "endpoint_year_ago": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_3M+SR_6M+SR_1Y+SR_2Y+SR_3Y+SR_5Y+SR_7Y+SR_10Y+SR_20Y+SR_30Y?format=csvdata&detail=dataonly&startPeriod={start}&endPeriod={end}",
+            "tenors": [
+              ["SR_3M", "3M"],
+              ["SR_6M", "6M"],
+              ["SR_1Y", "1Y"],
+              ["SR_2Y", "2Y"],
+              ["SR_3Y", "3Y"],
+              ["SR_5Y", "5Y"],
+              ["SR_7Y", "7Y"],
+              ["SR_10Y", "10Y"],
+              ["SR_20Y", "20Y"],
+              ["SR_30Y", "30Y"]
+            ],
+            "terms": "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html",
+            "attribution": "Source: ECB statistics"
+          },
+          {
+            "id": "ecb_all",
+            "label": "Euro area all-issuer government spot curve",
+            "source": "ECB Data Portal, dataset YC (all euro area central government bonds)",
+            "format": "ecb_csv",
+            "endpoint": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_C.SV_C_YM.SR_3M+SR_6M+SR_1Y+SR_2Y+SR_3Y+SR_5Y+SR_7Y+SR_10Y+SR_20Y+SR_30Y?format=csvdata&detail=dataonly&lastNObservations=25",
+            "endpoint_year_ago": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_C.SV_C_YM.SR_3M+SR_6M+SR_1Y+SR_2Y+SR_3Y+SR_5Y+SR_7Y+SR_10Y+SR_20Y+SR_30Y?format=csvdata&detail=dataonly&startPeriod={start}&endPeriod={end}",
+            "tenors": [
+              ["SR_3M", "3M"],
+              ["SR_6M", "6M"],
+              ["SR_1Y", "1Y"],
+              ["SR_2Y", "2Y"],
+              ["SR_3Y", "3Y"],
+              ["SR_5Y", "5Y"],
+              ["SR_7Y", "7Y"],
+              ["SR_10Y", "10Y"],
+              ["SR_20Y", "20Y"],
+              ["SR_30Y", "30Y"]
+            ],
+            "terms": "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html",
+            "attribution": "Source: ECB statistics"
+          }
+        ],
+        "policy": [
+          {
+            "id": "ecb",
+            "label": "ECB key interest rates",
+            "source": "ECB Data Portal, dataset FM",
+            "format": "ecb_csv",
+            "endpoint": "https://data-api.ecb.europa.eu/service/data/FM/B.U2.EUR.4F.KR.DFR+MRR_FR+MLFR.LEV?format=csvdata&detail=dataonly&lastNObservations=1",
+            "series": [
+              ["DFR", "Deposit facility rate"],
+              ["MRR_FR", "Main refinancing operations rate"],
+              ["MLFR", "Marginal lending facility rate"]
+            ],
+            "terms": "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html",
+            "attribution": "Source: ECB statistics"
+          },
+          {
+            "id": "fed",
+            "label": "Federal Reserve",
+            "source": "Federal Reserve Bank of New York, EFFR",
+            "format": "nyfed_effr",
+            "endpoint": "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json",
+            "series": [],
+            "terms": "https://www.newyorkfed.org/privacy/termsofuse",
+            "attribution": "EFFR data is subject to the Terms of Use posted at newyorkfed.org; this app is not affiliated with the New York Fed"
+          }
+        ]
+      },
       "_doc": "One entry per PRODUCER. `badge` is what splits a shade badge from the rest of the channel inventory: true means this producer puts a PERSISTENT entry in the notification centre, and Configs > Home > Push renders exactly those — one box in section 1, one customization menu in section 2, derived, never a hand-kept name list. `persistent` means it must survive an app update and a reboot: BadgeRestartReceiver re-ensures every persistent producer's `service` on MY_PACKAGE_REPLACED / BOOT_COMPLETED. Before that existed, only KdeStatusService restarted itself (App.kt) and everything owned by FloatingNavService — Quickmarks, Media, Alerts — stayed dead after an update. `requires` names the grants a badge needs so a dead badge can say WHY instead of reading absent. Adding a badge means adding an entry HERE and nothing else.",
       "_doc_groups": "#777 THE FOUR shade groups of Configs ▸ Launcher ▸ Notify, as data: NotifyGroups gives every member's notification its group's key (setGroup) and posts one summary per group, so the shade shows four bundles instead of seven loose badges. `members` are producer ids below, in the order they sort inside the group; a producer in no group posts ungrouped. Group order and on/off are the owner's (Notify page, stored per group id); the declaration order is the default order. `alerts: true` marks the group whose member is the fleet alerts channel (FleetAlerts → AlertStore → AlertsNotifier); the Notify page draws its filters and Clear all from that flag, never from a name. `max_in_shade` caps how many alert children are posted (the store keeps more; Android drops an app's notifications past ~50). #1113 A GROUP IS ALSO A SECTION OF THE NOTIFY PAGE: the page draws a plain (not collapsible) subtitle with the group label, then the cards of its members in this order, groups in the owner's order, so the shade bundles and the page sections come from this one list (the render orders members by card.rank ascending, ties in declaration order — ranks are set to match this sequence). Section order (#1603, owner 2026-11-10, see _doc_sections): Me Infos (Weather, Health, Fin Terminal), Media (Media Player), Device Infos (Mesh, Data, Battery, AI), Actions (Quick Actions, KDE Connect), then the two push publisher sections Cloud Publisher and Phone Publisher, then the keep-alive block Apps Keep Alive Badges below them. Alerts is gone. A future AI badge is a producer id appended to `live` (Infos), with no Kotlin edit.",
       "groups": [

@@ -812,4 +812,37 @@
     <string name="wxboard_src_no_error">none recorded</string>
     <string name="wxboard_src_steps">Time steps in the answer</string>
     <string name="wxboard_units">Units declared by the source</string>
+    <!-- #2033 Notify > Boards > Markets: the full market data page -->
+    <string name="mkboard_loading">Reading market data…</string>
+    <string name="mkboard_badge">Persistent Markets badge</string>
+    <string name="mkboard_badge_state">Badge: %1$s</string>
+    <string name="mkboard_button">Button</string>
+    <string name="mkboard_tap">Tap opens</string>
+    <string name="mkboard_info_line">Info line</string>
+    <string name="mkboard_full">Market data</string>
+    <string name="mkboard_no_decl">No market data sources are declared in this build (ui.notification_center.markets_board).</string>
+    <string name="mkboard_policy">Policy rates</string>
+    <string name="mkboard_no_answer">%1$s has not answered: %2$s</string>
+    <string name="mkboard_last_error">Last error: %1$s</string>
+    <string name="mkboard_sources">Sources and terms</string>
+    <string name="mkboard_refresh">Refresh</string>
+    <string name="mkboard_refresh_fmt">an open board refetches answers older than %1$d min</string>
+    <string name="mkboard_instrument">Instrument</string>
+    <string name="mkboard_quote_error">%1$s: %2$s</string>
+    <string name="mkboard_f_last">Last</string>
+    <string name="mkboard_f_change">Change</string>
+    <string name="mkboard_f_change_pct" formatted="false">Change (%)</string>
+    <string name="mkboard_f_day_range">Day range</string>
+    <string name="mkboard_f_prev_close">Previous close</string>
+    <string name="mkboard_f_52w">52-week range</string>
+    <string name="mkboard_f_volume">Volume</string>
+    <string name="mkboard_f_time">Quote time</string>
+    <string name="mkboard_f_age">Age</string>
+    <string name="mkboard_f_source">Source</string>
+    <string name="mkboard_tenor">Tenor</string>
+    <string name="mkboard_not_published">not published</string>
+    <string name="mkboard_p_today">Today</string>
+    <string name="mkboard_p_1w">1 week ago</string>
+    <string name="mkboard_p_1m">1 month ago</string>
+    <string name="mkboard_p_1y">1 year ago</string>
 </resources>
