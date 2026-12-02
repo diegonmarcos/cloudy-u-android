@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudc3.pages
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -19,6 +20,10 @@ import kotlinx.serialization.json.putJsonObject
  * answer, was not run or does not exist yet is UNTESTED, a thing that is not provisioned is NOT-PROVISIONED, and neither ever
  * falls back to PASS. Cloud C3 is not the tunnel holder: DNS in effect and Private DNS come from the tunnel app's own report
  * ([TunnelDns]); Always-on, lockdown and the relay key have no route yet and read UNTESTED with the reason.
+ * Since the tunnel app serves its READ-ONLY mesh report (#2014, fleet IPC route declared in tunnel_app.mesh_report), those rows, the
+ * VPN slot, the battery exemption, the active profile, the meshes carried, the carrying tier, this phone's key fingerprint, the
+ * handshakes seen from the phone and the MTU are bound to it by the declaration ([TunnelReport], evaluator `report_field`): one read
+ * feeds them all, a field the report marks not given is never green, and a key the declaration does not list is dropped.
  * SECURITY: no secret is read or held; keys are a declared fingerprint or a status.
  */
 object VpnFramework {
@@ -52,6 +57,8 @@ object VpnFramework {
         val carried: String, val source: String, val deps: List<String>, val cause: String, val legacy: String,
         /** The probe is a pure function of the hub read: evaluated on every read, and as old as that read. */
         val auto: Boolean = false,
+        /** `report_field`: the field of the tunnel app's mesh report this row reads; with [list] and [key], the item of that list whose [key] is the row's mesh. */
+        val field: String = "", val list: String = "", val key: String = "",
     )
     data class Source(val id: String, val label: String, val provisioned: Boolean, val missing: String)
     data class CauseDecl(val id: String, val label: String, val action: String, val fix: String)
@@ -62,6 +69,19 @@ object VpnFramework {
     data class KeyDecl(
         val id: String, val label: String, val kind: String, val source: String, val matchSource: String, val row: String,
         val fields: List<String>, val actions: List<String>, val unread: String, val what: String,
+        /** Field label to the key of the bound report field it shows ([REPORT_VALUE] = the field's value); [fingerprintFrom] is the key shown as the row's fingerprint. */
+        val report: Map<String, String> = emptyMap(), val fingerprintFrom: String = "", val compare: Map<String, Compare> = emptyMap(),
+    )
+    /** How a key field is held against another holder: [with] `decl_nodes` = the declared node fingerprints; anything else has no holder to read yet and says [why] (or what [source] is missing). */
+    data class Compare(val with: String, val source: String, val why: String)
+    /** The keys of one report field this console reads beside the common ones: [own] scalar keys, [lists] list keys with the keys of their items. */
+    data class ReportField(val own: List<String>, val lists: Map<String, List<String>>)
+    data class ReportFact(val label: String, val field: String)
+    /** tunnel_app.mesh_report: the binding of the tunnel app's read-only mesh report. */
+    data class ReportDecl(
+        val route: String = "", val schema: String = "", val queryAuto: Map<String, String> = emptyMap(), val queryRun: Map<String, String> = emptyMap(),
+        val unknownStatus: List<Int> = emptyList(), val opUnknown: String = "", val words: Map<String, String> = emptyMap(), val notGiven: String = "",
+        val tierField: String = "", val meshesField: String = "", val fields: Map<String, ReportField> = emptyMap(), val facts: List<ReportFact> = emptyList(),
     )
     data class PageDecl(val blocks: List<String>, val layers: List<String>, val secure: Boolean)
     data class VInput(val id: String, val label: String, val mode: String, val rows: List<String>)
@@ -83,6 +103,7 @@ object VpnFramework {
         val interfaceMtu: String = "", val relayHost: String = "", val freshS: Long = 180,
         val privateDnsModes: List<String> = emptyList(), val privateDnsOnMismatch: String = "WARN",
         val strips: List<StripDecl> = emptyList(),
+        val report: ReportDecl = ReportDecl(),
     ) {
         fun state(s: St): StateDecl = states.firstOrNull { it.id == s.name } ?: StateDecl(s.name, s.name, s.name, "neutral", "")
         fun word(s: St, dep: String = ""): String = state(s).word + if (s == St.BLOCKED && dep.isNotBlank()) "($dep)" else ""
@@ -100,11 +121,13 @@ object VpnFramework {
     private fun JsonObject.o(k: String): JsonObject = this[k] as? JsonObject ?: JsonObject(emptyMap())
     private fun JsonObject.objs(k: String): List<JsonObject> = (this[k] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
     private fun JsonObject.strs(k: String): List<String> = (this[k] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+    private fun JsonObject.strMap(k: String): Map<String, String> = o(k).mapNotNull { (n, e) -> (e as? JsonPrimitive)?.contentOrNull?.let { n to it } }.toMap()
     private fun pair(o: JsonObject, d: Pair<String, String>) = (o.s("id").ifBlank { d.first }) to (o.s("text").ifBlank { d.second })
 
     fun parse(root: JsonObject): Decl {
         if (root.isEmpty()) return Decl()
         val fleet = root.o("fleet"); val tun = root.o("tunnel_app"); val v = root.o("verdict"); val posture = root.o("posture")
+        val rep = tun.o("mesh_report")
         return Decl(
             version = root.i("version"), declaredAt = root.s("declared_at"), meshZone = root.s("mesh_zone"),
             tunnelPackage = tun.s("package"), tunnelDnsRoute = tun.o("routes").s("dns"),
@@ -116,14 +139,15 @@ object VpnFramework {
             layers = root.objs("layers").map { Layer(it.s("id"), it.s("label")) },
             tiers = root.objs("tiers").map { Tier(it.s("id"), it.s("label"), it.s("legacy"), it.b("enabled"), it.b("provisioned"), it.i("priority"), it.s("endpoints"), it.strs("prereq"), it.s("mtu"), it.s("what")) },
             fallbackOrder = root.strs("fallback_order"),
-            rows = root.objs("rows").map { Row(it.s("id"), it.s("tier"), it.s("layer"), it.s("mesh"), it.s("label"), it.s("eval"), it.s("probe"), it.s("carried"), it.s("source"), it.strs("deps"), it.s("cause"), it.s("legacy"), it.b("auto")) },
+            rows = root.objs("rows").map { Row(it.s("id"), it.s("tier"), it.s("layer"), it.s("mesh"), it.s("label"), it.s("eval"), it.s("probe"), it.s("carried"), it.s("source"), it.strs("deps"), it.s("cause"), it.s("legacy"), it.b("auto"), it.s("field"), it.s("list"), it.s("key")) },
             inputs = v.objs("inputs").map { VInput(it.s("id"), it.s("label"), it.s("mode"), it.strs("rows")) },
             ladder = v.objs("ladder").map { Rung(it.s("input"), it.s("id"), it.s("text"), it.b("up")) },
             vUntested = pair(v.o("untested"), "UNTESTED" to "UNTESTED"), vUnverified = pair(v.o("unverified"), "UP_UNVERIFIED" to "UP, UNVERIFIED"), vUp = pair(v.o("up"), "UP" to "UP"),
             causes = root.objs("causes").map { CauseDecl(it.s("id"), it.s("label"), it.s("action"), it.s("fix")) },
             actions = root.objs("actions").map { Action(it.s("id"), it.s("label"), it.s("effect"), it.s("backing"), it.b("confirm"), it.s("source"), it.s("readback"), it.strs("pages"), it.s("what")) },
             effects = root.objs("effects").associate { it.s("id") to it.s("label") },
-            keys = root.objs("keys").map { KeyDecl(it.s("id"), it.s("label"), it.s("kind"), it.s("source"), it.s("match_source"), it.s("row"), it.strs("fields"), it.strs("actions"), it.s("unread"), it.s("what")) },
+            keys = root.objs("keys").map { KeyDecl(it.s("id"), it.s("label"), it.s("kind"), it.s("source"), it.s("match_source"), it.s("row"), it.strs("fields"), it.strs("actions"), it.s("unread"), it.s("what"),
+                it.strMap("report"), it.s("fingerprint"), it.o("compare").filterValues { c -> c is JsonObject }.mapValues { (_, c) -> (c as JsonObject).let { x -> Compare(x.s("with"), x.s("source"), x.s("why")) } }) },
             pages = root.o("pages").filterValues { it is JsonObject }.map { (k, e) -> (e as JsonObject).let { k to PageDecl(it.strs("blocks"), it.strs("layers"), it.b("secure")) } }.toMap(),
             meshes = fleet.objs("meshes").map { m ->
                 Mesh(m.s("id"), m.s("label"), m.s("cidr"), m.s("cidr6"), m.s("hub"), m.s("hub6"), m.s("resolver"), m.s("name"), m.s("hub_vm"), m.s("hub_alias"), m.s("port"),
@@ -134,6 +158,16 @@ object VpnFramework {
             freshS = ((fleet["fresh_s"] as? JsonPrimitive)?.longOrNull ?: 180L),
             privateDnsModes = posture.strs("private_dns_modes"), privateDnsOnMismatch = posture.s("private_dns_on_mismatch").ifBlank { "WARN" },
             strips = root.o("matrix").objs("strips").map { StripDecl(it.s("id"), it.s("label"), it.s("tier"), it.s("layer")) },
+            report = ReportDecl(
+                route = tun.o("routes").s("mesh_report"), schema = rep.s("schema"),
+                queryAuto = rep.o("query").strMap("auto"), queryRun = rep.o("query").strMap("run"),
+                unknownStatus = (rep["op_unknown_status"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.intOrNull }, opUnknown = rep.s("op_unknown"),
+                words = rep.strMap("state_words"), notGiven = rep.s("not_given"), tierField = rep.s("tier_field"), meshesField = rep.s("meshes_field"),
+                fields = rep.o("fields").filterValues { it is JsonObject }.mapValues { (_, e) ->
+                    (e as JsonObject).let { f -> ReportField(f.strs("own"), f.o("lists").filterValues { it is JsonArray }.mapValues { (k, _) -> f.o("lists").strs(k) }) }
+                },
+                facts = rep.objs("facts").map { ReportFact(it.s("label"), it.s("field")) },
+            ),
         )
     }
 
@@ -155,7 +189,140 @@ object VpnFramework {
         val link: Link? = null, val linkWhy: String = "not read yet",
         val tunnel: TunnelDns? = null, val tunnelWhy: String = "not read yet",
         val nowMs: Long = 0,
+        val report: TunnelReport? = null, val reportWhy: String = "not read yet",
     )
+
+    // ── the tunnel app's mesh report ──
+
+    /** The key of a report field that holds its value (a key field may show it). */
+    const val REPORT_VALUE = "value"
+
+    /**
+     * One field of the report as this console holds it. [state] is already this console's (never PASS when [known] is false);
+     * [value] is the text of the field's value and [values] its entries when it is a list; [own] and [lists] hold ONLY the keys the
+     * declaration lists for this field, in its order.
+     */
+    data class RField(
+        val state: St, val dep: String, val known: Boolean, val word: String, val value: String?, val values: List<String>, val source: String, val detail: String,
+        val row: String, val label: String, val own: List<Pair<String, String>>, val lists: Map<String, List<List<Pair<String, String>>>>,
+    ) {
+        fun ownOf(key: String): String? = own.firstOrNull { it.first == key }?.second
+    }
+
+    /**
+     * The tunnel app's mesh report (one fleet IPC read). [atMs] is when this app read it, [pathMtu] whether the padded path MTU
+     * queries were asked for, [dropped] how many keys the answer carried that the declaration does not list (their values are not kept).
+     */
+    data class TunnelReport(val schema: String, val atMs: Long, val reportedAtMs: Long, val pathMtu: Boolean, val fields: Map<String, RField>, val dropped: Int) {
+        val given: Int get() = fields.values.count { it.known }
+    }
+
+    private val SECRET_KV = Regex("(?i)((?:private|preshared|pre-shared)[ _-]?key|psk|token|password|secret)(\\s*[=:]\\s*)\\S+")
+    private val KEY_SHAPE = Regex("[A-Za-z0-9+/]{43}=")
+    private const val TEXT_MAX = 600
+
+    /** A text of the report as it may be drawn: anything shaped like a key, or a `private key = ...` form, is masked. The report carries none; this is the second lock. */
+    fun scrub(text: String): String = KEY_SHAPE.replace(SECRET_KV.replace(text) { "${it.groupValues[1]}${it.groupValues[2]}[redacted]" }, "[redacted]").take(TEXT_MAX)
+
+    /** A report value as text; null = JSON null (not given). A nested object inside a list, or a text inside an object, is not drawn. */
+    private fun shown(e: JsonElement?): String? = when (e) {
+        null, is JsonNull -> null
+        is JsonPrimitive -> scrub(e.content)
+        is JsonArray -> scrub(e.mapNotNull { x -> (x as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content }.joinToString(", "))
+        is JsonObject -> e.entries.filter { (_, x) -> x is JsonPrimitive && x !is JsonNull && !x.isString }.joinToString(", ") { (k, x) -> "${scrub(k)}=${(x as JsonPrimitive).content}" }
+    }
+
+    private const val NOT_GIVEN = "not given"
+
+    /**
+     * The report's state word as this console's state, and the prerequisite a BLOCKED word names. A field the report marks not
+     * given ([known] false) is the declared not-given state whatever its word says, and a word the declaration does not map is
+     * UNTESTED: neither is ever green.
+     */
+    fun reportState(rd: ReportDecl, word: String, known: Boolean): Pair<St, String> {
+        val named = rd.words[word.substringBefore('(').trim()]?.let { w -> St.values().firstOrNull { it.name == w } }
+        val notGiven = St.values().firstOrNull { it.name == rd.notGiven && it != St.PASS && it != St.NA } ?: St.PROBE_ERROR
+        return when {
+            !known -> notGiven to ""
+            named == null -> St.UNTESTED to ""
+            else -> named to (if (named == St.BLOCKED && '(' in word) word.substringAfter('(').substringBeforeLast(')') else "")
+        }
+    }
+
+    private val REPORT_COMMON = setOf("state", "known", REPORT_VALUE, "source", "detail", "row", "label")
+
+    /**
+     * The body of the tunnel app's mesh report as a [TunnelReport], or null and why it is not one. Only the fields the declaration
+     * lists are read, and of each only the common keys and the keys listed for it: everything else is counted and dropped.
+     */
+    fun parseMeshReport(rd: ReportDecl, root: JsonObject, atMs: Long, pathMtu: Boolean): Pair<TunnelReport?, String> {
+        val fields = root["fields"] as? JsonObject
+        if (fields == null) {
+            val err = root["error"].str()
+            return null to if (err != null) "the tunnel app withheld its mesh report: ${scrub(err)}" else "the tunnel app's answer carries no report fields"
+        }
+        val schema = root.s("schema")
+        if (schema != rd.schema) return null to "the tunnel app answered the schema '${scrub(schema).take(40)}'; this console reads ${rd.schema}"
+        var dropped = fields.keys.count { it !in rd.fields }
+        val out = LinkedHashMap<String, RField>()
+        for ((name, decl) in rd.fields) {
+            val f = fields[name] as? JsonObject ?: continue
+            dropped += f.keys.count { it !in REPORT_COMMON && it !in decl.own && it !in decl.lists }
+            val known = f["known"].bool() ?: false
+            val word = f["state"].str().orEmpty()
+            val (state, dep) = reportState(rd, word, known)
+            val lists = LinkedHashMap<String, List<List<Pair<String, String>>>>()
+            for ((list, keys) in decl.lists) {
+                val items = (f[list] as? JsonArray ?: continue).mapNotNull { it as? JsonObject }
+                dropped += items.sumOf { i -> i.keys.count { it !in keys } }
+                lists[list] = items.map { i -> keys.filter { it in i }.map { k -> k to (shown(i[k]) ?: NOT_GIVEN) } }
+            }
+            out[name] = RField(
+                state, dep, known, scrub(word), if (known) shown(f[REPORT_VALUE]) else null,
+                if (known) (f[REPORT_VALUE] as? JsonArray).orEmpty().mapNotNull { x -> (x as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content }.map { scrub(it) } else emptyList(),
+                scrub(f["source"].str().orEmpty()), scrub(f["detail"].str().orEmpty()), scrub(f["row"].str().orEmpty()), scrub(f["label"].str().orEmpty()),
+                decl.own.filter { it in f }.map { k -> k to (shown(f[k]) ?: NOT_GIVEN) }, lists,
+            )
+        }
+        val at = (root["at_ms"] as? JsonPrimitive)?.longOrNull ?: 0L
+        return TunnelReport(schema, atMs, at, pathMtu, out, dropped) to ""
+    }
+
+    /**
+     * One answer of the tunnel app for the mesh report route as a reading: the report, or null and why. A status the declaration
+     * lists as "the op is not known" is an older tunnel app: the reason is the declared sentence, not an error of this page.
+     */
+    fun readReportReply(d: Decl, status: Int, body: String, atMs: Long, pathMtu: Boolean): Pair<TunnelReport?, String> {
+        val rd = d.report
+        if (status in rd.unknownStatus) return null to rd.opUnknown
+        if (status !in 200..299) return null to "the tunnel app answered $status for ${rd.route}"
+        val root = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+            ?: return null to "the tunnel app's answer for ${rd.route} is not a report"
+        return parseMeshReport(rd, root, atMs, pathMtu)
+    }
+
+    /** Whether to ask the tunnel app for its mesh report now, and how. */
+    data class ReportAsk(val ask: Boolean, val pathMtu: Boolean, val waitS: Long)
+
+    /**
+     * One call per declared interval, whoever asks: an automatic refresh asks without the path MTU, an explicit Run with it, and
+     * either reuses the last report while the interval since the last CALL (answered or not) has not passed. [lastAskMs] 0 = never asked.
+     */
+    fun reportPlan(d: Decl, nowMs: Long, lastAskMs: Long, explicit: Boolean): ReportAsk {
+        val since = nowMs - lastAskMs
+        val due = lastAskMs <= 0L || since < 0L || since >= d.tunnelMinIntervalMs
+        return ReportAsk(due, due && explicit, if (due) 0L else (d.tunnelMinIntervalMs - since + 999L) / 1000L)
+    }
+
+    /** The query of the call: the declared one of an explicit Run (path MTU sized), or of an automatic refresh (not sized). */
+    fun reportQuery(d: Decl, pathMtu: Boolean): Map<String, String> = if (pathMtu) d.report.queryRun else d.report.queryAuto
+
+    /** The line under the landing strip: when the report was read, how much of it was given, what was dropped; or why there is none. */
+    fun reportLine(d: Decl, r: Readings): String {
+        val rep = r.report ?: return "Tunnel app mesh report (${d.report.route}): not read: ${r.reportWhy}"
+        return "Tunnel app mesh report (${d.report.route}, ${rep.schema}): read ${age(rep.atMs, r.nowMs)} · ${rep.given} of ${d.report.fields.size} fields given · path MTU ${if (rep.pathMtu) "asked" else "not asked on this read (a Run asks)"}" +
+            " · ${rep.dropped} undeclared key${if (rep.dropped == 1) "" else "s"} dropped"
+    }
 
     private fun JsonElement?.str(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
     private fun JsonElement?.bool(): Boolean? = (this as? JsonPrimitive)?.booleanOrNull
@@ -229,7 +396,7 @@ object VpnFramework {
         val dep: String = "", val evidence: String = "", val source: String = "", val atMs: Long = 0,
     )
 
-    private data class Raw(val state: St, val evidence: String, val atMs: Long = 0)
+    private data class Raw(val state: St, val evidence: String, val atMs: Long = 0, val dep: String = "")
 
     private val PROBER_FAILED = Regex("EPERM|EACCES|Operation not permitted|Permission denied", RegexOption.IGNORE_CASE)
     fun proberFailed(detail: String): Boolean = PROBER_FAILED.containsMatchIn(detail)
@@ -347,14 +514,44 @@ object VpnFramework {
         }
     }
 
+    private fun pairs(p: List<Pair<String, String>>, skip: Set<String> = emptySet()): String = p.filter { it.first !in skip }.joinToString(" · ") { "${it.first}: ${it.second}" }
+
+    /** A row bound to a field of the tunnel app's mesh report. The state is the report's own; the evidence is its detail, the keys declared for the field and the source the report names. */
+    private fun report(d: Decl, row: Row, m: Mesh?, r: Readings): Raw {
+        val rep = r.report ?: return Raw(St.UNTESTED, "tunnel app mesh report not read: ${r.reportWhy}")
+        val f = rep.fields[row.field] ?: return Raw(St.UNTESTED, "the tunnel app's mesh report carries no field ${row.field}", rep.atMs)
+        val from = " · reported source: ${f.source.ifBlank { "not said" }}"
+        val gap = if (f.known) "" else "not given by the tunnel app: "
+        val own = pairs(f.own).let { if (it.isBlank()) "" else " · $it" }
+        if (row.list.isBlank()) {
+            val lists = f.lists.entries.joinToString("") { (name, items) -> items.joinToString("") { i -> " · $name [${pairs(i)}]" } }
+            return Raw(f.state, gap + f.detail.ifBlank { f.word } + (f.value?.let { " · value: $it" } ?: "") + own + lists + from, rep.atMs, f.dep)
+        }
+        val mine = m?.id.orEmpty()
+        val item = f.lists[row.list].orEmpty().firstOrNull { i -> i.any { it.first == row.key && it.second == mine } }
+            ?: return Raw(if (f.known) St.UNTESTED else f.state, gap + "the report's ${row.field} lists nothing for $mine" + (if (f.detail.isBlank()) "" else " · ${f.detail}") + from, rep.atMs)
+        val word = item.firstOrNull { it.first == "state" }?.second.orEmpty()
+        val (state, dep) = reportState(d.report, word, f.known)
+        val detail = item.firstOrNull { it.first == "detail" }?.second.orEmpty()
+        return Raw(state, gap + detail.ifBlank { word } + pairs(item, setOf(row.key, "state", "detail")).let { if (it.isBlank()) "" else " · $it" } + own + from, rep.atMs, dep)
+    }
+
     private fun raw(d: Decl, row: Row, m: Mesh?, r: Readings): Raw = when {
         row.eval == "none" -> Raw(St.UNTESTED, "no source: ${d.source(row.source).missing}")
         row.eval == "hub_session" -> if (m == null) Raw(St.UNTESTED, "no mesh") else session(d, row, m, r)
         row.eval == "c3_probe" -> probe(row, r)
         row.eval.startsWith("link_") -> link(d, row, m, r)
         row.eval.startsWith("tunnel_") -> tunnel(d, row, m, r)
+        row.eval == "report_field" -> report(d, row, m, r)
         else -> Raw(St.UNTESTED, "unknown evaluator ${row.eval}")
     }
+
+    /** The tier the tunnel app reports as carrying the tunnel, when its report knows it and it is a declared tier; "" otherwise. */
+    fun reportedTier(d: Decl, r: Readings): String =
+        r.report?.fields?.get(d.report.tierField)?.takeIf { it.known }?.value?.takeIf { d.tier(it) != null }.orEmpty()
+
+    /** The meshes the tunnel app reports its running profile carries (empty when not known). */
+    fun reportedMeshes(d: Decl, r: Readings): List<String> = r.report?.fields?.get(d.report.meshesField)?.takeIf { it.known }?.values.orEmpty()
 
     private fun idOf(pattern: String, mesh: String) = pattern.replace("{mesh}", mesh)
 
@@ -370,12 +567,14 @@ object VpnFramework {
                 val tier = d.tier(row.tier)
                 // a row of a tier that is not provisioned never reads as broken or merely unread: the tier itself is absent
                 if (tier != null && !tier.provisioned && x.state != St.PASS) x = Raw(St.NOT_PROVISIONED, "${tier.label} is not provisioned" + if (x.evidence.isBlank()) "" else "; ${x.evidence}", x.atMs)
-                first[id] = Cell(id, row, m?.id.orEmpty(), row.tier, row.layer, row.label, x.state, evidence = x.evidence, source = d.source(row.source).label, atMs = x.atMs)
+                first[id] = Cell(id, row, m?.id.orEmpty(), row.tier, row.layer, row.label, x.state, dep = x.dep, evidence = x.evidence, source = d.source(row.source).label, atMs = x.atMs)
             }
         }
         // the tier that carries each mesh, from its session rows
-        val carrying = meshes.associate { m -> m.id to first.values.firstOrNull { it.mesh == m.id && it.row.eval == "hub_session" && it.state == St.PASS }?.tier.orEmpty() }
-        val anyCarrying = carrying.values.firstOrNull { it.isNotBlank() }.orEmpty()
+        // (the hub's answer first, as before; where it cannot say, the tier the tunnel app reports for the meshes it reports as carried)
+        val told = reportedTier(d, r); val toldMeshes = reportedMeshes(d, r)
+        val carrying = meshes.associate { m -> m.id to first.values.firstOrNull { it.mesh == m.id && it.row.eval == "hub_session" && it.state == St.PASS }?.tier.orEmpty().ifBlank { if (m.id in toldMeshes) told else "" } }
+        val anyCarrying = carrying.values.firstOrNull { it.isNotBlank() }.orEmpty().ifBlank { told }
         val out = LinkedHashMap<String, Cell>()
         for (c in first.values) {
             var cell = if (c.tier != ACTIVE) c else c.copy(tier = (if (c.mesh.isBlank()) anyCarrying else carrying[c.mesh].orEmpty()).ifBlank { UNKNOWN_TIER })
@@ -506,8 +705,10 @@ object VpnFramework {
                 if (!t.enabled && state == "ACTIVE") add("declared disabled, live ACTIVE")
                 if (state == "ACTIVE" && t.mtu == "interface" && linkMtu != null && d.interfaceMtu.isNotBlank() && linkMtu.toString() != d.interfaceMtu) add("MTU: link $linkMtu, declared ${d.interfaceMtu}")
             }
+            val told = r.report?.fields?.get(d.report.tierField)?.takeIf { it.known && it.value == t.id }
             val evidence = sessions.map { "${it.id}: ${d.word(it.state, it.dep)}, ${it.evidence}" } +
-                prereq.map { (id, c) -> "prerequisite $id: " + (c?.let { "${d.word(it.state, it.dep)}, ${it.evidence}" } ?: "not a declared row") }
+                prereq.map { (id, c) -> "prerequisite $id: " + (c?.let { "${d.word(it.state, it.dep)}, ${it.evidence}" } ?: "not a declared row") } +
+                listOfNotNull(told?.let { "tunnel app: reports this tier as the one carrying the tunnel (${d.word(it.state, it.dep)}, ${it.detail})" })
             val endpoints = when (t.endpoints) {
                 "mesh" -> meshes.flatMap { m -> m.endpoints.map { "${m.id} $it" } }
                 "relay" -> listOf(d.relayHost).filter { it.isNotBlank() }.map { "$it:443 (TLS)" }
@@ -586,7 +787,7 @@ object VpnFramework {
     data class KeyRow(val id: String, val label: String, val state: St, val fingerprint: String, val evidence: String, val fields: List<Pair<String, String>>, val source: String, val actions: List<String>)
 
     /** Auth / Keys: a declared fingerprint or a status, never a value. A field with no source says what would provide it. */
-    fun keys(d: Decl, meshJson: JsonObject, cells: List<Cell>): List<KeyRow> = d.keys.flatMap { k ->
+    fun keys(d: Decl, meshJson: JsonObject, cells: List<Cell>, r: Readings = Readings()): List<KeyRow> = d.keys.flatMap { k ->
         val src = d.source(k.source)
         val unread = runCatching { St.valueOf(k.unread) }.getOrDefault(St.UNTESTED)
         val bound = cells.firstOrNull { it.id == k.row }
@@ -601,8 +802,47 @@ object VpnFramework {
         } else {
             val state = bound?.state ?: if (src.provisioned) St.UNTESTED else unread
             val why = bound?.evidence ?: if (src.provisioned) "not read" else "no source: ${src.missing}"
-            listOf(KeyRow(k.id, k.label, state, "-", "${k.what} $why".trim(), k.fields.map { it to (if (state == St.PASS) "see evidence" else d.word(state)) }, src.label, k.actions))
+            // the field of the mesh report behind the bound row, when the key is bound to one
+            val f = d.rows.firstOrNull { it.id == k.row && it.field.isNotBlank() }?.let { r.report?.fields?.get(it.field) }
+            val mine = f?.takeIf { it.known }?.ownOf(k.fingerprintFrom)?.takeIf { it != NOT_GIVEN && it.length <= FP_MAX }
+            val fields = k.fields.map { name ->
+                val from = k.report[name]; val cmp = k.compare[name]
+                name to when {
+                    k.report.isEmpty() && k.compare.isEmpty() || f == null && cmp?.with != "none" -> if (state == St.PASS) "see evidence" else d.word(state)
+                    from != null && f != null -> when {
+                        !f.known -> NOT_GIVEN
+                        from == REPORT_VALUE -> f.value ?: NOT_GIVEN
+                        else -> f.ownOf(from) ?: "not in the report"
+                    }
+                    cmp != null -> compare(d, cmp, mine, meshJson)
+                    else -> "${d.word(St.UNTESTED)}: no source reports this"
+                }
+            }
+            listOf(KeyRow(k.id, k.label, state, mine ?: "-", "${k.what} $why".trim(), fields, src.label, k.actions))
         }
+    }
+
+    /** No fingerprint is longer than this; a longer text is not drawn as one. */
+    private const val FP_MAX = 16
+    private val HEX = Regex("[0-9a-fA-F]+")
+
+    /** The form of a fingerprint text: the fleet's short form of a public key, hex digits, or neither. Two fingerprints are only compared in the same form. */
+    fun fingerprintForm(fp: String): String = when { '…' in fp -> "short public key"; HEX.matches(fp) -> "hex digest"; else -> "another form" }
+
+    private fun compare(d: Decl, c: Compare, mine: String?, meshJson: JsonObject): String = when (c.with) {
+        "decl_nodes" -> {
+            val declared = meshJson.nodes().map { it.s("alias") to it.s("public_key_fp") }.filter { it.second.isNotBlank() }
+            val forms = declared.map { fingerprintForm(it.second) }.distinct()
+            when {
+                mine == null -> "${d.word(St.UNTESTED)}: the tunnel app gave no fingerprint"
+                declared.isEmpty() -> "${d.word(St.UNTESTED)}: no node fingerprint is declared"
+                forms != listOf(fingerprintForm(mine)) -> "not compared: the forms differ (this phone's is a ${fingerprintForm(mine)}, the declaration's ${forms.joinToString(" and ")})"
+                else -> declared.filter { it.second == mine }.map { it.first }.let { hit ->
+                    if (hit.isEmpty()) "no: none of the ${declared.size} declared node fingerprints equals it (same form: ${forms.first()})" else "yes: declared as ${hit.joinToString(", ")}"
+                }
+            }
+        }
+        else -> "${d.word(St.UNTESTED)}: " + c.why.ifBlank { d.source(c.source).missing }
     }
 
     // ── header facts, baseline and diff ──
@@ -621,6 +861,8 @@ object VpnFramework {
         out["DNS preset"] = r.tunnel?.let { it.presetLabel.ifBlank { it.presetId } }?.ifBlank { "-" } ?: "not read"
         out["VPN resolvers"] = r.tunnel?.activeServers?.joinToString(", ")?.ifBlank { "none" } ?: "not read"
         out["Private DNS"] = r.tunnel?.let { it.privateMode ?: "not reported" } ?: "not read"
+        // the facts the declaration takes from the tunnel app's mesh report, after the ones above
+        for (x in d.report.facts) out[x.label] = r.report?.let { rep -> rep.fields[x.field]?.let { f -> if (!f.known) NOT_GIVEN else f.value ?: f.word } ?: "not in the report" } ?: "not read"
         return out
     }
 
@@ -670,6 +912,7 @@ object VpnFramework {
     fun text(d: Decl, cells: List<Cell>, r: Readings, sel: String, baseline: String): String = redact(buildString {
         val f = facts(d, cells, r, sel)
         for ((k, v) in f) appendLine("${k.padEnd(24)} $v")
+        appendLine(reportLine(d, r))
         appendLine("${"rows".padEnd(24)} ${tally(d, cells)}")
         appendLine("${"root causes".padEnd(24)} ${causesLine(causes(d, cells))}")
         val b = decodeBaseline(baseline)

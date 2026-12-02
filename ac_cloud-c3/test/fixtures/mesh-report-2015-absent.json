@@ -1,0 +1,7 @@
+{
+ "_doc": "#2015 FIXTURE: the SuperApp is ABSENT (no package carries the fleet IPC door): no call is made, so there is no status and no body. VpnDevice.readMeshReport returns no report and `expect_contains`; every bound row reads UNTESTED with it, and the page must render.",
+ "installed": false,
+ "status": null,
+ "body": null,
+ "expect_contains": "is not installed or carries no fleet IPC door"
+}

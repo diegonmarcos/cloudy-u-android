@@ -69,6 +69,10 @@ class VpnLiveState {
     var tunnel by mutableStateOf<VpnFramework.TunnelDns?>(null)
     var tunnelWhy by mutableStateOf("not read yet")
     var nowMs by mutableStateOf(0L)
+    /** The tunnel app's mesh report (one fleet IPC read for every row bound to it), why there is none, and when it was last ASKED for. */
+    var report by mutableStateOf<VpnFramework.TunnelReport?>(null)
+    var reportWhy by mutableStateOf("not read yet")
+    var reportAskedMs = 0L
     /** The mesh selector: a mesh id, or both. */
     var sel by mutableStateOf(VpnFramework.BOTH)
     /** The header facts of the last run with no red row (kept across restarts by the fragment). */
@@ -78,7 +82,7 @@ class VpnLiveState {
     var lastTransfers: Map<String, String>? = null
     var notice by mutableStateOf("")
 
-    fun readings() = VpnFramework.Readings(wg, wgWhy, wgAtMs, probes, probesAtMs, link, linkWhy, tunnel, tunnelWhy, nowMs)
+    fun readings() = VpnFramework.Readings(wg, wgWhy, wgAtMs, probes, probesAtMs, link, linkWhy, tunnel, tunnelWhy, nowMs, report = report, reportWhy = reportWhy)
 
     companion object { val shared = VpnLiveState() }
 }
@@ -245,7 +249,7 @@ class VpnFragment : KitComposeFragment() {
     /**
      * One read of every source; a run with no red row becomes the baseline the next runs are compared with. The tunnel app's report
      * is costly for it (it probes every resolver and asks every fleet app), so a report younger than the declared interval is reused
-     * unless [force] (Run all).
+     * unless [force] (Run all). Its mesh report feeds every row bound to it from ONE call, at most one per declared interval.
      */
     private suspend fun refresh(ctx: Context, st: VpnLiveState, force: Boolean = false) {
         val now = System.currentTimeMillis()
@@ -261,6 +265,12 @@ class VpnFragment : KitComposeFragment() {
         VpnDevice.readLink(ctx, now).let { st.link = it.first; st.linkWhy = it.second }
         if (force || st.tunnel == null || now - (st.tunnel?.atMs ?: 0L) >= decl.tunnelMinIntervalMs)
             withContext(Dispatchers.IO) { VpnDevice.readTunnelDns(ctx, decl, now) }.let { st.tunnel = it.first; st.tunnelWhy = it.second }
+        // the mesh report: one call per declared interval whoever asks; an explicit Run asks with the path MTU, a refresh without
+        val plan = VpnFramework.reportPlan(decl, now, st.reportAskedMs, explicit = force)
+        if (plan.ask) {
+            st.reportAskedMs = now
+            withContext(Dispatchers.IO) { VpnDevice.readMeshReport(ctx, decl, now, plan.pathMtu) }.let { st.report = it.first; st.reportWhy = it.second }
+        } else if (force) st.notice = "the tunnel app's mesh report was asked for less than ${decl.tunnelMinIntervalMs / 1000}s ago and is reused: a Run in ${plan.waitS}s asks again, with the path MTU"
         st.nowMs = System.currentTimeMillis()
         val readings = st.readings()
         val transfers = VpnFramework.transfers(VpnFramework.peers(decl, Declarations.meshJson, readings))

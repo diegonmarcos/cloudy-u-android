@@ -1,0 +1,206 @@
+{
+ "_doc": "#2015 FIXTURE: an answer of net/mesh/report with NOT-GIVEN fields, in the shape MeshReportRoute.build writes with no tunnel up and no privileged shell: Always-on, lockdown and the battery exemption are known:false / value:null / PROBE-ERROR with the tunnel app's own reason, the relay key is absent (FAIL), the profile, tier, handshakes and MTU do not apply (N/A), the path was not sized (path_mtu=0, an automatic refresh). The console must keep the not-given fields out of green and show the reason as given.",
+ "status": 200,
+ "path_mtu": false,
+ "body": {
+  "schema": "mesh.report.v1",
+  "route": "net/mesh/report",
+  "read_only": true,
+  "at_ms": 1799999999000,
+  "states": [
+   "PASS",
+   "FAIL",
+   "WARN",
+   "N/A",
+   "BLOCKED",
+   "PROBE-ERROR"
+  ],
+  "tunnel_app": {
+   "package": "com.diegonmarcos.superapp"
+  },
+  "engine": {
+   "package": "com.diegonmarcos.cloudlib.netwg",
+   "installed": true,
+   "answered": true
+  },
+  "tunnel_up": false,
+  "fields": {
+   "always_on": {
+    "state": "PROBE-ERROR",
+    "known": false,
+    "value": null,
+    "source": "none",
+    "detail": "Android does not let this app read always_on_vpn_app and no privileged shell is armed; the engine's VPN service is not running, so its answer is not a reading",
+    "row": "posture.always_on",
+    "label": "Always-on VPN"
+   },
+   "lockdown": {
+    "state": "PROBE-ERROR",
+    "known": false,
+    "value": null,
+    "source": "none",
+    "detail": "Android does not let this app read always_on_vpn_lockdown and no privileged shell is armed; the engine's VPN service is not running, so its answer is not a reading",
+    "profile_shape": "split tunnel",
+    "row": "posture.lockdown",
+    "label": "Lockdown (block connections without VPN)"
+   },
+   "vpn_slot": {
+    "state": "WARN",
+    "known": true,
+    "value": "none",
+    "source": "the engine's own VPN-consent answer",
+    "detail": "the engine does not hold VPN consent: a connect asks for it",
+    "this_app": false,
+    "engine_package": "com.diegonmarcos.cloudlib.netwg",
+    "holder_package": null,
+    "vpn_network": false,
+    "row": "posture.vpn_slot",
+    "label": "VPN slot owner"
+   },
+   "battery_exempt": {
+    "state": "PROBE-ERROR",
+    "known": false,
+    "value": null,
+    "source": "PowerManager.isIgnoringBatteryOptimizations",
+    "detail": "tunnel app exempt · engine not given",
+    "app": true,
+    "engine": null,
+    "app_package": "com.diegonmarcos.superapp",
+    "engine_package": "com.diegonmarcos.cloudlib.netwg",
+    "row": "posture.battery_exempt",
+    "label": "Exempt from battery optimisation"
+   },
+   "active_profile": {
+    "state": "N/A",
+    "known": true,
+    "value": null,
+    "source": "the engine's tunnel state and the name it runs under, matched to the listed profiles (ui.wireguard_profiles)",
+    "detail": "no tunnel is up; last applied: v4-split",
+    "last_applied": "v4-split",
+    "row": "posture.active_profile",
+    "label": "Active WireGuard profile"
+   },
+   "meshes": {
+    "state": "N/A",
+    "known": true,
+    "value": [],
+    "source": "the stored tunnel config's AllowedIPs against the declared meshes (ui.mesh_page.meshes), and the engine's tunnel state",
+    "detail": "no tunnel is up; the stored config routes wg0, wg-public",
+    "items": [
+     {
+      "mesh": "wg0",
+      "label": "wg0",
+      "cidr": "10.0.0.0/24",
+      "cidr6": "fd0c:1d00::/64",
+      "v4": true,
+      "v6": true,
+      "carried": false
+     },
+     {
+      "mesh": "wg-public",
+      "label": "wg-public",
+      "cidr": "10.1.0.0/24",
+      "cidr6": "fd0c:1d01::/64",
+      "v4": true,
+      "v6": true,
+      "carried": false
+     }
+    ],
+    "configured": [
+     "wg0",
+     "wg-public"
+    ],
+    "row": "posture.meshes_carried",
+    "label": "Meshes the active profile carries"
+   },
+   "carrying_tier": {
+    "state": "N/A",
+    "known": true,
+    "value": null,
+    "source": "the engine's tunnel state (DOWN)",
+    "detail": "no tunnel is up: no tier carries it",
+    "path": null,
+    "mode": "auto",
+    "path_detail": null,
+    "relay_legs_up": null,
+    "row": "posture.carrying_tier",
+    "label": "Carrying tier"
+   },
+   "relay_key": {
+    "state": "FAIL",
+    "known": true,
+    "value": "absent",
+    "source": "Cloud Account (credential mesh.relay_key) and this app's override slot",
+    "detail": "absent: the fleet credential mesh.relay_key is not set",
+    "fingerprint": null,
+    "origin": "none",
+    "fingerprint_of": "sha256(\"mesh.report.v1:\" + key), first 8 hex digits",
+    "row": "t2.l1.relay_key",
+    "label": "TLS-443 relay key"
+   },
+   "device_public_key": {
+    "state": "PASS",
+    "known": true,
+    "value": "AbCdE…wxy=",
+    "source": "derived from the interface key stored by this app; the private half is never read into the report",
+    "detail": "fingerprint only",
+    "fingerprint": "AbCdE…wxy=",
+    "sha256_16": "0123456789abcdef",
+    "fingerprint_of": "the fleet's short form of the public key (first 5 and last 4 characters); sha256_16 = first 16 hex digits of SHA-256 of its base64 text",
+    "row": "keys.wg_device",
+    "label": "This device's WireGuard public key"
+   },
+   "handshake": {
+    "state": "N/A",
+    "known": true,
+    "value": null,
+    "source": "the engine's tunnel state",
+    "detail": "wg0: no tunnel is up · wg-public: no tunnel is up",
+    "items": [
+     {
+      "mesh": "wg0",
+      "label": "wg0",
+      "state": "N/A",
+      "age_s": null,
+      "peer": null,
+      "peer_key_fp": null,
+      "peers": [
+       "gcp-proxy"
+      ],
+      "detail": "no tunnel is up"
+     },
+     {
+      "mesh": "wg-public",
+      "label": "wg-public",
+      "state": "N/A",
+      "age_s": null,
+      "peer": null,
+      "peer_key_fp": null,
+      "peers": [
+       "oci-analytics"
+      ],
+      "detail": "no tunnel is up"
+     }
+    ],
+    "fresh_s": 180,
+    "stale_s": 600,
+    "row": "l2.handshake",
+    "label": "Last handshake per mesh"
+   },
+   "mtu": {
+    "state": "N/A",
+    "known": true,
+    "value": null,
+    "source": "declared: the stored interface MTU; interface: Android's link properties of the VPN network; path: padded DNS queries to each hub resolver through the tunnel",
+    "detail": "no tunnel is up · declared 1380 · interface not given",
+    "declared": 1380,
+    "declared_text": "1380",
+    "interface": null,
+    "path": null,
+    "path_note": "skipped by the caller (path_mtu=0)",
+    "row": "l1.mtu",
+    "label": "Tunnel MTU: declared, interface, path"
+   }
+  }
+ }
+}

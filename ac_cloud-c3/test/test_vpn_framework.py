@@ -10,6 +10,15 @@ P4 status honesty: the engine can never colour a row without a reading green (no
 P5 no secret: the generated file carries no key material, and the keys page is declared secure once it shows key rows.
 P6 FIELD PARITY (rule 16): every string literal, declaration, nav page, config key and probe of the previous version
    (test/fixtures/vpn-2015-before.json, recorded from the revision before #2015) is still in the current sources.
+P7 FIELD PARITY of the mesh report binding (rule 16): everything the console held at the revision before its rows were bound to
+   the tunnel app's net/mesh/report (test/fixtures/vpn-2015-afc3872b.json, recorded from afc3872bf9 with `git show`) is still
+   here: every literal and declared name of the four console files, every row (an evaluator may only go from `none` to a bound
+   one), source, state, layer, tier, strip, verdict input and rung, cause, action, effect, key field and action, page block and
+   layer, owner, mesh, peer, profile, and every test by name.
+P8 THE BINDING: the fields the declaration reads are exactly the fields the tunnel app's route writes (its Kotlin source, read
+   only), every own / list key it reads is one that source writes, every bound row names a declared field, no report field name
+   is spelled in the Kotlin that renders it, a not-given field can never be mapped to green, the four fixtures have the shape
+   the route writes, and the automatic query skips the path MTU.
 Each property is mutated once to prove it can go red.
 """
 import copy, json, os, re, subprocess, sys
@@ -212,6 +221,238 @@ def parity(before, cur_files, bj, ops):
     return bad
 
 
+def parity2(before, cur_files, d, cur_tests):
+    """Everything of the fixture revision is still in the current sources and declaration."""
+    bad = []
+    for f, was in before["files"].items():
+        now = cur_files[f]
+        nowc = code(now)
+        for lit in was["literals"]:
+            if '"' + lit + '"' not in now and lit not in now:
+                bad.append(f"{f}: literal removed: {lit!r}")
+        for name in was["declarations"]:
+            if not re.search(r"(?<![\w.])" + re.escape(name) + (r"" if name.endswith("(") else r"\b"), nowc):
+                bad.append(f"{f}: declaration removed: {name}")
+    b = before["declaration"]
+    obj = lambda x: {k: v for k, v in x.items() if isinstance(v, dict)}
+    if d["version"] < b["version"]:
+        bad.append("the declaration version went back")
+    if d["tunnel_app"]["package"] != b["tunnel_app"]["package"]:
+        bad.append("the tunnel app changed")
+    for k, v in b["tunnel_app"]["routes"].items():
+        if d["tunnel_app"]["routes"].get(k) != v:
+            bad.append(f"tunnel app route {k} removed or changed")
+    for k in b["tunnel_app"]["keys"]:
+        if k not in d["tunnel_app"]:
+            bad.append(f"tunnel_app.{k} removed")
+    for k, keys in b["sources"].items():
+        if k not in obj(d["sources"]) or any(x not in d["sources"][k] for x in keys):
+            bad.append(f"source {k} removed or lost a key")
+    for k in ("states", "tier_states", "layers", "tiers", "fallback_order", "effects"):
+        if d[k][: len(b[k])] != b[k]:
+            bad.append(f"{k} changed")
+    for k, v in b["posture"].items():
+        if d["posture"].get(k) != v:
+            bad.append(f"posture.{k} removed or changed")
+    rows = {r["id"]: r for r in d["rows"]}
+    order = [r["id"] for r in d["rows"]]
+    was_order = [r["id"] for r in b["rows"]]
+    if [i for i in order if i in was_order] != was_order:
+        bad.append("the rows of the previous version changed order or one was removed")
+    for r in b["rows"]:
+        now = rows.get(r["id"])
+        if now is None:
+            bad.append(f"row {r['id']} removed")
+            continue
+        for k, v in r.items():
+            if k in ("eval", "source"):
+                continue
+            if now.get(k) != v:
+                bad.append(f"row {r['id']}: {k} removed or changed")
+        if now["eval"] != r["eval"] and r["eval"] != "none":
+            bad.append(f"row {r['id']}: evaluator changed from {r['eval']}")
+        if now["eval"] == "none" and r["eval"] != "none":
+            bad.append(f"row {r['id']}: lost its evaluator")
+        if now["source"] != r["source"]:
+            bad.append(f"row {r['id']}: source changed")
+    strips = d["matrix"]["strips"]
+    if strips[: len(b["strips"])] != b["strips"]:
+        bad.append("a matrix strip was removed or changed")
+    v = d["verdict"]
+    for k in ("inputs", "ladder"):
+        if v[k] != b["verdict"][k]:
+            bad.append(f"verdict.{k} changed: the meaning of the existing verdict cases must not move")
+    for k in ("untested", "unverified", "up"):
+        if v[k] != b["verdict"][k]:
+            bad.append(f"verdict.{k} changed")
+    for kind in ("causes", "actions"):
+        now = {x["id"]: x for x in d[kind]}
+        for x in b[kind]:
+            if now.get(x["id"]) != x:
+                bad.append(f"{kind[:-1]} {x['id']} removed or changed")
+    keys = {k["id"]: k for k in d["keys"]}
+    for k in b["keys"]:
+        now = keys.get(k["id"])
+        if now is None:
+            bad.append(f"key {k['id']} removed")
+            continue
+        for name in ("label", "kind", "source", "unread", "match_source"):
+            if now.get(name) != k.get(name):
+                bad.append(f"key {k['id']}: {name} changed")
+        if k.get("row") and now.get("row") != k["row"]:
+            bad.append(f"key {k['id']}: bound row changed")
+        for name in ("fields", "actions"):
+            if any(x not in now.get(name, []) for x in k.get(name, [])):
+                bad.append(f"key {k['id']}: lost one of its {name}")
+        if not now.get("what", "").startswith(k["what"].rstrip(".")):
+            bad.append(f"key {k['id']}: its description was cut")
+    pages = obj(d["pages"])
+    for k, p in b["pages"].items():
+        now = pages.get(k)
+        if now is None or any(x not in now["blocks"] for x in p["blocks"]) or any(x not in now["layers"] for x in p["layers"]) or (p.get("secure") and not now.get("secure")):
+            bad.append(f"page {k} removed, or lost a block, a layer or its screenshot block")
+    for k, o in b["owners"].items():
+        if d["owners"].get(k) != o:
+            bad.append(f"owner {k} removed or changed")
+    for k in b["fleet_keys"]:
+        if k not in d["fleet"]:
+            bad.append(f"fleet.{k} removed")
+    meshes = {m["id"]: m for m in d["fleet"]["meshes"]}
+    for m in b["fleet_meshes"]:
+        now = meshes.get(m["id"])
+        if now is None or any(k not in now for k in m["keys"]) or any(p not in [x["name"] for x in now["peers"]] for p in m["peers"]):
+            bad.append(f"mesh {m['id']} removed, or lost a key or a peer")
+    for pid in b["fleet_profiles"]:
+        if pid not in [p["id"] for p in d["fleet"]["profiles"]]:
+            bad.append(f"profile {pid} removed")
+    for f, names in before["tests"].items():
+        for n in names:
+            if "`" + n + "`" not in cur_tests[f]:
+                bad.append(f"{f}: test removed: {n}")
+    return bad
+
+
+GENERIC = ["state", "known", "value", "source", "detail", "row", "label"]
+
+
+def route_source(text):
+    """What the tunnel app's route writes, from its Kotlin (read only): the field names in order and every key it puts."""
+    m = re.search(r"val FIELDS = listOf\(([^)]*)\)", text, re.S)
+    fields = re.findall(r'"([a-z_0-9]+)"', m.group(1)) if m else []
+    keys = set(re.findall(r'"([a-z_0-9]+)" to ', text)) | set(re.findall(r'\.put\("([a-z_0-9]+)"', text))
+    return fields, keys
+
+
+def binding(d, kotlin, route_text, posture_text, fixtures, held):
+    bad = []
+    rep = d["tunnel_app"].get("mesh_report") or {}
+    fields, keys = route_source(route_text)
+    keys |= route_source(posture_text)[1]
+    m = re.search(r'const val ROUTE = "([^"]+)"', route_text)
+    if not m or d["tunnel_app"]["routes"].get("mesh_report") != m.group(1):
+        bad.append("routes.mesh_report is not the route the tunnel app serves")
+    m = re.search(r'const val SCHEMA = "([^"]+)"', route_text)
+    if not m or rep.get("schema") != m.group(1):
+        bad.append("mesh_report.schema is not the schema the tunnel app writes")
+    declared = {k: v for k, v in rep.get("fields", {}).items() if isinstance(v, dict)}
+    if list(declared) != fields:
+        bad.append(f"the declared report fields {list(declared)} are not the route's {fields}")
+    for name, f in declared.items():
+        for k in f.get("own", []) + list(f.get("lists", {})) + [x for l in f.get("lists", {}).values() for x in l]:
+            if k not in keys:
+                bad.append(f"report field {name}: reads the key {k}, which the route does not write")
+    for k in ("tier_field", "meshes_field"):
+        if rep.get(k) not in declared:
+            bad.append(f"mesh_report.{k} is not a declared field")
+    for x in rep.get("facts", []):
+        if x["field"] not in declared:
+            bad.append(f"fact {x['label']}: unknown field")
+    states = [s["id"] for s in d["states"]]
+    words = rep.get("state_words", {})
+    for w in re.findall(r'State\.[A-Z_]+ -> (?:if \(dep\.isBlank\(\)\) )?"([A-Z/\-]+)"', route_text + posture_text):
+        if w not in words:
+            bad.append(f"the route's state word {w} is not mapped")
+    if any(v not in states for v in words.values()) or sorted(words) != ["BLOCKED", "FAIL", "N/A", "PASS", "PROBE-ERROR", "WARN"]:
+        bad.append("state_words does not map the six words of the report onto declared states")
+    if words.get("PASS") != "PASS" or [w for w, s in words.items() if s == "PASS"] != ["PASS"]:
+        bad.append("only the report's PASS may read PASS")
+    if rep.get("not_given") not in ("PROBE_ERROR", "UNTESTED"):
+        bad.append("a not-given field must read PROBE_ERROR or UNTESTED")
+    if rep.get("query", {}).get("auto", {}).get("path_mtu") != "0" or "path_mtu" in rep.get("query", {}).get("run", {"path_mtu": 1}):
+        bad.append("the automatic query must skip the path MTU and the Run query must not")
+    if 404 not in rep.get("op_unknown_status", []) or "does not expose net/mesh/report (update the SuperApp)" not in rep.get("op_unknown", ""):
+        bad.append("an older tunnel app is not told apart, or the sentence is not the agreed one")
+    if d["tunnel_app"].get("min_interval_s", 0) < 60:
+        bad.append("the tunnel app may be asked more than once per 60 s")
+    bound = [r for r in d["rows"] if r["eval"] == "report_field"]
+    used = set()
+    for r in bound:
+        f = declared.get(r.get("field"))
+        if f is None:
+            bad.append(f"row {r['id']}: bound to an undeclared report field")
+            continue
+        used.add(r["field"])
+        if r["source"] != "tunnel_report":
+            bad.append(f"row {r['id']}: a report row with another source")
+        if r.get("list") and (r["list"] not in f.get("lists", {}) or r.get("key") not in f["lists"][r["list"]] or r["mesh"] != "each"):
+            bad.append(f"row {r['id']}: its list or key is not declared for the field, or the row is not per mesh")
+    if used != set(declared):
+        bad.append(f"report fields with no row: {sorted(set(declared) - used)}")
+    for r in d["rows"]:
+        if r["source"] == "tunnel_report" and r["eval"] != "report_field":
+            bad.append(f"row {r['id']}: still waits for a mesh report route")
+    rowids = {r["id"]: r for r in d["rows"]}
+    for k in d["keys"]:
+        f = declared.get(rowids.get(k.get("row"), {}).get("field"))
+        for label, key in k.get("report", {}).items():
+            if label not in k["fields"] or f is None or (key != "value" and key not in f.get("own", [])):
+                bad.append(f"key {k['id']}: field {label} reads {key}, which its bound report field does not declare")
+        for label, c in k.get("compare", {}).items():
+            if label not in k["fields"] or c.get("with") not in ("decl_nodes", "none") or (c["with"] == "none" and not (c.get("why") or d["sources"].get(c.get("source"), {}).get("missing"))):
+                bad.append(f"key {k['id']}: comparison {label} is not declared whole")
+        if k.get("fingerprint") and (f is None or k["fingerprint"] not in f.get("own", [])):
+            bad.append(f"key {k['id']}: its fingerprint key is not declared")
+    names = set(declared) | {k for f in declared.values() for k in f.get("own", []) + list(f.get("lists", {})) + [x for l in f.get("lists", {}).values() for x in l]}
+    # the common keys are the generic reader's; a literal the file already held before the binding names another declaration's key
+    names -= set(GENERIC)
+    for name, t in kotlin.items():
+        lits = set(re.findall(r'"((?:\\.|[^"\\\n])*)"', code(t))) - set(held.get(name, []))
+        for w in sorted(names):
+            if w in lits:
+                bad.append(f"{name} spells the report key {w}")
+    model = kotlin["VpnFramework.kt"]
+    if "!known -> notGiven to" not in model or "it != St.PASS && it != St.NA" not in model:
+        bad.append("a not-given field is not held out of green in the reader")
+    for name, fx in fixtures.items():
+        body = fx.get("body")
+        if name in ("full", "not-given"):
+            if fx["status"] != 200 or body.get("schema") != rep.get("schema") or list(body["fields"]) != fields:
+                bad.append(f"fixture {name}: not the shape the route writes")
+                continue
+            for fname, f in body["fields"].items():
+                if list(f)[:5] != GENERIC[:5] or list(f)[-2:] != GENERIC[-2:]:
+                    bad.append(f"fixture {name}.{fname}: the common keys are not the route's")
+                if any(k not in keys for k in f):
+                    bad.append(f"fixture {name}.{fname}: a key the route does not write")
+                if f["known"] != (f["state"] != "PROBE-ERROR") or (not f["known"] and f["value"] is not None):
+                    bad.append(f"fixture {name}.{fname}: known / state / value disagree with the route's rule")
+                if f["state"].split("(")[0] not in words:
+                    bad.append(f"fixture {name}.{fname}: unknown state word")
+            if (body["fields"]["mtu"]["path"] is not None) != fx["path_mtu"]:
+                bad.append(f"fixture {name}: path MTU presence and the query disagree")
+            if secrets(d, json.dumps(body)):
+                bad.append(f"fixture {name}: carries key material")
+        elif name == "op-unknown":
+            if fx["status"] not in rep.get("op_unknown_status", []) or fx["expect"] != rep.get("op_unknown"):
+                bad.append("fixture op-unknown: not the declared status or sentence")
+        elif name == "absent":
+            if fx["installed"] or fx["body"] is not None or fx["expect_contains"] not in kotlin["VpnDevice.kt"]:
+                bad.append("fixture absent: not what the device reader says")
+    if not any(not f["known"] for f in fixtures["not-given"]["body"]["fields"].values()):
+        bad.append("fixture not-given has no not-given field")
+    return bad
+
+
 def main():
     fails = []
     kotlin = {f: text(os.path.join(PAGES, f)) for f in ("VpnFramework.kt", "VpnConsole.kt", "VpnDevice.kt", "VpnModel.kt", "VpnPages.kt", "VpnProbes.kt")}
@@ -220,6 +461,14 @@ def main():
     manifest = text(os.path.join(ROOT, "ab_cloud-libs-shared/libs/devtools/src/main/AndroidManifest.xml"))
     generated = text(os.path.join(APP, "data/vpn_framework.json"))
     new = {k: kotlin[k] for k in ("VpnFramework.kt", "VpnConsole.kt", "VpnDevice.kt")}
+    before2 = load("test/fixtures/vpn-2015-afc3872b.json")
+    tests = {f: text(os.path.join(APP, "app/src/test/java/com/diegonmarcos/cloudc3", f)) for f in before2["tests"]}
+    route = text(os.path.join(ROOT, "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/network/mesh/MeshReportRoute.kt"))
+    posture = text(os.path.join(ROOT, "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/network/mesh/MeshPosture.kt")) + \
+        text(os.path.join(ROOT, "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/network/mesh/MeshProbeV2.kt"))
+    fixtures = {n: load(f"test/fixtures/mesh-report-2015-{n}.json") for n in ("full", "not-given", "op-unknown", "absent")}
+    allk = {f: kotlin[f] for f in before2["files"]}
+    held = {f: v["literals"] for f, v in before2["files"].items()}
 
     def prop(name, bad):
         print(("  PASS  " if not bad else "  FAIL  ") + name)
@@ -243,6 +492,9 @@ def main():
     prop("P5 no key material in the declaration", secrets(d, generated))
     prop("P6 field parity with the previous version: literals, declarations, nav pages, config, probes (%s)" % before["revision"][:9],
          parity(before, {f: kotlin[f] for f in before["files"]}, bj, ops))
+    prop("P7 field parity of the mesh report binding with the revision before it: literals, names, rows, sources, verdict, causes, actions, keys, pages, tests (%s)" % before2["revision"][:9],
+         parity2(before2, {f: kotlin[f] for f in before2["files"]}, d, tests))
+    prop("P8 the mesh report binding: the route's fields and keys, bound rows, state words, not-given never green, fixtures, throttle", binding(d, allk, route, posture, fixtures, held))
 
     # ── mutations ──
     m = copy.deepcopy(d); m["rows"][0]["source"] = "nowhere"; mutant("a row with an undeclared source", declaration(m, bj, ops, manifest))
@@ -265,10 +517,44 @@ def main():
     mutant("a removed VPN page", parity(before, {f: kotlin[f] for f in before["files"]}, b2, ops))
     o2 = copy.deepcopy(ops); o2["vpn"]["probes"].remove("doh"); mutant("a removed probe", parity(before, {f: kotlin[f] for f in before["files"]}, bj, o2))
 
+    # the binding and its parity
+    def p2(dd=None, files=None, tt=None):
+        return parity2(before2, files or {f: kotlin[f] for f in before2["files"]}, dd or d, tt or tests)
+    m = copy.deepcopy(d); m["rows"] = [r for r in m["rows"] if r["id"] != "posture.always_on"]; mutant("a row of the previous version removed", p2(m))
+    m = copy.deepcopy(d); next(r for r in m["rows"] if r["id"] == "l4.dns.active_set")["eval"] = "report_field"; mutant("an evaluated row rebound to another evaluator", p2(m))
+    m = copy.deepcopy(d); next(r for r in m["rows"] if r["id"] == "posture.lockdown")["label"] = "Lockdown"; mutant("a row label cut", p2(m))
+    m = copy.deepcopy(d); m["verdict"]["inputs"][-1]["rows"].append("posture.always_on"); mutant("an existing verdict input changed", p2(m))
+    m = copy.deepcopy(d); next(k for k in m["keys"] if k["id"] == "relay_key")["fields"].remove("loaded at"); mutant("a key field removed", p2(m))
+    m = copy.deepcopy(d); m["actions"] = [a for a in m["actions"] if a["id"] != "clear_relay_key"]; mutant("an action removed", p2(m))
+    m = copy.deepcopy(d); m["pages"]["vpn_health"]["blocks"].remove("diff"); mutant("a page block removed", p2(m))
+    m = copy.deepcopy(d); del m["tunnel_app"]["routes"]["dns"]; mutant("the DNS route of the tunnel app removed", p2(m))
+    cut = {f: kotlin[f] for f in before2["files"]}; cut["VpnFramework.kt"] = cut["VpnFramework.kt"].replace("fun parseTunnelDns(", "fun parseDns(")
+    mutant("a console function removed", p2(files=cut))
+    cut = {f: kotlin[f] for f in before2["files"]}; cut["VpnConsole.kt"] = cut["VpnConsole.kt"].replace("Since last OK: no run without a red row recorded yet", "No baseline")
+    mutant("a console literal removed", p2(files=cut))
+    t2 = dict(tests); t2["VpnFrameworkTest.kt"] = t2["VpnFrameworkTest.kt"].replace("`addresses are matched without any lookup`", "`addresses`")
+    mutant("a test removed", p2(tt=t2))
+
+    def b2(dd=None, kk=None, fx=None):
+        return binding(dd or d, kk or allk, route, posture, fx or fixtures, held)
+    m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["fields"].pop("mtu"); mutant("a report field the console does not read", b2(m))
+    m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["fields"]["relay_key"]["own"].append("key"); mutant("a key the route does not write (the key itself)", b2(m))
+    m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["state_words"]["PROBE-ERROR"] = "PASS"; mutant("PROBE-ERROR mapped to green", b2(m))
+    m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["not_given"] = "PASS"; mutant("a not-given field declared green", b2(m))
+    m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["query"]["auto"] = {}; mutant("the automatic refresh sizes the path MTU", b2(m))
+    m = copy.deepcopy(d); m["tunnel_app"]["min_interval_s"] = 5; mutant("the tunnel app asked every 5 s", b2(m))
+    m = copy.deepcopy(d); next(r for r in m["rows"] if r["id"] == "posture.vpn_slot")["field"] = "slot"; mutant("a row bound to an undeclared field", b2(m))
+    m = copy.deepcopy(d); next(r for r in m["rows"] if r["id"] == "posture.always_on").update(eval="none"); mutant("a row left waiting for the route", b2(m))
+    m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["op_unknown"] = "error"; mutant("an older tunnel app not named", b2(m))
+    k2 = dict(allk); k2["VpnFramework.kt"] += '\nval x = "battery_exempt"\n'; mutant("a report field name spelled in Kotlin", b2(kk=k2))
+    k2 = dict(allk); k2["VpnFramework.kt"] = k2["VpnFramework.kt"].replace("!known -> notGiven to", "!known && false -> notGiven to"); mutant("the not-given guard removed from the reader", b2(kk=k2))
+    f2 = copy.deepcopy(fixtures); f2["full"]["body"]["fields"]["relay_key"]["key"] = "x"; mutant("a fixture with a key the route does not write", b2(fx=f2))
+    f2 = copy.deepcopy(fixtures); f2["not-given"]["body"]["fields"]["always_on"]["state"] = "PASS"; mutant("a fixture whose not-given field says PASS", b2(fx=f2))
+
     if fails:
         print(f"test_vpn_framework: {len(fails)} FAILED")
         return 1
-    print("test_vpn_framework: 6 properties asserted, 16 mutations each proved able to go red")
+    print("test_vpn_framework: 8 properties asserted, 40 mutations each proved able to go red")
     return 0
 
 

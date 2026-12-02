@@ -30,6 +30,7 @@ object VpnConsoleTags {
     const val DIFF = "vpn_diff"
     const val DECL = "vpn_decl"
     const val NOTICE = "vpn_notice"
+    const val REPORT = "vpn_mesh_report"
     fun verdict(mesh: String) = "vpn_verdict_$mesh"
     fun select(id: String) = "vpn_mesh_$id"
     fun tier(id: String) = "vpn_tier_$id"
@@ -133,6 +134,7 @@ private fun Strip(c: VpnConsole, cells: List<VpnFramework.Cell>) {
         }, modifier = Modifier.testTag(VpnConsoleTags.DIFF))
         Line("Declaration v${d.version}, declared ${d.declaredAt} · hub read ${VpnFramework.age(r.wgAtMs, r.nowMs)} · tunnel app report ${VpnFramework.age(r.tunnel?.atMs ?: 0, r.nowMs)} · links ${VpnFramework.age(r.link?.atMs ?: 0, r.nowMs)} · probes ${VpnFramework.age(r.probesAtMs, r.nowMs)}",
             modifier = Modifier.testTag(VpnConsoleTags.DECL))
+        Line(VpnFramework.reportLine(d, r), modifier = Modifier.testTag(VpnConsoleTags.REPORT))
         if (c.notice.isNotBlank()) Line(c.notice, color = LocalKitPalette.current.accent, modifier = Modifier.testTag(VpnConsoleTags.NOTICE))
     }
 }
@@ -335,7 +337,7 @@ private fun Peers(c: VpnConsole, mesh: JsonObject) {
 @Composable
 private fun Keys(c: VpnConsole, cells: List<VpnFramework.Cell>, mesh: JsonObject) {
     val d = c.decl; val p = LocalKitPalette.current
-    val rows = VpnFramework.keys(d, mesh, cells)
+    val rows = VpnFramework.keys(d, mesh, cells, c.readings)
     Head("Keys and credentials (${rows.size}): fingerprint and status only, never a value; screenshots of this page are blocked")
     rows.forEach { k ->
         val color = ink(d.state(k.state).ink)

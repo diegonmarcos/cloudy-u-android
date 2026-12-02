@@ -1,0 +1,239 @@
+{
+ "_doc": "#2015 FIXTURE: a FULL answer of the tunnel app's fleet IPC route net/mesh/report (schema mesh.report.v1), in the shape aa_cloud-superapp network/mesh/MeshReportRoute.build writes: tunnel up on tier 1, both meshes carried, path MTU sized (an explicit Run). `status` is the IPC reply status, `body` the reply body. Sample values only: the fingerprints are made up and no key is here.",
+ "status": 200,
+ "path_mtu": true,
+ "body": {
+  "schema": "mesh.report.v1",
+  "route": "net/mesh/report",
+  "read_only": true,
+  "at_ms": 1799999999000,
+  "states": [
+   "PASS",
+   "FAIL",
+   "WARN",
+   "N/A",
+   "BLOCKED",
+   "PROBE-ERROR"
+  ],
+  "tunnel_app": {
+   "package": "com.diegonmarcos.superapp"
+  },
+  "engine": {
+   "package": "com.diegonmarcos.cloudlib.netwg",
+   "installed": true,
+   "answered": true
+  },
+  "tunnel_up": true,
+  "fields": {
+   "always_on": {
+    "state": "PASS",
+    "known": true,
+    "value": true,
+    "source": "the engine's own isAlwaysOn answer (com.diegonmarcos.cloudlib.netwg)",
+    "detail": "on",
+    "row": "posture.always_on",
+    "label": "Always-on VPN"
+   },
+   "lockdown": {
+    "state": "PASS",
+    "known": true,
+    "value": false,
+    "source": "the engine's own isLockdownEnabled answer (com.diegonmarcos.cloudlib.netwg)",
+    "detail": "off, as a split profile needs",
+    "profile_shape": "split tunnel",
+    "row": "posture.lockdown",
+    "label": "Lockdown (block connections without VPN)"
+   },
+   "vpn_slot": {
+    "state": "PASS",
+    "known": true,
+    "value": "engine",
+    "source": "the engine's tunnel state (UP)",
+    "detail": "the engine com.diegonmarcos.cloudlib.netwg holds the slot: its tunnel is up",
+    "this_app": false,
+    "engine_package": "com.diegonmarcos.cloudlib.netwg",
+    "holder_package": "com.diegonmarcos.cloudlib.netwg",
+    "vpn_network": true,
+    "row": "posture.vpn_slot",
+    "label": "VPN slot owner"
+   },
+   "battery_exempt": {
+    "state": "WARN",
+    "known": true,
+    "value": false,
+    "source": "PowerManager.isIgnoringBatteryOptimizations",
+    "detail": "tunnel app exempt · engine NOT exempt: Android may stop the one that is not exempt in the background",
+    "app": true,
+    "engine": false,
+    "app_package": "com.diegonmarcos.superapp",
+    "engine_package": "com.diegonmarcos.cloudlib.netwg",
+    "row": "posture.battery_exempt",
+    "label": "Exempt from battery optimisation"
+   },
+   "active_profile": {
+    "state": "PASS",
+    "known": true,
+    "value": "v4-split",
+    "source": "the engine's tunnel state and the name it runs under, matched to the listed profiles (ui.wireguard_profiles)",
+    "detail": "the running tunnel is the listed profile v4-split",
+    "id": "v4-split",
+    "listed": true,
+    "row": "posture.active_profile",
+    "label": "Active WireGuard profile"
+   },
+   "meshes": {
+    "state": "PASS",
+    "known": true,
+    "value": [
+     "wg0",
+     "wg-public"
+    ],
+    "source": "the stored tunnel config's AllowedIPs against the declared meshes (ui.mesh_page.meshes), and the engine's tunnel state",
+    "detail": "carries wg0, wg-public",
+    "items": [
+     {
+      "mesh": "wg0",
+      "label": "wg0",
+      "cidr": "10.0.0.0/24",
+      "cidr6": "fd0c:1d00::/64",
+      "v4": true,
+      "v6": true,
+      "carried": true
+     },
+     {
+      "mesh": "wg-public",
+      "label": "wg-public",
+      "cidr": "10.1.0.0/24",
+      "cidr6": "fd0c:1d01::/64",
+      "v4": true,
+      "v6": true,
+      "carried": true
+     }
+    ],
+    "configured": [
+     "wg0",
+     "wg-public"
+    ],
+    "row": "posture.meshes_carried",
+    "label": "Meshes the active profile carries"
+   },
+   "carrying_tier": {
+    "state": "PASS",
+    "known": true,
+    "value": "T1",
+    "source": "the path the last connect chose (MeshTransport plan: direct)",
+    "detail": "tier 1 carries the tunnel",
+    "path": "direct",
+    "mode": "auto",
+    "path_detail": "UDP to the hub endpoint answered",
+    "relay_legs_up": null,
+    "row": "posture.carrying_tier",
+    "label": "Carrying tier"
+   },
+   "relay_key": {
+    "state": "PASS",
+    "known": true,
+    "value": "present",
+    "source": "Cloud Account (credential mesh.relay_key)",
+    "detail": "present; not checked against the relay here (the fallback ladder's relay_key rung does that)",
+    "fingerprint": "1a2b3c4d",
+    "origin": "fleet",
+    "fingerprint_of": "sha256(\"mesh.report.v1:\" + key), first 8 hex digits",
+    "row": "t2.l1.relay_key",
+    "label": "TLS-443 relay key"
+   },
+   "device_public_key": {
+    "state": "PASS",
+    "known": true,
+    "value": "AbCdE…wxy=",
+    "source": "derived from the interface key stored by this app; the private half is never read into the report",
+    "detail": "fingerprint only",
+    "fingerprint": "AbCdE…wxy=",
+    "sha256_16": "0123456789abcdef",
+    "fingerprint_of": "the fleet's short form of the public key (first 5 and last 4 characters); sha256_16 = first 16 hex digits of SHA-256 of its base64 text",
+    "row": "keys.wg_device",
+    "label": "This device's WireGuard public key"
+   },
+   "handshake": {
+    "state": "WARN",
+    "known": true,
+    "value": 41,
+    "source": "the engine's WireGuard statistics (latest handshake per peer)",
+    "detail": "wg0: last handshake 41 s ago (fresh up to 180 s, stale after 600 s) · wg-public: last handshake 233 s ago (fresh up to 180 s, stale after 600 s)",
+    "items": [
+     {
+      "mesh": "wg0",
+      "label": "wg0",
+      "state": "PASS",
+      "age_s": 41,
+      "peer": "gcp-proxy",
+      "peer_key_fp": "vV/ph…mDc=",
+      "peers": [
+       "gcp-proxy"
+      ],
+      "detail": "last handshake 41 s ago (fresh up to 180 s, stale after 600 s)"
+     },
+     {
+      "mesh": "wg-public",
+      "label": "wg-public",
+      "state": "WARN",
+      "age_s": 233,
+      "peer": "oci-analytics",
+      "peer_key_fp": "ugc3Y…kC0=",
+      "peers": [
+       "oci-analytics"
+      ],
+      "detail": "last handshake 233 s ago (fresh up to 180 s, stale after 600 s)"
+     }
+    ],
+    "fresh_s": 180,
+    "stale_s": 600,
+    "row": "l2.handshake",
+    "label": "Last handshake per mesh"
+   },
+   "mtu": {
+    "state": "PASS",
+    "known": true,
+    "value": 1380,
+    "source": "declared: the stored interface MTU; interface: Android's link properties of the VPN network; path: padded DNS queries to each hub resolver through the tunnel",
+    "detail": "declared 1380 · interface 1380 · wg0: largest answered 1380 B; every size within the interface MTU 1380 was answered · wg-public: largest answered 1380 B; every size within the interface MTU 1380 was answered",
+    "declared": 1380,
+    "declared_text": "1380",
+    "interface": 1380,
+    "path": [
+     {
+      "mesh": "wg0",
+      "state": "PASS",
+      "largest_answered": 1380,
+      "sizes": {
+       "576": true,
+       "1200": true,
+       "1280": true,
+       "1340": true,
+       "1380": true,
+       "1420": false
+      },
+      "detail": "largest answered 1380 B; every size within the interface MTU 1380 was answered"
+     },
+     {
+      "mesh": "wg-public",
+      "state": "PASS",
+      "largest_answered": 1380,
+      "sizes": {
+       "576": true,
+       "1200": true,
+       "1280": true,
+       "1340": true,
+       "1380": true,
+       "1420": false
+      },
+      "detail": "largest answered 1380 B; every size within the interface MTU 1380 was answered"
+     }
+    ],
+    "path_note": null,
+    "row": "l1.mtu",
+    "label": "Tunnel MTU: declared, interface, path"
+   }
+  }
+ }
+}

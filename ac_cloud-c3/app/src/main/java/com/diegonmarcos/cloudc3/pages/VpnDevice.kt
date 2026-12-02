@@ -13,6 +13,8 @@ import kotlinx.serialization.json.JsonObject
  * network's addresses, routes and MTU; whether an underlay with internet exists). [readTunnelDns] asks the tunnel app, over the
  * fleet IPC door (libs:devtools FleetIpc, signature permission, no token), for its own DNS report: Cloud C3 does not hold the tunnel,
  * so the DNS in effect and Private DNS are the tunnel app's to say. Each returns the reading, or null and why. No secret is read.
+ * [readMeshReport] asks the same door for the tunnel app's READ-ONLY mesh report (the route and its query are the declaration's):
+ * one call feeds every row bound to it. The body is never logged; only the keys the declaration lists are kept.
  */
 object VpnDevice {
 
@@ -45,5 +47,18 @@ object VpnDevice {
             val root = Json.parseToJsonElement(r.body) as? JsonObject ?: return null to "the tunnel app's answer is not a report"
             VpnFramework.parseTunnelDns(root, nowMs)?.let { it to "" } ?: (null to "the tunnel app's answer carries no Android DNS view")
         }.getOrElse { null to "${it.javaClass.simpleName}: ${it.message.orEmpty().take(120)}" }
+    }
+
+    /**
+     * Blocking (one IPC call; with [pathMtu] the tunnel app also sizes the path with padded queries): call off the main thread.
+     * A tunnel app that is not installed, or one that does not know the route yet, is a reason the rows show, never a failure of the page.
+     */
+    fun readMeshReport(ctx: Context, decl: VpnFramework.Decl, nowMs: Long, pathMtu: Boolean): Pair<VpnFramework.TunnelReport?, String> {
+        if (decl.tunnelPackage.isBlank() || decl.report.route.isBlank()) return null to "no mesh report route declared"
+        return runCatching {
+            if (!FleetIpc.hasDoor(ctx, decl.tunnelPackage)) return null to "the tunnel app (${decl.tunnelPackage}) is not installed or carries no fleet IPC door"
+            val reply = FleetIpc.call(ctx, decl.tunnelPackage, decl.report.route, query = VpnFramework.reportQuery(decl, pathMtu), timeoutMs = decl.tunnelTimeoutMs, httpFallback = false)
+            VpnFramework.readReportReply(decl, reply.status, reply.body, nowMs, pathMtu)
+        }.getOrElse { null to "${it.javaClass.simpleName} while reading the mesh report" }
     }
 }

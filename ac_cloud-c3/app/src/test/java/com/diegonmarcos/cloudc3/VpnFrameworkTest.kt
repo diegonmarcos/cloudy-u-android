@@ -337,4 +337,252 @@ class VpnFrameworkTest {
         d.causes.forEach { c -> assertTrue("cause ${c.id} names action ${c.action}", d.actions.any { it.id == c.action }) }
         d.actions.forEach { a -> assertTrue(a.id, d.effects.containsKey(a.effect)); assertTrue(a.id, a.pages.all { d.pages.containsKey(it) }); if (a.backing.isBlank()) assertTrue("${a.id} has no backing and says nothing", a.what.isNotBlank()) }
     }
+
+    // ── #2015 follow-up: the rows bound to the tunnel app's mesh report (fleet IPC net/mesh/report, #2014) ──
+
+    private fun fixture(name: String) = read("test/fixtures/mesh-report-2015-$name.json")
+    private fun body(name: String): String = fixture(name)["body"]!!.let { if (it is JsonObject) it.toString() else it.jsonPrimitive.content }
+    private fun status(name: String) = fixture(name)["status"]!!.jsonPrimitive.content.toInt()
+    private fun asked(name: String) = fixture(name)["path_mtu"]!!.jsonPrimitive.content.toBoolean()
+    private fun reply(name: String, text: String = body(name)) = VpnFramework.readReportReply(d, status(name), text, now, asked(name))
+    private fun withReport(r: VpnFramework.Readings, rep: Pair<VpnFramework.TunnelReport?, String>) = r.copy(report = rep.first, reportWhy = rep.second)
+    private val bound by lazy { d.rows.filter { it.eval == "report_field" } }
+    private fun boundCells(cells: List<VpnFramework.Cell>) = cells.filter { it.row.eval == "report_field" }
+    private val relayUp = listOf(VpnModel.Probe("relay", true, 40, "TLS-443 trusted"))
+
+    /** Every text the console can draw or export from these readings, in one string. */
+    private fun drawn(r: VpnFramework.Readings): String {
+        val cells = VpnFramework.evaluate(d, r)
+        val keys = VpnFramework.keys(d, mesh, cells, r)
+        return (cells.map { it.evidence + it.label + it.source } + keys.map { k -> k.fingerprint + k.evidence + k.fields.joinToString { it.first + it.second } } +
+            VpnFramework.facts(d, cells, r).map { it.key + it.value } + VpnFramework.tierCards(d, cells, r).flatMap { it.evidence } +
+            listOf(VpnFramework.text(d, cells, r, VpnFramework.BOTH, ""), VpnFramework.reportLine(d, r), r.report.toString())).joinToString("\n")
+    }
+
+    @Test
+    fun `the mesh report binding is the declaration's - one route, eleven fields, every waiting row bound, the automatic query skips the path MTU`() {
+        assertEquals("net/mesh/report", d.report.route); assertEquals("mesh.report.v1", d.report.schema)
+        assertEquals(11, d.report.fields.size)
+        assertEquals(mapOf("path_mtu" to "0"), VpnFramework.reportQuery(d, pathMtu = false)); assertEquals(emptyMap<String, String>(), VpnFramework.reportQuery(d, pathMtu = true))
+        assertTrue(d.source("tunnel_report").provisioned)
+        assertEquals("every field of the report feeds a row", d.report.fields.keys, bound.map { it.field }.toSet())
+        assertTrue("no row still waits for a mesh report route", d.rows.none { it.source == "tunnel_report" && it.eval == "none" })
+        listOf("posture.always_on", "posture.lockdown", "posture.vpn_slot", "posture.battery_exempt", "posture.active_profile", "posture.meshes_carried", "posture.carrying_tier",
+            "t2.l1.relay_key", "keys.wg_device", "l2.handshake.{mesh}", "l1.mtu").forEach { id -> assertTrue("$id is not bound", bound.any { it.id == id }) }
+        // the report's own row id of a field is the row this console binds it to
+        val rep = reply("full").first!!
+        bound.forEach { row -> assertEquals(row.id.removeSuffix(".{mesh}"), rep.fields[row.field]!!.row) }
+    }
+
+    @Test
+    fun `a full report - one read feeds every bound row with the report's own state, detail and source`() {
+        val (rep, why) = reply("full")
+        assertNotNull(why, rep); rep!!
+        assertEquals(11, rep.given); assertEquals(0, rep.dropped); assertTrue(rep.pathMtu)
+        val r = withReport(healthy(probes = relayUp), rep to why)
+        val cells = VpnFramework.evaluate(d, r)
+        val want = mapOf("posture.always_on" to St.PASS, "posture.lockdown" to St.PASS, "posture.vpn_slot" to St.PASS, "posture.battery_exempt" to St.WARN,
+            "posture.active_profile" to St.PASS, "posture.meshes_carried" to St.PASS, "posture.carrying_tier" to St.PASS, "t2.l1.relay_key" to St.PASS,
+            "keys.wg_device" to St.PASS, "l2.handshake.wg0" to St.PASS, "l2.handshake.wg-public" to St.WARN, "l1.mtu" to St.PASS)
+        assertEquals(want.keys, boundCells(cells).map { it.id }.toSet())
+        want.forEach { (id, st) -> assertEquals(id, st, cell(cells, id).state) }
+        boundCells(cells).forEach { c -> assertEquals(c.id, now, c.atMs); assertTrue(c.id, c.evidence.contains("reported source: ")); assertTrue(c.id, c.source.contains("net/mesh/report")) }
+        assertTrue(cell(cells, "posture.battery_exempt").evidence.contains("engine NOT exempt"))
+        assertTrue(cell(cells, "posture.vpn_slot").evidence.contains("holder_package: com.diegonmarcos.cloudlib.netwg"))
+        assertTrue(cell(cells, "l2.handshake.wg-public").evidence.startsWith("last handshake 233 s ago")); assertTrue(cell(cells, "l2.handshake.wg0").evidence.contains("age_s: 41"))
+        val mtu = cell(cells, "l1.mtu").evidence
+        listOf("declared_text: 1380", "interface: 1380", "largest_answered: 1380", "1420=false").forEach { assertTrue("$it in $mtu", mtu.contains(it)) }
+        assertEquals("T1", cell(cells, "l1.mtu").tier)
+        // the verdict: the fallback input now has both of its rows read, so it leaves the unverified list; service and trust have no source and keep it UNVERIFIED
+        d.meshes.forEach { m ->
+            val v = VpnFramework.verdict(d, cells, m.id)
+            assertEquals("UP_UNVERIFIED", v.id)
+            assertFalse("fallback is read", "fallback tier 2" in v.unverified); assertTrue(v.unverified.containsAll(listOf("service", "trust")))
+        }
+        // without the relay reach probe the fallback input is still not read: one row is not the input
+        val noProbe = VpnFramework.evaluate(d, withReport(healthy(), rep to why))
+        assertTrue("fallback tier 2" in VpnFramework.verdict(d, noProbe, "wg0").unverified)
+        // the same readings without the report are the verdict of before
+        val beforeIt = VpnFramework.evaluate(d, healthy(probes = relayUp))
+        assertTrue("fallback tier 2" in VpnFramework.verdict(d, beforeIt, "wg0").unverified)
+        assertEquals(St.UNTESTED, cell(beforeIt, "posture.always_on").state)
+        assertTrue(VpnFramework.reportLine(d, r).contains("11 of 11 fields given")); assertTrue(VpnFramework.reportLine(d, r).contains("0 undeclared keys dropped"))
+        val facts = VpnFramework.facts(d, cells, r)
+        assertEquals("T1", facts["Carrying tier (tunnel app)"]); assertEquals("true", facts["Always-on (tunnel app)"]); assertEquals("wg0, wg-public", facts["Meshes carried (tunnel app)"])
+        assertEquals("T1", facts["Carrying tier wg0"])
+        assertTrue(VpnFramework.tierCards(d, cells, r).first { it.tier.id == "T1" }.evidence.any { it.startsWith("tunnel app: reports this tier") })
+    }
+
+    @Test
+    fun `the report places the rows of the carrying tier when the hub cannot say, and the hub's answer still comes first`() {
+        val rep = reply("full")
+        val hubUnread = VpnFramework.evaluate(d, withReport(healthy(wg = null), rep))
+        d.meshes.forEach { m ->
+            assertEquals("T1", cell(hubUnread, "l3.route.${m.id}").tier)
+            assertEquals("nothing is left on the 'carrying tier not known' strip", 0, VpnFramework.matrix(d, hubUnread, m.id).strip("unplaced").total)
+        }
+        val before = VpnFramework.evaluate(d, healthy(wg = null))
+        assertEquals(VpnFramework.UNKNOWN_TIER, cell(before, "l3.route.wg0").tier); assertTrue(VpnFramework.matrix(d, before, "wg0").strip("unplaced").total > 0)
+        // the hub sees the session through the relay: its answer places the rows, whatever the report says
+        val relay = VpnFramework.evaluate(d, withReport(healthy(wg = hubs(endpoint = "127.0.0.1:51830")), rep))
+        assertEquals("T2", cell(relay, "l3.route.wg0").tier)
+        // a report that does not know the tier places nothing
+        val unknown = VpnFramework.evaluate(d, withReport(healthy(wg = null), reply("not-given")))
+        assertEquals(VpnFramework.UNKNOWN_TIER, cell(unknown, "l3.route.wg0").tier)
+        assertEquals("", VpnFramework.reportedTier(d, withReport(healthy(), reply("not-given"))))
+        // a mesh the report does not list as carried is not placed by it
+        val one = reply("full", body("full").replace("\"value\":[\"wg0\",\"wg-public\"]", "\"value\":[\"wg0\"]"))
+        val partial = VpnFramework.evaluate(d, withReport(healthy(wg = null), one))
+        assertEquals("T1", cell(partial, "l3.route.wg0").tier); assertEquals(VpnFramework.UNKNOWN_TIER, cell(partial, "l3.route.wg-public").tier)
+    }
+
+    @Test
+    fun `a field the report marks not given is PROBE-ERROR with the report's own reason and is never green`() {
+        val (rep, why) = reply("not-given")
+        assertNotNull(why, rep); rep!!
+        assertFalse(rep.pathMtu); assertEquals(8, rep.given)
+        val r = withReport(healthy(probes = relayUp), rep to why)
+        val cells = VpnFramework.evaluate(d, r)
+        listOf("posture.always_on" to "always_on_vpn_app", "posture.lockdown" to "always_on_vpn_lockdown", "posture.battery_exempt" to "engine not given").forEach { (id, said) ->
+            val c = cell(cells, id)
+            assertEquals(id, St.PROBE_ERROR, c.state)
+            assertTrue(c.evidence, c.evidence.startsWith("not given by the tunnel app: ")); assertTrue(c.evidence, c.evidence.contains(said))
+            assertFalse("a not-given field shows no value", c.evidence.contains("value: "))
+        }
+        assertEquals(St.WARN, cell(cells, "posture.vpn_slot").state)
+        listOf("posture.active_profile", "posture.meshes_carried", "posture.carrying_tier", "l2.handshake.wg0", "l2.handshake.wg-public", "l1.mtu").forEach { assertEquals(it, St.NA, cell(cells, it).state) }
+        assertTrue(cell(cells, "l1.mtu").evidence.contains("path_note: skipped by the caller (path_mtu=0)"))
+        assertEquals(emptyList<String>(), boundCells(cells).filter { it.state == St.PASS && it.id != "keys.wg_device" }.map { it.id })
+        // the relay key is absent: the existing ladder case, with its existing cause and action
+        assertEquals(St.FAIL, cell(cells, "t2.l1.relay_key").state)
+        assertEquals("UP_REDUCED_RESILIENCE", VpnFramework.verdict(d, cells, "wg0").id)
+        assertEquals("load_relay_key", VpnFramework.causes(d, cells).first { it.id == "NO_RELAY_KEY" }.action)
+        val facts = VpnFramework.facts(d, cells, r)
+        assertEquals("not given", facts["Always-on (tunnel app)"]); assertEquals("N/A", facts["Carrying tier (tunnel app)"])
+        // whatever word comes with known:false, the row is the not-given state; a word the declaration does not map is UNTESTED
+        val lying = reply("not-given", body("not-given").replaceFirst("\"state\":\"PROBE-ERROR\",\"known\":false", "\"state\":\"PASS\",\"known\":false"))
+        assertEquals(St.PROBE_ERROR, cell(VpnFramework.evaluate(d, withReport(healthy(), lying)), "posture.always_on").state)
+        val noKnown = reply("full", body("full").replaceFirst("\"state\":\"PASS\",\"known\":true", "\"state\":\"PASS\""))
+        assertEquals("a field that does not say it is known is not given", St.PROBE_ERROR, cell(VpnFramework.evaluate(d, withReport(healthy(), noKnown)), "posture.always_on").state)
+        val odd = reply("full", body("full").replaceFirst("\"state\":\"PASS\",\"known\":true", "\"state\":\"GREAT\",\"known\":true"))
+        assertEquals(St.UNTESTED, cell(VpnFramework.evaluate(d, withReport(healthy(), odd)), "posture.always_on").state)
+        St.values().forEach { st -> assertFalse(VpnFramework.reportState(d.report, d.word(st), known = false).first == St.PASS) }
+        assertEquals(St.BLOCKED to "l4.dns.resolver.wg0", VpnFramework.reportState(d.report, "BLOCKED(l4.dns.resolver.wg0)", known = true))
+        assertEquals(St.NA to "", VpnFramework.reportState(d.report, "N/A", known = true))
+        // lockdown on with a split profile is the report's FAIL, with its own cause
+        val split = reply("full", body("full").replace("\"state\":\"PASS\",\"known\":true,\"value\":false", "\"state\":\"FAIL\",\"known\":true,\"value\":true"))
+        val sc = VpnFramework.evaluate(d, withReport(healthy(), split))
+        assertEquals(St.FAIL, cell(sc, "posture.lockdown").state); assertEquals("open_always_on", VpnFramework.causes(d, sc).first { it.id == "LOCKDOWN_SPLIT" }.action)
+    }
+
+    @Test
+    fun `a tunnel app older than the route - every bound row says to update the SuperApp and nothing fails`() {
+        val (rep, why) = reply("op-unknown")
+        assertNull(rep)
+        assertEquals("tunnel app does not expose net/mesh/report (update the SuperApp)", why)
+        assertEquals(fixture("op-unknown")["expect"]!!.jsonPrimitive.content, why)
+        val r = withReport(healthy(probes = relayUp), rep to why)
+        val cells = VpnFramework.evaluate(d, r)
+        boundCells(cells).forEach { c -> assertEquals(c.id, St.UNTESTED, c.state); assertTrue(c.id, c.evidence.endsWith(why)); assertEquals(0L, c.atMs) }
+        // everything else is the page of before
+        assertEquals(St.PASS, cell(cells, "t1.l2.session.wg0").state); assertEquals("UP_UNVERIFIED", VpnFramework.verdict(d, cells, "wg0").id)
+        assertTrue("fallback tier 2" in VpnFramework.verdict(d, cells, "wg0").unverified)
+        assertTrue(VpnFramework.reportLine(d, r).endsWith("not read: $why"))
+        assertEquals("not read", VpnFramework.facts(d, cells, r)["Always-on (tunnel app)"])
+        val keys = VpnFramework.keys(d, mesh, cells, r)
+        assertEquals(St.UNTESTED, keys.first { it.id == "wg_device" }.state); assertEquals("-", keys.first { it.id == "wg_device" }.fingerprint)
+        assertTrue(keys.first { it.id == "relay_key" }.evidence.contains(why))
+        // other answers that are not the report: each is a reason, none an exception
+        assertEquals("the tunnel app answered 403 for net/mesh/report", VpnFramework.readReportReply(d, 403, "refused", now, false).second)
+        assertTrue(VpnFramework.readReportReply(d, 200, "not json", now, false).second.contains("is not a report"))
+        assertTrue(VpnFramework.readReportReply(d, 200, "{\"schema\":\"mesh.report.v9\",\"fields\":{}}", now, false).second.contains("this console reads mesh.report.v1"))
+        val withheld = VpnFramework.readReportReply(d, 200, "{\"schema\":\"mesh.report.v1\",\"error\":\"withheld: a secret value reached the report text; nothing was sent\"}", now, false)
+        assertNull(withheld.first); assertTrue(withheld.second.startsWith("the tunnel app withheld its mesh report"))
+    }
+
+    @Test
+    fun `the tunnel app absent - the bound rows are UNTESTED with that reason`() {
+        val why = "the tunnel app (${d.tunnelPackage}) " + fixture("absent")["expect_contains"]!!.jsonPrimitive.content
+        val r = healthy().copy(report = null, reportWhy = why)
+        val cells = VpnFramework.evaluate(d, r)
+        boundCells(cells).forEach { c -> assertEquals(c.id, St.UNTESTED, c.state); assertTrue(c.evidence.contains("is not installed")) }
+        // and with nothing said at all (the default readings) no bound row is anything but UNTESTED
+        assertTrue(boundCells(VpnFramework.evaluate(d, VpnFramework.Readings(nowMs = now))).all { it.state == St.UNTESTED })
+    }
+
+    @Test
+    fun `an unexpected field of the report is dropped, never drawn - no secret can reach the console`() {
+        val key = "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU2Nzg=".take(43) + "="
+        val dirty = body("full")
+            .replace("\"origin\":\"fleet\"", "\"origin\":\"fleet\",\"key\":\"LEAK-RELAY-VALUE\",\"psk\":{\"deep\":\"LEAK-NESTED\"}")
+            .replace("\"sha256_16\":", "\"private_key\":\"LEAK-PRIVATE\",\"sha256_16\":")
+            .replace("\"peer\":\"gcp-proxy\"", "\"peer\":\"gcp-proxy\",\"preshared\":\"LEAK-ITEM\"")
+            .replace("\"fields\":{", "\"token\":\"LEAK-TOP\",\"fields\":{\"extra\":{\"state\":\"PASS\",\"known\":true,\"value\":\"LEAK-FIELD\",\"detail\":\"LEAK-DETAIL\"},")
+            .replace("\"path_detail\":\"UDP to the hub endpoint answered\"", "\"path_detail\":\"UDP ok, private key = LEAK-KV and $key\"")
+            .replace("\"576\":true", "\"576\":true,\"note\":\"LEAK-SIZES\"")
+            .replace("\"configured\":[\"wg0\",\"wg-public\"]", "\"configured\":[\"wg0\",{\"x\":\"LEAK-ARRAY\"},\"wg-public\"]")
+        assertTrue("the fixture was not made dirty", listOf("LEAK-RELAY-VALUE", "LEAK-NESTED", "LEAK-PRIVATE", "LEAK-ITEM", "LEAK-TOP", "LEAK-FIELD", "LEAK-KV", "LEAK-SIZES", "LEAK-ARRAY", key).all { dirty.contains(it) })
+        val (rep, why) = reply("full", dirty)
+        assertNotNull(why, rep); rep!!
+        assertTrue("the dropped keys are counted: ${rep.dropped}", rep.dropped >= 5)
+        assertNull(rep.fields["extra"]); assertEquals(d.report.fields.keys, rep.fields.keys)
+        val all = drawn(withReport(healthy(probes = relayUp), rep to why))
+        assertFalse("something undeclared was drawn", all.contains("LEAK")); assertFalse("a key-shaped text was drawn", all.contains(key))
+        assertTrue(all.contains("[redacted]")); assertTrue("the declared keys are still drawn", all.contains("origin: fleet") && all.contains("1a2b3c4d"))
+        // a full key where a fingerprint belongs is masked, and is not shown as a fingerprint
+        val fat = reply("full", body("full").replace("\"fingerprint\":\"AbCdE…wxy=\"", "\"fingerprint\":\"$key\"").replace("\"value\":\"AbCdE…wxy=\"", "\"value\":\"$key\""))
+        val fr = withReport(healthy(), fat)
+        assertFalse(drawn(fr).contains(key))
+        VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, fr), fr).forEach { assertTrue(it.id, it.fingerprint.length <= 16) }
+        assertEquals("psk=[redacted] and [redacted]", VpnFramework.scrub("psk=abc and $key"))
+    }
+
+    @Test
+    fun `keys from the report - fingerprint and status only, compared only in the same form`() {
+        val rep = reply("full")
+        val r = withReport(healthy(probes = relayUp), rep)
+        val keys = VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, r), r)
+        keys.forEach { assertTrue(it.id, it.fingerprint.length <= 16) }
+        val dev = keys.first { it.id == "wg_device" }
+        fun f(k: VpnFramework.KeyRow, name: String) = k.fields.first { it.first == name }.second
+        assertEquals(St.PASS, dev.state); assertEquals("AbCdE…wxy=", dev.fingerprint)
+        assertEquals("AbCdE…wxy=", f(dev, "fingerprint")); assertEquals("0123456789abcdef", f(dev, "sha256 (first 16 hex)"))
+        assertTrue(f(dev, "matches declaration"), f(dev, "matches declaration").startsWith("no: none of the 4 declared node fingerprints"))
+        assertTrue(f(dev, "matches hub"), f(dev, "matches hub").startsWith("UNTESTED: not compared") && f(dev, "matches hub").contains("no key or fingerprint"))
+        assertTrue(f(dev, "rotate").startsWith("UNTESTED"))
+        val relay = keys.first { it.id == "relay_key" }
+        assertEquals(St.PASS, relay.state); assertEquals("1a2b3c4d", relay.fingerprint)
+        assertEquals("present", f(relay, "loaded")); assertEquals("fleet", f(relay, "source")); assertTrue(f(relay, "loaded at").startsWith("UNTESTED"))
+        assertTrue(f(relay, "matches hub fingerprint").startsWith("UNTESTED: ") && f(relay, "matches hub fingerprint").contains("hub fingerprint read endpoint"))
+        // the same form as the declaration and equal: named; another form: said, not compared
+        val declared = mesh["nodes"]!!.jsonArray.map { it.jsonObject }.first { it["alias"]!!.jsonPrimitive.content == "oci-mail" }["public_key_fp"]!!.jsonPrimitive.content
+        val same = withReport(healthy(), reply("full", body("full").replace("AbCdE…wxy=", declared)))
+        assertEquals("yes: declared as oci-mail", f(VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, same), same).first { it.id == "wg_device" }, "matches declaration"))
+        val hex = withReport(healthy(), reply("full", body("full").replace("AbCdE…wxy=", "0a1b2c3d4e5f")))
+        assertTrue(f(VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, hex), hex).first { it.id == "wg_device" }, "matches declaration").startsWith("not compared: the forms differ"))
+        assertEquals("short public key", VpnFramework.fingerprintForm(declared)); assertEquals("hex digest", VpnFramework.fingerprintForm("1a2b3c4d"))
+        // an absent relay key: a status, no fingerprint, never green
+        val ng = withReport(healthy(), reply("not-given"))
+        val absent = VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, ng), ng).first { it.id == "relay_key" }
+        assertEquals(St.FAIL, absent.state); assertEquals("-", absent.fingerprint); assertEquals("absent", f(absent, "loaded")); assertEquals("not given", f(absent, "fingerprint"))
+        // the keys the report does not feed are as before
+        assertEquals(St.NOT_PROVISIONED, keys.first { it.id == "cloudflare_one" }.state); assertEquals(St.NOT_PROVISIONED, keys.first { it.id == "device_mtls" }.state)
+        assertTrue(keys.any { it.id == "wg_peers.oci-mail" && it.fingerprint.contains("…") })
+    }
+
+    @Test
+    fun `one call per interval - an automatic refresh skips the path MTU, a Run asks for it, a Run inside the interval reuses the report`() {
+        assertEquals(60_000L, d.tunnelMinIntervalMs)
+        assertEquals(VpnFramework.ReportAsk(true, false, 0), VpnFramework.reportPlan(d, now, 0L, explicit = false))
+        assertEquals(VpnFramework.ReportAsk(true, true, 0), VpnFramework.reportPlan(d, now, 0L, explicit = true))
+        assertEquals(VpnFramework.ReportAsk(false, false, 50), VpnFramework.reportPlan(d, now, now - 10_000, explicit = false))
+        assertEquals("a Run inside the interval does not call", VpnFramework.ReportAsk(false, false, 50), VpnFramework.reportPlan(d, now, now - 10_000, explicit = true))
+        assertEquals(VpnFramework.ReportAsk(false, false, 1), VpnFramework.reportPlan(d, now, now - 59_999, explicit = true))
+        assertEquals(VpnFramework.ReportAsk(true, true, 0), VpnFramework.reportPlan(d, now, now - 60_000, explicit = true))
+        assertEquals(VpnFramework.ReportAsk(true, false, 0), VpnFramework.reportPlan(d, now, now - 60_000, explicit = false))
+        // a sequence of refreshes every 5 s for 5 minutes, with a Run every 20 s: never two calls inside one interval
+        var last = 0L; val calls = ArrayList<Long>()
+        for (s in 0L..300L step 5L) { val at = now + s * 1000; if (VpnFramework.reportPlan(d, at, last, explicit = s % 20L == 0L).ask) { last = at; calls += at } }
+        assertEquals(6, calls.size); assertTrue(calls.zipWithNext().all { (a, b) -> b - a >= d.tunnelMinIntervalMs })
+    }
 }

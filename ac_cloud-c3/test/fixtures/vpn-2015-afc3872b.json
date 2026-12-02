@@ -1,0 +1,2488 @@
+{
+ "_doc": "#2015 FIELD PARITY FIXTURE of the mesh report binding: the surface of the VPN framework console as it was at cloudy-u-android afc3872bf9 (the revision before its rows were bound to the tunnel app's fleet IPC route net/mesh/report). Recorded once from that revision with `git show`; never regenerate it from the current tree. test/test_vpn_framework.py holds against the current sources: every string literal and every declared name (function, class, object, val, var) of the four console files; every row with its id, tier, layer, mesh scope, label, probe, legacy, deps and cause (an evaluator may only go from `none` to a bound one); every source, state, layer, tier, strip, verdict input and rung, cause, action, effect, key with its fields and actions, page with its blocks and layers, owner, mesh, peer and profile; and every test of the two test classes by name.",
+ "revision": "afc3872bf967ee833a1f7f19d7f7fef53ecca6fd",
+ "files": {
+  "VpnFramework.kt": {
+   "literals": [
+    "  ${d.word(c.state, c.dep).padEnd(28)} ${c.id.padEnd(34)} ${c.tier.ifBlank { ",
+    "  ${row.layer.id.padEnd(22)} ",
+    "  ${s.label.padEnd(22)} ${x.state?.let { d.word(it) } ?: ",
+    " ($it)",
+    " (${unverified.joinToString(",
+    " (the interface of this mesh is not in the answer)",
+    " else ",
+    " } ?: ",
+    " } }}: promised ${t.promised.joinToString(",
+    " }.padEnd(3)} ${c.layer.padEnd(8)} ${c.evidence}  [${c.source}, ${age(c.atMs, r.nowMs)}]",
+    " }}",
+    " }}, in effect ${t.actual.joinToString(",
+    " }}, none in ${m?.cidr.orEmpty()}",
+    " }}; none covers ${m?.cidr.orEmpty()}",
+    "$it:443 (TLS)",
+    "$k: ${last[k]} -> $v",
+    "$res asked directly by the tunnel app: ${p.second}",
+    "$what: ${t.verdictWhy}",
+    "$what; expected ${d.privateDnsModes.joinToString(",
+    "$what; the engine holding the VPN slot has no VPN permission: ${t.verdictWhy}",
+    "${",
+    "${c.size} cause${if (c.size == 1) ",
+    "${count(cells, it)} ${d.word(it)}",
+    "${d.word(St.UNTESTED)}: ${match.missing}",
+    "${d.word(it.state, it.dep)}, ${it.evidence}",
+    "${it.id} ${it.rows.size} row${if (it.rows.size == 1) ",
+    "${it.id}: ${d.word(it.state, it.dep)}, ${it.evidence}",
+    "${it.mesh}|${it.wgIp}",
+    "${k.id}.${n.s(",
+    "${k.label}: ${n.s(",
+    "${k.padEnd(24)} $v",
+    "${k.what} $why",
+    "${m.id} $it",
+    "${m.id}|$ip",
+    "${m.id}|${p.wgIp}",
+    "${p.ms} ms: ${p.detail}",
+    "${s / 3600} h ago",
+    "${s / 60} min ago",
+    "${s}s ago",
+    "${tier.label} is not provisioned",
+    "($dep)",
+    ").ifBlank { ",
+    ")}",
+    ")} beside ${fleet.joinToString(",
+    ")} not read)",
+    ")} untested)",
+    ")}; its NXDOMAIN for a mesh name is final",
+    ", in use",
+    ", not in use",
+    ".padEnd(24)} ",
+    ".padEnd(24)} ${causesLine(causes(d, cells))}",
+    ".padEnd(24)} ${tally(d, cells)}",
+    "::",
+    "; ${x.evidence}",
+    "ACTIVE",
+    "AVAILABLE",
+    "Addresses ${m.id}",
+    "Android did not report the Private DNS mode to the tunnel app",
+    "Android reports no MTU for the VPN network",
+    "Carrying tier ${m.id}",
+    "DNS preset",
+    "Declaration",
+    "EPERM|EACCES|Operation not permitted|Permission denied",
+    "Link MTU",
+    "MTU: link $linkMtu, declared ${d.interfaceMtu}",
+    "NOT-PROVISIONED",
+    "Private DNS",
+    "UNAVAILABLE",
+    "UNTESTED",
+    "UP",
+    "UP, UNVERIFIED",
+    "UP_UNVERIFIED",
+    "VPN network",
+    "VPN resolvers",
+    "Verdict ${m.id}",
+    "WARN",
+    "[v6]",
+    "\\\\[[0-9a-fA-F:]+]",
+    "\\\\b(?!10\\\\.)(?!127\\\\.)(\\\\d{1,3}\\\\.){3}\\\\d{1,3}\\\\b",
+    "a network with internet is up under the tunnel",
+    "a non-fleet resolver is in the set: ${other.joinToString(",
+    "action",
+    "actions",
+    "active",
+    "active_servers",
+    "actual",
+    "address",
+    "addresses ${l.addresses.joinToString(",
+    "alias",
+    "android",
+    "answering",
+    "any",
+    "at",
+    "auto",
+    "backing",
+    "bad",
+    "blocks",
+    "both",
+    "c3_probe",
+    "carried",
+    "cause",
+    "causes",
+    "cidr",
+    "cidr6",
+    "client",
+    "confirm",
+    "declared disabled, live ACTIVE",
+    "declared enabled, live UNAVAILABLE",
+    "declared fingerprint; held by the hub: ${d.word(St.UNTESTED)}, ${match.missing}",
+    "declared, absent on the hub",
+    "declared_at",
+    "deps",
+    "direct",
+    "dns",
+    "each",
+    "effect",
+    "effects",
+    "enabled",
+    "endpoints",
+    "eval",
+    "facts",
+    "fallback_order",
+    "fields",
+    "fingerprint",
+    "fix",
+    "fleet",
+    "fleet resolvers only: ${fleet.joinToString(",
+    "fresh_s",
+    "from",
+    "handshake ${age}s ago",
+    "handshake ${age}s ago, endpoint $ep, ${peer.transfer}",
+    "handshake ${it}s ago, older than ${d.freshS}s",
+    "hub",
+    "hub not read: ${r.wgWhy}",
+    "hub6",
+    "hub_alias",
+    "hub_session",
+    "hub_vm",
+    "id",
+    "idle client: ",
+    "ink",
+    "input",
+    "inputs",
+    "interface",
+    "interface_mtu",
+    "keys",
+    "kind",
+    "label",
+    "ladder",
+    "last handshake ${it}s ago",
+    "layer",
+    "layers",
+    "legacy",
+    "link ${l.mtu} = declared ${d.interfaceMtu}",
+    "link ${l.mtu}, declared ${d.interfaceMtu}",
+    "link ${l.mtu}, no MTU declared",
+    "link_",
+    "link_addr",
+    "link_mtu",
+    "link_route",
+    "link_underlay",
+    "link_vpn",
+    "links not read: ${r.linkWhy}",
+    "match_source",
+    "matches declaration",
+    "matrix",
+    "matrix ${m.id}",
+    "meaning",
+    "mesh",
+    "mesh_up",
+    "mesh_zone",
+    "meshes",
+    "min_interval_s",
+    "missing",
+    "mode",
+    "mode $mode",
+    "mtu",
+    "name",
+    "needs_consent",
+    "neutral",
+    "no VPN network is active for this app",
+    "no VPN network is active for this app: the tunnel is down, or Cloud C3 is excluded from it",
+    "no VPN network to read",
+    "no failing row",
+    "no fleet resolver in the set: Android holds $held, the fleet's are ${d.resolvers.joinToString(",
+    "no handshake",
+    "no handshake in the last ${d.freshS}s (last: ${age?.let { ",
+    "no key declared for this node",
+    "no mesh",
+    "no network with internet",
+    "no reading",
+    "no run without a red row recorded yet",
+    "no source: ${d.source(row.source).missing}",
+    "no source: ${src.missing}",
+    "nodes",
+    "none",
+    "none read",
+    "not a declared row",
+    "not classified",
+    "not declared",
+    "not probed here",
+    "not read",
+    "not read yet",
+    "not reported",
+    "not run",
+    "not the carrying tier: the session runs ${if (relay) ",
+    "not the tier in use (last endpoint $ep)",
+    "nothing moved",
+    "now",
+    "ok",
+    "on_vpn",
+    "package",
+    "pages",
+    "peer_fingerprints",
+    "peers",
+    "persistent_keepalive",
+    "port",
+    "posture",
+    "prereq",
+    "prerequisite $id: ",
+    "present on the hub, not declared",
+    "preset",
+    "preset ${t.presetLabel.ifBlank { t.presetId.ifBlank { ",
+    "priority",
+    "private_dns_active",
+    "private_dns_mode",
+    "private_dns_modes",
+    "private_dns_on_mismatch",
+    "private_dns_server",
+    "probe",
+    "profiles",
+    "promised",
+    "provisioned",
+    "public_key_fp",
+    "reachable",
+    "readback",
+    "relay",
+    "relay_host",
+    "resolver",
+    "resolvers",
+    "role",
+    "route ${hit.joinToString(",
+    "routes",
+    "routing",
+    "row",
+    "rows",
+    "secure",
+    "see evidence",
+    "servers",
+    "short",
+    "source",
+    "source $id is not declared",
+    "sources",
+    "states",
+    "strips",
+    "text",
+    "the VPN network holds ${l.addresses.joinToString(",
+    "the VPN network routes ${l.routes.joinToString(",
+    "the hub ${m.hubAlias} is not in the API answer",
+    "the hub answer carries no peer of ${m.cidr}: the interface of this mesh is not read",
+    "the hub answer holds no peer for ${mine.joinToString(",
+    "the hub of this mesh: it holds the other peers",
+    "the tunnel app did not probe $res",
+    "the tunnel app is not on a VPN network: there is no VPN resolver set to read (Android holds $held)",
+    "the tunnel app reported no verdict",
+    "this phone holds no address in ${m.cidr}: its peer on the hub cannot be picked (${r.link?.let { ",
+    "tier",
+    "tier_states",
+    "tiers",
+    "timeout_ms",
+    "to",
+    "tunnel app not read: ${r.tunnelWhy}",
+    "tunnel_",
+    "tunnel_active_set",
+    "tunnel_app",
+    "tunnel_dns_verdict",
+    "tunnel_private_dns",
+    "tunnel_resolver",
+    "undeclared $ip",
+    "unknown evaluator ${row.eval}",
+    "unread",
+    "untested",
+    "unverified",
+    "up",
+    "v${d.version} (${d.declaredAt})",
+    "verdict",
+    "version",
+    "vpn_$view",
+    "warn",
+    "wg_ip",
+    "what",
+    "why",
+    "word",
+    "x.x.x.x",
+    "{mesh}",
+    "} (endpoint $ep)",
+    "})",
+    "}), endpoint $ep",
+    "}: "
+   ],
+   "declarations": [
+    "data class Action",
+    "data class CauseDecl",
+    "data class CauseLine",
+    "data class Cell",
+    "data class Decl",
+    "data class DeclPeer",
+    "data class KeyDecl",
+    "data class KeyRow",
+    "data class Layer",
+    "data class Link",
+    "data class Matrix",
+    "data class MatrixCell",
+    "data class MatrixRow",
+    "data class Mesh",
+    "data class PageDecl",
+    "data class PeerRow",
+    "data class Profile",
+    "data class Raw",
+    "data class Readings",
+    "data class Row",
+    "data class Rung",
+    "data class Source",
+    "data class StateDecl",
+    "data class StripDecl",
+    "data class Tier",
+    "data class TierCard",
+    "data class TunnelDns",
+    "data class VInput",
+    "data class Verdict",
+    "enum class St",
+    "fun JsonElement?.bool(",
+    "fun JsonElement?.list(",
+    "fun JsonElement?.str(",
+    "fun JsonObject.b(",
+    "fun JsonObject.i(",
+    "fun JsonObject.nodes(",
+    "fun JsonObject.o(",
+    "fun JsonObject.objs(",
+    "fun JsonObject.s(",
+    "fun JsonObject.strs(",
+    "fun age(",
+    "fun allGreen(",
+    "fun autoProbes(",
+    "fun causeOf(",
+    "fun causes(",
+    "fun causesLine(",
+    "fun count(",
+    "fun covers(",
+    "fun decodeBaseline(",
+    "fun deviceAddresses(",
+    "fun diff(",
+    "fun encodeBaseline(",
+    "fun evaluate(",
+    "fun facts(",
+    "fun fp(",
+    "fun groups(",
+    "fun hubVm(",
+    "fun idOf(",
+    "fun inCidr(",
+    "fun inMesh(",
+    "fun inputValue(",
+    "fun interfaceRead(",
+    "fun ipBytes(",
+    "fun keepalive(",
+    "fun keys(",
+    "fun link(",
+    "fun matrix(",
+    "fun mcell(",
+    "fun mesh(",
+    "fun of(",
+    "fun page(",
+    "fun pair(",
+    "fun parse(",
+    "fun parseTunnelDns(",
+    "fun peerOf(",
+    "fun peers(",
+    "fun prefixEq(",
+    "fun probe(",
+    "fun proberFailed(",
+    "fun probesFor(",
+    "fun raw(",
+    "fun redact(",
+    "fun selected(",
+    "fun session(",
+    "fun source(",
+    "fun state(",
+    "fun strip(",
+    "fun tally(",
+    "fun text(",
+    "fun tier(",
+    "fun tierCards(",
+    "fun transfers(",
+    "fun tunnel(",
+    "fun verdict(",
+    "fun via(",
+    "fun word(",
+    "fun worst(",
+    "interface of",
+    "object VpnFramework",
+    "val ACTIVE",
+    "val BOTH",
+    "val BRACKET_V6",
+    "val PROBER_FAILED",
+    "val PUBLIC_V4",
+    "val SEVERITY",
+    "val UNKNOWN_TIER",
+    "val a",
+    "val action",
+    "val actions",
+    "val activeServers",
+    "val actual",
+    "val addresses",
+    "val age",
+    "val ageS",
+    "val all",
+    "val allowedIps",
+    "val android",
+    "val answering",
+    "val anyCarrying",
+    "val at",
+    "val atMs",
+    "val auto",
+    "val b",
+    "val backing",
+    "val blocks",
+    "val bound",
+    "val byId",
+    "val c",
+    "val carried",
+    "val carrying",
+    "val cause",
+    "val causes",
+    "val cb",
+    "val cells",
+    "val cidr",
+    "val cidr6",
+    "val confirm",
+    "val d",
+    "val decl",
+    "val declared",
+    "val declaredAt",
+    "val dep",
+    "val deps",
+    "val dns",
+    "val drift",
+    "val effect",
+    "val effects",
+    "val enabled",
+    "val endpoint",
+    "val endpoints",
+    "val ep",
+    "val eval",
+    "val evidence",
+    "val extra",
+    "val f",
+    "val fallbackOrder",
+    "val fields",
+    "val fingerprint",
+    "val first",
+    "val fix",
+    "val fleet",
+    "val fp",
+    "val fresh",
+    "val freshS",
+    "val halves",
+    "val head",
+    "val held",
+    "val hit",
+    "val hub",
+    "val hub6",
+    "val hubAlias",
+    "val hubVm",
+    "val id",
+    "val ink",
+    "val input",
+    "val inputs",
+    "val interfaceMtu",
+    "val ip",
+    "val keepalive",
+    "val keys",
+    "val kind",
+    "val known",
+    "val l",
+    "val label",
+    "val ladder",
+    "val layer",
+    "val layers",
+    "val legacy",
+    "val link",
+    "val linkMtu",
+    "val linkWhy",
+    "val m",
+    "val match",
+    "val matchSource",
+    "val meaning",
+    "val mesh",
+    "val meshUp",
+    "val meshZone",
+    "val meshes",
+    "val mine",
+    "val mineTier",
+    "val missing",
+    "val mode",
+    "val moving",
+    "val mtu",
+    "val mtuDeclared",
+    "val mtuLive",
+    "val mx",
+    "val name",
+    "val needsConsent",
+    "val net",
+    "val node",
+    "val nodes",
+    "val nowMs",
+    "val o",
+    "val onVpn",
+    "val other",
+    "val out",
+    "val own",
+    "val p",
+    "val pages",
+    "val pass",
+    "val peer",
+    "val peers",
+    "val port",
+    "val posture",
+    "val prereq",
+    "val present",
+    "val preset",
+    "val presetId",
+    "val presetLabel",
+    "val priority",
+    "val privateActive",
+    "val privateDnsModes",
+    "val privateDnsOnMismatch",
+    "val privateMode",
+    "val privateServer",
+    "val probe",
+    "val probes",
+    "val probesAtMs",
+    "val profiles",
+    "val promised",
+    "val provisioned",
+    "val r",
+    "val rb",
+    "val read",
+    "val readback",
+    "val relay",
+    "val relayHost",
+    "val res",
+    "val resolver",
+    "val resolvers",
+    "val role",
+    "val routes",
+    "val routing",
+    "val row",
+    "val rows",
+    "val secure",
+    "val servers",
+    "val session",
+    "val sessions",
+    "val short",
+    "val source",
+    "val sources",
+    "val src",
+    "val st",
+    "val state",
+    "val states",
+    "val strips",
+    "val t",
+    "val tail",
+    "val targets",
+    "val text",
+    "val thisPhone",
+    "val tier",
+    "val tierStates",
+    "val tiers",
+    "val total",
+    "val transfer",
+    "val tun",
+    "val tunnel",
+    "val tunnelDnsRoute",
+    "val tunnelMinIntervalMs",
+    "val tunnelMissing",
+    "val tunnelPackage",
+    "val tunnelTimeoutMs",
+    "val tunnelWhy",
+    "val underlay",
+    "val unread",
+    "val unverified",
+    "val up",
+    "val v",
+    "val vUntested",
+    "val vUnverified",
+    "val vUp",
+    "val value",
+    "val verdict",
+    "val verdictOk",
+    "val verdictWhy",
+    "val version",
+    "val via",
+    "val vm",
+    "val vpn",
+    "val wg",
+    "val wgAtMs",
+    "val wgIp",
+    "val wgWhy",
+    "val what",
+    "val whole",
+    "val why",
+    "val word",
+    "var cell",
+    "var x"
+   ]
+  },
+  "VpnConsole.kt": {
+   "literals": [
+    "   (was $was)",
+    "  (this phone)",
+    " ${x.pass}/${x.total}",
+    " (${VpnFramework.age(it.first, r.nowMs)})",
+    " (${x.mesh})",
+    " (none recorded yet)",
+    " else ",
+    " } ?: ",
+    " }}",
+    " }} ${x.layer}",
+    " }} · ULA ${x.allowedIps.firstOrNull { ':' in it } ?: ",
+    " }} · allowed ${x.allowedIps.joinToString(",
+    " }} · arriving via ${x.via.ifBlank { ",
+    " }} · endpoint ${x.endpoint.ifBlank { ",
+    " }} · keepalive ${x.keepalive.ifBlank { ",
+    " }} · key ${x.fingerprint.ifBlank { ",
+    " }} · moving ${when (x.moving) { true -> ",
+    " · confirm",
+    " · legacy ${x.row.legacy}",
+    "${a.effect} ${d.effects[a.effect].orEmpty()}",
+    "${a.label} ${l.id}",
+    "${a.label} ${t.id}",
+    "${d.word(VpnFramework.St.NOT_PROVISIONED)}: ",
+    "${it.first}: ${it.second}",
+    "${it.key} ${it.value}",
+    "${k.id}: ${k.label} (${k.rows.size} row${if (k.rows.size == 1) ",
+    "${k.padEnd(24)} $v",
+    "${k.tier.id}  ${k.tier.label}",
+    "${l.id} ${l.label} (${mine.size}): ${VpnFramework.tally(d, mine)}",
+    "${m.id} (${m.label}): ${v.text}",
+    "${row.layer.id} ${row.layer.label}",
+    "${x.id} · ${x.tier.ifBlank { ",
+    ").ifBlank { ",
+    ").label} · ${VpnFramework.age(c.readings.wgAtMs, c.readings.nowMs)}",
+    ")}",
+    "; false -> ",
+    "; null -> ",
+    "Declaration v${d.version}, declared ${d.declaredAt} · hub read ${VpnFramework.age(r.wgAtMs, r.nowMs)} · tunnel app report ${VpnFramework.age(r.tunnel?.atMs ?: 0, r.nowMs)} · links ${VpnFramework.age(r.link?.atMs ?: 0, r.nowMs)} · probes ${VpnFramework.age(r.probesAtMs, r.nowMs)}",
+    "FAILED",
+    "Keys and credentials (${rows.size}): fingerprint and status only, never a value; screenshots of this page are blocked",
+    "Layered verdict: ${m.id}, bottom-up, first failing layer wins",
+    "Management (${list.size}); effect boundary: ",
+    "No failing row. Rows with no reading are UNTESTED, not healthy: see the rows below.",
+    "Peers of ${m.id} (${mine.size}): ${m.cidr}, ${m.cidr6}, hub ${m.hubAlias} ${m.hub} / ${m.hub6}, port ${m.port}; verdict = handshake and counters only",
+    "Root causes (${causes.size}), de-duplicated",
+    "Since last OK (${VpnFramework.age(base.first, r.nowMs)}): ${moved.joinToString(",
+    "Since last OK (${VpnFramework.age(base.first, r.nowMs)}): nothing moved",
+    "Since last OK: no run without a red row recorded yet",
+    "This run against the last run with no red row",
+    "Tier x layer: ${m.id} (${m.label}, ${m.cidr}, ${m.cidr6}, hub ${m.hubAlias})",
+    "Tiers, declared and live (${cards.size}); fallback order ${c.decl.fallbackOrder.joinToString(",
+    "actions",
+    "bad",
+    "causes",
+    "declaration only, not available from the app",
+    "declared ${if (x.declared) ",
+    "declared: ${if (k.tier.enabled) ",
+    "diff",
+    "drift: $it",
+    "endpoints: ${k.endpoints.joinToString(",
+    "go",
+    "handshake ${x.ageS?.let { ",
+    "holds",
+    "keys",
+    "layer",
+    "live: ${k.state} · link MTU ${k.mtuLive}",
+    "matrix",
+    "one tap ${d.word(VpnFramework.St.NOT_PROVISIONED)}: ${src.missing}",
+    "peers",
+    "prerequisites: ${k.tier.prereq.joinToString(",
+    "probe",
+    "read back: ${a.readback}",
+    "rows",
+    "run:",
+    "run:all",
+    "run:layer",
+    "run:tier",
+    "running...",
+    "selector",
+    "source: ${d.source(",
+    "source: ${k.source}",
+    "source: ${x.source} · ${VpnFramework.age(x.atMs, c.readings.nowMs)}",
+    "strip",
+    "tier_cards",
+    "up",
+    "v4 ${x.wgIp.ifBlank { ",
+    "verdict",
+    "verdict ${v.id}: ${v.text}",
+    "vpn_$view",
+    "vpn_action_$id",
+    "vpn_action_${id}_$arg",
+    "vpn_cause_$id",
+    "vpn_causes",
+    "vpn_cell_${mesh}_$what",
+    "vpn_cell_${mesh}_${layer}_$tier",
+    "vpn_decl",
+    "vpn_diff",
+    "vpn_input_${mesh}_$id",
+    "vpn_item_$id",
+    "vpn_key_$id",
+    "vpn_matrix_$mesh",
+    "vpn_mesh_$id",
+    "vpn_notice",
+    "vpn_peer_${mesh}_$name",
+    "vpn_strip",
+    "vpn_tier_$id",
+    "vpn_verdict_$mesh",
+    "warn",
+    "{mesh}",
+    "} · MTU ${k.mtuDeclared}",
+    "} · present ${when (x.present) { true -> ",
+    "} · priority ${k.tier.priority} · ${if (k.tier.provisioned) ",
+    "} · role ${x.role.ifBlank { ",
+    "} · rx/tx ${x.transfer.ifBlank { ",
+    "})"
+   ],
+   "declarations": [
+    "class VpnConsole",
+    "fun Actions(",
+    "fun Causes(",
+    "fun Diff(",
+    "fun Head(",
+    "fun ItemRow(",
+    "fun Keys(",
+    "fun Line(",
+    "fun Matrix(",
+    "fun MatrixCellText(",
+    "fun Peers(",
+    "fun Rows(",
+    "fun Selector(",
+    "fun Strip(",
+    "fun TierCards(",
+    "fun VerdictDetail(",
+    "fun VpnChip(",
+    "fun VpnConsoleBlock(",
+    "fun action(",
+    "fun actionArg(",
+    "fun cause(",
+    "fun cell(",
+    "fun ink(",
+    "fun input(",
+    "fun item(",
+    "fun key(",
+    "fun matrix(",
+    "fun peer(",
+    "fun select(",
+    "fun strip(",
+    "fun tier(",
+    "fun verdict(",
+    "object VpnConsoleTags",
+    "val CAUSES",
+    "val DECL",
+    "val DIFF",
+    "val NOTICE",
+    "val STRIP",
+    "val action",
+    "val base",
+    "val baseline",
+    "val cards",
+    "val causes",
+    "val cells",
+    "val color",
+    "val d",
+    "val decl",
+    "val facts",
+    "val list",
+    "val live",
+    "val mine",
+    "val moved",
+    "val mx",
+    "val notice",
+    "val onAction",
+    "val onSelect",
+    "val p",
+    "val prevTransfers",
+    "val r",
+    "val readings",
+    "val rows",
+    "val running",
+    "val s",
+    "val sel",
+    "val shape",
+    "val src",
+    "val v",
+    "val was"
+   ]
+  },
+  "VpnDevice.kt": {
+   "literals": [
+    "${it.javaClass.simpleName}: ${it.message.orEmpty().take(120)}",
+    "Android gave no ConnectivityManager",
+    "DEPRECATION",
+    "no tunnel app route declared",
+    "the tunnel app (${decl.tunnelPackage}) is not installed or carries no fleet IPC door",
+    "the tunnel app answered ${r.status} for ${decl.tunnelDnsRoute}",
+    "the tunnel app's answer carries no Android DNS view",
+    "the tunnel app's answer is not a report"
+   ],
+   "declarations": [
+    "fun readLink(",
+    "fun readTunnelDns(",
+    "object VpnDevice",
+    "val addresses",
+    "val caps",
+    "val cm",
+    "val lp",
+    "val networks",
+    "val r",
+    "val root",
+    "val routes",
+    "var mtu",
+    "var underlay",
+    "var vpn"
+   ]
+  },
+  "VpnPages.kt": {
+   "literals": [
+    " } ?: ",
+    " }}",
+    " }} is read again on return",
+    " }} | allowed ${it.allowedIps.joinToString(",
+    "${a.label}: not available from the app",
+    "${it.ms} ms",
+    "${it.name} (${it.vm})",
+    ")}",
+    ")} | last seen ${it.lastSeen} | ${it.transfer} | via ${it.tier}",
+    "Active path: ${VpnModel.activePath(tiers)}",
+    "Android has no screen for ${b.removePrefix(",
+    "Carry tiers (${tiers.size})",
+    "Clear",
+    "Cloudflare One",
+    "Cloudflare One (Zero Trust): the gateway tier; enrollment is a status, never a secret value.",
+    "Health from real readings (${lines.size})",
+    "Key and enrollment status",
+    "Keys and enrollment (${keys.size})",
+    "Legacy view (#2011), kept whole",
+    "Peers (${peers.size}), freshest first, fresh = handshake within ${cfg.freshS}s",
+    "Peers carried by the relay (${carried.size})",
+    "Peers not read: $wgWhy",
+    "Probe suite (${cfg.probes.size})",
+    "Run",
+    "Status and fingerprints only; a secret value is never read or shown here.",
+    "TLS-443",
+    "Tier",
+    "active",
+    "app:tunnel",
+    "baseline",
+    "cf1",
+    "cloud-c3-vpn-report",
+    "copy:report",
+    "fingerprint ${k.fingerprint} | ",
+    "fresh",
+    "handshake ${it.ageS?.let { a -> ",
+    "health",
+    "intent:",
+    "keys",
+    "legacy",
+    "not read yet",
+    "not run",
+    "opened Android settings; ${a.readback.ifBlank { ",
+    "opened the tunnel app; ${a.readback.ifBlank { ",
+    "page:",
+    "peers",
+    "probe results cleared",
+    "probes",
+    "reading every source and running the on-device probes",
+    "report copied, public addresses masked (${text.lines().size} lines)",
+    "run:",
+    "run:clear",
+    "run:layer",
+    "run:tier",
+    "running the on-device probes of $arg",
+    "running...",
+    "stale",
+    "the comparison with the last run with no red row is the block below",
+    "the tunnel app (${decl.tunnelPackage}) is not installed",
+    "the tunnel app did not open",
+    "tiers",
+    "unreadable answer",
+    "view:diff",
+    "vpn_$view",
+    "vpn_console",
+    "vpn_legacy_head",
+    "vpn_probe_clear",
+    "vpn_probe_run",
+    "vpn_row_${view}_$name",
+    "vpn_view",
+    "ws",
+    "wstunnel WSS on TLS-443: the fallback that carries the mesh when UDP is blocked.",
+    "} | endpoint ${it.endpoint.ifBlank { "
+   ],
+   "declarations": [
+    "class VpnFragment",
+    "class VpnLiveState",
+    "fun Content(",
+    "fun Note(",
+    "fun StateRow(",
+    "fun Title(",
+    "fun VpnLegacyBody(",
+    "fun VpnScreen(",
+    "fun glyph(",
+    "fun ink(",
+    "fun newInstance(",
+    "fun onPause(",
+    "fun onResume(",
+    "fun page(",
+    "fun palette(",
+    "fun readings(",
+    "fun refresh(",
+    "fun row(",
+    "fun runProbes(",
+    "fun secure(",
+    "object VpnTags",
+    "val ARG_VIEW",
+    "val CLEAR",
+    "val KEY_BASELINE",
+    "val LEGACY",
+    "val LEGACY_HEAD",
+    "val PREFS",
+    "val RUN",
+    "val TIER_VIEWS",
+    "val VIEWS",
+    "val app",
+    "val auto",
+    "val b",
+    "val blocks",
+    "val carried",
+    "val cells",
+    "val cfg",
+    "val console",
+    "val ctx",
+    "val decl",
+    "val done",
+    "val keys",
+    "val lines",
+    "val mesh",
+    "val now",
+    "val p",
+    "val peers",
+    "val pillar",
+    "val r",
+    "val readings",
+    "val scope",
+    "val shared",
+    "val st",
+    "val t",
+    "val text",
+    "val tiers",
+    "val transfers",
+    "val view",
+    "var baseline",
+    "var lastTransfers",
+    "var link",
+    "var linkWhy",
+    "var notice",
+    "var nowMs",
+    "var prevTransfers",
+    "var probes",
+    "var probesAtMs",
+    "var resumes",
+    "var running",
+    "var sel",
+    "var tunnel",
+    "var tunnelWhy",
+    "var wg",
+    "var wgAtMs",
+    "var wgWhy"
+   ]
+  }
+ },
+ "declaration": {
+  "version": 1,
+  "tunnel_app": {
+   "package": "com.diegonmarcos.superapp",
+   "routes": {
+    "dns": "net/dns/overview"
+   },
+   "keys": [
+    "min_interval_s",
+    "missing",
+    "package",
+    "routes",
+    "timeout_ms"
+   ]
+  },
+  "sources": {
+   "hub_wg": [
+    "label",
+    "provisioned"
+   ],
+   "c3_probe": [
+    "label",
+    "provisioned"
+   ],
+   "device_link": [
+    "label",
+    "provisioned"
+   ],
+   "tunnel_dns": [
+    "label",
+    "provisioned"
+   ],
+   "decl": [
+    "label",
+    "provisioned"
+   ],
+   "tunnel_report": [
+    "label",
+    "missing",
+    "provisioned"
+   ],
+   "probe_2014": [
+    "label",
+    "missing",
+    "provisioned"
+   ],
+   "t3_signal": [
+    "label",
+    "missing",
+    "provisioned"
+   ],
+   "hub_fingerprints": [
+    "label",
+    "missing",
+    "provisioned"
+   ],
+   "hub_read": [
+    "label",
+    "missing",
+    "provisioned"
+   ],
+   "hub_write": [
+    "label",
+    "missing",
+    "provisioned"
+   ],
+   "tunnel_write": [
+    "label",
+    "missing",
+    "provisioned"
+   ],
+   "vault_relay_key": [
+    "label",
+    "missing",
+    "provisioned"
+   ]
+  },
+  "states": [
+   {
+    "id": "PASS",
+    "word": "PASS",
+    "short": "PASS",
+    "ink": "up",
+    "meaning": "the row was read and holds"
+   },
+   {
+    "id": "FAIL",
+    "word": "FAIL",
+    "short": "FAIL",
+    "ink": "bad",
+    "meaning": "this row is broken; the only red state"
+   },
+   {
+    "id": "WARN",
+    "word": "WARN",
+    "short": "WARN",
+    "ink": "warn",
+    "meaning": "works, weak posture"
+   },
+   {
+    "id": "NA",
+    "word": "N/A",
+    "short": "N/A",
+    "ink": "neutral",
+    "meaning": "does not apply on this network, profile or app"
+   },
+   {
+    "id": "BLOCKED",
+    "word": "BLOCKED",
+    "short": "BLKD",
+    "ink": "neutral",
+    "meaning": "a prerequisite row failed; the dependency is named"
+   },
+   {
+    "id": "PROBE_ERROR",
+    "word": "PROBE-ERROR",
+    "short": "P-ERR",
+    "ink": "probe",
+    "meaning": "the prober failed, not the target"
+   },
+   {
+    "id": "UNTESTED",
+    "word": "UNTESTED",
+    "short": "UNTST",
+    "ink": "neutral",
+    "meaning": "no reading: the source did not answer, was not run, or does not exist yet"
+   },
+   {
+    "id": "NOT_PROVISIONED",
+    "word": "NOT-PROVISIONED",
+    "short": "N-PRV",
+    "ink": "neutral",
+    "meaning": "the declared thing itself is not provisioned"
+   }
+  ],
+  "tier_states": [
+   "ACTIVE",
+   "AVAILABLE",
+   "UNAVAILABLE",
+   "NOT-PROVISIONED",
+   "UNTESTED"
+  ],
+  "layers": [
+   {
+    "id": "L0",
+    "label": "Underlay"
+   },
+   {
+    "id": "L1",
+    "label": "Transport"
+   },
+   {
+    "id": "L2",
+    "label": "Session"
+   },
+   {
+    "id": "L3",
+    "label": "Routing"
+   },
+   {
+    "id": "L4",
+    "label": "DNS"
+   },
+   {
+    "id": "L5",
+    "label": "Service"
+   },
+   {
+    "id": "L6",
+    "label": "Trust"
+   },
+   {
+    "id": "POSTURE",
+    "label": "Posture"
+   }
+  ],
+  "tiers": [
+   {
+    "id": "T0",
+    "label": "Underlay",
+    "legacy": "",
+    "enabled": true,
+    "provisioned": true,
+    "priority": 0,
+    "endpoints": "none",
+    "prereq": [],
+    "mtu": "none",
+    "what": "The network the phone is on before any tunnel, and how the hub address is found (bootstrap)."
+   },
+   {
+    "id": "T1",
+    "label": "Direct WireGuard (UDP)",
+    "legacy": "direct",
+    "enabled": true,
+    "provisioned": true,
+    "priority": 1,
+    "endpoints": "mesh",
+    "prereq": [
+     "t0.l0.underlay",
+     "t1.l1.udp_reach.{mesh}"
+    ],
+    "mtu": "interface",
+    "what": "WireGuard over UDP straight to each mesh hub. The default path."
+   },
+   {
+    "id": "T2",
+    "label": "wstunnel / WSS TLS-443 relay",
+    "legacy": "relay",
+    "enabled": true,
+    "provisioned": true,
+    "priority": 2,
+    "endpoints": "relay",
+    "prereq": [
+     "t0.l0.underlay",
+     "t2.l1.relay_reach",
+     "t2.l1.relay_key"
+    ],
+    "mtu": "undeclared",
+    "what": "WireGuard inside a WebSocket on TCP 443 behind Caddy layer 4, for networks that block UDP. Needs the relay key."
+   },
+   {
+    "id": "T3",
+    "label": "Cloudflare One / Zero Trust Gateway",
+    "legacy": "cloudflare",
+    "enabled": false,
+    "provisioned": false,
+    "priority": 3,
+    "endpoints": "none",
+    "prereq": [
+     "t3.l1.cf_edge",
+     "t3.l1.credentials"
+    ],
+    "mtu": "undeclared",
+    "what": "The mesh carried through Cloudflare One (#2009). Not provisioned: no hostname, enrolment or template is declared yet."
+   }
+  ],
+  "fallback_order": [
+   "T1",
+   "T2",
+   "T3"
+  ],
+  "posture": {
+   "always_on": "on",
+   "lockdown": {
+    "split": "off",
+    "full": "on or off"
+   },
+   "private_dns_modes": [
+    "off",
+    "opportunistic"
+   ],
+   "private_dns_on_mismatch": "WARN"
+  },
+  "rows": [
+   {
+    "id": "t0.l0.underlay",
+    "tier": "T0",
+    "layer": "L0",
+    "mesh": "none",
+    "label": "Underlay network with internet",
+    "eval": "link_underlay",
+    "source": "device_link",
+    "cause": "NO_UNDERLAY"
+   },
+   {
+    "id": "t0.bootstrap.dns",
+    "tier": "T0",
+    "layer": "L0",
+    "mesh": "none",
+    "label": "Bootstrap: hub name through Android DNS",
+    "eval": "c3_probe",
+    "probe": "dns",
+    "legacy": "dns",
+    "source": "c3_probe"
+   },
+   {
+    "id": "t0.bootstrap.pinned",
+    "tier": "T0",
+    "layer": "L0",
+    "mesh": "none",
+    "label": "Bootstrap: pinned hub address, no DNS",
+    "eval": "c3_probe",
+    "probe": "pinned",
+    "legacy": "pinned",
+    "source": "c3_probe"
+   },
+   {
+    "id": "t0.bootstrap.doh",
+    "tier": "T0",
+    "layer": "L0",
+    "mesh": "none",
+    "label": "Bootstrap: DNS over HTTPS (the tunnel app's rung)",
+    "eval": "c3_probe",
+    "probe": "doh",
+    "legacy": "doh",
+    "source": "c3_probe"
+   },
+   {
+    "id": "t1.l1.udp_reach.{mesh}",
+    "tier": "T1",
+    "layer": "L1",
+    "mesh": "each",
+    "label": "UDP reach to the hub endpoint",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "t1.l2.fleet_handshake",
+    "tier": "T1",
+    "layer": "L2",
+    "mesh": "none",
+    "label": "Fleet: a fresh direct handshake on the hubs",
+    "eval": "c3_probe",
+    "probe": "udp",
+    "legacy": "udp",
+    "source": "c3_probe",
+    "auto": true
+   },
+   {
+    "id": "t1.l2.session.{mesh}",
+    "tier": "T1",
+    "layer": "L2",
+    "mesh": "each",
+    "label": "This phone's session, direct",
+    "eval": "hub_session",
+    "carried": "direct",
+    "source": "hub_wg",
+    "cause": "TRANSPORT"
+   },
+   {
+    "id": "t1.l1.mtu",
+    "tier": "T1",
+    "layer": "L1",
+    "mesh": "none",
+    "label": "Path MTU, direct (deep probe)",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "t1.l5.e2e",
+    "tier": "T1",
+    "layer": "L5",
+    "mesh": "none",
+    "label": "End to end through tier 1 (deep probe)",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "t2.l1.relay_reach",
+    "tier": "T2",
+    "layer": "L1",
+    "mesh": "none",
+    "label": "TLS-443 relay reach and certificate",
+    "eval": "c3_probe",
+    "probe": "relay",
+    "legacy": "relay",
+    "source": "c3_probe",
+    "cause": "RELAY_UNREACHABLE"
+   },
+   {
+    "id": "t2.l1.relay_key",
+    "tier": "T2",
+    "layer": "L1",
+    "mesh": "none",
+    "label": "Relay key loaded in the tunnel app",
+    "eval": "none",
+    "source": "tunnel_report",
+    "cause": "NO_RELAY_KEY"
+   },
+   {
+    "id": "t2.l2.session.{mesh}",
+    "tier": "T2",
+    "layer": "L2",
+    "mesh": "each",
+    "label": "This phone's session, through the relay",
+    "eval": "hub_session",
+    "carried": "relay",
+    "source": "hub_wg",
+    "cause": "TRANSPORT"
+   },
+   {
+    "id": "t2.l1.mtu",
+    "tier": "T2",
+    "layer": "L1",
+    "mesh": "none",
+    "label": "Path MTU, relay (deep probe)",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "t2.l5.e2e",
+    "tier": "T2",
+    "layer": "L5",
+    "mesh": "none",
+    "label": "End to end through tier 2 (deep probe)",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "t3.l1.cf_edge",
+    "tier": "T3",
+    "layer": "L1",
+    "mesh": "none",
+    "label": "Cloudflare edge trace (gateway flag)",
+    "eval": "c3_probe",
+    "probe": "cloudflare",
+    "legacy": "cloudflare",
+    "source": "c3_probe"
+   },
+   {
+    "id": "t3.l1.credentials",
+    "tier": "T3",
+    "layer": "L1",
+    "mesh": "none",
+    "label": "Cloudflare One credential enrolled",
+    "eval": "none",
+    "source": "t3_signal"
+   },
+   {
+    "id": "t3.l2.session.{mesh}",
+    "tier": "T3",
+    "layer": "L2",
+    "mesh": "each",
+    "label": "This phone's session, through Cloudflare One",
+    "eval": "none",
+    "source": "t3_signal"
+   },
+   {
+    "id": "t3.posture.no_cidr_advert",
+    "tier": "T3",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "No mesh CIDR advertised to Cloudflare",
+    "eval": "none",
+    "source": "t3_signal"
+   },
+   {
+    "id": "t3.l5.e2e",
+    "tier": "T3",
+    "layer": "L5",
+    "mesh": "none",
+    "label": "End to end through tier 3 (deep probe)",
+    "eval": "none",
+    "source": "t3_signal"
+   },
+   {
+    "id": "l3.addr.{mesh}",
+    "tier": "ACTIVE",
+    "layer": "L3",
+    "mesh": "each",
+    "label": "This phone holds a mesh address",
+    "eval": "link_addr",
+    "source": "device_link",
+    "cause": "NO_MESH_ADDRESS"
+   },
+   {
+    "id": "l3.route.{mesh}",
+    "tier": "ACTIVE",
+    "layer": "L3",
+    "mesh": "each",
+    "label": "Route to the mesh subnet in the VPN network",
+    "eval": "link_route",
+    "source": "device_link",
+    "deps": [
+     "l3.addr.{mesh}"
+    ],
+    "cause": "ROUTING"
+   },
+   {
+    "id": "l4.dns.active_set",
+    "tier": "",
+    "layer": "L4",
+    "mesh": "none",
+    "label": "Device DNS: resolvers Android holds under the VPN",
+    "eval": "tunnel_active_set",
+    "source": "tunnel_dns",
+    "cause": "DEVICE_DNS"
+   },
+   {
+    "id": "l4.dns.preset_in_effect",
+    "tier": "",
+    "layer": "L4",
+    "mesh": "none",
+    "label": "Device DNS: declared preset is in effect",
+    "eval": "tunnel_dns_verdict",
+    "source": "tunnel_dns",
+    "deps": [
+     "l4.dns.active_set"
+    ],
+    "cause": "DEVICE_DNS"
+   },
+   {
+    "id": "l4.dns.private_dns_mode",
+    "tier": "",
+    "layer": "L4",
+    "mesh": "none",
+    "label": "Device DNS: Android Private DNS mode",
+    "eval": "tunnel_private_dns",
+    "source": "tunnel_dns",
+    "cause": "PRIVATE_DNS"
+   },
+   {
+    "id": "l4.dns.resolver.{mesh}",
+    "tier": "ACTIVE",
+    "layer": "L4",
+    "mesh": "each",
+    "label": "Hub resolver answers, asked directly",
+    "eval": "tunnel_resolver",
+    "source": "tunnel_dns",
+    "deps": [
+     "l3.route.{mesh}"
+    ],
+    "cause": "HUB_DNS"
+   },
+   {
+    "id": "l4.dns.split_correctness",
+    "tier": "",
+    "layer": "L4",
+    "mesh": "none",
+    "label": "Split DNS: mesh name to mesh address, public name resolves",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "l4.dns.hub_forward",
+    "tier": "ACTIVE",
+    "layer": "L4",
+    "mesh": "none",
+    "label": "Hub forwards a public name",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "l4.dns.leak",
+    "tier": "",
+    "layer": "L4",
+    "mesh": "none",
+    "label": "No mesh query leaves on the underlay",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "l4.dns.v6_resolver",
+    "tier": "ACTIVE",
+    "layer": "L4",
+    "mesh": "none",
+    "label": "IPv6 resolver answers a real query",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "l5.svc.hub.by_ip.{mesh}",
+    "tier": "ACTIVE",
+    "layer": "L5",
+    "mesh": "each",
+    "label": "Hub service by address",
+    "eval": "none",
+    "source": "probe_2014",
+    "cause": "SERVICE_DOWN"
+   },
+   {
+    "id": "l5.svc.by_name.{mesh}",
+    "tier": "ACTIVE",
+    "layer": "L5",
+    "mesh": "each",
+    "label": "Mesh service by name, expected status",
+    "eval": "none",
+    "source": "probe_2014",
+    "deps": [
+     "l4.dns.active_set"
+    ],
+    "cause": "SERVICE_DOWN"
+   },
+   {
+    "id": "l6.tls.mesh_wildcard",
+    "tier": "ACTIVE",
+    "layer": "L6",
+    "mesh": "none",
+    "label": "Mesh wildcard certificate: chain, SAN, days to expiry",
+    "eval": "none",
+    "source": "probe_2014",
+    "cause": "CERT_TRUST"
+   },
+   {
+    "id": "l6.auth.gate",
+    "tier": "ACTIVE",
+    "layer": "L6",
+    "mesh": "none",
+    "label": "Auth gate: an unauthenticated request returns no content",
+    "eval": "none",
+    "source": "probe_2014",
+    "cause": "CERT_TRUST"
+   },
+   {
+    "id": "posture.vpn_network",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "A VPN network is active for this app",
+    "eval": "link_vpn",
+    "source": "device_link"
+   },
+   {
+    "id": "posture.link_mtu",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "Tunnel interface MTU against the declared MTU",
+    "eval": "link_mtu",
+    "source": "device_link"
+   },
+   {
+    "id": "posture.active_profile",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "Active WireGuard profile",
+    "eval": "none",
+    "source": "tunnel_report"
+   },
+   {
+    "id": "posture.always_on",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "Always-on VPN",
+    "eval": "none",
+    "source": "tunnel_report"
+   },
+   {
+    "id": "posture.lockdown",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "Lockdown (block connections without VPN)",
+    "eval": "none",
+    "source": "tunnel_report"
+   },
+   {
+    "id": "posture.vpn_slot",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "VPN slot owner",
+    "eval": "none",
+    "source": "tunnel_report"
+   },
+   {
+    "id": "posture.battery_exempt",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "Tunnel app exempt from battery optimisation",
+    "eval": "none",
+    "source": "tunnel_report"
+   },
+   {
+    "id": "posture.fail_closed",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "Mesh ports closed on the hub public address",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "posture.v6_parity",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "Same posture over IPv6 and the NAT64 prefix",
+    "eval": "none",
+    "source": "probe_2014"
+   },
+   {
+    "id": "posture.failover.t1_to_t2",
+    "tier": "",
+    "layer": "POSTURE",
+    "mesh": "none",
+    "label": "Failover tier 1 to tier 2, timed (deep probe)",
+    "eval": "none",
+    "source": "probe_2014"
+   }
+  ],
+  "strips": [
+   {
+    "id": "device_dns",
+    "label": "device DNS (any tier)",
+    "tier": "",
+    "layer": "L4"
+   },
+   {
+    "id": "posture",
+    "label": "posture (any tier)",
+    "tier": "*",
+    "layer": "POSTURE"
+   },
+   {
+    "id": "unplaced",
+    "label": "carrying tier not known",
+    "tier": "?",
+    "layer": "*"
+   }
+  ],
+  "verdict": {
+   "inputs": [
+    {
+     "id": "session",
+     "label": "session",
+     "mode": "any",
+     "rows": [
+      "t1.l2.session.{mesh}",
+      "t2.l2.session.{mesh}"
+     ]
+    },
+    {
+     "id": "routing",
+     "label": "routing",
+     "mode": "all",
+     "rows": [
+      "l3.addr.{mesh}",
+      "l3.route.{mesh}"
+     ]
+    },
+    {
+     "id": "hub_dns",
+     "label": "hub DNS",
+     "mode": "all",
+     "rows": [
+      "l4.dns.resolver.{mesh}"
+     ]
+    },
+    {
+     "id": "device_dns",
+     "label": "device DNS",
+     "mode": "all",
+     "rows": [
+      "l4.dns.active_set"
+     ]
+    },
+    {
+     "id": "service",
+     "label": "service",
+     "mode": "all",
+     "rows": [
+      "l5.svc.hub.by_ip.{mesh}"
+     ]
+    },
+    {
+     "id": "trust",
+     "label": "trust",
+     "mode": "all",
+     "rows": [
+      "l6.tls.mesh_wildcard",
+      "l6.auth.gate"
+     ]
+    },
+    {
+     "id": "fallback",
+     "label": "fallback tier 2",
+     "mode": "all",
+     "rows": [
+      "t2.l1.relay_reach",
+      "t2.l1.relay_key"
+     ]
+    }
+   ],
+   "ladder": [
+    {
+     "input": "session",
+     "id": "DOWN_TRANSPORT",
+     "text": "DOWN (transport)",
+     "up": false
+    },
+    {
+     "input": "routing",
+     "id": "DOWN_ROUTING",
+     "text": "DOWN (routing)",
+     "up": false
+    },
+    {
+     "input": "hub_dns",
+     "id": "DEGRADED_HUB_DNS",
+     "text": "DEGRADED (hub DNS)",
+     "up": false
+    },
+    {
+     "input": "device_dns",
+     "id": "UP_DEGRADED_DEVICE_DNS",
+     "text": "UP, DEGRADED (device DNS)",
+     "up": true
+    },
+    {
+     "input": "service",
+     "id": "DEGRADED_SERVICE_DOWN",
+     "text": "DEGRADED (service down)",
+     "up": true
+    },
+    {
+     "input": "trust",
+     "id": "DEGRADED_CERT_TRUST",
+     "text": "DEGRADED (certificate trust)",
+     "up": true
+    },
+    {
+     "input": "fallback",
+     "id": "UP_REDUCED_RESILIENCE",
+     "text": "UP, REDUCED RESILIENCE (no fallback tier 2)",
+     "up": true
+    }
+   ],
+   "untested": {
+    "id": "UNTESTED",
+    "text": "UNTESTED"
+   },
+   "unverified": {
+    "id": "UP_UNVERIFIED",
+    "text": "UP, UNVERIFIED"
+   },
+   "up": {
+    "id": "UP",
+    "text": "UP"
+   }
+  },
+  "causes": [
+   {
+    "id": "NO_UNDERLAY",
+    "label": "no underlay network",
+    "action": "open_network_settings",
+    "fix": "Connect Wi-Fi or mobile data; nothing can be carried without an underlay."
+   },
+   {
+    "id": "TRANSPORT",
+    "label": "no live session",
+    "action": "open_tunnel_app",
+    "fix": "Reconnect the tunnel in the tunnel app; when UDP is blocked the relay tier needs its key."
+   },
+   {
+    "id": "NO_MESH_ADDRESS",
+    "label": "no mesh address on this phone",
+    "action": "open_tunnel_app",
+    "fix": "The tunnel is down or this app is excluded from it: connect it in the tunnel app."
+   },
+   {
+    "id": "ROUTING",
+    "label": "mesh subnet not routed",
+    "action": "open_tunnel_app",
+    "fix": "The active profile does not route this mesh: switch to a profile whose AllowedIPs cover it."
+   },
+   {
+    "id": "HUB_DNS",
+    "label": "hub resolver not answering",
+    "action": "open_dns_caddy",
+    "fix": "The hub resolver is the hub's to fix: see DNS & Caddy."
+   },
+   {
+    "id": "DEVICE_DNS",
+    "label": "Android holds the wrong resolvers",
+    "action": "set_fleet_resolvers",
+    "fix": "Set the fleet resolvers in the tunnel app and reconnect, then re-run this row."
+   },
+   {
+    "id": "PRIVATE_DNS",
+    "label": "Android Private DNS overrides the VPN resolvers",
+    "action": "open_private_dns",
+    "fix": "Set Private DNS to Off or Automatic in Android settings."
+   },
+   {
+    "id": "RELAY_UNREACHABLE",
+    "label": "TLS-443 relay unreachable",
+    "action": "open_dns_caddy",
+    "fix": "The Caddy layer 4 route on 443 is the hub's to fix: see DNS & Caddy."
+   },
+   {
+    "id": "NO_RELAY_KEY",
+    "label": "no relay key",
+    "action": "load_relay_key",
+    "fix": "Load the relay key in the tunnel app."
+   },
+   {
+    "id": "SERVICE_DOWN",
+    "label": "service down",
+    "action": "open_public_auth",
+    "fix": "See the service row on its owner page."
+   },
+   {
+    "id": "CERT_TRUST",
+    "label": "certificate trust",
+    "action": "open_dns_caddy",
+    "fix": "The mesh certificate is DNS & Caddy's row."
+   }
+  ],
+  "actions": [
+   {
+    "id": "run_all",
+    "label": "Run all",
+    "effect": "DEV",
+    "backing": "run:all",
+    "pages": [
+     "vpn_probes",
+     "vpn_tiers",
+     "vpn_health"
+    ],
+    "what": "Re-read the hub, the tunnel app report and this phone's links, and run the on-device probe suite."
+   },
+   {
+    "id": "run_tier",
+    "label": "Run tier",
+    "effect": "DEV",
+    "backing": "run:tier",
+    "pages": [
+     "vpn_probes"
+    ],
+    "what": "Run the on-device probes of one tier."
+   },
+   {
+    "id": "run_layer",
+    "label": "Run layer",
+    "effect": "DEV",
+    "backing": "run:layer",
+    "pages": [
+     "vpn_probes"
+    ],
+    "what": "Run the on-device probes of one layer."
+   },
+   {
+    "id": "clear",
+    "label": "Clear",
+    "effect": "DEV",
+    "backing": "run:clear",
+    "pages": [
+     "vpn_probes"
+    ],
+    "what": "Forget the on-device probe results; every probe row reads UNTESTED again."
+   },
+   {
+    "id": "export_redacted",
+    "label": "Export (redacted)",
+    "effect": "RO",
+    "backing": "copy:report",
+    "pages": [
+     "vpn_probes",
+     "vpn_health"
+    ],
+    "what": "Copy the report as text with public addresses masked."
+   },
+   {
+    "id": "compare_last_ok",
+    "label": "Compare with last OK",
+    "effect": "RO",
+    "backing": "view:diff",
+    "pages": [
+     "vpn_probes",
+     "vpn_health"
+    ],
+    "what": "What moved since the last run with no red row."
+   },
+   {
+    "id": "deep_probe",
+    "label": "Deep probe",
+    "effect": "DEV",
+    "backing": "",
+    "confirm": true,
+    "source": "probe_2014",
+    "pages": [
+     "vpn_probes"
+    ],
+    "what": "Re-establish the tunnel on each tier and measure end to end, MTU and failover."
+   },
+   {
+    "id": "set_fleet_resolvers",
+    "label": "Set fleet resolvers + reconnect",
+    "effect": "DEV",
+    "backing": "app:tunnel",
+    "source": "tunnel_write",
+    "readback": "l4.dns.active_set",
+    "pages": [
+     "vpn_health"
+    ],
+    "what": "The highest-leverage fix for a red device DNS row. The one tap needs a write route on the tunnel app; until then this opens the tunnel app, and the row is re-read on return."
+   },
+   {
+    "id": "open_tunnel_app",
+    "label": "Open the tunnel app",
+    "effect": "DEV",
+    "backing": "app:tunnel",
+    "readback": "l4.dns.active_set",
+    "pages": [
+     "vpn_health",
+     "vpn_tiers"
+    ],
+    "what": "Connect, reconnect or change the profile where the tunnel is held."
+   },
+   {
+    "id": "open_always_on",
+    "label": "Open Always-on VPN settings",
+    "effect": "DEV",
+    "backing": "intent:android.settings.VPN_SETTINGS",
+    "readback": "posture.always_on",
+    "pages": [
+     "vpn_health"
+    ],
+    "what": "Android's VPN screen (Always-on, Block connections without VPN)."
+   },
+   {
+    "id": "open_private_dns",
+    "label": "Open Private DNS settings",
+    "effect": "DEV",
+    "backing": "intent:android.settings.WIRELESS_SETTINGS",
+    "readback": "l4.dns.private_dns_mode",
+    "pages": [
+     "vpn_health"
+    ],
+    "what": "Android's network settings, where Private DNS is set."
+   },
+   {
+    "id": "open_network_settings",
+    "label": "Open network settings",
+    "effect": "DEV",
+    "backing": "intent:android.settings.WIRELESS_SETTINGS",
+    "readback": "t0.l0.underlay",
+    "pages": [
+     "vpn_health"
+    ],
+    "what": "Wi-Fi and mobile data."
+   },
+   {
+    "id": "switch_profile",
+    "label": "Switch profile",
+    "effect": "DEV",
+    "backing": "app:tunnel",
+    "source": "tunnel_write",
+    "readback": "posture.active_profile",
+    "pages": [
+     "vpn_health"
+    ],
+    "what": "Done in the tunnel app. Lockdown with a split profile is a failure: the tunnel app warns."
+   },
+   {
+    "id": "prefer_tier",
+    "label": "Prefer or force the active path",
+    "effect": "DEV",
+    "backing": "app:tunnel",
+    "confirm": true,
+    "source": "tunnel_write",
+    "readback": "t1.l2.session.{mesh}",
+    "pages": [
+     "vpn_tiers"
+    ],
+    "what": "Done in the tunnel app (transport mode). The last enabled tier is never disabled."
+   },
+   {
+    "id": "load_relay_key",
+    "label": "Load relay key from the vault",
+    "effect": "DEV",
+    "backing": "",
+    "source": "vault_relay_key",
+    "readback": "t2.l1.relay_key",
+    "pages": [
+     "vpn_keys"
+    ],
+    "what": "Over the mesh, no token in a URL, into the tunnel app's keystore; the value is never shown."
+   },
+   {
+    "id": "clear_relay_key",
+    "label": "Clear relay key",
+    "effect": "DEV",
+    "backing": "",
+    "confirm": true,
+    "source": "tunnel_write",
+    "readback": "t2.l1.relay_key",
+    "pages": [
+     "vpn_keys"
+    ],
+    "what": "Remove the relay key from the tunnel app's keystore."
+   },
+   {
+    "id": "enrol_cloudflare_one",
+    "label": "Enrol Cloudflare One",
+    "effect": "DEV",
+    "backing": "",
+    "source": "t3_signal",
+    "readback": "t3.l1.credentials",
+    "pages": [
+     "vpn_keys"
+    ],
+    "what": "Enrol this phone; the credential is never shown."
+   },
+   {
+    "id": "open_dns_caddy",
+    "label": "Open DNS & Caddy",
+    "effect": "RO",
+    "backing": "page:network/net_dns",
+    "pages": [
+     "vpn_health",
+     "vpn_keys"
+    ],
+    "what": "The owner page of the hub side: resolvers, forwarders, the Caddy layer 4 route on 443 and the mesh certificate."
+   },
+   {
+    "id": "open_public_auth",
+    "label": "Open Public Auth",
+    "effect": "RO",
+    "backing": "page:network/net_public_auth",
+    "pages": [
+     "vpn_health"
+    ],
+    "what": "The owner page of the gated public services."
+   },
+   {
+    "id": "tier_enable_priority",
+    "label": "Tier enable and priority, fleet-wide",
+    "effect": "DECL",
+    "backing": "",
+    "pages": [
+     "vpn_tiers"
+    ],
+    "what": "Declaration only: edit `tiers` in data/vpn_framework_decl.json and regenerate."
+   },
+   {
+    "id": "peer_declare_retire",
+    "label": "Declare or retire a peer",
+    "effect": "DECL",
+    "backing": "",
+    "pages": [
+     "vpn_peers"
+    ],
+    "what": "Declaration only: the fleet's WireGuard declaration, then the derived slices."
+   },
+   {
+    "id": "t3_template_apply",
+    "label": "Apply the tier 3 template",
+    "effect": "DECL",
+    "backing": "",
+    "source": "t3_signal",
+    "pages": [
+     "vpn_tiers"
+    ],
+    "what": "Declaration, then the hub (phase 6)."
+   },
+   {
+    "id": "hub_restart_wstunnel",
+    "label": "Restart wstunnel on the hub",
+    "effect": "HUB",
+    "backing": "",
+    "confirm": true,
+    "source": "hub_write",
+    "pages": [
+     "vpn_tiers"
+    ],
+    "what": "Second phase, confirm-gated."
+   },
+   {
+    "id": "hub_rotate_peer",
+    "label": "Rotate a peer key on the hub",
+    "effect": "HUB",
+    "backing": "",
+    "confirm": true,
+    "source": "hub_write",
+    "pages": [
+     "vpn_keys"
+    ],
+    "what": "Second phase, confirm-gated."
+   },
+   {
+    "id": "hub_reload_caddy",
+    "label": "Reload Caddy on the hub",
+    "effect": "HUB",
+    "backing": "",
+    "confirm": true,
+    "source": "hub_write",
+    "pages": [
+     "vpn_health"
+    ],
+    "what": "Second phase, confirm-gated."
+   },
+   {
+    "id": "hub_renew_cert",
+    "label": "Renew the mesh certificate",
+    "effect": "HUB",
+    "backing": "",
+    "confirm": true,
+    "source": "hub_write",
+    "pages": [
+     "vpn_keys"
+    ],
+    "what": "Second phase, confirm-gated."
+   }
+  ],
+  "effects": [
+   {
+    "id": "DEV",
+    "label": "on this device"
+   },
+   {
+    "id": "HUB",
+    "label": "on the hub"
+   },
+   {
+    "id": "DECL",
+    "label": "declaration only"
+   },
+   {
+    "id": "RO",
+    "label": "read only"
+   }
+  ],
+  "keys": [
+   {
+    "id": "wg_device",
+    "unread": "UNTESTED",
+    "label": "This phone's WireGuard key",
+    "kind": "status",
+    "source": "tunnel_report",
+    "fields": [
+     "fingerprint",
+     "rotate"
+    ],
+    "what": "Held by the tunnel app; Cloud C3 never reads it."
+   },
+   {
+    "id": "wg_peers",
+    "unread": "UNTESTED",
+    "label": "Peer WireGuard keys",
+    "kind": "peer_fingerprints",
+    "source": "decl",
+    "match_source": "hub_fingerprints",
+    "fields": [
+     "fingerprint",
+     "matches declaration"
+    ],
+    "what": "Fingerprint of each declared node's public key (data/mesh.json); whether the hub holds the same key needs the hub fingerprint endpoint."
+   },
+   {
+    "id": "relay_key",
+    "unread": "UNTESTED",
+    "label": "TLS-443 relay key",
+    "kind": "status",
+    "source": "tunnel_report",
+    "row": "t2.l1.relay_key",
+    "fields": [
+     "loaded",
+     "fingerprint",
+     "loaded at",
+     "source",
+     "matches hub fingerprint"
+    ],
+    "actions": [
+     "load_relay_key",
+     "clear_relay_key"
+    ],
+    "what": "Status only, never revealed."
+   },
+   {
+    "id": "device_mtls",
+    "unread": "NOT_PROVISIONED",
+    "label": "Per-device mTLS certificate",
+    "kind": "status",
+    "source": "hub_read",
+    "fields": [
+     "issued",
+     "fingerprint",
+     "expiry"
+    ],
+    "what": "Not adopted yet."
+   },
+   {
+    "id": "cloudflare_one",
+    "unread": "NOT_PROVISIONED",
+    "label": "Cloudflare One credential",
+    "kind": "status",
+    "source": "t3_signal",
+    "row": "t3.l1.credentials",
+    "fields": [
+     "enrolled",
+     "organisation",
+     "fingerprint",
+     "expiry"
+    ],
+    "actions": [
+     "enrol_cloudflare_one"
+    ],
+    "what": "Status only, never revealed."
+   },
+   {
+    "id": "mesh_cert",
+    "unread": "UNTESTED",
+    "label": "Mesh wildcard certificate",
+    "kind": "link",
+    "source": "hub_read",
+    "row": "l6.tls.mesh_wildcard",
+    "fields": [
+     "issuer",
+     "SAN",
+     "days to expiry"
+    ],
+    "actions": [
+     "open_dns_caddy"
+    ],
+    "what": "Owned by DNS & Caddy; linked, not recomputed here."
+   }
+  ],
+  "pages": {
+   "vpn_tiers": {
+    "blocks": [
+     "strip",
+     "selector",
+     "tier_cards",
+     "matrix",
+     "actions",
+     "legacy"
+    ],
+    "layers": [
+     "L0",
+     "L1",
+     "L2",
+     "L3"
+    ]
+   },
+   "vpn_health": {
+    "blocks": [
+     "strip",
+     "selector",
+     "verdict",
+     "causes",
+     "actions",
+     "diff",
+     "rows",
+     "legacy"
+    ],
+    "layers": [
+     "POSTURE",
+     "L4"
+    ]
+   },
+   "vpn_peers": {
+    "blocks": [
+     "strip",
+     "selector",
+     "peers",
+     "actions",
+     "legacy"
+    ],
+    "layers": []
+   },
+   "vpn_probes": {
+    "blocks": [
+     "strip",
+     "selector",
+     "actions",
+     "diff",
+     "matrix",
+     "rows",
+     "legacy"
+    ],
+    "layers": [
+     "L0",
+     "L1",
+     "L2",
+     "L3",
+     "L4",
+     "L5",
+     "L6",
+     "POSTURE"
+    ]
+   },
+   "vpn_keys": {
+    "blocks": [
+     "strip",
+     "selector",
+     "keys",
+     "actions",
+     "legacy"
+    ],
+    "layers": [],
+    "secure": true
+   }
+  },
+  "owners": {
+   "hub_dns": "network/net_dns",
+   "device_dns": "network/vpn_health",
+   "mesh_cert": "network/net_dns",
+   "public_auth": "network/net_public_auth",
+   "public_open": "network/net_public_open",
+   "c3": "network/net_c3"
+  },
+  "fleet_keys": [
+   "fresh_s",
+   "interface_mtu",
+   "meshes",
+   "profiles",
+   "relay_host",
+   "resolvers"
+  ],
+  "fleet_meshes": [
+   {
+    "id": "wg0",
+    "keys": [
+     "cidr",
+     "cidr6",
+     "endpoints",
+     "hub",
+     "hub6",
+     "hub_alias",
+     "hub_vm",
+     "id",
+     "label",
+     "name",
+     "peers",
+     "port",
+     "resolver"
+    ],
+    "peers": [
+     "oci-mail",
+     "oci-analytics",
+     "oci-apps",
+     "gcp-proxy",
+     "desktop-nixos",
+     "termux-galaxy",
+     "samsung-a37",
+     "gha-runner",
+     "health-runner",
+     "vault-backup"
+    ]
+   },
+   {
+    "id": "wg-public",
+    "keys": [
+     "cidr",
+     "cidr6",
+     "endpoints",
+     "hub",
+     "hub6",
+     "hub_alias",
+     "hub_vm",
+     "id",
+     "label",
+     "name",
+     "peers",
+     "port",
+     "resolver"
+    ],
+    "peers": [
+     "oci-analytics",
+     "gcp-proxy",
+     "oci-mail",
+     "oci-apps",
+     "surface",
+     "termux",
+     "termux-share",
+     "health-runner",
+     "samsung-a37"
+    ]
+   }
+  ],
+  "fleet_profiles": [
+   "v4-split",
+   "v4-full",
+   "v6-split",
+   "v6-full"
+  ]
+ },
+ "tests": {
+  "VpnFrameworkTest.kt": [
+   "the declaration carries the framework - four tiers, eight layers, eight states, both meshes with their v6 prefix",
+   "add-only - every legacy probe of the suite is the legacy of exactly one row",
+   "with nothing read no row, no matrix cell and no verdict is green",
+   "a healthy direct session reads PASS on tier 1 and the verdict stays unverified while inputs have no source",
+   "mesh healthy and Android DNS wrong - tier 1 stays green and one device DNS strip row is red",
+   "a loopback endpoint is the relay tier, a stale handshake is DOWN (transport)",
+   "no VPN network for this app - the address row fails, the route row is blocked on it, the session cannot be read",
+   "an unread hub is UNTESTED, a refused prober is PROBE-ERROR, tier 3 rows are NOT-PROVISIONED, a skipped probe is never green",
+   "the mesh selector narrows rows, verdicts and peers to one mesh",
+   "peers are declared against present - handshake and counters only, the hub is not judged, an unread interface is UNTESTED",
+   "keys are a fingerprint or a status, never a value, and an absent source is never green",
+   "the tunnel app report is parsed from its real shape and an answer that is not the report is refused",
+   "addresses are matched without any lookup",
+   "the baseline is the facts of a run with no red row and the diff names what moved",
+   "the exported report masks public addresses and keeps mesh ones",
+   "management - every action names its effect boundary, a hub write is not wired, the device DNS fix is read back",
+   "every page binds blocks the console knows and every declared reference resolves"
+  ],
+  "VpnConsoleComposeTest.kt": [
+   "tiers page - strip, selector, tier cards, one matrix per mesh, and every legacy row",
+   "the mesh selector shows one mesh or both",
+   "health page - verdict inputs, posture and device DNS rows with their state, and every legacy row",
+   "peers page - every declared peer of both meshes, and every legacy row",
+   "probes page - every declared row is listed, and the legacy suite with its Run and Clear",
+   "keys page - a fingerprint or a status per key, no reveal, screenshots blocked, and every legacy key row",
+   "without a console, and for the Ops tier sections, the page is the previous view alone",
+   "the Ops tier sections are not bound by the declaration and stay as they were"
+  ]
+ }
+}
