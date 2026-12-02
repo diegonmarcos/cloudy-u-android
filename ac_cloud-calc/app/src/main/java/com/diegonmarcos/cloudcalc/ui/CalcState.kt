@@ -130,7 +130,7 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
             return
         }
         // #2008 libs:wifi's tabs became Providers / Network / Log: a link to a former Wi-Fi mode opens the tab that holds it now
-        WIFI_MOVED[modeId]?.let { if (Declarations.mode(modeId) == null) return show(it) }
+        modeId?.let { id -> WIFI_MOVED[id]?.let { moved -> if (Declarations.mode(id) == null) return show(moved) } }
         val m = Declarations.mode(modeId ?: return) ?: return
         modeByTab[m.tab] = m.id
         tab = m.tab
