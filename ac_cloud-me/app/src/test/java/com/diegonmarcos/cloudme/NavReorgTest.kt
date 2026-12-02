@@ -91,9 +91,9 @@ class NavReorgTest {
         assertEquals(mapOf("profiles" to listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), "companies" to listOf("leafy", "nexus", "stark"), "contact" to listOf("contact-vcard-professional", "contact-websites")), groups("prof"))   // #2035 the Contact row after LLCs
         // #2019 the row of the QR Codes page and the two vCards of the linktree site; #2035 it is labelled Contact (id vcards kept) and is the last row: Lnktree, Prof, Proj, Pers, Contact
         assertEquals(listOf("lnktree", "prof", "proj", "pers", "vcards"), groups("lnktree").keys.toList())
-        assertEquals(listOf("lt-qrcode", "lt-vcard-personal", "lt-vcard-professional"), groups("lnktree").getValue("vcards"))
+        assertEquals(listOf("lt-vcard-professional", "lt-vcard-personal", "lt-qrcode"), groups("lnktree").getValue("vcards"))   // #2040 Professional, Personal, QR Codes
         assertEquals(listOf("Lnktree", "Prof", "Proj", "Pers", "Contact"), Sections.byId("lnktree")!!.nav.rowGroups().map { it.label })
-        assertEquals("the flat strip follows the rows", listOf("lt-astro", "lt-qrcode", "lt-vcard-personal", "lt-vcard-professional"), ids(Sections.byId("lnktree")!!.pages).takeLast(4))
+        assertEquals("the flat strip follows the rows", listOf("lt-astro", "lt-vcard-professional", "lt-vcard-personal", "lt-qrcode"), ids(Sections.byId("lnktree")!!.pages).takeLast(4))
         assertEquals(listOf("lt-lnktree-site"), groups("lnktree").getValue("lnktree"))
     }
 

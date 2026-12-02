@@ -5,7 +5,7 @@
 #                mirror_of that entry and takes its address from it (source.entry), so the address is written once
 #   K3 Websites  contact-websites is one qr_links block; every item names a me-links entry by id and types no address; the three sites are the
 #                Linktree site, the landpage and LinkedIn, in that order; no QR image ships (the code is generated in the app)
-#   K4 Lnktree   the vCards row is labelled Contact, keeps its id and its three pages, and is the last row: Lnktree, Prof, Proj, Pers, Contact
+#   K4 Lnktree   the vCards row is labelled Contact, keeps its id and its three pages (#2040: VCard Professional, VCard Personal, QR Codes), and is the last row: Lnktree, Prof, Proj, Pers, Contact
 #   K5 kept      every page id of the three sections before #2035 (test/fixtures/nav-pages-2035.json) is still declared with its page file
 #   K6 wired     StackScreen draws qr_links with QrLinksBlock, the code comes from the zxing encoder, the app links zxing; every WebView client asks
 #                ExternalLinks, the page draws the Back control and the no-app message, and the app hosts of WhatsApp and Telegram are declared
@@ -53,8 +53,8 @@ for root, _, files in os.walk(os.path.join(app, "data")):
         if f.lower().startswith(("qr-", "qr_", "qrcode")) and f.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".svg")): E("K3", "a QR image ships: %s" % os.path.relpath(os.path.join(root, f), app))
 lk = secs["lnktree"]; g = lk.get("groups", [])
 if [(x["id"], x["label"]) for x in g] != [("lnktree", "Lnktree"), ("prof", "Prof"), ("proj", "Proj"), ("pers", "Pers"), ("vcards", "Contact")]: E("K4", "the Lnktree rows are %r" % [(x["id"], x["label"]) for x in g])
-elif g[-1]["pages"] != ["lt-qrcode", "lt-vcard-personal", "lt-vcard-professional"]: E("K4", "the Lnktree Contact row holds %r" % g[-1]["pages"])
-if [p["id"] for p in lk["pages"]][-3:] != ["lt-qrcode", "lt-vcard-personal", "lt-vcard-professional"]: E("K4", "the Lnktree page strip does not end with the Contact pages")
+elif g[-1]["pages"] != ["lt-vcard-professional", "lt-vcard-personal", "lt-qrcode"]: E("K4", "the Lnktree Contact row holds %r" % g[-1]["pages"])
+if [p["id"] for p in lk["pages"]][-3:] != ["lt-vcard-professional", "lt-vcard-personal", "lt-qrcode"]: E("K4", "the Lnktree page strip does not end with the Contact pages")
 def leaves(ps, d):
     for p in ps:
         if p.get("pages"): yield from leaves(p["pages"], d + "/" + p["id"])
@@ -112,7 +112,9 @@ mut "Websites is a plain web page" K3 "$(printf "$PF" contact-websites)d[0]={'ki
 mut "a QR image is shipped" K3 'import sys;open(sys.argv[1]+"/data/ui/prof/qr-linktree.png","wb").write(b"x")'
 mut "the Lnktree Contact row is back before Pers" K4 "${BJ}g=S['lnktree']['groups'];g.insert(3,g.pop());$WB"
 mut "the Lnktree Contact row is labelled VCards again" K4 "${BJ}S['lnktree']['groups'][-1]['label']='VCards';$WB"
-mut "the Lnktree Contact row loses the QR Codes page" K4 "${BJ}S['lnktree']['groups'][-1]['pages'].pop(0);$WB"
+mut "the Lnktree Contact row loses the QR Codes page" K4 "${BJ}S['lnktree']['groups'][-1]['pages'].pop();$WB"
+mut "the Lnktree Contact row is QR Codes, Personal, Professional again (#2040)" K4 "${BJ}S['lnktree']['groups'][-1]['pages'].reverse();$WB"
+mut "QR Codes is before the vCards in the Lnktree strip (#2040)" K4 "${BJ}P=S['lnktree']['pages'];P.insert(-3,P.pop());$WB"
 mut "the Lnktree row id changes (saved links would break)" K4 "${BJ}S['lnktree']['groups'][-1]['id']='contact';$WB"
 mut "an older Prof page is dropped (Stark.x)" K5 "${BJ}S['prof']['pages']=[x for x in S['prof']['pages'] if x['id']!='stark'];$WB"
 mut "an older Lnktree page is dropped (Astro)" K5 "${BJ}S['lnktree']['pages']=[x for x in S['lnktree']['pages'] if x['id']!='lt-astro'];$WB"
