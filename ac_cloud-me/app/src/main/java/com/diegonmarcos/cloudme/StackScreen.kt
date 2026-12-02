@@ -66,6 +66,7 @@ import org.json.JSONObject
  *   quote          a quotation with its `by` line
  *   table          `columns` and `rows` ({cells, group?}) with an optional `link` row (the NomadMania table)
  *   link           one tappable row: `label` and `url`
+ *   qr_links       a QR card per `items[].link` (a me-links.json entry id): the code, the address, Open, Copy, Download
  *   about          version, commit, build time and the update control
  *   permissions    the runtime permissions from build.json, requestable inline
  *   ledger         the owner's typed records and derived reports (Buro, LLC): see [LedgerBlock]
@@ -119,6 +120,11 @@ private fun Block(o: JSONObject) {
         "quote" -> QuoteCard(o)
         "table" -> TableCard(o)
         "link" -> LinkRow(o.optString("label"), o.optString("url"))
+        // #2035 Websites: a QR card per declared me-links entry (code, address, Open, Copy, Download): see [QrLinksBlock]
+        "qr_links" -> {
+            Titles(o)
+            QrLinksBlock(o)
+        }
         "about" -> AboutCard(o)
         "permissions" -> PermissionsCard(o)
         // Per section: one row, two rows or the side menu (persisted in nav_modes, part of the backup).

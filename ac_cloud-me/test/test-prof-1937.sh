@@ -28,8 +28,8 @@ if '"prof/prof-profiles' in gen: print("P1\tdata/regen-study.py writes the remov
 ren = ui["renamed"]["pages"]
 for old in ["prof/" + r for r in REMOVED] + ["experiences/work", "experiences/study", "experiences/cv", "experiences/roadmap", "socials/socials-professional"]:
     if ren.get(old) != "prof/prof-professional": print("P2\t%s does not resolve to prof/prof-professional (%r)" % (old, ren.get(old)))
-if [p["id"] for p in prof.get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"] + ["leafy", "nexus", "stark"]: print("P3\tProf pages are not Professional, LinkedIn, Portfolio, Developer, CV, leafy, nexus, stark (#2022)")
-if {g["id"]: g["pages"] for g in prof.get("groups", [])} != {"profiles": ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"], "companies": ["leafy", "nexus", "stark"]}: print("P3\tProf groups changed")
+if [p["id"] for p in prof.get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"] + ["leafy", "nexus", "stark"] + ["contact-vcard-professional", "contact-websites"]: print("P3\tProf pages are not Professional, LinkedIn, Portfolio, Developer, CV, leafy, nexus, stark (#2022), then the Contact pages (#2035)")
+if {g["id"]: g["pages"] for g in prof.get("groups", [])} != {"profiles": ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"], "companies": ["leafy", "nexus", "stark"], "contact": ["contact-vcard-professional", "contact-websites"]}: print("P3\tProf groups changed")
 for f in ("leafy", "nexus", "stark", "prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"):
     if not os.path.isfile(os.path.join(app, "data/ui/prof", f + ".json")): print("P3\tdata/ui/prof/%s.json is missing" % f)
 lt = [p["id"] for p in secs["lnktree"]["pages"]]

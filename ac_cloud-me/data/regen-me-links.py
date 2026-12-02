@@ -6,6 +6,10 @@ cloud-me-pub-profiles-prf-prs (mySocials data). Each entry names its SoT file + 
 the SoT said at generation time (the snapshot the Kotlin test and CI compare against, the SoT repos are not in CI).
   regen-me-links.py            rewrite me-links.json (url/sot_url) and the page files' `link`
   regen-me-links.py --check    fail when the table differs from the SoT (needs the SoT repos)
+  regen-me-links.py --local    rewrite only the entries that need no SoT repo (source `literal` or `entry`), leave the others as they are
+
+#2035 source {"entry": "<id>"}: the address IS the one of another entry of this table (a page shown a second time, declared `mirror_of`),
+so it is written once: the mirror follows the entry it names.
 """
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,16 +50,27 @@ def repo_page(root, s):
 def tabs(e, v):
     if e.get("section") != "proj" or "repo" not in e["source"]: return None
     return VIEWS + ([] if v.startswith("https://github.com/") else ["site"])
-def sot_value(root, e):
+def sot_value(root, e, table=None, seen=()):
     s = e["source"]
+    if "entry" in s:
+        if s["entry"] in seen or e["id"] == s["entry"]: sys.exit("%s: source.entry loops" % e["id"])
+        o = [x for x in (table or []) if x["id"] == s["entry"]]
+        if len(o) != 1: sys.exit("%s: source.entry names %s, which is not one entry of the table" % (e["id"], s["entry"]))
+        return sot_value(root, o[0], table, seen + (e["id"],))
     if "repo" in s: return repo_site(root, s)
     if "literal" in s: return s["literal"]
     return s.get("prefix", "") + point(load(root, s["file"]), s["pointer"]) + s.get("suffix", "")
 def page_file(e): return os.path.join(HERE, "ui", e["section"], *e["path"]) + ".json"
 def main():
     root = sot_root(); t = json.load(open(TABLE, encoding="utf-8")); bad = []
+    local = "--local" in sys.argv
+    def needs_sot(e):
+        s = e["source"]
+        if "entry" in s: return needs_sot([x for x in t["entries"] if x["id"] == s["entry"]][0]) if any(x["id"] == s["entry"] for x in t["entries"]) else False
+        return "literal" not in s
     for e in t["entries"]:
-        v = sot_value(root, e)
+        if local and needs_sot(e): continue
+        v = sot_value(root, e, t["entries"])
         if "--check" in sys.argv:
             if v != e["url"] or v != e["sot_url"]: bad.append("%s: table %s / snapshot %s / SoT %s" % (e["id"], e["url"], e["sot_url"], v))
             if "path" in e and tabs(e, v):
@@ -65,6 +80,7 @@ def main():
         e["url"] = e["sot_url"] = v
         if "path" in e:
             f = page_file(e); a = json.load(open(f, encoding="utf-8")); a[0]["link"] = v
+            if "entry" in e["source"]: a[0]["url"] = v   # #2035 a mirror's page embeds the address of the entry it names: written here, typed nowhere
             if tabs(e, v): a[0]["repo"] = repo_page(root, e["source"]); a[0]["views"] = tabs(e, v)
             open(f, "w", encoding="utf-8").write(json.dumps(a, indent=2, ensure_ascii=False) + "\n")
     if "--check" in sys.argv:
