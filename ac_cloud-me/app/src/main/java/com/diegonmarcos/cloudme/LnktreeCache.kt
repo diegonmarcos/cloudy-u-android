@@ -592,7 +592,8 @@ object LnktreePrefetch {
      */
     fun fill(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, main: Fetched?, extra: Collection<String> = emptyList()): Int? {
         store.registerPage(p.id, p.url)
-        val m = (main ?: fetch(p.url))?.takeIf { it.status == 200 } ?: return null
+        // #2023 a 200 with nothing in it is not the page: stored, it was painted from the cache as a blank dark page for ttl_days (cache_ttl never compares a fresh copy)
+        val m = (main ?: fetch(p.url))?.takeIf { MainCopy.storable(it.status, it.body) } ?: return null
         var changed = 0
         var scriptMedia = 0
         fun save(u: String, r: Fetched) {
@@ -755,6 +756,16 @@ class Served(
     val fetchedAt: Long = 0L,
 )
 
+/**
+ * #2023 what may stand for a page. A fetched body is stored as the page's copy only when it is a 200 holding something other than whitespace; a stored
+ * main-frame entry is painted only when it is a 200 with bytes. Before this, cache_ttl stored an empty 200 (a half-up edge, a cut-off answer read as
+ * complete) as the page and painted it for ttl_days: a blank dark page, since a fresh copy is never compared with the live site.
+ */
+object MainCopy {
+    fun storable(status: Int, body: ByteArray): Boolean = status == 200 && body.any { it.toInt() > 0x20 || it.toInt() < 0 }
+    fun servable(status: Int, bytes: Long): Boolean = status == 200 && bytes > 0
+}
+
 /** shouldInterceptRequest's decision, with the network and the background refresh injected. */
 object LnktreeResolver {
     /**
@@ -765,6 +776,12 @@ object LnktreeResolver {
         pageId: String, url: String, cfg: LnktreeCacheConfig, store: LnktreeCacheStore,
         fetch: (String) -> Fetched?, revalidate: (String) -> Unit, pageUrl: String? = null,
     ): Served? {
+        // #2023 EVERY strategy: a stored main frame that is not a page (an empty body, or a non-200 mark) is never painted. The page's copy is dropped,
+        // so the request falls to the miss path below (the WebView's own network, and the cache is filled again). Only network_first refused an empty copy before.
+        if (pageUrl != null && CacheKey.normalize(url) == CacheKey.normalize(pageUrl)) {
+            val bad = store.get(pageId, url)?.takeIf { !MainCopy.servable(it.status, it.body.length()) }
+            if (bad != null) store.clearPage(pageId)
+        }
         // #1947 network_first: the live page (and its same-origin CSS/JS) comes from the network; a good answer refreshes the entry; the stored copy
         // is served ONLY when the network failed (offline, DNS, timeout, 5xx) and never an empty body
         // #1951 cache_then_live: a COMPLETE copy paints from the cache at once, the live page is compared in the background (revalidate); no complete copy = the WebView's own network, filled afterwards. Nothing here waits on the network.

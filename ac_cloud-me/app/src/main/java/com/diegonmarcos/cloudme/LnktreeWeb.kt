@@ -100,6 +100,8 @@ object LnktreeCache {
         if (CacheKey.normalize(u) == CacheKey.normalize(pageUrl)) s.keep.add(CacheKey.dirName(pageId))   // #1947 a page the user opened is trimmed last
         val isMain = CacheKey.normalize(u) == CacheKey.normalize(pageUrl)
         val t = cfg.interceptTimeoutMs
+        // #2023 the line that names the cause when a page's stored copy is not a page (LnktreeResolver.serve drops it and the page loads from the network)
+        if (isMain) s.get(pageId, u)?.let { e -> if (!MainCopy.servable(e.status, e.body.length())) android.util.Log.w("CloudMeWeb", "CACHE_BAD_MAIN page=$pageId status=${e.status} bytes=${e.body.length()} action=dropped") }
         val served = LnktreeResolver.serve(pageId, u, cfg, s, { if (t > 0) fetch(it, t, t) else fetch(it) }, { stale ->
             if (cfg.cacheTtl) ttlBackground(ctx, s, pageId, stale, pageUrl)
             else {

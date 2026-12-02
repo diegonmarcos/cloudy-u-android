@@ -25,7 +25,7 @@ class LnktreeCacheTest {
     )
     private var now = 1_000_000_000_000L
     private fun store() = LnktreeCacheStore(tmp.newFolder("cache"), { now })
-    private fun html(vararg refs: String) = Fetched("text/html", "utf-8", 200, refs.joinToString("") { it }.toByteArray())
+    private fun html(vararg refs: String) = Fetched("text/html", "utf-8", 200, refs.joinToString("") { it }.ifEmpty { "<html></html>" }.toByteArray())   // #2023 an empty 200 is not a page and is no longer stored as one
     private fun put(s: LnktreeCacheStore, page: String, url: String, body: String = "x") =
         s.put(page, url, "text/html", "utf-8", 200, body.toByteArray())
 
