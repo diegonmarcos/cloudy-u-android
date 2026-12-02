@@ -47,7 +47,7 @@ def body(src, head, span=900):
     i = src.find(head)
     return src[i:i + span] if i >= 0 else ""
 
-def fn(src, head):
+def fn_body(src, head):
     """#2038 the whole body of the function that starts at head, by its braces (no fixed window: a new line at its top cannot push a check out)."""
     i = src.find(head)
     if i < 0: return ""
@@ -117,7 +117,7 @@ ca = body(cw, "fun cancelAll(", 400)
 ok("fun cancelAll(" in cw and 'cancelUniqueWork("$WORK_NAME-kick")' in ca and 'cancelUniqueWork("$WORK_NAME-now")' in ca and "cancelUniqueWork(WORK_NAME)" in ca,
    "ConstellationWorker.cancelAll clears periodic, launch and kick work", "ConstellationWorker.cancelAll misses a queued job")
 up = rd(UPD + "Updater.kt")
-st = fn(up, "fun start(")
+st = fn_body(up, "fun start(")
 gate = st.find("if (!StoreNotifyGate.mayPost(context)) { cancelAll(context); return }")
 sched = [x for x in (st.find("WorkManager.getInstance"), st.find("enqueueUnique")) if x >= 0]
 ok(gate >= 0 and all(gate < x for x in sched), "Updater.start schedules nothing in the SuperApp and clears old work", "Updater.start schedules in the SuperApp")
