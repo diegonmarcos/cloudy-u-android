@@ -1884,6 +1884,7 @@
         "pages": [
           {"id": "nav", "label": "Navigation", "icon": "navigation"},
           {"id": "apps", "label": "Apps", "icon": "apps"},
+          {"id": "cache", "label": "Cache & Data", "icon": "folder"},
           {"id": "general", "label": "General", "icon": "settings"},
           {"id": "perms", "label": "Perms", "icon": "security"},
           {"id": "about", "label": "About", "icon": "info"}
@@ -1945,6 +1946,10 @@
       "max_cache_mb": 512,
       "evict_by_size": false,
       "cache_version_wipes": false,
+      "site_storage": {
+        "_doc": "#2028 the WebView's own per-site storage (IndexedDB, Cache Storage, local storage: app_webview, counted by Android as Data) counts as cache. max_mb_per_origin: an origin holding more than this is cleared at app start (SITE_STORAGE origin=... action=cleared); Configs > Cache & Data lists every origin with its size and a Clear action. A background fill never loads a page in a WebView (background.harvest false), so it leaves no site storage behind.",
+        "max_mb_per_origin": 50
+      },
       "invalidate": {
         "_doc": "#2028 per-page validity instead of a cache-wide version: a rule {prefix, version} gives every page whose URL starts with prefix that version; a copy taken under another version has its documents downloaded again (unmetered, staged), its assets kept. No rule = no page is invalidated.",
         "rules": []

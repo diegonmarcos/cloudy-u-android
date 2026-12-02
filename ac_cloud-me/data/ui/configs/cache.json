@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "fragment",
+    "id": "cache_manager",
+    "_doc": "#2028 Configs > Cache & Data: the page cache manager (CacheManagerScreen): per page the declared size (data/web/page-sizes.json, measured in CI), the size stored on the device (documents and assets apart), cached date, age, last refresh result, bytes downloaded today and in total per network kind and loop-detector hits; totals; Data and Cache by folder as measured on the device; WebView site storage per origin with Clear; the declared policy read-only; actions Refresh one, Clear one, Clear all (confirmed)."
+  }
+]

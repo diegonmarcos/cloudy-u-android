@@ -104,6 +104,8 @@ data class LnktreeCacheConfig(
     val streamToDisk: Boolean = false,
     /** #2028 `prefetch.max_scan_mb`: the largest HTML/CSS/JS/data body read into memory to look for the files it names (0 = no cap); a larger one is stored and not scanned. */
     val scanMaxBytes: Long = 0,
+    /** #2028 `site_storage.max_mb_per_origin`: the WebView site storage (IndexedDB, Cache Storage, local storage) one origin may keep; an origin over it is cleared at app start (0 = no cap). Site storage counts as cache. */
+    val siteStorageMaxBytes: Long = 0,
 ) {
     /** #2028 a page document (HTML, data file) or an asset, by the declaration. */
     fun isDocument(url: String, mime: String): Boolean {
@@ -197,6 +199,7 @@ data class LnktreeCacheConfig(
                 retryFailedAfterMs = ((o.optJSONObject("background")?.optDouble("retry_failed_after_days", 0.0) ?: 0.0) * DAY_MS).toLong().coerceAtLeast(0),
                 streamToDisk = p.optBoolean("stream_to_disk", false),
                 scanMaxBytes = (p.optDouble("max_scan_mb", 0.0) * MB).toLong().coerceAtLeast(0),
+                siteStorageMaxBytes = ((o.optJSONObject("site_storage")?.optDouble("max_mb_per_origin", 0.0) ?: 0.0) * MB).toLong().coerceAtLeast(0),
             )
         }
 
@@ -343,6 +346,29 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         shared?.let { sh -> refs(pageId).map { sh.metaFile(SHARED_ID, it) }.filter { it.isFile }.forEach(::drop) }
         declFile(pageId).delete(); recount()
         return n
+    }
+
+    /** #2028 what one page holds on disk, documents and assets apart: its own files plus the shared files its manifest names (a shared file shows in every page that uses it). */
+    data class PageUsage(val docBytes: Long, val docFiles: Int, val assetBytes: Long, val assetFiles: Int, val marks: Int) { val bytes: Long get() = docBytes + assetBytes }
+    fun usage(pageId: String, cfg: LnktreeCacheConfig): PageUsage {
+        var db = 0L; var df = 0; var ab = 0L; var af = 0; var marks = 0
+        val own = (pageDir(pageId).listFiles() ?: emptyArray()).filter { it.name.endsWith(".meta") }
+        val sh = shared?.let { sh -> refs(pageId).map { sh.metaFile(SHARED_ID, it) }.filter { it.isFile } }.orEmpty()
+        for (m in own + sh) {
+            val pr = try { Properties().apply { m.inputStream().use { load(it) } } } catch (e: java.io.IOException) { continue }
+            val n = m.length() + File(m.parentFile, m.nameWithoutExtension + ".body").length()
+            if (pr.getProperty("status", "200") != "200") { marks++; continue }
+            if (cfg.isDocument(pr.getProperty("url", ""), pr.getProperty("mime", ""))) { db += n; df++ } else { ab += n; af++ }
+        }
+        return PageUsage(db, df, ab, af, marks)
+    }
+
+    /** #2028 Configs > clear one page: its own files, and the shared files no other page of [others] names (a file another page still uses stays). */
+    fun clearPageExclusive(pageId: String, others: Collection<String>): Int {
+        val sh = shared ?: return clearPage(pageId)
+        val kept = others.filter { CacheKey.dirName(it) != CacheKey.dirName(pageId) }.flatMap { refs(it) }.map { CacheKey.of(it) }.toHashSet()
+        val n = refs(pageId).filter { CacheKey.of(it) !in kept }.sumOf { u -> listOf(sh.metaFile(SHARED_ID, u), sh.bodyFile(SHARED_ID, u)).count { it.delete() } }
+        return n + clearPage(pageId)
     }
 
     /** #2028 a refetch's staging takes over an asset the live copy holds: a hard link (a copy where links are not possible), its meta as it is. No network. */

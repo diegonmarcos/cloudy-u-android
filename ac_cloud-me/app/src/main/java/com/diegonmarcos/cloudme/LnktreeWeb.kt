@@ -216,12 +216,15 @@ class LnktreePrefetchWorker(ctx: Context, params: WorkerParameters) : CoroutineW
 
 object LnktreePrefetchScheduler {
     const val UNIQUE = "lnktree-prefetch"
+    const val SITE_STORAGE_DELAY_MS = 20_000L
 
     /** Never blocks start-up: enqueueing is all that happens here, the planning and the downloads run in the worker. */
     fun schedule(ctx: Context, trigger: String = "start") {
         val cfg = LnktreeCache.config
         if (!cfg.enabled || !cfg.prefetchEnabled) return
         LnktreeSw.install(ctx)
+        // #2028 site storage counts as cache: an origin over its declared cap is cleared, a while after start so it never competes with the first page
+        if (trigger == "start" && cfg.siteStorageMaxBytes > 0) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ SiteStorage.enforce(cfg) }, SITE_STORAGE_DELAY_MS)
         if (!cfg.backgroundEnabled) return   // #2028 no background declaration = no background job
         // #2028 the job waits for an unmetered network (WorkManager's own constraint); the fetch path asks ConnectivityManager again before every request
         val net = if (cfg.prefetchNetwork == "unmetered" || cfg.backgroundUnmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
