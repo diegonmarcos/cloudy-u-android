@@ -501,7 +501,7 @@
     },
     {
       "name": "ntfy-go-rss-gateway",
-      "url": "http://ntfy-go-rss-gateway:8191",
+      "url": "http://ntfy-go-rss-gateway:8091",
       "group": "Cloudy Private/Other"
     },
     {
@@ -965,6 +965,11 @@
       "group": "Services/Media Center"
     },
     {
+      "name": "bose.com",
+      "url": "https://bose.com/",
+      "group": "Services/Media Center"
+    },
+    {
       "name": "com.cn",
       "url": "https://com.cn/",
       "group": "Services/Media Center"
@@ -985,6 +990,11 @@
       "group": "Services/Media Center"
     },
     {
+      "name": "jbl.com",
+      "url": "https://jbl.com/",
+      "group": "Services/Media Center"
+    },
+    {
       "name": "mi.com",
       "url": "https://mi.com/",
       "group": "Services/Media Center"
@@ -1000,8 +1010,18 @@
       "group": "Services/Media Center"
     },
     {
+      "name": "samsung.com",
+      "url": "https://samsung.com/",
+      "group": "Services/Media Center"
+    },
+    {
       "name": "shazam.com",
       "url": "https://shazam.com/",
+      "group": "Services/Media Center"
+    },
+    {
+      "name": "sony.com",
+      "url": "https://sony.com/",
       "group": "Services/Media Center"
     },
     {
