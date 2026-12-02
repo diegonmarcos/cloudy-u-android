@@ -66,6 +66,10 @@ fun fullSyncBodyBudget(c: PrefetchConditions): PrefetchBudget =
     if (c.connected && !c.batterySaver && !c.unmetered) PrefetchBudget(FULL_SYNC_METERED_TEXT_PER_RUN, PREFETCH_BATCH, 1)
     else prefetchBudget(c, PrefetchTrigger.LIST_SYNC)
 
+/** #2039 a metered run fetches no more bodies than the day's metered budget has left; an unmetered run is not capped. */
+fun meteredDayCapped(budget: PrefetchBudget, c: PrefetchConditions, meteredLeft: Int): PrefetchBudget =
+    if (c.connected && !c.unmetered) budget.copy(maxIds = minOf(budget.maxIds, meteredLeft.coerceAtLeast(0))) else budget
+
 /** #1869 step 9: calendar parts (`text/calendar`, an invite) one run stores at most, and the largest one taken. They are
  *  fetched on ANY link (a few KB each) and whatever the attachment policy, so an invite card renders offline. */
 internal const val FULL_SYNC_CALENDAR_PER_RUN = 50
@@ -195,6 +199,8 @@ class FullSync(
     private val bodyCapBytes: Long = BODY_CACHE_MAX_BYTES_PER_ACCOUNT,
     private val attachmentCapBytes: Long = ATTACHMENT_CACHE_MAX_BYTES_PER_ACCOUNT,
     private val stopRequested: () -> Boolean = { false },
+    /** #2039 bodies the day's metered budget has left ([MeteredDayBudget]); caps the body budget of a metered run. */
+    private val meteredBodiesLeft: Int = Int.MAX_VALUE,
 ) {
     suspend fun run(window: OfflineWindow, nowMillis: Long): FullSyncResult {
         val cutoff = window.cutoffMillis(nowMillis)
@@ -219,7 +225,7 @@ class FullSync(
         halted()?.let { return FullSyncResult(0, 0, 0, 0, 0, 0, it, morePending = false) }
 
         val c0 = conditions()
-        val budget = fullSyncBodyBudget(c0)
+        val budget = meteredDayCapped(fullSyncBodyBudget(c0), c0, meteredBodiesLeft)
         val evicted = guarded { port.evict() } ?: 0
 
         val folders = try {

@@ -73,6 +73,8 @@ class CacheConfigFragment : KitComposeFragment() {
             CacheSection(CacheTags.APP, "App cache directory",
                 "Everything under this app's general cache dir (includes the WebView cache above, plus anything else cached there). Same directory the OS itself may purge under low storage.",
                 sizes.appCache, "Clear app cache directory") { cleared(CacheDisk.clearAppCache(ctx)) }
+            // #2031 the fleet's Cache & Data breakdown (Android's figures, Cache and Data by folder, site storage, export), below the map caches
+            com.diegonmarcos.superapp.fleetconfigs.FleetCacheSections(dark = true)
         }
     }
 }

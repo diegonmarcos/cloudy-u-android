@@ -29,7 +29,7 @@ class FullSyncWorkerWiringTest {
         assertTrue("a stop of the job ends the run safely", "stopRequested = { isStopped }" in w)
         assertTrue("a failed pass retries (WorkManager backs off), a cycle that keeps failing is given up", "Result.retry()" in w && "FullSyncSchedule.MAX_ATTEMPTS" in w)
         assertTrue("an unfinished window queues its own continuation", "continueSoon(applicationContext)" in w)
-        assertTrue("IMAP keeps the earlier offline fill", "syncOffline(credentials, window, limit)" in w)
+        assertTrue("IMAP keeps the earlier offline fill, under the device conditions and the day's metered budget (#2039)", "syncOffline(credentials, window, limit, conditions = conditions, meteredLeft = meteredLeft)" in w)
         assertEquals(15L, FullSyncSchedule.periodMinutes(false))
     }
 

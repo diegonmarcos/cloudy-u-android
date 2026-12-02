@@ -123,7 +123,7 @@ const raw = fs.readFileSync(path.join(web, 'data/media-sources.json'), 'utf8');
   /* 8. Configs: order, subsections, Apify backend, token flow */
   const C = require(path.join(web, 'assets/configs.js'));
   const ids = C.TABS.map((t) => t.id);
-  ok(JSON.stringify(ids) === '["music","videos","gallery","books","feed","movies","library","apify","general","agents","perms","logcat","xray","about"]'
+  ok(JSON.stringify(ids) === '["music","videos","gallery","books","feed","movies","library","apify","general","agents","cache","perms","logcat","xray","about"]'
     && JSON.stringify(C.TABS.filter((t) => t.sep).map((t) => t.id)) === '["agents"]'
     && C.TABS.filter((t) => t.id === 'xray')[0].label === 'X-Ray App',
     'configs: media areas, then Library (#1765), then Apify, then General, then | Agents, Perms, Logcat, X-Ray App, About (#1630; ' + C.TABS.map((t) => (t.sep ? '| ' : '') + t.id).join(', ') + ')');

@@ -45,10 +45,10 @@ CFG = json.loads(r'''{
    "tracker",
    "apis",
    "update",
-   "cache",
    "layers",
    "device",
    "general",
+   "cache",
    "perms",
    "about"
   ]
