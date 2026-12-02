@@ -31,16 +31,19 @@ object Updater {
     private const val COMPANION_TAG = "companion-install"
     private val purged = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    /** #2038 every app start: the APK cache drops what is installed, superseded, duplicated or corrupt and holds its declared bound
+     *  (before any gate of [start] returns: an app that schedules no update work still owns the APKs it downloaded). Once per process, off the main thread. */
+    private fun purgeApkCacheOnce(context: Context) {
+        if (!purged.compareAndSet(false, true)) return
+        val app = context.applicationContext ?: context
+        Thread({ runCatching { com.diegonmarcos.superapp.updater.cache.ApkCache.purge(app) }
+            .onFailure { Log.w(TAG, "apk cache purge failed: ${it.message}") } }, "apk-cache-purge").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+    }
+
     /** Enqueue (or refresh) the periodic update worker. Idempotent. Respects
      *  the runtime Auto-update toggle (AutoUpdatePrefs.enabled) — OFF cancels. */
     fun start(context: Context) {
-        // #2038 every app start: the APK cache drops what is installed, superseded, duplicated or corrupt and holds its declared bound
-        // (before any gate below returns: an app that schedules no update work still owns the APKs it downloaded). Once per process, off the main thread.
-        if (purged.compareAndSet(false, true)) {
-            val app = context.applicationContext ?: context
-            Thread({ runCatching { com.diegonmarcos.superapp.updater.cache.ApkCache.purge(app) }
-                .onFailure { Log.w(TAG, "apk cache purge failed: ${it.message}") } }, "apk-cache-purge").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
-        }
+        purgeApkCacheOnce(context)   // #2038 before every gate below
         // #894 The SuperApp schedules no update work at all (Cloud Store updates it) and clears
         // whatever an older build left in WorkManager.
         if (!StoreNotifyGate.mayPost(context)) { cancelAll(context); return }

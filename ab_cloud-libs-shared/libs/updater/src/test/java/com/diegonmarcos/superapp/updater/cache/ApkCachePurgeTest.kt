@@ -77,6 +77,7 @@ class ApkCachePurgeTest {
         apk("a.apk", "c.a", 1, size = 1000, age = 3000); apk("b.apk", "c.b", 1, size = 1000, age = 2000); apk("c.apk", "c.c", 1, size = 1000, age = 1000)
         assertEquals("under the bound nothing pending goes", emptySet<String>(), plan(bound = 3000).keys)
         assertEquals(setOf("a.apk"), plan(bound = 2500).keys)
+        assertEquals("exactly at the bound after one eviction: it stops there", setOf("a.apk"), plan(bound = 2000).keys)
         assertEquals(setOf("a.apk", "b.apk"), plan(bound = 500).keys)
     }
 

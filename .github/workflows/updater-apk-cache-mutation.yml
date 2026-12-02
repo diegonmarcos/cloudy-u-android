@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 env:
-  WORK_DIR: ac_cloud-store
+  WORK_DIR: ac_cloud-me   # a libs:updater consumer that links no libs:ai (ai-gateway.gradle needs fleet-private-data, not in this job)
 jobs:
   mutate:
     runs-on: ubuntu-latest
@@ -90,7 +90,7 @@ jobs:
           drops-every-part@ApkCache.kt@if (e.file.name.removeSuffix(".part") in recorded) take(@if (true) take(
           keeps-finished-part@ApkCache.kt@if (e.file.name.removeSuffix(".part") in recorded) take(@if (false) take(
           no-bound@ApkCache.kt@if (total > bound) {@if (false) {
-          bound-at-equal@ApkCache.kt@if (total > bound) {@if (total >= bound) {
+          bound-at-equal@ApkCache.kt@if (total <= bound) break@if (total < bound) break
           bound-drops-latest@ApkCache.kt@if (e === latest) continue@if (false) continue
           newest-first@ApkCache.kt@for (e in left.sortedBy { it.modifiedAt })@for (e in left.sortedByDescending { it.modifiedAt })
           record-no-size@ApkCache.kt@lines.getOrNull(4)?.trim()?.toLongOrNull())@null)
