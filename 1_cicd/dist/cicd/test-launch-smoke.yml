@@ -182,10 +182,20 @@ jobs:
             # A Java thread dump of the stuck process lands in logcat (SIGQUIT), main thread first.
             adb shell "kill -3 \$(pidof $PKG)" >/dev/null 2>&1 || true; sleep 3
           fi
+          # Alive = pidof finds the package's process, or ps lists it by name (two independent reads of the same fact).
+          alive() { adb shell pidof "$PKG" >/dev/null 2>&1 || adb shell ps -A -o NAME 2>/dev/null | tr -d '\r' | grep -qx "$PKG"; }
           for i in $(seq 1 45); do
             [ $ok = 0 ] && break
             sleep 1
-            if ! adb shell pidof "$PKG" >/dev/null 2>&1; then echo "process $PKG is gone after ${i}s"; ok=0; break; fi
+            if ! alive; then
+              # One failed probe is not a death: under emulator load an `adb shell` call can fail while the app runs on (Cloud Code,
+              # run 46977525386: "gone after 9s", yet the same pid was still logging and was the top resumed activity afterwards).
+              # A process counts as gone only when two more probes, 1 s apart, also miss it.
+              gone=1
+              for k in 1 2; do sleep 1; if alive; then gone=0; break; fi; done
+              if [ $gone = 1 ]; then echo "process $PKG is gone after ${i}s"; ok=0; break; fi
+              echo "::warning::a liveness probe missed $PKG at ${i}s; it is still running (adb flake, not a death)"
+            fi
           done
           adb logcat -d -v threadtime > out/logcat.txt
           adb logcat -d -b crash -v threadtime > out/logcat-crash.txt || true
