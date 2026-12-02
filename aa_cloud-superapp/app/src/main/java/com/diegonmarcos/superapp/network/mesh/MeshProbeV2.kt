@@ -61,6 +61,12 @@ object ProbeV2 {
     /** True when the detail says the prober was refused, not that the target is down. */
     fun proberFailed(detail: String): Boolean = PROBER_FAILED.containsMatchIn(detail)
 
+    /**
+     * True when a name probe stopped at its first step, Android's resolution ("dns host: error", nothing after it). A probe that
+     * resolved and failed later reads "dns 10.0.0.5 (3 ms) · tcp ...": that one is its own failure, not the resolver's.
+     */
+    fun dnsStepFailed(detail: String): Boolean = detail.startsWith("dns ") && " · " !in detail
+
     private fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 
     /** One finished legacy row -> its v2 item. A row still queued is not classified (null). */
@@ -80,7 +86,7 @@ object ProbeV2 {
             "private" -> when (r.ok) {
                 true -> State.PASS to ""
                 // the name never resolved through Android: with the device's resolver set wrong this row could not run
-                false -> if (r.detail.startsWith("dns ") && f.activeSet == State.FAIL) State.BLOCKED to ACTIVE_SET else State.FAIL to ""
+                false -> if (dnsStepFailed(r.detail) && f.activeSet == State.FAIL) State.BLOCKED to ACTIVE_SET else State.FAIL to ""
                 null -> State.NA to ""
             }
             "fallbacks" -> when {

@@ -51,6 +51,7 @@ class ProbeV2Test {
         assertEquals(State.BLOCKED, blocked.state); assertEquals(ProbeV2.ACTIVE_SET, blocked.dep); assertEquals("BLOCKED(l4.dns.active_set)", blocked.word)
         // mutation: with a healthy resolver set the same row is the broken one
         assertEquals(State.FAIL, st(r, facts(activeSet = State.PASS)).state)
+        assertTrue(ProbeV2.dnsStepFailed("dns authelia.mesh: UnknownHostException")); assertFalse(ProbeV2.dnsStepFailed("dns 10.0.0.5 (3 ms) \u00b7 tcp 10.0.0.5:443: timeout"))
         // a name that resolved and then failed on TCP is its own failure, whatever the DNS row says
         assertEquals(State.FAIL, st(row("private", "vault", false, "dns 10.0.0.5 (3 ms) · tcp 10.0.0.5:443: timeout"), facts(activeSet = State.FAIL)).state)
     }
