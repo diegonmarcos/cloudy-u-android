@@ -1,6 +1,11 @@
 package com.diegonmarcos.cloudc3.pages
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -44,6 +49,9 @@ object VpnTags {
     val VIEWS = listOf("tiers", "health", "peers", "probes", "keys")
     /** #2012 the single-tier sections of the merged Ops Network page Mesh WG WS CF1 (data/ops_maps.json nav_views.net_wgmesh): the relay tier and the Cloudflare One tier. */
     val TIER_VIEWS = listOf("ws", "cf1")
+    /** #2015 the block id of the #2011 view inside a declared page, and the tag of its heading. */
+    const val LEGACY = "legacy"
+    const val LEGACY_HEAD = "vpn_legacy_head"
 }
 
 /** What the pillars observe: the API's wireguard read (or why it failed) and the probe results. Shared so a probe run colours every pillar. */
@@ -52,6 +60,25 @@ class VpnLiveState {
     var wgWhy by mutableStateOf("not read yet")
     var probes by mutableStateOf<List<VpnModel.Probe>>(emptyList())
     var running by mutableStateOf(false)
+
+    // #2015 the readings of the framework console, each with when it was read
+    var wgAtMs by mutableStateOf(0L)
+    var probesAtMs by mutableStateOf(0L)
+    var link by mutableStateOf<VpnFramework.Link?>(null)
+    var linkWhy by mutableStateOf("not read yet")
+    var tunnel by mutableStateOf<VpnFramework.TunnelDns?>(null)
+    var tunnelWhy by mutableStateOf("not read yet")
+    var nowMs by mutableStateOf(0L)
+    /** The mesh selector: a mesh id, or both. */
+    var sel by mutableStateOf(VpnFramework.BOTH)
+    /** The header facts of the last run with no red row (kept across restarts by the fragment). */
+    var baseline by mutableStateOf("")
+    /** Peer transfer counters of the previous hub read, and of this one: two samples say whether a peer's counters move. */
+    var prevTransfers by mutableStateOf<Map<String, String>?>(null)
+    var lastTransfers: Map<String, String>? = null
+    var notice by mutableStateOf("")
+
+    fun readings() = VpnFramework.Readings(wg, wgWhy, wgAtMs, probes, probesAtMs, link, linkWhy, tunnel, tunnelWhy, nowMs)
 
     companion object { val shared = VpnLiveState() }
 }
@@ -92,14 +119,37 @@ private fun StateRow(view: String, label: String, state: VpnModel.State, detail:
     }
 }
 
-/** One pillar's body. Pure of Android so the JVM suite renders it with injected readings. */
+/**
+ * One pillar's page. Pure of Android so the JVM suite renders it with injected readings. With a [console] (#2015) the page is the
+ * blocks its declaration lists (data/vpn_framework.json pages), the #2011 view among them as `legacy`, kept whole; without one, and
+ * for a view the declaration does not bind (the Ops tier sections), it is the #2011 view alone.
+ */
 @Composable
 fun VpnScreen(
     view: String, mesh: JsonObject, cfg: VpnModel.Cfg, wg: List<NetLive.WgVm>?, wgWhy: String, probes: List<VpnModel.Probe>,
-    running: Boolean = false, onRun: () -> Unit = {}, onClear: () -> Unit = {},
+    running: Boolean = false, onRun: () -> Unit = {}, onClear: () -> Unit = {}, console: VpnConsole? = null,
+) {
+    val blocks = console?.decl?.page(view)?.blocks.orEmpty()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(VpnTags.page(view))) {
+        if (console == null || blocks.isEmpty()) VpnLegacyBody(view, mesh, cfg, wg, wgWhy, probes, running, onRun, onClear)
+        else blocks.forEach { b ->
+            if (b == VpnTags.LEGACY) {
+                Text("Legacy view (#2011), kept whole", color = LocalKitPalette.current.textSecondary, fontSize = KitStoreRow.meta,
+                    modifier = Modifier.padding(start = KitStoreRow.padH, top = KitStoreRow.gap).testTag(VpnTags.LEGACY_HEAD))
+                VpnLegacyBody(view, mesh, cfg, wg, wgWhy, probes, running, onRun, onClear)
+            } else VpnConsoleBlock(b, view, console, mesh)
+        }
+    }
+}
+
+/** The #2011 body of a pillar, unchanged: every row, field and tag it drew before #2015. */
+@Composable
+private fun VpnLegacyBody(
+    view: String, mesh: JsonObject, cfg: VpnModel.Cfg, wg: List<NetLive.WgVm>?, wgWhy: String, probes: List<VpnModel.Probe>,
+    running: Boolean, onRun: () -> Unit, onClear: () -> Unit,
 ) {
     val p = LocalKitPalette.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(VpnTags.page(view))) {
+    Column {
         when (view) {
             "tiers" -> {
                 val tiers = VpnModel.tiers(mesh, wg, wgWhy, probes, cfg)
@@ -166,38 +216,119 @@ fun VpnScreen(
     }
 }
 
-/** A Network > VPN pillar page (or an Ops Network section of the Mesh page): reads GET /security/wireguard through the C3 API on open; the probes run on demand. */
+/**
+ * A Network > VPN pillar page (or an Ops Network section of the Mesh page). On open and on every return to the page it reads the hub
+ * (GET /security/wireguard through the C3 API), this phone's links (Android) and the tunnel app's report (fleet IPC); the on-device
+ * probes run on demand. #2015: a page the declaration marks `secure` (Keys) blocks screenshots while it is shown.
+ */
 class VpnFragment : KitComposeFragment() {
 
     override fun palette(): KitPalette = c3KitPalette(requireContext())
 
+    private val pillar: String get() = arguments?.getString(ARG_VIEW).orEmpty()
+    private val decl: VpnFramework.Decl by lazy { VpnFramework.parse(Declarations.vpnFramework) }
+    private var resumes by mutableStateOf(0)
+
+    private fun secure() = decl.page(pillar)?.secure == true
+
+    override fun onResume() {
+        super.onResume()
+        if (secure()) activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        resumes++
+    }
+
+    override fun onPause() {
+        if (secure()) activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        super.onPause()
+    }
+
+    /**
+     * One read of every source; a run with no red row becomes the baseline the next runs are compared with. The tunnel app's report
+     * is costly for it (it probes every resolver and asks every fleet app), so a report younger than the declared interval is reused
+     * unless [force] (Run all).
+     */
+    private suspend fun refresh(ctx: Context, st: VpnLiveState, force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        when (val r = ApiFleetLive(ctx).get(NetLive.WIREGUARD_PATH)) {
+            is FleetLive.Result.Body -> NetLive.parseWireguard(r.text).let { st.wg = it; st.wgWhy = if (it == null) "unreadable answer" else "" }
+            is FleetLive.Result.Failed -> { st.wg = null; st.wgWhy = r.why }
+        }
+        st.wgAtMs = if (st.wg == null) 0L else now
+        // the probes that are a pure function of the hub read are evaluated with it (no network of their own)
+        val cfg = VpnModel.cfg(Declarations.opsMaps)
+        val auto = VpnFramework.autoProbes(decl).map { VpnProbes.run(it, Declarations.meshJson, st.wg, cfg, VpnProbes.SystemIo) }
+        if (auto.isNotEmpty()) st.probes = st.probes.filter { old -> auto.none { it.id == old.id } } + auto
+        VpnDevice.readLink(ctx, now).let { st.link = it.first; st.linkWhy = it.second }
+        if (force || st.tunnel == null || now - (st.tunnel?.atMs ?: 0L) >= decl.tunnelMinIntervalMs)
+            withContext(Dispatchers.IO) { VpnDevice.readTunnelDns(ctx, decl, now) }.let { st.tunnel = it.first; st.tunnelWhy = it.second }
+        st.nowMs = System.currentTimeMillis()
+        val readings = st.readings()
+        val transfers = VpnFramework.transfers(VpnFramework.peers(decl, Declarations.meshJson, readings))
+        if (st.wg != null) { st.prevTransfers = st.lastTransfers; st.lastTransfers = transfers }
+        val cells = VpnFramework.evaluate(decl, readings)
+        if (VpnFramework.allGreen(decl, cells)) {
+            st.baseline = VpnFramework.encodeBaseline(VpnFramework.facts(decl, cells, readings), st.nowMs)
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_BASELINE, st.baseline).apply()
+        }
+    }
+
     @Composable
     override fun Content() {
         val ctx = LocalContext.current
-        val view = remember { arguments?.getString(ARG_VIEW).orEmpty() }
+        val app = ctx.applicationContext
+        val view = remember { pillar }
         val st = VpnLiveState.shared
         val mesh = remember { Declarations.meshJson }
         val cfg = remember { VpnModel.cfg(Declarations.opsMaps) }
         val scope = rememberCoroutineScope()
-        LaunchedEffect(Unit) {
-            when (val r = ApiFleetLive(ctx.applicationContext).get(NetLive.WIREGUARD_PATH)) {
-                is FleetLive.Result.Body -> NetLive.parseWireguard(r.text).let { st.wg = it; st.wgWhy = if (it == null) "unreadable answer" else "" }
-                is FleetLive.Result.Failed -> { st.wg = null; st.wgWhy = r.why }
+        LaunchedEffect(resumes) {
+            if (st.baseline.isBlank()) st.baseline = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BASELINE, "").orEmpty()
+            refresh(app, st)
+        }
+        fun runProbes(ids: List<String>) {
+            if (!st.running) scope.launch {
+                st.running = true
+                val done = withContext(Dispatchers.IO) { ids.map { VpnProbes.run(it, mesh, st.wg, cfg, VpnProbes.SystemIo) } }
+                st.probes = st.probes.filter { old -> done.none { it.id == old.id } } + done
+                st.probesAtMs = System.currentTimeMillis()
+                st.running = false
+                refresh(app, st, force = true)
             }
         }
-        VpnScreen(view, mesh, cfg, st.wg, st.wgWhy, st.probes, st.running,
-            onRun = {
-                if (!st.running) scope.launch {
-                    st.running = true
-                    st.probes = withContext(Dispatchers.IO) { cfg.probes.map { VpnProbes.run(it, mesh, st.wg, cfg, VpnProbes.SystemIo) } }
-                    st.running = false
+        val console = VpnConsole(decl, st.readings(), st.sel, st.baseline, st.prevTransfers, st.notice, st.running,
+            onSelect = { st.sel = it },
+            onAction = { a, arg ->
+                val b = a.backing
+                st.notice = when {
+                    b == "run:clear" -> { st.probes = emptyList(); st.probesAtMs = 0L; "probe results cleared" }
+                    b == "run:tier" -> { runProbes(VpnFramework.probesFor(decl, tier = arg)); "running the on-device probes of $arg" }
+                    b == "run:layer" -> { runProbes(VpnFramework.probesFor(decl, layer = arg)); "running the on-device probes of $arg" }
+                    b.startsWith("run:") -> { runProbes(cfg.probes); "reading every source and running the on-device probes" }
+                    b == "copy:report" -> {
+                        val text = VpnFramework.text(decl, VpnFramework.evaluate(decl, st.readings(), st.sel), st.readings(), st.sel, st.baseline)
+                        (app.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("cloud-c3-vpn-report", text))
+                        "report copied, public addresses masked (${text.lines().size} lines)"
+                    }
+                    b == "view:diff" -> "the comparison with the last run with no red row is the block below"
+                    b.startsWith("page:") -> { (activity as? com.diegonmarcos.cloudc3.cloud.C3StackFragment.TargetListener)?.onTargetClicked(b); "" }
+                    b.startsWith("intent:") -> runCatching { startActivity(Intent(b.removePrefix("intent:")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); "opened Android settings; ${a.readback.ifBlank { "the page" }} is read again on return" }
+                        .getOrElse { "Android has no screen for ${b.removePrefix("intent:")}" }
+                    b == "app:tunnel" -> app.packageManager.getLaunchIntentForPackage(decl.tunnelPackage)?.let { i ->
+                        runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); "opened the tunnel app; ${a.readback.ifBlank { "the page" }} is read again on return" }.getOrElse { "the tunnel app did not open" }
+                    } ?: "the tunnel app (${decl.tunnelPackage}) is not installed"
+                    else -> "${a.label}: not available from the app"
                 }
-            },
-            onClear = { st.probes = emptyList() })
+            })
+        VpnScreen(view, mesh, cfg, st.wg, st.wgWhy, st.probes, st.running,
+            onRun = { runProbes(cfg.probes) },
+            onClear = { st.probes = emptyList(); st.probesAtMs = 0L },
+            console = if (decl.rows.isEmpty()) null else console)
     }
 
     companion object {
         private const val ARG_VIEW = "vpn_view"
+        private const val PREFS = "vpn_console"
+        private const val KEY_BASELINE = "baseline"
         fun newInstance(view: String) = VpnFragment().apply { arguments = Bundle().apply { putString(ARG_VIEW, view) } }
     }
 }
