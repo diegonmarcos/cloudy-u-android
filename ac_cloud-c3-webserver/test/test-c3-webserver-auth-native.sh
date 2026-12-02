@@ -14,7 +14,7 @@ import json, sys
 r = sys.argv[1]; e = []
 bj = json.load(open(r + "/build.json")); secs = {s["id"]: s for s in bj["ui"]["sections"]}
 if "auth" not in [p["id"] for p in secs["api"]["pages"]]: e.append("api tab has no Auth page")
-if [p["id"] for p in secs["sshd"].get("pages", [])] != ["doors", "auth"]: e.append("sshd tab is not Doors, Auth")
+if [p["id"] for p in secs["sshd"].get("pages", [])] != ["doors", "sshd-auth"]: e.append("sshd tab is not Doors, Auth (page id sshd-auth: unique in the app, N12)")
 app = open(r + "/server/src/app.rs").read()
 for tab in ("api", "sshd"):
     sp = [s for s in bj["subpages"] if s["tab"] == tab and s["id"] == "auth"]

@@ -151,7 +151,7 @@
             "pages": []
           },
           {
-            "id": "auth",
+            "id": "sshd-auth",
             "label": "Auth",
             "icon": "verified_user",
             "pages": []

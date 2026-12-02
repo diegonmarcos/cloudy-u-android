@@ -45,7 +45,7 @@ class AuthNativeTest {
 
     @Test fun `the native SSHd tab has a sub-nav, Doors first and Auth`() {
         val pages = nav().section("sshd")!!.pages
-        assertEquals(listOf("doors", "auth"), pages.map { it.id })
+        assertEquals(listOf("doors", "sshd-auth"), pages.map { it.id })   // N12: the id is unique in the app (API has its own auth)
         assertEquals("Auth", pages[1].label)
     }
 
@@ -56,7 +56,7 @@ class AuthNativeTest {
     }
 
     @Test fun `SSHd Auth is a page of its own, the door list is not drawn on it`() {
-        rule.setContent { SshdSection("auth") }
+        rule.setContent { SshdSection("sshd-auth") }
         rule.onNodeWithTag("c3_sshd_auth").assertExists()
         rule.onNodeWithTag("c3_sshd").assertDoesNotExist()
     }
