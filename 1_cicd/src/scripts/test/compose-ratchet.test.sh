@@ -142,6 +142,30 @@ run_case "a new shared lib written in Views fails" 1 "libs:kit: view_ui_files we
 run_case "Compose Button/Switch in a @Composable file do not count" 0 "" \
     "printf '@Composable fun More() { Button(onClick = {}) {}; Switch(false, {}); Chip() }\n' > ac_compose/$SRC/More.kt"
 
+# A notification action modelled as the file's own `class Button(label, intent)` and a call
+# qualified by a Kotlin type (`BackgroundApps.Button(`) are data, not android.widget.Button
+# (#1477: libs:fleet-notify, libs:maps and the SuperApp went red on exactly these).
+run_case "a file's own data class Button( does not count" 0 "" \
+    "printf 'class Button(val label: String, val intent: PendingIntent)\nfun card(i: PendingIntent) = listOf(Button(\"Open\", i))\n' > ac_views/$SRC/Cards.kt"
+
+run_case "a Type-qualified Button( does not count" 0 "" \
+    "printf 'fun card(i: PendingIntent) = listOf(BackgroundApps.Button(Cards.OPEN, \"Open\", i))\n' > ac_views/$SRC/Card2.kt"
+
+run_case "an unqualified Button( in a View file still counts" 1 "ac_views: view_ui_files went UP 1 -> 2" \
+    "printf 'fun ok(c: Context) = Button(c).apply { text = \"ok\" }\n' > ac_views/$SRC/OkButton.kt"
+
+run_case "a package-qualified android.widget.Button( still counts" 1 "ac_views: view_ui_files went UP 1 -> 2" \
+    "printf 'fun ok(c: Context) = android.widget.Button(c)\n' > ac_views/$SRC/OkButton.kt"
+
+run_case "an own class Button does not hide a package-qualified widget Switch(" 1 "ac_views: view_ui_files went UP 1 -> 2" \
+    "printf 'class Button(val l: String)\nfun sw(c: Context) = android.widget.Switch(c)\n' > ac_views/$SRC/Mixed2.kt"
+
+run_case "an own class Button does not hide android.widget.Button(" 1 "ac_views: view_ui_files went UP 1 -> 2" \
+    "printf 'class Button(val l: String)\nfun b(c: Context) = android.widget.Button(c)\n' > ac_views/$SRC/Mixed4.kt"
+
+run_case "an own class Button does not hide an unqualified Chip(" 1 "ac_views: view_ui_files went UP 1 -> 2" \
+    "printf 'class Button(val l: String)\nfun chip(c: Context) = Chip(c)\n' > ac_views/$SRC/Mixed3.kt"
+
 run_case "a KitComposeFragment subclass is a Compose screen" 0 "" \
     "printf 'class Page2 : KitComposeFragment() { @Composable override fun Content() {} }\n' > ac_compose/$SRC/Page2.kt"
 

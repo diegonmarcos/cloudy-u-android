@@ -29,18 +29,22 @@ class ResourcesBoardTest {
 
     @Test fun `B1 the strip order carries the separators of the 2017 boards`() {
         // #2017 the Resources board is removed (owner order): Boards = Inboxes, ME, Tasks | Markets, Weather, Mobility | AI | Mesh, Data, Battery, Network, Device | Quick Actions
-        assertEquals(listOf("msgs", "my-pm", "tasks", "markets", "weather", "mobility", "ai", "mesh", "data", "battery", "network", "device", "quick-actions"), boards.pages.map { it.id })
-        assertEquals(listOf("markets", "ai", "mesh", "quick-actions"), boards.pages.filter { it.separatorBefore }.map { it.id })
+        assertEquals(listOf("msgs", "my-pm", "tasks", "markets", "weather", "mobility", "ai", "network", "mesh", "data", "device", "battery", "quick-actions"), boards.pages.map { it.id })
+        assertEquals(listOf("markets", "ai", "network", "quick-actions"), boards.pages.filter { it.separatorBefore }.map { it.id })
         assertFalse(boards.pages.any { it.id == "resources" })
-        assertEquals(listOf("Device", "Quick Actions"), boards.pages.takeLast(2).map { it.label })
+        assertEquals(listOf("Battery", "Quick Actions"), boards.pages.takeLast(2).map { it.label })   // #2033 row B: Network, Mesh, Data, Device, Battery
     }
 
     @Test fun `B2 every Resources card landed in a new board, none lost`() {
         val old = listOf("battery", "memory", "storage", "cpu", "network", "device", "sensors")
         val landed = listOf("battery", "network", "device", "data").flatMap { boards.stackByPage[it].orEmpty() }
-        assertTrue(landed.filter { it.kind == "board_resources" }.map { it.resource }.containsAll(old))
+        // #2033 the Device board IS the System dropdown table: a section among its app groups landed there (battery_live is battery)
+        val deviceTable = if (boards.stackByPage["device"].orEmpty().any { it.kind == "board_status_dropdown" && it.resource == StatusGroups.SYSTEM })
+            StatusGroups.groups(StatusGroups.SYSTEM).filter { it.source == "app" }.map { if (it.id == "battery_live") "battery" else it.id } else emptyList()
+        val got = landed.filter { it.kind == "board_resources" }.map { it.resource } + deviceTable
+        assertTrue("landed: $got", got.containsAll(old))
         // mutation: a card dropped from the landing boards is caught
-        assertFalse((landed.filter { it.kind == "board_resources" }.map { it.resource } - "sensors").containsAll(old))
+        assertFalse((got - "sensors").containsAll(old))
         assertEquals("device", boards.pageAliases["resources"])
     }
 
