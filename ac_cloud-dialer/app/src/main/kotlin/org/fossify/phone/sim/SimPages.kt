@@ -47,6 +47,16 @@ object SimPages {
     const val TAG_STATUS = "dialer_cfg_status"
     const val TAG_USAGE = "dialer_cfg_usage"
     const val TAG_SIMS = "dialer_sims"
+    const val TAG_SUPERAPP_LINK = "dialer_cfg_usage_superapp"
+
+    /** #2032 Cloud SuperApp's Data Usage page (page:config/data-usage) through its MainActivity's shortcut route; null when not installed. */
+    const val SUPERAPP_PKG = "com.diegonmarcos.superapp"
+    const val SUPERAPP_DATA_USAGE = "page:config/data-usage"
+    fun superAppDataUsage(ctx: android.content.Context): Intent? {
+        val i = Intent().setClassName(SUPERAPP_PKG, "$SUPERAPP_PKG.MainActivity").putExtra("shortcut_action", SUPERAPP_DATA_USAGE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return i.takeIf { runCatching { ctx.packageManager.resolveActivity(it, 0) != null }.getOrDefault(false) }
+    }
 }
 
 @Composable
@@ -144,7 +154,14 @@ internal fun UsageCard(b: SimUsageBlock, c: ThemeColors) {
 @Composable
 fun SimUsagePage(c: ThemeColors) = SimPermsGate(c) {
     val data = rememberUsage()
+    val ctx = LocalContext.current
     PageList(SimPages.TAG_USAGE) {
+        // #2032 back to the SuperApp's Data Usage page (per source, per app, estimations against these allowances)
+        SimPages.superAppDataUsage(ctx)?.let { i -> item {
+            Button(onClick = { runCatching { ctx.startActivity(i) } }, modifier = Modifier.testTag(SimPages.TAG_SUPERAPP_LINK)) {
+                Text("Cloud SuperApp: Data usage ›")
+            }
+        } }
         if (data.isEmpty()) item { ConfigsCard("No active SIM", c, icon = Icons.Filled.DataUsage) {} }
         items(data.filter { it.card.active }, key = { SimFields.key(it.card) }) { b -> UsageCard(b, c) }
     }

@@ -281,6 +281,8 @@ private fun PanelBody(state: AggregatorState, index: Int, panel: Sections.StackP
         "board_badge" -> BoardBadgeBody(panel.resource)
         // #2033 the FULL market data page: the badge's every line, every instrument, yield curves, policy rates
         "board_markets" -> com.diegonmarcos.superapp.boards.markets.MarketsBoard.Board()
+        // #2032 Notify > Data draws the Data Usage page itself (one implementation with X-Ray Device > Data usage)
+        "data_usage_page" -> com.diegonmarcos.superapp.datausage.DataUsageBoard(panel.url)
         "board_status_dropdown" -> BoardStatusDropdownBody(panel.resource, onOpen)
         "board_mobility" -> BoardMobilityBody(panel, onOpen)
         "cloud_dashboard" -> CloudDashboard(state, panel, actions)

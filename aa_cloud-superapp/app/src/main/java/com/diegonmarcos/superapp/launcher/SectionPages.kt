@@ -174,6 +174,10 @@ object SectionPages {
         // About's Battery section, the home-screen battery popup and the Battery badge).
         sectionId == "config" && pageId == "battery"        ->
             com.diegonmarcos.superapp.batterystats.BatteryStatsFragment.newInstance()
+        // #2032 Configs ▸ Watchtower - Obsv ▸ X-Ray Device ▸ Data usage (hidden; opened from X-Ray Device's Network section):
+        // libs:datamanager's DataUsagePage, also drawn by Notify ▸ Data and the Data badge's dialog.
+        sectionId == "config" && pageId == "data-usage"     ->
+            com.diegonmarcos.superapp.datausage.DataUsageFragment.newInstance()
         // Configs ▸ Watchtower - Obsv ▸ X-Ray Device (every macro group, Diagnostics and Agents folded in), Launcher ▸ X-Ray App
         // (the same fragment, only the app-scoped groups: APP_XRAY_MACROS) and Launcher ▸ About (only its App & Build and Repo &
         // Releases groups). Old ids about/diagnostics/agents/watchtower are page_aliases.

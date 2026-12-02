@@ -154,14 +154,6 @@ jobs:
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
 
-      # ── MANAGED-ROBOLECTRIC-CACHE: injected by cloud-android-robolectric-cache.py ──
-      # Robolectric downloads android-all from Maven Central at TEST time, into ~/.m2 (no build
-      # cache holds it). Restored here so the unit step fetches nothing; keyed on the app's declared
-      # Robolectric versions and SDK levels. Edit 1_cicd/src/scripts/cloud-android-robolectric-cache.py
-      # and 1_cicd/src/actions/robolectric-cache/action.yml, never this block.
-      - name: Cache Robolectric android-all (fetched from Maven Central at test time)
-        uses: ./.github/actions/robolectric-cache
-      # ── end MANAGED-ROBOLECTRIC-CACHE ──
       # Every application's testers, and — for the 24 that have none — the
       # COVERAGE-GAP line naming exactly what this run did NOT check. Until this
       # step existed, an application with zero testers and one with fifty
@@ -177,7 +169,6 @@ jobs:
         run: |
           sh 1_cicd/dist/scripts/cloud-android-test-engine.sh shell "$WORK_DIR"
           sh 1_cicd/dist/scripts/cloud-android-test-engine.sh lint  "$WORK_DIR"
-          sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit  "$WORK_DIR"
 
       # Publish-if-changed gate. Android builds are not byte-reproducible, so a
       # rebuild of unchanged source published different bytes, a different
@@ -195,14 +186,12 @@ jobs:
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "$WORK_DIR" "${{ matrix.abi }}"
 
       - name: Set up JDK 17
-        if: steps.gate.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Android SDK
-        if: steps.gate.outputs.skip != 'true'
         uses: android-actions/setup-android@v3
         with:
           # No cmake/ndk — Cloud Nav has no native build (MapLibre ships a
@@ -210,7 +199,6 @@ jobs:
           packages: "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
 
       - name: Set up Gradle 8.10.2 (cached)
-        if: steps.gate.outputs.skip != 'true'
         # v6, not v3: v3 bundles the old @actions/cache client, which talks to the
         # cache service GitHub retired. Every save AND restore 400s ("Our services
         # aren't available right now"), so the Gradle distribution, the dependency
@@ -222,7 +210,6 @@ jobs:
       # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
       # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
-        if: steps.gate.outputs.skip != 'true'
         uses: ./.github/actions/gradle-cache-hygiene
       # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
 
@@ -235,7 +222,6 @@ jobs:
       # sops-decrypts (SOPS_AGE_KEY) and exports ANDROID_KEYSTORE_* for gradle.
       # NO fallback: if the key is unavailable build.sh exits 1 (desired).
       - name: Checkout vault (shared Android signing key)
-        if: steps.gate.outputs.skip != 'true'
         uses: actions/checkout@v4
         with:
           repository: diegonmarcos/cloud-me-pvt-vault
@@ -246,17 +232,35 @@ jobs:
           persist-credentials: false
 
       - name: Install gh CLI + jq
-        if: steps.gate.outputs.skip != 'true'
         run: |
           sudo apt-get update -y
           sudo apt-get install -y jq
           command -v gh
 
       - name: Install ORAS + sops (pinned, sha256-checked, fails at the download)
-        if: steps.gate.outputs.skip != 'true'
         uses: ./.github/actions/install-pinned-tools
         with:
           tools: oras sops
+
+      # ── MANAGED-ROBOLECTRIC-CACHE: injected by cloud-android-robolectric-cache.py ──
+      # Robolectric downloads android-all from Maven Central at TEST time, into ~/.m2 (no build
+      # cache holds it). Restored here so the unit step fetches nothing; keyed on the app's declared
+      # Robolectric versions and SDK levels. Edit 1_cicd/src/scripts/cloud-android-robolectric-cache.py
+      # and 1_cicd/src/actions/robolectric-cache/action.yml, never this block.
+      - name: Cache Robolectric android-all (fetched from Maven Central at test time)
+        uses: ./.github/actions/robolectric-cache
+      # ── end MANAGED-ROBOLECTRIC-CACHE ──
+      # #2045 the JVM unit test source set (build.json tests.unit.task :app:testDebugUnitTest: the dashboard's hide-on-scroll test,
+      # Robolectric). PLACED HERE, after the toolchain, and not up with the shell testers: it shells out through the app's build.sh
+      # (gradle), which the shell step does not provide (#531, the Wiki precedent). UNGATED on the publish gate, toolchain steps above
+      # included: the gate leaves test sources out, so a test-only push must still run the tests it changed.
+      - name: JVM unit tests (fatal on failure)
+        working-directory: ${{ github.workspace }}
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
 
       - name: Determine variant
         if: steps.gate.outputs.skip != 'true'

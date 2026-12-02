@@ -102,6 +102,9 @@ android {
         compose = true
     }
 
+    // #2045 ChronosScrollHide2045Test renders the Chronos web view under Robolectric (the libs:bottomnav test stack)
+    testOptions { unitTests { includeAndroidResources = true } }
+
     // ONE shared Cloud-constellation key — same key as every other app in the fleet.
     signingConfigs {
         debug {
@@ -181,4 +184,8 @@ dependencies {
     // Android's own org.json at runtime; the real library for the JVM suite.
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'
+    // #2045 the Chronos page's hide-on-scroll test: Robolectric + the Compose test rule, as Cloud Drive and Cloud Me
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+    testImplementation platform('androidx.compose:compose-bom:2025.11.01')
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
 }

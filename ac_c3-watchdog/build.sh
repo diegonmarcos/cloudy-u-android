@@ -274,7 +274,8 @@ step_dev() {
   in_nix adb shell am start -n "$(_release_var '.android.application_id')/$APP_MAIN"
 }
 
-step_test()       { log "Test: JVM unit tests"; in_nix gradle test; }
+# #2045 the task build.json::tests.unit.task declares (the engine's unit phase calls `build.sh test`), else every module's `test`
+step_test()       { local t; t="$(_release_var '.tests.unit.task')"; log "Test: JVM unit tests (${t:-test})"; in_nix gradle "${t:-test}"; }
 step_instrument() {
   # connectedAndroidTest builds the debug + androidTest APKs, so it needs the
   # same signing + ABI resolution as step_build (engine bug, fixed 2026-07-10:
@@ -410,9 +411,16 @@ _ghcr_gate_public() {
   # curl in CI/dev environments here can silently inject an ambient
   # Authorization header — strip it explicitly so this probe is truly
   # anonymous, not accidentally authenticated.
-  token="$(curl -H "Authorization:" -sS --max-time 30 \
-    "https://${registry}/token?scope=${scope}&service=${registry}" 2>/dev/null \
-    | jq -r '.token // empty')"
+  local reply
+  reply="$(curl -H "Authorization:" -sS --max-time 30 \
+    "https://${registry}/token?scope=${scope}&service=${registry}" 2>/dev/null || true)"
+  # #1477 a token endpoint that answers something that is not JSON (an error page while the registry
+  # is refusing streams) decides nothing: under `set -e -o pipefail` the parse error used to fail the
+  # publish AFTER both tags were pushed. Undecided keeps the mirror and says so; it never deletes.
+  if ! token="$(printf '%s' "$reply" | jq -r '.token // empty' 2>/dev/null)"; then
+    errlog "GHCR mirror ${namespace}/${image}:${tag}: the anonymous token endpoint answered no JSON (${reply:0:60}) - visibility not checked this run, the mirror is kept."
+    return 0
+  fi
   if [ -n "$token" ]; then
     status="$(curl -H "Authorization: Bearer $token" -sS --max-time 30 \
       -H "Accept: application/vnd.oci.image.manifest.v1+json,application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.v2+json" \

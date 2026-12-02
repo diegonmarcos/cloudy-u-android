@@ -617,5 +617,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- #2032 registers the sim/allowances and sim/allowance-set ops on the fleet IPC door (FleetTokenProvider,
+             CONSTELLATION_DATA signature permission). Not a real provider and not exported. -->
+        <provider
+            android:name=".sim.SimAllowanceApiProvider"
+            android:authorities="${applicationId}.simallowanceapi"
+            android:exported="false" />
     </application>
 </manifest>
