@@ -58,10 +58,25 @@ runs:
         restore-keys: |
           robolectric-android-all-${{ steps.key.outputs.scope }}-
           robolectric-android-all-
+    # A REPORT ONLY: it must never be able to fail a ship. On a miss the directory does not exist yet
+    # (the runner's bash has -e -o pipefail, and `find` on a missing directory exits 1: that killed run
+    # 46836680131 on both ABIs), so the directory is created first and the step always exits 0.
+    # cache-hit is '' when nothing was restored, 'false' when a restore-key matched, 'true' on the exact key.
     - name: Say what the cache held
+      if: always()
       shell: bash
+      env:
+        ROBOLECTRIC_CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
       run: |
+        set +e +o pipefail
         d="$HOME/.m2/repository/org/robolectric"
+        mkdir -p "$d" 2>/dev/null
         n="$(find "$d" -name '*.jar' 2>/dev/null | wc -l | tr -d ' ')"
-        echo "robolectric-cache: exact hit=${{ steps.cache.outputs.cache-hit }} · $n jar(s) restored under $d"
-        find "$d" -name 'android-all*.jar' 2>/dev/null | sed 's|.*/|  |' || true
+        case "${ROBOLECTRIC_CACHE_HIT:-}" in
+          true) how="exact key hit" ;;
+          false) how="restored from an older key (restore-keys)" ;;
+          *) how="MISS, nothing restored: the unit step downloads and this job saves" ;;
+        esac
+        echo "robolectric-cache: $how · ${n:-0} jar(s) under $d before the unit step"
+        find "$d" -name 'android-all*.jar' 2>/dev/null | sed 's|.*/|  |'
+        exit 0

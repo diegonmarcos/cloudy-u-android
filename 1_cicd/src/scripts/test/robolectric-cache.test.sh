@@ -81,4 +81,23 @@ A="$T/a"; mkdir -p "$A/app/src/test"; echo "testImplementation 'org.robolectric:
 k1="$(keyof "$A")"; sed -i 's/4.16.1/4.17/' "$A/app/build.gradle"; k2="$(keyof "$A")"; echo '@Config(sdk = [35])' > "$A/app/src/test/U.kt"; k3="$(keyof "$A")"
 [ -n "$k1" ] && [ "$k1" != "$k2" ] && [ "$k2" != "$k3" ] && ok "the key changes with the Robolectric version and with an SDK level ($k1)" || bad "the key did not move: '$k1' '$k2' '$k3'"
 [ "$(keyof "$A")" = "$k3" ] && ok "the key is stable for the same declarations" || bad "the key is not stable"
+# The report step can never fail a ship: run its script the way the runner does (bash -e -o pipefail) on a
+# cache MISS, where the directory does not exist (that is what killed run 46836680131 on both ABIs).
+REPORT="$T/report.sh"
+awk '/- name: Say what the cache held/ {s=1} s && /^      run: \|/ {r=1; next} r {sub(/^        /, ""); print}' "$ACT" > "$REPORT"
+[ -s "$REPORT" ] && ok "the report step's script was read from the action" || bad "no report script found in the action"
+H="$T/home-miss"; mkdir -p "$H"
+out="$(HOME="$H" ROBOLECTRIC_CACHE_HIT="" bash -e -o pipefail "$REPORT" 2>&1)"; rc=$?
+[ "$rc" = 0 ] && ok "the report exits 0 on a cache miss under -e -o pipefail" || bad "the report exits $rc on a miss: $out"
+case "$out" in *MISS*) ok "a miss is reported as a miss" ;; *) bad "a miss is not reported: $out" ;; esac
+J="$H/.m2/repository/org/robolectric/android-all-instrumented/x"; mkdir -p "$J"; : > "$J/android-all-instrumented-x.jar"
+out="$(HOME="$H" ROBOLECTRIC_CACHE_HIT="true" bash -e -o pipefail "$REPORT" 2>&1)"
+case "$out" in *"exact key hit"*"1 jar(s)"*"android-all-instrumented-x.jar"*) ok "an exact hit names the restored jar" ;; *) bad "a hit is not reported: $out" ;; esac
+out="$(HOME="$H" ROBOLECTRIC_CACHE_HIT="false" bash -e -o pipefail "$REPORT" 2>&1)"
+case "$out" in *"restore-keys"*) ok "a restore-key match is told apart from an exact hit" ;; *) bad "a partial restore is not reported: $out" ;; esac
+# mutation: the report as first shipped (find on a missing directory, unguarded) does fail under the runner's shell
+printf '%s\n' 'd="$HOME/.m2/repository/org/robolectric"' 'n="$(find "$d" -name "*.jar" 2>/dev/null | wc -l | tr -d " ")"' 'echo "$n"' > "$T/old-report.sh"
+if HOME="$T/home-none" bash -e -o pipefail "$T/old-report.sh" >/dev/null 2>&1; then bad "mutation stayed green: the unguarded report"; else ok "mutation red: the unguarded report fails on a miss"; fi
+grep -q 'ROBOLECTRIC_CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}' "$ACT" && grep -q '^      id: cache$' "$ACT" && ok "the report reads the hit flag of the step with id cache" || bad "the report does not read steps.cache.outputs.cache-hit"
+grep -A1 -- '- name: Say what the cache held' "$ACT" | grep -q 'if: always()' && ok "the report runs whatever happened before it" || bad "the report is conditional"
 echo "passed=$PASS failed=$FAIL"; [ "$FAIL" = 0 ]
