@@ -1,0 +1,67 @@
+name: robolectric-cache
+description: >-
+  Cache the android-all artifacts Robolectric downloads from Maven Central at
+  test time, so the unit-test step stops fetching them on every run.
+
+# WHY (2026-12-02, #2024). Robolectric resolves org.robolectric:android-all-instrumented
+# at TEST time, with its own Maven fetcher, into ~/.m2/repository/org/robolectric.
+# That directory is not in the Gradle User Home, so setup-gradle never cached it:
+# every Ship run of every app with Robolectric tests downloaded it again, in two
+# jobs at once. Maven Central rate-limits CI (HTTP 429), and a refused download
+# fails every Robolectric class in its setup: the SuperApp arm64 job lost 297 of
+# 1178 tests that way in runs 46825926602 (both attempts) and 46830056906, none
+# of them a test of the app, and published no arm64 APK while x86_64 was green.
+#
+# WHAT IS CACHED: only ~/.m2/repository/org/robolectric (what the unit step
+# downloads at test time). Nothing of the build, no test result.
+#
+# THE KEY is what decides which artifacts Robolectric asks for: the Robolectric
+# versions the app and the shared libs declare (gradle files and version
+# catalogs) and the SDK levels their tests name (@Config(sdk = [..]) and
+# robolectric.properties), per application (WORK_DIR), because two apps on the
+# same Robolectric can need different android-all jars. A change of either gives
+# a new key; restore-keys then restores the app's previous entry (and, failing
+# that, any app's) so only the new artifact is fetched, and the new set is saved.
+#
+# Injected before every unit-test step by cloud-android-robolectric-cache.py
+# (run by the workflow engine); never add or edit it by hand in a workflow.
+runs:
+  using: composite
+  steps:
+    - name: Key on the declared Robolectric versions and SDK levels
+      id: key
+      shell: bash
+      run: |
+        set -eu
+        app="${WORK_DIR:-.}"
+        dirs="$app"
+        if [ -d ab_cloud-libs-shared ] && [ "$app" != "." ]; then dirs="$dirs ab_cloud-libs-shared"; fi
+        # shellcheck disable=SC2086
+        versions="$( { grep -rhoE 'org\.robolectric:robolectric:[0-9][0-9A-Za-z.+-]*' --include='*.gradle' --include='*.kts' --include='*.toml' $dirs || true
+                       grep -rhoE '^[[:space:]]*robolectric[[:space:]]*=[[:space:]]*"[^"]+"' --include='*.toml' $dirs || true
+                     } 2>/dev/null | tr -d '[:space:]' | sort -u | tr '\n' ' ')"
+        # shellcheck disable=SC2086
+        sdks="$( { grep -rhoE 'sdk[[:space:]]*=[[:space:]]*\[[0-9, ]+\]' --include='*.kt' --include='*.java' $dirs || true
+                   grep -rhoE '^sdk[[:space:]]*=.*' --include='robolectric.properties' $dirs || true
+                 } 2>/dev/null | tr -d '[:space:]' | sort -u | tr '\n' ' ')"
+        hash="$(printf '%s|%s' "$versions" "$sdks" | sha256sum | cut -c1-16)"
+        scope="$(printf '%s' "$app" | tr -c 'A-Za-z0-9._-' '_')"
+        echo "robolectric-cache: app=$app versions=[$versions] sdks=[$sdks] key=robolectric-android-all-$scope-$hash"
+        echo "scope=$scope" >> "$GITHUB_OUTPUT"
+        echo "hash=$hash" >> "$GITHUB_OUTPUT"
+    - name: Restore / save ~/.m2/repository/org/robolectric
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository/org/robolectric
+        key: robolectric-android-all-${{ steps.key.outputs.scope }}-${{ steps.key.outputs.hash }}
+        restore-keys: |
+          robolectric-android-all-${{ steps.key.outputs.scope }}-
+          robolectric-android-all-
+    - name: Say what the cache held
+      shell: bash
+      run: |
+        d="$HOME/.m2/repository/org/robolectric"
+        n="$(find "$d" -name '*.jar' 2>/dev/null | wc -l | tr -d ' ')"
+        echo "robolectric-cache: exact hit=${{ steps.cache.outputs.cache-hit }} · $n jar(s) restored under $d"
+        find "$d" -name 'android-all*.jar' 2>/dev/null | sed 's|.*/|  |' || true

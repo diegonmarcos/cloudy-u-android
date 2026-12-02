@@ -781,6 +781,14 @@ PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-page-size-inj
 log_step "inject gradle cache hygiene"
 PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-gradle-cache-hygiene.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
 
+# ── Robolectric android-all cache (#2024) ─────────────────────────
+# Before every ship workflow's JVM unit-test step: restore ~/.m2/repository/org/robolectric
+# (the android-all jars Robolectric downloads from Maven Central at TEST time, which no
+# other cache holds). A 429 there failed the SuperApp arm64 ship four times on 2026-12-02.
+# Every ship workflow gets it on generation; generated-up-to-date runs the `check` mode.
+log_step "inject the Robolectric android-all cache"
+PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-robolectric-cache.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
+
 # ── the test-coverage inventory, as data ──────────────────────────
 #
 # DERIVED from the whole tree by 1_cicd/src/scripts/cloud-android-test-coverage-gen.py,

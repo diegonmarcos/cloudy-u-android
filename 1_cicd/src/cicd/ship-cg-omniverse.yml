@@ -209,6 +209,14 @@ jobs:
         with:
           tools: oras sops
 
+      # ── MANAGED-ROBOLECTRIC-CACHE: injected by cloud-android-robolectric-cache.py ──
+      # Robolectric downloads android-all from Maven Central at TEST time, into ~/.m2 (no build
+      # cache holds it). Restored here so the unit step fetches nothing; keyed on the app's declared
+      # Robolectric versions and SDK levels. Edit 1_cicd/src/scripts/cloud-android-robolectric-cache.py
+      # and 1_cicd/src/actions/robolectric-cache/action.yml, never this block.
+      - name: Cache Robolectric android-all (fetched from Maven Central at test time)
+        uses: ./.github/actions/robolectric-cache
+      # ── end MANAGED-ROBOLECTRIC-CACHE ──
       # The JVM unit test source set (build.json tests.unit.task :app:testDebugUnitTest): this app's PagesTest, StoreTest and AvatarTest. The static
       # assembly rules are the shell tester test/test-lnktree-app.sh, run above with the other shell testers.
       #

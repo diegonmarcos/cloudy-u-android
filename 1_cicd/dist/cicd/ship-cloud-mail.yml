@@ -254,6 +254,14 @@ jobs:
           # #1783 P5: the SOURCE commit time, not the wall clock: the same commit always builds the same version code and tag
           echo "COMMS_BUILD_TIMESTAMP=$(TZ=UTC git show -s --date=format-local:'%Y%m%d.%H%M%S' --format=%cd HEAD)" >> "$GITHUB_ENV"
 
+      # ── MANAGED-ROBOLECTRIC-CACHE: injected by cloud-android-robolectric-cache.py ──
+      # Robolectric downloads android-all from Maven Central at TEST time, into ~/.m2 (no build
+      # cache holds it). Restored here so the unit step fetches nothing; keyed on the app's declared
+      # Robolectric versions and SDK levels. Edit 1_cicd/src/scripts/cloud-android-robolectric-cache.py
+      # and 1_cicd/src/actions/robolectric-cache/action.yml, never this block.
+      - name: Cache Robolectric android-all (fetched from Maven Central at test time)
+        uses: ./.github/actions/robolectric-cache
+      # ── end MANAGED-ROBOLECTRIC-CACHE ──
       # The JVM unit test source set. NO EMULATOR: src/test/ runs on the
       # runner's own JVM — only src/androidTest/ needs a device, and that suite
       # has its own workflow. Placed before the assemble so a failing assertion

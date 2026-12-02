@@ -260,6 +260,14 @@ jobs:
             echo "variant=debug" >> "$GITHUB_OUTPUT"
           fi
 
+      # ── MANAGED-ROBOLECTRIC-CACHE: injected by cloud-android-robolectric-cache.py ──
+      # Robolectric downloads android-all from Maven Central at TEST time, into ~/.m2 (no build
+      # cache holds it). Restored here so the unit step fetches nothing; keyed on the app's declared
+      # Robolectric versions and SDK levels. Edit 1_cicd/src/scripts/cloud-android-robolectric-cache.py
+      # and 1_cicd/src/actions/robolectric-cache/action.yml, never this block.
+      - name: Cache Robolectric android-all (fetched from Maven Central at test time)
+        uses: ./.github/actions/robolectric-cache
+      # ── end MANAGED-ROBOLECTRIC-CACHE ──
       # libs:bottomnav's Robolectric suite (AppTopBarTest: the drawer a page supplies, the AI panel, the Settings
       # dropdown, the Cloud Account launch intent, the Configs callback). Same env as the build step: gradle cannot
       # even CONFIGURE this project without the shared signing key. One ABI is enough: the suite is ABI-free.
