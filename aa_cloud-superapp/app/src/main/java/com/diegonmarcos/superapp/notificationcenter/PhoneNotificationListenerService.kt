@@ -40,6 +40,7 @@ class PhoneNotificationListenerService : NotificationListenerService() {
         runCatching {
             for (sbn in activeNotifications.orEmpty()) record(sbn)
         }
+        LiveAlarms.changed() // #2036 an alarm already ringing when the listener connects gets its live card
         // #1965 a fleet app that died while this listener was away left its "Background Apps" card behind: keep only live sources.
         runCatching {
             com.diegonmarcos.superapp.core.BackgroundApps.reconcile(this, activeNotifications.orEmpty()
@@ -50,12 +51,15 @@ class PhoneNotificationListenerService : NotificationListenerService() {
 
     /** #1965 a fleet keep-alive left the shade (its service stopped or its process died): its "Background Apps" card goes too. */
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        // #2036 a ring or snoozed card left the shade (stopped, snoozed, rang again): the Notify page's live card follows.
+        if (sbn != null && LiveAlarms.marked(sbn.notification)) LiveAlarms.changed()
         if (sbn == null || sbn.packageName == packageName) return
         if (!sbn.notification.extras.containsKey(com.diegonmarcos.superapp.core.BackgroundApps.X_MARK)) return
         runCatching { com.diegonmarcos.superapp.core.BackgroundApps.hubRetract(this, sbn.packageName, sbn.id) }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if (sbn != null && LiveAlarms.marked(sbn.notification)) LiveAlarms.changed() // #2036 the live alarm card
         if (sbn != null) com.diegonmarcos.superapp.xray.EngineProfiler.time("notify", "intake") { record(sbn) }
     }
 
@@ -93,6 +97,21 @@ class PhoneNotificationListenerService : NotificationListenerService() {
                     val label = runCatching { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(sbn.packageName, 0)).toString() }.getOrDefault(sbn.packageName)
                     Active(sbn.key, sbn.packageName, label, title, text, sbn.postTime, channel,
                         n.extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString().orEmpty())
+                }
+            }.getOrNull()
+        }
+        /**
+         * #2036 the notifications in the shade that carry the clock lib's mark (a ringing or snoozed alarm of any fleet
+         * app, this one included), with their buttons. Null = the listener is not connected.
+         */
+        fun liveAlarms(): List<LiveAlarms.Posted>? {
+            val c = connected ?: return null
+            return runCatching {
+                c.activeNotifications.orEmpty().mapNotNull { sbn ->
+                    val n = sbn.notification ?: return@mapNotNull null
+                    if (!LiveAlarms.marked(n)) return@mapNotNull null
+                    val label = runCatching { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(sbn.packageName, 0)).toString() }.getOrDefault(sbn.packageName)
+                    LiveAlarms.Posted(sbn.packageName, label, n)
                 }
             }.getOrNull()
         }

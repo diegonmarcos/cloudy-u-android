@@ -779,4 +779,7 @@
     <string name="mesh_cause_cert_trust">The mesh certificate is not trusted by this phone: the handshake was refused, or the chain ends in a user-installed CA. Renew or fix the certificate on the hub (DNS &amp; Caddy); remove a user CA in Android settings.</string>
     <string name="mesh_pv2fact_private_dns">Private DNS</string>
     <string name="mesh_pv2fact_lockdown">Lockdown</string>
+    <!-- #2036 Notify: the live card of an alarm that rings or is snoozed (libs:clock-tools, any fleet app) -->
+    <string name="notify_live_alarm_ringing">Alarm ringing</string>
+    <string name="notify_live_alarm_snoozed">Alarm snoozed</string>
 </resources>
