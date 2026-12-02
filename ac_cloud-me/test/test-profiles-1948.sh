@@ -30,11 +30,10 @@ for u, was in sorted(json.load(open(fx, encoding="utf-8"))["urls"].items()):
 def flat(o):
     for p in o.get("pages", []) or []:
         yield p; yield from flat(p)
-web = next((p for p in flat(secs.get("prof", {})) if p["id"] == "prof-web"), {})
-tabs = [p["id"] for p in web.get("pages", [])]
+tabs = [p["id"] for p in flat(secs.get("prof", {})) if p["id"].startswith("prof-")]   # #2022 direct tabs of the Profiles row
 if tabs != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]: print("R2\tProf > Profiles tabs are %r" % tabs)
-want = {"prof/prof-web/prof-professional": "https://diegonmarcos.com/", "prof/prof-web/prof-linkedin": "https://diegonmarcos.github.io/mySocials/linkedin.html",
-        "prof/prof-web/prof-portfolio": "https://diegonmarcos.github.io/cv_web/", "prof/prof-web/prof-developer": "https://github.com/diegonmarcos", "prof/prof-web/prof-cv": "https://diegonmarcos.github.io/cv_pdf/",
+want = {"prof/prof-professional": "https://diegonmarcos.com/", "prof/prof-linkedin": "https://diegonmarcos.github.io/mySocials/linkedin.html",
+        "prof/prof-portfolio": "https://diegonmarcos.github.io/cv_web/", "prof/prof-developer": "https://github.com/diegonmarcos", "prof/prof-cv": "https://diegonmarcos.github.io/cv_pdf/",
         "pers/pers-profiles/personal": "https://diegonmarcos.github.io/mySocials/"}
 table = {}
 for e in json.load(open(os.path.join(app, "data/web/me-links.json"), encoding="utf-8"))["entries"]:
@@ -58,12 +57,12 @@ out=$(check "$APP"); if [ -z "$out" ]; then ok "R1-R4 the real tree holds"; else
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/app"; mkdir -p "$T/app/data"; cp "$APP/build.json" "$T/app/"; cp -r "$APP/data/web" "$T/app/data/web"; cp -r "$APP/data/ui" "$T/app/data/ui"
   python3 -c "$2" "$T/app"; r=$(check "$T/app"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
-mut "the Portfolio tab (cv_web) is dropped" 'import sys,os;os.remove(sys.argv[1]+"/data/ui/prof/prof-web/prof-portfolio.json")'
-mut "the Developer tab (GitHub profile) is dropped (#1962)" 'import sys,os;os.remove(sys.argv[1]+"/data/ui/prof/prof-web/prof-developer.json")'
-mut "the Developer URL is replaced (#1962)" 'import sys;p=sys.argv[1]+"/data/ui/prof/prof-web/prof-developer.json";s=open(p).read().replace("https://github.com/diegonmarcos","https://example.com/");open(p,"w").write(s)'
-mut "the Professional URL is replaced" 'import sys;p=sys.argv[1]+"/data/ui/prof/prof-web/prof-professional.json";s=open(p).read().replace("https://diegonmarcos.com/","https://example.com/");open(p,"w").write(s)'
-mut "the CV tab shows cv_web again and cv_pdf is lost" 'import sys;p=sys.argv[1]+"/data/ui/prof/prof-web/prof-cv.json";s=open(p).read().replace("cv_pdf","cv_web");open(p,"w").write(s)'
-mut "the old diegonmarcos.com is back on Personal and gone from Prof" 'import sys,os;os.remove(sys.argv[1]+"/data/ui/prof/prof-web/prof-professional.json")'
+mut "the Portfolio tab (cv_web) is dropped" 'import sys,os;os.remove(sys.argv[1]+"/data/ui/prof/prof-portfolio.json")'
+mut "the Developer tab (GitHub profile) is dropped (#1962)" 'import sys,os;os.remove(sys.argv[1]+"/data/ui/prof/prof-developer.json")'
+mut "the Developer URL is replaced (#1962)" 'import sys;p=sys.argv[1]+"/data/ui/prof/prof-developer.json";s=open(p).read().replace("https://github.com/diegonmarcos","https://example.com/");open(p,"w").write(s)'
+mut "the Professional URL is replaced" 'import sys;p=sys.argv[1]+"/data/ui/prof/prof-professional.json";s=open(p).read().replace("https://diegonmarcos.com/","https://example.com/");open(p,"w").write(s)'
+mut "the CV tab shows cv_web again and cv_pdf is lost" 'import sys;p=sys.argv[1]+"/data/ui/prof/prof-cv.json";s=open(p).read().replace("cv_pdf","cv_web");open(p,"w").write(s)'
+mut "the old diegonmarcos.com is back on Personal and gone from Prof" 'import sys,os;os.remove(sys.argv[1]+"/data/ui/prof/prof-professional.json")'
 mut "a tab is renamed away in build.json" 'import sys;p=sys.argv[1]+"/build.json";s=open(p,encoding="utf-8").read().replace("\"id\": \"prof-portfolio\"","\"id\": \"prof-x\"");open(p,"w",encoding="utf-8").write(s)'
 mut "the page cache drops section prof" 'import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));d["ui"]["lnktree_cache"]["sections"]=["proj"];json.dump(d,open(p,"w",encoding="utf-8"))'
 echo "pass=$PASS fail=$FAIL"; [ "$FAIL" -eq 0 ]

@@ -375,10 +375,10 @@
         "health/shop": "pers/shop",
         "health/dossier": "pers/dossier",
         "health/workout": "pers/workout",
-        "experiences/work": "prof/prof-web",
-        "experiences/study": "prof/prof-web",
-        "experiences/cv": "prof/prof-web",
-        "experiences/roadmap": "prof/prof-web",
+        "experiences/work": "prof/prof-professional",
+        "experiences/study": "prof/prof-professional",
+        "experiences/cv": "prof/prof-professional",
+        "experiences/roadmap": "prof/prof-professional",
         "experiences/achieves": "pers/geo",
         "pers/pers-instagram": "pers/ig0",
         "pers/pers-social": "pers/face0",
@@ -390,13 +390,14 @@
         "experiences/by30": "pers/by30",
         "experiences/by40": "pers/by40",
         "experiences/by50": "pers/by50",
-        "socials/socials-professional": "prof/prof-web",
-        "prof/prof-profiles": "prof/prof-web",
-        "prof/professional": "prof/prof-web",
-        "prof/work": "prof/prof-web",
-        "prof/study": "prof/prof-web",
-        "prof/cv": "prof/prof-web",
-        "prof/roadmap": "prof/prof-web",
+        "socials/socials-professional": "prof/prof-professional",
+        "prof/prof-web": "prof/prof-professional",
+        "prof/prof-profiles": "prof/prof-professional",
+        "prof/professional": "prof/prof-professional",
+        "prof/work": "prof/prof-professional",
+        "prof/study": "prof/prof-professional",
+        "prof/cv": "prof/prof-professional",
+        "prof/roadmap": "prof/prof-professional",
         "socials/socials-personal": "pers/ig0",
         "pers/instagram": "pers/ig0",
         "pers/pers-profiles/shelf": "pers/shelf",
@@ -460,9 +461,10 @@
         "icon": "ic_nav_health",
         "nav_mode": "horizontal_two_rows",
         "groups": [
-          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]},
+          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]},
           {"id": "achieves", "label": "Achieves", "icon": "ic_nav_achieves", "pages": ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]},
-          {"id": "refs", "label": "Refs", "icon": "ic_p_identities", "pages": ["shelf", "vinyl", "bar", "menu", "theater", "articles"]}
+          {"id": "refs", "label": "Refs", "icon": "ic_p_identities", "pages": ["shelf", "vinyl", "bar", "menu", "theater", "articles"]},
+          {"id": "connect", "label": "Connect", "icon": "ic_p_identities", "pages": ["dms-top"]}
         ],
         "metrics": [
           {
@@ -907,8 +909,9 @@
         ]
       },
       {
-        "_doc": "#1901 Prof: the section called Experiences became Prof. Two groups on one strip, Profiles | Leaf.y, Nexus.z, Stark.x. Profiles holds Professional (diegonmarcos.com), LinkedIn, Portfolio (cv_web), Developer (the GitHub profile github.com/diegonmarcos, #1962) and CV (the cv_pdf PDF.js viewer page) (prof-web; #1948); Leaf.y, Nexus.z and Stark.x are their published sites embedded by https URL (data/ui/prof/<id>.json). #1937 owner-ordered removal: the page More (prof-profiles) with its subpages Professional, Work and Study (CV, Roadmap) is gone; every old id (page:prof/prof-profiles, professional, work, study, cv, roadmap and the experiences/* ones) resolves to Prof > Profiles (prof-web) through ui.renamed. Personal Archives moved to Pers. Old page:experiences/* and page:lnktree/<prof page> routes resolve through ui.renamed.",
+        "_doc": "#1901 Prof: the section called Experiences became Prof. Two groups on one strip, Profiles | Leaf.y, Nexus.z, Stark.x. Profiles holds Professional (diegonmarcos.com), LinkedIn, Portfolio (cv_web), Developer (the GitHub profile github.com/diegonmarcos, #1962) and CV (the cv_pdf PDF.js viewer page) (prof-web; #1948); Leaf.y, Nexus.z and Stark.x are their published sites embedded by https URL (data/ui/prof/<id>.json). #1937 owner-ordered removal: the page More (prof-profiles) with its subpages Professional, Work and Study (CV, Roadmap) is gone; every old id (page:prof/prof-profiles, professional, work, study, cv, roadmap and the experiences/* ones) resolves to Prof > Profiles (prof-web) through ui.renamed. Personal Archives moved to Pers. Old page:experiences/* and page:lnktree/<prof page> routes resolve through ui.renamed. #2022: Prof is two rows (horizontal_two_rows): Profiles = Professional, LinkedIn, Portfolio, Developer, CV as direct tabs (the former prof-web container is gone; prof/prof-web resolves to prof-professional, files data/ui/prof/prof-<x>.json) over LLCs (group id companies) = Leaf.y, Nexus.z, Stark.x.",
         "id": "prof",
+        "nav_mode": "horizontal_two_rows",
         "label": "Prof",
         "icon": "ic_nav_work",
         "groups": [
@@ -917,12 +920,16 @@
             "label": "Profiles",
             "icon": "badge",
             "pages": [
-              "prof-web"
+              "prof-professional",
+              "prof-linkedin",
+              "prof-portfolio",
+              "prof-developer",
+              "prof-cv"
             ]
           },
           {
             "id": "companies",
-            "label": "Companies",
+            "label": "LLCs",
             "icon": "ic_world",
             "pages": [
               "leafy",
@@ -933,36 +940,29 @@
         ],
         "pages": [
           {
-            "id": "prof-web",
-            "label": "Profiles",
-            "icon": "ic_nav_me",
-            "pages": [
-              {
-                "id": "prof-professional",
-                "label": "Professional",
-                "icon": "ic_world"
-              },
-              {
-                "id": "prof-linkedin",
-                "label": "LinkedIn",
-                "icon": "ic_world"
-              },
-              {
-                "id": "prof-portfolio",
-                "label": "Portfolio",
-                "icon": "ic_world"
-              },
-              {
-                "id": "prof-developer",
-                "label": "Developer",
-                "icon": "ic_world"
-              },
-              {
-                "id": "prof-cv",
-                "label": "CV",
-                "icon": "ic_world"
-              }
-            ]
+            "id": "prof-professional",
+            "label": "Professional",
+            "icon": "ic_world"
+          },
+          {
+            "id": "prof-linkedin",
+            "label": "LinkedIn",
+            "icon": "ic_world"
+          },
+          {
+            "id": "prof-portfolio",
+            "label": "Portfolio",
+            "icon": "ic_world"
+          },
+          {
+            "id": "prof-developer",
+            "label": "Developer",
+            "icon": "ic_world"
+          },
+          {
+            "id": "prof-cv",
+            "label": "CV",
+            "icon": "ic_world"
           },
           {
             "id": "leafy",

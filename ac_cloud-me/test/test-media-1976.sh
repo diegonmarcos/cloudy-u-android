@@ -25,8 +25,8 @@ if media["id"] != "pers-profiles" or media["label"] != "Media": E("M0", "the fir
 tabs = media.get("pages", [])
 if [(t["id"], t["label"]) for t in tabs] != [(i, l) for i, l, _ in ORDER]: E("M1", "Media strip is %r" % [(t["id"], t["label"]) for t in tabs])
 if any(t.get("pages") for t in tabs) or media.get("groups"): E("M2", "Media is not one flat strip (a tab holds pages, or Media has groups)")
-if [g["pages"] for g in pers.get("groups", [])][:1] != [["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]]: E("M3", "Pers rows changed")
-if [(g["label"], g["pages"]) for g in pers.get("groups", [])][2:] != [("Refs", [r[0] for r in REFS])] or len(pers.get("groups", [])) != 3: E("M3", "Pers has no third group Refs (Shelf Vinyl Bar Menu Theater Articles) after Achieves")
+if [g["pages"] for g in pers.get("groups", [])][:1] != [["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]]: E("M3", "Pers rows changed")
+if [(g["label"], g["pages"]) for g in pers.get("groups", [])][2:] != [("Refs", [r[0] for r in REFS]), ("Connect", ["dms-top"])] or len(pers.get("groups", [])) != 4: E("M3", "Pers has no third group Refs (Shelf Vinyl Bar Menu Theater Articles) after Achieves, then Connect (#2022)")
 for i, l, page in ORDER + REFS:
     try: b = J("data/ui/pers/%s%s.json" % ("" if (i, l, page) in REFS else "pers-profiles/", i))
     except Exception: E("M4", "tab %s has no page file" % i); continue
@@ -70,7 +70,7 @@ mut "Media gets groups" "${BJ}M['groups']=[{'id':'x','label':'x','pages':[]}];$W
 mut "a Refs page embeds the wrong page (Vinyl shows Shelf)" 'import json,sys;p=sys.argv[1]+"/data/ui/pers/vinyl.json";d=json.load(open(p));d[0]["url"]=d[0]["url"].replace("vinyl","shelf");json.dump(d,open(p,"w"))'
 mut "the site gets a new page that has no Media tab" "${NJ}n['site_pages'].append('podcast.html');$WN"
 mut "Health moves into Media" "${BJ}M['pages'].append(P['pages'].pop(4));$WB"
-mut "the Refs group is dropped" "${BJ}P['groups'].pop();$WB"
+mut "the Refs group is dropped" "${BJ}P['groups'].pop(-2);$WB"
 mut "Shelf moves back into Media" "${BJ}M['pages'].insert(1,{'id':'shelf','label':'Shelf','icon':'x'});$WB"
 mut "me-links.json forgets a Media tab" 'import json,sys;p=sys.argv[1]+"/data/web/me-links.json";d=json.load(open(p));d["entries"]=[e for e in d["entries"] if e.get("path",[""])[-1]!="dms"];json.dump(d,open(p,"w"))'
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

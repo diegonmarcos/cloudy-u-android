@@ -157,8 +157,7 @@ class AchievesTest {
         assertEquals(listOf("personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd") + tabs + listOf("shelf", "vinyl", "bar", "menu", "theater", "articles"), sub(experiences).map { it.getString("id") })   // #1976 two rows: Profiles | Media Health Astro DD, Achieves | the tabs
         assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"), sub(experiences).map { it.getString("label") })
         // #1937 owner-ordered removal: Prof > More (Professional, Work, Study > CV, Roadmap) is gone; Prof is Profiles (LinkedIn, CV) | Leaf.y, Nexus.z, Stark.x
-        assertEquals(listOf("prof-web", "leafy", "nexus", "stark"), sub(prof).map { it.getString("id") })
-        assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), sub(sub(prof)[0]).map { it.getString("id") })
+        assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv", "leafy", "nexus", "stark"), sub(prof).map { it.getString("id") })   // #2022 the Profiles container is surfaced: its five tabs are direct
         val ids = flat(experiences)
         assertEquals("page ids are unique in Pers, so page:pers/<id> is never ambiguous", ids.size, ids.toSet().size)
         val pids = flat(prof)
@@ -172,7 +171,7 @@ class AchievesTest {
 
     @Test fun `old Study and Achieves routes redirect to a declared Prof or Pers page`() {
         val persIds = flat(experiences).toSet(); val profIds = flat(prof).toSet()
-        val want = mapOf(("study" to null) to ("prof" to "prof-web"), ("study" to "cv") to ("prof" to "prof-web"), ("study" to "roadmap") to ("prof" to "prof-web"),
+        val want = mapOf(("study" to null) to ("prof" to "prof-professional"), ("study" to "cv") to ("prof" to "prof-professional"), ("study" to "roadmap") to ("prof" to "prof-professional"),
             ("achieves" to null) to ("pers" to "geo"), ("achieves" to "personal") to ("pers" to "growth"), ("achieves" to "pursuits") to ("pers" to "endurance"),
             ("achieves" to "international") to ("pers" to "geo"), ("achieves" to "trips") to ("pers" to "geo"), ("achieves" to "experiences") to ("pers" to "endurance"),
             ("achieves" to "geo") to ("pers" to "geo"), ("achieves" to "by30") to ("pers" to "by30"), ("achieves" to "by50") to ("pers" to "by50"))
@@ -181,8 +180,8 @@ class AchievesTest {
             assertTrue(to.second!! in (if (to.first == "pers") persIds else profIds))
         }
         // #1901 the Experiences ids of the layout in between: the Achieves tabs went to Pers; #1937 Work, Study, CV and Roadmap (removed by owner order) resolve to Prof > Profiles
-        for (p in listOf("work", "study", "cv", "roadmap")) assertEquals("prof" to "prof-web", LegacyRoutes.resolve("experiences", p))
-        for (p in listOf("prof-profiles", "professional", "work", "study", "cv", "roadmap")) assertEquals("prof" to "prof-web", LegacyRoutes.resolve("prof", p))
+        for (p in listOf("work", "study", "cv", "roadmap")) assertEquals("prof" to "prof-professional", LegacyRoutes.resolve("experiences", p))
+        for (p in listOf("prof-profiles", "professional", "work", "study", "cv", "roadmap")) assertEquals("prof" to "prof-professional", LegacyRoutes.resolve("prof", p))
         for (p in tabs) assertEquals("pers" to p, LegacyRoutes.resolve("experiences", p))
         assertEquals("pers" to "geo", LegacyRoutes.resolve("experiences", "achieves"))   // #1976 the Achieves container is a row now: its old id opens its first tab
     }

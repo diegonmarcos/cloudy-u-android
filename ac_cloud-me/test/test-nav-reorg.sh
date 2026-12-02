@@ -67,7 +67,7 @@ for gone in ("health", "experiences", "socials"):
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
 if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles")]:
     bad("tree", "Pers is not Media, Health, Astro, DD, Geo, Endurance, Personal Growth, Community, By 30, By 40, By 50 (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"])]:
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["dms-top"])]:   # #2022
     bad("tree", "Pers is not two rows: Profiles | Media Health Astro DD over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976)")
 if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
     bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
@@ -76,11 +76,12 @@ if labels(sub("pers", "health").get("pages", [])) != [("trackers", "Trackers"), 
 if [p["id"] for p in sub("pers", "health", "trackers").get("pages", [])] != ["tracked", "activities", "bodycomp", "hr", "sleep"] or \
    [p["id"] for p in sub("pers", "health", "plan").get("pages", [])] != ["home", "bio", "circadian", "biomarkers", "timeline", "objectives", "matrix", "culinary", "clash", "thermal", "hemo", "shop", "dossier", "workout"]:
     bad("tree", "Pers > Health does not hold the 5 Trackers and 14 Plan pages in their old order")
-if labels(secs.get("prof", {}).get("pages", [])) != [("prof-web", "Profiles"), ("leafy", "Leaf.y"), ("nexus", "Nexus.z"), ("stark", "Stark.x")] or \
-   {g["id"]: g["pages"] for g in secs.get("prof", {}).get("groups", [])} != {"profiles": ["prof-web"], "companies": ["leafy", "nexus", "stark"]}:
-    bad("tree", "Prof is not Profiles (Professional, LinkedIn, Portfolio, Developer, CV) | Leaf.y, Nexus.z, Stark.x (#1937: More is removed by owner order)")
-if [p["id"] for p in sub("prof", "prof-web").get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]:
-    bad("tree", "Prof > Profiles is not Professional | LinkedIn | Portfolio | Developer | CV")
+if labels(secs.get("prof", {}).get("pages", [])) != [("prof-professional", "Professional"), ("prof-linkedin", "LinkedIn"), ("prof-portfolio", "Portfolio"), ("prof-developer", "Developer"), ("prof-cv", "CV"), ("leafy", "Leaf.y"), ("nexus", "Nexus.z"), ("stark", "Stark.x")] or \
+   secs.get("prof", {}).get("nav_mode") != "horizontal_two_rows" or \
+   [(g["id"], g["label"], g["pages"]) for g in secs.get("prof", {}).get("groups", [])] != [("profiles", "Profiles", ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]), ("companies", "LLCs", ["leafy", "nexus", "stark"])]:
+    bad("tree", "Prof is not two rows: Profiles (Professional, LinkedIn, Portfolio, Developer, CV as direct tabs) over LLCs (Leaf.y, Nexus.z, Stark.x) (#2022)")
+if "prof-web" in set(ids(secs.get("prof", {}).get("pages"))) or ren.get("pages", {}).get("prof/prof-web") != "prof/prof-professional":
+    bad("tree", "#2022 the prof-web container is declared again, or prof/prof-web does not resolve to prof/prof-professional")
 for _gone in ("prof-profiles", "professional", "work", "study", "cv", "roadmap"):
     if _gone in set(ids(secs.get("prof", {}).get("pages"))): bad("tree", f"#1937 the removed Prof page {_gone} is declared again")
 PROJ = {"unix": ["superapp", "cloudme", "cloudy"], "cg": ["omniverse", "zirkusverse"], "capital": ["cb", "pm", "finterm"], "hardtech": ["biomed", "cad", "deepxtech"],
@@ -137,7 +138,7 @@ for key, b in sorted(base["pages"].items()):
         if f"{ns}/{np}" != ROW_1976[key]: bad("parity", f"{key} (a row since #1976) resolves to {ns}/{np}, wanted {ROW_1976[key]}")
         continue
     if key in OWNER_REMOVED_1937:
-        if (ns, np) != ("prof", "prof-web"): bad("parity", f"{key} (owner-removed, #1937) resolves to {ns}/{np}, wanted prof/prof-web")
+        if (ns, np) != ("prof", "prof-professional"): bad("parity", f"{key} (owner-removed, #1937) resolves to {ns}/{np}, wanted prof/prof-professional")
         continue
     if ns not in secs:
         bad("parity", f"{key}: its section {ns} is not declared"); continue
@@ -175,7 +176,7 @@ for s in base["sections"]:
         if x not in allextras: bad("parity", f"section {s['id']}: the declaration {x[:110]} is gone")
 # #1937 every id of the removed pages (the 1901 layout ones included) resolves to Prof > Profiles
 for _old in ("prof/prof-profiles", "prof/professional", "prof/work", "prof/study", "prof/cv", "prof/roadmap"):
-    if ren.get("pages", {}).get(_old) != "prof/prof-web": bad("renamed", f"ui.renamed.pages has no alias {_old} -> prof/prof-web (#1937)")
+    if ren.get("pages", {}).get(_old) != "prof/prof-professional": bad("renamed", f"ui.renamed.pages has no alias {_old} -> prof/prof-professional (#1937, #2022)")
 if os.path.isdir(os.path.join(app, "data/ui/prof/prof-profiles")): bad("parity", "data/ui/prof/prof-profiles is back (#1937 removed it)")
 # the bar: every old bar section is a bar section of the new tree
 for i in base["bottom_nav"]:
@@ -189,7 +190,7 @@ if [i for i in _pp if i in _old5] != _old5: bad("parity", f"a prior Pers Profile
 if [i for i in _pp[:_pp.index("dd") + 1] if i not in _old5] != ["personal-hub", "social"]: bad("parity", f"the Profiles row gained something other than personal-hub + social: {_pp}")
 if _pp[:7] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]: bad("parity", f"Profiles order is {_pp[:7]}")
 _grp = [g for g in secs["pers"]["groups"] if g["id"] == "profiles"][0]["pages"]
-if _grp != _pp[:7]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
+if _grp != [i for i in _pp[:7] if i != "dms-top"]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
 if [p["label"] for p in secs["pers"]["pages"][:7]] != ["Personal", "DMs", "Media", "Social", "Health", "Astro", "DD"]: bad("parity", "Profiles labels are not Personal | DMs | Media | Social | Health | Astro | DD")
 _hub = json.load(open(os.path.join(app, "data/ui/pers/personal-hub.json"), encoding="utf-8"))
 _tg = [l["target"] for b in _hub for l in b.get("links", [])]
@@ -198,7 +199,7 @@ _so = json.load(open(os.path.join(app, "data/ui/pers/social.json"), encoding="ut
 if _so.get("url") != "https://diegonmarcos.github.io/mySocials/social.html?nav=profiles": bad("parity", "social does not embed the mySocials social.html https URL")
 # #2013 Refs: Shelf | Vinyl | Bar | Menu | Theater MOVED out of Media into the third Pers group (after Achieves), plus Articles (the GONZO archive); nothing dropped
 _refs = ["shelf", "vinyl", "bar", "menu", "theater", "articles"]
-if [g["id"] for g in secs["pers"]["groups"]] != ["profiles", "achieves", "refs"] or [g["pages"] for g in secs["pers"]["groups"]][2] != _refs: bad("parity", "Pers has no third group Refs (shelf vinyl bar menu theater articles) after Achieves")
+if [g["id"] for g in secs["pers"]["groups"]] != ["profiles", "achieves", "refs", "connect"] or [g["pages"] for g in secs["pers"]["groups"]][2] != _refs: bad("parity", "Pers has no third group Refs (shelf vinyl bar menu theater articles) after Achieves")
 if [i for i in _refs[:5] if i in [p["id"] for p in secs["pers"]["pages"][2].get("pages", [])]] or any(not os.path.exists(os.path.join(app, "data/ui/pers", i + ".json")) for i in _refs) or any(os.path.exists(os.path.join(app, "data/ui/pers/pers-profiles", i + ".json")) for i in _refs[:5]): bad("parity", "a Refs page is still listed in Media or its file is missing (moved, not copied or dropped)")
 for _i in _refs[:5]:
     if resolve("pers", "pers-profiles/" + _i) != ("pers", _i): bad("parity", f"the old Media path of {_i} does not resolve through ui.renamed")
@@ -241,10 +242,10 @@ SITES = {  # tile -> (page file, the url it embeds)
     "Prof > Nexus.z": ("data/ui/prof/nexus.json", "https://diegonmarcos.github.io/nexus/"),
     "Prof > Stark.x": ("data/ui/prof/stark.json", "https://diegonmarcos.github.io/stark/"),
     "Pers > Media > Personal": ("data/ui/pers/pers-profiles/personal.json", "https://diegonmarcos.github.io/mySocials/"),
-    "Prof > Profiles > Professional": ("data/ui/prof/prof-web/prof-professional.json", "https://diegonmarcos.com/"),
-    "Prof > Profiles > Portfolio": ("data/ui/prof/prof-web/prof-portfolio.json", "https://diegonmarcos.github.io/cv_web/"),
-    "Prof > Profiles > Developer": ("data/ui/prof/prof-web/prof-developer.json", "https://github.com/diegonmarcos"),
-    "Prof > Profiles > CV": ("data/ui/prof/prof-web/prof-cv.json", "https://diegonmarcos.github.io/cv_pdf/"),
+    "Prof > Profiles > Professional": ("data/ui/prof/prof-professional.json", "https://diegonmarcos.com/"),
+    "Prof > Profiles > Portfolio": ("data/ui/prof/prof-portfolio.json", "https://diegonmarcos.github.io/cv_web/"),
+    "Prof > Profiles > Developer": ("data/ui/prof/prof-developer.json", "https://github.com/diegonmarcos"),
+    "Prof > Profiles > CV": ("data/ui/prof/prof-cv.json", "https://diegonmarcos.github.io/cv_pdf/"),
     "Pers > Media > ig0": ("data/ui/pers/pers-profiles/ig0.json", "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"),
     "Pers > Media > ig1": ("data/ui/pers/pers-profiles/ig1.json", "https://diegonmarcos.github.io/mySocials/instagram-diegocmarcos_.html"),
     "Pers > Media > ig2": ("data/ui/pers/pers-profiles/ig2.json", "https://diegonmarcos.github.io/mySocials/instagram-diegonmarcos.html"),
@@ -340,6 +341,12 @@ mutant tree "the VCards group is dropped (#2019)" "$J \"$BJ;S['lnktree']['groups
 mutant tree "Pers is back before Proj (#2019 row order)" "$J \"$BJ;g=S['lnktree']['groups'];g.insert(2,g.pop());$W_\""
 mutant tree "a vCard page embeds another URL (#2019)" "sed -i 's#vcard-personal.html#vcard-professional.html#' data/ui/lnktree/lt-vcard-personal.json"
 mutant renamed "the QR Codes alias is gone (#2019)" "$J \"$BJ;U['renamed']['pages'].pop('lnktree/qrcode');$W_\""
+mutant tree "Prof is one row again (#2022)" "$J \"$BJ;S['prof'].pop('nav_mode');$W_\""
+mutant tree "Companies is not relabelled LLCs (#2022)" "$J \"$BJ;S['prof']['groups'][1]['label']='Companies';$W_\""
+mutant tree "the Profiles container is back (#2022)" "$J \"$BJ;S['prof']['pages'].insert(0,{'id':'prof-web','label':'Profiles','icon':'ic_nav_me'});$W_\""
+mutant tree "the old prof-web container route stops resolving (#2022)" "$J \"$BJ;U['renamed']['pages'].pop('prof/prof-web');$W_\""
+mutant tree "DMs is back in the Pers Profiles row (#2022)" "$J \"$BJ;S['pers']['groups'][0]['pages'].insert(1,'dms-top');$W_\""
+mutant tree "the Pers Connect row is dropped (#2022)" "$J \"$BJ;S['pers']['groups'].pop();$W_\""
 mutant tree "Prof > More is declared again (#1937)" "$J \"$BJ;S['prof']['pages'].insert(1,{'id':'prof-profiles','label':'More','icon':'ic_nav_me'});$W_\""
 mutant parity "a Health plan page's content is changed" "sed -i 's/\"page\": \"circadian\"/\"page\": \"circadian2\"/' data/ui/pers/health/plan/circadian.json"
 mutant parity "a Health tracker page file is lost" "rm data/ui/pers/health/trackers/sleep.json; $J \"$BJ;h=[p for p in S['pers']['pages'] if p['id']=='health'][0];h['pages'][0]['pages']=[p for p in h['pages'][0]['pages'] if p['id']!='sleep'];$W_\""
@@ -357,7 +364,7 @@ mutant renamed "a rename names a page that does not exist" "$J \"$BJ;U['renamed'
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
 mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/pers-profiles/orkut.json; $J \"$BJ;S['pers']['pages'][2]['pages'].pop();$W_\""
-mutant parity "the Refs group is dropped" "$J \"$BJ;S['pers']['groups'].pop();$W_\""
+mutant parity "the Refs group is dropped" "$J \"$BJ;S['pers']['groups'].pop(2);$W_\""
 mutant parity "Articles is dropped from Refs" "$J \"$BJ;S['pers']['groups'][2]['pages'].pop();$W_\""
 mutant parity "a moved page (Shelf) is copied back into the old Media folder" "cp data/ui/pers/shelf.json data/ui/pers/pers-profiles/shelf.json"
 mutant parity "Articles embeds another page" "sed -i 's#mySocials/articles.html#mySocials/shelf.html#' data/ui/pers/articles.json"

@@ -12,9 +12,10 @@ app = sys.argv[1]; J = lambda p: json.load(open(os.path.join(app, p), encoding="
 def E(c, m): print("%s\t%s" % (c, m))
 pers = [s for s in J("build.json")["ui"]["sections"] if s["id"] == "pers"][0]
 row = pers["groups"][0]
-if row["label"] != "Profiles" or row["pages"] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]: E("D1", "Profiles row is %r, want Personal hub, DMs, Media, Social, Health, Astro, DD" % row["pages"])
+if row["label"] != "Profiles" or row["pages"] != ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]: E("D1", "Profiles row is %r, want Personal hub, Media, Social, Health, Astro, DD (#2022: DMs moved to Connect)" % row["pages"])
+if [(g["label"], g["pages"]) for g in pers["groups"][3:]] != [("Connect", ["dms-top"])] or len(pers["groups"]) != 4: E("D6", "#2022 Pers has no fourth group Connect [dms-top] after Refs")
 byid = {p["id"]: p for p in pers["pages"]}
-if [byid[i]["label"] for i in row["pages"] if i in byid] != ["Personal", "DMs", "Media", "Social", "Health", "Astro", "DD"]: E("D2", "row labels are not Personal | DMs | Media | Social | Health | Astro | DD")
+if [byid[i]["label"] for i in row["pages"] if i in byid] != ["Personal", "Media", "Social", "Health", "Astro", "DD"]: E("D2", "row labels are not Personal | Media | Social | Health | Astro | DD")
 try: b = J("data/ui/pers/dms-top.json")
 except Exception: E("D3", "dms-top has no page file"); b = [{}]
 if not str(b[0].get("url", "")).startswith("https://diegonmarcos.github.io/mySocials/dms.html"): E("D3", "DMs does not embed dms.html (%r)" % b[0].get("url"))
@@ -30,6 +31,8 @@ mut() { rm -rf "$T/app"; mkdir -p "$T/app/data/web"; cp "$APP/build.json" "$T/ap
 BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));P=[s for s in d["ui"]["sections"] if s["id"]=="pers"][0];G=P["groups"][0]["pages"];'
 WB='json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 mut "DMs is moved after Media" "${BJ}G.append(G.pop(0));$WB"
+mut "DMs is back in the Profiles row (#2022)" "${BJ}G.insert(1,'dms-top');$WB"
+mut "the Connect group is dropped (#2022)" "${BJ}P['groups'].pop();$WB"
 mut "DMs is dropped from the row" "${BJ}G.pop(0);$WB"
 mut "Astro is dropped from the row" "${BJ}G.remove('astro');$WB"
 mut "DD and Astro swap" "${BJ}i=G.index('astro');G[i],G[i+1]=G[i+1],G[i];$WB"

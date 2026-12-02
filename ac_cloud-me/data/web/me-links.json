@@ -977,7 +977,6 @@
         "pointer": "/slides/0/sections/1/links/0/url"
       },
       "path": [
-        "prof-web",
         "prof-professional"
       ],
       "url": "https://diegonmarcos.com/",
@@ -993,7 +992,6 @@
         "literal": "https://diegonmarcos.github.io/mySocials/linkedin.html"
       },
       "path": [
-        "prof-web",
         "prof-linkedin"
       ],
       "url": "https://diegonmarcos.github.io/mySocials/linkedin.html",
@@ -1009,7 +1007,6 @@
         "overlay": "cv_web"
       },
       "path": [
-        "prof-web",
         "prof-portfolio"
       ],
       "url": "https://diegonmarcos.github.io/cv_web/",
@@ -1024,7 +1021,6 @@
         "literal": "https://github.com/diegonmarcos"
       },
       "path": [
-        "prof-web",
         "prof-developer"
       ],
       "url": "https://github.com/diegonmarcos",
@@ -1040,7 +1036,6 @@
         "overlay": "cv_pdf"
       },
       "path": [
-        "prof-web",
         "prof-cv"
       ],
       "url": "https://diegonmarcos.github.io/cv_pdf/",

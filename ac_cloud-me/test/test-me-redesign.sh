@@ -218,10 +218,9 @@ _lt = secs.get("lnktree", {})   # #1901 correction: the Lnktree bottom-nav entry
 if "lnktree" not in ui.get("bottom_nav", []) or [p["id"] for p in _lt.get("pages", [])] != ["lt-" + x for x in ["lnktree-site", "professional", "leafy", "nexus", "stark", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front", "qrcode", "vcard-personal", "vcard-professional", "personal", "social", "health", "dd", "astro"]]:
     bad("pages", "the Lnktree bottom-nav entry with its nineteen pages (#2019) is missing")
 _pf = secs.get("prof", {})
-if [p["id"] for p in _pf.get("pages", [])] != ["prof-web", "leafy", "nexus", "stark"] or \
-   [p["id"] for p in (_pf.get("pages") or [{}])[0].get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"] or \
-   {g["id"]: g["pages"] for g in _pf.get("groups", [])} != {"profiles": ["prof-web"], "companies": ["leafy", "nexus", "stark"]}:
-    bad("pages", "Prof is not Profiles (Professional, LinkedIn, Portfolio, Developer, CV) | Leaf.y, Nexus.z, Stark.x (#1937: More, with Professional, Work and Study, removed by owner order)")
+if [p["id"] for p in _pf.get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"] + ["leafy", "nexus", "stark"] or \
+   {g["id"]: g["pages"] for g in _pf.get("groups", [])} != {"profiles": ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"], "companies": ["leafy", "nexus", "stark"]}:
+    bad("pages", "Prof is not Profiles (Professional, LinkedIn, Portfolio, Developer, CV) | LLCs (Leaf.y, Nexus.z, Stark.x) (#2022 two rows; #1937 More removed)")
 _pj = secs.get("proj", {})
 if [p["id"] for p in _pj.get("pages", [])] != ["pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"]:
     bad("pages", "Proj pages are not Home, Unix, CG, Capital, Hardtech, Wiki, Projects, 42 (#1914)")
