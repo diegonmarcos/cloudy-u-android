@@ -384,6 +384,48 @@
       "sot_url": "https://linktree.diegonmarcos.com/"
     },
     {
+      "id": "lnktree-qrcode",
+      "section": "lnktree",
+      "kind": "site",
+      "label": "QR Codes",
+      "source": {
+        "literal": "https://linktree.diegonmarcos.com/qrcode.html"
+      },
+      "path": [
+        "lt-qrcode"
+      ],
+      "url": "https://linktree.diegonmarcos.com/qrcode.html",
+      "sot_url": "https://linktree.diegonmarcos.com/qrcode.html"
+    },
+    {
+      "id": "lnktree-vcard-personal",
+      "section": "lnktree",
+      "kind": "site",
+      "label": "VCard Personal",
+      "source": {
+        "literal": "https://linktree.diegonmarcos.com/vcard-personal.html"
+      },
+      "path": [
+        "lt-vcard-personal"
+      ],
+      "url": "https://linktree.diegonmarcos.com/vcard-personal.html",
+      "sot_url": "https://linktree.diegonmarcos.com/vcard-personal.html"
+    },
+    {
+      "id": "lnktree-vcard-professional",
+      "section": "lnktree",
+      "kind": "site",
+      "label": "VCard Professional",
+      "source": {
+        "literal": "https://linktree.diegonmarcos.com/vcard-professional.html"
+      },
+      "path": [
+        "lt-vcard-professional"
+      ],
+      "url": "https://linktree.diegonmarcos.com/vcard-professional.html",
+      "sot_url": "https://linktree.diegonmarcos.com/vcard-professional.html"
+    },
+    {
       "id": "proj-unix-superapp",
       "section": "proj",
       "kind": "site",

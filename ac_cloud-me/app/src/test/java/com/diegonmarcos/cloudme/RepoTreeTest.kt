@@ -130,10 +130,10 @@ class RepoTreeTest {
 
     // ---- guards
 
-    @Test fun `the Proj row sits below Pers and its areas are the registry areas in registry order`() {
+    @Test fun `the Proj row sits after Prof (#2019: VCards and Pers follow it) and its areas are the registry areas in registry order`() {
         val groups = lnktree.getJSONArray("groups").objects()
-        assertEquals(listOf("lnktree", "prof", "pers", "proj"), groups.map { it.getString("id") })
-        val proj = groups.last()
+        assertEquals(listOf("lnktree", "prof", "proj", "vcards", "pers"), groups.map { it.getString("id") })
+        val proj = groups.first { it.getString("id") == "proj" }
         assertEquals("Proj", proj.getString("label"))
         assertEquals(config.group, proj.getString("id"))
         val rowPages = strings(proj.getJSONArray("pages"))

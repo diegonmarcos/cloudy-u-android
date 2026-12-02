@@ -41,4 +41,9 @@ if grep -nE '604800|TimeUnit\.DAYS|\b7 \* |\b7L\b|ttlMs = [0-9]|newFixedThreadPo
   bad "a cache number is hard-coded in Kotlin (it belongs in build.json::ui.lnktree_cache)"
 fi
 
+# #2019 black icons in the app: cached copies taken before the site's #2002 lite-mode icon fix are served for ttl_days with no live compare; cache_version must be >= 2019 (wipes them once)
+cv_ok() { jq -e '(.ui.lnktree_cache.cache_version | tonumber) >= 2019' "$1" >/dev/null 2>&1; }
+cv_ok "$J" || bad "ui.lnktree_cache.cache_version is below 2019: copies cached before the #2002 icon fix would keep their black icons (bump it)"
+# mutation: the old value must be red
+T=$(mktemp); jq '.ui.lnktree_cache.cache_version="1957"' "$J" > "$T"; if cv_ok "$T"; then bad "mutation stayed green: cache_version 1957"; fi; rm -f "$T"
 [ "$n" -eq 0 ] && echo "PASS  Lnktree cache declaration" || { echo "$n failure(s)"; exit 1; }
