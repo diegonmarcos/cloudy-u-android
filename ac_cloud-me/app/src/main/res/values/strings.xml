@@ -47,4 +47,18 @@
     <string name="canvas_link">Link</string>
     <string name="canvas_group">Group</string>
     <string name="canvas_empty">This canvas has no nodes.</string>
+    <!-- #2035 a link of an embedded page that no app opens, the Back control of a page left from an embedded one, and the Websites QR cards -->
+    <string name="ext_link_no_app">No app on this phone opens this link.</string>
+    <string name="ext_link_copy">Copy</string>
+    <string name="ext_link_copied">Copied</string>
+    <string name="ext_link_close">Close</string>
+    <string name="web_back">Back</string>
+    <string name="qr_open">Open</string>
+    <string name="qr_copy">Copy</string>
+    <string name="qr_copied">Copied</string>
+    <string name="qr_download">Download</string>
+    <string name="qr_saved">Saved to Downloads: %1$s</string>
+    <string name="qr_save_failed">The QR code could not be saved.</string>
+    <string name="qr_code_of">QR code of %1$s</string>
+    <string name="qr_no_link">This link is not declared.</string>
 </resources>

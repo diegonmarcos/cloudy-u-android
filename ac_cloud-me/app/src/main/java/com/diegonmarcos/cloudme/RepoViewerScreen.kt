@@ -201,8 +201,11 @@ private fun open(ctx: Context, url: String) { runCatching { ctx.startActivity(In
 @Composable
 private fun HtmlView(html: String, ref: RepoViews.Ref, modifier: Modifier) {
     val ctx = LocalContext.current
+    // #2035 a link of the README that is not a web page (mailto:, tel:, ...) goes to Android through ExternalLinks; one no app opens is shown with Copy
+    var noApp by remember(ref) { mutableStateOf<String?>(null) }
+    androidx.compose.foundation.layout.Box(modifier) {
     AndroidView(
-        modifier = modifier.testTag(RepoViewerTags.HTML),
+        modifier = Modifier.fillMaxSize().testTag(RepoViewerTags.HTML),
         factory = { c ->
             WebView(c).apply {
                 settings.javaScriptEnabled = false
@@ -211,7 +214,8 @@ private fun HtmlView(html: String, ref: RepoViews.Ref, modifier: Modifier) {
                 setBackgroundColor(0xFFFFFFFF.toInt())
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
-                        request?.url?.toString()?.let { if (it.startsWith("http")) open(ctx, it) }
+                        // the README never navigates in place: a web link opens in the browser, any other scheme in its app (never loaded here)
+                        request?.url?.toString()?.let { if (it.startsWith("http")) open(ctx, it) else ExternalLinks.override(null, it, launch = ExternalLinks.starter(ctx)) { u -> noApp = u } }
                         return true
                     }
                 }
@@ -220,6 +224,8 @@ private fun HtmlView(html: String, ref: RepoViews.Ref, modifier: Modifier) {
         },
         onRelease = { it.stopLoading(); it.destroy() },
     )
+    noApp?.let { ExternalLinkNotice(it, { noApp = null }, Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) }
+    }
 }
 
 /** A file that could not be shown: the exact URL, the HTTP status or exception, what it means, and Retry. */

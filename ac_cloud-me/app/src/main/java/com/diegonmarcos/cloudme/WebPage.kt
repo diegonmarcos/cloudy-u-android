@@ -11,6 +11,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.testTag
@@ -110,6 +115,19 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
     // the WebView's own background is the app's near-black (0xFF0B0414), so a failed main frame used to read as a black screen with nothing on it.
     var loadError by remember(url, pageId) { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(loadError) { if (loadError != null) collapse?.restore() }   // the top bar and the strips come back with the error
+    // #2035 a link no app on the phone opens (ExternalLinks): shown over the page with Copy; the page itself stays as it was
+    var noApp by remember(url, pageId) { mutableStateOf<String?>(null) }
+    // #2035 the address the WebView shows now: a page reached FROM the declared one (DMs > VCard > Open) gets a visible Back control
+    val home = if (url.startsWith("https://")) url else CloudWeb.assetUrl(url)
+    var currentUrl by remember(url) { mutableStateOf<String?>(null) }
+    val goHome: () -> Unit = {
+        web.value?.let { w ->
+            val list = w.copyBackForwardList()
+            val n = WebBack.steps((0 until list.size).map { list.getItemAtIndex(it).url }, list.currentIndex, home)
+            loadError = null; noApp = null
+            if (w.canGoBackOrForward(n)) w.goBackOrForward(n) else if (w.canGoBack()) w.goBack()
+        }
+    }
     val retry: () -> Unit = { loadError = null; refreshing = false; web.value?.let { w -> if (url.startsWith("https://")) w.loadUrl(url) else w.reload() } ?: run { generation++ } }
     androidx.compose.runtime.LaunchedEffect(refreshing) { if (refreshing) { kotlinx.coroutines.delay(20_000); refreshing = false } }
     // #1911 the WebView is bound to its page's URL: a tab switch builds a new one (it used to keep the previous tab's page and client)
@@ -146,6 +164,11 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
                         return true
                     }
 
+                    // #2035 a link that is not a web page (mailto:, tel:, sms:, whatsapp:, tg:, intent:, market:, ...) or that belongs to an app (wa.me, t.me) goes to Android,
+                    // never into the WebView, which can only fail it with net::ERR_UNKNOWN_URL_SCHEME
+                    override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean =
+                        ExternalLinks.override(view, request?.url?.toString()) { noApp = it }
+
                     override fun shouldInterceptRequest(view: WebView?, request: android.webkit.WebResourceRequest?): android.webkit.WebResourceResponse? =
                         // #1771 the script-blocking font stylesheet of the bundled pages is answered at once (FontSheetGate)
                         if (request != null && FontSheetGate.blocks(request.url.host, request.url.path)) FontSheetGate.emptySheet()
@@ -154,6 +177,19 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
                     // #1911 the emulator walk reads these from logcat: a main-frame error is MAINFRAME_ERROR, a loaded page MAINFRAME_OK with its title
                     override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
                         if (request?.isForMainFrame != true && request != null) android.util.Log.w("CloudMeWeb", "SUBRES_ERROR page=$pageId url=${request.url} err=${error?.errorCode}:${error?.description}")   // #1957 the reason behind a broken image
+                        // #2035 a navigation the override never saw (it is not asked for every kind of load) and the WebView refused for its scheme: the same hand-over,
+                        // the page left behind is restored and no error panel is drawn for it
+                        if (request?.isForMainFrame == true && WebBack.refusedScheme(error?.errorCode, request.url?.toString())) {
+                            android.util.Log.w("CloudMeWeb", "MAINFRAME_SCHEME page=$pageId scheme=${ExternalLinks.scheme(request.url.toString())}")
+                            refreshing = false
+                            val restore = { view?.post { if (view.canGoBack()) view.goBack() else view.loadUrl(home) }; Unit }
+                            when (val o = ExternalLinks.handle(request.url.toString(), launch = ExternalLinks.starter(ctx))) {
+                                is ExternalLinks.Outcome.Fallback -> { view?.post { view.loadUrl(o.url) } }
+                                is ExternalLinks.Outcome.Unhandled -> { noApp = o.url; restore() }
+                                else -> restore()
+                            }
+                            return
+                        }
                         if (request?.isForMainFrame == true) {
                             android.util.Log.e("CloudMeWeb", "MAINFRAME_ERROR page=$pageId url=${request.url} err=${error?.description}")
                             if (url.startsWith("https://")) { refreshing = false; loadError = WebLoadState.describe(error?.description?.toString(), null) }
@@ -215,10 +251,12 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
                         view?.let { if (inject.isNotBlank()) pushProfile(it, ctx, inject) }
                         view?.saveState(saved)
                         canGoBack = view?.canGoBack() == true
+                        currentUrl = view?.url ?: url
                     }
 
                     override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                         canGoBack = view?.canGoBack() == true
+                        currentUrl = url
                     }
                 }
                 if (inject.isNotBlank()) addJavascriptInterface(object {
@@ -244,6 +282,7 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
                 // the scroll bridge must exist BEFORE the first load: a JavaScript interface added later only reaches pages loaded after it
                 com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(this, collapse)
                 canGoBack = canGoBack()
+                currentUrl = this.url   // a kept WebView may come back on a page it was left on
                 if (!fresh) {
                     onResume()
                     // #2023 a KEPT WebView comes back exactly as it was left and nothing loads again, and the error state of the visit that left it is gone
@@ -300,7 +339,61 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
         if (updatedNote) androidx.compose.material3.Text("Updated", color = androidx.compose.ui.graphics.Color(0xFFB8B3C7), style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
             modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).background(androidx.compose.ui.graphics.Color(0xCC0B0414)).padding(horizontal = 8.dp, vertical = 2.dp).testTag("me:web:updated"))
         loadError?.let { WebLoadErrorPanel(it, retry, Modifier.fillMaxSize()) }
+        // #2035 Back, top left: only on a page reached from the declared one (system Back walks the same history, one step)
+        if (WebBack.show(canGoBack, home, currentUrl)) WebBackButton(goHome, Modifier.align(androidx.compose.ui.Alignment.TopStart))
+        noApp?.let { ExternalLinkNotice(it, { noApp = null }, Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) }
     }
+    }
+}
+
+/**
+ * #2035 the Back control of an embedded page, pure and unit-tested. A page file declares ONE address; a link of it may open another page in the
+ * same WebView (Pers > DMs > VCard > Open shows the vCard page). Such a page had no visible way back. [show]: the WebView has history AND shows
+ * another page than the declared one (query and fragment are not a page, nor is a trailing index.html). [steps]: how far back the declared page is.
+ */
+object WebBack {
+    /** The page an address names: scheme, host and path, lower-case host, no query, no fragment, no trailing slash or index.html; null when it is not a web page. */
+    fun pageKey(u: String?): String? {
+        val s = u?.trim().orEmpty()
+        val scheme = ExternalLinks.scheme(s)
+        if (scheme != "https" && scheme != "http") return null
+        val rest = s.substring(scheme.length + 1).substringBefore('#').substringBefore('?').removePrefix("//")
+        val host = rest.substringBefore('/').lowercase()
+        val path = rest.substringAfter('/', "").removeSuffix("index.html").trimEnd('/')
+        return if (host.isBlank()) null else "$scheme://$host/$path"
+    }
+
+    /** True when [current] is a web page other than [home]; a blank or non-web address (about:blank while loading) is not "away". */
+    fun away(home: String, current: String?): Boolean {
+        val c = pageKey(current) ?: return false
+        return c != pageKey(home)
+    }
+
+    fun show(canGoBack: Boolean, home: String, current: String?): Boolean = canGoBack && away(home, current)
+
+    /** The (negative) number of history steps from entry [current] back to the nearest entry showing [home]; one step back when the history holds none. */
+    fun steps(history: List<String?>, current: Int, home: String): Int {
+        val h = pageKey(home)
+        for (i in (current - 1).coerceAtMost(history.size - 1) downTo 0) if (h != null && pageKey(history[i]) == h) return i - current
+        return -1
+    }
+
+    /** A main-frame error that only says "this is not a scheme a WebView loads" (ERROR_UNSUPPORTED_SCHEME, net::ERR_UNKNOWN_URL_SCHEME) for a link ExternalLinks hands to Android. */
+    fun refusedScheme(errorCode: Int?, url: String?): Boolean =
+        errorCode == WebViewClient.ERROR_UNSUPPORTED_SCHEME && ExternalLinks.classify(url).let { it == ExternalLinks.Kind.EXTERNAL || it == ExternalLinks.Kind.INTENT }
+}
+
+/** #2035 the round Back arrow drawn over the top-left corner of an embedded page. */
+@Composable
+internal fun WebBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = androidx.compose.foundation.shape.CircleShape
+    val label = androidx.compose.ui.res.stringResource(R.string.web_back)
+    androidx.compose.foundation.layout.Box(
+        modifier.padding(8.dp).size(40.dp).clip(shape).background(androidx.compose.ui.graphics.Color(0xF21F1830)).border(1.dp, androidx.compose.ui.graphics.Color(0xFF4A3F66), shape)
+            .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onBack).testTag("me:web:back"),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = label, tint = androidx.compose.ui.graphics.Color.White)
     }
 }
 

@@ -102,6 +102,13 @@ def uiSettings        = (buildJson.ui.settings ?: []).join(',')
     }
 }
 def uiExternalAppsB64 = b64(buildJson.ui.external_apps ?: [])
+// #2035 ui.external_links: the https hosts whose links belong to an installed app (wa.me, t.me, ...), read by ExternalLinks. A link of an
+// embedded page that is not a web page never loads in the WebView; a host without a dot is a typo and fails the build.
+def uiExternalLinks = buildJson.ui.external_links ?: [:]
+(uiExternalLinks.app_hosts ?: []).each { h ->
+    if (!(h ==~ /[a-z0-9-]+(\.[a-z0-9-]+)+/)) throw new GradleException("ui.external_links.app_hosts holds '${h}', which is not a lower-case host name")
+}
+def uiExternalLinksB64 = b64([app_hosts: uiExternalLinks.app_hosts ?: []])
 // Configs > Perms: the whole ui.permissions declaration (catalogue ids, install-time list, Health Connect set), read by MePerms.
 def uiPermissionsB64  = b64(buildJson.ui.permissions ?: [:])
 def profile           = buildJson.ui.profile_default ?: [:]
@@ -270,6 +277,7 @@ android {
         buildConfigField "String", "UI_DEFAULT_SECTION",   "\"${uiDefaultSection}\""
         buildConfigField "String", "UI_SETTINGS",          "\"${uiSettings}\""
         buildConfigField "String", "UI_EXTERNAL_APPS_B64", "\"${uiExternalAppsB64}\""
+        buildConfigField "String", "UI_EXTERNAL_LINKS_B64", "\"${uiExternalLinksB64}\""
         buildConfigField "String", "UI_PERMISSIONS_B64", "\"${uiPermissionsB64}\""
         buildConfigField "String", "UI_REPO_TREE_B64",     "\"${uiRepoTreeB64}\""
         buildConfigField "String", "UI_LNKTREE_CACHE_B64", "\"${uiLnktreeCacheB64}\""

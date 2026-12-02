@@ -338,6 +338,19 @@
         "package": "com.diegonmarcos.cloudaccount"
       }
     ],
+    "external_links": {
+      "_doc": "#2035 where a link tapped inside an embedded page goes (ExternalLinks.kt, asked by every WebView client of the app). A WebView loads http(s) only: a mailto:, tel:, sms:, whatsapp:, tg:, viber:, market: or intent: link failed the page with net::ERR_UNKNOWN_URL_SCHEME. Any scheme that is not a web one is handed to Android (an intent: URI is parsed and made safe first; with no app its fallback URL loads, and with none a message with Copy is shown). app_hosts: the https hosts whose links belong to an installed app; such a link is offered to that app (never to a browser) and loads in the WebView only when no app takes it. A subdomain of a listed host matches.",
+      "app_hosts": [
+        "wa.me",
+        "api.whatsapp.com",
+        "chat.whatsapp.com",
+        "t.me",
+        "telegram.me",
+        "ig.me",
+        "m.me",
+        "signal.me"
+      ]
+    },
     "bottom_nav": [
       "prof",
       "proj",
