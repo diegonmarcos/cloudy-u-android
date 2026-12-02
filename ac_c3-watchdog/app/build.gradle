@@ -84,6 +84,9 @@ android {
         buildConfig = true
         compose = true
     }
+
+    // #2045 the hide-on-scroll test renders the real MainActivity under Robolectric (the libs:bottomnav test stack)
+    testOptions { unitTests { includeAndroidResources = true } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -118,4 +121,10 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'
+
+    // #2045 the JVM suite (build.json::tests.unit): the dashboard's hide-on-scroll test, Robolectric + the Compose test rule
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+    testImplementation platform('androidx.compose:compose-bom:2025.11.01')
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
 }
