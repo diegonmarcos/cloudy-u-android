@@ -82,7 +82,7 @@ if [ -n "$out" ]; then echo "$out" | sed 's/^/FAIL  /'; n=1; fi
 mut() { # name, python mutation, expected key
   T="$(mktemp -d)"; mkdir -p "$T/app/src/main/java/com/diegonmarcos"; cp build.json "$T/"; cp -r app/src/main/java/com/diegonmarcos/cloudme "$T/app/src/main/java/com/diegonmarcos/"
   python3 -I -c "$2" "$T"
-  if check "$T" | grep -q "^$3"; then :; else echo "FAIL  mutation stayed green: $1 (wanted $3)"; n=1; fi
+  if grep -q "^$3" <<<"$(check "$T")"; then :; else echo "FAIL  mutation stayed green: $1 (wanted $3)"; n=1; fi
   rm -rf "$T"
 }
 BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));C=d["ui"]["lnktree_cache"];'
