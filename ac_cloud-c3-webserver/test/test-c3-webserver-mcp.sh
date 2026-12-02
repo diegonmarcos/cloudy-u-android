@@ -67,6 +67,22 @@ else
   echo "  SKIP  MC4 needs CONTAINERS_DIR and LINUX_REPO (the generator's inputs); the shape checks above still ran"
 fi
 
+# MC5 (#1477) Cloud C3's Infra > APIs > C3 MCP block (ac_cloud-c3/data/api_providers.json::mcp_catalogue) is DERIVED from this
+# catalogue by ac_cloud-c3/data/gen_c3_mcp.py: regenerating the catalogue without it left Cloud C3's C3McpTest red (Ship Cloud C3
+# 46949573338). The committed block must equal what this catalogue produces; a catalogue whose node moved without it is red.
+GEN="$APP/../ac_cloud-c3/data/gen_c3_mcp.py"
+python3 -I "$GEN" check "$APP/.." >/dev/null 2>&1 && pass "MC5 Cloud C3's C3 MCP block is what this catalogue produces" \
+  || fail "MC5 Cloud C3's C3 MCP block is stale: run python3 ac_cloud-c3/data/gen_c3_mcp.py write"
+M5="$WORK/mc5"; mkdir -p "$M5/ac_cloud-c3-webserver/data" "$M5/ac_cloud-c3/data" "$M5/data/fleet"
+cp "$APP/data/mcp-catalogue.json" "$M5/ac_cloud-c3-webserver/data/"; cp "$APP/../ac_cloud-c3/data/api_providers.json" "$M5/ac_cloud-c3/data/"
+cp "$APP/../data/fleet/device-access.json" "$M5/data/fleet/"
+python3 - "$M5/ac_cloud-c3-webserver/data/mcp-catalogue.json" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read(); n = s.replace('"node": "network/net_dns"', '"node": "network/net_moved"', 1); assert n != s; open(p, "w").write(n)
+PY
+python3 -I "$GEN" check "$M5" >/dev/null 2>&1 && fail "M: 'a catalogue node moved, the C3 block not regenerated' stayed GREEN" \
+  || pass "M: 'a catalogue node moved, the C3 block not regenerated' goes red"
+
 mutate() { # title file from to
   local d="$WORK/m$RANDOM"; mkdir -p "$d/server/src" "$d/data" "$d/../ac_cloud-c3/data"
   cp "$APP/build.json" "$d/"; cp "$APP/server/src/app.rs" "$d/server/src/"; cp "$APP/data/mcp-catalogue.json" "$d/data/"; cp "$APP/../ac_cloud-c3/data/c3_hierarchy.json" "$d/../ac_cloud-c3/data/"
