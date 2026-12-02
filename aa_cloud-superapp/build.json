@@ -2986,7 +2986,7 @@
           {"_doc": "THE Resources-Device table = the status bar System dropdown, whole (home_status_bar.dropdowns right_system).", "kind": "board_status_dropdown", "resource": "right_system", "title": "Device", "subtitle": "Device profile scan and the profiling trackers"}
         ],
         "stack_data": [
-          {"_doc": "#2032 the Data Usage page itself (libs:datamanager DataUsagePage, the one implementation X-Ray Device > Data usage and the Data badge's dialog draw), filters included; the cards below stay (rule 16).", "kind": "data_usage_page", "title": "Data Usage", "subtitle": "Source, apps, range, months; per network, SIM and app"},
+          {"_doc": "#2032 the Data Usage page itself (libs:datamanager DataUsagePage, the one implementation X-Ray Device > Data usage and the Data badge's dialog draw), filters included; the cards below stay (rule 16).", "kind": "data_usage_page", "url": "page:config/data-usage", "title": "Data Usage", "subtitle": "Source, apps, range, months; per network, SIM and app"},
           {"kind": "board_resources", "resource": "storage", "title": "Storage", "subtitle": "Used and free per volume"},
           {"kind": "board_resources", "resource": "data", "title": "Mobile and Wi-Fi data", "subtitle": "Today, month, last 30 days, top apps (Usage Access)", "limit": 5},
           {"_doc": "#2033 kept from the #2017 Network board (rule 16): the short networks summary the Network table does not carry in this form.", "kind": "board_resources", "resource": "network", "title": "Networks", "subtitle": "Wi-Fi, mobile, VPN / mesh, Bluetooth"},
@@ -6072,6 +6072,7 @@
               "xray-app",
               "app-about",
               "battery",
+              "data-usage",
               "update",
               "kde_connect",
               "animations",

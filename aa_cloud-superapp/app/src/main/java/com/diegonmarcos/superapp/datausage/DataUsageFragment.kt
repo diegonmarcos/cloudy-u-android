@@ -77,12 +77,14 @@ object DataUsagePageNav {
 
 /** #2032 Notify > Boards > Data: the Data Usage page drawn inline (the board scrolls, the page does not). */
 @Composable
-fun DataUsageBoard() {
+fun DataUsageBoard(xrayPage: String = DataUsagePageNav.SHORTCUT) {
     val ctx = LocalContext.current
     DataUsagePage.Page(
         openPerms = { ids -> com.diegonmarcos.superapp.perms.PermsLink.open(ctx, DataUsageProvider.PERMS_FEATURE, ids) },
         scroll = false,
-        links = listOf(DataUsagePage.Link("X-Ray Device: Data usage") { DataUsagePageNav.open(ctx) }) + DataUsagePage.defaultLinks(ctx),
+        // the declared door (stack_data's url, page:config/data-usage): the same page under X-Ray Device
+        links = listOfNotNull(DataUsagePage.Link("X-Ray Device: Data usage") { DataUsagePageNav.open(ctx) }.takeIf { xrayPage == DataUsagePageNav.SHORTCUT }) +
+            DataUsagePage.defaultLinks(ctx),
         estimations = DataUsageDialog.estimationsSlot,
     )
 }

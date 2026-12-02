@@ -43,7 +43,7 @@ bd = next(s for s in bj["ui"]["sections"] if isinstance(s, dict) and s.get("id")
 kinds = [c["kind"] for c in bd.get("stack_data", [])]
 if not kinds or kinds[0] != "data_usage_page": print("P5 Notify > Data does not lead with the Data Usage page")
 if [k for k in kinds if k == "board_resources"].__len__() < 5: print("P5 the Data board lost one of its cards")
-if not re.search(r'"data_usage_page" -> com\.diegonmarcos\.superapp\.datausage\.DataUsageBoard\(\)', panels): print("P5 the board kind is not routed")
+if not re.search(r'"data_usage_page" -> com\.diegonmarcos\.superapp\.datausage\.DataUsageBoard\(panel\.url\)', panels): print("P5 the board kind is not routed")
 if "scroll = false" not in frag: print("P5 the board draws a scrolling page inside a scrolling board")
 # P6 filters drawn
 for need in ("DataUsageFilters.toggle(f, null)", "DataUsageFilters.WIFI", "subscriptionInfos(", "DataUsageFilters.Apps.values()", "DataUsageFilters.Range.values()", "DataUsageHistoryStore.months(ctx)", "DataUsageFilters.apps(allApps, f)", "DataUsageFilters.view(device, f)"):
