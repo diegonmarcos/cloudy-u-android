@@ -178,6 +178,30 @@ _assemble() {
 # INSTALL_FAILED_NO_MATCHING_ABIS. Applies to every app, forever — this
 # runs in the one place the sha256 sidecar is emitted, right before
 # upload, so nothing can skip it.
+# Rolling release publish, safe against a concurrent ship (#1477 follow-up). Cloud Keyboard, Cloud Keyboard Libs and Cloud
+# Libs all publish to the one rolling release `latest`. The former `upload || create` failed when the upload failed (an
+# asset being replaced by another ship at that moment) and the release already existed: `create` then answered "a release
+# with the same tag name already exists" and the publish step went red after the APK was built and pushed to GHCR.
+# Now: create the release only when it is missing (a create that loses the race to another ship reuses that release),
+# then upload with --clobber, and try again (up to 3 tries, 10 s / 20 s apart) when the upload fails.
+_gh_release_put() {
+  local tag="$1" title="$2"; shift 2
+  local try out
+  for try in 1 2 3; do
+    if ! gh release view "$tag" >/dev/null 2>&1; then
+      if out="$(gh release create "$tag" --title "$title" --latest --notes "Auto-updated from main." "$@" 2>&1)"; then return 0; fi
+      case "$out" in
+        *"already exists"*) log "gh-release: $tag was created by another ship meanwhile - reusing it" ;;
+        *) errlog "gh-release: creating release $tag failed (try $try): ${out:0:300}" ;;
+      esac
+    fi
+    if out="$(gh release upload "$tag" "$@" --clobber 2>&1)"; then return 0; fi
+    errlog "gh-release: upload to release $tag failed (try $try): ${out:0:300}"
+    [ "$try" -lt 3 ] && sleep $((try * 10))
+  done
+  return 1
+}
+
 _verify_asset_abi_neutral() {
   local f="$1" name; name="$(basename "$f")"
   # An explicitly ABI-suffixed name is a deliberate non-default variant —
@@ -315,12 +339,8 @@ case "$CMD" in
       sha256sum "$f" | awk '{print $1}' > "$f.sha256"
       sidecars+=("$f.sha256")
     done
-    gh release upload latest "${files[@]}" "${sidecars[@]}" --clobber 2>/dev/null \
-      || gh release create latest \
-           --title "Cloud Libs (rolling)" \
-           --latest \
-           --notes "Auto-updated from main." \
-           "${files[@]}" "${sidecars[@]}"
+    _gh_release_put latest "Cloud Libs (rolling)" "${files[@]}" "${sidecars[@]}" \
+      || { errlog "gh-release: could not publish to release latest after 3 tries"; exit 1; }
     # Hard-verify: every asset AND its sidecar must be on the release, at the
     # right size — a same-size collision on 2026-08-30 is exactly what a
     # skipped/stale upload would look like, so presence alone isn't enough.

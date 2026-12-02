@@ -78,7 +78,8 @@
         "1_cicd/src/scripts/cloud-*-engine.sh",
         "1_cicd/src/scripts/test/test-apk-identity-reader.sh",
         "1_cicd/src/scripts/test/test-fork-*.sh",
-        "ab_cloud-libs-shared/lib-apks/build.json"
+        "ab_cloud-libs-shared/lib-apks/build.json",
+        "1_cicd/src/scripts/test/test-gh-release-race.sh"
       ]
     },
     "install-pinned-tools-guard.yml": {
