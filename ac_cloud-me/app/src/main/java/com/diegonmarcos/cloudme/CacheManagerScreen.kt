@@ -266,6 +266,21 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
                 else Action("Clear all site storage", c, "site-clear-all") { confirm = "sites" }
             }
         }
+        item(key = "cache-extra") {
+            // #2038 E what Android counts as Cache beyond the declared set: the WebView's own HTTP cache and the leftovers of interrupted work
+            ConfigsCard(stringResource(R.string.cache_extra_title), c, Modifier.testTag("cache-extra")) {
+                ConfigsRow(stringResource(R.string.cache_extra_title), stringResource(R.string.cache_extra_help), c)
+                ConfigsRow(stringResource(R.string.cache_extra_webview_cap), if (cfg.webHttpCacheMaxBytes > 0) stringResource(R.string.cache_extra_webview_cap_value, CacheManagerModel.human(cfg.webHttpCacheMaxBytes)) else stringResource(R.string.cache_extra_none), c)
+                val chk = WebHttpCache.last
+                ConfigsRow(stringResource(R.string.cache_extra_webview_last), chk?.let { stringResource(R.string.cache_extra_webview_last_value, CacheManagerModel.human(it.bytes), date(it.at), it.action) } ?: stringResource(R.string.cache_extra_not_checked), c, Modifier.testTag("cache-extra-webview"))
+                val sw = LnktreeCache.opened()?.lastSweep
+                ConfigsRow(stringResource(R.string.cache_extra_leftovers), sw?.takeIf { it.files > 0 }?.let { stringResource(R.string.cache_extra_leftovers_value, it.files, CacheManagerModel.human(it.bytes), it.byKind.entries.joinToString(", ") { e -> e.key + " " + CacheManagerModel.human(e.value) }) } ?: stringResource(R.string.cache_extra_leftovers_none), c, Modifier.testTag("cache-extra-sweep"))
+                val cleared = stringResource(R.string.cache_extra_cleared)
+                Action(stringResource(R.string.cache_extra_clear_webview), c, "cache-extra-clear-webview") {
+                    runCatching { android.webkit.WebView(ctx).apply { clearCache(true); destroy() } }; note = cleared; tick++
+                }
+            }
+        }
         item(key = "load-policy") {
             ConfigsCard(stringResource(R.string.cache_load_title), c, Modifier.testTag("cache-load-policy")) {
                 ConfigsRow(stringResource(R.string.cache_load_title), modeName.getValue(load.mode), c, Modifier.testTag("cache-load-mode"))

@@ -61,6 +61,8 @@
 #       and its group has a sensor_group mode; each runtime permission a sensor names is declared in the
 #       manifest and is asked for from a tap (onClick) alone.
 #   C17 #1264 Measure > Bluetooth and Measure > NFC are the shared libs' pages: the measure section holds the bluetooth and nfc
+#       (#2008: Wi-Fi too; a wifi / bluetooth mode's id is wifi_ / bt_ + its tab id, the panel's tab switch opens that id, and
+#       the former Wi-Fi mode ids wifi_scan / wifi_channels / wifi_link / wifi_tools open their new tab via CalcState.WIFI_MOVED)
 #       pages; every bluetooth / nfc mode names a real BtTab / NfcTab id in spec.tab and every tab has a mode; libs:bluetooth and
 #       libs:nfc are declared modules and app dependencies; ui/RadioScreens.kt draws BluetoothPanel( and NfcPanel( over the libs'
 #       hubs; no app source touches the radios itself (BluetoothLeScanner, enableReaderMode, IsoDep...; the Sensors page's NFC
@@ -552,6 +554,18 @@ for kind, rel, enum in (("wifi", "wifi/src/main/java/com/diegonmarcos/superapp/w
     lib = "libs:" + kind
     if lib not in bj["modules"] or lib not in bj["modules"]["app"]["depends_on"] or ("project(':%s')" % lib) not in gr2:
         bad.append("C17 %s must be a declared module, an app dependency and in app/build.gradle" % lib)
+# #2008 the panels switch tabs through state.show(prefix + tab id): each mode's id is that name, or the switch goes nowhere;
+# the former Wi-Fi mode ids (Scan, Channels, Link, Tools before #2008) still open the tab that holds their content now.
+ids = {m_["id"] for m_ in modes}
+for kind, prefix in (("wifi", "wifi_"), ("bluetooth", "bt_")):
+    for m_ in modes:
+        if m_.get("kind") == kind and m_["id"] != prefix + str((m_.get("spec") or {}).get("tab")):
+            bad.append("C17 mode %s must be named %s%s: the panel's tab switch opens that id" % (m_["id"], prefix, (m_.get("spec") or {}).get("tab")))
+moved = dict(re.findall(r'"(wifi_\w+)" to "(wifi_\w+)"', code(os.path.join(src, "ui", "CalcState.kt"))))
+for old in ("wifi_scan", "wifi_channels", "wifi_link", "wifi_tools"):
+    if old in ids: continue
+    if moved.get(old) not in ids:
+        bad.append("C17 the former Wi-Fi mode %s opens %r, not a declared mode (CalcState.WIFI_MOVED)" % (old, moved.get(old)))
 rs = code(os.path.join(src, "ui", "RadioScreens.kt"))
 for tok in ("WifiPanel(", "BluetoothPanel(", "NfcPanel(", "WifiHub.controller(", "BluetoothHub.controller(", "NfcHub.controller("):
     if tok not in rs:
@@ -681,6 +695,10 @@ mutate nav-order-swapped build.json 's.replace("\"bottom_nav\": [\"calculator\",
 mutate configs-on-bar build.json 's.replace("\"bottom_nav\": [\"calculator\", \"sheet\", \"home\", \"measure\", \"toolkit\"]", "\"bottom_nav\": [\"calculator\", \"sheet\", \"home\", \"measure\", \"settings\"]")' "C15 ui.bottom_nav must be exactly"
 mutate radio-bt-page-gone build.json 's.replace("\"id\": \"bluetooth\",\n            \"label\"", "\"id\": \"bluetoothx\",\n            \"label\"", 1)' "C17 the measure section must hold the bluetooth page"
 mutate radio-nfc-tab-typo build.json 's.replace("\"tab\": \"history\"\n        },\n        \"_doc\": \"#1264 libs:nfc", "\"tab\": \"histroy\"\n        },\n        \"_doc\": \"#1264 libs:nfc", 1)' "C17 mode nfc_history names NfcTab"
+mutate radio-wifi-mode-misnamed build.json 's.replace("\"id\": \"wifi_network\"", "\"id\": \"wifi_net\"", 1)' "C17 mode wifi_net must be named wifi_network"
+mutate radio-wifi-old-tab build.json 's.replace("\"tab\": \"providers\"", "\"tab\": \"scan\"", 1)' "C17 mode wifi_providers names WifiTab tab"
+mutate radio-wifi-moved-dangling "$J/ui/CalcState.kt" 's.replace("\"wifi_tools\" to \"wifi_network\"", "\"wifi_tools\" to \"wifi_toolsx\"", 1)' "C17 the former Wi-Fi mode wifi_tools opens"
+mutate radio-wifi-moved-gone "$J/ui/CalcState.kt" 's.replace("\"wifi_scan\" to \"wifi_providers\", ", "", 1)' "C17 the former Wi-Fi mode wifi_scan opens"
 mutate radio-bt-tab-missing build.json 's.replace("\"tab\": \"locate\"", "\"tab\": \"find\"", 1)' "has no bluetooth mode"
 mutate radio-nfc-lib-undeclared app/build.gradle 's.replace(":libs:nfc\x27)", ":libs:nfcx\x27)")' "C17 libs:nfc must be a declared module"
 mutate radio-wifi-lib-undeclared app/build.gradle 's.replace(":libs:wifi\x27)", ":libs:wifix\x27)")' "C17 libs:wifi must be a declared module"

@@ -205,6 +205,13 @@ class WeatherFixStore(context: Context) : WeatherLocation.FixStore {
 
     fun loadTimelines(): String? = prefs.getString(K_TL, null)
 
+    /** #2033 the last fetch failure (what went wrong, when), kept after a later success so the Weather board can show it with its time. */
+    data class FetchError(val message: String, val atMs: Long)
+
+    fun saveError(e: FetchError) { prefs.edit().putString(K_ERR, e.message).putLong(K_ERR_MS, e.atMs).commit() }
+
+    fun loadError(): FetchError? = prefs.getString(K_ERR, null)?.let { FetchError(it, prefs.getLong(K_ERR_MS, 0L)) }
+
     companion object {
         const val PREFS = "weather_last_fix"
         private const val K_TL = "timelines_cache"
@@ -212,5 +219,6 @@ class WeatherFixStore(context: Context) : WeatherLocation.FixStore {
         private const val K_TIME = "time"; private const val K_SRC = "src"
         private const val K_PLACE = "place"; private const val K_FLAT = "f_lat"; private const val K_FLON = "f_lon"
         private const val K_BODY = "body"; private const val K_BODY_MS = "body_ms"
+        private const val K_ERR = "last_error"; private const val K_ERR_MS = "last_error_ms"
     }
 }

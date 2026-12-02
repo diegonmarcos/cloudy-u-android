@@ -118,9 +118,10 @@ class Boards2017Test {
 
     // ── Markets, AI, Mobility: a real source or an honest state ──
     @Test fun `Markets and AI draw the declared badge of that name, not an empty board`() {
-        for ((page, badge) in listOf("markets" to "markets_prices", "ai" to "ai_usage")) {
+        // #2033 point 6: Markets is the full market data page, a superset of its badge (MarketsBoard2033ComposeTest)
+        for ((page, badge, kind) in listOf(Triple("markets", "markets_prices", "board_markets"), Triple("ai", "ai_usage", "board_badge"))) {
             val card = boards.stackByPage[page]!!.single()
-            assertEquals("board_badge", card.kind); assertEquals(badge, card.resource)
+            assertEquals(kind, card.kind); assertEquals(badge, card.resource)
             assertNotNull("$badge is a declared badge", BadgeDeclaration.resolve(BadgeServices.declared, badge))
         }
         assertTrue("the Markets badge declares its instruments", BadgeDeclaration.resolve(BadgeServices.declared, "markets_prices")!!.instruments.isNotEmpty())

@@ -327,6 +327,24 @@ class DataSaver2028Test {
         assertEquals("the wipe made every file a second download", 2 * asked, site.requests())
     }
 
+    @Test fun `a file stored again is never absent for a page reading it at the same moment, so it is not downloaded twice`() {
+        // run 46926801700 (x86_64): the update test's first fill asked 112 times for 111 files. The fill stores again the 404 tombstone AutoFetch has just
+        // stored; put() deleted the old meta before renaming the new one, and the other page's findAny() read in between, saw no copy and asked again
+        val store = LnktreeCacheStore(tmp.newFolder(), { now })
+        val dead = "http://localhost:1/cdn/dead1.mp4"; val img = "http://127.0.0.1:1/bg.png"
+        store.put("ig", dead, "text/plain", null, 404, ByteArray(0)); store.put("ig", img, "image/png", null, 200, ByteArray(200) { 1 })
+        val stop = java.util.concurrent.atomic.AtomicBoolean(); val writes = AtomicInteger()
+        val writer = Thread { while (!stop.get()) { store.put("ig", dead, "text/plain", null, 404, ByteArray(0)); store.put("ig", img, "image/png", null, 200, ByteArray(200) { 1 }); writes.incrementAndGet() } }
+        writer.start()
+        var reads = 0; var absent = 0
+        val end = System.nanoTime() + 1_500_000_000L
+        try { while (System.nanoTime() < end) { reads++; if (store.findAny(dead) == null) absent++; if (store.get("ig", img) == null) absent++ } } finally { stop.set(true); writer.join() }
+        assertTrue("the writer ran: ${writes.get()}", writes.get() > 100)
+        assertEquals("reads that found no copy while it was stored again ($reads reads, ${writes.get()} writes)", 0, absent)
+        assertEquals(404, store.findAny(dead)!!.second.status); assertEquals(200L, store.get("ig", img)!!.body.length())
+        assertEquals("no temporary file is left", emptyList<String>(), store.pageDir("ig").list()!!.filter { it.endsWith("tmp") })
+    }
+
     @Test fun `past ttl_days only the page documents are downloaded again - every stored asset is reused, none is downloaded`() {
         val (v, i, dead) = ig(videos = 40, images = 60)
         val r = rig(cfg()); assertEquals("complete", r.auto.run(listOf(igPage("ig"))).single().result)

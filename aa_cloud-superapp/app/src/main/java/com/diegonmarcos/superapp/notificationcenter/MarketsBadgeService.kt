@@ -152,7 +152,7 @@ class MarketsBadgeService : Service() {
         fun refresh(app: Context, force: Boolean, done: (() -> Unit)? = null) = main.post {
             // Switched off: no fetch and, above all, no next alarm (this used to re-arm it on every start).
             if (DataWidgetRuntime.retiredIfOff(app, MarketsBadgeService::class.java)) { done?.invoke(); return@post }
-            if (!seeded) { seeded = true; quotes.putAll(MarketsLastGood(app).load()) }
+            if (!seeded) { seeded = true; val saved = MarketsLastGood(app).load(); synchronized(quotes) { quotes.putAll(saved) } }
             DataWidgetRuntime.scheduleNext(app, MarketsBadgeService::class.java, NOTIF_ID, refreshMs(app))
             val list = instruments()
             if (list.isEmpty() || !fetchDue(interactive(app), powerSaving(app), System.currentTimeMillis(), lastFetchMs, refreshMs(app), force)) {
@@ -167,9 +167,8 @@ class MarketsBadgeService : Service() {
                     // Merged, never cleared: a failed/zero fetch keeps the last
                     // good price (rendered with its saved time), and good prices
                     // are persisted so a process restart does not lose them.
-                    val merged = MarketsQuotes.merge(quotes.toMap(), fetched, System.currentTimeMillis())
-                    quotes.clear()
-                    quotes.putAll(merged)
+                    val merged = MarketsQuotes.merge(synchronized(quotes) { quotes.toMap() }, fetched, System.currentTimeMillis())
+                    synchronized(quotes) { quotes.clear(); quotes.putAll(merged) }
                     MarketsLastGood(app).save(merged)
                     renotify(app)
                     done?.invoke()
@@ -182,45 +181,44 @@ class MarketsBadgeService : Service() {
             runCatching { NotifyGate.postCtx(ctx, NOTIF_ID, build(ctx)) }
         }
 
-        private fun build(ctx: Context): android.app.Notification {
-            val list = instruments()
-            val now = System.currentTimeMillis()
-            val stale = staleAfterMs(ctx)
+        /** #2033 the badge's every line (MarketsBadgeLines), from the quotes this process holds; the board reads it too. */
+        internal fun lines(ctx: Context, q: Map<String, MarketsQuotes.Quote>): MarketsBadgeLines.Badge {
             val b = badge()
-            val showActions = b?.let { BadgeCustomization.bool(ctx, it, "actions") } ?: true
+            return MarketsBadgeLines.assemble(
+                title = ctx.getString(R.string.badge_markets_title),
+                noInstruments = ctx.getString(R.string.badge_markets_no_instruments),
+                subText = ctx.getString(R.string.badge_markets_source),
+                powerSaving = if (powerSaving(ctx)) ctx.getString(R.string.badge_markets_power_saving) else null,
+                instruments = instruments(), quotes = q, nowMs = System.currentTimeMillis(), staleAfterMs = staleAfterMs(ctx),
+                showActions = b?.let { BadgeCustomization.bool(ctx, it, "actions") } ?: true,
+            )
+        }
 
-            val text = if (list.isEmpty()) ctx.getString(R.string.badge_markets_no_instruments)
-            else MarketsQuotes.summary(list, quotes, now, stale)
+        /** #2033 what Notify > Boards > Markets draws first: the badge as it stands, from any thread. The live map is read
+         *  when it can be copied; otherwise (or before the badge ever ran in this process) the persisted last good prices. */
+        fun boardLines(ctx: Context): MarketsBadgeLines.Badge {
+            val live = runCatching { synchronized(quotes) { quotes.toMap() } }.getOrDefault(emptyMap())
+            return lines(ctx, live.ifEmpty { runCatching { MarketsLastGood(ctx).load() }.getOrDefault(emptyMap()) })
+        }
 
-            // The WHY, where the owner can read it. Reasons are only present for
-            // rows that failed, so a healthy badge expands to just its rows.
-            val reasons = list.mapNotNull { quotes[it.symbol]?.reason?.takeIf(String::isNotBlank) }
-                .distinct()
-            val big = (list.map { MarketsQuotes.row(it, quotes[it.symbol], now, stale) } +
-                (if (powerSaving(ctx)) listOf(ctx.getString(R.string.badge_markets_power_saving)) else emptyList()) +
-                reasons)
-                .joinToString("\n")
-
+        private fun build(ctx: Context): android.app.Notification {
+            val l = lines(ctx, synchronized(quotes) { quotes.toMap() })
             val pinned = BadgeServices.pinned(ctx, BADGE_ID)
-            val builder = FleetNotify.dataWidgetBuilder(ctx, R.drawable.ic_stat_notify, ctx.getString(R.string.badge_markets_title), listOf(text),
-                    channelId = CHANNEL_ID, pinned = pinned, color = 0xFF0A0A0A.toInt(), subText = ctx.getString(R.string.badge_markets_source))
+            val builder = FleetNotify.dataWidgetBuilder(ctx, R.drawable.ic_stat_notify, l.title, listOf(l.text),
+                    channelId = CHANNEL_ID, pinned = pinned, color = 0xFF0A0A0A.toInt(), subText = l.subText)
                 .apply { if (pinned) setDeleteIntent(BadgeServices.repostOnDismiss(ctx, NOTIF_ID, MarketsBadgeService::class.java)) }
                 .let { NotifyGroups.attach(ctx, it, BADGE_ID) } // #777 group G1
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(big.ifBlank { text }))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(l.bigText))
 
             // Body tap opens the first declared instrument's ticker page; each
             // button opens its own. Four instruments cannot share one content
             // intent, and Yahoo has no multi-symbol page that answers 200 —
             // /quotes/<csv> is a 404 — so the buttons are the per-instrument route.
-            list.firstOrNull()?.let { builder.setContentIntent(tickerPi(ctx, it.url)) }
-            if (showActions) {
-                // Notification actions cap at five and the compact view shows
-                // three; take(4) keeps every declared instrument reachable while
-                // leaving the cap alone.
-                BadgeModel.add(builder, list.take(4).map { BadgeModel.Action(BadgeModel.idOf(it.label), R.drawable.ic_p_markets_prices, it.label, tickerPi(ctx, it.url)) })
-            }
+            l.tapUrl?.let { builder.setContentIntent(tickerPi(ctx, it)) }
+            if (l.actions.isNotEmpty())
+                BadgeModel.add(builder, l.actions.map { BadgeModel.Action(it.id, R.drawable.ic_p_markets_prices, it.label, tickerPi(ctx, it.url)) })
             return builder.build().apply { if (pinned) flags = flags or android.app.Notification.FLAG_NO_CLEAR or android.app.Notification.FLAG_ONGOING_EVENT }
         }
 
