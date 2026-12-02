@@ -240,6 +240,7 @@ class WebPagesRenderTest {
         var htmlH = -1
         var embedNav = -1; var embedFlag = ""; var embedLinks = -1; var finalUrl = ""
         var islandBottom = -1; var islandShown = false; var stripBottom = -1; var stripTabs = 0
+        val cloudTabLabels = com.diegonmarcos.superapp.launcher.Sections.byId("cloud")!!.pages.map { it.label.lowercase() }
         var pageTitle = ""; var groups = -1
         val report = StringBuilder()
         val w = web
@@ -278,8 +279,10 @@ class WebPagesRenderTest {
                         islandBottom = l[1] + island.height; islandShown = island.isShown && island.height > 0
                     }
                 }
-                // SuperApp's own Cloud tab strip (App | WebApps | Linktree | Configs) stays drawn: find its labels in the accessibility tree.
-                val wanted = listOf("app", "webapps", "linktree", "configs")
+                // SuperApp's own Cloud tab strip stays drawn: find its labels in the accessibility tree. The labels are the DECLARED ones
+                // (ui.sections cloud pages: App | WebApps | Setup since #1930 removed the Linktree pane and renamed Configs to Setup; this list
+                // was still the four pre-#1930 labels, so the night run could only ever find 2 of 4).
+                val wanted = cloudTabLabels
                 val seen = mutableSetOf<String>(); val bandTexts = mutableListOf<String>()
                 fun walk(n: android.view.accessibility.AccessibilityNodeInfo?) {
                     if (n == null) return
@@ -359,7 +362,8 @@ class WebPagesRenderTest {
             // The shell's Cloud tab strip is drawn on WebApps, flush under the top row, and the WebView starts below it.
             val minBand = (32 * inst.targetContext.resources.displayMetrics.density).toInt()
             assertTrue("[$name] no room for the Cloud tab strip between the top row and the WebView ($stripBottom px < $minBand px)\n$report", stripBottom >= minBand)
-            assertTrue("[$name] the Cloud tab labels seen under the top row: $stripTabs of 4 (App | WebApps | Linktree | Configs)\n$report", stripTabs == 4 || stripTabs == 0)
+            assertTrue("[$name] the Cloud tab labels seen under the top row: $stripTabs of ${cloudTabLabels.size} (${cloudTabLabels.joinToString(" | ")})\n$report",
+                stripTabs == cloudTabLabels.size || stripTabs == 0)
         }
     }
 }
