@@ -398,12 +398,20 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         val dir = pageDir(pageId).also { it.mkdirs() }; val b = bodyFile(pageId, url); val m = metaFile(pageId, url)
         if (b.isFile && m.isFile) return true
         b.delete(); runCatching { java.nio.file.Files.createLink(b.toPath(), e.body.toPath()) }.getOrElse { e.body.copyTo(b, true) }
-        File(e.body.parentFile, e.body.nameWithoutExtension + ".meta").copyTo(File(dir, m.name + ".a.tmp"), true).let { t -> m.delete(); t.renameTo(m) }
+        File(e.body.parentFile, e.body.nameWithoutExtension + ".meta").copyTo(File(dir, m.name + ".a.tmp"), true).let { t -> replaceFile(t, m) }
         budget.used.addAndGet(b.length() + m.length()); true
     }.getOrDefault(false)
 
     companion object {
         const val SHARED_DIR = ".shared"; const val SHARED_ID = "all"; const val SPOOL_DIR = ".spool"
+        /**
+         * #2028 a stored file is replaced in ONE step (rename(2) over the old name), never deleted first: between a delete and the rename another page's
+         * reader saw the file as absent and downloaded it again (DataSaver2028Test, 224 requests expected, 223 seen on x86_64 in run 46926801700; a re-stored
+         * 404 tombstone read by the second page). Falls back to delete + rename only where the file system refuses an atomic move.
+         */
+        fun replaceFile(from: File, to: File): Boolean = runCatching {
+            java.nio.file.Files.move(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING); true
+        }.getOrElse { to.delete(); from.renameTo(to) }
         private val MEMO = ThreadLocal<ScanMemo?>()
         private val ABSENT = Any()
     }
@@ -470,7 +478,7 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         val liveShared = shared?.pageDir(SHARED_ID)?.also { it.mkdirs() }
         st.shared?.pageDir(SHARED_ID)?.listFiles()?.filter { it.name.endsWith(".body") }?.forEach { b ->
             val m = File(b.parentFile, b.nameWithoutExtension + ".meta"); if (liveShared == null || !m.isFile) return@forEach
-            File(liveShared, b.name).delete(); b.renameTo(File(liveShared, b.name)); File(liveShared, m.name).delete(); m.renameTo(File(liveShared, m.name))
+            replaceFile(b, File(liveShared, b.name)); replaceFile(m, File(liveShared, m.name))
         }
         val live = pageDir(pageId); val old = File(File(root, ".old").also { it.mkdirs() }, live.name + "." + System.nanoTime())
         if (live.exists() && !live.renameTo(old)) return false
@@ -519,8 +527,7 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         if (from == null) tmp.writeBytes(bytes)
         else if (borrowed) runCatching { java.nio.file.Files.createLink(tmp.toPath(), from.toPath()) }.getOrElse { from.copyTo(tmp, true) }
         else if (!from.renameTo(tmp)) { from.copyTo(tmp, true); from.delete() }
-        body.delete()
-        check(tmp.renameTo(body)) { "cannot move cache body into place" }
+        check(replaceFile(tmp, body)) { "cannot move cache body into place" }
         val p = Properties().apply {
             setProperty("url", url); setProperty("mime", mime); setProperty("enc", encoding.orEmpty())
             setProperty("status", status.toString()); setProperty("fetchedAt", clock().toString())
@@ -529,8 +536,7 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         val metaTmp = File(dir, "$key.$uniq.mtmp")
         metaTmp.outputStream().use { p.store(it, null) }
         val meta = File(dir, "$key.meta")
-        meta.delete()
-        check(metaTmp.renameTo(meta)) { "cannot move cache meta into place" }
+        check(replaceFile(metaTmp, meta)) { "cannot move cache meta into place" }
         budget.used.addAndGet(body.length() + meta.length() - before)
     }
 
