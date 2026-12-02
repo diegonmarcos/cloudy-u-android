@@ -31,6 +31,10 @@ data class TorrentStatus(
     val webSeeds: Int = 0,
     /** #1790 the session's last complaint (tracker, web seed, file), shown under a row that is not moving. */
     val note: String? = null,
+    /** #2039 true while this torrent is meant to run but the network rule keeps the session closed (not unmetered Wi-Fi). */
+    val held: Boolean = false,
+    /** #2039 how long this torrent has seeded since seeding was last switched on (ms), against the time limit. */
+    val seedMs: Long = 0L,
 ) {
     val finished: Boolean get() = state == TorrentState.SEEDING || state == TorrentState.COMPLETED
     val active: Boolean get() = state == TorrentState.DOWNLOADING || state == TorrentState.METADATA || state == TorrentState.CHECKING || state == TorrentState.QUEUED
@@ -49,7 +53,8 @@ sealed class EngineState {
 
 /** The outcome of adding a torrent: the caller shows [Failed] / [Unavailable] as a sentence and never has to catch. */
 sealed class AddResult {
-    class Added(val id: String) : AddResult()
+    /** [waiting] (#2039): kept in the list, but the network is not unmetered Wi-Fi, so nothing is transferred until it is. */
+    class Added(val id: String, val waiting: Boolean = false) : AddResult()
     class Duplicate(val id: String) : AddResult()
     class Invalid(val reason: String) : AddResult()
     class Unavailable(val reason: String) : AddResult()
@@ -59,7 +64,7 @@ sealed class AddResult {
 
 /** The one sentence that says what an add did (a toast, a status line). */
 fun AddResult.sentence(): String = when (this) {
-    is AddResult.Added -> "Added to Torrent downloads."
+    is AddResult.Added -> if (waiting) "Added to Torrent downloads. Waiting for unmetered Wi-Fi: nothing is downloaded on mobile data or a metered network." else "Added to Torrent downloads."
     is AddResult.Duplicate -> "Already in Torrent downloads."
     is AddResult.Invalid -> reason
     is AddResult.Unavailable -> reason
@@ -102,4 +107,7 @@ interface TorrentBackend {
     fun pause(id: String)
     fun resume(id: String)
     fun remove(id: String, deleteFiles: Boolean)
+    /** #2039 every byte the session has received / sent since it started (payload and protocol), or null when the session cannot say
+     *  (the engine then sums the per-torrent counters of [snapshot]). */
+    fun counters(): Pair<Long, Long>? = null
 }

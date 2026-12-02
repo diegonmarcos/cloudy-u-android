@@ -84,6 +84,7 @@ internal class LibtorrentBackend(
     @Synchronized override fun stop() {
         session?.let { runCatching { it.removeListener(listener) }; it.stop() }
         session = null
+        handleDown = 0L; handleUp = 0L
         known.clear(); pendingPause.clear(); pendingResume.clear(); lastAlert.clear(); seedsOf.clear(); seeded.clear()
     }
 
@@ -135,6 +136,7 @@ internal class LibtorrentBackend(
     @Synchronized override fun snapshot(): Map<String, RawStatus> {
         val sm = session ?: return emptyMap()
         val out = LinkedHashMap<String, RawStatus>()
+        var down = 0L; var up = 0L
         for (id in known) {
             val h = sm.find(Sha1Hash.parseHex(id)) ?: continue
             if (!h.isValid) continue
@@ -150,9 +152,24 @@ internal class LibtorrentBackend(
             }
             val seeds = runCatching { h.urlSeeds().size }.getOrDefault(0)
             val st = h.status()
+            down += st.totalDownload(); up += st.totalUpload()
             out[id] = raw(id, st, seeds)
         }
+        handleDown = down; handleUp = up
         return out
+    }
+
+    /** The per-torrent session counters summed at the last [snapshot] (payload and protocol of the torrents still in the session). */
+    private var handleDown = 0L
+    private var handleUp = 0L
+
+    /** #2039 what the session has received / sent since it started: libtorrent's session counters (they include DHT, trackers and web
+     *  seeds), or the per-torrent sum when that is larger (the session counters lag by up to a second). */
+    @Synchronized override fun counters(): Pair<Long, Long>? {
+        val sm = session ?: return null
+        val d = runCatching { sm.totalDownload() }.getOrDefault(0L)
+        val u = runCatching { sm.totalUpload() }.getOrDefault(0L)
+        return maxOf(d, handleDown) to maxOf(u, handleUp)
     }
 
     private fun raw(id: String, st: LtStatus, webSeeds: Int): RawStatus {

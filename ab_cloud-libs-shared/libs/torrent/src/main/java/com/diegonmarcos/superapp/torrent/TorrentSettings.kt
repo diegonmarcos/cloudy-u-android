@@ -11,10 +11,17 @@ interface TorrentSettings {
     /** True when [saveDir] was chosen by the user (false = the default Downloads/Cloudy-store/Torrent). */
     val saveDirIsCustom: Boolean
     fun resetSaveDir()
-    /** Keep uploading after a download finishes (new torrents inherit it; each torrent can override). */
+    /** Keep uploading after a download finishes (new torrents inherit it; each torrent can override). #2039 OFF unless the user turns it on. */
     var seedAfterComplete: Boolean
-    /** Stop seeding at this upload/download ratio; 0 = no limit. */
+    /** Stop seeding at this upload/download ratio; 0 = no limit. #2039 the default is [DEFAULT_SEED_RATIO]. */
     var seedRatioLimit: Float
+    /** #2039 stop seeding a torrent after this many minutes of seeding; 0 = no limit. The default is [DEFAULT_SEED_MINUTES]. */
+    var seedTimeLimitMin: Int
+
+    companion object {
+        const val DEFAULT_SEED_RATIO = 1f
+        const val DEFAULT_SEED_MINUTES = 60
+    }
     /** The default folder (what [resetSaveDir] returns to). */
     val defaultDir: File
 }
@@ -26,8 +33,9 @@ class MemorySettings(override val defaultDir: File) : TorrentSettings {
         set(v) { custom = v }
     override val saveDirIsCustom: Boolean get() = custom != null
     override fun resetSaveDir() { custom = null }
-    override var seedAfterComplete: Boolean = true
-    override var seedRatioLimit: Float = 0f
+    override var seedAfterComplete: Boolean = false
+    override var seedRatioLimit: Float = TorrentSettings.DEFAULT_SEED_RATIO
+    override var seedTimeLimitMin: Int = TorrentSettings.DEFAULT_SEED_MINUTES
 }
 
 /** Settings in SharedPreferences `libs_torrent`. The default folder is Downloads/Cloudy-store/Torrent; when the app cannot
@@ -55,15 +63,20 @@ class PrefsSettings(ctx: Context) : TorrentSettings {
     override val saveDirIsCustom: Boolean get() = p.getString(KEY_DIR, null) != null
     override fun resetSaveDir() { p.edit().remove(KEY_DIR).apply() }
     override var seedAfterComplete: Boolean
-        get() = p.getBoolean(KEY_SEED, true)
+        get() = p.getBoolean(KEY_SEED, false)
         set(v) { p.edit().putBoolean(KEY_SEED, v).apply() }
     override var seedRatioLimit: Float
-        get() = p.getFloat(KEY_RATIO, 0f)
+        get() = p.getFloat(KEY_RATIO, TorrentSettings.DEFAULT_SEED_RATIO)
         set(v) { p.edit().putFloat(KEY_RATIO, v).apply() }
+    override var seedTimeLimitMin: Int
+        get() = p.getInt(KEY_TIME, TorrentSettings.DEFAULT_SEED_MINUTES)
+        set(v) { p.edit().putInt(KEY_TIME, v).apply() }
 
     companion object {
         private const val KEY_DIR = "save_dir"
-        private const val KEY_SEED = "seed_after_complete"
+        /** #2039 a NEW key: the old `seed_after_complete` defaulted to on, so a stored or missing value there is not an opt-in. */
+        private const val KEY_SEED = "seed_opt_in"
+        private const val KEY_TIME = "seed_time_limit_min"
         private const val KEY_RATIO = "seed_ratio_limit"
 
         /** The public Downloads directory's default torrent folder on this device. */

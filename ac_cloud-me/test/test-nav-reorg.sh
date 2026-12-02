@@ -47,15 +47,15 @@ def sub(section, *chain):
 if ui.get("bottom_nav") != ["prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"] or \
    [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"]:
     bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Proj | Pers | Lnktree | Inventory | Buro | LLC (the Lnktree entry is NOT removed)")
-LT = ["lnktree-site", "professional", "leafy", "nexus", "stark", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front", "qrcode", "vcard-personal", "vcard-professional", "personal", "social", "health", "dd", "astro"]   # #2019 rows Lnktree, Prof, Proj, VCards, Pers
+LT = ["lnktree-site", "professional", "leafy", "nexus", "stark", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front", "personal", "social", "health", "dd", "astro", "vcard-professional", "vcard-personal", "qrcode"]   # #2040 Professional, Personal, QR Codes; #2019 the vCards row; #2035 it is labelled Contact and is LAST: rows Lnktree, Prof, Proj, Pers, Contact
 if [p["id"] for p in secs.get("lnktree", {}).get("pages", [])] != ["lt-" + x for x in LT] or secs.get("lnktree", {}).get("nav_mode") != "horizontal_two_rows" or \
-   [g["id"] for g in secs.get("lnktree", {}).get("groups", [])] != ["lnktree", "prof", "proj", "vcards", "pers"] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
-    bad("tree", "the Lnktree bottom-nav section does not hold its nineteen pages in the rows Lnktree / Prof / Proj / VCards / Pers, opening on lt-lnktree-site (#1914)")
-# #2019 VCards row: group vcards (label VCards) holds QR Codes, VCard Personal, VCard Professional, each embedding its live linktree page
+   [g["id"] for g in secs.get("lnktree", {}).get("groups", [])] != ["lnktree", "prof", "proj", "pers", "vcards"] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
+    bad("tree", "the Lnktree bottom-nav section does not hold its nineteen pages in the rows Lnktree / Prof / Proj / Pers / Contact (group id vcards), opening on lt-lnktree-site (#1914, #2035)")
+# #2019 the vCards row, #2035 labelled Contact (the group id vcards is kept, so saved links and state resolve) and moved to the last row: it holds (#2040) VCard Professional, VCard Personal, QR Codes, each embedding its live linktree page
 _lg = {g["id"]: g for g in secs.get("lnktree", {}).get("groups", [])}
-if _lg.get("vcards", {}).get("label") != "VCards" or _lg.get("vcards", {}).get("pages") != ["lt-qrcode", "lt-vcard-personal", "lt-vcard-professional"] or \
-   [g["label"] for g in secs.get("lnktree", {}).get("groups", [])] != ["Lnktree", "Prof", "Proj", "VCards", "Pers"]:
-    bad("tree", "#2019 the Lnktree rows are not Lnktree, Prof, Proj, VCards (QR Codes, VCard Personal, VCard Professional), Pers")
+if _lg.get("vcards", {}).get("label") != "Contact" or _lg.get("vcards", {}).get("pages") != ["lt-vcard-professional", "lt-vcard-personal", "lt-qrcode"] or \
+   [g["label"] for g in secs.get("lnktree", {}).get("groups", [])] != ["Lnktree", "Prof", "Proj", "Pers", "Contact"]:
+    bad("tree", "#2035 the Lnktree rows are not Lnktree, Prof, Proj, Pers, Contact (#2040: VCard Professional, VCard Personal, QR Codes)")
 for _n in ("qrcode", "vcard-personal", "vcard-professional"):
     try: _u = json.load(open(os.path.join(app, f"data/ui/lnktree/lt-{_n}.json")))[0].get("url")
     except Exception: _u = None
@@ -76,10 +76,10 @@ if labels(sub("pers", "health").get("pages", [])) != [("trackers", "Trackers"), 
 if [p["id"] for p in sub("pers", "health", "trackers").get("pages", [])] != ["tracked", "activities", "bodycomp", "hr", "sleep"] or \
    [p["id"] for p in sub("pers", "health", "plan").get("pages", [])] != ["home", "bio", "circadian", "biomarkers", "timeline", "objectives", "matrix", "culinary", "clash", "thermal", "hemo", "shop", "dossier", "workout"]:
     bad("tree", "Pers > Health does not hold the 5 Trackers and 14 Plan pages in their old order")
-if labels(secs.get("prof", {}).get("pages", [])) != [("prof-professional", "Professional"), ("prof-linkedin", "LinkedIn"), ("prof-portfolio", "Portfolio"), ("prof-developer", "Developer"), ("prof-cv", "CV"), ("leafy", "Leaf.y"), ("nexus", "Nexus.z"), ("stark", "Stark.x")] or \
+if labels(secs.get("prof", {}).get("pages", [])) != [("prof-professional", "Professional"), ("prof-linkedin", "LinkedIn"), ("prof-portfolio", "Portfolio"), ("prof-developer", "Developer"), ("prof-cv", "CV"), ("leafy", "Leaf.y"), ("nexus", "Nexus.z"), ("stark", "Stark.x"), ("contact-vcard-professional", "VCard Professional"), ("contact-websites", "Websites")] or \
    secs.get("prof", {}).get("nav_mode") != "horizontal_two_rows" or \
-   [(g["id"], g["label"], g["pages"]) for g in secs.get("prof", {}).get("groups", [])] != [("profiles", "Profiles", ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]), ("companies", "LLCs", ["leafy", "nexus", "stark"])]:
-    bad("tree", "Prof is not two rows: Profiles (Professional, LinkedIn, Portfolio, Developer, CV as direct tabs) over LLCs (Leaf.y, Nexus.z, Stark.x) (#2022)")
+   [(g["id"], g["label"], g["pages"]) for g in secs.get("prof", {}).get("groups", [])] != [("profiles", "Profiles", ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]), ("companies", "LLCs", ["leafy", "nexus", "stark"]), ("contact", "Contact", ["contact-vcard-professional", "contact-websites"])]:
+    bad("tree", "Prof is not the rows Profiles (Professional, LinkedIn, Portfolio, Developer, CV as direct tabs), LLCs (Leaf.y, Nexus.z, Stark.x) (#2022), Contact (VCard Professional, Websites) (#2035)")
 if "prof-web" in set(ids(secs.get("prof", {}).get("pages"))) or ren.get("pages", {}).get("prof/prof-web") != "prof/prof-professional":
     bad("tree", "#2022 the prof-web container is declared again, or prof/prof-web does not resolve to prof/prof-professional")
 for _gone in ("prof-profiles", "professional", "work", "study", "cv", "roadmap"):
@@ -341,7 +341,12 @@ mutant parity "a ledger field is dropped from a moved Personal Archives tab" "$J
 mutant renamed "a removed Prof page id (work) no longer resolves to Profiles (#1937)" "$J \"$BJ;U['renamed']['pages'].pop('prof/work');$W_\""
 mutant parity "an old experiences id (cv) resolves elsewhere than Profiles (#1937)" "$J \"$BJ;U['renamed']['pages']['experiences/cv']='pers/geo';$W_\""
 mutant tree "the VCards group is dropped (#2019)" "$J \"$BJ;S['lnktree']['groups']=[g for g in S['lnktree']['groups'] if g['id']!='vcards'];$W_\""
-mutant tree "Pers is back before Proj (#2019 row order)" "$J \"$BJ;g=S['lnktree']['groups'];g.insert(2,g.pop());$W_\""
+mutant tree "the Lnktree Contact row is back before Pers (#2035 row order)" "$J \"$BJ;g=S['lnktree']['groups'];g.insert(3,g.pop());$W_\""
+mutant tree "the Lnktree Contact row is back in the order QR Codes, Personal, Professional (#2040)" "$J \"$BJ;S['lnktree']['groups'][-1]['pages'].reverse();$W_\""
+mutant tree "the Lnktree Contact row is labelled VCards again (#2035)" "$J \"$BJ;S['lnktree']['groups'][-1]['label']='VCards';$W_\""
+mutant tree "the Lnktree vCard pages are back before the Pers pages in the strip (#2035)" "$J \"$BJ;P=S['lnktree']['pages'];P[11:11]=P[-3:];del P[-3:];$W_\""
+mutant tree "the Prof Contact row is dropped (#2035)" "$J \"$BJ;S['prof']['groups'].pop();$W_\""
+mutant tree "the Prof Contact row is before LLCs (#2035)" "$J \"$BJ;g=S['prof']['groups'];g.insert(1,g.pop());$W_\""
 mutant tree "a vCard page embeds another URL (#2019)" "sed -i 's#vcard-personal.html#vcard-professional.html#' data/ui/lnktree/lt-vcard-personal.json"
 mutant renamed "the QR Codes alias is gone (#2019)" "$J \"$BJ;U['renamed']['pages'].pop('lnktree/qrcode');$W_\""
 mutant tree "Prof is one row again (#2022)" "$J \"$BJ;S['prof'].pop('nav_mode');$W_\""

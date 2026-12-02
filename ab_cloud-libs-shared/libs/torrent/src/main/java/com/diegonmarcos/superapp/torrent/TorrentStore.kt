@@ -22,6 +22,8 @@ data class TorrentEntry(
     /** The biggest size the session has reported (0 = not yet): a finished torrent that was added by magnet is re-added paused on the next
      *  launch, without its metadata, so the size must come from here. */
     val totalBytes: Long = 0L,
+    /** #2039 how long it has seeded since seeding was last switched on (ms), against [TorrentSettings.seedTimeLimitMin]. */
+    val seedMs: Long = 0L,
 )
 
 interface TorrentStore {
@@ -35,7 +37,9 @@ class MemoryStore : TorrentStore {
     override fun save(entries: List<TorrentEntry>) { list = entries }
 }
 
-/** One JSON file. An unreadable file is an empty list, never a crash (a torn write must not take the page down). */
+/** One JSON file. #2039 the seeding flag is read from `seed_opt` only: the `seed` key of older lists was written when seeding was on by
+ *  default, so it is not an opt-in and is ignored (every torrent of an older list comes back not seeding).
+ *  One JSON file. An unreadable file is an empty list, never a crash (a torn write must not take the page down). */
 class FileTorrentStore(private val file: File) : TorrentStore {
     override fun load(): List<TorrentEntry> = runCatching {
         val a = JSONArray(file.readText())
@@ -43,7 +47,7 @@ class FileTorrentStore(private val file: File) : TorrentStore {
             val o = a.optJSONObject(i) ?: return@mapNotNull null
             val id = o.optString("id").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             TorrentEntry(id, o.optString("name"), o.optString("magnet").takeIf { it.isNotEmpty() }, o.optString("file").takeIf { it.isNotEmpty() },
-                o.optString("save"), o.optLong("added"), o.optBoolean("paused"), o.optBoolean("seed", true), o.optBoolean("completed"), o.optLong("size", 0L))
+                o.optString("save"), o.optLong("added"), o.optBoolean("paused"), o.optBoolean("seed_opt", false), o.optBoolean("completed"), o.optLong("size", 0L), o.optLong("seed_ms", 0L))
         }
     }.getOrDefault(emptyList())
 
@@ -51,7 +55,7 @@ class FileTorrentStore(private val file: File) : TorrentStore {
         val a = JSONArray()
         entries.forEach { e ->
             a.put(JSONObject().put("id", e.id).put("name", e.name).put("magnet", e.magnet ?: "").put("file", e.torrentFile ?: "")
-                .put("save", e.savePath).put("added", e.addedAt).put("paused", e.paused).put("seed", e.seed).put("completed", e.completed).put("size", e.totalBytes))
+                .put("save", e.savePath).put("added", e.addedAt).put("paused", e.paused).put("seed_opt", e.seed).put("completed", e.completed).put("size", e.totalBytes).put("seed_ms", e.seedMs))
         }
         file.parentFile?.mkdirs()
         val tmp = File(file.path + ".tmp")

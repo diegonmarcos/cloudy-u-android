@@ -17,6 +17,8 @@ class PageSizes(val measuredAt: String, val uniqueBytes: Long, val uniqueFiles: 
     )
     fun of(pageId: String): Declared? = pages[pageId]
     val size: Int get() = pages.size
+    /** #2038 every measured page, in the order of the measurement file: the STATIC rows the Configs page draws before it reads the disk. */
+    fun ids(): List<String> = pages.keys.toList()
 
     companion object {
         const val ASSET = "page-sizes.json"
@@ -80,8 +82,18 @@ object CacheManagerModel {
      * unexplained size always has a row. `kind` is "cache" (what Android's Clear cache empties: cacheDir, code_cache) or "data".
      */
     fun buckets(dataDir: File, cacheDir: File, codeCacheDir: File?, filesDir: File, externalFiles: File? = null, externalCache: File? = null): List<Bucket> {
-        val seen = HashSet<Any>(); val out = ArrayList<Bucket>()
-        fun add(label: String, kind: String, f: File?) { if (f != null && f.exists()) out += Bucket(label, kind, f.path, FolderScan.of(label, f, seen)) }
+        val seen = HashSet<Any>()
+        return bucketSpecs(dataDir, cacheDir, codeCacheDir, filesDir, externalFiles, externalCache).map { scan(it, seen) }
+    }
+
+    /** #2038 one folder of the breakdown, not measured yet: the page lists them at once and measures them one by one ([scan], in this order, with one `seen` set). */
+    data class FolderSpec(val label: String, val kind: String, val dir: File)
+    fun scan(spec: FolderSpec, seen: MutableSet<Any>): Bucket = Bucket(spec.label, spec.kind, spec.dir.path, FolderScan.of(spec.label, spec.dir, seen))
+
+    /** The folders [buckets] measures, in its order (a listing of the top-level folders only: no file is measured here). */
+    fun bucketSpecs(dataDir: File, cacheDir: File, codeCacheDir: File?, filesDir: File, externalFiles: File? = null, externalCache: File? = null): List<FolderSpec> {
+        val out = ArrayList<FolderSpec>()
+        fun add(label: String, kind: String, f: File?) { if (f != null && f.exists()) out += FolderSpec(label, kind, f) }
         fun rest(prefix: String, kind: String, dir: File, skip: Set<String>) = (dir.listFiles() ?: emptyArray()).filter { it.name !in skip }.sortedBy { it.name }.forEach { add("$prefix/${it.name}", kind, it) }
         add("Page cache", "cache", File(cacheDir, "lnktree-cache"))
         add("WebView HTTP cache", "cache", File(cacheDir, "WebView"))
@@ -94,9 +106,47 @@ object CacheManagerModel {
         add("Inventory photos", "data", File(filesDir, "inventory_photos"))
         add("API cache", "data", File(filesDir, "cloud-me-api"))
         rest("files", "data", filesDir, setOf("inventory_photos", "cloud-me-api"))
-        rest("data", "data", dataDir, setOf(cacheDir.name, codeCacheDir?.name.orEmpty(), filesDir.name, "app_webview", "lib"))
+        // #2038 data/no_backup was ONE unexplained row (1.50 GB in 51 files on the owner's phone). The only writer of that folder in this app is
+        // libs:updater's ApkCache (no_backup/updater/<release.apk_cache.dir>): the APKs the Store and the updater download, kept until the device proves
+        // them installed. It has its own row, and whatever else sits in no_backup keeps a row under its own name.
+        val noBackup = File(dataDir, NO_BACKUP)
+        add(APK_STORE_LABEL, "data", File(noBackup, APK_STORE_DIR))
+        rest("data/$NO_BACKUP", "data", noBackup, setOf(APK_STORE_DIR))
+        rest("data", "data", dataDir, setOf(cacheDir.name, codeCacheDir?.name.orEmpty(), filesDir.name, "app_webview", "lib", NO_BACKUP))
         add("External files", "data", externalFiles)
         return out
+    }
+
+    const val NO_BACKUP = "no_backup"
+    const val APK_STORE_DIR = "updater"
+    const val APK_STORE_LABEL = "APK downloads (updater)"
+
+    /** #2038 one file of a named store, for the list the page shows under the folder breakdown. */
+    data class StoreFile(val path: String, val bytes: Long, val modified: Long)
+    /** A store with a declared owner and bound: where it is, what its rule is, and its files, largest first ([shown] of [files] in all). */
+    data class NamedStore(val label: String, val path: String, val rule: String, val bytes: Long, val files: Int, val shown: List<StoreFile>)
+
+    /** The files under [dir], largest first, at most [max] listed; the totals count every file. */
+    fun namedStore(label: String, dir: File, rule: String, max: Int = 60): NamedStore {
+        val all = if (dir.exists()) dir.walkTopDown().filter { it.isFile }.map { StoreFile(it.relativeTo(dir).path, it.length(), it.lastModified()) }.toList() else emptyList()
+        return NamedStore(label, dir.path, rule, all.sumOf { it.bytes }, all.size, all.sortedWith(compareByDescending<StoreFile> { it.bytes }.thenBy { it.path }).take(max))
+    }
+
+    /** #2038 the per-page table: declared against on disk, in the order and with the filter the page asks for. */
+    enum class Sort { DECLARED, ON_DISK, PERCENT, NAME }
+    enum class Filter(val label: String) { ALL("All"), COMPLETE("Complete"), INCOMPLETE("Incomplete"), NO_COPY("No copy"), UNREAD("Not read") }
+    data class TableRow(val id: String, val declared: Long?, val onDisk: Long?, val percent: Int?, val state: String)
+    fun percent(declared: Long?, onDisk: Long?): Int? = if (declared == null || declared <= 0 || onDisk == null) null else ((onDisk * 100) / declared).toInt()
+    fun table(pages: List<LnktreePage>, sizes: PageSizes, row: (String) -> PageRow?, sort: Sort, filter: Filter): List<TableRow> {
+        val rows = pages.map { p -> val r = row(p.id); val d = sizes.of(p.id)?.bytes; TableRow(p.id, d, r?.stored?.bytes, percent(d, r?.stored?.bytes), r?.state ?: "not read") }
+        val kept = rows.filter { when (filter) { Filter.ALL -> true; Filter.COMPLETE -> it.state == "complete"; Filter.NO_COPY -> it.state == "no copy"; Filter.UNREAD -> it.state == "not read"
+            Filter.INCOMPLETE -> it.state != "complete" && it.state != "no copy" && it.state != "not read" } }
+        return when (sort) {
+            Sort.NAME -> kept.sortedBy { it.id }
+            Sort.DECLARED -> kept.sortedWith(compareByDescending<TableRow> { it.declared ?: -1L }.thenBy { it.id })
+            Sort.ON_DISK -> kept.sortedWith(compareByDescending<TableRow> { it.onDisk ?: -1L }.thenBy { it.id })
+            Sort.PERCENT -> kept.sortedWith(compareByDescending<TableRow> { it.percent ?: -1 }.thenBy { it.id })
+        }
     }
 
     fun human(bytes: Long): String = when {

@@ -77,24 +77,21 @@ class App : Application() {
         // An import a self-update (or any process death) cut short picks up where it stopped.
         runCatching { StoreDebugApi.resumePendingImport(this) }
             .onFailure { Log.w(TAG, "pending import not resumed", it) }
-        // Search > Torrent hands its results to the torrent engine (libs:torrent) through this host; the engine itself
-        // starts off the main thread, re-adds the remembered list, and keeps applying the seeding policy while no screen is open.
+        // Search > Torrent hands its results to the torrent engine (libs:torrent) through this host.
         // A device where libtorrent cannot load leaves the engine Unavailable with a reason: nothing here can crash the app.
         com.diegonmarcos.superapp.appstore.StoreTorrentHost.host = TorrentHost(this)
         // Search > Phone's curated recommendations are a runtime fleet dataset (#1749); this app serves and reads it.
         com.diegonmarcos.superapp.appstore.StoreRecs.dataset = { name ->
             runCatching { com.diegonmarcos.superapp.fleetdata.FleetData.get(applicationContext, name) { it } }.getOrNull()
         }
-        Thread({
-            runCatching {
-                val engine = com.diegonmarcos.superapp.torrent.TorrentEngines.get(this)
-                engine.onDownloadStarted = { TorrentService.start(this) }
-                engine.start()
-                engine.startPolling()
-                // Downloads remembered from the last run resume here: the service runs only if one is active.
-                TorrentService.sync(this, engine)
-            }.onFailure { Log.w(TAG, "torrent engine not started", it) }
-        }, "torrent-start").start()
+        // #2039 A PROCESS START MOVES NO TORRENT BYTE. Nothing here opens the BitTorrent session, reads the remembered list or
+        // starts the torrent service: this only names the service the engine asks for when the USER adds or resumes a torrent.
+        // A process start is also a WorkManager wake or a broadcast, so anything started here would run with no one watching
+        // (it did: the session and its seeding ran from every start, on any network). The engine opens its session only for a
+        // torrent the user started, and only on an unmetered network (libs:torrent TorrentEngine).
+        runCatching {
+            com.diegonmarcos.superapp.torrent.TorrentEngines.get(this).onDownloadStarted = { TorrentService.start(this) }
+        }.onFailure { Log.w(TAG, "torrent host not set", it) }
     }
 
     private companion object { const val TAG = "CloudStore" }

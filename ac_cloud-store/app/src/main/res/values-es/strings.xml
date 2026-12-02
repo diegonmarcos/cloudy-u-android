@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="torrent_rule_line">Los torrents solo funcionan después de que los inicies y solo con Wi-Fi sin límite de datos. No se transfiere nada con datos móviles, con un punto de acceso o Wi-Fi de uso medido, ni al abrir la app.</string>
+    <string name="torrent_waiting_metered">En pausa: esta red es de uso medido (datos móviles, punto de acceso o Wi-Fi medido). Las transferencias siguen solas con Wi-Fi sin límite de datos.</string>
+    <string name="torrent_waiting_none">En pausa: sin red. Las transferencias siguen solas con Wi-Fi sin límite de datos.</string>
+    <string name="torrent_row_waiting">Esperando Wi-Fi sin límite de datos</string>
+    <string name="torrent_note_waiting">%1$d esperando Wi-Fi sin límite de datos</string>
+    <string name="torrent_note_seeding">%1$d compartiendo · ↑ %2$s</string>
+    <string name="torrent_cfg_seed_body">Desactivado por defecto. Si se activa, un torrent terminado sigue subiendo, solo con Wi-Fi sin límite de datos, hasta llegar a la proporción o al límite de tiempo de abajo. Cada torrent tiene su propio interruptor en la página Torrent.</string>
+    <string name="torrent_cfg_ratio_label">Dejar de compartir al llegar a esta proporción subida/bajada:</string>
+    <string name="torrent_cfg_ratio_none">0 (sin límite de proporción)</string>
+    <string name="torrent_cfg_time_label">Dejar de compartir un torrent pasado este tiempo (el límite que llegue antes):</string>
+    <string name="torrent_cfg_time_none">Sin límite de tiempo</string>
+    <string name="torrent_cfg_time_30m">30 min</string>
+    <string name="torrent_cfg_time_1h">1 h</string>
+    <string name="torrent_cfg_time_3h">3 h</string>
+    <string name="torrent_cfg_time_12h">12 h</string>
+    <string name="torrent_cfg_net_title">Regla de red</string>
+    <string name="torrent_cfg_net_unmetered">Ahora: Wi-Fi sin límite de datos. Los torrents que inicies pueden funcionar.</string>
+    <string name="torrent_cfg_net_metered">Ahora: una red de uso medido. No se transfiere nada; los torrents iniciados esperan.</string>
+    <string name="torrent_cfg_net_none">Ahora: sin red. Los torrents iniciados esperan.</string>
+    <string name="torrent_cfg_data_title">Uso de datos</string>
+    <string name="torrent_cfg_data_sub">Lo que la sesión BitTorrent ha bajado y subido, contado por el motor.</string>
+    <string name="torrent_cfg_data_unmetered">Con Wi-Fi sin límite de datos: ↓ %1$s · ↑ %2$s</string>
+    <string name="torrent_cfg_data_other">Con cualquier otra red: ↓ %1$s · ↑ %2$s</string>
+    <string name="torrent_cfg_data_other_note">La sesión está cerrada en esas redes; esto es lo que pasó antes de detectar el cambio.</string>
+    <string name="torrent_cfg_data_since">Contado desde %1$s</string>
+    <string name="torrent_cfg_data_none">Todavía no se ha contado nada.</string>
+    <string name="torrent_cfg_data_reset">Reiniciar contadores</string>
+    <string name="torrent_cfg_engine_stopped">Motor BitTorrent parado. Solo funciona mientras un torrent que hayas iniciado se transfiere con Wi-Fi sin límite de datos.</string>
+</resources>

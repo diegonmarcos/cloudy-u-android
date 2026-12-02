@@ -922,7 +922,7 @@
         ]
       },
       {
-        "_doc": "#1901 Prof: the section called Experiences became Prof. Two groups on one strip, Profiles | Leaf.y, Nexus.z, Stark.x. Profiles holds Professional (diegonmarcos.com), LinkedIn, Portfolio (cv_web), Developer (the GitHub profile github.com/diegonmarcos, #1962) and CV (the cv_pdf PDF.js viewer page) (prof-web; #1948); Leaf.y, Nexus.z and Stark.x are their published sites embedded by https URL (data/ui/prof/<id>.json). #1937 owner-ordered removal: the page More (prof-profiles) with its subpages Professional, Work and Study (CV, Roadmap) is gone; every old id (page:prof/prof-profiles, professional, work, study, cv, roadmap and the experiences/* ones) resolves to Prof > Profiles (prof-web) through ui.renamed. Personal Archives moved to Pers. Old page:experiences/* and page:lnktree/<prof page> routes resolve through ui.renamed. #2022: Prof is two rows (horizontal_two_rows): Profiles = Professional, LinkedIn, Portfolio, Developer, CV as direct tabs (the former prof-web container is gone; prof/prof-web resolves to prof-professional, files data/ui/prof/prof-<x>.json) over LLCs (group id companies) = Leaf.y, Nexus.z, Stark.x.",
+        "_doc": "#1901 Prof: the section called Experiences became Prof. Two groups on one strip, Profiles | Leaf.y, Nexus.z, Stark.x. Profiles holds Professional (diegonmarcos.com), LinkedIn, Portfolio (cv_web), Developer (the GitHub profile github.com/diegonmarcos, #1962) and CV (the cv_pdf PDF.js viewer page) (prof-web; #1948); Leaf.y, Nexus.z and Stark.x are their published sites embedded by https URL (data/ui/prof/<id>.json). #1937 owner-ordered removal: the page More (prof-profiles) with its subpages Professional, Work and Study (CV, Roadmap) is gone; every old id (page:prof/prof-profiles, professional, work, study, cv, roadmap and the experiences/* ones) resolves to Prof > Profiles (prof-web) through ui.renamed. Personal Archives moved to Pers. Old page:experiences/* and page:lnktree/<prof page> routes resolve through ui.renamed. #2022: Prof is two rows (horizontal_two_rows): Profiles = Professional, LinkedIn, Portfolio, Developer, CV as direct tabs (the former prof-web container is gone; prof/prof-web resolves to prof-professional, files data/ui/prof/prof-<x>.json) over LLCs (group id companies) = Leaf.y, Nexus.z, Stark.x. #2035: a third row Contact (group id contact) after LLCs = VCard Professional (contact-vcard-professional: the same page as Lnktree > Contact > VCard Professional, its address taken from that me-links entry) | Websites (contact-websites: a qr_links page, one QR card per site: the Linktree site, the landpage and LinkedIn, each named by its me-links entry id and drawn with its address, Open, Copy and Download; the codes are generated in the app). The page ids do not start with prof- because that prefix names the tabs of the Profiles row.",
         "id": "prof",
         "nav_mode": "horizontal_two_rows",
         "label": "Prof",
@@ -948,6 +948,15 @@
               "leafy",
               "nexus",
               "stark"
+            ]
+          },
+          {
+            "id": "contact",
+            "label": "Contact",
+            "icon": "ic_p_identities",
+            "pages": [
+              "contact-vcard-professional",
+              "contact-websites"
             ]
           }
         ],
@@ -990,6 +999,16 @@
           {
             "id": "stark",
             "label": "Stark.x",
+            "icon": "ic_world"
+          },
+          {
+            "id": "contact-vcard-professional",
+            "label": "VCard Professional",
+            "icon": "ic_nav_me"
+          },
+          {
+            "id": "contact-websites",
+            "label": "Websites",
             "icon": "ic_world"
           }
         ]
@@ -1280,7 +1299,7 @@
       },
 
       {
-        "_doc": "#1901 correction: Lnktree stays its own bottom-nav entry, restored as it was before the reorganisation (the app opens here, ui.default_section): the rows Lnktree / Prof / Proj / VCards / Pers (#2019: VCards, after Proj, holds the QR Codes page and the two vCards of the linktree site; Pers moved last) and the sixteen restored pages plus those three, each page the same embedded site or registry tree as the page of the same name in Pers, Prof and Proj (those are the reorganised copies). Page ids carry the prefix lt- because a page id names ONE page in the whole app (nav-shape N12); ui.renamed sends every old lnktree/<page> id to its lt- page, so deep links resolve here as they did. Page content: data/ui/lnktree/lt-<page>.json. The area chips' labels are declared here (they are the registry area names of the outline).",
+        "_doc": "#1901 correction: Lnktree stays its own bottom-nav entry, restored as it was before the reorganisation (the app opens here, ui.default_section): the rows Lnktree / Prof / Proj / VCards / Pers (#2019: VCards, after Proj, holds the QR Codes page and the two vCards of the linktree site; Pers moved last) and the sixteen restored pages plus those three, each page the same embedded site or registry tree as the page of the same name in Pers, Prof and Proj (those are the reorganised copies). Page ids carry the prefix lt- because a page id names ONE page in the whole app (nav-shape N12); ui.renamed sends every old lnktree/<page> id to its lt- page, so deep links resolve here as they did. Page content: data/ui/lnktree/lt-<page>.json. The area chips' labels are declared here (they are the registry area names of the outline). #2035: the row of the QR Codes page and the two vCards is labelled Contact (the group id vcards and the three page ids are kept, so saved links and state resolve) and is the LAST row: Lnktree / Prof / Proj / Pers / Contact; the flat page strip follows the same order. #2040: inside the Contact row the order is VCard Professional, VCard Personal, QR Codes.",
         "id": "lnktree",
         "nav_mode": "horizontal_two_rows",
         "label": "Lnktree",
@@ -1319,16 +1338,6 @@
             ]
           },
           {
-            "id": "vcards",
-            "label": "VCards",
-            "icon": "ic_p_identities",
-            "pages": [
-              "lt-qrcode",
-              "lt-vcard-personal",
-              "lt-vcard-professional"
-            ]
-          },
-          {
             "id": "pers",
             "label": "Pers",
             "icon": "person",
@@ -1338,6 +1347,16 @@
               "lt-health",
               "lt-dd",
               "lt-astro"
+            ]
+          },
+          {
+            "id": "vcards",
+            "label": "Contact",
+            "icon": "ic_p_identities",
+            "pages": [
+              "lt-vcard-professional",
+              "lt-vcard-personal",
+              "lt-qrcode"
             ]
           }
         ],
@@ -1394,22 +1413,6 @@
             "icon": "rocket_launch"
           },
           {
-            "id": "lt-qrcode",
-            "label": "QR Codes",
-            "icon": "ic_link_tile",
-            "separator_before": true
-          },
-          {
-            "id": "lt-vcard-personal",
-            "label": "VCard Personal",
-            "icon": "ic_p_identities"
-          },
-          {
-            "id": "lt-vcard-professional",
-            "label": "VCard Professional",
-            "icon": "ic_nav_me"
-          },
-          {
             "id": "lt-personal",
             "label": "Personal",
             "icon": "ic_p_identities"
@@ -1434,6 +1437,22 @@
             "id": "lt-astro",
             "label": "Astro",
             "icon": "ic_world"
+          },
+          {
+            "id": "lt-vcard-professional",
+            "label": "VCard Professional",
+            "icon": "ic_nav_me",
+            "separator_before": true
+          },
+          {
+            "id": "lt-vcard-personal",
+            "label": "VCard Personal",
+            "icon": "ic_p_identities"
+          },
+          {
+            "id": "lt-qrcode",
+            "label": "QR Codes",
+            "icon": "ic_link_tile"
           }
         ]
       },
@@ -1959,6 +1978,10 @@
       "max_cache_mb": 512,
       "evict_by_size": false,
       "cache_version_wipes": false,
+      "manager": {
+        "_doc": "#2038 Configs > Cache & Data. The page draws at once from static data (the declared size of every page, the policy); every disk read (a page's files, a folder, Android's storage numbers) is made afterwards, one at a time, off the main thread. scan_timeout_s: how long the page waits for ONE read before it says so and goes on to the next; the read itself continues and fills in when it answers. The last result of every read is kept (files/cache-scan.json) and shown with its time when the page opens again.",
+        "scan_timeout_s": 10
+      },
       "site_storage": {
         "_doc": "#2028 the WebView's own per-site storage (IndexedDB, Cache Storage, local storage: app_webview, counted by Android as Data) counts as cache. max_mb_per_origin: an origin holding more than this is cleared at app start (SITE_STORAGE origin=... action=cleared); Configs > Cache & Data lists every origin with its size and a Clear action. A background fill never loads a page in a WebView (background.harvest false), so it leaves no site storage behind.",
         "max_mb_per_origin": 50

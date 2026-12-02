@@ -30,7 +30,8 @@ class TorrentEngineTest {
         store = MemoryStore()
     }
 
-    private fun engine(b: TorrentBackend = backend) = TorrentEngine(b, store, settings, tmp.newFolder(), { now++ })
+    /** #2039 the engine is fail-closed (no session until the network is known unmetered): these tests run on unmetered Wi-Fi. */
+    private fun engine(b: TorrentBackend = backend) = TorrentEngine(b, store, settings, tmp.newFolder(), { now++ }).also { it.setNetwork(NetClass.UNMETERED) }
 
     @Test fun defaultSaveFolderIsDownloadsCloudyStoreTorrentAndIsCreated() {
         val e = engine()
@@ -87,7 +88,10 @@ class TorrentEngineTest {
         var s = e.refresh().single()
         assertEquals(TorrentState.PAUSED, s.state)
         assertEquals("a paused torrent reports no live rate or peers", 0L, s.downRate)
+        assertFalse("#2039 with every torrent paused the session is closed, not left idling", backend.started)
         assertTrue(e.resume(hash))
+        assertTrue("the resume reopened the session", backend.started)
+        backend.progress(hash, "x", Phase.DOWNLOADING, 0.5f, 100, down = 10, seeds = 1, peers = 2)
         assertEquals(TorrentState.DOWNLOADING, e.refresh().single().state)
         assertTrue(e.remove(hash, deleteFiles = true))
         assertTrue(e.refresh().isEmpty())
@@ -96,6 +100,7 @@ class TorrentEngineTest {
     }
 
     @Test fun finishedTorrentSeedsWhenSeedingIsOn() {
+        settings.seedAfterComplete = true
         val e = engine()
         e.addMagnet(magnet)
         backend.progress(hash, "x", Phase.SEEDING, 1f, 100, up = 20, uploaded = 40, downloaded = 100)
@@ -122,6 +127,7 @@ class TorrentEngineTest {
     }
 
     @Test fun ratioLimitStopsSeeding() {
+        settings.seedAfterComplete = true
         settings.seedRatioLimit = 2f
         val e = engine()
         e.addMagnet(magnet)
@@ -140,7 +146,7 @@ class TorrentEngineTest {
         val second = engine(b2)
         assertEquals("the list is loaded before the session starts", 1, second.refresh().size)
         second.start()
-        assertTrue("re-added paused, as it was left", b2.calls.any { it.startsWith("addMagnet:$hash:") && it.endsWith(":true") })
+        assertFalse("#2039 a paused list opens no session at launch", b2.started)
         assertEquals(TorrentState.PAUSED, second.refresh().single().state)
     }
 
@@ -181,7 +187,7 @@ class TorrentEngineTest {
     @Test fun existingListIsShownWithTheReasonWhenTheSessionIsUnavailable() {
         engine().addMagnet(magnet)
         val e = engine(FakeBackend(failStart = IllegalStateException("boom")))
-        e.start()
+        e.resume(hash)
         val s = e.refresh().single()
         assertEquals(TorrentState.ERROR, s.state)
         assertNotNull(s.error)
@@ -198,7 +204,7 @@ class TorrentEngineTest {
 
     @Test fun aFreshlyAddedTorrentLeavesPausedByItselfOnASessionThatAddsPaused() {
         val b = FakeBackend(startsPaused = true)
-        val e = TorrentEngine(b, store, settings, tmp.newFolder(), { now++ })
+        val e = engine(b)
         e.addMagnet(magnet)
         assertTrue("the engine started it, no manual Resume", b.calls.contains("resume:$hash"))
         b.progress(hash, "x", Phase.DOWNLOADING, 0.1f, 100, down = 5, seeds = 1, peers = 1)
@@ -208,10 +214,12 @@ class TorrentEngineTest {
         e.addMagnet(other, startPaused = true)
         assertFalse(b.calls.contains("resume:${"cd".repeat(20)}"))
         assertEquals(TorrentState.PAUSED, e.refresh().last().state)
-        // and a restart re-adds a running torrent running
+        // #2039 a restart leaves it stopped (nothing runs on its own); the user's Resume re-adds it running
         val b2 = FakeBackend(startsPaused = true)
-        val e2 = TorrentEngine(b2, store, settings, tmp.newFolder(), { now++ })
+        val e2 = engine(b2)
         e2.start()
+        assertFalse(b2.started)
+        e2.resume(hash)
         assertTrue(b2.calls.contains("resume:$hash"))
     }
 

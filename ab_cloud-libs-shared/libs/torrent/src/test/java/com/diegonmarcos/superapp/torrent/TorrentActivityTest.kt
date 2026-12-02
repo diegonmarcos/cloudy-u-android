@@ -16,7 +16,7 @@ class TorrentActivityTest {
     private fun magnet(h: String) = "magnet:?xt=urn:btih:$h&dn=x"
 
     private fun engine(b: FakeBackend): TorrentEngine =
-        TorrentEngine(b, MemoryStore(), MemorySettings(File(tmp.newFolder("d"), "Torrent")), tmp.newFolder("k"))
+        TorrentEngine(b, MemoryStore(), MemorySettings(File(tmp.newFolder("d"), "Torrent")), tmp.newFolder("k")).also { it.setNetwork(NetClass.UNMETERED) }
 
     @Test fun idleEngineDoesNotKeepTheServiceAlive() {
         val a = engine(FakeBackend()).activity()

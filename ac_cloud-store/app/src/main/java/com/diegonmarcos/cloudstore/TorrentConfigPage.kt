@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,12 +38,15 @@ import com.diegonmarcos.superapp.appstore.StoreKit
 import com.diegonmarcos.superapp.perms.PermsChip
 import com.diegonmarcos.superapp.perms.PermsLink
 import com.diegonmarcos.superapp.perms.rememberPermsResumes
+import com.diegonmarcos.superapp.torrent.ByteTotals
 import com.diegonmarcos.superapp.torrent.EngineState
+import com.diegonmarcos.superapp.torrent.NetClass
 import com.diegonmarcos.superapp.torrent.ParseKind
 import com.diegonmarcos.superapp.torrent.PrefsSettings
 import com.diegonmarcos.superapp.torrent.TorrentEngines
 import com.diegonmarcos.superapp.torrent.TorrentFormat
 import com.diegonmarcos.superapp.torrent.TorrentIndexers
+import com.diegonmarcos.superapp.torrent.TorrentNet
 import com.diegonmarcos.superapp.torrent.TorrentPaths
 import com.diegonmarcos.superapp.torrent.TorrentSources
 import com.diegonmarcos.superapp.torrent.UserSource
@@ -78,6 +83,14 @@ object TorrentConfigTags {
     /** The ratio-limit choice is a KitSegmented: its segment for [r] carries this tag. */
     fun ratio(r: Int) = KitPartTags.segment("torrent_cfg:ratio", r.toString())
     const val ENGINE = "torrent_cfg:engine"
+    /** #2039 the seeding time limit (a KitSegmented, minutes), the network rule and the byte counters. */
+    fun seedTime(min: Int) = KitPartTags.segment("torrent_cfg:seed-time", min.toString())
+    const val NETWORK = "torrent_cfg:network"
+    const val DATA = "torrent_cfg:data"
+    const val DATA_UNMETERED = "torrent_cfg:data:unmetered"
+    const val DATA_OTHER = "torrent_cfg:data:other"
+    const val DATA_SINCE = "torrent_cfg:data:since"
+    const val DATA_RESET = "torrent_cfg:data:reset"
 
     // The sources manager: the declared built-ins, the user's own, and the add / edit form.
     const val SOURCES = "torrent_cfg:sources"
@@ -129,7 +142,9 @@ private data class Draft(val editing: String?, val id: String, val label: String
  *    can be picked with the system folder picker (a volume folder maps to its path; a cloud provider's folder cannot hold a
  *    torrent and is refused in words).
  *  - IMPORT: the file picker adds each .torrent to the engine.
- *  - SEEDING: keep seeding, and the ratio limit.
+ *  - SEEDING: keep seeding (#2039 off by default), the ratio limit and the time limit.
+ *  - NETWORK AND DATA USE (#2039): the rule (unmetered Wi-Fi only, user-started only), the network the phone is on now, and the bytes
+ *    the session has downloaded and uploaded, by kind of network, with a reset.
  *  - SOURCES: the built-in indexers (declared in libs:torrent, read-only) and the user's own (add / edit / remove / switch, kept in
  *    SharedPreferences libs_torrent); Search > Torrent searches the built-ins and every enabled source of the user.
  *  - CATALOGUE ENTRIES (#1681): the user's own Torrent catalogue entries (name, category, magnet or https .torrent), kept on the device.
@@ -225,16 +240,53 @@ private fun TorrentConfigBody() {
         KitSectionHeader("Seeding", "What a torrent does once it has finished.")
         KitCard {
             var seed by remember { mutableStateOf(settings.seedAfterComplete) }
-            KitSwitchRow("Keep seeding after a download finishes", "New torrents inherit this; each torrent has its own switch on the Torrent page.", seed,
+            KitSwitchRow("Keep seeding after a download finishes", stringResource(R.string.torrent_cfg_seed_body), seed,
                 { seed = it; settings.seedAfterComplete = it }, Modifier.testTag(TorrentConfigTags.SEED))
             var ratio by remember { mutableStateOf(settings.seedRatioLimit) }
-            Text("Stop seeding at upload/download ratio (0 = never stop):", color = p.textSecondary, fontSize = KitDensity.caption)
+            Text(stringResource(R.string.torrent_cfg_ratio_label), color = p.textSecondary, fontSize = KitDensity.caption)
             KitSegmented(
-                options = listOf("0" to "0 (never)", "1" to "1", "2" to "2", "5" to "5"),
+                options = listOf("0" to stringResource(R.string.torrent_cfg_ratio_none), "1" to "1", "2" to "2", "5" to "5"),
                 selected = ratio.takeIf { it == it.toInt().toFloat() }?.toInt()?.toString(),
                 onSelect = { ratio = it.toFloat(); settings.seedRatioLimit = ratio },
                 tag = "torrent_cfg:ratio",
             )
+            // #2039 the time limit: a seeding torrent stops at whichever limit it reaches first
+            var minutes by remember { mutableStateOf(settings.seedTimeLimitMin) }
+            Text(stringResource(R.string.torrent_cfg_time_label), color = p.textSecondary, fontSize = KitDensity.caption)
+            KitSegmented(
+                options = listOf("0" to stringResource(R.string.torrent_cfg_time_none), "30" to stringResource(R.string.torrent_cfg_time_30m),
+                    "60" to stringResource(R.string.torrent_cfg_time_1h), "180" to stringResource(R.string.torrent_cfg_time_3h), "720" to stringResource(R.string.torrent_cfg_time_12h)),
+                selected = minutes.toString(),
+                onSelect = { minutes = it.toInt(); settings.seedTimeLimitMin = minutes },
+                tag = "torrent_cfg:seed-time",
+            )
+        }
+
+        // ── Network and data use (#2039) ──
+        KitSectionHeader(stringResource(R.string.torrent_cfg_net_title), stringResource(R.string.torrent_rule_line), Modifier.testTag(TorrentConfigTags.NETWORK))
+        // read when the page opens, when the app comes back to it, and after a reset (the counters are real values, never a placeholder)
+        var bytesRev by remember { mutableStateOf(0) }
+        val netNow = remember(bytesRev, resumes, rev) { TorrentNet.read(ctx) }
+        var bytes by remember { mutableStateOf(ByteTotals()) }
+        LaunchedEffect(bytesRev, resumes) {
+            bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { engine.refresh(); engine.bytes() }
+        }
+        KitStatusBanner(stringResource(when (netNow) {
+            NetClass.UNMETERED -> R.string.torrent_cfg_net_unmetered
+            NetClass.METERED -> R.string.torrent_cfg_net_metered
+            NetClass.NONE -> R.string.torrent_cfg_net_none
+        }), if (netNow == NetClass.UNMETERED) KitState.OK else KitState.WARN, tag = "torrent-network")
+        KitSectionHeader(stringResource(R.string.torrent_cfg_data_title), stringResource(R.string.torrent_cfg_data_sub), Modifier.testTag(TorrentConfigTags.DATA))
+        KitCard {
+            Text(stringResource(R.string.torrent_cfg_data_unmetered, TorrentFormat.bytes(bytes.down), TorrentFormat.bytes(bytes.up)),
+                Modifier.testTag(TorrentConfigTags.DATA_UNMETERED), color = p.textPrimary, fontSize = KitDensity.body)
+            Text(stringResource(R.string.torrent_cfg_data_other, TorrentFormat.bytes(bytes.otherDown), TorrentFormat.bytes(bytes.otherUp)),
+                Modifier.testTag(TorrentConfigTags.DATA_OTHER), color = p.textPrimary, fontSize = KitDensity.body)
+            Text(stringResource(R.string.torrent_cfg_data_other_note), color = p.textSecondary, fontSize = KitDensity.caption)
+            Text(if (bytes.since > 0) stringResource(R.string.torrent_cfg_data_since, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(bytes.since)))
+                else stringResource(R.string.torrent_cfg_data_none),
+                Modifier.testTag(TorrentConfigTags.DATA_SINCE), color = p.textSecondary, fontSize = KitDensity.caption)
+            KitActionBar(listOf(KitAction(stringResource(R.string.torrent_cfg_data_reset), TorrentConfigTags.DATA_RESET) { engine.resetBytes(); bytesRev++ }), filledFirst = false)
         }
 
         // ── Sources ──
@@ -329,7 +381,7 @@ private fun TorrentConfigBody() {
             KitStatusBanner(when (st) {
                 is EngineState.Running -> "BitTorrent engine running (libtorrent)."
                 is EngineState.Unavailable -> st.reason
-                EngineState.Stopped -> "BitTorrent engine not started yet; it starts with the Torrent page or the first add."
+                EngineState.Stopped -> stringResource(R.string.torrent_cfg_engine_stopped)
             }, when (st) { is EngineState.Running -> KitState.OK; is EngineState.Unavailable -> KitState.BAD; EngineState.Stopped -> KitState.IDLE }, tag = "torrent-engine")
         }
     }
