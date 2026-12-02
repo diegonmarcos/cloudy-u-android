@@ -342,6 +342,8 @@ class SternaApplication : Application() {
         // #1802 the Sent delivery status asks Cloud Account for the same fleet mail API pair.
         app.sterna.fleet.MailFleetServices.bind(this)
         app.sterna.core.data.mail.ColdStart.early("fleet-bind")
+        // #2030 Configs > Cache & Data: the offline mail store and the offline attachments as a section of its own (read when the page measures)
+        runCatching { MailCacheDetails.register(this) }
         app.sterna.ui.compose.RecipientChecks.checker = app.sterna.fleet.FleetRecipientChecker
         // The vault's mail section, when the fleet config contract left it in the account prefs
         // (the migration / Fleet Setup restarted us for it): accounts in, keys out, once.

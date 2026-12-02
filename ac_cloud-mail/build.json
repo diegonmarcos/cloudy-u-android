@@ -1034,6 +1034,173 @@
       "credits": "Upstream: Sterna Mail, GPL-3.0, by its open-source contributors. The fleet build adds the news, tasks, chat, video and contacts tabs and the fleet's sign-in, update, crash and configs libraries."
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "mail-core",
+        "label": "Mail store (offline bodies)",
+        "path": "files/mail-core",
+        "what": "The Rust mail core's SQLite store (mail.db with its WAL): every message of every JMAP account, newest first, with the prefetched bodies read offline.",
+        "refetch_cost": "A full resync of every account: every message header and body again (hundreds of MB on a large mailbox).",
+        "invalidation": "Kept in step with the server (Email/changes); a message deleted on the server leaves it.",
+        "survives_update": true
+      },
+      {
+        "id": "offline-attachments",
+        "label": "Offline attachments",
+        "path": "files/offline-attachments",
+        "what": "Attachments and inline images saved for offline reading.",
+        "refetch_cost": "Each attachment again from the server when it is opened.",
+        "invalidation": "Removed with their message.",
+        "survives_update": true
+      },
+      {
+        "id": "app-database",
+        "label": "List database",
+        "path": "databases/sterna.db*",
+        "what": "The app's Room database (sterna.db with WAL and SHM): the list rows the Inbox draws, accounts, settings, snoozes.",
+        "refetch_cost": "Rebuilt from the mail store; local-only state (snoozes) is not refetchable.",
+        "invalidation": "Never; migrated across updates.",
+        "survives_update": true
+      },
+      {
+        "id": "outbox",
+        "label": "Outbox",
+        "path": "files/outbox",
+        "what": "Messages queued to send and their attachments.",
+        "refetch_cost": "Not refetchable: unsent mail.",
+        "invalidation": "Removed once each message is sent or discarded.",
+        "survives_update": true
+      },
+      {
+        "id": "local-drafts",
+        "label": "Local drafts",
+        "path": "files/local-drafts",
+        "what": "The staged bytes of drafts saved on the phone before they reach the server.",
+        "refetch_cost": "Not refetchable until uploaded.",
+        "invalidation": "Removed when the draft is uploaded, sent or discarded.",
+        "survives_update": true
+      },
+      {
+        "id": "composer-resume",
+        "label": "Composer resume slots",
+        "path": "files/composer-resume-*",
+        "what": "The composer's state, so a message being written survives a process death.",
+        "refetch_cost": "Not refetchable.",
+        "invalidation": "Swept at start when the composer that wrote it is gone.",
+        "survives_update": true
+      },
+      {
+        "id": "first-rows",
+        "label": "Inbox first rows",
+        "path": "no_backup/list-first-rows.json",
+        "what": "The first rows of the Inbox, drawn at start before the database opens.",
+        "refetch_cost": "None; written again at the next list load.",
+        "invalidation": "Replaced at every list load.",
+        "survives_update": true
+      },
+      {
+        "id": "avatars",
+        "label": "Sender avatars",
+        "path": "cache/avatars",
+        "what": "Sender avatars and domain icons.",
+        "refetch_cost": "A few KB per sender domain.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "avatar-files",
+        "label": "Domain icons",
+        "path": "cache/avatar-*.img",
+        "what": "Per-domain avatar images.",
+        "refetch_cost": "A few KB per domain.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "attachments-open",
+        "label": "Opened attachments",
+        "path": "cache/attachments",
+        "what": "Attachments copied for viewing in another app.",
+        "refetch_cost": "Each attachment again when opened.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "outgoing",
+        "label": "Picked files",
+        "path": "cache/outgoing",
+        "what": "Files picked for a message being written, staged until it is sent.",
+        "refetch_cost": "None; picked again by the user.",
+        "invalidation": "Swept when their draft is sent or dropped; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "exports",
+        "label": "Exported messages",
+        "path": "cache/exports",
+        "what": "Messages exported (.eml / PDF) for sharing.",
+        "refetch_cost": "None; exported again.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "apk-cache",
+        "label": "APK cache",
+        "path": "no_backup/updater/apk-cache",
+        "what": "Downloaded APKs of this app's self-update (libs:updater).",
+        "refetch_cost": "One APK download.",
+        "invalidation": "Superseded builds first, then the oldest (release.apk_cache).",
+        "survives_update": true
+      },
+      {
+        "id": "webview",
+        "label": "WebView profile",
+        "path": "app_webview",
+        "what": "The WebView profile of message bodies drawn as HTML: HTTP cache and site storage.",
+        "refetch_cost": "Remote images again when a message is opened.",
+        "invalidation": "WebView's own cache rules.",
+        "survives_update": true
+      },
+      {
+        "id": "fleetdata",
+        "label": "Fleet data",
+        "path": "files/fleetdata",
+        "what": "Fleet datasets read through libs:fleet-data-client.",
+        "refetch_cost": "One request per dataset.",
+        "invalidation": "Replaced at each refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash reports",
+        "path": "files/crashes",
+        "what": "The crash ring of libs:crash.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Oldest reports roll off the ring.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions",
+        "label": "Decisions relay",
+        "path": "cache/decisions-*",
+        "what": "Images and relay payloads handed to Cloud Decisions (libs:decisions-link).",
+        "refetch_cost": "None.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [
