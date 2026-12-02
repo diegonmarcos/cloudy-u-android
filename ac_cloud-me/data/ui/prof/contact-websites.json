@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "qr_links",
+    "title": "Websites",
+    "subtitle": "Scan a code or open the site.",
+    "_doc": "#2035 Prof > Contact > Websites: one QR code per site, generated in the app from the address of the me-links.json entry each item names (`link` = entry id; no address is typed here and no image is shipped). Each card: the code, the address, Open, Copy, Download (the code as a PNG).",
+    "items": [
+      {
+        "link": "lnktree-default",
+        "label": "Linktree"
+      },
+      {
+        "link": "prof-professional",
+        "label": "Landpage"
+      },
+      {
+        "link": "social-linkedin",
+        "label": "LinkedIn"
+      }
+    ]
+  }
+]

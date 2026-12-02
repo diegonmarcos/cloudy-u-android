@@ -12,6 +12,8 @@ the public profile, travel, study — and health.
 └──────┴──────┴──────┴─────────┴───────────┴──────┴─────┘
   Pers = Profiles (Personal, Instagram, Social) | Health (Trackers, Plan, Record) | Astro | DD | Personal Archives (Geo, Endurance, Personal Growth, Community, By 30/40/50)
   Prof = Profiles (Professional, Work, Study: CV, Roadmap) | Leaf.y, Nexus.z, Stark.x
+         #2035: Prof rows are Profiles | LLCs | Contact (VCard Professional, Websites = a QR card per site); Lnktree rows are Lnktree | Prof | Proj | Pers | Contact
+         #2035: a link of an embedded page that is not a web page (mailto:, tel:, whatsapp:, tg:, intent:, ...) is handed to Android (ExternalLinks), never loaded in the WebView
   Proj = Lnktree | Unix, CG, Capital, HardTech, 42, Projects      (opens on Lnktree)
   top bar: ☰ left menu (tap only, no edge swipe) · right: AI · Profile · Configs (icons only)
   scrolling down hides the top bar and collapses the nav labels; scrolling up restores both

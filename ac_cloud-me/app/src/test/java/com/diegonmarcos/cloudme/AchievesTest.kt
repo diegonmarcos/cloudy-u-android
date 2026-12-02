@@ -157,7 +157,7 @@ class AchievesTest {
         assertEquals(listOf("personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd") + tabs + listOf("shelf", "vinyl", "bar", "menu", "theater", "articles"), sub(experiences).map { it.getString("id") })   // #1976 two rows: Profiles | Media Health Astro DD, Achieves | the tabs
         assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"), sub(experiences).map { it.getString("label") })
         // #1937 owner-ordered removal: Prof > More (Professional, Work, Study > CV, Roadmap) is gone; Prof is Profiles (LinkedIn, CV) | Leaf.y, Nexus.z, Stark.x
-        assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv", "leafy", "nexus", "stark"), sub(prof).map { it.getString("id") })   // #2022 the Profiles container is surfaced: its five tabs are direct
+        assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv", "leafy", "nexus", "stark", "contact-vcard-professional", "contact-websites"), sub(prof).map { it.getString("id") })   // #2022 the Profiles container is surfaced: its five tabs are direct
         val ids = flat(experiences)
         assertEquals("page ids are unique in Pers, so page:pers/<id> is never ambiguous", ids.size, ids.toSet().size)
         val pids = flat(prof)
