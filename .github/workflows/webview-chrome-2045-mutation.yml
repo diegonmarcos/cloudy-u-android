@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned | served-unbridged | served-no-restore'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned | served-unbridged | served-no-restore | superapp-shell-unwired'
         required: true
 permissions:
   contents: read
@@ -38,6 +38,7 @@ jobs:
           WATCHDOG = "ac_c3-watchdog/app/src/main/java/com/diegonmarcos/watchdog/MainActivity.kt"
           MORPHEUS = "ac_c3-morpheus/app/src/main/java/com/diegonmarcos/morpheus/MainActivity.kt"
           SERVED = "ab_cloud-libs-shared/libs/local-serve/src/main/java/com/diegonmarcos/cloudlib/localserve/ServedPage.kt"
+          SUPERAPP = "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/ui/ShellBottomNav.kt"
           STORE = "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/GamesPage.kt"
           LEGS = {
               # the Chronos WebView is never attached to the chrome's collapse (the code before #2045)
@@ -115,6 +116,10 @@ jobs:
               "served-no-restore": dict(dir="ac_cloud-drive", results="ab_cloud-libs-shared/libs/local-serve", run=ENGINE, cls="ServedPageScrollHide2045Test",
                   test="a served page opens with the chrome in full",
                   edits=[(SERVED, "    LaunchedEffect(file) { collapse?.restore() }\n", "")]),
+              # the SuperApp shell no longer drives its bar from the content host's scroll (a web page then moves nothing)
+              "superapp-shell-unwired": dict(dir="aa_cloud-superapp", run=ENGINE, cls="WebPageScrollCollapse2045Test",
+                  test="a web page scrolled in the content host collapses the shell's bar and scrolling back restores it",
+                  edits=[(SUPERAPP, "        nav.collapseOnScrollIn(content)\n", "")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:

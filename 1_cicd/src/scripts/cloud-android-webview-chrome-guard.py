@@ -9,15 +9,19 @@ A View keeps ONE OnTouchListener and ONE OnScrollChangeListener, so a host that 
 the bridge and no bar hides on that page (Cloud Me Prof / Pers / Lnktree, 09f753934). Fails when:
   * a file that calls ChromeWebScroll.attach also calls setOnTouchListener / setOnScrollChangeListener (host touch
     handling goes through ChromeWebScroll.hostTouch),
-  * a usage of 1_cicd/src/data/webview-guard.json has no `chrome` declaration, or one outside bridge | pending | none,
+  * a usage of 1_cicd/src/data/webview-guard.json has no `chrome` declaration, or one outside bridge | view-shell | none,
+  * a usage is still `pending` (#2045 wired every page; a new page is wired before it lands, never declared pending),
   * a `bridge` usage's file does not call ChromeWebScroll.attach,
-  * a `pending` usage's file already calls it (drop it to bridge: the list only shrinks),
+  * a `view-shell` usage (a page of a VIEW shell, the SuperApp: its chrome is BottomNavIslandView, driven by collapseOnScrollIn over the
+    content host, which measures every scroll in it, a WebView's included) names no `shell` file, its shell no longer calls
+    collapseOnScrollIn, or its file calls ChromeWebScroll.attach (there is no Compose collapse to feed; the bridge would take the
+    WebView's scroll-change slot from the shell's driver),
   * the bridge itself (ChromeWebScroll.kt) no longer re-installs its listeners in attach or lost hostTouch.
 """
 import json, os, re, sys
 
 CODE = (".kt", ".java")
-CHROME = ("bridge", "pending", "none")
+CHROME = ("bridge", "view-shell", "none")
 BRIDGE_FILE = "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
 ATTACH = re.compile(r"\bChromeWebScroll\.attach\(")
 OVERRIDE = re.compile(r"\bset(OnTouchListener|OnScrollChangeListener)\s*[({]")
@@ -65,6 +69,10 @@ def main():
     for u in pol["usages"]:
         name = f"usage {u.get('app')}/{u.get('usage', '')[:40]}"
         c = u.get("chrome")
+        if c == "pending":
+            errs.append(f"{name}: chrome=pending is no longer allowed (#2045 every fleet web page feeds the hide-on-scroll chrome): wire it "
+                        f"(ChromeWebScroll.attach, chrome=bridge) or declare what it is (view-shell | none)")
+            continue
         if c not in CHROME:
             errs.append(f"{name}: chrome is {c!r}, must be one of {'|'.join(CHROME)} (does this page feed the hide-on-scroll bars?)")
             continue
@@ -72,8 +80,14 @@ def main():
             continue   # the webview guard reports a missing file
         if c == "bridge" and u["file"] not in attachers:
             errs.append(f"{name}: declared chrome=bridge but {u['file']} never calls ChromeWebScroll.attach")
-        if c == "pending" and u["file"] in attachers:
-            errs.append(f"{name}: {u['file']} now calls ChromeWebScroll.attach, declare it chrome=bridge (pending only shrinks)")
+        if c == "view-shell":
+            if u["file"] in attachers:
+                errs.append(f"{name}: {u['file']} calls ChromeWebScroll.attach on a View-shell page (no Compose collapse to feed; it takes the shell driver's slot)")
+            sh = u.get("shell")
+            if not sh or not os.path.isfile(os.path.join(root, sh)):
+                errs.append(f"{name}: chrome=view-shell names no existing `shell` file (the View shell that drives its bar)")
+            elif "collapseOnScrollIn(" not in strip_comments(open(os.path.join(root, sh), errors="replace").read()):
+                errs.append(f"{name}: its shell {sh} no longer calls collapseOnScrollIn (nothing collapses the bar on the page's scroll)")
     bridge = os.path.join(root, BRIDGE_FILE)
     if not os.path.isfile(bridge):
         errs.append(f"{BRIDGE_FILE}: the WebView scroll bridge is missing")
@@ -89,7 +103,7 @@ def main():
     for e in errs:
         print("FAIL", e)
     n = {c: sum(1 for u in pol["usages"] if u.get("chrome") == c) for c in CHROME}
-    print(f"webview chrome guard: {len(attachers)} bridged file(s), usages bridge={n['bridge']} pending={n['pending']} none={n['none']}, {len(errs)} defect(s)")
+    print(f"webview chrome guard: {len(attachers)} bridged file(s), usages bridge={n['bridge']} view-shell={n['view-shell']} none={n['none']}, {len(errs)} defect(s)")
     return 1 if errs else 0
 
 
