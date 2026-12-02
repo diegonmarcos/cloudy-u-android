@@ -304,6 +304,23 @@ class VpnFrameworkTest {
     }
 
     @Test
+    fun `management - every action names its effect boundary, a hub write is not wired, the device DNS fix is read back`() {
+        assertEquals(listOf("DEV", "HUB", "DECL", "RO"), d.effects.keys.toList())
+        d.actions.filter { it.effect == "HUB" || it.effect == "DECL" }.forEach { assertTrue("${it.id} is wired", it.backing.isBlank()) }
+        val fix = d.actions.first { it.id == "set_fleet_resolvers" }
+        assertEquals("l4.dns.active_set", fix.readback); assertEquals("app:tunnel", fix.backing)
+        assertFalse("the one tap needs a tunnel app write route that does not exist yet", d.source(fix.source).provisioned)
+        assertEquals("set_fleet_resolvers", d.causes.first { it.id == "DEVICE_DNS" }.action)
+        // every page of the declaration that shows key rows blocks screenshots, and the pages show their management block
+        d.pages.forEach { (id, p) -> if ("keys" in p.blocks) assertTrue("$id shows keys and allows screenshots", p.secure) }
+        assertTrue(d.page("keys")!!.secure); assertTrue("keys" in d.page("keys")!!.blocks)
+        listOf("tiers", "health", "peers", "probes", "keys").forEach { assertTrue("$it has no management block", "actions" in d.page(it)!!.blocks) }
+        // the on-device runs are scoped by the declaration: tier 2 owns the relay probe, layer 0 the bootstrap probes
+        assertEquals(listOf("relay"), VpnFramework.probesFor(d, tier = "T2")); assertEquals(listOf("dns", "pinned", "doh"), VpnFramework.probesFor(d, layer = "L0"))
+        assertEquals(emptyList<String>(), VpnFramework.probesFor(d, layer = "L6"))
+    }
+
+    @Test
     fun `every page binds blocks the console knows and every declared reference resolves`() {
         val known = setOf("strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy")
         val nav = read("build.json")["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "network" }["pages"]!!.jsonArray

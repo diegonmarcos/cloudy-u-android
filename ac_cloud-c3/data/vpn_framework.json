@@ -1331,6 +1331,7 @@
     "selector",
     "tier_cards",
     "matrix",
+    "actions",
     "legacy"
    ],
    "layers": [
@@ -1346,6 +1347,7 @@
     "selector",
     "verdict",
     "causes",
+    "actions",
     "diff",
     "rows",
     "legacy"
@@ -1360,6 +1362,7 @@
     "strip",
     "selector",
     "peers",
+    "actions",
     "legacy"
    ],
    "layers": []
@@ -1368,6 +1371,7 @@
    "blocks": [
     "strip",
     "selector",
+    "actions",
     "diff",
     "matrix",
     "rows",
@@ -1388,9 +1392,12 @@
    "blocks": [
     "strip",
     "selector",
+    "keys",
+    "actions",
     "legacy"
    ],
-   "layers": []
+   "layers": [],
+   "secure": true
   }
  },
  "owners": {

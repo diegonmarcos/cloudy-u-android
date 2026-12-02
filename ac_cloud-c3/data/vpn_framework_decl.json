@@ -222,11 +222,11 @@
   ],
   "pages": {
     "_doc": "What each Network > VPN page (build.json ui.sections[network].pages[vpn].pages) shows: the blocks in order and the layers whose rows it lists. `legacy` is the #2011 view, kept whole. A page renders rows by id from this binding; no status is spelled in Kotlin. `secure` blocks screenshots of the page.",
-    "vpn_tiers": {"blocks": ["strip", "selector", "tier_cards", "matrix", "legacy"], "layers": ["L0", "L1", "L2", "L3"]},
-    "vpn_health": {"blocks": ["strip", "selector", "verdict", "causes", "diff", "rows", "legacy"], "layers": ["POSTURE", "L4"]},
-    "vpn_peers": {"blocks": ["strip", "selector", "peers", "legacy"], "layers": []},
-    "vpn_probes": {"blocks": ["strip", "selector", "diff", "matrix", "rows", "legacy"], "layers": ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "POSTURE"]},
-    "vpn_keys": {"blocks": ["strip", "selector", "legacy"], "layers": []}
+    "vpn_tiers": {"blocks": ["strip", "selector", "tier_cards", "matrix", "actions", "legacy"], "layers": ["L0", "L1", "L2", "L3"]},
+    "vpn_health": {"blocks": ["strip", "selector", "verdict", "causes", "actions", "diff", "rows", "legacy"], "layers": ["POSTURE", "L4"]},
+    "vpn_peers": {"blocks": ["strip", "selector", "peers", "actions", "legacy"], "layers": []},
+    "vpn_probes": {"blocks": ["strip", "selector", "actions", "diff", "matrix", "rows", "legacy"], "layers": ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "POSTURE"]},
+    "vpn_keys": {"blocks": ["strip", "selector", "keys", "actions", "legacy"], "layers": [], "secure": true}
   },
   "owners": {
     "_doc": "One owner page per fact. The hub side of DNS belongs to DNS & Caddy, the device side to VPN > Health; the service pages bind probe rows by id and never recompute them.",

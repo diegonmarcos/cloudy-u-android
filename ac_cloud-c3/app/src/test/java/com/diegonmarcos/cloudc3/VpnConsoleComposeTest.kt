@@ -7,12 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import com.diegonmarcos.cloudc3.pages.NetLive
 import com.diegonmarcos.cloudc3.pages.VpnConsole
 import com.diegonmarcos.cloudc3.pages.VpnConsoleTags
@@ -91,10 +94,25 @@ class VpnConsoleComposeTest {
         else -> emptyList()
     }
 
+    private val acted = ArrayList<String>()
+
     private fun show(view: String, console: Boolean) = compose.setContent {
         CloudKitTheme(palette) {
             var sel by remember { mutableStateOf(VpnFramework.BOTH) }
-            VpnScreen(view, mesh, cfg, wg, "", probes, console = if (console) VpnConsole(d, readings, sel, onSelect = { sel = it }) else null)
+            VpnScreen(view, mesh, cfg, wg, "", probes, console = if (console) VpnConsole(d, readings, sel, onSelect = { sel = it }, onAction = { a, arg -> acted += "${a.id}:$arg" }) else null)
+        }
+    }
+
+    /** The node's own click action: the management block can sit below the fold of a long page, where a pointer click does not reach. */
+    private fun tap(tag: String) { compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); compose.waitForIdle() }
+
+    /** Every action the declaration lists on [view] is drawn; one with no backing cannot be tapped. */
+    private fun assertActions(view: String) {
+        val mine = d.actions.filter { "vpn_$view" in it.pages }
+        assertTrue("$view declares no action", mine.isNotEmpty())
+        mine.forEach { a ->
+            compose.onNodeWithTag(VpnConsoleTags.action(a.id)).assertExists()
+            if (a.backing.isBlank()) compose.onNodeWithTag(VpnConsoleTags.actionArg(a.id, "go")).assertIsNotEnabled()
         }
     }
 
@@ -118,6 +136,7 @@ class VpnConsoleComposeTest {
         compose.onNodeWithTag(VpnConsoleTags.cell("wg0", "L3", "T1")).assertTextContains(d.state(VpnFramework.St.PASS).short, substring = true)
         compose.onNodeWithTag(VpnConsoleTags.cell("wg0", "L1", "T3")).assertTextContains(d.state(VpnFramework.St.NOT_PROVISIONED).short, substring = true)
         compose.onNodeWithTag(VpnConsoleTags.DECL).assertTextContains("Declaration v${d.version}", substring = true)
+        assertActions("tiers")
         assertLegacy("tiers")
     }
 
@@ -141,24 +160,45 @@ class VpnConsoleComposeTest {
             assertEquals("$id has no source in this fixture", VpnFramework.St.UNTESTED, cells.first { it.id == id }.state)
         }
         compose.onNodeWithTag(VpnConsoleTags.CAUSES).assertTextContains("no failing row", substring = true)
+        assertActions("health")
+        // the one-tap fix has a real backing today (it opens the tunnel app) and says which row is read back
+        tap(VpnConsoleTags.actionArg("set_fleet_resolvers", "go"))
+        assertEquals(listOf("set_fleet_resolvers:"), acted)
         assertLegacy("health")
     }
 
     @Test fun `peers page - every declared peer of both meshes, and every legacy row`() {
         show("peers", true)
         d.meshes.forEach { m -> m.peers.forEach { compose.onNodeWithTag(VpnConsoleTags.peer(m.id, it.name)).assertExists() } }
+        assertActions("peers")
         assertLegacy("peers")
     }
 
     @Test fun `probes page - every declared row is listed, and the legacy suite with its Run and Clear`() {
         show("probes", true)
         VpnFramework.evaluate(d, readings).forEach { compose.onNodeWithTag(VpnConsoleTags.item(it.id)).assertExists() }
+        assertActions("probes")
+        // run all, run one tier, run one layer: each reaches the handler with its scope; a tier with no on-device probe cannot be run
+        tap(VpnConsoleTags.actionArg("run_all", "go"))
+        tap(VpnConsoleTags.actionArg("run_tier", "T2"))
+        tap(VpnConsoleTags.actionArg("run_layer", "L0"))
+        assertEquals(listOf("run_all:", "run_tier:T2", "run_layer:L0"), acted)
+        compose.onNodeWithTag(VpnConsoleTags.actionArg("run_layer", "L6")).assertIsNotEnabled()
+        compose.onNodeWithTag(VpnConsoleTags.actionArg("deep_probe", "go")).assertIsNotEnabled()
         assertLegacy("probes")
     }
 
-    @Test fun `keys page keeps every legacy key row`() {
+    @Test fun `keys page - a fingerprint or a status per key, no reveal, screenshots blocked, and every legacy key row`() {
         show("keys", true)
         compose.onNodeWithTag(VpnConsoleTags.STRIP).assertExists()
+        assertTrue("the keys page must block screenshots", d.page("keys")!!.secure)
+        val keys = VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, readings))
+        keys.forEach { compose.onNodeWithTag(VpnConsoleTags.key(it.id)).assertExists() }
+        assertTrue(keys.none { it.state == VpnFramework.St.PASS })
+        assertTrue("no action reveals a key", d.actions.none { it.id.contains("reveal") || it.label.contains("reveal", ignoreCase = true) })
+        assertActions("keys")
+        // loading the relay key has no vault route yet: drawn, named, and not tappable
+        compose.onNodeWithTag(VpnConsoleTags.actionArg("load_relay_key", "go")).assertIsNotEnabled()
         assertLegacy("keys")
     }
 
