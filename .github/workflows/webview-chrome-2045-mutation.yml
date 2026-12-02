@@ -118,7 +118,7 @@ jobs:
                   edits=[(SERVED, "    LaunchedEffect(file) { collapse?.restore() }\n", "")]),
               # the SuperApp shell no longer drives its bar from the content host's scroll (a web page then moves nothing)
               "superapp-shell-unwired": dict(dir="aa_cloud-superapp", run=ENGINE, cls="WebPageScrollCollapse2045Test",
-                  test="a web page scrolled in the content host collapses the shell's bar and scrolling back restores it",
+                  test="scrolling the web page down folds the shell's bar and scrolling back up restores it",
                   edits=[(SUPERAPP, "        nav.collapseOnScrollIn(content)\n", "")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
