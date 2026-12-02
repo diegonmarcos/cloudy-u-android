@@ -43,6 +43,10 @@ import androidx.core.view.WindowInsetsCompat
  *  - [collapseOnScrollIn] drives [collapsed] from the host's own scrolling content (#673). Until
  *    it existed, [collapsed] was a property nothing in a View shell ever wrote, so #532's
  *    scroll-collapse reached the Compose hosts only.
+ *  - #2045 the scroll policy in force ([scrollPolicy], else the app's nav UI settings: scroll-hide on = [ChromeScrollPolicy.Hide], the
+ *    fleet default) decides what [collapsed] does: under Hide the island slides away entirely ([hidden]) on a downward scroll and comes
+ *    back on an upward one, as the bars of every Compose shell do; under Shrink / Pinned it folds to its icons as before. [onHiddenChange]
+ *    hands the state to the host's own top bar (the SuperApp's toolbar island), so both bars leave and return together.
  */
 public class BottomNavIslandView @JvmOverloads constructor(
     context: Context,
@@ -52,6 +56,13 @@ public class BottomNavIslandView @JvmOverloads constructor(
     public var items: List<BottomNavViewItem> by mutableStateOf(emptyList())
     public var selectedId: String? by mutableStateOf(null)
     public var collapsed: Boolean by mutableStateOf(false)
+    /** #2045 the host's scroll policy override (null = the app's nav UI settings, [currentScrollPolicy]). */
+    public var scrollPolicy: ChromeScrollPolicy? by mutableStateOf(null)
+    private var policyInForce: ChromeScrollPolicy by mutableStateOf(ChromeScrollPolicy.Hide)
+    /** #2045 the island is away: a downward scroll under the Hide policy (the fleet default). */
+    public val hidden: Boolean get() = collapsed && policyInForce == ChromeScrollPolicy.Hide
+    /** #2045 called with [hidden] each time it changes (and once on the first frame), for the host's top bar to follow. */
+    public var onHiddenChange: (Boolean) -> Unit = {}
     /** A test's injected clearance; null = the clearance this view measures for itself. Internal: no app sets it. */
     internal var insetsOverride: WindowInsets? by mutableStateOf(null)
     public var itemModifier: (String) -> Modifier by mutableStateOf<(String) -> Modifier>({ Modifier })
@@ -233,7 +244,18 @@ public class BottomNavIslandView @JvmOverloads constructor(
         val tap: (BottomNavEntry) -> Unit = { if (it.id == selectedId) onReselect(it.id) else onSelect(it.id) }
         val modify = itemModifier
         val clearance = insetsOverride ?: WindowInsets(0, 0, 0, (dispatchedBottom - roomBelow).coerceAtLeast(0))
-        BottomNavIslandImpl(entries, selectedId, tap, Modifier, collapsed, clearance) { modify(it.id) }
+        // #2045 Hide (the fleet default): the island leaves on a downward scroll; Shrink / Pinned keep the fold to icons
+        val policy = scrollPolicy ?: currentScrollPolicy()
+        androidx.compose.runtime.SideEffect { policyInForce = policy }
+        val away = collapsed && policy == ChromeScrollPolicy.Hide
+        androidx.compose.runtime.LaunchedEffect(away) { onHiddenChange(away) }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !away,
+            enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+        ) {
+            BottomNavIslandImpl(entries, selectedId, tap, Modifier, collapsed, clearance) { modify(it.id) }
+        }
     }
 }
 

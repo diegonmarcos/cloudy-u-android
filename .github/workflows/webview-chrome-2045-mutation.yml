@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned | served-unbridged | served-no-restore | superapp-scroll-unmeasured'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned | served-unbridged | served-no-restore | superapp-scroll-unmeasured | superapp-island-folds | superapp-topbar-stays'
         required: true
 permissions:
   contents: read
@@ -120,8 +120,16 @@ jobs:
               # the View shell's island no longer answers a scroll measured in the content host (a web page then moves nothing); in the lib,
               # because the island hooks its own parent when a host names no content, so dropping the app's collapseOnScrollIn call survives
               "superapp-scroll-unmeasured": dict(dir="aa_cloud-superapp", run=ENGINE, cls="WebPageScrollCollapse2045Test",
-                  test="scrolling the web page down folds the shell's bar and scrolling back up restores it",
+                  test="scrolling the web page down hides both shell bars and scrolling back up shows them",
                   edits=[(ISLAND, "        collapsed = collapseFor(collapsed, (now - collapseOffset).toFloat())\n", "        collapsed = collapsed\n")]),
+              # the View shell's island folds to its icons under Hide instead of leaving (the code before #2045's lib change)
+              "superapp-island-folds": dict(dir="aa_cloud-superapp", run=ENGINE, cls="WebPageScrollCollapse2045Test",
+                  test="scrolling the web page down hides both shell bars and scrolling back up shows them",
+                  edits=[(ISLAND, "val away = collapsed && policy == ChromeScrollPolicy.Hide", "val away = false")]),
+              # the toolbar island no longer follows the bottom island
+              "superapp-topbar-stays": dict(dir="aa_cloud-superapp", run=ENGINE, cls="WebPageScrollCollapse2045Test",
+                  test="scrolling the web page down hides both shell bars and scrolling back up shows them",
+                  edits=[(SUPERAPP, "        nav.onHiddenChange = { away -> topBar?.let { slideTopBar(it, away) } }\n", "")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:
