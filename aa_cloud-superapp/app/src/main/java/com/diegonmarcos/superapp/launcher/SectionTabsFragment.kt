@@ -224,16 +224,8 @@ class SectionTabsFragment : KitComposeFragment(), Collapsible, BackHandler {
                 PageTabs(pages.map(Sections::navPage), selected, onSelect = onTab, underTopChrome = false, flushTop = true,
                     fitText = ownerPageId in FIT_TEXT_OWNERS)   // #1080: the shell's container already clears the top row; the strip starts at its edge
             } else {
-                for ((i, g) in rows.withIndex()) {
-                    val rowPages = g.pageIds.mapNotNull { id -> pages.firstOrNull { it.id == id } }
-                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        androidx.compose.material3.Text(g.label, color = com.diegonmarcos.superapp.uikit.LocalKitPalette.current.textSecondary,
-                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(start = 10.dp).testTag("section-row-label:${g.id}"))
-                        PageTabs(rowPages.map(Sections::navPage), selected, onSelect = onTab, modifier = Modifier.weight(1f),
-                            underTopChrome = false, flushTop = true, fitText = true)
-                    }
-                }
+                // #2033 one strip per row, the first chip of every strip on one vertical line (SectionRowStrips.kt)
+                SectionRowStrips(rows, pages, selected, onTab)
             }
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 for (i in 0 until paneCount) {

@@ -3,7 +3,7 @@
 #  N1  RULE 16 against test/notify-boards-baseline-1848.json: every page, stack, filter and field of the frozen communication
 #      and boards sections is still declared; only the Persistent Badges label (-> Persistents, with a | before it) changed.
 #      The Boards section is untouched (its pages and state are kept; Notify's Boards row mirrors them).
-#  N2  (#2017: three strips) Cards = All | Persistents, Cloudy Apps, Phone Apps, Configs; Boards A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI; Boards B = Mesh, Data, Battery, Network, Device | X-Ray
+#  N2  (#2017: three strips; #2033: row B order) Cards = All | Persistents, Cloudy Apps, Phone Apps, Configs; Boards A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI; Boards B = Network, Mesh, Data, Device, Battery | X-Ray
 #      Device; every visible page is in exactly one row; each Boards page mirrors the real Boards page (one implementation).
 #  N3  ONE Notify page: Configs > Launcher > Notify redirects to Notify; every deep link that named it resolves (canonicalPage).
 #  N4  the bottom nav: communication, actions, home, cloud, phone; Actions is a single-page section that routes to Quick Actions.
@@ -42,6 +42,7 @@ for sid in ('communication', 'boards'):
             continue
         if k.startswith('_doc_pages_1672') or k == 'state_pages': continue
         if sid == 'boards' and k == 'stack_msgs' and new.get(k, [])[1:] == v and new[k][0].get('kind') == 'board_unread_report': continue   # #2017 the unread report leads Inboxes; every old card stays after it
+        if sid == 'boards' and k == 'stack_tasks' and new.get(k, [])[1:] == v and (new[k][0].get('kind'), new[k][0].get('resource')) == ('board_status_dropdown', 'tasks_popup'): continue   # #2033 the clock chip's Tasks table leads Tasks; every old card stays after it
         if sid == 'boards' and k in ('stack_resources', 'page_aliases'): continue   # #2017 redistributed (N7) / the alias map gained resources  # documentation of the old row
         # #1849 the bottom-nav glyph of Notify moved off the Inboxes tray to the catalog bell (the one named change)
         if (sid, k) == ('communication', 'icon') and v == 'ic_p_inbox' and new.get(k) == 'notifications': continue
@@ -75,7 +76,8 @@ if [(g['id'], g['label']) for g in rg] != [('cards', 'Cards'), ('boards_a', 'Boa
 lab = lambda g: [pages[i]['label'] for i in g['pages']]
 if lab(rg[0]) != ['All', 'Persistents', 'Cloudy Apps', 'Phone Apps', 'Configs']: probs.append('Cards row %r' % lab(rg[0]))
 if lab(rg[1]) != ['Me', 'Inboxes', 'Tasks', 'Markets', 'Weather', 'Mobility', 'AI']: probs.append('Boards row A %r' % lab(rg[1]))
-if lab(rg[2]) != ['Mesh', 'Data', 'Battery', 'Network', 'Device', 'X-Ray Device']: probs.append('Boards row B %r' % lab(rg[2]))
+if lab(rg[2]) != ['Network', 'Mesh', 'Data', 'Device', 'Battery', 'X-Ray Device']: probs.append('Boards row B %r' % lab(rg[2]))   # 2033 the order
+if [p['id'] for p in sec['pages'] if not p.get('hidden')] != [i for g in rg for i in g['pages']]: probs.append('the declared page order is not the row order')
 seps = [i for g in rg for i in g['pages'] if pages[i].get('separator_before')]
 if seps != ['notify-badges', 'boards-markets', 'boards-ai', 'boards-xray']: probs.append('separators %r' % seps)
 visible = [p['id'] for p in sec['pages'] if not p.get('hidden')]
@@ -90,7 +92,7 @@ for i, m in want.items():
 print('; '.join(probs) or 'OK')
 PY
 }
-check "$(n2 "$BJ")" "three strips: Cards | Boards A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI | Boards B = Mesh, Data, Battery, Network, Device | X-Ray Device; every page in exactly one; all mirrors"
+check "$(n2 "$BJ")" "three strips: Cards | Boards A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI | Boards B = Network, Mesh, Data, Device, Battery | X-Ray Device; every page in exactly one; all mirrors"
 
 echo "== N3: one Notify page =="
 check "$(python3 - "$BJ" <<'PY'
@@ -156,7 +158,10 @@ has $KT/launcher/AggregatorPanels.kt 'if (it.equals("Configs", true)) "Cards" el
 
 echo "== N6: two strips =="
 has $KT/launcher/SectionTabsFragment.kt 'val rows = if (owner == null) Sections.byId(sectionId)?.rowGroups.orEmpty() else emptyList()' "the strip reads the section's row_groups"
-has $KT/launcher/SectionTabsFragment.kt 'for ((i, g) in rows.withIndex())' "one PageTabs per row"
+has $KT/launcher/SectionTabsFragment.kt 'SectionRowStrips(rows, pages, selected, onTab)' "the strips are drawn by SectionRowStrips (#2033: aligned on one line)"
+has $KT/launcher/SectionRowStrips.kt 'for (g in rows) {' "one PageTabs per row"
+has $KT/launcher/SectionRowStrips.kt 'Modifier.width(labelWidth)' "every row label takes the widest label's width (#2033)"
+has $KT/launcher/SectionRowStrips.kt 'stripShiftPx(strip.size.width, span, insetPx)' "a strip narrower than its viewport is shifted to the shared line (#2033)"
 echo "== N7: Resources removed, its cards redistributed; a page on the wrong strip goes red =="
 check "$(python3 - "$BJ" <<'PY'
 import json, sys
@@ -165,9 +170,13 @@ bd = next(s for s in b['ui']['sections'] if s['id'] == 'boards')
 probs = []
 if 'resources' in [p['id'] for p in bd['pages']]: probs.append('the Resources page is still declared')
 if bd.get('page_aliases', {}).get('resources') != 'device': probs.append('boards/resources has no alias')
-land = {'battery': 'battery', 'network': 'network', 'device': 'device', 'memory': 'device', 'cpu': 'device', 'sensors': 'device', 'storage': 'data', 'capacity': 'device', 'soc': 'device', 'gpu': 'device', 'display': 'device'}
-for res, page in land.items():
-    if not any(c.get('kind') == 'board_resources' and c.get('resource') == res for c in bd.get('stack_' + page, [])): probs.append('card %s did not land on %s' % (res, page))
+# #2033 Network / Device / Battery ARE the dropdown tables now: a Resources section is either a card of the Data board or an app group of the
+# System dropdown, which the Device board draws whole (one table, boards/DeviceStatusSource). test-notify-boards-2033.sh pins the detail.
+dev_groups = [{'battery_live': 'battery'}.get(g['id'], g['id']) for d in b['home_status_bar']['dropdowns'] if d['id'] == 'right_system' for g in d['groups'] if g.get('source') == 'app']
+dev_is_table = any(c.get('kind') == 'board_status_dropdown' and c.get('resource') == 'right_system' for c in bd.get('stack_device', []))
+data_cards = [c.get('resource') for c in bd.get('stack_data', []) if c.get('kind') == 'board_resources']
+for res in ('battery', 'network', 'device', 'memory', 'cpu', 'sensors', 'storage', 'capacity', 'soc', 'gpu', 'display'):
+    if res not in data_cards and not (dev_is_table and res in dev_groups): probs.append('section %s is on no board' % res)
 # Markets and AI draw the real badge of that name (declared in notification_center), never a board of their own numbers
 badges = set(m for g in b['ui']['notification_center']['groups'] for m in g['members'])
 for pid, badge in (('markets', 'markets_prices'), ('ai', 'ai_usage')):
@@ -175,13 +184,10 @@ for pid, badge in (('markets', 'markets_prices'), ('ai', 'ai_usage')):
     if [(c['kind'], c.get('resource')) for c in st] != [('board_badge', badge)] or badge not in badges: probs.append('%s does not draw the declared badge %s' % (pid, badge))
 # Battery and Network draw the status bar dropdown of the same name (the declared dropdown ids)
 dds = set(d['id'] for d in b['home_status_bar']['dropdowns'])
-for pid, dd in (('battery', 'right_battery'), ('network', 'left_network')):
+for pid, dd in (('battery', 'right_battery'), ('network', 'left_network'), ('device', 'right_system')):
     if dd not in dds or not any(c.get('kind') == 'board_status_dropdown' and c.get('resource') == dd for c in bd.get('stack_' + pid, [])): probs.append('%s does not draw the dropdown %s' % (pid, dd))
 # every app group of the System dropdown is a card on a board (the dropdown's table and the boards' are one)
-app_groups = [g['id'] for d in b['home_status_bar']['dropdowns'] if d['id'] == 'right_system' for g in d['groups'] if g.get('source') == 'app' and g['id'] != 'graphics']
-cards = set(c.get('resource') for k, v in bd.items() if k.startswith('stack_') for c in v if c.get('kind') == 'board_resources')
-for gid in app_groups:
-    if {'battery_live': 'battery'}.get(gid, gid) not in cards: probs.append('dropdown group %s is on no board' % gid)
+if not dev_is_table: probs.append('the Device board does not draw the System dropdown table')
 # Mobility: every mode is declared with NO source (none is approved), and the open-in template names both places
 mob = bd.get('stack_mobility', [])
 if [c['kind'] for c in mob] != ['board_mobility']: probs.append('Mobility is not the trip planner card')
@@ -193,7 +199,7 @@ rpt = bd['stack_msgs'][0]
 if rpt.get('kind') != 'board_unread_report' or not rpt.get('limit', 0) > 0: probs.append('the unread report declares no mail window (limit)')
 print('; '.join(probs) or 'OK')
 PY
-)" "Resources removed; every card landed on a new board; Markets and AI draw their declared badge; Battery and Network draw their status bar dropdown; Mobility declares its modes with no unapproved source"
+)" "Resources removed; every section is on a board; Markets and AI draw their declared badge; Battery, Network and Device draw their status bar dropdown table; Mobility declares its modes with no unapproved source"
 MUT=$(mktemp)
 python3 - "$BJ" "$MUT" <<'PY'
 import json, sys

@@ -43,7 +43,7 @@ groups = [[consts[x.strip()] for x in g.split(",")] for g in re.findall(r'listOf
 ok(sum(groups, []) == order and len(groups) == 4, f"G2 GROUPS {groups} flatten to ORDER")
 strip = code(read(SRC + "launcher/LauncherStatusStrip.kt"))
 ok("NetworkSections.separatorBetween(prev, el.id)" in strip and "GroupSeparator(" in strip, "G2 the strip draws a separator between groups")
-pop = code(read(SRC + "network/NetworkInfoPopup.kt"))
+pop = code(read(SRC + "boards/network/NetworkBoardTable.kt"))   # 2033: the dropdown's table is the Network board's
 ok("NetworkSections.layout()" in pop and "is NetworkSections.Item.GroupDivider -> PopGroupDivider()" in pop, "G2 the dropdown lays out from ORDER with group dividers")
 ok(all(f"{k} -> Section({k})" in pop for k in ("WEBS", "SSHD", "DATA")), "G2 the dropdown has WebS, SSHd and TypC sections")
 dd = {d["id"]: d for d in sb["dropdowns"]}

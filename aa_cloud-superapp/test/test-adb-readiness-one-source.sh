@@ -39,9 +39,9 @@ def checks(F):
     out = []
     out.append(("R1 only AdbReadiness takes ShellBroker.onStatusChange", [k for k, v in F.items() if k not in (OWN, OWNER_HALF) and CB.search(v)]))
     out.append(("R2 no readiness verdict outside AdbReadiness", [k for k, v in F.items() if k not in (OWN, OWNER_HALF) and k not in EXEC_GATES and VERDICT.search(v)]))
-    dd = F.get("system/StatusDropdowns.kt", "")
+    dd = F.get("boards/StatusGroups.kt", "")   # 2033: the group blocks are drawn by Notify > Boards
     out.append(("R3 dropdown rows link through AdbReadiness and re-read on its flow",
-                [] if all(t in dd for t in ("AdbReadiness.state.collectAsState()", "adblink", "AdbReadiness.connect(", "ready.usable)")) else ["system/StatusDropdowns.kt"]))
+                [] if all(t in dd for t in ("AdbReadiness.state.collectAsState()", "adblink", "AdbReadiness.connect(", "ready.usable)")) else ["boards/StatusGroups.kt"]))
     sg = F.get("system/SystemGroups.kt", "")
     bad = [] if ("synchronized(probeLock)" in sg and "AdbReadiness.check(ctx)" in sg) else ["system/SystemGroups.kt"]
     bad += [k for k, v in F.items() if "arm the channel on Configs" in v]
@@ -65,7 +65,7 @@ for name, bad in checks(F):
 plants = [
     ("R1", ("launcher/X.kt", "fun a() { ShellBroker.onStatusChange = null }")),
     ("R2", ("network/X.kt", "val up = ShellChannels.active(ctx) != null")),
-    ("R3", ("system/StatusDropdowns.kt", "")),
+    ("R3", ("boards/StatusGroups.kt", "")),
     ("R4", ("system/X.kt", "val s = \"needs ADB: arm the channel on Configs > Network > ADB Shell\"")),
     ("R5", ("configs/AdbTester.kt", "")),
     ("R6", ("app:" + OWN, "object AdbReadiness {}")),

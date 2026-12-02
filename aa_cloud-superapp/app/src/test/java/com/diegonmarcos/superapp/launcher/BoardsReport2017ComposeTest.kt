@@ -2,6 +2,7 @@ package com.diegonmarcos.superapp.launcher
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -112,7 +113,7 @@ class BoardsReport2017ComposeTest : com.diegonmarcos.superapp.ui.KitPageHarness(
 
     @Test fun `the Network board and the status bar network dropdown draw the same table from the provider`() {
         DeviceStatusSource.provider = Fake("net")
-        showKit { Column { BoardStatusDropdownBody("left_network") {}; NetworkInfoPopup.NetworkBubble(ctx, null) {} } }
+        showKit { Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { BoardStatusDropdownBody("left_network") {}; NetworkInfoPopup.NetworkBubble(ctx, null) {} } }
         waitFor("net-transport", 2)
         compose.onNodeWithTag(BoardStatusTags.dropdown("left_network")).assertExists()
     }

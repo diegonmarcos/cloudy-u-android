@@ -7,7 +7,7 @@ package com.diegonmarcos.superapp.battery
  * surface draws that report and computes nothing of its own:
  *
  *   - the persistent Battery badge (notificationcenter.BatteryBadgeModel),
- *   - the home-screen top-right popup ([BatteryEstimatePopup]),
+ *   - the home-screen top-right popup (the SuperApp's boards/battery/BatteryBoardTable),
  *   - Configs › About › Battery, the full stats page, and About's summary.
  *
  * Words and units come from [BatteryRows], so a value reads the same in all

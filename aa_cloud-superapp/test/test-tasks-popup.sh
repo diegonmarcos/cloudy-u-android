@@ -25,7 +25,7 @@ def code(t): return re.sub(r'/\*.*?\*/|//[^\n]*', '', t, flags=re.S)
 b = json.load(open(f"{app}/build.json", encoding="utf-8"))
 tp = b.get("tasks_popup", {})
 kt = "app/src/main/java/com/diegonmarcos/superapp/cal"
-pop = read(f"{kt}/TasksPopup.kt"); pc = code(pop)
+pop = read("app/src/main/java/com/diegonmarcos/superapp/boards/tasks/TasksBoardTable.kt") + read(f"{kt}/TasksPopup.kt"); pc = code(pop)   # 2033: the table is the Tasks board's; cal/TasksPopup.kt is the thin dropdown
 ok(tp.get("label") == "Tasks", "P1: build.json::tasks_popup.label is Tasks", f"P1: label is {tp.get('label')!r}")
 en = re.search(r'name="tasks_label">([^<]*)<', read("app/src/main/res/values/strings.xml"))
 es = re.search(r'name="tasks_label">([^<]*)<', read("app/src/main/res/values-es/strings.xml"))

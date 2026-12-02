@@ -915,13 +915,14 @@
       {"id": "fps", "label": "Frame rate (F)", "short": "F", "kind": "metric", "position": "right", "order": 4, "visible": true, "pet": null, "opens": "system_popup"},
       {"id": "battery", "label": "Battery", "short": "BAT", "kind": "battery", "position": "right", "order": 5, "visible": true, "pet": "battery", "opens": "battery_popup"}
     ],
+    "_doc_dropdowns_2033": "#2033 `board` on a dropdown names the Notify > Boards page that OWNS its table (boards/network, boards/device, boards/battery; tasks_popup.board = boards/tasks): the table is one composable under boards/<name>, the board draws it, and the dropdown is a thin reference that draws the same composable in its bubble. Guard: test-notify-boards-2033.sh.",
     "dropdowns": [
       {"id": "left_network", "side": "left", "title": "Network", "popup": "network_popup",
        "_doc": "THE LEFT DROPDOWN: what the left cluster's icons open (NetworkInfoPopup). Its table groups are the network_table groups below (groups_from), one block per group.",
-       "opened_by": ["cellular", "wifi", "bluetooth", "hotspot", "gps", "mesh", "kde", "webs", "ssh", "data"], "groups_from": "network_table"},
+       "opened_by": ["cellular", "wifi", "bluetooth", "hotspot", "gps", "mesh", "kde", "webs", "ssh", "data"], "groups_from": "network_table", "board": "boards/network"},
       {"id": "right_system", "side": "right", "title": "System", "popup": "system_popup",
        "_doc": "THE RIGHT 'SYSTEM' DROPDOWN (ui/SystemInfoPopup), reorganised into TWO MACRO BUCKETS; the X-Ray export (xray/XrayProbes.all order, rendered by XrayFormat as verbose Markdown, compact AI Markdown and HTML) mirrors them. A group with source header is a macro header (id m*, rule in the accent colour) or a tracker header (id trNN_*): rule + title, no lines. MACRO 1 DEVICE PROFILE SCAN = the static snapshot read once: device, SoC + CPU topology, GPU + graphics stack, display, capacity (RAM + storage totals). MACRO 2 PROFILING TRACKERS = twelve named trackers, each its own header + group(s): 01 Performance, 02 Render & GPU, 03 Storage, 04 Battery & Power, 05 Thermal, 06 Memory, 07 Notification & IPC, 08 Responsiveness, 09 Crash, 10 Network, 11 Process & Lifecycle, 12 Security & Perms, then 13 Suspects, the cross-tracker ranked verdict (XrayAnalyze.suspects). Adding a future tracker = one tracker header + its group(s) here, one XrayProbes.Tracker row + its probe(s), one allowlist exact line per probe, and one group->parser branch in SystemGroups.adbLines. Source app = the app's own APIs, refreshed while open; source adb = an X-Ray probe through the shell broker, read once per open.",
-       "opened_by": ["ram", "storage", "cpu", "fps"], "groups": [
+       "opened_by": ["ram", "storage", "cpu", "fps"], "board": "boards/device", "groups": [
         {"id": "m1_profile_scan", "label": "DEVICE PROFILE SCAN  (static snapshot, read once)", "element": null, "source": "header", "rows": 0},
         {"id": "device", "label": "Device", "element": null, "source": "app", "rows": 0},
         {"id": "soc", "label": "SoC + CPU topology", "element": "cpu", "source": "app", "rows": 0},
@@ -970,8 +971,8 @@
         {"id": "tr13_suspects", "label": "13  Suspects  (cross-tracker verdict)", "element": null, "source": "header", "rows": 0},
         {"id": "suspects", "label": "Ranked culprits", "element": null, "source": "adb", "probe": "batterystats", "rows": 8}]},
       {"id": "right_battery", "side": "right", "title": "Battery", "popup": "battery_popup",
-       "_doc": "THE RIGHT 'BATTERY' DROPDOWN (battery lib BatteryEstimatePopup: Now and Since last charge stay its own); these two sections follow them, from `dumpsys batterystats --charged` (probe batterystats): the overall usage, then the per-app (per-uid) breakdown since the last unplug. They belong to TIER 3 DIAGNOSIS, family Power drain (the System dropdown's tiers); they stay in this popup because power is the battery icon's own subject.",
-       "opened_by": ["battery"], "groups": [
+       "_doc": "THE RIGHT 'BATTERY' DROPDOWN (boards/battery/BatteryBoardTable, was the battery lib's BatteryEstimatePopup: Now and Since last charge lead); these two sections follow them, from `dumpsys batterystats --charged` (probe batterystats): the overall usage, then the per-app (per-uid) breakdown since the last unplug. They belong to TIER 3 DIAGNOSIS, family Power drain (the System dropdown's tiers); they stay in this popup because power is the battery icon's own subject.",
+       "opened_by": ["battery"], "board": "boards/battery", "groups": [
         {"id": "since_charge_usage", "label": "Since Last Charge - Usage Infos", "element": "battery", "source": "adb", "probe": "batterystats", "rows": 20},
         {"id": "since_charge_apps", "label": "Since Last Charge - Per-App Usage", "element": "battery", "source": "adb", "probe": "batterystats", "rows": 15}]}
     ],
@@ -1020,6 +1021,7 @@
     ]
   },
   "tasks_popup": {
+    "board": "boards/tasks",
     "_doc": "THE TASKS POPUP (was 'Agenda | Calendar'): what the status bar's clock opens (home_status_bar.elements[clock].opens = tasks_popup). cal/TasksPopup.kt reads this block (BuildConfig.TASKS_POPUP_B64) for its title, its default view, the number of months and every size. `label` is the one name, also the string tasks_label in values and values-es. `default_view` is the view it opens on (calendar | agenda). `views`: calendar = the months on top with the Agenda and Todo tables under them; agenda = the two tables alone, in the larger table height. `months`: previous, current and next, stacked, so count = before + 1 + after (the parser refuses anything else); today is a filled disc and a day with an event carries a dot. Tapping a day filters the Agenda table to that day, tapping it again clears the filter. `tables`: agenda = upcoming dated items (date, time, title) from the cal ENGINE's events (Cloud-Lib-Cal.apk, build.json::engines.cal, the same one Cloud Tasks and Cloud Me read); todo = the open items of the engine's VTODO mirror (the same one Cloud Tasks writes). `complete` is false for todo: completing a task writes to the CalDAV server and the engine takes the account from the app that owns the credentials (Cloud Tasks), which this app does not hold, so the checkbox is drawn but disabled and a tap on the row opens Cloud Tasks. Sizes are dp.",
     "label": "Tasks",
     "default_view": "calendar",
@@ -1834,6 +1836,13 @@
             "mirror_page": "boards/ai"
           },
           {
+            "id": "boards-network",
+            "label": "Network",
+            "icon": "ic_wifi",
+            "facet": true,
+            "mirror_page": "boards/network"
+          },
+          {
             "id": "boards-mesh",
             "label": "Mesh",
             "icon": "ic_hub",
@@ -1848,25 +1857,18 @@
             "mirror_page": "boards/data"
           },
           {
-            "id": "boards-battery",
-            "label": "Battery",
-            "icon": "ic_battery",
-            "facet": true,
-            "mirror_page": "boards/battery"
-          },
-          {
-            "id": "boards-network",
-            "label": "Network",
-            "icon": "ic_wifi",
-            "facet": true,
-            "mirror_page": "boards/network"
-          },
-          {
             "id": "boards-device",
             "label": "Device",
             "icon": "ic_devices",
             "facet": true,
             "mirror_page": "boards/device"
+          },
+          {
+            "id": "boards-battery",
+            "label": "Battery",
+            "icon": "ic_battery",
+            "facet": true,
+            "mirror_page": "boards/battery"
           },
           {
             "id": "boards-xray",
@@ -1915,10 +1917,11 @@
         "tabs": true,
         "_doc_row_groups_1848": "#1848 the sub-pages in TWO rows (SectionTabsFragment draws one strip per group, both over the one pane): row 1 `Cards` = All | Persistents, Cloudy Apps, Phone Apps, Configs; row 2 `Boards` = Inboxes, Me, Tasks | Resources, X-Ray Device. `separator_before` on a page draws the | before it. Every visible page is named by exactly one group (guard: test-notify-two-rows-1848.sh). The hidden rss-* pages stay out of the rows.",
         "_doc_row_groups_2017": "#2017 (amendments 1 and 2) THREE strips: Cards, then Boards row A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI, then Boards row B = Mesh, Data, Battery, Network, Device | X-Ray Device. Both Boards rows carry the label Boards so their tabs line up; there is no bar between AI and Mesh because that is the row break.",
+        "_doc_row_groups_2033": "#2033 Boards row B order is exactly Network, Mesh, Data, Device, Battery | X-Ray Device (row A unchanged). The three strips are left-aligned on one vertical line: every row label takes the widest label's width and each strip starts at its left edge, so the first chip of Cards, Boards A and Boards B starts at the same x (launcher/SectionRowStrips.kt).",
         "row_groups": [
           {"id": "cards", "label": "Cards", "pages": ["my-rss", "notify-badges", "notify-cloudy", "notify-phone", "notify-configs"]},
           {"id": "boards_a", "label": "Boards", "pages": ["boards-me", "boards-msgs", "boards-tasks", "boards-markets", "boards-weather", "boards-mobility", "boards-ai"]},
-          {"id": "boards_b", "label": "Boards", "pages": ["boards-mesh", "boards-data", "boards-battery", "boards-network", "boards-device", "boards-xray"]}
+          {"id": "boards_b", "label": "Boards", "pages": ["boards-network", "boards-mesh", "boards-data", "boards-device", "boards-battery", "boards-xray"]}
         ],
         "_doc_pages_1672": "#1672 (owner 2026-11-12, supersedes the six presets): Notify is FIVE top-nav sub-pages, in this order: All | Persistent Badges | Cloudy Apps | Phone Apps | Configs. All = the Android-style notification centre (every notification, cloudy and phone together, one expandable box per app, newest first, actions, swipe to dismiss / archive, the persistent badges summarised on top as ongoing one-liners). Persistent Badges = the Media, Me Infos, Device Infos, Actions cards, each collapsible. Cloudy Apps / Phone Apps = the real notifications of that side with a View switch By Categories (one section per app category, sections A-Z, items by time) or By Time (one timeline). Configs = the whole notify configuration on ONE level (Filters, the badge list, the app lists, notification access). Archived is an entry at the bottom of All and of both app pages. `state_pages` maps every sub-page to ONE state key (my-rss), so the Filters set on Configs, read marks and the Archive are the same on every sub-page. The five old presets (rss-inboxes ... rss-sys) are kept as hidden pages so their links still resolve. Removed, and only these: the C3 Ntfy table and the Channels block.",
         "_doc_page_aliases_2017": "#2017 the Resources board is removed: its Notify mirror id boards-resources opens Device (where its cards landed).",
@@ -2867,39 +2870,39 @@
             "separator_before": true
           },
           {
-            "_doc": "#2017 Mesh board: the real mesh status panel (network/mesh via the wg_mesh embed).",
-            "id": "mesh",
-            "label": "Mesh",
-            "icon": "ic_hub",
+            "_doc": "#2033 Network board: THE whole Network table (every section: Cellular, WiFi, Bluetooth, Mesh, KDE, ADB, TypC, WebS, SSHd, Hotspot, GPS, then the declared Network table), boards/network/NetworkBoardTable. The status bar's left dropdown is a thin reference to it.",
+            "id": "network",
+            "label": "Network",
+            "icon": "ic_wifi",
             "facet": true,
             "separator_before": true
           },
           {
-            "_doc": "#2017 Data board: Resources storage + mobile/Wi-Fi data usage (DataUsageProvider, the Data badge source).",
+            "_doc": "#2033 Mesh board: a mirror of Configs > VPN > Overview (ui.mesh_page tabs[status].subpages[overview], network/mesh MeshStatusPage), the same fragment and store, one implementation (kind mesh_overview).",
+            "id": "mesh",
+            "label": "Mesh",
+            "icon": "ic_hub",
+            "facet": true
+          },
+          {
+            "_doc": "#2017 Data board: Resources storage + mobile/Wi-Fi data usage (DataUsageProvider, the Data badge source). #2033: it also keeps the #2017 cards the dropdown tables do not carry (Networks summary, Sensors, Battery use per app), so no field left with the Battery / Network / Device rework.",
             "id": "data",
             "label": "Data",
             "icon": "ic_database",
             "facet": true
           },
           {
-            "_doc": "#2017 Battery board: Resources battery + the status bar dropdown battery groups, ONE table (boards/DeviceStatusSource).",
-            "id": "battery",
-            "label": "Battery",
-            "icon": "ic_battery",
-            "facet": true
-          },
-          {
-            "_doc": "#2017 Network board: Resources networks, ONE table shared with the status bar dropdown.",
-            "id": "network",
-            "label": "Network",
-            "icon": "ic_wifi",
-            "facet": true
-          },
-          {
-            "_doc": "#2017 Device board: Resources device, memory, CPU, sensors + the dropdown SoC / GPU / display groups, ONE table. The Resources board is removed (owner 2026-12-02): boards/resources aliases here.",
+            "_doc": "#2033 Device board: THE Resources-Device table (Device, Android, App, Uptime, then every declared group of home_status_bar.dropdowns right_system), boards/device/DeviceBoardTable. The status bar's right System dropdown is a thin reference to it. boards/resources still aliases here.",
             "id": "device",
             "label": "Device",
             "icon": "ic_devices",
+            "facet": true
+          },
+          {
+            "_doc": "#2033 Battery board: THE Battery table (the estimate block Now / Since last charge, then the declared since-last-charge groups of right_battery), boards/battery/BatteryBoardTable. The status bar's battery dropdown is a thin reference to it.",
+            "id": "battery",
+            "label": "Battery",
+            "icon": "ic_battery",
             "facet": true
           },
           {
@@ -2945,6 +2948,13 @@
         "tiles_my-pm": [],
         "stack_tasks": [
           {
+            "_doc": "#2033 THE Tasks table = the status bar clock chip's dropdown, whole (tasks_popup: stopwatch, three months, Agenda, day timelines, Todo), boards/tasks/TasksBoardTable; the clock dropdown is a thin reference to it. The cards below are what the Tasks board showed before and the dropdown lacks (kept).",
+            "kind": "board_status_dropdown",
+            "resource": "tasks_popup",
+            "title": "Tasks",
+            "subtitle": "Calendar, Agenda, Todo, stopwatch"
+          },
+          {
             "_doc": "One card per project declared in cloud-tasks, read from its own database over the fleet IPC door (op projects/list): name, open/done counts, next due item. Tap opens that project in cloud-tasks.",
             "kind": "board_task_projects",
             "title": "Projects",
@@ -2965,27 +2975,22 @@
           }
         ],
         "_doc_stack_boards_2017": "#2017 The Resources board is REMOVED (owner 2026-12-02) and its seven cards redistributed, none dropped: battery -> Battery; networks -> Network; device, memory, cpu, sensors -> Device; storage -> Data. Battery and Network also draw the status bar dropdown of the same name (kind board_status_dropdown) and Markets / AI draw their badge card (kind board_badge). Network / Device / Battery (and Data) read boards/DeviceStatusSource, the ONE table the home status bar dropdowns read too. page_aliases resources -> device keeps old links alive.",
+        "_doc_stack_boards_2033": "#2033 Network, Device and Battery ARE the three status bar dropdown tables, moved whole (kind board_status_dropdown; `resource` = the dropdown id of home_status_bar.dropdowns): one implementation under boards/network, boards/device, boards/battery, and the launcher dropdown of the same id is a thin reference that draws the same composable. The board cards #2017 built for them are deleted (owner order); what those cards carried and the tables do not (the Networks summary, Sensors, Battery use per app) stays on the Data board, and every other #2017 section (device, soc, gpu, display, capacity, memory, cpu, storage, battery) is a group of the Device table read through the same boards/DeviceStatusSource. Tasks leads with the clock chip's table (resource tasks_popup, boards/tasks). Mesh is Configs > VPN > Overview (kind mesh_overview). Field parity against e9ed871f: test-notify-boards-2033.sh (test/data/boards-2033-before-e9ed871f.json); same table on both surfaces: Boards2033ComposeTest.",
         "stack_battery": [
-          {"kind": "board_resources", "resource": "battery", "title": "Battery", "subtitle": "Level, state, health, temperature, voltage, cycles"},
-          {"_doc": "The status bar battery dropdown's own declared groups (home_status_bar.dropdowns right_battery), drawn by the same code.", "kind": "board_status_dropdown", "resource": "right_battery", "title": "Since last charge", "subtitle": "The status bar battery dropdown: usage and per-app use (ADB channel)"}
+          {"_doc": "THE Battery table = the status bar battery dropdown, whole (home_status_bar.dropdowns right_battery).", "kind": "board_status_dropdown", "resource": "right_battery", "title": "Battery", "subtitle": "Now, since last charge, usage and per-app use (ADB channel)"}
         ],
         "stack_network": [
-          {"kind": "board_resources", "resource": "network", "title": "Networks", "subtitle": "Wi-Fi, mobile, VPN / mesh, Bluetooth"},
-          {"_doc": "The status bar Network dropdown's table (home_status_bar.network_table), drawn by the same code from the same provider.", "kind": "board_status_dropdown", "resource": "left_network", "title": "Network table", "subtitle": "The status bar network dropdown: connection, mobile, IP, VPN, usage, bandwidth, speed test"}
+          {"_doc": "THE Network table = the status bar network dropdown, whole (home_status_bar.dropdowns left_network): every section, then the declared network_table.", "kind": "board_status_dropdown", "resource": "left_network", "title": "Network", "subtitle": "Cellular, WiFi, Bluetooth, Mesh, KDE, ADB, TypC, WebS, SSHd, Hotspot, GPS, Network"}
         ],
         "stack_device": [
-          {"kind": "board_resources", "resource": "device", "title": "Device", "subtitle": "Model, Android, security patch, uptime"},
-          {"kind": "board_resources", "resource": "soc", "title": "SoC + CPU topology", "subtitle": "Chipset and clusters"},
-          {"kind": "board_resources", "resource": "gpu", "title": "GPU", "subtitle": "Renderer and driver"},
-          {"kind": "board_resources", "resource": "display", "title": "Display", "subtitle": "Size, density, refresh"},
-          {"kind": "board_resources", "resource": "capacity", "title": "Capacity", "subtitle": "RAM and storage totals"},
-          {"kind": "board_resources", "resource": "memory", "title": "Memory", "subtitle": "RAM used and free"},
-          {"kind": "board_resources", "resource": "cpu", "title": "CPU", "subtitle": "Cores, frequency, load"},
-          {"kind": "board_resources", "resource": "sensors", "title": "Sensors", "subtitle": "What this phone carries"}
+          {"_doc": "THE Resources-Device table = the status bar System dropdown, whole (home_status_bar.dropdowns right_system).", "kind": "board_status_dropdown", "resource": "right_system", "title": "Device", "subtitle": "Device profile scan and the profiling trackers"}
         ],
         "stack_data": [
           {"kind": "board_resources", "resource": "storage", "title": "Storage", "subtitle": "Used and free per volume"},
-          {"kind": "board_resources", "resource": "data", "title": "Mobile and Wi-Fi data", "subtitle": "Today, month, last 30 days, top apps (Usage Access)", "limit": 5}
+          {"kind": "board_resources", "resource": "data", "title": "Mobile and Wi-Fi data", "subtitle": "Today, month, last 30 days, top apps (Usage Access)", "limit": 5},
+          {"_doc": "#2033 kept from the #2017 Network board (rule 16): the short networks summary the Network table does not carry in this form.", "kind": "board_resources", "resource": "network", "title": "Networks", "subtitle": "Wi-Fi, mobile, VPN / mesh, Bluetooth"},
+          {"_doc": "#2033 kept from the #2017 Device board (rule 16): the Device table has no sensors group.", "kind": "board_resources", "resource": "sensors", "title": "Sensors", "subtitle": "What this phone carries"},
+          {"_doc": "#2033 kept from the #2017 Battery board (rule 16): the battery rows and the per-app use per charge cycle / month the Battery table does not carry.", "kind": "board_resources", "resource": "battery", "title": "Battery use per app", "subtitle": "Level, state, health, temperature, voltage, cycles; per-app use per cycle or month"}
         ],
         "stack_markets": [
           {"_doc": "The Markets badge's own card (notificationcenter MarketsBadgeService quotes, last good values with their age), the very card Notify > Persistents draws. A badge that is off says why; no price is invented.", "kind": "board_badge", "resource": "markets_prices", "title": "Markets", "subtitle": "Fin Terminal Markets: the declared instruments, last good quote"}
@@ -3002,7 +3007,7 @@
           {"kind": "board_weather", "title": "Weather", "subtitle": "Day timelines: sun, moon, temperature"}
         ],
         "stack_mesh": [
-          {"kind": "wg_mesh", "title": "Mesh", "subtitle": "WireGuard mesh status"}
+          {"_doc": "#2033 Configs > VPN > Overview itself: network/WireGuardFragment on its Overview subpage alone (MeshOverviewBoard), same store, no second mesh page.", "kind": "mesh_overview", "title": "Mesh", "subtitle": "Configs > VPN > Overview"}
         ],
 
         "_doc_moved_cloud": "stack_cloud / tiles_cloud USED to hang here — GHA runs, repo commits and the Dagu deeplink. They are now sections[c3].stack_observability, under Cloud ▸ C3 ▸ Observability — which IS the c3 section's own Observability tab, not a copy of it beside the pages it points at. Nothing else keyed off them: `page:infos/cloud` addresses the PAGE, not these lists.",

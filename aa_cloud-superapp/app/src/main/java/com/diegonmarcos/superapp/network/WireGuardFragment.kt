@@ -15,6 +15,8 @@ import com.diegonmarcos.superapp.network.mesh.AndroidMeshPort
 import com.diegonmarcos.superapp.network.mesh.MeshDecl
 import com.diegonmarcos.superapp.network.mesh.MeshHost
 import com.diegonmarcos.superapp.network.mesh.MeshScreen
+import com.diegonmarcos.superapp.network.mesh.MeshOverviewBoard
+import com.diegonmarcos.superapp.network.mesh.MESH_BOARD_SUBPAGE
 import com.diegonmarcos.superapp.network.mesh.MeshStore
 import com.diegonmarcos.superapp.ui.LauncherPalette
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
@@ -49,8 +51,11 @@ class WireGuardFragment : KitComposeFragment() {
 
     override fun palette() = LauncherPalette.kit(requireContext())
 
+    /** #2033 true = Notify > Boards > Mesh: only the Overview subpage, no tab strips, no scroll of its own. */
+    private val board: Boolean get() = arguments?.getBoolean(ARG_BOARD) == true
+
     @Composable
-    override fun Content() = MeshScreen(store)
+    override fun Content() = if (board) MeshOverviewBoard(store) else MeshScreen(store)
 
     /** Tell the page what happened outside a composable (a picker's result): the notice line and the journal. */
     private fun report(label: String, block: () -> String) = store.perform(label, block = block)
@@ -226,6 +231,14 @@ class WireGuardFragment : KitComposeFragment() {
 
         fun newInstance(page: String? = null): WireGuardFragment = WireGuardFragment().apply {
             if (page != null) arguments = Bundle().apply { putString(ARG_PAGE, page) }
+        }
+
+        /** #2033 `true` draws the Overview subpage alone (the Mesh board). */
+        const val ARG_BOARD = "board"
+
+        /** #2033 The Mesh board's body: this same fragment (same store, same host launchers) on Configs > VPN > Overview. */
+        fun newBoardInstance(): WireGuardFragment = WireGuardFragment().apply {
+            arguments = Bundle().apply { putString(ARG_PAGE, MESH_BOARD_SUBPAGE); putBoolean(ARG_BOARD, true) }
         }
     }
 }

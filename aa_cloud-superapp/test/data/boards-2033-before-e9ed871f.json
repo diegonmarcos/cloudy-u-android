@@ -1,0 +1,271 @@
+{
+ "_doc": "#2033 Field-parity baseline: what Notify > Boards (Network, Device, Battery, Tasks, Mesh, Data) and the four status bar dropdowns carried at SuperApp main e9ed871f, extracted from that commit's build.json and sources. test-notify-boards-2033.sh proves every entry is still reachable after the dropdown tables moved to boards/<name> (rule 16). Generated once; do not edit.",
+ "commit": "e9ed871f",
+ "board_stacks": {
+  "battery": [
+   {
+    "kind": "board_resources",
+    "resource": "battery"
+   },
+   {
+    "kind": "board_status_dropdown",
+    "resource": "right_battery"
+   }
+  ],
+  "network": [
+   {
+    "kind": "board_resources",
+    "resource": "network"
+   },
+   {
+    "kind": "board_status_dropdown",
+    "resource": "left_network"
+   }
+  ],
+  "device": [
+   {
+    "kind": "board_resources",
+    "resource": "device"
+   },
+   {
+    "kind": "board_resources",
+    "resource": "soc"
+   },
+   {
+    "kind": "board_resources",
+    "resource": "gpu"
+   },
+   {
+    "kind": "board_resources",
+    "resource": "display"
+   },
+   {
+    "kind": "board_resources",
+    "resource": "capacity"
+   },
+   {
+    "kind": "board_resources",
+    "resource": "memory"
+   },
+   {
+    "kind": "board_resources",
+    "resource": "cpu"
+   },
+   {
+    "kind": "board_resources",
+    "resource": "sensors"
+   }
+  ],
+  "data": [
+   {
+    "kind": "board_resources",
+    "resource": "storage"
+   },
+   {
+    "kind": "board_resources",
+    "resource": "data"
+   }
+  ],
+  "tasks": [
+   {
+    "kind": "board_task_projects",
+    "resource": null
+   },
+   {
+    "kind": "tasks",
+    "resource": null
+   },
+   {
+    "kind": "calendar_month",
+    "resource": null
+   }
+  ],
+  "mesh": [
+   {
+    "kind": "wg_mesh",
+    "resource": null
+   }
+  ]
+ },
+ "dropdown_groups": {
+  "left_network": [],
+  "right_system": [
+   "m1_profile_scan",
+   "device",
+   "soc",
+   "gpu",
+   "display",
+   "capacity",
+   "m2_trackers",
+   "tr01_performance",
+   "cpu",
+   "tr02_render",
+   "graphics",
+   "jank",
+   "tr03_storage",
+   "storage",
+   "df",
+   "diskstats",
+   "app_sizes",
+   "tr04_battery",
+   "battery_live",
+   "wakelocks",
+   "power_by_uid",
+   "alarms",
+   "jobs",
+   "tr05_thermal",
+   "thermal",
+   "tr06_memory",
+   "memory",
+   "memory_3h",
+   "meminfo_detail",
+   "tr07_notif",
+   "notif_rate",
+   "binder",
+   "tr08_resp",
+   "anr",
+   "tr09_crash",
+   "crashes",
+   "tr10_network",
+   "net_usage",
+   "net_conn",
+   "net_signal",
+   "tr11_process",
+   "running_services",
+   "oom_adj",
+   "tr12_security",
+   "sec_perms",
+   "tr13_suspects",
+   "suspects"
+  ],
+  "right_battery": [
+   "since_charge_usage",
+   "since_charge_apps"
+  ]
+ },
+ "network_table": {
+  "connection": [
+   "transport",
+   "ssid",
+   "bssid",
+   "band",
+   "channel",
+   "link",
+   "rssi",
+   "signal",
+   "freq",
+   "standard"
+  ],
+  "mobile": [
+   "carrier",
+   "nettype",
+   "msignal",
+   "roaming"
+  ],
+  "ip": [
+   "ipv4",
+   "ipv6",
+   "public_ip",
+   "dns",
+   "gateway",
+   "private_dns"
+  ],
+  "vpn": [
+   "wg",
+   "mesh_ip",
+   "warp"
+  ],
+  "metered": [
+   "metered",
+   "validated",
+   "captive"
+  ],
+  "usage": [
+   "use_wifi",
+   "use_mobile",
+   "use_total"
+  ],
+  "speed": [
+   "down",
+   "up"
+  ],
+  "peak": [
+   "peak_down",
+   "peak_up"
+  ],
+  "test": [
+   "st_down",
+   "st_up",
+   "st_latency",
+   "st_jitter",
+   "st_last"
+  ],
+  "test_hist": [
+   "hd_mbps",
+   "hd_mbs",
+   "hu_mbps",
+   "hu_mbs"
+  ]
+ },
+ "network_sections": [
+  "CELLULAR",
+  "WIFI",
+  "BLUETOOTH",
+  "MESH",
+  "KDE",
+  "ADB",
+  "DATA",
+  "WEBS",
+  "SSHD",
+  "HOTSPOT",
+  "GPS"
+ ],
+ "test_tags": {
+  "network_popup": [
+   "netpop:bubble",
+   "netpop:mesh-header",
+   "netpop:section:$key"
+  ],
+  "system_popup": [
+   "sysinfo:bubble"
+  ],
+  "tasks_popup": [
+   "cal:agenda:row:$i",
+   "cal:bubble",
+   "cal:day:$day",
+   "cal:dot:$day",
+   "cal:filter",
+   "cal:month:$ym",
+   "cal:months",
+   "cal:stopwatch:time",
+   "cal:stopwatch:toggle",
+   "cal:tab:$text",
+   "cal:table:$tag",
+   "cal:table:timelines",
+   "cal:title",
+   "cal:today",
+   "cal:todo:row:$i"
+  ],
+  "status_groups": [
+   "$tagPrefix:adblink:${g.id}:$i",
+   "$tagPrefix:bar:${g.id}:$i",
+   "$tagPrefix:group:${g.id}",
+   "$tagPrefix:icon:${g.id}",
+   "$tagPrefix:row:${g.id}:$i",
+   "$tagPrefix:title:${g.id}"
+  ]
+ },
+ "device_header": [
+  "Device",
+  "Android",
+  "App",
+  "Uptime"
+ ],
+ "battery_popup_parts": [
+  "BatteryRows.popup(report)",
+  "\"Battery stats ›\"",
+  "Text(sec.title",
+  "for (row in sec.rows)",
+  "BatteryRepository.report("
+ ]
+}

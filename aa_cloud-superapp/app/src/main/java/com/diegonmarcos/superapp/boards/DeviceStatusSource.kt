@@ -1,7 +1,7 @@
 package com.diegonmarcos.superapp.boards
 
 import android.content.Context
-import com.diegonmarcos.superapp.network.NetTableReader
+import com.diegonmarcos.superapp.boards.network.NetTableReader
 import com.diegonmarcos.superapp.network.NetUsageSpan
 import com.diegonmarcos.superapp.network.NetValue
 import com.diegonmarcos.superapp.network.PublicIp
@@ -21,7 +21,7 @@ internal interface DeviceStatusProvider {
 
 /**
  * #2017 THE one table behind Network, Device, Battery and Data: Notify > Boards owns it, and the home status bar's tap dropdowns
- * (system/StatusDropdowns.kt app groups, network/NetworkInfoPopup.kt table) read it from here, so no surface keeps a field list
+ * (boards/StatusGroups.kt app groups, boards/network/NetworkBoardTable.kt table) read it from here, so no surface keeps a field list
  * of its own. A section's rows are the Resources rows ([ResourcesProvider], the board's historic fields) first, then every row
  * the status bar dropdown group of the same name carries that has no row of that label yet (nothing the dropdown showed is
  * lost in the move, nothing is listed twice). The pure merge ([merge]) is unit-tested; the reads are the platform's and never a

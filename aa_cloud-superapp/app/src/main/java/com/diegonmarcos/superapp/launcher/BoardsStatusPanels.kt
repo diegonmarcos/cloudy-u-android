@@ -9,12 +9,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.superapp.R
-import com.diegonmarcos.superapp.network.NetworkInfoPopup
+import com.diegonmarcos.superapp.boards.battery.BatteryBoardTable
+import com.diegonmarcos.superapp.boards.device.DeviceBoardTable
+import com.diegonmarcos.superapp.boards.network.NetworkBoardTable
+import com.diegonmarcos.superapp.boards.tasks.TasksBoardTable
 import com.diegonmarcos.superapp.notificationcenter.BadgeCardData
 import com.diegonmarcos.superapp.notificationcenter.BadgeDeclaration
 import com.diegonmarcos.superapp.notificationcenter.BadgeServices
-import com.diegonmarcos.superapp.system.StatusDropdowns
-import com.diegonmarcos.superapp.ui.KitBubble
 
 /** #2017 Test tags of the boards that draw another surface's own view. */
 internal object BoardStatusTags {
@@ -24,22 +25,33 @@ internal object BoardStatusTags {
 }
 
 /**
- * #2017 A status bar dropdown drawn on its board: the very composable the dropdown draws, in the dropdown's own bubble, reading
- * the same provider (boards/DeviceStatusSource) and the same declared groups (build.json home_status_bar). [dropdown] is the
- * declared dropdown id: left_network = the Network table, right_battery = the since-last-charge groups.
+ * #2033 (was #2017) A board that IS a status bar dropdown's table. [dropdown] names the table: left_network = the whole Network
+ * table, right_system = the Resources-Device table, right_battery = the Battery table (estimate block and since-last-charge
+ * groups), tasks_popup = the clock chip's Tasks table. Each is ONE implementation owned by Notify > Boards (boards/network,
+ * boards/device, boards/battery, boards/tasks); the launcher's dropdown of the same name is a thin reference that draws the very
+ * same composable in its own scrolling bubble.
  */
 @Composable
 internal fun BoardStatusDropdownBody(dropdown: String, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
-    when (dropdown) {
-        "left_network" -> KitBubble(Modifier.fillMaxWidth().testTag(BoardStatusTags.dropdown(dropdown))) {
-            NetworkInfoPopup.NetworkTable(ctx) { onOpen("page:config/perms") }
+    if (dropdown !in BoardDropdowns.ALL) { AggCaption(stringResource(R.string.board_dropdown_undeclared, dropdown)); return }
+    Column(Modifier.fillMaxWidth().testTag(BoardStatusTags.dropdown(dropdown))) {
+        when (dropdown) {
+            BoardDropdowns.NETWORK -> NetworkBoardTable.NetworkBoard()
+            BoardDropdowns.DEVICE -> DeviceBoardTable.DeviceBoard()
+            BoardDropdowns.BATTERY -> BatteryBoardTable.BatteryBoard(openStats = { com.diegonmarcos.superapp.batterystats.BatteryStatsPage.open(ctx) })
+            BoardDropdowns.TASKS -> TasksBoardTable.TasksBoard()
         }
-        StatusDropdowns.BATTERY -> KitBubble(Modifier.fillMaxWidth().testTag(BoardStatusTags.dropdown(dropdown))) {
-            StatusDropdowns.BatterySinceCharge(ctx)
-        }
-        else -> AggCaption(stringResource(R.string.board_dropdown_undeclared, dropdown))
     }
+}
+
+/** #2033 The dropdown tables a board can be, by the id build.json names (home_status_bar.dropdowns ids, and the tasks_popup block). */
+internal object BoardDropdowns {
+    const val NETWORK = "left_network"
+    const val DEVICE = "right_system"
+    const val BATTERY = "right_battery"
+    const val TASKS = "tasks_popup"
+    val ALL = listOf(NETWORK, DEVICE, BATTERY, TASKS)
 }
 
 /**
