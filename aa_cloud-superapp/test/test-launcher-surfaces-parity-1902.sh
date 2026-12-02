@@ -90,9 +90,10 @@ def surface(name, bj, ph, cl):
         everylabel = {l for ls in labels.values() for l in ls}
         links = {l['label'] for g in pg.values() for l in g.get('links', [])}
         aliased = {a for g in pg.values() for fo in g.get('folders', []) for a in fo.get('aliases', [])}   # #1929 Quick Actions and UI merged into Launcher
+        RENAMED_FOLDER = {'Agenda': 'Tasks'}   # #2037 owner-named rename of the Data folder
         for gt, old in SNAP['phone_quickmarks'].items():
             for fl, pl in old['folders'].items():
-                if fl not in everylabel and ME_FOLDER.get(fl) not in everylabel and fl not in aliased: f.append('Phone quickmark folder %s (was in %s) is gone' % (fl, gt))
+                if fl not in everylabel and ME_FOLDER.get(fl) not in everylabel and fl not in aliased and RENAMED_FOLDER.get(fl) not in everylabel: f.append('Phone quickmark folder %s (was in %s) is gone' % (fl, gt))
                 lost = [p for p in pl if p not in allpk and p != 'com.amazon.avod.thirdpartyclient']   # #1956 the only removal: Prime Video leaves the Media Center folder (named by the owner)
                 if lost: f.append('Phone quickmark folder %s lost packages %s' % (fl, lost))
             lost = [p for p in old['packages'] if p not in allpk]
