@@ -43,7 +43,17 @@ object DnsOverview {
             "#794 the DNS page as JSON: the preset and whether it is in effect (needs_consent when the engine " +
                 "owning the VPN slot has no VPN permission), every member's resolution path with its flags and " +
                 "terminal bridge state, every known DNS server with role, protocol, presets, reachability now and " +
-                "which one is answering"))) { op, _ -> if (op == "dns/overview") collect(app).toString() else null }
+                "which one is answering"),
+            // #2014 the tunnel holder's mesh report, read-only (network/mesh/MeshReportRoute.kt)
+            AppDebugServer.Op("mesh/report", "path_mtu=0 to skip the padded MTU queries",
+                "#2014 the tunnel holder's mesh report, READ-ONLY: Always-on, lockdown, the VPN slot, battery exemption, the active profile and " +
+                    "the meshes it carries, the carrying tier, the relay key as present / absent / fingerprint, this device's WireGuard public key " +
+                    "fingerprint, the last handshake per mesh and the declared / interface / path MTU; every field with its source and one of the " +
+                    "six row states, a value Android or the engine did not give as known:false; no secret value"))) { op, q ->
+            if (op == "dns/overview") collect(app).toString()
+            else if (op == com.diegonmarcos.superapp.network.mesh.MeshReportRoute.OP) com.diegonmarcos.superapp.network.mesh.MeshReportRoute.collect(app, q)
+            else null
+        }
         // #874 the same state a terminal serves for its bridge, for this app's own.
         AppDebugServer.route("sysdns", listOf(AppDebugServer.Op("state", "",
             "#874 this app's DNS bridge (libs:sysdns FleetDnsBridge): listening port, query counters, the route that answered last and the routes a failed lookup tried"))) { op, _ ->

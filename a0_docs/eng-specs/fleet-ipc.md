@@ -88,3 +88,25 @@ The registry lists all of them.
 - **Registry and guards.** `debug-ports.json` declares the gateway. The per-package ports remain as the version-skew table. The debug-ports guard holds "no per-app listener".
 - **MCP.** cloud-superapp-mcp asks the gateway first and sweeps the old ports only when the gateway does not answer.
 - **Trade-off.** Without the SuperApp installed, remote access to the other apps stops. On-phone IPC between apps keeps working, because it never went through the SuperApp.
+
+## The mesh report: `net/mesh/report` (SuperApp, #2014)
+
+The SuperApp holds the tunnel (through the engine `com.diegonmarcos.cloudlib.netwg`), so the facts about it are the SuperApp's to report. `net/mesh/report` is a read-only op of the fleet IPC layer, registered beside `net/dns/overview` (`network/DnsOverview.kt`, built by `network/mesh/MeshReportRoute.kt`) and guarded the same way: the signature permission on `<pkg>.fleet`, the fleet token on loopback. It writes nothing; there is no management op.
+
+Query: `path_mtu=0` skips the padded MTU queries. Payload: `schema` (`mesh.report.v1`), `route`, `read_only`, `at_ms`, `states` (the six row states), `tunnel_app.package`, `engine.{package,installed,answered}`, `tunnel_up` and `fields`. Each field is `{state, known, value, source, detail, row, label}` plus its own keys:
+
+| Field | Row id | Source | Own keys |
+|---|---|---|---|
+| `always_on` | `posture.always_on` | Android secure setting `always_on_vpn_app` (direct, or the shell channel), else the engine's `VpnService.isAlwaysOn` | |
+| `lockdown` | `posture.lockdown` | `always_on_vpn_lockdown`, else the engine's `VpnService.isLockdownEnabled`; FAIL when on with a split profile | `profile_shape` |
+| `vpn_slot` | `posture.vpn_slot` | the engine's tunnel state and its `VpnService.prepare`; ConnectivityManager for another app's VPN | `this_app`, `engine_package`, `holder_package`, `vpn_network` |
+| `battery_exempt` | `posture.battery_exempt` | `PowerManager.isIgnoringBatteryOptimizations` for the tunnel app and the engine | `app`, `engine`, `app_package`, `engine_package` |
+| `active_profile` | `posture.active_profile` | the engine's tunnel state and running name against `ui.wireguard_profiles` | `id`, `listed`, `last_applied` |
+| `meshes` | `posture.meshes_carried` | the stored config's AllowedIPs against `ui.mesh_page.meshes` | `items[]` (`mesh`, `label`, `cidr`, `cidr6`, `v4`, `v6`, `carried`), `configured` |
+| `carrying_tier` | `posture.carrying_tier` | the path the last connect chose (`MeshTransport` plan) and the engine's relay status; unknown is `known:false` | `path`, `mode`, `path_detail`, `relay_legs_up` |
+| `relay_key` | `t2.l1.relay_key` | this app's override slot, else Cloud Account credential `mesh.relay_key` | `fingerprint`, `origin`, `fingerprint_of` |
+| `device_public_key` | `keys.wg_device` | derived from the stored interface key | `fingerprint`, `sha256_16`, `fingerprint_of` |
+| `handshake` | `l2.handshake` | the engine's WireGuard statistics | `items[]` (`mesh`, `label`, `state`, `age_s`, `peer`, `peer_key_fp`, `peers`, `detail`), `fresh_s`, `stale_s` |
+| `mtu` | `l1.mtu` | the stored interface MTU, Android's link properties of the VPN network, padded DNS queries to each hub resolver | `declared`, `declared_text`, `interface`, `path[]` (`mesh`, `state`, `largest_answered`, `sizes`, `detail`), `path_note` |
+
+A value Android or the engine does not give this app is `known:false`, `value:null`, state `PROBE-ERROR`; it is never defaulted to a passing value. No secret is in the payload: the relay key is present, absent or an 8-digit fingerprint; no private key, pre-shared key or token is read into the report's inputs; public keys leave in the fleet's short form. `MeshReportRouteTest` and `test/test-mesh-report-route-2014.sh` hold the shape and that rule.

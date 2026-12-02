@@ -1290,6 +1290,16 @@
      "callers": []
     },
     {
+     "id": "op:net/mesh/report",
+     "kind": "op",
+     "name": "net/mesh/report",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/network/DnsOverview.kt",
+     "callers": []
+    },
+    {
      "id": "op:notify/alerts",
      "kind": "op",
      "name": "notify/alerts",

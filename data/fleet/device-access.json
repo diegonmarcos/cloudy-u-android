@@ -373,6 +373,7 @@
     "keeper/status",
     "net/dns",
     "net/dns/overview",
+    "net/mesh/report",
     "net/resolve",
     "notify/alerts",
     "notify/groups",
