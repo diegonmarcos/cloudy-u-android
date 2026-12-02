@@ -120,7 +120,7 @@
     {"id": "t1.l2.fleet_handshake", "tier": "T1", "layer": "L2", "mesh": "none", "label": "Fleet: a fresh direct handshake on the hubs", "eval": "c3_probe", "probe": "udp", "legacy": "udp", "source": "c3_probe", "auto": true, "_doc": "auto: this probe is a pure function of the hub read (no network of its own), so it is evaluated again on every read instead of waiting for a run."},
     {"id": "t1.l2.session.{mesh}", "tier": "T1", "layer": "L2", "mesh": "each", "label": "This phone's session, direct", "eval": "hub_session", "carried": "direct", "source": "hub_wg", "cause": "TRANSPORT"},
     {"id": "l1.mtu", "tier": "ACTIVE", "layer": "L1", "mesh": "none", "label": "Tunnel MTU: declared, interface, path (tunnel app)", "eval": "report_field", "field": "mtu", "source": "tunnel_report"},
-    {"id": "l2.handshake.{mesh}", "tier": "ACTIVE", "layer": "L2", "mesh": "each", "label": "Last handshake, seen from this phone", "eval": "report_field", "field": "handshake", "list": "items", "key": "mesh", "source": "tunnel_report", "cause": "TRANSPORT"},
+    {"id": "l2.handshake.{mesh}", "tier": "", "layer": "L2", "mesh": "each", "label": "Last handshake, seen from this phone", "_doc": "On no tier: the phone side of the session is drawn on its own strip under the matrix and never colours a tier cell, so a tier cell reads what it read before this row existed.", "eval": "report_field", "field": "handshake", "list": "items", "key": "mesh", "source": "tunnel_report", "cause": "TRANSPORT"},
     {"id": "t1.l1.mtu", "tier": "T1", "layer": "L1", "mesh": "none", "label": "Path MTU, direct (deep probe)", "eval": "none", "source": "probe_2014"},
     {"id": "t1.l5.e2e", "tier": "T1", "layer": "L5", "mesh": "none", "label": "End to end through tier 1 (deep probe)", "eval": "none", "source": "probe_2014"},
 
@@ -173,7 +173,8 @@
     "strips": [
       {"id": "device_dns", "label": "device DNS (any tier)", "tier": "", "layer": "L4"},
       {"id": "posture", "label": "posture (any tier)", "tier": "*", "layer": "POSTURE"},
-      {"id": "unplaced", "label": "carrying tier not known", "tier": "?", "layer": "*"}
+      {"id": "unplaced", "label": "carrying tier not known", "tier": "?", "layer": "*"},
+      {"id": "phone_session", "label": "session seen from this phone (any tier)", "tier": "", "layer": "L2"}
     ]
   },
   "verdict": {

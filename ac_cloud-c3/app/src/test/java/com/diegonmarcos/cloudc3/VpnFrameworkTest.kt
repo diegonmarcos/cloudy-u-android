@@ -393,6 +393,9 @@ class VpnFrameworkTest {
         val mtu = cell(cells, "l1.mtu").evidence
         listOf("declared_text: 1380", "interface: 1380", "largest_answered: 1380", "1420=false").forEach { assertTrue("$it in $mtu", mtu.contains(it)) }
         assertEquals("T1", cell(cells, "l1.mtu").tier)
+        // the phone side of the session has its own strip under the matrix and colours no tier cell
+        assertEquals(St.PASS, VpnFramework.matrix(d, cells, "wg0").strip("phone_session").state); assertEquals(St.WARN, VpnFramework.matrix(d, cells, "wg-public").strip("phone_session").state)
+        assertEquals(St.PASS, VpnFramework.matrix(d, cells, "wg-public").rows.first { it.layer.id == "L2" }.cells["T1"]!!.state)
         // the verdict: the fallback input now has both of its rows read, so it leaves the unverified list; service and trust have no source and keep it UNVERIFIED
         d.meshes.forEach { m ->
             val v = VpnFramework.verdict(d, cells, m.id)

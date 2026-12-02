@@ -524,10 +524,11 @@
   },
   {
    "id": "l2.handshake.{mesh}",
-   "tier": "ACTIVE",
+   "tier": "",
    "layer": "L2",
    "mesh": "each",
    "label": "Last handshake, seen from this phone",
+   "_doc": "On no tier: the phone side of the session is drawn on its own strip under the matrix and never colours a tier cell, so a tier cell reads what it read before this row existed.",
    "eval": "report_field",
    "field": "handshake",
    "list": "items",
@@ -947,6 +948,12 @@
     "label": "carrying tier not known",
     "tier": "?",
     "layer": "*"
+   },
+   {
+    "id": "phone_session",
+    "label": "session seen from this phone (any tier)",
+    "tier": "",
+    "layer": "L2"
    }
   ]
  },
