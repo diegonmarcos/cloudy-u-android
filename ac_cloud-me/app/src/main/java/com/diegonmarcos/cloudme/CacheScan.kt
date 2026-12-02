@@ -60,6 +60,8 @@ interface CacheDisk {
     fun android(): Triple<Long, Long, Long>?
     fun store(): CacheScan.StoreTotals
     fun ledger(): Map<String, Long>
+    /** #2038 the stores with a declared owner (the updater's APK downloads): their rule and their files. */
+    fun stores(): List<CacheManagerModel.NamedStore> = emptyList()
 }
 
 class CacheScan(
@@ -74,6 +76,7 @@ class CacheScan(
     var android by mutableStateOf<Cell<Triple<Long, Long, Long>>>(Cell())
     var store by mutableStateOf<Cell<StoreTotals>>(Cell())
     var ledger by mutableStateOf<Cell<Map<String, Long>>>(Cell())
+    var stores by mutableStateOf<Cell<List<CacheManagerModel.NamedStore>>>(Cell())
     /** The pages being read: the static list first, the declared one once the disk said it. */
     var pages by mutableStateOf<List<LnktreePage>>(emptyList())
     var running by mutableStateOf(false)
@@ -125,6 +128,7 @@ class CacheScan(
         val specs = folderSpecs.value.orEmpty()
         folders.keys.filter { k -> specs.none { it.label == k } }.forEach { folders.remove(it) }
         for (s in specs) read(folders[s.label] ?: Cell(), { folders[s.label] = it }) { disk.folder(s, seen) }
+        read(stores, { stores = it }) { disk.stores() }
         save()
     }
 
@@ -253,7 +257,7 @@ object CacheExport {
     class Report(
         val app: String, val build: String, val built: String, val time: Long, val totals: List<Pair<String, String>>, val pages: List<PageLine>,
         val folders: List<Cell<CacheManagerModel.Bucket>>, val android: Cell<Triple<Long, Long, Long>>, val dataUse: List<Pair<String, String>>,
-        val loops: List<Pair<String, String>>, val policy: List<Pair<String, String>>,
+        val loops: List<Pair<String, String>>, val policy: List<Pair<String, String>>, val stores: List<CacheManagerModel.NamedStore> = emptyList(),
     )
 
     private fun cell(s: String): String = s.replace("|", "\\|").replace("\n", " ").ifBlank { "–" }
@@ -272,6 +276,34 @@ object CacheExport {
             r?.cachedAt?.let { CacheScan.clockTime(it) } ?: "–", read)
     }
 
+    /** `cloud-me-cache-<yyyyMMdd-HHmm>-<build>.<ext>`: the app, the time of the report and the build it came from. */
+    fun fileName(r: Report, ext: String): String =
+        r.app.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-') + "-cache-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date(r.time)) + "-" + r.build.replace(Regex("[^A-Za-z0-9]+"), "") + "." + ext
+
+    val CSV_COLUMNS = listOf("page", "url", "declared_bytes", "declared_files", "declared_unmeasurable", "on_disk_bytes", "document_bytes", "document_files", "asset_bytes", "asset_files", "known_missing", "percent", "state", "files_to_fetch", "cached_at", "last_refresh", "read_at", "read_status")
+    private fun csvCell(v: Any?): String { val s = v?.toString() ?: ""; return if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + s.replace("\"", "\"\"") + "\"" else s }
+    private fun pageValues(p: PageLine): List<Any?> {
+        val r = p.cell?.value; val d = p.declared
+        return listOf(p.id, p.url, d?.bytes, d?.files, d?.unmeasurable, r?.stored?.bytes, r?.stored?.docBytes, r?.stored?.docFiles, r?.stored?.assetBytes, r?.stored?.assetFiles, r?.stored?.marks,
+            CacheManagerModel.percent(d?.bytes, r?.stored?.bytes), r?.state, r?.missing, r?.cachedAt, r?.lastResult?.second, p.cell?.at?.takeIf { it > 0 }, p.cell?.status?.name ?: "IDLE")
+    }
+
+    /** The per-page table as CSV (one header line, one line per declared page; sizes in bytes, times in epoch milliseconds). */
+    fun csv(r: Report): String = (listOf(CSV_COLUMNS.joinToString(",")) + r.pages.map { p -> pageValues(p).joinToString(",") { csvCell(it) } }).joinToString("\n") + "\n"
+
+    /** The whole report as JSON: build, totals, pages (the CSV columns as keys), Android storage, folders, named stores, data use, loop detector, policy. */
+    fun json(r: Report): String {
+        fun obj(p: List<Pair<String, String>>) = JSONObject().also { o -> p.forEach { (k, v) -> o.put(k, v) } }
+        val o = JSONObject().put("app", r.app).put("build", r.build).put("built", r.built).put("report_time", r.time).put("totals", obj(r.totals))
+        o.put("pages", JSONArray().also { a -> r.pages.forEach { p -> a.put(JSONObject().also { j -> CSV_COLUMNS.zip(pageValues(p)).forEach { (k, v) -> j.put(k, v ?: JSONObject.NULL) } }) } })
+        r.android.value?.let { (app, data, cache) -> o.put("android_storage", JSONObject().put("app_bytes", app).put("data_bytes", data - cache).put("cache_bytes", cache).put("read_at", r.android.at)) }
+        o.put("folders", JSONArray().also { a -> r.folders.forEach { c -> c.value?.let { b -> a.put(JSONObject().put("folder", b.label).put("kind", b.kind).put("path", b.path).put("bytes", b.folder.bytes).put("files", b.folder.files).put("newest", b.folder.newest).put("read_at", c.at)) } } })
+        o.put("stores", JSONArray().also { a -> r.stores.forEach { s -> a.put(JSONObject().put("store", s.label).put("path", s.path).put("rule", s.rule).put("bytes", s.bytes).put("files", s.files)
+            .put("listed", JSONArray().also { l -> s.shown.forEach { f -> l.put(JSONObject().put("file", f.path).put("bytes", f.bytes).put("modified", f.modified)) } })) } })
+        o.put("data_use", obj(r.dataUse)).put("loop_detector", obj(r.loops)).put("policy", obj(r.policy))
+        return o.toString(2)
+    }
+
     fun markdown(r: Report): String = buildString {
         append("# ${r.app}: Cache & Data\n\n")
         append("- Build: ${r.build} (${r.built})\n- Report: ${CacheScan.clockTime(r.time)}\n\n")
@@ -281,6 +313,10 @@ object CacheExport {
         append(r.android.value?.let { (app, data, cache) -> pairs(listOf("App" to h(app), "Data" to h(data - cache), "Cache" to h(cache), "Read" to CacheScan.clockTime(r.android.at))) } ?: r.android.note(r.time)).append("\n\n")
         append("## Data and Cache by folder\n\n")
         append(table(listOf("Folder", "Kind", "Size", "Files", "Newest file", "Read"), r.folders.mapNotNull { c -> c.value?.let { b -> listOf(b.label, b.kind, h(b.folder.bytes), b.folder.files.toString(), CacheScan.clockTime(b.folder.newest), CacheScan.clockTime(c.at)) } })).append("\n\n")
+        for (s in r.stores) {
+            append("## ${s.label}\n\n").append(pairs(listOf("Folder" to s.path, "Size" to h(s.bytes), "Files" to s.files.toString(), "Rule" to s.rule))).append("\n\n")
+            if (s.shown.isNotEmpty()) append(table(listOf("File", "Size", "Modified"), s.shown.map { listOf(it.path, h(it.bytes), CacheScan.clockTime(it.modified)) })).append("\n\n")
+        }
         append("## Data use\n\n").append(pairs(r.dataUse)).append("\n\n")
         append("## Loop detector\n\n").append(pairs(r.loops)).append("\n\n")
         append("## Policy\n\n").append(pairs(r.policy)).append("\n")

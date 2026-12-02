@@ -43,6 +43,8 @@ data class Alarm(
     val calendar: Boolean = false,
     /** The calendar event this alarm wrote; 0 is none. */
     val calendarEventId: Long = 0,
+    /** #2036 the ring opens the full-screen alert (over the lock screen, screen on); off keeps the card alone. */
+    val fullScreen: Boolean = true,
 ) {
     companion object { const val SILENT = "silent" }
 }
@@ -108,7 +110,7 @@ object ClockCodec {
                 .put("quiet", a.quiet).put("snoozed_until", a.snoozedUntil)
                 .put("snooze_on", a.snoozeOn).put("snooze_times", a.snoozeTimes).put("snooze_count", a.snoozeCount)
                 .put("vibration", a.vibration).put("group", a.group).put("background", a.background).put("date", a.date)
-                .put("calendar", a.calendar).put("calendar_event", a.calendarEventId)
+                .put("calendar", a.calendar).put("calendar_event", a.calendarEventId).put("full_screen", a.fullScreen)
         }))
         .put("timers", JSONArray(d.timers.map { t ->
             JSONObject().put("id", t.id).put("label", t.label).put("duration", t.durationMs).put("state", t.state.name)
@@ -140,7 +142,7 @@ object ClockCodec {
                     a.optLong("snoozed_until"), a.optBoolean("snooze_on", true), a.optInt("snooze_times"), a.optInt("snooze_count"),
                     a.optString("vibration", ClockDesign.VIBRATION_DEFAULT), a.optString("group"),
                     a.optString("background", ClockDesign.BACKGROUND_DEFAULT), a.optLong("date", -1),
-                    a.optBoolean("calendar"), a.optLong("calendar_event"),
+                    a.optBoolean("calendar"), a.optLong("calendar_event"), a.optBoolean("full_screen", true),
                 )
             },
             timers = o.optJSONArray("timers").objects().map { t ->

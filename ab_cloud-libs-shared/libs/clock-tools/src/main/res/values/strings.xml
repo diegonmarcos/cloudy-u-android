@@ -124,4 +124,31 @@
     <!-- #1986 the ring's notification card and ring screen -->
     <string name="clock_snooze_until">Snooze · %1$s</string>
     <string name="clock_ring_snoozes">Snooze %1$d min, rings again at %2$s</string>
+    <!-- #2036 the ringing alarm's card (heads-up + shade), the snoozed card, the full-screen alert and its grants -->
+    <string name="clock_channel_ring_doc">A ringing alarm or finished timer: pops up, stays in the shade and opens full screen over the lock screen.</string>
+    <string name="clock_channel_snoozed">Snoozed alarms</string>
+    <string name="clock_ringing_since">Ringing since %1$s</string>
+    <string name="clock_snooze_plus">+%1$d min</string>
+    <plurals name="clock_snoozes_left">
+        <item quantity="one">%1$d snooze left</item>
+        <item quantity="other">%1$d snoozes left</item>
+    </plurals>
+    <string name="clock_snoozes_none">No snooze left</string>
+    <string name="clock_snoozes_unlimited">Snooze unlimited</string>
+    <string name="clock_snoozed_card">Snoozed until %1$s</string>
+    <string name="clock_ring_now">Ring now</string>
+    <string name="clock_full_screen_row">Full-screen alert</string>
+    <string name="clock_full_screen_row_on">Opens over the lock screen and turns the screen on</string>
+    <string name="clock_full_screen_row_off">Card only</string>
+    <string name="clock_notifications_off">Notifications are off for this app: a ringing alarm plays its sound but cannot show its card or the full-screen alert.</string>
+    <string name="clock_channel_off">The alarm notifications of this app are switched off: a ringing alarm cannot show its card or the full-screen alert.</string>
+    <string name="clock_channel_quiet">The alarm notifications of this app are set to silent: a ringing alarm stays in the shade and does not pop up.</string>
+    <string name="clock_full_screen_ask_title">Show alarms full screen?</string>
+    <string name="clock_full_screen_ask_text">This phone needs the Full-screen notifications access for an alarm to open over the lock screen. Without it a ringing alarm still pops up as a card with Stop and Snooze.</string>
+    <string name="clock_not_now">Not now</string>
+    <string name="clock_alert_status">When an alarm rings: %1$s</string>
+    <string name="clock_alert_full_screen">card and full-screen alert</string>
+    <string name="clock_alert_heads_up">pop-up card only</string>
+    <string name="clock_alert_shade">silent card in the shade only</string>
+    <string name="clock_alert_nothing">sound only, nothing on screen</string>
 </resources>

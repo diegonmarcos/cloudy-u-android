@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudme
 
 import android.content.Context
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,6 +89,14 @@ class DeviceCacheDisk(private val ctx: Context, private val static: () -> CacheS
     override fun folder(spec: CacheManagerModel.FolderSpec, seen: MutableSet<Any>): CacheManagerModel.Bucket = CacheManagerModel.scan(spec, seen)
     override fun android(): Triple<Long, Long, Long>? = androidStats(ctx)
     override fun store(): CacheScan.StoreTotals { val s = LnktreeCache.store(ctx); return CacheScan.StoreTotals(s.totalBytes(), s.shared?.totalBytes() ?: 0L, s.root.usableSpace) }
+    /** #2038 data/no_backup: the one writer of it in this app is libs:updater's ApkCache; its declared rule is read from the library's own BuildConfig. */
+    override fun stores(): List<CacheManagerModel.NamedStore> {
+        val u = com.diegonmarcos.superapp.updater.BuildConfig.APK_CACHE_DIR
+        val rule = "libs:updater ApkCache, folder no_backup/${CacheManagerModel.APK_STORE_DIR}/$u: a downloaded APK is kept until the device proves it installed; bound = free storage + what it holds - " +
+            "${CacheManagerModel.human(com.diegonmarcos.superapp.updater.BuildConfig.APK_CACHE_RESERVE_BYTES)} reserve, between ${CacheManagerModel.human(com.diegonmarcos.superapp.updater.BuildConfig.APK_CACHE_MIN_BYTES)} and " +
+            "${CacheManagerModel.human(com.diegonmarcos.superapp.updater.BuildConfig.APK_CACHE_MAX_BYTES)}; eviction ${com.diegonmarcos.superapp.updater.BuildConfig.APK_CACHE_EVICT} (release.apk_cache of the fleet declaration)"
+        return listOf(CacheManagerModel.namedStore(CacheManagerModel.APK_STORE_LABEL, java.io.File(java.io.File(ctx.dataDir, CacheManagerModel.NO_BACKUP), CacheManagerModel.APK_STORE_DIR), rule))
+    }
     override fun ledger(): Map<String, Long> {
         val l = LnktreeCache.auto(ctx).ledger
         val keys = listOf("d.bytes", "t.bytes", "d.user", "t.user", "d.fetches", "t.fetches", "d.loops", "t.loops", "d.reused", "t.reused") + CacheManagerModel.NETS.flatMap { listOf("d.bytes.$it", "t.bytes.$it") }
@@ -146,8 +155,20 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
     fun report(): CacheExport.Report = CacheExport.Report(
         "Cloud Me", BuildConfig.GIT_SHORT_SHA, BuildConfig.BUILD_TIMESTAMP, System.currentTimeMillis(), CacheManagerScreenText.totals(st, pages, sc, now),
         pages.map { CacheExport.PageLine(it.id, it.url, st.sizes.of(it.id), sc.rows[it.id]) }, sc.folderSpecs.value.orEmpty().mapNotNull { sc.folders[it.label] }, sc.android,
-        CacheManagerScreenText.dataUse(sc, now), CacheManagerScreenText.loops(sc, now), CacheManagerModel.policy(cfg),
+        CacheManagerScreenText.dataUse(sc, now), CacheManagerScreenText.loops(sc, now), CacheManagerModel.policy(cfg), sc.stores.value.orEmpty(),
     )
+    // #2038 Export > Save: the system's own "save to" picker (SAF); the file is written where the owner puts it and nowhere else
+    var pendingSave by remember { mutableStateOf("") }
+    val saver = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val text = pendingSave; pendingSave = ""
+        if (uri != null && text.isNotEmpty()) scope.launch {
+            val ok = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null }.getOrDefault(false) }
+            note = if (ok) "Report saved" else "The report could not be saved"
+        }
+    }
+    fun save(ext: String, text: (CacheExport.Report) -> String) { val r = report(); pendingSave = text(r); runCatching { saver.launch(CacheExport.fileName(r, ext)) }.onFailure { note = "No app on this phone saves files"; pendingSave = "" } }
+    var sort by remember { mutableStateOf(CacheManagerModel.Sort.DECLARED) }
+    var filter by remember { mutableStateOf(CacheManagerModel.Filter.ALL) }
     LazyColumn(modifier.fillMaxWidth().testTag("cache-manager").padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "totals") {
             ConfigsCard("Totals", c) {
@@ -171,6 +192,15 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
                         val md = CacheExport.markdown(report())
                         note = if (ExternalLinks.copy(ctx, md)) "Report copied as Markdown (${pages.size} pages, ${md.length} characters)" else "The report could not be copied"
                     }
+                    Action("Save JSON", c, "cache-export-json") { save("json") { CacheExport.json(it) } }
+                    Action("Save CSV", c, "cache-export-csv") { save("csv") { CacheExport.csv(it) } }
+                }
+                Row {
+                    Action("Share JSON", c, "cache-share-json") {
+                        val r = report()
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/json").putExtra(android.content.Intent.EXTRA_SUBJECT, CacheExport.fileName(r, "json")).putExtra(android.content.Intent.EXTRA_TEXT, CacheExport.json(r))
+                        if (!ExternalLinks.starter(ctx)(android.content.Intent.createChooser(send, CacheExport.fileName(r, "json")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))) note = "No app on this phone takes a shared report"
+                    }
                 }
             }
         }
@@ -192,6 +222,27 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
                         val b = cell.value
                         if (b == null) listOf(s.label, cell.note(now), "", "") else listOf(s.label, CacheManagerModel.human(b.folder.bytes) + (if (cell.status == Cell.Status.OK || cell.status == Cell.Status.IDLE) "" else " · " + cell.note(now)), b.folder.files.toString(), date(b.folder.newest).take(10))
                     }, c)
+                }
+            }
+        }
+        item(key = "table") {
+            ConfigsCard("Pages: declared size and on disk", c, Modifier.testTag("cache-table")) {
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) { for (f in CacheManagerModel.Filter.values()) Action((if (f == filter) "● " else "") + f.label, c, "cache-filter-${f.name}") { filter = f } }
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) { for (s in CacheManagerModel.Sort.values()) Action((if (s == sort) "▼ " else "") + s.name.lowercase().replace('_', ' '), c, "cache-sort-${s.name}") { sort = s } }
+                val rows = CacheManagerModel.table(pages, st.sizes, { sc.rows[it]?.value }, sort, filter)
+                ConfigsTable(listOf("Page", "Declared", "On disk", "%", "State"), rows.map { listOf(it.id, it.declared?.let { b -> CacheManagerModel.human(b) } ?: "–", it.onDisk?.let { b -> CacheManagerModel.human(b) } ?: "…", it.percent?.toString() ?: "–", it.state) } +
+                    listOf(listOf("Total (${rows.size})", CacheManagerModel.human(rows.sumOf { it.declared ?: 0L }), CacheManagerModel.human(rows.sumOf { it.onDisk ?: 0L }), "", "")), c)
+            }
+        }
+        item(key = "stores") {
+            ConfigsCard("Named stores in Data", c, Modifier.testTag("cache-stores")) {
+                val cell = sc.stores
+                val list = cell.value
+                if (list == null) ConfigsRow("Stores", cell.note(now), c)
+                else for (s in list) {
+                    ConfigsSubheading(s.label + ": " + CacheManagerModel.human(s.bytes) + " in ${s.files} files", c)
+                    ConfigsRow("Folder", s.path, c); ConfigsRow("Rule", s.rule, c)
+                    if (s.shown.isNotEmpty()) ConfigsTable(listOf("File", "Size", "Modified"), s.shown.map { listOf(it.path, CacheManagerModel.human(it.bytes), date(it.modified).take(10)) }, c)
                 }
             }
         }

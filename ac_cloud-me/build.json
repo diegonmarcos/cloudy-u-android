@@ -1299,7 +1299,7 @@
       },
 
       {
-        "_doc": "#1901 correction: Lnktree stays its own bottom-nav entry, restored as it was before the reorganisation (the app opens here, ui.default_section): the rows Lnktree / Prof / Proj / VCards / Pers (#2019: VCards, after Proj, holds the QR Codes page and the two vCards of the linktree site; Pers moved last) and the sixteen restored pages plus those three, each page the same embedded site or registry tree as the page of the same name in Pers, Prof and Proj (those are the reorganised copies). Page ids carry the prefix lt- because a page id names ONE page in the whole app (nav-shape N12); ui.renamed sends every old lnktree/<page> id to its lt- page, so deep links resolve here as they did. Page content: data/ui/lnktree/lt-<page>.json. The area chips' labels are declared here (they are the registry area names of the outline). #2035: the row of the QR Codes page and the two vCards is labelled Contact (the group id vcards and the three page ids are kept, so saved links and state resolve) and is the LAST row: Lnktree / Prof / Proj / Pers / Contact; the flat page strip follows the same order.",
+        "_doc": "#1901 correction: Lnktree stays its own bottom-nav entry, restored as it was before the reorganisation (the app opens here, ui.default_section): the rows Lnktree / Prof / Proj / VCards / Pers (#2019: VCards, after Proj, holds the QR Codes page and the two vCards of the linktree site; Pers moved last) and the sixteen restored pages plus those three, each page the same embedded site or registry tree as the page of the same name in Pers, Prof and Proj (those are the reorganised copies). Page ids carry the prefix lt- because a page id names ONE page in the whole app (nav-shape N12); ui.renamed sends every old lnktree/<page> id to its lt- page, so deep links resolve here as they did. Page content: data/ui/lnktree/lt-<page>.json. The area chips' labels are declared here (they are the registry area names of the outline). #2035: the row of the QR Codes page and the two vCards is labelled Contact (the group id vcards and the three page ids are kept, so saved links and state resolve) and is the LAST row: Lnktree / Prof / Proj / Pers / Contact; the flat page strip follows the same order. #2040: inside the Contact row the order is VCard Professional, VCard Personal, QR Codes.",
         "id": "lnktree",
         "nav_mode": "horizontal_two_rows",
         "label": "Lnktree",
@@ -1354,9 +1354,9 @@
             "label": "Contact",
             "icon": "ic_p_identities",
             "pages": [
-              "lt-qrcode",
+              "lt-vcard-professional",
               "lt-vcard-personal",
-              "lt-vcard-professional"
+              "lt-qrcode"
             ]
           }
         ],
@@ -1439,9 +1439,9 @@
             "icon": "ic_world"
           },
           {
-            "id": "lt-qrcode",
-            "label": "QR Codes",
-            "icon": "ic_link_tile",
+            "id": "lt-vcard-professional",
+            "label": "VCard Professional",
+            "icon": "ic_nav_me",
             "separator_before": true
           },
           {
@@ -1450,9 +1450,9 @@
             "icon": "ic_p_identities"
           },
           {
-            "id": "lt-vcard-professional",
-            "label": "VCard Professional",
-            "icon": "ic_nav_me"
+            "id": "lt-qrcode",
+            "label": "QR Codes",
+            "icon": "ic_link_tile"
           }
         ]
       },

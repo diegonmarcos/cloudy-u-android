@@ -47,15 +47,15 @@ def sub(section, *chain):
 if ui.get("bottom_nav") != ["prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"] or \
    [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"]:
     bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Proj | Pers | Lnktree | Inventory | Buro | LLC (the Lnktree entry is NOT removed)")
-LT = ["lnktree-site", "professional", "leafy", "nexus", "stark", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front", "personal", "social", "health", "dd", "astro", "qrcode", "vcard-personal", "vcard-professional"]   # #2019 the vCards row; #2035 it is labelled Contact and is LAST: rows Lnktree, Prof, Proj, Pers, Contact
+LT = ["lnktree-site", "professional", "leafy", "nexus", "stark", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front", "personal", "social", "health", "dd", "astro", "vcard-professional", "vcard-personal", "qrcode"]   # #2040 Professional, Personal, QR Codes; #2019 the vCards row; #2035 it is labelled Contact and is LAST: rows Lnktree, Prof, Proj, Pers, Contact
 if [p["id"] for p in secs.get("lnktree", {}).get("pages", [])] != ["lt-" + x for x in LT] or secs.get("lnktree", {}).get("nav_mode") != "horizontal_two_rows" or \
    [g["id"] for g in secs.get("lnktree", {}).get("groups", [])] != ["lnktree", "prof", "proj", "pers", "vcards"] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
     bad("tree", "the Lnktree bottom-nav section does not hold its nineteen pages in the rows Lnktree / Prof / Proj / Pers / Contact (group id vcards), opening on lt-lnktree-site (#1914, #2035)")
-# #2019 the vCards row, #2035 labelled Contact (the group id vcards is kept, so saved links and state resolve) and moved to the last row: it holds QR Codes, VCard Personal, VCard Professional, each embedding its live linktree page
+# #2019 the vCards row, #2035 labelled Contact (the group id vcards is kept, so saved links and state resolve) and moved to the last row: it holds (#2040) VCard Professional, VCard Personal, QR Codes, each embedding its live linktree page
 _lg = {g["id"]: g for g in secs.get("lnktree", {}).get("groups", [])}
-if _lg.get("vcards", {}).get("label") != "Contact" or _lg.get("vcards", {}).get("pages") != ["lt-qrcode", "lt-vcard-personal", "lt-vcard-professional"] or \
+if _lg.get("vcards", {}).get("label") != "Contact" or _lg.get("vcards", {}).get("pages") != ["lt-vcard-professional", "lt-vcard-personal", "lt-qrcode"] or \
    [g["label"] for g in secs.get("lnktree", {}).get("groups", [])] != ["Lnktree", "Prof", "Proj", "Pers", "Contact"]:
-    bad("tree", "#2035 the Lnktree rows are not Lnktree, Prof, Proj, Pers, Contact (QR Codes, VCard Personal, VCard Professional)")
+    bad("tree", "#2035 the Lnktree rows are not Lnktree, Prof, Proj, Pers, Contact (#2040: VCard Professional, VCard Personal, QR Codes)")
 for _n in ("qrcode", "vcard-personal", "vcard-professional"):
     try: _u = json.load(open(os.path.join(app, f"data/ui/lnktree/lt-{_n}.json")))[0].get("url")
     except Exception: _u = None
@@ -342,6 +342,7 @@ mutant renamed "a removed Prof page id (work) no longer resolves to Profiles (#1
 mutant parity "an old experiences id (cv) resolves elsewhere than Profiles (#1937)" "$J \"$BJ;U['renamed']['pages']['experiences/cv']='pers/geo';$W_\""
 mutant tree "the VCards group is dropped (#2019)" "$J \"$BJ;S['lnktree']['groups']=[g for g in S['lnktree']['groups'] if g['id']!='vcards'];$W_\""
 mutant tree "the Lnktree Contact row is back before Pers (#2035 row order)" "$J \"$BJ;g=S['lnktree']['groups'];g.insert(3,g.pop());$W_\""
+mutant tree "the Lnktree Contact row is back in the order QR Codes, Personal, Professional (#2040)" "$J \"$BJ;S['lnktree']['groups'][-1]['pages'].reverse();$W_\""
 mutant tree "the Lnktree Contact row is labelled VCards again (#2035)" "$J \"$BJ;S['lnktree']['groups'][-1]['label']='VCards';$W_\""
 mutant tree "the Lnktree vCard pages are back before the Pers pages in the strip (#2035)" "$J \"$BJ;P=S['lnktree']['pages'];P[11:11]=P[-3:];del P[-3:];$W_\""
 mutant tree "the Prof Contact row is dropped (#2035)" "$J \"$BJ;S['prof']['groups'].pop();$W_\""

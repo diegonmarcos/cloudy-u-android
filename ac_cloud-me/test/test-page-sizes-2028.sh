@@ -40,7 +40,9 @@ if "SiteStorage.enforce(cfg)" not in read("LnktreeWeb.kt"): E("S3", "the site st
 # #2038 S4: the page is never gated on the disk. It draws from the static data at once; each disk read is a cell with a timeout, read once per pass; the report can be copied.
 if "Measuring the device" in scr or "if (s == null)" in scr: E("S4", "the page waits for the whole measurement again before it draws anything")
 for needle, why in (("sc.start(st.pages)", "the lazy scan started from the static page list"), ("CacheStatic.of(ctx)", "the static declared sizes"), ("store.withMemo(memo)", "one read of a meta file per pass"),
-                    ("CacheExport.markdown(report())", "Export > Copy as Markdown"), ("ExternalLinks.copy(ctx, md)", "the clipboard"), ("cell.note(now)", "the reading / failed / no-answer text of a row")):
+                    ("CacheExport.markdown(report())", "Export > Copy as Markdown"), ("ExternalLinks.copy(ctx, md)", "the clipboard"), ("cell.note(now)", "the reading / failed / no-answer text of a row"),
+                    ("CacheExport.json(it)", "Export > Save JSON"), ("CacheExport.csv(it)", "Export > Save CSV"), ("CacheManagerModel.table(pages, st.sizes", "the page table declared against on disk"),
+                    ("CacheManagerModel.namedStore(CacheManagerModel.APK_STORE_LABEL", "the updater's APK downloads as a named store of data/no_backup")):
     if needle not in scr: E("S4", "the Configs page lost %s (%s)" % (why, needle))
 scan = read("CacheScan.kt")
 for needle, why in (("withTimeoutOrNull(timeoutMs)", "the time limit of one read"), ("Cell.Status.TIMEOUT", "the no-answer state"), ("Cell.Status.ERROR", "the failed state"), ("k.save(snap)", "the kept last answers")):
@@ -74,6 +76,9 @@ mut "the page waits for the whole measurement again" "$(printf "$KT" CacheManage
 mut "a read has no time limit" "$(printf "$KT" CacheScan.kt)s=s.replace('withTimeoutOrNull(timeoutMs)','run');open(p,'w',encoding='utf-8').write(s)" S4
 mut "every lookup parses its meta file again" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('store.withMemo(memo)','run');open(p,'w',encoding='utf-8').write(s)" S4
 mut "Copy as Markdown is gone" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheExport.markdown(report())','\"\"');open(p,'w',encoding='utf-8').write(s)" S4
+mut "the page table is gone" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheManagerModel.table(pages, st.sizes','listOf<CacheManagerModel.TableRow>(); listOf(pages, st.sizes');open(p,'w',encoding='utf-8').write(s)" S4
+mut "data/no_backup is one unexplained row again" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheManagerModel.namedStore(CacheManagerModel.APK_STORE_LABEL','listOf(CacheManagerModel.APK_STORE_LABEL');open(p,'w',encoding='utf-8').write(s)" S4
+mut "the CSV export is gone" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheExport.csv(it)','it.app');open(p,'w',encoding='utf-8').write(s)" S4
 mut "the last answers are not kept" "$(printf "$KT" CacheScan.kt)s=s.replace('k.save(snap)','Unit');open(p,'w',encoding='utf-8').write(s)" S4
 mut "the scan timeout is not declared" "${BJ}d['ui']['lnktree_cache'].pop('manager')$W" S4
 mut "no site storage cap" "${BJ}d['ui']['lnktree_cache'].pop('site_storage')$W" S3

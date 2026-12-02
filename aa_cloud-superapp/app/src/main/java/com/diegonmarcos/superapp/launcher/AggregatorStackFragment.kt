@@ -156,6 +156,8 @@ class AggregatorStackFragment : KitComposeFragment(),
             ) {
                 CompositionLocalProvider(LocalAnchors provides anchors) {
                     RefreshNote(st)
+                    // #2036 an alarm that rings or waits on a snooze right now is the first card of a notification page.
+                    if (shade) LiveAlarmCards()
                     // `above_filters` panels lead the page, ahead of the Filters they do not answer to (Notify's
                     // persistent badges, #580).
                     val (above, rest) = panels.withIndex().partition { it.value.aboveFilters }
