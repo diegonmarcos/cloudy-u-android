@@ -12,7 +12,7 @@ ok()  { PASS=$((PASS+1)); echo "  PASS: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 DM=ab_cloud-libs-shared/libs/datamanager/src/main/java/com/diegonmarcos/superapp/datamanager
 SJ=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp
-FILES="$DM/DataUsagePage.kt $DM/DataUsageDialog.kt $DM/DataUsageFilters.kt $SJ/launcher/SectionPages.kt $SJ/launcher/AggregatorPanels.kt $SJ/devcontrol/DevControlFragment.kt $SJ/datausage/DataUsageFragment.kt aa_cloud-superapp/build.json aa_cloud-superapp/test/data/data-usage-2032-before-970df231.json"
+FILES="$DM/DataUsagePage.kt $DM/DataUsageDialog.kt $DM/DataUsageFilters.kt $SJ/launcher/SectionPages.kt $SJ/launcher/AggregatorPanels.kt $SJ/devcontrol/DevControlFragment.kt $SJ/devcontrol/DataUsageFragment.kt aa_cloud-superapp/build.json aa_cloud-superapp/test/data/data-usage-2032-before-970df231.json"
 check() { python3 - "$1" <<'PY'
 import json, os, re, sys
 root = sys.argv[1]
@@ -20,7 +20,7 @@ DM = "ab_cloud-libs-shared/libs/datamanager/src/main/java/com/diegonmarcos/super
 SJ = "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp"
 rd = lambda p: open(os.path.join(root, p)).read()
 page, dialog, filt = rd(DM + "/DataUsagePage.kt"), rd(DM + "/DataUsageDialog.kt"), rd(DM + "/DataUsageFilters.kt")
-pages, panels, dev, frag = rd(SJ + "/launcher/SectionPages.kt"), rd(SJ + "/launcher/AggregatorPanels.kt"), rd(SJ + "/devcontrol/DevControlFragment.kt"), rd(SJ + "/datausage/DataUsageFragment.kt")
+pages, panels, dev, frag = rd(SJ + "/launcher/SectionPages.kt"), rd(SJ + "/launcher/AggregatorPanels.kt"), rd(SJ + "/devcontrol/DevControlFragment.kt"), rd(SJ + "/devcontrol/DataUsageFragment.kt")
 bj = json.loads(rd("aa_cloud-superapp/build.json"))
 par = json.loads(rd("aa_cloud-superapp/test/data/data-usage-2032-before-970df231.json"))
 # P1 field parity
@@ -34,7 +34,7 @@ if "DataUsagePage.Page(" not in dialog or re.search(r"fun\s+(Card|Live|StoredMon
 cfg = next(s for s in bj["ui"]["sections"] if isinstance(s, dict) and s.get("id") == "config")
 pg = next((p for p in cfg["pages"] if p["id"] == "data-usage"), None)
 if not pg or not pg.get("hidden"): print("P3 page:config/data-usage is not declared (hidden, like Battery)")
-if not re.search(r'pageId == "data-usage"\s*->\s*\n?\s*com\.diegonmarcos\.superapp\.datausage\.DataUsageFragment\.newInstance\(\)', pages):
+if not re.search(r'pageId == "data-usage"\s*->\s*\n?\s*com\.diegonmarcos\.superapp\.devcontrol\.DataUsageFragment\.newInstance\(\)', pages):
     print("P3 SectionPages does not open DataUsageFragment for config/data-usage")
 if "DataUsagePage.Page(" not in frag: print("P3 the X-Ray page does not draw DataUsagePage")
 if "DataUsagePageNav.open(" not in dev: print("P4 X-Ray Device does not open the Data usage page")
@@ -43,7 +43,7 @@ bd = next(s for s in bj["ui"]["sections"] if isinstance(s, dict) and s.get("id")
 kinds = [c["kind"] for c in bd.get("stack_data", [])]
 if not kinds or kinds[0] != "data_usage_page": print("P5 Notify > Data does not lead with the Data Usage page")
 if [k for k in kinds if k == "board_resources"].__len__() < 5: print("P5 the Data board lost one of its cards")
-if not re.search(r'"data_usage_page" -> com\.diegonmarcos\.superapp\.datausage\.DataUsageBoard\(panel\.url\)', panels): print("P5 the board kind is not routed")
+if not re.search(r'"data_usage_page" -> com\.diegonmarcos\.superapp\.devcontrol\.DataUsageBoard\(panel\.url\)', panels): print("P5 the board kind is not routed")
 if "scroll = false" not in frag: print("P5 the board draws a scrolling page inside a scrolling board")
 # P6 filters drawn
 for need in ("DataUsageFilters.toggle(f, null)", "DataUsageFilters.WIFI", "subscriptionInfos(", "DataUsageFilters.Apps.values()", "DataUsageFilters.Range.values()", "DataUsageHistoryStore.months(ctx)", "DataUsageFilters.apps(allApps, f)", "DataUsageFilters.view(device, f)"):
@@ -68,5 +68,5 @@ mut "Notify > Data without the page" aa_cloud-superapp/build.json "import sys,js
 mut "a Data board card dropped" aa_cloud-superapp/build.json "import sys,json;p=sys.argv[1];d=json.load(open(p));b=[s for s in d['ui']['sections'] if isinstance(s,dict) and s.get('id')=='boards'][0];b['stack_data']=b['stack_data'][:-1];json.dump(d,open(p,'w'))"
 mut "the Apps filter not applied" "$DM/DataUsagePage.kt" "$(rep 'DataUsageFilters.apps(allApps, f)' 'allApps')"
 mut "a Range label changed" "$DM/DataUsageFilters.kt" "$(rep 'TODAY(\"Today\"), ' 'TODAY(\"Todays\"), ')"
-mut "the Dialer link dropped" "$SJ/datausage/DataUsageFragment.kt" "$(rep 'links = DataUsagePage.defaultLinks(ctx),' 'links = emptyList(),')"
+mut "the Dialer link dropped" "$SJ/devcontrol/DataUsageFragment.kt" "$(rep 'links = DataUsagePage.defaultLinks(ctx),' 'links = emptyList(),')"
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]
