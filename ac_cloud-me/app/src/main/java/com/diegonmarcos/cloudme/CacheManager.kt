@@ -17,6 +17,8 @@ class PageSizes(val measuredAt: String, val uniqueBytes: Long, val uniqueFiles: 
     )
     fun of(pageId: String): Declared? = pages[pageId]
     val size: Int get() = pages.size
+    /** #2038 every measured page, in the order of the measurement file: the STATIC rows the Configs page draws before it reads the disk. */
+    fun ids(): List<String> = pages.keys.toList()
 
     companion object {
         const val ASSET = "page-sizes.json"
@@ -80,8 +82,18 @@ object CacheManagerModel {
      * unexplained size always has a row. `kind` is "cache" (what Android's Clear cache empties: cacheDir, code_cache) or "data".
      */
     fun buckets(dataDir: File, cacheDir: File, codeCacheDir: File?, filesDir: File, externalFiles: File? = null, externalCache: File? = null): List<Bucket> {
-        val seen = HashSet<Any>(); val out = ArrayList<Bucket>()
-        fun add(label: String, kind: String, f: File?) { if (f != null && f.exists()) out += Bucket(label, kind, f.path, FolderScan.of(label, f, seen)) }
+        val seen = HashSet<Any>()
+        return bucketSpecs(dataDir, cacheDir, codeCacheDir, filesDir, externalFiles, externalCache).map { scan(it, seen) }
+    }
+
+    /** #2038 one folder of the breakdown, not measured yet: the page lists them at once and measures them one by one ([scan], in this order, with one `seen` set). */
+    data class FolderSpec(val label: String, val kind: String, val dir: File)
+    fun scan(spec: FolderSpec, seen: MutableSet<Any>): Bucket = Bucket(spec.label, spec.kind, spec.dir.path, FolderScan.of(spec.label, spec.dir, seen))
+
+    /** The folders [buckets] measures, in its order (a listing of the top-level folders only: no file is measured here). */
+    fun bucketSpecs(dataDir: File, cacheDir: File, codeCacheDir: File?, filesDir: File, externalFiles: File? = null, externalCache: File? = null): List<FolderSpec> {
+        val out = ArrayList<FolderSpec>()
+        fun add(label: String, kind: String, f: File?) { if (f != null && f.exists()) out += FolderSpec(label, kind, f) }
         fun rest(prefix: String, kind: String, dir: File, skip: Set<String>) = (dir.listFiles() ?: emptyArray()).filter { it.name !in skip }.sortedBy { it.name }.forEach { add("$prefix/${it.name}", kind, it) }
         add("Page cache", "cache", File(cacheDir, "lnktree-cache"))
         add("WebView HTTP cache", "cache", File(cacheDir, "WebView"))

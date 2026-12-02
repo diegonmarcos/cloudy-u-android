@@ -1978,6 +1978,10 @@
       "max_cache_mb": 512,
       "evict_by_size": false,
       "cache_version_wipes": false,
+      "manager": {
+        "_doc": "#2038 Configs > Cache & Data. The page draws at once from static data (the declared size of every page, the policy); every disk read (a page's files, a folder, Android's storage numbers) is made afterwards, one at a time, off the main thread. scan_timeout_s: how long the page waits for ONE read before it says so and goes on to the next; the read itself continues and fills in when it answers. The last result of every read is kept (files/cache-scan.json) and shown with its time when the page opens again.",
+        "scan_timeout_s": 10
+      },
       "site_storage": {
         "_doc": "#2028 the WebView's own per-site storage (IndexedDB, Cache Storage, local storage: app_webview, counted by Android as Data) counts as cache. max_mb_per_origin: an origin holding more than this is cleared at app start (SITE_STORAGE origin=... action=cleared); Configs > Cache & Data lists every origin with its size and a Clear action. A background fill never loads a page in a WebView (background.harvest false), so it leaves no site storage behind.",
         "max_mb_per_origin": 50

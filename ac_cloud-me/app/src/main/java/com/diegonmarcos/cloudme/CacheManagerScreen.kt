@@ -67,84 +67,135 @@ private fun androidStats(ctx: Context): Triple<Long, Long, Long>? = try {
     Triple(st.appBytes, st.dataBytes, st.cacheBytes)
 } catch (e: Exception) { null }
 
-private class CacheSnapshot(
-    val rows: List<CacheManagerModel.PageRow>, val buckets: List<CacheManagerModel.Bucket>, val android: Triple<Long, Long, Long>?,
-    val storeBytes: Long, val sharedBytes: Long, val ledger: Map<String, Long>, val sizes: PageSizes, val free: Long,
-)
-
-private fun snapshot(ctx: Context): CacheSnapshot {
-    val cfg = LnktreeCache.config; val store = LnktreeCache.store(ctx); val ledger = LnktreeCache.auto(ctx).ledger
-    val sizes = try { PageSizes.parse(ctx.assets.open(PageSizes.ASSET).bufferedReader().use { it.readText() }) } catch (e: java.io.IOException) { PageSizes.NONE }
-    val rows = LnktreeCache.pages(ctx, cfg).map { CacheManagerModel.row(it, cfg, store, ledger, sizes) }
-    val buckets = CacheManagerModel.buckets(ctx.dataDir, ctx.cacheDir, ctx.codeCacheDir, ctx.filesDir, ctx.getExternalFilesDir(null), ctx.externalCacheDir)
-    val keys = listOf("d.bytes", "t.bytes", "d.user", "t.user", "d.fetches", "t.fetches", "d.loops", "t.loops", "d.reused", "t.reused") +
-        CacheManagerModel.NETS.flatMap { listOf("d.bytes.$it", "t.bytes.$it") }
-    return CacheSnapshot(rows, buckets, androidStats(ctx), store.totalBytes(), store.shared?.totalBytes() ?: 0L, keys.associateWith { ledger.value(it) }, sizes, store.root.usableSpace)
+/** #2038 the STATIC side of the page: the declared size of every page (the CI measurement shipped as an asset). Read once, no cache folder is touched. */
+class CacheStatic(val sizes: PageSizes) {
+    val pages: List<LnktreePage> = sizes.ids().mapNotNull { id -> sizes.of(id)?.let { LnktreePage(id, it.url) } }
+    companion object {
+        @Volatile private var loaded: CacheStatic? = null
+        fun of(ctx: Context): CacheStatic = loaded ?: CacheStatic(try { PageSizes.parse(ctx.assets.open(PageSizes.ASSET).bufferedReader().use { it.readText() }) } catch (e: java.io.IOException) { PageSizes.NONE }).also { loaded = it }
+    }
 }
 
-private fun date(ms: Long): String = if (ms <= 0) "–" else java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(ms))
+/** #2038 the DYNAMIC side on a real device: every call reads the disk (or asks Android) and is made off the main thread by [CacheScan]. */
+class DeviceCacheDisk(private val ctx: Context, private val static: () -> CacheStatic) : CacheDisk {
+    private val cfg get() = LnktreeCache.config
+    override fun pages(): List<LnktreePage> = LnktreeCache.pages(ctx, cfg)
+    override fun row(p: LnktreePage, memo: LnktreeCacheStore.ScanMemo): CacheManagerModel.PageRow {
+        val store = LnktreeCache.store(ctx)
+        return store.withMemo(memo) { CacheManagerModel.row(p, cfg, store, LnktreeCache.auto(ctx).ledger, static().sizes) }
+    }
+    override fun folderSpecs(): List<CacheManagerModel.FolderSpec> = CacheManagerModel.bucketSpecs(ctx.dataDir, ctx.cacheDir, ctx.codeCacheDir, ctx.filesDir, ctx.getExternalFilesDir(null), ctx.externalCacheDir)
+    override fun folder(spec: CacheManagerModel.FolderSpec, seen: MutableSet<Any>): CacheManagerModel.Bucket = CacheManagerModel.scan(spec, seen)
+    override fun android(): Triple<Long, Long, Long>? = androidStats(ctx)
+    override fun store(): CacheScan.StoreTotals { val s = LnktreeCache.store(ctx); return CacheScan.StoreTotals(s.totalBytes(), s.shared?.totalBytes() ?: 0L, s.root.usableSpace) }
+    override fun ledger(): Map<String, Long> {
+        val l = LnktreeCache.auto(ctx).ledger
+        val keys = listOf("d.bytes", "t.bytes", "d.user", "t.user", "d.fetches", "t.fetches", "d.loops", "t.loops", "d.reused", "t.reused") + CacheManagerModel.NETS.flatMap { listOf("d.bytes.$it", "t.bytes.$it") }
+        return keys.associateWith { l.value(it) }
+    }
+}
+
+/** The one scan of the process: it outlives the page, so the last answers are on screen the moment the tab is opened again. */
+object CacheScans {
+    @Volatile private var shared: CacheScan? = null
+    fun of(ctx: Context): CacheScan = shared ?: synchronized(this) {
+        shared ?: ctx.applicationContext.let { app ->
+            CacheScan(DeviceCacheDisk(app) { CacheStatic.of(app) }, kotlinx.coroutines.MainScope(), timeoutMs = LnktreeCache.config.scanTimeoutMs, keep = CacheScanStore(java.io.File(app.filesDir, CacheScanStore.FILE)))
+        }.also { shared = it }
+    }
+}
+
+private fun date(ms: Long): String = CacheScan.clockTime(ms)
 
 @Composable
 private fun Action(label: String, c: ThemeColors, tag: String, onClick: () -> Unit) {
     Text(label, Modifier.testTag(tag).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp), color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 }
 
+/** What a ledger row shows: the value once the ledger was read, else what the read is doing. */
+private fun <T> shown(cell: Cell<T>, now: Long, text: (T) -> String): String {
+    val v = cell.value; val n = cell.note(now)
+    return if (v == null) n else text(v) + (if (n.isEmpty() || cell.status == Cell.Status.IDLE) "" else " · $n")
+}
+
 /**
- * #2028 Configs > Cache & Data. Real values only: every size is read from the device when the page opens (and after every action), the declared
- * sizes come from the CI measurement, the counters from the fetch ledger. Nothing here downloads by itself; Refresh is the user's explicit refresh.
+ * #2028 Configs > Cache & Data. Real values only: the declared sizes come from the CI measurement, the counters from the fetch ledger, every
+ * size from the device. Nothing here downloads by itself; Refresh is the user's explicit refresh.
+ * #2038 the page draws AT ONCE from the static data ([CacheStatic]: every declared page with its declared size, and the policy); each value
+ * read from the device is a [Cell] filled by [CacheScan] in the background, one row at a time, with its own reading / failed / no-answer text,
+ * and the answers of the last opening are shown until the new ones arrive. [scan] and [static] are the test seams.
  */
 @Composable
-fun CacheManagerScreen(modifier: Modifier = Modifier) {
+fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, static: CacheStatic? = null) {
     val ctx = LocalContext.current.applicationContext
     val c = com.diegonmarcos.superapp.themebg.ThemeBackground.colors(true)
     val scope = rememberCoroutineScope()
-    var snap by remember { mutableStateOf<CacheSnapshot?>(null) }
+    val st = remember(static) { static ?: CacheStatic.of(ctx) }
+    val sc = remember(scan) { scan ?: CacheScans.of(ctx) }
     var origins by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     var tick by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     val cfg = LnktreeCache.config
-    LaunchedEffect(tick) {
-        snap = withContext(Dispatchers.IO) { snapshot(ctx) }
-        SiteStorage.usage { origins = it }
-    }
-    fun io(msg: String, block: () -> Unit) { scope.launch { withContext(Dispatchers.IO) { block() }; note = msg; confirm = ""; tick++ } }
-    val s = snap
+    LaunchedEffect(sc) { sc.start(st.pages) }
+    LaunchedEffect(tick) { SiteStorage.usage { origins = it } }
+    fun io(msg: String, after: () -> Unit, block: () -> Unit) { scope.launch { withContext(Dispatchers.IO) { runCatching(block) }; note = msg; confirm = ""; after(); tick++ } }
+    val now = System.currentTimeMillis()
+    val pages = sc.pages.ifEmpty { st.pages }
+    val read = pages.mapNotNull { sc.rows[it.id]?.value }
+    fun report(): CacheExport.Report = CacheExport.Report(
+        "Cloud Me", BuildConfig.GIT_SHORT_SHA, BuildConfig.BUILD_TIMESTAMP, System.currentTimeMillis(), CacheManagerScreenText.totals(st, pages, sc, now),
+        pages.map { CacheExport.PageLine(it.id, it.url, st.sizes.of(it.id), sc.rows[it.id]) }, sc.folderSpecs.value.orEmpty().mapNotNull { sc.folders[it.label] }, sc.android,
+        CacheManagerScreenText.dataUse(sc, now), CacheManagerScreenText.loops(sc, now), CacheManagerModel.policy(cfg),
+    )
     LazyColumn(modifier.fillMaxWidth().testTag("cache-manager").padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (s == null) { item { Text("Measuring the device…", Modifier.padding(16.dp), color = c.inkDim, fontSize = 13.sp) }; return@LazyColumn }
-        item {
+        item(key = "totals") {
             ConfigsCard("Totals", c) {
                 if (note.isNotEmpty()) ConfigsSubheading(note, c)
-                val stored = s.rows.sumOf { it.stored.docBytes }
-                ConfigsRow("Pages", "${s.rows.size} declared · ${s.rows.count { it.state == "complete" }} complete · ${s.rows.count { it.state == "incomplete" }} incomplete · ${s.rows.count { it.state == "no copy" }} with no copy", c)
-                ConfigsRow("Declared size of all pages", if (s.sizes.size == 0) "not measured" else "${CacheManagerModel.human(s.sizes.uniqueBytes)} in ${s.sizes.uniqueFiles} files, each counted once (${s.sizes.unmeasurableFiles} could not be measured); measured ${s.sizes.measuredAt}", c)
-                ConfigsRow("Page cache on this device", "${CacheManagerModel.human(s.storeBytes)} (documents ${CacheManagerModel.human(stored)}; files shared between pages ${CacheManagerModel.human(s.sharedBytes)})", c)
-                ConfigsRow("Free storage", CacheManagerModel.human(s.free), c)
-                ConfigsRow("Downloaded today", CacheManagerModel.nets(CacheManagerModel.NETS.associateWith { s.ledger["d.bytes.$it"] ?: 0L }) + " · ${s.ledger["d.fetches"]} requests", c)
-                ConfigsRow("Downloaded in total", CacheManagerModel.nets(CacheManagerModel.NETS.associateWith { s.ledger["t.bytes.$it"] ?: 0L }) + " · ${s.ledger["t.fetches"]} requests", c)
-                ConfigsRow("Of which your own refreshes", "today ${CacheManagerModel.human(s.ledger["d.user"] ?: 0L)} · total ${CacheManagerModel.human(s.ledger["t.user"] ?: 0L)}", c)
-                ConfigsRow("Loop detector", "today ${s.ledger["d.loops"]} · total ${s.ledger["t.loops"]} repeated requests refused (0 bytes each); stored copies reused across pages: ${s.ledger["t.reused"]}", c)
+                for ((k, v) in CacheManagerScreenText.totals(st, pages, sc, now)) ConfigsRow(k, v, c)
+                for ((k, v) in CacheManagerScreenText.dataUse(sc, now)) ConfigsRow(k, v, c)
+                for ((k, v) in CacheManagerScreenText.loops(sc, now)) ConfigsRow(k, v, c)
+                ConfigsRow("Reading the device", if (sc.running) "in progress: ${read.size} of ${pages.size} pages read" else "done: ${read.size} of ${pages.size} pages read", c, Modifier.testTag("cache-progress"))
                 Row {
-                    Action("Re-measure", c, "cache-remeasure") { note = ""; tick++ }
-                    if (confirm == "all") { Action("Confirm: clear the whole page cache", c, "cache-clear-all-confirm") { io("Page cache cleared") { LnktreeCache.store(ctx).clearAll() } }; Action("Cancel", c, "cache-cancel") { confirm = "" } }
+                    Action("Re-measure", c, "cache-remeasure") { note = ""; sc.restart(st.pages); tick++ }
+                    if (confirm == "all") { Action("Confirm: clear the whole page cache", c, "cache-clear-all-confirm") { io("Page cache cleared", { sc.restart(st.pages) }) { LnktreeCache.store(ctx).clearAll() } }; Action("Cancel", c, "cache-cancel") { confirm = "" } }
                     else Action("Clear all", c, "cache-clear-all") { confirm = "all" }
                 }
             }
         }
-        item {
-            ConfigsCard("Data and Cache on this device", c) {
-                s.android?.let { (app, data, cache) ->
-                    ConfigsSubheading("As Android's storage screen counts it", c)
-                    ConfigsRow("App", CacheManagerModel.human(app), c); ConfigsRow("Data", CacheManagerModel.human(data - cache), c); ConfigsRow("Cache", CacheManagerModel.human(cache), c)
-                }
-                for (kind in listOf("cache", "data")) {
-                    val b = s.buckets.filter { it.kind == kind }
-                    ConfigsSubheading((if (kind == "cache") "Cache" else "Data") + " by folder: " + CacheManagerModel.human(b.sumOf { it.folder.bytes }), c)
-                    ConfigsTable(listOf("Folder", "Size", "Files", "Newest"), b.sortedByDescending { it.folder.bytes }.map { listOf(it.label, CacheManagerModel.human(it.folder.bytes), it.folder.files.toString(), date(it.folder.newest).take(10)) }, c)
+        item(key = "export") {
+            ConfigsCard("Export", c) {
+                ConfigsRow("Report", "totals, every page (declared and on disk), folders, data use, loop detector, policy, build", c)
+                Row {
+                    Action("Copy as Markdown", c, "cache-export-markdown") {
+                        val md = CacheExport.markdown(report())
+                        note = if (ExternalLinks.copy(ctx, md)) "Report copied as Markdown (${pages.size} pages, ${md.length} characters)" else "The report could not be copied"
+                    }
                 }
             }
         }
-        item {
+        item(key = "device") {
+            ConfigsCard("Data and Cache on this device", c) {
+                ConfigsSubheading("As Android's storage screen counts it", c)
+                val a = sc.android
+                val an = a.note(now)
+                a.value?.let { (app, data, cache) -> ConfigsRow("App", CacheManagerModel.human(app), c); ConfigsRow("Data", CacheManagerModel.human(data - cache), c); ConfigsRow("Cache", CacheManagerModel.human(cache), c) }
+                if (a.value == null || (an.isNotEmpty() && a.status != Cell.Status.IDLE)) ConfigsRow("Android storage numbers", an, c, Modifier.testTag("cache-android-state"))
+                val specs = sc.folderSpecs.value
+                if (specs == null) ConfigsRow("Folders", sc.folderSpecs.note(now), c, Modifier.testTag("cache-folders-state"))
+                else for (kind in listOf("cache", "data")) {
+                    val of = specs.filter { it.kind == kind }
+                    val done = of.mapNotNull { sc.folders[it.label]?.value }
+                    ConfigsSubheading((if (kind == "cache") "Cache" else "Data") + " by folder: " + CacheManagerModel.human(done.sumOf { it.folder.bytes }) + (if (done.size < of.size) " so far (${done.size} of ${of.size} folders read)" else ""), c)
+                    ConfigsTable(listOf("Folder", "Size", "Files", "Newest"), of.sortedByDescending { sc.folders[it.label]?.value?.folder?.bytes ?: -1L }.map { s ->
+                        val cell = sc.folders[s.label] ?: Cell()
+                        val b = cell.value
+                        if (b == null) listOf(s.label, cell.note(now), "", "") else listOf(s.label, CacheManagerModel.human(b.folder.bytes) + (if (cell.status == Cell.Status.OK || cell.status == Cell.Status.IDLE) "" else " · " + cell.note(now)), b.folder.files.toString(), date(b.folder.newest).take(10))
+                    }, c)
+                }
+            }
+        }
+        item(key = "sites") {
             ConfigsCard("Site storage per origin (WebView)", c) {
                 ConfigsRow("Cap per origin", if (cfg.siteStorageMaxBytes > 0) CacheManagerModel.human(cfg.siteStorageMaxBytes) + " (an origin over it is cleared at app start)" else "none", c)
                 if (origins.isEmpty()) ConfigsRow("Origins", "none reported", c)
@@ -158,25 +209,56 @@ fun CacheManagerScreen(modifier: Modifier = Modifier) {
                 else Action("Clear all site storage", c, "site-clear-all") { confirm = "sites" }
             }
         }
-        item { ConfigsCard("Policy (declared, read-only)", c) { CacheManagerModel.policy(cfg).forEach { (k, v) -> ConfigsRow(k, v, c) } } }
-        items(s.rows.sortedByDescending { it.stored.bytes }, key = { it.id }) { r ->
-            ConfigsCard(r.id, c) {
-                ConfigsRow("URL", r.url, c)
-                ConfigsRow("Declared size", CacheManagerModel.declared(r.declared), c)
-                ConfigsRow("On device: documents", "${CacheManagerModel.human(r.stored.docBytes)} in ${r.stored.docFiles} files", c)
-                ConfigsRow("On device: assets", "${CacheManagerModel.human(r.stored.assetBytes)} in ${r.stored.assetFiles} files" + (if (r.stored.marks > 0) " · ${r.stored.marks} known-missing" else ""), c)
-                ConfigsRow("Cached", r.cachedAt?.let { date(it) + " · " + LnktreeResolver.age(it, System.currentTimeMillis()) + " ago" } ?: "–", c)
-                ConfigsRow("State", r.state + (if (r.missing > 0) " (${r.missing} files to fetch)" else ""), c)
-                ConfigsRow("Last refresh", r.lastResult?.let { it.second + " · " + date(it.first) } ?: "–", c)
-                ConfigsRow("Downloaded today", CacheManagerModel.nets(r.today), c)
-                ConfigsRow("Downloaded in total", CacheManagerModel.nets(r.total), c)
-                ConfigsRow("Loop detector", "${r.loops} repeated requests refused", c)
+        item(key = "policy") { ConfigsCard("Policy (declared, read-only)", c) { CacheManagerModel.policy(cfg).forEach { (k, v) -> ConfigsRow(k, v, c) } } }
+        // one card per declared page, in the declared order of size (static: the list does not move while the device is read)
+        items(pages.sortedByDescending { st.sizes.of(it.id)?.bytes ?: 0L }, key = { "page:" + it.id }) { p ->
+            val cell = sc.rows[p.id] ?: Cell()
+            val r = cell.value
+            ConfigsCard(p.id, c, Modifier.testTag("cache-page-${p.id}")) {
+                ConfigsRow("URL", p.url, c)
+                ConfigsRow("Declared size", CacheManagerModel.declared(st.sizes.of(p.id)), c, Modifier.testTag("cache-declared-${p.id}"))
+                val state = cell.note(now)
+                if (r == null || (state.isNotEmpty() && cell.status != Cell.Status.IDLE)) ConfigsRow("On device", state, c, Modifier.testTag("cache-state-${p.id}"))
+                if (r != null) {
+                    ConfigsRow("On device: documents", "${CacheManagerModel.human(r.stored.docBytes)} in ${r.stored.docFiles} files", c, Modifier.testTag("cache-docs-${p.id}"))
+                    ConfigsRow("On device: assets", "${CacheManagerModel.human(r.stored.assetBytes)} in ${r.stored.assetFiles} files" + (if (r.stored.marks > 0) " · ${r.stored.marks} known-missing" else ""), c)
+                    ConfigsRow("Cached", r.cachedAt?.let { date(it) + " · " + LnktreeResolver.age(it, System.currentTimeMillis()) + " ago" } ?: "–", c)
+                    ConfigsRow("State", r.state + (if (r.missing > 0) " (${r.missing} files to fetch)" else ""), c)
+                    ConfigsRow("Last refresh", r.lastResult?.let { it.second + " · " + date(it.first) } ?: "–", c)
+                    ConfigsRow("Downloaded today", CacheManagerModel.nets(r.today), c)
+                    ConfigsRow("Downloaded in total", CacheManagerModel.nets(r.total), c)
+                    ConfigsRow("Loop detector", "${r.loops} repeated requests refused", c)
+                    ConfigsRow("Read from the device", date(cell.at), c)
+                }
                 Row {
-                    Action("Refresh", c, "cache-refresh-${r.id}") { io("Refreshing ${r.id}") { LnktreeCache.hardRefresh(ctx, r.id); LnktreeCache.refill(ctx, r.id, r.url) } }
-                    if (confirm == r.id) { Action("Confirm: clear ${r.id}", c, "cache-clear-confirm-${r.id}") { io("${r.id} cleared") { LnktreeCache.store(ctx).clearPageExclusive(r.id, s.rows.map { it.id }) } }; Action("Cancel", c, "cache-cancel-${r.id}") { confirm = "" } }
-                    else Action("Clear", c, "cache-clear-${r.id}") { confirm = r.id }
+                    Action("Refresh", c, "cache-refresh-${p.id}") { io("Refreshing ${p.id}", { sc.refresh(p) }) { LnktreeCache.hardRefresh(ctx, p.id); LnktreeCache.refill(ctx, p.id, p.url) } }
+                    if (confirm == p.id) { Action("Confirm: clear ${p.id}", c, "cache-clear-confirm-${p.id}") { io("${p.id} cleared", { sc.refresh(p) }) { LnktreeCache.store(ctx).clearPageExclusive(p.id, pages.map { it.id }) } }; Action("Cancel", c, "cache-cancel-${p.id}") { confirm = "" } }
+                    else Action("Clear", c, "cache-clear-${p.id}") { confirm = p.id }
                 }
             }
         }
     }
+}
+
+/** #2038 the rows of the Totals card as text: the page draws them and the export writes the same lines. */
+object CacheManagerScreenText {
+    fun totals(st: CacheStatic, pages: List<LnktreePage>, sc: CacheScan, now: Long): List<Pair<String, String>> {
+        val read = pages.mapNotNull { sc.rows[it.id]?.value }
+        val states = if (read.isEmpty()) "not read yet" else "${read.count { it.state == "complete" }} complete · ${read.count { it.state == "incomplete" }} incomplete · ${read.count { it.state == "no copy" }} with no copy" + (if (read.size < pages.size) " (of the ${read.size} read so far)" else "")
+        val s = st.sizes
+        return listOf(
+            "Pages" to "${pages.size} declared · $states",
+            "Declared size of all pages" to (if (s.size == 0) "not measured" else "${CacheManagerModel.human(s.uniqueBytes)} in ${s.uniqueFiles} files, each counted once (${s.unmeasurableFiles} could not be measured); measured ${s.measuredAt}"),
+            "Page cache on this device" to shown(sc.store, now) { "${CacheManagerModel.human(it.storeBytes)} (documents ${CacheManagerModel.human(read.sumOf { r -> r.stored.docBytes })}; files shared between pages ${CacheManagerModel.human(it.sharedBytes)})" },
+            "Free storage" to shown(sc.store, now) { CacheManagerModel.human(it.free) },
+        )
+    }
+    fun dataUse(sc: CacheScan, now: Long): List<Pair<String, String>> = listOf(
+        "Downloaded today" to shown(sc.ledger, now) { l -> CacheManagerModel.nets(CacheManagerModel.NETS.associateWith { l["d.bytes.$it"] ?: 0L }) + " · ${l["d.fetches"] ?: 0} requests" },
+        "Downloaded in total" to shown(sc.ledger, now) { l -> CacheManagerModel.nets(CacheManagerModel.NETS.associateWith { l["t.bytes.$it"] ?: 0L }) + " · ${l["t.fetches"] ?: 0} requests" },
+        "Of which your own refreshes" to shown(sc.ledger, now) { l -> "today ${CacheManagerModel.human(l["d.user"] ?: 0L)} · total ${CacheManagerModel.human(l["t.user"] ?: 0L)}" },
+    )
+    fun loops(sc: CacheScan, now: Long): List<Pair<String, String>> = listOf(
+        "Loop detector" to shown(sc.ledger, now) { l -> "today ${l["d.loops"] ?: 0} · total ${l["t.loops"] ?: 0} repeated requests refused (0 bytes each); stored copies reused across pages: ${l["t.reused"] ?: 0}" },
+    )
 }
