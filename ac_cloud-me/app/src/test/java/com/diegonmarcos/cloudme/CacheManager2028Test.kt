@@ -8,9 +8,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
 /** #2028 Configs > Cache & Data: every number the page shows comes from here (the declared sizes, the on-device sizes, the ledger), so it is tested without a device. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class CacheManager2028Test {
     @get:Rule val tmp = TemporaryFolder()
     private val now = 1_800_000_000_000L
