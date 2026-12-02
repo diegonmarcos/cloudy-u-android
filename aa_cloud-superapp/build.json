@@ -8483,10 +8483,36 @@
         }
       },
       {
+        "id": "cloud_store",
+        "title": "Cloud Store",
+        "group": "Stores",
+        "include_constellation": true,
+        "_doc": "#2018 Apps whose install source of record is the fleet's own Cloud Store (ac_cloud-store application_id). Matched exactly like the other store folders (install_source_in: installing OR initiating package). include_constellation: true, because what Cloud Store installs is mostly the fleet's own apps: under the merged page's master exclusion the folder would be empty by design. An app may therefore be in Cloud Apps and here; they answer different questions (whose app, which store).",
+        "rule": {
+          "type": "install_source_in",
+          "values": [
+            "com.diegonmarcos.cloudstore"
+          ]
+        }
+      },
+      {
+        "id": "aurora",
+        "title": "Aurora",
+        "group": "Stores",
+        "_doc": "#2018 Apps installed by Aurora Store (com.aurora.store) or its F-Droid sibling Aurora Droid (com.aurora.adroid): one folder for the store's variants, the way F-Droid · Sideload lists two installers.",
+        "rule": {
+          "type": "install_source_in",
+          "values": [
+            "com.aurora.store",
+            "com.aurora.adroid"
+          ]
+        }
+      },
+      {
         "id": "direct",
         "title": "Direct",
         "group": "Stores",
-        "_doc": "Sideloaded APKs not owned by any known store (raw install, e.g. via file manager/ADB). Anything whose install source is NOT one of the recognized stores below.",
+        "_doc": "Sideloaded APKs not owned by any known store (raw install, e.g. via file manager/ADB). Anything whose install source is NOT one of the recognized stores below. #2018 Cloud Store and Aurora are recognized now: their apps left Direct for the folder of their own store, none falls out of both.",
         "rule": {
           "type": "install_source_not",
           "values": [
@@ -8495,34 +8521,27 @@
             "com.uptodown",
             "org.fdroid.fdroid",
             "com.epicgames.portal",
-            "com.facebook.system"
+            "com.facebook.system",
+            "com.diegonmarcos.cloudstore",
+            "com.aurora.store",
+            "com.aurora.adroid"
           ]
         }
       },
       {
-        "id": "new_apps",
-        "title": "New Apps",
-        "group": "Usage",
-        "_doc": "The 7 newest installs by firstInstallTime, capped at `limit`. `recently_installed` is a ranking rule (sort + take), not a per-app filter — PhoneSmartFolders.select handles it; no `values` needed.",
-        "rule": {
-          "type": "recently_installed",
-          "limit": 7
-        }
-      },
-      {
         "id": "recent7",
-        "title": "Recent 7",
-        "group": "Usage",
-        "_doc": "The 7 most-recently-used apps (UsageStatsManager.lastTimeUsed, 30d lookback). Ranking rule via libs:datamanager AppUsageProvider.recentUsed. Needs usage-access — empty (hidden) without it.",
+        "title": "Recent 28",
+        "group": "Recent",
+        "_doc": "#2018 was Recent 7: the id recent7 is kept so anything keyed on it survives; only the title and the limit moved to 28. The 28 most-recently-used apps (UsageStatsManager.lastTimeUsed, 30d lookback). Ranking rule via libs:datamanager AppUsageProvider.recentUsed. Needs usage-access — empty (hidden) without it.",
         "rule": {
           "type": "recent_used",
-          "limit": 7
+          "limit": 28
         }
       },
       {
         "id": "recent48h",
         "title": "Recent 48h",
-        "group": "Usage",
+        "group": "Recent",
         "_doc": "Apps used within the last 48 hours, most-recent first. Ranking rule via AppUsageProvider.activeSince(window_h). `limit` optional (0 = show all in-window). Needs usage-access.",
         "rule": {
           "type": "active_since",
@@ -8533,7 +8552,7 @@
       {
         "id": "active_apps",
         "title": "Active Apps",
-        "group": "Usage",
+        "group": "Recent",
         "_doc": "Apps used within the last 2 hours — the shortest active_since window, distinct from Recent 48h.",
         "rule": {
           "type": "active_since",
@@ -8542,33 +8561,64 @@
         }
       },
       {
+        "id": "new_apps",
+        "title": "New Apps",
+        "group": "Meta",
+        "_doc": "#2018 MOVED here from the old Usage group (not removed): the 28 newest installs by firstInstallTime, newest first, capped at `limit`. `recently_installed` is a ranking rule (sort + take), not a per-app filter \u2014 PhoneSmartFolders.select handles it; no `values` needed.",
+        "rule": {
+          "type": "recently_installed",
+          "limit": 28
+        }
+      },
+      {
+        "id": "large",
+        "title": "Large",
+        "group": "Meta",
+        "_doc": "#2018 The 28 largest apps by TOTAL size, largest first, the size on each row. Total = app + data as StorageStatsManager reports them (its data figure already contains the cache, so the cache is not added twice). Needs usage-access: without it the folder is still drawn and says so; no size is guessed.",
+        "rule": {
+          "type": "largest",
+          "limit": 28
+        }
+      },
+      {
         "id": "top_opened",
-        "title": "Top 7 Open",
-        "group": "Rank",
-        "_doc": "The 7 most-opened apps by launch count (MOVE_TO_FOREGROUND events, 7d) via AppUsageProvider.mostOpened. Needs usage-access.",
+        "title": "Top 28 Open",
+        "group": "Most Used",
+        "_doc": "The 28 most-opened apps by launch count (MOVE_TO_FOREGROUND events, 7d) via AppUsageProvider.mostOpened. Needs usage-access.",
         "rule": {
           "type": "most_opened",
-          "limit": 7
+          "limit": 28
         }
       },
       {
         "id": "top_battery",
-        "title": "Top 7 Battery",
-        "group": "Rank",
-        "_doc": "The 7 heaviest apps by estimated energy (mAh) via libs:battery EnergyWatchdog.perAppEstimate (AccuBattery-style: foreground-time × avg discharge mA). Needs usage-access.",
+        "title": "Top 28 Battery",
+        "group": "Most Used",
+        "_doc": "The 28 heaviest apps by estimated energy (mAh) via libs:battery EnergyWatchdog.perAppEstimate (AccuBattery-style: foreground-time × avg discharge mA). Needs usage-access.",
         "rule": {
           "type": "top_battery",
-          "limit": 7
+          "limit": 28
         }
       },
       {
         "id": "top_time_usage",
-        "title": "Top 7 Time Usage",
-        "group": "Rank",
-        "_doc": "The 7 apps with the most total foreground time (UsageStats.totalTimeInForeground, 7d) via AppUsageProvider.mostUsedTime. Needs usage-access.",
+        "title": "Top 28 Time Usage",
+        "group": "Most Used",
+        "_doc": "The 28 apps with the most total foreground time (UsageStats.totalTimeInForeground, 7d) via AppUsageProvider.mostUsedTime. Needs usage-access.",
         "rule": {
           "type": "most_used_time",
-          "limit": 7
+          "limit": 28
+        }
+      },
+      {
+        "id": "top_background",
+        "title": "Top 28 Background",
+        "group": "Most Used",
+        "_doc": "#2018 The 28 apps with the most background activity over `window_h` hours (168 = the 7 days the other Most Used folders rank over). Metric: foreground-service time (UsageStats.totalTimeForegroundServiceUsed, Android 10+), the one per-app background figure the platform gives an ordinary app; background battery drain needs batterystats over ADB and is not used. Needs usage-access: without it, or below Android 10, the folder is drawn and says so.",
+        "rule": {
+          "type": "top_background",
+          "window_h": 168,
+          "limit": 28
         }
       }
     ],

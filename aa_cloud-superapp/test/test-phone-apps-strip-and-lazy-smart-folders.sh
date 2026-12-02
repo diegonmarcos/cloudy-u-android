@@ -574,12 +574,14 @@ else
 fi
 # No folder outside the two cloud ones may declare the bypass. Every ordinary
 # folder on the same page, with the same exclude set, must keep excluding.
-NONCLOUD_OPTS="$(jq -r '[.ui.phone_smart_folders[] | select(.id!="cloud_apps" and .id!="cloud_libs") | select(.include_constellation == true)] | length' "$BUILD_JSON")" || {
+# #2018 Cloud Store is the third: what the fleet's own store installs is mostly the fleet's own apps, so under the exclusion
+# its folder would be empty by design (a proxy, not the real state). Decided with the ticket; no other folder may opt in.
+NONCLOUD_OPTS="$(jq -r '[.ui.phone_smart_folders[] | select(.id!="cloud_apps" and .id!="cloud_libs" and .id!="cloud_store") | select(.include_constellation == true)] | length' "$BUILD_JSON")" || {
     echo "FATAL: jq failed reading include_constellation for non-cloud folders"; exit 2; }
 if [ "$NONCLOUD_OPTS" -eq 0 ]; then
-    ok "no folder outside the two cloud ones declares the bypass"
+    ok "no folder outside Cloud Apps, Cloud Libs and Cloud Store declares the bypass"
 else
-    bad "$NONCLOUD_OPTS non-cloud folder(s) also set include_constellation -- the exception escaped its two intended folders"
+    bad "$NONCLOUD_OPTS non-cloud folder(s) also set include_constellation -- the exception escaped its three intended folders"
 fi
 
 echo "== T17: Cloud Libs membership comes from the INSTALLED fleet libs, not the launchable enumeration (#474) =="

@@ -65,7 +65,8 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  */
 
 /** A folder the user opened: its label and the apps inside. */
-internal class OpenFolder(val label: String, val apps: List<PhoneApp>)
+internal class OpenFolder(val label: String, val apps: List<PhoneApp>, /** #2018 a sentence drawn above the apps (why a smart folder could not read its source); blank = none. */ val note: String = "")
+internal const val TAG_FOLDER_NOTE = "phone:folder-note"
 
 internal fun folderTag(id: String) = "phone:folder:$id"
 internal fun appTag(pkg: String) = "phone:app:$pkg"
@@ -148,6 +149,7 @@ internal fun LazyListScope.folderGridItems(
     grouped: Map<String, List<PhoneApp>>,
     columns: Int,
     cellDp: Int,
+    notes: Map<String, String> = emptyMap(),
     onOpen: (OpenFolder) -> Unit,
 ) {
     val cell = folderCellDp(ctx, cellDp, columns)
@@ -160,7 +162,7 @@ internal fun LazyListScope.folderGridItems(
                     val apps = grouped[f.id].orEmpty()
                     // the section prefix is the data key, never drawn (displayLabel)
                     val shown = PhoneTaxonomyLayout.displayLabel(f.label, prefixes)
-                    FolderCard(shown, apps, cell, labelSp, Modifier.weight(1f), folderTag(f.id)) { onOpen(OpenFolder(shown, apps)) }
+                    FolderCard(shown, apps, cell, labelSp, Modifier.weight(1f), folderTag(f.id)) { onOpen(OpenFolder(shown, apps, notes[f.id].orEmpty())) }
                 }
                 for (k in row.size until columns) Spacer(Modifier.weight(1f))
             }
@@ -205,7 +207,7 @@ internal fun LazyListScope.allAppsItems(ctx: Context, data: AllApps, onOpen: (Op
     val columns = GridColumns.phone(ctx)
     for (s in data.sections) {
         item(key = "allapps:head:${s.title}") { PhoneSubhead(s.title) }
-        folderGridItems(ctx, "allapps:${s.title}", s.folders, data.grouped, columns, 60, onOpen)
+        folderGridItems(ctx, "allapps:${s.title}", s.folders, data.grouped, columns, 60, onOpen = onOpen)
     }
 }
 
@@ -218,7 +220,7 @@ internal fun LazyListScope.smartFolderItems(ctx: Context, rendered: List<PhoneAp
         // A synthetic Folder per Smart Folder, id prefixed "smart:" so it cannot collide with a real one.
         val synthetic = inGroup.map { PhoneFolders.Folder("smart:${it.spec.id}", "zz", it.spec.title, emptyList()) }
         val grouped = inGroup.associate { "smart:${it.spec.id}" to it.apps }
-        folderGridItems(ctx, "smart:$group", synthetic, grouped, subtileColumns, 44, onOpen)
+        folderGridItems(ctx, "smart:$group", synthetic, grouped, subtileColumns, 44, inGroup.associate { "smart:${it.spec.id}" to it.note }, onOpen)
     }
 }
 
@@ -312,6 +314,8 @@ internal fun PhoneFolderSheet(open: OpenFolder, onDismiss: () -> Unit) {
         )
     }
     FolderSheetFrame(open.label, onDismiss) {
+        if (open.note.isNotBlank()) Text(open.note, color = LocalKitPalette.current.textSecondary, style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag(TAG_FOLDER_NOTE))
         for (row in open.apps.chunked(cols)) {
             Row(Modifier.fillMaxWidth()) {
                 for (app in row) {

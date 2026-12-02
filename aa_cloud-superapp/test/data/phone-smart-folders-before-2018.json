@@ -1,0 +1,180 @@
+{
+ "_doc": "#2018 ui.phone_smart_folders as declared before the ticket (frozen): every folder and field here must still be declared, except the changes the ticket names (test-phone-smart-folders-2018.sh).",
+ "folders": [
+  {
+   "id": "samsung",
+   "title": "Samsung",
+   "group": "Dev",
+   "rule": {
+    "type": "pkg_prefix",
+    "values": [
+     "com.sec.",
+     "com.samsung."
+    ]
+   }
+  },
+  {
+   "id": "google",
+   "title": "Google",
+   "group": "Dev",
+   "rule": {
+    "type": "pkg_prefix",
+    "values": [
+     "com.google.",
+     "com.android.vending"
+    ]
+   }
+  },
+  {
+   "id": "cloud_apps",
+   "title": "Cloud Apps",
+   "group": "Dev",
+   "include_constellation": true,
+   "_doc": "The constellation fleet's REAL apps (superapp, browser, vault, wallet, nav, ide, office, gallery, drive, comms.*, cld.* …) — each declared kind=app in its own build.json::release.kind. Driven from the CENTRAL classification (data/regen.sh → constellation-fleet.json → BuildConfig.CONSTELLATION_FLEET_B64) by the fleet_kind rule, NOT a hand-maintained package list: a new app that declares kind=app lands here and in nothing else, and a library reclassified lib leaves automatically. THIS FOLDER'S ENTIRE CONTENT IS THE FLEET'S OWN APKS, so on the merged Suite→Phone page it declares include_constellation: true — it is the EXCEPTION to that page's master exclusion that drops constellation packages, and the flag lets it see the full list while every other smart folder still filters them out. Declared here next to the folder, never hardcoded by id in Kotlin.",
+   "rule": {
+    "type": "fleet_kind",
+    "values": [
+     "app"
+    ]
+   }
+  },
+  {
+   "id": "cloud_libs",
+   "title": "Cloud Libs",
+   "group": "Dev",
+   "include_constellation": true,
+   "_doc": "The constellation fleet's companion APKs that are really libraries — lib-* modules (com.diegonmarcos.cloudlib.*) shipping AIDL-bound engines, keyboard-engines (com.diegonmarcos.cloudkeyboardlibs), termux-boot (cld.termux.nix.boot) — each declared kind=lib in its own build.json::release.kind. Same central classification as Cloud Apps: the fleet_kind rule keeps only installed packages whose kind is lib, so a new lib module registers itself and no hand-maintained list here can drift. Same include_constellation: true exception as Cloud Apps, for the same reason — this folder IS the fleet's libs, so the merged page's master exclusion would strip away everything it exists to show.",
+   "rule": {
+    "type": "fleet_kind",
+    "values": [
+     "lib"
+    ]
+   }
+  },
+  {
+   "id": "google_play",
+   "title": "Google Play",
+   "group": "Stores",
+   "_doc": "Apps whose install-source-of-record is the Play Store itself, regardless of package name.",
+   "rule": {
+    "type": "install_source_in",
+    "values": [
+     "com.android.vending"
+    ]
+   }
+  },
+  {
+   "id": "fdroid",
+   "title": "F-Droid · Sideload",
+   "group": "Stores",
+   "_doc": "F-Droid installs PLUS raw-APK sideloads (com.google.android.packageinstaller = installed by hand, owned by no store). These get no automatic Play/Samsung updates.",
+   "rule": {
+    "type": "install_source_in",
+    "values": [
+     "org.fdroid.fdroid",
+     "com.google.android.packageinstaller"
+    ]
+   }
+  },
+  {
+   "id": "uptodown",
+   "title": "Uptodown",
+   "group": "Stores",
+   "rule": {
+    "type": "install_source_in",
+    "values": [
+     "com.uptodown"
+    ]
+   }
+  },
+  {
+   "id": "direct",
+   "title": "Direct",
+   "group": "Stores",
+   "_doc": "Sideloaded APKs not owned by any known store (raw install, e.g. via file manager/ADB). Anything whose install source is NOT one of the recognized stores below.",
+   "rule": {
+    "type": "install_source_not",
+    "values": [
+     "com.android.vending",
+     "com.sec.android.app.samsungapps",
+     "com.uptodown",
+     "org.fdroid.fdroid",
+     "com.epicgames.portal",
+     "com.facebook.system"
+    ]
+   }
+  },
+  {
+   "id": "new_apps",
+   "title": "New Apps",
+   "group": "Usage",
+   "_doc": "The 7 newest installs by firstInstallTime, capped at `limit`. `recently_installed` is a ranking rule (sort + take), not a per-app filter — PhoneSmartFolders.select handles it; no `values` needed.",
+   "rule": {
+    "type": "recently_installed",
+    "limit": 7
+   }
+  },
+  {
+   "id": "recent7",
+   "title": "Recent 7",
+   "group": "Usage",
+   "_doc": "The 7 most-recently-used apps (UsageStatsManager.lastTimeUsed, 30d lookback). Ranking rule via libs:datamanager AppUsageProvider.recentUsed. Needs usage-access — empty (hidden) without it.",
+   "rule": {
+    "type": "recent_used",
+    "limit": 7
+   }
+  },
+  {
+   "id": "recent48h",
+   "title": "Recent 48h",
+   "group": "Usage",
+   "_doc": "Apps used within the last 48 hours, most-recent first. Ranking rule via AppUsageProvider.activeSince(window_h). `limit` optional (0 = show all in-window). Needs usage-access.",
+   "rule": {
+    "type": "active_since",
+    "window_h": 48,
+    "limit": 0
+   }
+  },
+  {
+   "id": "active_apps",
+   "title": "Active Apps",
+   "group": "Usage",
+   "_doc": "Apps used within the last 2 hours — the shortest active_since window, distinct from Recent 48h.",
+   "rule": {
+    "type": "active_since",
+    "window_h": 2,
+    "limit": 0
+   }
+  },
+  {
+   "id": "top_opened",
+   "title": "Top 7 Open",
+   "group": "Rank",
+   "_doc": "The 7 most-opened apps by launch count (MOVE_TO_FOREGROUND events, 7d) via AppUsageProvider.mostOpened. Needs usage-access.",
+   "rule": {
+    "type": "most_opened",
+    "limit": 7
+   }
+  },
+  {
+   "id": "top_battery",
+   "title": "Top 7 Battery",
+   "group": "Rank",
+   "_doc": "The 7 heaviest apps by estimated energy (mAh) via libs:battery EnergyWatchdog.perAppEstimate (AccuBattery-style: foreground-time × avg discharge mA). Needs usage-access.",
+   "rule": {
+    "type": "top_battery",
+    "limit": 7
+   }
+  },
+  {
+   "id": "top_time_usage",
+   "title": "Top 7 Time Usage",
+   "group": "Rank",
+   "_doc": "The 7 apps with the most total foreground time (UsageStats.totalTimeInForeground, 7d) via AppUsageProvider.mostUsedTime. Needs usage-access.",
+   "rule": {
+    "type": "most_used_time",
+    "limit": 7
+   }
+  }
+ ]
+}

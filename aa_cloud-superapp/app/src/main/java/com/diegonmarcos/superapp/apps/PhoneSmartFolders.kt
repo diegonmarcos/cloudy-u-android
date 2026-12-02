@@ -53,8 +53,18 @@ import com.diegonmarcos.superapp.ui.AppIconCache
  *   • most_used_time      — RANKING. Packages by total foreground time
  *                           (UsageStats.totalTimeInForeground sum, 7d), capped
  *                           at `limit`. Needs usage-access.
- *   All ranking rules degrade to an empty folder (hidden) when the
+ *   All ranking rules above degrade to an empty folder (hidden) when the
  *   usage-access grant is missing — see the providers' runCatching.
+ *   • largest             — RANKING (#2018). Packages by TOTAL size (app +
+ *                           data, the data already holding the cache;
+ *                           StorageStatsManager), largest first, capped at
+ *                           `limit`, the size on each row. Without usage-access
+ *                           the folder is drawn with a sentence that says so.
+ *   • top_background      — RANKING (#2018). Packages by foreground-service
+ *                           time (UsageStats.totalTimeForegroundServiceUsed)
+ *                           over `window_h` hours, capped at `limit`. Without
+ *                           usage-access, or below Android 10, the folder says
+ *                           so instead of hiding.
  *   • install_source_not  — PackageManager.getInstallSourceInfo
  *                           .installingPackageName not in values.
  *                           CONSERVATIVE: requires a CONCRETE non-Play
@@ -205,6 +215,23 @@ object PhoneSmartFolders {
             }
         }
 
+        /** #2018 [select], plus the sentence a folder shows when its source could not be read (blank = it was read). Only the rules
+         *  that must say so instead of hiding (`largest`, `top_background`) ever return a note; nothing is guessed in its place. */
+        fun selectNoted(ctx: Context, apps: List<PhoneApp>): Selection {
+            when (rule.type) {
+                "largest" -> {
+                    val sizes = AppSizes.totals(ctx, apps) ?: return Selection(emptyList(), ctx.getString(R.string.smart_folder_needs_usage_access))
+                    return Selection(AppSizes.largest(apps, sizes, rule.limit) { android.text.format.Formatter.formatShortFileSize(ctx, it) })
+                }
+                "top_background" -> {
+                    if (!AppBackgroundTime.supported()) return Selection(emptyList(), ctx.getString(R.string.smart_folder_needs_android_10))
+                    val ranked = AppBackgroundTime.ranked(ctx, rule.windowH) ?: return Selection(emptyList(), ctx.getString(R.string.smart_folder_needs_usage_access))
+                    return Selection(rankToApps(ranked, apps).let { if (rule.limit > 0) it.take(rule.limit) else it })
+                }
+            }
+            return Selection(select(ctx, apps))
+        }
+
         /** Map a provider's ranked package list onto the launchable master
          *  [apps], preserving rank order and dropping packages not in the
          *  set (uninstalled, non-launchable, profile-filtered, or our own). */
@@ -215,8 +242,15 @@ object PhoneSmartFolders {
         }
     }
 
+    /** #2018 What a folder shows: its apps and, when its source could not be read, why. */
+    data class Selection(val apps: List<PhoneApp>, val note: String = "")
+
     fun loadFromBuildConfig(): List<SmartFolder> = runCatching {
-        val json = String(Base64.decode(BuildConfig.UI_PHONE_SMART_FOLDERS_B64, Base64.DEFAULT))
+        parse(String(Base64.decode(BuildConfig.UI_PHONE_SMART_FOLDERS_B64, Base64.DEFAULT)))
+    }.getOrDefault(emptyList())
+
+    /** Pure: build.json::ui.phone_smart_folders -> the folders, an invalid entry dropped. */
+    fun parse(json: String): List<SmartFolder> {
         val arr = JSONArray(json)
         val out = mutableListOf<SmartFolder>()
         for (i in 0 until arr.length()) {
@@ -240,8 +274,9 @@ object PhoneSmartFolders {
             // positive `limit`; active_since needs a positive `window_h`.
             val valid = when (type) {
                 "recently_installed", "recent_used",
-                "most_opened", "top_network", "top_battery", "most_used_time" -> limit > 0
+                "most_opened", "top_network", "top_battery", "most_used_time", "largest" -> limit > 0
                 "active_since" -> windowH > 0
+                "top_background" -> limit > 0 && windowH > 0
                 else -> values.isNotEmpty()
             }
             if (!valid) continue
@@ -253,8 +288,8 @@ object PhoneSmartFolders {
                 ),
             )
         }
-        out
-    }.getOrDefault(emptyList())
+        return out
+    }
 
     /**
      * The installed constellation LIBRARY packages as [PhoneApp] tiles.

@@ -63,6 +63,8 @@ class PhoneAppsFragment : KitComposeFragment() {
     internal data class SmartRendered(
         val spec: PhoneSmartFolders.SmartFolder,
         val apps: List<PhoneApp>,
+        /** #2018 Why the folder has no apps when its source could not be read (blank otherwise); such a folder is drawn, not hidden. */
+        val note: String = "",
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -249,8 +251,8 @@ class PhoneAppsFragment : KitComposeFragment() {
                     sf.includeConstellation -> all
                     else -> excluded
                 }
-                val matches = sf.select(ctx, source)
-                if (matches.isEmpty()) null else SmartRendered(sf, matches)
+                val picked = sf.selectNoted(ctx, source)
+                if (picked.apps.isEmpty() && picked.note.isBlank()) null else SmartRendered(sf, picked.apps, picked.note)
             }
         }
 
