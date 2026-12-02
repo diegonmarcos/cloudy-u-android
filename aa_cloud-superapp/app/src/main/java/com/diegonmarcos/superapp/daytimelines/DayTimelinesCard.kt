@@ -85,13 +85,25 @@ fun DayTimelinesCard(modifier: Modifier = Modifier, textColor: Color = Color.Whi
     var snap by remember { mutableStateOf<DayRepo.Snapshot?>(null) }
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
-        snap = withContext(Dispatchers.IO) { runCatching { DayRepo.snapshot(ctx, allowFetch = false) }.getOrNull() }
-        snap = withContext(Dispatchers.IO) { runCatching { DayRepo.snapshot(ctx, allowFetch = true) }.getOrNull() } ?: snap
+        snap = DayTimelinesSource.load(ctx, false)
+        snap = DayTimelinesSource.load(ctx, true) ?: snap
     }
     LaunchedEffect(Unit) {
         while (true) { delay(LowPowerMode.scaled(60_000L)); nowMs = System.currentTimeMillis() }
     }
     DayTimelinesBody(snap, nowMs, modifier, textColor, dimColor, footer)
+}
+
+/**
+ * Where [DayTimelinesCard] reads its snapshot (#2026): [DayRepo.snapshot] on the IO dispatcher, first without a request and then
+ * with one. A seam because the moment that load lands is otherwise outside a test's control, and the card's behaviour AROUND that
+ * moment (what a footer keeps when the loading card becomes the loaded one) is exactly what has to be pinned.
+ */
+internal object DayTimelinesSource {
+    val DEFAULT: suspend (android.content.Context, Boolean) -> DayRepo.Snapshot? = { ctx, allowFetch ->
+        withContext(Dispatchers.IO) { runCatching { DayRepo.snapshot(ctx, allowFetch = allowFetch) }.getOrNull() }
+    }
+    @Volatile var load: suspend (android.content.Context, Boolean) -> DayRepo.Snapshot? = DEFAULT
 }
 
 private val MONO = FontFamily.Monospace
@@ -112,7 +124,6 @@ internal fun DayTimelinesBody(
     Column(modifier.fillMaxWidth().clickable { json = !json }.testTag(DayTimelinesTags.CARD)) {
         if (snap == null) {
             Text("Day timelines: loading", color = dimColor, fontSize = 11.sp, fontFamily = MONO, modifier = Modifier.testTag(DayTimelinesTags.STATUS))
-            footer?.invoke(null)
         } else {
             val m = snap.model
             Row(Modifier.fillMaxWidth().testTag(DayTimelinesTags.HEADER), verticalAlignment = Alignment.CenterVertically) {
@@ -133,7 +144,12 @@ internal fun DayTimelinesBody(
                 Axis(dimColor)
                 LegendRow(m.legend, textColor)
             }
-            footer?.invoke(snap)
+        }
+        // #2026 ONE call site for the footer, whether the card is loading (null) or loaded. It used to be invoked once in each branch
+        // above; those are two different groups to Compose, so everything the footer remembered (the Weather card's open Details view)
+        // was disposed the moment the first snapshot landed and the view closed by itself. Keep this outside the branches.
+        footer?.invoke(snap)
+        if (snap != null) {
             val notes = listOfNotNull(snap.status.line(), snap.locationNote).joinToString(" | ")
             Text(notes, color = if (snap.status.kind == DataStatus.Kind.LIVE && snap.locationNote == null) dimColor else AMBER, fontSize = 10.sp,
                 fontFamily = MONO, modifier = Modifier.padding(top = 4.dp).testTag(DayTimelinesTags.STATUS))
