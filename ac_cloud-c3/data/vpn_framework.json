@@ -22,7 +22,7 @@
    "mesh_report": "net/mesh/report"
   },
   "mesh_report": {
-   "_doc": "#2015 THE BINDING of the tunnel app's READ-ONLY mesh report (#2014; source of truth aa_cloud-superapp network/mesh/MeshReportRoute.kt, data/ipc-mesh.json op:net/mesh/report, a0_docs/eng-specs/fleet-ipc.md). ONE read feeds every row whose `eval` is report_field. Every report field is {state, known, value, source, detail, row, label} plus its own keys; `fields` lists, per field, the own keys (`own`) and the list keys with their item keys (`lists`) this console reads: a key that is not listed here is DROPPED, never rendered (test: a report with an unexpected key). `state_words` maps the report's six state words onto this console's states; a field with known:false is `not_given`, with the report's own detail text, and is never green whatever its state word says. `query.auto` is sent on an automatic refresh (path_mtu=0 skips the padded MTU queries), `query.run` on an explicit Run; both share tunnel_app.min_interval_s (no more than one call in that interval, a Run inside it reuses the last report and says so). A tunnel app that answers one of `op_unknown_status` is older than the route: every bound row then reads UNTESTED with `op_unknown`. `tier_field` / `meshes_field` place the rows of the carrying tier when the hub read cannot (the hub's answer is used first, as before). `facts` are the header facts added to the comparison with the last run with no red row.",
+   "_doc": "#2015 THE BINDING of the tunnel app's READ-ONLY mesh report (#2014; source of truth aa_cloud-superapp network/mesh/MeshReportRoute.kt, data/ipc-mesh.json op:net/mesh/report, a0_docs/eng-specs/fleet-ipc.md). ONE read feeds every row whose `eval` is report_field. Every report field is {state, known, value, source, detail, row, label} plus its own keys; `fields` lists, per field, the own keys (`own`) and the list keys with their item keys (`lists`) this console reads: a key that is not listed here is DROPPED, never rendered (test: a report with an unexpected key). `state_words` maps the report's six state words onto this console's states; a field with known:false is `not_given`, with the report's own detail text, and is never green whatever its state word says. `query.auto` is sent on an automatic refresh (path_mtu=0 skips the padded MTU queries) and is limited to one call per `auto_min_interval_s`, counted from the last call of either kind. `query.run` is sent on an explicit Run (run all, one tier, one layer, or a tap on a bound row): a Run always makes a fresh call with the path MTU, except that a Run within `run_debounce_s` of the last Run call makes none (two taps, one call) and a Run while a Run call is in flight joins it; a Run while an automatic call is in flight is made right after it. The page says which kind of read produced the values it shows, when, and how old it is. A tunnel app that answers one of `op_unknown_status` is older than the route: every bound row then reads UNTESTED with `op_unknown`. `tier_field` / `meshes_field` place the rows of the carrying tier when the hub read cannot (the hub's answer is used first, as before). `facts` are the header facts added to the comparison with the last run with no red row.",
    "schema": "mesh.report.v1",
    "query": {
     "auto": {
@@ -30,6 +30,8 @@
     },
     "run": {}
    },
+   "auto_min_interval_s": 60,
+   "run_debounce_s": 5,
    "op_unknown_status": [
     404
    ],
@@ -1491,7 +1493,8 @@
    },
    "compare": {
     "matches declaration": {
-     "with": "decl_nodes"
+     "with": "decl_nodes",
+     "why": "data/mesh.json declares the public key of fleet nodes only and a phone is not a node there, so the declaration holds no fingerprint for this phone to be compared with; a fingerprint that equals none of the node keys says nothing about the phone. Needs phones declared with their key fingerprint, or the comparison pointed at a declared peer list that carries fingerprints"
     },
     "matches hub": {
      "with": "none",

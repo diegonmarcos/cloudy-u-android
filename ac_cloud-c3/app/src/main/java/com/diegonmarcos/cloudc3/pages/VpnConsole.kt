@@ -61,6 +61,8 @@ class VpnConsole(
     val running: Boolean = false,
     val onSelect: (String) -> Unit = {},
     val onAction: (VpnFramework.Action, String) -> Unit = { _, _ -> },
+    /** A tap on a row bound to the tunnel app's mesh report: an explicit Run of that one read (the row id is passed). */
+    val onReportRun: (String) -> Unit = {},
 )
 
 @Composable
@@ -210,7 +212,8 @@ private fun Matrix(c: VpnConsole, cells: List<VpnFramework.Cell>, m: VpnFramewor
 private fun ItemRow(c: VpnConsole, x: VpnFramework.Cell) {
     val d = c.decl; val p = LocalKitPalette.current
     val color = ink(d.state(x.state).ink)
-    Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(VpnConsoleTags.item(x.id))) {
+    val fromReport = x.row.field.isNotBlank()
+    Column(Modifier.fillMaxWidth().then(if (fromReport) Modifier.clickable { c.onReportRun(x.id) } else Modifier).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(VpnConsoleTags.item(x.id))) {
         Row(Modifier.fillMaxWidth()) {
             Text(x.label + if (x.mesh.isBlank()) "" else " (${x.mesh})", color = p.textPrimary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(d.word(x.state, x.dep), color = color, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold)
@@ -218,6 +221,7 @@ private fun ItemRow(c: VpnConsole, x: VpnFramework.Cell) {
         Text("${x.id} · ${x.tier.ifBlank { "any tier" }} ${x.layer}" + if (x.row.legacy.isBlank()) "" else " · legacy ${x.row.legacy}", color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace)
         if (x.evidence.isNotBlank()) Text(x.evidence, color = p.textSecondary, fontSize = KitStoreRow.caption)
         Text("source: ${x.source} · ${VpnFramework.age(x.atMs, c.readings.nowMs)}", color = p.textSecondary, fontSize = KitStoreRow.caption)
+        if (fromReport) Text("tap to read the tunnel app's report again now (a Run, with the path MTU)", color = p.accent, fontSize = KitStoreRow.caption)
     }
 }
 

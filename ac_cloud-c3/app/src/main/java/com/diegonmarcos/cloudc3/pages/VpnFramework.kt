@@ -81,6 +81,8 @@ object VpnFramework {
     data class ReportDecl(
         val route: String = "", val schema: String = "", val queryAuto: Map<String, String> = emptyMap(), val queryRun: Map<String, String> = emptyMap(),
         val unknownStatus: List<Int> = emptyList(), val opUnknown: String = "", val words: Map<String, String> = emptyMap(), val notGiven: String = "",
+        /** An automatic refresh calls at most once per [autoMinIntervalMs]; two Runs within [runDebounceMs] make one call. Both are the declaration's. */
+        val autoMinIntervalMs: Long = 60000, val runDebounceMs: Long = 5000,
         val tierField: String = "", val meshesField: String = "", val fields: Map<String, ReportField> = emptyMap(), val facts: List<ReportFact> = emptyList(),
     )
     data class PageDecl(val blocks: List<String>, val layers: List<String>, val secure: Boolean)
@@ -162,6 +164,8 @@ object VpnFramework {
                 route = tun.o("routes").s("mesh_report"), schema = rep.s("schema"),
                 queryAuto = rep.o("query").strMap("auto"), queryRun = rep.o("query").strMap("run"),
                 unknownStatus = (rep["op_unknown_status"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.intOrNull }, opUnknown = rep.s("op_unknown"),
+                autoMinIntervalMs = ((rep["auto_min_interval_s"] as? JsonPrimitive)?.longOrNull ?: 60L) * 1000L,
+                runDebounceMs = ((rep["run_debounce_s"] as? JsonPrimitive)?.longOrNull ?: 5L) * 1000L,
                 words = rep.strMap("state_words"), notGiven = rep.s("not_given"), tierField = rep.s("tier_field"), meshesField = rep.s("meshes_field"),
                 fields = rep.o("fields").filterValues { it is JsonObject }.mapValues { (_, e) ->
                     (e as JsonObject).let { f -> ReportField(f.strs("own"), f.o("lists").filterValues { it is JsonArray }.mapValues { (k, _) -> f.o("lists").strs(k) }) }
@@ -301,27 +305,52 @@ object VpnFramework {
         return parseMeshReport(rd, root, atMs, pathMtu)
     }
 
-    /** Whether to ask the tunnel app for its mesh report now, and how. */
-    data class ReportAsk(val ask: Boolean, val pathMtu: Boolean, val waitS: Long)
+    /** What a request for the mesh report does: CALL the tunnel app; JOIN the call in flight; QUEUE a Run behind an automatic call in flight; nothing, because a Run was just made (DEBOUNCED) or an automatic call is not due yet (WAIT). */
+    enum class ReportDo { CALL, JOIN, QUEUE, DEBOUNCED, WAIT }
+
+    /** Whether to ask the tunnel app for its mesh report now, and how. [waitS] is how long until the same request would call. */
+    data class ReportAsk(val ask: Boolean, val pathMtu: Boolean, val waitS: Long, val what: ReportDo = if (ask) ReportDo.CALL else ReportDo.WAIT)
 
     /**
-     * One call per declared interval, whoever asks: an automatic refresh asks without the path MTU, an explicit Run with it, and
-     * either reuses the last report while the interval since the last CALL (answered or not) has not passed. [lastAskMs] 0 = never asked.
+     * The declared limits. An AUTOMATIC refresh calls (without the path MTU) at most once per declared interval, counted from the
+     * last call of either kind ([lastAskMs], 0 = never). An explicit RUN always calls, with the path MTU, except: a Run within
+     * the declared debounce of the last Run call ([lastRunMs]) makes none, a Run while a Run call is in flight joins it, and a Run
+     * while an automatic call is in flight is queued behind it. [inFlight]: null = no call running, true = a Run call, false = an automatic one.
      */
-    fun reportPlan(d: Decl, nowMs: Long, lastAskMs: Long, explicit: Boolean): ReportAsk {
+    fun reportPlan(d: Decl, nowMs: Long, lastAskMs: Long, explicit: Boolean, lastRunMs: Long = 0L, inFlight: Boolean? = null): ReportAsk {
+        fun left(sinceMs: Long, limitMs: Long) = (limitMs - sinceMs + 999L) / 1000L
+        if (explicit) {
+            val since = nowMs - lastRunMs
+            return when {
+                inFlight == true -> ReportAsk(false, false, 0L, ReportDo.JOIN)
+                inFlight == false -> ReportAsk(false, true, 0L, ReportDo.QUEUE)
+                lastRunMs > 0L && since >= 0L && since < d.report.runDebounceMs -> ReportAsk(false, false, left(since, d.report.runDebounceMs), ReportDo.DEBOUNCED)
+                else -> ReportAsk(true, true, 0L, ReportDo.CALL)
+            }
+        }
         val since = nowMs - lastAskMs
-        val due = lastAskMs <= 0L || since < 0L || since >= d.tunnelMinIntervalMs
-        return ReportAsk(due, due && explicit, if (due) 0L else (d.tunnelMinIntervalMs - since + 999L) / 1000L)
+        return when {
+            inFlight != null -> ReportAsk(false, false, 0L, ReportDo.JOIN)
+            lastAskMs > 0L && since >= 0L && since < d.report.autoMinIntervalMs -> ReportAsk(false, false, left(since, d.report.autoMinIntervalMs), ReportDo.WAIT)
+            else -> ReportAsk(true, false, 0L, ReportDo.CALL)
+        }
     }
 
     /** The query of the call: the declared one of an explicit Run (path MTU sized), or of an automatic refresh (not sized). */
     fun reportQuery(d: Decl, pathMtu: Boolean): Map<String, String> = if (pathMtu) d.report.queryRun else d.report.queryAuto
 
-    /** The line under the landing strip: when the report was read, how much of it was given, what was dropped; or why there is none. */
+    /** A wall-clock time of this phone, to the second. */
+    fun clock(atMs: Long): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(atMs))
+
+    /** Which kind of read produced the report on the page: an explicit Run (path MTU asked) or an automatic refresh (not asked). */
+    fun reportKind(rep: TunnelReport): String = if (rep.pathMtu) "Run" else "automatic refresh"
+
+    /** The line under the landing strip: which kind of read produced the values, when and how old; how much was given, what was dropped; or why there is none. */
     fun reportLine(d: Decl, r: Readings): String {
         val rep = r.report ?: return "Tunnel app mesh report (${d.report.route}): not read: ${r.reportWhy}"
-        return "Tunnel app mesh report (${d.report.route}, ${rep.schema}): read ${age(rep.atMs, r.nowMs)} · ${rep.given} of ${d.report.fields.size} fields given · path MTU ${if (rep.pathMtu) "asked" else "not asked on this read (a Run asks)"}" +
-            " · ${rep.dropped} undeclared key${if (rep.dropped == 1) "" else "s"} dropped"
+        return "Tunnel app mesh report (${d.report.route}, ${rep.schema}): read by ${if (rep.pathMtu) "a" else "an"} ${reportKind(rep)} at ${clock(rep.atMs)} (${age(rep.atMs, r.nowMs)}), path MTU ${if (rep.pathMtu) "asked" else "not asked (a Run, or a tap on a row of the report, asks)"}" +
+            " · ${rep.given} of ${d.report.fields.size} fields given · ${rep.dropped} undeclared key${if (rep.dropped == 1) "" else "s"} dropped" +
+            " · automatic at most every ${d.report.autoMinIntervalMs / 1000}s, a Run always (two within ${d.report.runDebounceMs / 1000}s are one)"
     }
 
     private fun JsonElement?.str(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
@@ -520,7 +549,7 @@ object VpnFramework {
     private fun report(d: Decl, row: Row, m: Mesh?, r: Readings): Raw {
         val rep = r.report ?: return Raw(St.UNTESTED, "tunnel app mesh report not read: ${r.reportWhy}")
         val f = rep.fields[row.field] ?: return Raw(St.UNTESTED, "the tunnel app's mesh report carries no field ${row.field}", rep.atMs)
-        val from = " · reported source: ${f.source.ifBlank { "not said" }}"
+        val from = " · reported source: ${f.source.ifBlank { "not said" }} · read by ${if (rep.pathMtu) "a" else "an"} ${reportKind(rep)} at ${clock(rep.atMs)}"
         val gap = if (f.known) "" else "not given by the tunnel app: "
         val own = pairs(f.own).let { if (it.isBlank()) "" else " · $it" }
         if (row.list.isBlank()) {
@@ -837,8 +866,10 @@ object VpnFramework {
                 mine == null -> "${d.word(St.UNTESTED)}: the tunnel app gave no fingerprint"
                 declared.isEmpty() -> "${d.word(St.UNTESTED)}: no node fingerprint is declared"
                 forms != listOf(fingerprintForm(mine)) -> "not compared: the forms differ (this phone's is a ${fingerprintForm(mine)}, the declaration's ${forms.joinToString(" and ")})"
+                // equal to a declared key is a reading; equal to none is not one while the declaration does not hold this phone's key
                 else -> declared.filter { it.second == mine }.map { it.first }.let { hit ->
-                    if (hit.isEmpty()) "no: none of the ${declared.size} declared node fingerprints equals it (same form: ${forms.first()})" else "yes: declared as ${hit.joinToString(", ")}"
+                    if (hit.isNotEmpty()) "yes: declared as ${hit.joinToString(", ")}"
+                    else "${d.word(St.UNTESTED)}: equals none of the ${declared.size} declared node fingerprints (same form: ${forms.first()}), which is not a mismatch: " + c.why.ifBlank { "the declaration holds no fingerprint for this phone" }
                 }
             }
         }

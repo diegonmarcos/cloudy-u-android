@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
@@ -104,7 +106,7 @@ class VpnConsoleComposeTest {
     private fun show(view: String, console: Boolean, r: VpnFramework.Readings = readings) = compose.setContent {
         CloudKitTheme(palette) {
             var sel by remember { mutableStateOf(VpnFramework.BOTH) }
-            VpnScreen(view, mesh, cfg, wg, "", probes, console = if (console) VpnConsole(d, r, sel, onSelect = { sel = it }, onAction = { a, arg -> acted += "${a.id}:$arg" }) else null)
+            VpnScreen(view, mesh, cfg, wg, "", probes, console = if (console) VpnConsole(d, r, sel, onSelect = { sel = it }, onAction = { a, arg -> acted += "${a.id}:$arg" }, onReportRun = { acted += "report:$it" }) else null)
         }
     }
 
@@ -117,9 +119,9 @@ class VpnConsoleComposeTest {
             .let { readings.copy(report = it.first, reportWhy = it.second) }
     private val boundIds get() = VpnFramework.evaluate(d, readings).filter { it.row.eval == "report_field" }.map { it.id }
 
-    /** Some text drawn inside the node tagged [tag] contains [text]. */
+    /** Some text drawn inside the node tagged [tag] contains [text] (a tappable row merges its texts into its own node). */
     private fun assertDrawn(tag: String, text: String) =
-        assertTrue("$tag does not draw '$text'", compose.onAllNodes(hasAnyAncestor(hasTestTag(tag)) and hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("$tag does not draw '$text'", compose.onAllNodes((hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag))) and hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty())
 
     private fun assertNowhere(text: String) =
         assertTrue("'$text' is drawn", compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty())
@@ -240,6 +242,13 @@ class VpnConsoleComposeTest {
         val r = reported("full")
         show("health", true, r)
         compose.onNodeWithTag(VpnConsoleTags.REPORT).assertTextContains("11 of 11 fields given", substring = true)
+        compose.onNodeWithTag(VpnConsoleTags.REPORT).assertTextContains("read by a Run at ${VpnFramework.clock(now)}", substring = true)
+        // a tap on a row of the report is a Run of that read; a row with another source does not start one
+        tap(VpnConsoleTags.item("posture.always_on")); tap(VpnConsoleTags.item("posture.carrying_tier"))
+        assertEquals(listOf("report:posture.always_on", "report:posture.carrying_tier"), acted)
+        compose.onNodeWithTag(VpnConsoleTags.item("posture.vpn_network")).assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        assertDrawn(VpnConsoleTags.item("posture.always_on"), "read by a Run at ")
+        acted.clear()
         val cells = VpnFramework.evaluate(d, r)
         cells.filter { it.row.eval == "report_field" && it.layer == "POSTURE" }.also { assertTrue(it.size >= 8) }.forEach { c ->
             compose.onNodeWithTag(VpnConsoleTags.item(c.id)).assertExists()
@@ -263,11 +272,11 @@ class VpnConsoleComposeTest {
             assertEquals(id, VpnFramework.St.PROBE_ERROR, cells.first { it.id == id }.state)
             assertDrawn(VpnConsoleTags.item(id), d.word(VpnFramework.St.PROBE_ERROR))
             assertDrawn(VpnConsoleTags.item(id), "not given by the tunnel app: ")
-            assertTrue("$id is drawn green", compose.onAllNodes(hasAnyAncestor(hasTestTag(VpnConsoleTags.item(id))) and hasText(d.word(VpnFramework.St.PASS))).fetchSemanticsNodes().isEmpty())
+            assertTrue("$id is drawn green", compose.onAllNodes((hasTestTag(VpnConsoleTags.item(id)) or hasAnyAncestor(hasTestTag(VpnConsoleTags.item(id)))) and hasText(d.word(VpnFramework.St.PASS))).fetchSemanticsNodes().isEmpty())
         }
         assertDrawn(VpnConsoleTags.item("posture.always_on"), "always_on_vpn_app")
         compose.onNodeWithTag(VpnConsoleTags.REPORT).assertTextContains("8 of 11 fields given", substring = true)
-        compose.onNodeWithTag(VpnConsoleTags.REPORT).assertTextContains("not asked on this read", substring = true)
+        compose.onNodeWithTag(VpnConsoleTags.REPORT).assertTextContains("read by an automatic refresh at ${VpnFramework.clock(now)}", substring = true)
         assertLegacy("health")
     }
 
@@ -311,7 +320,7 @@ class VpnConsoleComposeTest {
         val keys = VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, r), r)
         keys.forEach { compose.onNodeWithTag(VpnConsoleTags.key(it.id)).assertExists(); assertTrue(it.id, it.fingerprint.length <= 16) }
         assertDrawn(VpnConsoleTags.key("wg_device"), "fingerprint: AbCdE…wxy=")
-        assertDrawn(VpnConsoleTags.key("wg_device"), "matches declaration: no: none of the")
+        assertDrawn(VpnConsoleTags.key("wg_device"), "matches declaration: " + d.word(VpnFramework.St.UNTESTED) + ": equals none of the")
         assertDrawn(VpnConsoleTags.key("wg_device"), "matches hub: " + d.word(VpnFramework.St.UNTESTED) + ": not compared")
         assertDrawn(VpnConsoleTags.key("relay_key"), "loaded: present")
         assertDrawn(VpnConsoleTags.key("relay_key"), "fingerprint: 1a2b3c4d")

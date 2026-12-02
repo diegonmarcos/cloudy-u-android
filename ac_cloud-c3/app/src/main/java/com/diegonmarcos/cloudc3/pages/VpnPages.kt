@@ -73,6 +73,10 @@ class VpnLiveState {
     var report by mutableStateOf<VpnFramework.TunnelReport?>(null)
     var reportWhy by mutableStateOf("not read yet")
     var reportAskedMs = 0L
+    /** When a Run last called for the report, the call in flight (null = none, true = a Run's, false = an automatic one), and a Run waiting behind an automatic call. */
+    var reportRunMs = 0L
+    var reportInFlight: Boolean? = null
+    var reportRunQueued = false
     /** The mesh selector: a mesh id, or both. */
     var sel by mutableStateOf(VpnFramework.BOTH)
     /** The header facts of the last run with no red row (kept across restarts by the fragment). */
@@ -265,12 +269,8 @@ class VpnFragment : KitComposeFragment() {
         VpnDevice.readLink(ctx, now).let { st.link = it.first; st.linkWhy = it.second }
         if (force || st.tunnel == null || now - (st.tunnel?.atMs ?: 0L) >= decl.tunnelMinIntervalMs)
             withContext(Dispatchers.IO) { VpnDevice.readTunnelDns(ctx, decl, now) }.let { st.tunnel = it.first; st.tunnelWhy = it.second }
-        // the mesh report: one call per declared interval whoever asks; an explicit Run asks with the path MTU, a refresh without
-        val plan = VpnFramework.reportPlan(decl, now, st.reportAskedMs, explicit = force)
-        if (plan.ask) {
-            st.reportAskedMs = now
-            withContext(Dispatchers.IO) { VpnDevice.readMeshReport(ctx, decl, now, plan.pathMtu) }.let { st.report = it.first; st.reportWhy = it.second }
-        } else if (force) st.notice = "the tunnel app's mesh report was asked for less than ${decl.tunnelMinIntervalMs / 1000}s ago and is reused: a Run in ${plan.waitS}s asks again, with the path MTU"
+        // the mesh report: an explicit Run always asks, with the path MTU; an automatic refresh asks without it, within the declared interval
+        askReport(ctx, st, explicit = force)
         st.nowMs = System.currentTimeMillis()
         val readings = st.readings()
         val transfers = VpnFramework.transfers(VpnFramework.peers(decl, Declarations.meshJson, readings))
@@ -280,6 +280,27 @@ class VpnFragment : KitComposeFragment() {
             st.baseline = VpnFramework.encodeBaseline(VpnFramework.facts(decl, cells, readings), st.nowMs)
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_BASELINE, st.baseline).apply()
         }
+    }
+
+    /**
+     * One request for the tunnel app's mesh report, as [VpnFramework.reportPlan] decides: a Run calls with the path MTU (two Runs
+     * within the declared debounce are one call, a Run while a Run call is in flight joins it and reads its answer when it lands,
+     * a Run while an automatic call is in flight is made right after it); an automatic refresh calls without the path MTU, at most
+     * once per declared interval. Main thread; the call itself is on the IO dispatcher.
+     */
+    private suspend fun askReport(ctx: Context, st: VpnLiveState, explicit: Boolean) {
+        val now = System.currentTimeMillis()
+        val plan = VpnFramework.reportPlan(decl, now, st.reportAskedMs, explicit, st.reportRunMs, st.reportInFlight)
+        if (plan.what == VpnFramework.ReportDo.QUEUE) st.reportRunQueued = true
+        if (!plan.ask) return
+        st.reportAskedMs = now
+        if (plan.pathMtu) st.reportRunMs = now
+        st.reportInFlight = plan.pathMtu
+        try {
+            withContext(Dispatchers.IO) { VpnDevice.readMeshReport(ctx, decl, now, plan.pathMtu) }.let { st.report = it.first; st.reportWhy = it.second }
+        } finally { st.reportInFlight = null }
+        st.nowMs = System.currentTimeMillis()
+        if (st.reportRunQueued) { st.reportRunQueued = false; askReport(ctx, st, explicit = true) }
     }
 
     @Composable
@@ -307,6 +328,7 @@ class VpnFragment : KitComposeFragment() {
         }
         val console = VpnConsole(decl, st.readings(), st.sel, st.baseline, st.prevTransfers, st.notice, st.running,
             onSelect = { st.sel = it },
+            onReportRun = { scope.launch { askReport(app, st, explicit = true) } },
             onAction = { a, arg ->
                 val b = a.backing
                 st.notice = when {

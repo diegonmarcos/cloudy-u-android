@@ -382,8 +382,15 @@ def binding(d, kotlin, route_text, posture_text, fixtures, held):
         bad.append("the automatic query must skip the path MTU and the Run query must not")
     if 404 not in rep.get("op_unknown_status", []) or "does not expose net/mesh/report (update the SuperApp)" not in rep.get("op_unknown", ""):
         bad.append("an older tunnel app is not told apart, or the sentence is not the agreed one")
-    if d["tunnel_app"].get("min_interval_s", 0) < 60:
-        bad.append("the tunnel app may be asked more than once per 60 s")
+    if d["tunnel_app"].get("min_interval_s", 0) < 60 or rep.get("auto_min_interval_s", 0) < 60:
+        bad.append("the tunnel app may be asked automatically more than once per 60 s")
+    if not 1 <= rep.get("run_debounce_s", 0) <= 10:
+        bad.append("the debounce of a Run is not declared, or is long enough to refuse a Run")
+    model0 = kotlin["VpnFramework.kt"]
+    if "d.report.autoMinIntervalMs" not in model0 or "d.report.runDebounceMs" not in model0 or re.search(r"since\s*<\s*\d", model0):
+        bad.append("the limits of the report calls are not the declaration's in the reader")
+    if "else -> ReportAsk(true, true, 0L, ReportDo.CALL)" not in model0:
+        bad.append("an explicit Run does not always call with the path MTU")
     bound = [r for r in d["rows"] if r["eval"] == "report_field"]
     used = set()
     for r in bound:
@@ -408,7 +415,7 @@ def binding(d, kotlin, route_text, posture_text, fixtures, held):
             if label not in k["fields"] or f is None or (key != "value" and key not in f.get("own", [])):
                 bad.append(f"key {k['id']}: field {label} reads {key}, which its bound report field does not declare")
         for label, c in k.get("compare", {}).items():
-            if label not in k["fields"] or c.get("with") not in ("decl_nodes", "none") or (c["with"] == "none" and not (c.get("why") or d["sources"].get(c.get("source"), {}).get("missing"))):
+            if label not in k["fields"] or c.get("with") not in ("decl_nodes", "none") or (c["with"] == "decl_nodes" and "phone is not a node" not in c.get("why", "")) or (c["with"] == "none" and not (c.get("why") or d["sources"].get(c.get("source"), {}).get("missing"))):
                 bad.append(f"key {k['id']}: comparison {label} is not declared whole")
         if k.get("fingerprint") and (f is None or k["fingerprint"] not in f.get("own", [])):
             bad.append(f"key {k['id']}: its fingerprint key is not declared")
@@ -543,6 +550,11 @@ def main():
     m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["not_given"] = "PASS"; mutant("a not-given field declared green", b2(m))
     m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["query"]["auto"] = {}; mutant("the automatic refresh sizes the path MTU", b2(m))
     m = copy.deepcopy(d); m["tunnel_app"]["min_interval_s"] = 5; mutant("the tunnel app asked every 5 s", b2(m))
+    m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["auto_min_interval_s"] = 5; mutant("the report refreshed automatically every 5 s", b2(m))
+    m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["run_debounce_s"] = 60; mutant("a Run refused for a minute", b2(m))
+    m = copy.deepcopy(d); next(k for k in m["keys"] if k["id"] == "wg_device")["compare"]["matches declaration"].pop("why"); mutant("an unmatched phone key read as a mismatch", b2(m))
+    k2 = dict(allk); k2["VpnFramework.kt"] = k2["VpnFramework.kt"].replace("since < d.report.runDebounceMs", "since < 5000"); mutant("the debounce typed into Kotlin", b2(kk=k2))
+    k2 = dict(allk); k2["VpnFramework.kt"] = k2["VpnFramework.kt"].replace("else -> ReportAsk(true, true, 0L, ReportDo.CALL)", "else -> ReportAsk(false, true, 0L, ReportDo.WAIT)"); mutant("a Run that does not call", b2(kk=k2))
     m = copy.deepcopy(d); next(r for r in m["rows"] if r["id"] == "posture.vpn_slot")["field"] = "slot"; mutant("a row bound to an undeclared field", b2(m))
     m = copy.deepcopy(d); next(r for r in m["rows"] if r["id"] == "posture.always_on").update(eval="none"); mutant("a row left waiting for the route", b2(m))
     m = copy.deepcopy(d); m["tunnel_app"]["mesh_report"]["op_unknown"] = "error"; mutant("an older tunnel app not named", b2(m))
@@ -554,7 +566,7 @@ def main():
     if fails:
         print(f"test_vpn_framework: {len(fails)} FAILED")
         return 1
-    print("test_vpn_framework: 8 properties asserted, 40 mutations each proved able to go red")
+    print("test_vpn_framework: 8 properties asserted, 45 mutations each proved able to go red")
     return 0
 
 

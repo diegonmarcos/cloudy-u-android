@@ -550,7 +550,9 @@ class VpnFrameworkTest {
         fun f(k: VpnFramework.KeyRow, name: String) = k.fields.first { it.first == name }.second
         assertEquals(St.PASS, dev.state); assertEquals("AbCdE…wxy=", dev.fingerprint)
         assertEquals("AbCdE…wxy=", f(dev, "fingerprint")); assertEquals("0123456789abcdef", f(dev, "sha256 (first 16 hex)"))
-        assertTrue(f(dev, "matches declaration"), f(dev, "matches declaration").startsWith("no: none of the 4 declared node fingerprints"))
+        // a fingerprint that equals no declared NODE key is not a mismatch: a phone is not a declared node, so this is UNTESTED with the reason, never "no"
+        assertTrue(f(dev, "matches declaration"), f(dev, "matches declaration").startsWith("UNTESTED: equals none of the 4 declared node fingerprints") && f(dev, "matches declaration").contains("a phone is not a node there"))
+        assertFalse(f(dev, "matches declaration").startsWith("no"))
         assertTrue(f(dev, "matches hub"), f(dev, "matches hub").startsWith("UNTESTED: not compared") && f(dev, "matches hub").contains("no key or fingerprint"))
         assertTrue(f(dev, "rotate").startsWith("UNTESTED"))
         val relay = keys.first { it.id == "relay_key" }
@@ -575,17 +577,96 @@ class VpnFrameworkTest {
 
     @Test
     fun `one call per interval - an automatic refresh skips the path MTU, a Run asks for it, a Run inside the interval reuses the report`() {
-        assertEquals(60_000L, d.tunnelMinIntervalMs)
+        // (the name is the first version's; since the limits were split, a Run inside the automatic interval CALLS: see the tests below)
+        assertEquals(60_000L, d.report.autoMinIntervalMs); assertEquals(5_000L, d.report.runDebounceMs)
         assertEquals(VpnFramework.ReportAsk(true, false, 0), VpnFramework.reportPlan(d, now, 0L, explicit = false))
         assertEquals(VpnFramework.ReportAsk(true, true, 0), VpnFramework.reportPlan(d, now, 0L, explicit = true))
-        assertEquals(VpnFramework.ReportAsk(false, false, 50), VpnFramework.reportPlan(d, now, now - 10_000, explicit = false))
-        assertEquals("a Run inside the interval does not call", VpnFramework.ReportAsk(false, false, 50), VpnFramework.reportPlan(d, now, now - 10_000, explicit = true))
-        assertEquals(VpnFramework.ReportAsk(false, false, 1), VpnFramework.reportPlan(d, now, now - 59_999, explicit = true))
-        assertEquals(VpnFramework.ReportAsk(true, true, 0), VpnFramework.reportPlan(d, now, now - 60_000, explicit = true))
         assertEquals(VpnFramework.ReportAsk(true, false, 0), VpnFramework.reportPlan(d, now, now - 60_000, explicit = false))
-        // a sequence of refreshes every 5 s for 5 minutes, with a Run every 20 s: never two calls inside one interval
-        var last = 0L; val calls = ArrayList<Long>()
-        for (s in 0L..300L step 5L) { val at = now + s * 1000; if (VpnFramework.reportPlan(d, at, last, explicit = s % 20L == 0L).ask) { last = at; calls += at } }
-        assertEquals(6, calls.size); assertTrue(calls.zipWithNext().all { (a, b) -> b - a >= d.tunnelMinIntervalMs })
+        assertEquals(mapOf("path_mtu" to "0"), VpnFramework.reportQuery(d, VpnFramework.reportPlan(d, now, 0L, explicit = false).pathMtu))
+        assertEquals(emptyMap<String, String>(), VpnFramework.reportQuery(d, VpnFramework.reportPlan(d, now, 0L, explicit = true).pathMtu))
+    }
+
+    /** The page's bookkeeping of the report calls, as VpnFragment.askReport keeps it, with an instant call unless [hold]. */
+    private class Asker(val d: VpnFramework.Decl) {
+        var lastAsk = 0L; var lastRun = 0L; var inFlight: Boolean? = null; var queued = false
+        val calls = ArrayList<Pair<Long, Boolean>>()
+        fun ask(at: Long, explicit: Boolean, hold: Boolean = false): VpnFramework.ReportDo {
+            val plan = VpnFramework.reportPlan(d, at, lastAsk, explicit, lastRun, inFlight)
+            if (plan.what == VpnFramework.ReportDo.QUEUE) queued = true
+            if (!plan.ask) return plan.what
+            lastAsk = at; if (plan.pathMtu) lastRun = at
+            calls += at to plan.pathMtu
+            if (hold) inFlight = plan.pathMtu
+            return plan.what
+        }
+        fun land(at: Long) { inFlight = null; if (queued) { queued = false; ask(at, explicit = true) } }
+    }
+
+    @Test
+    fun `a Run inside the automatic window calls, with the path MTU`() {
+        val a = Asker(d)
+        assertEquals(VpnFramework.ReportDo.CALL, a.ask(now, explicit = false))
+        assertEquals("a Run 10 s after an automatic read calls", VpnFramework.ReportDo.CALL, a.ask(now + 10_000, explicit = true))
+        assertEquals(listOf(now to false, now + 10_000 to true), a.calls)
+        // a Run right after an automatic read calls too: the debounce is between Runs only
+        val b = Asker(d); b.ask(now, explicit = false)
+        assertEquals(VpnFramework.ReportDo.CALL, b.ask(now + 1, explicit = true)); assertTrue(b.calls.last().second)
+        // and every later Run outside the debounce calls again
+        assertEquals(VpnFramework.ReportDo.CALL, a.ask(now + 15_000, explicit = true)); assertEquals(VpnFramework.ReportDo.CALL, a.ask(now + 20_000, explicit = true))
+        assertEquals(4, a.calls.size)
+    }
+
+    @Test
+    fun `a double tap makes one call, and a Run while a call is in flight joins it`() {
+        val a = Asker(d)
+        assertEquals(VpnFramework.ReportDo.CALL, a.ask(now, explicit = true))
+        assertEquals(VpnFramework.ReportDo.DEBOUNCED, a.ask(now + 300, explicit = true))
+        assertEquals(VpnFramework.ReportDo.DEBOUNCED, a.ask(now + 4_999, explicit = true))
+        assertEquals(1, a.calls.size)
+        assertEquals(5L, VpnFramework.reportPlan(d, now + 300, now, explicit = true, lastRunMs = now).waitS)
+        assertEquals(VpnFramework.ReportDo.CALL, a.ask(now + 5_000, explicit = true)); assertEquals(2, a.calls.size)
+        // a slow Run call (the path MTU queries): a second Run joins it whatever the time since the first, and starts nothing
+        val b = Asker(d)
+        assertEquals(VpnFramework.ReportDo.CALL, b.ask(now, explicit = true, hold = true))
+        assertEquals(VpnFramework.ReportDo.JOIN, b.ask(now + 9_000, explicit = true)); assertEquals(VpnFramework.ReportDo.JOIN, b.ask(now + 9_500, explicit = false))
+        b.land(now + 12_000); assertEquals(1, b.calls.size)
+        // a Run while an AUTOMATIC call is in flight is not lost: it is made right after it, with the path MTU
+        val c = Asker(d)
+        assertEquals(VpnFramework.ReportDo.CALL, c.ask(now, explicit = false, hold = true))
+        assertEquals(VpnFramework.ReportDo.QUEUE, c.ask(now + 500, explicit = true)); assertEquals(VpnFramework.ReportDo.QUEUE, c.ask(now + 600, explicit = true))
+        assertEquals(1, c.calls.size)
+        c.land(now + 2_000); assertEquals(listOf(now to false, now + 2_000 to true), c.calls)
+    }
+
+    @Test
+    fun `an automatic refresh inside the window does not call, whatever kind of call came before`() {
+        val a = Asker(d)
+        assertEquals(VpnFramework.ReportDo.CALL, a.ask(now, explicit = false))
+        assertEquals(VpnFramework.ReportDo.WAIT, a.ask(now + 1_000, explicit = false)); assertEquals(VpnFramework.ReportDo.WAIT, a.ask(now + 59_999, explicit = false))
+        assertEquals(50L, VpnFramework.reportPlan(d, now + 10_000, now, explicit = false).waitS)
+        assertEquals(VpnFramework.ReportDo.CALL, a.ask(now + 60_000, explicit = false))
+        assertEquals(listOf(now to false, now + 60_000 to false), a.calls)
+        // a Run restarts the automatic window: the page already holds values fresher than a refresh would bring
+        assertEquals(VpnFramework.ReportDo.CALL, a.ask(now + 70_000, explicit = true))
+        assertEquals(VpnFramework.ReportDo.WAIT, a.ask(now + 100_000, explicit = false)); assertEquals(VpnFramework.ReportDo.CALL, a.ask(now + 130_000, explicit = false))
+        // refreshes every 5 s for 5 minutes with no Run: never two automatic calls inside one window, and none asks for the path MTU
+        val b = Asker(d)
+        for (s in 0L..300L step 5L) b.ask(now + s * 1000, explicit = false)
+        assertEquals(6, b.calls.size); assertTrue(b.calls.none { it.second }); assertTrue(b.calls.zipWithNext().all { (x, y) -> y.first - x.first >= d.report.autoMinIntervalMs })
+    }
+
+    @Test
+    fun `the page says which kind of read produced the values, when, and how old`() {
+        val run = withReport(healthy(), reply("full")).copy(nowMs = now + 12_000)
+        val auto = withReport(healthy(), reply("not-given")).copy(nowMs = now + 30_000)
+        val at = VpnFramework.clock(now)
+        assertTrue(Regex("\\d\\d:\\d\\d:\\d\\d").matches(at))
+        assertTrue(VpnFramework.reportLine(d, run), VpnFramework.reportLine(d, run).contains("read by a Run at $at (12s ago), path MTU asked"))
+        assertTrue(VpnFramework.reportLine(d, auto), VpnFramework.reportLine(d, auto).contains("read by an automatic refresh at $at (30s ago), path MTU not asked"))
+        assertEquals("Run", VpnFramework.reportKind(run.report!!)); assertEquals("automatic refresh", VpnFramework.reportKind(auto.report!!))
+        // every bound row says it too
+        VpnFramework.evaluate(d, run).filter { it.row.eval == "report_field" }.forEach { assertTrue(it.id, it.evidence.endsWith("read by a Run at $at")) }
+        VpnFramework.evaluate(d, auto).filter { it.row.eval == "report_field" }.forEach { assertTrue(it.id, it.evidence.endsWith("read by an automatic refresh at $at")) }
+        assertTrue(VpnFramework.reportLine(d, run).contains("automatic at most every 60s, a Run always (two within 5s are one)"))
     }
 }
