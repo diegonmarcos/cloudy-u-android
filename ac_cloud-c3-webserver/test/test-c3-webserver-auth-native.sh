@@ -47,6 +47,6 @@ mutate "api Auth tab dropped"     build.json '"id": "auth",
 mutate "sshd Doors dropped"       build.json '"id": "doors"' '"id": "doorz"'
 mutate "sshd Auth route unserved" server/src/app.rs '"/__app__/api/sub/sshd-auth"' '"/__app__/api/sub/sshd-gone"'
 mutate "Shell not opening SshdSection" "$K/Shell.kt" 'SshdSection(page)' 'SshdPage()'
-mutate "SshdSection no Auth"      "$K/SshdPage.kt" 'else -> AuthSubPage("sshd")' 'else -> SshdPage()'
+mutate "SshdSection no Auth"      "$K/SshdPage.kt" 'Decl.PAGE_SSHD_AUTH -> AuthSubPage("sshd")' 'Decl.PAGE_SSHD_AUTH -> SshdPage()'
 mutate "no 5 s refresh"           "$K/PagesPage.kt" 'delay(5000)' 'delay(5000000)'
 [ "$FAILURES" -eq 0 ] && { echo "test-c3-webserver-auth-native: all green"; exit 0; } || { echo "test-c3-webserver-auth-native: $FAILURES FAILED"; exit 1; }

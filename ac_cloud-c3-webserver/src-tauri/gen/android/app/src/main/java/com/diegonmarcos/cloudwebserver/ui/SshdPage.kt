@@ -30,7 +30,7 @@ import org.json.JSONObject
 /** #2006 SSHd = Doors (the door list, unchanged, the default) | Auth (build.json::subpages tab sshd: layers + connected sessions). */
 @Composable
 fun SshdSection(page: String?) {
-    when (page) { Decl.PAGE_DOORS, null -> SshdPage(); else -> AuthSubPage("sshd") }
+    when (page) { Decl.PAGE_DOORS, null -> SshdPage(); Decl.PAGE_SSHD_AUTH -> AuthSubPage("sshd"); else -> SshdPage() }
 }
 
 @Composable
