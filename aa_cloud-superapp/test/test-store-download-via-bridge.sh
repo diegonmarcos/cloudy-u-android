@@ -67,7 +67,7 @@ grep -q 'DnsResolver.getInstance().rawQuery(network, q, DnsResolver.FLAG_EMPTY' 
   && ok "an Android route is DnsResolver.rawQuery ON THAT Network (the query bytes as they came)" \
   || bad "the Android route does not hand the raw query to DnsResolver on the route's Network"
 grep -q 'if (r.servers.isEmpty()) android(q, r.network)' "$BRIDGE" \
-  && grep -q 'forward(q, s, r.network)' "$BRIDGE" \
+  && grep -q 'exchange(q, s, r.network)' "$BRIDGE" \
   && ok "a route with servers forwards the raw query to them; one without asks Android" \
   || bad "the walk does not split Android routes from server routes"
 grep -q 'if (a != null && DnsWire.rcode(a) in DEFINITIVE)' "$BRIDGE" \
@@ -122,7 +122,8 @@ grep -q 'routes = { name -> com.diegonmarcos.superapp.network.FleetDns.bridgeRou
 grep -q 'fun bridgeRoutes(ctx: Context, name: String): List<FleetDnsBridge.Route>' "$FLEETDNS" \
   && grep -q 'servers.isEmpty() -> FleetDnsBridge.mirror(label)' "$FLEETDNS" \
   && grep -q 'up && fleet.isNotEmpty() && isMeshName(decl, name) ->' "$FLEETDNS" \
-  && grep -q 'upstreamsFor(decl, name, up, promised(decl, p.preset, p.fallbacks, p.chosen, fleet, up), fleet)' "$FLEETDNS" \
+  && grep -q 'val servers = queryPlan(decl, name, up, health.healthy, p.preset, p.fallbacks, p.chosen, fleet)' "$FLEETDNS" \
+  && grep -q 'FleetDnsBridge.Route("$label $it", listOf(it), mesh = true, timeoutMs = decl.meshTimeoutMs)' "$FLEETDNS" \
   && ok "FleetDns.bridgeRoutes: the promised servers (fleet first for a mesh name while the mesh is up), else Mirror" \
   || bad "FleetDns.bridgeRoutes does not derive the routes from the preset"
 grep -q 'FleetDnsBridge.resolve(name)' "$FRAG" && ! grep -q 'InetAddress.getAllByName' "$FRAG" \
@@ -149,12 +150,12 @@ grep -q 'AppDebugServer.route("sysdns"' "$OVERVIEW" && grep -q 'JSONObject(Fleet
   || bad "the bridge's state is not on the debug API / the DNS page"
 
 echo "== B5: retry with backoff, a cap on in-flight queries, a TTL cache, the tries in the message =="
-grep -q 'const val TRIES_PER_ROUTE = 2' "$BRIDGE" && grep -q 'for (attempt in 1..TRIES_PER_ROUTE)' "$BRIDGE" \
+grep -q 'const val TRIES_PER_ROUTE = 2' "$BRIDGE" && grep -q 'for (attempt in 1..(if (r.timeoutMs > 0) 1 else TRIES_PER_ROUTE))' "$BRIDGE" \
   && grep -q 'if (attempt > 1) Thread.sleep(BACKOFF_MS \* (attempt - 1))' "$BRIDGE" \
-  && ok "each route is asked TRIES_PER_ROUTE times with a growing backoff before the next route" \
+  && ok "each route is asked TRIES_PER_ROUTE times with a growing backoff before the next route (#1979: a mesh route with its own short timeout is asked once)" \
   || bad "a route gets one shot: a dropped UDP answer on mobile data is a miss"
-awk '/private fun walk\(/,/^    }$/' "$BRIDGE" | grep -q 'for (r in runCatching { routes(name) }' \
-  && awk '/for \(r in runCatching \{ routes\(name\) \}/,/^        }$/' "$BRIDGE" | grep -q 'for (attempt in 1..TRIES_PER_ROUTE)' \
+awk '/fun walk\(q: ByteArray\)/,/^    }$/' "$BRIDGE" | grep -q 'for (r in runCatching { routes(name) }' \
+  && awk '/for \(r in runCatching \{ routes\(name\) \}/,/^        }$/' "$BRIDGE" | grep -q 'for (attempt in 1..(if (r.timeoutMs > 0) 1 else TRIES_PER_ROUTE))' \
   && ok "the retry loop sits INSIDE the route loop: the first route is retried before the second is tried" \
   || bad "the retries are not per route"
 grep -q 'private val inFlight = Semaphore(MAX_IN_FLIGHT, true)' "$BRIDGE" && grep -q 'const val MAX_IN_FLIGHT = 4' "$BRIDGE" \
@@ -167,7 +168,7 @@ grep -q 'const val MIN_TTL_MS = 60_000L' "$BRIDGE" \
   && grep -q 'if (DnsWire.rcode(a) == 0 && DnsWire.addresses(a).isNotEmpty())' "$BRIDGE" \
   && ok "a positive answer (NOERROR with addresses) is cached for max(TTL, 60 s); NXDOMAIN and misses are not" \
   || bad "positive answers are not cached for their TTL"
-awk '/private fun walk\(/,/^    }$/' "$BRIDGE" | grep -q 'cache\[key\]?.let { c -> if (c.until > System.currentTimeMillis()) { cached++; return c.answer }' \
+awk '/fun walk\(q: ByteArray\)/,/^    }$/' "$BRIDGE" | grep -q 'cache\[key\]?.let { c -> if (c.until > System.currentTimeMillis()) { cached++; return c.answer }' \
   && grep -q 'val key = "$name/${DnsWire.qtype(q)}"' "$BRIDGE" \
   && ok "the cache is consulted before any route, per (name, qtype), and an expired entry is dropped" \
   || bad "the walk does not serve from the cache first"
