@@ -23,6 +23,8 @@ object LnktreeCache {
     val config: LnktreeCacheConfig get() = LnktreeCacheConfig.baked
 
     @Volatile private var store: LnktreeCacheStore? = null
+    /** #2038 E the store if this process opened it already (never opens it: opening sweeps the disk). */
+    fun opened(): LnktreeCacheStore? = store
     fun store(ctx: Context): LnktreeCacheStore =
         store ?: synchronized(this) { store ?: LnktreeCacheStore(File(ctx.applicationContext.cacheDir, "lnktree-cache")).also { st -> st.onWipe = { w -> android.util.Log.i("CloudMeWeb", "CACHE_WIPE $w at ${Throwable().stackTrace.drop(2).take(7).joinToString(" < ") { it.className.substringAfterLast('.') + '.' + it.methodName }}") }
             // #1957 a copy taken under another cache_version (before a site fix) is never painted: wiped once, refilled by the startup job
@@ -230,6 +232,8 @@ object LnktreePrefetchScheduler {
         LnktreeSw.install(ctx)
         // #2028 site storage counts as cache: an origin over its declared cap is cleared, a while after start so it never competes with the first page
         if (trigger == "start" && cfg.siteStorageMaxBytes > 0) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ SiteStorage.enforce(cfg) }, SITE_STORAGE_DELAY_MS)
+        // #2038 E the WebView's own HTTP cache holds a second copy of what the page cache stores: over its declared cap it is cleared, after the first page too
+        if (trigger == "start" && cfg.webHttpCacheMaxBytes > 0) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ WebHttpCache.enforce(ctx, cfg.webHttpCacheMaxBytes) }, SITE_STORAGE_DELAY_MS)
         if (!cfg.backgroundEnabled) return   // #2028 no background declaration = no background job
         // #2038 3a under Lazy load (no page set to Prefetch on Wi-Fi) there is no background job: one left from before is cancelled
         if (!LoadPolicy.current(ctx).anyBackground) { cancel(ctx); return }

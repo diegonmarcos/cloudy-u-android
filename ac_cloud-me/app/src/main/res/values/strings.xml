@@ -71,4 +71,18 @@
     <string name="cache_load_page">Load</string>
     <string name="cache_load_follow">Follow the app (%1$s)</string>
     <string name="cache_load_saved">Load policy: %1$s</string>
+    <!-- #2038 E Configs > Cache & Data: Cache above the declared set -->
+    <string name="cache_extra_title">Cache above the declared set</string>
+    <string name="cache_extra_help">A stored page is served from the page cache and never enters the WebView\'s own HTTP cache. A file the copy lacked was downloaded by the WebView too, so its HTTP cache holds a second copy: it has a cap. What an interrupted refetch or write left in the page cache is removed at every start.</string>
+    <string name="cache_extra_webview_cap">WebView HTTP cache cap</string>
+    <string name="cache_extra_webview_cap_value">%1$s, cleared at app start when over it</string>
+    <string name="cache_extra_none">no cap</string>
+    <string name="cache_extra_webview_last">WebView HTTP cache, last check</string>
+    <string name="cache_extra_webview_last_value">%1$s at %2$s: %3$s</string>
+    <string name="cache_extra_not_checked">not checked yet since the app started</string>
+    <string name="cache_extra_leftovers">Leftovers removed at start</string>
+    <string name="cache_extra_leftovers_value">%1$d files, %2$s (%3$s)</string>
+    <string name="cache_extra_leftovers_none">none</string>
+    <string name="cache_extra_clear_webview">Clear WebView HTTP cache</string>
+    <string name="cache_extra_cleared">WebView HTTP cache cleared</string>
 </resources>

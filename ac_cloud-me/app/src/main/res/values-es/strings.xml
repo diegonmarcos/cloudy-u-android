@@ -60,4 +60,18 @@
     <string name="cache_load_page">Carga</string>
     <string name="cache_load_follow">Seguir la app (%1$s)</string>
     <string name="cache_load_saved">Política de carga: %1$s</string>
+    <!-- #2038 E Configs > Caché y datos: caché por encima del conjunto declarado -->
+    <string name="cache_extra_title">Caché por encima del conjunto declarado</string>
+    <string name="cache_extra_help">Una página guardada se sirve desde la caché de páginas y nunca entra en la caché HTTP propia de WebView. Un archivo que faltaba en la copia también lo descargó WebView, así que su caché HTTP guarda una segunda copia: tiene un límite. Lo que dejó en la caché de páginas una recarga o una escritura interrumpida se elimina en cada inicio.</string>
+    <string name="cache_extra_webview_cap">Límite de la caché HTTP de WebView</string>
+    <string name="cache_extra_webview_cap_value">%1$s, se vacía al iniciar la app si lo supera</string>
+    <string name="cache_extra_none">sin límite</string>
+    <string name="cache_extra_webview_last">Caché HTTP de WebView, última comprobación</string>
+    <string name="cache_extra_webview_last_value">%1$s el %2$s: %3$s</string>
+    <string name="cache_extra_not_checked">aún no comprobado desde que se inició la app</string>
+    <string name="cache_extra_leftovers">Restos eliminados al iniciar</string>
+    <string name="cache_extra_leftovers_value">%1$d archivos, %2$s (%3$s)</string>
+    <string name="cache_extra_leftovers_none">ninguno</string>
+    <string name="cache_extra_clear_webview">Vaciar la caché HTTP de WebView</string>
+    <string name="cache_extra_cleared">Caché HTTP de WebView vaciada</string>
 </resources>
