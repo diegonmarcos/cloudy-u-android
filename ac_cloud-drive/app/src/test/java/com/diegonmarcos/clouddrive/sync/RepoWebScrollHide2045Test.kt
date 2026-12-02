@@ -14,7 +14,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import com.diegonmarcos.superapp.bottomnav.ChromeScrollPolicy
 import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
-import com.diegonmarcos.superapp.bottomnav.LocalChromeScrollPolicy
+import com.diegonmarcos.superapp.bottomnav.BottomNavCollapse
+import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -38,7 +39,7 @@ import java.io.File
  * page and comes back on an upward one, like the nav chrome of every other page. The viewer is a full-screen dialog over the app's bars, so
  * it keeps its own chrome collapse and bridges the WebView's scroll to it with libs:bottomnav ChromeWebScroll. The real [RepoWebViewer]
  * runs here; touch and scroll events go through the WebView's own listener slots.
- * Mutations: .github/workflows/webview-chrome-2045-mutation.yml (drive-unbridged, drive-bar-pinned); fleet guard: cloud-android-webview-chrome-guard.py.
+ * Mutations: .github/workflows/webview-chrome-2045-mutation.yml (drive-unbridged, drive-bar-pinned, drive-no-restore); fleet guard: cloud-android-webview-chrome-guard.py.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-mdpi")
@@ -103,8 +104,9 @@ class RepoWebScrollHide2045Test {
     private fun bars() = compose.onAllNodesWithTag(RepoWebMenu.BAR, useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test fun `the repository web viewer hides its bar on a downward scroll and shows it on an upward one`() {
+        val c = BottomNavCollapse().apply { policy = ChromeScrollPolicy.Hide }
         compose.setContent {
-            CompositionLocalProvider(LocalChromeScrollPolicy provides ChromeScrollPolicy.Hide) {
+            CompositionLocalProvider(LocalNavChromeCollapse provides c) {
                 MaterialTheme { RepoWebViewer("https://example.invalid/repo") {} }
             }
         }
@@ -114,8 +116,25 @@ class RepoWebScrollHide2045Test {
         assertEquals("the bar is shown at rest", 1, bars())
         readDown(w)
         assertEquals("a downward scroll hides the bar", 0, bars())
+        assertTrue("the shell's chrome is hidden with it", c.hidden)
         readUp(w)
         assertEquals("an upward scroll brings the bar back", 1, bars())
+    }
+
+    @Test fun `closing the viewer gives the app its chrome back`() {
+        val c = BottomNavCollapse().apply { policy = ChromeScrollPolicy.Hide }
+        val open = androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent {
+            CompositionLocalProvider(LocalNavChromeCollapse provides c) {
+                MaterialTheme { if (open.value) RepoWebViewer("https://example.invalid/repo") { open.value = false } }
+            }
+        }
+        compose.waitForIdle()
+        readDown(web())
+        assertTrue("reading down in the viewer hid the chrome", c.hidden)
+        compose.runOnUiThread { open.value = false }
+        compose.waitForIdle()
+        assertFalse("the app's bars are back once the viewer is closed", c.collapsed)
     }
 
     @Test fun `the viewer never sets a listener over the bridge`() {

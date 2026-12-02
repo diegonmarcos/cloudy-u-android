@@ -22,12 +22,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
+import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
@@ -72,6 +75,11 @@ data class ServedPageLabels(
  * empty window colour. The page draws on [background] (the app's surface, never black), with a loading state until the main
  * frame has finished and an error state with Retry when it fails. The viewport is the page's own meta viewport at scale 1
  * ([applyServedViewport]). The view takes no window insets: the host already placed it between its bars.
+ *
+ * #2045 the page's scroll feeds the shell's ONE chrome collapse (LocalNavChromeCollapse): the bars hide reading down and come back reading
+ * up, as on every other page of the fleet. libs:bottomnav ChromeWebScroll bridges the WebView (and a render-process recovery's fresh one)
+ * before the first load and on every composition, its inner-scroller reporter goes in each time the page is shown, and a newly served
+ * file opens with the chrome in full. Never setOnTouchListener / setOnScrollChangeListener on the WebView: the bridge holds both slots.
  */
 @Composable
 fun ServedPage(
@@ -88,16 +96,20 @@ fun ServedPage(
     DisposableEffect(server) { onDispose { server.close() } }
     var state by remember(server) { mutableStateOf<ServedState>(if (server.isRunning) ServedState.Loading else ServedState.Failed(labels.serverDown)) }
     val web = remember(server) { arrayOfNulls<WebView>(1) }
+    val collapse = LocalNavChromeCollapse.current
+    LaunchedEffect(file) { collapse?.restore() }
     Box(modifier.fillMaxSize().background(background).testTag(ServedPageTags.FRAME)) {
         if (server.isRunning) {
             AndroidView(
                 modifier = Modifier.fillMaxSize().testTag(ServedPageTags.WEB),
                 factory = { ctx ->
-                    servedWebView(ctx, background.toArgb(), onState = { state = it; if (it == ServedState.Shown) web[0]?.let { v -> runCatching { onPageShown(v) } } }, onView = { web[0] = it }).apply {
+                    servedWebView(ctx, background.toArgb(), onState = { state = it; if (it == ServedState.Shown) web[0]?.let { v -> ChromeWebScroll.inject(v); runCatching { onPageShown(v) } } },
+                        onView = { web[0] = it; ChromeWebScroll.attach(it, collapse) }).apply {
                         runCatching { onWebView(this) }
                         runCatching { loadUrl(server.url(file.name)) }.onFailure { state = ServedState.Failed(it.message ?: it.javaClass.simpleName) }
                     }
                 },
+                update = { ChromeWebScroll.attach(web[0] ?: it, collapse) },
                 onRelease = { runCatching { it.stopLoading(); it.destroy() } },
             )
         }

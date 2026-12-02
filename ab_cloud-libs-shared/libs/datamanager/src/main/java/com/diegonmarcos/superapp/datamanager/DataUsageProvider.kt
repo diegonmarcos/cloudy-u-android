@@ -241,6 +241,21 @@ object DataUsageProvider {
         }.getOrDefault(emptyList())
     }
 
+    /** #2032 one active subscription as the Source filter names it: physical SIM or eSIM profile ([embedded]). */
+    data class Sub(val subId: Int, val slot: Int, val carrier: String, val embedded: Boolean)
+
+    /** #2032 the active subscriptions with their embedded flag, by slot; empty without READ_PHONE_STATE or a SIM. */
+    fun subscriptionInfos(ctx: Context): List<Sub> {
+        if (!hasPhoneState(ctx)) return emptyList()
+        val sm = ctx.getSystemService(android.telephony.SubscriptionManager::class.java) ?: return emptyList()
+        return runCatching {
+            sm.activeSubscriptionInfoList.orEmpty().map {
+                Sub(it.subscriptionId, it.simSlotIndex, it.carrierName?.toString().orEmpty(),
+                    android.os.Build.VERSION.SDK_INT >= 28 && it.isEmbedded)
+            }.sortedBy { it.slot }
+        }.getOrDefault(emptyList())
+    }
+
     /**
      * Mobile usage split per subscription.
      *

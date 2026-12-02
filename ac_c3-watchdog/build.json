@@ -54,6 +54,7 @@
       "ui_asset": "c3-watchdog-app.html"
     }
   },
+  "tests": {"_doc": "#2045 read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds: the JVM suite in app/src/test (the dashboard's hide-on-scroll test, Robolectric), through build.sh test.", "unit": {"task": ":app:testDebugUnitTest", "enabled": true}},
   "android": {
     "application_id": "com.diegonmarcos.watchdog",
     "compile_sdk": 36,

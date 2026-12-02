@@ -274,7 +274,8 @@ step_dev() {
   in_nix adb shell am start -n "$(_release_var '.android.application_id')/$APP_MAIN"
 }
 
-step_test()       { log "Test: JVM unit tests"; in_nix gradle test; }
+# #2045 the task build.json::tests.unit.task declares (the engine's unit phase calls `build.sh test`), else every module's `test`
+step_test()       { local t; t="$(_release_var '.tests.unit.task')"; log "Test: JVM unit tests (${t:-test})"; in_nix gradle "${t:-test}"; }
 step_instrument() {
   # connectedAndroidTest builds the debug + androidTest APKs, so it needs the
   # same signing + ABI resolution as step_build (engine bug, fixed 2026-07-10:

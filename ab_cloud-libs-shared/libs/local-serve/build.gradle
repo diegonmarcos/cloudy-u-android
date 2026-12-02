@@ -29,6 +29,7 @@ android {
     testOptions {
         unitTests {
             returnDefaultValues = true
+            includeAndroidResources = true
             all {
                 testLogging {
                     events 'failed'
@@ -57,6 +58,12 @@ dependencies {
     implementation 'androidx.compose.material3:material3'
 
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
+    // #2045 the served page's scroll feeds the shell's one chrome collapse (ChromeWebScroll, LocalNavChromeCollapse)
+    implementation project(':libs:bottomnav')
 
     testImplementation 'junit:junit:4.13.2'
+    // #2045 ServedPageScrollHide2045Test renders the real ServedPage under Robolectric (the libs:bottomnav test stack)
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+    testImplementation platform('androidx.compose:compose-bom:2025.11.01')
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
 }
