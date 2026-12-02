@@ -160,6 +160,9 @@ android {
         // Never a strings.xml literal: that copy said "Cloud Browser" while
         // the fleet, the store and every roster said cloud-browser.
         resValue "string", "app_name", buildJson.display_name
+        // English is the fleet's base language (1_cicd/src/i18n-policy.json): the app comes up in English whatever the phone asks
+        // for. The Spanish strings in values-es/ are kept in the source for the day the filter is widened.
+        resConfigs "en"
         applicationId 'com.diegonmarcos.cloudstore'
         minSdk 26
         targetSdk 35

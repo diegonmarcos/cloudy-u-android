@@ -36,12 +36,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.appstore.StoreDensity
 import com.diegonmarcos.superapp.torrent.EngineState
+import com.diegonmarcos.superapp.torrent.NetClass
 import com.diegonmarcos.superapp.torrent.TorrentEngine
 import com.diegonmarcos.superapp.torrent.TorrentEngines
 import com.diegonmarcos.superapp.torrent.TorrentFormat
@@ -64,6 +66,10 @@ object TorrentTags {
     const val ACTIVE = "torrent:active"
     const val COMPLETED = "torrent:completed"
     const val OFFLINE = "torrent:offline"
+    /** #2039 the network rule, always shown, and the banner while torrents wait for unmetered Wi-Fi. */
+    const val RULE = "torrent:rule"
+    const val WAITING = "torrent:waiting"
+    fun held(id: String) = "torrent:held:$id"
     /** #1790 the sentence the last add / import said. */
     const val NOTE = "torrent:note"
     const val PAUSE_ALL = "torrent:pause-all"
@@ -99,6 +105,8 @@ internal fun online(ctx: Context): Boolean = runCatching {
  * BitTorrent engine is libs:torrent; this page only polls [TorrentEngine.refresh] about once a second while it is shown (the engine's
  * own ticker applies the seeding policy while it is not). The engine being unavailable, no network, an unusable folder and the
  * session's last complaint about a torrent (tracker, web seed, file) are each said in words.
+ * #2039 opening this page starts nothing: the session opens when the user adds or resumes a torrent, on unmetered Wi-Fi only. The
+ * rule is written on the page, and while torrents wait for such a network the page says so (banner and row).
  * #1790 the suggested-torrent list (the #1681 catalogue section) was removed from this page at the owner's order; the catalogue data,
  * Search > Torrent's recommendations and Configs > Torrent's own entries are untouched.
  */
@@ -110,6 +118,7 @@ fun TorrentPage() {
     var list by remember { mutableStateOf<List<TorrentStatus>>(emptyList()) }
     var engineState by remember { mutableStateOf<EngineState>(torrents.state) }
     var net by remember { mutableStateOf(true) }
+    var waiting by remember { mutableStateOf<NetClass?>(null) }
     var magnet by remember { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
     var armed by remember { mutableStateOf<String?>(null) }
@@ -118,6 +127,7 @@ fun TorrentPage() {
         while (true) {
             list = withContext(Dispatchers.IO) { torrents.refresh() }
             engineState = torrents.state
+            waiting = withContext(Dispatchers.IO) { torrents.waitingOn() }
             net = online(ctx)
             delay(1_000)
         }
@@ -150,6 +160,11 @@ fun TorrentPage() {
                 }
                 note?.let { Text(it, Modifier.testTag(TorrentTags.NOTE), fontSize = StoreDensity.T_CAPTION.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 StatusLine(ctx, torrents, engineState, net, list)
+                Text(stringResource(R.string.torrent_rule_line), Modifier.testTag(TorrentTags.RULE), fontSize = StoreDensity.T_MICRO.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                waiting?.let { w ->
+                    Text(stringResource(if (w == NetClass.NONE) R.string.torrent_waiting_none else R.string.torrent_waiting_metered),
+                        Modifier.testTag(TorrentTags.WAITING), fontSize = StoreDensity.T_CAPTION.sp, color = Color(0xFFF6AD55))
+                }
             }
         }
         item {
@@ -206,6 +221,7 @@ private fun TorrentRow(ctx: Context, torrents: TorrentEngine, t: TorrentStatus, 
         }
         if (!t.finished) TorrentBar(t.progress)
         Text(TorrentFormat.line(t), fontSize = StoreDensity.T_CAPTION.sp, color = if (bad) Color(0xFFF56565) else Color(0x99FFFFFF))
+        if (t.held) Text(stringResource(R.string.torrent_row_waiting), Modifier.testTag(TorrentTags.held(t.id)), fontSize = StoreDensity.T_CAPTION.sp, color = Color(0xFFF6AD55))
         if (t.error != null) Text(t.error!!, fontSize = StoreDensity.T_CAPTION.sp, color = Color(0xFFF56565))
         if (t.error == null && !t.finished && t.note != null) Text(t.note!!, Modifier.testTag(TorrentTags.note(t.id)), fontSize = StoreDensity.T_MICRO.sp, color = Color(0xFFF6AD55), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(t.savePath, fontSize = StoreDensity.T_MICRO.sp, color = Color(0x66FFFFFF), maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -69,6 +69,13 @@ class TorrentPagesTest {
     }
 
     @Test fun `the Torrent page draws the add bar, both lists and says the engine is unavailable on this device`() {
+        // #2039 opening the page starts nothing; the session is asked for by a user add, on unmetered Wi-Fi. On the JVM that add finds
+        // no libtorrent, which is the degraded state this test draws.
+        com.diegonmarcos.superapp.torrent.TorrentEngines.get(RuntimeEnvironment.getApplication()).also {
+            it.networkProbe = null; it.setNetwork(com.diegonmarcos.superapp.torrent.NetClass.UNMETERED)
+            it.refresh().forEach { t -> it.remove(t.id) }   // the engine is one per JVM: another test may have left an entry
+            assertTrue(it.addMagnet("magnet:?xt=urn:btih:${"ab".repeat(20)}&dn=x") is com.diegonmarcos.superapp.torrent.AddResult.Unavailable)
+        }
         compose.setContent { KitDenseMaterial(darkColorScheme()) { Surface(Modifier.fillMaxSize()) { TorrentPage() } } }
         compose.waitUntil(15_000) { compose.onAllNodesWithTagCount(TorrentTags.TOTALS) > 0 }
         for (tag in listOf(TorrentTags.PAGE, TorrentTags.MAGNET_FIELD, TorrentTags.ADD, TorrentTags.IMPORT, TorrentTags.ACTIVE, TorrentTags.COMPLETED, TorrentTags.TOTALS))
@@ -78,6 +85,25 @@ class TorrentPagesTest {
         // no libtorrent on the JVM: a sentence, not a crash
         compose.waitUntil(15_000) { compose.onAllNodesWithTagCount(TorrentTags.STATUS) > 0 }
         compose.onNodeWithTag(TorrentTags.STATUS, useUnmergedTree = true).assertTextContains("BitTorrent engine unavailable", substring = true)
+        // #2039 the rule is written on the page
+        compose.onNodeWithTag(TorrentTags.RULE, useUnmergedTree = true).assertTextContains("only on unmetered Wi-Fi", substring = true)
+    }
+
+    /** #2039 Configs > Torrent: seeding ships off with a ratio and a time limit, the network rule is stated, the bytes are shown. */
+    @Test fun `Configs Torrent shows seeding off with its limits, the network rule and the byte counters`() {
+        val app = RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("libs_torrent", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        val settings = com.diegonmarcos.superapp.torrent.PrefsSettings(app)
+        assertFalse("seeding is off until the user turns it on", settings.seedAfterComplete)
+        assertEquals(1f, settings.seedRatioLimit, 0f); assertEquals(60, settings.seedTimeLimitMin)
+        // a value the old default-on key holds is not an opt-in
+        app.getSharedPreferences("libs_torrent", android.content.Context.MODE_PRIVATE).edit().putBoolean("seed_after_complete", true).commit()
+        assertFalse(settings.seedAfterComplete)
+        showConfigs()
+        for (tag in listOf(TorrentConfigTags.SEED, TorrentConfigTags.NETWORK, TorrentConfigTags.DATA, TorrentConfigTags.DATA_UNMETERED, TorrentConfigTags.DATA_OTHER,
+            TorrentConfigTags.DATA_SINCE, TorrentConfigTags.DATA_RESET) + listOf(0, 30, 60, 180, 720).map { TorrentConfigTags.seedTime(it) }) tagged(tag).assertExists()
+        tagged(TorrentConfigTags.DATA_UNMETERED).assertTextContains("On unmetered Wi-Fi", substring = true)
+        tagged(TorrentConfigTags.DATA_OTHER).assertTextContains("On any other network", substring = true)
     }
 
     @Test fun `Configs Torrent shows the default folder, the drive choice, the import and the grant`() {

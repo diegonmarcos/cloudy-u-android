@@ -30,7 +30,7 @@ class TorrentDownloadPathTest {
         settings = MemorySettings(TorrentPaths.defaultDir(downloads)); store = MemoryStore()
     }
 
-    private fun engine(b: FakeBackend) = TorrentEngine(b, store, settings, keep, { now++ })
+    private fun engine(b: FakeBackend) = TorrentEngine(b, store, settings, keep, { now++ }).also { it.setNetwork(NetClass.UNMETERED) }
     private val defaultDir get() = File(downloads, "Cloudy-store/Torrent")
 
     @Test fun aMagnetHitReachesTheSessionWithTheDefaultFolderCreatedAndStartedRunning() {
@@ -70,9 +70,9 @@ class TorrentDownloadPathTest {
         assertEquals(defaultDir.path, seen.dir.path); assertTrue(seen.isDir && seen.writable)
         assertTrue("the session reads the kept copy, which is the fetched bytes", seen.file!!.isFile && seen.file!!.parentFile == keep)
         assertArrayEquals(bytes, seen.file!!.readBytes())
-        // a restart re-adds from the kept copy and the entry still points at the same folder
+        // after a restart the user's Resume (#2039: nothing runs on its own) re-adds from the kept copy, in the same folder
         val b2 = FakeBackend(startsPaused = true)
-        engine(b2).start()
+        engine(b2).also { it.start(); assertTrue(b2.adds.isEmpty()); it.resume(id!!) }
         assertEquals(seen.file, b2.adds.single().file); assertEquals(defaultDir.path, b2.adds.single().dir.path)
         assertTrue(b2.calls.contains("resume:$id"))
     }
@@ -92,8 +92,8 @@ class TorrentDownloadPathTest {
         val drive = tmp.newFolder("drive")
         settings.saveDir = File(drive, "Torrents")
         val b2 = FakeBackend()
-        val e2 = engine(b2); e2.start()
-        assertEquals("a restart does not move a running download", defaultDir.path, b2.adds.single().dir.path)
+        val e2 = engine(b2); e2.resume(h)
+        assertEquals("a restart does not move a download", defaultDir.path, b2.adds.single().dir.path)
         // a new add uses the new folder, created on demand
         e2.addMagnet("magnet:?xt=urn:btih:${"ab".repeat(20)}")
         assertEquals(File(drive, "Torrents").path, b2.adds.last().dir.path); assertTrue(b2.adds.last().isDir)
@@ -111,12 +111,11 @@ class TorrentDownloadPathTest {
         // after a restart libtorrent holds the magnet paused with no metadata: total 0
         val b2 = FakeBackend()
         val e2 = engine(b2); e2.start()
-        b2.raw[h] = b2.raw.getValue(h).copy(totalBytes = 0)
         val s = e2.refresh().single()
         assertEquals(TorrentState.COMPLETED, s.state)
         assertEquals(4_000L, s.totalBytes); assertEquals(4_000L, s.doneBytes); assertEquals(1f, s.progress, 0f)
-        assertTrue("a finished torrent that is not seeding is re-added paused", b2.calls.contains("addMagnet:$h:${defaultDir.path}:true"))
-        assertFalse(b2.calls.contains("resume:$h"))
+        assertFalse("#2039 a finished torrent that is not seeding opens no session at all", b2.started)
+        assertTrue(b2.calls.isEmpty())
     }
 
     @Test fun anOldListWithoutASizeStillLoads() {

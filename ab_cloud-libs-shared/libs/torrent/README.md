@@ -13,6 +13,14 @@ The fleet's BitTorrent engine, as code only (no assets, no resources, no BuildCo
   `start()` / `stop()` / `startPolling()`; `addMagnet(uri)`, `addTorrentFile(file)`, `addTorrentBytes(label, bytes)` -> `AddResult`;
   `refresh()` -> `List<TorrentStatus>` (state, progress, rates, seeds, peers, uploaded, save path); `pause` / `resume` / `remove(id, deleteFiles)`;
   `setSeeding(id, on)`; `settings.saveDir` (default `Downloads/Cloudy-store/Torrent`, created if missing), `settings.seedAfterComplete`, `settings.seedRatioLimit`.
+- **Data rule** (#2039): the session never runs on its own. A process start opens nothing and loads every torrent that was still running as
+  paused; the session opens only for a torrent the user added or resumed, and only while the active network is unmetered (`TorrentNet.read`:
+  NOT_METERED and not `isActiveNetworkMetered`; anything else, or a network that cannot be read, is metered). On any other network the session is
+  closed (no socket) and the torrents are `held`; it reopens on unmetered Wi-Fi. It also closes as soon as nothing is meant to run. Seeding is off by
+  default (`settings.seedAfterComplete`, new preference key `seed_opt_in`; an older list's `seed` flag is ignored) and, when on, stops at
+  `settings.seedRatioLimit` (default 1) or `settings.seedTimeLimitMin` (default 60), whichever comes first. `bytes()` returns what the session has
+  moved, by kind of network, kept in `torrent/bytes.json`; `halt()` pauses everything and closes the session (the host calls it when its
+  notification goes). Tests: `TorrentDataRuleTest`; mutation runs: `store-torrent-2039-mutation.yml`.
 - **Seam**: `TorrentBackend` is the only thing the engine knows of the session; `LibtorrentBackend` is the one class that names native types; it also keeps the session's last tracker / web seed / file complaint per torrent (`TorrentStatus.note`) and logs alerts under the `CloudTorrent` tag.
   The tests run the engine against a fake backend (no peers, no `.so`).
 - **Search**: `TorrentIndexers.all` is the declared source list (The Pirate Bay API, YTS, Internet Archive). A source is an object with a `searchUrl`

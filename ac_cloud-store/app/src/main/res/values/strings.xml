@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloud Store's own strings. The app name is NOT here: it is build.json::name through resValue (app/build.gradle). -->
+<resources>
+    <!-- #2039 the torrent data rule: where it runs, what it waits for, what it has moved -->
+    <string name="torrent_rule_line">Torrents run only after you start them and only on unmetered Wi-Fi. Nothing is transferred on mobile data, on a hotspot or metered Wi-Fi, or at app start.</string>
+    <string name="torrent_waiting_metered">Paused: this network is metered (mobile data, a hotspot or metered Wi-Fi). Transfers continue by themselves on unmetered Wi-Fi.</string>
+    <string name="torrent_waiting_none">Paused: no network. Transfers continue by themselves on unmetered Wi-Fi.</string>
+    <string name="torrent_row_waiting">Waiting for unmetered Wi-Fi</string>
+    <string name="torrent_note_waiting">%1$d waiting for unmetered Wi-Fi</string>
+    <string name="torrent_note_seeding">%1$d seeding · ↑ %2$s</string>
+    <string name="torrent_cfg_seed_body">Off by default. When on, a finished torrent keeps uploading, on unmetered Wi-Fi only, until it reaches the ratio or the time limit below. Each torrent has its own switch on the Torrent page.</string>
+    <string name="torrent_cfg_ratio_label">Stop seeding at this upload/download ratio:</string>
+    <string name="torrent_cfg_ratio_none">0 (no ratio limit)</string>
+    <string name="torrent_cfg_time_label">Stop seeding a torrent after this long (whichever limit comes first):</string>
+    <string name="torrent_cfg_time_none">No time limit</string>
+    <string name="torrent_cfg_time_30m">30 min</string>
+    <string name="torrent_cfg_time_1h">1 h</string>
+    <string name="torrent_cfg_time_3h">3 h</string>
+    <string name="torrent_cfg_time_12h">12 h</string>
+    <string name="torrent_cfg_net_title">Network rule</string>
+    <string name="torrent_cfg_net_unmetered">Now: unmetered Wi-Fi. Torrents you start can run.</string>
+    <string name="torrent_cfg_net_metered">Now: a metered network. Nothing is transferred; started torrents wait.</string>
+    <string name="torrent_cfg_net_none">Now: no network. Started torrents wait.</string>
+    <string name="torrent_cfg_data_title">Data use</string>
+    <string name="torrent_cfg_data_sub">What the BitTorrent session has downloaded and uploaded, counted by the engine.</string>
+    <string name="torrent_cfg_data_unmetered">On unmetered Wi-Fi: ↓ %1$s · ↑ %2$s</string>
+    <string name="torrent_cfg_data_other">On any other network: ↓ %1$s · ↑ %2$s</string>
+    <string name="torrent_cfg_data_other_note">The session is closed on those networks; this is what crossed before the change was noticed.</string>
+    <string name="torrent_cfg_data_since">Counted since %1$s</string>
+    <string name="torrent_cfg_data_none">Nothing counted yet.</string>
+    <string name="torrent_cfg_data_reset">Reset counters</string>
+    <string name="torrent_cfg_engine_stopped">BitTorrent engine stopped. It runs only while a torrent you started is transferring on unmetered Wi-Fi.</string>
+</resources>
