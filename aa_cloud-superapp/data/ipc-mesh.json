@@ -327,7 +327,6 @@
      "lib-feed",
      "lib-fleetconfig",
      "lib-gh",
-     "lib-json-canvas",
      "lib-ml-l-image-mlkit",
      "lib-ml-l-sound-yamnet",
      "lib-mounts-engine",
@@ -568,7 +567,6 @@
      "lib-feed",
      "lib-fleetconfig",
      "lib-gh",
-     "lib-json-canvas",
      "lib-ml-l-image-mlkit",
      "lib-ml-l-sound-yamnet",
      "lib-mounts-engine",
@@ -710,7 +708,6 @@
      "lib-feed",
      "lib-fleetconfig",
      "lib-gh",
-     "lib-json-canvas",
      "lib-ml-l-image-mlkit",
      "lib-ml-l-sound-yamnet",
      "lib-mounts-engine",
@@ -1379,7 +1376,6 @@
       "lib-feed",
       "lib-fleetconfig",
       "lib-gh",
-      "lib-json-canvas",
       "lib-ml-l-image-mlkit",
       "lib-ml-l-sound-yamnet",
       "lib-mounts-engine",
@@ -1587,7 +1583,6 @@
       "lib-feed",
       "lib-fleetconfig",
       "lib-gh",
-      "lib-json-canvas",
       "lib-ml-l-image-mlkit",
       "lib-ml-l-sound-yamnet",
       "lib-mounts-engine",
@@ -3136,7 +3131,6 @@
       "lib-feed",
       "lib-fleetconfig",
       "lib-gh",
-      "lib-json-canvas",
       "lib-ml-l-image-mlkit",
       "lib-ml-l-sound-yamnet",
       "lib-mounts-engine",
@@ -3834,20 +3828,6 @@
     "devtools",
     "fleetconfig-model",
     "gh"
-   ],
-   "endpoints": []
-  },
-  {
-   "id": "lib-json-canvas",
-   "pkg": "com.diegonmarcos.cloudlib.jsoncanvas",
-   "label": "cloud-lib-json-canvas",
-   "kind": "lib",
-   "dir": "libs:json-canvas",
-   "door": true,
-   "libs": [
-    "core",
-    "devtools",
-    "fleetconfig-model"
    ],
    "endpoints": []
   },
