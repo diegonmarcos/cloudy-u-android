@@ -278,7 +278,10 @@ class MeshReportRouteTest {
         // the class offers no way to read the value back: its public surface is exactly this
         val surface = MeshPosture.Secret::class.java.declaredMethods.filter { java.lang.reflect.Modifier.isPublic(it.modifiers) }.map { it.name }.toSet()
         assertEquals(setOf("getPresent", "fingerprint", "leakedIn", "scrub", "toString"), surface)
-        assertTrue("the value is held in a private field only", MeshPosture.Secret::class.java.declaredFields.all { java.lang.reflect.Modifier.isPrivate(it.modifiers) })
+        // (a field whose name starts with $ is the compiler's own, e.g. Compose's $stable marker: it holds no value of the class)
+        val held = MeshPosture.Secret::class.java.declaredFields.filter { !it.name.startsWith("$") }
+        assertEquals("the value is held in one field", listOf("v"), held.map { it.name })
+        assertTrue("and that field is private", held.all { java.lang.reflect.Modifier.isPrivate(it.modifiers) })
     }
 
     @Test fun `no private key, relay key, pre-shared key or token value can be in the payload`() {
