@@ -209,6 +209,7 @@
       "file-editor": "Full text editor: undo/redo, find/replace, line numbers, syntax colouring, encoding and line-ending aware.",
       "editor-core": "The Editor's shell: browser-like tab strip over the opened files (persisted), an Obsidian-style View | Edit mode per tab, and the data-driven file-type router.",
       "json-viewer": "JSON viewer: collapsible tree, syntax colour, search, copy path and value.",
+      "json-canvas": "JSON Canvas reader: the nodes (text, file, link, group) and edges of a .canvas file drawn as Views (CanvasView, MarkdownLiteView) over its parser and model; Cloud Me's Proj README.canvas view.",
       "torrent": "BitTorrent engine: magnet and .torrent add, progress, pause, resume, remove, seed control, save folder, and the declarative torrent search sources (code only, no data).",
       "headless-browser": "Headless browser for agents (This App engine): off-screen WebView sessions on a VirtualDisplay behind the shared headless-api v1 command API, a signature-permission provider and a loopback listener, with idle-stop, a per-session token and an opt-in DevTools/CDP relay.",
       "log-export": "Every app's log-export IPC door: an exported, signature-permission provider returning its recent logcat and crash ring as JSON, which Cloud-Webserver serves on the mesh as /logs/<app>.",
