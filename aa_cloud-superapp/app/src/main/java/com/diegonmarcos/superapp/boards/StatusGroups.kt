@@ -59,6 +59,13 @@ object StatusGroups {
     private fun Cap(text: String, modifier: Modifier = Modifier, color: Color = INK, bold: Boolean = false) =
         Text(text, modifier, color = color, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace, fontWeight = if (bold) FontWeight.Bold else null)
 
+    /**
+     * Where an ADB group's probe text comes from: the shell channel ([SystemGroups.adb]). One seam for both surfaces (the board
+     * and the dropdown draw these blocks through it), so a test hands both the same probe snapshot instead of racing two
+     * independent live probes.
+     */
+    @Volatile var probeSource: (Context, String) -> String? = { c, probe -> SystemGroups.adb(c, probe) }
+
     /** The declared groups of dropdown [id] (empty when the build declares none). */
     fun groups(id: String): List<DropdownGroup> = StatusBarDecl.declared.dropdown(id)?.groups.orEmpty()
 
@@ -81,7 +88,7 @@ object StatusGroups {
         // #1678 one readiness source: the rows re-read when its verdict flips (a flow, no polling) and on every open.
         val ready by AdbReadiness.state.collectAsState()
         val lines by produceState<List<DdLine>?>(null, g.id, ready.usable) {
-            val probeText = if (g.probe != null) withContext(Dispatchers.IO) { SystemGroups.adb(ctx, g.probe) } else null
+            val probeText = if (g.probe != null) withContext(Dispatchers.IO) { probeSource(ctx, g.probe) } else null
             if (g.source == HEADER) {
                 value = emptyList()
             } else if (g.id == "suspects") {

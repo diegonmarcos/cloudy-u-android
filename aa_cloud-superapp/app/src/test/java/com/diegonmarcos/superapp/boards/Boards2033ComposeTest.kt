@@ -73,8 +73,15 @@ class Boards2033ComposeTest : KitPageHarness() {
     private val ctx get() = ApplicationProvider.getApplicationContext<Application>()
     private val realProvider = DeviceStatusSource.provider
     private val realBattery = BatteryBoardTable.reportSource
+    private val realProbe = StatusGroups.probeSource
 
-    @After fun restore() { DeviceStatusSource.provider = realProvider; BatteryBoardTable.reportSource = realBattery }
+    /**
+     * Both surfaces read ONE snapshot: the ADB probes answer from this fake at once (no channel: "needs ADB" rows), instead of
+     * each surface racing its own live shell probe, which made the board and the dropdown differ by when a probe returned.
+     */
+    @org.junit.Before fun oneProbeSnapshot() { StatusGroups.probeSource = { _, _ -> null } }
+
+    @After fun restore() { DeviceStatusSource.provider = realProvider; BatteryBoardTable.reportSource = realBattery; StatusGroups.probeSource = realProbe }
 
     private class Fake(private val mark: String) : DeviceStatusProvider {
         override fun rows(ctx: android.content.Context, section: String, limit: Int) = listOf(ResRow("Field $section", "$mark-$section"))
@@ -141,16 +148,16 @@ class Boards2033ComposeTest : KitPageHarness() {
 
     @Test fun `T1 the Battery board and the battery dropdown draw the same field ids`() {
         BatteryBoardTable.reportSource = { null }
-        val (board, dd) = bothSurfaces(BoardStatusTags.dropdown(BoardDropdowns.BATTERY) to "batpop:bubble", { waitText("Battery state unavailable") }) { w ->
+        val (board, dd) = bothSurfaces(BoardStatusTags.dropdown(BoardDropdowns.BATTERY) to "batpop:bubble", {
+            waitText("Battery state unavailable")
+            // the since-charge rows come from the (fake, instant) probe snapshot: wait until the surface has drawn them
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("batdd:row:since_charge_apps:0", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        }) { w ->
             if (w == 0) BoardStatusDropdownBody(BoardDropdowns.BATTERY) {} else BatteryBoardTable.Bubble(openStats = {})
         }
         assertTrue(board.containsAll(listOf("battable:title", "battable:stats", "battable:unavailable")))
         assertTrue(board.containsAll(StatusGroups.groups(StatusGroups.BATTERY).map { "batdd:group:${it.id}" }))
-        // the since-charge groups fill their rows from an asynchronous adb probe that each surface starts on its own: the
-        // field ids are the groups, icons and titles; a row / adb link drawn by one surface and still in flight on the other
-        // is the same field arriving late, not a missing one
-        fun fields(ids: Set<String>) = ids.filterNot { it.startsWith("batdd:row:") || it.startsWith("batdd:adblink:") }.toSet()
-        assertEquals(fields(dd), fields(board))
+        assertEquals(dd, board)
     }
 
     @Test fun `T1 the Tasks board and the clock dropdown draw the same field ids`() {
