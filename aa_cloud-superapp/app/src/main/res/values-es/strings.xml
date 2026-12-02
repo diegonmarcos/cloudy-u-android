@@ -667,4 +667,7 @@
     <string name="mesh_cause_cert_trust">Este teléfono no confía en el certificado de la malla: el handshake fue rechazado, o la cadena termina en una CA instalada por el usuario. Renueva o corrige el certificado en el hub (DNS y Caddy); quita la CA de usuario en los ajustes de Android.</string>
     <string name="mesh_pv2fact_private_dns">DNS privado</string>
     <string name="mesh_pv2fact_lockdown">Bloqueo sin VPN</string>
+    <!-- #2036 Notify: la tarjeta en vivo de una alarma que suena o está pospuesta -->
+    <string name="notify_live_alarm_ringing">Alarma sonando</string>
+    <string name="notify_live_alarm_snoozed">Alarma pospuesta</string>
 </resources>

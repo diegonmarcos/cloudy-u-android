@@ -27,11 +27,11 @@ check() { # check <strip.kt> <popup.kt> <meter.kt> <build.json> <table-ui.kt> <s
   [ "$(jq -r '[.home_status_bar.network_table.groups[] | select(.id=="speed") | .columns[] | .unit] | join(",")' "$bj")" = "MB/s,Mbps,MB/s,Mbps" ] && ok "S12 the bandwidth grid has MB/s and Mbps for now and 24 h" || bad "S12 the bandwidth columns are not MB/s,Mbps,MB/s,Mbps"
   grep -qE 'HttpURLConnection|URL\(' "$meter" && bad "S13 the live meter makes network calls" || ok "S13 the live meter reads counters only"
 }
-echo "[speed-in-dropdown] the real tree"; check "$APP/$J/launcher/LauncherStatusStrip.kt" "$APP/$J/network/NetworkInfoPopup.kt" "$APP/$J/network/SpeedMeter.kt" "$APP/build.json" "$APP/$J/network/NetTableUi.kt" "$APP/$J/network/SpeedTest.kt"
+echo "[speed-in-dropdown] the real tree"; check "$APP/$J/launcher/LauncherStatusStrip.kt" "$APP/$J/boards/network/NetworkBoardTable.kt" "$APP/$J/network/SpeedMeter.kt" "$APP/build.json" "$APP/$J/network/NetTableUi.kt" "$APP/$J/network/SpeedTest.kt"
 echo "[speed-in-dropdown] mutations (each must turn it red)"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mut() { # mut <name> <file key: strip|pop|meter|bj|ui|st> <sed expr>
-  cp "$APP/$J/launcher/LauncherStatusStrip.kt" "$W/strip"; cp "$APP/$J/network/NetworkInfoPopup.kt" "$W/pop"; cp "$APP/$J/network/SpeedMeter.kt" "$W/meter"; cp "$APP/build.json" "$W/bj"
+  cp "$APP/$J/launcher/LauncherStatusStrip.kt" "$W/strip"; cp "$APP/$J/boards/network/NetworkBoardTable.kt" "$W/pop"; cp "$APP/$J/network/SpeedMeter.kt" "$W/meter"; cp "$APP/build.json" "$W/bj"
   cp "$APP/$J/network/NetTableUi.kt" "$W/ui"; cp "$APP/$J/network/SpeedTest.kt" "$W/st"
   sed -i "$3" "$W/$2"; ( check "$W/strip" "$W/pop" "$W/meter" "$W/bj" "$W/ui" "$W/st" ) >"$W/out" 2>&1
   grep -q FAIL "$W/out" && ok "mutant '$1' is red" || bad "mutant '$1' stayed green"

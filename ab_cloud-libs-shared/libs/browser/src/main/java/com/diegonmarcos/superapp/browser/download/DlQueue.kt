@@ -67,6 +67,13 @@ class DlQueue private constructor(context: Context) {
     private fun hasTorrents() = all().any { it.kind == DlJob.KIND_TORRENT }
     fun running(): List<DlJob> = all().filter { it.state == DlState.RUNNING || it.state == DlState.RETRYING }
 
+    /**
+     * #2039 the downloads the user added or resumed in THIS process. A row read back from disk (after process death, a reboot or
+     * an app update) is not in it: [pump] starts such a row on a metered network only when it is small
+     * ([DlResumeJob.bigForMetered]); the user's own Resume puts it back in.
+     */
+    private val userStarted: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     fun addListener(l: () -> Unit) { listeners.add(l) }
     fun removeListener(l: () -> Unit) { listeners.remove(l) }
 
@@ -95,6 +102,7 @@ class DlQueue private constructor(context: Context) {
         val j = DlJob(id = id, url = url, fileName = name, mime = MhtmlIntent.downloadMime(name, mime).orEmpty(), dir = dir, userAgent = userAgent,
             referer = referer, cookie = cookie, checksum = checksum, file = file.path, saveToSharedStore = policy.sharedStore,
             createdAt = System.currentTimeMillis())
+        userStarted += id
         put(j, save = true)
         pump()
         return j
@@ -107,6 +115,7 @@ class DlQueue private constructor(context: Context) {
         val save = File(File(root(), id), "torrent").apply { mkdirs() }
         val j = DlJob(id = id, url = magnetOrNull ?: "torrent:$id", fileName = DlTorrentBridge.displayName(magnetOrNull) ?: "Torrent",
             kind = DlJob.KIND_TORRENT, dir = dir, file = save.path, createdAt = System.currentTimeMillis(), seed = policy.seed)
+        userStarted += id
         put(j, save = true)
         t.add(j, torrentBytes)
         pump()
@@ -156,6 +165,7 @@ class DlQueue private constructor(context: Context) {
     fun resume(id: String) {
         val j = byId(id) ?: return
         if (j.state == DlState.COMPLETED && j.kind != DlJob.KIND_TORRENT) return
+        userStarted += id
         put(j.copy(state = DlState.QUEUED, error = null, attempts = 0), true)
         pump()   // a torrent restarts there too (start -> bridge.resume), within the parallel limit
     }
@@ -208,12 +218,15 @@ class DlQueue private constructor(context: Context) {
     fun pump() {
         if (Looper.myLooper() != Looper.getMainLooper()) { main.post { pump() }; return }
         val ok = networkAllowed()
+        val metered = !unmeteredNow()
         val all = all().sortedBy { it.createdAt }
         // A torrent that only seeds does not hold a download slot.
         var running = all.count { (it.state == DlState.RUNNING || it.state == DlState.RETRYING) && !seedingOnly(it) }
         for (j in all) {
             if (j.state != DlState.QUEUED && j.state != DlState.WAITING_NETWORK) continue
             if (!ok) { if (j.state != DlState.WAITING_NETWORK) put(j.copy(state = DlState.WAITING_NETWORK), true); continue }
+            // #2039 a big row nobody resumed in this process waits for unmetered Wi-Fi (the row says so; Resume overrides it)
+            if (!DlResumeJob.mayStartUnattended(j, j.id in userStarted, metered)) continue
             if (running >= policy.parallel) { if (j.state == DlState.WAITING_NETWORK) put(j.copy(state = DlState.QUEUED), true); continue }
             running++
             start(j)
@@ -307,6 +320,13 @@ class DlQueue private constructor(context: Context) {
         put(n, save = n.state != j.state)
         if (n.state != j.state && n.state == DlState.COMPLETED) { DlService.notifyDone(app, n); pump() }
     }
+
+    /** #2039 the active network is up and NOT_METERED (a doubt is metered). */
+    private fun unmeteredNow(): Boolean = runCatching {
+        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) && !cm.isActiveNetworkMetered
+    }.getOrDefault(false)
 
     /** Is there a network the policy allows (Wi-Fi only, metered allowed)? */
     fun networkAllowed(): Boolean {

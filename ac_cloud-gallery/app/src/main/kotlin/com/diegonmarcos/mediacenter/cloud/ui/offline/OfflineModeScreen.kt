@@ -5,6 +5,8 @@
 
 package com.diegonmarcos.mediacenter.cloud.ui.offline
 
+import com.diegonmarcos.mediacenter.R
+import androidx.compose.ui.res.stringResource
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -109,7 +111,7 @@ fun OfflineModeScreen(
                 SettingsEntity.SwitchPreference(
                     icon = Icons.Outlined.Wifi,
                     title = "Cache on Wi-Fi only",
-                    summary = "Don't write to the cache on metered connections",
+                    summary = "Don't write to the cache or download pinned media on metered connections (on by default)",
                     isChecked = state.cacheWifiOnly,
                     onCheck = { viewModel.setCacheWifiOnly(it) },
                     screenPosition = Position.Middle
@@ -172,6 +174,7 @@ fun OfflineModeScreen(
                 downloading = state.downloading,
                 downloadDone = state.downloadDone,
                 downloadTotal = state.downloadTotal,
+                waitingForWifi = state.waitingForWifi,
                 formatBytes = { Formatter.formatShortFileSize(context, it) }
             )
         },
@@ -185,7 +188,7 @@ fun OfflineModeScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SetupButton(
-                    text = if (state.downloading) "Downloading…" else "Download pinned now",
+                    text = if (state.waitingForWifi) stringResource(R.string.offline_waiting_wifi_button) else if (state.downloading) "Downloading…" else "Download pinned now",
                     enabled = !state.downloading && state.accounts.any { it.pinned },
                     applyHorizontalPadding = false,
                     applyBottomPadding = false,
@@ -412,6 +415,7 @@ private fun StorageUsageCard(
     downloading: Boolean,
     downloadDone: Int,
     downloadTotal: Int,
+    waitingForWifi: Boolean,
     formatBytes: (Long) -> String
 ) {
     Surface(
@@ -468,7 +472,7 @@ private fun StorageUsageCard(
                         .padding(top = 12.dp)
                 )
                 Text(
-                    "Downloading offline copies $downloadDone / $downloadTotal",
+                    if (waitingForWifi) stringResource(R.string.offline_waiting_wifi_line) else "Downloading offline copies $downloadDone / $downloadTotal",
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(top = 4.dp)
                 )

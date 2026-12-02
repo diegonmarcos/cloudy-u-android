@@ -65,6 +65,26 @@ fun MeshScreen(store: MeshStore, modifier: Modifier = Modifier, ticker: Boolean 
     }
 }
 
+/** #2033 The subpage Notify > Boards > Mesh mirrors: Configs > VPN > Status > Overview (`ui.mesh_page.tabs[status].subpages[overview]`). */
+const val MESH_BOARD_SUBPAGE = "overview"
+
+/**
+ * #2033 Notify > Boards > Mesh: Configs > VPN > Overview ITSELF, without the page's tab strips. It is the very [MeshSubpage]
+ * [MeshScreen] draws for the Overview subpage (its Updated stamp, Copy / Export, and the Status section narrowed to the
+ * declared `overview` status section), fed by the same [MeshStore] wiring (network/WireGuardFragment hosts both), so the
+ * board has no row list of its own. It does not scroll: it sits in the board page's scroll. [ticker] as in [MeshScreen].
+ */
+@Composable
+fun MeshOverviewBoard(store: MeshStore, modifier: Modifier = Modifier, ticker: Boolean = true) {
+    if (ticker) MeshTicker(store)
+    val sp = store.decl.resolve(MESH_BOARD_SUBPAGE)?.second
+    Column(modifier.fillMaxWidth().testTag(MeshTags.BOARD)) {
+        MeshNotice(store)
+        if (sp == null) MText(MESH_BOARD_SUBPAGE, Modifier.padding(MeshDensity.dp(MeshDensity.S8)), muted = true)
+        else MeshSubpage(sp, store)
+    }
+}
+
 /**
  * #1928 One subpage: its "Updated" time and, when it declares a `report`, Copy / Export of its part of the status dump, then the
  * sections it names (each shows only what the subpage lists).

@@ -48,7 +48,10 @@ object ClockEngine {
 
     private fun prefs(ctx: Context) = (ctx.applicationContext ?: ctx).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun load(ctx: Context): ClockData = ClockCodec.decode(runCatching { prefs(ctx).getString(KEY_DATA, null) }.getOrNull()).also { last = it }
+    fun load(ctx: Context): ClockData {
+        ClockAlerts.watch(ctx)
+        return ClockCodec.decode(runCatching { prefs(ctx).getString(KEY_DATA, null) }.getOrNull()).also { last = it }
+    }
 
     fun config(ctx: Context): ClockConfig = ClockTools.config(ctx)
 
@@ -66,6 +69,8 @@ object ClockEngine {
     private fun settle(ctx: Context, d: ClockData) {
         runCatching { schedule(ctx, ClockLogic.plan(d, now(), zone(), config(ctx).ringMs)) }
         ClockService.sync(ctx, d)
+        // #2036 the snoozed cards follow every write (posted on Snooze, gone when it rings again or is dismissed)
+        runCatching { ClockNotifications.alarmCards(ctx, d, now()) }
         changes.value = changes.value + 1
     }
 
@@ -187,10 +192,29 @@ object ClockEngine {
     fun dismissAll(ctx: Context) = update(ctx) { d -> d.ringing.fold(d) { acc, r -> ClockLogic.dismiss(acc, r.key) } }
     fun snooze(ctx: Context, key: String) = update(ctx) { ClockLogic.snooze(it, key, now()) }
 
+    /** #2036 snooze [key]'s ring for [minutes] (the card's +5 / +10 min) instead of the alarm's own. */
+    fun snoozeFor(ctx: Context, key: String, minutes: Int) = update(ctx) { AlarmAlert.snoozeFor(it, key, now(), minutes) }
+
+    /** #2036 the snoozed card's Dismiss: the snooze is dropped. */
+    fun unsnooze(ctx: Context, key: String) = update(ctx) { AlarmAlert.unsnooze(it, key) }
+
+    /** #2036 the snoozed card's Ring now. */
+    fun ringNow(ctx: Context, key: String) {
+        val d = update(ctx) { AlarmAlert.ringNow(it, key, now()) }
+        if (d.ringing.any { it.key == key }) ClockAlerts.showRing(ctx, d, key)
+    }
+
     /** A notification button (ClockReceiver ACTION_CONTROL). */
     fun control(ctx: Context, op: String, key: String) {
         val id = key.substringAfter(':').toLongOrNull() ?: 0L
+        // #2036 the ring card's fixed snoozes ("snooze_5", "snooze_10")
+        val fixed = AlarmAlert.snoozeMinutes(op)
+        if (fixed != null) { snoozeFor(ctx, key, fixed); return }
         when (op) {
+            AlarmAlert.OP_UNSNOOZE -> unsnooze(ctx, key)
+            AlarmAlert.OP_RING_NOW -> ringNow(ctx, key)
+            // the ring card was swiped away while it still rings: the service posts it again
+            AlarmAlert.OP_RESHOW -> ClockService.sync(ctx, load(ctx))
             "dismiss" -> dismiss(ctx, key)
             "dismiss_all" -> dismissAll(ctx)
             "snooze" -> snooze(ctx, key)
@@ -214,6 +238,8 @@ object ClockEngine {
         var fired: ClockLogic.Fired? = null
         update(ctx) { d -> ClockLogic.fire(d, key, now(), zone(), config(ctx).ringMs).also { fired = it }.data }
         val f = fired ?: return
+        // #2036 an alarm started ringing with this app in front: the ring screen opens at once
+        if (f.effect == ClockLogic.Effect.RING) ClockAlerts.showRing(ctx, f.data, key)
         when (f.effect) {
             ClockLogic.Effect.NOTIFY -> ClockNotifications.reminder(ctx, f.label)
             ClockLogic.Effect.BEEP -> beep(ctx)

@@ -47,7 +47,8 @@ class OfflineModeManager @Inject constructor(
     private val _connected = MutableStateFlow(true)
     val connected: StateFlow<Boolean> = _connected.asStateFlow()
 
-    private val _unmetered = MutableStateFlow(true)
+    // #2039 fail closed: until the phone says the network is NOT_METERED it is treated as metered
+    private val _unmetered = MutableStateFlow(false)
     val unmetered: StateFlow<Boolean> = _unmetered.asStateFlow()
 
     // === Persisted preferences (mirrored from DataStore) ===
@@ -57,7 +58,7 @@ class OfflineModeManager @Inject constructor(
     private val _cacheOnView = MutableStateFlow(true)
     val cacheOnView: StateFlow<Boolean> = _cacheOnView.asStateFlow()
 
-    private val _cacheWifiOnly = MutableStateFlow(false)
+    private val _cacheWifiOnly = MutableStateFlow(DEFAULT_CACHE_WIFI_ONLY)
     val cacheWifiOnly: StateFlow<Boolean> = _cacheWifiOnly.asStateFlow()
 
     private val _budgetBytes = MutableStateFlow(DEFAULT_BUDGET_MB.toLong() * 1024L * 1024L)
@@ -74,8 +75,8 @@ class OfflineModeManager @Inject constructor(
     // Cheap snapshots for the OkHttp interceptor (no suspension on the network thread).
     @Volatile var effectiveOfflineNow: Boolean = false; private set
     @Volatile var cacheOnViewNow: Boolean = true; private set
-    @Volatile var cacheWifiOnlyNow: Boolean = false; private set
-    @Volatile var unmeteredNow: Boolean = true; private set
+    @Volatile var cacheWifiOnlyNow: Boolean = DEFAULT_CACHE_WIFI_ONLY; private set
+    @Volatile var unmeteredNow: Boolean = false; private set
     @Volatile var budgetBytesNow: Long = DEFAULT_BUDGET_MB.toLong() * 1024L * 1024L; private set
 
     init {
@@ -116,7 +117,7 @@ class OfflineModeManager @Inject constructor(
     }
 
     private fun updateFromCapabilities(caps: NetworkCapabilities?) {
-        _unmetered.value = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ?: true
+        _unmetered.value = unmeteredOf(caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
     }
 
     private fun observePreferences() {
@@ -124,7 +125,7 @@ class OfflineModeManager @Inject constructor(
             context.activeDataStore.data.collect { prefs ->
                 _forceOffline.value = prefs[KEY_FORCE_OFFLINE] ?: false
                 _cacheOnView.value = prefs[KEY_CACHE_ON_VIEW] ?: true
-                _cacheWifiOnly.value = prefs[KEY_CACHE_WIFI_ONLY] ?: false
+                _cacheWifiOnly.value = prefs[KEY_CACHE_WIFI_ONLY] ?: DEFAULT_CACHE_WIFI_ONLY
                 _budgetBytes.value = (prefs[KEY_BUDGET_MB] ?: DEFAULT_BUDGET_MB).toLong() * 1024L * 1024L
                 recomputeSnapshots()
             }
@@ -140,8 +141,7 @@ class OfflineModeManager @Inject constructor(
     }
 
     /** True when caching a new response is allowed under the current policy + network. */
-    fun shouldWriteThrough(): Boolean =
-        cacheOnViewNow && !effectiveOfflineNow && (!cacheWifiOnlyNow || unmeteredNow)
+    fun shouldWriteThrough(): Boolean = writeThrough(cacheOnViewNow, effectiveOfflineNow, cacheWifiOnlyNow, unmeteredNow)
 
     // === Mutators (UI) ===
     suspend fun setForceOffline(enabled: Boolean) = edit { it[KEY_FORCE_OFFLINE] = enabled }
@@ -157,6 +157,19 @@ class OfflineModeManager @Inject constructor(
 
     companion object {
         const val DEFAULT_BUDGET_MB = 512
+
+        /**
+         * #2039 (audit #2029 B4) "Wi-Fi only" is ON unless the user turns it off: the cache is not filled and the "Available
+         * offline" download (thumbnail + preview of every asset of an account) does not run on mobile data or a metered Wi-Fi.
+         */
+        const val DEFAULT_CACHE_WIFI_ONLY = true
+
+        /** #2039 no capabilities (no network, a read that failed) is not unmetered: a doubt is metered. */
+        fun unmeteredOf(notMetered: Boolean?): Boolean = notMetered == true
+
+        /** True when caching a new response is allowed: caching on, not offline, and Wi-Fi only off or the network unmetered. */
+        fun writeThrough(cacheOnView: Boolean, offline: Boolean, wifiOnly: Boolean, unmetered: Boolean): Boolean =
+            cacheOnView && !offline && (!wifiOnly || unmetered)
 
         private val KEY_FORCE_OFFLINE = booleanPreferencesKey("cloud_offline_force")
         private val KEY_CACHE_ON_VIEW = booleanPreferencesKey("cloud_offline_cache_on_view")

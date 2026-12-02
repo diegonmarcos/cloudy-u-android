@@ -35,6 +35,9 @@ class ClockService : Service() {
     private var player: MediaPlayer? = null
     private var wake: PowerManager.WakeLock? = null
     private var playing: String? = null
+    /** #2036 the ring whose card is up, and whether this service has a foreground notification at all. */
+    private var shownRing: String? = null
+    private var foregrounded = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -60,7 +63,14 @@ class ClockService : Service() {
         val now = ClockEngine.now()
         // First, always: a service started with startForegroundService that does not call
         // startForeground within seconds takes the whole app down, even if it is about to stop.
+        // #2036 a ring that starts while the service already shows something (a running timer, the stopwatch, another ring)
+        // would only UPDATE that notification, and an update neither pops up nor opens the full-screen alert: the old one is
+        // taken down first, so every new ring is posted as a new card.
+        val ringNow = d.ringing.lastOrNull()?.key
+        if (foregrounded && ringNow != null && ringNow != shownRing) ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         ServiceCompat.startForeground(this, ClockNotifications.ONGOING_ID, ClockNotifications.ongoing(this, d, now), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        foregrounded = true
+        shownRing = ringNow
         ClockNotifications.timers(this, d, now)
         if (d.ringing.isEmpty()) quiet() else ring(d)
         if (!needed(d)) {
@@ -149,7 +159,10 @@ object ClockNotifications {
     const val ONGOING_ID = 768
     private const val REMINDER_ID = 769
     private const val TIMER_TAG = "clock_timer"
-    const val CH_RING = "clock_ring"
+    /** #2036 the ring's channel is a NEW id (AlarmAlert.CHANNEL): the old "clock_ring" keeps whatever the phone holds for it. */
+    const val CH_RING = AlarmAlert.CHANNEL
+    const val CH_SNOOZED = AlarmAlert.CHANNEL_SNOOZED
+    const val SNOOZED_TAG = "clock_snoozed"
     const val CH_RUNNING = "clock_running"
     const val CH_REMINDER = "clock_reminder"
 
@@ -159,7 +172,14 @@ object ClockNotifications {
             // The service plays the sound and the vibration: a channel sound would double it.
             setSound(null, null)
             enableVibration(false)
+            // #2036 a ring is shown whole on the lock screen
+            description = ctx.getString(R.string.clock_channel_ring_doc)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         })
+        // #2036 the channel the ring used before: deleted once the new one exists (a channel a running ring still uses is
+        // refused by the system; the next call retires it).
+        runCatching { AlarmAlert.stale(nm.notificationChannels.map { it.id }).forEach { nm.deleteNotificationChannel(it) } }
+        nm.createNotificationChannel(NotificationChannel(CH_SNOOZED, ctx.getString(R.string.clock_channel_snoozed), NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_RUNNING, ctx.getString(R.string.clock_channel_running), NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_REMINDER, ctx.getString(R.string.clock_channel_reminder), NotificationManager.IMPORTANCE_DEFAULT))
     }
@@ -193,27 +213,45 @@ object ClockNotifications {
             val alarm = d.alarms.firstOrNull { ClockLogic.alarmKey(it.id) == top.key }
             val at = Instant.ofEpochMilli(now).atZone(ClockEngine.zone())
             val snoozeAt = RingCard.snoozeAt(at.hour * 60 + at.minute, alarm?.snoozeMinutes ?: 0)
-            val card = RingCard.of(top.key, alarm?.let(ClockLogic::canSnooze) != false, snoozeAt)
+            val snoozable = alarm?.let(ClockLogic::canSnooze) != false
+            // #2036 the buttons gain the fixed snoozes (+5 / +10 min) after the alarm's own; the full-screen alert is every
+            // alarm's default and one alarm can switch it off (the card still pops up).
+            val card = RingCard.of(top.key, snoozable, snoozeAt).let { c ->
+                c.copy(fullScreen = c.fullScreen && alarm?.fullScreen != false, actions = AlarmAlert.actions(c, top.key, snoozable, alarm?.snoozeMinutes ?: 0))
+            }
+            val since = top.since.takeIf { it > 0 } ?: now
+            val text = ringText(ctx, alarm, card.alarm, since, snoozeAt)
             val b = base(ctx, CH_RING, if (top.key.startsWith("timer:")) "timers" else "alarms")
                 .setContentTitle(top.label.ifBlank { ctx.getString(if (card.alarm) R.string.clock_alarm else R.string.clock_times_up) })
-                .setContentText(if (card.alarm && alarm != null && ClockLogic.canSnooze(alarm)) ctx.getString(R.string.clock_ring_snoozes, alarm.snoozeMinutes, snoozeAt)
-                    else ctx.getString(R.string.clock_ringing))
+                .setContentText(text)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(card.ongoing)
                 .setAutoCancel(false)
-                .setWhen(top.since.takeIf { it > 0 } ?: now).setShowWhen(true)
+                // #2036 the header counts how long it has been ringing
+                .setWhen(since).setShowWhen(true).setUsesChronometer(true)
+                // a tap opens the ring screen; a card swiped away while it still rings comes back
+                .setContentIntent(ringScreen(ctx))
+                .setDeleteIntent(control(ctx, AlarmAlert.OP_RESHOW, top.key))
+                .addExtras(android.os.Bundle().apply { putString(AlarmAlert.MARK, top.key) })
             if (card.fullScreen) b.setFullScreenIntent(ringScreen(ctx), true)
-            card.actions.forEach { a ->
+            val more = mutableListOf<Pair<String, PendingIntent>>()
+            card.actions.forEachIndexed { i, a ->
                 val label = when {
                     a.label == RingCard.STOP -> ctx.getString(R.string.clock_stop)
                     a.label.startsWith(RingCard.SNOOZE + ":") -> ctx.getString(R.string.clock_snooze_until, a.label.substringAfter(':'))
+                    a.label.startsWith(AlarmAlert.SNOOZE_PLUS + ":") -> ctx.getString(R.string.clock_snooze_plus, a.label.substringAfter(':').toIntOrNull() ?: 0)
                     a.label == RingCard.DISMISS -> ctx.getString(R.string.clock_dismiss)
                     a.label == RingCard.PLUS_MINUTE -> ctx.getString(R.string.clock_plus_minute)
                     else -> ctx.getString(R.string.clock_start)
                 }
                 b.addAction(0, label, control(ctx, a.op, a.key))
+                if (i >= AlarmAlert.TEMPLATE_BUTTONS) more += label to control(ctx, a.op, a.key)
+            }
+            // The stock template draws three buttons: the rest (+10 min, Dismiss) are the expanded card's own second row.
+            if (more.isNotEmpty()) runCatching {
+                b.setStyle(NotificationCompat.DecoratedCustomViewStyle()).setCustomBigContentView(moreRow(ctx, text, more))
             }
             return b.build()
         }
@@ -254,6 +292,75 @@ object ClockNotifications {
                     d.timers.count { it.state == TimerState.RUNNING || it.state == TimerState.PAUSED },
                     d.timers.count { it.state == TimerState.RUNNING || it.state == TimerState.PAUSED }))
         }.setOngoing(true).build()
+    }
+
+    /** #2036 the ring card's line: since when it rings and what is left of its snoozes (an alarm), or "Ringing". */
+    fun ringText(ctx: Context, alarm: Alarm?, isAlarm: Boolean, since: Long, snoozeAt: String): String {
+        if (!isAlarm) return ctx.getString(R.string.clock_ringing)
+        val at = ClockLogic.timeText(Instant.ofEpochMilli(since).atZone(ClockEngine.zone()).let { it.hour * 60 + it.minute })
+        val parts = mutableListOf(ctx.getString(R.string.clock_ringing_since, at))
+        if (alarm != null) {
+            parts += snoozesLeftText(ctx, alarm)
+            if (ClockLogic.canSnooze(alarm)) parts += ctx.getString(R.string.clock_ring_snoozes, alarm.snoozeMinutes, snoozeAt)
+        }
+        return parts.joinToString(" · ")
+    }
+
+    /** "2 snoozes left", "No snooze left", "Snooze unlimited". */
+    fun snoozesLeftText(ctx: Context, alarm: Alarm): String {
+        val left = AlarmAlert.snoozesLeft(alarm)
+        return when {
+            left == null -> ctx.getString(R.string.clock_snoozes_unlimited)
+            left == 0 -> ctx.getString(R.string.clock_snoozes_none)
+            else -> ctx.resources.getQuantityString(R.plurals.clock_snoozes_left, left, left)
+        }
+    }
+
+    /** The expanded ring card's own row: its text and the buttons the stock template has no room for (at most two). */
+    private fun moreRow(ctx: Context, text: String, more: List<Pair<String, PendingIntent>>): android.widget.RemoteViews =
+        android.widget.RemoteViews(ctx.packageName, R.layout.clock_ring_card).apply {
+            setTextViewText(R.id.clock_card_text, text)
+            listOf(R.id.clock_card_more_1, R.id.clock_card_more_2).forEachIndexed { i, id ->
+                val m = more.getOrNull(i)
+                setViewVisibility(id, if (m == null) android.view.View.GONE else android.view.View.VISIBLE)
+                if (m != null) { setTextViewText(id, m.first); setOnClickPendingIntent(id, m.second) }
+            }
+        }
+
+    @Volatile private var snoozedShown = true
+
+    /**
+     * #2036 one card per alarm waiting on a snooze: "Snoozed until HH:MM" with Dismiss and Ring now. Posted with plain
+     * notify (no service is needed while nothing rings) from every Clock write, so it appears on Snooze and leaves when
+     * the alarm rings again, is dismissed, edited or deleted. Quiet channel: it sits in the shade, it does not pop up.
+     */
+    fun alarmCards(ctx: Context, d: ClockData, now: Long) {
+        val snoozed = AlarmAlert.snoozed(d, now)
+        if (snoozed.isEmpty() && !snoozedShown) return
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        channels(ctx)
+        val ids = snoozed.map { it.id.toInt() }.toSet()
+        runCatching { nm.activeNotifications.filter { it.tag == SNOOZED_TAG && it.id !in ids }.forEach { nm.cancel(SNOOZED_TAG, it.id) } }
+        snoozedShown = snoozed.isNotEmpty()
+        snoozed.forEach { a ->
+            val key = ClockLogic.alarmKey(a.id)
+            val until = ClockLogic.timeText(Instant.ofEpochMilli(a.snoozedUntil).atZone(ClockEngine.zone()).let { it.hour * 60 + it.minute })
+            val b = base(ctx, CH_SNOOZED, "alarms")
+                .setContentTitle(a.label.ifBlank { ctx.getString(R.string.clock_alarm) })
+                .setContentText(ctx.getString(R.string.clock_snoozed_card, until) + " · " + snoozesLeftText(ctx, a))
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .setWhen(a.snoozedUntil).setShowWhen(true)
+                // the wakeup that rings it removes the card; this is the net under it
+                .setTimeoutAfter((a.snoozedUntil - now).coerceAtLeast(0) + ClockLogic.MINUTE_MS)
+                .addExtras(android.os.Bundle().apply { putString(AlarmAlert.MARK_SNOOZED, key) })
+            AlarmAlert.snoozedActions(key).forEach { act ->
+                b.addAction(0, ctx.getString(if (act.label == AlarmAlert.RING_NOW) R.string.clock_ring_now else R.string.clock_dismiss), control(ctx, act.op, act.key))
+            }
+            // Without the notification grant this is refused: the Alarms page says so (its banner), the snooze itself is set.
+            runCatching { nm.notify(SNOOZED_TAG, a.id.toInt(), b.build()) }
+        }
     }
 
     /** One notification per running or paused timer, with its own controls; the rest are removed. */

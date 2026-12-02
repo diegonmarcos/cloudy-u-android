@@ -81,7 +81,7 @@ class Boards2017Test {
 
     // ── the boards rows ──
     private val rowA = listOf("boards-me", "boards-msgs", "boards-tasks", "boards-markets", "boards-weather", "boards-mobility", "boards-ai")
-    private val rowB = listOf("boards-mesh", "boards-data", "boards-battery", "boards-network", "boards-device", "boards-xray")
+    private val rowB = listOf("boards-network", "boards-mesh", "boards-data", "boards-device", "boards-battery", "boards-xray")   // #2033 the order
 
     @Test fun `three strips with every visible page in exactly one`() {
         assertEquals(listOf("cards", "boards_a", "boards_b"), comm.rowGroups.map { it.id })
@@ -91,7 +91,7 @@ class Boards2017Test {
         assertEquals(comm.allPages.filter { !it.hidden }.map { it.id }.sorted(), named.sorted())
         assertEquals(named.size, named.toSet().size)
         assertEquals(listOf("Me", "Inboxes", "Tasks", "Markets", "Weather", "Mobility", "AI"), rowA.map { id -> comm.allPages.first { it.id == id }.label })
-        assertEquals(listOf("Mesh", "Data", "Battery", "Network", "Device", "X-Ray Device"), rowB.map { id -> comm.allPages.first { it.id == id }.label })
+        assertEquals(listOf("Network", "Mesh", "Data", "Device", "Battery", "X-Ray Device"), rowB.map { id -> comm.allPages.first { it.id == id }.label })
         // mutation: a page moved to the other row is not this layout
         assertNotEquals(rowA - "boards-mobility", comm.rowGroups[1].pageIds)
     }
@@ -100,7 +100,7 @@ class Boards2017Test {
         val sep = comm.allPages.filter { it.separatorBefore }.map { it.id }
         assertEquals(listOf("notify-badges", "boards-markets", "boards-ai", "boards-xray"), sep)
         assertFalse("no bar inside Markets, Weather, Mobility", comm.allPages.first { it.id == "boards-mobility" }.separatorBefore)
-        assertFalse("the row break is the separator between AI and Mesh", comm.allPages.first { it.id == "boards-mesh" }.separatorBefore)
+        assertFalse("the row break is the separator between AI and Network", comm.allPages.first { it.id == "boards-network" }.separatorBefore)
     }
 
     @Test fun `boards-resources aliases to Device in Notify and resources to device in Boards`() {
@@ -188,7 +188,10 @@ class Boards2017Test {
         for ((s, labels) in frozen) for (l in labels) assertTrue("$s field '$l' is still read", src.contains("ResRow(\"$l\""))
         assertTrue("storage rows are still one per volume", src.contains("ResRow(name, ResourcesFormat.used(st.totalBytes, st.availableBytes))"))
         // every section of the removed board is a card on one of the new boards, read through the one table
-        val cards = listOf("battery", "network", "device", "data").flatMap { boards.stackByPage[it].orEmpty() }.filter { it.kind == "board_resources" }.map { it.resource }
+        // #2033 the Device board IS the System dropdown's table: its app groups are sections of the one table too
+        val cards = listOf("battery", "network", "device", "data").flatMap { boards.stackByPage[it].orEmpty() }.filter { it.kind == "board_resources" }.map { it.resource } +
+            StatusBarDecl.declared.dropdown("right_system")!!.groups.filter { it.source == "app" }.map { DeviceStatusSource.sectionOf(it.id) }
+        assertTrue(boards.stackByPage["device"]!!.any { it.kind == "board_status_dropdown" && it.resource == "right_system" })
         assertTrue(cards.containsAll(frozen.keys + "storage"))
         // and the rows that do not depend on the hardware answer under Robolectric with those very labels
         for (s in listOf("device", "memory")) assertTrue("$s rows", DeviceStatusSource.read(ctx, s).map { it.label }.containsAll(frozen[s]!!))
@@ -196,12 +199,12 @@ class Boards2017Test {
     }
 
     @Test fun `both surfaces consume the one provider and neither keeps a field list of its own`() {
-        val dd = File(main, "system/StatusDropdowns.kt").readText()
+        val dd = File(main, "boards/StatusGroups.kt").readText()   // #2033 the group blocks are drawn by Notify > Boards
         assertTrue(dd.contains("DeviceStatusSource.read"))
-        for (bad in listOf("SystemGroups.memory", "SystemGroups.storage", "SystemGroups.cpu", "SystemGroups.device", "SystemGroups.battery")) assertFalse("StatusDropdowns must not call $bad", dd.contains(bad))
+        for (bad in listOf("SystemGroups.memory", "SystemGroups.storage", "SystemGroups.cpu", "SystemGroups.device", "SystemGroups.battery")) assertFalse("the group blocks must not call $bad", dd.contains(bad))
         val bd = File(main, "launcher/ResourcesPanel.kt").readText()
         assertTrue(bd.contains("DeviceStatusSource.read")); assertFalse(bd.contains("ResourcesProvider.read"))
-        val net = File(main, "network/NetworkInfoPopup.kt").readText()
+        val net = File(main, "boards/network/NetworkBoardTable.kt").readText()
         assertTrue(net.contains("DeviceStatusSource.networkFacts")); assertTrue(net.contains("DeviceStatusSource.networkUsage"))
         assertFalse("the network dropdown reads its table through Boards", net.contains("NetTableReader.read(")); assertFalse(net.contains("NetTableReader.usage("))
     }
@@ -212,11 +215,11 @@ class Boards2017Test {
             assertNotNull("$dd is declared", dropdowns.dropdown(dd))
             assertTrue("$page draws $dd", boards.stackByPage[page]!!.any { it.kind == "board_status_dropdown" && it.resource == dd })
         }
-        val cards = boards.stackByPage.values.flatten().filter { it.kind == "board_resources" }.map { it.resource }.toSet()
-        val groups = dropdowns.dropdown("right_system")!!.groups.filter { it.source == "app" && it.id != "graphics" }.map { DeviceStatusSource.sectionOf(it.id) }
+        // #2033 the System dropdown's groups are no longer copied into cards: the Device board draws the dropdown's own table, whole
+        val groups = dropdowns.dropdown("right_system")!!.groups.filter { it.source == "app" }
         assertTrue(groups.isNotEmpty())
-        for (g in groups) assertTrue("dropdown group $g is on a board", g in cards)
-        // mutation: a group nobody declared a card for is caught by the same check
-        assertFalse("graphics-nope" in cards)
+        assertEquals(listOf("board_status_dropdown" to "right_system"), boards.stackByPage["device"]!!.map { it.kind to it.resource })
+        // mutation: a board that drew another dropdown would not be the Device table
+        assertNotEquals(listOf("board_status_dropdown" to "right_battery"), boards.stackByPage["device"]!!.map { it.kind to it.resource })
     }
 }

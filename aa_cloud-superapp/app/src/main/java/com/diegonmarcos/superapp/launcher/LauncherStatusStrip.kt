@@ -69,7 +69,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.diegonmarcos.superapp.BuildConfig
 import com.diegonmarcos.superapp.R
-import com.diegonmarcos.superapp.battery.BatteryEstimatePopup
+import com.diegonmarcos.superapp.boards.battery.BatteryBoardTable
 import com.diegonmarcos.superapp.battery.BatteryIconView
 import com.diegonmarcos.superapp.cal.TasksPopup
 import com.diegonmarcos.superapp.network.BtLinks
@@ -992,7 +992,8 @@ private fun StripElementView(el: StatusElement, model: StatusStripModel, ctx: Co
                         // An icon-only button needs a label: TalkBack reads it, and the emulator driver taps it by it.
                         contentDescription = "Battery status"
                         setOnClickListener {
-                            if (el.opens == "battery_popup") BatteryEstimatePopup.show(c, this, openStats = { com.diegonmarcos.superapp.batterystats.BatteryStatsPage.open(c) }, extra = { com.diegonmarcos.superapp.system.StatusDropdowns.BatterySinceCharge(c) })
+                            // #2033 a thin reference: the dropdown draws Notify > Boards > Battery's own table (boards/battery)
+                            if (el.opens == "battery_popup") BatteryBoardTable.show(this, openStats = { com.diegonmarcos.superapp.batterystats.BatteryStatsPage.open(c) })
                         }
                     }
                 },

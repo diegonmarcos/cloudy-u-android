@@ -4,6 +4,7 @@
 # 07:05 every day, Sound off, Snooze 5 minutes), then the alarm ringing (screen off: the full-screen ring screen, then the
 # notification card in the shade with Stop / Snooze / Dismiss) and a finished timer's card (Stop / +1 min).
 # Cloud Calc: Tools > Clock (World clock only) and an old link to Alarms (handed to Cloud Tasks).
+# #2036: the snoozed card after Snooze on the ring card, and the Alarms page with the grants refused (a banner for each).
 # Writes walk-out/shots/clock-1986-*.png, walk-out/summary.txt, walk-out/ui-*.xml for the item-by-item review.
 set -u
 mkdir -p walk-out/shots
@@ -104,7 +105,12 @@ PY
   dump; ex=$(find_xy "Expand"); [ -z "$ex" ] && ex=$(find_xy "Expand button")
   [ -n "$ex" ] && adb shell input tap $ex && sleep 2
   shot tasks-17-ringing-card-expanded; keep_ui ringing-card-expanded
-  tap Stop; sleep 3
+  # #2036 Snooze on the card: the ring leaves and the snoozed card (Dismiss / Ring now) takes its place; its Dismiss ends it
+  tap "Snooze" 1 prefix; sleep 4
+  adb shell cmd statusbar expand-notifications; sleep 3
+  shot tasks-17b-snoozed-card; keep_ui snoozed-card
+  adb shell dumpsys notification --noredact > walk-out/notifications-snoozed.txt 2>&1 || true
+  tap Dismiss; sleep 3
   adb shell cmd statusbar collapse; sleep 2
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true; sleep 2
   # a finished timer's card: the 1 min quick start, wait, the shade
@@ -117,6 +123,15 @@ PY
   shot tasks-19-timer-card; keep_ui timer-card
   adb shell dumpsys notification --noredact > walk-out/notifications-timer.txt 2>&1 || true
   tap Stop; adb shell cmd statusbar collapse
+  # #2036 the grants refused: notifications off for the app and no full-screen access -> the Alarms page shows a banner for each
+  adb shell appops set $PKG USE_FULL_SCREEN_INTENT deny || true
+  adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS || true
+  sleep 3
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
+  tap Clock; tap Alarms
+  shot tasks-20-alarms-banners-grants-refused; keep_ui alarms-banners
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+  adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow || true
   timeout 30 adb logcat -d -v threadtime "*:E" > walk-out/logcat-tasks.txt || true
 fi
 if [ -f calc.apk ]; then

@@ -121,7 +121,7 @@ class DayTimelinesPlacementTest : KitPageHarness() {
 
     @Test fun `both hosts call the one composable and keep everything they had`() {
         val badge = File(main, "launcher/BadgeCards.kt").readText()
-        val popup = File(main, "cal/TasksPopup.kt").readText()
+        val popup = File(main, "boards/tasks/TasksBoardTable.kt").readText()   // #2033 the clock dropdown's table is the Tasks board's
         assertTrue(badge.contains("DayTimelinesCard(") && badge.contains("WeatherBadgeService.BADGE_ID"))
         assertTrue(popup.contains("DayTimelinesCard("))
         assertTrue("after the Agenda table, before the Todo table", popup.indexOf("AgendaTable(decl, events") < popup.indexOf("DayTimelinesCard(") &&

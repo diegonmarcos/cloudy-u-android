@@ -50,7 +50,7 @@ class WebSeedTest {
     @Test fun engineReportsTheSessionsWebSeedsAndNote() {
         val b = FakeBackend()
         val dir = java.nio.file.Files.createTempDirectory("ws").toFile()
-        val e = TorrentEngine(b, MemoryStore(), MemorySettings(dir), java.io.File(dir, "keep"))
+        val e = TorrentEngine(b, MemoryStore(), MemorySettings(dir), java.io.File(dir, "keep")).also { it.setNetwork(NetClass.UNMETERED) }   // #2039 the session opens only on unmetered
         val id = (e.addTorrentBytes("r.torrent", archiveLike()) as AddResult.Added).id
         b.raw[id] = b.raw.getValue(id).copy(phase = Phase.DOWNLOADING, webSeeds = 2, note = "url seed: 503")
         val s = e.status(id)!!

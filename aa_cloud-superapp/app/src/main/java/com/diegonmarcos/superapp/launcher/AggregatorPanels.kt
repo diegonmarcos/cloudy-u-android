@@ -243,6 +243,8 @@ private fun PanelBody(state: AggregatorState, index: Int, panel: Sections.StackP
         "c3_public" -> EmbeddedFragment(state, index, actions.host) { C3HealthFragment.newInstance(C3HealthFragment.SCOPE_PUBLIC) }
         "c3_private" -> EmbeddedFragment(state, index, actions.host) { C3HealthFragment.newInstance(C3HealthFragment.SCOPE_PRIVATE) }
         "wg_mesh" -> EmbeddedFragment(state, index, actions.host) { C3MeshFragment.newInstance() }
+        // #2033 the Mesh board: Configs > VPN > Overview itself (the same fragment, on its Overview subpage alone)
+        "mesh_overview" -> EmbeddedFragment(state, index, actions.host) { com.diegonmarcos.superapp.network.WireGuardFragment.newBoardInstance() }
         "rss" -> EmbeddedFragment(state, index, actions.host) { RssFeedFragment.newInstance(panel.scopes) }
         "calendar_month" -> EmbeddedFragment(state, index, actions.host) { CalendarMonthFragment.newInstance() }
         "calendar_agenda" -> EmbeddedFragment(state, index, actions.host) { CalendarAgendaFragment.newInstance() }

@@ -1,4 +1,5 @@
-package com.diegonmarcos.superapp.network
+package com.diegonmarcos.superapp.boards.network
+import com.diegonmarcos.superapp.network.*
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -185,7 +186,7 @@ internal object NetTableReader {
 
     private fun vpn(ctx: Context, n: Nets, pub: PublicIp.Info?, pubFailed: Boolean): Map<String, List<NetValue>> {
         val m = LinkedHashMap<String, List<NetValue>>()
-        val link = runCatching { NetworkInfoPopup.wgLink(ctx, n.vpn() != null) }.getOrNull()
+        val link = runCatching { NetworkBoardTable.wgLink(ctx, n.vpn() != null) }.getOrNull()
         m["wg"] = if (link == null) na("engine not reachable") else v((if (link.onMesh) "up" else "down") + " · " + link.reason)
         val addr = runCatching { WgState.prefs(ctx).interfaceAddress }.getOrNull()?.takeIf { it.isNotBlank() }
         m["mesh_ip"] = if (addr == null) na("no tunnel configured") else if (link?.onMesh == true) v(addr) else v("$addr (down)")
