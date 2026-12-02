@@ -311,8 +311,8 @@ object ProbeV2x {
      * per row: (1) the posture, the resolvers, Android's resolution, the hubs; (2) what needs a resolver that answered; (3) the
      * handshake with a host that was reached. Blocking: call it from a probe worker. [cancelled] is asked between rounds.
      */
-    fun run(p: Plan, io: C3MeshProbe.Io, readers: Readers, nowMs: () -> Long = System::currentTimeMillis, cancelled: () -> Boolean = { false },
-            work: ExecutorService = Executors.newCachedThreadPool(daemons())): List<Item> {
+    fun measure(p: Plan, io: C3MeshProbe.Io, readers: Readers, work: ExecutorService = Executors.newCachedThreadPool(daemons()),
+                nowMs: () -> Long = System::currentTimeMillis, cancelled: () -> Boolean = { false }): List<Item> {
         val limit = 2L * p.timeoutMs + 500
         fun <T : Any> start(body: () -> T): Future<Got<T>> = work.submit(Callable { got(body) })
         fun <T : Any> Future<Got<T>>.await(ms: Long = limit): Got<T> = try { get(ms, TimeUnit.MILLISECONDS) } catch (e: TimeoutException) {

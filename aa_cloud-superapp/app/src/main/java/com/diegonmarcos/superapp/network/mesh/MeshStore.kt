@@ -550,7 +550,7 @@ class MeshStore(
                         mtuSizes = decl.mtuProbeSizes, mtuDeclared = snapshot?.cfg?.mtu.orEmpty(), timeoutMs = pd.timeoutMs, activeSet = proberActiveSet?.state,
                         profile = ActiveProfile.of(snapshot), cloudflareOne = cf.one,
                     )
-                    val extra = ProbeV2x.run(plan, meshIo, readers, clock, { proberEpoch.get() != epoch })
+                    val extra = ProbeV2x.measure(plan, meshIo, readers, nowMs = clock, cancelled = { proberEpoch.get() != epoch })
                     if (proberEpoch.get() == epoch) synchronized(proberLock) {
                         proberPosture = posture; proberExtra = extra; proberUntested = ProbeV2x.untested(plan.tier)
                     }

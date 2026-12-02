@@ -84,7 +84,7 @@ class ProbeV2ExtraTest : KitPageHarness() {
         ProbeV2x.Plan(up, tier, meshes, allowed, addresses, specs, "example.org", listOf("test", "mesh.test"), listOf(1200, 1380), "1380", 150, activeSet,
             ActiveProfile.Result.Match("mesh", "wg-mesh"), false)
 
-    private fun run(p: ProbeV2x.Plan = plan(), net: Net = healthyNet(), d: Dev = dev()) = ProbeV2x.run(p, net, d, { NOW })
+    private fun run(p: ProbeV2x.Plan = plan(), net: Net = healthyNet(), d: Dev = dev()) = ProbeV2x.measure(p, net, d, nowMs = { NOW })
     private fun List<ProbeV2.Item>.of(id: String) = single { it.id == id }
 
     // ── the run ──
@@ -159,7 +159,7 @@ class ProbeV2ExtraTest : KitPageHarness() {
     }
 
     @Test fun `a cancelled run adds nothing`() {
-        assertTrue(ProbeV2x.run(plan(), healthyNet(), dev(), { NOW }, { true }).isEmpty())
+        assertTrue(ProbeV2x.measure(plan(), healthyNet(), dev(), nowMs = { NOW }, cancelled = { true }).isEmpty())
     }
 
     // ── L4 ──
