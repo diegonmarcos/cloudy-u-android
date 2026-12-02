@@ -165,7 +165,7 @@ elif which == "S8":
     need("viewModel.prefetchVisible(rows)" in ib and "listState.layoutInfo.visibleItemsInfo.mapNotNull { info ->" in ib, "the visible rows are not prefetched")
 elif which == "S9":
     fs = code(read(os.path.join(D, "mail/FullSync.kt")))
-    need("internal const val FULL_SYNC_METERED_TEXT_PER_RUN = 200" in fs and "val budget = fullSyncBodyBudget(c0)" in fs, "no metered text window")
+    need("internal const val FULL_SYNC_METERED_TEXT_PER_RUN = 200" in fs and "val budget = meteredDayCapped(fullSyncBodyBudget(c0), c0, meteredBodiesLeft)" in fs, "no metered text window")  # #2039 the day cap wraps it
     need("if (c.connected && !c.batterySaver && !c.unmetered) PrefetchBudget(FULL_SYNC_METERED_TEXT_PER_RUN, PREFETCH_BATCH, 1)" in fs, "the metered window is not serial batches")
     need("fun inlineImagesAllowed(c: PrefetchConditions): Boolean = c.connected && c.unmetered && !c.batterySaver" in fs, "images leave Wi-Fi only")
     need("port.missingCalendarParts(FULL_SYNC_CALENDAR_PER_RUN)" in fs and "port.missingCiphertext(FULL_SYNC_CIPHERTEXT_PER_RUN)" in fs, "no calendar or ciphertext phase")
@@ -336,7 +336,7 @@ mutate S8 "$UI/MessageScreen.kt" '                            application.contai
 ' '' "the pager order dropped"
 mutate S8 "app/src/main/kotlin/app/sterna/ui/inbox/InboxScreen.kt" '            delay(app.sterna.core.data.mail.PREFETCH_VISIBLE_DEBOUNCE_MS)
 ' '' "a request per scroll frame"
-mutate S9 "$MD/FullSync.kt" '        val budget = fullSyncBodyBudget(c0)' '        val budget = prefetchBudget(c0, PrefetchTrigger.LIST_SYNC)' "the metered run back to one batch"
+mutate S9 "$MD/FullSync.kt" '        val budget = meteredDayCapped(fullSyncBodyBudget(c0), c0, meteredBodiesLeft)' '        val budget = meteredDayCapped(prefetchBudget(c0, PrefetchTrigger.LIST_SYNC), c0, meteredBodiesLeft)' "the metered run back to one batch"
 mutate S9 "$MD/MailRepository.kt" 'emailBodyDao.idsAwaitingInlineImages(' 'emailDao.idsMissingInlineImages(' "the inline phase back to the LIKE scan"
 mutate S9 "$MD/MailRepository.kt" 'if (state == InlineState.COMPLETE) InlineState.COMPLETE else InlineState.FAILED_PERMANENT' 'state' "an unfetchable image retried every run"
 mutate S9 "$MD/MailRepository.kt" '        if (runCatching { MimeParser.detectCrypto(raw) }.getOrNull() == null) return
