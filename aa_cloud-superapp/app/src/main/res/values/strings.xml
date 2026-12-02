@@ -782,4 +782,67 @@
     <!-- #2036 Notify: the live card of an alarm that rings or is snoozed (libs:clock-tools, any fleet app) -->
     <string name="notify_live_alarm_ringing">Alarm ringing</string>
     <string name="notify_live_alarm_snoozed">Alarm snoozed</string>
+    <!-- #2033 Notify > Boards > Weather: the full weather data -->
+    <string name="wxboard_loading">Reading the weather the badge stored…</string>
+    <string name="wxboard_badge">Persistent Weather badge</string>
+    <string name="wxboard_action">Button</string>
+    <string name="wxboard_tap">Tap opens</string>
+    <string name="wxboard_subtext">Info line</string>
+    <string name="wxboard_full">Full forecast</string>
+    <string name="wxboard_no_forecast">No forecast from %1$s is stored yet: the badge has not fetched one (see its line above).</string>
+    <string name="wxboard_unparsed">The stored %1$s answer does not parse as a forecast; nothing is shown in its place.</string>
+    <string name="wxboard_missing_title">Not provided by %1$s</string>
+    <string name="wxboard_missing_none">Every expected field is in the answer.</string>
+    <string name="wxboard_not_provided">not provided by %1$s</string>
+    <string name="wxboard_now">Now (every field of the current step)</string>
+    <string name="wxboard_hourly">Hourly, next %1$d h (%2$d steps)</string>
+    <string name="wxboard_time">Time</string>
+    <string name="wxboard_daily">Daily (%1$d days)</string>
+    <string name="wxboard_daily_note">From the source: symbols, min / max, precipitation, probabilities, wind. Sun and moon times and the moon phase are computed on the phone from the forecast position.</string>
+    <string name="wxboard_source">Source</string>
+    <string name="wxboard_src_name">Source</string>
+    <string name="wxboard_src_product">Product</string>
+    <string name="wxboard_src_request">Request</string>
+    <string name="wxboard_src_place">Place</string>
+    <string name="wxboard_src_coords">Forecast point</string>
+    <string name="wxboard_src_fix">Position fix</string>
+    <string name="wxboard_src_fetched">Fetched</string>
+    <string name="wxboard_src_updated">Source updated</string>
+    <string name="wxboard_src_error">Last error</string>
+    <string name="wxboard_src_no_error">none recorded</string>
+    <string name="wxboard_src_steps">Time steps in the answer</string>
+    <string name="wxboard_units">Units declared by the source</string>
+    <!-- #2033 Notify > Boards > Markets: the full market data page -->
+    <string name="mkboard_loading">Reading market data…</string>
+    <string name="mkboard_badge">Persistent Markets badge</string>
+    <string name="mkboard_badge_state">Badge: %1$s</string>
+    <string name="mkboard_button">Button</string>
+    <string name="mkboard_tap">Tap opens</string>
+    <string name="mkboard_info_line">Info line</string>
+    <string name="mkboard_full">Market data</string>
+    <string name="mkboard_no_decl">No market data sources are declared in this build (ui.notification_center.markets_board).</string>
+    <string name="mkboard_policy">Policy rates</string>
+    <string name="mkboard_no_answer">%1$s has not answered: %2$s</string>
+    <string name="mkboard_last_error">Last error: %1$s</string>
+    <string name="mkboard_sources">Sources and terms</string>
+    <string name="mkboard_refresh">Refresh</string>
+    <string name="mkboard_refresh_fmt">an open board refetches answers older than %1$d min</string>
+    <string name="mkboard_instrument">Instrument</string>
+    <string name="mkboard_quote_error">%1$s: %2$s</string>
+    <string name="mkboard_f_last">Last</string>
+    <string name="mkboard_f_change">Change</string>
+    <string name="mkboard_f_change_pct" formatted="false">Change (%)</string>
+    <string name="mkboard_f_day_range">Day range</string>
+    <string name="mkboard_f_prev_close">Previous close</string>
+    <string name="mkboard_f_52w">52-week range</string>
+    <string name="mkboard_f_volume">Volume</string>
+    <string name="mkboard_f_time">Quote time</string>
+    <string name="mkboard_f_age">Age</string>
+    <string name="mkboard_f_source">Source</string>
+    <string name="mkboard_tenor">Tenor</string>
+    <string name="mkboard_not_published">not published</string>
+    <string name="mkboard_p_today">Today</string>
+    <string name="mkboard_p_1w">1 week ago</string>
+    <string name="mkboard_p_1m">1 month ago</string>
+    <string name="mkboard_p_1y">1 year ago</string>
 </resources>

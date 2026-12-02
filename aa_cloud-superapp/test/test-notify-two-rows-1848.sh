@@ -179,9 +179,11 @@ for res in ('battery', 'network', 'device', 'memory', 'cpu', 'sensors', 'storage
     if res not in data_cards and not (dev_is_table and res in dev_groups): probs.append('section %s is on no board' % res)
 # Markets and AI draw the real badge of that name (declared in notification_center), never a board of their own numbers
 badges = set(m for g in b['ui']['notification_center']['groups'] for m in g['members'])
-for pid, badge in (('markets', 'markets_prices'), ('ai', 'ai_usage')):
+# #2033 point 6: Markets is the full market data page, a superset of its badge (board_markets on the badge's resource;
+# test-markets-board-2033.sh pins the superset).
+for pid, badge, kind in (('markets', 'markets_prices', 'board_markets'), ('ai', 'ai_usage', 'board_badge')):
     st = bd.get('stack_' + pid, [])
-    if [(c['kind'], c.get('resource')) for c in st] != [('board_badge', badge)] or badge not in badges: probs.append('%s does not draw the declared badge %s' % (pid, badge))
+    if [(c['kind'], c.get('resource')) for c in st] != [(kind, badge)] or badge not in badges: probs.append('%s does not draw the declared badge %s' % (pid, badge))
 # Battery and Network draw the status bar dropdown of the same name (the declared dropdown ids)
 dds = set(d['id'] for d in b['home_status_bar']['dropdowns'])
 for pid, dd in (('battery', 'right_battery'), ('network', 'left_network'), ('device', 'right_system')):

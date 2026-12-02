@@ -296,8 +296,9 @@ public class FleetCacheModel(
 
     /** The saved readings (read off the main thread, once): a row still being read shows its saved figure with its time. */
     private fun restoreOnce() {
-        if (restored || store == null) return
-        val saved = runCatching { store.load() }.getOrDefault(emptyMap())
+        val st = store
+        if (restored || st == null) return
+        val saved = runCatching { st.load() }.getOrDefault(emptyMap())
         val changed = synchronized(lock) {
             if (restored) return
             restored = true
