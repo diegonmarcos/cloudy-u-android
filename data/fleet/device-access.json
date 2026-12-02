@@ -1625,6 +1625,8 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "sim/allowance-set",
+    "sim/allowances",
     "system/info",
     "system/ping"
    ],
