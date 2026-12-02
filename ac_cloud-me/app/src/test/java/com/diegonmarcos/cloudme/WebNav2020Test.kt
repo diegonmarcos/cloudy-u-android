@@ -5,8 +5,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-/** #2020 the CloudMeNav bridge: only our own site origins may ask, and only for a `page:<section>/<page>` the declared nav holds. Pure JVM. */
+/** #2020 the CloudMeNav bridge: only our own declared sites may ask, and only for a `page:<section>/<page>` the declared nav holds. Robolectric only for org.json (the declaration is read from build.json). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class WebNav2020Test {
     private val nav = setOf("pers/health", "pers/dd", "pers/by30", "pers/personal-hub")
     private val exists = { s: String, p: String -> "$s/$p" in nav }
