@@ -274,7 +274,8 @@ private fun PanelBody(state: AggregatorState, index: Int, panel: Sections.StackP
         "board_resources" -> ResourcesBody(panel.resource, panel.limit)
         // #2017 the Inboxes report, the Weather card and the honest empty board (BoardsReportPanels.kt)
         "board_unread_report" -> BoardUnreadReportBody(state, panel.limit, onOpen)
-        "board_weather" -> com.diegonmarcos.superapp.daytimelines.DayTimelinesCard()
+        // #2033 the FULL weather data: the badge's every line, the day timelines graphic, then everything MET Norway answers
+        "board_weather" -> com.diegonmarcos.superapp.boards.weather.WeatherBoard.Board()
         "board_empty" -> BoardEmptyBody(panel.note.ifBlank { panel.subtitle })
         // #2017 a badge's own card (Markets, AI), a status bar dropdown drawn on its board, the Mobility trip planner (BoardsStatusPanels.kt, BoardsMobilityPanel.kt)
         "board_badge" -> BoardBadgeBody(panel.resource)

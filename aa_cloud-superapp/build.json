@@ -3004,7 +3004,7 @@
            "rows": [{"label": "Bus", "value": ""}, {"label": "Train", "value": ""}, {"label": "Airplane", "value": ""}]}
         ],
         "stack_weather": [
-          {"kind": "board_weather", "title": "Weather", "subtitle": "Day timelines: sun, moon, temperature"}
+          {"_doc": "#2033 point 5 and amendment 2: the FULL weather data (boards/weather/WeatherBoard). First every line, value and action the persistent Weather badge shows (notificationcenter/WeatherBadgeLines, the list the badge posts), then the day timelines graphic (#2017, kept), then everything the declared request answers: now (every instant key, every 1/6/12 h block), the fields the source does not publish (drawn as not provided), the hourly table for 48 h, the daily table for every day the answer covers with sun and moon computed on the phone, and the source (request, place, fix, fetch time and age, source update time, last error, units). The request is the badge's own, declared in ui.notification_center.producers[weather_today].source: locationforecast/2.0/complete, already the fullest product, so no field is left unrequested.", "kind": "board_weather", "title": "Weather", "subtitle": "Full data: badge, now, 48 h, every day, source"}
         ],
         "stack_mesh": [
           {"_doc": "#2033 Configs > VPN > Overview itself: network/WireGuardFragment on its Overview subpage alone (MeshOverviewBoard), same store, no second mesh page.", "kind": "mesh_overview", "title": "Mesh", "subtitle": "Configs > VPN > Overview"}
@@ -12473,6 +12473,8 @@
          "surface": "system_notification",
          "channel": "weather_today",
          "owner": "notificationcenter/WeatherBadgeService.kt",
+         "_doc_source": "#2033 the one external request of the Weather badge, also read by Notify > Boards > Weather (no request of its own). MET Norway locationforecast 2.0, product complete (the fullest: percentiles, cloud layers, fog, UV, dew point, apparent temperature, thunder probability), keyless, identifying User-Agent required by MET's terms; at most once per 4 h. Pinned against WeatherModel.apiUrl by test-weather-board-2033.sh.",
+         "source": {"name": "MET Norway", "endpoint": "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat={lat}&lon={lon}", "key": "none", "terms": "https://api.met.no/doc/TermsOfService"},
          "shows_badge": false,
          "enabled": true,
          "badge": true,

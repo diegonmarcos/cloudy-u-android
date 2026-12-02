@@ -782,4 +782,34 @@
     <!-- #2036 Notify: the live card of an alarm that rings or is snoozed (libs:clock-tools, any fleet app) -->
     <string name="notify_live_alarm_ringing">Alarm ringing</string>
     <string name="notify_live_alarm_snoozed">Alarm snoozed</string>
+    <!-- #2033 Notify > Boards > Weather: the full weather data -->
+    <string name="wxboard_loading">Reading the weather the badge stored…</string>
+    <string name="wxboard_badge">Persistent Weather badge</string>
+    <string name="wxboard_action">Button</string>
+    <string name="wxboard_tap">Tap opens</string>
+    <string name="wxboard_subtext">Info line</string>
+    <string name="wxboard_full">Full forecast</string>
+    <string name="wxboard_no_forecast">No forecast from %1$s is stored yet: the badge has not fetched one (see its line above).</string>
+    <string name="wxboard_unparsed">The stored %1$s answer does not parse as a forecast; nothing is shown in its place.</string>
+    <string name="wxboard_missing_title">Not provided by %1$s</string>
+    <string name="wxboard_missing_none">Every expected field is in the answer.</string>
+    <string name="wxboard_not_provided">not provided by %1$s</string>
+    <string name="wxboard_now">Now (every field of the current step)</string>
+    <string name="wxboard_hourly">Hourly, next %1$d h (%2$d steps)</string>
+    <string name="wxboard_time">Time</string>
+    <string name="wxboard_daily">Daily (%1$d days)</string>
+    <string name="wxboard_daily_note">From the source: symbols, min / max, precipitation, probabilities, wind. Sun and moon times and the moon phase are computed on the phone from the forecast position.</string>
+    <string name="wxboard_source">Source</string>
+    <string name="wxboard_src_name">Source</string>
+    <string name="wxboard_src_product">Product</string>
+    <string name="wxboard_src_request">Request</string>
+    <string name="wxboard_src_place">Place</string>
+    <string name="wxboard_src_coords">Forecast point</string>
+    <string name="wxboard_src_fix">Position fix</string>
+    <string name="wxboard_src_fetched">Fetched</string>
+    <string name="wxboard_src_updated">Source updated</string>
+    <string name="wxboard_src_error">Last error</string>
+    <string name="wxboard_src_no_error">none recorded</string>
+    <string name="wxboard_src_steps">Time steps in the answer</string>
+    <string name="wxboard_units">Units declared by the source</string>
 </resources>
