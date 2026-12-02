@@ -85,13 +85,25 @@ fun DayTimelinesCard(modifier: Modifier = Modifier, textColor: Color = Color.Whi
     var snap by remember { mutableStateOf<DayRepo.Snapshot?>(null) }
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
-        snap = withContext(Dispatchers.IO) { runCatching { DayRepo.snapshot(ctx, allowFetch = false) }.getOrNull() }
-        snap = withContext(Dispatchers.IO) { runCatching { DayRepo.snapshot(ctx, allowFetch = true) }.getOrNull() } ?: snap
+        snap = DayTimelinesSource.load(ctx, false)
+        snap = DayTimelinesSource.load(ctx, true) ?: snap
     }
     LaunchedEffect(Unit) {
         while (true) { delay(LowPowerMode.scaled(60_000L)); nowMs = System.currentTimeMillis() }
     }
     DayTimelinesBody(snap, nowMs, modifier, textColor, dimColor, footer)
+}
+
+/**
+ * Where [DayTimelinesCard] reads its snapshot (#2026): [DayRepo.snapshot] on the IO dispatcher, first without a request and then
+ * with one. A seam because the moment that load lands is otherwise outside a test's control, and the card's behaviour AROUND that
+ * moment (what a footer keeps when the loading card becomes the loaded one) is exactly what has to be pinned.
+ */
+internal object DayTimelinesSource {
+    val DEFAULT: suspend (android.content.Context, Boolean) -> DayRepo.Snapshot? = { ctx, allowFetch ->
+        withContext(Dispatchers.IO) { runCatching { DayRepo.snapshot(ctx, allowFetch = allowFetch) }.getOrNull() }
+    }
+    @Volatile var load: suspend (android.content.Context, Boolean) -> DayRepo.Snapshot? = DEFAULT
 }
 
 private val MONO = FontFamily.Monospace

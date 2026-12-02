@@ -1,19 +1,27 @@
 package com.diegonmarcos.superapp.daytimelines
 
 import android.app.Application
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import com.diegonmarcos.superapp.launcher.BadgeCard
 import com.diegonmarcos.superapp.launcher.BadgeCardTags
 import com.diegonmarcos.superapp.launcher.orderedBadges
 import com.diegonmarcos.superapp.notificationcenter.BadgeCardData
 import com.diegonmarcos.superapp.notificationcenter.WeatherBadgeService
 import com.diegonmarcos.superapp.ui.KitPageHarness
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -157,15 +165,76 @@ class WeatherRowsTest : KitPageHarness() {
     @Test fun `what left the gap is kept in the detail view`() {
         showKit { Column { BadgeCard(cardData()) } }
         compose.onNodeWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).assertDoesNotExist()
-        // The toggle's own click action (no injected touch), and a 30 s wait below instead of 5 s. This is the first Compose test of the class:
-        // it failed on its wait in 3 arm64 runs of 2026-12-02 (once after the click action replaced the touch, so the touch was not the
-        // cause) and passed in every x86_64 run of the same commits. The wait is wall-clock; a cold first render on a slow runner is the
-        // remaining suspect, not a proven cause.
-        compose.onNodeWithTag(BadgeCardTags.weatherDetailToggle(id), useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle()
-        compose.waitUntil(30_000) { compose.onAllNodesWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        // A real touch, one idle, and the detail view is there: no wall-clock wait. This test failed in 5 arm64 ship runs of 2026-12-02
+        // (and once on 2026-11-25) because the card's first snapshot is loaded on Dispatchers.IO, outside the test's control, and the
+        // card used to draw its footer from one call site while loading and from another once loaded: a snapshot landing after the tap
+        // disposed the footer's remembered "open" and the detail view closed again, for good, so no wait could ever see it (#2026).
+        // Here the snapshot may still land on either side of the tap; the two tests below pin each side on purpose.
+        compose.onNodeWithTag(BadgeCardTags.weatherDetailToggle(id), useUnmergedTree = true).performClick(); compose.waitForIdle()
         compose.onNodeWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).assertExists()
         for (t in listOf("HEADLINE-1907", "SUBLINE-1907", "HOURLY-1907", "INFOLINE-1907"))
             compose.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().also { assertEquals(t, 1, it.size) }
         assertTrue(top(BadgeCardTags.weatherDetail(id)) > top(BadgeCardTags.weatherRow(id, "update_place")))
+    }
+
+    // ---- #2026 the footer's state across the load
+
+    @After fun restoreTheSnapshotSource() { DayTimelinesSource.load = DayTimelinesSource.DEFAULT }
+
+    private fun detailCount() = compose.onAllNodesWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun headerCount() = compose.onAllNodesWithTag(DayTimelinesTags.HEADER, useUnmergedTree = true).fetchSemanticsNodes().size
+
+    /**
+     * The card with its first snapshot held back by the test: [early] true lands it before the tap on Details, false after it.
+     * Both orders must end with the loaded card AND the detail view open; "after" is the order that used to close it.
+     */
+    private fun detailSurvivesTheLoad(early: Boolean) {
+        val first = kotlinx.coroutines.CompletableDeferred<DayRepo.Snapshot?>()
+        val asked = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
+        DayTimelinesSource.load = { _, allowFetch -> asked += allowFetch; if (allowFetch) null else first.await() }
+        showKit { Column { BadgeCard(cardData()) } }
+        assertEquals("the card is still loading", 0, headerCount())
+        assertEquals(listOf(false), asked.toList())
+        fun land() {
+            first.complete(snap(full)); compose.waitForIdle()
+            compose.waitUntil(5_000) { headerCount() == 1 } // the load is the asynchronous step; the detail view below gets no wait
+        }
+        fun tap() { compose.onNodeWithTag(BadgeCardTags.weatherDetailToggle(id), useUnmergedTree = true).performClick(); compose.waitForIdle() }
+        if (early) { land(); assertEquals(0, detailCount()); tap() } else { tap(); assertEquals("open while loading", 1, detailCount()); land() }
+        assertEquals("the loaded card is drawn", 1, headerCount())
+        assertEquals("the refresh that returned nothing kept the first snapshot", listOf(false, true), asked.toList())
+        assertEquals("the detail view is still open once the snapshot is there", 1, detailCount())
+        for (t in listOf("HEADLINE-1907", "SUBLINE-1907", "HOURLY-1907", "INFOLINE-1907"))
+            assertEquals(t, 1, compose.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().size)
+        // and it closes again only when it is tapped again
+        tap(); assertEquals(0, detailCount())
+    }
+
+    @Test fun `the detail view opened while the card was loading stays open when the snapshot lands`() = detailSurvivesTheLoad(early = false)
+
+    @Test fun `the detail view opens on a card whose snapshot landed before the tap`() = detailSurvivesTheLoad(early = true)
+
+    @Test fun `a footer keeps what it remembers when the loading card becomes the loaded one`() {
+        val shown = mutableStateOf<DayRepo.Snapshot?>(null)
+        val seen = ArrayList<Boolean>()
+        showKit {
+            DayTimelinesBody(shown.value, noon) { s ->
+                var taps by remember { mutableStateOf(0) }
+                seen += (s != null)
+                Text("taps=$taps", Modifier.clickable { taps++ }.testTag("footer-2026"))
+            }
+        }
+        fun footerText() = compose.onNodeWithTag("footer-2026", useUnmergedTree = true).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }
+        assertEquals("taps=0", footerText())
+        repeat(2) { compose.onNodeWithTag("footer-2026", useUnmergedTree = true).performClick(); compose.waitForIdle() }
+        assertEquals("taps=2", footerText())
+        compose.runOnUiThread { shown.value = snap(full) }; compose.waitForIdle()
+        assertEquals("the loaded card is drawn", 1, headerCount())
+        assertTrue("the footer was drawn for the loading card and then for the loaded one: $seen", seen.first() == false && seen.last() == true)
+        assertEquals("the footer's remembered state survived the load", "taps=2", footerText())
+        // back to loading (a card never does this today) keeps it as well: one footer, whatever the snapshot is
+        compose.runOnUiThread { shown.value = null }; compose.waitForIdle()
+        assertEquals(0, headerCount()); assertEquals("taps=2", footerText())
     }
 }
