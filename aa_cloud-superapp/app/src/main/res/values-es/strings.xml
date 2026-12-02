@@ -609,4 +609,14 @@
     <string name="devver_window_body">Abre Opciones de desarrollador y elige Indefinidamente en Apps de desarrolladores no verificados.</string>
     <string name="devver_reset_title">Se restableció el permiso de desarrolladores no verificados</string>
     <string name="devver_reset_body">Android vuelve a verificar las instalaciones. Abre la fila para reiniciar el flujo.</string>
+    <!-- #2017 Notify > Boards: informe de no leidos de Bandejas y tableros sin fuente todavia -->
+    <string name="board_unread_total">No leidos</string>
+    <string name="board_unread_total_value">%1$d sin leer, el mas reciente %2$s</string>
+    <string name="board_unread_row">%1$d sin leer, el mas reciente %2$s</string>
+    <string name="board_unread_none">Ninguna bandeja respondio, o no hay nada sin leer.</string>
+    <string name="board_unread_no_account">Esta fuente no indica cuentas: sus mensajes se cuentan juntos.</string>
+    <string name="board_unread_all_accounts">Todas las cuentas</string>
+    <string name="board_unread_no_folder">Esta fuente no da un conteo por carpeta.</string>
+    <string name="board_unread_no_folder_name">Sin carpeta</string>
+    <string name="board_no_source">Este tablero aun no tiene una fuente declarada.</string>
 </resources>

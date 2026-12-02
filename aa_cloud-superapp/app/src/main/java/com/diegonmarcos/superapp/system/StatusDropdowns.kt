@@ -56,19 +56,9 @@ object StatusDropdowns {
     /** The declared groups of dropdown [id] (empty when the build declares none). */
     fun groups(id: String): List<DropdownGroup> = StatusBarDecl.declared.dropdown(id)?.groups.orEmpty()
 
-    private fun appLines(ctx: Context, g: DropdownGroup): List<DdLine> = when (g.id) {
-        "memory" -> SystemGroups.memory(ctx)
-        "storage" -> SystemGroups.storage(ctx)
-        "cpu" -> SystemGroups.cpu(ctx)
-        "graphics" -> SystemGroups.graphics(ctx)
-        "device" -> SystemGroups.device(ctx)
-        "soc" -> SystemGroups.soc(ctx)
-        "gpu" -> SystemGroups.gpu(ctx)
-        "display" -> SystemGroups.display(ctx)
-        "capacity" -> SystemGroups.capacity(ctx)
-        "battery_live" -> SystemGroups.battery(ctx)
-        else -> emptyList()
-    }
+    /** #2017 The app groups read the Boards-owned table ([com.diegonmarcos.superapp.boards.DeviceStatusSource]), the same rows the Network / Device / Battery / Data boards draw. */
+    private fun appLines(ctx: Context, g: DropdownGroup): List<DdLine> =
+        com.diegonmarcos.superapp.boards.DeviceStatusSource.read(ctx, g.id).map { DdLine(it.label, it.value) }
 
     private val nameCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 

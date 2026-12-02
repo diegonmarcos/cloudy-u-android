@@ -98,7 +98,7 @@ internal object BoardTags {
 
 /** One read per (board, refresh epoch), on IO. Null while loading. */
 @Composable
-private fun <T> rememberBoardRead(epoch: Int, key: String, read: (BoardsSource) -> T): T? {
+internal fun <T> rememberBoardRead(epoch: Int, key: String, read: (BoardsSource) -> T): T? {
     val ctx = LocalContext.current
     val v by produceState<T?>(null, epoch, key) {
         value = withContext(Dispatchers.IO) { read(Boards.source(ctx)) }
@@ -107,12 +107,12 @@ private fun <T> rememberBoardRead(epoch: Int, key: String, read: (BoardsSource) 
 }
 
 @Composable
-private fun BoardLoading() {
+internal fun BoardLoading() {
     AggCaption("Reading…", Modifier.testTag(BoardTags.LOADING))
 }
 
 @Composable
-private fun BoardUnavailable(board: String, r: Read.Unavailable, fix: KitAction? = null) {
+internal fun BoardUnavailable(board: String, r: Read.Unavailable, fix: KitAction? = null) {
     val state = when (r.why) {
         Why.NO_PERMISSION, Why.NOT_INSTALLED, Why.OUTDATED -> KitState.WARN
         Why.FAILED -> KitState.BAD
@@ -120,7 +120,7 @@ private fun BoardUnavailable(board: String, r: Read.Unavailable, fix: KitAction?
     KitStatusBanner(r.detail, state, Modifier.padding(vertical = KitDensity.small / 2), tag = BoardTags.unavailable(board), action = fix)
 }
 
-private fun installFix(onOpen: (String) -> Unit, why: Why, target: String, app: String): KitAction? = when (why) {
+internal fun installFix(onOpen: (String) -> Unit, why: Why, target: String, app: String): KitAction? = when (why) {
     Why.NOT_INSTALLED, Why.OUTDATED -> KitAction("Open $app", "fix:$target") { onOpen(target) }
     else -> null
 }

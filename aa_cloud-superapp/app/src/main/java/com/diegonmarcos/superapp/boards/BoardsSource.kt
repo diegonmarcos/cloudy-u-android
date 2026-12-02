@@ -62,6 +62,9 @@ data class InboxItem(
     val target: String,
     val threadKey: String? = null,
     val fleet: Boolean = false,
+    /** #2017 The account and folder / channel the item sits in, when the source exposes them; blank = the source does not say. */
+    val account: String = "",
+    val folder: String = "",
 )
 
 data class InboxGroup(val pkg: String, val appLabel: String, val fleet: Boolean, val items: List<InboxItem>) {
@@ -324,6 +327,9 @@ class FleetBoardsSource(private val ctx: Context) : BoardsSource {
         val iName = c.getColumnIndex("from_name"); val iMail = c.getColumnIndex("from_email")
         val iSubj = c.getColumnIndex("subject"); val iSort = c.getColumnIndex("sort_key")
         val iRecv = c.getColumnIndex("received_at"); val iSeen = c.getColumnIndex("seen")
+        // #2017 optional columns: the provider may name the account and the folder; absent = the report says the source does not.
+        val iAcc = c.getColumnIndex("account").takeIf { it >= 0 } ?: c.getColumnIndex("account_email")
+        val iFold = c.getColumnIndex("folder").takeIf { it >= 0 } ?: c.getColumnIndex("mailbox")
         while (c.moveToNext()) {
             val name = c.getString(iName).orEmpty(); val mail = c.getString(iMail).orEmpty()
             val ts = when {
@@ -332,7 +338,8 @@ class FleetBoardsSource(private val ctx: Context) : BoardsSource {
                 else -> 0L
             }
             out += InboxItem(MAIL_PKG, "Cloud Mail", name.ifBlank { mail }, c.getString(iSubj).orEmpty(), ts,
-                unread = c.getInt(iSeen) == 0, target = "extapp:cloud-mail", fleet = true)
+                unread = c.getInt(iSeen) == 0, target = "extapp:cloud-mail", fleet = true,
+                account = if (iAcc >= 0) c.getString(iAcc).orEmpty() else "", folder = if (iFold >= 0) c.getString(iFold).orEmpty() else "")
         }
         return out
     }

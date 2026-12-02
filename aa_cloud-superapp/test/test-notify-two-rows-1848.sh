@@ -3,7 +3,7 @@
 #  N1  RULE 16 against test/notify-boards-baseline-1848.json: every page, stack, filter and field of the frozen communication
 #      and boards sections is still declared; only the Persistent Badges label (-> Persistents, with a | before it) changed.
 #      The Boards section is untouched (its pages and state are kept; Notify's Boards row mirrors them).
-#  N2  the two rows: Cards = All | Persistents, Cloudy Apps, Phone Apps, Configs; Boards = Inboxes, Me, Tasks | Resources, X-Ray
+#  N2  (#2017: three strips) Cards = All | Persistents, Cloudy Apps, Phone Apps, Configs; Boards A = Me, Inboxes, Tasks | Markets, Weather | AI; Boards B = Mesh, Data, Battery, Network, Device | X-Ray
 #      Device; every visible page is in exactly one row; each Boards page mirrors the real Boards page (one implementation).
 #  N3  ONE Notify page: Configs > Launcher > Notify redirects to Notify; every deep link that named it resolves (canonicalPage).
 #  N4  the bottom nav: communication, actions, home, cloud, phone; Actions is a single-page section that routes to Quick Actions.
@@ -35,18 +35,22 @@ for sid in ('communication', 'boards'):
             np_ = {p['id']: p for p in new['pages']}
             for p in v:
                 n = np_.get(p['id'])
+                if n is None and (sid, p['id']) == ('boards', 'resources'): continue   # #2017 the Resources board is removed on the owner's order; N7 proves its cards landed
                 if n is None: probs.append('%s page %s gone' % (sid, p['id'])); continue
                 for f, fv in p.items():
                     if n.get(f) != fv and (sid, p['id'], f) not in ALLOWED: probs.append('%s/%s.%s changed' % (sid, p['id'], f))
             continue
-        if k.startswith('_doc_pages_1672') or k == 'state_pages': continue  # documentation of the old row
+        if k.startswith('_doc_pages_1672') or k == 'state_pages': continue
+        if sid == 'boards' and k == 'stack_msgs' and new.get(k, [])[1:] == v and new[k][0].get('kind') == 'board_unread_report': continue   # #2017 the unread report leads Inboxes; every old card stays after it
+        if sid == 'boards' and k in ('stack_resources', 'page_aliases'): continue   # #2017 redistributed (N7) / the alias map gained resources  # documentation of the old row
         # #1849 the bottom-nav glyph of Notify moved off the Inboxes tray to the catalog bell (the one named change)
         if (sid, k) == ('communication', 'icon') and v == 'ic_p_inbox' and new.get(k) == 'notifications': continue
         # #1902 the Services filter option is the SET of the two Services section prefixes ('+' City and '%' Leisure): id and default '+' read '+%' now (the one named change)
         if new.get(k) != v and not (k.startswith('stack_') and json.dumps(new.get(k)).replace('Persistents', 'Persistent badges') == json.dumps(v)) and json.dumps(new.get(k)).replace('"+%"', '"+"') != json.dumps(v):
             probs.append('%s.%s changed or lost' % (sid, k))
 # the Boards section keeps its five pages in order
-if [p['id'] for p in secs['boards']['pages']] != [p['id'] for p in base['boards']['pages']]: probs.append('boards pages changed')
+# #2017 the Boards section lost only Resources (owner order) and gained the new boards; every other frozen page keeps its place
+if [p['id'] for p in secs['boards']['pages'] if p['id'] in [q['id'] for q in base['boards']['pages']]] != [p['id'] for p in base['boards']['pages'] if p['id'] != 'resources']: probs.append('boards pages changed')
 cfg = {p['id']: p for p in next(s for s in b['ui']['sections'] if s['id'] == 'config')['pages']}['notify']
 for f, fv in base['config_notify'].items():
     if cfg.get(f) != fv: probs.append('config notify.%s changed or lost' % f)
@@ -59,23 +63,25 @@ PY
 )" "frozen communication and boards sections still declared field for field (Persistents label, | before it, only)"
 
 echo "== N2: the two rows =="
-check "$(python3 - "$BJ" <<'PY'
+n2() {
+python3 - "$1" <<'PY'
 import json, sys
 b = json.load(open(sys.argv[1]))
 sec = next(s for s in b['ui']['sections'] if s['id'] == 'communication')
 pages = {p['id']: p for p in sec['pages']}
 rg = sec['row_groups']
 probs = []
-if [(g['id'], g['label']) for g in rg] != [('cards', 'Cards'), ('boards', 'Boards')]: probs.append('rows %r' % [(g['id'], g['label']) for g in rg])
+if [(g['id'], g['label']) for g in rg] != [('cards', 'Cards'), ('boards_a', 'Boards'), ('boards_b', 'Boards 2')]: probs.append('rows %r' % [(g['id'], g['label']) for g in rg])
 lab = lambda g: [pages[i]['label'] for i in g['pages']]
 if lab(rg[0]) != ['All', 'Persistents', 'Cloudy Apps', 'Phone Apps', 'Configs']: probs.append('Cards row %r' % lab(rg[0]))
-if lab(rg[1]) != ['Inboxes', 'Me', 'Tasks', 'Resources', 'X-Ray Device']: probs.append('Boards row %r' % lab(rg[1]))
+if lab(rg[1]) != ['Me', 'Inboxes', 'Tasks', 'Markets', 'Weather', 'AI']: probs.append('Boards row A %r' % lab(rg[1]))
+if lab(rg[2]) != ['Mesh', 'Data', 'Battery', 'Network', 'Device', 'X-Ray Device']: probs.append('Boards row B %r' % lab(rg[2]))
 seps = [i for g in rg for i in g['pages'] if pages[i].get('separator_before')]
-if seps != ['notify-badges', 'boards-resources']: probs.append('separators %r' % seps)
+if seps != ['notify-badges', 'boards-markets', 'boards-ai', 'boards-xray']: probs.append('separators %r' % seps)
 visible = [p['id'] for p in sec['pages'] if not p.get('hidden')]
 named = [i for g in rg for i in g['pages']]
 if sorted(visible) != sorted(named) or len(named) != len(set(named)): probs.append('visible pages and row pages differ: %r vs %r' % (visible, named))
-want = {'boards-msgs': 'boards/msgs', 'boards-me': 'boards/my-pm', 'boards-tasks': 'boards/tasks', 'boards-resources': 'boards/resources', 'boards-xray': 'config/xray'}
+want = {'boards-msgs': 'boards/msgs', 'boards-me': 'boards/my-pm', 'boards-tasks': 'boards/tasks', 'boards-xray': 'config/xray', **{'boards-' + n: 'boards/' + n for n in ('markets', 'weather', 'ai', 'mesh', 'data', 'battery', 'network', 'device')}}
 for i, m in want.items():
     if pages[i].get('mirror_page') != m: probs.append('%s does not mirror %s' % (i, m))
     sid, pid = m.split('/')
@@ -83,7 +89,8 @@ for i, m in want.items():
     if pid not in [p['id'] for p in tgt['pages']]: probs.append('mirror target %s missing' % m)
 print('; '.join(probs) or 'OK')
 PY
-)" "Cards = All | Persistents, Cloudy Apps, Phone Apps, Configs; Boards = Inboxes, Me, Tasks | Resources, X-Ray Device; Boards pages are mirrors"
+}
+check "$(n2 "$BJ")" "three strips: Cards | Boards A = Me, Inboxes, Tasks | Markets, Weather | AI | Boards B = Mesh, Data, Battery, Network, Device | X-Ray Device; every page in exactly one; all mirrors"
 
 echo "== N3: one Notify page =="
 check "$(python3 - "$BJ" <<'PY'
@@ -150,4 +157,30 @@ has $KT/launcher/AggregatorPanels.kt 'if (it.equals("Configs", true)) "Cards" el
 echo "== N6: two strips =="
 has $KT/launcher/SectionTabsFragment.kt 'val rows = if (owner == null) Sections.byId(sectionId)?.rowGroups.orEmpty() else emptyList()' "the strip reads the section's row_groups"
 has $KT/launcher/SectionTabsFragment.kt 'for ((i, g) in rows.withIndex())' "one PageTabs per row"
+echo "== N7: Resources removed, its cards redistributed; a page on the wrong strip goes red =="
+check "$(python3 - "$BJ" <<'PY'
+import json, sys
+b = json.load(open(sys.argv[1]))
+bd = next(s for s in b['ui']['sections'] if s['id'] == 'boards')
+probs = []
+if 'resources' in [p['id'] for p in bd['pages']]: probs.append('the Resources page is still declared')
+if bd.get('page_aliases', {}).get('resources') != 'device': probs.append('boards/resources has no alias')
+land = {'battery': 'battery', 'network': 'network', 'device': 'device', 'memory': 'device', 'cpu': 'device', 'sensors': 'device', 'storage': 'data'}
+for res, page in land.items():
+    if not any(c.get('kind') == 'board_resources' and c.get('resource') == res for c in bd.get('stack_' + page, [])): probs.append('card %s did not land on %s' % (res, page))
+for pid in ('markets', 'ai'):
+    if [c['kind'] for c in bd.get('stack_' + pid, [])] != ['board_empty']: probs.append('%s is not an honest empty board' % pid)
+print('; '.join(probs) or 'OK')
+PY
+)" "Resources removed; battery, networks, device, memory, cpu, sensors, storage each landed on a new board; Markets and AI declare no invented data"
+MUT=$(mktemp)
+python3 - "$BJ" "$MUT" <<'PY'
+import json, sys
+b = json.load(open(sys.argv[1]))
+c = next(s for s in b['ui']['sections'] if s['id'] == 'communication')
+rg = c['row_groups']; rg[1]['pages'].remove('boards-weather'); rg[2]['pages'].insert(0, 'boards-weather')
+json.dump(b, open(sys.argv[2], 'w'))
+PY
+if [ "$(n2 "$MUT")" = OK ]; then bad "mutation: a page moved to the wrong strip stayed green"; else ok "mutation: a page moved to the wrong strip turns N2 red"; fi
+rm -f "$MUT"
 echo "passed=$PASS failed=$FAIL"; [ "$FAIL" = 0 ]

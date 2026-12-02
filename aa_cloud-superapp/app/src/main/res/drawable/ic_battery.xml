@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Boards: Battery (a cell with its terminal and a charge bar). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?android:attr/textColorPrimary">
+    <path android:strokeColor="#000000" android:strokeWidth="1.8" android:pathData="M6,7h10a1,1 0 0,1 1,1v8a1,1 0 0,1 -1,1H6a1,1 0 0,1 -1,-1V8a1,1 0 0,1 1,-1zM17,10.5h2v3h-2"/>
+    <path android:fillColor="#000000" android:pathData="M7,9h6v6H7z"/>
+</vector>

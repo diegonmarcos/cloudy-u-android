@@ -1782,18 +1782,18 @@
           },
           {
             "_doc": "#1848 Notify > Boards row: the bottom-nav Boards page moved here. These are mirrors (mirror_page) of the Boards section's own pages, so there is ONE implementation of each and the Boards section (its pages, stacks and state) is kept as it was; page:boards/<id> still resolves. Quick Actions left this row for Actions in the bottom nav; X-Ray Device takes its slot.",
-            "id": "boards-msgs",
-            "label": "Inboxes",
-            "icon": "ic_chat",
-            "facet": true,
-            "mirror_page": "boards/msgs"
-          },
-          {
             "id": "boards-me",
             "label": "Me",
             "icon": "ic_person",
             "facet": true,
             "mirror_page": "boards/my-pm"
+          },
+          {
+            "id": "boards-msgs",
+            "label": "Inboxes",
+            "icon": "ic_chat",
+            "facet": true,
+            "mirror_page": "boards/msgs"
           },
           {
             "id": "boards-tasks",
@@ -1803,18 +1803,69 @@
             "mirror_page": "boards/tasks"
           },
           {
-            "id": "boards-resources",
-            "label": "Resources",
-            "icon": "ic_devices",
+            "id": "boards-markets",
+            "label": "Markets",
+            "icon": "ic_p_markets_prices",
             "facet": true,
             "separator_before": true,
-            "mirror_page": "boards/resources"
+            "mirror_page": "boards/markets"
+          },
+          {
+            "id": "boards-weather",
+            "label": "Weather",
+            "icon": "ic_p_weather_today",
+            "facet": true,
+            "mirror_page": "boards/weather"
+          },
+          {
+            "id": "boards-ai",
+            "label": "AI",
+            "icon": "ic_ai_sparkle",
+            "facet": true,
+            "separator_before": true,
+            "mirror_page": "boards/ai"
+          },
+          {
+            "id": "boards-mesh",
+            "label": "Mesh",
+            "icon": "ic_hub",
+            "facet": true,
+            "mirror_page": "boards/mesh"
+          },
+          {
+            "id": "boards-data",
+            "label": "Data",
+            "icon": "ic_database",
+            "facet": true,
+            "mirror_page": "boards/data"
+          },
+          {
+            "id": "boards-battery",
+            "label": "Battery",
+            "icon": "ic_battery",
+            "facet": true,
+            "mirror_page": "boards/battery"
+          },
+          {
+            "id": "boards-network",
+            "label": "Network",
+            "icon": "ic_wifi",
+            "facet": true,
+            "mirror_page": "boards/network"
+          },
+          {
+            "id": "boards-device",
+            "label": "Device",
+            "icon": "ic_devices",
+            "facet": true,
+            "mirror_page": "boards/device"
           },
           {
             "id": "boards-xray",
             "label": "X-Ray Device",
             "icon": "ic_monitor_heart",
             "facet": true,
+            "separator_before": true,
             "mirror_page": "config/xray"
           },
           {
@@ -1857,9 +1908,12 @@
         "_doc_row_groups_1848": "#1848 the sub-pages in TWO rows (SectionTabsFragment draws one strip per group, both over the one pane): row 1 `Cards` = All | Persistents, Cloudy Apps, Phone Apps, Configs; row 2 `Boards` = Inboxes, Me, Tasks | Resources, X-Ray Device. `separator_before` on a page draws the | before it. Every visible page is named by exactly one group (guard: test-notify-two-rows-1848.sh). The hidden rss-* pages stay out of the rows.",
         "row_groups": [
           {"id": "cards", "label": "Cards", "pages": ["my-rss", "notify-badges", "notify-cloudy", "notify-phone", "notify-configs"]},
-          {"id": "boards", "label": "Boards", "pages": ["boards-msgs", "boards-me", "boards-tasks", "boards-resources", "boards-xray"]}
+          {"id": "boards_a", "label": "Boards", "pages": ["boards-me", "boards-msgs", "boards-tasks", "boards-markets", "boards-weather", "boards-ai"]},
+          {"id": "boards_b", "label": "Boards 2", "pages": ["boards-mesh", "boards-data", "boards-battery", "boards-network", "boards-device", "boards-xray"]}
         ],
         "_doc_pages_1672": "#1672 (owner 2026-11-12, supersedes the six presets): Notify is FIVE top-nav sub-pages, in this order: All | Persistent Badges | Cloudy Apps | Phone Apps | Configs. All = the Android-style notification centre (every notification, cloudy and phone together, one expandable box per app, newest first, actions, swipe to dismiss / archive, the persistent badges summarised on top as ongoing one-liners). Persistent Badges = the Media, Me Infos, Device Infos, Actions cards, each collapsible. Cloudy Apps / Phone Apps = the real notifications of that side with a View switch By Categories (one section per app category, sections A-Z, items by time) or By Time (one timeline). Configs = the whole notify configuration on ONE level (Filters, the badge list, the app lists, notification access). Archived is an entry at the bottom of All and of both app pages. `state_pages` maps every sub-page to ONE state key (my-rss), so the Filters set on Configs, read marks and the Archive are the same on every sub-page. The five old presets (rss-inboxes ... rss-sys) are kept as hidden pages so their links still resolve. Removed, and only these: the C3 Ntfy table and the Channels block.",
+        "_doc_page_aliases_2017": "#2017 the Resources board is removed: its Notify mirror id boards-resources opens Device (where its cards landed).",
+        "page_aliases": {"boards-resources": "boards-device"},
         "state_pages": {"my-rss": "my-rss", "notify-badges": "my-rss", "notify-cloudy": "my-rss", "notify-phone": "my-rss", "notify-configs": "my-rss"},
         "_doc_pages": "Notify — one Apps RSS stack, six PRESETS of it. Every tab renders the SAME three panels (Cloud publishers, Phone apps, C3 Ntfy) and differs only in the `default` of its taxonomy rows, so a preset is data, not a second implementation: All shows everything, and the other five open pre-narrowed to one phone-taxonomy section. C3 Ntfy stopped being its own tab and became the third panel plus a Source option, because it was never a different KIND of page — only a different origin, which Source already models. Filter choices are remembered per PAGE ID, so narrowing one preset never disturbs another. Msgs moved out to Projects (page id kept, relabelled Inboxes): it is a mail/chat console, not a notification stack, and it never belonged on a page whose every sibling reads a notification store.",
         "_doc_stack_my-rss": "Apps RSS is a NOTIFICATION CENTRE divided per app, not a stack of feeds. It declares one card per STREAM and each card renders one group per PUBLISHER. Phone stream: the group key is the notification's own `packageName`, labelled with its `appLabel` — carried by the notification itself, so an app installed tomorrow groups correctly with no edit here and no package list to rot. Cloud stream: the group key is the ntfy TOPIC (and the `source` field for the in-app feed), because a cloud message has no package and the address it was published to is the closest thing it carries to one — a topic has exactly one publisher the way a package has exactly one app. Grouping by SCOPE was the alternative and is wrong: advisory/user/cloud is a routing category shared by many publishers, so it would collapse every unrelated channel into one bucket, which is the undivided list this page replaced. Scope still selects WHICH topics the cloud card carries, via `scopes` below, over the same ui.ntfy catalog Infra RSS browses — there is still no second topic list anywhere. The old rss / notifications / phone_notifications / news_feeds panels are gone: three of the four were child fragments embedded through the fixed host-id pool, which is exactly what cannot survive a card that re-renders on every toggle tap. EVERY panel here must declare \"stream\": \"phone\", \"cloud\" or \"channels\" — a panel that declares none renders a bare `no stream declared` line and logs the panel title to logcat, because the grammar for fixing it is addressed to whoever opens THIS file and is useless to the person holding the phone. THE TWO BADGE PANELS (#580) belong to THIS page only (stack_my-rss, the All tab — the other five do not declare them) and are not notification streams: `notification_badges` is the persistent-badge boxes (BadgePanes.badges, live state from BadgeServices) and carries `above_filters: true`, which draws it ABOVE the Filters row instead of below it; `notification_badge_configs` is the customization menus that used to be the Push tab (BadgePanes.configs), declared `collapsed` so it starts folded under the Filters. Both are VIEWS onto the badges that already live in the one notification centre and read ui.notification_center — neither posts, clears or stores anything, so the #497/#515 single-centre guards (test-notification-centre-is-singular T2/T4-T7) are untouched. Configs ▸ Launcher ▸ Notify mirrors this page, so it shows them too; they carry no `origin`, so the Source filter never hides them.",
@@ -2748,7 +2802,7 @@
         "_doc_me": "My-PM is now ME (2026-10-23, #1114): only the label changed. The page id stays `my-pm` (so `page:boards/my-pm`, `section:boards#my-pm` and every older deep link keep landing) and `page_aliases` adds `me`. ME holds MyBuro/MyFin, MyHealth and MyTrips; the calendar is gone from it and the tasks table moved to Boards ▸ Tasks.",
         "_doc_rename": "Boards (2026-10-17, owner): was `infos`, labelled Projects. `aliases` keeps the old section id resolvable so `section:infos` / `page:infos/<p>` deep links from other apps and older builds still land here; `page_aliases` sends the two removed pages (work-pm, cloud = C3-PM) to Tasks, which replaced them.",
         "aliases": ["infos"],
-        "page_aliases": {"work-pm": "tasks", "cloud": "tasks", "me": "my-pm"},
+        "page_aliases": {"work-pm": "tasks", "cloud": "tasks", "me": "my-pm", "resources": "device"},
         "id": "boards",
         "label": "Boards",
         "icon": "ic_pm_boards",
@@ -2774,12 +2828,63 @@
             "facet": true
           },
           {
-            "_doc": "Resources: the phone, live (battery, memory, storage, CPU, networks, device, sensors), one card per `resource` of stack_resources, every value read from the platform by boards/ResourcesProvider and refreshed every 2 s while the page is visible. `separator_before` draws the strip's \"|\" group separator between Tasks and this group (Resources, Quick Actions).",
-            "id": "resources",
-            "label": "Resources",
-            "icon": "ic_devices",
+            "_doc": "#2017 Markets board. No market-data source is declared for the SuperApp yet (the Markets badge service owns instruments in its own settings); the page says so and invents nothing.",
+            "id": "markets",
+            "label": "Markets",
+            "icon": "ic_p_markets_prices",
             "facet": true,
             "separator_before": true
+          },
+          {
+            "_doc": "#2017 Weather board: the very Day timelines card the Persistent Weather badge draws (daytimelines.DayRepo), live.",
+            "id": "weather",
+            "label": "Weather",
+            "icon": "ic_p_weather_today",
+            "facet": true
+          },
+          {
+            "_doc": "#2017 AI board. No AI usage / session source is declared in the app yet; honest empty state, nothing invented.",
+            "id": "ai",
+            "label": "AI",
+            "icon": "ic_ai_sparkle",
+            "facet": true,
+            "separator_before": true
+          },
+          {
+            "_doc": "#2017 Mesh board: the real mesh status panel (network/mesh via the wg_mesh embed).",
+            "id": "mesh",
+            "label": "Mesh",
+            "icon": "ic_hub",
+            "facet": true,
+            "separator_before": true
+          },
+          {
+            "_doc": "#2017 Data board: Resources storage + mobile/Wi-Fi data usage (DataUsageProvider, the Data badge source).",
+            "id": "data",
+            "label": "Data",
+            "icon": "ic_database",
+            "facet": true
+          },
+          {
+            "_doc": "#2017 Battery board: Resources battery + the status bar dropdown battery groups, ONE table (boards/DeviceStatusSource).",
+            "id": "battery",
+            "label": "Battery",
+            "icon": "ic_battery",
+            "facet": true
+          },
+          {
+            "_doc": "#2017 Network board: Resources networks, ONE table shared with the status bar dropdown.",
+            "id": "network",
+            "label": "Network",
+            "icon": "ic_wifi",
+            "facet": true
+          },
+          {
+            "_doc": "#2017 Device board: Resources device, memory, CPU, sensors + the dropdown SoC / GPU / display groups, ONE table. The Resources board is removed (owner 2026-12-02): boards/resources aliases here.",
+            "id": "device",
+            "label": "Device",
+            "icon": "ic_devices",
+            "facet": true
           },
           {
             "_doc": "Quick Actions: THE page Configs > Launcher > Quick Actions opens (page:config/controls), mirrored by page so there is one implementation and no copy.",
@@ -2787,6 +2892,7 @@
             "label": "Quick Actions",
             "icon": "ic_home",
             "facet": true,
+            "separator_before": true,
             "mirror_page": "config/controls"
           }
         ],
@@ -2842,18 +2948,49 @@
             "subtitle": "Month view"
           }
         ],
-        "stack_resources": [
+        "_doc_stack_boards_2017": "#2017 The Resources board is REMOVED (owner 2026-12-02) and its seven cards redistributed, none dropped: battery -> Battery; networks -> Network; device, memory, cpu, sensors -> Device; storage -> Data. Network / Device / Battery (and Data) read boards/DeviceStatusSource, the ONE table the home status bar dropdowns read too. page_aliases resources -> device keeps old links alive.",
+        "stack_battery": [
           {"kind": "board_resources", "resource": "battery", "title": "Battery", "subtitle": "Level, state, health, temperature, voltage, cycles"},
-          {"kind": "board_resources", "resource": "memory", "title": "Memory", "subtitle": "RAM used and free"},
-          {"kind": "board_resources", "resource": "storage", "title": "Storage", "subtitle": "Used and free per volume"},
-          {"kind": "board_resources", "resource": "cpu", "title": "CPU", "subtitle": "Cores, frequency, load"},
-          {"kind": "board_resources", "resource": "network", "title": "Networks", "subtitle": "Wi-Fi, mobile, VPN / mesh, Bluetooth"},
+          {"kind": "board_resources", "resource": "capacity", "title": "Capacity", "subtitle": "RAM and storage totals"}
+        ],
+        "stack_network": [
+          {"kind": "board_resources", "resource": "network", "title": "Networks", "subtitle": "Wi-Fi, mobile, VPN / mesh, Bluetooth"}
+        ],
+        "stack_device": [
           {"kind": "board_resources", "resource": "device", "title": "Device", "subtitle": "Model, Android, security patch, uptime"},
+          {"kind": "board_resources", "resource": "soc", "title": "SoC + CPU topology", "subtitle": "Chipset and clusters"},
+          {"kind": "board_resources", "resource": "gpu", "title": "GPU", "subtitle": "Renderer and driver"},
+          {"kind": "board_resources", "resource": "display", "title": "Display", "subtitle": "Size, density, refresh"},
+          {"kind": "board_resources", "resource": "memory", "title": "Memory", "subtitle": "RAM used and free"},
+          {"kind": "board_resources", "resource": "cpu", "title": "CPU", "subtitle": "Cores, frequency, load"},
           {"kind": "board_resources", "resource": "sensors", "title": "Sensors", "subtitle": "What this phone carries"}
         ],
+        "stack_data": [
+          {"kind": "board_resources", "resource": "storage", "title": "Storage", "subtitle": "Used and free per volume"},
+          {"kind": "board_resources", "resource": "data", "title": "Mobile and Wi-Fi data", "subtitle": "Today, month, last 30 days, top apps (Usage Access)"}
+        ],
+        "stack_markets": [
+          {"kind": "board_empty", "title": "Markets", "note": "No market data source is declared in the SuperApp yet, so this board shows nothing rather than a made-up price."}
+        ],
+        "stack_ai": [
+          {"kind": "board_empty", "title": "AI", "note": "No AI usage or session source is declared in the SuperApp yet, so this board shows nothing rather than invented numbers."}
+        ],
+        "stack_weather": [
+          {"kind": "board_weather", "title": "Weather", "subtitle": "Day timelines: sun, moon, temperature"}
+        ],
+        "stack_mesh": [
+          {"kind": "wg_mesh", "title": "Mesh", "subtitle": "WireGuard mesh status"}
+        ],
+
         "_doc_moved_cloud": "stack_cloud / tiles_cloud USED to hang here — GHA runs, repo commits and the Dagu deeplink. They are now sections[c3].stack_observability, under Cloud ▸ C3 ▸ Observability — which IS the c3 section's own Observability tab, not a copy of it beside the pages it points at. Nothing else keyed off them: `page:infos/cloud` addresses the PAGE, not these lists.",
         "_doc_stack_msgs": "Projects ▸ Inboxes. A card here is a CHANNEL CLASS — Mail, Chat, Messenger, RSS — and never one app. The owner asked for this on 2026-09-10: the page used to carry one card per app (Mail · accounts, Chat · Matrix, Chat · Mattermost, Messenger (Element), Dialer (Fossy)), which meant the question \"is there anything for me in my messages\" had to be asked five times and re-asked every time an app was installed. A panel names its class with `class: <id>`, an id from ui.inbox_classes, and draws that class's slice of the SAME phone notification feed Notify ▸ Inboxes reads, with a counted summary above it. WHY THE MEMBERSHIP IS NOT WRITTEN HERE: it lives in ui.inbox_classes beside ui.phone_folders, because a package roster is a CLASSIFICATION and every classification in this file lives under ui.* keyed on package — phone_folders, ntfy.taxon, external_apps. A roster inside a stack would be the only one that no other surface and no tester could read. WHY A FIFTH CARD: four curated classes are not a catch-all, and the card this page replaced was. An app that no class claims lands in the class marked `catch_all: true` (Other) rather than vanishing — the owner installing a messaging app nobody classified must still see its notifications on the screen they check, and a screen that silently drops notifications is worse than the per-app screen it replaced. WHAT THE SUMMARY IS: counts, measured from the notification listener — how many apps or channels the class holds, how many notifications, and how long ago the newest one arrived. It is deliberately not a written digest: kind=stats on this page prints numbers declared in this file under the caption 'Mock data — live fetch pending', and replacing five mock dashboards with a sixth, or with a paid model call the owner did not ask to pay for, would be a worse card than an honest count. WHAT MAIL REACHES: mail NOTIFICATIONS, not mail content. The message bodies live in the mail app's own store; ui.mail_accounts on this page is connection config (server, user, ports) and carries no messages, which is why renderMailAccounts has always captioned its own list 'Unread / total counts pending JMAP slice C2 + IMAP slice'. The Mail card says so on the card rather than presenting the lesser thing under the greater name. RSS is the one class that is not phone packages: it declares `source: c3ntfy` and reuses the stream=channels renderer the C3 Ntfy panel already had, so it is a retitle plus a summary and not new plumbing.",
         "stack_msgs": [
+          {
+            "_doc": "#2017 THE default of Inboxes: a REPORT of unread messages, application > account > folder, counts per level and the age of the newest unread. The cards below (All inboxes and the channel classes) stay one scroll away: the per-message detail is kept (rule 16).",
+            "kind": "board_unread_report",
+            "title": "Unread report",
+            "subtitle": "Application > account > folder"
+          },
           {
             "_doc": "The unified inbox: fleet mail (cloud-mail agentmail provider, unread first) plus every app's notifications from the SuperApp's listener, grouped by app — icon, sender, preview, time; a tap opens the thread when the app left one, else the app. The class cards below stay as the per-class view.",
             "kind": "board_inbox",

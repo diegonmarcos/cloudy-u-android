@@ -270,6 +270,10 @@ private fun PanelBody(state: AggregatorState, index: Int, panel: Sections.StackP
         "board_timeline" -> BoardTimelineBody(state.epoch, onOpen)
         "board_task_projects" -> BoardTaskProjectsBody(state.epoch, onOpen)
         "board_resources" -> ResourcesBody(panel.resource)
+        // #2017 the Inboxes report, the Weather card and the honest empty board (BoardsReportPanels.kt)
+        "board_unread_report" -> BoardUnreadReportBody(state, onOpen)
+        "board_weather" -> com.diegonmarcos.superapp.daytimelines.DayTimelinesCard()
+        "board_empty" -> BoardEmptyBody(panel.note.ifBlank { panel.subtitle })
         "cloud_dashboard" -> CloudDashboard(state, panel, actions)
         else -> AggCaption(panel.subtitle.ifBlank { "Coming soon" })
     }
