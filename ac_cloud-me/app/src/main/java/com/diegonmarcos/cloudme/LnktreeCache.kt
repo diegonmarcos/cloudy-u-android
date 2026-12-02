@@ -108,6 +108,8 @@ data class LnktreeCacheConfig(
     val siteStorageMaxBytes: Long = 0,
     /** #2038 `manager.scan_timeout_s`: how long Configs > Cache & Data waits for ONE disk read (a page's files, a folder, Android's storage numbers) before it says so and moves on; the read itself goes on and fills in when it answers. */
     val scanTimeoutMs: Long = 10_000,
+    /** #2038 E `webview_http_cache.max_mb`: the WebView's own HTTP cache (cache/WebView) may hold this much; over it, it is cleared at app start (0 = no cap). */
+    val webHttpCacheMaxBytes: Long = 0,
 ) {
     /** #2028 a page document (HTML, data file) or an asset, by the declaration. */
     fun isDocument(url: String, mime: String): Boolean {
@@ -203,6 +205,7 @@ data class LnktreeCacheConfig(
                 scanMaxBytes = (p.optDouble("max_scan_mb", 0.0) * MB).toLong().coerceAtLeast(0),
                 siteStorageMaxBytes = ((o.optJSONObject("site_storage")?.optDouble("max_mb_per_origin", 0.0) ?: 0.0) * MB).toLong().coerceAtLeast(0),
                 scanTimeoutMs = ((o.optJSONObject("manager")?.optInt("scan_timeout_s", 10) ?: 10).coerceAtLeast(1)) * 1000L,
+                webHttpCacheMaxBytes = ((o.optJSONObject("webview_http_cache")?.optDouble("max_mb", 0.0) ?: 0.0) * MB).toLong().coerceAtLeast(0),
             )
         }
 
@@ -335,8 +338,34 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
      */
     fun openFor(cfg: LnktreeCacheConfig): Boolean {
         val wiped = cfg.cacheVersionWipes && ensureVersion(cfg.cacheVersion)
-        applyPolicy(cfg); sweepSpool()
+        applyPolicy(cfg); sweepSpool(); lastSweep = sweepLeftovers()
         return wiped
+    }
+
+    /** #2038 E what [sweepLeftovers] removed: files and bytes, by kind (staging, old, tmp, orphan). */
+    data class Sweep(val files: Int, val bytes: Long, val byKind: Map<String, Long>) { fun line() = "CACHE_SWEEP files=$files bytes=$bytes " + byKind.entries.joinToString(" ") { "${it.key}=${it.value}" } }
+    /** The sweep of this process start (null = this store was not opened). */
+    @Volatile var lastSweep: Sweep? = null
+
+    /**
+     * #2038 E what a process that died mid-work leaves in the page cache, counted by Android as Cache but by no page: the staging of a refetch
+     * (`.staging`), a page directory moved aside by a swap (`.old`), a half-written file of a store (`*.tmp`, `*.mtmp`) and a body whose meta was never
+     * written (an orphan `.body`, which [get] cannot see). Called once when the store opens, before anything is in flight. Nothing a page holds is touched.
+     */
+    fun sweepLeftovers(): Sweep {
+        val by = LinkedHashMap<String, Long>(); var n = 0
+        fun gone(kind: String, f: File) { val b = f.length(); if (f.delete()) { n++; by[kind] = (by[kind] ?: 0L) + b } }
+        for (d in listOf(".staging", ".old")) File(root, d).takeIf { it.isDirectory }?.let { top ->
+            top.walkBottomUp().forEach { f -> if (f.isFile) gone(d.removePrefix("."), f) else if (f != top) f.delete() }
+        }
+        val dirs = (root.listFiles() ?: emptyArray()).filter { it.isDirectory && (!it.name.startsWith(".") || it.name == SHARED_DIR) }
+            .flatMap { if (it.name == SHARED_DIR) (it.listFiles() ?: emptyArray()).filter { d -> d.isDirectory } else listOf(it) }
+        for (d in dirs) for (f in d.listFiles() ?: emptyArray()) {
+            if (!f.isFile) continue
+            if (f.name.endsWith(".tmp") || f.name.endsWith(".mtmp")) gone("tmp", f)
+            else if (f.name.endsWith(".body") && !File(d, f.name.removeSuffix(".body") + ".meta").isFile) gone("orphan", f)
+        }
+        return Sweep(n, by.values.sum(), by)
     }
 
     /** #2028 where a download is spooled while it arrives (same volume as the store, so storing it is a rename). Not part of any page. */
@@ -398,12 +427,20 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         val dir = pageDir(pageId).also { it.mkdirs() }; val b = bodyFile(pageId, url); val m = metaFile(pageId, url)
         if (b.isFile && m.isFile) return true
         b.delete(); runCatching { java.nio.file.Files.createLink(b.toPath(), e.body.toPath()) }.getOrElse { e.body.copyTo(b, true) }
-        File(e.body.parentFile, e.body.nameWithoutExtension + ".meta").copyTo(File(dir, m.name + ".a.tmp"), true).let { t -> m.delete(); t.renameTo(m) }
+        File(e.body.parentFile, e.body.nameWithoutExtension + ".meta").copyTo(File(dir, m.name + ".a.tmp"), true).let { t -> replaceFile(t, m) }
         budget.used.addAndGet(b.length() + m.length()); true
     }.getOrDefault(false)
 
     companion object {
         const val SHARED_DIR = ".shared"; const val SHARED_ID = "all"; const val SPOOL_DIR = ".spool"
+        /**
+         * #2028 a stored file is replaced in ONE step (rename(2) over the old name), never deleted first: between a delete and the rename another page's
+         * reader saw the file as absent and downloaded it again (DataSaver2028Test, 224 requests expected, 223 seen on x86_64 in run 46926801700; a re-stored
+         * 404 tombstone read by the second page). Falls back to delete + rename only where the file system refuses an atomic move.
+         */
+        fun replaceFile(from: File, to: File): Boolean = runCatching {
+            java.nio.file.Files.move(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING); true
+        }.getOrElse { to.delete(); from.renameTo(to) }
         private val MEMO = ThreadLocal<ScanMemo?>()
         private val ABSENT = Any()
     }
@@ -470,7 +507,7 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         val liveShared = shared?.pageDir(SHARED_ID)?.also { it.mkdirs() }
         st.shared?.pageDir(SHARED_ID)?.listFiles()?.filter { it.name.endsWith(".body") }?.forEach { b ->
             val m = File(b.parentFile, b.nameWithoutExtension + ".meta"); if (liveShared == null || !m.isFile) return@forEach
-            File(liveShared, b.name).delete(); b.renameTo(File(liveShared, b.name)); File(liveShared, m.name).delete(); m.renameTo(File(liveShared, m.name))
+            replaceFile(b, File(liveShared, b.name)); replaceFile(m, File(liveShared, m.name))
         }
         val live = pageDir(pageId); val old = File(File(root, ".old").also { it.mkdirs() }, live.name + "." + System.nanoTime())
         if (live.exists() && !live.renameTo(old)) return false
@@ -519,8 +556,7 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         if (from == null) tmp.writeBytes(bytes)
         else if (borrowed) runCatching { java.nio.file.Files.createLink(tmp.toPath(), from.toPath()) }.getOrElse { from.copyTo(tmp, true) }
         else if (!from.renameTo(tmp)) { from.copyTo(tmp, true); from.delete() }
-        body.delete()
-        check(tmp.renameTo(body)) { "cannot move cache body into place" }
+        check(replaceFile(tmp, body)) { "cannot move cache body into place" }
         val p = Properties().apply {
             setProperty("url", url); setProperty("mime", mime); setProperty("enc", encoding.orEmpty())
             setProperty("status", status.toString()); setProperty("fetchedAt", clock().toString())
@@ -529,8 +565,7 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         val metaTmp = File(dir, "$key.$uniq.mtmp")
         metaTmp.outputStream().use { p.store(it, null) }
         val meta = File(dir, "$key.meta")
-        meta.delete()
-        check(metaTmp.renameTo(meta)) { "cannot move cache meta into place" }
+        check(replaceFile(metaTmp, meta)) { "cannot move cache meta into place" }
         budget.used.addAndGet(body.length() + meta.length() - before)
     }
 
@@ -985,7 +1020,9 @@ object TtlPrefetch {
         }
         Action.REFETCH -> {
             val st = store.stagingFor(p.id); st.root.deleteRecursively()
-            val ok = LnktreePrefetch.fill(p, cfg, st, fetch, null, extra, go, refresh = true, markFailed = true) != null && st.complete(p.id, p.url)
+            // #2038 E a refetch that throws leaves no staging behind (it used to stay until the next refetch of the same page)
+            val ok = try { LnktreePrefetch.fill(p, cfg, st, fetch, null, extra, go, refresh = true, markFailed = true) != null && st.complete(p.id, p.url) }
+                catch (e: Throwable) { st.root.deleteRecursively(); store.recount(); throw e }
             if (ok && store.commit(p.id, st)) Outcome(p.id, action, "replaced") else { st.root.deleteRecursively(); store.recount(); Outcome(p.id, action, "kept-old") }   // nothing of a failed refetch, shared files included, reaches the live copy
         }
     }

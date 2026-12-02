@@ -4860,48 +4860,26 @@
         "_doc": "#772 OCR a photo through the image engine; every number found is a chip that sends itself, or their sum, to the calculator (build.json::camera.ocr.send_to_mode)."
       },
       {
-        "id": "wifi_scan",
-        "label": "Scan",
+        "id": "wifi_providers",
+        "label": "Providers",
         "icon": "wifi",
         "tab": "wifi",
         "kind": "wifi",
         "spec": {
-          "tab": "scan"
+          "tab": "providers"
         },
-        "_doc": "#1264 libs:wifi's WifiPanel tab scan: Access points with vendor, security, standard, signal history."
+        "_doc": "#1264 libs:wifi's WifiPanel tab providers (#2008: the former Scan and Channels tabs merged, with the not-joined tools of the former Tools tab): Table (access points with vendor, security, standard, signal history), Channel (channel graph and rating per regulatory plan), Tools (locate, range, heatmap target on nearby networks). The former mode ids wifi_scan and wifi_channels open it (CalcState.WIFI_MOVED)."
       },
       {
-        "id": "wifi_channels",
-        "label": "Channels",
-        "icon": "chart",
-        "tab": "wifi",
-        "kind": "wifi",
-        "spec": {
-          "tab": "channels"
-        },
-        "_doc": "#1264 libs:wifi's WifiPanel tab channels: Channel graph and rating per regulatory plan."
-      },
-      {
-        "id": "wifi_link",
-        "label": "Link",
+        "id": "wifi_network",
+        "label": "Network",
         "icon": "network",
         "tab": "wifi",
         "kind": "wifi",
         "spec": {
-          "tab": "link"
+          "tab": "network"
         },
-        "_doc": "#1264 libs:wifi's WifiPanel tab link: The connected link: speed, frequency, IP, DNS."
-      },
-      {
-        "id": "wifi_tools",
-        "label": "Tools",
-        "icon": "build",
-        "tab": "wifi",
-        "kind": "wifi",
-        "spec": {
-          "tab": "tools"
-        },
-        "_doc": "#1264 libs:wifi's WifiPanel tab tools: Ping, traceroute, DNS, port scan, LAN discovery, throughput."
+        "_doc": "#1264 libs:wifi's WifiPanel tab network (#2008: the former Link tab, with the connected-network tools of the former Tools tab): Link (speed, frequency, IP, DNS), Peers, Scan (LAN discovery), Tools (ping, traceroute, DNS, port scan, throughput). The former mode ids wifi_link and wifi_tools open it (CalcState.WIFI_MOVED)."
       },
       {
         "id": "wifi_log",

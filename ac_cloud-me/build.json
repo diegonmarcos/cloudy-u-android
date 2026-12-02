@@ -1986,6 +1986,10 @@
         "_doc": "#2028 the WebView's own per-site storage (IndexedDB, Cache Storage, local storage: app_webview, counted by Android as Data) counts as cache. max_mb_per_origin: an origin holding more than this is cleared at app start (SITE_STORAGE origin=... action=cleared); Configs > Cache & Data lists every origin with its size and a Clear action. A background fill never loads a page in a WebView (background.harvest false), so it leaves no site storage behind.",
         "max_mb_per_origin": 50
       },
+      "webview_http_cache": {
+        "_doc": "#2038 E the WebView's own HTTP cache (cache/WebView, counted by Android as Cache). A stored page is served through shouldInterceptRequest and never enters it; a file the copy lacks is downloaded by the WebView into it while the background path stores the same file in the page cache, which answers it from then on, so that copy is dead weight. max_mb: over it, the cache is cleared at app start with WebView.clearCache(true) (logged WEBVIEW_HTTP_CACHE, shown in Configs > Cache & Data); 0 = no cap.",
+        "max_mb": 64
+      },
       "invalidate": {
         "_doc": "#2028 per-page validity instead of a cache-wide version: a rule {prefix, version} gives every page whose URL starts with prefix that version; a copy taken under another version has its documents downloaded again (unmetered, staged), its assets kept. No rule = no page is invalidated.",
         "rules": []
