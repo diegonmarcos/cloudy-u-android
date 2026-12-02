@@ -100,14 +100,16 @@ class BoardsTest : KitPageHarness() {
 
     @Test fun `Work-PM and C3-PM are gone and Tasks replaces them`() {
         val boards = Sections.byId("boards")!!
-        assertEquals(listOf("msgs", "my-pm", "tasks", "markets", "weather", "mobility", "ai", "mesh", "data", "battery", "network", "device", "quick-actions"), boards.allPages.map { it.id })
+        assertEquals(listOf("msgs", "my-pm", "tasks", "markets", "weather", "mobility", "ai", "network", "mesh", "data", "device", "battery", "quick-actions"), boards.allPages.map { it.id })
         assertTrue(boards.allPages.none { it.label in setOf("Work-PM", "C3-PM") })
         assertFalse("work-pm" in boards.stackByPage || "work-pm" in boards.tilesByPage)
         assertEquals("boards" to "tasks", Sections.canonicalPage("infos", "work-pm"))
         assertEquals("boards" to "tasks", Sections.canonicalPage("boards", "cloud"))
         val tasks = boards.stackByPage["tasks"].orEmpty().map { it.kind }
         // #1114: the tasks table moved here from ME, which has no calendar any more.
-        assertEquals(listOf("board_task_projects", "tasks", "calendar_month"), tasks)
+        // #2033 point 7: the Tasks board leads with the clock chip's dropdown table (tasks_popup) and keeps every card it had
+        assertEquals(listOf("board_status_dropdown", "board_task_projects", "tasks", "calendar_month"), tasks)
+        assertEquals("tasks_popup", boards.stackByPage["tasks"]!!.first().resource)
         val me = boards.stackByPage["my-pm"].orEmpty().map { it.kind }
         assertFalse("ME has no calendar", "calendar_month" in me)
         assertFalse("the tasks table left ME", "tasks" in me)

@@ -5,6 +5,7 @@
 # notification card in the shade with Stop / Snooze / Dismiss) and a finished timer's card (Stop / +1 min).
 # Cloud Calc: Tools > Clock (World clock only) and an old link to Alarms (handed to Cloud Tasks).
 # #2036: the snoozed card after Snooze on the ring card, and the Alarms page with the grants refused (a banner for each).
+# #2034: the World clock's day/night map (tap Tokyo to add it, again to remove it) and the 3D globe, before and after a drag.
 # Writes walk-out/shots/clock-1986-*.png, walk-out/summary.txt, walk-out/ui-*.xml for the item-by-item review.
 set -u
 mkdir -p walk-out/shots
@@ -50,6 +51,26 @@ if [ -f tasks.apk ]; then
   adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow || true
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
   tap Clock; shot tasks-01-world; keep_ui world
+  # #2034 under the list: the day/night map (a tap on Tokyo adds it, a second tap removes it) and the 3D globe (CPU or GPU path)
+  for i in 1 2 3; do adb shell input swipe 540 1900 540 700 400; sleep 1; done; sleep 2
+  dump; shot tasks-01b-world-map; keep_ui world-map
+  mapxy() { python3 -I - walk-out/ui.xml "$1" "$2" <<'PY'
+import re, sys
+x = open(sys.argv[1], encoding="utf-8").read(); lat, lon = float(sys.argv[2]), float(sys.argv[3])
+for m in re.finditer(r'<node\b[^>]*>', x):
+    n = m.group(0)
+    if 'content-desc="World map' in n:
+        a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+        print(int(a + (lon + 180) / 360 * (c - a)), int(b + (90 - lat) / 180 * (d - b))); break
+PY
+  }
+  xy=$(mapxy 35.65 139.74); echo "map tap Tokyo -> '${xy:-NOT FOUND}'" | tee -a walk-out/summary.txt
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 2; shot tasks-01c-world-map-added-tokyo; keep_ui world-map-added
+    adb shell input tap $xy; sleep 2; shot tasks-01d-world-map-removed-tokyo; fi
+  for i in 1 2 3; do adb shell input swipe 540 1900 540 700 400; sleep 1; done; sleep 3
+  shot tasks-01e-world-globe; keep_ui world-globe
+  adb shell input swipe 300 1200 800 1200 300; sleep 3; shot tasks-01f-world-globe-turned
+  for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1900 300; done; sleep 1
   tap Timers; shot tasks-02-timer; keep_ui timer
   tap Stopwatch; shot tasks-03-stopwatch; keep_ui stopwatch
   tap Start; sleep 4; tap Lap; sleep 2; tap Lap; shot tasks-04-stopwatch-running

@@ -43,7 +43,7 @@ class MailCache1952bTest {
         assertEquals("10 GB -> 2 GB: the two oldest go", listOf("m1", "m2"), planBodyEviction(rows, null, BodyCacheLimit.GB_2.bytes))
         val repo = code("core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt")
         assertTrue("the eviction reads the setting", "val drop = planBodyEviction(emailBodyDao.bodyRows(accountId), cutoff, bodyCacheLimit.bytes)" in repo)
-        assertTrue("the fill stops at the setting", repo.any { "FullSync(port, conditions, policy, bodyCapBytes = bodyCacheLimit.bytes, stopRequested = stopRequested)" in it })
+        assertTrue("the fill stops at the setting", repo.any { "FullSync(port, conditions, policy, bodyCapBytes = bodyCacheLimit.bytes, stopRequested = stopRequested, meteredBodiesLeft = meteredBodiesLeft)" in it })
         val app = code("app/src/main/kotlin/app/sterna/SternaApplication.kt")
         assertTrue(
             "a changed limit is applied live",

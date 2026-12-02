@@ -1450,6 +1450,38 @@
      "callers": [
       "browser"
      ]
+    },
+    {
+     "permission": "com.diegonmarcos.fleet.permission.BACKGROUND_CARD",
+     "level": "signature",
+     "source": "aa_cloud-superapp/app/src/main/AndroidManifest.xml",
+     "component": "<pkg>.core.BackgroundApps$Receiver",
+     "id": "receiver:<pkg>.core.BackgroundApps$Receiver",
+     "kind": "receiver",
+     "name": "BackgroundApps$Receiver",
+     "actions": [
+      "com.diegonmarcos.fleet.action.BACKGROUND_CARD",
+      "com.diegonmarcos.fleet.action.BACKGROUND_CARD_RETRACT"
+     ],
+     "callers": [
+      "account",
+      "browser",
+      "c3",
+      "c3-webserver",
+      "contacts",
+      "drive",
+      "lib-rootfs-nixdroid",
+      "lib-rootfs-termux",
+      "mail",
+      "me",
+      "nav",
+      "news",
+      "nix-on-droid",
+      "store",
+      "tasks",
+      "termux",
+      "wallet"
+     ]
     }
    ]
   },
@@ -1544,6 +1576,19 @@
       "keyboard",
       "keyboard-engines",
       "kg-store",
+      "lib-analytics-sink",
+      "lib-cal",
+      "lib-calc",
+      "lib-decisions-engine",
+      "lib-feed",
+      "lib-fleetconfig",
+      "lib-gh",
+      "lib-ml-l-image-mlkit",
+      "lib-ml-l-sound-yamnet",
+      "lib-mounts-engine",
+      "lib-net-wg",
+      "lib-news",
+      "lib-ops-engine",
       "lib-rclone-engine",
       "lib-rootfs-nixdroid",
       "lib-rootfs-termux",
@@ -2379,7 +2424,8 @@
       }
      ],
      "callers": [
-      "code"
+      "code",
+      "tasks"
      ]
     },
     {
@@ -2395,7 +2441,8 @@
      ],
      "uris": [],
      "callers": [
-      "code"
+      "code",
+      "tasks"
      ]
     },
     {
@@ -2412,7 +2459,8 @@
      ],
      "uris": [],
      "callers": [
-      "code"
+      "code",
+      "tasks"
      ]
     }
    ]
@@ -3076,6 +3124,19 @@
       "keyboard",
       "keyboard-engines",
       "kg-store",
+      "lib-analytics-sink",
+      "lib-cal",
+      "lib-calc",
+      "lib-decisions-engine",
+      "lib-feed",
+      "lib-fleetconfig",
+      "lib-gh",
+      "lib-ml-l-image-mlkit",
+      "lib-ml-l-sound-yamnet",
+      "lib-mounts-engine",
+      "lib-net-wg",
+      "lib-news",
+      "lib-ops-engine",
       "lib-rclone-engine",
       "lib-rootfs-nixdroid",
       "lib-rootfs-termux",

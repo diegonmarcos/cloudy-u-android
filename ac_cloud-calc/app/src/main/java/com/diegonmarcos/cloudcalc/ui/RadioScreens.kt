@@ -65,6 +65,6 @@ fun WifiMode(mode: Declarations.Mode) {
     val state = LocalCalcState.current
     Column(Modifier.fillMaxSize().padding(CalcMetrics.gutter)) {
         RadioHeader(R.string.radio_wifi_why)
-        WifiPanel(controller, WifiTab.of(tabOf(mode)), bottomClearance = 24.dp) { next -> state.show("wifi_" + next.id) }
+        WifiPanel(controller, WifiTab.of(tabOf(mode)), bottomClearance = 24.dp, onOpenTab = { next -> state.show("wifi_" + next.id) })
     }
 }

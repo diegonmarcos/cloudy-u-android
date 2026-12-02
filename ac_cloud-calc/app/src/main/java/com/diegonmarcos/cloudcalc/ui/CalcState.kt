@@ -129,6 +129,8 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
             if (handOff?.invoke(modeId) != true) show(com.diegonmarcos.clocktools.ClockSubpages.CALC.first())
             return
         }
+        // #2008 libs:wifi's tabs became Providers / Network / Log: a link to a former Wi-Fi mode opens the tab that holds it now
+        modeId?.let { id -> WIFI_MOVED[id]?.let { moved -> if (Declarations.mode(id) == null) return show(moved) } }
         val m = Declarations.mode(modeId ?: return) ?: return
         modeByTab[m.tab] = m.id
         tab = m.tab
@@ -139,6 +141,11 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
         const val KIND_EXPRESSION = "expression"
         const val KIND_LATEX_EDITOR = "latex_editor"
         const val KIND_LATEX_GRAPH = "latex_graph"
+        /** #2008 the former Wi-Fi mode ids and the mode of the tab that holds their content now. */
+        val WIFI_MOVED: Map<String, String> = mapOf(
+            "wifi_scan" to "wifi_providers", "wifi_channels" to "wifi_providers",
+            "wifi_link" to "wifi_network", "wifi_tools" to "wifi_network",
+        )
     }
 }
 

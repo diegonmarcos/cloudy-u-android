@@ -29,7 +29,9 @@ if body.count("footer?.invoke(") != 1: print("W8 the footer is drawn from %d cal
 if "17.625 * tC / (243.04 + tC)" not in rows or "243.04 * g / (17.625 - g)" not in rows: print("W5 dew point is not Magnus-Tetens with a = 17.625, b = 243.04")
 if not re.search(r'DEW_BANDS.*?Double\.NEGATIVE_INFINITY to "Dry and crisp".*?10\.0 to "Comfortable".*?16\.0 to "Noticeably humid".*?21\.0 to "Muggy and oppressive"', rows, re.S): print("W6 dew point bands differ from the declared 10 / 16 / 21 C bands")
 svc = rd("notificationcenter/WeatherBadgeService.kt")
-if "WeatherRows.notificationText(" not in svc or "WeatherRows.rows(snap)" not in svc: print("W7 the notification's expanded text is not built from WeatherRows")
+# #2033 the badge's lines are assembled in WeatherBadgeLines (the list the Weather board draws too); the service posts them.
+bl = rd("notificationcenter/WeatherBadgeLines.kt")
+if "WeatherBadgeLines.of(" not in svc or "WeatherRows.notificationText(" not in bl or "WeatherRows.rows(" not in bl: print("W7 the notification's expanded text is not built from WeatherRows")
 det = card[card.find("private fun WeatherDetail"):].split("\n/**")[0]
 for need in ("d.headline", "d.sub", "d.subText", "d.progress", "d.lines"):
     if need not in det: print("W4 the detail view dropped %s" % need)
@@ -38,7 +40,7 @@ PY
 out=$(check "$APP"); if [ -z "$out" ]; then ok "W1-W8 rows, labels, order, empty gap, detail view, one footer call site"; else bad "$out"; fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/app"; mkdir -p "$T/app/$D/daytimelines" "$T/app/$D/launcher" "$T/app/$D/notificationcenter"
-  for f in daytimelines/WeatherRows.kt daytimelines/DayTimelinesCard.kt launcher/BadgeCards.kt notificationcenter/WeatherBadgeService.kt; do cp "$APP/$D/$f" "$T/app/$D/$f"; done
+  for f in daytimelines/WeatherRows.kt daytimelines/DayTimelinesCard.kt launcher/BadgeCards.kt notificationcenter/WeatherBadgeService.kt notificationcenter/WeatherBadgeLines.kt; do cp "$APP/$D/$f" "$T/app/$D/$f"; done
   python3 -c "$3" "$T/app/$D/$2"; r=$(check "$T/app"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
 R=daytimelines/WeatherRows.kt; B=launcher/BadgeCards.kt; C=daytimelines/DayTimelinesCard.kt
 rep() { echo "import sys;p=sys.argv[1];s=open(p).read();assert '$1' in s;open(p,'w').write(s.replace('$1','$2',1))"; }
@@ -49,7 +51,8 @@ mut "wind pair back to max / min" $R "$(rep 'Wind: min / max' 'Wind: max / min')
 mut "dew point pair back to a single value" $R "$(rep 'Dew point: min~max (comfort)' 'Dew point')"
 mut "Magnus constant changed" $R "$(rep '17.625 * tC' '17.62 * tC')"
 mut "dew band boundary moved" $R "$(rep '16.0 to "Noticeably humid"' '17.0 to "Noticeably humid"')"
-mut "notification no longer built from WeatherRows" notificationcenter/WeatherBadgeService.kt "$(rep 'WeatherRows.notificationText(' 'String.format(')"
+mut "notification no longer built from WeatherRows" notificationcenter/WeatherBadgeLines.kt "$(rep 'WeatherRows.notificationText(' 'String.format(')"
+mut "the service no longer posts the shared badge lines" notificationcenter/WeatherBadgeService.kt "$(rep 'WeatherBadgeLines.of(' 'WeatherBadgeLinesX(')"
 mut "pressure row dropped" $R "$(rep '        Triple("pressure_dew", "Pressure: min / max", "Dew point: min~max (comfort)"),' '')"
 mut "pressure row moved before precipitation" $R "import sys;p=sys.argv[1];s=open(p).read();a=s.index('        Triple(\"precip_uv\"');b=s.index('        Triple(\"pressure_dew\"');c=s.index('        Triple(\"phase_zodiac\"');open(p,'w').write(s[:a]+s[b:c]+s[a:b]+s[c:])"
 mut "a row dropped" $R "$(rep '        Triple("update_place", "Last update: time", "Location"),' '')"

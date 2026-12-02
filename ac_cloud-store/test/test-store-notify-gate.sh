@@ -47,6 +47,18 @@ def body(src, head, span=900):
     i = src.find(head)
     return src[i:i + span] if i >= 0 else ""
 
+def fn_body(src, head):
+    """#2038 the whole body of the function that starts at head, by its braces (no fixed window: a new line at its top cannot push a check out)."""
+    i = src.find(head)
+    if i < 0: return ""
+    j = src.find("{", i)
+    if j < 0: return ""
+    d = 0
+    for k in range(j, len(src)):
+        d += {"{": 1, "}": -1}.get(src[k], 0)
+        if d == 0: return src[i:k + 1]
+    return src[i:]
+
 LIBS = "ab_cloud-libs-shared/libs/"
 UPD = LIBS + "updater/src/main/java/com/diegonmarcos/superapp/updater/"
 APS = LIBS + "appstore/src/main/java/com/diegonmarcos/superapp/appstore/"
@@ -105,7 +117,10 @@ ca = body(cw, "fun cancelAll(", 400)
 ok("fun cancelAll(" in cw and 'cancelUniqueWork("$WORK_NAME-kick")' in ca and 'cancelUniqueWork("$WORK_NAME-now")' in ca and "cancelUniqueWork(WORK_NAME)" in ca,
    "ConstellationWorker.cancelAll clears periodic, launch and kick work", "ConstellationWorker.cancelAll misses a queued job")
 up = rd(UPD + "Updater.kt")
-ok("if (!StoreNotifyGate.mayPost(context)) { cancelAll(context); return }" in body(up, "fun start(", 400), "Updater.start schedules nothing in the SuperApp and clears old work", "Updater.start schedules in the SuperApp")
+st = fn_body(up, "fun start(")
+gate = st.find("if (!StoreNotifyGate.mayPost(context)) { cancelAll(context); return }")
+sched = [x for x in (st.find("WorkManager.getInstance"), st.find("enqueueUnique")) if x >= 0]
+ok(gate >= 0 and all(gate < x for x in sched), "Updater.start schedules nothing in the SuperApp and clears old work", "Updater.start schedules in the SuperApp")
 ok("ONE_SHOT_NAME" in body(up, "fun cancelAll(", 300) and "cancel(context)" in body(up, "fun cancelAll(", 300), "Updater.cancelAll clears the periodic job, its kick and the manual one-shot", "Updater.cancelAll misses a job")
 pir = rd(UPD + "PackageInstallerReceiver.kt")
 ok("StoreNotifyGate.mayPost(context) && runCatching" in body(pir, "private fun notifyConfirm", 200), "no 'tap to finish installing' notification from the SuperApp", "notifyConfirm posts from the SuperApp")
@@ -199,6 +214,7 @@ mutate "ConstellationWorker.checkNow queues in the SuperApp" $P/ConstellationWor
             if (!StoreNotifyGate.mayPost(context)) return   // #894' 'fun checkNow(context: Context) {' || M=$((M+1))
 mutate "cancelAll forgets the kick" $P/ConstellationWorker.kt 'wm.cancelUniqueWork("$WORK_NAME-kick")' '' || M=$((M+1))
 mutate "Updater.start schedules in the SuperApp" $U/Updater.kt 'if (!StoreNotifyGate.mayPost(context)) { cancelAll(context); return }' '' || M=$((M+1))
+mutate "Updater.start schedules before the SuperApp gate" $U/Updater.kt 'purgeApkCacheOnce(context)   // #2038 before every gate below' 'WorkManager.getInstance(context).cancelUniqueWork(KICK_NAME)' || M=$((M+1))
 mutate "Updater.cancelAll forgets the one-shot" $U/Updater.kt 'cancel(context)
         WorkManager.getInstance(context).cancelUniqueWork(ONE_SHOT_NAME)' 'cancel(context)' || M=$((M+1))
 mutate "tap-to-finish notification from the SuperApp" $U/PackageInstallerReceiver.kt 'StoreNotifyGate.mayPost(context) && runCatching' 'runCatching' || M=$((M+1))

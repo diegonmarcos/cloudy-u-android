@@ -1,0 +1,1 @@
+{ "refRates": [ { "effectiveDate": "2026-12-01", "type": "EFFR" ,"percentRate": 3.89 ,"percentPercentile1": 3.85 ,"percentPercentile25": 3.87 ,"percentPercentile75": 3.89 ,"percentPercentile99": 3.95 ,"targetRateFrom": 3.75 ,"targetRateTo": 4.00 ,"volumeInBillions": 102 ,"revisionIndicator": "" } ] }

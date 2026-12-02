@@ -25,7 +25,10 @@ RECORDS = {"ad_Hardtech-BioMed/RETIRED.json", "ab_cloud-libs-shared/libs/appstor
 TESTS = {"ad_Hardtech-BioMed/test/test-no-sim2real.sh"}
 CAD = re.compile(r"^(ad_Hardtech-CAD/(build\.json|test/|app/src/main/java/.*/Pages\.kt)|1_cicd/src/templates/test-lnktree-app\.sh|ad_[A-Za-z-]+/test/test-lnktree-app\.sh"
                  r"|(1_cicd/(src|dist)/cicd|\.github/workflows)/hardtech-nav-screens\.yml|1_cicd/(src|dist)/scripts/hardtech-nav-walk\.py|1_cicd/(src|dist)/data/test-coverage\.json"
-                 r"|aa_cloud-superapp/build\.json|ad_Hardtech-BioMed/README\.md|licenses/curated\.json)$|^ad_Hardtech-CAD/")
+                 r"|aa_cloud-superapp/build\.json|ad_Hardtech-BioMed/README\.md|licenses/curated\.json"
+                 # #1477 two descriptions of Hardtech-CAD's Sim2Real section itself: the repo README (generated from _git-repos-master, it lists
+                 # the hardtech-nav-screens workflow title) and the repos catalogue's Hardtech-CAD row (Models, Home, Sim2Real)
+                 r"|README\.html|ab_cloud-libs-shared/libs/repos/repos-github\.sot\.json)$|^ad_Hardtech-CAD/")
 SKIP = {".git", "z_archive", "build", "node_modules", ".gradle", "intermediates"}
 def files():
     try:

@@ -78,6 +78,7 @@ OWN_LOGIC = [
     (re.compile(r"elapsedRealtime\(\)\s*-\s*\w*stopwatch", re.I), "a stopwatch clock of its own"),
 ]
 FORMATTER = re.compile(r"fun\s+(format\w*Stopwatch\w*|formatStopwatch\w*|stopwatchText|countdown)\s*\([^)]*\)[^\n]*")
+DELEGATE = re.compile(r"=\s*\w+\.(format\w*Stopwatch\w*|formatStopwatch\w*|stopwatchText|countdown)\(\w+\)\s*$")
 for app in CONSUMERS:
     adir = os.path.join(ROOT, app)
     if not os.path.isdir(adir):
@@ -111,7 +112,9 @@ for app in CONSUMERS:
             if m:
                 bad.append("K3 %s has %s (%s) — use libs:clock-tools" % (rel, what, m.group(0).strip()))
         for m in FORMATTER.finditer(text):
-            if "ClockLogic." not in m.group(0):
+            # #2033 a one-line hand-off to another in-tree formatter (a thin reference, e.g. the clock dropdown to the
+            # Tasks board's table) formats nothing itself; the target is scanned like every other file.
+            if "ClockLogic." not in m.group(0) and not DELEGATE.search(m.group(0)):
                 bad.append("K3 %s formats a stopwatch / countdown itself (%s) — hand off to ClockLogic" % (rel, m.group(0).strip()[:80]))
 if os.path.isdir(os.path.join(ROOT, "ac_cloud-calc", "clock")):
     bad.append("K3 ac_cloud-calc/clock/ is back — the clock rules are libs:clock-tools/core")
@@ -128,7 +131,8 @@ if not re.search(r"Ids\.CLOCK\s*->\s*[\w.]*FullClock\(", tapp):
 # K5
 sa = os.path.join(ROOT, "aa_cloud-superapp", "app", "src", "main", "java", "com", "diegonmarcos", "superapp")
 strip = code(read(sa, "launcher", "LauncherStatusStrip.kt"))
-pop = code(read(sa, "cal", "TasksPopup.kt"))
+# #2033 the clock dropdown (cal/TasksPopup.kt) is a thin reference: its table, stopwatch included, is the Tasks board's
+pop = code(read(sa, "boards", "tasks", "TasksBoardTable.kt"))
 if "rememberStopwatch()" not in strip:
     bad.append("K5 the SuperApp's Home bar readout does not read the lib's stopwatch (rememberStopwatch)")
 if not re.search(r'ClockEngine\.stopwatch\(ctx, "toggle"\)', pop) or not re.search(r'ClockEngine\.stopwatch\(ctx, "reset"\)', pop):

@@ -670,4 +670,67 @@
     <!-- #2036 Notify: la tarjeta en vivo de una alarma que suena o está pospuesta -->
     <string name="notify_live_alarm_ringing">Alarma sonando</string>
     <string name="notify_live_alarm_snoozed">Alarma pospuesta</string>
+    <!-- #2033 Notify > Boards > Weather: the full weather data -->
+    <string name="wxboard_loading">Leyendo el tiempo que guardó la insignia…</string>
+    <string name="wxboard_badge">Insignia persistente del tiempo</string>
+    <string name="wxboard_action">Botón</string>
+    <string name="wxboard_tap">Al tocar abre</string>
+    <string name="wxboard_subtext">Línea de información</string>
+    <string name="wxboard_full">Previsión completa</string>
+    <string name="wxboard_no_forecast">Aún no hay previsión de %1$s guardada: la insignia no ha descargado ninguna (ver su línea arriba).</string>
+    <string name="wxboard_unparsed">La respuesta guardada de %1$s no se puede leer como previsión; no se muestra nada en su lugar.</string>
+    <string name="wxboard_missing_title">No proporcionado por %1$s</string>
+    <string name="wxboard_missing_none">Todos los campos esperados están en la respuesta.</string>
+    <string name="wxboard_not_provided">no proporcionado por %1$s</string>
+    <string name="wxboard_now">Ahora (todos los campos del paso actual)</string>
+    <string name="wxboard_hourly">Por horas, próximas %1$d h (%2$d pasos)</string>
+    <string name="wxboard_time">Hora</string>
+    <string name="wxboard_daily">Por días (%1$d días)</string>
+    <string name="wxboard_daily_note">De la fuente: símbolos, mín. / máx., precipitación, probabilidades, viento. Las horas del sol y la luna y la fase lunar se calculan en el teléfono a partir de la posición de la previsión.</string>
+    <string name="wxboard_source">Fuente</string>
+    <string name="wxboard_src_name">Fuente</string>
+    <string name="wxboard_src_product">Producto</string>
+    <string name="wxboard_src_request">Petición</string>
+    <string name="wxboard_src_place">Lugar</string>
+    <string name="wxboard_src_coords">Punto de previsión</string>
+    <string name="wxboard_src_fix">Posición</string>
+    <string name="wxboard_src_fetched">Descargado</string>
+    <string name="wxboard_src_updated">Actualizado por la fuente</string>
+    <string name="wxboard_src_error">Último error</string>
+    <string name="wxboard_src_no_error">ninguno registrado</string>
+    <string name="wxboard_src_steps">Pasos de tiempo en la respuesta</string>
+    <string name="wxboard_units">Unidades que declara la fuente</string>
+    <!-- #2033 Notify > Boards > Markets: the full market data page -->
+    <string name="mkboard_loading">Leyendo datos de mercado…</string>
+    <string name="mkboard_badge">Insignia persistente de Mercados</string>
+    <string name="mkboard_badge_state">Insignia: %1$s</string>
+    <string name="mkboard_button">Botón</string>
+    <string name="mkboard_tap">Al tocar abre</string>
+    <string name="mkboard_info_line">Línea de información</string>
+    <string name="mkboard_full">Datos de mercado</string>
+    <string name="mkboard_no_decl">Esta compilación no declara fuentes de datos de mercado (ui.notification_center.markets_board).</string>
+    <string name="mkboard_policy">Tipos de interés oficiales</string>
+    <string name="mkboard_no_answer">%1$s no ha respondido: %2$s</string>
+    <string name="mkboard_last_error">Último error: %1$s</string>
+    <string name="mkboard_sources">Fuentes y condiciones</string>
+    <string name="mkboard_refresh">Actualización</string>
+    <string name="mkboard_refresh_fmt">con el tablero abierto se vuelven a pedir las respuestas de más de %1$d min</string>
+    <string name="mkboard_instrument">Instrumento</string>
+    <string name="mkboard_quote_error">%1$s: %2$s</string>
+    <string name="mkboard_f_last">Último</string>
+    <string name="mkboard_f_change">Variación</string>
+    <string name="mkboard_f_change_pct" formatted="false">Variación (%)</string>
+    <string name="mkboard_f_day_range">Rango del día</string>
+    <string name="mkboard_f_prev_close">Cierre anterior</string>
+    <string name="mkboard_f_52w">Rango 52 semanas</string>
+    <string name="mkboard_f_volume">Volumen</string>
+    <string name="mkboard_f_time">Hora de cotización</string>
+    <string name="mkboard_f_age">Antigüedad</string>
+    <string name="mkboard_f_source">Fuente</string>
+    <string name="mkboard_tenor">Plazo</string>
+    <string name="mkboard_not_published">no publicado</string>
+    <string name="mkboard_p_today">Hoy</string>
+    <string name="mkboard_p_1w">Hace 1 semana</string>
+    <string name="mkboard_p_1m">Hace 1 mes</string>
+    <string name="mkboard_p_1y">Hace 1 año</string>
 </resources>

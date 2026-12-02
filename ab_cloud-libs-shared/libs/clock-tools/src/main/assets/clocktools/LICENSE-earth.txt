@@ -1,0 +1,14 @@
+libs:clock-tools #2034 World clock map and globe: the bundled data and where it comes from. All of it is public domain.
+
+earth-day.jpg (2048 x 1024, equirectangular, 180 W at the left edge)
+  NASA Visible Earth "Blue Marble: Land Surface, Shallow Water, and Shaded Topography" (land_ocean_ice_2048.jpg),
+  NASA Goddard Space Flight Center, 2002. Copied from Wikimedia Commons, File:Land_ocean_ice_2048.jpg, re-encoded (JPEG q78).
+  NASA imagery is not subject to copyright in the United States (public domain, NASA media usage guidelines).
+
+earth-night.jpg (2048 x 1024, equirectangular, 180 W at the left edge)
+  NASA "Earth's City Lights" (DMSP-OLS, 1994-1995), NASA Goddard Space Flight Center / NOAA NGDC.
+  Copied from Wikimedia Commons, File:Earth's_City_Lights_by_DMSP,_1994-1995_(large).jpg, scaled from 3840 x 1920 to
+  2048 x 1024 and re-encoded (JPEG q72). Public domain (NASA).
+
+zone-coords.tsv
+  The IANA tz database's zone.tab (public domain), converted by test/zone-coords.py.

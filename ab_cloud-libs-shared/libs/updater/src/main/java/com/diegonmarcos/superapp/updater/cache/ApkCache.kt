@@ -113,7 +113,9 @@ object ApkCache {
     // ── the download record ──────────────────────────────────────────────
 
     /** What was downloaded, written beside it the moment it verified. */
-    class Record(val pkg: String, val versionCode: Long, val sha256: String, val cert: String?)
+    class Record(val pkg: String, val versionCode: Long, val sha256: String, val cert: String?,
+                 /** #2038 the file's length when it verified (a 5th record line; null in a record an older build wrote). */
+                 val size: Long? = null)
 
     /**
      * Record [apk]'s identity and digest, and bring the cache back under its
@@ -136,11 +138,9 @@ object ApkCache {
                 "here can ever prove it was installed — it is kept, not reaped")
             return null
         }
-        val rec = Record(id.pkg, id.versionCode, ApkIntegrity.sha256(apk), archiveCert(ctx, apk))
-        runCatching {
-            recordFile(apk).writeText(
-                listOf(rec.pkg, rec.versionCode.toString(), rec.sha256, rec.cert ?: "").joinToString("\n"))
-        }.onFailure { Log.w(TAG, "could not write the record for ${apk.name}: ${it.message}") }
+        val rec = Record(id.pkg, id.versionCode, ApkIntegrity.sha256(apk), archiveCert(ctx, apk), apk.length())
+        runCatching { writeRecord(apk, rec) }
+            .onFailure { Log.w(TAG, "could not write the record for ${apk.name}: ${it.message}") }
         Log.i(TAG, "cached ${apk.name}: ${rec.pkg} versionCode ${rec.versionCode} " +
             "sha256 ${rec.sha256.take(12)}… (${apk.length()} B)")
         pruneStale(ctx, rec.pkg, rec.versionCode, except = apk, sameCodeToo = true)
@@ -249,8 +249,15 @@ object ApkCache {
     fun record(apk: File): Record? = runCatching {
         val lines = recordFile(apk).readLines()
         if (lines.size < 3) return null
-        Record(lines[0], lines[1].toLong(), lines[2], lines.getOrNull(3)?.ifBlank { null })
+        Record(lines[0], lines[1].toLong(), lines[2], lines.getOrNull(3)?.ifBlank { null },
+            lines.getOrNull(4)?.trim()?.toLongOrNull())
     }.getOrNull()
+
+    /** The sidecar [keep] writes: one fact per line (pkg, versionCode, sha256, cert, size). */
+    fun writeRecord(apk: File, rec: Record) {
+        recordFile(apk).writeText(listOf(rec.pkg, rec.versionCode.toString(), rec.sha256, rec.cert ?: "",
+            rec.size?.toString() ?: "").joinToString("\n"))
+    }
 
     /** Drop [apk] and its record. For bytes already KNOWN BAD (a failed digest,
      *  a stale downgrade, the wrong package) — the callers that already deleted
@@ -501,6 +508,101 @@ object ApkCache {
             "bound: the rest is pending install or a resumable partial, and is never evicted")
         return Eviction(bytes, freed, emptyList())
     }
+
+    // ── #2038 the purge: what an installed or superseded APK may still cost ──
+
+    /**
+     * #2038 the purge plan, decided without touching a byte. The cache kept every
+     * download "until the device proves it installed" and only evicted above a
+     * bound derived from free storage (1 to 8 GiB), so on a phone with room the
+     * APKs of every installed update stayed: about 1.5 GB of Cloud Me's Data
+     * (no_backup/updater/apk-cache). The rule now, in this order:
+     *
+     *  1. a `.part` whose finished file is cached with a record: the leftover of
+     *     a download that completed. Any other `.part` is resume state, kept;
+     *  2. CORRUPT: the file's length differs from the length its record
+     *     verified, or [unparseable] says it is an `.apk` nothing can identify;
+     *  3. INSTALLED: [landed] (its bytes are installed, or the device runs a
+     *     newer versionCode);
+     *  4. SUPERSEDED: its package also has a NEWER cached build;
+     *  5. at most ONE pending build per package: of several at the same
+     *     versionCode the most recent stays;
+     *  6. the declared [bound] (release.apk_cache, derived within min_bytes and
+     *     max_bytes) is enforced: while the cache is over it, the oldest pending
+     *     build goes, except the most recent download of all (a single APK larger
+     *     than the bound is still installable).
+     *
+     * An entry with no record that is not an `.apk` (a sidecar digest) or is too
+     * new to judge is kept. Returns each file to delete with the reason.
+     */
+    fun purgePlan(entries: List<Entry>, bound: Long, landed: (Entry) -> Boolean,
+                  unparseable: (Entry) -> Boolean = { false }): List<Pair<Entry, String>> {
+        val out = LinkedHashMap<File, Pair<Entry, String>>()
+        fun take(e: Entry, why: String) { if (e.file !in out) out[e.file] = e to why }
+        val recorded = entries.filter { !it.partial && it.record != null }.map { it.file.name }.toSet()
+        for (e in entries.filter { it.partial })
+            if (e.file.name.removeSuffix(".part") in recorded) take(e, "the leftover .part of a download that finished")
+        for (e in entries.filter { !it.partial }) {
+            val rec = e.record
+            if (rec?.size != null && rec.size != e.bytes)
+                take(e, "corrupt: ${e.bytes} B on disk, ${rec.size} B when it verified")
+            else if (rec == null && unparseable(e)) take(e, "corrupt: an .apk with no record whose manifest will not parse")
+        }
+        val live = entries.filter { !it.partial && it.record != null && it.file !in out }
+        for (e in live) if (landed(e)) take(e, "installed: ${e.record!!.pkg} versionCode ${e.record.versionCode} is on the device (or a newer one)")
+        // superseded against EVERY cached build of the package, the installed ones included (an old pending build whose newer build is
+        // cached and already installed can never be installed again)
+        val newestCode = live.groupBy { it.record!!.pkg }.mapValues { (_, v) -> v.maxOf { it.record!!.versionCode } }
+        for (e in live) if (e.file !in out && e.record!!.versionCode < (newestCode[e.record.pkg] ?: Long.MIN_VALUE))
+            take(e, "superseded by the cached ${e.record.pkg} versionCode ${newestCode[e.record.pkg]}")
+        for ((pkg, builds) in live.filter { it.file !in out }.groupBy { it.record!!.pkg }) {
+            val newest = builds.maxWithOrNull(compareBy<Entry>({ it.record!!.versionCode }, { it.modifiedAt }))!!
+            for (e in builds) if (e !== newest) take(e, "a second pending copy of $pkg versionCode ${e.record!!.versionCode}: the most recent stays")
+        }
+        var total = entries.filter { it.file !in out }.sumOf { it.bytes }
+        if (total > bound) {
+            val left = entries.filter { !it.partial && it.record != null && it.file !in out }
+            val latest = left.maxByOrNull { it.modifiedAt }
+            for (e in left.sortedBy { it.modifiedAt }) {
+                if (total <= bound) break
+                if (e === latest) continue
+                take(e, "over the declared bound of ${bound / 1_000_000} MB: the oldest pending build goes first"); total -= e.bytes
+            }
+        }
+        return out.values.toList()
+    }
+
+    /** What one [purge] did: each deleted file with its reason, the bytes freed, the bytes left. */
+    class Purge(val deleted: List<Pair<String, String>>, val freedBytes: Long, val leftBytes: Long)
+
+    /** The last [purge] of this process, for a status line (null = none ran yet). */
+    @Volatile var lastPurge: Purge? = null
+
+    /**
+     * #2038 run [purgePlan] over the cache and delete what it names, with each
+     * file's record; also drops a record whose APK is gone. Called on every app
+     * start ([com.diegonmarcos.superapp.updater.Updater.start], off the main
+     * thread) and safe to call at any time.
+     */
+    fun purge(ctx: Context, now: Long = System.currentTimeMillis()): Purge {
+        val d = dir(ctx)
+        (d.listFiles() ?: emptyArray()).filter { it.name.endsWith(RECORD_SUFFIX) && !File(d, it.name.removeSuffix(RECORD_SUFFIX)).exists() }
+            .forEach { it.delete() }
+        val plan = purgePlan(entries(ctx), bound(ctx), { e -> isLanded(ctx, e) }) { e ->
+            e.file.name.endsWith(".apk") && now - e.modifiedAt > PURGE_GRACE_MS && ApkIntegrity.identify(ctx, e.file) == null
+        }
+        val done = ArrayList<Pair<String, String>>(); var freed = 0L
+        for ((e, why) in plan) {
+            drop(e.file)
+            if (e.file.exists()) continue
+            freed += e.bytes; done += e.file.name to why
+            Log.i(TAG, "purged ${e.file.name} (${e.bytes / 1_000_000} MB): $why")
+        }
+        return Purge(done, freed, totalBytes(ctx)).also { lastPurge = it }
+    }
+
+    /** An unrecorded `.apk` younger than this may be a download being renamed into place: it is not judged. */
+    const val PURGE_GRACE_MS = 60 * 60 * 1000L
 
     /**
      * What a manual clear would do, measured off the files that are there now
