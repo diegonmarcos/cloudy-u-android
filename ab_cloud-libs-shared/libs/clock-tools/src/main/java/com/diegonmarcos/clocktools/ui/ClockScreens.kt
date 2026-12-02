@@ -46,7 +46,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.diegonmarcos.clocktools.AlarmAlert
+import com.diegonmarcos.clocktools.ClockAlerts
 import com.diegonmarcos.clocktools.ClockCalendarProvider
+import com.diegonmarcos.superapp.perms.rememberPermsResumes
 import com.diegonmarcos.clocktools.ClockDesign
 import com.diegonmarcos.clocktools.ClockService
 import com.diegonmarcos.clocktools.Pomodoro
@@ -205,6 +208,15 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
     val d = rememberClock()
     val now = rememberNow(ClockLogic.MINUTE_MS)
     var editing by remember { mutableStateOf<Alarm?>(null) }
+    // #2036 a saved alarm asks for what its ring needs: the notification grant (through libs:perms), then, once, the
+    // full-screen access. Each one refused stays a banner on this page; the ring is posted as a card either way.
+    var askFullScreen by remember { mutableStateOf(false) }
+    fun fullScreenOnce() { if (!ClockAlerts.state(ctx).fullScreenAllowed && ClockAlerts.firstFullScreenAsk(ctx)) askFullScreen = true }
+    val askNotifications = rememberPermsAsk { fullScreenOnce() }
+    val askAlerts = {
+        val missing = PermsChip.missing(ctx, listOf("notifications"))
+        if (missing.isNotEmpty()) askNotifications(missing) else fullScreenOnce()
+    }
     // #1986 the reference's dark page: each alarm a dark card, the lilac switch, Add alarm a lilac pill
     ClockFrame(modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ClockMetrics.gutter).testTag(ClockTags.ALARMS)) {
@@ -245,7 +257,18 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
             colors = ButtonDefaults.buttonColors(containerColor = look(ClockLook.ACCENT), contentColor = look(ClockLook.ON_DAY))) { Text(stringResource(R.string.clock_add_alarm)) }
     }
     }
-    editing?.let { a -> AlarmEditor(a, onDone = { editing = null }) }
+    editing?.let { a -> AlarmEditor(a, onDone = { editing = null }, onSaved = { askAlerts() }) }
+    if (askFullScreen) AlertDialog(
+        onDismissRequest = { askFullScreen = false },
+        confirmButton = {
+            TextButton(onClick = { askFullScreen = false; runCatching { ctx.startActivity(ClockAlerts.fullScreenSettings(ctx)) } },
+                Modifier.testTag(ClockTags.FULL_SCREEN_ALLOW)) { Text(stringResource(R.string.clock_allow)) }
+        },
+        dismissButton = { TextButton(onClick = { askFullScreen = false }) { Text(stringResource(R.string.clock_not_now)) } },
+        title = { Text(stringResource(R.string.clock_full_screen_ask_title)) },
+        text = { Text(stringResource(R.string.clock_full_screen_ask_text)) },
+        modifier = Modifier.testTag(ClockTags.FULL_SCREEN_ASK),
+    )
 }
 
 /** "7 h 12 min" until a moment [ms] away. */
@@ -260,24 +283,53 @@ private fun inWords(ms: Long): String {
     }
 }
 
-/** Exact alarms and full-screen rings are the two grants an alarm needs; each missing one says so, with the switch. */
+/**
+ * Exact alarms and full-screen rings are the two grants an alarm needs; each missing one says so, with the switch.
+ * #2036 the banners are the phone's real state, read again on every return to the screen ([ClockAlerts.state] through
+ * [AlarmAlert.plan]): notifications off for the app, the alarm channel blocked or lowered, the full-screen access missing.
+ * Each stays until it is allowed, and the line under them says what a ring will show as things are.
+ */
 @Composable
 private fun PermissionBanners() {
     val ctx = LocalContext.current
     // #1515 notifications and exact alarms are asked and granted in Configs > Perms only; this is the chip that points there.
     PermsFixChip(listOf("notifications", "exact_alarm"), "clock", Modifier.padding(bottom = ClockMetrics.gap))
-    val fullScreen = Build.VERSION.SDK_INT < 34 ||
-        runCatching { ctx.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true }.getOrDefault(true)
-    if (!fullScreen) {
-        Banner(stringResource(R.string.clock_full_screen_off)) {
-            ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val resumes = rememberPermsResumes()
+    var asked by remember { mutableIntStateOf(0) }
+    val plan = remember(resumes, asked) { AlarmAlert.plan(ClockAlerts.state(ctx)) }
+    val askNotifications = rememberPermsAsk { asked++ }
+    plan.banners.forEach { banner ->
+        when (banner) {
+            AlarmAlert.Banner.NOTIFICATIONS_OFF -> Banner(stringResource(R.string.clock_notifications_off), ClockTags.BANNER_NOTIFICATIONS) {
+                val missing = PermsChip.missing(ctx, listOf("notifications"))
+                if (missing.isNotEmpty()) askNotifications(missing) else ctx.startActivity(ClockAlerts.notificationSettings(ctx, channel = false))
+            }
+            AlarmAlert.Banner.CHANNEL_OFF -> Banner(stringResource(R.string.clock_channel_off), ClockTags.BANNER_CHANNEL) {
+                ctx.startActivity(ClockAlerts.notificationSettings(ctx, channel = true))
+            }
+            AlarmAlert.Banner.CHANNEL_QUIET -> Banner(stringResource(R.string.clock_channel_quiet), ClockTags.BANNER_CHANNEL) {
+                ctx.startActivity(ClockAlerts.notificationSettings(ctx, channel = true))
+            }
+            AlarmAlert.Banner.FULL_SCREEN_OFF -> Banner(stringResource(R.string.clock_full_screen_off), ClockTags.BANNER_FULL_SCREEN) {
+                ctx.startActivity(ClockAlerts.fullScreenSettings(ctx).setAction(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT))
+            }
         }
     }
+    Text(
+        stringResource(R.string.clock_alert_status, stringResource(when (plan.shows) {
+            AlarmAlert.Shows.FULL_SCREEN -> R.string.clock_alert_full_screen
+            AlarmAlert.Shows.HEADS_UP -> R.string.clock_alert_heads_up
+            AlarmAlert.Shows.SHADE_ONLY -> R.string.clock_alert_shade
+            AlarmAlert.Shows.NOTHING -> R.string.clock_alert_nothing
+        })),
+        style = MaterialTheme.typography.bodySmall, color = look(if (plan.banners.isEmpty()) ClockLook.DETAIL else ClockLook.TITLE),
+        modifier = Modifier.padding(bottom = ClockMetrics.small).testTag(ClockTags.ALERT_STATUS),
+    )
 }
 
 @Composable
-private fun Banner(text: String, onFix: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(bottom = ClockMetrics.gap)) {
+private fun Banner(text: String, tag: String = "", onFix: () -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(bottom = ClockMetrics.gap).then(if (tag.isEmpty()) Modifier else Modifier.testTag(tag))) {
         Column(Modifier.padding(ClockMetrics.gutter)) {
             Text(text, color = MaterialTheme.colorScheme.error)
             TextButton(onClick = { runCatching(onFix) }) { Text(stringResource(R.string.clock_allow)) }
@@ -291,7 +343,7 @@ private fun Banner(text: String, onFix: () -> Unit) {
  * floating Cancel | Save pill. Positions are the reference's, measured from the window's top and bottom.
  */
 @Composable
-private fun AlarmEditor(initial: Alarm, onDone: () -> Unit) {
+private fun AlarmEditor(initial: Alarm, onDone: () -> Unit, onSaved: () -> Unit = {}) {
     val ctx = LocalContext.current
     val d = rememberClock()
     var hour by remember { mutableIntStateOf(initial.minuteOfDay / 60) }
@@ -310,6 +362,7 @@ private fun AlarmEditor(initial: Alarm, onDone: () -> Unit) {
     var group by remember { mutableStateOf(initial.group) }
     var background by remember { mutableStateOf(initial.background) }
     var calendar by remember { mutableStateOf(initial.calendar) }
+    var fullScreen by remember { mutableStateOf(initial.fullScreen) }
     var detail by remember { mutableStateOf<String?>(null) }
     var granted by remember { mutableStateOf(ClockCalendarProvider.granted(ctx)) }
     // WRITE_CALENDAR is asked only when "Add to calendar" is switched on, through libs:perms (the one place that asks).
@@ -403,6 +456,10 @@ private fun AlarmEditor(initial: Alarm, onDone: () -> Unit) {
                 SheetRow(stringResource(R.string.clock_add_to_calendar),
                     stringResource(if (calendar && !granted) R.string.clock_calendar_needs_grant else R.string.clock_add_to_calendar_doc),
                     calendar, { setCalendar(it) }, ClockTags.ROW_CALENDAR) { setCalendar(!calendar) }
+                // #2036 the full-screen alert: on for every alarm, this one can keep the card alone
+                SheetRow(stringResource(R.string.clock_full_screen_row),
+                    stringResource(if (fullScreen) R.string.clock_full_screen_row_on else R.string.clock_full_screen_row_off),
+                    fullScreen, { fullScreen = it }, ClockTags.ROW_FULL_SCREEN) { fullScreen = !fullScreen }
                 if (initial.id != 0L) TextButton(onClick = { ClockEngine.deleteAlarm(ctx, initial.id); onDone() }, Modifier.padding(start = 4.dp).testTag(ClockTags.DELETE_ALARM)) {
                     Text(stringResource(R.string.clock_delete), color = MaterialTheme.colorScheme.error)
                 }
@@ -420,9 +477,10 @@ private fun AlarmEditor(initial: Alarm, onDone: () -> Unit) {
                         minuteOfDay = Wheel.minuteOfDay(hour, minute), label = label.trim(), days = days,
                         vibrate = vibrate, sound = sound, snoozeMinutes = snooze, enabled = true,
                         snoozeOn = snoozeOn, snoozeTimes = snoozeTimes, snoozeCount = 0, vibration = vibration, group = group.trim(),
-                        background = background, date = if (days == 0) date else -1, calendar = calendar,
+                        background = background, date = if (days == 0) date else -1, calendar = calendar, fullScreen = fullScreen,
                     ))
                     onDone()
+                    onSaved()
                 }.testTag(ClockTags.SAVE), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.clock_save), style = bar, color = look(ClockLook.BAR_TEXT))
                 }
@@ -953,6 +1011,14 @@ object ClockTags {
     const val ROW_SNOOZE = "clock_row_snooze"
     const val ROW_GROUP = "clock_row_group"
     const val ROW_CALENDAR = "clock_row_calendar"
+    // #2036 the ring's grants and the per-alarm full-screen switch
+    const val ROW_FULL_SCREEN = "clock_row_full_screen"
+    const val BANNER_NOTIFICATIONS = "clock_banner_notifications"
+    const val BANNER_CHANNEL = "clock_banner_channel"
+    const val BANNER_FULL_SCREEN = "clock_banner_full_screen"
+    const val ALERT_STATUS = "clock_alert_status"
+    const val FULL_SCREEN_ASK = "clock_full_screen_ask"
+    const val FULL_SCREEN_ALLOW = "clock_full_screen_allow"
     const val BACKGROUND_PREVIEW = "clock_background_preview"
     const val CANCEL = "clock_cancel"
     const val DELETE_ALARM = "clock_delete_alarm"

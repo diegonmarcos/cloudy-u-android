@@ -103,6 +103,19 @@ fun RingScreen(onDone: () -> Unit) {
                     }
                 }
             }
+            // #2036 what is left of the snoozes, and the fixed snoozes (+5 / +10 min) beside the alarm's own
+            if (alarm != null && r.key.startsWith("alarm:")) {
+                Text(ClockNotifications.snoozesLeftText(ctx, alarm), style = MaterialTheme.typography.bodyMedium, color = Color(ClockLook.DETAIL),
+                    modifier = Modifier.padding(top = 14.dp).testTag(RING_SNOOZES_TAG))
+                val fixed = AlarmAlert.actions(card, r.key, ClockLogic.canSnooze(alarm), alarm.snoozeMinutes).mapNotNull { AlarmAlert.snoozeMinutes(it.op) }
+                if (fixed.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    fixed.forEach { m ->
+                        TextButton(onClick = { ClockEngine.snoozeFor(ctx, r.key, m) }, Modifier.testTag(RING_SNOOZE_PLUS_TAG + m)) {
+                            Text(stringResource(R.string.clock_snooze_plus, m), color = Color(ClockLook.TITLE))
+                        }
+                    }
+                }
+            }
             if (card.actions.any { it.label == RingCard.DISMISS }) {
                 TextButton(onClick = { ClockEngine.dismissAll(ctx) }, Modifier.padding(top = 12.dp)) {
                     Text(stringResource(R.string.clock_dismiss), color = Color(ClockLook.LABEL))
@@ -114,3 +127,5 @@ fun RingScreen(onDone: () -> Unit) {
 }
 
 const val RING_TAG = "clock_ring_screen"
+const val RING_SNOOZES_TAG = "clock_ring_snoozes_left"
+const val RING_SNOOZE_PLUS_TAG = "clock_ring_snooze_plus_"
