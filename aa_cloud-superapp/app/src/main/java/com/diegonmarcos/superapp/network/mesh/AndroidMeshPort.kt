@@ -146,6 +146,12 @@ class AndroidMeshPort(context: Context) : MeshPort {
     }.getOrNull()
     override fun probeBaseline(): String = ctx.getSharedPreferences("mesh_probes_v2", android.content.Context.MODE_PRIVATE).getString("baseline", "").orEmpty()
     override fun setProbeBaseline(json: String) { ctx.getSharedPreferences("mesh_probes_v2", android.content.Context.MODE_PRIVATE).edit().putString("baseline", json).apply() }
+    /** #2014 follow-up: the same readers the mesh report route uses (MeshReportRoute), and the TLS handshake of the L6 row. */
+    override fun probeV2Readers(): ProbeV2x.Readers = object : ProbeV2x.Readers {
+        override fun posture(): MeshPosture.Reading = MeshReportRoute.readPosture(ctx)
+        override fun vpnMtu(): Int? = MeshReportRoute.vpnMtu(ctx)
+        override fun tls(host: String, ip: String, port: Int, timeoutMs: Int): ProbeV2x.TlsReading = com.diegonmarcos.superapp.network.MeshTls.read(ctx, host, ip, port, timeoutMs)
+    }
     override fun consentIntent(): Intent? = runCatching { backend.consentIntent() }.getOrNull()
 
     // ── tunnel state ──

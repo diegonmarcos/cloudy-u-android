@@ -55,6 +55,10 @@ class MeshStore(
     var proberActiveSet by mutableStateOf<ProbeV2.Item?>(null)
     var proberVpnDns by mutableStateOf<List<String>?>(null)
     var probeBaseline by mutableStateOf("")
+    /** #2014 follow-up: the rows measured beyond the A-F probes in the last run, the rows declared and not tested, and the posture that run read (null = not read). */
+    var proberExtra by mutableStateOf<List<ProbeV2.Item>>(emptyList())
+    var proberUntested by mutableStateOf<List<ProbeV2x.Declared>>(emptyList())
+    var proberPosture by mutableStateOf<MeshPosture.Reading?>(null)
     var reachAtMs by mutableStateOf(0L)
     /** #1074 Cloudflare WARP / One: what is registered and whether One is waiting on the Zero Trust apply. */
     var cf by mutableStateOf(CfView())
@@ -218,19 +222,23 @@ class MeshStore(
     fun probeItems(): List<ProbeV2.Item> {
         val rows = prober
         if (rows.none { it.done }) return emptyList()
-        return ProbeV2.items(rows, proberActiveSet, ProbeV2.alwaysOn(aoView.on ?: alwaysOn), activeTier())
+        return ProbeV2.items(rows, proberActiveSet, ProbeV2.alwaysOn(aoView.on ?: alwaysOn), activeTier(), extra = proberExtra)
     }
 
     fun probeHeader(): Map<String, String> {
         val c = snapshot?.cfg
-        return ProbeV2.headerFacts(c?.activeProfile.orEmpty().substringAfterLast('/'), activeTier(), dnsPreset, c?.dnsInEffect.orEmpty(), proberVpnDns, aoView.on ?: alwaysOn, c?.mtu.orEmpty())
+        val facts = ProbeV2.headerFacts(c?.activeProfile.orEmpty().substringAfterLast('/'), activeTier(), dnsPreset, c?.dnsInEffect.orEmpty(), proberVpnDns, aoView.on ?: alwaysOn, c?.mtu.orEmpty())
+        // #2014 follow-up: two more first lines once a run has read the posture; the seven above keep their names and order
+        val p = proberPosture ?: return facts
+        return facts + ProbeV2x.headerExtras(p)
     }
 
     /** The layered verdict of each declared mesh, from the per-mesh table (not probed until it ran). */
     fun probeVerdicts(items: List<ProbeV2.Item> = probeItems()): List<Pair<String, ProbeV2.Verdict>> {
         val fb = ProbeV2.fallbackOk(items)
+        val trust = ProbeV2.trustOk(items)   // #2014 follow-up: null until the L6 row was measured, and then the verdict is the v1 one
         val rows = meshProfile?.rows.orEmpty()
-        return decl.meshes.map { m -> m.label to (rows.firstOrNull { it.target.id == m.id }?.let { ProbeV2.verdict(it, fb) } ?: ProbeV2.Verdict.NOT_PROBED) }
+        return decl.meshes.map { m -> m.label to (rows.firstOrNull { it.target.id == m.id }?.let { ProbeV2.verdict(it, fb, trust) } ?: ProbeV2.Verdict.NOT_PROBED) }
     }
 
     /** (when, what moved) against the last all-green run; null when none is stored. */
@@ -239,7 +247,7 @@ class MeshStore(
     fun probeV2Text(): String {
         val items = probeItems()
         val d = probeDiff()
-        return ProbeV2.text(items, probeHeader(), probeVerdicts(items), d?.second.orEmpty(), d?.first?.let { MeshFormat.clock(it) }.orEmpty())
+        return ProbeV2.text(items, probeHeader(), probeVerdicts(items), d?.second.orEmpty(), d?.first?.let { MeshFormat.clock(it) }.orEmpty(), proberUntested)
     }
 
     /** Whether the ticker should be running: only while the page is resumed, never in the background. */
@@ -471,6 +479,7 @@ class MeshStore(
         synchronized(proberLock) {
             meshProfile = null; reach = emptyList(); reachTimes = emptyMap(); reachAtMs = 0L
             probes = emptyList(); probesAtMs = 0L; prober = emptyList(); proberAtMs = 0L; proberActiveSet = null; proberVpnDns = null
+            proberExtra = emptyList(); proberUntested = emptyList(); proberPosture = null
             probesPending = ladderIds()
         }
     }
@@ -528,6 +537,23 @@ class MeshStore(
                     runLadder()
                 }, pd.timeoutMs, pd.parallel, clock, { proberEpoch.get() != epoch }) { row ->
                     if (proberEpoch.get() == epoch) synchronized(proberLock) { prober = MeshProber.merge(prober, row) }
+                }
+                // #2014 follow-up: the rows the A-F probes do not give (L4 split / forward / IPv6, services by address, MTU, L6, posture)
+                val readers = runCatching { port.probeV2Readers() }.getOrNull()
+                if (readers != null && proberEpoch.get() == epoch) {
+                    val posture = runCatching { readers.posture() }.getOrNull()
+                    val plan = ProbeV2x.Plan(
+                        up = ctx.up, tier = activeTier(), meshes = decl.meshes,
+                        allowedIps = (snapshot?.cfg?.peers ?: runCatching { port.config().peers }.getOrDefault(emptyList())).map { it.allowedIps },
+                        addresses = ctx.addresses.map { it.substringBefore('/') }, privateSpecs = specs.filter { it.group == "private" },
+                        publicName = com.diegonmarcos.superapp.network.FleetDns.decl.testPublic, meshZones = com.diegonmarcos.superapp.network.FleetDns.decl.meshZones,
+                        mtuSizes = decl.mtuProbeSizes, mtuDeclared = snapshot?.cfg?.mtu.orEmpty(), timeoutMs = pd.timeoutMs, activeSet = proberActiveSet?.state,
+                        profile = ActiveProfile.of(snapshot), cloudflareOne = cf.one,
+                    )
+                    val extra = ProbeV2x.run(plan, meshIo, readers, clock, { proberEpoch.get() != epoch })
+                    if (proberEpoch.get() == epoch) synchronized(proberLock) {
+                        proberPosture = posture; proberExtra = extra; proberUntested = ProbeV2x.untested(plan.tier)
+                    }
                 }
                 if (proberEpoch.get() == epoch) {
                     val rows = prober

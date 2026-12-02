@@ -56,6 +56,9 @@ class FakePort(
     /** #2014 The VPN network's own resolvers (null = Android gave none) and the stored all-green baseline. */
     var vpnDns: List<String>? = listOf("10.0.0.1", "10.1.0.1")
     override fun vpnDnsServers(): List<String>? = vpnDns
+    /** #2014 follow-up: the device readers of the rows beyond A-F; null (the default) = the port has none and a run adds no such row. */
+    var readers: ProbeV2x.Readers? = null
+    override fun probeV2Readers(): ProbeV2x.Readers? = readers
     var baseline = ""
     override fun probeBaseline() = baseline
     override fun setProbeBaseline(json: String) { calls += "baseline"; baseline = json }

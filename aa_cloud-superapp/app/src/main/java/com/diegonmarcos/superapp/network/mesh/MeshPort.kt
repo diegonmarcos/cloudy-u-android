@@ -46,6 +46,8 @@ interface MeshPort {
     /** #2014 The header facts of the last probes run with no red row (ProbeV2.encode), kept across restarts; "" = none yet. */
     fun probeBaseline(): String = ""
     fun setProbeBaseline(json: String) {}
+    /** #2014 follow-up: what only the device can read for the rows a probes run adds (posture, the VPN's MTU, a TLS handshake); null = this port has none, and those rows are not added. */
+    fun probeV2Readers(): ProbeV2x.Readers? = null
 
     // ── tunnel state (WgState.backend.setState) ──
     fun connect(): String

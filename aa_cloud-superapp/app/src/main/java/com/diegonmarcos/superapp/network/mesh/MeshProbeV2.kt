@@ -23,6 +23,9 @@ object ProbeV2 {
     const val ALWAYS_ON = "posture.always_on"
     const val CAUSE_DEVICE_DNS = "DEVICE_DNS"
     const val CAUSE_NO_RELAY_KEY = "NO_RELAY_KEY"
+    /** #2014 follow-up: the mesh certificate is not trusted (the L6 row). */
+    const val CAUSE_CERT_TRUST = "CERT_TRUST"
+    const val TLS = "l6.tls.mesh_wildcard"
 
     /** One row of the report. [dep] is the id of the failed prerequisite of a BLOCKED row. [legacy] is "group/id" of the A-F row it came from ("" = new in v2). */
     data class Item(
@@ -67,7 +70,7 @@ object ProbeV2 {
      */
     fun dnsStepFailed(detail: String): Boolean = detail.startsWith("dns ") && " · " !in detail
 
-    private fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+    internal fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 
     /** One finished legacy row -> its v2 item. A row still queued is not classified (null). */
     fun classify(r: MeshProber.Row, f: Facts): Item? {
@@ -151,10 +154,11 @@ object ProbeV2 {
         detail = when (on) { true -> "on"; false -> "off: the mesh works, but Android will not bring it back by itself"; null -> "Android did not report it" })
 
     /** Every item of a run: the classified legacy rows (in their order), then the v2 rows. */
-    fun items(rows: List<MeshProber.Row>, activeSet: Item?, alwaysOn: Item?, activeTier: String, underlayV6: Boolean? = null): List<Item> {
+    fun items(rows: List<MeshProber.Row>, activeSet: Item?, alwaysOn: Item?, activeTier: String, underlayV6: Boolean? = null, extra: List<Item> = emptyList()): List<Item> {
         val relayKey = rows.firstOrNull { it.done && it.spec.group == "fallbacks" && it.spec.id == "relay_key" }?.ok
         val f = Facts(activeTier, activeSet?.state, relayKey, underlayV6)
-        return rows.mapNotNull { classify(it, f) } + listOfNotNull(activeSet, alwaysOn)
+        // #2014 follow-up: [extra] are the rows measured beyond the A-F probes; they join the end, so every earlier row keeps its place
+        return rows.mapNotNull { classify(it, f) } + listOfNotNull(activeSet, alwaysOn) + extra
     }
 
     // ── verdict ──
@@ -168,30 +172,42 @@ object ProbeV2 {
         UP_REDUCED_RESILIENCE("UP — REDUCED RESILIENCE (no fallback T2)", true),
         UP("UP", true),
         NOT_PROBED("not probed", false),
+        /** #2014 follow-up, added last so no earlier entry moves: the service answers but its certificate is not trusted (L6). */
+        DEGRADED_CERT_TRUST("DEGRADED (certificate trust)", true),
     }
 
     /**
      * One mesh, bottom-up, stopping at the first failing layer. [session] the peer's handshake (and a path), [routing] the
      * allowed-IPs cover, [resolver] the hub resolver asked DIRECTLY, [system] the same name through Android, [serviceByIp] the hub
      * reached by address, [fallback] the T2 rung usable. "Plumbing healthy, Android's DNS wrong" is resolver true + system false.
+     * [trust] (#2014 follow-up) is the L6 row: false = the mesh certificate is not trusted; null = not measured, and then the
+     * verdict is exactly what it was before L6 existed.
      */
-    fun verdict(session: Boolean?, routing: Boolean?, resolver: Boolean?, system: Boolean?, serviceByIp: Boolean?, fallback: Boolean?): Verdict = when {
+    fun verdict(session: Boolean?, routing: Boolean?, resolver: Boolean?, system: Boolean?, serviceByIp: Boolean?, fallback: Boolean?, trust: Boolean? = null): Verdict = when {
         session == false -> Verdict.DOWN_TRANSPORT
         routing == false -> Verdict.DOWN_ROUTING
         session == null || routing == null -> Verdict.NOT_PROBED
         resolver == false -> Verdict.DEGRADED_HUB_DNS
         system == false -> Verdict.UP_DEGRADED_DEVICE_DNS
         serviceByIp == false -> Verdict.DEGRADED_SERVICE_DOWN
+        trust == false -> Verdict.DEGRADED_CERT_TRUST
         resolver == null || system == null -> Verdict.NOT_PROBED
         fallback == false -> Verdict.UP_REDUCED_RESILIENCE
         else -> Verdict.UP
     }
 
     /** The verdict of one row of the per-mesh table. */
-    fun verdict(row: C3MeshProbe.Row, fallback: Boolean?): Verdict {
+    fun verdict(row: C3MeshProbe.Row, fallback: Boolean?, trust: Boolean? = null): Verdict {
         val inside = row.cell("inside").ok
         val path = row.cell("path").ok
-        return verdict(if (inside == false || path == false) false else inside, row.cell("route").ok, row.cell("resolver").ok, row.cell("system").ok, row.cell("hub").ok, fallback)
+        return verdict(if (inside == false || path == false) false else inside, row.cell("route").ok, row.cell("resolver").ok, row.cell("system").ok, row.cell("hub").ok, fallback, trust)
+    }
+
+    /** #2014 follow-up: whether the mesh certificate is trusted, from the L6 row: null until it was measured (a blocked or absent row decides nothing). */
+    fun trustOk(items: List<Item>): Boolean? = when (items.firstOrNull { it.id == TLS }?.state) {
+        State.PASS, State.WARN -> true
+        State.FAIL -> false
+        else -> null
     }
 
     /** Whether the T2 fallback is usable, from the items: null until its rows ran. */
@@ -212,7 +228,7 @@ object ProbeV2 {
         else -> null
     }
 
-    private fun causeId(rowId: String): String = when (rowId) { ACTIVE_SET -> CAUSE_DEVICE_DNS; RELAY_KEY -> CAUSE_NO_RELAY_KEY; else -> rowId }
+    private fun causeId(rowId: String): String = when (rowId) { ACTIVE_SET -> CAUSE_DEVICE_DNS; RELAY_KEY -> CAUSE_NO_RELAY_KEY; TLS -> CAUSE_CERT_TRUST; else -> rowId }
 
     /** The de-duplicated root causes, most rows first: "2 causes: DEVICE_DNS 16 rows, NO_RELAY_KEY 4 rows". */
     fun causes(items: List<Item>): List<Cause> = items.mapNotNull { i -> causeOf(i)?.let { it to i.id } }.groupBy({ it.first }, { it.second })
@@ -281,7 +297,8 @@ object ProbeV2 {
 
     // ── text (Copy all / the dump) ──
 
-    fun text(items: List<Item>, header: Map<String, String>, verdicts: List<Pair<String, Verdict>>, diff: List<String>, baselineAt: String): String = buildString {
+    fun text(items: List<Item>, header: Map<String, String>, verdicts: List<Pair<String, Verdict>>, diff: List<String>, baselineAt: String,
+             untested: List<ProbeV2x.Declared> = emptyList()): String = buildString {
         if (items.isEmpty()) { append("(not run)"); return@buildString }
         for ((k, v) in header) appendLine("${k.padEnd(15)} $v")
         for ((mesh, v) in verdicts) appendLine("${("verdict $mesh").padEnd(15)} ${v.text}")
@@ -293,5 +310,8 @@ object ProbeV2 {
         appendLine("  ${"device DNS".padEnd(13)} ${deviceDns(items)?.let { word(it) } ?: "-"}")
         appendLine("  ${"posture".padEnd(13)} ${posture(items)?.let { word(it) } ?: "-"}")
         for (i in items) appendLine("  ${i.word.padEnd(26)} ${i.id.padEnd(34)} ${i.tier.ifBlank { "--" }} ${i.layer.padEnd(7)} ${i.detail}" + if (i.legacy.isNotBlank()) "  [${i.legacy}]" else "")
+        // #2014 follow-up: the rows that are declared and were NOT measured, each with the reason; they count in no tally and no verdict
+        if (untested.isNotEmpty()) appendLine("declared, not tested (${untested.size})")
+        for (u in untested) appendLine("  ${ProbeV2x.UNTESTED.padEnd(26)} ${u.id.padEnd(34)} ${u.tier.ifBlank { "--" }} ${u.layer.padEnd(7)} ${u.reason}")
     }.trimEnd()
 }

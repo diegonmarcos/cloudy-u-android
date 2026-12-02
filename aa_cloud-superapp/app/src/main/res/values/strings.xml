@@ -774,4 +774,9 @@
     <string name="mesh_pv2fact_vpn_resolvers">VPN resolvers</string>
     <string name="mesh_pv2fact_always_on">Always-on</string>
     <string name="mesh_pv2fact_tunnel_mtu">Tunnel MTU</string>
+    <!-- #2014 follow-up: rows measured beyond the A-F probes, and the rows declared and not tested -->
+    <string name="mesh_row_probes_report_untested">Declared, not tested</string>
+    <string name="mesh_cause_cert_trust">The mesh certificate is not trusted by this phone: the handshake was refused, or the chain ends in a user-installed CA. Renew or fix the certificate on the hub (DNS &amp; Caddy); remove a user CA in Android settings.</string>
+    <string name="mesh_pv2fact_private_dns">Private DNS</string>
+    <string name="mesh_pv2fact_lockdown">Lockdown</string>
 </resources>

@@ -662,4 +662,9 @@
     <string name="mesh_pv2fact_vpn_resolvers">Resolvedores de la VPN</string>
     <string name="mesh_pv2fact_always_on">Siempre activa</string>
     <string name="mesh_pv2fact_tunnel_mtu">MTU del túnel</string>
+    <!-- #2014 follow-up: rows measured beyond the A-F probes, and the rows declared and not tested -->
+    <string name="mesh_row_probes_report_untested">Declaradas, sin probar</string>
+    <string name="mesh_cause_cert_trust">Este teléfono no confía en el certificado de la malla: el handshake fue rechazado, o la cadena termina en una CA instalada por el usuario. Renueva o corrige el certificado en el hub (DNS y Caddy); quita la CA de usuario en los ajustes de Android.</string>
+    <string name="mesh_pv2fact_private_dns">DNS privado</string>
+    <string name="mesh_pv2fact_lockdown">Bloqueo sin VPN</string>
 </resources>

@@ -27,6 +27,9 @@ internal object ProbeV2Tags {
     const val DEVICE_DNS = "mesh:pv2:matrix:device-dns"
     const val POSTURE = "mesh:pv2:matrix:posture"
     const val LEGACY = "mesh:pv2:legacy-note"
+    /** #2014 follow-up: the block of rows declared and not tested. */
+    const val UNTESTED = "mesh:pv2:untested"
+    fun untested(id: String) = "mesh:pv2:untested:$id"
     fun fact(k: String) = "mesh:pv2:fact:$k"
     fun verdict(mesh: String) = "mesh:pv2:verdict:$mesh"
     fun cause(id: String) = "mesh:pv2:cause:$id"
@@ -117,6 +120,20 @@ internal fun MeshProbeV2Row(store: MeshStore, tag: String) {
                     MText(i.word + " · " + i.label, Modifier.testTag(ProbeV2Tags.word(i.id)), size = MeshDensity.T_META, bold = true)
                     MText(i.id + (if (i.tier.isNotBlank()) " · ${i.tier}" else "") + (if (i.legacy.isNotBlank()) " · ${i.legacy}" else ""), size = MeshDensity.T_MICRO, mono = true, muted = true)
                     if (i.detail.isNotBlank() && (i.state != ProbeV2.State.PASS || open == i.id)) MText(i.detail, size = MeshDensity.T_MICRO, mono = true, maxLines = if (open == i.id) Int.MAX_VALUE else 3)
+                }
+            }
+        }
+        // #2014 follow-up: the rows declared and not measured, each with its reason; they are in no tally, no cell and no verdict
+        val untested = store.proberUntested
+        if (untested.isNotEmpty()) Column(Modifier.fillMaxWidth().testTag(ProbeV2Tags.UNTESTED)) {
+            MText(declLabel("row", "probes_report_untested", "Declared, not tested") + " · ${untested.size}", Modifier.padding(top = MeshDensity.dp(MeshDensity.S4)), size = MeshDensity.T_META, bold = true)
+            for (u in untested) Row(Modifier.fillMaxWidth().testTag(ProbeV2Tags.untested(u.id)).padding(vertical = MeshDensity.dp(MeshDensity.S2)),
+                horizontalArrangement = Arrangement.spacedBy(MeshDensity.dp(MeshDensity.S6)), verticalAlignment = Alignment.Top) {
+                Light(StatusLight.State.UNKNOWN, ProbeV2x.UNTESTED)
+                Column(Modifier.weight(1f)) {
+                    MText(ProbeV2x.UNTESTED + " · " + u.label, size = MeshDensity.T_META, bold = true)
+                    MText(u.id + (if (u.tier.isNotBlank()) " · ${u.tier}" else "") + " · " + u.layer, size = MeshDensity.T_MICRO, mono = true, muted = true)
+                    MText(u.reason, size = MeshDensity.T_MICRO, mono = true)
                 }
             }
         }
