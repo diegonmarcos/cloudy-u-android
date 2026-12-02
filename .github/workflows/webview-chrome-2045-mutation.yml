@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore'
         required: true
 permissions:
   contents: read
@@ -55,7 +55,11 @@ jobs:
               # the viewer's bar no longer follows the collapse
               "drive-bar-pinned": dict(dir="ac_cloud-drive", run=ENGINE, cls="RepoWebScrollHide2045Test",
                   test="the repository web viewer hides its bar on a downward scroll and shows it on an upward one",
-                  edits=[(DRIVE, "ChromeBarVisibility(hidden = !collapse.firstRowVisible) {", "ChromeBarVisibility(hidden = false) {")]),
+                  edits=[(DRIVE, "ChromeBarVisibility(hidden = collapse?.firstRowVisible == false) {", "ChromeBarVisibility(hidden = false) {")]),
+              # closing the viewer leaves the app's chrome hidden
+              "drive-no-restore": dict(dir="ac_cloud-drive", run=ENGINE, cls="RepoWebScrollHide2045Test",
+                  test="closing the viewer gives the app its chrome back",
+                  edits=[(DRIVE, "            onDispose { collapse?.restore() }\n", "            onDispose { }\n")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:
