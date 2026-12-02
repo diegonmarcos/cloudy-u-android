@@ -100,7 +100,7 @@ class BoardsTest : KitPageHarness() {
 
     @Test fun `Work-PM and C3-PM are gone and Tasks replaces them`() {
         val boards = Sections.byId("boards")!!
-        assertEquals(listOf("msgs", "my-pm", "tasks", "resources", "quick-actions"), boards.allPages.map { it.id })
+        assertEquals(listOf("msgs", "my-pm", "tasks", "markets", "weather", "ai", "mesh", "data", "battery", "network", "device", "quick-actions"), boards.allPages.map { it.id })
         assertTrue(boards.allPages.none { it.label in setOf("Work-PM", "C3-PM") })
         assertFalse("work-pm" in boards.stackByPage || "work-pm" in boards.tilesByPage)
         assertEquals("boards" to "tasks", Sections.canonicalPage("infos", "work-pm"))
@@ -120,7 +120,8 @@ class BoardsTest : KitPageHarness() {
         assertTrue(panels.all { it.rows.isEmpty() })
         val myPm = boards.stackByPage["my-pm"].orEmpty().map { it.kind }
         assertTrue("board_steps" in myPm && "board_timeline" in myPm)
-        assertEquals("board_inbox", boards.stackByPage["msgs"].orEmpty().first().kind)
+        assertEquals("board_unread_report", boards.stackByPage["msgs"].orEmpty().first().kind)   // #2017 the report leads; the cards follow
+        assertEquals("board_inbox", boards.stackByPage["msgs"].orEmpty()[1].kind)
     }
 
     // ── each board reads its provider ───────────────────────────────

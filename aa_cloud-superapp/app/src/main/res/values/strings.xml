@@ -721,4 +721,14 @@
     <string name="share_peer_none_detail">Pair a peer in Peer Control and make sure it is on the mesh, then share again.</string>
     <string name="share_peer_open">Open Peer Control</string>
     <string name="share_peer_result">Sent to peer</string>
+    <!-- #2017 Notify > Boards: the Inboxes unread report and boards with no source yet -->
+    <string name="board_unread_total">Unread</string>
+    <string name="board_unread_total_value">%1$d unread, newest %2$s</string>
+    <string name="board_unread_row">%1$d unread, newest %2$s</string>
+    <string name="board_unread_none">No inbox answered, or nothing is unread.</string>
+    <string name="board_unread_no_account">This source does not name accounts: its messages are counted together.</string>
+    <string name="board_unread_all_accounts">All accounts</string>
+    <string name="board_unread_no_folder">This source does not give a per-folder count.</string>
+    <string name="board_unread_no_folder_name">No folder</string>
+    <string name="board_no_source">No source is declared for this board yet.</string>
 </resources>

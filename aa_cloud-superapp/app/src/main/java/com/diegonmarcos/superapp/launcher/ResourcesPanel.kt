@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.superapp.boards.ResRow
-import com.diegonmarcos.superapp.boards.ResourcesProvider
+import com.diegonmarcos.superapp.boards.DeviceStatusSource
 import com.diegonmarcos.superapp.uikit.KitListRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -29,7 +29,7 @@ internal fun ResourcesBody(resource: String) {
     val ctx = LocalContext.current
     val rows by produceState(emptyList<ResRow>(), resource) {
         while (true) {
-            value = withContext(Dispatchers.IO) { ResourcesProvider.read(ctx, resource) }
+            value = withContext(Dispatchers.IO) { DeviceStatusSource.read(ctx, resource) }
             delay(com.diegonmarcos.superapp.system.LowPowerMode.scaled(REFRESH_MS)) // #1687
         }
     }

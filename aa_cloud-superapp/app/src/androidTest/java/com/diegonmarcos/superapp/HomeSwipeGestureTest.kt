@@ -284,10 +284,10 @@ class HomeSwipeGestureTest {
 
     @Test fun boardsResourcesPageShowsTheLivePhone() {
         val shell = launchHome()
-        onMain { shell.dispatchTarget("page:boards/resources") }
+        onMain { shell.dispatchTarget("page:boards/device") }
         assertTrue("Boards did not open", until(20_000) { onMain { shell.currentSection == "boards" } })
-        assertTrue("the Resources tab was not selected: ${paneFragments(shell)} ${evidence(shell, "resources")}",
-            until(20_000) { onMain { boardsStrip(shell)?.selectedPage == "resources" } })
+        assertTrue("the Resources tab was not selected: ${paneFragments(shell)} ${evidence(shell, "device")}",
+            until(20_000) { onMain { boardsStrip(shell)?.selectedPage == "device" } })
         // The page is the aggregator stack of the declared board_resources cards, and every section it declares answers on this device.
         assertTrue("Resources did not render its stack: ${paneFragments(shell)}", until(20_000) { "AggregatorStackFragment" in paneFragments(shell) })
         for (s in com.diegonmarcos.superapp.boards.ResourcesProvider.SECTIONS.filter { it != "network" && it != "sensors" }) {

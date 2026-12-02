@@ -1333,7 +1333,7 @@ for k, v in stacks.items():
         bad.append('%s also declares the badge Configs' % k)
 order = [p['id'] for p in comm['pages'] if not p.get('hidden')]
 # #1848 the Cards row is the first five; the Boards row (mirrors of the Boards pages, X-Ray Device) follows
-if order[:5] != ['my-rss', 'notify-badges', 'notify-cloudy', 'notify-phone', 'notify-configs'] or order[5:] != ['boards-msgs', 'boards-me', 'boards-tasks', 'boards-resources', 'boards-xray']:
+if order[:5] != ['my-rss', 'notify-badges', 'notify-cloudy', 'notify-phone', 'notify-configs'] or order[5:] != ['boards-me', 'boards-msgs', 'boards-tasks', 'boards-markets', 'boards-weather', 'boards-ai', 'boards-mesh', 'boards-data', 'boards-battery', 'boards-network', 'boards-device', 'boards-xray']:
     bad.append('Notify sub-pages are %s' % order)
 for p in (badges, configs):
     if p and not p.get('title_res'): bad.append('%s has no title_res' % p['kind'])

@@ -104,6 +104,7 @@ object ResourcesProvider {
             "network" -> network(ctx)
             "device" -> device()
             "sensors" -> sensors(ctx)
+            "data" -> data(ctx)
             else -> emptyList()
         }
     }.getOrDefault(emptyList()).filter { it.value.isNotBlank() }
@@ -201,6 +202,18 @@ object ResourcesProvider {
             ResRow("Build", Build.DISPLAY),
             ResRow("Uptime", ResourcesFormat.uptime(SystemClock.elapsedRealtime())),
         )
+        return rows
+    }
+
+    /** #2017 Mobile / Wi-Fi bytes (the Data badge's engine, Usage Access); without the grant the row says so, never a guess. */
+    fun data(ctx: Context): List<ResRow> {
+        val dm = com.diegonmarcos.superapp.datamanager.DataUsageProvider
+        if (!dm.hasUsageAccess(ctx)) return listOf(ResRow("Data usage", "needs Usage Access (Configs > Perms)"))
+        val now = System.currentTimeMillis()
+        fun w(start: Long) = dm.deviceTotals(ctx, start, now).let { "${ResourcesFormat.bytes(it.total)} (mobile ${ResourcesFormat.bytes(it.mobile)}, Wi-Fi ${ResourcesFormat.bytes(it.wifi)})" }
+        val month = dm.startOfMonth(now)
+        val rows = arrayListOf(ResRow("Today", w(dm.startOfToday(now))), ResRow("This month", w(month)), ResRow("Last 30 days", w(dm.startOfDaysAgo(30, now))))
+        dm.perApp(ctx, month, now).take(5).forEachIndexed { i, a -> rows += ResRow("Top app ${i + 1}", "${a.label} ${ResourcesFormat.bytes(a.totals.total)}") }
         return rows
     }
 

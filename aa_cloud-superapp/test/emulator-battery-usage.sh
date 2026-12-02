@@ -78,7 +78,7 @@ adb shell dumpsys battery set level 70; sleep 2
 adb shell dumpsys battery unplug; sleep 6
 adb shell dumpsys battery set level 66; sleep 2
 
-open_page "page:boards/resources"
+open_page "page:boards/battery"
 shot resources-top
 if find_text "Battery use per app" "Battery" >/dev/null; then
   scroll 70 50; sleep 1.5

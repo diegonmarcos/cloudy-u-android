@@ -27,19 +27,21 @@ import org.robolectric.annotation.Config
 class ResourcesBoardTest {
     private val boards get() = Sections.byId("boards")!!
 
-    @Test fun `B1 the strip order carries the separator before Resources`() {
-        assertEquals(listOf("msgs", "my-pm", "tasks", "resources", "quick-actions"), boards.pages.map { it.id })
-        assertEquals(listOf(false, false, false, true, false), boards.pages.map { it.separatorBefore })
-        val nav = boards.pages.map(Sections::navPage)
-        assertTrue(nav.first { it.id == "resources" }.separatorBefore)
-        assertFalse(nav.first { it.id == "quick-actions" }.separatorBefore)
-        assertEquals(listOf("Resources", "Quick Actions"), boards.pages.takeLast(2).map { it.label })
+    @Test fun `B1 the strip order carries the separators of the 2017 boards`() {
+        // #2017 the Resources board is removed (owner order): Boards = Inboxes, ME, Tasks | Markets, Weather | AI | Mesh, Data, Battery, Network, Device | Quick Actions
+        assertEquals(listOf("msgs", "my-pm", "tasks", "markets", "weather", "ai", "mesh", "data", "battery", "network", "device", "quick-actions"), boards.pages.map { it.id })
+        assertEquals(listOf("markets", "ai", "mesh", "quick-actions"), boards.pages.filter { it.separatorBefore }.map { it.id })
+        assertFalse(boards.pages.any { it.id == "resources" })
+        assertEquals(listOf("Device", "Quick Actions"), boards.pages.takeLast(2).map { it.label })
     }
 
-    @Test fun `B2 Resources declares a card per provider section`() {
-        val cards = boards.stackByPage["resources"].orEmpty()
-        assertTrue(cards.all { it.kind == "board_resources" })
-        assertEquals(ResourcesProvider.SECTIONS, cards.map { it.resource })
+    @Test fun `B2 every Resources card landed in a new board, none lost`() {
+        val old = listOf("battery", "memory", "storage", "cpu", "network", "device", "sensors")
+        val landed = listOf("battery", "network", "device", "data").flatMap { boards.stackByPage[it].orEmpty() }
+        assertTrue(landed.filter { it.kind == "board_resources" }.map { it.resource }.containsAll(old))
+        assertTrue(DeviceStatusSource.SECTIONS.containsAll(old))
+        for (r in old) assertNotNull("$r is drawn on a board", DeviceStatusSource.boardOf(r))
+        assertEquals("device", boards.pageAliases["resources"])
     }
 
     @Test fun `B3 Quick Actions is the Configs page itself`() {
