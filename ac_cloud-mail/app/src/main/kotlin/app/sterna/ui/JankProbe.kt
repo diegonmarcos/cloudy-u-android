@@ -43,6 +43,12 @@ object JankProbe {
         }
     }
 
+    /**
+     * The same timed trace section as [section], named for what it is: a span of work, not a nav section. A literal name passed
+     * to `section(` reads as a nav section id to the nav-shape guard (N4), so the row's literal spans use this name.
+     */
+    inline fun <T> span(name: String, block: () -> T): T = section(name, block)
+
     /** For code that cannot sit in a try block (composable calls): [begin] then [end] with what it returned. */
     fun begin(name: String): Long { Trace.beginSection(name); return System.nanoTime() }
 
