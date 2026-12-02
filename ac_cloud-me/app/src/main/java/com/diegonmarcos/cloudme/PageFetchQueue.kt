@@ -90,16 +90,17 @@ object PageFetch {
                 if (page != null) {
                     // #1957 cache_ttl: the pager runs the page's startup action (a fresh complete copy = nothing fetched; older than ttl_days = staged refetch)
                     if (cfg.cacheTtl) {
-                        val s = LnktreeCache.store(ctx); val o = TtlPrefetch.page(page, cfg, s, LnktreeCache::fetch)
+                        // #2028 through the one fetch path: nothing on a metered network (the page on screen is loaded by its WebView), a page once a day, no URL twice within ttl_days
+                        val s = LnktreeCache.store(ctx); val o = LnktreeCache.auto(ctx).page(page, "pager")
                         android.util.Log.i("CloudMeWeb", o.line() + " trigger=pager")
                         if (o.result == "failed" && s.get(pageId, page.url) == null) error("could not fetch ${page.url}")
                         return@runCatching
                     }
                     // #1951 a page that already has a complete copy gets the live compare (a changed page swaps into the one on screen), not a blind refetch
-                    if (cfg.cacheThenLive && LnktreeCache.store(ctx).complete(pageId, page.url)) { LnktreeCache.checkLive(LnktreeCache.store(ctx), pageId, page.url); return@runCatching }
-                    val failed = LnktreePrefetch.run(listOf(page), cfg, LnktreeCache.store(ctx), LnktreeCache::fetch)
+                    if (cfg.cacheThenLive && LnktreeCache.store(ctx).complete(pageId, page.url)) { LnktreeCache.checkLive(LnktreeCache.store(ctx), pageId, page.url) { LnktreeCache.auto(ctx).fetch(it, pageId, "pager") }; return@runCatching }
+                    val failed = LnktreePrefetch.run(listOf(page), cfg, LnktreeCache.store(ctx)) { LnktreeCache.auto(ctx).fetch(it, pageId, "pager") }
                     // offline with a cached copy is not a failure: the page shows from its copy
-                    if (failed.isNotEmpty() && LnktreeCache.store(ctx).get(pageId, page.url) == null) error("could not fetch ${page.url}")
+                    if (failed.isNotEmpty() && LnktreeCache.store(ctx).get(pageId, page.url) == null && LnktreeCache.auto(ctx).open()) error("could not fetch ${page.url}")
                 }
             }
         }

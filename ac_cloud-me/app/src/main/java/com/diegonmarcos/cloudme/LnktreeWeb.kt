@@ -15,8 +15,6 @@ import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
@@ -60,30 +58,23 @@ object LnktreeCache {
     /** One blocking GET with no HTTP caching of its own (the cache is ours). Null on any failure. */
     fun fetch(url: String): Fetched? = fetch(url, 10_000, 20_000)
 
-    /** #1951 an intercept never waits longer than the declared ui.lnktree_cache.intercept_timeout_ms on the network. */
-    fun fetch(url: String, connectMs: Int, readMs: Int): Fetched? = runCatching {
-        val c = URL(url).openConnection() as HttpURLConnection
-        try {
-            c.connectTimeout = connectMs; c.readTimeout = readMs; c.useCaches = false; c.instanceFollowRedirects = true
-            c.setRequestProperty("Cache-Control", "no-cache")
-            val ct = c.contentType.orEmpty()
-            val mime = ct.substringBefore(';').trim().ifEmpty { "application/octet-stream" }
-            val enc = Regex("charset=([^;\\s]+)", RegexOption.IGNORE_CASE).find(ct)?.groupValues?.get(1)
-            val code = c.responseCode
-            // #1957 a video larger than the declared per-file cap is not downloaded at all
-            val cap = config.videoMaxFileBytes
-            if (code == 200 && cap > 0 && RefScan.isVideo(url, mime) && c.contentLengthLong > cap) return@runCatching Fetched(mime, null, LnktreePrefetch.VIDEO_CAPPED, ByteArray(0))
-            // #1957 bounded: a video stops at its per-file cap (known-missing, not read whole), any body at max_file_mb or the fetch deadline
-            val lim = if (cap > 0 && RefScan.isVideo(url, mime)) cap else config.maxFileBytes
-            val r = if (code == 200) c.inputStream.use { BoundedRead.read(it, lim, config.fetchDeadlineMs) } else null
-            if (r is BoundedRead.Result.TooLarge) return@runCatching if (RefScan.isVideo(url, mime)) Fetched(mime, "video-file-cap", LnktreePrefetch.VIDEO_CAPPED, ByteArray(0)) else null
-            if (r is BoundedRead.Result.Timeout) { android.util.Log.w("CloudMeWeb", "FETCH_DEADLINE url=$url"); return@runCatching null }
-            val body = (r as? BoundedRead.Result.Ok)?.bytes
-            if (body != null) Fetched(mime, enc, 200, body)
-            else if (Tombstone1980.definite(code)) Fetched(mime, enc, code, ByteArray(0))   // #1947 a definite "not there" (a tombstone); #1957 any definite 4xx (jsDelivr answers 403 for a file over its size limit); every other failure stays null
-            else null
-        } finally { c.disconnect() }
-    }.getOrNull()
+    /** #1951 an intercept never waits longer than the declared ui.lnktree_cache.intercept_timeout_ms on the network. #2028 the GET itself is [HttpFetch]. */
+    fun fetch(url: String, connectMs: Int, readMs: Int): Fetched? = HttpFetch.get(url, connectMs, readMs, config, null) { android.util.Log.w("CloudMeWeb", it) }
+
+    /**
+     * #2028 THE path of every download the app starts by itself ([AutoFetch]): unmetered network only (asked from ConnectivityManager before every
+     * request), paused under the declared free-storage floor, each page a declared number of times a day, and no URL twice within ttl_days (the loop
+     * detector). Its ledger lives next to the page store.
+     */
+    @Volatile private var auto: AutoFetch? = null
+    fun auto(ctx: Context): AutoFetch = auto ?: synchronized(this) {
+        auto ?: run {
+            val app = ctx.applicationContext; val st = store(app)
+            AutoFetch(config, FetchLedger(File(st.root, FetchLedger.FILE)), st, { NetState.unmetered(app) },
+                { u, onChunk -> HttpFetch.get(u, 10_000, 20_000, config, onChunk) { android.util.Log.w("CloudMeWeb", it) } },
+                { android.util.Log.i("CloudMeWeb", it) }, { st.root.usableSpace }, { NetState.kind(app) }).also { auto = it }
+        }
+    }
 
     /** shouldInterceptRequest for [pageId] (declared at [pageUrl]): same-origin GETs come from the cache; the rest is the WebView's own. */
     fun intercept(ctx: Context, pageId: String, pageUrl: String, req: WebResourceRequest): WebResourceResponse? {
@@ -106,7 +97,7 @@ object LnktreeCache {
             if (cfg.cacheTtl) ttlBackground(ctx, s, pageId, stale, pageUrl)
             else {
                 if (isMain && cfg.cacheThenLive && s.paintable(pageId, u)) swapPending.add(pageId)
-                revalidate(s, pageId, stale, pageUrl)
+                revalidate(ctx, s, pageId, stale, pageUrl)
             }
         }, pageUrl)
         if (CacheKey.normalize(u) == CacheKey.normalize(pageUrl)) {
@@ -136,17 +127,21 @@ object LnktreeCache {
      * startup action (staged refetch, swapped in atomically; no swap of the shown page); a file the copy lacks is added to the page's
      * manifest and stored. Nothing here runs for a fresh, complete copy.
      */
-    private fun ttlBackground(ctx: Context, s: LnktreeCacheStore, pageId: String, url: String, pageUrl: String) {
+    private fun ttlBackground(ctx: Context, s: LnktreeCacheStore, pageId: String, url: String, pageUrl: String, user: Boolean = false) {
         if (!refreshing.add("$pageId $url")) return
         background.execute {
             try {
+                // #2028 everything here goes through the one fetch path: nothing on a metered network, each page a declared number of times a day,
+                // no URL twice within ttl_days. Only the refill after an explicit pull-down ([user]) may run on a metered network.
+                val a = auto(ctx)
                 if (CacheKey.normalize(url) == CacheKey.normalize(pageUrl)) {
-                    val o = TtlPrefetch.page(LnktreePage(pageId, pageUrl), config, s, ::fetch)
-                    android.util.Log.i("CloudMeWeb", o.line() + " trigger=open " + s.report(pageId, pageUrl).line())
-                    s.trim(config.maxBytes)
-                } else {
+                    val p = LnktreePage(pageId, pageUrl)
+                    val o = if (user) a.userPage(p) else a.page(p, "open")
+                    android.util.Log.i("CloudMeWeb", o.line() + " trigger=${if (user) "user" else "open"} " + s.report(pageId, pageUrl).line())
+                    s.trimFor(config)
+                } else if (config.backgroundCrossOrigin || LnktreePrefetch.sameHost(url, pageUrl)) {
                     s.addRef(pageId, url)
-                    LnktreePrefetch.fetchCapped(url, config, s, ::fetch)?.let { if (it.status == 200 || it.status == 404 || it.status == 410 || it.status == LnktreePrefetch.VIDEO_CAPPED) s.put(pageId, url, it.mime, it.encoding, it.status, if (it.status == 200) it.body else ByteArray(0)) }
+                    LnktreePrefetch.fetchCapped(url, config, s) { a.fetch(it, pageId, "miss") }?.let { if (it.status == 200 || it.status == 404 || it.status == 410 || it.status == LnktreePrefetch.VIDEO_CAPPED) s.put(pageId, url, it.mime, it.encoding, it.status, if (it.status == 200) it.body else ByteArray(0)) }
                     android.util.Log.i("CloudMeWeb", "CACHE_MISS page=$pageId url=$url stored=${s.get(pageId, url) != null}")
                 }
             } finally { refreshing.remove("$pageId $url") }
@@ -154,21 +149,23 @@ object LnktreeCache {
     }
 
     /** #1951 the live compare of a page: the cache is updated when the live content differs, and the shown page (its listener) swaps to it. Also what the section pager's fetch runs for a page that already has a copy. */
-    fun checkLive(s: LnktreeCacheStore, pageId: String, url: String): Int {
-        val changed = LiveSwap.refresh(LnktreePage(pageId, url), config, s, ::fetch)
+    fun checkLive(s: LnktreeCacheStore, pageId: String, url: String, fetch: (String) -> Fetched? = ::fetch): Int {
+        val changed = LiveSwap.refresh(LnktreePage(pageId, url), config, s, fetch)
         android.util.Log.i("CloudMeWeb", "LIVE_CHECK page=$pageId changed=$changed ${s.report(pageId, url).line()}")
         if (changed > 0 && config.cacheThenLive) swapListeners[pageId]?.invoke(changed)
         return changed
     }
 
-    private fun revalidate(s: LnktreeCacheStore, pageId: String, url: String, pageUrl: String) {
+    private fun revalidate(ctx: Context, s: LnktreeCacheStore, pageId: String, url: String, pageUrl: String, user: Boolean = false) {
         if (!refreshing.add("$pageId $url")) return
         background.execute {
             try {
+                // #2028 the other strategies' background refresh goes through the one fetch path too (nothing on a metered network unless the user asked)
+                val a = auto(ctx); val f: (String) -> Fetched? = { u -> if (user) a.userFetch(u, pageId) else a.fetch(u, pageId, "revalidate") }
                 // #1947 the page itself: refetch it WITH its CSS/JS (completes an incomplete entry); a file: just that file
                 if (CacheKey.normalize(url) == CacheKey.normalize(pageUrl)) {
-                    checkLive(s, pageId, url)
-                } else fetch(url)?.let { s.put(pageId, url, it.mime, it.encoding, it.status, it.body) }
+                    checkLive(s, pageId, url, f)
+                } else f(url)?.let { s.put(pageId, url, it.mime, it.encoding, it.status, it.body) }
             }
             finally { refreshing.remove("$pageId $url"); if (CacheKey.normalize(url) == CacheKey.normalize(pageUrl)) swapPending.remove(pageId) }
         }
@@ -178,7 +175,7 @@ object LnktreeCache {
     fun hardRefresh(ctx: Context, pageId: String): Int = LnktreeResolver.hardRefresh(pageId, config, store(ctx))
 
     /** #1947 after a hard refresh the offline fallback is filled again in the background: the page and its CSS/JS are refetched from the network. */
-    fun refill(ctx: Context, pageId: String, pageUrl: String) = if (config.cacheTtl) ttlBackground(ctx, store(ctx), pageId, pageUrl, pageUrl) else revalidate(store(ctx), pageId, pageUrl, pageUrl)
+    fun refill(ctx: Context, pageId: String, pageUrl: String) = if (config.cacheTtl) ttlBackground(ctx, store(ctx), pageId, pageUrl, pageUrl, user = true) else revalidate(ctx, store(ctx), pageId, pageUrl, pageUrl, user = true)
 }
 
 /** Background fill of the pages that have no valid entry; enqueued once per app start. */
@@ -187,20 +184,30 @@ class LnktreePrefetchWorker(ctx: Context, params: WorkerParameters) : CoroutineW
         val cfg = LnktreeCache.config
         val store = LnktreeCache.store(applicationContext)
         val all = LnktreeCache.pages(applicationContext, cfg)
+        // #2028 the job downloads through the one fetch path only: unmetered network, pages with no copy or past ttl_days, each page a declared number of times a day
+        val auto = LnktreeCache.auto(applicationContext)
+        val trigger = inputData.getString("trigger") ?: "start"
+        auto.closedBy()?.let { why ->
+            android.util.Log.i("CloudMeWeb", "CACHE_PROGRESS done=0 pages=${all.size} trigger=$trigger skipped=$why bytes_today=${auto.ledger.spentToday()}")
+            return@withContext Result.success()
+        }
+        val before = auto.ledger.spentToday()
         if (cfg.cacheTtl) {
             // #1957 every page of every section: no copy -> fill, fresh and complete -> nothing, fresh and incomplete -> its missing files, older than ttl_days -> staged refetch
             val done = java.util.concurrent.atomic.AtomicInteger()
-            android.util.Log.i("CloudMeWeb", "CACHE_PROGRESS done=0 pages=${all.size} trigger=${inputData.getString("trigger") ?: "start"}")
-            val out = TtlPrefetch.run(all, cfg, store, LnktreeCache::fetch, { p -> RuntimeHarvest.urls(applicationContext, p, cfg.harvestTimeoutSeconds) }) { o ->
+            android.util.Log.i("CloudMeWeb", "CACHE_PROGRESS done=0 pages=${all.size} trigger=$trigger")
+            val out = auto.run(all, { p -> if (cfg.backgroundHarvest) RuntimeHarvest.urls(applicationContext, p, cfg.harvestTimeoutSeconds) else emptyList() }) { o ->
                 android.util.Log.i("CloudMeWeb", o.line())
+                if (o.action != TtlPrefetch.Action.SKIP && o.result != "gate-closed" && o.result != "attempted-today") auto.ledger.result(o.page, "${o.action.name.lowercase()} ${o.result} $trigger")
                 android.util.Log.i("CloudMeWeb", "CACHE_PROGRESS done=${done.incrementAndGet()} pages=${all.size} ${store.report(o.page, all.first { it.id == o.page }.url).line()}")
             }
             LnktreeCache.logReport(applicationContext, all)
+            android.util.Log.i("CloudMeWeb", "AUTO_FETCH_RUN trigger=$trigger bytes_run=${auto.ledger.spentToday() - before} bytes_today=${auto.ledger.spentToday()} fetches_today=${auto.ledger.fetchesToday()} loops_today=${auto.ledger.value("d.loops")} reused_today=${auto.ledger.value("d.reused")} stopped=${auto.closedBy() ?: "no"}")
             return@withContext if (out.none { it.result == "failed" || it.result == "partial" || it.result == "kept-old" } || runAttemptCount >= 2) Result.success() else Result.retry()
         }
         // #1951 every page of every section, and every run re-checks the pages already stored (changed files are replaced)
-        val todo = PrefetchPlanner.plan(all, cfg, store, refreshAll = true)
-        val failed = LnktreePrefetch.run(todo, cfg, store, LnktreeCache::fetch)
+        val todo = PrefetchPlanner.plan(all, cfg, store, refreshAll = !cfg.backgroundEnabled)   // #2028 under a background declaration only missing and stale pages are planned
+        val failed = LnktreePrefetch.run(todo, cfg.forBackground(), store) { auto.fetch(it, null, trigger) }
         LnktreeCache.logReport(applicationContext, all)
         if (failed.isEmpty() || runAttemptCount >= 2) Result.success() else Result.retry()
     }
@@ -214,7 +221,9 @@ object LnktreePrefetchScheduler {
         val cfg = LnktreeCache.config
         if (!cfg.enabled || !cfg.prefetchEnabled) return
         LnktreeSw.install(ctx)
-        val net = if (cfg.prefetchNetwork == "unmetered") NetworkType.UNMETERED else NetworkType.CONNECTED
+        if (!cfg.backgroundEnabled) return   // #2028 no background declaration = no background job
+        // #2028 the job waits for an unmetered network (WorkManager's own constraint); the fetch path asks ConnectivityManager again before every request
+        val net = if (cfg.prefetchNetwork == "unmetered" || cfg.backgroundUnmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
         val req = OneTimeWorkRequestBuilder<LnktreePrefetchWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(net).build())
             .setInputData(androidx.work.workDataOf("trigger" to trigger))
@@ -235,6 +244,29 @@ class LnktreeUpdateReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: android.content.Intent) {
         if (intent.action == android.content.Intent.ACTION_MY_PACKAGE_REPLACED) LnktreePrefetchScheduler.schedule(ctx, "update")
     }
+}
+
+/**
+ * #2028 the network as ConnectivityManager reports it, never a guess: UNMETERED only when the active network carries NET_CAPABILITY_NOT_METERED
+ * (a Wi-Fi marked metered, a phone hotspot and mobile data do not) and Android does not call it metered. No network, or any doubt, is metered.
+ */
+object NetState {
+    fun unmetered(ctx: Context): Boolean = runCatching {
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        NetRule.unmetered(caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED), cm.isActiveNetworkMetered)
+    }.getOrDefault(false)
+
+    /** "wifi", "mobile" or "other": the transport the ledger counts a download under. */
+    fun kind(ctx: Context): String = runCatching {
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java) ?: return "other"
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return "other") ?: return "other"
+        when {
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            else -> "other"
+        }
+    }.getOrDefault("other")
 }
 
 /** #1957 the site service workers inside Cloud Me (SwPolicy): blocked per WebView, answered from the app cache when one runs anyway. */

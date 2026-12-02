@@ -195,6 +195,14 @@ if (lnktreeCacheDecl.enabled) {
     if (!((lnktreeCacheDecl.ttl_days ?: 0) > 0)) throw new GradleException("ui.lnktree_cache.ttl_days must be > 0")
     if (!(lnktreeCacheDecl.hard_refresh_scope in ['page', 'all'])) throw new GradleException("ui.lnktree_cache.hard_refresh_scope must be page or all")
     if (!(lnktreeCacheDecl.prefetch?.network in ['unmetered', 'connected'])) throw new GradleException("ui.lnktree_cache.prefetch.network must be unmetered or connected")
+    // #2028 the background declaration: a cache that may download by itself must say on which network, and its caps must be finite.
+    if (lnktreeCacheDecl.background?.enabled) {
+        if (!(lnktreeCacheDecl.background.network in ['unmetered', 'connected'])) throw new GradleException("ui.lnktree_cache.background.network must be unmetered or connected")
+        if (!((lnktreeCacheDecl.background.attempts_per_page_per_day ?: 0) > 0)) throw new GradleException("ui.lnktree_cache.background.attempts_per_page_per_day must be > 0")
+        ['max_pages', 'max_subresources_per_page', 'max_script_media_per_page'].each { k ->
+            if (!((lnktreeCacheDecl.prefetch?."$k" ?: 0) > 0)) throw new GradleException("ui.lnktree_cache.prefetch.${k} must be a finite count > 0 under a background declaration")
+        }
+    }
     if (!(buildJson.ui.sections ?: []).any { it.id == lnktreeCacheDecl.section }) throw new GradleException("ui.lnktree_cache.section '${lnktreeCacheDecl.section}' is not a ui.sections id")
     // #1901 the embedded sites are spread over Pers, Prof and Proj: every section the cache covers must be declared.
     (lnktreeCacheDecl.sections ?: []).each { sid ->

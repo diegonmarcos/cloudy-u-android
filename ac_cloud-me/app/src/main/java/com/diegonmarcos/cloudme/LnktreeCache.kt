@@ -75,7 +75,24 @@ data class LnktreeCacheConfig(
     val maxFileBytes: Long = 0,
     /** #2023 `embed_query.rules`: a declared https page whose URL starts with a rule's prefix is loaded (and cached) with that query parameter, see [EmbedUrl]. */
     val embedQuery: List<EmbedUrl.Rule> = emptyList(),
+    /** #2028 `background` block: the one switch of every download the app starts by itself (start-up job, pager, the refresh of an open page). Absent = off. */
+    val backgroundEnabled: Boolean = false,
+    /** #2028 "unmetered" (NET_CAPABILITY_NOT_METERED must be present; a metered Wi-Fi or hotspot does not count) or "connected". */
+    val backgroundNetwork: String = UNMETERED,
+    /** #2028 `background.min_free_mb`: background downloads pause while the device has less free storage than this (0 = no guard). It only stops NEW downloads; nothing stored is deleted for it. */
+    val backgroundMinFreeBytes: Long = 0,
+    /** #2028 `background.harvest`: whether a background fill also runs the offscreen WebView pass (prefetch.harvest_timeout_s). That pass loads the whole page through the WebView's own network, outside the one fetch path (uncounted bytes, WebView site storage), so it is off unless declared. */
+    val backgroundHarvest: Boolean = false,
+    /** #2028 `evict_by_size`: whether max_cache_mb deletes stored files (the oldest first). Declared false in Cloud Me: a stored page stays until its ttl_days pass, its declaration changes or the user clears it. Absent = true (the behaviour before #2028). */
+    val evictBySize: Boolean = true,
+    /** #2028 background attempts one page gets per day (0 = unlimited): a page that cannot be completed is not downloaded again on every start. */
+    val attemptsPerPagePerDay: Int = 0,
+    /** #2028 whether a background fill also stores files of another origin than the page (CDN media); the top-level `cross_origin` still decides what a stored copy may answer. */
+    val backgroundCrossOrigin: Boolean = false,
 ) {
+    val backgroundUnmeteredOnly: Boolean get() = backgroundNetwork != CONNECTED
+    /** #2028 the declaration a background fill runs under: the page's own origin only unless `background.cross_origin` says otherwise. */
+    fun forBackground(): LnktreeCacheConfig = if (crossOrigin && !backgroundCrossOrigin) copy(crossOrigin = false) else this
     val networkFirst: Boolean get() = strategy == NETWORK_FIRST
     /** #1951 a complete cached copy paints at once and the live page is fetched in parallel (swapped in when its hash differs); a page with no complete copy loads straight through the WebView's own network. */
     val cacheThenLive: Boolean get() = strategy == CACHE_THEN_LIVE
@@ -95,6 +112,8 @@ data class LnktreeCacheConfig(
         const val CACHE_THEN_LIVE = "cache_then_live"
         const val CACHE_TTL = "cache_ttl"
         const val STALE_WHILE_REVALIDATE = "stale_while_revalidate"
+        const val UNMETERED = "unmetered"
+        const val CONNECTED = "connected"
         private const val MB = 1024L * 1024
 
         val OFF = LnktreeCacheConfig(false, "", 0, false, 1, "connected", 0, 0, 0, 1, "page", emptySet())
@@ -134,6 +153,13 @@ data class LnktreeCacheConfig(
                 maxFileBytes = (p.optDouble("max_file_mb", 0.0) * MB).toLong().coerceAtLeast(0),
                 excludePages = if (ex == null) emptySet() else (0 until ex.length()).map { ex.getString(it) }.toSet(),
                 embedQuery = EmbedUrl.parse(o.optJSONObject("embed_query")),
+                backgroundEnabled = o.optJSONObject("background")?.optBoolean("enabled", false) ?: false,
+                backgroundNetwork = o.optJSONObject("background")?.optString("network", UNMETERED)?.ifEmpty { UNMETERED } ?: UNMETERED,
+                backgroundMinFreeBytes = ((o.optJSONObject("background")?.optDouble("min_free_mb", 0.0) ?: 0.0) * MB).toLong().coerceAtLeast(0),
+                backgroundHarvest = o.optJSONObject("background")?.optBoolean("harvest", false) ?: false,
+                evictBySize = o.optBoolean("evict_by_size", true),
+                attemptsPerPagePerDay = o.optJSONObject("background")?.optInt("attempts_per_page_per_day", 0)?.coerceAtLeast(0) ?: 0,
+                backgroundCrossOrigin = o.optJSONObject("background")?.optBoolean("cross_origin", false) ?: false,
             )
         }
 
@@ -368,12 +394,15 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
     }
 
     /** Hard refresh of the whole Lnktree cache. */
-    fun clearAll(): Int { onWipe?.invoke("clearAll"); return (root.listFiles() ?: emptyArray()).filter { it.name != ".version" }.sumOf { deleteTree(it) }.also { recount() } }
+    fun clearAll(): Int { onWipe?.invoke("clearAll"); return (root.listFiles() ?: emptyArray()).filter { it.name != ".version" && !it.name.startsWith(FetchLedger.FILE) }.sumOf { deleteTree(it) }.also { recount() } }
 
     /**
      * Keeps the cache under [maxBytes] by deleting the oldest entries first. #1947 images, fonts and data go BEFORE any page HTML, stylesheet or script:
      * the offline copy of a page is its HTML + CSS/JS, so a section's worth of images must never evict the page that was opened (the Personal copy was empty after the pager fetched its siblings).
      */
+    /** #2028 the ONE place a size cap may delete stored files: only under a declaration that says so (`evict_by_size`; Cloud Me declares false, so nothing is ever evicted by size). */
+    fun trimFor(cfg: LnktreeCacheConfig) { if (cfg.evictBySize) trim(cfg.maxBytes) }
+
     @Synchronized fun trim(maxBytes: Long) {
         val files = (root.walkTopDown().onEnter { it == root || !it.name.startsWith(".") || it.name == SHARED_DIR }.filter { it.isFile && it.name.endsWith(".meta") }.toList())
         fun size(m: File) = m.length() + File(m.parentFile, m.nameWithoutExtension + ".body").length()
@@ -533,14 +562,16 @@ object RefScan {
  * (chunked) be read whole into memory or trickle for ever, which stalls the page, or the job, for good.
  */
 object BoundedRead {
-    sealed class Result { class Ok(val bytes: ByteArray) : Result(); object TooLarge : Result(); object Timeout : Result() }
-    fun read(input: java.io.InputStream, maxBytes: Long, deadlineMs: Long, now: () -> Long = System::currentTimeMillis): Result {
+    sealed class Result { class Ok(val bytes: ByteArray) : Result(); object TooLarge : Result(); object Timeout : Result(); object Stopped : Result() }
+    /** #2028 [onChunk] is told every chunk's size as it arrives (the daily byte budget counts it); false from it ends the read ([Result.Stopped]). */
+    fun read(input: java.io.InputStream, maxBytes: Long, deadlineMs: Long, now: () -> Long = System::currentTimeMillis, onChunk: ((Int) -> Boolean)? = null): Result {
         val end = if (deadlineMs > 0) now() + deadlineMs else Long.MAX_VALUE
         val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(64 * 1024)
         while (true) {
             if (now() > end) return Result.Timeout
             val n = input.read(buf); if (n < 0) return Result.Ok(out.toByteArray())
             out.write(buf, 0, n)
+            if (onChunk != null && n > 0 && !onChunk(n)) return Result.Stopped
             if (maxBytes > 0 && out.size() > maxBytes) return Result.TooLarge
         }
     }
@@ -577,7 +608,7 @@ object LnktreePrefetch {
             return jobs.filter { (_, f) -> !runCatching { f.get() }.getOrDefault(false) }.map { it.first.id }
         } finally {
             pool.shutdown()
-            store.trim(cfg.maxBytes)
+            store.trimFor(cfg)
         }
     }
 
@@ -590,8 +621,10 @@ object LnktreePrefetch {
      * Stores the page and its subresources (all of them when max_subresources_per_page is 0). Cached images that are still fresh are not downloaded again; the HTML, CSS and JS always are.
      * Returns null when the page itself could not be fetched, else how many ALREADY stored HTML/CSS/JS files came back different (a live change). [main] = the page body when the caller fetched it.
      */
-    fun fill(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, main: Fetched?, extra: Collection<String> = emptyList()): Int? {
+    fun fill(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, main: Fetched?, extra: Collection<String> = emptyList(), go: () -> Boolean = { true }): Int? {
         store.registerPage(p.id, p.url)
+        // #2028 a fill declared same-origin (the background one) plans no file of another host, whoever names it (a script, a data file, the runtime pass)
+        fun inScope(u: String) = cfg.crossOrigin || sameHost(u, p.url)
         // #2023 a 200 with nothing in it is not the page: stored, it was painted from the cache as a blank dark page for ttl_days (cache_ttl never compares a fresh copy)
         val m = (main ?: fetch(p.url))?.takeIf { MainCopy.storable(it.status, it.body) } ?: return null
         var changed = 0
@@ -606,11 +639,12 @@ object LnktreePrefetch {
         val seen = HashSet<String>().apply { add(CacheKey.normalize(p.url)) }
         // #1957 the manifest: every URL planned for the page (what completeness is judged against)
         val planned = LinkedHashSet<String>()
-        val queue = ArrayDeque(RefScan.html(String(m.body, Charsets.UTF_8), p.url, cfg.crossOrigin) + RefScan.metaRefresh(String(m.body, Charsets.UTF_8), p.url, cfg.crossOrigin) + extra)
+        val queue = ArrayDeque(RefScan.html(String(m.body, Charsets.UTF_8), p.url, cfg.crossOrigin) + RefScan.metaRefresh(String(m.body, Charsets.UTF_8), p.url, cfg.crossOrigin) + extra.filter(::inScope))
         val pool = if (cfg.subresourceConcurrency > 1) Executors.newFixedThreadPool(cfg.subresourceConcurrency, PrefetchGate.lowPriority) else null
         try {
             while (queue.isNotEmpty() && budget > 0) {
                 PrefetchGate.waitIdle(15_000)   // #1951 a page loading on screen goes first
+                if (!go()) break   // #2028 the gate closed (metered network, daily budget, cache cap): nothing more is asked for; what is left stays in the manifest
                 // #1957 one batch of up to subresource_concurrency files is fetched in parallel; the results are stored in order
                 val batch = ArrayList<String>()
                 while (queue.isNotEmpty() && batch.size < cfg.subresourceConcurrency.coerceAtMost(budget)) {
@@ -644,7 +678,7 @@ object LnktreePrefetch {
                     // #1957 the URLs a script or data file names (data-*.json.js media, a CDN library) are what the page loads at run time
                     if (cfg.scriptUrls && (r.mime.contains("javascript", true) || r.mime.contains("ecmascript", true) || r.mime.contains("json", true)))
                         for (x in RefScan.scriptUrls(String(r.body, Charsets.UTF_8), u)) {
-                            if (CacheKey.normalize(x) in seen) continue
+                            if (CacheKey.normalize(x) in seen || !inScope(x)) continue
                             // #1957 the data-file scan plans at most max_script_media_per_page media files; the rest are known-missing with their reason
                             if (RefScan.isMedia(x) && cfg.maxScriptMediaPerPage > 0 && ++scriptMedia > cfg.maxScriptMediaPerPage) {
                                 seen += CacheKey.normalize(x); planned += x
@@ -660,6 +694,9 @@ object LnktreePrefetch {
         store.writeRefs(p.id, planned)
         return changed
     }
+
+    /** #2028 same host (the scope of a same-origin fill). */
+    fun sameHost(a: String, b: String): Boolean = runCatching { URI(a).host.equals(URI(b).host, true) }.getOrDefault(false)
 
     /** #1957 the stored status of a video skipped by the per-file or total cap of build.json ui.lnktree_cache.video. */
     const val VIDEO_CAPPED = 413
@@ -697,17 +734,20 @@ object TtlPrefetch {
     }
 
     /** One page by its action. [extra] = the URLs the runtime pass saw (null = not harvested). */
-    fun page(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, action: Action = decide(p, cfg, store), extra: Collection<String> = emptyList()): Outcome = when (action) {
+    fun page(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, action: Action = decide(p, cfg, store), extra: Collection<String> = emptyList(), go: () -> Boolean = { true }): Outcome = when (action) {
         Action.SKIP -> Outcome(p.id, action, "fresh")
-        Action.FILL -> Outcome(p.id, action, when { LnktreePrefetch.fill(p, cfg, store, fetch, null, extra) == null -> "failed"; store.complete(p.id, p.url) -> "complete"; else -> "partial" })
+        Action.FILL -> Outcome(p.id, action, when { LnktreePrefetch.fill(p, cfg, store, fetch, null, extra, go) == null -> "failed"; store.complete(p.id, p.url) -> "complete"; else -> "partial" })
         Action.COMPLETE -> {
             // the copy is fresh: its stored files stay as they are (no network for them); only the files it lacks are fetched
             store.registerPage(p.id, p.url)
+            // #2028 a same-origin (background) pass asks for no file of another host, and for at most max_subresources_per_page files
             val want = (store.missing(p.id, p.url) + extra.filter { store.get(p.id, it) == null }).distinctBy { CacheKey.normalize(it) }
+                .filter { cfg.crossOrigin || LnktreePrefetch.sameHost(it, p.url) }.let { if (cfg.maxSubresourcesPerPage > 0) it.take(cfg.maxSubresourcesPerPage) else it }
             val pool = Executors.newFixedThreadPool(cfg.subresourceConcurrency, PrefetchGate.lowPriority)
             try {
-                want.map { u -> u to pool.submit(Callable { LnktreePrefetch.fetchCapped(u, cfg, store, fetch) }) }.forEach { (u, f) ->
-                    val r = runCatching { f.get() }.getOrNull() ?: Fetched("application/octet-stream", "fetch-failed", LnktreePrefetch.VIDEO_CAPPED, ByteArray(0))
+                want.map { u -> u to pool.submit(Callable { if (go()) LnktreePrefetch.fetchCapped(u, cfg, store, fetch) else null }) }.forEach { (u, f) ->
+                    // #2028 a file not fetched because the gate closed is NOT known-missing: it stays missing and is asked for when the gate opens again
+                    val r = runCatching { f.get() }.getOrNull() ?: if (!go()) return@forEach else Fetched("application/octet-stream", "fetch-failed", LnktreePrefetch.VIDEO_CAPPED, ByteArray(0))
                     if (r.status == 200 || Tombstone1980.definite(r.status) || r.status == LnktreePrefetch.VIDEO_CAPPED /* #1957 a cap or twice-failed mark, with its reason; #1980 keeps CDN refusals out */) store.put(p.id, u, r.mime, if (r.status == 200) r.encoding else null, r.status, if (r.status == 200) r.body else ByteArray(0), if (r.status == LnktreePrefetch.VIDEO_CAPPED) r.encoding else null)
                 }
             } finally { pool.shutdown() }
@@ -716,35 +756,246 @@ object TtlPrefetch {
         }
         Action.REFETCH -> {
             val st = store.stagingFor(p.id); st.root.deleteRecursively()
-            val ok = LnktreePrefetch.fill(p, cfg, st, fetch, null, extra) != null && st.complete(p.id, p.url)
+            val ok = LnktreePrefetch.fill(p, cfg, st, fetch, null, extra, go) != null && st.complete(p.id, p.url)
             if (ok && store.commit(p.id, st)) Outcome(p.id, action, "replaced") else { st.root.deleteRecursively(); store.recount(); Outcome(p.id, action, "kept-old") }   // nothing of a failed refetch, shared files included, reaches the live copy
         }
     }
 
-    /** Bounded by prefetch.concurrency pages at once; every page's outcome is returned (and logged by the caller). */
-    fun run(pages: List<LnktreePage>, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, extra: (LnktreePage) -> Collection<String> = { emptyList() }, onPage: (Outcome) -> Unit = {}): List<Outcome> {
+    /**
+     * Bounded by prefetch.concurrency pages at once; every page's outcome is returned (and logged by the caller).
+     * #2028 [gate] is the background policy ([AutoFetch]): a page is started only while the gate is open and only [RunGate.begin] times a day, its
+     * files are asked for through [RunGate.fetcher] (the one fetch path), the fill stops the moment the gate closes, and under a declaration with
+     * `evict_by_size` false NOTHING is deleted by the run. Before this the run trimmed to max_cache_mb while it was still downloading, so with more
+     * to download than the cap it deleted what it had just fetched and every later run downloaded it again.
+     */
+    fun run(pages: List<LnktreePage>, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, extra: (LnktreePage) -> Collection<String> = { emptyList() }, gate: RunGate = RunGate.OPEN, onPage: (Outcome) -> Unit = {}): List<Outcome> {
         if (!cfg.enabled || !cfg.prefetchEnabled) return emptyList()
         val todo = pages.filter { cfg.caches(it.id) }.let { if (cfg.prefetchMaxPages > 0) it.take(cfg.prefetchMaxPages) else it }
         val pool = Executors.newFixedThreadPool(cfg.prefetchConcurrency, PrefetchGate.lowPriority)
+        val begun = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         try {
             val first = todo.map { p -> pool.submit(Callable {
                 val a = decide(p, cfg, store)
-                runCatching { page(p, cfg, store, fetch, a, if (a == Action.SKIP) emptyList() else extra(p)) }.getOrElse { Outcome(p.id, a, "error ${it.javaClass.simpleName}") }
-                    .also { if (cfg.maxBytes > 0 && store.budget.used.get() > cfg.maxBytes) store.trim(cfg.maxBytes) }.also(onPage)   // #1957 the cap holds during the job, not only at its end
+                (when {
+                    a == Action.SKIP -> Outcome(p.id, a, "fresh")
+                    !gate.open() -> Outcome(p.id, a, "gate-closed")
+                    !gate.begin(p.id) -> Outcome(p.id, a, "attempted-today")
+                    else -> { begun += p.id
+                        runCatching { page(p, cfg, store, gate.fetcher(p.id, fetch), a, extra(p), gate::open) }.getOrElse { Outcome(p.id, a, "error ${it.javaClass.simpleName}") }
+                            .also { if (!gate.open()) gate.cancel(p.id) } }   // stopped by the gate, not by the page: the attempt is not used up
+                }).also { if (cfg.evictBySize && cfg.maxBytes > 0 && store.budget.used.get() > cfg.maxBytes) store.trim(cfg.maxBytes) }.also(onPage)   // #1957 the cap held during the job; #2028 only under evict_by_size
             }) }.map { it.get() }
             // #1957 second pass in the same job: a page left incomplete tries its missing files once more; what fails twice is known-missing (fetch-failed)
-            val again = todo.filter { decide(it, cfg, store) == Action.COMPLETE }
-            val second = again.map { p -> pool.submit(Callable { runCatching { page(p, cfg, store, fetch, Action.COMPLETE) }.getOrElse { Outcome(p.id, Action.COMPLETE, "error ${it.javaClass.simpleName}") }.also(onPage) }) }.map { it.get() }
+            val again = todo.filter { decide(it, cfg, store) == Action.COMPLETE }.filter { it.id in begun && gate.open() }
+            val second = again.map { p -> pool.submit(Callable { runCatching { page(p, cfg, store, gate.fetcher(p.id, fetch), Action.COMPLETE, emptyList(), gate::open) }.getOrElse { Outcome(p.id, Action.COMPLETE, "error ${it.javaClass.simpleName}") }.also(onPage) }) }.map { it.get() }
             return first.map { o -> second.firstOrNull { it.page == o.page } ?: o }
-        } finally { pool.shutdown(); store.trim(cfg.maxBytes) }
+        } finally { pool.shutdown(); store.trimFor(cfg) }
     }
+}
+
+/** #2028 the rule behind [NetState.unmetered]: both the capability and Android's own verdict must say "not metered". */
+object NetRule {
+    fun unmetered(notMeteredCapability: Boolean, activeNetworkMetered: Boolean): Boolean = notMeteredCapability && !activeNetworkMetered
+}
+
+/** #2028 what a background run asks before it starts a page and while it fills one. */
+interface RunGate {
+    /** Background downloads are allowed right now. */
+    fun open(): Boolean
+    /** Uses one of the page's attempts of the day; false = none left. */
+    fun begin(pageId: String): Boolean
+    /** Gives the attempt back (the run was stopped by the gate, not by the page). */
+    fun cancel(pageId: String)
+    /** The fetch a page's fill uses; [base] is the caller's own (a gate with a fetch path of its own answers with that). */
+    fun fetcher(pageId: String, base: (String) -> Fetched?): (String) -> Fetched? = base
+    companion object { val OPEN = object : RunGate { override fun open() = true; override fun begin(pageId: String) = true; override fun cancel(pageId: String) {} } }
+}
+
+/**
+ * #2028 the ledger of the app's own downloads, ON DISK next to the page store, so it holds across process deaths and app starts:
+ *  - counters of the day (UTC; keys `d.*`, started again on a new day) and for ever (`t.*`): bytes and requests, per network kind and per page,
+ *    the loops refused and the copies reused; and the background attempts each page had today;
+ *  - the URL stamps ([FILE].urls, append-only): when each URL was last downloaded by the app. The loop detector of [AutoFetch] reads them.
+ */
+class FetchLedger(private val file: File, private val clock: () -> Long = System::currentTimeMillis) {
+    private val p = Properties().apply { runCatching { file.inputStream().use { load(it) } } }
+    private val urlsFile = File(file.parentFile, file.name + ".urls")
+    private val stamps = HashMap<String, Long>().apply {
+        runCatching { urlsFile.forEachLine { l -> val i = l.indexOf(' '); if (i > 0) l.substring(i + 1).trim().toLongOrNull()?.let { t -> if (t > 0) put(l.substring(0, i), t) else remove(l.substring(0, i)) } } }
+    }
+    private fun roll() {
+        val d = (clock() / LnktreeCacheConfig.DAY_MS).toString()
+        if (p.getProperty("day") != d) { p.stringPropertyNames().filter { it.startsWith("d.") }.forEach { p.remove(it) }; p.setProperty("day", d) }
+    }
+    private fun num(k: String) = p.getProperty(k)?.toLongOrNull() ?: 0L
+    private fun inc(k: String, by: Long = 1) { p.setProperty(k, (num(k) + by).toString()) }
+    /** A counter by its key: `d.bytes`, `t.bytes`, `d.bytes.<net>`, `t.bytes.<net>`, `d.page.<dir>.<net>`, `t.page.<dir>.<net>`, `d.fetches`, `t.fetches`, `d.loops`, `t.loops`, `d.reused`, `t.reused`, `d.user`, `t.user`. */
+    @Synchronized fun value(key: String): Long { roll(); return num(key) }
+    @Synchronized fun spentToday(): Long { roll(); return num("d.bytes") }
+    @Synchronized fun fetchesToday(): Long { roll(); return num("d.fetches") }
+    /** [bytes] arrived over [net] ("wifi", "mobile", "other") for [pageId]; [user] = an explicit user refresh, not a background download. */
+    @Synchronized fun add(bytes: Long, net: String = "other", pageId: String? = null, user: Boolean = false) {
+        roll()
+        for (s in listOf("d", "t")) {
+            inc("$s.bytes", bytes); inc("$s.bytes.$net", bytes)
+            if (user) inc("$s.user", bytes)
+            if (pageId != null) inc("$s.page.${CacheKey.dirName(pageId)}.$net", bytes)
+        }
+    }
+    @Synchronized fun count() { roll(); inc("d.fetches"); inc("t.fetches") }
+    @Synchronized fun loop() { roll(); inc("d.loops"); inc("t.loops"); flush() }
+    @Synchronized fun reused() { roll(); inc("d.reused"); inc("t.reused") }
+    @Synchronized fun attempts(pageId: String): Long { roll(); return num("d.attempt." + CacheKey.dirName(pageId)) }
+    @Synchronized fun begin(pageId: String, max: Int): Boolean {
+        roll(); val k = "d.attempt." + CacheKey.dirName(pageId)
+        if (max > 0 && num(k) >= max) return false
+        inc(k); flush(); return true
+    }
+    @Synchronized fun cancel(pageId: String) { roll(); val k = "d.attempt." + CacheKey.dirName(pageId); if (num(k) > 0) inc(k, -1); flush() }
+    /** The last result of a page's fill (shown in Configs): `result`, when, and by which caller. */
+    @Synchronized fun result(pageId: String, text: String) { p.setProperty("r." + CacheKey.dirName(pageId), "${clock()} $text"); flush() }
+    @Synchronized fun lastResult(pageId: String): Pair<Long, String>? = p.getProperty("r." + CacheKey.dirName(pageId))?.let { v -> v.substringBefore(' ').toLongOrNull()?.let { it to v.substringAfter(' ') } }
+    /** [url] was downloaded just now. */
+    @Synchronized fun stamp(url: String) { val k = CacheKey.of(url); val t = clock(); stamps[k] = t; runCatching { urlsFile.parentFile?.mkdirs(); urlsFile.appendText("$k $t\n") } }
+    @Synchronized fun stampedAt(url: String): Long? = stamps[CacheKey.of(url)]
+    @Synchronized fun flush() {
+        runCatching { file.parentFile?.mkdirs(); val t = File(file.parentFile, file.name + ".tmp"); t.outputStream().use { p.store(it, null) }; file.delete(); t.renameTo(file) }
+    }
+    companion object { const val FILE = ".ledger" }
+}
+
+/**
+ * #2028 THE path of every download the app starts by itself (the start-up job, the section pager, the completion of an open page) and of the
+ * refill after an explicit user refresh. Declared in build.json::ui.lnktree_cache.background and enforced here, before every request and while a body arrives:
+ *  - `enabled` false: nothing is downloaded;
+ *  - `network` unmetered: nothing while [unmetered] says no (asked again before EVERY request and for every chunk of a body, so a run stops the moment the network changes);
+ *  - `min_free_mb`: nothing while the device has less free storage than that (a pause for NEW downloads; nothing stored is deleted);
+ *  - `attempts_per_page_per_day`: [begin] (a page that cannot be completed, or always answers empty or non-200, is not asked for again on every start);
+ *  - THE LOOP DETECTOR: a URL this path downloaded within ttl_days that is still stored is never downloaded again. A second request for it gets the stored
+ *    copy from disk (0 network bytes), is logged (AUTO_FETCH_LOOP with the caller when the asking page already holds it, AUTO_FETCH_REUSE when another page
+ *    of the same site does) and counted in the ledger. No daily byte cap: on an unmetered network every page with no copy is downloaded in full, once.
+ * The page the user opens is loaded by the WebView itself and is not this path. [raw] is the one network call; it reports each chunk.
+ */
+class AutoFetch(
+    private val cfg: LnktreeCacheConfig, val ledger: FetchLedger, private val store: LnktreeCacheStore, private val unmetered: () -> Boolean,
+    private val raw: (String, (Int) -> Boolean) -> Fetched?, private val log: (String) -> Unit = {},
+    private val freeBytes: () -> Long = { Long.MAX_VALUE }, private val network: () -> String = { "other" }, private val clock: () -> Long = System::currentTimeMillis,
+) : RunGate {
+    @Volatile private var said: String? = null
+    private val inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** Why nothing may be downloaded in the background right now; null = allowed. */
+    fun closedBy(): String? = when {
+        !cfg.enabled || !cfg.backgroundEnabled -> "off"
+        cfg.backgroundUnmeteredOnly && !unmetered() -> "metered"
+        cfg.backgroundMinFreeBytes > 0 && freeBytes() < cfg.backgroundMinFreeBytes -> "low-storage"
+        else -> null
+    }
+    /** [closedBy], and one log line per change of reason (not one per refused request). */
+    private fun refused(caller: String): String? {
+        val why = closedBy()
+        if (why == null) said = null
+        else if (said != why) { said = why; log("AUTO_FETCH_STOPPED reason=$why caller=$caller bytes_today=${ledger.spentToday()} fetches_today=${ledger.fetchesToday()}") }
+        return why
+    }
+    override fun open(): Boolean = refused("gate") == null
+    override fun begin(pageId: String): Boolean = ledger.begin(pageId, cfg.attemptsPerPagePerDay)
+
+    /** The background job: every page with no copy, an incomplete copy or a copy past ttl_days, under the background declaration and this gate. */
+    fun run(pages: List<LnktreePage>, extra: (LnktreePage) -> Collection<String> = { emptyList() }, onPage: (TtlPrefetch.Outcome) -> Unit = {}): List<TtlPrefetch.Outcome> =
+        TtlPrefetch.run(pages, cfg.forBackground(), store, { null }, extra, this, onPage)
+    override fun cancel(pageId: String) = ledger.cancel(pageId)
+    override fun fetcher(pageId: String, base: (String) -> Fetched?): (String) -> Fetched? = { u -> fetch(u, pageId, "job") }
+
+    /** The stored copy of [url] the asking page holds (own or shared), else any other page's. */
+    private fun stored(url: String, pageId: String?): Pair<Boolean, CacheEntry>? =
+        pageId?.let { store.get(it, url) }?.let { true to it } ?: store.findAny(url)?.let { (pageId == null) to it.second }
+
+    /** A background download of [url] for [pageId] (null = no page), asked by [caller] ("job", "pager", "open", "miss"). Null = not downloaded. */
+    fun fetch(url: String, pageId: String? = null, caller: String = "job"): Fetched? {
+        if (refused(caller) != null) return null
+        // the loop detector
+        val at = ledger.stampedAt(url)
+        if (at != null && clock() - at in 0..cfg.ttlMs) stored(url, pageId)?.let { (own, e) ->
+            if (own) { ledger.loop(); log("AUTO_FETCH_LOOP url=$url page=${pageId ?: "-"} caller=$caller age_ms=${clock() - at} loops_today=${ledger.value("d.loops")} action=not-fetched") }
+            else { ledger.reused(); log("AUTO_FETCH_REUSE url=$url page=${pageId ?: "-"} caller=$caller action=not-fetched") }
+            return runCatching { Fetched(e.mime, e.encoding, e.status, if (e.status == 200) e.body.readBytes() else ByteArray(0)) }.getOrNull()
+        }
+        val key = CacheKey.of(url)
+        if (!inFlight.add(key)) return null   // the same URL is being downloaded right now (another page of the site, or the open page's miss): never twice at once
+        try { return download(url, pageId, false) { closedBy() == null } } finally { inFlight.remove(key) }
+    }
+
+    /** The refill after an explicit user refresh: allowed on any network (the user asked), counted in the ledger as `user`, and stamped like any download. */
+    fun userFetch(url: String, pageId: String?): Fetched? = download(url, pageId, true) { true }
+
+    private fun download(url: String, pageId: String?, user: Boolean, go: () -> Boolean): Fetched? {
+        ledger.count()
+        val net = network()
+        try {
+            return raw(url) { n -> ledger.add(n.toLong(), net, pageId, user); go() }?.also { ledger.stamp(url) }
+        } finally { ledger.flush() }
+    }
+
+    /**
+     * One page's background action through this path (the pager, an opened page): nothing when the copy is fresh and complete, the gate is closed
+     * or the page had its attempts of the day; else the page's startup action under the background declaration ([LnktreeCacheConfig.forBackground]).
+     */
+    fun page(p: LnktreePage, caller: String, extra: Collection<String> = emptyList()): TtlPrefetch.Outcome {
+        val bg = cfg.forBackground()
+        val a = TtlPrefetch.decide(p, bg, store)
+        val o = when {
+            a == TtlPrefetch.Action.SKIP -> TtlPrefetch.Outcome(p.id, a, "fresh")
+            !open() -> TtlPrefetch.Outcome(p.id, a, "gate-closed")
+            !begin(p.id) -> TtlPrefetch.Outcome(p.id, a, "attempted-today")
+            else -> TtlPrefetch.page(p, bg, store, { u -> fetch(u, p.id, caller) }, a, extra, ::open).also { if (!open()) cancel(p.id) }
+        }
+        if (a != TtlPrefetch.Action.SKIP && o.result != "gate-closed" && o.result != "attempted-today") ledger.result(p.id, "${a.name.lowercase()} ${o.result} $caller")
+        return o
+    }
+
+    /** The page's refill after an explicit user refresh (any network; its own origin and the declared caps, like a background fill). */
+    fun userPage(p: LnktreePage): TtlPrefetch.Outcome =
+        TtlPrefetch.page(p, cfg.forBackground(), store, { u -> userFetch(u, p.id) }).also { ledger.result(p.id, "${it.action.name.lowercase()} ${it.result} user") }
+}
+
+/**
+ * #2028 the app's one HTTP GET for the page cache, pure java.net (so the fixtures of the JVM tests answer it for real): no HTTP caching of its own
+ * (the cache is the app's), redirects followed, the body read with the declared caps ([BoundedRead]); [onChunk] is told every chunk (false ends the read).
+ * 200 = the body; a definite "not there" (404/410) = a tombstone; a video over its declared cap = [LnktreePrefetch.VIDEO_CAPPED]; everything else (304, 5xx, a cut-off body, a timeout) = null.
+ */
+object HttpFetch {
+    fun get(url: String, connectMs: Int, readMs: Int, cfg: LnktreeCacheConfig, onChunk: ((Int) -> Boolean)? = null, log: (String) -> Unit = {}): Fetched? = runCatching {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        try {
+            c.connectTimeout = connectMs; c.readTimeout = readMs; c.useCaches = false; c.instanceFollowRedirects = true
+            c.setRequestProperty("Cache-Control", "no-cache")
+            val ct = c.contentType.orEmpty()
+            val mime = ct.substringBefore(';').trim().ifEmpty { "application/octet-stream" }
+            val enc = Regex("charset=([^;\\s]+)", RegexOption.IGNORE_CASE).find(ct)?.groupValues?.get(1)
+            val code = c.responseCode
+            // #1957 a video larger than the declared per-file cap is not downloaded at all
+            val cap = cfg.videoMaxFileBytes
+            if (code == 200 && cap > 0 && RefScan.isVideo(url, mime) && c.contentLengthLong > cap) return@runCatching Fetched(mime, null, LnktreePrefetch.VIDEO_CAPPED, ByteArray(0))
+            // #1957 bounded: a video stops at its per-file cap (known-missing, not read whole), any body at max_file_mb or the fetch deadline
+            val lim = if (cap > 0 && RefScan.isVideo(url, mime)) cap else cfg.maxFileBytes
+            val r = if (code == 200) c.inputStream.use { BoundedRead.read(it, lim, cfg.fetchDeadlineMs, onChunk = onChunk) } else null
+            if (r is BoundedRead.Result.TooLarge) return@runCatching if (RefScan.isVideo(url, mime)) Fetched(mime, "video-file-cap", LnktreePrefetch.VIDEO_CAPPED, ByteArray(0)) else null
+            if (r is BoundedRead.Result.Timeout) { log("FETCH_DEADLINE url=$url"); return@runCatching null }
+            if (r is BoundedRead.Result.Stopped) { log("FETCH_STOPPED url=$url"); return@runCatching null }   // #2028 the gate closed while the body arrived
+            val body = (r as? BoundedRead.Result.Ok)?.bytes
+            if (body != null) Fetched(mime, enc, 200, body)
+            else if (Tombstone1980.definite(code)) Fetched(mime, enc, code, ByteArray(0))   // #1947 a definite "not there" (a tombstone); every other failure stays null
+            else null
+        } finally { c.disconnect() }
+    }.getOrNull()
 }
 
 /** #1951 the live check of a page served from its cache: the live body is fetched, compared by hash, and the cache is updated when it differs. */
 object LiveSwap {
     /** Number of stored HTML/CSS/JS files whose live content differs (> 0 = swap the shown page); 0 = same, or the live fetch failed (the cached copy stays). The first fill of a page is not a swap. */
     fun refresh(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?): Int =
-        (LnktreePrefetch.fill(p, cfg, store, fetch, null) ?: 0).also { store.trim(cfg.maxBytes) }
+        (LnktreePrefetch.fill(p, cfg, store, fetch, null) ?: 0).also { store.trimFor(cfg) }
 }
 
 /** A cached body ready to hand to the WebView. */
@@ -812,7 +1063,7 @@ object LnktreeResolver {
             val r = fetch(url)?.takeIf { it.status == 200 && it.body.isNotEmpty() }
             if (r != null) {
                 store.put(pageId, url, r.mime, r.encoding, r.status, r.body)
-                store.trim(cfg.maxBytes)
+                store.trimFor(cfg)
                 return store.get(pageId, url)?.let { Served(it.mime, it.encoding, it.status, it.body, "network", it.fetchedAt) }
             }
             return store.get(pageId, url)?.takeIf { it.status == 200 && it.body.length() > 0 }
@@ -828,7 +1079,7 @@ object LnktreeResolver {
         if (pageUrl != null && CacheKey.normalize(url) != CacheKey.normalize(pageUrl)) { revalidate(url); return null }
         val r = fetch(url)?.takeIf { it.status == 200 } ?: return null
         store.put(pageId, url, r.mime, r.encoding, r.status, r.body)
-        store.trim(cfg.maxBytes)
+        store.trimFor(cfg)
         return store.get(pageId, url)?.let { Served(it.mime, it.encoding, it.status, it.body, "network", it.fetchedAt) }
     }
 

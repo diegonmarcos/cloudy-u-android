@@ -31,14 +31,29 @@ class LnktreeCacheDeclTest {
         assertEquals(7 * 24 * 60 * 60 * 1000L, cfg.ttlMs)
         assertTrue(cfg.prefetchEnabled)
         assertEquals(3, cfg.prefetchConcurrency)
-        assertEquals("connected", cfg.prefetchNetwork)   // #1951
-        assertEquals(0, cfg.prefetchMaxPages)   // #1951 0 = every page
-        assertEquals(0, cfg.maxSubresourcesPerPage)   // #1957 0 = every file of the page
+        assertEquals("unmetered", cfg.prefetchNetwork)   // #2028 (was connected, #1951: the job ran on mobile data)
+        assertTrue("#2028 finite: ${cfg.prefetchMaxPages}", cfg.prefetchMaxPages > 0)   // (was 0 = every page, #1951)
+        assertTrue("#2028 finite: ${cfg.maxSubresourcesPerPage}", cfg.maxSubresourcesPerPage > 0)   // (was 0 = every file, #1957)
         assertEquals(8, cfg.holderMaxWebViews)
         assertEquals("page", cfg.hardRefreshScope)
         assertEquals(512L * 1024 * 1024, cfg.maxBytes)   // #1957 every file of every page, cross-origin media included (#1951 measured 62 MB same-origin only)
         assertTrue(cfg.excludePages.isEmpty())
         assertTrue(decl.getString("_doc").isNotBlank())
+    }
+
+    @Test fun `2028 the shipped declaration keeps background downloads off metered networks and evicts nothing for size`() {
+        assertTrue(cfg.backgroundEnabled); assertTrue(cfg.backgroundUnmeteredOnly); assertEquals("unmetered", cfg.backgroundNetwork)
+        assertFalse("max_cache_mb deletes nothing", cfg.evictBySize)
+        assertFalse("a background fill stays on the page's own origin", cfg.backgroundCrossOrigin); assertFalse(cfg.forBackground().crossOrigin); assertTrue(cfg.crossOrigin)
+        assertFalse("no offscreen WebView pass in the background", cfg.backgroundHarvest)
+        assertEquals(1, cfg.attemptsPerPagePerDay)
+        assertEquals(1024L * 1024 * 1024, cfg.backgroundMinFreeBytes)
+        assertTrue(cfg.prefetchMaxPages > 0 && cfg.maxSubresourcesPerPage > 0 && cfg.maxScriptMediaPerPage > 0)
+        assertFalse("no daily byte cap is declared (the loop detector is the safety net)", decl.getJSONObject("background").has("daily_budget_mb"))
+        assertEquals("cache_version is not bumped by #2028 (a bump wipes every copy and downloads every page again)", "2023", cfg.cacheVersion)
+        // absent = the behaviour before #2028, so an older declaration reads as it did
+        val old = LnktreeCacheConfig.parse(JSONObject("""{"enabled":true,"section":"s","ttl_days":7}"""))
+        assertTrue(old.evictBySize); assertFalse(old.backgroundEnabled)
     }
 
     @Test fun `every value is parsed from the declaration, not defaulted`() {
