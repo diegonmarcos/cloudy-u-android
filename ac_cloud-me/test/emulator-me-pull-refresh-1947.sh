@@ -27,7 +27,7 @@ waitok() {  # WANT: seconds until MAINFRAME_OK page=personal count reaches WANT 
 # the page's cache meta (needs root: the emulator image is google_apis)
 $T adb root >/dev/null 2>&1 || true; sleep 3
 fetched() {  # fetchedAt of the page's main HTML entry (the meta whose url is the bare origin)
-    $T adb shell "cd /data/data/$ME/cache/lnktree-cache/personal 2>/dev/null && for f in *.meta; do if grep -qE '^url=https.?://diegonmarcos.github.io/mySocials/?\$' \$f; then grep '^fetchedAt=' \$f; fi; done" | tr -d '\r' | head -1 | cut -d= -f2; }
+    $T adb shell "cd /data/data/$ME/cache/lnktree-cache/personal 2>/dev/null && for f in *.meta; do if grep -qE '^url=https.?://diegonmarcos.github.io/mySocials/?([?]embed.?=1)?\$' \$f; then grep '^fetchedAt=' \$f; fi; done" | tr -d '\r' | head -1 | cut -d= -f2; }
 
 $T adb logcat -c
 $T adb shell am start -W -n "$(launcher "$ME")" -f 0x14000000 --es shortcut_action "section:pers" >/dev/null

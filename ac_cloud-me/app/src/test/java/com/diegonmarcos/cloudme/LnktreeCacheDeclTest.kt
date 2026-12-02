@@ -21,9 +21,11 @@ class LnktreeCacheDeclTest {
 
     @Test fun `the declared values are what the app reads`() {
         assertTrue(cfg.enabled)
-        // #2019 icons rendered black in the app's embedded linktree: copies taken before the site's lite-mode icon fix (#2002, 2026-11-30) are served for ttl_days without a live
-        // compare, so cache_version must be bumped past 1957 for the fixed stylesheet to reach the app; bump it again whenever a site fix must reach already cached copies
-        assertTrue("cache_version ${cfg.cacheVersion} predates the #2002 icon fix", (cfg.cacheVersion.toLongOrNull() ?: 0L) >= 2019L)
+        // #2019 the black icons of the embedded linktree were NOT a stale copy (the 2019 bump assumed so): the app's WebView allows algorithmic darkening and the
+        // linktree pages declared no colour scheme, so the browser inverted their icon images and the pages' own invert(1) turned them black. The fix is on the
+        // site (meta color-scheme, its dark-icons.test.ts); under cache_ttl a copy taken before it is shown for ttl_days with no live compare, so cache_version
+        // must be at least the 2023 one that wipes those copies. Bump it again whenever a site fix must reach copies already on the phone.
+        assertTrue("cache_version ${cfg.cacheVersion} keeps the copies taken before the linktree pages declared their colour scheme", (cfg.cacheVersion.toLongOrNull() ?: 0L) >= 2023L)
         assertEquals("proj", cfg.section)   // #1901 the Lnktree section is Proj
         assertTrue(cfg.cachedSections().containsAll(listOf("pers", "prof", "proj", "lnktree")))   // #1951 all sections
         assertEquals(7 * 24 * 60 * 60 * 1000L, cfg.ttlMs)

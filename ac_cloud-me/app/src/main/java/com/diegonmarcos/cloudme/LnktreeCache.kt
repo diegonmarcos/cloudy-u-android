@@ -73,6 +73,8 @@ data class LnktreeCacheConfig(
     val fetchDeadlineMs: Long = 0,
     /** #1957 the largest body any one download may read into memory (a video with no Content-Length is cut off here, never read whole); 0 = no cap. */
     val maxFileBytes: Long = 0,
+    /** #2023 `embed_query.rules`: a declared https page whose URL starts with a rule's prefix is loaded (and cached) with that query parameter, see [EmbedUrl]. */
+    val embedQuery: List<EmbedUrl.Rule> = emptyList(),
 ) {
     val networkFirst: Boolean get() = strategy == NETWORK_FIRST
     /** #1951 a complete cached copy paints at once and the live page is fetched in parallel (swapped in when its hash differs); a page with no complete copy loads straight through the WebView's own network. */
@@ -131,6 +133,7 @@ data class LnktreeCacheConfig(
                 fetchDeadlineMs = (p.optDouble("fetch_deadline_s", 0.0) * 1000).toLong().coerceAtLeast(0),
                 maxFileBytes = (p.optDouble("max_file_mb", 0.0) * MB).toLong().coerceAtLeast(0),
                 excludePages = if (ex == null) emptySet() else (0 until ex.length()).map { ex.getString(it) }.toSet(),
+                embedQuery = EmbedUrl.parse(o.optJSONObject("embed_query")),
             )
         }
 
@@ -408,6 +411,31 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
 /** One declared, cacheable Lnktree page: an https site embedded as a web page. */
 data class LnktreePage(val id: String, val url: String)
 
+/**
+ * #2023 the embed convention of the sites the app shows in a WebView, declared ONCE (build.json::ui.lnktree_cache.embed_query.rules) instead of typed into
+ * every page file: a page URL that starts with a rule's `prefix` gets `param=value` in its query (mySocials hides its floating site nav for `embed=1`; the
+ * WebView user agent is only that site's fallback signal). The page files keep the plain public URL; [apply] is the single place the loaded URL is built,
+ * used by the page WebView (WebPage) and by the cache's page list ([LnktreePages.fromStack]), so the shown page and its cached copy share one URL.
+ */
+object EmbedUrl {
+    data class Rule(val prefix: String, val param: String, val value: String)
+
+    fun parse(o: JSONObject?): List<Rule> = o?.optJSONArray("rules")?.let { a ->
+        (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { Rule(it.optString("prefix"), it.optString("param"), it.optString("value")) }
+            .filter { it.prefix.startsWith("https://") && it.param.isNotEmpty() }
+    }.orEmpty()
+
+    /** [url] with the first matching rule's parameter; unchanged when no rule matches or the query already names the parameter (whatever its value). The fragment stays last. */
+    fun apply(url: String, rules: List<Rule>): String {
+        val r = rules.firstOrNull { url.startsWith(it.prefix) } ?: return url
+        val hash = url.indexOf('#').let { if (it < 0) url.length else it }
+        val head = url.substring(0, hash); val frag = url.substring(hash)
+        val q = head.indexOf('?')
+        if (q >= 0 && head.substring(q + 1).split('&').any { it == r.param || it.startsWith(r.param + "=") }) return url
+        return head + (if (q < 0) "?" else if (head.endsWith("?") || head.endsWith("&")) "" else "&") + r.param + "=" + r.value + frag
+    }
+}
+
 object LnktreePages {
     /** The page's stack is a single `{"kind":"fragment","id":"web","url":"https://..."}` block. */
     fun fromStack(id: String, stack: JSONArray, cfg: LnktreeCacheConfig): LnktreePage? {
@@ -415,7 +443,7 @@ object LnktreePages {
         val b = stack.optJSONObject(0) ?: return null
         val url = b.optString("url")
         return if (b.optString("kind") == "fragment" && b.optString("id") == "web" && b.optString("inject").isEmpty() &&
-            url.startsWith("https://")) LnktreePage(id, url) else null
+            url.startsWith("https://")) LnktreePage(id, EmbedUrl.apply(url, cfg.embedQuery)) else null   // #2023 the same URL the page WebView loads
     }
 }
 

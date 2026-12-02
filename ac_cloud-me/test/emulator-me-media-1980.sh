@@ -53,7 +53,8 @@ walk_tab() {  # ID URLREGEX STATE ; the app is (re)started by the caller
     # not loaded: only images the page marks lazy and that sit in hidden views legitimately stay pending; report, fail on visible ones via the broken count
 }
 
-TABS="personal:mySocials/$ ig0:instagram-diegocnmarcos_ ig1:instagram-diegocmarcos_ ig2:instagram-diegonmarcos face0:facebook-diegonmarcos pinterest:pinterest youtube:youtube tidal:tidal linkedin:linkedin orkut:orkut"
+# #2023 the mySocials pages are loaded with ?embed=1 (ui.lnktree_cache.embed_query), so the home page URL ends with it
+TABS="personal:mySocials/[?]embed=1$ ig0:instagram-diegocnmarcos_ ig1:instagram-diegocmarcos_ ig2:instagram-diegonmarcos face0:facebook-diegonmarcos pinterest:pinterest youtube:youtube tidal:tidal linkedin:linkedin orkut:orkut"
 : > "$OUT/results.txt"
 for tab in $TABS; do
     id="${tab%%:*}"; re="${tab#*:}"

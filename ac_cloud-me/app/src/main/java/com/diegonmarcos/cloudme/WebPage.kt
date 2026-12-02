@@ -61,7 +61,8 @@ import org.json.JSONObject
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = block.optString("url")) {
-    val url = block.optString("url")
+    // #2023 the URL the page is loaded with: the declared one plus the embed parameter its site is declared to take (EmbedUrl, one place for every page)
+    val url = EmbedUrl.apply(block.optString("url"), LnktreeCacheConfig.baked.embedQuery)
     val inject = block.optString("inject")
     val ctx = LocalContext.current
     // #1323 a remote Lnktree page is cached on disk (LnktreeCache), its WebView is kept alive across tab switches (LnktreeHolder)
@@ -227,7 +228,15 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
                 // the scroll bridge must exist BEFORE the first load: a JavaScript interface added later only reaches pages loaded after it
                 com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(this, collapse)
                 canGoBack = canGoBack()
-                if (!fresh) onResume()
+                if (!fresh) {
+                    onResume()
+                    // #2023 a KEPT WebView comes back exactly as it was left and nothing loads again, and the error state of the visit that left it is gone
+                    // (it belongs to that composition): one whose document is empty stayed a blank dark page with no error and no retry. Ask it; an
+                    // empty, settled document is loaded again from its URL.
+                    if (url.startsWith("https://")) evaluateJavascript(WebLoadState.PROBE_JS) { r ->
+                        if (WebLoadState.keptNeedsReload(progress, r)) { android.util.Log.w("CloudMeWeb", "KEPT_BLANK_RELOAD page=$pageId url=$url"); loadUrl(url) }
+                    }
+                }
                 else if (!saved.isEmpty) restoreState(saved) else loadUrl(if (url.startsWith("https://")) url else CloudWeb.assetUrl(url))
             }
             // #1947 pull-down at the top of the page reloads it, cached or not. SwipeRefreshLayout reads the WebView's real scroll state;
@@ -299,6 +308,8 @@ object WebLoadState {
         waitedMs >= PROBE_GIVE_UP_MS -> Probe.GIVE_UP
         else -> Probe.WAIT
     }
+    /** #2023 a kept WebView that is shown again: reload it when it has settled (100%) on a document with nothing in it; one still loading is left alone. */
+    fun keptNeedsReload(progress: Int, jsResult: String?): Boolean = progress >= 100 && isBlank(jsResult)
     fun isBlank(jsResult: String?): Boolean = jsResult == null || jsResult.trim().trim('"') in setOf("0", "null", "")
     fun isHttpFailure(status: Int): Boolean = status >= 400
     /**
