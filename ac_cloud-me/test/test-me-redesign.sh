@@ -116,8 +116,10 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs"]:
-    bad("achieves", "Pers is not the two rows Profiles (Media, Health, Astro, DD) and Achieves (the seven tabs)")
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs", "Connect"] or \
+   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "health", "astro", "dd"], ["dms-top"]]:
+    # #2022 a fourth row Connect after Refs holds DMs (moved out of Profiles, page id kept)
+    bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Health, Astro, DD), Achieves (the seven tabs), Refs and Connect (DMs) (#2022)")
 if "study" in secs or "achieves" in secs or "experiences" in secs:
     bad("achieves", "Study, Achieves or Experiences is still a section of its own")
 _ach = [g for g in _exp.get("groups", []) if g["id"] == "achieves"]
@@ -557,7 +559,9 @@ mutant achieves "Geo is not the first tab" "python3 -c \"import json;d=json.load
 mutant pages "a tab loses Mark undone" "sed -i 's/\"move_label\": \"Mark undone\"/\"x\": 1/;0,/\"move_to\": \"by40_todo\"/s//\"move_to\": \"\"/' data/ui/pers/by40.json"
 mutant pages "the done date is no longer stamped" "sed -i 's/\"move_stamp\": \"date\"/\"move_stamp\": \"\"/' data/ui/pers/community.json"
 mutant achieves "Study is a section again" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'study','label':'Study','pages':[]});json.dump(d,open('build.json','w'))\""
-mutant pages "Work dropped from Prof" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'][0]['pages'].pop(1) for s in d['ui']['sections'] if s['id']=='prof'];json.dump(d,open('build.json','w'))\""
+mutant pages "LinkedIn dropped from Prof Profiles" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].pop(1) for s in d['ui']['sections'] if s['id']=='prof'];json.dump(d,open('build.json','w'))\""
+mutant achieves "DMs back in the Pers Profiles row" "python3 -c \"import json;d=json.load(open('build.json'));g={x['id']:x for s in d['ui']['sections'] if s['id']=='pers' for x in s['groups']};g['connect']['pages'].remove('dms-top');g['profiles']['pages'].insert(1,'dms-top');json.dump(d,open('build.json','w'))\""
+mutant achieves "the Pers Connect row is dropped" "python3 -c \"import json;d=json.load(open('build.json'));[s['groups'].pop() for s in d['ui']['sections'] if s['id']=='pers'];json.dump(d,open('build.json','w'))\""
 mutant nav-order "Tasks after Lnktree" "python3 -c \"import json;d=json.load(open('build.json'));b=d['ui']['bottom_nav'];b[2],b[3]=b[3],b[2];json.dump(d,open('build.json','w'))\""
 
 mutant pages "RoadMaps page draws no tree" "sed -i 's/folder_tree/stack/' data/ui/tasks/roadmaps.json"
