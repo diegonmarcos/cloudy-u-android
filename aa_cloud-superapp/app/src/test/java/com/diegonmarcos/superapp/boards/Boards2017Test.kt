@@ -2,8 +2,12 @@ package com.diegonmarcos.superapp.boards
 
 import android.app.Application
 import com.diegonmarcos.superapp.launcher.Sections
+import com.diegonmarcos.superapp.launcher.StatusBarDecl
+import com.diegonmarcos.superapp.notificationcenter.BadgeDeclaration
+import com.diegonmarcos.superapp.notificationcenter.BadgeServices
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,11 +17,12 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** #2017 Notify Boards: three strips, the unread report, the one device table, the Resources removal. */
+/** #2017 Notify Boards: three strips, the unread report, the one device table, the Resources removal, Markets / AI / Mobility. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class Boards2017Test {
     private val comm get() = Sections.byId("communication")!!
+    private val boards get() = Sections.byId("boards")!!
     private val main = File(System.getProperty("user.dir"), "src/main/java/com/diegonmarcos/superapp")
 
     private fun item(pkg: String, unread: Boolean, ts: Long, acc: String = "", folder: String = "", fleet: Boolean = false) =
@@ -42,6 +47,8 @@ class Boards2017Test {
         val p = UnreadReport.build(listOf(item("p", true, 10), item("p", true, 20))).apps.single()
         assertFalse(p.accountsKnown); assertEquals(2, p.unread)
         assertFalse(p.accounts.single().foldersKnown)
+        // mutation: a folder named by the source is known
+        assertTrue(UnreadReport.build(listOf(item("p", true, 10, folder = "Family"))).apps.single().accounts.single().foldersKnown)
     }
 
     @Test fun `a read-only app stays listed at zero and an unread flip changes the count (mutation)`() {
@@ -49,19 +56,51 @@ class Boards2017Test {
         assertEquals(1, UnreadReport.build(listOf(item("p", true, 10))).totalUnread)
     }
 
-    // ── the boards row ──
+    @Test fun `a source that answered only a window is a lower bound, a complete one is exact`() {
+        assertTrue(UnreadReport.windowed(200, 200)); assertFalse(UnreadReport.windowed(199, 200)); assertFalse(UnreadReport.windowed(5, 0))
+        val items = listOf(item("m", true, 10, "1", "7", true), item("p", true, 5))
+        val capped = UnreadReport.build(items, setOf("m"))
+        assertTrue(capped.atLeast); assertTrue(capped.apps.first { it.pkg == "m" }.atLeast); assertFalse(capped.apps.first { it.pkg == "p" }.atLeast)
+        assertFalse(UnreadReport.build(items).atLeast)
+    }
+
+    @Test fun `the mail rows carry the contract's account and mailbox ids, not guessed column names`() {
+        val src = File(main, "boards/BoardsSource.kt").readText()
+        assertTrue(src.contains("""c.getColumnIndex("account_id")""")); assertTrue(src.contains("""c.getColumnIndex("mailbox_id")"""))
+        val contract = File(System.getProperty("user.dir"), "../../ac_cloud-mail/app/src/main/kotlin/app/sterna/agentapi/AgentMailContract.kt")
+        if (contract.exists()) for (col in listOf("\"account_id\"", "\"mailbox_id\"", "\"seen\"")) assertTrue("the provider shares $col", contract.readText().contains(col))
+        assertFalse(src.contains("account_email"))
+    }
+
+    @Test fun `the report declares its mail window and an undeclared one is refused, never defaulted`() {
+        val card = boards.stackByPage["msgs"]!!.first()
+        assertEquals("board_unread_report", card.kind); assertTrue(card.limit > 0)
+        val r = FleetBoardsSource(RuntimeEnvironment.getApplication()).mailWindow(0)
+        assertTrue(r is Read.Unavailable && r.detail.contains("not declared"))
+    }
+
+    // ── the boards rows ──
+    private val rowA = listOf("boards-me", "boards-msgs", "boards-tasks", "boards-markets", "boards-weather", "boards-mobility", "boards-ai")
+    private val rowB = listOf("boards-mesh", "boards-data", "boards-battery", "boards-network", "boards-device", "boards-xray")
+
     @Test fun `three strips with every visible page in exactly one`() {
         assertEquals(listOf("cards", "boards_a", "boards_b"), comm.rowGroups.map { it.id })
-        assertEquals(listOf("boards-me", "boards-msgs", "boards-tasks", "boards-markets", "boards-weather", "boards-ai"), comm.rowGroups[1].pageIds)
-        assertEquals(listOf("boards-mesh", "boards-data", "boards-battery", "boards-network", "boards-device", "boards-xray"), comm.rowGroups[2].pageIds)
+        assertEquals(rowA, comm.rowGroups[1].pageIds)
+        assertEquals(rowB, comm.rowGroups[2].pageIds)
         val named = comm.rowGroups.flatMap { it.pageIds }
         assertEquals(comm.allPages.filter { !it.hidden }.map { it.id }.sorted(), named.sorted())
         assertEquals(named.size, named.toSet().size)
+        assertEquals(listOf("Me", "Inboxes", "Tasks", "Markets", "Weather", "Mobility", "AI"), rowA.map { id -> comm.allPages.first { it.id == id }.label })
+        assertEquals(listOf("Mesh", "Data", "Battery", "Network", "Device", "X-Ray Device"), rowB.map { id -> comm.allPages.first { it.id == id }.label })
+        // mutation: a page moved to the other row is not this layout
+        assertNotEquals(rowA - "boards-mobility", comm.rowGroups[1].pageIds)
     }
 
     @Test fun `separators sit where the bars are`() {
         val sep = comm.allPages.filter { it.separatorBefore }.map { it.id }
         assertEquals(listOf("notify-badges", "boards-markets", "boards-ai", "boards-xray"), sep)
+        assertFalse("no bar inside Markets, Weather, Mobility", comm.allPages.first { it.id == "boards-mobility" }.separatorBefore)
+        assertFalse("the row break is the separator between AI and Mesh", comm.allPages.first { it.id == "boards-mesh" }.separatorBefore)
     }
 
     @Test fun `boards-resources aliases to Device in Notify and resources to device in Boards`() {
@@ -69,12 +108,32 @@ class Boards2017Test {
         assertEquals("boards" to "device", Sections.canonicalPage("boards", "resources"))
     }
 
-    @Test fun `the two empty boards declare no data and the Inboxes report comes first`() {
-        val b = Sections.byId("boards")!!
-        assertEquals(listOf("board_empty"), b.stackByPage["markets"]!!.map { it.kind })
-        assertEquals(listOf("board_empty"), b.stackByPage["ai"]!!.map { it.kind })
-        assertEquals("board_unread_report", b.stackByPage["msgs"]!!.first().kind)
-        assertTrue("the per-message cards are kept", b.stackByPage["msgs"]!!.any { it.kind == "board_inbox" })
+    @Test fun `every Boards page of Notify mirrors a declared page that has content`() {
+        for (id in (rowA + rowB) - "boards-xray") {
+            val target = comm.allPages.first { it.id == id }.mirrorPage.removePrefix("boards/")
+            assertTrue("$id -> $target is a Boards page", boards.allPages.any { it.id == target })
+            if (target !in listOf("my-pm", "msgs", "tasks")) assertTrue("$target declares a stack", boards.stackByPage[target].orEmpty().isNotEmpty())
+        }
+    }
+
+    // ── Markets, AI, Mobility: a real source or an honest state ──
+    @Test fun `Markets and AI draw the declared badge of that name, not an empty board`() {
+        for ((page, badge) in listOf("markets" to "markets_prices", "ai" to "ai_usage")) {
+            val card = boards.stackByPage[page]!!.single()
+            assertEquals("board_badge", card.kind); assertEquals(badge, card.resource)
+            assertNotNull("$badge is a declared badge", BadgeDeclaration.resolve(BadgeServices.declared, badge))
+        }
+        assertTrue("the Markets badge declares its instruments", BadgeDeclaration.resolve(BadgeServices.declared, "markets_prices")!!.instruments.isNotEmpty())
+        assertEquals("the Inboxes report comes first", "board_unread_report", boards.stackByPage["msgs"]!!.first().kind)
+        assertTrue("the per-message cards are kept", boards.stackByPage["msgs"]!!.any { it.kind == "board_inbox" })
+    }
+
+    @Test fun `Mobility declares its three modes with no source and an open-in template`() {
+        val card = boards.stackByPage["mobility"]!!.single()
+        assertEquals("board_mobility", card.kind)
+        assertEquals(listOf("Bus", "Train", "Airplane"), card.rows.map { it.label })
+        assertTrue("no mode names a source nobody approved", card.rows.all { it.value.isBlank() })
+        assertTrue(card.url.contains("{from}") && card.url.contains("{to}")); assertTrue(card.note.isNotBlank())
     }
 
     // ── one source of truth ──
@@ -83,18 +142,57 @@ class Boards2017Test {
         assertEquals(listOf("Level" to "80%", "Charging" to "no"), m.map { it.label to it.value })
     }
 
-    @Test fun `the dropdown group and the board section read the same rows`() {
+    @Test fun `a dropdown group id and its section are one read of the one provider`() {
         val ctx = RuntimeEnvironment.getApplication()
-        assertEquals(DeviceStatusSource.read(ctx, "battery"), DeviceStatusSource.read(ctx, "battery_live"))
-        for (s in listOf("device", "memory", "storage", "cpu")) assertEquals(DeviceStatusSource.read(ctx, s), DeviceStatusSource.read(ctx, s))
+        val real = DeviceStatusSource.provider
+        val asked = ArrayList<String>()
+        DeviceStatusSource.provider = object : DeviceStatusProvider by real {
+            override fun rows(ctx: android.content.Context, section: String, limit: Int): List<ResRow> { asked += section; return listOf(ResRow("k", section)) }
+        }
+        try {
+            assertEquals(DeviceStatusSource.read(ctx, "battery"), DeviceStatusSource.read(ctx, "battery_live"))
+            assertEquals(listOf("battery", "battery"), asked)
+            assertNotEquals(DeviceStatusSource.read(ctx, "battery"), DeviceStatusSource.read(ctx, "memory"))
+        } finally { DeviceStatusSource.provider = real }
     }
 
     @Test fun `no dropdown line is lost in the move`() {
         val ctx = RuntimeEnvironment.getApplication()
-        for (s in listOf("memory", "storage", "cpu", "device", "capacity")) {
+        for (s in listOf("memory", "storage", "cpu", "device", "capacity", "soc", "gpu", "display")) {
             val labels = DeviceStatusSource.read(ctx, s).map { it.label.lowercase() }
-            for (l in DeviceStatusSource.dropdownRows(ctx, s)) assertTrue("$s keeps '${l.label}'", l.label.lowercase() in labels)
+            for (l in PlatformDeviceStatus.dropdownRows(ctx, s).filter { it.value.isNotBlank() }) assertTrue("$s keeps '${l.label}'", l.label.lowercase() in labels)
         }
+        // the dropdown's fixed lines as they were before the move (frozen), each still answered by the one table
+        val frozen = mapOf("device" to listOf("Model", "Android", "Uptime"), "memory" to listOf("RAM", "Available", "Low-mem threshold", "Swap", "App heap"),
+            "capacity" to listOf("RAM total", "Storage total"))
+        for ((s, want) in frozen) { val labels = DeviceStatusSource.read(ctx, s).map { it.label }; for (w in want) assertTrue("$s lost '$w'", w in labels) }
+        // the one label the two lists used for different values: both values are kept, under two labels
+        val dev = DeviceStatusSource.read(ctx, "device").map { it.label }
+        assertTrue("Build" in dev); assertTrue("Build ID" in dev)
+        // mutation: a label nobody reads is not answered
+        assertFalse("Nope" in dev)
+    }
+
+    @Test fun `no Resources field is lost in the split (field parity with the removed board)`() {
+        val ctx = RuntimeEnvironment.getApplication()
+        // the removed board's rows, frozen from the last build that had it (ResourcesProvider before #2017)
+        val frozen = mapOf(
+            "battery" to listOf("Level", "State", "Power source", "Health", "Temperature", "Voltage", "Charge cycles"),
+            "memory" to listOf("RAM", "Low-memory state"),
+            "cpu" to listOf("Cores", "ABI", "Frequency (now)", "Load (1/5/15 min)"),
+            "network" to listOf("Active", "Wi-Fi", "Wi-Fi signal", "Wi-Fi IP", "Carrier", "Mobile signal", "VPN / mesh", "Bluetooth"),
+            "device" to listOf("Model", "Android", "Security patch", "Build", "Uptime"),
+            "sensors" to listOf("Sensors", "Present"),
+        )
+        val src = File(main, "boards/ResourcesProvider.kt").readText()
+        for ((s, labels) in frozen) for (l in labels) assertTrue("$s field '$l' is still read", src.contains("ResRow(\"$l\""))
+        assertTrue("storage rows are still one per volume", src.contains("ResRow(name, ResourcesFormat.used(st.totalBytes, st.availableBytes))"))
+        // every section of the removed board is a card on one of the new boards, read through the one table
+        val cards = listOf("battery", "network", "device", "data").flatMap { boards.stackByPage[it].orEmpty() }.filter { it.kind == "board_resources" }.map { it.resource }
+        assertTrue(cards.containsAll(frozen.keys + "storage"))
+        // and the rows that do not depend on the hardware answer under Robolectric with those very labels
+        for (s in listOf("device", "memory")) assertTrue("$s rows", DeviceStatusSource.read(ctx, s).map { it.label }.containsAll(frozen[s]!!))
+        assertTrue(DeviceStatusSource.read(ctx, "cpu").map { it.label }.contains("Cores"))
     }
 
     @Test fun `both surfaces consume the one provider and neither keeps a field list of its own`() {
@@ -103,10 +201,22 @@ class Boards2017Test {
         for (bad in listOf("SystemGroups.memory", "SystemGroups.storage", "SystemGroups.cpu", "SystemGroups.device", "SystemGroups.battery")) assertFalse("StatusDropdowns must not call $bad", dd.contains(bad))
         val bd = File(main, "launcher/ResourcesPanel.kt").readText()
         assertTrue(bd.contains("DeviceStatusSource.read")); assertFalse(bd.contains("ResourcesProvider.read"))
+        val net = File(main, "network/NetworkInfoPopup.kt").readText()
+        assertTrue(net.contains("DeviceStatusSource.networkFacts")); assertTrue(net.contains("DeviceStatusSource.networkUsage"))
+        assertFalse("the network dropdown reads its table through Boards", net.contains("NetTableReader.read(")); assertFalse(net.contains("NetTableReader.usage("))
     }
 
-    @Test fun `every board section is a real one and every dropdown app group is answerable`() {
-        for (s in DeviceStatusSource.BOARDS.values.flatten()) assertTrue(s in DeviceStatusSource.SECTIONS)
-        assertNotNull(DeviceStatusSource.boardOf("sensors")); assertEquals("data", DeviceStatusSource.boardOf("storage"))
+    @Test fun `Battery and Network draw their status bar dropdown, and every app group of the System dropdown is a board card`() {
+        val dropdowns = StatusBarDecl.declared
+        for ((page, dd) in listOf("battery" to "right_battery", "network" to "left_network")) {
+            assertNotNull("$dd is declared", dropdowns.dropdown(dd))
+            assertTrue("$page draws $dd", boards.stackByPage[page]!!.any { it.kind == "board_status_dropdown" && it.resource == dd })
+        }
+        val cards = boards.stackByPage.values.flatten().filter { it.kind == "board_resources" }.map { it.resource }.toSet()
+        val groups = dropdowns.dropdown("right_system")!!.groups.filter { it.source == "app" && it.id != "graphics" }.map { DeviceStatusSource.sectionOf(it.id) }
+        assertTrue(groups.isNotEmpty())
+        for (g in groups) assertTrue("dropdown group $g is on a board", g in cards)
+        // mutation: a group nobody declared a card for is caught by the same check
+        assertFalse("graphics-nope" in cards)
     }
 }

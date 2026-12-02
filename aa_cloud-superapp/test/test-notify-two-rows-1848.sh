@@ -3,7 +3,7 @@
 #  N1  RULE 16 against test/notify-boards-baseline-1848.json: every page, stack, filter and field of the frozen communication
 #      and boards sections is still declared; only the Persistent Badges label (-> Persistents, with a | before it) changed.
 #      The Boards section is untouched (its pages and state are kept; Notify's Boards row mirrors them).
-#  N2  (#2017: three strips) Cards = All | Persistents, Cloudy Apps, Phone Apps, Configs; Boards A = Me, Inboxes, Tasks | Markets, Weather | AI; Boards B = Mesh, Data, Battery, Network, Device | X-Ray
+#  N2  (#2017: three strips) Cards = All | Persistents, Cloudy Apps, Phone Apps, Configs; Boards A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI; Boards B = Mesh, Data, Battery, Network, Device | X-Ray
 #      Device; every visible page is in exactly one row; each Boards page mirrors the real Boards page (one implementation).
 #  N3  ONE Notify page: Configs > Launcher > Notify redirects to Notify; every deep link that named it resolves (canonicalPage).
 #  N4  the bottom nav: communication, actions, home, cloud, phone; Actions is a single-page section that routes to Quick Actions.
@@ -71,17 +71,17 @@ sec = next(s for s in b['ui']['sections'] if s['id'] == 'communication')
 pages = {p['id']: p for p in sec['pages']}
 rg = sec['row_groups']
 probs = []
-if [(g['id'], g['label']) for g in rg] != [('cards', 'Cards'), ('boards_a', 'Boards'), ('boards_b', 'Boards 2')]: probs.append('rows %r' % [(g['id'], g['label']) for g in rg])
+if [(g['id'], g['label']) for g in rg] != [('cards', 'Cards'), ('boards_a', 'Boards'), ('boards_b', 'Boards')]: probs.append('rows %r' % [(g['id'], g['label']) for g in rg])
 lab = lambda g: [pages[i]['label'] for i in g['pages']]
 if lab(rg[0]) != ['All', 'Persistents', 'Cloudy Apps', 'Phone Apps', 'Configs']: probs.append('Cards row %r' % lab(rg[0]))
-if lab(rg[1]) != ['Me', 'Inboxes', 'Tasks', 'Markets', 'Weather', 'AI']: probs.append('Boards row A %r' % lab(rg[1]))
+if lab(rg[1]) != ['Me', 'Inboxes', 'Tasks', 'Markets', 'Weather', 'Mobility', 'AI']: probs.append('Boards row A %r' % lab(rg[1]))
 if lab(rg[2]) != ['Mesh', 'Data', 'Battery', 'Network', 'Device', 'X-Ray Device']: probs.append('Boards row B %r' % lab(rg[2]))
 seps = [i for g in rg for i in g['pages'] if pages[i].get('separator_before')]
 if seps != ['notify-badges', 'boards-markets', 'boards-ai', 'boards-xray']: probs.append('separators %r' % seps)
 visible = [p['id'] for p in sec['pages'] if not p.get('hidden')]
 named = [i for g in rg for i in g['pages']]
 if sorted(visible) != sorted(named) or len(named) != len(set(named)): probs.append('visible pages and row pages differ: %r vs %r' % (visible, named))
-want = {'boards-msgs': 'boards/msgs', 'boards-me': 'boards/my-pm', 'boards-tasks': 'boards/tasks', 'boards-xray': 'config/xray', **{'boards-' + n: 'boards/' + n for n in ('markets', 'weather', 'ai', 'mesh', 'data', 'battery', 'network', 'device')}}
+want = {'boards-msgs': 'boards/msgs', 'boards-me': 'boards/my-pm', 'boards-tasks': 'boards/tasks', 'boards-xray': 'config/xray', **{'boards-' + n: 'boards/' + n for n in ('markets', 'weather', 'mobility', 'ai', 'mesh', 'data', 'battery', 'network', 'device')}}
 for i, m in want.items():
     if pages[i].get('mirror_page') != m: probs.append('%s does not mirror %s' % (i, m))
     sid, pid = m.split('/')
@@ -90,7 +90,7 @@ for i, m in want.items():
 print('; '.join(probs) or 'OK')
 PY
 }
-check "$(n2 "$BJ")" "three strips: Cards | Boards A = Me, Inboxes, Tasks | Markets, Weather | AI | Boards B = Mesh, Data, Battery, Network, Device | X-Ray Device; every page in exactly one; all mirrors"
+check "$(n2 "$BJ")" "three strips: Cards | Boards A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI | Boards B = Mesh, Data, Battery, Network, Device | X-Ray Device; every page in exactly one; all mirrors"
 
 echo "== N3: one Notify page =="
 check "$(python3 - "$BJ" <<'PY'
@@ -165,14 +165,35 @@ bd = next(s for s in b['ui']['sections'] if s['id'] == 'boards')
 probs = []
 if 'resources' in [p['id'] for p in bd['pages']]: probs.append('the Resources page is still declared')
 if bd.get('page_aliases', {}).get('resources') != 'device': probs.append('boards/resources has no alias')
-land = {'battery': 'battery', 'network': 'network', 'device': 'device', 'memory': 'device', 'cpu': 'device', 'sensors': 'device', 'storage': 'data'}
+land = {'battery': 'battery', 'network': 'network', 'device': 'device', 'memory': 'device', 'cpu': 'device', 'sensors': 'device', 'storage': 'data', 'capacity': 'device', 'soc': 'device', 'gpu': 'device', 'display': 'device'}
 for res, page in land.items():
     if not any(c.get('kind') == 'board_resources' and c.get('resource') == res for c in bd.get('stack_' + page, [])): probs.append('card %s did not land on %s' % (res, page))
-for pid in ('markets', 'ai'):
-    if [c['kind'] for c in bd.get('stack_' + pid, [])] != ['board_empty']: probs.append('%s is not an honest empty board' % pid)
+# Markets and AI draw the real badge of that name (declared in notification_center), never a board of their own numbers
+badges = set(m for g in b['ui']['notification_center']['groups'] for m in g['members'])
+for pid, badge in (('markets', 'markets_prices'), ('ai', 'ai_usage')):
+    st = bd.get('stack_' + pid, [])
+    if [(c['kind'], c.get('resource')) for c in st] != [('board_badge', badge)] or badge not in badges: probs.append('%s does not draw the declared badge %s' % (pid, badge))
+# Battery and Network draw the status bar dropdown of the same name (the declared dropdown ids)
+dds = set(d['id'] for d in b['home_status_bar']['dropdowns'])
+for pid, dd in (('battery', 'right_battery'), ('network', 'left_network')):
+    if dd not in dds or not any(c.get('kind') == 'board_status_dropdown' and c.get('resource') == dd for c in bd.get('stack_' + pid, [])): probs.append('%s does not draw the dropdown %s' % (pid, dd))
+# every app group of the System dropdown is a card on a board (the dropdown's table and the boards' are one)
+app_groups = [g['id'] for d in b['home_status_bar']['dropdowns'] if d['id'] == 'right_system' for g in d['groups'] if g.get('source') == 'app' and g['id'] != 'graphics']
+cards = set(c.get('resource') for k, v in bd.items() if k.startswith('stack_') for c in v if c.get('kind') == 'board_resources')
+for gid in app_groups:
+    if {'battery_live': 'battery'}.get(gid, gid) not in cards: probs.append('dropdown group %s is on no board' % gid)
+# Mobility: every mode is declared with NO source (none is approved), and the open-in template names both places
+mob = bd.get('stack_mobility', [])
+if [c['kind'] for c in mob] != ['board_mobility']: probs.append('Mobility is not the trip planner card')
+else:
+    if [r['label'] for r in mob[0].get('rows', [])] != ['Bus', 'Train', 'Airplane']: probs.append('Mobility modes %r' % mob[0].get('rows'))
+    if any(r.get('value') for r in mob[0].get('rows', [])): probs.append('a Mobility mode names a source nobody approved')
+    if '{from}' not in mob[0].get('url', '') or '{to}' not in mob[0].get('url', ''): probs.append('Mobility open-in template')
+rpt = bd['stack_msgs'][0]
+if rpt.get('kind') != 'board_unread_report' or not rpt.get('limit', 0) > 0: probs.append('the unread report declares no mail window (limit)')
 print('; '.join(probs) or 'OK')
 PY
-)" "Resources removed; battery, networks, device, memory, cpu, sensors, storage each landed on a new board; Markets and AI declare no invented data"
+)" "Resources removed; every card landed on a new board; Markets and AI draw their declared badge; Battery and Network draw their status bar dropdown; Mobility declares its modes with no unapproved source"
 MUT=$(mktemp)
 python3 - "$BJ" "$MUT" <<'PY'
 import json, sys

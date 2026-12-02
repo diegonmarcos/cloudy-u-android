@@ -173,7 +173,7 @@ object SystemGroups {
     fun device(ctx: Context): List<DdLine> = listOf(
         DdLine("Model", "${Build.MANUFACTURER} ${Build.MODEL}"),
         DdLine("Android", "${Build.VERSION.RELEASE} · SDK ${Build.VERSION.SDK_INT} · patch ${Build.VERSION.SECURITY_PATCH}"),
-        DdLine("Build", "${Build.ID} · ${Build.VERSION.INCREMENTAL}"),
+        DdLine("Build ID", "${Build.ID} · ${Build.VERSION.INCREMENTAL}"),
         DdLine("Uptime", android.os.SystemClock.elapsedRealtime().let { ms -> String.format(Locale.US, "%dd %dh %dm", ms / 86_400_000, ms / 3_600_000 % 24, ms / 60_000 % 60) }),
     )
 

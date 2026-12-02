@@ -32,6 +32,10 @@ import java.util.concurrent.ConcurrentHashMap
 interface BoardsSource {
     fun fleetMail(limit: Int = 30): Read<List<InboxItem>>
     fun phoneNotifications(): Read<List<InboxItem>>
+    /** #2017 The unread report's mail: the newest [limit] messages Cloud Mail shares, any age, each with its account and folder id. */
+    fun mailWindow(limit: Int): Read<List<InboxItem>> = Read.Unavailable(Why.FAILED, "the mail window is not wired to this source")
+    /** #2017 The unread report's other apps: the notifications still in the shade (live listener), folder = conversation, else channel. */
+    fun activeNotifications(): Read<List<InboxItem>> = Read.Unavailable(Why.FAILED, "the live notification list is not wired to this source")
     fun steps(days: Int = 7): Read<StepsBoard>
     /** My-Health: Health Connect read in this app (steps, distance, resting HR, sleep), 30 days ending today. */
     fun health(days: Int = 30): Read<HealthBoard> = Read.Unavailable(Why.FAILED, "Health Connect is not wired to this source")
@@ -62,7 +66,7 @@ data class InboxItem(
     val target: String,
     val threadKey: String? = null,
     val fleet: Boolean = false,
-    /** #2017 The account and folder / channel the item sits in, when the source exposes them; blank = the source does not say. */
+    /** #2017 The account and the folder / conversation / channel the item sits in, when the source exposes them (Cloud Mail: its account and mailbox ids); blank = the source does not say. */
     val account: String = "",
     val folder: String = "",
 )
@@ -305,11 +309,28 @@ suspend fun readHealthBoard(ctx: Context, days: Int = 30, today: LocalDate = Loc
 /** The real reads. Blocking: call off the main thread. */
 class FleetBoardsSource(private val ctx: Context) : BoardsSource {
 
-    override fun fleetMail(limit: Int): Read<List<InboxItem>> {
+    override fun fleetMail(limit: Int): Read<List<InboxItem>> = mail(limit, System.currentTimeMillis() - 14L * 86_400_000L)
+
+    /** #2017 any age (since = 0): the report counts what is unread, not what is recent. The window size is the card's declared limit. */
+    override fun mailWindow(limit: Int): Read<List<InboxItem>> =
+        if (limit <= 0) Read.Unavailable(Why.FAILED, "the report's mail window (limit) is not declared in build.json") else mail(limit, 0L)
+
+    override fun activeNotifications(): Read<List<InboxItem>> {
+        if (!AggregatorModel.isNotificationAccessGranted(ctx))
+            return Read.Unavailable(Why.NO_PERMISSION, "Notification Access is off, so other apps' unread cannot be counted")
+        val live = com.diegonmarcos.superapp.notificationcenter.PhoneNotificationListenerService.active()
+            ?: return Read.Unavailable(Why.FAILED, "The notification listener is not connected right now, so other apps' unread cannot be counted")
+        return Read.Ok(live.map { a ->
+            val fleetTarget = Boards.FLEET_COMMS[a.pkg]
+            InboxItem(a.pkg, a.appLabel, a.title, a.text, a.ts, unread = true, target = fleetTarget ?: "app:${a.pkg}", threadKey = a.key,
+                fleet = fleetTarget != null, folder = a.conversation.ifBlank { a.channel })
+        })
+    }
+
+    private fun mail(limit: Int, since: Long): Read<List<InboxItem>> {
         val authority = "$MAIL_AUTH"
         if (ctx.packageManager.resolveContentProvider(authority, 0) == null)
             return Read.Unavailable(Why.NOT_INSTALLED, "Cloud Mail is not installed, or too old to share its inbox")
-        val since = System.currentTimeMillis() - 14L * 86_400_000L
         val uri = Uri.parse("content://$authority/messages?limit=$limit&since=$since")
         return try {
             val rows = ctx.contentResolver.query(uri, null, null, null, null)?.use { c -> mailRows(c) }
@@ -327,9 +348,8 @@ class FleetBoardsSource(private val ctx: Context) : BoardsSource {
         val iName = c.getColumnIndex("from_name"); val iMail = c.getColumnIndex("from_email")
         val iSubj = c.getColumnIndex("subject"); val iSort = c.getColumnIndex("sort_key")
         val iRecv = c.getColumnIndex("received_at"); val iSeen = c.getColumnIndex("seen")
-        // #2017 optional columns: the provider may name the account and the folder; absent = the report says the source does not.
-        val iAcc = c.getColumnIndex("account").takeIf { it >= 0 } ?: c.getColumnIndex("account_email")
-        val iFold = c.getColumnIndex("folder").takeIf { it >= 0 } ?: c.getColumnIndex("mailbox")
+        // #2017 the contract's own columns (cloud-mail AgentMailContract.MESSAGE_COLUMNS): ids, the provider shares no names.
+        val iAcc = c.getColumnIndex("account_id"); val iFold = c.getColumnIndex("mailbox_id")
         while (c.moveToNext()) {
             val name = c.getString(iName).orEmpty(); val mail = c.getString(iMail).orEmpty()
             val ts = when {

@@ -25,11 +25,11 @@ internal object ResourcesTags {
  * The read repeats every [REFRESH_MS] for as long as the card is on screen (the effect leaves with the composition).
  */
 @Composable
-internal fun ResourcesBody(resource: String) {
+internal fun ResourcesBody(resource: String, limit: Int = 0) {
     val ctx = LocalContext.current
     val rows by produceState(emptyList<ResRow>(), resource) {
         while (true) {
-            value = withContext(Dispatchers.IO) { DeviceStatusSource.read(ctx, resource) }
+            value = withContext(Dispatchers.IO) { DeviceStatusSource.read(ctx, resource, limit) }
             delay(com.diegonmarcos.superapp.system.LowPowerMode.scaled(REFRESH_MS)) // #1687
         }
     }

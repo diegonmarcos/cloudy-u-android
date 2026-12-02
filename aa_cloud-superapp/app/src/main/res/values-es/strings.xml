@@ -619,4 +619,19 @@
     <string name="board_unread_no_folder">Esta fuente no da un conteo por carpeta.</string>
     <string name="board_unread_no_folder_name">Sin carpeta</string>
     <string name="board_no_source">Este tablero aun no tiene una fuente declarada.</string>
+    <string name="board_unread_row_min">Al menos %1$d sin leer, el más reciente %2$s</string>
+    <string name="board_unread_mail_source">Contado sobre los %1$d mensajes más recientes que comparte Cloud Mail. Comparte los ids de cuenta y carpeta, no sus nombres.</string>
+    <string name="board_unread_windowed">Cloud Mail respondió solo con sus %1$d mensajes más recientes: los no leídos anteriores no se cuentan, así que estos son mínimos.</string>
+    <string name="board_unread_shade_source">Contado de las notificaciones de esta app que siguen en el panel; la carpeta es la conversación o, si no, el canal de notificación.</string>
+    <string name="board_dropdown_undeclared">El desplegable %1$s de la barra de estado no está declarado.</string>
+    <string name="board_badge_undeclared">La insignia %1$s no está declarada.</string>
+    <string name="board_mobility_from">Desde (lugar)</string>
+    <string name="board_mobility_to">Hasta (lugar)</string>
+    <string name="board_mobility_clear">Borrar lugar</string>
+    <string name="board_mobility_swap">Intercambiar Desde y Hasta</string>
+    <string name="board_mobility_here">Usar mi ubicación en Desde</string>
+    <string name="board_mobility_no_source">Aún no hay una fuente de horarios declarada para este modo: no se muestran salidas.</string>
+    <string name="board_mobility_source">Horarios de %1$s</string>
+    <string name="board_mobility_open">Abrir este viaje en %1$s</string>
+    <string name="board_mobility_open_note">Desde y Hasta se envían a %1$s solo al tocar aquí.</string>
 </resources>

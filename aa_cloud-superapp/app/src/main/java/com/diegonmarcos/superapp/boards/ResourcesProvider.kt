@@ -95,7 +95,7 @@ object ResourcesFormat {
 object ResourcesProvider {
     val SECTIONS = listOf("battery", "memory", "storage", "cpu", "network", "device", "sensors")
 
-    fun read(ctx: Context, section: String): List<ResRow> = runCatching {
+    fun read(ctx: Context, section: String, limit: Int = 0): List<ResRow> = runCatching {
         when (section) {
             "battery" -> battery(ctx)
             "memory" -> memory(ctx)
@@ -104,7 +104,7 @@ object ResourcesProvider {
             "network" -> network(ctx)
             "device" -> device()
             "sensors" -> sensors(ctx)
-            "data" -> data(ctx)
+            "data" -> data(ctx, limit)
             else -> emptyList()
         }
     }.getOrDefault(emptyList()).filter { it.value.isNotBlank() }
@@ -206,14 +206,15 @@ object ResourcesProvider {
     }
 
     /** #2017 Mobile / Wi-Fi bytes (the Data badge's engine, Usage Access); without the grant the row says so, never a guess. */
-    fun data(ctx: Context): List<ResRow> {
+    fun data(ctx: Context, limit: Int = 0): List<ResRow> {
         val dm = com.diegonmarcos.superapp.datamanager.DataUsageProvider
         if (!dm.hasUsageAccess(ctx)) return listOf(ResRow("Data usage", "needs Usage Access (Configs > Perms)"))
         val now = System.currentTimeMillis()
         fun w(start: Long) = dm.deviceTotals(ctx, start, now).let { "${ResourcesFormat.bytes(it.total)} (mobile ${ResourcesFormat.bytes(it.mobile)}, Wi-Fi ${ResourcesFormat.bytes(it.wifi)})" }
         val month = dm.startOfMonth(now)
         val rows = arrayListOf(ResRow("Today", w(dm.startOfToday(now))), ResRow("This month", w(month)), ResRow("Last 30 days", w(dm.startOfDaysAgo(30, now))))
-        dm.perApp(ctx, month, now).take(5).forEachIndexed { i, a -> rows += ResRow("Top app ${i + 1}", "${a.label} ${ResourcesFormat.bytes(a.totals.total)}") }
+        // the top-apps count is the card's declared `limit` (build.json boards.stack_data); 0 = every app
+        dm.perApp(ctx, month, now).let { if (limit > 0) it.take(limit) else it }.forEachIndexed { i, a -> rows += ResRow("Top app ${i + 1}", "${a.label} ${ResourcesFormat.bytes(a.totals.total)}") }
         return rows
     }
 

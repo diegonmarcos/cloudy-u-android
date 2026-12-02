@@ -1818,6 +1818,14 @@
             "mirror_page": "boards/weather"
           },
           {
+            "_doc": "#2017 amendment 2: the Mobility trip planner, last of the Markets | Weather group.",
+            "id": "boards-mobility",
+            "label": "Mobility",
+            "icon": "ic_maps",
+            "facet": true,
+            "mirror_page": "boards/mobility"
+          },
+          {
             "id": "boards-ai",
             "label": "AI",
             "icon": "ic_ai_sparkle",
@@ -1906,10 +1914,11 @@
         ],
         "tabs": true,
         "_doc_row_groups_1848": "#1848 the sub-pages in TWO rows (SectionTabsFragment draws one strip per group, both over the one pane): row 1 `Cards` = All | Persistents, Cloudy Apps, Phone Apps, Configs; row 2 `Boards` = Inboxes, Me, Tasks | Resources, X-Ray Device. `separator_before` on a page draws the | before it. Every visible page is named by exactly one group (guard: test-notify-two-rows-1848.sh). The hidden rss-* pages stay out of the rows.",
+        "_doc_row_groups_2017": "#2017 (amendments 1 and 2) THREE strips: Cards, then Boards row A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI, then Boards row B = Mesh, Data, Battery, Network, Device | X-Ray Device. Both Boards rows carry the label Boards so their tabs line up; there is no bar between AI and Mesh because that is the row break.",
         "row_groups": [
           {"id": "cards", "label": "Cards", "pages": ["my-rss", "notify-badges", "notify-cloudy", "notify-phone", "notify-configs"]},
-          {"id": "boards_a", "label": "Boards", "pages": ["boards-me", "boards-msgs", "boards-tasks", "boards-markets", "boards-weather", "boards-ai"]},
-          {"id": "boards_b", "label": "Boards 2", "pages": ["boards-mesh", "boards-data", "boards-battery", "boards-network", "boards-device", "boards-xray"]}
+          {"id": "boards_a", "label": "Boards", "pages": ["boards-me", "boards-msgs", "boards-tasks", "boards-markets", "boards-weather", "boards-mobility", "boards-ai"]},
+          {"id": "boards_b", "label": "Boards", "pages": ["boards-mesh", "boards-data", "boards-battery", "boards-network", "boards-device", "boards-xray"]}
         ],
         "_doc_pages_1672": "#1672 (owner 2026-11-12, supersedes the six presets): Notify is FIVE top-nav sub-pages, in this order: All | Persistent Badges | Cloudy Apps | Phone Apps | Configs. All = the Android-style notification centre (every notification, cloudy and phone together, one expandable box per app, newest first, actions, swipe to dismiss / archive, the persistent badges summarised on top as ongoing one-liners). Persistent Badges = the Media, Me Infos, Device Infos, Actions cards, each collapsible. Cloudy Apps / Phone Apps = the real notifications of that side with a View switch By Categories (one section per app category, sections A-Z, items by time) or By Time (one timeline). Configs = the whole notify configuration on ONE level (Filters, the badge list, the app lists, notification access). Archived is an entry at the bottom of All and of both app pages. `state_pages` maps every sub-page to ONE state key (my-rss), so the Filters set on Configs, read marks and the Archive are the same on every sub-page. The five old presets (rss-inboxes ... rss-sys) are kept as hidden pages so their links still resolve. Removed, and only these: the C3 Ntfy table and the Channels block.",
         "_doc_page_aliases_2017": "#2017 the Resources board is removed: its Notify mirror id boards-resources opens Device (where its cards landed).",
@@ -2843,6 +2852,13 @@
             "facet": true
           },
           {
+            "_doc": "#2017 amendment 2. Mobility board: a trip planner (From, To, swap, use my location for From). No timetable source is declared yet for any mode (see stack_mobility), so each mode says so and the board offers the same trip on a real trip site; no departure is ever invented.",
+            "id": "mobility",
+            "label": "Mobility",
+            "icon": "ic_maps",
+            "facet": true
+          },
+          {
             "_doc": "#2017 AI board. No AI usage / session source is declared in the app yet; honest empty state, nothing invented.",
             "id": "ai",
             "label": "AI",
@@ -2948,32 +2964,39 @@
             "subtitle": "Month view"
           }
         ],
-        "_doc_stack_boards_2017": "#2017 The Resources board is REMOVED (owner 2026-12-02) and its seven cards redistributed, none dropped: battery -> Battery; networks -> Network; device, memory, cpu, sensors -> Device; storage -> Data. Network / Device / Battery (and Data) read boards/DeviceStatusSource, the ONE table the home status bar dropdowns read too. page_aliases resources -> device keeps old links alive.",
+        "_doc_stack_boards_2017": "#2017 The Resources board is REMOVED (owner 2026-12-02) and its seven cards redistributed, none dropped: battery -> Battery; networks -> Network; device, memory, cpu, sensors -> Device; storage -> Data. Battery and Network also draw the status bar dropdown of the same name (kind board_status_dropdown) and Markets / AI draw their badge card (kind board_badge). Network / Device / Battery (and Data) read boards/DeviceStatusSource, the ONE table the home status bar dropdowns read too. page_aliases resources -> device keeps old links alive.",
         "stack_battery": [
           {"kind": "board_resources", "resource": "battery", "title": "Battery", "subtitle": "Level, state, health, temperature, voltage, cycles"},
-          {"kind": "board_resources", "resource": "capacity", "title": "Capacity", "subtitle": "RAM and storage totals"}
+          {"_doc": "The status bar battery dropdown's own declared groups (home_status_bar.dropdowns right_battery), drawn by the same code.", "kind": "board_status_dropdown", "resource": "right_battery", "title": "Since last charge", "subtitle": "The status bar battery dropdown: usage and per-app use (ADB channel)"}
         ],
         "stack_network": [
-          {"kind": "board_resources", "resource": "network", "title": "Networks", "subtitle": "Wi-Fi, mobile, VPN / mesh, Bluetooth"}
+          {"kind": "board_resources", "resource": "network", "title": "Networks", "subtitle": "Wi-Fi, mobile, VPN / mesh, Bluetooth"},
+          {"_doc": "The status bar Network dropdown's table (home_status_bar.network_table), drawn by the same code from the same provider.", "kind": "board_status_dropdown", "resource": "left_network", "title": "Network table", "subtitle": "The status bar network dropdown: connection, mobile, IP, VPN, usage, bandwidth, speed test"}
         ],
         "stack_device": [
           {"kind": "board_resources", "resource": "device", "title": "Device", "subtitle": "Model, Android, security patch, uptime"},
           {"kind": "board_resources", "resource": "soc", "title": "SoC + CPU topology", "subtitle": "Chipset and clusters"},
           {"kind": "board_resources", "resource": "gpu", "title": "GPU", "subtitle": "Renderer and driver"},
           {"kind": "board_resources", "resource": "display", "title": "Display", "subtitle": "Size, density, refresh"},
+          {"kind": "board_resources", "resource": "capacity", "title": "Capacity", "subtitle": "RAM and storage totals"},
           {"kind": "board_resources", "resource": "memory", "title": "Memory", "subtitle": "RAM used and free"},
           {"kind": "board_resources", "resource": "cpu", "title": "CPU", "subtitle": "Cores, frequency, load"},
           {"kind": "board_resources", "resource": "sensors", "title": "Sensors", "subtitle": "What this phone carries"}
         ],
         "stack_data": [
           {"kind": "board_resources", "resource": "storage", "title": "Storage", "subtitle": "Used and free per volume"},
-          {"kind": "board_resources", "resource": "data", "title": "Mobile and Wi-Fi data", "subtitle": "Today, month, last 30 days, top apps (Usage Access)"}
+          {"kind": "board_resources", "resource": "data", "title": "Mobile and Wi-Fi data", "subtitle": "Today, month, last 30 days, top apps (Usage Access)", "limit": 5}
         ],
         "stack_markets": [
-          {"kind": "board_empty", "title": "Markets", "note": "No market data source is declared in the SuperApp yet, so this board shows nothing rather than a made-up price."}
+          {"_doc": "The Markets badge's own card (notificationcenter MarketsBadgeService quotes, last good values with their age), the very card Notify > Persistents draws. A badge that is off says why; no price is invented.", "kind": "board_badge", "resource": "markets_prices", "title": "Markets", "subtitle": "Fin Terminal Markets: the declared instruments, last good quote"}
         ],
         "stack_ai": [
-          {"kind": "board_empty", "title": "AI", "note": "No AI usage or session source is declared in the SuperApp yet, so this board shows nothing rather than invented numbers."}
+          {"_doc": "The AI badge's own card (c3-infra-api /ai/usage: Claude session and weekly use, OpenRouter balance and spend), the very card Notify > Persistents draws. A badge that is off or unread says why.", "kind": "board_badge", "resource": "ai_usage", "title": "AI", "subtitle": "Claude session and weekly use, OpenRouter balance and spend"}
+        ],
+        "_doc_stack_mobility": "#2017 amendment 2. `rows` are the trip modes in display order; `value` names the timetable source of a mode and is EMPTY while none is approved (the row then reads 'no timetable source declared'). `url` is the open-in trip site template ({from} and {to} are URL-encoded); the trip is sent there only on the owner's tap. No source is wired: the keyless candidate (Transitous) requires an open-source licence on the client and a contact in its User-Agent, both owner decisions; flights have no keyless source.",
+        "stack_mobility": [
+          {"kind": "board_mobility", "title": "Trip planner", "subtitle": "From, To, bus / train / airplane", "url": "https://www.rome2rio.com/map/{from}/{to}", "note": "Rome2Rio",
+           "rows": [{"label": "Bus", "value": ""}, {"label": "Train", "value": ""}, {"label": "Airplane", "value": ""}]}
         ],
         "stack_weather": [
           {"kind": "board_weather", "title": "Weather", "subtitle": "Day timelines: sun, moon, temperature"}
@@ -2988,6 +3011,7 @@
           {
             "_doc": "#2017 THE default of Inboxes: a REPORT of unread messages, application > account > folder, counts per level and the age of the newest unread. The cards below (All inboxes and the channel classes) stay one scroll away: the per-message detail is kept (rule 16).",
             "kind": "board_unread_report",
+            "limit": 200,
             "title": "Unread report",
             "subtitle": "Application > account > folder"
           },

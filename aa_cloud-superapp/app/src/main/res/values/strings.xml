@@ -731,4 +731,19 @@
     <string name="board_unread_no_folder">This source does not give a per-folder count.</string>
     <string name="board_unread_no_folder_name">No folder</string>
     <string name="board_no_source">No source is declared for this board yet.</string>
+    <string name="board_unread_row_min">At least %1$d unread, newest %2$s</string>
+    <string name="board_unread_mail_source">Counted over the newest %1$d messages Cloud Mail shares. It shares account and folder ids, not their names.</string>
+    <string name="board_unread_windowed">Cloud Mail answered its newest %1$d messages only: older unread are not counted, so these are minimums.</string>
+    <string name="board_unread_shade_source">Counted from this app\'s notifications still in the shade; the folder is the conversation, else the notification channel.</string>
+    <string name="board_dropdown_undeclared">The status bar dropdown %1$s is not declared.</string>
+    <string name="board_badge_undeclared">The badge %1$s is not declared.</string>
+    <string name="board_mobility_from">From (place)</string>
+    <string name="board_mobility_to">To (place)</string>
+    <string name="board_mobility_clear">Clear place</string>
+    <string name="board_mobility_swap">Swap From and To</string>
+    <string name="board_mobility_here">Use my location for From</string>
+    <string name="board_mobility_no_source">No timetable source is declared for this mode yet: no departures are shown.</string>
+    <string name="board_mobility_source">Timetables from %1$s</string>
+    <string name="board_mobility_open">Open this trip on %1$s</string>
+    <string name="board_mobility_open_note">From and To are sent to %1$s only when this is tapped.</string>
 </resources>

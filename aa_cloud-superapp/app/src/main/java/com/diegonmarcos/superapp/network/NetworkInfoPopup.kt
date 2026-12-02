@@ -377,7 +377,7 @@ object NetworkInfoPopup {
      * once per open, and the speed test runs only on its tap.
      */
     @Composable
-    private fun NetworkTable(ctx: Context, onFix: () -> Unit) {
+    internal fun NetworkTable(ctx: Context, onFix: () -> Unit) {
         val decl = remember { com.diegonmarcos.superapp.launcher.StatusBarDecl.declared }
         val table = decl.networkTable ?: return
         val speed = decl.networkSpeed
@@ -388,9 +388,9 @@ object NetworkInfoPopup {
             if (speed != null) value = withContext(Dispatchers.IO) { PublicIp.get(speed.publicIpUrl, speed.publicIpTtlMs) }.let { it to (it == null) }
         }
         val facts by produceState(emptyMap<String, List<NetValue>>(), pub) {
-            value = withContext(Dispatchers.IO) { NetTableReader.read(ctx, pub.first, pub.second) }
+            value = withContext(Dispatchers.IO) { com.diegonmarcos.superapp.boards.DeviceStatusSource.networkFacts(ctx, pub.first, pub.second) }
         }
-        val usage by produceState<Pair<NetUsageSpan?, NetUsageSpan?>?>(null) { value = withContext(Dispatchers.IO) { NetTableReader.usage(ctx) } }
+        val usage by produceState<Pair<NetUsageSpan?, NetUsageSpan?>?>(null) { value = withContext(Dispatchers.IO) { com.diegonmarcos.superapp.boards.DeviceStatusSource.networkUsage(ctx) } }
         val base = if (facts.isEmpty()) NetTable.ids(table).associateWith { listOf(NetValue.NA("reading")) } else facts
         val values = base + NetTable.usageRows(usage?.first, usage?.second, if (usage == null) "reading" else NetTableReader.USAGE_WHY) +
             NetTable.speedRows(meter.nowDownMbps, meter.nowUpMbps, usage?.second, meter.peakDownMbps, meter.peakUpMbps) +

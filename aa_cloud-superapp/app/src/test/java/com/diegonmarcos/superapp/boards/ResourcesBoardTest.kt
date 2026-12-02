@@ -28,8 +28,8 @@ class ResourcesBoardTest {
     private val boards get() = Sections.byId("boards")!!
 
     @Test fun `B1 the strip order carries the separators of the 2017 boards`() {
-        // #2017 the Resources board is removed (owner order): Boards = Inboxes, ME, Tasks | Markets, Weather | AI | Mesh, Data, Battery, Network, Device | Quick Actions
-        assertEquals(listOf("msgs", "my-pm", "tasks", "markets", "weather", "ai", "mesh", "data", "battery", "network", "device", "quick-actions"), boards.pages.map { it.id })
+        // #2017 the Resources board is removed (owner order): Boards = Inboxes, ME, Tasks | Markets, Weather, Mobility | AI | Mesh, Data, Battery, Network, Device | Quick Actions
+        assertEquals(listOf("msgs", "my-pm", "tasks", "markets", "weather", "mobility", "ai", "mesh", "data", "battery", "network", "device", "quick-actions"), boards.pages.map { it.id })
         assertEquals(listOf("markets", "ai", "mesh", "quick-actions"), boards.pages.filter { it.separatorBefore }.map { it.id })
         assertFalse(boards.pages.any { it.id == "resources" })
         assertEquals(listOf("Device", "Quick Actions"), boards.pages.takeLast(2).map { it.label })
@@ -39,8 +39,8 @@ class ResourcesBoardTest {
         val old = listOf("battery", "memory", "storage", "cpu", "network", "device", "sensors")
         val landed = listOf("battery", "network", "device", "data").flatMap { boards.stackByPage[it].orEmpty() }
         assertTrue(landed.filter { it.kind == "board_resources" }.map { it.resource }.containsAll(old))
-        assertTrue(DeviceStatusSource.SECTIONS.containsAll(old))
-        for (r in old) assertNotNull("$r is drawn on a board", DeviceStatusSource.boardOf(r))
+        // mutation: a card dropped from the landing boards is caught
+        assertFalse((landed.filter { it.kind == "board_resources" }.map { it.resource } - "sensors").containsAll(old))
         assertEquals("device", boards.pageAliases["resources"])
     }
 

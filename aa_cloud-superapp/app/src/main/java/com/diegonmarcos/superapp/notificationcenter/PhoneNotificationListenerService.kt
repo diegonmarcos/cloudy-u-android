@@ -68,6 +68,34 @@ class PhoneNotificationListenerService : NotificationListenerService() {
     /** #1689 the bound instance, for Super power saving's requestUnbind. */
     companion object {
         @Volatile private var connected: PhoneNotificationListenerService? = null
+
+        /** #2017 One notification still in the shade, as the Inboxes unread report counts it. [channel] / [conversation] are blank when the app gives none. */
+        data class Active(val key: String, val pkg: String, val appLabel: String, val title: String, val text: String, val ts: Long,
+                          val channel: String, val conversation: String)
+
+        /**
+         * #2017 The notifications in the shade right now, read from the live listener (never from the history store): other apps'
+         * only, no ongoing (persistent) ones, no group summaries, none without a title and a text. Null = the listener is not
+         * connected, so nothing can be counted.
+         */
+        fun active(): List<Active>? {
+            val c = connected ?: return null
+            return runCatching {
+                val ranking = c.currentRanking
+                val r = NotificationListenerService.Ranking()
+                c.activeNotifications.orEmpty().mapNotNull { sbn ->
+                    val n = sbn.notification ?: return@mapNotNull null
+                    if (sbn.packageName == c.packageName || sbn.isOngoing || n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return@mapNotNull null
+                    val title = n.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+                    val text = n.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+                    if (title.isBlank() && text.isBlank()) return@mapNotNull null
+                    val channel = if (ranking != null && ranking.getRanking(sbn.key, r)) r.channel?.name?.toString().orEmpty() else ""
+                    val label = runCatching { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(sbn.packageName, 0)).toString() }.getOrDefault(sbn.packageName)
+                    Active(sbn.key, sbn.packageName, label, title, text, sbn.postTime, channel,
+                        n.extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString().orEmpty())
+                }
+            }.getOrNull()
+        }
         fun unbindSelf(): Boolean = runCatching {
             val c = connected ?: return@runCatching false
             if (android.os.Build.VERSION.SDK_INT >= 24) { c.requestUnbind(); true } else false
