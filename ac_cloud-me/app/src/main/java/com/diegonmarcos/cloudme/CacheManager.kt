@@ -95,6 +95,8 @@ object CacheManagerModel {
         val out = ArrayList<FolderSpec>()
         fun add(label: String, kind: String, f: File?) { if (f != null && f.exists()) out += FolderSpec(label, kind, f) }
         fun rest(prefix: String, kind: String, dir: File, skip: Set<String>) = (dir.listFiles() ?: emptyArray()).filter { it.name !in skip }.sortedBy { it.name }.forEach { add("$prefix/${it.name}", kind, it) }
+        // #2038 E what interrupted work left in the page cache (removed at every start; a row only while there is one), before the page cache so it is counted here
+        for ((d, label) in LEFTOVER_ROWS) add(label, "cache", File(File(cacheDir, "lnktree-cache"), d))
         add("Page cache", "cache", File(cacheDir, "lnktree-cache"))
         add("WebView HTTP cache", "cache", File(cacheDir, "WebView"))
         add("Code cache", "cache", codeCacheDir)
@@ -117,6 +119,8 @@ object CacheManagerModel {
         return out
     }
 
+    /** #2038 E the leftover folders of the page cache and their rows. */
+    val LEFTOVER_ROWS = listOf(".staging" to "Page cache: refetch staging (leftover)", ".old" to "Page cache: replaced copies (leftover)", ".spool" to "Page cache: downloads in progress (spool)")
     const val NO_BACKUP = "no_backup"
     const val APK_STORE_DIR = "updater"
     const val APK_STORE_LABEL = "APK downloads (updater)"
