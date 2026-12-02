@@ -725,9 +725,13 @@ class Fetched(val mime: String, val encoding: String?, val status: Int, val body
     val file: File? = null, val borrowed: Boolean = false) {
     val size: Long get() = file?.length() ?: body.size.toLong()
     /** The body in memory, for a scan or a compare; a streamed body larger than [max] (> 0) reads as empty (stored, not scanned). */
-    fun bytes(max: Long = 0): ByteArray = if (file == null) body else if (max > 0 && file.length() > max) BoundedRead.EMPTY else runCatching { file.readBytes() }.getOrDefault(BoundedRead.EMPTY)
+    fun bytes(max: Long = 0): ByteArray {
+        val f = file ?: return body
+        if (max > 0 && f.length() > max) return BoundedRead.EMPTY
+        return try { f.readBytes() } catch (e: java.io.IOException) { BoundedRead.EMPTY }
+    }
     /** A spool file nobody stored is removed. */
-    fun discard() { if (file != null && !borrowed) file.delete() }
+    fun discard() { val f = file; if (f != null && !borrowed) f.delete() }
 }
 
 /** Fills the cache for pages: the HTML first, then the CSS/JS/images it names (and what those stylesheets name). */
