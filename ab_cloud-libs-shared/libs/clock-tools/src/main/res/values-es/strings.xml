@@ -27,4 +27,13 @@
     <string name="clock_alert_heads_up">solo tarjeta emergente</string>
     <string name="clock_alert_shade">solo tarjeta silenciosa en el panel</string>
     <string name="clock_alert_nothing">solo sonido, nada en pantalla</string>
+    <!-- #2034 el mapa de día y noche y el globo del reloj mundial -->
+    <string name="clock_earth_map_title">Día y noche</string>
+    <string name="clock_earth_map_hint">Toca una ciudad del mapa para añadirla a la lista; toca un marcador para quitarla.</string>
+    <string name="clock_earth_added">Añadida %1$s</string>
+    <string name="clock_earth_removed">Quitada %1$s</string>
+    <string name="clock_earth_already">%1$s: su zona horaria ya está en la lista</string>
+    <string name="clock_earth_globe_title">Globo</string>
+    <string name="clock_earth_globe_hint">Arrastra o desliza para girarlo; las luces de las ciudades se ven en el lado de noche.</string>
+    <string name="clock_earth_auto_rotate">Girar solo</string>
 </resources>

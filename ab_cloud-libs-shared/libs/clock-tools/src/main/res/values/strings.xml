@@ -151,4 +151,13 @@
     <string name="clock_alert_heads_up">pop-up card only</string>
     <string name="clock_alert_shade">silent card in the shade only</string>
     <string name="clock_alert_nothing">sound only, nothing on screen</string>
+    <!-- #2034 the World clock's day/night map and globe -->
+    <string name="clock_earth_map_title">Day and night</string>
+    <string name="clock_earth_map_hint">Tap a city on the map to add it to the list; tap a pin to remove it.</string>
+    <string name="clock_earth_added">Added %1$s</string>
+    <string name="clock_earth_removed">Removed %1$s</string>
+    <string name="clock_earth_already">%1$s: its time zone is already on the list</string>
+    <string name="clock_earth_globe_title">Globe</string>
+    <string name="clock_earth_globe_hint">Drag or fling to turn it; city lights show on the night side.</string>
+    <string name="clock_earth_auto_rotate">Auto-rotate</string>
 </resources>

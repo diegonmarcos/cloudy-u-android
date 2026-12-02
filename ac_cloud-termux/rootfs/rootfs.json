@@ -83,15 +83,15 @@
       "extracted_bin": "fd"
     },
     "unison": {
-      "_doc": "#1173 Cloud Drive Fsync/Mounts run in this guest through CLOUD_EXEC. unison is a tarball, not apt, because bookworm ships 2.51.5 and Unison refuses a peer of another version: the pin is the fleet's ONE version, ab_cloud-libs-shared/libs/rclone-engine/data/unison-binary.json (same release, same asset per arch; arm64 is the musl static build this repo publishes, amd64 the upstream static build), so the guest syncs with every fleet host and the app's own engine. Both are static: no PT_INTERP.",
+      "_doc": "#1173 Cloud Drive Fsync/Mounts run in this guest through CLOUD_EXEC. unison is a tarball, not apt, because bookworm ships 2.51.5 and Unison refuses a peer of another version: the pin is the fleet's ONE version, ab_cloud-libs-shared/libs/rclone-engine/data/unison-binary.json (same release, same asset per arch; both are the musl static builds this repo publishes, amd64 the 16 KB aligned one of engines-16k-r1 since #1881), so the guest syncs with every fleet host and the app's own engine. Both are static: no PT_INTERP.",
       "version": "2.53.8",
       "url": "https://github.com/bcpierce00/unison/releases/download/v{version}/unison-{version}-{arch}.tar.gz",
       "url_by_arch": {
-        "amd64": "https://github.com/bcpierce00/unison/releases/download/v{version}/unison-{version}-{arch}.tar.gz",
+        "amd64": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/engines-16k-r1/unison-{version}-{arch}.tar.gz",
         "arm64": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/unison-static-{version}-r1/unison-{version}-{arch}.tar.gz"
       },
       "arch_names": {
-        "amd64": "ubuntu-22.04-x86_64-static",
+        "amd64": "linux-x86_64-musl-static-16k",
         "arm64": "linux-aarch64-musl-static"
       },
       "extracted_dir": "unison-{version}-{arch}",

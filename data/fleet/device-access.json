@@ -3343,6 +3343,50 @@
    ]
   },
   {
+   "id": "lib-json-canvas",
+   "pkg": "com.diegonmarcos.cloudlib.jsoncanvas",
+   "label": "cloud-lib-json-canvas",
+   "kind": "lib",
+   "door": true,
+   "port": 38248,
+   "engines": [],
+   "ops": [
+    "diagnostics/crashes",
+    "diagnostics/logcat",
+    "docs",
+    "fleet/peers",
+    "fleet/wake",
+    "fleetalert/raise",
+    "net/dns",
+    "net/resolve",
+    "system/info",
+    "system/ping"
+   ],
+   "routes": [],
+   "declared": {},
+   "ipc": [
+    {
+     "route": "logs",
+     "path": "/ipc/lib-json-canvas/logs",
+     "method": "GET",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.jsoncanvas.logexport",
+     "methods": [
+      "meta",
+      "logs",
+      "crashes",
+      "export"
+     ],
+     "acl": "logs.read",
+     "status": "active",
+     "mcp_tool": "obs.debug.phone_logs",
+     "legacy_route": "/logs/<app>",
+     "class": "fleet",
+     "what": "the app's recent logcat and crash ring, as JSON"
+    }
+   ]
+  },
+  {
    "id": "lib-ml-l-image-mlkit",
    "pkg": "com.diegonmarcos.cloudlib.mllimagemlkit",
    "label": "cloud-lib-ml-l-image-mlkit",
