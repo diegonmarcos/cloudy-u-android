@@ -28,7 +28,7 @@ for e in ui['external_apps']:
 fleet.discard(None); fleet.discard('')
 errs = []
 SOC = {'com.instagram.android', 'com.instagram.barcelona', 'com.facebook.katana', 'com.linkedin.android', 'com.pinterest', 'com.bereal.ft', 'com.tinder', 'com.bumble.app', 'co.hinge.app'}
-MOVED = {'Me-Prj': SOC, 'Code': {'com.github.android'}, 'Media Center': {'com.amazon.avod.thirdpartyclient'}}
+MOVED = {'Me-Prj': SOC, 'Code': {'com.github.android'}, 'Media Center': {'com.amazon.avod.thirdpartyclient'}, 'Calc': {'com.sec.android.app.clockpackage'}}   # #2037 Clock Calc -> Tasks
 anynow = {pk(p) for g in now for p in g.get('packages', [])} | {pk(p) for g in now for f in g.get('folders', []) for p in f.get('packages', [])}
 lostany = [p for g in before for f in g['folders'] for p in f['packages'] if p not in anynow and p != 'com.amazon.avod.thirdpartyclient']
 if lostany: errs.append('packages gone from every folder: %s' % lostany)
@@ -38,9 +38,10 @@ for bg in before:
     if not g: errs.append('group lost ' + bg['title']); continue
     if [pk(p) for p in g.get('packages', [])][:len(bg['packages'])] != bg['packages']: errs.append(bg['title'] + ' loose packages')
     nf = [f['label'] for f in g.get('folders', []) if f['label'] != 'Lnktree']   # #1956 Lnktree is the one new folder
-    if nf[:len(bg['folders'])] != [f['label'] for f in bg['folders']]: errs.append(bg['title'] + ' folder order')
+    RN = {'Agenda': 'Tasks'}   # #2037 owner-named folder rename
+    if nf[:len(bg['folders'])] != [RN.get(f['label'], f['label']) for f in bg['folders']]: errs.append(bg['title'] + ' folder order')
     for bf in bg['folders']:
-        f = next((x for x in g.get('folders', []) if x['label'] == bf['label']), None)
+        f = next((x for x in g.get('folders', []) if x['label'] == RN.get(bf['label'], bf['label'])), None)
         if not f: continue
         mem = [pk(p) for p in f.get('packages', [])]
         gone = MOVED.get(bf['label'], set())   # #1956 moves: socials Me-Prj -> Me-Pers, GitHub Code -> Drive, Prime Video removed from Media Center

@@ -311,7 +311,8 @@ echo "== T10: adding the camera dropped none of the packages already curated =="
 # rewrite that loses an entry the owner put there.
 # #1916 MOVED: com.brave.browser and the Google Wallet package moved to the Data group; they are asserted there below.
 DATA_CURATED="$(jq -r --arg t "Data" "[ $QUICKMARK_PKGS ] | join(\",\")" "$BJ")"
-for pkg in com.brave.browser com.google.android.apps.walletnfcrel; do
+# #2037 MOVED: the Clock app moved from the Calc folder to the Data folder Tasks.
+for pkg in com.brave.browser com.google.android.apps.walletnfcrel com.sec.android.app.clockpackage; do
   case ",$DATA_CURATED," in
     *",$pkg,"*) ok "$pkg is curated in 'Data' (moved from '$QUICKMARK_GROUP', #1916)" ;;
     *)          bad "$pkg left '$QUICKMARK_GROUP' and is not in the Data quickmarks group" ;;
@@ -319,7 +320,6 @@ for pkg in com.brave.browser com.google.android.apps.walletnfcrel; do
 done
 for pkg in com.google.android.apps.maps \
            com.google.android.apps.translate \
-           com.sec.android.app.clockpackage \
            com.sec.android.app.popupcalculator; do
   case ",$CURATED," in
     *",$pkg,"*) ok "$pkg is still curated in '$QUICKMARK_GROUP'" ;;

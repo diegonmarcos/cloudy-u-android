@@ -1,5 +1,5 @@
 {
- "_doc": "#1769 capability -> phone app per Phone Quickmarks folder: the smallest set of phone apps that together replace what the Cloud app does, one per capability. suggested=true: not a quickmark before, offered as a missing-app tile (greyed, Install). #1806 Mobility & Travel split into Hotels, Transports and City Mobility (rows re-homed, none dropped); Games and Health are new Services folders. #1902 Services · Leisure > Social opens the All Apps folder media_social (opens_folder) and holds no phone apps of its own, so it has no capability rows. #1956 the social apps moved from Me-Prj to Me-Pers; Me-Prj and Lnktree hold the Linktree web link (no phone app); Media Center swaps Prime Video for Tidal; AI gains Gemini; GitHub moved from Code to Drive.",
+ "_doc": "#1769 capability -> phone app per Phone Quickmarks folder: the smallest set of phone apps that together replace what the Cloud app does, one per capability. suggested=true: not a quickmark before, offered as a missing-app tile (greyed, Install). #1806 Mobility & Travel split into Hotels, Transports and City Mobility (rows re-homed, none dropped); Games and Health are new Services folders. #1902 Services · Leisure > Social opens the All Apps folder media_social (opens_folder) and holds no phone apps of its own, so it has no capability rows. #1956 the social apps moved from Me-Prj to Me-Pers; Me-Prj and Lnktree hold the Linktree web link (no phone app); Media Center swaps Prime Video for Tidal; AI gains Gemini; GitHub moved from Code to Drive. #2037: the Data folder Agenda is renamed Tasks and the Clock app moved there from Calc.",
  "folders": {
   "Drive": [
    {
@@ -46,12 +46,6 @@
     "capability": "calculator",
     "pkg": "com.sec.android.app.popupcalculator",
     "label": "Calculator",
-    "suggested": false
-   },
-   {
-    "capability": "world clock and timers",
-    "pkg": "com.sec.android.app.clockpackage",
-    "label": "Clock",
     "suggested": false
    },
    {
@@ -185,7 +179,7 @@
     "suggested": false
    }
   ],
-  "Agenda": [
+  "Tasks": [
    {
     "capability": "calendar",
     "pkg": "com.google.android.calendar",
@@ -202,6 +196,12 @@
     "capability": "project boards",
     "pkg": "co.mangotechnologies.clickup",
     "label": "ClickUp",
+    "suggested": false
+   },
+   {
+    "capability": "world clock and timers",
+    "pkg": "com.sec.android.app.clockpackage",
+    "label": "Clock",
     "suggested": false
    }
   ],
