@@ -267,6 +267,7 @@ class MapsMapFragment : KitComposeFragment() {
     /** Creates the MapLibre view and wires its listeners; runs once per view creation. */
     private fun createMapView(ctx: android.content.Context): MapView {
         MapLibre.getInstance(ctx)   // idempotent one-shot init.
+        MapTileCache.ensure(ctx)    // #2039 the declared ambient tile cache, once per process
 
         // Every screen's raw style request (an explicit ARG_STYLE, else DARK —
         // Cloud Nav is a dark-mode app) resolves through the user's Basemap

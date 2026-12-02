@@ -148,6 +148,21 @@
         "why": "About's Open Cloud SuperApp button"
       },
       {
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt",
+        "needle": "public fun FleetCachePage(",
+        "why": "#2031 the Cache & Data page every app shows right before Perms"
+      },
+      {
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt",
+        "needle": "specs.forEach { states[it.id] = CacheRowState.Reading(null) }",
+        "why": "#2031 Cache & Data is static first: every row exists before anything is read"
+      },
+      {
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt",
+        "needle": "FleetCacheReport.markdown(",
+        "why": "#2031 Cache & Data exports its report (Copy as Markdown)"
+      },
+      {
         "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt",
         "needle": "public const val STORE_TEXT: String",
         "why": "About's Cloud Store section"
@@ -285,7 +300,7 @@
     ]
   },
   "tabs": {
-    "_doc": "#1852 THE order of every app's Configs strip: the app's OWN tabs first, then a `|` divider, then the shared tabs in exactly this order: General, Agents, Perms, Logcat, X-Ray App, About (`tail.ids`; the lib draws it in FleetConfigsExtensions.stripOrder / withTail, so every app follows from the one list). An app with no tabs of its own gets the shared tabs from the shared Configs screen of libs:ui-nav-bars (FleetConfigsScreen draws FleetConfigsTabs, no leading divider as it has nothing to divide from). An app that declares Configs tabs of its own (build.json::configs_pages.top_nav, ui.modes entries with tab `configs` where kind fleet_<id> is the shared page <id>, or the pages of ui.sections[id=configs]) must declare them in that order: own tabs first, then the shared ids it carries as a subsequence of `tail.ids`, always including `shared` (General, Perms, About; Agents, Logcat and X-Ray App come from the opt-in libs and need no declaration). `shared` = the three pages the lib itself draws (FleetConfigsPage, T0); `draw` = the needles one non-test source of an app with Configs tabs of its own must hold (the tabs are drawn, not only declared; T4); `no_build_json` = a[acd]_* folders that are no app (T5). Read by 1_cicd/src/scripts/cloud-android-configs-tabs-guard.py (workflow configs-tabs-guard.yml), mutation-tested by 1_cicd/src/scripts/test/configs-tabs-guard.test.sh.",
+    "_doc": "#1852 THE order of every app's Configs strip: the app's OWN tabs first, then a `|` divider, then the shared tabs in exactly this order: General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About (`tail.ids`; the lib draws it in FleetConfigsExtensions.stripOrder / withTail, so every app follows from the one list). An app with no tabs of its own gets the shared tabs from the shared Configs screen of libs:ui-nav-bars (FleetConfigsScreen draws FleetConfigsTabs, no leading divider as it has nothing to divide from). An app that declares Configs tabs of its own (build.json::configs_pages.top_nav, ui.modes entries with tab `configs` where kind fleet_<id> is the shared page <id>, or the pages of ui.sections[id=configs]) must declare them in that order: own tabs first, then the shared ids it carries as a subsequence of `tail.ids`, always including `shared` (General, Perms, About; Agents, Logcat and X-Ray App come from the opt-in libs and need no declaration). `shared` = the three pages the lib itself draws (FleetConfigsPage, T0); `draw` = the needles one non-test source of an app with Configs tabs of its own must hold (the tabs are drawn, not only declared; T4); `no_build_json` = a[acd]_* folders that are no app (T5). Read by 1_cicd/src/scripts/cloud-android-configs-tabs-guard.py (workflow configs-tabs-guard.yml), mutation-tested by 1_cicd/src/scripts/test/configs-tabs-guard.test.sh.",
     "shared": [
       "general",
       "perms",
@@ -307,17 +322,19 @@
       "ac_ANDROID_______________________________": "A docs marker folder holding one empty a.md, no app and no build.json."
     },
     "pending": {
-      "_doc": "Apps whose Configs does not follow {own tabs} | General, Agents, Perms, Logcat, X-Ray App, About yet, each with its reason. Delete an entry in the commit that fixes the app (the guard fails a stale one)."
+      "_doc": "Apps whose Configs does not follow {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About yet, each with its reason. Delete an entry in the commit that fixes the app (the guard fails a stale one).",
+      "ac_cloud-me": "#2031: build.json::ui.sections[configs].pages still lists its own page `cache` before `general` (nav, apps, cache, general, perms, about), the order of #2028. The strip on the device is already right: withTail moves that page right before Perms. Move the entry between general and perms in the app's next change (#2038) and delete this line."
     },
     "app_order": {
-      "_doc": "#1470 / #1852 apps whose OWNER chose another Configs order. Per app and explicit, never a pattern: the app's declarations must equal `order` exactly (instead of following `tail.ids`), every id of `shared` must be in it, and `reason` (30+ chars) says why. None today: since #1852 the fleet order is {own tabs} | General, Agents, Perms, Logcat, X-Ray App, About for every app, which is the order Cloud News (#1470) and Cloud Media Center (#1469) had chosen, so their entries are gone."
+      "_doc": "#1470 / #1852 apps whose OWNER chose another Configs order. Per app and explicit, never a pattern: the app's declarations must equal `order` exactly (instead of following `tail.ids`), every id of `shared` must be in it, and `reason` (30+ chars) says why. None today: since #1852 the fleet order is {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About for every app, which is the order Cloud News (#1470) and Cloud Media Center (#1469) had chosen, so their entries are gone."
     },
     "tail": {
-      "_doc": "#1852 THE shared tabs of every app's Configs strip: {the app's own tabs} | General, Agents, Perms, Logcat, X-Ray App, About. The lib draws the order (FleetConfigsExtensions.stripOrder / withTail) over whatever the app registers; Agents, Logcat and X-Ray App come from the opt-in libs `libs`, which an app links in build.json::modules and app/build.gradle (they register themselves, no Kotlin); General, Perms and About are always drawn. An app may draw its OWN X-Ray App page (render diagnostics etc.) with FleetConfigsExtensions.registerXrayPage { dark -> ... } (the tab keeps its place in the tail). `pending` is the roll-out ledger: an app not yet wired, each with a reason; delete the entry in the commit that wires it (the guard fails a stale one). `divider` = the lib draws the `|` before the first tail tab when the app has tabs of its own (needle `separatorBefore = true` and the `own.isNotEmpty()` condition); `own_first` = the lib puts the own tabs before the tail (needle `return own + tail`).",
+      "_doc": "#1852 THE shared tabs of every app's Configs strip: {the app's own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About. The lib draws the order (FleetConfigsExtensions.stripOrder / withTail) over whatever the app registers; Agents, Logcat and X-Ray App come from the opt-in libs `libs`, which an app links in build.json::modules and app/build.gradle (they register themselves, no Kotlin); General, Perms and About are always drawn. An app may draw its OWN X-Ray App page (render diagnostics etc.) with FleetConfigsExtensions.registerXrayPage { dark -> ... } (the tab keeps its place in the tail). `pending` is the roll-out ledger: an app not yet wired, each with a reason; delete the entry in the commit that wires it (the guard fails a stale one). `divider` = the lib draws the `|` before the first tail tab when the app has tabs of its own (needle `separatorBefore = true` and the `own.isNotEmpty()` condition); `own_first` = the lib puts the own tabs before the tail (needle `return own + tail`).",
       "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt",
       "ids": [
         "general",
         "agents",
+        "cache",
         "perms",
         "logcat",
         "xray",
@@ -329,8 +346,12 @@
         "separatorBefore = true",
         "public fun registerXrayPage(",
         "i == 0 && own.isNotEmpty()",
-        "return own + tail"
+        "return own + tail",
+        "public const val CACHE_ID: String = \"cache\"",
+        "CACHE_ID -> cacheTab(extras).let { page(it.id, it.label, it.icon) }",
+        "FleetConfigsTab(CACHE_ID, CACHE_LABEL, CACHE_ICON) { dark -> FleetCachePage(dark) }"
       ],
+      "_doc_cache": "#2031 Cache & Data is the third shared tab, right before Perms, in EVERY app: libs:ui-nav-bars draws it with no declaration and no opt-in lib (FleetCachePage: Android's storage figures, Cache and Data by folder, WebView site storage per origin, Clear cache folder, export as Markdown / CSV / JSON; static first, each row read in the background with its own reading / error / timeout state). The last three needles hold that: the id, the tail building the tab for every app, and the generic page behind it. An app with a richer page keeps the id `cache`: it declares the page in its own strip (withTail moves it right before Perms and the host draws it: Cloud Me, Cloud Nav) or registers a FleetConfigsTab `cache`. A host that names the tail ids itself (a `when` over agents / logcat / xray, Cloud Calc's ConfigsTail.KINDS, a web strip) names `cache` too.",
       "libs": [
         "libs:fleetconfigs-agents",
         "libs:fleetconfigs-logcat",
@@ -351,7 +372,7 @@
         }
       },
       "web_hosts": {
-        "_doc": "#1630 a WebView host (Tauri, no Kotlin): its Configs strip is a web page that draws the six shared tabs (General, Agents, Perms, Logcat, X-Ray App, About) after a `|`; Agents, Logcat and X-Ray App (and, in Cloud C3 Webserver, Perms and About) are native pages of libs:ui-nav-bars that the page opens through FleetConfigsActivity (an intent: URI in the media center, POST /__app__/api/configs-open and a JNI startActivity in the c3 webserver). `source` is the page, `needles` the strings it must hold (the separator, the native bridge); build.json::configs_pages.top_nav, when declared, must end with the six ids. Cloud Code (Cordova, one own page: Profile & Config) draws the divider and the six tail buttons in profile.js; each opens FleetConfigsActivity on its tab. Cloud Notes (web vault) declares its strip in build.json::vault.configs.pages: its own pages, then the six shared ones, each with a `native` start id that opens the Android shared Configs screen on that tab.",
+        "_doc": "#1630 a WebView host (Tauri, no Kotlin): its Configs strip is a web page that draws the six shared tabs (General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About) after a `|`; Agents, Logcat and X-Ray App (and, in Cloud C3 Webserver, Perms and About) are native pages of libs:ui-nav-bars that the page opens through FleetConfigsActivity (an intent: URI in the media center, POST /__app__/api/configs-open and a JNI startActivity in the c3 webserver). `source` is the page, `needles` the strings it must hold (the separator, the native bridge); build.json::configs_pages.top_nav, when declared, must end with the six ids. Cloud Code (Cordova, one own page: Profile & Config) draws the divider and the six tail buttons in profile.js; each opens FleetConfigsActivity on its tab. Cloud Notes (web vault) declares its strip in build.json::vault.configs.pages: its own pages, then the six shared ones, each with a `native` start id that opens the Android shared Configs screen on that tab.",
         "ac_cloud-media-center": {
           "source": "ac_cloud-media-center/web/assets/configs.js",
           "needles": [
@@ -364,7 +385,7 @@
         "ac_cloud-code": {
           "source": "ac_cloud-code/src/cloud/profile.js",
           "needles": [
-            "export const FLEET_TAIL = [[\"general\", \"General\"], [\"agents\", \"Agents\"], [\"perms\", \"Perms\"], [\"logcat\", \"Logcat\"], [\"xray\", \"X-Ray App\"], [\"about\", \"About\"]]",
+            "export const FLEET_TAIL = [[\"general\", \"General\"], [\"agents\", \"Agents\"], [\"cache\", \"Cache & Data\"], [\"perms\", \"Perms\"], [\"logcat\", \"Logcat\"], [\"xray\", \"X-Ray App\"], [\"about\", \"About\"]]",
             "\"|\"",
             "FleetConfigsActivity",
             "fleet_configs_page"
@@ -375,6 +396,7 @@
           "needles": [
             "{\"id\": \"general\", \"label\": \"General\", \"icon\": \"gear\", \"native\": \"general\"}",
             "\"native\": \"agents\"",
+            "\"native\": \"cache\"",
             "\"native\": \"xray\"",
             "\"native\": \"about\""
           ]

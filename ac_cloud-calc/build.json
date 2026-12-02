@@ -5151,6 +5151,14 @@
         "_doc": "#1630 the fleet-default Configs tail: the strip draws General, own tabs, | , Agents, Perms, Logcat, X-Ray App, About (ConfigsTail in ui/CalcShell.kt reorders these modes). Agents is the opt-in libs:fleetconfigs-agents page."
       },
       {
+        "id": "configs_cache",
+        "label": "Cache & Data",
+        "icon": "storage",
+        "tab": "configs",
+        "kind": "fleet_cache",
+        "_doc": "#2031 the fleet-default Configs tail: Cache & Data, right before Permissions; the shared page of libs:ui-nav-bars (FleetCachePage: Android's storage figures, Cache and Data by folder, site storage, export)."
+      },
+      {
         "id": "configs_permissions",
         "label": "Permissions",
         "icon": "security",

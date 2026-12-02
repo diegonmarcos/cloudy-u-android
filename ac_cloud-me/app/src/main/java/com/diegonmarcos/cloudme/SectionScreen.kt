@@ -78,7 +78,7 @@ fun SectionScreen(sectionId: String, requestedPage: String?, modifier: Modifier 
     val fetchSeam = LocalPageFetch.current
     val prefetcher = if (qcfg.queueEnabled) remember(section.id, fetchSeam) {
         PagePrefetcher(
-            PageFetchQueue(section.nav.allPages().filter { it.pages.isEmpty() && it.action.isBlank() }.map { it.id }, qcfg.queueMaxRetained),
+            PageFetchQueue(section.nav.allPages().filter { it.pages.isEmpty() && it.action.isBlank() }.map { it.id }, qcfg.queueMaxRetained, lazy = { LoadPolicy.current(ctx).lazy(it) }),   // #2038 3a
             fetchSeam ?: PageFetch.default(ctx, section.id),
             onRelease = { android.util.Log.i("CloudMeWeb", "PAGE_RELEASED page=$it dropsCache=${qcfg.releaseDropsCache}"); if (qcfg.releaseDropsCache) LnktreeCache.store(ctx).clearPage(it) },
             onChange = { queueVersion++ },

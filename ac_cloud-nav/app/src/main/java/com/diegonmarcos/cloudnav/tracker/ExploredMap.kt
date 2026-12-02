@@ -32,7 +32,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 @Composable
 fun ExploredMap(layers: ExploredLayers, modifier: Modifier = Modifier, styleKey: String = "light") {
     val ctx = LocalContext.current
-    val mv = remember { MapLibre.getInstance(ctx); MapView(ctx).apply { onCreate(null) } }
+    val mv = remember { MapLibre.getInstance(ctx); com.diegonmarcos.cloudnav.maps.MapTileCache.ensure(ctx); MapView(ctx).apply { onCreate(null) } }
     val lifecycle = remember(ctx) { ctx.lifecycleOwner()?.lifecycle }
     DisposableEffect(lifecycle, mv) {
         val observer = LifecycleEventObserver { _, e ->
