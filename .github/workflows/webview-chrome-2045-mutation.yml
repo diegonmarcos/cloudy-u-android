@@ -1,0 +1,104 @@
+# #2045 hide-on-scroll on every fleet web page (follow-up of #2042): each leg applies ONE deliberate break to an app's wiring of its
+# WebView to the nav chrome (libs:bottomnav ChromeWebScroll) and runs that app's JVM suite, whose named scroll-hide test must catch it.
+# The JVM suite itself is RED (expected); the JOB is green only when the verdict step finds the named test failed (KILLED); a mutation
+# whose named test stayed green, or never ran, fails the job. Manual only. The legs table is inline below (LEGS), one entry per leg:
+# the app dir, the (file, old, new) edits, the unit command, the test class and the test that must fail.
+name: webview-chrome-2045-mutation
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'wiki-unbridged | wiki-no-restore'
+        required: true
+permissions:
+  contents: read
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply mutation ${{ inputs.name }}
+        env:
+          M: ${{ inputs.name }}
+        run: |
+          python3 -I - "$M" <<'PY'
+          import os, sys
+          ENGINE = "sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit {dir}"
+          WIKI = "ac_cloud-wiki/app/src/main/java/com/diegonmarcos/cloudwiki/ui/ChronosPage.kt"
+          LEGS = {
+              # the Chronos WebView is never attached to the chrome's collapse (the code before #2045)
+              "wiki-unbridged": dict(dir="ac_cloud-wiki", run=ENGINE, cls="ChronosScrollHide2045Test",
+                  test="a Chronos page hides the nav chrome on a downward scroll and shows it on an upward one",
+                  edits=[(WIKI, "                    ChromeWebScroll.attach(wv, collapse)\n", ""),
+                         (WIKI, "                ChromeWebScroll.attach(held.view ?: wv, collapse)\n", "")]),
+              # a new Chronos page keeps the hidden chrome the previous one left
+              "wiki-no-restore": dict(dir="ac_cloud-wiki", run=ENGINE, cls="ChronosScrollHide2045Test",
+                  test="another Chronos page opens with the chrome in full",
+                  edits=[(WIKI, "    LaunchedEffect(page.id) { collapse?.restore() }\n", "")]),
+          }
+          leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
+          for path, old, new in leg["edits"]:
+              s = open(path).read()
+              if old not in s: sys.exit("mutation target missing in %s: %r" % (path, old))
+              open(path, "w").write(s.replace(old, new))
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write("WORK_DIR=%s\nUNIT_CMD=%s\nTEST_CLASS=%s\nTEST_NAME=%s\n" % (leg["dir"], leg["run"].format(dir=leg["dir"]), leg["cls"], leg["test"]))
+          PY
+          git diff --stat
+          test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      - name: JVM unit tests (RED expected; the verdict step reads the XML)
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: sh -c "$UNIT_CMD" || true
+      - name: Verdict (KILLED = the named test failed)
+        env:
+          M: ${{ inputs.name }}
+        run: |
+          X="$(find "$WORK_DIR" -path '*/build/*' -path '*test-results*' -name "TEST-*.$TEST_CLASS.xml" | head -1)"
+          [ -n "$X" ] || { echo "::error::LEG ERROR $M: no result for $TEST_CLASS (did not compile or run); not a kill"; exit 1; }
+          python3 -I - "$X" "$TEST_NAME" "$M" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          path, want, leg = sys.argv[1:]
+          cases = {c.get("name"): c for c in ET.parse(path).getroot().iter("testcase")}
+          failed = sorted(n for n, c in cases.items() if c.find("failure") is not None or c.find("error") is not None)
+          print("failed tests:", failed)
+          if want not in cases: print("::error::LEG ERROR %s: the named test did not run: %s" % (leg, want)); sys.exit(1)
+          if want not in failed: print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (leg, want)); sys.exit(1)
+          print("KILLED %s by: %s" % (leg, want))
+          PY
+      - name: Failed tests
+        if: always()
+        run: grep -rl "<failure" --include="TEST-*.xml" "$WORK_DIR" 2>/dev/null | xargs -r grep -h -o 'testcase name="[^"]*"' | head -40 || true

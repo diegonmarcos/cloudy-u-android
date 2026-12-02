@@ -49,6 +49,8 @@ import com.diegonmarcos.cloudwiki.ChronosTree
 import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
+import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
+import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import java.io.ByteArrayInputStream
@@ -67,6 +69,12 @@ private class ChronosWebClient(ctx: Context, private val tree: ChronosTree, priv
         .addPathHandler(Chronos.SERVE_PATH) { path -> serve(path) }
         .build()
     var onRecover: (WebView) -> Unit = {}
+
+    /** #2045 the nav chrome's scroll reporter goes into every loaded page (an inner scroller never moves the WebView's own scrollY). */
+    override fun onPageFinished(view: WebView, url: String?) {
+        super.onPageFinished(view, url)
+        ChromeWebScroll.inject(view)
+    }
 
     private fun serve(path: String): WebResourceResponse? {
         val asset = Chronos.assetFor(path) ?: return null
@@ -142,7 +150,7 @@ private class ChronosWebClient(ctx: Context, private val tree: ChronosTree, priv
 }
 
 /** The live web view (replaced after a renderer crash) and the page last asked of it. */
-private class HeldView { var view: WebView? = null; var loaded: String? = null }
+internal class HeldView { var view: WebView? = null; var loaded: String? = null }
 
 /** The address of [page] on the asset origin (built from parts: the app spells no URL). */
 fun chronosUrl(page: ChronosPage): String =
@@ -186,27 +194,47 @@ fun ChronosSimPage(tree: ChronosTree, page: ChronosPage, onOpen: (String) -> Uni
                 underTopChrome = false,
             )
         }
-        Box(Modifier.weight(1f).fillMaxWidth().testTag(Tags.CHRONOS_WEB)) {
-            AndroidView(
-                factory = { c ->
-                    val client = ChronosWebClient(c, tree) { shown, back ->
-                        canBack = back
-                        // a page reached inside the view is already loaded: the selection follows it without a second load
-                        if (shown != null) { held.loaded = shown.id; open(shown.id) }
-                    }
-                    CloudWeb.create(c, WebProfile.APP_PAGE).also { wv ->
-                        client.onRecover = { fresh -> held.view = fresh }
-                        wv.webViewClient = client
-                        held.view = wv
-                        held.loaded = page.id
-                        wv.loadUrl(chronosUrl(page))
-                    }
-                },
-                // a page picked in the side menu, the title or the tabs: load it once
-                update = { wv -> if (held.loaded != page.id) { held.loaded = page.id; (held.view ?: wv).loadUrl(chronosUrl(page)) } },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        ChronosWeb(tree, page, held, onShown = { shown, back ->
+            canBack = back
+            // a page reached inside the view is already loaded: the selection follows it without a second load
+            if (shown != null) { held.loaded = shown.id; open(shown.id) }
+        }, modifier = Modifier.weight(1f).fillMaxWidth())
+    }
+}
+
+/**
+ * The Chronos page's web view. #2045 its scroll feeds the shell's ONE chrome collapse (the first row, the topic tabs and the bottom nav
+ * hide reading down and come back reading up, as on every other page): libs:bottomnav ChromeWebScroll bridges the WebView (and a
+ * render-process recovery's fresh one) before its first load and on every composition. Never setOnTouchListener /
+ * setOnScrollChangeListener on it: a View keeps ONE of each and the bridge holds them (cloud-android-webview-chrome-guard.py).
+ */
+@Composable
+internal fun ChronosWeb(tree: ChronosTree, page: ChronosPage, held: HeldView, onShown: (ChronosPage?, Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val shownNow by rememberUpdatedState(onShown)
+    val collapse = LocalNavChromeCollapse.current
+    // a page opens with the chrome in full: the collapse is the shell's ONE state, a page left scrolled must not hand its hidden bars on
+    LaunchedEffect(page.id) { collapse?.restore() }
+    Box(modifier.testTag(Tags.CHRONOS_WEB)) {
+        AndroidView(
+            factory = { c ->
+                val client = ChronosWebClient(c, tree) { shown, back -> shownNow(shown, back) }
+                CloudWeb.create(c, WebProfile.APP_PAGE).also { wv ->
+                    client.onRecover = { fresh -> held.view = fresh; ChromeWebScroll.attach(fresh, collapse) }
+                    wv.webViewClient = client
+                    held.view = wv
+                    held.loaded = page.id
+                    // the bridge's JavaScript interface must exist BEFORE the first load: one added later only reaches pages loaded after it
+                    ChromeWebScroll.attach(wv, collapse)
+                    wv.loadUrl(chronosUrl(page))
+                }
+            },
+            // a page picked in the side menu, the title or the tabs: load it once
+            update = { wv ->
+                ChromeWebScroll.attach(held.view ?: wv, collapse)
+                if (held.loaded != page.id) { held.loaded = page.id; (held.view ?: wv).loadUrl(chronosUrl(page)) }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 
