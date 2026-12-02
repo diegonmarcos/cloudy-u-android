@@ -57,7 +57,8 @@ cat > "$WORK/f/good.yml" <<'Y'
 Y
 grep -v 'ref: main' "$WORK/f/good.yml" > "$WORK/f/noref.yml"
 [ -z "$(scan "$WORK/f/good.yml")" ] && ok "fixture: complete vault checkout passes" || fail "fixture: complete vault checkout flagged"
-scan "$WORK/f/noref.yml" | grep -q 'missing ref' && ok "fixture: vault checkout without ref is red" || fail "fixture: missing ref NOT detected"
+# A here-string, not `scan | grep -q`: under pipefail an early match can SIGPIPE scan and read as a miss (#634).
+grep -q 'missing ref' <<<"$(scan "$WORK/f/noref.yml")" && ok "fixture: vault checkout without ref is red" || fail "fixture: missing ref NOT detected"
 
 mapfile -t SRCS < <(grep -rl 'repository: .*vault' "$ROOT/1_cicd/src/cicd" "$ROOT/1_cicd/src/templates" "$ROOT/1_cicd/src/actions" 2>/dev/null)
 [ "${#SRCS[@]}" -gt 0 ] && ok "scan sees ${#SRCS[@]} sources with a vault checkout" || fail "scan found no vault checkout sources (scan blind)"

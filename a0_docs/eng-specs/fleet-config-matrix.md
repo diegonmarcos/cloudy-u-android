@@ -24,7 +24,7 @@ DataStore / Room stores and declared files it cannot move yet.
 | cloud-browser | `com.diegonmarcos.cloudbrowser` | 18 | 0 | 100% |
 | cloud-c3-webserver | `com.diegonmarcos.cloudwebserver` | 9 | 0 | 100% |
 | cloud-media-center | `com.diegonmarcos.cloudmediacenter` | 4 | 0 | 100% |
-| cloud-c3 | `com.diegonmarcos.cloudc3` | 13 | 0 | 100% |
+| cloud-c3 | `com.diegonmarcos.cloudc3` | 14 | 0 | 100% |
 | cloud-calc | `com.diegonmarcos.cloudcalc` | 18 | 0 | 100% |
 | cloud-camera | `cld.camera` | 11 | 0 | 100% |
 | cloud-canvas | `com.diegonmarcos.cloudcanvas` | 11 | 0 | 100% |
@@ -36,13 +36,13 @@ DataStore / Room stores and declared files it cannot move yet.
 | cloud-keyboard | `com.diegonmarcos.cloudkeyboard` | 11 | 0 | 100% |
 | cloud-mail | `com.diegonmarcos.comms.mail` | 13 | 2 | 86% |
 | cloud-matrix | `com.diegonmarcos.comms.matrix` | 4 | 9 | 30% |
-| cloud-me | `com.diegonmarcos.cloudme` | 19 | 1 | 95% |
+| cloud-me | `com.diegonmarcos.cloudme` | 20 | 1 | 95% |
 | cloud-gallery | `com.diegonmarcos.mediacenter` | 7 | 1 | 87% |
 | cloud-myterminal | `com.diegonmarcos.ide` | 10 | 0 | 100% |
 | cloud-nav | `com.diegonmarcos.cloudnav` | 15 | 0 | 100% |
 | cloud-news | `com.diegonmarcos.cloudnews` | 9 | 1 | 90% |
 | cloud-terminal-nix | `cld.termux.nix` | 12 | 7 | 63% |
-| cloud-notes | `com.diegonmarcos.cloudnotes` | 7 | 1 | 87% |
+| cloud-notes | `com.diegonmarcos.cloudnotes` | 8 | 1 | 88% |
 | cloud-office | `com.diegonmarcos.cloudoffice` | 5 | 0 | 100% |
 | cloud-search | `com.diegonmarcos.cloudsearch` | 7 | 4 | 63% |
 | cloud-store | `com.diegonmarcos.cloudstore` | 14 | 0 | 100% |
@@ -58,7 +58,7 @@ DataStore / Room stores and declared files it cannot move yet.
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 5 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **461** | **58** | **88%** |
+| **fleet** | | **464** | **58** | **88%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -126,6 +126,7 @@ Module `aa_cloud-superapp`; libs: lib-adb-grants, lib-adb-readiness, lib-adb-she
 | `mattermost_prefs` | encrypted | config (keys: token→secret) | yes | Mattermost server_url/user_id are account links; token is a credential. |
 | `mattermost_prefs_fallback` | prefs | config (keys: token→secret) | yes | Plain-prefs fallback of mattermost_prefs. |
 | `mesh_intent` | prefs | config | yes | #1120 Cloud Mesh connected mode: `wanted` (true until the owner taps Disconnect, true again on Connect: the supervisor reconnects through network changes, tunnel drops, process death and reboot only while it holds) and the three Start-up conditions `on_boot`, `on_wifi`, `on_mobile` (all on by default). The owner's own choices, so they move with the phone. |
+| `mesh_probes_v2` | prefs | device | no | #2014 SuperApp VPN probes report v2 (AndroidMeshPort probeBaseline): key 'baseline' holds the last tier x layer probe run as JSON, the reference the next run is compared against. A measurement of this phone's own network paths, re-taken on demand, so it does not migrate. |
 | `mesh_supervisor` | prefs | device | no | #1120 The mesh supervisor's working state on THIS phone: retry count and time of the last attempt, since when the mesh has been down, whether the mesh-down alert is raised, and the last sentence the Status page shows. Never migrates. |
 | `mode_prefs` | prefs | config | yes | Admin/apps mode toggle of the shell. |
 | `myhealth_card` | prefs | device | no | SuperApp MyHealth badge: the last face (km with steps, resting HR, sleep, or the named error) and when it was read, shown at once while the card refreshes; a cache re-derived from Health Connect on the new phone, never migrated (#1029). |
@@ -514,6 +515,7 @@ Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-core, lib-
 | `ai_composer` | prefs | config | yes | The shared AI chat's config bar: whether it is collapsed to its one compact chip, one boolean per app (key ai_composer_collapsed.<app>). A user layout choice, so it migrates with the app's settings. |
 | `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
 | `auto_update` | prefs | config (keys: last_check_at→device, last_remote_bytes→device, last_remote_digest→device, unattended_pass→device) | yes | Auto-update toggles (enabled, require_silent/unmetered) are settings; last_check/remote digest/bytes/unattended_pass are state. |
+| `c3_net_viewer` | prefs | config | yes | #1955 Cloud C3 Network pages (NetViewerFragment NetViewerPrefs): the Table or Graph viewer mode chosen on each of the six Network pages, one key per page id. A viewing preference the owner set, so it migrates. |
 | `c3_private` | encrypted | secret | yes | #1454 Cloud C3's private-data source: the GitHub token (github_token) used to read the private identities file, in EncryptedSharedPreferences via libs:crash SafeEncryptedPrefs. A credential: shown masked, migrates through the vault. |
 | `c3_routes_table` | prefs | config | yes | Cloud C3 > Containers > Table: the chosen sort column and direction, the Auth Type and VM filters, the category filter and the search text, as one string under the key 'state'. |
 | `cloud_analytics` | prefs | config (keys: visitor_id→device) | yes | Analytics consent is a user choice; visitor_id is a per-install identity. |
@@ -540,12 +542,13 @@ Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-core, lib-
 | `updater_advisory` | prefs | device | no | Update advisory feed, snooze/shown/fail state per app. |
 | `updater_apk_cache_notes` | prefs | device | no | Notes about cached downloaded APKs. |
 | `updater_superseded_sessions` | prefs | device | no | #1551 PackageInstaller session ids this app abandoned because a newer session for the same package replaced them; their delayed INSTALL_FAILED_ABORTED answer is swallowed at the receiver. Device-local, ephemeral session ids; must not migrate to a new phone. |
+| `vpn_console` | prefs | device | no | #2015 Cloud C3 Network > VPN console (VpnPages VpnFragment): key 'baseline' holds the last probe run of the tier x layer matrix as JSON, the reference the next run is compared against. A measurement of this phone's own network paths, re-taken on demand, so it does not migrate. |
 
 | file | class | doc |
 |---|---|---|
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 13 covered, 0 gaps.
+Coverage: 14 covered, 0 gaps.
 
 ## cloud-calc — `com.diegonmarcos.cloudcalc`
 
@@ -594,7 +597,7 @@ Coverage: 18 covered, 0 gaps.
 
 ## cloud-camera — `cld.camera`
 
-Module `ac_cloud-camera`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-ml-l-image, lib-ml-l-sound, lib-ml-l-vision-mlkit, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-nav-bars.
+Module `ac_cloud-camera`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-ml-l-image, lib-ml-l-image-ocr, lib-ml-l-sound, lib-ml-l-vision-mlkit, lib-pdf, lib-perms, lib-scanner, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -816,7 +819,7 @@ Module `ac_cloud-drive`; libs: lib-ai, lib-analytics, lib-auth, lib-bottomnav, l
 | `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
 | `ai_sessions` | file | config | GAP | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
 | `auto_update` | prefs | config (keys: last_check_at→device, last_remote_bytes→device, last_remote_digest→device, unattended_pass→device) | yes | Auto-update toggles (enabled, require_silent/unmetered) are settings; last_check/remote digest/bytes/unattended_pass are state. |
-| `cloud-drive-pdf-reader` | prefs | config (keys: last:*→device) | yes | PDF reader night-mode and paged-mode toggles are viewing preferences; per-document last page ('last:<source>') is device. |
+| `cloud-drive-pdf-reader` | prefs | config (keys: last:*→device) | yes | PDF reader night-mode and paged-mode toggles are viewing preferences; per-document last page ('last:<source>') is device. #1949 the reader moved to libs:pdf PdfReaderActivityBase; Drive passes this name through prefsName, so the helper file is what is checked. |
 | `cloud-drive-prefs` | prefs | config (keys: mirror.result.*→device, sync.test.*→device) | yes | cloud-drive file sort, hidden, dual-pane, thumbnails, bookmarks and sync rule enables are settings; mirror.result.* and sync.test.* are last-run results. |
 | `cloud-drive-storage-grants` | prefs | device | no | SAF tree URI grant and name for this device's storage; persisted URI permissions do not exist on a new phone. |
 | `cloud-shared-store-migration` | prefs | device | no | cloud-shared-store: whether this install already showed the one-time shared-uid notice (DataMigration). A fact about this install, never carried to a new phone. |
@@ -1026,6 +1029,7 @@ Module `ac_cloud-me`; libs: lib-account-ui, lib-analytics, lib-autofill, lib-bot
 | `llc_user` | prefs | config | yes | Cloud Me > LLC user data (the former Work section), one JSON string under 'data' (collections of typed records): employment contracts, side-hustle income, company assets and portfolio holdings. Your own entries, so they move with the phone; gain, allocation and income totals are derived and never stored. |
 | `location_use_ledger` | prefs | device | no | #1666 libs:perms LocationUse: the last location-class access per call site (API, trigger, time), listed by X-Ray App's Location use section. A record of this install's own accesses; a new phone starts empty, so it never migrates. |
 | `me_perm_walk` | prefs | device | no | Cloud Me Configs > Perms walk: how many times Health Connect was asked (it stops showing its request after two declines) and which special-access settings pages the start-up walk already opened once. Runtime asks live in libs:perms' perm_ask_tracker. The new phone asks afresh, so it never migrates. |
+| `me_repo_views` | prefs | config | yes | #1932 Cloud Me Proj (RepoViewerScreen RepoViewMemory): the last view chosen per repo entry (GH page, README.md, README.html, README.canvas), one key per repo slug. A viewing preference the owner set, so it migrates. |
 | `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
 | `nav_ui` | prefs | config | yes | The user's nav UI choice for this app (Configs > UI): the nav mode, Classic or Clean, and the scroll-hide toggle (a downward scroll hides every bar until an upward one). Written by the shared Configs card (NavUiPrefs, libs:ui-nav-bars NavUiConfigCard); part of the app's settings, so it migrates and backs up with them. The app's declared default is build.json::ui.nav_ui. |
 | `notification_store` | prefs | content | no | Stored in-app notification log (info/warn/error). |
@@ -1050,7 +1054,7 @@ Module `ac_cloud-me`; libs: lib-account-ui, lib-analytics, lib-autofill, lib-bot
 | `filesDir/git-sync/repos.json` | config | Registered repos to sync |
 | `filesDir/git-sync/known_hosts` | device | Pinned git SSH host keys |
 
-Coverage: 19 covered, 1 gaps — file:filesDir/git-sync/repos.json.
+Coverage: 20 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-gallery — `com.diegonmarcos.mediacenter`
 
@@ -1261,6 +1265,7 @@ Module `ac_cloud-notes`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-d
 |---|---|---|---|---|
 | `ai_composer` | prefs | config | yes | The shared AI chat's config bar: whether it is collapsed to its one compact chip, one boolean per app (key ai_composer_collapsed.<app>). A user layout choice, so it migrates with the app's settings. |
 | `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
+| `cloud-notes-pdf-reader` | prefs | config (keys: last:*→device) | yes | #1949 Cloud Notes PDF view (PdfViewActivity over libs:pdf PdfReaderActivityBase): night-mode and paged-mode toggles are viewing preferences; per-document last page ('last:<source>') is device. The name is passed to the shared reader through prefsName, so the helper file is what is checked. |
 | `datastore:auth-sessions` | datastore | secret | GAP | Cloud Notes per-server auth session cookies/tokens. |
 | `datastore:cloud-notes` | datastore | device | no | Cloud Notes generic key/value DataStore written by the web layer via a plugin (caches/state, no Kotlin-defined settings); not a curated config. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
@@ -1283,7 +1288,7 @@ Module `ac_cloud-notes`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-d
 | `filesDir/logs/<date>.log` | device | Rotating logs. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 7 covered, 1 gaps — datastore:auth-sessions.
+Coverage: 8 covered, 1 gaps — datastore:auth-sessions.
 
 ## cloud-office — `com.diegonmarcos.cloudoffice`
 
