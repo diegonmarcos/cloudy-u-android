@@ -1181,11 +1181,9 @@ class DevControlFragment : KitComposeFragment() {
             // no new permission flow — the dialog deep-links to the same
             // settings screen Configs/About → Permissions opens.
             small("Per-app, per-network, per-period data usage — read live from NetworkStatsManager (needs Usage Access).")
-            button("Data Usage", gray = true) {
-                runCatching {
-                    com.diegonmarcos.superapp.datamanager.DataUsageDialog()
-                        .show(parentFragmentManager, com.diegonmarcos.superapp.datamanager.DataUsageDialog.TAG)
-                }
+            // #2032 the Data Usage page is a child page of X-Ray Device now (page:config/data-usage), like Battery stats.
+            button("Data Usage ›", gray = true) {
+                runCatching { com.diegonmarcos.superapp.datausage.DataUsagePageNav.open(requireActivity()) }
             }
         }
 
