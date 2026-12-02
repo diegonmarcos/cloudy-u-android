@@ -39,6 +39,8 @@ class BoardsReport2017ComposeTest : com.diegonmarcos.superapp.ui.KitPageHarness(
     private fun mail(acc: String, f: String, unread: Boolean) = InboxItem(Boards.MAIL_PKG, "Cloud Mail", "s", "p", 1_000L, unread, "t", fleet = true, account = acc, folder = f)
     private fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
     private fun waitFor(text: String, n: Int) = compose.waitUntil(10_000) { count(text) == n }
+    /** The application row sits inside the tappable column that expands it (one merged node): the row itself is found unmerged. */
+    private fun tapApp(pkg: String) { compose.onNodeWithTag(row(BoardReportTags.app(pkg)), useUnmergedTree = true).performClick(); compose.waitForIdle() }
 
     @After fun restore() { DeviceStatusSource.provider = realProvider; BadgeCardData.override = null }
 
@@ -49,7 +51,7 @@ class BoardsReport2017ComposeTest : com.diegonmarcos.superapp.ui.KitPageHarness(
         compose.onNodeWithTag(row(BoardReportTags.TOTAL)).assertExists()
         assertEquals("the total and the app row", 2, count("3 unread, newest 1m ago"))
         compose.onNodeWithTag(row(BoardReportTags.account(Boards.MAIL_PKG, "1"))).assertDoesNotExist()
-        compose.onNodeWithTag(row(BoardReportTags.app(Boards.MAIL_PKG))).performClick()
+        tapApp(Boards.MAIL_PKG)
         compose.onNodeWithTag(row(BoardReportTags.account(Boards.MAIL_PKG, "1"))).assertExists()
         compose.onNodeWithTag(row(BoardReportTags.folder(Boards.MAIL_PKG, "1", "7"))).assertExists()
         compose.onNodeWithText("2 unread, newest 1m ago").assertExists()
@@ -63,18 +65,18 @@ class BoardsReport2017ComposeTest : com.diegonmarcos.superapp.ui.KitPageHarness(
         showKit { UnreadReportView(report, now = 61_000L, limit = 1, mailFromProvider = true) }
         assertEquals("the total and the app row", 2, count("At least 1 unread, newest 1m ago"))
         assertEquals(0, count("1 unread, newest 1m ago"))
-        compose.onNodeWithTag(row(BoardReportTags.app(Boards.MAIL_PKG))).performClick()
+        tapApp(Boards.MAIL_PKG)
         compose.onNodeWithText("Cloud Mail answered its newest 1 messages only: older unread are not counted, so these are minimums.").assertExists()
     }
 
     @Test fun `an app with no account says so, and its folder is the conversation or channel`() {
         val report = UnreadReport.build(listOf(InboxItem("p", "Chat", "s", "p", 1_000L, true, "t", folder = "Family"), InboxItem("q", "Bank", "s", "p", 1_000L, true, "t")))
         showKit { UnreadReportView(report, now = 2_000L) }
-        compose.onNodeWithTag(row(BoardReportTags.app("p"))).performClick()
+        tapApp("p")
         compose.onNodeWithText("This source does not name accounts: its messages are counted together.").assertExists()
         compose.onNodeWithTag(row(BoardReportTags.folder("p", "", "Family"))).assertExists()
         assertEquals(0, count("This source does not give a per-folder count."))
-        compose.onNodeWithTag(row(BoardReportTags.app("q"))).performClick()
+        tapApp("q")
         compose.onNodeWithText("This source does not give a per-folder count.").assertExists()
     }
 

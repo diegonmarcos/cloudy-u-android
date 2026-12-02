@@ -117,7 +117,9 @@ class BoardsTest : KitPageHarness() {
         val boards = Sections.byId("boards")!!
         val panels = boards.stackByPage.values.flatten()
         assertTrue(panels.none { it.kind == "stats" })
-        assertTrue(panels.all { it.rows.isEmpty() })
+        // #2017 the Mobility planner declares its trip MODES as rows (label = the mode, value = its timetable source, empty while none is approved): names, never a figure
+        assertTrue(panels.filter { it.kind != "board_mobility" }.all { it.rows.isEmpty() })
+        assertTrue(panels.filter { it.kind == "board_mobility" }.flatMap { it.rows }.none { r -> (r.label + r.value).any(Char::isDigit) })
         val myPm = boards.stackByPage["my-pm"].orEmpty().map { it.kind }
         assertTrue("board_steps" in myPm && "board_timeline" in myPm)
         assertEquals("board_unread_report", boards.stackByPage["msgs"].orEmpty().first().kind)   // #2017 the report leads; the cards follow
