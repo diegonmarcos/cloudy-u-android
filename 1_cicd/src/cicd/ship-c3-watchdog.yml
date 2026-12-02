@@ -257,6 +257,8 @@ jobs:
       - name: JVM unit tests (fatal on failure)
         working-directory: ${{ github.workspace }}
         env:
+          # libs:watchdog's preBuild fetches the dashboard and tools with `gh release download`: unauthenticated it hits the API rate limit
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BYPASS_NIX: "1"
           VAULT_DIR: ${{ github.workspace }}/.vault
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
