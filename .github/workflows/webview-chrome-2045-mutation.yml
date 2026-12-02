@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore'
         required: true
 permissions:
   contents: read
@@ -27,6 +27,9 @@ jobs:
           ENGINE = "sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit {dir}"
           WIKI = "ac_cloud-wiki/app/src/main/java/com/diegonmarcos/cloudwiki/ui/ChronosPage.kt"
           DRIVE = "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/sync/RepoWebViewer.kt"
+          C3 = "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/WebFrame.kt"
+          # Cloud-C3-WebServer runs its JVM suite through its own build.sh (no build.json tests.unit), as its ship workflow does
+          C3_UNIT = "cd {dir} && ./build.sh unit"
           STORE = "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/GamesPage.kt"
           LEGS = {
               # the Chronos WebView is never attached to the chrome's collapse (the code before #2045)
@@ -60,6 +63,15 @@ jobs:
               "drive-no-restore": dict(dir="ac_cloud-drive", run=ENGINE, cls="RepoWebScrollHide2045Test",
                   test="closing the viewer gives the app its chrome back",
                   edits=[(DRIVE, "            onDispose { collapse?.restore() }\n", "            onDispose { }\n")]),
+              # the frame's WebView is never attached to the chrome's collapse
+              "c3-unbridged": dict(dir="ac_cloud-c3-webserver", run=C3_UNIT, jdk="21", cls="WebFrameScrollHide2045Test",
+                  test="a web frame hides the nav chrome on a downward scroll and shows it on an upward one",
+                  edits=[(C3, "                    ChromeWebScroll.attach(this, collapse)\n", ""),
+                         (C3, "                ChromeWebScroll.attach(handle.view ?: wv, collapse)\n", "")]),
+              # a frame keeps the hidden chrome the previous page left
+              "c3-no-restore": dict(dir="ac_cloud-c3-webserver", run=C3_UNIT, jdk="21", cls="WebFrameScrollHide2045Test",
+                  test="a web frame opens with the chrome in full",
+                  edits=[(C3, "    LaunchedEffect(url) { collapse?.restore() }\n", "")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:
@@ -67,15 +79,15 @@ jobs:
               if old not in s: sys.exit("mutation target missing in %s: %r" % (path, old))
               open(path, "w").write(s.replace(old, new))
           with open(os.environ["GITHUB_ENV"], "a") as env:
-              env.write("WORK_DIR=%s\nUNIT_CMD=%s\nTEST_CLASS=%s\nTEST_NAME=%s\n" % (leg["dir"], leg["run"].format(dir=leg["dir"]), leg["cls"], leg["test"]))
+              env.write("WORK_DIR=%s\nUNIT_CMD=%s\nTEST_CLASS=%s\nTEST_NAME=%s\nJDK=%s\n" % (leg["dir"], leg["run"].format(dir=leg["dir"]), leg["cls"], leg["test"], leg.get("jdk", "17")))
           PY
           git diff --stat
           test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
-      - name: Set up JDK 17
+      - name: Set up JDK (17; the leg's own where its ship uses another)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: ${{ env.JDK }}
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
