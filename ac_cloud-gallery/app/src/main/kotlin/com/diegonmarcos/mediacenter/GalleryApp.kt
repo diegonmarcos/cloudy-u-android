@@ -188,6 +188,8 @@ class GalleryApp : Application(), SingletonSketch.Factory, Configuration.Provide
         }
 
         CloudFetcherRegistryHolder.registry = providerRegistry
+        // #2030 Configs > Cache & Data: the offline pins and the cloud media cache as sections of their own (read only when the page measures)
+        runCatching { com.diegonmarcos.mediacenter.cloud.offline.GalleryCacheDetails.register(this) }
         // Register on-device local capability providers (People). Keyed by a reserved negative
         // config id so it never collides with real cloud account ids. isAvailable() gates on the
         // face model being installed, so it stays hidden until models are present.

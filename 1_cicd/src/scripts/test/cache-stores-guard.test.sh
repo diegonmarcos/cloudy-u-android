@@ -37,7 +37,9 @@ json.dump({"name": "x", "background_network": {"stores": [
 json.dump({"name": "y"}, open(os.path.join(dst, "ac_cloud-y/build.json"), "w"))
 open(os.path.join(dst, "ac_cloud-x/app/src/main/kotlin/x/Stores.kt"), "w").write(
     'val a = File(context.cacheDir, "apks")\nval b = context.getDatabasePath("mail2.db")\nval c = ctx.getDir("tiles", 0)\n'
-    'val d = Room.databaseBuilder(ctx, Db::class.java, "mail.db").build()\n')
+    'val d = Room.databaseBuilder(ctx, Db::class.java, "mail.db").build()\n'
+    # a string after the builder that is not its name (a thread name) is no database
+    'fun warm() { Room.databaseBuilder(ctx, Db::class.java, "mail.db")\n  .build().also { Thread({ it.query() }, "db-warmup").start() } }\n')
 # a folder named only in a test is not the app's store
 os.makedirs(os.path.join(dst, "ac_cloud-x/app/src/test/kotlin/x"))
 open(os.path.join(dst, "ac_cloud-x/app/src/test/kotlin/x/T.kt"), "w").write('val t = File(context.filesDir, "only-in-tests")\n')

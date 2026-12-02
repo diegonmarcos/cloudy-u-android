@@ -338,6 +338,173 @@
       "credits": "Upstream: ReFra / Gallery by IacobIonut01 (github.com/IacobIonut01/ReFra), Apache-2.0. The fleet build adds the timeline, the map and on-device recognition, plus the fleet's update, crash and configs libraries."
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "offline-pins",
+        "label": "Offline pins",
+        "path": "files/cloud_media_pinned",
+        "what": "Cloud photos and videos the user made Available offline: content-addressed .bin files with a .type MIME sidecar (CloudMediaCache pinned tier).",
+        "refetch_cost": "Each pinned original again from its cloud account (MB per photo, more per video).",
+        "invalidation": "Never evicted; removed only when the user unpins the item.",
+        "survives_update": true
+      },
+      {
+        "id": "cloud-media-cache",
+        "label": "Cloud media cache",
+        "path": "cache/cloud_media_cache",
+        "what": "Cloud photos and thumbnails cached on view (CloudMediaCache auto tier).",
+        "refetch_cost": "Each item again when it is viewed (KB per thumbnail, MB per original).",
+        "invalidation": "LRU under the user's size budget; Android may purge it under storage pressure.",
+        "survives_update": true
+      },
+      {
+        "id": "cloud-http-cache",
+        "label": "Cloud HTTP cache",
+        "path": "cache/cloud_http_cache",
+        "what": "The shared OkHttp disk cache of every cloud image and video request (256 MB bound).",
+        "refetch_cost": "Each response again from the cloud server.",
+        "invalidation": "OkHttp LRU at 256 MB; Cloud settings > clear cache; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "zoom-originals",
+        "label": "Zoom originals",
+        "path": "cache/cloud_zoom_originals",
+        "what": "Full-resolution cloud originals fetched for deep zoom.",
+        "refetch_cost": "One original per zoomed photo (MB each).",
+        "invalidation": "Cloud settings > clear cache; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "glide-cache",
+        "label": "Thumbnail cache",
+        "path": "cache/image_manager_disk_cache",
+        "what": "Glide's disk cache of decoded thumbnails of local and cloud media.",
+        "refetch_cost": "CPU only for local media (decoded again); a download for cloud media.",
+        "invalidation": "Glide LRU; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "vaults",
+        "label": "Vaults",
+        "path": "files/*-*-*-*-*",
+        "what": "Encrypted vault folders, one per vault (named by its UUID): the hidden photos and videos themselves.",
+        "refetch_cost": "Not refetchable: the only copy of the hidden media.",
+        "invalidation": "Only when the user removes media from a vault or deletes the vault.",
+        "survives_update": true
+      },
+      {
+        "id": "edit-backups",
+        "label": "Edit backups",
+        "path": "files/edit_backups",
+        "what": "The original of each edited photo, kept so an edit can be reverted.",
+        "refetch_cost": "Not refetchable: the pre-edit original.",
+        "invalidation": "Settings > Edit backups (per backup or all).",
+        "survives_update": true
+      },
+      {
+        "id": "ml-models",
+        "label": "ML models",
+        "path": "files/models",
+        "what": "On-device models (search, faces, cutout) downloaded by ModelDownloadWorker or copied from the APK.",
+        "refetch_cost": "Tens of MB per model group, downloaded again.",
+        "invalidation": "Replaced when a model group updates; removed when the user removes it.",
+        "survives_update": true
+      },
+      {
+        "id": "face-thumbs",
+        "label": "Face thumbnails",
+        "path": "files/face_thumbs",
+        "what": "Cropped face thumbnails of the People index.",
+        "refetch_cost": "CPU: rebuilt by the face indexer.",
+        "invalidation": "Rebuilt with the face index.",
+        "survives_update": true
+      },
+      {
+        "id": "widget-cache",
+        "label": "Widget images",
+        "path": "files/widget_cache",
+        "what": "Bitmaps shown by the home screen widgets.",
+        "refetch_cost": "CPU: decoded again for the widget.",
+        "invalidation": "Replaced at each widget refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "databases",
+        "label": "Media database",
+        "path": "databases/internal_db*",
+        "what": "The encrypted Room database: albums, timeline, vault index, cloud accounts and their item index.",
+        "refetch_cost": "Rebuilt by rescanning local media and resyncing each cloud account; vault indexes are not refetchable.",
+        "invalidation": "Never; migrated across updates.",
+        "survives_update": true
+      },
+      {
+        "id": "datastore",
+        "label": "Settings",
+        "path": "files/datastore",
+        "what": "Encrypted settings (DataStore).",
+        "refetch_cost": "Not refetchable: the user's settings.",
+        "invalidation": "Never.",
+        "survives_update": true
+      },
+      {
+        "id": "metadata-rewrite",
+        "label": "Metadata rewrite journal",
+        "path": "no_backup/metadata-rewrite",
+        "what": "Transactions of a metadata rewrite in progress, recovered at the next start.",
+        "refetch_cost": "None.",
+        "invalidation": "Removed when each transaction completes.",
+        "survives_update": true
+      },
+      {
+        "id": "meta-sidecar",
+        "label": "Decrypted metadata",
+        "path": "cache/meta_sidecar",
+        "what": "Sidecar metadata of decrypted vault items.",
+        "refetch_cost": "CPU: decrypted again.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "temp-files",
+        "label": "Temporary files",
+        "path": "cache/*.*",
+        "what": "Short-lived files: vault streams (vault_stream_*.tmp), cutouts, motion photo videos, shares, backup exports, cast and model copies.",
+        "refetch_cost": "None; each is made again when needed.",
+        "invalidation": "TempVaultCleanupWorker removes old vault streams; Android may purge the rest.",
+        "survives_update": true
+      },
+      {
+        "id": "backup-import",
+        "label": "Backup import",
+        "path": "cache/backup_import_*",
+        "what": "A configuration backup being imported.",
+        "refetch_cost": "None; the import is started again.",
+        "invalidation": "Removed when the import ends.",
+        "survives_update": true
+      },
+      {
+        "id": "netfs-cache",
+        "label": "Network share cache",
+        "path": "cache/netfs_*",
+        "what": "Thumbnails (netfs_thumb_cache) and originals (netfs_orig_cache) read from SMB / WebDAV network shares.",
+        "refetch_cost": "Each item again from the share on the local network.",
+        "invalidation": "Android may purge it; Clear cache empties it.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [

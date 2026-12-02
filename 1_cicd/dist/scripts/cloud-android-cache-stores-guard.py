@@ -37,7 +37,8 @@ PATTERNS = [
     (re.compile(r"File\(\s*" + BASE + r"(?:externalCacheDir|getExternalCacheDir\(\))!*\s*,\s*\"([^\"$]+)\""), "external_cache/"),
     (re.compile(r"\bgetDir\(\s*\"([^\"$/]+)\""), "app_"),
     (re.compile(r"\bgetDatabasePath\(\s*\"([^\"$]+)\""), "databases/"),
-    (re.compile(r"\bdatabaseBuilder\([^;]*?,\s*\"([^\"$]+)\"\s*,?\s*\)", re.S), "databases/"),
+    # the name is the builder's own last argument: no block or statement in between (a thread named "db-warmup" further on is not a database)
+    (re.compile(r"\bdatabaseBuilder\([^;{}]*?,\s*\"([^\"$]+)\"\s*,?\s*\)", re.S), "databases/"),
     (re.compile(r"\bgetExternalFilesDir\(\s*\"([^\"$]+)\""), "external_files/"),
 ]
 
