@@ -51,6 +51,10 @@ class MeshStore(
     val sub = mutableStateMapOf<String, String>()
     /** #1928 The DNS servers Android resolves with now, and when Reachability last ran. */
     var dnsServers by mutableStateOf<List<String>>(emptyList())
+    /** #2014 The device DNS row of the last probes run (the VPN network's resolvers, read when the run started), and the stored all-green baseline. */
+    var proberActiveSet by mutableStateOf<ProbeV2.Item?>(null)
+    var proberVpnDns by mutableStateOf<List<String>?>(null)
+    var probeBaseline by mutableStateOf("")
     var reachAtMs by mutableStateOf(0L)
     /** #1074 Cloudflare WARP / One: what is registered and whether One is waiting on the Zero Trust apply. */
     var cf by mutableStateOf(CfView())
@@ -201,7 +205,41 @@ class MeshStore(
             cf = runCatching { port.cloudflare() }.getOrDefault(cf)
             if (dnsChoices.isEmpty()) dnsChoices = port.dnsChoices()
             dnsServers = port.dnsServers()
+            if (probeBaseline.isBlank()) probeBaseline = port.probeBaseline()
         }
+    }
+
+    // ── #2014 the probes report v2: the same rows, read in the tier x layer model ──
+
+    /** The tier carrying the tunnel now ("" while it is down or the path is unknown). */
+    fun activeTier(): String = if (snapshot?.up == true) ProbeV2.tierOfPath(if (cf.active == decl.cloudflare.one.profileName && cf.active.isNotBlank()) "cloudflare" else transport?.path.orEmpty()) else ""
+
+    /** Every item of the last run: the classified A-F rows, then the device DNS row and the posture row. */
+    fun probeItems(): List<ProbeV2.Item> {
+        val rows = prober
+        if (rows.none { it.done }) return emptyList()
+        return ProbeV2.items(rows, proberActiveSet, ProbeV2.alwaysOn(aoView.on ?: alwaysOn), activeTier())
+    }
+
+    fun probeHeader(): Map<String, String> {
+        val c = snapshot?.cfg
+        return ProbeV2.headerFacts(c?.activeProfile.orEmpty().substringAfterLast('/'), activeTier(), dnsPreset, c?.dnsInEffect.orEmpty(), proberVpnDns, aoView.on ?: alwaysOn, c?.mtu.orEmpty())
+    }
+
+    /** The layered verdict of each declared mesh, from the per-mesh table (not probed until it ran). */
+    fun probeVerdicts(items: List<ProbeV2.Item> = probeItems()): List<Pair<String, ProbeV2.Verdict>> {
+        val fb = ProbeV2.fallbackOk(items)
+        val rows = meshProfile?.rows.orEmpty()
+        return decl.meshes.map { m -> m.label to (rows.firstOrNull { it.target.id == m.id }?.let { ProbeV2.verdict(it, fb) } ?: ProbeV2.Verdict.NOT_PROBED) }
+    }
+
+    /** (when, what moved) against the last all-green run; null when none is stored. */
+    fun probeDiff(): Pair<Long, List<String>>? = ProbeV2.decode(probeBaseline)?.let { (at, facts) -> at to ProbeV2.diff(facts, probeHeader()) }
+
+    fun probeV2Text(): String {
+        val items = probeItems()
+        val d = probeDiff()
+        return ProbeV2.text(items, probeHeader(), probeVerdicts(items), d?.second.orEmpty(), d?.first?.let { MeshFormat.clock(it) }.orEmpty())
     }
 
     /** Whether the ticker should be running: only while the page is resumed, never in the background. */
@@ -432,7 +470,7 @@ class MeshStore(
     private fun clearProbeResults() {
         synchronized(proberLock) {
             meshProfile = null; reach = emptyList(); reachTimes = emptyMap(); reachAtMs = 0L
-            probes = emptyList(); probesAtMs = 0L; prober = emptyList(); proberAtMs = 0L
+            probes = emptyList(); probesAtMs = 0L; prober = emptyList(); proberAtMs = 0L; proberActiveSet = null; proberVpnDns = null
             probesPending = ladderIds()
         }
     }
@@ -480,6 +518,12 @@ class MeshStore(
         synchronized(proberLock) { prober = specs.map { MeshProber.queued(it, ctx) }; proberAtMs = clock(); probing++ }
         probeRun(Runnable {
             try {
+                // #2014 the device DNS row: what Android holds for the VPN network, read on this worker before the probes go out
+                val vpnDns = runCatching { port.vpnDnsServers() }.getOrNull()
+                if (proberEpoch.get() == epoch) {
+                    proberVpnDns = vpnDns
+                    proberActiveSet = ProbeV2.activeSet(ctx.up, vpnDns, ipLiterals(snapshot?.cfg?.dns.orEmpty()))
+                }
                 MeshProber.run(specs, ctx, meshIo, {
                     runLadder()
                 }, pd.timeoutMs, pd.parallel, clock, { proberEpoch.get() != epoch }) { row ->
@@ -491,6 +535,14 @@ class MeshStore(
                     journal.add(LogEvent(clock(), "probe", "prober: " + MeshProber.GROUPS.joinToString(" · ") { "${MeshProber.LETTERS[it]} ${MeshProber.groupLine(rows, it)}" }))
                     journalRev++
                     notice = "prober: ${rows.count { it.ok == true }} of ${rows.size} pass"
+                    // #2014 a finished run with no red row is the new baseline the next runs are compared against
+                    val items = probeItems()
+                    journal.add(LogEvent(clock(), "probe", "probes v2: ${ProbeV2.tally(items)} · ${ProbeV2.causesLine(ProbeV2.causes(items))}")); journalRev++
+                    if (rows.all { it.done } && ProbeV2.allGreen(items)) {
+                        val json = ProbeV2.encode(probeHeader(), clock())
+                        runCatching { port.setProbeBaseline(json) }
+                        probeBaseline = json
+                    }
                 }
             } catch (t: Throwable) {
                 notice = "prober failed: ${t.message ?: t.javaClass.simpleName}"
@@ -503,7 +555,7 @@ class MeshStore(
     fun cancelProber() { proberEpoch.incrementAndGet() }
 
     /** #1153 The whole Status page as text (Copy all / Export all); #1797 adds the per-mesh table and the profile. */
-    fun reportText(): String = MeshReport.build(snapshot, dnsPreset, provider, transport, probes, reach, journal.list(), clock(), profile = meshProfile, prober = prober,
+    fun reportText(): String = MeshReport.build(snapshot, dnsPreset, provider, transport, probes, reach, journal.list(), clock(), profile = meshProfile, prober = prober, probesV2 = probeV2Text(),
         dnsServers = dnsServers, routeLines = MeshReport.routeLines(snapshot?.cfg?.peers.orEmpty(), decl.nat64Marker))
 
     /** The Cloud preset after the owner confirmed replacing their settings. */

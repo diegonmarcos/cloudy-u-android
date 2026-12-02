@@ -141,7 +141,7 @@ class MeshProbesMove1998Test : KitPageHarness() {
     @Test fun `every row of the previous Status page is still on exactly one subpage, and the parity of the moved rows holds in the declaration`() {
         val rows = decl.sections.associate { it.id to it.rows }
         assertEquals(listOf("summary", "state", "vpn", "export"), rows.getValue("overview"))
-        assertEquals(listOf("lights", "meshes", "fallbacks", "profiler", "reachability", "prober", "log"), rows.getValue("probes"))
+        assertEquals(listOf("lights", "meshes", "fallbacks", "profiler", "reachability", "probes_report", "prober", "log"), rows.getValue("probes"))   // #2014 the v2 report joined, above the legacy prober
         val all = rows.values.flatten()
         for (r in listOf("lights", "meshes", "transport", "reachability", "prober", "profiler")) assertEquals("row $r", 1, all.count { it == r })
         assertTrue("MeshStatusSections1900Test.PREVIOUS_ROWS all placed", MeshStatusSections1900Test.PREVIOUS_ROWS.all { it in all })

@@ -749,4 +749,29 @@
     <!-- #2018 Phone > Smart Folders: a ranked folder whose source cannot be read says why -->
     <string name="smart_folder_needs_usage_access">Needs Usage Access (Configs > Perms). Nothing is listed until it is granted.</string>
     <string name="smart_folder_needs_android_10">Android gives this figure from Android 10 on. Nothing is listed on this phone.</string>
+    <!-- #2014 VPN > Status > Probes: the probes report v2 (tier x layer) -->
+    <string name="mesh_row_probes_report">Probes report (tier × layer)</string>
+    <string name="mesh_row_probes_report_empty">Not run yet: Run all probes below fills this report. The A-F list under it is the same probes in their previous grouping.</string>
+    <string name="mesh_row_probes_report_no_baseline">Since last OK: no all-green run recorded yet</string>
+    <string name="mesh_row_probes_report_same">Since last OK: nothing moved</string>
+    <string name="mesh_row_probes_report_moved">Since last OK</string>
+    <string name="mesh_row_probes_report_legacy">The A-F list below is the legacy view of these same probes: every row above that came from it names it.</string>
+    <string name="mesh_cause_device_dns">Android holds a resolver that is not the fleet\'s for the VPN, so mesh names fail while the tunnel is up. Reconnect to apply the fleet-only list; if it stays, pick the DNS preset again (Profile &gt; DNS).</string>
+    <string name="mesh_cause_no_relay_key">No relay key is stored, so the WSS-443 fallback (tier 2) cannot start. Add the relay key in Profile &gt; DNS and transport.</string>
+    <string name="mesh_layer_l0">L0 underlay</string>
+    <string name="mesh_layer_l1">L1 transport</string>
+    <string name="mesh_layer_l2">L2 session</string>
+    <string name="mesh_layer_l3">L3 routing</string>
+    <string name="mesh_layer_l4">L4 DNS</string>
+    <string name="mesh_layer_l5">L5 service</string>
+    <string name="mesh_layer_l6">L6 trust</string>
+    <string name="mesh_layer_posture">Posture</string>
+    <string name="mesh_layer_device_dns">Device DNS</string>
+    <string name="mesh_pv2fact_profile">Profile</string>
+    <string name="mesh_pv2fact_active_tier">Active tier</string>
+    <string name="mesh_pv2fact_dns_configured">DNS configured</string>
+    <string name="mesh_pv2fact_dns_in_effect">DNS in effect</string>
+    <string name="mesh_pv2fact_vpn_resolvers">VPN resolvers</string>
+    <string name="mesh_pv2fact_always_on">Always-on</string>
+    <string name="mesh_pv2fact_tunnel_mtu">Tunnel MTU</string>
 </resources>

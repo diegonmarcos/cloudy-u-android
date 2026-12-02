@@ -178,6 +178,8 @@ private fun StatusRow(id: String, store: MeshStore, s: MeshSnapshot) {
         "meshes" -> MeshTableRow(store, tag)
         "peers" -> MeshPeersRow(store, s, tag)
         "profiler" -> MeshProfilerRow(store, tag)
+        // #2014 the probes report v2 (tier x layer), above the legacy A-F view it is computed from
+        "probes_report" -> MeshProbeV2Row(store, tag)
         "prober" -> MeshProberRow(store, tag)
         "log" -> MeshStatusLogRow(store, tag)
         else -> MText(stringResource(R.string.mesh_row_unknown, id), Modifier.testTag(tag), size = MeshDensity.T_META, muted = true)

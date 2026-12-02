@@ -137,6 +137,15 @@ class AndroidMeshPort(context: Context) : MeshPort {
         val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
         cm.getLinkProperties(cm.activeNetwork)?.dnsServers?.mapNotNull { it.hostAddress }.orEmpty()
     }.getOrDefault(emptyList())
+    /** #2014 The VPN network's own link properties: the set Android resolves with for traffic inside the tunnel. */
+    override fun vpnDnsServers(): List<String>? = runCatching {
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        @Suppress("DEPRECATION")
+        val vpn = cm.allNetworks.firstOrNull { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true }
+        vpn?.let { cm.getLinkProperties(it) }?.dnsServers?.mapNotNull { it.hostAddress }
+    }.getOrNull()
+    override fun probeBaseline(): String = ctx.getSharedPreferences("mesh_probes_v2", android.content.Context.MODE_PRIVATE).getString("baseline", "").orEmpty()
+    override fun setProbeBaseline(json: String) { ctx.getSharedPreferences("mesh_probes_v2", android.content.Context.MODE_PRIVATE).edit().putString("baseline", json).apply() }
     override fun consentIntent(): Intent? = runCatching { backend.consentIntent() }.getOrNull()
 
     // ── tunnel state ──

@@ -637,4 +637,29 @@
     <!-- #2018 Phone > Smart Folders: a ranked folder whose source cannot be read says why -->
     <string name="smart_folder_needs_usage_access">Necesita Acceso de uso (Configs > Perms). No se lista nada hasta concederlo.</string>
     <string name="smart_folder_needs_android_10">Android da este dato a partir de Android 10. En este teléfono no se lista nada.</string>
+    <!-- #2014 VPN > Status > Probes: the probes report v2 (tier x layer) -->
+    <string name="mesh_row_probes_report">Informe de sondas (nivel × capa)</string>
+    <string name="mesh_row_probes_report_empty">Aún no se ha ejecutado: Ejecutar todas las sondas, abajo, rellena este informe. La lista A-F de debajo son las mismas sondas en su agrupación anterior.</string>
+    <string name="mesh_row_probes_report_no_baseline">Desde el último OK: aún no hay ninguna ejecución totalmente verde</string>
+    <string name="mesh_row_probes_report_same">Desde el último OK: nada ha cambiado</string>
+    <string name="mesh_row_probes_report_moved">Desde el último OK</string>
+    <string name="mesh_row_probes_report_legacy">La lista A-F de abajo es la vista anterior de estas mismas sondas: cada fila de arriba que viene de ella la nombra.</string>
+    <string name="mesh_cause_device_dns">Android mantiene para la VPN un resolvedor que no es de la flota, así que los nombres de la malla fallan con el túnel activo. Reconecta para aplicar la lista solo-flota; si sigue, elige de nuevo el preajuste de DNS (Perfil &gt; DNS).</string>
+    <string name="mesh_cause_no_relay_key">No hay clave de relay guardada, así que la alternativa WSS-443 (nivel 2) no puede arrancar. Añade la clave de relay en Perfil &gt; DNS y transporte.</string>
+    <string name="mesh_layer_l0">L0 red base</string>
+    <string name="mesh_layer_l1">L1 transporte</string>
+    <string name="mesh_layer_l2">L2 sesión</string>
+    <string name="mesh_layer_l3">L3 rutas</string>
+    <string name="mesh_layer_l4">L4 DNS</string>
+    <string name="mesh_layer_l5">L5 servicio</string>
+    <string name="mesh_layer_l6">L6 confianza</string>
+    <string name="mesh_layer_posture">Postura</string>
+    <string name="mesh_layer_device_dns">DNS del dispositivo</string>
+    <string name="mesh_pv2fact_profile">Perfil</string>
+    <string name="mesh_pv2fact_active_tier">Nivel activo</string>
+    <string name="mesh_pv2fact_dns_configured">DNS configurado</string>
+    <string name="mesh_pv2fact_dns_in_effect">DNS en vigor</string>
+    <string name="mesh_pv2fact_vpn_resolvers">Resolvedores de la VPN</string>
+    <string name="mesh_pv2fact_always_on">Siempre activa</string>
+    <string name="mesh_pv2fact_tunnel_mtu">MTU del túnel</string>
 </resources>

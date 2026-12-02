@@ -41,6 +41,11 @@ interface MeshPort {
     fun supervisorNote(): String
     /** #1928 The DNS servers Android resolves with now (the active network's; the tunnel's while it is up); empty when unknown. */
     fun dnsServers(): List<String> = emptyList()
+    /** #2014 The resolvers Android holds for the VPN network itself (its link properties), whatever network is the active one; null = Android gave none for a VPN network. */
+    fun vpnDnsServers(): List<String>? = null
+    /** #2014 The header facts of the last probes run with no red row (ProbeV2.encode), kept across restarts; "" = none yet. */
+    fun probeBaseline(): String = ""
+    fun setProbeBaseline(json: String) {}
 
     // ── tunnel state (WgState.backend.setState) ──
     fun connect(): String

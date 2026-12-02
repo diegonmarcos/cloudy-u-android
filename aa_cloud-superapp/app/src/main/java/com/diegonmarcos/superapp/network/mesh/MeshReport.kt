@@ -52,6 +52,8 @@ object MeshReport {
         /** #1928 The DNS servers Android actually resolves with (the active network's), and the route table's lines. */
         dnsServers: List<String> = emptyList(),
         routeLines: List<String> = emptyList(),
+        /** #2014 The probes report v2 (header, verdicts, root causes, matrix, every row by tier and layer); blank = not run. */
+        probesV2: String = "",
     ): String {
         val out = StringBuilder()
         fun line(t: String = "") { out.append(t).append('\n') }
@@ -92,6 +94,9 @@ object MeshReport {
         // #1900 the Prober matrix: route profile, probe result and status of every row, groups A..F
         line("== Prober")
         line(MeshProber.text(prober))
+        // #2014 the same probes in the tier x layer model (added beside the A-F matrix above, which is kept)
+        line("== Probes v2")
+        line(probesV2.ifBlank { "(not run)" })
         line("== Log (${journal.size})")
         for (e in journal) line("${MeshFormat.clock(e.atMs, tz)} ${MeshJournal.levelOf(e.kind).uppercase().padEnd(5)} ${e.kind.padEnd(9)} ${e.text}")
         return redact(out.toString().trimEnd())

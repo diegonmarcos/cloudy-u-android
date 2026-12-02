@@ -186,7 +186,9 @@ object FleetDns {
      * own servers apply while the mesh is down ([meshDownServers]). Mirror with no fleet resolver
      * stays empty (Android's own); a private preset with none still throws.
      */
-    fun vpnServers(d: Decl, presetId: String?, fallbacks: List<String>, fleetResolvers: List<String>, meshHealthy: Boolean = true, publicDns: Boolean = false): List<String> {
+    fun vpnServers(d: Decl, presetId: String?, fallbacks: List<String>, fleetResolvers: List<String>, meshHealthy: Boolean = true, publicDns: Boolean = false,
+                   /** #2014 The profile's AllowedIPs carry a mesh CIDR: a Public preset then carries the fleet resolvers too (see [meshRouted]). */
+                   meshRouted: Boolean = false): List<String> {
         // #1979 failover: the hub resolver is unreachable, so the system list is the public resolvers (mesh names still go through the bridge to the fleet resolver)
         if (publicDns && d.publicResolvers.isNotEmpty()) return d.publicResolvers.distinct()
         val own = presetServers(d, presetId, fallbacks, fleetResolvers) // validates the kind; a private preset with no fleet resolver throws
@@ -194,7 +196,10 @@ object FleetDns {
         // SERVFAIL for every name while 1.1.1.1 / 8.8.8.8 were reachable inside the VPN). A Private preset carries the fleet
         // resolvers while they are healthy and its fallbacks (the mesh-down list) once they are not.
         return when (effective(d, presetId).kind) {
-            KIND_PUBLIC -> own
+            // #2014 A profile that routes a mesh CIDR FORCES fleet-only DNS while the hub resolver is healthy: with a public resolver in
+            // the VPN's set Android asks it, and its NXDOMAIN for a mesh name is final (the tunnel is up and every mesh name fails).
+            // The hub resolver forwards public names, so nothing public is lost; unhealthy, the #1924 list (public only) stands.
+            KIND_PUBLIC -> if (meshRouted && meshHealthy && fleetResolvers.isNotEmpty()) fleetResolvers else own
             KIND_PRIVATE -> if (meshHealthy) fleetResolvers else meshDownServers(d, presetId, fallbacks, fleetResolvers)
             else -> if (fleetResolvers.isNotEmpty()) fleetResolvers else own
         }.distinct()
@@ -279,7 +284,8 @@ object FleetDns {
     /** Re-apply the tunnel config when the preset's advertised DNS differs between healthy and unhealthy. */
     private fun reapplyVpnDns(ctx: Context) {
         val p = Prefs(ctx); val fleet = fleetResolvers(ctx)
-        val a = runCatching { vpnServers(decl, p.preset, p.fallbacks, fleet, true) to vpnServers(decl, p.preset, p.fallbacks, fleet, false) }.getOrNull() ?: return
+        val routed = meshRouted(ctx)
+        val a = runCatching { vpnServers(decl, p.preset, p.fallbacks, fleet, true, meshRouted = routed) to vpnServers(decl, p.preset, p.fallbacks, fleet, false, meshRouted = routed) }.getOrNull() ?: return
         if (a.first == a.second || !meshUp(ctx)) return
         runCatching { WgState.backend(ctx).setState(WgState.tunnel, Tunnel.State.UP, WgState.prefs(ctx).toTunnelConfig()) }
             .onFailure { android.util.Log.w("FleetDns", "re-apply after mesh health change failed", it) }
@@ -425,8 +431,24 @@ object FleetDns {
     /** What the tunnel carries right now for this phone's choice. */
     fun vpnServers(ctx: Context, fleetDnsCsv: String): List<String> {
         val p = Prefs(ctx)
-        return vpnServers(decl, p.preset, p.fallbacks, splitServers(fleetDnsCsv), health.healthy, failover.publicMode)
+        return vpnServers(decl, p.preset, p.fallbacks, splitServers(fleetDnsCsv), health.healthy, failover.publicMode, meshRouted(ctx))
     }
+
+    /**
+     * #2014 Pure: whether [allowedIps] (every peer's, of the profile) carry one of the declared [meshCidrs], either way round:
+     * a route that holds the mesh (0.0.0.0/0, the mesh /16) or one inside it (a single hub /32). An exit profile that routes no
+     * mesh address is the only one where a Public preset stays public.
+     */
+    fun meshRouted(allowedIps: List<String>, meshCidrs: List<String>): Boolean = meshCidrs.filter { it.isNotBlank() }.any { m ->
+        allowedIps.any { a -> com.diegonmarcos.superapp.fleetxray.mesh.C3MeshProbe.covers(a, m) || com.diegonmarcos.superapp.fleetxray.mesh.C3MeshProbe.covers(m, a) }
+    }
+
+    /** #2014 [meshRouted] for the stored profile and the declared meshes (build.json ui.mesh_page.meshes). False when either cannot be read. */
+    fun meshRouted(ctx: Context): Boolean = runCatching {
+        val allowed = WgState.prefs(ctx).peers().flatMap { splitServers(it.allowedIps) }
+        val meshes = com.diegonmarcos.superapp.network.mesh.MeshDecl.baked.meshes.flatMap { listOf(it.cidr, it.cidr6) }
+        meshRouted(allowed, meshes)
+    }.getOrDefault(false)
 
     /**
      * #751 Hand the engine what to carry while Cloud Mesh is down: the explicit
@@ -486,8 +508,9 @@ object FleetDns {
      * once showed the engine's state here and so called a preset that could
      * not start "Android's own (mirror)" while the radio said Public open.
      */
-    fun promised(d: Decl, presetId: String?, fallbacks: List<String>, chosen: Boolean, fleet: List<String>, meshUp: Boolean, meshHealthy: Boolean = true, publicDns: Boolean = false): List<String> = when {
-        meshUp -> vpnServers(d, presetId, fallbacks, fleet, meshHealthy, publicDns)
+    fun promised(d: Decl, presetId: String?, fallbacks: List<String>, chosen: Boolean, fleet: List<String>, meshUp: Boolean, meshHealthy: Boolean = true, publicDns: Boolean = false,
+                 meshRouted: Boolean = false): List<String> = when {
+        meshUp -> vpnServers(d, presetId, fallbacks, fleet, meshHealthy, publicDns, meshRouted)
         chosen -> meshDownServers(d, presetId, fallbacks, fleet)
         else -> emptyList()
     }
@@ -511,12 +534,13 @@ object FleetDns {
     fun verdict(
         d: Decl, presetId: String?, fallbacks: List<String>, chosen: Boolean, fleet: List<String>,
         meshUp: Boolean, idle: String, android: AndroidDns, engine: String, meshHealthy: Boolean = true, publicDns: Boolean = false,
+        meshRouted: Boolean = false,
     ): Verdict {
         val p = effective(d, presetId)
         val actual = android.activeServers
         val needsConsent = !meshUp && chosen && p.kind != KIND_MIRROR &&
             idle.contains(BackendException.Reason.VPN_NOT_AUTHORIZED.name)
-        val want = runCatching { promised(d, presetId, fallbacks, chosen, fleet, meshUp, meshHealthy, publicDns) }.getOrElse {
+        val want = runCatching { promised(d, presetId, fallbacks, chosen, fleet, meshUp, meshHealthy, publicDns, meshRouted) }.getOrElse {
             return Verdict(false, needsConsent, emptyList(), actual, "${p.label} cannot be applied: ${it.message}")
         }
         val now = actual.joinToString(", ").ifEmpty { "none" }
@@ -586,7 +610,7 @@ object FleetDns {
         val up = meshUp(ctx)
         val idle = WgState.backend(ctx).idleStatus()
         val a = readAndroid(ctx)
-        return Live(up, idle, a, verdict(decl, p.preset, p.fallbacks, p.chosen, fleetResolvers(ctx), up, idle, a, engineLabel(ctx), health.healthy, failover.publicMode))
+        return Live(up, idle, a, verdict(decl, p.preset, p.fallbacks, p.chosen, fleetResolvers(ctx), up, idle, a, engineLabel(ctx), health.healthy, failover.publicMode, meshRouted(ctx)))
     }
 
     /** Dedupe key of the one alert this raises: re-raising replaces it, a good verdict withdraws it. */

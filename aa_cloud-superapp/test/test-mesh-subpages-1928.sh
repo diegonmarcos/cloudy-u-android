@@ -19,7 +19,7 @@ KT = {n: open(MESH + n).read() for n in ('MeshStore.kt', 'MeshPort.kt', 'Android
 bj0 = json.load(open(A + 'build.json'))
 mp = lambda bj: bj['ui']['mesh_page']
 subs = lambda m: [s for t in m['tabs'] for s in t.get('subpages', [])]
-HEAD = ['Tunnel', 'Interface', 'DNS', 'Transport', 'Peers', 'Traffic', 'Routes', 'Meshes', 'Reachability', 'Prober', 'Log']
+HEAD = ['Tunnel', 'Interface', 'DNS', 'Transport', 'Peers', 'Traffic', 'Routes', 'Meshes', 'Reachability', 'Prober', 'Probes v2', 'Log']
 PROFILE = {'profiles': ['provider', 'profile_select', 'profile_diff'],
  'import_export': ['profile_import_clipboard', 'profile_import_vault', 'conf_import', 'profile_export_text', 'profile_export_qr', 'profile_export_folder', 'conf_export'],
  'tunnel': ['tunnel_name', 'address', 'listen_port', 'private_key', 'generate_key', 'mtu', 'keepalive'],
