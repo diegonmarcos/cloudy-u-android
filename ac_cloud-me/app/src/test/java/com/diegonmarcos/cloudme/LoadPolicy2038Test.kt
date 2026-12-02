@@ -70,7 +70,7 @@ class LoadPolicy2038Test {
         assertFalse(LoadPolicy.Choice().withPage("a", LoadPolicy.Mode.LAZY).lazy("b"))
     }
 
-    @Test fun `the choice is kept in a file and read back; a missing or broken file is the default, Prefetch on Wi-Fi`() {
+    @Test fun `the choice is kept in a file and read back - a missing or broken file is the default, Prefetch on Wi-Fi`() {
         val f = File(tmp.newFolder(), LoadPolicy.FILE)
         assertEquals(LoadPolicy.Choice(), LoadPolicy.read(f))
         val c = LoadPolicy.Choice(LoadPolicy.Mode.LAZY, mapOf("lt-qrcode" to LoadPolicy.Mode.PREFETCH, "ig2" to LoadPolicy.Mode.LAZY))
