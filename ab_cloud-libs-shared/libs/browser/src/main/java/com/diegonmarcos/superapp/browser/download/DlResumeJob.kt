@@ -65,10 +65,8 @@ class DlResumeJob : JobService() {
         fun schedule(ctx: Context, policy: DlPolicy, delayMs: Long) {
             if (inJob) return
             val js = ctx.getSystemService(JobScheduler::class.java) ?: return
-            val net = when {
-                policy.wifiOnly || !policy.allowMetered -> JobInfo.NETWORK_TYPE_UNMETERED
-                else -> JobInfo.NETWORK_TYPE_ANY
-            }
+            val jobs = runCatching { DlQueue.get(ctx).all() }.getOrDefault(emptyList())
+            val net = if (needsUnmetered(policy, jobs)) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
             val info = JobInfo.Builder(JOB_ID, ComponentName(ctx, DlResumeJob::class.java))
                 .setRequiredNetworkType(net)
                 .setMinimumLatency(delayMs.coerceAtLeast(0))
@@ -77,6 +75,25 @@ class DlResumeJob : JobService() {
                 .build()
             runCatching { js.schedule(info) }
         }
+
+        /**
+         * #2039 (audit #2029 B3) an UNATTENDED resume (this job: after process death, a reboot, an app update, the time limit)
+         * may finish on mobile data only what is small. Above this many bytes still to fetch, or of an unknown size, or a torrent,
+         * the job waits for an unmetered network; the user can still resume it by hand on any network the policy allows.
+         */
+        const val UNATTENDED_METERED_MAX_BYTES = 50L * 1024 * 1024
+
+        /** Pure. True when an unattended resume of [job] must wait for an unmetered network. */
+        fun bigForMetered(job: DlJob): Boolean = job.state.active &&
+            (job.kind == DlJob.KIND_TORRENT || job.total <= 0 || job.total - job.downloaded > UNATTENDED_METERED_MAX_BYTES)
+
+        /** Pure. Whether [pump][DlQueue.pump] may start [job]: always when the user added or resumed it in this process
+         *  ([userStarted]) or the network is unmetered; on a [metered] network otherwise only when it is not [bigForMetered]. */
+        fun mayStartUnattended(job: DlJob, userStarted: Boolean, metered: Boolean): Boolean = userStarted || !metered || !bigForMetered(job)
+
+        /** Pure. The job's network: unmetered when the policy says so, or when any unfinished download is [bigForMetered]. */
+        fun needsUnmetered(policy: DlPolicy, jobs: List<DlJob>): Boolean =
+            policy.wifiOnly || !policy.allowMetered || jobs.any(::bigForMetered)
 
         fun available(ctx: Context): Boolean = DlService.available(ctx)
     }

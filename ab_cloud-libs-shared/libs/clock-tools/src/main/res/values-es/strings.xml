@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- libs:clock-tools: Spanish for the #2036 strings (the ringing alarm's card, the snoozed card, the full-screen alert and its grants). -->
+<resources>
+    <string name="clock_channel_ring_doc">Una alarma que suena o un temporizador terminado: aparece como aviso, queda en el panel y se abre a pantalla completa sobre la pantalla de bloqueo.</string>
+    <string name="clock_channel_snoozed">Alarmas pospuestas</string>
+    <string name="clock_ringing_since">Suena desde las %1$s</string>
+    <string name="clock_snooze_plus">+%1$d min</string>
+    <plurals name="clock_snoozes_left">
+        <item quantity="one">Queda %1$d aplazamiento</item>
+        <item quantity="other">Quedan %1$d aplazamientos</item>
+    </plurals>
+    <string name="clock_snoozes_none">Sin aplazamientos</string>
+    <string name="clock_snoozes_unlimited">Aplazamientos ilimitados</string>
+    <string name="clock_snoozed_card">Pospuesta hasta las %1$s</string>
+    <string name="clock_ring_now">Sonar ahora</string>
+    <string name="clock_full_screen_row">Alerta a pantalla completa</string>
+    <string name="clock_full_screen_row_on">Se abre sobre la pantalla de bloqueo y enciende la pantalla</string>
+    <string name="clock_full_screen_row_off">Solo la tarjeta</string>
+    <string name="clock_notifications_off">Las notificaciones de esta app están desactivadas: una alarma suena pero no puede mostrar su tarjeta ni la alerta a pantalla completa.</string>
+    <string name="clock_channel_off">Las notificaciones de alarma de esta app están desactivadas: una alarma no puede mostrar su tarjeta ni la alerta a pantalla completa.</string>
+    <string name="clock_channel_quiet">Las notificaciones de alarma de esta app están en silencio: una alarma queda en el panel y no aparece como aviso.</string>
+    <string name="clock_full_screen_ask_title">¿Mostrar las alarmas a pantalla completa?</string>
+    <string name="clock_full_screen_ask_text">Este teléfono necesita el acceso de notificaciones a pantalla completa para que una alarma se abra sobre la pantalla de bloqueo. Sin él, la alarma aparece igualmente como tarjeta con Parar y Posponer.</string>
+    <string name="clock_not_now">Ahora no</string>
+    <string name="clock_alert_status">Cuando suena una alarma: %1$s</string>
+    <string name="clock_alert_full_screen">tarjeta y alerta a pantalla completa</string>
+    <string name="clock_alert_heads_up">solo tarjeta emergente</string>
+    <string name="clock_alert_shade">solo tarjeta silenciosa en el panel</string>
+    <string name="clock_alert_nothing">solo sonido, nada en pantalla</string>
+</resources>

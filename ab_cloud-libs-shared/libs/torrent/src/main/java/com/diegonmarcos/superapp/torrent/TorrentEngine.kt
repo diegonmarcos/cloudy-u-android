@@ -12,7 +12,18 @@ import java.io.File
  *   save path    [TorrentSettings.saveDir] for new torrents, or `saveDir` per add
  *   seeding      per torrent ([setSeeding]) and by policy ([TorrentSettings.seedAfterComplete], [TorrentSettings.seedRatioLimit])
  *
- * It owns the list (persisted through [TorrentStore], re-added to the session on [start]) and the finished-torrent policy;
+ * #2039 WHEN THE SESSION RUNS. Never on its own:
+ *   - a process start opens nothing. Every torrent that was running when the last process ended is loaded PAUSED ([loadOnce]),
+ *     so it moves again only when the user resumes it;
+ *   - the session opens only for a torrent the user has added or resumed, and only while the active network is
+ *     [NetClass.UNMETERED] ([network], read through [networkProbe] on every call). On any other network the session is CLOSED
+ *     (no socket at all) and those torrents are [TorrentStatus.held]; it reopens when the network is unmetered again;
+ *   - the session closes as soon as no torrent is meant to run (all paused, or finished and not seeding);
+ *   - seeding is off unless the user turns it on ([TorrentSettings.seedAfterComplete] or a torrent's own switch) and then stops at
+ *     the ratio limit or the time limit, whichever comes first;
+ *   - every byte the session moves is counted into [bytes], split by the kind of network it moved on.
+ *
+ * It owns the list (persisted through [TorrentStore], re-added to the session when it opens) and the finished-torrent policy;
  * the session itself is a [TorrentBackend]. A session that cannot start (libtorrent missing on the device, no storage) is
  * [EngineState.Unavailable] with a reason, and every call answers with that reason instead of throwing.
  */
@@ -23,6 +34,8 @@ class TorrentEngine(
     /** Where a copy of each added .torrent is kept so the torrent can be re-added on the next launch. */
     private val keepDir: File,
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /** #2039 where the byte counters are kept between launches. */
+    private val ledger: ByteLedger = MemoryLedger(),
 ) {
     @Volatile var state: EngineState = EngineState.Stopped
         private set
@@ -33,21 +46,121 @@ class TorrentEngine(
     private val totals = HashMap<String, Long>()
     private var loaded = false
 
-    /** Called after a torrent is added or resumed (a download may have begun): the host starts its download service here. Never throws into the engine. */
+    // ── #2039 the network rule ───────────────────────────────────────────────
+
+    /** The network the engine believes it is on. FAIL CLOSED: until a host says otherwise it is not unmetered and nothing may run. */
+    @Volatile var network: NetClass = NetClass.METERED
+        private set
+    /** Reads the phone's active network; asked on every engine call so a change is seen within one poll. Null = only [setNetwork] moves it. */
+    @Volatile var networkProbe: (() -> NetClass)? = null
+    /** True only on an unmetered network: the one condition under which the session may be open. */
+    val allowed: Boolean get() = network == NetClass.UNMETERED
+
+    /** A torrent that is meant to transfer: not paused, and either unfinished or finished with seeding on. */
+    private fun wants(e: TorrentEntry) = !e.paused && (!e.completed || e.seed)
+
+    private fun probe() { networkProbe?.let { p -> setNetwork(runCatching { p() }.getOrDefault(NetClass.METERED)) } }
+
+    /**
+     * The network changed. Leaving unmetered closes the session at once (what crossed since the last count is booked under the new
+     * network, so it is never shown as Wi-Fi traffic); arriving on unmetered reopens it when a torrent is waiting.
+     */
+    @Synchronized fun setNetwork(n: NetClass) {
+        if (n == network) return
+        loadOnce()
+        network = n
+        if (!allowed) closeSession()
+        else if (entries.values.any(::wants) && state !is EngineState.Running) { openSession(); if (state is EngineState.Running) downloadStarted() }
+    }
+
+    /** The network the engine is waiting on, when a torrent is meant to run and the rule keeps the session closed; null otherwise. */
+    @Synchronized fun waitingOn(): NetClass? { loadOnce(); probe(); return if (!allowed && entries.values.any(::wants)) network else null }
+
+    // ── #2039 the byte counters ──────────────────────────────────────────────
+
+    private var totalsBytes = ByteTotals()
+    private var lastDown = 0L
+    private var lastUp = 0L
+    private var ledgerDirty = false
+    private var ledgerSavedAt = 0L
+
+    /** What the session has moved since counting began, by kind of network. */
+    @Synchronized fun bytes(): ByteTotals { loadOnce(); return totalsBytes }
+
+    @Synchronized fun resetBytes() { loadOnce(); totalsBytes = ByteTotals(since = clock()); ledgerDirty = true; saveLedger(true) }
+
+    /** Adds what the session moved since the last call to the counters of the network it moved on. */
+    private fun account(raw: Map<String, RawStatus>?) {
+        if (state !is EngineState.Running) return
+        val now = runCatching { backend.counters() }.getOrNull()
+            ?: (raw ?: runCatching { backend.snapshot() }.getOrDefault(emptyMap())).values.let { v -> v.sumOf { it.downloaded } to v.sumOf { it.uploaded } }
+        // a counter that went down (a torrent left the session) restarts the baseline; it is never booked as negative traffic
+        val d = (now.first - lastDown).coerceAtLeast(0L); val u = (now.second - lastUp).coerceAtLeast(0L)
+        lastDown = now.first; lastUp = now.second
+        if (d == 0L && u == 0L) return
+        val t = totalsBytes
+        totalsBytes = (if (allowed) t.copy(down = t.down + d, up = t.up + u) else t.copy(otherDown = t.otherDown + d, otherUp = t.otherUp + u))
+            .let { if (it.since == 0L) it.copy(since = clock()) else it }
+        ledgerDirty = true
+        saveLedger(false)
+    }
+
+    private fun saveLedger(force: Boolean) {
+        if (!ledgerDirty) return
+        val t = clock()
+        if (!force && t - ledgerSavedAt < LEDGER_SAVE_MS) return
+        ledgerSavedAt = t; ledgerDirty = false
+        runCatching { ledger.save(totalsBytes) }
+    }
+
+    /** Seeding time per torrent (ms) and when it was last seen seeding, for the time limit. */
+    private val seedMs = HashMap<String, Long>()
+    private val seedTick = HashMap<String, Long>()
+
+    /** Called after a torrent is added or resumed, or when the session reopens on an unmetered network (a transfer may have begun or
+     *  is waiting): the host starts its foreground service, and so its notification, here. Never throws into the engine. */
     @Volatile var onDownloadStarted: (() -> Unit)? = null
     private fun downloadStarted() { runCatching { onDownloadStarted?.invoke() } }
 
     /** What the downloads are doing right now, for the background service ([TorrentActivity.keepAlive] is its run condition). */
     @Synchronized fun activity(): TorrentActivity = TorrentActivity.of(refresh())
 
-    private fun loadOnce() { if (!loaded) { loaded = true; store.load().forEach { entries[it.id] = it; if (it.totalBytes > 0) totals[it.id] = it.totalBytes } } }
+    /**
+     * #2039 THE PROCESS-START RULE: the list is read once per process, and every torrent that was still running when the last process
+     * ended comes back PAUSED (and is saved so). Nothing a previous run left behind can open the session: only the user can.
+     */
+    private fun loadOnce() {
+        if (loaded) return
+        loaded = true
+        var stopped = false
+        store.load().forEach { e0 ->
+            val e = if (wants(e0)) { stopped = true; e0.copy(paused = true) } else e0
+            entries[e.id] = e
+            if (e.totalBytes > 0) totals[e.id] = e.totalBytes
+            seedMs[e.id] = e.seedMs
+        }
+        if (stopped) persist()
+        totalsBytes = runCatching { ledger.load() }.getOrDefault(ByteTotals())
+    }
 
     private fun persist() { runCatching { store.save(entries.values.toList()) } }
 
-    /** Starts the session and re-adds every remembered torrent. Safe to call again. */
+    /**
+     * Loads the list and opens the session IF a torrent is meant to run and the network is unmetered; otherwise it opens nothing
+     * (#2039: after a process start no torrent is meant to run, so a page or a service calling this cannot start a transfer).
+     * Safe to call again.
+     */
     @Synchronized fun start(): EngineState {
-        loadOnce()
+        loadOnce(); probe()
         if (state is EngineState.Running) return state
+        if (!allowed || entries.values.none(::wants)) return state
+        return openSession()
+    }
+
+    /** Opens the session and re-adds every remembered torrent (the ones not meant to run are added paused). Callers hold the rule. */
+    private fun openSession(): EngineState {
+        if (state is EngineState.Running) return state
+        if (!allowed) return state
         try {
             backend.start()
         } catch (t: Throwable) {
@@ -55,14 +168,38 @@ class TorrentEngine(
             return state
         }
         state = EngineState.Running
+        lastDown = 0L; lastUp = 0L
         entries.values.toList().forEach { readd(it) }
         return state
     }
 
+    /** Closes the session (every socket) after one last count. The list is untouched. */
+    private fun closeSession() {
+        if (state is EngineState.Running) {
+            account(null)
+            runCatching { backend.stop() }
+            state = EngineState.Stopped
+        }
+        lastDown = 0L; lastUp = 0L
+        seedTick.clear()
+        saveLedger(true)
+    }
+
     @Synchronized fun stop() {
         stopPolling()
-        if (state is EngineState.Running) runCatching { backend.stop() }
+        closeSession()
         state = EngineState.Stopped
+    }
+
+    /**
+     * #2039 everything stops and stays stopped: each torrent that was running is paused (kept in the list, the user resumes it) and
+     * the session is closed. The host calls it when its notification goes away (Stop, the foreground time budget, a service that
+     * could not start), so nothing transfers without a notification.
+     */
+    @Synchronized fun halt() {
+        loadOnce()
+        entries.keys.toList().forEach { if (wants(entries.getValue(it))) pause(it) }
+        closeSession()
     }
 
     private var ticker: Thread? = null
@@ -86,7 +223,7 @@ class TorrentEngine(
         val dir = File(e.savePath)
         val prep = TorrentPaths.prepare(dir)
         if (!prep.ok) { errors[e.id] = prep.why.orEmpty(); return }
-        val paused = e.paused || (e.completed && !e.seed)
+        val paused = !wants(e)
         try {
             when {
                 e.magnet != null -> backend.addMagnet(e.id, e.magnet, dir, paused)
@@ -121,33 +258,42 @@ class TorrentEngine(
         return r
     }
 
+    /**
+     * An add is a user action. #2039 on an unmetered network it opens the session (when the torrent is meant to run) and hands the
+     * torrent over; on any other network the torrent is only kept in the list, [AddResult.Added.waiting], and no session is opened.
+     */
     private fun add(id: String, name: String, magnet: String?, file: String?, saveDir: File?, paused: Boolean): AddResult {
-        loadOnce()
+        loadOnce(); probe()
         if (entries.containsKey(id)) return AddResult.Duplicate(id)
-        if (state !is EngineState.Running) start()
-        (state as? EngineState.Unavailable)?.let { return AddResult.Unavailable(it.reason) }
         val dir = saveDir ?: settings.saveDir
         val prep = TorrentPaths.prepare(dir)
         if (!prep.ok) return AddResult.Failed(prep.why.orEmpty())
-        try {
-            if (magnet != null) backend.addMagnet(id, magnet, dir, paused) else backend.addTorrent(id, File(file!!), dir, paused)
-            // A session may add a torrent paused (libtorrent does): one that is meant to run is started explicitly, no manual Resume.
-            if (!paused) backend.resume(id)
-        } catch (t: Throwable) {
-            return AddResult.Failed(t.message ?: t.javaClass.simpleName)
+        val live = allowed && !paused
+        if (live && state !is EngineState.Running) openSession()
+        if (live) (state as? EngineState.Unavailable)?.let { return AddResult.Unavailable(it.reason) }
+        if (allowed && state is EngineState.Running) {
+            try {
+                if (magnet != null) backend.addMagnet(id, magnet, dir, paused) else backend.addTorrent(id, File(file!!), dir, paused)
+                // A session may add a torrent paused (libtorrent does): one that is meant to run is started explicitly, no manual Resume.
+                if (!paused) backend.resume(id)
+            } catch (t: Throwable) {
+                return AddResult.Failed(t.message ?: t.javaClass.simpleName)
+            }
         }
         entries[id] = TorrentEntry(id, name, magnet, file, dir.path, clock(), paused, settings.seedAfterComplete, false)
         persist()
         if (!paused) downloadStarted()
-        return AddResult.Added(id)
+        return AddResult.Added(id, waiting = !paused && !allowed)
     }
 
     // ── track ────────────────────────────────────────────────────────────────
 
     /** The finished-torrent policy runs here, then every torrent's status. */
     @Synchronized fun refresh(): List<TorrentStatus> {
-        loadOnce()
+        loadOnce(); probe()
         val raw = if (state is EngineState.Running) runCatching { backend.snapshot() }.getOrDefault(emptyMap()) else emptyMap()
+        account(raw)
+        val tick = clock()
         var changed = false
         for (id in entries.keys.toList()) {
             val r = raw[id] ?: continue
@@ -157,12 +303,25 @@ class TorrentEngine(
             totals[id]?.let { if (it != cur.totalBytes) { cur = cur.copy(totalBytes = it); changed = true } }
             if (r.name.isNotEmpty() && r.name != cur.name) { cur = cur.copy(name = r.name); changed = true }
             if (!cur.completed && done(r)) { cur = cur.copy(completed = true); changed = true }
-            if (cur.completed && cur.seed && ratioReached(r)) { cur = cur.copy(seed = false); changed = true }
+            // #2039 seeding time: counted only while this torrent is really seeding, a gap (a closed session) is not counted
+            if (cur.completed && cur.seed && !cur.paused && !r.paused) {
+                val last = seedTick[id]
+                if (last != null && tick > last) {
+                    val ms = (seedMs[id] ?: 0L) + minOf(tick - last, MAX_SEED_TICK_MS)
+                    seedMs[id] = ms
+                    if (ms / SEED_SAVE_MS != cur.seedMs / SEED_SAVE_MS) { cur = cur.copy(seedMs = ms); changed = true }
+                }
+                seedTick[id] = tick
+            } else seedTick.remove(id)
+            if (cur.completed && cur.seed && (ratioReached(r) || timeReached(id))) { cur = cur.copy(seed = false, seedMs = seedMs[id] ?: cur.seedMs); changed = true }
             if (cur.completed && !cur.seed && !r.paused && !cur.paused) runCatching { backend.pause(id) }
             entries[id] = cur
         }
         if (changed) persist()
-        return entries.values.map { status(it, raw[it.id]) }
+        // #2039 nothing is meant to run any more (all paused, or finished and not seeding): the session is closed, not left idling
+        if (state is EngineState.Running && entries.values.none(::wants)) closeSession()
+        val live = state is EngineState.Running
+        return entries.values.map { status(it, if (live) raw[it.id] else null) }
     }
 
     fun list(): List<TorrentStatus> = refresh()
@@ -178,14 +337,22 @@ class TorrentEngine(
         return base > 0 && r.uploaded.toFloat() / base >= limit
     }
 
+    private fun timeReached(id: String): Boolean {
+        val limit = settings.seedTimeLimitMin
+        return limit > 0 && (seedMs[id] ?: 0L) >= limit * 60_000L
+    }
+
     private fun status(e: TorrentEntry, r: RawStatus?): TorrentStatus {
         val un = (state as? EngineState.Unavailable)?.reason
         val err = errors[e.id] ?: r?.error
+        // #2039 meant to run, and the network rule keeps the session closed
+        val held = wants(e) && !allowed
         val st = if (r == null) when {
             err != null -> TorrentState.ERROR
             e.completed -> if (e.paused) TorrentState.PAUSED else TorrentState.COMPLETED
             un != null -> TorrentState.ERROR
             e.paused -> TorrentState.PAUSED
+            held -> TorrentState.QUEUED
             e.magnet != null -> TorrentState.METADATA
             else -> TorrentState.QUEUED
         } else when {
@@ -213,6 +380,8 @@ class TorrentEngine(
             error = err ?: if (st == TorrentState.ERROR) un else null,
             webSeeds = r?.webSeeds ?: 0,
             note = r?.note,
+            held = held,
+            seedMs = seedMs[e.id] ?: e.seedMs,
         )
     }
 
@@ -226,13 +395,17 @@ class TorrentEngine(
         return true
     }
 
-    /** Resuming a finished torrent starts seeding it. */
+    /**
+     * Resuming is a user action: it is what opens the session after a process start (#2039), on an unmetered network; on any other
+     * network the torrent is marked to run and waits. Resuming a finished torrent starts seeding it, with a fresh time allowance.
+     */
     @Synchronized fun resume(id: String): Boolean {
-        loadOnce()
+        loadOnce(); probe()
         val e = entries[id] ?: return false
-        if (state is EngineState.Running) runCatching { backend.resume(id) }
-        entries[id] = e.copy(paused = false, seed = e.seed || e.completed); persist()
-        if (!e.completed) downloadStarted()
+        if (e.completed) { seedMs[id] = 0L; seedTick.remove(id) }
+        entries[id] = e.copy(paused = false, seed = e.seed || e.completed, seedMs = if (e.completed) 0L else e.seedMs); persist()
+        if (allowed) { if (state is EngineState.Running) runCatching { backend.resume(id) } else openSession() }
+        downloadStarted()
         return true
     }
 
@@ -249,10 +422,18 @@ class TorrentEngine(
 
     /** Seed control: whether this torrent keeps uploading after it finishes. Takes effect at once on a finished torrent. */
     @Synchronized fun setSeeding(id: String, enabled: Boolean): Boolean {
-        loadOnce()
+        loadOnce(); probe()
         val e = entries[id] ?: return false
-        entries[id] = e.copy(seed = enabled); persist()
-        if (e.completed && !e.paused && state is EngineState.Running) runCatching { if (enabled) backend.resume(id) else backend.pause(id) }
+        // switching it on is the user's opt-in for this torrent: the time limit counts from here
+        if (enabled) { seedMs[id] = 0L; seedTick.remove(id) }
+        entries[id] = e.copy(seed = enabled, seedMs = if (enabled) 0L else e.seedMs); persist()
+        if (e.completed && !e.paused) {
+            if (!enabled) { if (state is EngineState.Running) runCatching { backend.pause(id) } }
+            else {
+                if (allowed) { if (state is EngineState.Running) runCatching { backend.resume(id) } else openSession() }
+                downloadStarted()
+            }
+        }
         return true
     }
 
@@ -261,4 +442,13 @@ class TorrentEngine(
 
     @Synchronized fun pauseAll() { entries.keys.toList().forEach { pause(it) } }
     @Synchronized fun resumeAll() { entries.keys.toList().forEach { resume(it) } }
+
+    private companion object {
+        /** The byte counters are written at most this often while they move (and always when the session closes). */
+        const val LEDGER_SAVE_MS = 10_000L
+        /** The longest stretch one poll may add to a torrent's seeding time (a stalled poller must not jump the clock). */
+        const val MAX_SEED_TICK_MS = 60_000L
+        /** Seeding time is written to the list when it crosses a multiple of this. */
+        const val SEED_SAVE_MS = 30_000L
+    }
 }

@@ -60,6 +60,8 @@ object DlRowText {
         if (j.kind == DlJob.KIND_TORRENT && (j.state == DlState.RUNNING || l.peers > 0))
             parts += "${l.peers} peers · ${l.seeds} seeds · ↑${DlFormat.speed(l.upPerSec)}"
         if (j.state == DlState.WAITING_NETWORK) parts += "waiting for an allowed network"
+        // #2039 what the unattended resume (after a restart or a reboot) does with this row
+        if ((j.state == DlState.QUEUED || j.state == DlState.WAITING_NETWORK) && DlResumeJob.bigForMetered(j)) parts += "over 50 MB: an unattended resume (after a restart or a reboot) waits for unmetered Wi-Fi; Pause, then Resume, to use mobile data now"
         if (j.segments.size > 1 && j.state == DlState.RUNNING) parts += "${j.segments.size} connections"
         j.error?.takeIf { it.isNotBlank() }?.let { parts += it }
         return parts.joinToString(" · ")

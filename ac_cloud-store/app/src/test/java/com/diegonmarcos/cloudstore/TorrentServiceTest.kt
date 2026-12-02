@@ -7,6 +7,8 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.superapp.torrent.MemorySettings
 import com.diegonmarcos.superapp.torrent.MemoryStore
+import com.diegonmarcos.superapp.torrent.NetClass
+import com.diegonmarcos.superapp.torrent.TorrentState
 import com.diegonmarcos.superapp.torrent.Phase
 import com.diegonmarcos.superapp.torrent.RawStatus
 import com.diegonmarcos.superapp.torrent.TorrentBackend
@@ -49,12 +51,16 @@ class TorrentServiceTest {
 
     private lateinit var session: Session
     private lateinit var engine: TorrentEngine
+    private lateinit var settings: MemorySettings
+    private lateinit var store: MemoryStore
     private var starts = 0
     private val before = TorrentService.engineOf
 
     @Before fun setUp() {
         session = Session()
-        engine = TorrentEngine(session, MemoryStore(), MemorySettings(File(tmp.newFolder("d"), "Torrent")), tmp.newFolder("k"))
+        settings = MemorySettings(File(tmp.newFolder("d"), "Torrent")); store = MemoryStore()
+        // #2039 the engine is fail-closed: these tests run on unmetered Wi-Fi unless one says otherwise
+        engine = TorrentEngine(session, store, settings, tmp.newFolder("k")).also { it.setNetwork(NetClass.UNMETERED) }
         TorrentService.engineOf = { engine }
         engine.onDownloadStarted = { starts++ }
     }
@@ -122,6 +128,69 @@ class TorrentServiceTest {
         c.get().onStartCommand(Intent(TorrentService.ACTION_PAUSE_ALL), 0, 2)
         await("paused and stopped") { shadowOf(c.get()).isStoppedBySelf }
         assertTrue(engine.status(h)!!.state == com.diegonmarcos.superapp.torrent.TorrentState.PAUSED)
+    }
+
+    // ── #2039 the data rule, as the notification shows it ──
+
+    private fun noteText() = note()?.extras?.getCharSequence("android.text")?.toString().orEmpty()
+
+    @Test fun onAMeteredNetworkTheNotificationSaysWaitingAndNoSessionExistsUntilUnmeteredWifi() {
+        engine.setNetwork(NetClass.METERED)
+        engine.addMagnet("magnet:?xt=urn:btih:$h&dn=x")
+        assertEquals("the add asks for the notification even though nothing can run yet", 1, starts)
+        val c = startService()
+        await("the notification says it is waiting") { noteText().contains("1 waiting for unmetered Wi-Fi") }
+        assertFalse(noteText(), noteText().contains("downloading"))
+        assertFalse("no session on a metered network", session.started)
+        assertFalse("no wake lock while waiting", ShadowPowerManager.getLatestWakeLock()?.isHeld == true)
+        assertEquals(listOf("Pause all", "Stop"), note().actions.map { it.title.toString() })
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(5))
+        assertFalse("the service keeps waiting", shadowOf(c.get()).isStoppedBySelf)
+        assertFalse(session.started)
+        // unmetered Wi-Fi arrives: the session opens and the notification says downloading
+        engine.setNetwork(NetClass.UNMETERED)
+        assertTrue(session.started)
+        await("downloading again") { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2)); noteText().contains("1 downloading") }
+        // and leaving it closes the session again
+        engine.setNetwork(NetClass.METERED)
+        assertFalse(session.started)
+        await("waiting again") { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2)); noteText().contains("waiting for unmetered Wi-Fi") }
+    }
+
+    @Test fun stopHaltsTheEngineEverythingPausedAndTheSessionClosed() {
+        engine.addMagnet("magnet:?xt=urn:btih:$h&dn=x")
+        val c = startService()
+        await("running") { session.started && noteText().contains("1 downloading") }
+        c.get().onStartCommand(Intent(TorrentService.ACTION_STOP), 0, 2)
+        await("stopped") { shadowOf(c.get()).isStoppedBySelf }
+        await("session closed") { !session.started }
+        assertTrue("paused, so nothing brings it back but the user", store.load().single().paused)
+        assertEquals(TorrentState.PAUSED, engine.status(h)!!.state)
+    }
+
+    @Test fun theForegroundTimeBudgetHaltsTheEngineToo() {
+        engine.addMagnet("magnet:?xt=urn:btih:$h&dn=x")
+        val c = startService()
+        await("running") { session.started && noteText().contains("1 downloading") }
+        c.get().onTimeout(1, 0)
+        await("stopped") { shadowOf(c.get()).isStoppedBySelf }
+        await("session closed, nothing transfers without the notification") { !session.started && store.load().single().paused }
+    }
+
+    @Test fun anOptedInSeedingTorrentKeepsItsNotificationAndTheDefaultDoesNot() {
+        settings.seedAfterComplete = true
+        engine.addMagnet("magnet:?xt=urn:btih:$h&dn=x")
+        val c = startService()
+        await("running") { noteText().contains("1 downloading") }
+        session.raw[h] = session.raw.getValue(h).copy(phase = Phase.SEEDING, progress = 1f, upRate = 2048)
+        await("the notification says seeding") { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2)); noteText().contains("1 seeding") }
+        assertTrue(noteText(), noteText().contains("↑ 2.0 KB/s"))
+        assertFalse(shadowOf(c.get()).isStoppedBySelf); assertTrue(session.started)
+        // seeding switched off for this torrent: nothing left to do, the service and the session end
+        engine.setSeeding(h, false)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+        await("stopped") { shadowOf(c.get()).isStoppedBySelf }
+        await("session closed") { !session.started }
     }
 
     @Test fun idleSyncDoesNotStartTheService() {

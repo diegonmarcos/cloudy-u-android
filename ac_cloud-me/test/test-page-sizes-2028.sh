@@ -3,6 +3,7 @@
 #   S1 measured   every https page the page cache covers has a measured size in data/web/page-sizes.json (data/regen-page-sizes.py --check);
 #                 a page with 0 bytes carries the recorded reason; no entry is left for a page that is no longer declared
 #   S2 whole      the measurement counts the media named in data files: its unique total is far above a page-load-only figure and names videos
+#   S4 lazy       (#2038) the page draws from static data at once; a disk read is a cell with a time limit, a meta file is read once per pass, the last answers are kept, the report copies as Markdown
 #   S3 wired      Configs declares the Cache & Data page, its page file names the cache_manager fragment, SectionScreen draws CacheManagerScreen,
 #                 the screen reads the page-sizes asset, and site storage has a declared per-origin cap enforced at start
 # Each check has a mutation that must turn it red. No network.
@@ -31,11 +32,22 @@ except (OSError, ValueError) as e:
 read = lambda f: open(os.path.join(K, f), encoding="utf-8").read()
 if '"cache_manager" -> CacheManagerScreen(modifier)' not in read("SectionScreen.kt"): E("S3", "SectionScreen does not draw CacheManagerScreen for cache_manager")
 scr = read("CacheManagerScreen.kt")
-for needle, why in (("PageSizes.ASSET", "the declared sizes"), ("CacheManagerModel.buckets(", "the folder breakdown"), ("queryStatsForPackage", "Android's own storage numbers"), ("clearPageExclusive", "Clear one"),
+for needle, why in (("PageSizes.ASSET", "the declared sizes"), ("CacheManagerModel.bucketSpecs(", "the folder breakdown"), ("queryStatsForPackage", "Android's own storage numbers"), ("clearPageExclusive", "Clear one"),
                     ("LnktreeCache.refill(", "Refresh one"), ("clearAll()", "Clear all"), ("SiteStorage.clear(o)", "Clear one origin"), ("CacheManagerModel.policy(cfg)", "the policy")):
     if needle not in scr: E("S3", "the Configs page lost %s (%s)" % (why, needle))
 if not ((b["ui"]["lnktree_cache"].get("site_storage") or {}).get("max_mb_per_origin", 0) > 0): E("S3", "site_storage.max_mb_per_origin is not declared")
 if "SiteStorage.enforce(cfg)" not in read("LnktreeWeb.kt"): E("S3", "the site storage cap is not enforced at start")
+# #2038 S4: the page is never gated on the disk. It draws from the static data at once; each disk read is a cell with a timeout, read once per pass; the report can be copied.
+if "Measuring the device" in scr or "if (s == null)" in scr: E("S4", "the page waits for the whole measurement again before it draws anything")
+for needle, why in (("sc.start(st.pages)", "the lazy scan started from the static page list"), ("CacheStatic.of(ctx)", "the static declared sizes"), ("store.withMemo(memo)", "one read of a meta file per pass"),
+                    ("CacheExport.markdown(report())", "Export > Copy as Markdown"), ("ExternalLinks.copy(ctx, md)", "the clipboard"), ("cell.note(now)", "the reading / failed / no-answer text of a row"),
+                    ("CacheExport.json(it)", "Export > Save JSON"), ("CacheExport.csv(it)", "Export > Save CSV"), ("CacheManagerModel.table(pages, st.sizes", "the page table declared against on disk"),
+                    ("CacheManagerModel.namedStore(CacheManagerModel.APK_STORE_LABEL", "the updater's APK downloads as a named store of data/no_backup")):
+    if needle not in scr: E("S4", "the Configs page lost %s (%s)" % (why, needle))
+scan = read("CacheScan.kt")
+for needle, why in (("withTimeoutOrNull(timeoutMs)", "the time limit of one read"), ("Cell.Status.TIMEOUT", "the no-answer state"), ("Cell.Status.ERROR", "the failed state"), ("k.save(snap)", "the kept last answers")):
+    if needle not in scan: E("S4", "the scan lost %s (%s)" % (why, needle))
+if not ((b["ui"]["lnktree_cache"].get("manager") or {}).get("scan_timeout_s", 0) > 0): E("S4", "manager.scan_timeout_s is not declared")
 PY
 ) }
 n=0
@@ -59,6 +71,15 @@ mut "an entry for a page not declared" "${PS}d['pages']['ghost']=dict(d['pages']
 mut "a page-load-only measurement" "${PS}d['totals'].update(unique_bytes=300*1024*1024,unique_video_files=0)$W" S2
 mut "the Configs page undeclared" "${BJ}[s['pages'].remove(p) for s in d['ui']['sections'] if s['id']=='configs' for p in list(s['pages']) if p['id']=='cache']$W" S3
 mut "the fragment unmapped" "$(printf "$KT" SectionScreen.kt)s=s.replace('\"cache_manager\" -> CacheManagerScreen(modifier)','');open(p,'w',encoding='utf-8').write(s)" S3
-mut "no folder breakdown" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheManagerModel.buckets(','listOf<CacheManagerModel.Bucket>(');open(p,'w',encoding='utf-8').write(s)" S3
+mut "no folder breakdown" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheManagerModel.bucketSpecs(','listOf<CacheManagerModel.FolderSpec>(');open(p,'w',encoding='utf-8').write(s)" S3
+mut "the page waits for the whole measurement again" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('item(key = \"totals\") {','if (sc.passes == 0) { item { Text(\"Measuring the device\") }; return@LazyColumn }; item(key = \"totals\") {');open(p,'w',encoding='utf-8').write(s)" S4
+mut "a read has no time limit" "$(printf "$KT" CacheScan.kt)s=s.replace('withTimeoutOrNull(timeoutMs)','run');open(p,'w',encoding='utf-8').write(s)" S4
+mut "every lookup parses its meta file again" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('store.withMemo(memo)','run');open(p,'w',encoding='utf-8').write(s)" S4
+mut "Copy as Markdown is gone" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheExport.markdown(report())','\"\"');open(p,'w',encoding='utf-8').write(s)" S4
+mut "the page table is gone" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheManagerModel.table(pages, st.sizes','listOf<CacheManagerModel.TableRow>(); listOf(pages, st.sizes');open(p,'w',encoding='utf-8').write(s)" S4
+mut "data/no_backup is one unexplained row again" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheManagerModel.namedStore(CacheManagerModel.APK_STORE_LABEL','listOf(CacheManagerModel.APK_STORE_LABEL');open(p,'w',encoding='utf-8').write(s)" S4
+mut "the CSV export is gone" "$(printf "$KT" CacheManagerScreen.kt)s=s.replace('CacheExport.csv(it)','it.app');open(p,'w',encoding='utf-8').write(s)" S4
+mut "the last answers are not kept" "$(printf "$KT" CacheScan.kt)s=s.replace('k.save(snap)','Unit');open(p,'w',encoding='utf-8').write(s)" S4
+mut "the scan timeout is not declared" "${BJ}d['ui']['lnktree_cache'].pop('manager')$W" S4
 mut "no site storage cap" "${BJ}d['ui']['lnktree_cache'].pop('site_storage')$W" S3
 [ "$n" -eq 0 ] && echo "PASS  #2028 page sizes and the Configs cache manager" || exit 1

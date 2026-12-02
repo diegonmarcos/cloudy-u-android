@@ -106,6 +106,8 @@ data class LnktreeCacheConfig(
     val scanMaxBytes: Long = 0,
     /** #2028 `site_storage.max_mb_per_origin`: the WebView site storage (IndexedDB, Cache Storage, local storage) one origin may keep; an origin over it is cleared at app start (0 = no cap). Site storage counts as cache. */
     val siteStorageMaxBytes: Long = 0,
+    /** #2038 `manager.scan_timeout_s`: how long Configs > Cache & Data waits for ONE disk read (a page's files, a folder, Android's storage numbers) before it says so and moves on; the read itself goes on and fills in when it answers. */
+    val scanTimeoutMs: Long = 10_000,
 ) {
     /** #2028 a page document (HTML, data file) or an asset, by the declaration. */
     fun isDocument(url: String, mime: String): Boolean {
@@ -200,6 +202,7 @@ data class LnktreeCacheConfig(
                 streamToDisk = p.optBoolean("stream_to_disk", false),
                 scanMaxBytes = (p.optDouble("max_scan_mb", 0.0) * MB).toLong().coerceAtLeast(0),
                 siteStorageMaxBytes = ((o.optJSONObject("site_storage")?.optDouble("max_mb_per_origin", 0.0) ?: 0.0) * MB).toLong().coerceAtLeast(0),
+                scanTimeoutMs = ((o.optJSONObject("manager")?.optInt("scan_timeout_s", 10) ?: 10).coerceAtLeast(1)) * 1000L,
             )
         }
 
@@ -293,7 +296,25 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
     /** #1957 why a file is a known-missing mark: video-file-cap, video-total-cap, cache-cap, plan-cap (null = stored or a 4xx). */
     fun reason(pageId: String, url: String): String? = runCatching { Properties().apply { metaFile(pageId, url).inputStream().use { load(it) } }.getProperty("reason") }.getOrNull()
 
-    fun getOwn(pageId: String, url: String): CacheEntry? = runCatching {
+    /**
+     * #2038 one READ pass over many pages (Configs > Cache & Data): the same stored file is named by many pages (a shared media file by every page
+     * of its site), and each lookup opened and parsed its .meta again: 65 pages name 31,807 files of which 2,422 are distinct. Inside [withMemo] a
+     * meta file is read ONCE for the whole pass, on the calling thread only: every other caller (the fill job, the page WebViews) reads the disk as before.
+     */
+    class ScanMemo { internal val entries = java.util.concurrent.ConcurrentHashMap<String, Any>(); internal val metas = java.util.concurrent.ConcurrentHashMap<String, Any>() }
+    fun <T> withMemo(memo: ScanMemo, block: () -> T): T { val old = MEMO.get(); MEMO.set(memo); try { return block() } finally { MEMO.set(old) } }
+    private fun metaProps(m: File): Properties? {
+        fun read(): Properties? = try { Properties().apply { m.inputStream().use { load(it) } } } catch (e: java.io.IOException) { null }
+        val memo = MEMO.get() ?: return read()
+        return memo.metas.getOrPut(m.path) { read() ?: ABSENT } as? Properties
+    }
+
+    fun getOwn(pageId: String, url: String): CacheEntry? {
+        val memo = MEMO.get() ?: return readOwn(pageId, url)
+        return memo.entries.getOrPut(metaFile(pageId, url).path) { readOwn(pageId, url) ?: ABSENT } as? CacheEntry
+    }
+
+    private fun readOwn(pageId: String, url: String): CacheEntry? = runCatching {
         val meta = metaFile(pageId, url).takeIf { it.isFile } ?: return null
         val body = bodyFile(pageId, url).takeIf { it.isFile } ?: return null
         val p = Properties().apply { meta.inputStream().use { load(it) } }
@@ -355,7 +376,7 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         val own = (pageDir(pageId).listFiles() ?: emptyArray()).filter { it.name.endsWith(".meta") }
         val sh = shared?.let { sh -> refs(pageId).map { sh.metaFile(SHARED_ID, it) }.filter { it.isFile } }.orEmpty()
         for (m in own + sh) {
-            val pr = try { Properties().apply { m.inputStream().use { load(it) } } } catch (e: java.io.IOException) { continue }
+            val pr = metaProps(m) ?: continue
             val n = m.length() + File(m.parentFile, m.nameWithoutExtension + ".body").length()
             if (pr.getProperty("status", "200") != "200") { marks++; continue }
             if (cfg.isDocument(pr.getProperty("url", ""), pr.getProperty("mime", ""))) { db += n; df++ } else { ab += n; af++ }
@@ -381,7 +402,11 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         budget.used.addAndGet(b.length() + m.length()); true
     }.getOrDefault(false)
 
-    companion object { const val SHARED_DIR = ".shared"; const val SHARED_ID = "all"; const val SPOOL_DIR = ".spool" }
+    companion object {
+        const val SHARED_DIR = ".shared"; const val SHARED_ID = "all"; const val SPOOL_DIR = ".spool"
+        private val MEMO = ThreadLocal<ScanMemo?>()
+        private val ABSENT = Any()
+    }
 
     /**
      * #1947 a cached HTML page is COMPLETE only when every stylesheet and script it names is stored too (a 404 tombstone counts: the file

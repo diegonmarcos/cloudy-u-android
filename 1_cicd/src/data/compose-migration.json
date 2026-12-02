@@ -121,6 +121,20 @@
       }
     },
     {
+      "id": "libs:clock-tools",
+      "scope": "in",
+      "wave": 0,
+      "ui": "compose",
+      "size": "-",
+      "notes": "#1668 the fleet's one clock, Compose from the start (screens, the ring screen RingActivity). #2036 one layout: clock_ring_card.xml is the ringing alarm notification's own button row (RemoteViews, NotificationCompat.DecoratedCustomViewStyle); a notification cannot be Compose.",
+      "baseline": {
+        "view_screens": 0,
+        "layout_xml": 1,
+        "view_ui_files": 0,
+        "custom_views": 0
+      }
+    },
+    {
       "id": "libs:pdf",
       "scope": "in",
       "wave": 1,
