@@ -203,9 +203,12 @@ private fun HtmlView(html: String, ref: RepoViews.Ref, modifier: Modifier) {
     val ctx = LocalContext.current
     // #2035 a link of the README that is not a web page (mailto:, tel:, ...) goes to Android through ExternalLinks; one no app opens is shown with Copy
     var noApp by remember(ref) { mutableStateOf<String?>(null) }
+    // #2042 the README page's scroll feeds the shell's ONE hide-on-scroll chrome, like every embedded page (WebPage)
+    val collapse = com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse.current
     androidx.compose.foundation.layout.Box(modifier) {
     AndroidView(
         modifier = Modifier.fillMaxSize().testTag(RepoViewerTags.HTML),
+        update = { com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(it, collapse) },
         factory = { c ->
             WebView(c).apply {
                 settings.javaScriptEnabled = false
@@ -219,6 +222,7 @@ private fun HtmlView(html: String, ref: RepoViews.Ref, modifier: Modifier) {
                         return true
                     }
                 }
+                com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(this, collapse)
                 loadDataWithBaseURL(ref.baseUrl(), html, "text/html", "utf-8", null)
             }
         },

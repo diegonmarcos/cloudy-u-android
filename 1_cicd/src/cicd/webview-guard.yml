@@ -32,6 +32,14 @@ jobs:
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
 
+      # #2042 before the profile guard, so a red profile guard cannot hide this verdict: every web page in the nav chrome feeds the
+      # ONE hide-on-scroll controller (ChromeWebScroll), and no host listener replaces the bridge
+      - name: The chrome guard still fails on each defect
+        run: bash 1_cicd/src/scripts/test/webview-chrome-guard.test.sh
+
+      - name: Every web page in the nav chrome is wired to the hide-on-scroll bars (webview-guard.json::usages[].chrome)
+        run: python3 1_cicd/src/scripts/cloud-android-webview-chrome-guard.py .
+
       - name: The guard still fails on each defect
         run: bash 1_cicd/src/scripts/test/webview-guard.test.sh
 

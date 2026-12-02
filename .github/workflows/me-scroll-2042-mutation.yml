@@ -1,0 +1,113 @@
+# #2042 hide-on-scroll on Cloud Me's web pages (Prof, Pers, Lnktree): each leg applies ONE deliberate break to the WebView scroll bridge
+# (libs:bottomnav ChromeWebScroll) or to its wiring in WebPage.kt and runs Cloud Me's JVM suite, whose named WebScrollHide2042Test case must
+# catch it. The JVM suite itself is RED (expected); the JOB is green only when the verdict step finds the named test failed (KILLED); a
+# mutation whose named test stayed green, or never ran, fails the job. Manual only.
+name: me-scroll-2042-mutation
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'listener-over-bridge | probe-over-bridge | page-unbridged'
+        required: true
+permissions:
+  contents: read
+env:
+  WORK_DIR: ac_cloud-me
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply mutation ${{ inputs.name }}
+        env:
+          M: ${{ inputs.name }}
+        run: |
+          python3 -I - "$M" <<'PY'
+          import sys
+          W = "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/WebPage.kt"
+          B = "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
+          def sub(path, old, new):
+              s = open(path).read()
+              if old not in s: sys.exit("mutation target missing in %s: %r" % (path, old))
+              open(path, "w").write(s.replace(old, new))
+          leg = sys.argv[1]
+          probe = ("com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.hostTouch(view) { v, ev ->", "view.setOnTouchListener { v, ev ->")
+          if leg == "listener-over-bridge":
+              # the code before #2042: the probe set over the bridge, and attach installs the bridge only once
+              sub(W, *probe)
+              sub(B, "        val feed = feedOf(webView)\n        webView.setOnScrollChangeListener(feed)\n        webView.setOnTouchListener(feed)\n        feed.target = collapse",
+                     "        val fresh = feeds[webView] == null\n        val feed = feedOf(webView)\n        if (fresh) { webView.setOnScrollChangeListener(feed); webView.setOnTouchListener(feed) }\n        feed.target = collapse")
+          elif leg == "probe-over-bridge":
+              # the probe set over the bridge; attach heals the bridge, so the pull-to-refresh probe is the one lost
+              sub(W, *probe)
+          elif leg == "page-unbridged":
+              # the page WebView is never attached to the chrome's collapse
+              sub(W, "(sr.tag as? WebView)?.let { com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(it, collapse) }", "")
+              sub(W, "                com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(this, collapse)\n", "")
+          else:
+              sys.exit("unknown mutation %s" % leg)
+          PY
+          git diff --stat
+          test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      - name: JVM unit tests (RED expected; the verdict step reads the XML)
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" || true
+      - name: Verdict (KILLED = the named test failed)
+        env:
+          M: ${{ inputs.name }}
+        run: |
+          C=WebScrollHide2042Test
+          case "$M" in
+            listener-over-bridge) N="a Prof web page hides the top bars and the bottom nav on a downward scroll and shows them on an upward one" ;;
+            probe-over-bridge)    N="the pull-to-refresh probe still runs on a finger-down, after the bridge (#1947 kept)" ;;
+            page-unbridged)       N="a Lnktree web page hides the top bars and the bottom nav on a downward scroll and shows them on an upward one" ;;
+          esac
+          X="$(find ac_cloud-me/app/build -path '*test-results*' -name "TEST-*.$C.xml" | head -1)"
+          [ -n "$X" ] || { echo "::error::LEG ERROR $M: no result for $C (did not compile or run); not a kill"; exit 1; }
+          python3 -I - "$X" "$N" "$M" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          path, want, leg = sys.argv[1:]
+          cases = {c.get("name"): c for c in ET.parse(path).getroot().iter("testcase")}
+          failed = sorted(n for n, c in cases.items() if c.find("failure") is not None or c.find("error") is not None)
+          print("failed tests:", failed)
+          if want not in cases: print("::error::LEG ERROR %s: the named test did not run: %s" % (leg, want)); sys.exit(1)
+          if want not in failed: print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (leg, want)); sys.exit(1)
+          print("KILLED %s by: %s" % (leg, want))
+          PY
+      - name: Failed tests
+        if: always()
+        run: grep -rl "<failure" --include="TEST-*.xml" ac_cloud-me/app/build 2>/dev/null | xargs -r grep -h -o 'testcase name="[^"]*"' | head -40 || true
