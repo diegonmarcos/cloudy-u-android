@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import com.diegonmarcos.superapp.launcher.BadgeCard
 import com.diegonmarcos.superapp.launcher.BadgeCardTags
 import com.diegonmarcos.superapp.launcher.orderedBadges
@@ -156,7 +157,8 @@ class WeatherRowsTest : KitPageHarness() {
     @Test fun `what left the gap is kept in the detail view`() {
         showKit { Column { BadgeCard(cardData()) } }
         compose.onNodeWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag(BadgeCardTags.weatherDetailToggle(id), useUnmergedTree = true).performClick(); compose.waitForIdle()
+        // the toggle's own click action, not an injected touch: the touch missed in CI more than once (2 of 3 runs on 2026-12-02) and the test then waited out its timeout
+        compose.onNodeWithTag(BadgeCardTags.weatherDetailToggle(id), useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).assertExists()
         for (t in listOf("HEADLINE-1907", "SUBLINE-1907", "HOURLY-1907", "INFOLINE-1907"))
