@@ -281,6 +281,20 @@
       "sot_url": "https://diegonmarcos.github.io/mySocials/articles.html"
     },
     {
+      "id": "pers-personal-hub",
+      "section": "pers",
+      "kind": "page",
+      "label": "Personal (portfolio)",
+      "source": {
+        "literal": "https://diegonmarcos.github.io/mySocials/portfolio.html"
+      },
+      "path": [
+        "personal-hub"
+      ],
+      "url": "https://diegonmarcos.github.io/mySocials/portfolio.html",
+      "sot_url": "https://diegonmarcos.github.io/mySocials/portfolio.html"
+    },
+    {
       "id": "pers-dms-top",
       "section": "pers",
       "kind": "page",

@@ -1,13 +1,9 @@
 [
   {
-    "kind": "link_grid",
-    "title": "Personal",
-    "_doc": "#2005 Pers > Profiles > Personal: the unified hub, first page of the Profiles row. It links to Media (pers-profiles), Social, Health and Astro; the pages themselves stay where they are (nothing moved or removed). The id is personal-hub because pers-profiles/personal.json already holds the mySocials home page.",
-    "links": [
-      {"label": "Media", "icon": "ic_p_identities", "target": "page:pers/pers-profiles"},
-      {"label": "Social", "icon": "ic_p_identities", "target": "page:pers/social"},
-      {"label": "Health", "icon": "ic_nav_health", "target": "page:pers/health"},
-      {"label": "Astro", "icon": "ic_world", "target": "page:pers/astro"}
-    ]
+    "kind": "fragment",
+    "id": "web",
+    "_doc": "#2020 Pers > Profiles > Personal: the personal portfolio page of mySocials (portfolio.html, an orrery of every Pers page drawn with three.js from the published data), embedded by its https URL. It replaces the four-tile link_grid of #2005; the four pages those tiles opened (Media, Social, Health, Astro) and every other Pers page are entries of the portfolio (data/web/personal-portfolio.json is the snapshot of them, test/test-personal-2020.sh fails when a Pers page is not represented). An entry opens its app page through window.CloudMeNav.open('page:pers/<id>') (WebNav in WebPage.kt). The id stays personal-hub. The embed parameter is added by the declared rule (ui.lnktree_cache.embed_query), not typed here.",
+    "url": "https://diegonmarcos.github.io/mySocials/portfolio.html",
+    "link": "https://diegonmarcos.github.io/mySocials/portfolio.html"
   }
 ]

@@ -65,6 +65,8 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
     val url = EmbedUrl.apply(block.optString("url"), LnktreeCacheConfig.baked.embedQuery)
     val inject = block.optString("inject")
     val ctx = LocalContext.current
+    // #2020 a page of our own sites may ask for an app page (WebNav); the request goes where every tile target goes
+    val onNavTarget = LocalMeTarget.current
     // #1323 a remote Lnktree page is cached on disk (LnktreeCache), its WebView is kept alive across tab switches (LnktreeHolder)
     // and a pull-down at its top is a HARD refresh. Asset pages and the Health/DD injectors keep the old behaviour.
     val cfg = LnktreeCacheConfig.baked
@@ -222,6 +224,20 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
                 if (inject.isNotBlank()) addJavascriptInterface(object {
                     @JavascriptInterface fun importData() { post { picker.launch(arrayOf("application/json", "text/plain", "*/*")) } }
                 }, "CloudMeBridge")
+                // #2020 CloudMeNav.open("page:<section>/<page>"): only on a page of our own declared sites (the sites of ui.lnktree_cache.embed_query),
+                // and the address of the page shown NOW is checked again at call time (a WebView can leave the page it started on). Anything else is dropped and logged.
+                val ownSites = LnktreeCacheConfig.baked.embedQuery.map { it.prefix }
+                if (WebNav.allowedOrigin(url, ownSites)) {
+                    val self = this
+                    addJavascriptInterface(object {
+                        @JavascriptInterface fun open(target: String?) { self.post {
+                            val ok = WebNav.allowedOrigin(self.url, ownSites)
+                            val page = if (ok) WebNav.resolve(target) { s, p -> Sections.byId(s)?.page(p) != null } else null
+                            if (page != null) onNavTarget(page)
+                            else android.util.Log.w("CloudMeWeb", "NAV_DROPPED page=$pageId origin_ok=$ok target=${target?.take(80)}")
+                        } }
+                    }, WebNav.NAME)
+                }
                 web.value = this
                 // #1951 the live page differed from the cached copy just painted: reload it (now served from the updated cache) at the same scroll position
                 if (cached) LnktreeCache.swapListeners[pageId] = { _ -> post { if (swapsDone < 1 && CacheKey.normalize(this.url ?: "") == CacheKey.normalize(url)) { swapsDone++; swapScrollY = scrollY; reload() } } }
@@ -285,6 +301,29 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
             modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).background(androidx.compose.ui.graphics.Color(0xCC0B0414)).padding(horizontal = 8.dp, vertical = 2.dp).testTag("me:web:updated"))
         loadError?.let { WebLoadErrorPanel(it, retry, Modifier.fillMaxSize()) }
     }
+    }
+}
+
+/**
+ * #2020 the rules of the one bridge an embedded page has into the app's navigation (`window.CloudMeNav.open(target)`), pure and unit-tested.
+ * The bridge exists only on pages of our own declared sites, and it forwards only `page:<section>/<page>` targets the declared nav holds.
+ * The sites are declared data (build.json::ui.lnktree_cache.embed_query, each rule's `prefix`: the sites the app embeds as its own); no host is typed here.
+ */
+object WebNav {
+    const val NAME = "CloudMeNav"
+    private val TARGET = Regex("^page:([A-Za-z0-9_-]+)/([A-Za-z0-9_-]+)$")
+
+    /** True when [url] is an https page under one of the declared site prefixes [sites] (each `https://host/path/`, ending in a slash so no look-alike host or folder matches). */
+    fun allowedOrigin(url: String?, sites: List<String>): Boolean = runCatching {
+        val u = java.net.URI(url ?: return false)
+        u.scheme == "https" && u.userInfo == null && u.host != null &&
+            sites.any { it.startsWith("https://") && it.endsWith("/") && it.count { c -> c == '/' } >= 3 && url.startsWith(it) }
+    }.getOrDefault(false)
+
+    /** [target] itself when it is `page:<section>/<page>` and [exists] says the declared nav holds that page; null for everything else. */
+    fun resolve(target: String?, exists: (section: String, page: String) -> Boolean): String? {
+        val m = TARGET.matchEntire(target ?: return null) ?: return null
+        return if (exists(m.groupValues[1], m.groupValues[2])) target else null
     }
 }
 

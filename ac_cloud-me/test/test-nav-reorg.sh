@@ -193,8 +193,11 @@ _grp = [g for g in secs["pers"]["groups"] if g["id"] == "profiles"][0]["pages"]
 if _grp != [i for i in _pp[:7] if i != "dms-top"]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
 if [p["label"] for p in secs["pers"]["pages"][:7]] != ["Personal", "DMs", "Media", "Social", "Health", "Astro", "DD"]: bad("parity", "Profiles labels are not Personal | DMs | Media | Social | Health | Astro | DD")
 _hub = json.load(open(os.path.join(app, "data/ui/pers/personal-hub.json"), encoding="utf-8"))
-_tg = [l["target"] for b in _hub for l in b.get("links", [])]
+# #2020 the hub is the embedded portfolio page now; the four pages its tiles opened are entries of that page (the snapshot), with the same targets
+_pf = [e["target"] for e in json.load(open(os.path.join(app, "data/web/personal-portfolio.json"), encoding="utf-8"))["entries"]]
+_tg = [t for t in ["page:pers/pers-profiles", "page:pers/social", "page:pers/health", "page:pers/astro"] if t in _pf]
 if _tg != ["page:pers/pers-profiles", "page:pers/social", "page:pers/health", "page:pers/astro"]: bad("parity", f"personal-hub links {_tg}")
+if _hub[0].get("url") != "https://diegonmarcos.github.io/mySocials/portfolio.html": bad("parity", "personal-hub does not embed the mySocials portfolio page")
 _so = json.load(open(os.path.join(app, "data/ui/pers/social.json"), encoding="utf-8"))[0]
 if _so.get("url") != "https://diegonmarcos.github.io/mySocials/social.html?nav=profiles": bad("parity", "social does not embed the mySocials social.html https URL")
 # #2013 Refs: Shelf | Vinyl | Bar | Menu | Theater MOVED out of Media into the third Pers group (after Achieves), plus Articles (the GONZO archive); nothing dropped
