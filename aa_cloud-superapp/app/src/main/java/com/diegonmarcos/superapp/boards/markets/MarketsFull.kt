@@ -193,8 +193,8 @@ object MarketsFull {
         val map = series.toMap()
         for (l in lines.drop(1)) {
             val c = split(l)
-            val code = c.getOrNull(ki)?.substringAfterLast('.') ?: continue
-            val label = map[code] ?: continue
+            // the series code is one dotted part of the KEY: the last for YC (..SR_10Y), not for FM (..KR.DFR.LEV)
+            val label = c.getOrNull(ki)?.split('.')?.firstNotNullOfOrNull { map[it] } ?: continue
             val d = c.getOrNull(ti)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: continue
             val v = c.getOrNull(vi)?.toDoubleOrNull() ?: continue
             out.getOrPut(d) { LinkedHashMap() }[label] = v

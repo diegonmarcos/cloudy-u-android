@@ -272,7 +272,7 @@ class AggregatorComposeTest : KitPageHarness() {
         // The page tabs across the top of Notify.
         // #1672 (owner 2026-11-12): the Notify sub-pages; the old presets (Inboxes ...) are hidden pages, still routable.
         assertEquals(listOf("All", "Persistents", "Cloudy Apps", "Phone Apps", "Configs"), sec.pages.take(5).map { it.label }) // #1848 the Cards row
-        assertEquals(listOf("Me", "Inboxes", "Tasks", "Markets", "Weather", "Mobility", "AI", "Mesh", "Data", "Battery", "Network", "Device", "X-Ray Device"), sec.pages.drop(5).map { it.label })   // #2017 the two Boards rows
+        assertEquals(listOf("Me", "Inboxes", "Tasks", "Markets", "Weather", "Mobility", "AI", "Network", "Mesh", "Data", "Device", "Battery", "X-Ray Device"), sec.pages.drop(5).map { it.label })   // #2017 the two Boards rows
         assertTrue(sec.allPages.any { it.id == "rss-inboxes" })
         val filters = filtersOf("communication", "my-rss")
         assumeTrue("the All tab declares no filter row in this build", filters.isNotEmpty())
