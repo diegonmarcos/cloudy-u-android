@@ -38,7 +38,7 @@ if '.put("key", opaque(key))' not in api or re.search(r'put\("(iccid|number|pin|
 # E5 the table is installed under every host of the page
 if "DataPlanEstimations.install()" not in app or "estimationsSlot = { f -> Table(f) }" not in est: print("E5 the Estimations table is not installed")
 # E6 the links between the two pages
-if "superAppDataUsage(ctx)" not in pages or '"page:config/data-usage"' not in pages: print("E6 Cloud Dialer's Usage page does not link back")
+if "superAppDataUsage(ctx)" not in pages or 'SUPERAPP_PAGE = "data-usage"' not in pages: print("E6 Cloud Dialer's Usage page does not link back")
 if "DialerConfigsActivity.EXTRA_PAGE" not in main: print("E6 Cloud Dialer does not open the linked Configs page")
 PY
 }

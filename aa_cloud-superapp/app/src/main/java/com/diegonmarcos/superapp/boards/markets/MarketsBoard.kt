@@ -46,7 +46,7 @@ object MarketsBoardTags {
     const val BOARD = "mkboard"
     const val NO_DECL = "mkboard:no-decl"
     const val BADGE_STATE = "mkboard:badge-state"
-    fun section(id: String) = "mkboard:section:$id"
+    fun card(id: String) = "mkboard:section:$id"
     fun badge(id: String) = "mkboard:badge:$id"
     fun assetClass(id: String) = "mkboard:class:$id"
     fun row(symbol: String) = "mkboard:row:$symbol"
@@ -116,7 +116,7 @@ object MarketsBoard {
     fun Content(m: Model, badgeLine: (MarketsBadgeLines.Line) -> Boolean = { true }) {
         val ctx = LocalContext.current
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NotifCard.gap)) {
-            Card(MarketsBoardTags.section("badge"), stringResource(R.string.mkboard_badge)) {
+            Card(MarketsBoardTags.card("badge"), stringResource(R.string.mkboard_badge)) {
                 if (m.badgeState.isNotBlank()) Text(stringResource(R.string.mkboard_badge_state, m.badgeState), color = NotifCard.meta,
                     fontSize = NotifCard.metaSp, modifier = Modifier.padding(top = 2.dp).testTag(MarketsBoardTags.BADGE_STATE))
                 for (l in m.badge.lines) if (badgeLine(l)) {
@@ -142,7 +142,7 @@ object MarketsBoard {
             }
             for (c in d.classes) AssetTable(c, d, m)
             for (cv in m.data?.curves.orEmpty()) CurveCard(cv)
-            if (m.data?.policies.orEmpty().isNotEmpty()) Card(MarketsBoardTags.section("policy"), stringResource(R.string.mkboard_policy)) {
+            if (m.data?.policies.orEmpty().isNotEmpty()) Card(MarketsBoardTags.card("policy"), stringResource(R.string.mkboard_policy)) {
                 for (p in m.data!!.policies) Column(Modifier.fillMaxWidth().padding(top = 6.dp).testTag(MarketsBoardTags.policy(p.policy.id))) {
                     Text(p.policy.label, color = NotifCard.title, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Medium)
                     if (p.rates.isEmpty()) Cap(stringResource(R.string.mkboard_no_answer, p.policy.source, p.error ?: MarketsBoardRepo.NOT_FETCHED))
@@ -151,7 +151,7 @@ object MarketsBoard {
                     Cap(sourceLine(p.policy.source, p.fetchedMs, m.nowMs) + " · " + p.policy.attribution)
                 }
             }
-            Card(MarketsBoardTags.section("sources"), stringResource(R.string.mkboard_sources)) {
+            Card(MarketsBoardTags.card("sources"), stringResource(R.string.mkboard_sources)) {
                 KV(d.quoteSource, d.quoteEndpoint + (if (d.quoteTerms.isNotBlank()) " · " + d.quoteTerms else ""), MarketsBoardTags.source("quotes"))
                 for (cv in d.curves) KV(cv.source, cv.endpoint + " · " + cv.terms, MarketsBoardTags.source(cv.id))
                 for (p in d.policies) KV(p.source, p.endpoint + " · " + p.terms, MarketsBoardTags.source(p.id))

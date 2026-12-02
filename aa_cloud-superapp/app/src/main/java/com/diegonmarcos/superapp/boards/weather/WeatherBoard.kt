@@ -47,7 +47,7 @@ object WeatherBoardTags {
     const val BOARD = "wxboard"
     const val GRAPHIC = "wxboard:graphic"
     const val NO_DATA = "wxboard:no-data"
-    fun section(id: String) = "wxboard:section:$id"
+    fun card(id: String) = "wxboard:section:$id"
     /** A line of the persistent badge ([WeatherBadgeLines.Line.id]). */
     fun badge(id: String) = "wxboard:badge:$id"
     fun now(key: String) = "wxboard:now:$key"
@@ -135,7 +135,7 @@ object WeatherBoard {
         val ctx = LocalContext.current
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NotifCard.gap)) {
             // 1. the persistent badge, every line
-            Card(WeatherBoardTags.section("badge"), stringResource(R.string.wxboard_badge)) {
+            Card(WeatherBoardTags.card("badge"), stringResource(R.string.wxboard_badge)) {
                 for (l in m.badge.lines) if (badgeLine(l)) {
                     val tap: (() -> Unit)? = when (l.id) {
                         WeatherBadgeLines.ACTION -> m.badge.action?.let { a -> { act(ctx, a) } }
@@ -167,7 +167,7 @@ object WeatherBoard {
                 }
             } else {
                 Now(f)
-                Card(WeatherBoardTags.section("missing"), stringResource(R.string.wxboard_missing_title, WeatherFull.SOURCE)) {
+                Card(WeatherBoardTags.card("missing"), stringResource(R.string.wxboard_missing_title, WeatherFull.SOURCE)) {
                     if (f.missing.isEmpty()) Cap(stringResource(R.string.wxboard_missing_none))
                     for ((concept, key) in f.missing) KV(concept, stringResource(R.string.wxboard_not_provided, WeatherFull.SOURCE), WeatherBoardTags.missing(key))
                 }
@@ -181,7 +181,7 @@ object WeatherBoard {
     @Composable
     private fun Now(f: WeatherFull.Full) {
         val s = f.now ?: return
-        Card(WeatherBoardTags.section("now"), stringResource(R.string.wxboard_now)) {
+        Card(WeatherBoardTags.card("now"), stringResource(R.string.wxboard_now)) {
             for (k in WeatherFull.ordered(s.instant.keys)) KV(WeatherFull.words(k), WeatherFull.value(k, s.instant.getValue(k), f.units), WeatherBoardTags.now(k))
             for (b in WeatherFull.BLOCKS) {
                 val blk = s.blocks[b] ?: continue
@@ -215,7 +215,7 @@ object WeatherBoard {
     @Composable
     private fun Hourly(f: WeatherFull.Full, zone: ZoneId) {
         val cols = hourlyColumns(f)
-        Card(WeatherBoardTags.section("hourly"), stringResource(R.string.wxboard_hourly, WeatherFull.HOURLY_H, f.hourly.size)) {
+        Card(WeatherBoardTags.card("hourly"), stringResource(R.string.wxboard_hourly, WeatherFull.HOURLY_H, f.hourly.size)) {
             Column(Modifier.horizontalScroll(rememberScrollState())) {
                 Row {
                     Head(stringResource(R.string.wxboard_time), 92)
@@ -256,7 +256,7 @@ object WeatherBoard {
 
     @Composable
     private fun Daily(f: WeatherFull.Full, zone: ZoneId) {
-        Card(WeatherBoardTags.section("daily"), stringResource(R.string.wxboard_daily, f.daily.size)) {
+        Card(WeatherBoardTags.card("daily"), stringResource(R.string.wxboard_daily, f.daily.size)) {
             Cap(stringResource(R.string.wxboard_daily_note))
             Column(Modifier.horizontalScroll(rememberScrollState())) {
                 Row { for (c in DAILY_COLUMNS) Head(WeatherFull.words(c), if (c == "symbols") 220 else 96, WeatherBoardTags.dailyColumn(c)) }
@@ -274,7 +274,7 @@ object WeatherBoard {
     private fun Source(m: Model) {
         val f = m.full
         val c = m.cached
-        Card(WeatherBoardTags.section("source"), stringResource(R.string.wxboard_source)) {
+        Card(WeatherBoardTags.card("source"), stringResource(R.string.wxboard_source)) {
             KV(stringResource(R.string.wxboard_src_name), WeatherFull.SOURCE + " (api.met.no)", WeatherBoardTags.source("name"))
             KV(stringResource(R.string.wxboard_src_product), WeatherFull.PRODUCT, WeatherBoardTags.source("product"))
             KV(stringResource(R.string.wxboard_src_request), c?.let { WeatherFull.endpoint(it.lat, it.lon) } ?: "—", WeatherBoardTags.source("request"))
