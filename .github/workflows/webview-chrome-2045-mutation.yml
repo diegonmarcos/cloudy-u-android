@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned | served-unbridged | served-no-restore'
         required: true
 permissions:
   contents: read
@@ -37,6 +37,7 @@ jobs:
           MAIL = "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt"
           WATCHDOG = "ac_c3-watchdog/app/src/main/java/com/diegonmarcos/watchdog/MainActivity.kt"
           MORPHEUS = "ac_c3-morpheus/app/src/main/java/com/diegonmarcos/morpheus/MainActivity.kt"
+          SERVED = "ab_cloud-libs-shared/libs/local-serve/src/main/java/com/diegonmarcos/cloudlib/localserve/ServedPage.kt"
           STORE = "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/GamesPage.kt"
           LEGS = {
               # the Chronos WebView is never attached to the chrome's collapse (the code before #2045)
@@ -105,6 +106,15 @@ jobs:
               "morpheus-tabs-pinned": dict(dir="ac_c3-morpheus", run=ENGINE, cls="TabsScrollHide2045Test",
                   test="a web tab hides the tab row on a downward scroll and shows it on an upward one",
                   edits=[(MORPHEUS, "hidden = !collapse.firstRowVisible) {", "hidden = false) {")]),
+              # the served page's WebView is never attached to the chrome's collapse (a lib suite: run by Cloud Drive's `test`)
+              "served-unbridged": dict(dir="ac_cloud-drive", results="ab_cloud-libs-shared/libs/local-serve", run=ENGINE, cls="ServedPageScrollHide2045Test",
+                  test="a served page hides the nav chrome on a downward scroll and shows it on an upward one",
+                  edits=[(SERVED, "onView = { web[0] = it; ChromeWebScroll.attach(it, collapse) }", "onView = { web[0] = it }"),
+                         (SERVED, "                update = { ChromeWebScroll.attach(web[0] ?: it, collapse) },\n", "")]),
+              # a newly served file keeps the hidden chrome the previous page left
+              "served-no-restore": dict(dir="ac_cloud-drive", results="ab_cloud-libs-shared/libs/local-serve", run=ENGINE, cls="ServedPageScrollHide2045Test",
+                  test="a served page opens with the chrome in full",
+                  edits=[(SERVED, "    LaunchedEffect(file) { collapse?.restore() }\n", "")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:
@@ -112,7 +122,7 @@ jobs:
               if old not in s: sys.exit("mutation target missing in %s: %r" % (path, old))
               open(path, "w").write(s.replace(old, new))
           with open(os.environ["GITHUB_ENV"], "a") as env:
-              env.write("WORK_DIR=%s\nUNIT_CMD=%s\nTEST_CLASS=%s\nTEST_NAME=%s\nJDK=%s\n" % (leg["dir"], leg["run"].format(dir=leg["dir"]), leg["cls"], leg["test"], leg.get("jdk", "17")))
+              env.write("WORK_DIR=%s\nUNIT_CMD=%s\nTEST_CLASS=%s\nTEST_NAME=%s\nJDK=%s\nRESULTS_DIR=%s\n" % (leg["dir"], leg["run"].format(dir=leg["dir"]), leg["cls"], leg["test"], leg.get("jdk", "17"), leg.get("results", leg["dir"])))
           PY
           git diff --stat
           test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
@@ -158,7 +168,7 @@ jobs:
         env:
           M: ${{ inputs.name }}
         run: |
-          X="$(find "$WORK_DIR" -path '*/build/*' -path '*test-results*' -name "TEST-*.$TEST_CLASS.xml" | head -1)"
+          X="$(find "$RESULTS_DIR" -path '*/build/*' -path '*test-results*' -name "TEST-*.$TEST_CLASS.xml" | head -1)"
           [ -n "$X" ] || { echo "::error::LEG ERROR $M: no result for $TEST_CLASS (did not compile or run); not a kill"; exit 1; }
           python3 -I - "$X" "$TEST_NAME" "$M" <<'PY'
           import sys, xml.etree.ElementTree as ET
@@ -172,4 +182,4 @@ jobs:
           PY
       - name: Failed tests
         if: always()
-        run: grep -rl "<failure" --include="TEST-*.xml" "$WORK_DIR" 2>/dev/null | xargs -r grep -h -o 'testcase name="[^"]*"' | head -40 || true
+        run: grep -rl "<failure" --include="TEST-*.xml" "$RESULTS_DIR" 2>/dev/null | xargs -r grep -h -o 'testcase name="[^"]*"' | head -40 || true
