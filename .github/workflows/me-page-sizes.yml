@@ -1,0 +1,53 @@
+# #2028 the declared download size of every https page Cloud Me embeds, measured HERE (never on a workstation) and committed as data:
+# ac_cloud-me/data/regen-page-sizes.py crawls each declared page the way the app's background fill does (the page document, the files it
+# names, and every media file its data files name), and writes ac_cloud-me/data/web/page-sizes.json, the asset Configs > Cache & Data shows
+# beside the real on-device size. Run it by hand after a page is added or its URL changes (test-page-sizes-2028.sh fails the Cloud Me build
+# when a declared page has no measured size), and once a month so the sizes follow the sites.
+name: me-page-sizes
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 3 * *'
+permissions:
+  contents: write
+concurrency:
+  group: me-page-sizes
+  cancel-in-progress: false
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: ac_cloud-me
+      - name: Measure every declared page (network)
+        run: python3 -I ac_cloud-me/data/regen-page-sizes.py
+      - name: Guard (every declared page measured)
+        run: python3 -I ac_cloud-me/data/regen-page-sizes.py --check
+      - name: Summary
+        run: |
+          python3 -I - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d = json.load(open("ac_cloud-me/data/web/page-sizes.json", encoding="utf-8"))
+          t = d["totals"]
+          print("### Cloud Me page sizes (%s)" % d["measured_at"])
+          print("%d pages, %.1f MB in %d unique files (%.1f MB in %d videos), %d unmeasurable" % (t["pages"], t["unique_bytes"] / 1e6, t["unique_files"], t["unique_video_bytes"] / 1e6, t["unique_video_files"], t["unmeasurable_files"]))
+          print("\n| Page | MB | files | own host MB | other hosts MB | media | video MB | unmeasurable |\n|---|---:|---:|---:|---:|---:|---:|---:|")
+          for k, r in sorted(d["pages"].items(), key=lambda x: -x[1]["bytes"]):
+              print("| %s | %.1f | %d | %.1f | %.1f | %d | %.1f | %d |" % (k, r["bytes"] / 1e6, r["files"], r["own_host_bytes"] / 1e6, r["other_host_bytes"] / 1e6, r["media_files"], r["video_bytes"] / 1e6, len(r["unmeasurable"])))
+          PY
+      - name: Commit the measurement
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ac_cloud-me/data/web/page-sizes.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -q -m "data(cloud-me): #2028 page sizes measured in CI (me-page-sizes run ${GITHUB_RUN_ID})"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --no-rebase --no-edit origin main
+          done
+          exit 1
