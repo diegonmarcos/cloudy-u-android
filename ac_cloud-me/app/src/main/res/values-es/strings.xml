@@ -50,4 +50,14 @@
     <string name="qr_save_failed">No se pudo guardar el código QR.</string>
     <string name="qr_code_of">Código QR de %1$s</string>
     <string name="qr_no_link">Este enlace no está declarado.</string>
+    <!-- #2038 3a Configs > Caché y datos: política de carga de páginas -->
+    <string name="cache_load_title">Política de carga de páginas</string>
+    <string name="cache_load_prefetch">Precargar con Wi-Fi</string>
+    <string name="cache_load_lazy">Carga diferida</string>
+    <string name="cache_load_prefetch_help">La tarea en segundo plano guarda las páginas y sus archivos con una Wi-Fi sin límite de datos, una vez, y los conserva.</string>
+    <string name="cache_load_lazy_help">No se descarga nada en segundo plano: una página y sus archivos se guardan solo cuando la abres, una vez, y se conservan.</string>
+    <string name="cache_load_overrides">Páginas con su propia elección: %1$d</string>
+    <string name="cache_load_page">Carga</string>
+    <string name="cache_load_follow">Seguir la app (%1$s)</string>
+    <string name="cache_load_saved">Política de carga: %1$s</string>
 </resources>

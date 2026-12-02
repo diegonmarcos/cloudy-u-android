@@ -184,7 +184,9 @@ class LnktreePrefetchWorker(ctx: Context, params: WorkerParameters) : CoroutineW
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val cfg = LnktreeCache.config
         val store = LnktreeCache.store(applicationContext)
-        val all = LnktreeCache.pages(applicationContext, cfg)
+        val every = LnktreeCache.pages(applicationContext, cfg)
+        // #2038 3a the load policy: a page set to Lazy load (or every page, under the app-wide Lazy load) is never filled in the background
+        val all = LoadPolicy.current(applicationContext).background(every)
         // #2028 the job downloads through the one fetch path only: unmetered network, pages with no copy or past ttl_days, each page a declared number of times a day
         val auto = LnktreeCache.auto(applicationContext)
         val trigger = inputData.getString("trigger") ?: "start"
@@ -202,14 +204,14 @@ class LnktreePrefetchWorker(ctx: Context, params: WorkerParameters) : CoroutineW
                 if (o.action != TtlPrefetch.Action.SKIP && o.result != "gate-closed" && o.result != "attempted-today") auto.ledger.result(o.page, "${o.action.name.lowercase()} ${o.result} $trigger")
                 android.util.Log.i("CloudMeWeb", "CACHE_PROGRESS done=${done.incrementAndGet()} pages=${all.size} ${store.report(o.page, all.first { it.id == o.page }.url).line()}")
             }
-            LnktreeCache.logReport(applicationContext, all)
+            LnktreeCache.logReport(applicationContext, every)
             android.util.Log.i("CloudMeWeb", "AUTO_FETCH_RUN trigger=$trigger bytes_run=${auto.ledger.spentToday() - before} bytes_today=${auto.ledger.spentToday()} fetches_today=${auto.ledger.fetchesToday()} loops_today=${auto.ledger.value("d.loops")} reused_today=${auto.ledger.value("d.reused")} stopped=${auto.closedBy() ?: "no"}")
             return@withContext if (out.none { it.result == "failed" || it.result == "partial" || it.result == "kept-old" } || runAttemptCount >= 2) Result.success() else Result.retry()
         }
         // #1951 every page of every section, and every run re-checks the pages already stored (changed files are replaced)
         val todo = PrefetchPlanner.plan(all, cfg, store, refreshAll = !cfg.backgroundEnabled)   // #2028 under a background declaration only missing and stale pages are planned
         val failed = LnktreePrefetch.run(todo, cfg.forBackground(), store) { auto.fetch(it, null, trigger) }
-        LnktreeCache.logReport(applicationContext, all)
+        LnktreeCache.logReport(applicationContext, every)
         if (failed.isEmpty() || runAttemptCount >= 2) Result.success() else Result.retry()
     }
 }
@@ -217,6 +219,9 @@ class LnktreePrefetchWorker(ctx: Context, params: WorkerParameters) : CoroutineW
 object LnktreePrefetchScheduler {
     const val UNIQUE = "lnktree-prefetch"
     const val SITE_STORAGE_DELAY_MS = 20_000L
+
+    /** #2038 3a the background job, one-off and periodic, is stopped (a running fill ends at its next request). */
+    fun cancel(ctx: Context) { val wm = WorkManager.getInstance(ctx.applicationContext); wm.cancelUniqueWork(UNIQUE); wm.cancelUniqueWork(UNIQUE + "-periodic") }
 
     /** Never blocks start-up: enqueueing is all that happens here, the planning and the downloads run in the worker. */
     fun schedule(ctx: Context, trigger: String = "start") {
@@ -226,6 +231,8 @@ object LnktreePrefetchScheduler {
         // #2028 site storage counts as cache: an origin over its declared cap is cleared, a while after start so it never competes with the first page
         if (trigger == "start" && cfg.siteStorageMaxBytes > 0) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ SiteStorage.enforce(cfg) }, SITE_STORAGE_DELAY_MS)
         if (!cfg.backgroundEnabled) return   // #2028 no background declaration = no background job
+        // #2038 3a under Lazy load (no page set to Prefetch on Wi-Fi) there is no background job: one left from before is cancelled
+        if (!LoadPolicy.current(ctx).anyBackground) { cancel(ctx); return }
         // #2028 the job waits for an unmetered network (WorkManager's own constraint); the fetch path asks ConnectivityManager again before every request
         val net = if (cfg.prefetchNetwork == "unmetered" || cfg.backgroundUnmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
         val req = OneTimeWorkRequestBuilder<LnktreePrefetchWorker>()

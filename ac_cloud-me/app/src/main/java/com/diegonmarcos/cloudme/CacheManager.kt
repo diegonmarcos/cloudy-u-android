@@ -149,6 +149,12 @@ object CacheManagerModel {
         }
     }
 
+    /** #2038 3a the load policy as report lines (the export's Policy section). */
+    fun loadPolicy(c: LoadPolicy.Choice): List<Pair<String, String>> {
+        fun n(m: LoadPolicy.Mode) = if (m == LoadPolicy.Mode.LAZY) "Lazy load (no background fill; a page is stored when it is opened)" else "Prefetch on Wi-Fi (the background job fills the pages on an unmetered network)"
+        return listOf("Load policy" to n(c.mode)) + (if (c.overrides.isEmpty()) emptyList() else listOf("Load policy per page" to c.overrides.entries.sortedBy { it.key }.joinToString(", ") { it.key + ": " + it.value.id }))
+    }
+
     fun human(bytes: Long): String = when {
         bytes >= 1024L * 1024 * 1024 -> String.format(java.util.Locale.US, "%.2f GB", bytes / (1024.0 * 1024 * 1024))
         bytes >= 1024L * 1024 -> String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024))
