@@ -154,7 +154,10 @@ project_tabs = {}
 for directory in build_files:
     cp_path = os.path.join(root, directory, "data", "container_projects.json")
     if os.path.isfile(cp_path):
-        project_tabs[directory] = {(p["id"], p["label"]) for p in json.load(open(cp_path)).get("projects", [])}
+        projects = json.load(open(cp_path)).get("projects", [])
+        # #1477 a project's label is "<category>_<name>" (Unix_Cloud-me) since the Projects table; its tab shows the name alone (Cloud-me)
+        project_tabs[directory] = {(p["id"], p["label"]) for p in projects} | {
+            (p["id"], p["label"][len(p["category"]) + 1:]) for p in projects if p.get("category") and p["label"].startswith(p["category"] + "_")}
 for directory, data in sorted(build_files.items()):
     for path, node in walk(data):
         for key in ("label", "title", "name", "--with-app-name"):
