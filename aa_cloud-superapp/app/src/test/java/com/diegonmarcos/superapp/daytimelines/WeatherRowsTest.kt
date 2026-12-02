@@ -157,9 +157,12 @@ class WeatherRowsTest : KitPageHarness() {
     @Test fun `what left the gap is kept in the detail view`() {
         showKit { Column { BadgeCard(cardData()) } }
         compose.onNodeWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).assertDoesNotExist()
-        // the toggle's own click action, not an injected touch: the touch missed in CI more than once (2 of 3 runs on 2026-12-02) and the test then waited out its timeout
+        // The toggle's own click action (no injected touch), and a 30 s wait below instead of 5 s. This is the first Compose test of the class:
+        // it failed on its wait in 3 arm64 runs of 2026-12-02 (once after the click action replaced the touch, so the touch was not the
+        // cause) and passed in every x86_64 run of the same commits. The wait is wall-clock; a cold first render on a slow runner is the
+        // remaining suspect, not a proven cause.
         compose.onNodeWithTag(BadgeCardTags.weatherDetailToggle(id), useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).assertExists()
         for (t in listOf("HEADLINE-1907", "SUBLINE-1907", "HOURLY-1907", "INFOLINE-1907"))
             compose.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().also { assertEquals(t, 1, it.size) }
