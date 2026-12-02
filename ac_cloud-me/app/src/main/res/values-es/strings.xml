@@ -36,4 +36,18 @@
     <string name="canvas_link">Enlace</string>
     <string name="canvas_group">Grupo</string>
     <string name="canvas_empty">Este lienzo no tiene nodos.</string>
+    <!-- #2035 -->
+    <string name="ext_link_no_app">Ninguna aplicación de este teléfono abre este enlace.</string>
+    <string name="ext_link_copy">Copiar</string>
+    <string name="ext_link_copied">Copiado</string>
+    <string name="ext_link_close">Cerrar</string>
+    <string name="web_back">Atrás</string>
+    <string name="qr_open">Abrir</string>
+    <string name="qr_copy">Copiar</string>
+    <string name="qr_copied">Copiado</string>
+    <string name="qr_download">Descargar</string>
+    <string name="qr_saved">Guardado en Descargas: %1$s</string>
+    <string name="qr_save_failed">No se pudo guardar el código QR.</string>
+    <string name="qr_code_of">Código QR de %1$s</string>
+    <string name="qr_no_link">Este enlace no está declarado.</string>
 </resources>

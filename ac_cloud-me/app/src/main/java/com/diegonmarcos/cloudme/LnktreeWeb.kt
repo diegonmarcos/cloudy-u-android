@@ -345,6 +345,8 @@ object RuntimeHarvest {
                 w.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(2400, android.view.View.MeasureSpec.EXACTLY))
                 w.layout(0, 0, 1080, 2400)
                 w.webViewClient = object : android.webkit.WebViewClient() {
+                    // #2035 nobody looks at this WebView: a link that is not a web page is dropped, and it never starts an app (ExternalLinks)
+                    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = ExternalLinks.blockInBackground(request?.url?.toString())
                     override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                         if (request?.method == "GET") request.url?.toString()?.takeIf { it.startsWith("http") }?.let { seen += it }   // #1957 GET only: a beacon or POST is not a file of the page
                         return null
