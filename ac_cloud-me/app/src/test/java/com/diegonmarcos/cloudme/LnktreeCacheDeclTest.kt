@@ -28,7 +28,7 @@ class LnktreeCacheDeclTest {
         assertTrue("cache_version ${cfg.cacheVersion} keeps the copies taken before the linktree pages declared their colour scheme", (cfg.cacheVersion.toLongOrNull() ?: 0L) >= 2023L)
         assertEquals("proj", cfg.section)   // #1901 the Lnktree section is Proj
         assertTrue(cfg.cachedSections().containsAll(listOf("pers", "prof", "proj", "lnktree")))   // #1951 all sections
-        assertEquals(7 * 24 * 60 * 60 * 1000L, cfg.ttlMs)
+        assertEquals(30 * 24 * 60 * 60 * 1000L, cfg.ttlMs)   // #2028 the page documents are valid for 30 days (was 7); assets have no ttl
         assertTrue(cfg.prefetchEnabled)
         assertEquals(3, cfg.prefetchConcurrency)
         assertEquals("unmetered", cfg.prefetchNetwork)   // #2028 (was connected, #1951: the job ran on mobile data)
@@ -44,16 +44,25 @@ class LnktreeCacheDeclTest {
     @Test fun `2028 the shipped declaration keeps background downloads off metered networks and evicts nothing for size`() {
         assertTrue(cfg.backgroundEnabled); assertTrue(cfg.backgroundUnmeteredOnly); assertEquals("unmetered", cfg.backgroundNetwork)
         assertFalse("max_cache_mb deletes nothing", cfg.evictBySize)
-        assertFalse("a background fill stays on the page's own origin", cfg.backgroundCrossOrigin); assertFalse(cfg.forBackground().crossOrigin); assertTrue(cfg.crossOrigin)
+        assertTrue("a background fill stores other origins too (the CDN media a data file names), each once", cfg.backgroundCrossOrigin); assertTrue(cfg.forBackground().crossOrigin); assertTrue(cfg.forBackground().scriptUrls)
+        assertTrue("assets are downloaded once and kept", cfg.assetsPermanent)
+        assertTrue(cfg.isDocument("https://x.example/a/", "text/html")); assertTrue(cfg.isDocument("https://x.example/data-ig2.json.js", "application/javascript")); assertTrue(cfg.isDocument("https://x.example/d", "application/json"))
+        for ((u, m) in listOf("https://x.example/a.css" to "text/css", "https://x.example/a.js" to "application/javascript", "https://x.example/v.mp4" to "video/mp4", "https://x.example/p.jpg" to "image/jpeg", "https://x.example/f.woff2" to "font/woff2"))
+            assertTrue("an asset, permanent: $u", cfg.permanent(u, m))
+        assertFalse("an app update wipes nothing", cfg.cacheVersionWipes)
+        assertEquals("no video cap stops or deletes anything", 0L, cfg.videoMaxFileBytes); assertEquals(0L, cfg.videoMaxTotalBytes)
+        assertEquals(setOf("video-total-cap", "video-file-cap", "cache-cap"), cfg.liftedMarks())
+        assertTrue("downloads are streamed to disk", cfg.streamToDisk); assertTrue(cfg.scanMaxBytes > 0); assertTrue(cfg.maxFileBytes > 0)
+        assertEquals(24L * 60 * 60 * 1000, cfg.retryFailedAfterMs)
         assertFalse("no offscreen WebView pass in the background", cfg.backgroundHarvest)
-        assertEquals(1, cfg.attemptsPerPagePerDay)
+        assertEquals(4, cfg.attemptsPerPagePerDay)
         assertEquals(1024L * 1024 * 1024, cfg.backgroundMinFreeBytes)
         assertTrue(cfg.prefetchMaxPages > 0 && cfg.maxSubresourcesPerPage > 0 && cfg.maxScriptMediaPerPage > 0)
         assertFalse("no daily byte cap is declared (the loop detector is the safety net)", decl.getJSONObject("background").has("daily_budget_mb"))
         assertEquals("cache_version is not bumped by #2028 (a bump wipes every copy and downloads every page again)", "2023", cfg.cacheVersion)
         // absent = the behaviour before #2028, so an older declaration reads as it did
         val old = LnktreeCacheConfig.parse(JSONObject("""{"enabled":true,"section":"s","ttl_days":7}"""))
-        assertTrue(old.evictBySize); assertFalse(old.backgroundEnabled)
+        assertTrue(old.evictBySize); assertFalse(old.backgroundEnabled); assertFalse(old.assetsPermanent); assertTrue(old.cacheVersionWipes); assertFalse(old.streamToDisk)
     }
 
     @Test fun `every value is parsed from the declaration, not defaulted`() {

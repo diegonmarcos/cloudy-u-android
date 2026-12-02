@@ -52,15 +52,15 @@ jobs:
             non-atomic) sed -i 's/if (ok \&\& store.commit(p.id, st))/if (store.commit(p.id, st))/' "$D/LnktreeCache.kt" ;;
             open-fetch) sed -i 's/if (isMain \&\& store.state(pageId, url, cfg.ttlMs) == CacheState.STALE) revalidate(url)/if (isMain) revalidate(url)/' "$D/LnktreeCache.kt" ;;
             pull-noop) sed -i 's/if (cfg.hardRefreshScope == "all") store.clearAll() else store.clearPageWithShared(pageId)/1/' "$D/LnktreeCache.kt" ;;
-            video-cap) sed -i 's/(cfg.videoMaxFileBytes > 0 \&\& r.body.size > cfg.videoMaxFileBytes)/false/' "$D/LnktreeCache.kt" ;;
+            video-cap) sed -i 's/(cfg.videoMaxFileBytes > 0 \&\& r.size > cfg.videoMaxFileBytes)/false/' "$D/LnktreeCache.kt" ;;
             version-keep) sed -i 's/if (had) clearAll()/if (false) clearAll()/' "$D/LnktreeCache.kt" ;;
             dedupe-off) sed -i 's/if (sharedFor(pageId, url) \&\& status == 200) {/if (false \&\& status == 200) {/' "$D/LnktreeCache.kt" ;;
-            job-cap-off) sed -i 's/if (cfg.maxBytes > 0 \&\& store.budget.used.get() + r.body.size > cfg.maxBytes)/if (false)/' "$D/LnktreeCache.kt" ;;
+            job-cap-off) sed -i 's/if (cfg.maxBytes > 0 \&\& store.budget.used.get() + r.size > cfg.maxBytes)/if (false)/' "$D/LnktreeCache.kt" ;;
             plan-cap-off) sed -i 's/cfg.maxScriptMediaPerPage > 0 \&\& ++scriptMedia/false \&\& ++scriptMedia/' "$D/LnktreeCache.kt" ;;
             no-deadline) sed -i 's/if (now() > end) return Result.Timeout/if (false) return Result.Timeout/; s/if (maxBytes > 0 \&\& out.size() > maxBytes) return Result.TooLarge/if (false) return Result.TooLarge/' "$D/LnktreeCache.kt" ;;
             no-second-pass) sed -i 's/val again = todo.filter { decide(it, cfg, store) == Action.COMPLETE }/val again = emptyList<LnktreePage>()/' "$D/LnktreeCache.kt" ;;
             no-gate) sed -i 's/PrefetchGate.waitIdle(15_000)   \/\/ #1951 a page loading on screen goes first//' "$D/LnktreeCache.kt" ;;
-            no-redirect) sed -i 's/ + RefScan.metaRefresh(String(m.body, Charsets.UTF_8), p.url, cfg.crossOrigin)//' "$D/LnktreeCache.kt" ;;
+            no-redirect) sed -i 's/ + RefScan.metaRefresh(String(mainBytes, Charsets.UTF_8), p.url, cfg.crossOrigin)//' "$D/LnktreeCache.kt" ;;
             *) echo "unknown mutation"; exit 2 ;;
           esac
           git diff --stat

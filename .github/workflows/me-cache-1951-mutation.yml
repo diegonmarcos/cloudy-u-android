@@ -27,7 +27,7 @@ jobs:
             # an incomplete copy (HTML without its css/js) is painted
             ctl-serve-incomplete) sed -i 's/if (e != null \&\& store.paintable(pageId, url)) {/if (e != null) {/' $F ;;
             # a changed live page is never detected: no swap
-            no-swap)              sed -i 's/!sha(old.body.readBytes()).equals(sha(r.body))/false/' $F ;;
+            no-swap)              sed -i 's/!sha(old.body.readBytes()).equals(sha(text ?: r.bytes()))/false/' $F ;;
             # the prefetch is capped by max_pages again even when it is 0 (= all)
             planner-cap)          sed -i 's/return if (cfg.prefetchMaxPages > 0) all.take(cfg.prefetchMaxPages) else all/return all.take(cfg.prefetchMaxPages)/' $F ;;
             # the app-start / periodic run does not re-check stored pages

@@ -26,7 +26,8 @@ object LnktreeCache {
     fun store(ctx: Context): LnktreeCacheStore =
         store ?: synchronized(this) { store ?: LnktreeCacheStore(File(ctx.applicationContext.cacheDir, "lnktree-cache")).also { st -> st.onWipe = { w -> android.util.Log.i("CloudMeWeb", "CACHE_WIPE $w at ${Throwable().stackTrace.drop(2).take(7).joinToString(" < ") { it.className.substringAfterLast('.') + '.' + it.methodName }}") }
             // #1957 a copy taken under another cache_version (before a site fix) is never painted: wiped once, refilled by the startup job
-            if (st.ensureVersion(config.cacheVersion)) android.util.Log.i("CloudMeWeb", "CACHE_VERSION wiped=yes version=${config.cacheVersion}")
+            // #2028 under cache_version_wipes false an update wipes nothing: a page's validity is its own (ttl_days, its declared URL and invalidate.rules version)
+            if (st.openFor(config)) android.util.Log.i("CloudMeWeb", "CACHE_VERSION wiped=yes version=${config.cacheVersion}")
             store = st } }
 
     /** #1947 page id -> when the offline copy now shown was fetched; absent = the page came from the network. */
@@ -71,7 +72,7 @@ object LnktreeCache {
         auto ?: run {
             val app = ctx.applicationContext; val st = store(app)
             AutoFetch(config, FetchLedger(File(st.root, FetchLedger.FILE)), st, { NetState.unmetered(app) },
-                { u, onChunk -> HttpFetch.get(u, 10_000, 20_000, config, onChunk) { android.util.Log.w("CloudMeWeb", it) } },
+                { u, onChunk -> HttpFetch.get(u, 10_000, 20_000, config, onChunk, if (config.streamToDisk) st.spool else null) { android.util.Log.w("CloudMeWeb", it) } },
                 { android.util.Log.i("CloudMeWeb", it) }, { st.root.usableSpace }, { NetState.kind(app) }).also { auto = it }
         }
     }
@@ -141,7 +142,7 @@ object LnktreeCache {
                     s.trimFor(config)
                 } else if (config.backgroundCrossOrigin || LnktreePrefetch.sameHost(url, pageUrl)) {
                     s.addRef(pageId, url)
-                    LnktreePrefetch.fetchCapped(url, config, s) { a.fetch(it, pageId, "miss") }?.let { if (it.status == 200 || it.status == 404 || it.status == 410 || it.status == LnktreePrefetch.VIDEO_CAPPED) s.put(pageId, url, it.mime, it.encoding, it.status, if (it.status == 200) it.body else ByteArray(0)) }
+                    LnktreePrefetch.fetchCapped(url, config, s) { a.fetch(it, pageId, "miss") }?.let { if (it.status == 200 || it.status == 404 || it.status == 410 || it.status == LnktreePrefetch.VIDEO_CAPPED) s.put(pageId, url, it, if (it.status == LnktreePrefetch.VIDEO_CAPPED) it.encoding else null) else it.discard() }
                     android.util.Log.i("CloudMeWeb", "CACHE_MISS page=$pageId url=$url stored=${s.get(pageId, url) != null}")
                 }
             } finally { refreshing.remove("$pageId $url") }
@@ -165,7 +166,7 @@ object LnktreeCache {
                 // #1947 the page itself: refetch it WITH its CSS/JS (completes an incomplete entry); a file: just that file
                 if (CacheKey.normalize(url) == CacheKey.normalize(pageUrl)) {
                     checkLive(s, pageId, url, f)
-                } else f(url)?.let { s.put(pageId, url, it.mime, it.encoding, it.status, it.body) }
+                } else f(url)?.let { s.put(pageId, url, it) }
             }
             finally { refreshing.remove("$pageId $url"); if (CacheKey.normalize(url) == CacheKey.normalize(pageUrl)) swapPending.remove(pageId) }
         }

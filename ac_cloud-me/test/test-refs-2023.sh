@@ -84,7 +84,7 @@ if len(re.findall(r'"embed"|embed=1', cache + web)) != 0: E("R6", "the embed par
 if not re.search(r"if \(!fresh\) \{\s*onResume\(\)[\s\S]{0,400}?WebLoadState\.keptNeedsReload\(progress, r\)[\s\S]{0,200}?loadUrl\(url\)", web): E("R7", "a kept WebView is resumed without the empty-document check and reload")
 if "fun keptNeedsReload(progress: Int, jsResult: String?): Boolean = progress >= 100 && isBlank(jsResult)" not in web: E("R7", "WebLoadState.keptNeedsReload is not the settled-and-empty rule")
 # ---- R8 the page cache never stores or paints a main frame that is not a page (an empty 200, a non-200 mark); BlankMain2023Test runs the rules
-if "?.takeIf { MainCopy.storable(it.status, it.body) } ?: return null" not in cache: E("R8", "the cache fill stores whatever 200 the page URL answered, an empty body included")
+if "?.takeIf { MainCopy.storable(it.status, mainBytes) } ?: run { m0?.discard(); return null }" not in cache: E("R8", "the cache fill stores whatever 200 the page URL answered, an empty body included")
 if not re.search(r"fun serve\([\s\S]{0,400}?\): Served\? \{\s*if \(pageUrl != null && CacheKey\.normalize\(url\) == CacheKey\.normalize\(pageUrl\)\) \{\s*val bad = store\.get\(pageId, url\)\?\.takeIf \{ !MainCopy\.servable\(it\.status, it\.body\.length\(\)\) \}\s*if \(bad != null\) store\.clearPage\(pageId\)", cache):
     E("R8", "LnktreeResolver.serve does not drop a main-frame copy that is not a page before every strategy")
 if "fun storable(status: Int, body: ByteArray): Boolean = status == 200 && body.any { it.toInt() > 0x20 || it.toInt() < 0 }" not in cache or "fun servable(status: Int, bytes: Long): Boolean = status == 200 && bytes > 0" not in cache:
@@ -138,7 +138,7 @@ mut R6 "the rule is not parsed from the declaration" "${KT}sub('LnktreeCache.kt'
 mut R6 "the parameter is hard-coded in Kotlin" "${KT}sub('WebPage.kt','val inject = block.optString(\"inject\")','val inject = block.optString(\"inject\"); val e = \"embed=1\"')"
 mut R7 "a kept WebView is only resumed" "${KT}sub('WebPage.kt','if (WebLoadState.keptNeedsReload(progress, r))','if (false)')"
 mut R7 "a kept WebView still loading is reloaded too" "${KT}sub('WebPage.kt','progress >= 100 && isBlank(jsResult)','isBlank(jsResult)')"
-mut R8 "the fill stores an empty 200 again" "${KT}sub('LnktreeCache.kt','?.takeIf { MainCopy.storable(it.status, it.body) } ?: return null','?.takeIf { it.status == 200 } ?: return null')"
+mut R8 "the fill stores an empty 200 again" "${KT}sub('LnktreeCache.kt','?.takeIf { MainCopy.storable(it.status, mainBytes) } ?: run','?.takeIf { it.status == 200 } ?: run')"
 mut R8 "serve paints whatever is stored" "${KT}sub('LnktreeCache.kt','if (bad != null) store.clearPage(pageId)','')"
 mut R8 "only cache_ttl drops the bad copy" "${KT}sub('LnktreeCache.kt','if (pageUrl != null && CacheKey.normalize(url) == CacheKey.normalize(pageUrl)) {\n            val bad','if (cfg.cacheTtl && pageUrl != null && CacheKey.normalize(url) == CacheKey.normalize(pageUrl)) {\n            val bad')"
 mut R8 "an empty body counts as a page" "${KT}sub('LnktreeCache.kt','status == 200 && bytes > 0','status == 200')"

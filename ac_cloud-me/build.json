@@ -1941,21 +1941,35 @@
         "profile",
         "configs"
       ],
-      "ttl_days": 7,
+      "ttl_days": 30,
       "max_cache_mb": 512,
       "evict_by_size": false,
+      "cache_version_wipes": false,
+      "invalidate": {
+        "_doc": "#2028 per-page validity instead of a cache-wide version: a rule {prefix, version} gives every page whose URL starts with prefix that version; a copy taken under another version has its documents downloaded again (unmetered, staged), its assets kept. No rule = no page is invalidated.",
+        "rules": []
+      },
+      "assets": {
+        "_doc": "#2028 owner policy (it overrides what the texts above say about ttl, caps, versions and pull-down). A file is either a page DOCUMENT (documents: the HTML and the data files, by mime fragment or path suffix) or an ASSET (everything else: images, videos, CSS, JS, fonts, the media a data file names). permanent true: an asset is downloaded ONE time, on an unmetered network, and kept: it has no ttl, is never downloaded again (the loop detector answers a second background request from the store, logs AUTO_FETCH_LOOP with the caller and counts it per page), is never deleted for size (evict_by_size false; max_cache_mb, video.max_file_mb and video.max_total_mb are neither a reason to delete nor to stop: the video caps are declared 0) and is not wiped by an app update (cache_version_wipes false: cache_version is kept as a label and deletes nothing). Only documents age: ttl_days (30). A page past ttl_days, or whose invalidate.rules version changed, has its documents downloaded again into staging on an unmetered network and swapped in once complete; the staged copy takes over every stored asset by a hard link (no network). A page whose declared URL changed is filled for the new URL and reuses the assets. Pull-down deletes the page's documents only and fetches them fresh on any network; a stored asset is reused, and an asset the copy lacks is downloaded only on an unmetered network (the page on screen loads what it shows by itself). A stored file is deleted only by: its page's document ttl (documents), a change of the page's declaration (documents), or the user clearing it in Configs. A known-missing mark whose cap is no longer declared (video-total-cap, video-file-cap, cache-cap) reads as not stored, so those files are downloaded once; a fetch-failed mark is tried again after background.retry_failed_after_days. Memory: prefetch.stream_to_disk streams every downloaded body to a spool file next to the store (one 64 kB buffer per download; whole bodies held by up to concurrency x subresource_concurrency parallel downloads exhausted the 256 MB heap at start-up), and at most prefetch.max_scan_mb of an HTML/CSS/JS/data body is read to find the files it names.",
+        "permanent": true,
+        "documents": {
+          "mime_contains": ["html", "json"],
+          "path_suffixes": [".html", ".htm", ".json", ".json.js"]
+        }
+      },
       "background": {
-        "_doc": "#2028 (the app used 11.25 GB of mobile data in a month). The ONE declaration of every download the app starts by itself for the page cache: the start-up job, the section pager's fetch of the pages not on screen, the completion of an opened page (AutoFetch, the single fetch path; the page on screen is loaded by its WebView and is not part of it). network `unmetered`: a download runs only while ConnectivityManager reports the active network with NET_CAPABILITY_NOT_METERED and not metered (mobile data, a hotspot and a Wi-Fi marked metered are metered); it is asked again before every request and for every chunk of a body, so a run stops the moment the network changes, and the WorkManager job carries the UNMETERED constraint. On a metered network: zero background bytes; a cached page is refreshed only by the user's pull-down (the refill after it is the one download allowed on a metered network). Only a page with no copy, an incomplete copy or a copy older than ttl_days is downloaded; a fresh complete copy is never re-checked. attempts_per_page_per_day: how often one page may be started in the background per day (a page that cannot be completed, or always answers empty or non-200, is not asked for on every start). No daily byte cap: on an unmetered network every page with no copy is downloaded in full, once. The safety net is the loop detector: a URL this path downloaded within ttl_days that is still stored is never downloaded again; a second request gets the stored copy from disk (0 network bytes), is logged (AUTO_FETCH_LOOP with page and caller, or AUTO_FETCH_REUSE when another page of the same site holds it) and counted in the ledger (.ledger next to the store: bytes per day and in total, per network kind and per page). cross_origin false: a background fill stores the page's own origin only (the top-level cross_origin still lets a stored copy answer; the CDN media named by scripts were the bulk of the downloads). harvest false: the offscreen WebView pass (prefetch.harvest_timeout_s) is not run in the background: it loaded every page whole through the WebView's own network, outside the fetch path, and left WebView site storage behind. min_free_mb: background downloads pause while the device has less free storage than this; it never deletes anything. evict_by_size false (top level): max_cache_mb deletes nothing any more. Before #2028 the job trimmed the store to max_cache_mb while it was still downloading a set larger than the cap, so it deleted what it had just fetched and every later start downloaded it again, on any network; a stored page now stays until its ttl_days pass, its declaration changes or the user clears it. Log lines: AUTO_FETCH_STOPPED reason=metered|low-storage|off, AUTO_FETCH_LOOP, AUTO_FETCH_REUSE, AUTO_FETCH_RUN bytes_run/bytes_today.",
+        "_doc": "#2028 (the app used 11.25 GB of mobile data in a month). The ONE declaration of every download the app starts by itself for the page cache: the start-up job, the section pager's fetch of the pages not on screen, the completion of an opened page (AutoFetch, the single fetch path; the page on screen is loaded by its WebView and is not part of it). network `unmetered`: a download runs only while ConnectivityManager reports the active network with NET_CAPABILITY_NOT_METERED and not metered (mobile data, a hotspot and a Wi-Fi marked metered are metered); it is asked again before every request and for every chunk of a body, so a run stops the moment the network changes, and the WorkManager job carries the UNMETERED constraint. On a metered network: zero background bytes; a cached page is refreshed only by the user's pull-down (the refill after it is the one download allowed on a metered network). Only a page with no copy, an incomplete copy or a copy older than ttl_days is downloaded; a fresh complete copy is never re-checked. attempts_per_page_per_day: how often one page may be started in the background per day (a page that cannot be completed, or always answers empty or non-200, is not asked for on every start). No daily byte cap: on an unmetered network every page with no copy is downloaded in full, once. The safety net is the loop detector: a stored asset is never downloaded again, a stored document only when its page is due (see assets); a second request gets the stored copy from disk (0 network bytes), is logged (AUTO_FETCH_LOOP with page and caller, or AUTO_FETCH_REUSE when another page of the same site holds it) and counted in the ledger (.ledger next to the store: bytes per day and in total, per network kind and per page). cross_origin true: a background fill stores the files of other origins too (the CDN media a data file names), each ONE time and for good (see assets): the download volume before #2028 came from fetching the same files again after every eviction, wipe and ttl, not from fetching them once. harvest false: the offscreen WebView pass (prefetch.harvest_timeout_s) is not run in the background: it loaded every page whole through the WebView's own network, outside the fetch path, and left WebView site storage behind. min_free_mb: background downloads pause while the device has less free storage than this; it never deletes anything. evict_by_size false (top level): max_cache_mb deletes nothing any more. Before #2028 the job trimmed the store to max_cache_mb while it was still downloading a set larger than the cap, so it deleted what it had just fetched and every later start downloaded it again, on any network; a stored page now stays until its ttl_days pass, its declaration changes or the user clears it. Log lines: AUTO_FETCH_STOPPED reason=metered|low-storage|off, AUTO_FETCH_LOOP, AUTO_FETCH_REUSE, AUTO_FETCH_RUN bytes_run/bytes_today.",
         "enabled": true,
         "network": "unmetered",
-        "attempts_per_page_per_day": 1,
-        "cross_origin": false,
+        "attempts_per_page_per_day": 4,
+        "retry_failed_after_days": 1,
+        "cross_origin": true,
         "harvest": false,
         "min_free_mb": 1024
       },
       "video": {
-        "max_file_mb": 8,
-        "max_total_mb": 96
+        "max_file_mb": 0,
+        "max_total_mb": 0
       },
       "holder_max_webviews": 8,
       "hard_refresh_scope": "page",
@@ -1970,15 +1984,17 @@
         "concurrency": 3,
         "network": "unmetered",
         "max_pages": 200,
-        "max_subresources_per_page": 3000,
+        "max_subresources_per_page": 20000,
         "refresh_hours": 0,
         "start_delay_s": 0,
         "subresource_concurrency": 8,
         "script_urls": true,
         "harvest_timeout_s": 8,
-        "max_script_media_per_page": 2500,
+        "max_script_media_per_page": 20000,
         "fetch_deadline_s": 60,
-        "max_file_mb": 32
+        "max_file_mb": 32,
+        "stream_to_disk": true,
+        "max_scan_mb": 8
       }
     },
     "settings": [

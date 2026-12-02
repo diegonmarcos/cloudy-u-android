@@ -16,7 +16,7 @@ done
 for k in enabled concurrency network max_pages max_subresources_per_page; do
   jq -e ".ui.lnktree_cache.prefetch | has(\"$k\")" "$J" >/dev/null || bad "ui.lnktree_cache.prefetch.$k is not declared"
 done
-[ "$(jq -r '.ui.lnktree_cache.ttl_days' "$J")" = "7" ] || bad "ui.lnktree_cache.ttl_days is not 7 (the owner's validity)"
+[ "$(jq -r '.ui.lnktree_cache.ttl_days' "$J")" = "30" ] || bad "ui.lnktree_cache.ttl_days is not 30 (#2028: the validity of a page's documents; was 7)"
 jq -e '.ui.lnktree_cache.hard_refresh_scope | IN("page","all")' "$J" >/dev/null || bad "hard_refresh_scope must be page or all"
 jq -e '.ui.lnktree_cache.prefetch.network | IN("unmetered","connected")' "$J" >/dev/null || bad "prefetch.network must be unmetered or connected"
 jq -e '.ui.lnktree_cache.prefetch.concurrency | . >= 1 and . <= 8' "$J" >/dev/null || bad "prefetch.concurrency must be 1..8"

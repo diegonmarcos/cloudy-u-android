@@ -89,7 +89,36 @@ data class LnktreeCacheConfig(
     val attemptsPerPagePerDay: Int = 0,
     /** #2028 whether a background fill also stores files of another origin than the page (CDN media); the top-level `cross_origin` still decides what a stored copy may answer. */
     val backgroundCrossOrigin: Boolean = false,
+    /** #2028 `assets.permanent`: every file that is not a page DOCUMENT (images, videos, CSS, JS, fonts, the media a data file names) is downloaded once and kept: no ttl, never downloaded again, never deleted for size, kept by a refresh of its page. Only documents age (ttl_days). Absent = false (every file ages with its page, as before #2028). */
+    val assetsPermanent: Boolean = false,
+    /** #2028 `assets.documents`: what a page DOCUMENT is, by mime fragment and by path suffix (the HTML and the data files); everything else is an asset. */
+    val documentMimes: List<String> = emptyList(),
+    val documentSuffixes: List<String> = emptyList(),
+    /** #2028 `cache_version_wipes`: whether a new cache_version deletes every copy (true = as before #2028). Declared false in Cloud Me: an update wipes nothing; `invalidate.rules` refreshes the documents of the pages it names instead. */
+    val cacheVersionWipes: Boolean = true,
+    /** #2028 `invalidate.rules`: a page whose URL starts with a rule's prefix carries that rule's version; a copy taken under another version has its DOCUMENTS downloaded again (unmetered, staged), its assets kept. */
+    val invalidate: List<Pair<String, String>> = emptyList(),
+    /** #2028 `background.retry_failed_after_days`: a file marked fetch-failed (it failed twice in one run) is asked for again after this long (0 = never). */
+    val retryFailedAfterMs: Long = 0,
+    /** #2028 `prefetch.stream_to_disk`: a downloaded body goes straight to a file next to the store, one buffer in memory per download, never the whole body. */
+    val streamToDisk: Boolean = false,
+    /** #2028 `prefetch.max_scan_mb`: the largest HTML/CSS/JS/data body read into memory to look for the files it names (0 = no cap); a larger one is stored and not scanned. */
+    val scanMaxBytes: Long = 0,
 ) {
+    /** #2028 a page document (HTML, data file) or an asset, by the declaration. */
+    fun isDocument(url: String, mime: String): Boolean {
+        val path = runCatching { URI(url).path.orEmpty().lowercase() }.getOrDefault("")
+        return documentMimes.any { mime.contains(it, true) } || documentSuffixes.any { path.endsWith(it) }
+    }
+    /** #2028 an asset that, once stored, is never downloaded again. */
+    fun permanent(url: String, mime: String): Boolean = assetsPermanent && !isDocument(url, mime)
+    /** #2028 the declared version of the page at [url] (`invalidate.rules`); "" = none. */
+    fun versionOf(url: String): String = invalidate.firstOrNull { url.startsWith(it.first) }?.second.orEmpty()
+    /** #2028 the reasons of known-missing marks that no longer hold under this declaration (a cap that is not declared any more): such a mark reads as "not stored", so the file is downloaded. */
+    fun liftedMarks(): Set<String> = buildSet {
+        if (videoMaxTotalBytes == 0L) add("video-total-cap"); if (videoMaxFileBytes == 0L) add("video-file-cap")
+        if (!evictBySize || maxBytes == 0L) add("cache-cap"); if (maxScriptMediaPerPage == 0) add("plan-cap")
+    }
     val backgroundUnmeteredOnly: Boolean get() = backgroundNetwork != CONNECTED
     /** #2028 the declaration a background fill runs under: the page's own origin only unless `background.cross_origin` says otherwise. */
     fun forBackground(): LnktreeCacheConfig = if (crossOrigin && !backgroundCrossOrigin) copy(crossOrigin = false) else this
@@ -160,6 +189,14 @@ data class LnktreeCacheConfig(
                 evictBySize = o.optBoolean("evict_by_size", true),
                 attemptsPerPagePerDay = o.optJSONObject("background")?.optInt("attempts_per_page_per_day", 0)?.coerceAtLeast(0) ?: 0,
                 backgroundCrossOrigin = o.optJSONObject("background")?.optBoolean("cross_origin", false) ?: false,
+                assetsPermanent = o.optJSONObject("assets")?.optBoolean("permanent", false) ?: false,
+                documentMimes = o.optJSONObject("assets")?.optJSONObject("documents")?.optJSONArray("mime_contains")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
+                documentSuffixes = o.optJSONObject("assets")?.optJSONObject("documents")?.optJSONArray("path_suffixes")?.let { a -> (0 until a.length()).map { a.getString(it).lowercase() } }.orEmpty(),
+                cacheVersionWipes = o.optBoolean("cache_version_wipes", true),
+                invalidate = o.optJSONObject("invalidate")?.optJSONArray("rules")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { it.optString("prefix") to it.optString("version") }.filter { it.first.startsWith("https://") } }.orEmpty(),
+                retryFailedAfterMs = ((o.optJSONObject("background")?.optDouble("retry_failed_after_days", 0.0) ?: 0.0) * DAY_MS).toLong().coerceAtLeast(0),
+                streamToDisk = p.optBoolean("stream_to_disk", false),
+                scanMaxBytes = (p.optDouble("max_scan_mb", 0.0) * MB).toLong().coerceAtLeast(0),
             )
         }
 
@@ -207,7 +244,7 @@ object CacheKey {
     fun dirName(pageId: String): String = pageId.replace(Regex("[^A-Za-z0-9_-]"), "_").ifEmpty { "_" }
 }
 
-data class CacheEntry(val url: String, val mime: String, val encoding: String?, val status: Int, val fetchedAt: Long, val body: File)
+data class CacheEntry(val url: String, val mime: String, val encoding: String?, val status: Int, val fetchedAt: Long, val body: File, val reason: String? = null)
 
 /**
  * root/<page dir>/<key>.body + <key>.meta. The meta file is written LAST, so an entry exists only when both are whole.
@@ -259,10 +296,66 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
         val p = Properties().apply { meta.inputStream().use { load(it) } }
         CacheEntry(p.getProperty("url"), p.getProperty("mime", "application/octet-stream"),
             p.getProperty("enc")?.takeIf { it.isNotEmpty() }, p.getProperty("status", "200").toInt(),
-            p.getProperty("fetchedAt").toLong(), body)
+            p.getProperty("fetchedAt").toLong(), body, p.getProperty("reason"))
+            .takeUnless { e -> policy?.let { c -> e.status != 200 && e.reason != null && (e.reason in c.liftedMarks() || (e.reason == "fetch-failed" && c.retryFailedAfterMs > 0 && clock() - e.fetchedAt > c.retryFailedAfterMs)) } == true }   // #2028 a mark whose cap is gone, or a failure old enough to try again
     }.getOrNull()
 
-    companion object { const val SHARED_DIR = ".shared"; const val SHARED_ID = "all" }
+    /** #2028 the declaration the store reads marks and permanence by ([AutoFetch] and the app set it); null = the rules before #2028. A staging or shared store reads its parent's. */
+    @Volatile var ownPolicy: LnktreeCacheConfig? = null
+    val policy: LnktreeCacheConfig? get() = ownPolicy ?: parent?.policy
+    fun applyPolicy(cfg: LnktreeCacheConfig) { ownPolicy = cfg }
+
+    /**
+     * #2028 what the app does with the store when the process starts (an app update is just another start): under `cache_version_wipes` false NOTHING is
+     * deleted, whatever cache_version says; the declaration is applied and the spool of a process that died is swept. Returns true when the version wiped.
+     */
+    fun openFor(cfg: LnktreeCacheConfig): Boolean {
+        val wiped = cfg.cacheVersionWipes && ensureVersion(cfg.cacheVersion)
+        applyPolicy(cfg); sweepSpool()
+        return wiped
+    }
+
+    /** #2028 where a download is spooled while it arrives (same volume as the store, so storing it is a rename). Not part of any page. */
+    val spool: File get() = File((generateSequence(this) { it.parent }.last()).root, SPOOL_DIR)
+    /** #2028 spool files left by a process that died mid-download (called once at app start, before anything is in flight). */
+    fun sweepSpool(): Int = (spool.listFiles() ?: emptyArray()).count { it.delete() }
+
+    /** #2028 the page's declaration stamp: the URL and declared version its copy was taken under. Absent (a copy from before #2028) = any URL, version "". */
+    private fun declFile(pageId: String) = File(pageDir(pageId), "_decl.txt")
+    fun writeDecl(pageId: String, url: String, version: String) { runCatching { pageDir(pageId).mkdirs(); declFile(pageId).writeText(CacheKey.normalize(url) + "\n" + version) } }
+    fun declChanged(pageId: String, url: String, version: String): Boolean {
+        val l = runCatching { declFile(pageId).readLines() }.getOrNull()
+        return (l != null && l.firstOrNull() != CacheKey.normalize(url)) || (l?.getOrNull(1) ?: "") != version
+    }
+
+    /**
+     * #2028 the DOCUMENTS of a page (HTML, data files) and its cap or failure marks are deleted; every stored asset stays (own files and shared ones).
+     * This is the pull-down refresh and a changed declaration under `assets.permanent`: the page is fetched fresh and reuses its assets.
+     */
+    fun clearDocuments(pageId: String, cfg: LnktreeCacheConfig): Int {
+        onWipe?.invoke("clearDocuments $pageId")
+        var n = 0
+        fun drop(m: File) { val pr = runCatching { Properties().apply { m.inputStream().use { load(it) } } }.getOrNull()
+            val st = pr?.getProperty("status", "200")
+            // a definite "not there" (404/410) stays known; a cap or failure mark goes, so the file is asked for again
+            if (pr == null || st == LnktreePrefetch.VIDEO_CAPPED.toString() || (st == "200" && cfg.isDocument(pr.getProperty("url", ""), pr.getProperty("mime", "")))) { if (File(m.parentFile, m.nameWithoutExtension + ".body").delete()) n++; if (m.delete()) n++ } }
+        (pageDir(pageId).listFiles() ?: emptyArray()).filter { it.name.endsWith(".meta") }.forEach(::drop)
+        shared?.let { sh -> refs(pageId).map { sh.metaFile(SHARED_ID, it) }.filter { it.isFile }.forEach(::drop) }
+        declFile(pageId).delete(); recount()
+        return n
+    }
+
+    /** #2028 a refetch's staging takes over an asset the live copy holds: a hard link (a copy where links are not possible), its meta as it is. No network. */
+    fun adopt(pageId: String, url: String, e: CacheEntry): Boolean = runCatching {
+        if (sharedFor(pageId, url)) return true   // the live shared copy answers the staging store as it is
+        val dir = pageDir(pageId).also { it.mkdirs() }; val b = bodyFile(pageId, url); val m = metaFile(pageId, url)
+        if (b.isFile && m.isFile) return true
+        b.delete(); runCatching { java.nio.file.Files.createLink(b.toPath(), e.body.toPath()) }.getOrElse { e.body.copyTo(b, true) }
+        File(e.body.parentFile, e.body.nameWithoutExtension + ".meta").copyTo(File(dir, m.name + ".a.tmp"), true).let { t -> m.delete(); t.renameTo(m) }
+        budget.used.addAndGet(b.length() + m.length()); true
+    }.getOrDefault(false)
+
+    companion object { const val SHARED_DIR = ".shared"; const val SHARED_ID = "all"; const val SPOOL_DIR = ".spool" }
 
     /**
      * #1947 a cached HTML page is COMPLETE only when every stylesheet and script it names is stored too (a 404 tombstone counts: the file
@@ -350,20 +443,31 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
     fun state(pageId: String, url: String, ttlMs: Long): CacheState =
         CacheTtl.decide(get(pageId, url)?.fetchedAt, clock(), ttlMs)
 
-    fun put(pageId: String, url: String, mime: String, encoding: String?, status: Int, bytes: ByteArray, reason: String? = null) {
+    /** #2028 what a download returned, stored: a body that was streamed to a file is moved into place (never read into memory); a borrowed one (another page's stored copy) is linked. */
+    fun put(pageId: String, url: String, r: Fetched, reason: String? = null) {
+        if (r.file == null || r.status != 200) { put(pageId, url, r.mime, if (r.status == 200) r.encoding else null, r.status, if (r.status == 200) r.body else ByteArray(0), reason); r.discard(); return }
+        put(pageId, url, r.mime, r.encoding, r.status, ByteArray(0), reason, r.file, r.borrowed)
+    }
+
+    fun put(pageId: String, url: String, mime: String, encoding: String?, status: Int, bytes: ByteArray, reason: String? = null, from: File? = null, borrowed: Boolean = false) {
         val budget = budget   // read from disk BEFORE this write (a lazy first read after it counted the file twice)
         if (sharedFor(pageId, url) && status == 200) {
-            shared!!.put(SHARED_ID, url, mime, encoding, status, bytes)
+            shared!!.put(SHARED_ID, url, mime, encoding, status, bytes, null, from, borrowed)
             metaFile(pageId, url).delete(); bodyFile(pageId, url).delete()   // a page-local mark it replaces
             return
         }
+        // #2028 nothing stored is replaced by a known-missing mark: a permanent asset stays whatever a later request answered
+        if (status != 200 && policy?.assetsPermanent == true) getOwn(pageId, url)?.let { if (it.status == 200 && policy?.permanent(url, it.mime) == true) return }
         val dir = pageDir(pageId).also { it.mkdirs() }
         val before = bodyFile(pageId, url).length() + metaFile(pageId, url).length()
         val key = CacheKey.of(url)
         val uniq = "${Thread.currentThread().id}-${System.nanoTime()}"
         val tmp = File(dir, "$key.$uniq.tmp")
-        tmp.writeBytes(bytes)
         val body = File(dir, "$key.body")
+        if (from != null && from.absoluteFile == body.absoluteFile) return   // the stored copy itself (the loop detector answered with it)
+        if (from == null) tmp.writeBytes(bytes)
+        else if (borrowed) runCatching { java.nio.file.Files.createLink(tmp.toPath(), from.toPath()) }.getOrElse { from.copyTo(tmp, true) }
+        else if (!from.renameTo(tmp)) { from.copyTo(tmp, true); from.delete() }
         body.delete()
         check(tmp.renameTo(body)) { "cannot move cache body into place" }
         val p = Properties().apply {
@@ -564,7 +668,7 @@ object RefScan {
 object BoundedRead {
     sealed class Result { class Ok(val bytes: ByteArray) : Result(); object TooLarge : Result(); object Timeout : Result(); object Stopped : Result() }
     /** #2028 [onChunk] is told every chunk's size as it arrives (the daily byte budget counts it); false from it ends the read ([Result.Stopped]). */
-    fun read(input: java.io.InputStream, maxBytes: Long, deadlineMs: Long, now: () -> Long = System::currentTimeMillis, onChunk: ((Int) -> Boolean)? = null): Result {
+    fun read(input: java.io.InputStream, maxBytes: Long, deadlineMs: Long, onChunk: ((Int) -> Boolean)? = null, now: () -> Long = System::currentTimeMillis): Result {
         val end = if (deadlineMs > 0) now() + deadlineMs else Long.MAX_VALUE
         val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(64 * 1024)
         while (true) {
@@ -575,6 +679,27 @@ object BoundedRead {
             if (maxBytes > 0 && out.size() > maxBytes) return Result.TooLarge
         }
     }
+
+    /** #2028 the one buffer a streamed download holds in memory, whatever the size of its body. */
+    const val BUFFER = 64 * 1024
+
+    /**
+     * #2028 the same bounded read, STREAMED: the body goes to [out] chunk by chunk through one [BUFFER]-sized array, so a download holds 64 kB in
+     * memory whether the file is 1 kB or 30 MB. (Whole bodies held in memory by up to 24 parallel downloads exhausted the 256 MB heap at start-up.)
+     * Returns [Result.Ok] with no bytes (they are in [out]) and the count through [copied].
+     */
+    fun copy(input: java.io.InputStream, out: java.io.OutputStream, maxBytes: Long, deadlineMs: Long, onChunk: ((Int) -> Boolean)? = null, copied: java.util.concurrent.atomic.AtomicLong? = null, now: () -> Long = System::currentTimeMillis): Result {
+        val end = if (deadlineMs > 0) now() + deadlineMs else Long.MAX_VALUE
+        val buf = ByteArray(BUFFER); var total = 0L
+        while (true) {
+            if (now() > end) return Result.Timeout
+            val n = input.read(buf); if (n < 0) { copied?.set(total); return Result.Ok(EMPTY) }
+            out.write(buf, 0, n); total += n
+            if (onChunk != null && n > 0 && !onChunk(n)) return Result.Stopped
+            if (maxBytes > 0 && total > maxBytes) return Result.TooLarge
+        }
+    }
+    val EMPTY = ByteArray(0)
 }
 
 /**
@@ -595,7 +720,15 @@ object PrefetchGate {
 }
 
 /** What one network fetch returned; null from the fetcher = the network said no. */
-class Fetched(val mime: String, val encoding: String?, val status: Int, val body: ByteArray)
+class Fetched(val mime: String, val encoding: String?, val status: Int, val body: ByteArray,
+    /** #2028 the body when it was streamed to disk ([body] is then empty): a spool file the store moves into place, or with [borrowed] a stored copy that must stay where it is. */
+    val file: File? = null, val borrowed: Boolean = false) {
+    val size: Long get() = file?.length() ?: body.size.toLong()
+    /** The body in memory, for a scan or a compare; a streamed body larger than [max] (> 0) reads as empty (stored, not scanned). */
+    fun bytes(max: Long = 0): ByteArray = if (file == null) body else if (max > 0 && file.length() > max) BoundedRead.EMPTY else runCatching { file.readBytes() }.getOrDefault(BoundedRead.EMPTY)
+    /** A spool file nobody stored is removed. */
+    fun discard() { if (file != null && !borrowed) file.delete() }
+}
 
 /** Fills the cache for pages: the HTML first, then the CSS/JS/images it names (and what those stylesheets name). */
 object LnktreePrefetch {
@@ -621,63 +754,40 @@ object LnktreePrefetch {
      * Stores the page and its subresources (all of them when max_subresources_per_page is 0). Cached images that are still fresh are not downloaded again; the HTML, CSS and JS always are.
      * Returns null when the page itself could not be fetched, else how many ALREADY stored HTML/CSS/JS files came back different (a live change). [main] = the page body when the caller fetched it.
      */
-    fun fill(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, main: Fetched?, extra: Collection<String> = emptyList(), go: () -> Boolean = { true }): Int? {
+    fun fill(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, main: Fetched?, extra: Collection<String> = emptyList(), go: () -> Boolean = { true }, refresh: Boolean = false, markFailed: Boolean = false): Int? {
         store.registerPage(p.id, p.url)
         // #2028 a fill declared same-origin (the background one) plans no file of another host, whoever names it (a script, a data file, the runtime pass)
         fun inScope(u: String) = cfg.crossOrigin || sameHost(u, p.url)
         // #2023 a 200 with nothing in it is not the page: stored, it was painted from the cache as a blank dark page for ttl_days (cache_ttl never compares a fresh copy)
-        val m = (main ?: fetch(p.url))?.takeIf { MainCopy.storable(it.status, it.body) } ?: return null
+        val m0 = main ?: fetch(p.url)
+        val mainBytes = m0?.bytes() ?: ByteArray(0)   // the page document itself is read whole (it is scanned and compared); every other body may stay on disk
+        val m = m0?.takeIf { MainCopy.storable(it.status, mainBytes) } ?: run { m0?.discard(); return null }
         var changed = 0
         var scriptMedia = 0
-        fun save(u: String, r: Fetched) {
+        fun save(u: String, r: Fetched, text: ByteArray? = null) {
             val old = store.get(p.id, u)
-            if (old != null && old.status == 200 && r.status == 200 && criticalMime(r.mime) && !sha(old.body.readBytes()).equals(sha(r.body))) changed++
-            store.put(p.id, u, r.mime, r.encoding, r.status, r.body)
+            if (old != null && old.status == 200 && r.status == 200 && criticalMime(r.mime) && !sha(old.body.readBytes()).equals(sha(text ?: r.bytes()))) changed++
+            store.put(p.id, u, r)
         }
-        save(p.url, m)
+        // #2028 under assets.permanent a page whose declared URL changed drops the documents of the old one first (its assets stay)
+        if (cfg.assetsPermanent && store.declChanged(p.id, p.url, cfg.versionOf(p.url)) && store.refs(p.id).isNotEmpty() && store.get(p.id, p.url) == null) store.clearDocuments(p.id, cfg)
+        save(p.url, m, mainBytes)
         var budget = if (cfg.maxSubresourcesPerPage > 0) cfg.maxSubresourcesPerPage else Int.MAX_VALUE
         val seen = HashSet<String>().apply { add(CacheKey.normalize(p.url)) }
         // #1957 the manifest: every URL planned for the page (what completeness is judged against)
         val planned = LinkedHashSet<String>()
-        val queue = ArrayDeque(RefScan.html(String(m.body, Charsets.UTF_8), p.url, cfg.crossOrigin) + RefScan.metaRefresh(String(m.body, Charsets.UTF_8), p.url, cfg.crossOrigin) + extra.filter(::inScope))
-        val pool = if (cfg.subresourceConcurrency > 1) Executors.newFixedThreadPool(cfg.subresourceConcurrency, PrefetchGate.lowPriority) else null
-        try {
-            while (queue.isNotEmpty() && budget > 0) {
-                PrefetchGate.waitIdle(15_000)   // #1951 a page loading on screen goes first
-                if (!go()) break   // #2028 the gate closed (metered network, daily budget, cache cap): nothing more is asked for; what is left stays in the manifest
-                // #1957 one batch of up to subresource_concurrency files is fetched in parallel; the results are stored in order
-                val batch = ArrayList<String>()
-                while (queue.isNotEmpty() && batch.size < cfg.subresourceConcurrency.coerceAtMost(budget)) {
-                    val u = queue.removeFirst()
-                    if (!seen.add(CacheKey.normalize(u))) continue
-                    planned += u
-                    val have = store.get(p.id, u)
-                    if (have != null && (have.status == 200 || have.status == VIDEO_CAPPED) && (!criticalMime(have.mime) || store.sharedFor(p.id, u)) && store.state(p.id, u, cfg.ttlMs) == CacheState.FRESH) continue   // #1957 a fresh shared file (a CDN library too) is reused, never downloaded again per page
-                    batch += u
-                }
-                if (batch.isEmpty()) continue
-                val got: List<Fetched?> = if (pool == null) batch.map { fetchCapped(it, cfg, store, fetch) }
-                    else batch.map { u -> pool.submit(Callable { fetchCapped(u, cfg, store, fetch) }) }.map { f -> runCatching { f.get() }.getOrNull() }
-                for ((u, r) in batch.zip(got)) {
-                    // #1957 a first failure leaves the file missing (the page is incomplete and its COMPLETE pass tries again); in a refetch, a file the live copy
-                    // already holds as known-missing stays known-missing, while one the live copy HAS keeps the staged copy incomplete (kept-old)
-                    if (r == null) { store.liveCopy(p.id, u)?.takeIf { it.status != 200 }?.let { store.put(p.id, u, it.mime, null, it.status, ByteArray(0), store.parentReason(p.id, u) ?: "fetch-failed") }; continue }
-                    budget--
-                    if (r.status == VIDEO_CAPPED) { store.put(p.id, u, r.mime, r.encoding, r.status, ByteArray(0), r.encoding ?: "video-file-cap"); continue }   // #1957 a video over the declared cap: a known skip, not a missing file
-                    if (r.status != 200) { if (Tombstone1980.definite(r.status)) store.put(p.id, u, r.mime, r.encoding, r.status, r.body); continue }   // #1947 a definite 404 is stored as a tombstone, so one dead reference does not make the page incomplete for ever
-                    if (RefScan.isVideo(u, r.mime)) {
-                        // #1957 the total video cap is judged here, in order (the batch was fetched in parallel)
-                        if (cfg.videoMaxTotalBytes > 0 && store.videoBytes.get() + r.body.size > cfg.videoMaxTotalBytes) { store.put(p.id, u, r.mime, null, VIDEO_CAPPED, ByteArray(0), "video-total-cap"); continue }
-                        // #1957 max_cache_mb holds WHILE the job runs: at the cap, videos (optional media) stop; HTML, CSS, JS, data and images still finish
-                        if (cfg.maxBytes > 0 && store.budget.used.get() + r.body.size > cfg.maxBytes) { store.put(p.id, u, r.mime, null, VIDEO_CAPPED, ByteArray(0), "cache-cap"); continue }
-                        store.videoBytes.addAndGet(r.body.size.toLong())
-                    }
-                    save(u, r)
-                    if (r.mime.contains("html", true)) queue.addAll(RefScan.html(String(r.body, Charsets.UTF_8), u, cfg.crossOrigin))   // #1957 a redirect target's own CSS, JS and images
-                    if (r.mime.contains("css")) queue.addAll(RefScan.css(String(r.body, Charsets.UTF_8), u, cfg.crossOrigin))
-                    // #1957 the URLs a script or data file names (data-*.json.js media, a CDN library) are what the page loads at run time
-                    if (cfg.scriptUrls && (r.mime.contains("javascript", true) || r.mime.contains("ecmascript", true) || r.mime.contains("json", true)))
-                        for (x in RefScan.scriptUrls(String(r.body, Charsets.UTF_8), u)) {
+        val queue = ArrayDeque(RefScan.html(String(mainBytes, Charsets.UTF_8), p.url, cfg.crossOrigin) + RefScan.metaRefresh(String(mainBytes, Charsets.UTF_8), p.url, cfg.crossOrigin) + extra.filter(::inScope))
+        // #2028 what a stored or fetched HTML/CSS/JS/data body names is planned the same way, whether the body was downloaded now or reused from the store
+        fun scan(u: String, mime: String, body: () -> ByteArray) {
+            val html = mime.contains("html", true); val css = mime.contains("css")
+            val script = cfg.scriptUrls && (mime.contains("javascript", true) || mime.contains("ecmascript", true) || mime.contains("json", true))
+            if (!html && !css && !script) return
+            val text = String(body(), Charsets.UTF_8)
+            if (html) queue.addAll(RefScan.html(text, u, cfg.crossOrigin))   // #1957 a redirect target's own CSS, JS and images
+            if (css) queue.addAll(RefScan.css(text, u, cfg.crossOrigin))
+            // #1957 the URLs a script or data file names (data-*.json.js media, a CDN library) are what the page loads at run time
+            if (script)
+                        for (x in RefScan.scriptUrls(text, u)) {
                             if (CacheKey.normalize(x) in seen || !inScope(x)) continue
                             // #1957 the data-file scan plans at most max_script_media_per_page media files; the rest are known-missing with their reason
                             if (RefScan.isMedia(x) && cfg.maxScriptMediaPerPage > 0 && ++scriptMedia > cfg.maxScriptMediaPerPage) {
@@ -687,11 +797,68 @@ object LnktreePrefetch {
                             }
                             queue.add(x)
                         }
+        }
+        // #2028 the manifest is written as soon as the plan grows, not only when the fill ends: a process that dies mid-fill leaves a page that is
+        // known to be incomplete (its next run fetches the rest), never one that looks complete with half its files
+        var written = -1
+        fun manifest() { val all = LinkedHashSet(planned).apply { addAll(queue.filter { CacheKey.normalize(it) !in seen }) }; if (all.size != written) { written = all.size; store.writeRefs(p.id, all) } }
+        val pool = if (cfg.subresourceConcurrency > 1) Executors.newFixedThreadPool(cfg.subresourceConcurrency, PrefetchGate.lowPriority) else null
+        try {
+            while (queue.isNotEmpty() && budget > 0) {
+                PrefetchGate.waitIdle(15_000)   // #1951 a page loading on screen goes first
+                if (!go()) break   // #2028 the gate closed (metered network, daily budget, cache cap): nothing more is asked for; what is left stays in the manifest
+                if (cfg.assetsPermanent) manifest()
+                // #1957 one batch of up to subresource_concurrency files is fetched in parallel; the results are stored in order
+                val batch = ArrayList<String>()
+                while (queue.isNotEmpty() && batch.size < cfg.subresourceConcurrency.coerceAtMost(budget)) {
+                    val u = queue.removeFirst()
+                    if (!seen.add(CacheKey.normalize(u))) continue
+                    planned += u
+                    // #2028 a stored asset is never asked for again, whatever its age; a refetch's staging takes the live copy's assets over (a link, no network)
+                    val have0 = store.get(p.id, u)
+                    val live = if (cfg.assetsPermanent && have0 == null) store.liveCopy(p.id, u)?.takeIf { it.status == 200 && cfg.permanent(u, it.mime) } else null
+                    val have = if (live != null && store.adopt(p.id, u, live)) store.get(p.id, u) else have0
+                    if (cfg.assetsPermanent) {
+                        val h = have
+                        if (h != null && h.status == 200 && (cfg.permanent(u, h.mime) || (!refresh && store.state(p.id, u, cfg.ttlMs) == CacheState.FRESH))) {
+                            // an asset for ever; a document while it is fresh and its page is not being refreshed
+                            scan(u, h.mime) { if (cfg.scanMaxBytes > 0 && h.body.length() > cfg.scanMaxBytes) BoundedRead.EMPTY else h.body.readBytes() }; continue }
+                        if (h != null && h.status != 200 && !refresh) continue   // a known-missing mark of this copy stays known
+                    }
+                    if (have != null && (have.status == 200 || have.status == VIDEO_CAPPED) && (!criticalMime(have.mime) || store.sharedFor(p.id, u)) && store.state(p.id, u, cfg.ttlMs) == CacheState.FRESH) continue   // #1957 a fresh shared file (a CDN library too) is reused, never downloaded again per page
+                    batch += u
+                }
+                if (batch.isEmpty()) continue
+                val got: List<Fetched?> = if (pool == null) batch.map { fetchCapped(it, cfg, store, fetch) }
+                    else batch.map { u -> pool.submit(Callable { fetchCapped(u, cfg, store, fetch) }) }.map { f -> runCatching { f.get() }.getOrNull() }
+                for ((u, r0) in batch.zip(got)) {
+                    // #2028 a refetch or a completion must not be held back for ever by one file that cannot be had: it is tried once more, then marked (fetch-failed, asked again after retry_failed_after_days); never a document, never a file the live copy holds
+                    val markable = markFailed && cfg.assetsPermanent && r0 == null && go() && !cfg.isDocument(u, "") && store.liveCopy(p.id, u) == null
+                    val r = r0 ?: if (markable) fetchCapped(u, cfg, store, fetch) else null
+                    if (r == null && markable && go()) { store.put(p.id, u, "application/octet-stream", null, VIDEO_CAPPED, ByteArray(0), "fetch-failed"); continue }
+                    // #1957 a first failure leaves the file missing (the page is incomplete and its COMPLETE pass tries again); in a refetch, a file the live copy
+                    // already holds as known-missing stays known-missing, while one the live copy HAS keeps the staged copy incomplete (kept-old)
+                    if (r == null) { store.liveCopy(p.id, u)?.takeIf { it.status != 200 }?.let { store.put(p.id, u, it.mime, null, it.status, ByteArray(0), store.parentReason(p.id, u) ?: "fetch-failed") }; continue }
+                    budget--
+                    if (r.status == VIDEO_CAPPED) { store.put(p.id, u, r.mime, r.encoding, r.status, ByteArray(0), r.encoding ?: "video-file-cap"); r.discard(); continue }   // #1957 a video over the declared cap: a known skip, not a missing file
+                    if (r.status != 200) { if (Tombstone1980.definite(r.status)) store.put(p.id, u, r.mime, r.encoding, r.status, r.body); r.discard(); continue }   // #1947 a definite 404 is stored as a tombstone, so one dead reference does not make the page incomplete for ever
+                    if (RefScan.isVideo(u, r.mime)) {
+                        // #1957 the total video cap is judged here, in order (the batch was fetched in parallel)
+                        if (cfg.videoMaxTotalBytes > 0 && store.videoBytes.get() + r.size > cfg.videoMaxTotalBytes) { store.put(p.id, u, r.mime, null, VIDEO_CAPPED, ByteArray(0), "video-total-cap"); r.discard(); continue }
+                        // #1957 max_cache_mb holds WHILE the job runs: at the cap, videos (optional media) stop; HTML, CSS, JS, data and images still finish. #2028 only where the cap may evict (evict_by_size)
+                        if (cfg.evictBySize) if (cfg.maxBytes > 0 && store.budget.used.get() + r.size > cfg.maxBytes) { store.put(p.id, u, r.mime, null, VIDEO_CAPPED, ByteArray(0), "cache-cap"); r.discard(); continue }
+                        store.videoBytes.addAndGet(r.size)
+                    }
+                    // one text body at a time is read into memory here (the batch is stored in order), at most max_scan_mb of it; media never is
+                    val text = if (criticalMime(r.mime) || r.mime.contains("json", true)) r.bytes(cfg.scanMaxBytes) else null
+                    save(u, r, text)
+                    if (text != null) scan(u, r.mime) { text }
                 }
             }
         } finally { pool?.shutdown() }
         planned.addAll(queue.filter { CacheKey.normalize(it) !in seen })   // over the per-page cap: still referenced, so the page stays incomplete
         store.writeRefs(p.id, planned)
+        if (cfg.assetsPermanent) store.writeDecl(p.id, p.url, cfg.versionOf(p.url))
         return changed
     }
 
@@ -705,10 +872,10 @@ object LnktreePrefetch {
     fun fetchCapped(u: String, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?): Fetched? {
         val video = RefScan.isVideo(u)
         if (video && cfg.videoMaxTotalBytes > 0 && store.videoBytes.get() >= cfg.videoMaxTotalBytes) return Fetched("video/mp4", "video-total-cap", VIDEO_CAPPED, ByteArray(0))
-        if (video && cfg.maxBytes > 0 && store.budget.used.get() >= cfg.maxBytes) return Fetched("video/mp4", "cache-cap", VIDEO_CAPPED, ByteArray(0))
+        if (video && cfg.evictBySize && cfg.maxBytes > 0 && store.budget.used.get() >= cfg.maxBytes) return Fetched("video/mp4", "cache-cap", VIDEO_CAPPED, ByteArray(0))   // #2028 a cap that evicts nothing stops nothing either
         val r = fetch(u) ?: return null
-        if (RefScan.isVideo(u, r.mime) && r.status == 200 && ((cfg.videoMaxFileBytes > 0 && r.body.size > cfg.videoMaxFileBytes) ||
-                (cfg.videoMaxTotalBytes > 0 && store.videoBytes.get() + r.body.size > cfg.videoMaxTotalBytes))) return Fetched(r.mime, "video-file-cap", VIDEO_CAPPED, ByteArray(0))
+        if (RefScan.isVideo(u, r.mime) && r.status == 200 && ((cfg.videoMaxFileBytes > 0 && r.size > cfg.videoMaxFileBytes) ||
+                (cfg.videoMaxTotalBytes > 0 && store.videoBytes.get() + r.size > cfg.videoMaxTotalBytes))) { r.discard(); return Fetched(r.mime, "video-file-cap", VIDEO_CAPPED, ByteArray(0)) }
         return r
     }
 }
@@ -730,14 +897,21 @@ object TtlPrefetch {
     fun decide(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore): Action = when (store.state(p.id, p.url, cfg.ttlMs)) {
         CacheState.MISSING -> Action.FILL
         CacheState.STALE -> Action.REFETCH
-        CacheState.FRESH -> if (store.complete(p.id, p.url)) Action.SKIP else Action.COMPLETE
+        CacheState.FRESH -> if (cfg.assetsPermanent && store.declChanged(p.id, p.url, cfg.versionOf(p.url))) Action.REFETCH else   // #2028 the page's declared version changed: its documents are fetched again, its assets kept
+            if (store.complete(p.id, p.url)) Action.SKIP else Action.COMPLETE
     }
 
     /** One page by its action. [extra] = the URLs the runtime pass saw (null = not harvested). */
     fun page(p: LnktreePage, cfg: LnktreeCacheConfig, store: LnktreeCacheStore, fetch: (String) -> Fetched?, action: Action = decide(p, cfg, store), extra: Collection<String> = emptyList(), go: () -> Boolean = { true }): Outcome = when (action) {
         Action.SKIP -> Outcome(p.id, action, "fresh")
         Action.FILL -> Outcome(p.id, action, when { LnktreePrefetch.fill(p, cfg, store, fetch, null, extra, go) == null -> "failed"; store.complete(p.id, p.url) -> "complete"; else -> "partial" })
-        Action.COMPLETE -> {
+        Action.COMPLETE -> if (cfg.assetsPermanent && store.get(p.id, p.url)?.status == 200) {
+            // #2028 under assets.permanent a completion is the page's fill run over its stored copy: everything stored is kept and read from disk (no network), what a stored
+            // or newly fetched stylesheet, script or data file names is planned (a data file fetched late still brings its media), and only what is missing is downloaded
+            val e = store.get(p.id, p.url)!!
+            LnktreePrefetch.fill(p, cfg, store, fetch, Fetched(e.mime, e.encoding, 200, BoundedRead.EMPTY, e.body, borrowed = true), extra, go, markFailed = true)
+            Outcome(p.id, action, if (store.complete(p.id, p.url)) "complete" else "partial")
+        } else {
             // the copy is fresh: its stored files stay as they are (no network for them); only the files it lacks are fetched
             store.registerPage(p.id, p.url)
             // #2028 a same-origin (background) pass asks for no file of another host, and for at most max_subresources_per_page files
@@ -748,7 +922,7 @@ object TtlPrefetch {
                 want.map { u -> u to pool.submit(Callable { if (go()) LnktreePrefetch.fetchCapped(u, cfg, store, fetch) else null }) }.forEach { (u, f) ->
                     // #2028 a file not fetched because the gate closed is NOT known-missing: it stays missing and is asked for when the gate opens again
                     val r = runCatching { f.get() }.getOrNull() ?: if (!go()) return@forEach else Fetched("application/octet-stream", "fetch-failed", LnktreePrefetch.VIDEO_CAPPED, ByteArray(0))
-                    if (r.status == 200 || Tombstone1980.definite(r.status) || r.status == LnktreePrefetch.VIDEO_CAPPED /* #1957 a cap or twice-failed mark, with its reason; #1980 keeps CDN refusals out */) store.put(p.id, u, r.mime, if (r.status == 200) r.encoding else null, r.status, if (r.status == 200) r.body else ByteArray(0), if (r.status == LnktreePrefetch.VIDEO_CAPPED) r.encoding else null)
+                    if (r.status == 200 || Tombstone1980.definite(r.status) || r.status == LnktreePrefetch.VIDEO_CAPPED /* #1957 a cap or twice-failed mark, with its reason; #1980 keeps CDN refusals out */) store.put(p.id, u, r, if (r.status == LnktreePrefetch.VIDEO_CAPPED) r.encoding else null) else r.discard()
                 }
             } finally { pool.shutdown() }
             store.writeRefs(p.id, store.refs(p.id) + want)
@@ -756,7 +930,7 @@ object TtlPrefetch {
         }
         Action.REFETCH -> {
             val st = store.stagingFor(p.id); st.root.deleteRecursively()
-            val ok = LnktreePrefetch.fill(p, cfg, st, fetch, null, extra, go) != null && st.complete(p.id, p.url)
+            val ok = LnktreePrefetch.fill(p, cfg, st, fetch, null, extra, go, refresh = true, markFailed = true) != null && st.complete(p.id, p.url)
             if (ok && store.commit(p.id, st)) Outcome(p.id, action, "replaced") else { st.root.deleteRecursively(); store.recount(); Outcome(p.id, action, "kept-old") }   // nothing of a failed refetch, shared files included, reaches the live copy
         }
     }
@@ -781,8 +955,9 @@ object TtlPrefetch {
                     !gate.open() -> Outcome(p.id, a, "gate-closed")
                     !gate.begin(p.id) -> Outcome(p.id, a, "attempted-today")
                     else -> { begun += p.id
+                        gate.refreshing(p.id, a == Action.REFETCH)
                         runCatching { page(p, cfg, store, gate.fetcher(p.id, fetch), a, extra(p), gate::open) }.getOrElse { Outcome(p.id, a, "error ${it.javaClass.simpleName}") }
-                            .also { if (!gate.open()) gate.cancel(p.id) } }   // stopped by the gate, not by the page: the attempt is not used up
+                            .also { gate.refreshing(p.id, false); if (!gate.open()) gate.cancel(p.id) } }   // stopped by the gate, not by the page: the attempt is not used up
                 }).also { if (cfg.evictBySize && cfg.maxBytes > 0 && store.budget.used.get() > cfg.maxBytes) store.trim(cfg.maxBytes) }.also(onPage)   // #1957 the cap held during the job; #2028 only under evict_by_size
             }) }.map { it.get() }
             // #1957 second pass in the same job: a page left incomplete tries its missing files once more; what fails twice is known-missing (fetch-failed)
@@ -808,6 +983,8 @@ interface RunGate {
     fun cancel(pageId: String)
     /** The fetch a page's fill uses; [base] is the caller's own (a gate with a fetch path of its own answers with that). */
     fun fetcher(pageId: String, base: (String) -> Fetched?): (String) -> Fetched? = base
+    /** #2028 the page's DOCUMENTS are due (a refetch past ttl_days or after a changed declaration): the one case a stored URL may be downloaded again. */
+    fun refreshing(pageId: String, on: Boolean) {}
     companion object { val OPEN = object : RunGate { override fun open() = true; override fun begin(pageId: String) = true; override fun cancel(pageId: String) {} } }
 }
 
@@ -843,7 +1020,9 @@ class FetchLedger(private val file: File, private val clock: () -> Long = System
         }
     }
     @Synchronized fun count() { roll(); inc("d.fetches"); inc("t.fetches") }
-    @Synchronized fun loop() { roll(); inc("d.loops"); inc("t.loops"); flush() }
+    @Synchronized fun loop(pageId: String? = null) { roll(); inc("d.loops"); inc("t.loops"); if (pageId != null) { inc("d.loops.page." + CacheKey.dirName(pageId)); inc("t.loops.page." + CacheKey.dirName(pageId)) }; flush() }
+    /** #2028 the loop-detector hits of one page (shown per page in Configs). */
+    @Synchronized fun loops(pageId: String, total: Boolean = true): Long { roll(); return num((if (total) "t" else "d") + ".loops.page." + CacheKey.dirName(pageId)) }
     @Synchronized fun reused() { roll(); inc("d.reused"); inc("t.reused") }
     @Synchronized fun attempts(pageId: String): Long { roll(); return num("d.attempt." + CacheKey.dirName(pageId)) }
     @Synchronized fun begin(pageId: String, max: Int): Boolean {
@@ -871,7 +1050,8 @@ class FetchLedger(private val file: File, private val clock: () -> Long = System
  *  - `network` unmetered: nothing while [unmetered] says no (asked again before EVERY request and for every chunk of a body, so a run stops the moment the network changes);
  *  - `min_free_mb`: nothing while the device has less free storage than that (a pause for NEW downloads; nothing stored is deleted);
  *  - `attempts_per_page_per_day`: [begin] (a page that cannot be completed, or always answers empty or non-200, is not asked for again on every start);
- *  - THE LOOP DETECTOR: a URL this path downloaded within ttl_days that is still stored is never downloaded again. A second request for it gets the stored
+ *  - THE LOOP DETECTOR ([answerFromStore]): under `assets.permanent` a stored asset is never downloaded again and a stored document only when it is due;
+ *    without it, a URL this path downloaded within ttl_days that is still stored is never downloaded again. A second request for it gets the stored
  *    copy from disk (0 network bytes), is logged (AUTO_FETCH_LOOP with the caller when the asking page already holds it, AUTO_FETCH_REUSE when another page
  *    of the same site does) and counted in the ledger. No daily byte cap: on an unmetered network every page with no copy is downloaded in full, once.
  * The page the user opens is loaded by the WebView itself and is not this path. [raw] is the one network call; it reports each chunk.
@@ -883,6 +1063,10 @@ class AutoFetch(
 ) : RunGate {
     @Volatile private var said: String? = null
     private val inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val due = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val running = java.util.concurrent.atomic.AtomicBoolean(false)
+    init { store.applyPolicy(cfg) }
+    override fun refreshing(pageId: String, on: Boolean) { if (on) due += pageId else due -= pageId }
 
     /** Why nothing may be downloaded in the background right now; null = allowed. */
     fun closedBy(): String? = when {
@@ -902,8 +1086,12 @@ class AutoFetch(
     override fun begin(pageId: String): Boolean = ledger.begin(pageId, cfg.attemptsPerPagePerDay)
 
     /** The background job: every page with no copy, an incomplete copy or a copy past ttl_days, under the background declaration and this gate. */
-    fun run(pages: List<LnktreePage>, extra: (LnktreePage) -> Collection<String> = { emptyList() }, onPage: (TtlPrefetch.Outcome) -> Unit = {}): List<TtlPrefetch.Outcome> =
-        TtlPrefetch.run(pages, cfg.forBackground(), store, { null }, extra, this, onPage)
+    fun run(pages: List<LnktreePage>, extra: (LnktreePage) -> Collection<String> = { emptyList() }, onPage: (TtlPrefetch.Outcome) -> Unit = {}): List<TtlPrefetch.Outcome> {
+        // #2028 one run at a time in the process (an app start, an update and a retry can all enqueue the job): a second one does nothing
+        if (!running.compareAndSet(false, true)) { log("AUTO_FETCH_RUN skipped=already-running"); return emptyList() }
+        pages.forEach { store.registerPage(it.id, it.url); mainOf[it.id] = it.url }
+        try { return TtlPrefetch.run(pages, cfg.forBackground(), store, { null }, extra, this, onPage) } finally { running.set(false) }
+    }
     override fun cancel(pageId: String) = ledger.cancel(pageId)
     override fun fetcher(pageId: String, base: (String) -> Fetched?): (String) -> Fetched? = { u -> fetch(u, pageId, "job") }
 
@@ -914,20 +1102,67 @@ class AutoFetch(
     /** A background download of [url] for [pageId] (null = no page), asked by [caller] ("job", "pager", "open", "miss"). Null = not downloaded. */
     fun fetch(url: String, pageId: String? = null, caller: String = "job"): Fetched? {
         if (refused(caller) != null) return null
-        // the loop detector
-        val at = ledger.stampedAt(url)
-        if (at != null && clock() - at in 0..cfg.ttlMs) stored(url, pageId)?.let { (own, e) ->
-            if (own) { ledger.loop(); log("AUTO_FETCH_LOOP url=$url page=${pageId ?: "-"} caller=$caller age_ms=${clock() - at} loops_today=${ledger.value("d.loops")} action=not-fetched") }
-            else { ledger.reused(); log("AUTO_FETCH_REUSE url=$url page=${pageId ?: "-"} caller=$caller action=not-fetched") }
-            return runCatching { Fetched(e.mime, e.encoding, e.status, if (e.status == 200) e.body.readBytes() else ByteArray(0)) }.getOrNull()
-        }
+        // a loop = a page asking again for what it holds: a copy stored before this process started, or a second request by the same page in this one
+        // (a file another page of the site stored a moment ago, asked for the first time, is a reuse)
+        val again = pageId == null || !asked.add(CacheKey.dirName(pageId) + " " + CacheKey.of(url))
+        answerFromStore(url, pageId, caller, pageId != null && pageId in due, again)?.let { return it }
         val key = CacheKey.of(url)
-        if (!inFlight.add(key)) return null   // the same URL is being downloaded right now (another page of the site, or the open page's miss): never twice at once
-        try { return download(url, pageId, false) { closedBy() == null } } finally { inFlight.remove(key) }
+        // the same URL is being downloaded right now (another page of the site, or the open page's miss): never twice at once. The second asker waits for the
+        // first and is then answered from the store
+        var waited = 0L
+        while (!inFlight.add(key)) { if (waited >= IN_FLIGHT_WAIT_MS || closedBy() != null) return null; Thread.sleep(20); waited += 20 }
+        try {
+            answerFromStore(url, pageId, caller, pageId != null && pageId in due, false)?.let { return it }   // it arrived while this request waited (or a moment before)
+            val r = download(url, pageId, false) { closedBy() == null } ?: return null
+            // a permanent asset is stored the moment it has arrived (it is the same file whichever page or pass asked), so whoever waited for it finds it; so is a
+            // document of a page that is not being refetched (a data file several pages of one site name). Never the page's own main document: its fill judges that.
+            val isMain = pageId != null && mainOf[pageId]?.let { CacheKey.normalize(it) == CacheKey.normalize(url) } != false
+            if (cfg.assetsPermanent && pageId != null && !isMain && r.status == 200 && r.file != null && (cfg.permanent(url, r.mime) || pageId !in due) && cfg.videoMaxTotalBytes == 0L && cfg.videoMaxFileBytes == 0L) {
+                store.put(pageId, url, r)
+                store.get(pageId, url)?.takeIf { it.status == 200 }?.let { return Fetched(it.mime, it.encoding, 200, BoundedRead.EMPTY, it.body, borrowed = true) }
+            }
+            // a definite "not there" is known at once too, so another page naming the same dead file does not ask for it
+            if (cfg.assetsPermanent && pageId != null && !isMain && pageId !in due && Tombstone1980.definite(r.status) && store.get(pageId, url) == null) store.put(pageId, url, r.mime, null, r.status, ByteArray(0))
+            return r
+        } finally { inFlight.remove(key) }
     }
 
-    /** The refill after an explicit user refresh: allowed on any network (the user asked), counted in the ledger as `user`, and stamped like any download. */
-    fun userFetch(url: String, pageId: String?): Fetched? = download(url, pageId, true) { true }
+    /**
+     * THE LOOP DETECTOR. Under `assets.permanent`: a stored asset is never downloaded again, whatever its age and whoever asks; a stored document only
+     * when it is due ([documentsDue]: its page is being refetched, or the user refreshed it). Without that declaration: a URL this path downloaded within
+     * ttl_days that is still stored. The stored copy answers (0 network bytes; the file itself, never read into memory), the request is logged with its
+     * caller and counted, per page too.
+     */
+    private fun answerFromStore(url: String, pageId: String?, caller: String, documentsDue: Boolean, again: Boolean = true): Fetched? {
+        val (holds, e) = stored(url, pageId) ?: return null
+        val own = holds && (!cfg.assetsPermanent || again || e.fetchedAt < startedAt)
+        val at = ledger.stampedAt(url)
+        val fresh = clock() - e.fetchedAt in 0..cfg.ttlMs
+        val hit = if (cfg.assetsPermanent) (e.status == 200 && (cfg.permanent(url, e.mime) || (!documentsDue && fresh))) || (Tombstone1980.definite(e.status) && !documentsDue && fresh)
+            else at != null && clock() - at in 0..cfg.ttlMs
+        if (!hit) return null
+        if (own) { ledger.loop(pageId); log("AUTO_FETCH_LOOP url=$url page=${pageId ?: "-"} caller=$caller age_ms=${clock() - (at ?: e.fetchedAt)} loops_today=${ledger.value("d.loops")} action=not-fetched") }
+        else { ledger.reused(); log("AUTO_FETCH_REUSE url=$url page=${pageId ?: "-"} caller=$caller action=not-fetched") }
+        return if (e.status == 200) Fetched(e.mime, e.encoding, 200, BoundedRead.EMPTY, e.body, borrowed = true) else Fetched(e.mime, e.encoding, e.status, BoundedRead.EMPTY)
+    }
+
+    /**
+     * The refill after an explicit user refresh, counted in the ledger as `user` and stamped like any download. The page's documents are downloaded on any
+     * network (the user asked). A stored asset is never downloaded again; an asset the copy lacks is downloaded only while the background gate is open
+     * (unmetered), so a pull-down on mobile data costs the documents and what the page on screen itself loads, never the page's whole media archive.
+     */
+    fun userFetch(url: String, pageId: String?): Fetched? {
+        if (cfg.assetsPermanent) {
+            answerFromStore(url, pageId, "user", true, false)?.let { return it }
+            if (!cfg.isDocument(url, "") && pageId != null && userMain[pageId]?.let { CacheKey.normalize(it) != CacheKey.normalize(url) } == true && closedBy() != null) return null
+        }
+        return download(url, pageId, true) { true }
+    }
+    private val userMain = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val mainOf = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val asked = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val startedAt = clock()
+    companion object { const val IN_FLIGHT_WAIT_MS = 150_000L }
 
     private fun download(url: String, pageId: String?, user: Boolean, go: () -> Boolean): Fetched? {
         ledger.count()
@@ -942,21 +1177,25 @@ class AutoFetch(
      * or the page had its attempts of the day; else the page's startup action under the background declaration ([LnktreeCacheConfig.forBackground]).
      */
     fun page(p: LnktreePage, caller: String, extra: Collection<String> = emptyList()): TtlPrefetch.Outcome {
+        store.registerPage(p.id, p.url); mainOf[p.id] = p.url
         val bg = cfg.forBackground()
         val a = TtlPrefetch.decide(p, bg, store)
         val o = when {
             a == TtlPrefetch.Action.SKIP -> TtlPrefetch.Outcome(p.id, a, "fresh")
             !open() -> TtlPrefetch.Outcome(p.id, a, "gate-closed")
             !begin(p.id) -> TtlPrefetch.Outcome(p.id, a, "attempted-today")
-            else -> TtlPrefetch.page(p, bg, store, { u -> fetch(u, p.id, caller) }, a, extra, ::open).also { if (!open()) cancel(p.id) }
+            else -> { refreshing(p.id, a == TtlPrefetch.Action.REFETCH)
+                try { TtlPrefetch.page(p, bg, store, { u -> fetch(u, p.id, caller) }, a, extra, ::open).also { if (!open()) cancel(p.id) } } finally { refreshing(p.id, false) } }
         }
         if (a != TtlPrefetch.Action.SKIP && o.result != "gate-closed" && o.result != "attempted-today") ledger.result(p.id, "${a.name.lowercase()} ${o.result} $caller")
         return o
     }
 
     /** The page's refill after an explicit user refresh (any network; its own origin and the declared caps, like a background fill). */
-    fun userPage(p: LnktreePage): TtlPrefetch.Outcome =
-        TtlPrefetch.page(p, cfg.forBackground(), store, { u -> userFetch(u, p.id) }).also { ledger.result(p.id, "${it.action.name.lowercase()} ${it.result} user") }
+    fun userPage(p: LnktreePage): TtlPrefetch.Outcome {
+        userMain[p.id] = p.url; store.registerPage(p.id, p.url)
+        return TtlPrefetch.page(p, cfg.forBackground(), store, { u -> userFetch(u, p.id) }).also { ledger.result(p.id, "${it.action.name.lowercase()} ${it.result} user") }
+    }
 }
 
 /**
@@ -965,7 +1204,7 @@ class AutoFetch(
  * 200 = the body; a definite "not there" (404/410) = a tombstone; a video over its declared cap = [LnktreePrefetch.VIDEO_CAPPED]; everything else (304, 5xx, a cut-off body, a timeout) = null.
  */
 object HttpFetch {
-    fun get(url: String, connectMs: Int, readMs: Int, cfg: LnktreeCacheConfig, onChunk: ((Int) -> Boolean)? = null, log: (String) -> Unit = {}): Fetched? = runCatching {
+    fun get(url: String, connectMs: Int, readMs: Int, cfg: LnktreeCacheConfig, onChunk: ((Int) -> Boolean)? = null, spool: File? = null, log: (String) -> Unit = {}): Fetched? = runCatching {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         try {
             c.connectTimeout = connectMs; c.readTimeout = readMs; c.useCaches = false; c.instanceFollowRedirects = true
@@ -979,12 +1218,19 @@ object HttpFetch {
             if (code == 200 && cap > 0 && RefScan.isVideo(url, mime) && c.contentLengthLong > cap) return@runCatching Fetched(mime, null, LnktreePrefetch.VIDEO_CAPPED, ByteArray(0))
             // #1957 bounded: a video stops at its per-file cap (known-missing, not read whole), any body at max_file_mb or the fetch deadline
             val lim = if (cap > 0 && RefScan.isVideo(url, mime)) cap else cfg.maxFileBytes
-            val r = if (code == 200) c.inputStream.use { BoundedRead.read(it, lim, cfg.fetchDeadlineMs, onChunk = onChunk) } else null
-            if (r is BoundedRead.Result.TooLarge) return@runCatching if (RefScan.isVideo(url, mime)) Fetched(mime, "video-file-cap", LnktreePrefetch.VIDEO_CAPPED, ByteArray(0)) else null
+            // #2028 a body the server announces as larger than max_file_mb is not started at all, and is a known skip (reason file-cap), so it is not asked for on every run
+            if (code == 200 && spool != null && cfg.maxFileBytes > 0 && c.contentLengthLong > cfg.maxFileBytes) return@runCatching Fetched(mime, "file-cap", LnktreePrefetch.VIDEO_CAPPED, ByteArray(0))
+            // #2028 with a spool directory the body is streamed to a file there: one 64 kB buffer in memory per download, never the body
+            val tmp = if (code == 200 && spool != null) File(spool.also { it.mkdirs() }, "${Thread.currentThread().id}-${System.nanoTime()}.part") else null
+            val r = if (code != 200) null else if (tmp == null) c.inputStream.use { BoundedRead.read(it, lim, cfg.fetchDeadlineMs, onChunk = onChunk) }
+                else try { c.inputStream.use { i -> tmp.outputStream().use { o -> BoundedRead.copy(i, o, lim, cfg.fetchDeadlineMs, onChunk) } } } catch (e: Exception) { tmp.delete(); throw e }
+            if (r !is BoundedRead.Result.Ok) tmp?.delete()
+            if (r is BoundedRead.Result.TooLarge) return@runCatching if (RefScan.isVideo(url, mime)) Fetched(mime, "video-file-cap", LnktreePrefetch.VIDEO_CAPPED, ByteArray(0)) else if (spool != null) Fetched(mime, "file-cap", LnktreePrefetch.VIDEO_CAPPED, ByteArray(0)) else null
             if (r is BoundedRead.Result.Timeout) { log("FETCH_DEADLINE url=$url"); return@runCatching null }
             if (r is BoundedRead.Result.Stopped) { log("FETCH_STOPPED url=$url"); return@runCatching null }   // #2028 the gate closed while the body arrived
             val body = (r as? BoundedRead.Result.Ok)?.bytes
-            if (body != null) Fetched(mime, enc, 200, body)
+            if (body != null && tmp != null) Fetched(mime, enc, 200, BoundedRead.EMPTY, tmp)
+            else if (body != null) Fetched(mime, enc, 200, body)
             else if (Tombstone1980.definite(code)) Fetched(mime, enc, code, ByteArray(0))   // #1947 a definite "not there" (a tombstone); every other failure stays null
             else null
         } finally { c.disconnect() }
@@ -1098,6 +1344,8 @@ object LnktreeResolver {
 
     /** Hard refresh: what to delete for [pageId] under the declared scope. Returns files removed. */
     fun hardRefresh(pageId: String, cfg: LnktreeCacheConfig, store: LnktreeCacheStore): Int =
+        if (cfg.assetsPermanent) store.clearDocuments(pageId, cfg)   // #2028 the page's documents are fetched fresh; every stored asset is reused, none is downloaded again
+        else
         if (cfg.hardRefreshScope == "all") store.clearAll() else store.clearPageWithShared(pageId)
 }
 
