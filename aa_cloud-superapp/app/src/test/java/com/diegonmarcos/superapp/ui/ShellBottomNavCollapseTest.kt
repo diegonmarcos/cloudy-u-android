@@ -44,6 +44,9 @@ import org.robolectric.annotation.GraphicsMode
 class ShellBottomNavCollapseTest : ShellIslandHarness() {
 
     private fun firstId() = Sections.bottomNav().first().id
+    /** #2045 these are the FOLD mode's tests (ChromeScrollPolicy.Shrink: the island folds to its icons); the fleet default (Hide: the
+     *  island leaves entirely, with the top bar) is WebPageScrollCollapse2045Test's. */
+    private fun foldMode() { compose.runOnUiThread { nav.scrollPolicy = com.diegonmarcos.superapp.bottomnav.ChromeScrollPolicy.Shrink }; compose.waitForIdle() }
     private fun islandHeight() = island().height
     /** How many of the bar's items currently draw a label node. */
     private fun labelCount() = nav.items.count {
@@ -54,6 +57,7 @@ class ShellBottomNavCollapseTest : ShellIslandHarness() {
     @Test
     fun `the shell hands the bar a scroll source, so scrolling the content collapses it`() {
         showShellNav(firstId())
+        foldMode()
         givePageToScroll()
         val expanded = islandHeight()
         assertFalse("the bar started collapsed, so the scroll proves nothing", nav.collapsed)
@@ -78,6 +82,7 @@ class ShellBottomNavCollapseTest : ShellIslandHarness() {
     @Test
     fun `scrolling back up restores the labels`() {
         showShellNav(firstId())
+        foldMode()
         givePageToScroll()
         val expanded = islandHeight()
         scrollContentBy(Scroll.PX)
@@ -98,6 +103,7 @@ class ShellBottomNavCollapseTest : ShellIslandHarness() {
     @Test
     fun `a scroll outside the content host does not move the bar`() {
         showShellNav(firstId())
+        foldMode()
         givePageToScroll()
         // A scrolling view in the window but OUTSIDE the content host, like the drawer's list.
         compose.runOnUiThread {
@@ -127,6 +133,7 @@ class ShellBottomNavCollapseTest : ShellIslandHarness() {
     @Test
     fun `swiping a Compose page collapses the bar and swiping back restores it`() {
         showShellNav(firstId())
+        foldMode()
         val expanded = islandHeight()
         compose.runOnUiThread {
             val list = androidx.compose.ui.platform.ComposeView(themed).apply {

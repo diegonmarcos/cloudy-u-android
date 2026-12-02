@@ -33,8 +33,10 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * #2045 (follow-up of #2042) the SuperApp's web pages (WebPageFragment: Lnktree and the declared web pages) fold the shell's bar on a
- * downward scroll (labels away, the island shrinks to its icons) and bring it back on an upward one, like every other page of this shell.
+ * #2045 (follow-up of #2042) the SuperApp's web pages (WebPageFragment: Lnktree and the declared web pages) HIDE both shell bars on a
+ * downward scroll (the bottom island leaves entirely, the toolbar island slides up and away) and bring both back on an upward one, as the
+ * bars of every Compose shell do under the fleet's scroll-hide policy (the default; the SuperApp declares no other). The fold to icons is
+ * kept for the Shrink policy and pinned by the last case here.
  * The SuperApp is a VIEW shell: its chrome is libs:bottomnav's BottomNavIslandView, driven by ShellBottomNav.configure's
  * collapseOnScrollIn(content), which measures every scroll inside the content host, a WebView's included; there is no Compose chrome
  * collapse here for ChromeWebScroll to feed, so the page is declared chrome=view-shell (webview-guard.json) and leaves the WebView's
@@ -42,7 +44,8 @@ import java.io.File
  *
  * The REAL page runs here: WebPageFragment added into the content host the shell configured exactly as ShellActivity does, its own
  * WebView (CloudWeb, inside its PullDownToRefresh box) scrolled through its own View scroll.
- * Mutation: .github/workflows/webview-chrome-2045-mutation.yml (superapp-scroll-unmeasured: the island no longer answers a scroll measured in the content host).
+ * Mutations: .github/workflows/webview-chrome-2045-mutation.yml (superapp-scroll-unmeasured: the island no longer answers a scroll measured in the content host;
+ * superapp-island-folds: the island folds instead of leaving; superapp-topbar-stays: the toolbar no longer follows the island).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h800dp-xxhdpi")
@@ -62,6 +65,7 @@ class WebPageScrollCollapse2045Test {
     }).around(compose)
 
     private lateinit var nav: BottomNavIslandView
+    private lateinit var topBar: View
 
     private fun webViews(v: View): List<WebView> = when (v) {
         is WebView -> listOf(v)
@@ -82,10 +86,12 @@ class WebPageScrollCollapse2045Test {
             val themed = ContextThemeWrapper(a, R.style.Theme_Superapp)
             nav = BottomNavIslandView(themed)
             val content = FrameLayout(themed).apply { id = View.generateViewId() }
-            ShellBottomNav.configure(nav, Sections.defaultMode(), content)
+            topBar = View(themed)
+            ShellBottomNav.configure(nav, Sections.defaultMode(), content, topBar)
             nav.selectedId = Sections.bottomNav().first().id
             val frame = FrameLayout(themed).apply {
                 addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                addView(topBar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 120, Gravity.TOP))
                 addView(nav, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
             }
             a.setContentView(frame)
@@ -115,16 +121,54 @@ class WebPageScrollCollapse2045Test {
         compose.waitForIdle()
     }
 
-    @Test fun `scrolling the web page down folds the shell's bar and scrolling back up restores it`() {
+    private fun islands() = compose.onAllNodesWithTag(BottomNavTags.ISLAND, useUnmergedTree = true).fetchSemanticsNodes().size
+
+    /** The top bar's resting state is in place and opaque; away is moved up off its place and transparent (after its animation). */
+    private fun topBarAway(): Boolean {
+        var away = false
+        compose.runOnUiThread {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+            away = topBar.translationY < 0f && topBar.alpha == 0f
+        }
+        return away
+    }
+
+    private fun topBarHome(): Boolean {
+        var home = false
+        compose.runOnUiThread {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+            home = topBar.translationY == 0f && topBar.alpha == 1f
+        }
+        return home
+    }
+
+    @Test fun `scrolling the web page down hides both shell bars and scrolling back up shows them`() {
         val w = showWebPage()
-        assertFalse("the bar started folded, so the scroll proves nothing", nav.collapsed)
+        assertFalse("the bar started away, so the scroll proves nothing", nav.collapsed)
+        assertEquals("the bottom island is shown at rest", 1, islands())
+        assertTrue("the top bar is in place at rest", topBarHome())
+        scrollPage(w, 600)
+        assertTrue("reading down the web page did not hide the shell's bars", nav.hidden)
+        assertEquals("the bottom island stayed on screen while reading down", 0, islands())
+        assertTrue("the top bar stayed in place while reading down", topBarAway())
+        scrollPage(w, 0)
+        assertFalse("reading back up the web page left the shell's bars away", nav.hidden)
+        assertEquals("the bottom island did not come back", 1, islands())
+        assertTrue("the top bar did not come back", topBarHome())
+    }
+
+    @Test fun `under the Shrink policy the web page folds the island to its icons instead`() {
+        val w = showWebPage()
+        compose.runOnUiThread { nav.scrollPolicy = com.diegonmarcos.superapp.bottomnav.ChromeScrollPolicy.Shrink }
+        compose.waitForIdle()
         val all = labels()
         assertTrue("the bar draws its labels at rest", all > 0)
         scrollPage(w, 600)
-        assertTrue("reading down the web page did not fold the shell's bar", nav.collapsed)
+        assertTrue(nav.collapsed)
+        assertFalse("Shrink folds, it never hides", nav.hidden)
+        assertEquals("the island stays on screen, folded", 1, islands())
         assertEquals("the labels stayed while reading down", 0, labels())
         scrollPage(w, 0)
-        assertFalse("reading back up the web page left the shell's bar folded", nav.collapsed)
         assertEquals("the labels did not come back", all, labels())
     }
 
