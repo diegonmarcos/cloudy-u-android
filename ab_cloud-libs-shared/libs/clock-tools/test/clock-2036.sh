@@ -126,7 +126,8 @@ def t5_permission(f):
     al, scr, a = code(f["alerts"]), code(f["screens"]), code(f["alert"])
     st = body(al, "state")
     bad = need("ClockAlerts.state", st, ["NotificationManagerCompat.from(ctx).areNotificationsEnabled()", "getNotificationChannel(ClockNotifications.CH_RING)?.importance",
-                                         "canUseFullScreenIntent()", "Build.VERSION.SDK_INT < 34 ||", "AlarmAlert.State(on, importance, fullScreen)"], "a live read")
+                                         "val fullScreen = canFullScreen(ctx)", "AlarmAlert.State(on, importance, fullScreen)"], "a live read")
+    bad += need("ClockAlerts.canFullScreen", al, ["Build.VERSION.SDK_INT < 34 || runCatching { ctx.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true }.getOrDefault(true)"], "the full-screen read")
     pb = body(scr, "PermissionBanners")
     bad += need("PermissionBanners", pb, ["val resumes = rememberPermsResumes()", "remember(resumes, asked) { AlarmAlert.plan(ClockAlerts.state(ctx)) }",
         "AlarmAlert.Banner.NOTIFICATIONS_OFF -> Banner(stringResource(R.string.clock_notifications_off), ClockTags.BANNER_NOTIFICATIONS)",
@@ -159,7 +160,7 @@ def t6_proofs(f):
     if same: bad.append("not translated in values-es: %s" % ", ".join(same))
     bad += need("ClockAlarm2036Test", f["robo"], ["@RunWith(RobolectricTestRunner::class)", 'listOf("Stop", "Snooze · 07:15", "+5 min", "+10 min", "Dismiss")',
         "assertNotNull(\"the full-screen intent\", n.fullScreenIntent)", "assertEquals(AlarmAlert.CHANNEL, n.channelId)", 'assertNull("the old channel is retired"',
-        'listOf("Dismiss", "Ring now")', "setNotificationsEnabled(false)", "setCanUseFullScreenIntent(false)", "ClockTags.BANNER_NOTIFICATIONS).assertExists()",
+        'listOf("Dismiss", "Ring now")', "setNotificationsEnabled(false)", "ClockAlerts.canFullScreen = { false }", "ClockTags.BANNER_NOTIFICATIONS).assertExists()",
         "ClockTags.BANNER_FULL_SCREEN).assertExists()", 'assertTrue("the card is gone"', "lastForegroundNotification"], "a Robolectric check")
     bad += need("AlarmAlertTest", f["jvm"], ["AlarmAlert.plan(", "AlarmAlert.snoozeFor(", "AlarmAlert.unsnooze(", "AlarmAlert.ringNow(", "AlarmAlert.stale("], "a JVM check")
     bad += need("the emulator walk", f["walk"], ["shot tasks-17b-snoozed-card", "shot tasks-20-alarms-banners-grants-refused", "USE_FULL_SCREEN_INTENT deny",
@@ -188,6 +189,7 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m16-app-in-front-no-ring-screen", "t4_full_screen_default", "engine", "        if (f.effect == ClockLogic.Effect.RING) ClockAlerts.showRing(ctx, f.data, key)\n", ""),
     ("m17-switch-not-saved", "t4_full_screen_default", "screens", "calendar = calendar, fullScreen = fullScreen,", "calendar = calendar,"),
     ("m18-notifications-assumed-on", "t5_permission_path", "alerts", "runCatching { NotificationManagerCompat.from(ctx).areNotificationsEnabled() }.getOrDefault(true)", "true"),
+    ("m25-full-screen-assumed-allowed", "t5_permission_path", "alerts", "        val fullScreen = canFullScreen(ctx)\n", "        val fullScreen = true\n"),
     ("m19-no-notifications-banner", "t5_permission_path", "screens", "AlarmAlert.Banner.NOTIFICATIONS_OFF -> Banner(stringResource(R.string.clock_notifications_off), ClockTags.BANNER_NOTIFICATIONS)", "AlarmAlert.Banner.NOTIFICATIONS_OFF -> run"),
     ("m20-banner-state-remembered-forever", "t5_permission_path", "screens", "remember(resumes, asked) { AlarmAlert.plan(ClockAlerts.state(ctx)) }", "remember { AlarmAlert.plan(ClockAlerts.state(ctx)) }"),
     ("m21-save-does-not-ask", "t5_permission_path", "screens", "                    onDone()\n                    onSaved()\n", "                    onDone()\n"),

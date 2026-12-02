@@ -19,6 +19,15 @@ import androidx.core.app.NotificationManagerCompat
 object ClockAlerts {
     private const val KEY_FULL_SCREEN_ASKED = "full_screen_asked"
 
+    /**
+     * Whether the phone lets this app open a full-screen alert (Android 14+: Settings > Special access > Full-screen
+     * notifications; always before). A phone that cannot be asked counts as allowed. Replaceable like ClockEngine.now: the
+     * Robolectric suites set it, since no shadow answers the question.
+     */
+    @Volatile var canFullScreen: (Context) -> Boolean = { ctx ->
+        Build.VERSION.SDK_INT < 34 || runCatching { ctx.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true }.getOrDefault(true)
+    }
+
     /** The grants as they are now. A phone that cannot be read counts as allowed: a banner must never lie about a denial. */
     fun state(ctx: Context): AlarmAlert.State {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -27,7 +36,7 @@ object ClockAlerts {
             ClockNotifications.channels(ctx)
             nm?.getNotificationChannel(ClockNotifications.CH_RING)?.importance
         }.getOrNull() ?: AlarmAlert.IMPORTANCE_HIGH
-        val fullScreen = Build.VERSION.SDK_INT < 34 || runCatching { nm?.canUseFullScreenIntent() ?: true }.getOrDefault(true)
+        val fullScreen = canFullScreen(ctx)
         return AlarmAlert.State(on, importance, fullScreen)
     }
 

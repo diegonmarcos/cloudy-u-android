@@ -61,11 +61,13 @@ class ClockAlarm2036Test {
     private val seven = 1_796_194_800_000L
     private var now = seven
     private val key = "alarm:1"
+    private val realFullScreen = ClockAlerts.canFullScreen
 
     @Before fun setUp() {
         now = seven
         ClockEngine.now = { now }
         ClockEngine.zone = { ZoneId.of("UTC") }
+        ClockAlerts.canFullScreen = { true }
         ClockEngine.update(app) { ClockData() }
     }
 
@@ -73,10 +75,12 @@ class ClockAlarm2036Test {
         ClockEngine.update(app) { ClockData() }
         ClockEngine.now = { System.currentTimeMillis() }
         ClockEngine.zone = { ZoneId.systemDefault() }
+        ClockAlerts.canFullScreen = realFullScreen
     }
 
-    /** One alarm (07:00, snooze 15 min, three snoozes) ringing since [seven]. */
-    private fun ringing(alarm: Alarm = Alarm(1, 7 * 60, days = ClockLogic.ALL_DAYS, label = "Wake up", snoozeMinutes = 15, snoozeTimes = 3)): ClockData =
+    /** One alarm (07:00, snooze 15 min, three snoozes; silent and still, the suite has no speaker or motor) ringing since [seven]. */
+    private fun ringing(alarm: Alarm = Alarm(1, 7 * 60, days = ClockLogic.ALL_DAYS, label = "Wake up", vibrate = false, sound = Alarm.SILENT,
+        snoozeMinutes = 15, snoozeTimes = 3)): ClockData =
         ClockEngine.update(app) { ClockData(alarms = listOf(alarm), ringing = listOf(Ring(key, alarm.label, seven)), seq = 1) }
 
     private fun titles(n: Notification) = n.actions.orEmpty().map { it.title.toString() }
@@ -177,7 +181,6 @@ class ClockAlarm2036Test {
 
     @Test fun `with every grant the Alarms page shows no banner and says card and full-screen alert`() {
         shadowOf(nm).setNotificationsEnabled(true)
-        shadowOf(nm).setCanUseFullScreenIntent(true)
         assertEquals(AlarmAlert.State(true, NotificationManager.IMPORTANCE_HIGH, true), ClockAlerts.state(app))
         compose.setContent { AlarmsScreen() }
         compose.waitForIdle()
@@ -189,7 +192,7 @@ class ClockAlarm2036Test {
 
     @Test fun `with notifications and full screen refused the card is still posted and the Alarms page shows both banners`() {
         shadowOf(nm).setNotificationsEnabled(false)
-        shadowOf(nm).setCanUseFullScreenIntent(false)
+        ClockAlerts.canFullScreen = { false }
         try {
             val state = ClockAlerts.state(app)
             assertFalse(state.notifications)
@@ -215,7 +218,6 @@ class ClockAlarm2036Test {
             compose.onNodeWithTag(ClockTags.ALERT_STATUS).assertExists()
         } finally {
             shadowOf(nm).setNotificationsEnabled(true)
-            shadowOf(nm).setCanUseFullScreenIntent(true)
         }
     }
 

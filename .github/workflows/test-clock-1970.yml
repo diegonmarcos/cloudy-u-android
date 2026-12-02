@@ -16,7 +16,7 @@ name: "Test -> Clock #1970 / #1986 / #1987 (rule-16 parity, reference look, ring
 #            finished timer's card in Cloud Tasks; Calc's World-only Clock and an old Alarms link handed to Cloud Tasks.
 #   2036     clock-tools/test/clock-2036.sh (#2036): the ringing alarm's card on the new channel id (Stop / Snooze / +5 / +10 /
 #            Dismiss, a swiped card comes back, a tap opens the ring screen), the snoozed card (Dismiss / Ring now), full screen
-#            for every alarm by default with a new post per ring, the grants read live with a banner each; 6 tests, 24 mutations.
+#            for every alarm by default with a new post per ring, the grants read live with a banner each; 6 tests, 25 mutations.
 #            AlarmAlertTest (jvm job) holds the rules with 15 planted mutants; Cloud Tasks' ClockAlarm2036Test runs them on
 #            Android (Robolectric) in every Ship Cloud Tasks. The walk adds the snoozed card and the refused-grants banners.
 # Dispatch inputs reach the scripts through env only, behind allow-lists (mutant names; run ids digits).
@@ -106,7 +106,7 @@ jobs:
           muts = [c for c in cases if c.get("classname") == "mutations"]
           red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
           for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
-          if len(tests) != 6 or len(muts) != 24: red.append("expected 6 tests and 24 mutations, got %d and %d" % (len(tests), len(muts)))
+          if len(tests) != 6 or len(muts) != 25: red.append("expected 6 tests and 25 mutations, got %d and %d" % (len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
       - uses: actions/upload-artifact@v4
