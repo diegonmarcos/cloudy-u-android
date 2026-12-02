@@ -118,6 +118,8 @@ class MainActivity : SimpleActivity() {
         FleetChrome.apply(this)
         setContent { DialerShell() }
         appLaunched(BuildConfig.APPLICATION_ID)
+        // #2032 the SuperApp's Data Usage page links Configs > Usage / > SIM: its launch carries the Configs page to open.
+        if (savedInstanceState == null) intent?.getStringExtra(DialerConfigsActivity.EXTRA_PAGE)?.takeIf { it in LINKED_PAGES }?.let { openConfigs(it) }
         org.fossify.phone.updater.Updater.start(this)
         setupOptionsMenu()
         refreshMenuItems()
@@ -504,6 +506,9 @@ class MainActivity : SimpleActivity() {
             }
         }
     }
+
+    /** #2032 the Configs pages another fleet app may open through this activity's launch intent. */
+    private val LINKED_PAGES = setOf("usage", "sim")
 
     /** #1415 THE one way into Configs (DialerConfigsActivity), optionally on one of its top-nav tabs. */
     private fun openConfigs(page: String? = null) {
