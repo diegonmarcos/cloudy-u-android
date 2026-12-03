@@ -313,6 +313,227 @@
       "credits": "Built over libs:keyboard, derived from HeliBoard (github.com/Helium314/HeliBoard), GPL-3.0, by Helium314 and the AOSP keyboard authors; the APK is therefore GPL-3.0. The shell, translation, voice and stickers are the fleet's own code."
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "dictionaries",
+        "label": "Dictionaries",
+        "path": "files/dicts",
+        "what": "One folder per language: the main and emoji dictionaries extracted from the APK and the dictionaries added by the user (libs:keyboard DictionaryInfoUtils).",
+        "refetch_cost": "Bundled dictionaries are extracted again from the APK at next use; a dictionary added by the user is lost and must be added again.",
+        "invalidation": "Replaced when a dictionary is added or removed in Languages; a bundled one is extracted again when the APK carries a newer version.",
+        "survives_update": true
+      },
+      {
+        "id": "voice-models",
+        "label": "Voice models (Vosk)",
+        "path": "files/vosk",
+        "what": "Vosk speech models downloaded in this process, one folder per language (libs:voice VoiceModelManager); recognition normally runs in the companion Cloud Keyboard Libs, which keeps its own copy.",
+        "refetch_cost": "One model download per language (about 40 to 50 MB each).",
+        "invalidation": "Kept until cleared; a model is fetched once and reused offline.",
+        "survives_update": true
+      },
+      {
+        "id": "keyboard-database",
+        "label": "Keyboard database",
+        "path": "databases/heliboard.db*",
+        "what": "The clipboard history, the keylogger and the personal word data (libs:keyboard Database heliboard.db, with the copy a restore writes).",
+        "refetch_cost": "Not refetchable: local history, lost if cleared.",
+        "invalidation": "Entries expire by the clipboard retention setting; cleared from Textboards.",
+        "survives_update": true
+      },
+      {
+        "id": "clipboard-files",
+        "label": "Clipboard images",
+        "path": "files/clipboard",
+        "what": "Images and files pinned or kept in the clipboard history.",
+        "refetch_cost": "Not refetchable: the copied content is gone.",
+        "invalidation": "Removed with their clipboard entry.",
+        "survives_update": true
+      },
+      {
+        "id": "clipboard-temp",
+        "label": "Clipboard staging file",
+        "path": "files/temp_clip",
+        "what": "The file a clipboard item is staged in while it is saved.",
+        "refetch_cost": "None: rewritten at the next copy.",
+        "invalidation": "Overwritten at each copy.",
+        "survives_update": true
+      },
+      {
+        "id": "blacklists",
+        "label": "Blocked words",
+        "path": "files/blacklists",
+        "what": "Words the user blocked from suggestions, one list per language.",
+        "refetch_cost": "Not refetchable: the user's own lists.",
+        "invalidation": "Edited from the suggestion strip; kept until removed.",
+        "survives_update": true
+      },
+      {
+        "id": "gesture-data",
+        "label": "Gesture data",
+        "path": "files/gesture_data",
+        "what": "Gesture-typing samples the user chose to gather (Settings > Gesture data).",
+        "refetch_cost": "Not refetchable: recorded on this phone.",
+        "invalidation": "Kept until shared or deleted from Gesture data.",
+        "survives_update": true
+      },
+      {
+        "id": "gesture-library",
+        "label": "Gesture typing library",
+        "path": "files/libjni_latinime.so",
+        "what": "The gesture-typing native library the user loaded (Settings > Gesture typing > Load library).",
+        "refetch_cost": "Loaded again by the user from a file.",
+        "invalidation": "Replaced or removed from the same setting.",
+        "survives_update": true
+      },
+      {
+        "id": "gesture-library-temp",
+        "label": "Gesture library staging",
+        "path": "files/tmp*",
+        "what": "The staging copy of a gesture library while it is checked before use.",
+        "refetch_cost": "None: written again at the next load.",
+        "invalidation": "Deleted once the library is accepted or refused.",
+        "survives_update": true
+      },
+      {
+        "id": "dictionary-import",
+        "label": "Dictionary import staging",
+        "path": "cache/*dict",
+        "what": "A dictionary file picked by the user while it is read and checked (temp_dict, main.dict, <lang>_user.dict).",
+        "refetch_cost": "None: picked again by the user.",
+        "invalidation": "Moved into Dictionaries or deleted when the import ends; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "keyboard-media",
+        "label": "GIFs and stickers",
+        "path": "cache/keyboard_media",
+        "what": "GIFs and stickers fetched to be committed into the focused app (libs:media MediaCommit).",
+        "refetch_cost": "One download per item from the GIF provider.",
+        "invalidation": "Overwritten per item; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "grabber-shots",
+        "label": "Grabber screenshots",
+        "path": "cache/grabber",
+        "what": "The screenshot Screen Selection reads text from.",
+        "refetch_cost": "None: taken again at the next grab.",
+        "invalidation": "Overwritten at each grab; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "grabber-geocode",
+        "label": "Grabber place lookups",
+        "path": "cache/grabber-geocode.json",
+        "what": "Place names looked up for the Grabber Place card, the newest entries only (Nominatim asks for caching).",
+        "refetch_cost": "One small geocoder request per place.",
+        "invalidation": "Oldest entries dropped beyond the cap; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "grabber-recent",
+        "label": "Grabber recent grabs",
+        "path": "files/grabber-recent.json",
+        "what": "The recent grabs listed in the Grabber panel.",
+        "refetch_cost": "Not refetchable: local history.",
+        "invalidation": "Oldest grabs dropped beyond the cap; cleared from the panel.",
+        "survives_update": true
+      },
+      {
+        "id": "writer-documents",
+        "label": "Writer documents",
+        "path": "files/documents",
+        "what": "Documents saved from the Writer (libs:writer-ui).",
+        "refetch_cost": "Not refetchable: the user's own text.",
+        "invalidation": "Kept until deleted from the Writer.",
+        "survives_update": true
+      },
+      {
+        "id": "writer-ocr",
+        "label": "Writer OCR images",
+        "path": "cache/ocr",
+        "what": "Images the Writer reads text from (libs:writer-ui OCR).",
+        "refetch_cost": "None: picked again by the user.",
+        "invalidation": "Overwritten per scan; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-reports",
+        "label": "Crash reports",
+        "path": "external_files/crash_report_*",
+        "what": "libs:keyboard crash reports (a report written while the phone is locked goes to device-protected storage instead).",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until saved or deleted from Settings > Advanced.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions",
+        "label": "Decision relay",
+        "path": "cache/decisions-*",
+        "what": "Requests and images queued for the fleet decision model (libs:decisions-link).",
+        "refetch_cost": "None: rebuilt at the next question.",
+        "invalidation": "Removed once answered; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions-pending",
+        "label": "Pending advice",
+        "path": "files/jev",
+        "what": "Advice questions waiting for an answer from the fleet decision model (libs:decisions-link).",
+        "refetch_cost": "None: asked again at the next use.",
+        "invalidation": "Each entry is removed once answered.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [

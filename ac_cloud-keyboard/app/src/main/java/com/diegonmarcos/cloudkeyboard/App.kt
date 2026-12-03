@@ -47,6 +47,8 @@ class App : Application(), WorkManagerConfiguration.Provider {
                 com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries.open(ctx, page)
             }
         }
+        // #2030 Configs > Cache & Data: dictionaries and voice models as a section of their own (read only when the page measures)
+        runCatching { com.diegonmarcos.cloudkeyboard.configs.KeyboardCacheDetails.register(this) }
         // #1793 the GRABBER toolbar key and Grabber on selection (keyboard): libs:keyboard holds only GrabberLink, the panel is the app's
         helium314.keyboard.latin.GrabberLink.opener = { ctx, text -> com.diegonmarcos.cloudkeyboard.grabber.GrabberActivity.openFromKeyboard(ctx, text) }
         helium314.keyboard.latin.GrabberLink.selectionHook = { ime, start, end -> com.diegonmarcos.cloudkeyboard.grabber.GrabberAuto.onImeSelection(ime, start, end) }
