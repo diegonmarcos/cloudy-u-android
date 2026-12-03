@@ -54,6 +54,8 @@ class App : Application(), WorkManagerConfiguration.Provider {
         runCatching { com.diegonmarcos.superapp.xray.SuperAppBenchmarks.register() }
         // #2032 the Data Usage page's Estimations table (plan sizes from Cloud Dialer) under every host of the page
         runCatching { com.diegonmarcos.superapp.devcontrol.DataPlanEstimations.install() }
+        // #2030 Configs > Cache & Data: the data usage history and the board caches as sections of their own (read only when the page measures)
+        runCatching { com.diegonmarcos.superapp.configs.SuperAppCacheDetails.register(this) }
         // #1693 the Mattermost login and password are typed in Cloud Account (App credentials): the chat page reads them over the provider.
         com.diegonmarcos.superapp.chat.ChatCredentials.read = { c, id ->
             val x = com.diegonmarcos.superapp.fleetendpoints.android.AccountClient.credential(c, id)

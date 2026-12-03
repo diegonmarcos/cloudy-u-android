@@ -845,4 +845,21 @@
     <string name="mkboard_p_1w">1 week ago</string>
     <string name="mkboard_p_1m">1 month ago</string>
     <string name="mkboard_p_1y">1 year ago</string>
+    <!-- #2030 Configs > Cache & Data: the SuperApp's own sections (configs/SuperAppCacheDetails) -->
+    <string name="cache_detail_usage_title">Data usage history</string>
+    <string name="cache_detail_usage_note">The permanent per-month data usage ledger (Android keeps only about 90 days). One line per stored month; its size is the month\'s row in the ledger.</string>
+    <string name="cache_detail_usage_mobile">mobile</string>
+    <string name="cache_detail_usage_wifi">Wi-Fi</string>
+    <string name="cache_detail_usage_apps">apps</string>
+    <string name="cache_detail_usage_sims">SIMs</string>
+    <string name="cache_detail_boards_title">Board caches</string>
+    <string name="cache_detail_boards_note">The last readings the boards draw, one line per cache file. Each is fetched again at the board\'s next refresh.</string>
+    <string name="cache_detail_board_markets">Markets board</string>
+    <string name="cache_detail_board_markets_last_good">Markets last good</string>
+    <string name="cache_detail_board_weather">Weather location</string>
+    <string name="cache_detail_board_net_usage">Network usage</string>
+    <string name="cache_detail_board_cloud_data">Cloud data</string>
+    <string name="cache_detail_board_ntfy">ntfy topics</string>
+    <string name="cache_detail_board_github">GitHub feed</string>
+    <string name="cache_detail_board_gitea">Gitea feed</string>
 </resources>

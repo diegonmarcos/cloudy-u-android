@@ -13555,6 +13555,461 @@
       "site_id": "1"
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "data-usage-history",
+        "label": "Data usage history",
+        "path": "shared_prefs/data_usage_history.xml",
+        "what": "The permanent per-month data usage ledger: device totals per month (mobile and Wi-Fi, up to 10 years), the top 15 apps of the last 24 months and per-SIM totals (libs:datamanager DataUsageHistoryStore). Android keeps only about 90 days; older months exist only here.",
+        "refetch_cost": "Not refetchable: months older than Android's window are gone for good.",
+        "invalidation": "Rolled forward every 15 minutes; months beyond the caps are dropped.",
+        "survives_update": true
+      },
+      {
+        "id": "net-usage",
+        "label": "Network board usage",
+        "path": "shared_prefs/netusage.xml",
+        "what": "The network board's usage readings between refreshes (NetTableReader).",
+        "refetch_cost": "Measured again from NetworkStatsManager.",
+        "invalidation": "Replaced at each refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "markets-board",
+        "label": "Markets board cache",
+        "path": "shared_prefs/markets_board_cache.xml",
+        "what": "The last quotes drawn on the markets board (MarketsBoardRepo).",
+        "refetch_cost": "One request per quote source.",
+        "invalidation": "Replaced at each refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "markets-last-good",
+        "label": "Markets last good",
+        "path": "shared_prefs/markets_last_good.xml",
+        "what": "The last successful markets reading kept for the notification center when a refresh fails (MarketsLastGood).",
+        "refetch_cost": "One request per quote source.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "weather-fix",
+        "label": "Weather location",
+        "path": "shared_prefs/weather_last_fix.xml",
+        "what": "The last location fix the weather board used (WeatherLocation).",
+        "refetch_cost": "A new location fix.",
+        "invalidation": "Replaced at each fix.",
+        "survives_update": true
+      },
+      {
+        "id": "cloud-data",
+        "label": "Cloud data cache",
+        "path": "cache/cloud_data_consolidated.json",
+        "what": "The last good copy of the consolidated fleet data the boards and C3 pages draw (CloudData).",
+        "refetch_cost": "One request to the fleet.",
+        "invalidation": "Replaced at each successful refresh; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "ntfy-topics",
+        "label": "ntfy topics cache",
+        "path": "cache/ntfy_topics.json",
+        "what": "The last good list of ntfy topics (CloudData).",
+        "refetch_cost": "One request to the fleet.",
+        "invalidation": "Replaced at each successful refresh; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "github-feed",
+        "label": "GitHub feed cache",
+        "path": "shared_prefs/gh_feed_cache.xml",
+        "what": "The last GitHub activity feed (GitHubFeed).",
+        "refetch_cost": "One GitHub API request.",
+        "invalidation": "Replaced at each refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "gitea-feed",
+        "label": "Gitea feed cache",
+        "path": "shared_prefs/gitea_feed_cache.xml",
+        "what": "The last Gitea activity feed (GiteaFeed).",
+        "refetch_cost": "One request to the fleet's Gitea.",
+        "invalidation": "Replaced at each refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "battery-history",
+        "label": "Battery history",
+        "path": "databases/battery_sot.db*",
+        "what": "Battery samples and sessions, the one source of battery truth (libs:battery BatteryRepository).",
+        "refetch_cost": "Not refetchable: past samples are gone.",
+        "invalidation": "Old samples are pruned by the repository.",
+        "survives_update": true
+      },
+      {
+        "id": "charge-snapshots",
+        "label": "Charge snapshots",
+        "path": "shared_prefs/charge_snapshots.xml",
+        "what": "Charge level snapshots between battery samples (libs:battery).",
+        "refetch_cost": "Not refetchable.",
+        "invalidation": "Replaced as charging goes on.",
+        "survives_update": true
+      },
+      {
+        "id": "health-store",
+        "label": "Health data",
+        "path": "shared_prefs/health_store.xml",
+        "what": "Health readings kept by libs:health (HealthStore).",
+        "refetch_cost": "Not refetchable: readings taken on this phone.",
+        "invalidation": "Kept; updated at each reading.",
+        "survives_update": true
+      },
+      {
+        "id": "phone-notifications",
+        "label": "Notification history",
+        "path": "shared_prefs/phone_notif_store.xml",
+        "what": "The phone's notifications as kept by the notification center (PhoneNotificationStore).",
+        "refetch_cost": "Not refetchable: past notifications.",
+        "invalidation": "The oldest are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-alerts",
+        "label": "Fleet alerts",
+        "path": "shared_prefs/fleet_alerts.xml",
+        "what": "Fleet alerts shown by the notification center (AlertStore).",
+        "refetch_cost": "Fetched again from the fleet.",
+        "invalidation": "Replaced as alerts change.",
+        "survives_update": true
+      },
+      {
+        "id": "notification-store",
+        "label": "Notification store",
+        "path": "shared_prefs/notification_store.xml",
+        "what": "Notifications posted through libs:core for the fleet badge counts.",
+        "refetch_cost": "Not refetchable.",
+        "invalidation": "Entries removed when dismissed.",
+        "survives_update": true
+      },
+      {
+        "id": "notif-avatars",
+        "label": "Notification avatars",
+        "path": "cache/notif-avatars",
+        "what": "Avatars of notification senders, cached for the notification center (NotifAvatars).",
+        "refetch_cost": "Taken again from the next notification.",
+        "invalidation": "Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "launcher",
+        "label": "Launcher pins and quickmarks",
+        "path": "files/launcher",
+        "what": "Pinned shortcuts and quickmarks of the launcher (PinnedShortcutStore, Quickmarks).",
+        "refetch_cost": "Not refetchable: the user's pins.",
+        "invalidation": "Kept until removed.",
+        "survives_update": true
+      },
+      {
+        "id": "launcher-settings",
+        "label": "Launcher settings",
+        "path": "shared_prefs/launcher_*.xml",
+        "what": "The launcher's profile, grid and theme settings (LauncherProfilePrefs, GridColumns, LauncherThemePrefs).",
+        "refetch_cost": "Not refetchable: the user's choices.",
+        "invalidation": "Updated as they change.",
+        "survives_update": true
+      },
+      {
+        "id": "notify-settings",
+        "label": "Notification center settings",
+        "path": "shared_prefs/notify_*.xml",
+        "what": "Per-app switches, groups, badge collapse and stage of the notification center.",
+        "refetch_cost": "Not refetchable: the user's choices.",
+        "invalidation": "Updated as they change.",
+        "survives_update": true
+      },
+      {
+        "id": "store-settings",
+        "label": "Store settings",
+        "path": "shared_prefs/store_*.xml",
+        "what": "The built-in Store's sources, auto-update, batch, migration and view settings (libs:appstore).",
+        "refetch_cost": "Not refetchable: the user's choices.",
+        "invalidation": "Updated as they change.",
+        "survives_update": true
+      },
+      {
+        "id": "kdeconnect",
+        "label": "KDE Connect state",
+        "path": "shared_prefs/kdeconnect_*.xml",
+        "what": "KDE Connect identity, trusted devices, plugins, peer selection and clipboard (libs:kde-connect).",
+        "refetch_cost": "Devices must be paired again.",
+        "invalidation": "Updated as devices pair and unpair.",
+        "survives_update": true
+      },
+      {
+        "id": "kdeconnect-identity",
+        "label": "KDE Connect key",
+        "path": "files/kdeconnect_identity.p12",
+        "what": "This phone's KDE Connect certificate and key (KdeCrypto).",
+        "refetch_cost": "A new identity; every device must be paired again.",
+        "invalidation": "Kept.",
+        "survives_update": true
+      },
+      {
+        "id": "adbdebug-identity",
+        "label": "ADB debug key",
+        "path": "files/adbdebug_identity.p12",
+        "what": "The key this app pairs with wireless debugging (libs:shizuku-adb-debug-tools AdbManager).",
+        "refetch_cost": "Wireless debugging must be paired again.",
+        "invalidation": "Kept.",
+        "survives_update": true
+      },
+      {
+        "id": "firewall",
+        "label": "Firewall rules",
+        "path": "shared_prefs/firewall*.xml",
+        "what": "The firewall's rules and policies (libs:firewall).",
+        "refetch_cost": "Not refetchable: the user's choices.",
+        "invalidation": "Updated as rules change.",
+        "survives_update": true
+      },
+      {
+        "id": "speed",
+        "label": "Speed tests",
+        "path": "shared_prefs/speed*.xml",
+        "what": "Speed meter and speed test results (SpeedMeter, SpeedTest).",
+        "refetch_cost": "Measured again.",
+        "invalidation": "Replaced at each test.",
+        "survives_update": true
+      },
+      {
+        "id": "last-media-art",
+        "label": "Last media artwork",
+        "path": "files/last_media_art.png",
+        "what": "The album art of the last media session, for the media card (LastMediaSession).",
+        "refetch_cost": "Taken again from the next media session.",
+        "invalidation": "Replaced at each session.",
+        "survives_update": true
+      },
+      {
+        "id": "mesh-journal",
+        "label": "Mesh journal",
+        "path": "files/mesh-journal.log",
+        "what": "The mesh link's event journal (MeshModel).",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Rolled by the writer.",
+        "survives_update": true
+      },
+      {
+        "id": "bg-policy-audit",
+        "label": "Background policy audit",
+        "path": "files/bg-policy-audit.log",
+        "what": "Background policy decisions (BgHost).",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Rolled by the writer.",
+        "survives_update": true
+      },
+      {
+        "id": "shell-broker-audit",
+        "label": "Shell broker audit",
+        "path": "files/shell-broker-audit.jsonl",
+        "what": "Every command run through the shell broker for another app (libs:shell-broker).",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Rolled by the writer.",
+        "survives_update": true
+      },
+      {
+        "id": "shell-stdin",
+        "label": "Shell broker input spool",
+        "path": "cache/shell-stdin",
+        "what": "Input staged for a brokered command (libs:shell-broker).",
+        "refetch_cost": "None: sent again.",
+        "invalidation": "Deleted after the command; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "trace",
+        "label": "Trace log",
+        "path": "external_files/trace",
+        "what": "The app's trace log (system/Trace, CrashLogger).",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Rolled by the writer.",
+        "survives_update": true
+      },
+      {
+        "id": "xray-exports",
+        "label": "X-Ray exports",
+        "path": "external_files/xray",
+        "what": "X-Ray App reports exported from Configs (XrayExport).",
+        "refetch_cost": "None: exported again.",
+        "invalidation": "Kept until removed.",
+        "survives_update": true
+      },
+      {
+        "id": "webview",
+        "label": "WebView profile",
+        "path": "app_webview",
+        "what": "The WebView profile of this app's web pages: site storage (localStorage, IndexedDB), cookies and service workers (libs:web-core).",
+        "refetch_cost": "Site data is lost; pages load again from the network.",
+        "invalidation": "WebView's own rules; Cache & Data > Site storage clears one origin.",
+        "survives_update": true
+      },
+      {
+        "id": "webview-http-cache",
+        "label": "WebView HTTP cache",
+        "path": "cache/WebView",
+        "what": "Chromium's HTTP cache of this app's web pages.",
+        "refetch_cost": "Each resource again at its next load.",
+        "invalidation": "WebView's own size limit; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "apk-cache",
+        "label": "APK cache",
+        "path": "no_backup/updater/apk-cache",
+        "what": "Downloaded APKs of this app's self-update (libs:updater).",
+        "refetch_cost": "One APK download.",
+        "invalidation": "Superseded builds first, then the oldest (release.apk_cache).",
+        "survives_update": true
+      },
+      {
+        "id": "install-sessions",
+        "label": "Install session log",
+        "path": "files/install-sessions.log",
+        "what": "The log of this app's update install sessions (libs:updater InstallDiagnostics).",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Rolled by the writer.",
+        "survives_update": true
+      },
+      {
+        "id": "shell-stage",
+        "label": "Shell install staging",
+        "path": "external_files/shell-stage",
+        "what": "An APK staged for a shell install (libs:updater InstallChannel).",
+        "refetch_cost": "One APK download.",
+        "invalidation": "Replaced at the next staged install.",
+        "survives_update": true
+      },
+      {
+        "id": "store-downloads",
+        "label": "Store downloads queue",
+        "path": "files/store-downloads.json",
+        "what": "The download queue of the built-in app store (libs:appstore).",
+        "refetch_cost": "Not refetchable: the queue; the APKs download again.",
+        "invalidation": "Each entry removed when its install ends.",
+        "survives_update": true
+      },
+      {
+        "id": "store-import-pending",
+        "label": "Store import pending",
+        "path": "files/store-import-pending.json",
+        "what": "An app import waiting to be confirmed (libs:appstore).",
+        "refetch_cost": "None.",
+        "invalidation": "Removed when confirmed or refused.",
+        "survives_update": true
+      },
+      {
+        "id": "fdroid-index",
+        "label": "F-Droid index",
+        "path": "cache/repo-index-*",
+        "what": "The F-Droid repository index jars (libs:appstore FDroidIndex).",
+        "refetch_cost": "One index download per repository (MBs).",
+        "invalidation": "Replaced when the index changes; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "store-images",
+        "label": "Store images",
+        "path": "cache/store-images",
+        "what": "App icons and screenshots of the store grid (libs:appstore).",
+        "refetch_cost": "One download per image.",
+        "invalidation": "Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "apps-mesh",
+        "label": "Apps mesh cache",
+        "path": "cache/apps-mesh*",
+        "what": "The fleet apps list last read from the mesh (libs:appstore AppsMesh).",
+        "refetch_cost": "One small request.",
+        "invalidation": "Replaced at each refresh; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions",
+        "label": "Decision relay",
+        "path": "cache/decisions-*",
+        "what": "Requests and images queued for the fleet decision model (libs:decisions-link).",
+        "refetch_cost": "None: rebuilt at the next question.",
+        "invalidation": "Removed once answered; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions-pending",
+        "label": "Pending advice",
+        "path": "files/jev",
+        "what": "Advice questions waiting for an answer from the fleet decision model (libs:decisions-link).",
+        "refetch_cost": "None: asked again at the next use.",
+        "invalidation": "Each entry is removed once answered.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [

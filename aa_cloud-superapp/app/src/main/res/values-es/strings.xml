@@ -733,4 +733,21 @@
     <string name="mkboard_p_1w">Hace 1 semana</string>
     <string name="mkboard_p_1m">Hace 1 mes</string>
     <string name="mkboard_p_1y">Hace 1 año</string>
+    <!-- #2030 Configs > Cache & Data: the SuperApp's own sections (configs/SuperAppCacheDetails) -->
+    <string name="cache_detail_usage_title">Historial de uso de datos</string>
+    <string name="cache_detail_usage_note">El registro permanente de uso de datos por mes (Android solo guarda unos 90 días). Una línea por mes guardado; su tamaño es la fila de ese mes en el registro.</string>
+    <string name="cache_detail_usage_mobile">móvil</string>
+    <string name="cache_detail_usage_wifi">Wi-Fi</string>
+    <string name="cache_detail_usage_apps">apps</string>
+    <string name="cache_detail_usage_sims">SIM</string>
+    <string name="cache_detail_boards_title">Cachés de los paneles</string>
+    <string name="cache_detail_boards_note">Las últimas lecturas que muestran los paneles, una línea por archivo. Cada una se vuelve a obtener en la siguiente actualización del panel.</string>
+    <string name="cache_detail_board_markets">Panel de mercados</string>
+    <string name="cache_detail_board_markets_last_good">Última lectura válida de mercados</string>
+    <string name="cache_detail_board_weather">Ubicación del tiempo</string>
+    <string name="cache_detail_board_net_usage">Uso de red</string>
+    <string name="cache_detail_board_cloud_data">Datos de la nube</string>
+    <string name="cache_detail_board_ntfy">Temas de ntfy</string>
+    <string name="cache_detail_board_github">Feed de GitHub</string>
+    <string name="cache_detail_board_gitea">Feed de Gitea</string>
 </resources>
