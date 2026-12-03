@@ -2,9 +2,15 @@
   "_doc": "#2030 Configs > Cache & Data, declared stores. Each app lists its on-device stores in build.json::background_network.stores[] ({id, label?, path, what, refetch_cost, invalidation, survives_update}); libs:ui-nav-bars shows them by name with size, entries, date and age, and shows any folder over 1 MB that no store covers as 'undeclared'. path is under the app's data directory: its first segment is cache, files, no_backup, databases, shared_prefs, app_webview, external_cache, external_files, or another first-level folder of the data directory (app_<name> for Context.getDir); a segment may use * for any name. Guard: 1_cicd/src/scripts/cloud-android-cache-stores-guard.py (tester 1_cicd/src/scripts/test/cache-stores-guard.test.sh).",
   "order": [
     "ac_cloud-store", "ac_cloud-browser", "ac_cloud-gallery", "ac_cloud-mail", "ac_cloud-nav", "ac_cloud-keyboard", "ac_cloud-tasks",
-    "ac_cloud-calc", "ac_cloud-drive", "ac_cloud-myterminal", "ac_cloud-dialer"
+    "ac_cloud-calc", "ac_cloud-drive", "ac_cloud-myterminal", "ac_cloud-dialer",
+    "ac_cloud-me", "ac_cloud-notes", "ac_cloud-account", "ac_cloud-vault", "ac_cloud-contacts", "ac_cloud-camera",
+    "ac_cloud-chat", "ac_cloud-matrix", "ac_cloud-news", "ac_cloud-search", "ac_cloud-office", "ac_cloud-canvas",
+    "ac_cloud-code", "ac_cloud-wiki", "ac_cloud-wallet", "ac_cloud-shopping", "ac_cloud-media-center", "ac_cloud-kg-store",
+    "ac_cloud-superintel", "ac_cloud-tools-small-llms", "ac_cloud-c3", "ac_cloud-c3-webserver", "ac_cloud-termux", "ac_cloud-nix-on-droid",
+    "ac_c3-morpheus", "ac_c3-watchdog", "ac_c3-watchtower", "aa_cloud-superapp", "ad_CG-Omniverse", "ad_Capital-Stack-FinTerminal",
+    "ad_Hardtech-BioMed", "ad_Hardtech-CAD"
   ],
-  "_doc_required": "Apps whose declaration is done: each must keep at least one store, and every folder its sources name must stay declared. An app joins when its declaration ships (#2030 part b, one app per ship in `order`).",
+  "_doc_required": "Apps whose declaration is done: each must keep at least one store, and every folder its sources name must stay declared. An app joins when its declaration ships (#2030 part b, one app per ship in `order`). `order` names every fleet app: the #2029 migration order first, then the rest.",
   "required": ["ac_cloud-store", "ac_cloud-browser", "ac_cloud-mail", "ac_cloud-gallery", "ac_cloud-nav", "ac_cloud-keyboard", "ac_cloud-tasks", "ac_cloud-calc", "ac_cloud-drive", "ac_cloud-myterminal", "ac_cloud-dialer"],
   "path_roots": ["cache", "files", "no_backup", "databases", "shared_prefs", "app_webview", "external_cache", "external_files"],
   "lib_needles": {
