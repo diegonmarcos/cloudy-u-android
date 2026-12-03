@@ -371,6 +371,146 @@
       "credits": "Upstream: the Bitwarden Android client (github.com/bitwarden/android), GPL-3.0, by Bitwarden Inc. The server is Vaultwarden (AGPL-3.0). The fleet build adds its update, crash and configs libraries."
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "vault-database",
+        "label": "Vault database",
+        "path": "databases/vault_database*",
+        "what": "The encrypted vault: ciphers, folders, collections, sends and domains synced from the server (VaultDiskModule).",
+        "refetch_cost": "A full vault sync after sign-in; items not yet synced are lost.",
+        "invalidation": "Replaced at each sync; cleared at log-out.",
+        "survives_update": true
+      },
+      {
+        "id": "platform-database",
+        "label": "Platform database",
+        "path": "databases/platform_database*",
+        "what": "Organization events waiting to be sent (PlatformDiskModule).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "passcode-history",
+        "label": "Generator history",
+        "path": "databases/passcode_history_database*",
+        "what": "The password generator history (GeneratorDiskModule).",
+        "refetch_cost": "Not refetchable: local history.",
+        "invalidation": "Cleared from the generator history page.",
+        "survives_update": true
+      },
+      {
+        "id": "privileged-apps",
+        "label": "Privileged apps",
+        "path": "databases/privileged_apps_database*",
+        "what": "Apps the user trusted for passkeys (CredentialsDiskModule).",
+        "refetch_cost": "Trusted again by the user.",
+        "invalidation": "Kept until removed.",
+        "survives_update": true
+      },
+      {
+        "id": "authenticator-database",
+        "label": "Authenticator database",
+        "path": "databases/authenticator_database*",
+        "what": "The authenticator's TOTP items (AuthenticatorDiskModule).",
+        "refetch_cost": "Not refetchable: added on this phone.",
+        "invalidation": "Kept until deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "camera-temp",
+        "label": "Camera staging",
+        "path": "files/camera_temp",
+        "what": "Photos taken to attach to an item, staged before upload (IntentManagerImpl).",
+        "refetch_cost": "None: taken again.",
+        "invalidation": "Deleted after upload.",
+        "survives_update": true
+      },
+      {
+        "id": "send-temp",
+        "label": "Send staging",
+        "path": "files/temp_send_file.bw",
+        "what": "A file staged while a Send is created (FileManagerImpl).",
+        "refetch_cost": "None: picked again.",
+        "invalidation": "Deleted after the Send.",
+        "survives_update": true
+      },
+      {
+        "id": "download-temp",
+        "label": "Attachment downloads",
+        "path": "cache/*-*-*-*-*",
+        "what": "Attachments downloaded and decrypted for viewing, one random-UUID file each (FileManagerImpl).",
+        "refetch_cost": "One download per attachment.",
+        "invalidation": "Deleted after use; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "export-temp",
+        "label": "Export staging",
+        "path": "cache/*.zip",
+        "what": "Zip archives staged while the vault or attachments are exported (FileManagerImpl).",
+        "refetch_cost": "None: exported again.",
+        "invalidation": "Deleted after the export; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [
