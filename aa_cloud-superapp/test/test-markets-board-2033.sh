@@ -38,7 +38,8 @@ else:
         if not e.startswith("https://") or re.search(r'(api_?key|apikey|token)=', e, re.I): print("M8 not a keyless https endpoint: %s" % e)
     cids = [c["id"] for c in mb.get("curves", [])]
     if "ust" not in cids or not any(c.startswith("ecb") for c in cids): print("M9 the US Treasury and euro area curves are not both declared")
-    if [c["id"] for c in mb.get("classes", [])] != ["equity", "fx", "rates", "commodities", "crypto"]: print("M10 the asset classes differ")
+    # #2046 adds classes (futures, bond_prices) after the #2033 five: those five stay, in order (rule 16, add-only)
+    if [c["id"] for c in mb.get("classes", [])][:5] != ["equity", "fx", "rates", "commodities", "crypto"]: print("M10 the asset classes differ")
     badge = [p for p in nc["producers"] if p.get("id") == "markets_prices"][0]
     syms = {i["symbol"] for c in mb.get("classes", []) for i in c["instruments"]}
     miss = [i["symbol"] for i in badge.get("instruments", []) if i["symbol"] not in syms]
