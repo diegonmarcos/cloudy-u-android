@@ -922,4 +922,14 @@
     <string name="mkboard_quotes_age">%1$s · newest answer %2$s ago, oldest %3$s ago · %4$d of %5$d instruments · refetched when older than %6$d min</string>
     <string name="mkboard_quotes_none">%1$s has not answered yet.</string>
     <string name="mkboard_src_batch">Batched quotes (up to %1$d symbols per request, intraday sparklines)</string>
+    <!-- #2046 Notify > Boards > Mobility: From auto-fills, From / To can be picked on a map -->
+    <string name="board_mobility_pick_from">Pick From on map</string>
+    <string name="board_mobility_pick_to">Pick To on map</string>
+    <string name="board_mobility_auto">From is your current location (Cloud Nav\'s fix, named by the phone\'s geocoder). Type, pick on the map or swap to change it.</string>
+    <string name="board_mobility_map_title_from">From: pick on the map</string>
+    <string name="board_mobility_map_title_to">To: pick on the map</string>
+    <string name="board_mobility_map_hint">Tap or long-press to drop a pin: the field takes the place name and its coordinates.</string>
+    <string name="board_mobility_map_none">No pin yet.</string>
+    <string name="board_mobility_map_source">Map: OpenStreetMap Standard tiles drawn by MapLibre (the map engine and style of Cloud Nav). Place names: the phone\'s geocoder. The trip is sent only to the trip site, on its button.</string>
+    <string name="board_mobility_map_done">Done</string>
 </resources>

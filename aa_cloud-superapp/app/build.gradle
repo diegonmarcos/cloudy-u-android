@@ -1257,6 +1257,11 @@ dependencies {
     implementation 'androidx.compose.foundation:foundation'
     implementation 'androidx.compose.material3:material3'
 
+    // #2046 Boards > Mobility "Pick on map": the map ENGINE Cloud Nav's libs:maps draws with (MapLibre, same version), not
+    // libs:maps itself (the tracker owner's lib stays linked by Cloud Nav alone: location-owner guard L5, #1690). A map view
+    // only: no location API is called through it (the position still comes from Cloud Nav over IPC).
+    implementation 'org.maplibre.gl:android-sdk:11.7.0'
+
     // ── Maps / Tracker stack lifted OUT to the ac_cloud-nav app ──
     // libs:maps (MapLibre Native + tracker + timeline + MyTrips) was moved
     // to the dedicated Cloud Nav app (../ac_cloud-nav/). SuperApp no longer

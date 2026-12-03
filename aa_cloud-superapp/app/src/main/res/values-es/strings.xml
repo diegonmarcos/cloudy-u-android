@@ -810,4 +810,14 @@
     <string name="mkboard_quotes_age">%1$s · respuesta más nueva hace %2$s, más antigua hace %3$s · %4$d de %5$d instrumentos · se vuelve a pedir pasados %6$d min</string>
     <string name="mkboard_quotes_none">%1$s aún no ha respondido.</string>
     <string name="mkboard_src_batch">Cotizaciones en lote (hasta %1$d símbolos por petición, minigráficos intradía)</string>
+    <!-- #2046 Notify > Tableros > Movilidad: Desde se rellena solo, Desde / Hasta se pueden elegir en un mapa -->
+    <string name="board_mobility_pick_from">Elegir Desde en el mapa</string>
+    <string name="board_mobility_pick_to">Elegir Hasta en el mapa</string>
+    <string name="board_mobility_auto">Desde es tu ubicación actual (la de Cloud Nav, con el nombre del geocodificador del teléfono). Escribe, elige en el mapa o intercambia para cambiarla.</string>
+    <string name="board_mobility_map_title_from">Desde: elegir en el mapa</string>
+    <string name="board_mobility_map_title_to">Hasta: elegir en el mapa</string>
+    <string name="board_mobility_map_hint">Toca o mantén pulsado para poner un pin: el campo toma el nombre del lugar y sus coordenadas.</string>
+    <string name="board_mobility_map_none">Aún no hay pin.</string>
+    <string name="board_mobility_map_source">Mapa: teselas OpenStreetMap estándar dibujadas con MapLibre (el motor y el estilo de mapa de Cloud Nav). Nombres: el geocodificador del teléfono. El viaje solo se envía a la web de viajes, con su botón.</string>
+    <string name="board_mobility_map_done">Hecho</string>
 </resources>

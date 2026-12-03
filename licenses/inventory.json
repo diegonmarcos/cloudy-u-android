@@ -11932,6 +11932,7 @@
   "maven:org.maplibre.gl:android-sdk": {
    "kind": "maven",
    "declared_in": [
+    "aa_cloud-superapp/app/build.gradle",
     "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",

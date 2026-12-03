@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.location.NavLocation
+import com.diegonmarcos.superapp.notificationcenter.PlaceName
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitListRow
 import com.diegonmarcos.superapp.uikit.KitSearchBar
@@ -29,9 +31,10 @@ import java.util.Locale
 
 /** #2017 (amendment 2) The pure part of the Mobility trip planner. */
 internal object MobilityModel {
-    /** [template] with {from} and {to} replaced by the URL-encoded places; null until both places are given and the template names both. */
+    /** [template] with {from} and {to} replaced by the URL-encoded places; null until both places are given and the template names both.
+     *  #2046 a field filled from the map or the location ("Name (lat,lon)") sends its name alone. */
     fun tripUrl(template: String, from: String, to: String): String? {
-        val f = from.trim(); val t = to.trim()
+        val f = forTrip(from); val t = forTrip(to)
         if (f.isEmpty() || t.isEmpty() || !template.contains("{from}") || !template.contains("{to}")) return null
         fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
         return template.replace("{from}", enc(f)).replace("{to}", enc(t))
@@ -42,6 +45,27 @@ internal object MobilityModel {
 
     /** A fix as the From text: "lat,lon", five decimals. */
     fun place(lat: Double, lon: Double): String = String.format(Locale.US, "%.5f,%.5f", lat, lon)
+
+    /** #2046 a located or picked place as the field shows it: "Name (lat,lon)"; the coordinates alone when there is no name. */
+    fun label(name: String?, lat: Double, lon: Double): String {
+        val n = name?.trim()?.takeIf { it.isNotEmpty() && !PlaceName.isCoords(it) }
+        return if (n == null) place(lat, lon) else "$n (${place(lat, lon)})"
+    }
+
+    private val LABELLED = Regex("^(.+?) \\((-?\\d+\\.\\d+),(-?\\d+\\.\\d+)\\)$")
+
+    /** #2046 what a field sends to the trip site: the name of a "Name (lat,lon)" label, else the text as typed (trimmed). */
+    fun forTrip(text: String): String = LABELLED.find(text.trim())?.groupValues?.get(1)?.trim() ?: text.trim()
+
+    /** #2046 the coordinates a field carries ("Name (lat,lon)" or "lat,lon"), null for a typed name. */
+    fun coordsOf(text: String): Pair<Double, Double>? {
+        val t = text.trim()
+        LABELLED.find(t)?.let { m -> return m.groupValues[2].toDouble() to m.groupValues[3].toDouble() }
+        val p = t.split(',')
+        if (p.size != 2) return null
+        val a = p[0].trim().toDoubleOrNull() ?: return null; val b = p[1].trim().toDoubleOrNull() ?: return null
+        return if (a in -90.0..90.0 && b in -180.0..180.0) a to b else null
+    }
 }
 
 internal object MobilityTags {
@@ -51,6 +75,10 @@ internal object MobilityTags {
     const val HERE = "mobility:here"
     const val HERE_WHY = "mobility:here-why"
     const val OPEN = "mobility:open"
+    /** #2046 "Pick on map" of each field, and the line that says From was filled from the current location. */
+    const val PICK_FROM = "mobility:pick-from"
+    const val PICK_TO = "mobility:pick-to"
+    const val AUTO = "mobility:auto"
     fun mode(label: String) = "mobility:mode:$label"
 }
 
@@ -67,6 +95,21 @@ internal fun BoardMobilityBody(panel: Sections.StackPanel, onOpen: (String) -> U
     var from by rememberSaveable { mutableStateOf("") }
     var to by rememberSaveable { mutableStateOf("") }
     var hereWhy by rememberSaveable { mutableStateOf("") }
+    // #2046 From auto-fills with the current position (Cloud Nav's fix) and its place name when the board opens; once.
+    var autoTried by rememberSaveable { mutableStateOf(false) }
+    var autoFilled by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        if (autoTried || from.isNotBlank()) return@LaunchedEffect
+        autoTried = true
+        when (val a = withContext(Dispatchers.IO) { MobilityPlaces.locate(ctx) }) {
+            is NavLocation.Answer.Ok -> {
+                val n = withContext(Dispatchers.IO) { MobilityPlaces.name(ctx, a.fix.lat, a.fix.lon) }
+                if (from.isBlank()) { from = MobilityModel.label(n, a.fix.lat, a.fix.lon); autoFilled = true; hereWhy = "" }
+            }
+            is NavLocation.Answer.Unavailable -> hereWhy = a.detail
+        }
+    }
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().testTag(MobilityTags.FROM)) {
             KitSearchBar(from, { from = it }, {}, placeholder = stringResource(R.string.board_mobility_from), clearLabel = stringResource(R.string.board_mobility_clear))
@@ -78,15 +121,32 @@ internal fun BoardMobilityBody(panel: Sections.StackPanel, onOpen: (String) -> U
             KitTextButton({
                 scope.launch {
                     when (val a = withContext(Dispatchers.IO) { NavLocation.ask(ctx) }) {
-                        is NavLocation.Answer.Ok -> { from = MobilityModel.place(a.fix.lat, a.fix.lon); hereWhy = "" }
+                        is NavLocation.Answer.Ok -> {
+                            from = MobilityModel.place(a.fix.lat, a.fix.lon); hereWhy = ""
+                            val n = withContext(Dispatchers.IO) { MobilityPlaces.name(ctx, a.fix.lat, a.fix.lon) }
+                            from = MobilityModel.label(n, a.fix.lat, a.fix.lon); autoFilled = true
+                        }
                         is NavLocation.Answer.Unavailable -> hereWhy = a.detail
                     }
                 }
             }, Modifier.testTag(MobilityTags.HERE)) { Text(stringResource(R.string.board_mobility_here)) }
+            KitTextButton({ picking = "from" }, Modifier.testTag(MobilityTags.PICK_FROM)) { Text(stringResource(R.string.board_mobility_pick_from)) }
         }
+        if (autoFilled && from.isNotBlank()) AggCaption(stringResource(R.string.board_mobility_auto), Modifier.testTag(MobilityTags.AUTO))
         if (hereWhy.isNotBlank()) AggCaption(hereWhy, Modifier.testTag(MobilityTags.HERE_WHY))
         Box(Modifier.fillMaxWidth().testTag(MobilityTags.TO)) {
             KitSearchBar(to, { to = it }, {}, placeholder = stringResource(R.string.board_mobility_to), clearLabel = stringResource(R.string.board_mobility_clear))
+        }
+        Row(Modifier.fillMaxWidth()) {
+            KitTextButton({ picking = "to" }, Modifier.testTag(MobilityTags.PICK_TO)) { Text(stringResource(R.string.board_mobility_pick_to)) }
+        }
+        if (picking.isNotEmpty()) {
+            val target = picking
+            val start = MobilityModel.coordsOf(if (target == "to") to else from) ?: MobilityModel.coordsOf(from) ?: MobilityModel.coordsOf(to)
+            MobilityMap.PickDialog(
+                stringResource(if (target == "to") R.string.board_mobility_map_title_to else R.string.board_mobility_map_title_from), start,
+                onFill = { v -> if (target == "to") to = v else { from = v; autoFilled = false } },
+                onDismiss = { picking = "" })
         }
         for (m in panel.rows) KitListRow(m.label,
             secondary = if (m.value.isBlank()) stringResource(R.string.board_mobility_no_source) else stringResource(R.string.board_mobility_source, m.value),
