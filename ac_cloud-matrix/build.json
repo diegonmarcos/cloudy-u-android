@@ -171,6 +171,191 @@
       "credits": "Upstream: Element X Android (github.com/element-hq/element-x-android) by New Vector Ltd, AGPL-3.0 or Element's commercial licence. The fleet build adds the fleet's update, crash and configs libraries."
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "sessions",
+        "label": "Sessions (Matrix SDK stores)",
+        "path": "files/sessions",
+        "what": "One folder per signed-in account: the Matrix Rust SDK state and crypto stores (rooms, members, end-to-end encryption keys) (AppModule baseDirectory, SessionPathsFactory).",
+        "refetch_cost": "A full sync again; encryption keys come back only from key backup or another device.",
+        "invalidation": "Kept while the account is signed in; deleted at sign-out.",
+        "survives_update": true
+      },
+      {
+        "id": "session-cache",
+        "label": "Session caches (event and media cache)",
+        "path": "cache/*-*-*-*-*",
+        "what": "One folder per account (named by a random UUID): the Matrix Rust SDK event cache and the media cache of downloaded images, videos and files (SessionPaths.cacheDirectory).",
+        "refetch_cost": "Timelines and media again from the homeserver at next open.",
+        "invalidation": "Settings > Clear cache empties it; deleted at sign-out; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "image-cache",
+        "label": "Image cache (Coil)",
+        "path": "cache/image_cache",
+        "what": "Avatars and image thumbnails decoded by Coil's disk cache.",
+        "refetch_cost": "One small download per image from the homeserver.",
+        "invalidation": "Coil's own size limit; Settings > Clear cache; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "media-temp",
+        "label": "Temporary media",
+        "path": "cache/temp",
+        "what": "Media opened from the timeline (temp/media), voice messages being played (temp/voice) and notification images (temp/notif) (DefaultCacheCleaner, VoiceMessageMediaRepo, NotificationMediaRepo).",
+        "refetch_cost": "One download per item at next open.",
+        "invalidation": "temp/media and temp/voice are emptied at each start (DefaultCacheCleaner); Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "uploads",
+        "label": "Upload staging",
+        "path": "cache/uploads",
+        "what": "Images and videos compressed before they are sent (AndroidMediaPreProcessor).",
+        "refetch_cost": "None: picked again by the user.",
+        "invalidation": "Deleted after the upload; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "voice-recordings",
+        "label": "Voice recordings",
+        "path": "cache/voice_recordings",
+        "what": "Voice messages being recorded before they are sent (DefaultVoiceFileManager).",
+        "refetch_cost": "None: recorded again.",
+        "invalidation": "Deleted after sending or cancelling; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "edited-media",
+        "label": "Edited images",
+        "path": "cache/edited-media",
+        "what": "Images cropped or rotated before sending (AttachmentImageEditor).",
+        "refetch_cost": "None: edited again.",
+        "invalidation": "Overwritten per edit; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "logs",
+        "label": "Logs",
+        "path": "cache/logs",
+        "what": "The app's rolling log files, attached to a problem report (rageshake DefaultBugReporter).",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Rolled by the writer; kept by Clear cache.",
+        "survives_update": true
+      },
+      {
+        "id": "bug-screenshot",
+        "label": "Problem report screenshot",
+        "path": "files/screenshot.png",
+        "what": "The screenshot taken for a problem report (rageshake DefaultScreenshotHolder).",
+        "refetch_cost": "None: taken again.",
+        "invalidation": "Replaced at the next report.",
+        "survives_update": true
+      },
+      {
+        "id": "notification-sounds",
+        "label": "Notification sounds",
+        "path": "files/notification_sounds",
+        "what": "The notification and call sounds copied out of the APK for the notification channels (DefaultNotificationSoundCopier).",
+        "refetch_cost": "Copied again from the APK.",
+        "invalidation": "Replaced when the APK's sounds change.",
+        "survives_update": true
+      },
+      {
+        "id": "session-database",
+        "label": "Session database",
+        "path": "databases/session_database*",
+        "what": "The encrypted list of signed-in accounts with their tokens and its key file (SessionStorageModule).",
+        "refetch_cost": "A sign-in again on every account.",
+        "invalidation": "Rows removed at sign-out.",
+        "survives_update": true
+      },
+      {
+        "id": "cache-database",
+        "label": "Cache database",
+        "path": "databases/cache_database*",
+        "what": "The encrypted app cache database and its key file (CacheStoreModule).",
+        "refetch_cost": "Rebuilt from the homeserver.",
+        "invalidation": "Entries replaced as they change.",
+        "survives_update": true
+      },
+      {
+        "id": "push-history",
+        "label": "Push history",
+        "path": "databases/push_database*",
+        "what": "The encrypted log of push notifications received and its key file (PushHistoryModule), shown in the notification troubleshooter.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest entries are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "datastore",
+        "label": "Preferences (DataStore)",
+        "path": "files/datastore",
+        "what": "The app and per-session settings kept as Preferences DataStore files (libraries/preferences).",
+        "refetch_cost": "Not refetchable: the user's settings.",
+        "invalidation": "Replaced at each settings change.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2030 Configs > Cache & Data: Cloud Matrix's own section (cloud/MatrixCacheDetails). Not a Localazy string: fork-owned. -->
+<resources>
+    <string name="cloud_cache_detail_media_title">Cachés de medios</string>
+    <string name="cloud_cache_detail_media_note">La caché de eventos y medios de cada cuenta, las imágenes y los medios que se envían o reproducen. Se vuelven a descargar del servidor cuando hace falta.</string>
+    <string name="cloud_cache_detail_session">Caché de sesión</string>
+    <string name="cloud_cache_detail_images">Imágenes (Coil)</string>
+    <string name="cloud_cache_detail_temp">Medios temporales</string>
+    <string name="cloud_cache_detail_uploads">Archivos por enviar</string>
+    <string name="cloud_cache_detail_voice">Grabaciones de voz</string>
+    <string name="cloud_cache_detail_edited">Imágenes editadas</string>
+</resources>

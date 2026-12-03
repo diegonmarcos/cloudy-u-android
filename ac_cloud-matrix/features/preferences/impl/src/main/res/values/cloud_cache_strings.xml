@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2030 Configs > Cache & Data: Cloud Matrix's own section (cloud/MatrixCacheDetails). Not a Localazy string: fork-owned. -->
+<resources>
+    <string name="cloud_cache_detail_media_title">Media caches</string>
+    <string name="cloud_cache_detail_media_note">Each account\'s event and media cache, images, and media being sent or played. Downloaded again from the homeserver when needed.</string>
+    <string name="cloud_cache_detail_session">Session cache</string>
+    <string name="cloud_cache_detail_images">Images (Coil)</string>
+    <string name="cloud_cache_detail_temp">Temporary media</string>
+    <string name="cloud_cache_detail_uploads">Upload staging</string>
+    <string name="cloud_cache_detail_voice">Voice recordings</string>
+    <string name="cloud_cache_detail_edited">Edited images</string>
+</resources>

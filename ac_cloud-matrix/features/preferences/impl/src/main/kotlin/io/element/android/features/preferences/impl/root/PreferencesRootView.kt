@@ -189,16 +189,17 @@ private fun ColumnScope.ManageAppSection(
         )
     }
     // #1352 Cloud Matrix: Configs ▸ General and ▸ About, the fleet's shared pages (libs:ui-nav-bars)
+    // #2030 each entry first registers the Cache & Data media caches section (MatrixCacheDetails)
     val fleetCtx = androidx.compose.ui.platform.LocalContext.current
     ListItem(
         headlineContent = { Text(com.diegonmarcos.superapp.fleetconfigs.fleetConfigsEntryLabel(com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.General)) },
         leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Settings())),
-        onClick = { com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries.open(fleetCtx, com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.General) },
+        onClick = { runCatching { io.element.android.features.preferences.impl.cloud.MatrixCacheDetails.register(fleetCtx) }; com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries.open(fleetCtx, com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.General) },
     )
     ListItem(
         headlineContent = { Text(com.diegonmarcos.superapp.fleetconfigs.fleetConfigsEntryLabel(com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.About)) },
         leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Info())),
-        onClick = { com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries.open(fleetCtx, com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.About) },
+        onClick = { runCatching { io.element.android.features.preferences.impl.cloud.MatrixCacheDetails.register(fleetCtx) }; com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries.open(fleetCtx, com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.About) },
     )
     HorizontalDivider()
 }
