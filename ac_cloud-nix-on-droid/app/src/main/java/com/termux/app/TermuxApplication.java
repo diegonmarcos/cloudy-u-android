@@ -102,6 +102,10 @@ public class TermuxApplication extends Application {
         // import fills and then restarts this app) into the file every login sources.
         AgentAuth.provision(this);
 
+        // #2030 Configs > Cache & Data: the Linux environment and the Nix store as sections of their own (read only when the page
+        // measures).
+        try { com.termux.cloud.TermuxCacheDetails.register(this); } catch (Throwable t) { /* the page still shows the declared stores */ }
+
         // #1512 `rish` over the SuperApp's shell broker (libs:shell-client): start the in-process loopback relay and
         // export `rish` + its env (relay URL, random token) under $PREFIX so bin/login (patched by
         // bake_default_packages.patch_bin_login_rish, mirroring the #758 DNS bind) binds them into the rootfs; a shell

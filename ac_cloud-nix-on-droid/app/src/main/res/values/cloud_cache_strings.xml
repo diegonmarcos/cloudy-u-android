@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2030 Configs > Cache & Data: this terminal's own sections (com.termux.cloud.TermuxCacheDetails). -->
+<resources>
+    <string name="cloud_cache_detail_linux_title">Linux environment</string>
+    <string name="cloud_cache_detail_linux_note">The Nix-on-Droid root (usr: the Nix store, profiles and the bootstrap) and home, one line per folder. Packages download again from the Nix binary cache; home holds your own files and cannot be fetched again.</string>
+    <string name="cloud_cache_detail_nix_store_title">Nix store</string>
+    <string name="cloud_cache_detail_nix_store_note">One line per Nix store path, largest first. It sits inside usr, so the Linux environment section counts it too. nix-collect-garbage removes the paths nothing refers to.</string>
+</resources>

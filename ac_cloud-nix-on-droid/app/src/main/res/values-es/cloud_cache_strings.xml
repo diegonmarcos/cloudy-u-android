@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2030 Configs > Cache & Data: this terminal's own sections (com.termux.cloud.TermuxCacheDetails). -->
+<resources>
+    <string name="cloud_cache_detail_linux_title">Entorno Linux</string>
+    <string name="cloud_cache_detail_linux_note">La raíz de Nix-on-Droid (usr: el almacén de Nix, los perfiles y el arranque) y el directorio personal, una línea por carpeta. Los paquetes se vuelven a descargar de la caché binaria de Nix; el directorio personal guarda tus propios archivos y no se puede volver a descargar.</string>
+    <string name="cloud_cache_detail_nix_store_title">Almacén de Nix</string>
+    <string name="cloud_cache_detail_nix_store_note">Una línea por ruta del almacén de Nix, de mayor a menor. Está dentro de usr, así que la sección Entorno Linux también la cuenta. nix-collect-garbage elimina las rutas a las que nada hace referencia.</string>
+</resources>
