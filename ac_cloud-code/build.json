@@ -354,6 +354,128 @@
       "credits": "Upstream: Acode (github.com/Acode-Foundation/Acode), MIT licence, by Ajit Kumar and the Acode Foundation. Cloud Code vendors it as owned code and adds the backlog, repository, AI, agent, browser and terminal tabs."
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "editor-webview",
+        "label": "Editor (WebView)",
+        "path": "app_webview",
+        "what": "The WebView profile of the code editor (Cordova): its localStorage and IndexedDB hold the editor settings, open files list and plugin state.",
+        "refetch_cost": "Editor settings and the open files list are lost; the editor itself is bundled.",
+        "invalidation": "WebView's own rules; Cache & Data > Site storage clears one origin.",
+        "survives_update": true
+      },
+      {
+        "id": "webview-http-cache",
+        "label": "WebView HTTP cache",
+        "path": "cache/WebView",
+        "what": "Chromium's HTTP cache of this app's pages.",
+        "refetch_cost": "Each resource again at its next load.",
+        "invalidation": "WebView's own size limit; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-settings",
+        "label": "Crash handler settings",
+        "path": "external_files/settings.json",
+        "what": "The editor settings the crash handler reads to recover after a crash (cordova-plugin-crashhandler).",
+        "refetch_cost": "Written again by the editor.",
+        "invalidation": "Replaced when the settings change.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-settings-internal",
+        "label": "Crash handler settings (internal)",
+        "path": "files/settings.json",
+        "what": "The editor settings the crash handler reads when external storage is not available (cordova-plugin-crashhandler).",
+        "refetch_cost": "Written again by the editor.",
+        "invalidation": "Replaced when the settings change.",
+        "survives_update": true
+      },
+      {
+        "id": "eruda",
+        "label": "Browser devtools script",
+        "path": "files/eruda.js",
+        "what": "The eruda devtools script the in-app browser injects into previewed pages (Browser plugin).",
+        "refetch_cost": "One small download.",
+        "invalidation": "Replaced when a newer script is fetched.",
+        "survives_update": true
+      },
+      {
+        "id": "model-catalogue",
+        "label": "Model catalogue",
+        "path": "files/model-catalogue",
+        "what": "The AI model catalogue of the editor's chat, kept for offline use (cloudchat CatalogueBridge).",
+        "refetch_cost": "One small request.",
+        "invalidation": "Replaced when its time to live runs out.",
+        "survives_update": true
+      },
+      {
+        "id": "shared-files",
+        "label": "Shared files staging",
+        "path": "cache/shared",
+        "what": "Files staged to be shared to or from the editor (System plugin).",
+        "refetch_cost": "None: shared again.",
+        "invalidation": "Overwritten per share; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id. Cloud Code is a Cordova app (its Android tree is generated at build time), so the guard reads the permissions it declares from config.xml (`manifest`). Drawn by Configs > General > Perms (libs:perms AppPermsSection): runtime grants through the request contract, all_files and usage_access through their settings pages (MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, USAGE_ACCESS_SETTINGS) with live state (Environment.isExternalStorageManager, AppOpsManager get_usage_stats). The SAF OpenDocumentTree picker is the non-all-files file path and needs no grant.",
     "manifest": "config.xml",
