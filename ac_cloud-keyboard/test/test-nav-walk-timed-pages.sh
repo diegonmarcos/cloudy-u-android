@@ -25,9 +25,9 @@ def dump(texts):
     return p
 
 def run(page, texts, now):
-    sigs = os.path.join(tmp, "sigs-%s-%d" % (page, now))
+    sigs = os.path.join(tmp, "sigs-%s-%d" % (page.replace("/", "_"), now))
     env = dict(os.environ, NAV_WALK_NOW_MS=str(now))
-    r = subprocess.run([sys.executable, CHK, dump(texts), page, "r-" + page, sigs, "Title|Home"], env=env, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, CHK, dump(texts), page, "r-" + page.replace("/", "_"), sigs, "Title|Home"], env=env, capture_output=True, text=True)
     return r.returncode, (r.stdout + r.stderr).strip()
 
 def case(label, want_ok, page, texts, now):
@@ -42,6 +42,8 @@ EN = "Gesture data gathering phase ended at Dec 1, 2026. You can share your exis
 ES = "La fase de recopilación de datos de gestos finalizó el 1 dic 2026. Puedes compartir los datos que ya tienes, pero no añadir nuevos."
 FULL = ["Gesture data", "Start gathering", "Words gathered: 0", "Review", "Share"]
 case("past the end: the ended dialog with OK passes (en)", True, "data_gathering", [EN, "OK"], after)
+case("the walk's own page name <tab>/<id>: the ended dialog passes", True, "keyboard/data_gathering", [EN, "OK"], after)
+case("the walk's own page name <tab>/<id>: the ended message before the end", False, "keyboard/data_gathering", [EN, "OK", "Share"], before)
 case("past the end: the ended dialog with OK and Share passes (es)", True, "data_gathering", [ES, "Aceptar", "Compartir"], after)
 case("before the end: the full page passes", True, "data_gathering", FULL, before)
 case("an ordinary page is not affected by the date", True, "themes", ["Theme A", "Theme B", "Colors"], after)

@@ -79,19 +79,20 @@ def timed_state(spec):
 
 problems = []
 need = MIN
-if page in TIMED:
+key = page.rsplit("/", 1)[-1]   # the walk names a page <tab>/<id> (keyboard/data_gathering)
+if key in TIMED:
     try:
-        ended, end, pats = timed_state(TIMED[page])
+        ended, end, pats = timed_state(TIMED[key])
     except (OSError, ValueError) as e:
         print(f"FAIL {page} [{route}]: its timed state cannot be read ({e})"); sys.exit(1)
     shown = any(p.search(t) for t in texts for p in pats)
     when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(end / 1000))
     if ended and not shown:
-        problems.append(f"the phase ended at {when} and the page does not say so ({TIMED[page]['ended']} is not on screen)")
+        problems.append(f"the phase ended at {when} and the page does not say so ({TIMED[key]['ended']} is not on screen)")
     elif not ended and shown:
         problems.append(f"the page says the phase ended, which is due only at {when}")
     if ended:
-        need = TIMED[page]["ended_min"]
+        need = TIMED[key]["ended_min"]
 if len(texts) < need:
     problems.append(f"only {len(texts)} texts of its own ({texts})")
 ph = [t for t in texts if PLACEHOLDER.search(t)]
