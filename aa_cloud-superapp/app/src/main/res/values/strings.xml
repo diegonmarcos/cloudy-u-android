@@ -862,4 +862,38 @@
     <string name="cache_detail_board_ntfy">ntfy topics</string>
     <string name="cache_detail_board_github">GitHub feed</string>
     <string name="cache_detail_board_gitea">Gitea feed</string>
+    <!-- #2046 Notify > Boards > Weather: Hourly and Daily in the reference layout -->
+    <string name="wxboard_fc_now">Now</string>
+    <string name="wxboard_fc_hourly">Hourly · next %1$d h</string>
+    <string name="wxboard_fc_hourly_day">Hourly · %1$s</string>
+    <string name="wxboard_fc_daily">Daily · next %1$d days</string>
+    <string name="wxboard_fc_feels">Feels like %1$s</string>
+    <string name="wxboard_fc_feels_missing">Feels like: not provided by %1$s</string>
+    <string name="wxboard_fc_not_provided">not provided</string>
+    <string name="wxboard_fc_no_steps">%1$s publishes no steps for these hours.</string>
+    <string name="wxboard_fc_precip">Precipitation</string>
+    <string name="wxboard_fc_wind">Wind</string>
+    <string name="wxboard_fc_humidity">Humidity</string>
+    <string name="wxboard_fc_today_amount">Today\'s amount</string>
+    <string name="wxboard_fc_day_amount">Day\'s amount</string>
+    <string name="wxboard_fc_today_high">Today\'s high</string>
+    <string name="wxboard_fc_day_high">Day\'s high</string>
+    <string name="wxboard_fc_today_avg">Today\'s average</string>
+    <string name="wxboard_fc_day_avg">Day\'s average</string>
+    <string name="wxboard_fc_note">From %1$s locationforecast: temperature, symbol, precipitation (mm and probability), wind (m/s shown as km/h, arrow = where it blows), humidity. Beyond about 60 h the source steps are 6-hourly (amounts marked /6h). The source publishes no weather warnings, so none is shown.</string>
+    <string-array name="wxboard_beaufort">
+        <item>calm</item>
+        <item>light air</item>
+        <item>light breeze</item>
+        <item>gentle breeze</item>
+        <item>moderate breeze</item>
+        <item>fresh breeze</item>
+        <item>strong breeze</item>
+        <item>near gale</item>
+        <item>gale</item>
+        <item>strong gale</item>
+        <item>storm</item>
+        <item>violent storm</item>
+        <item>hurricane</item>
+    </string-array>
 </resources>

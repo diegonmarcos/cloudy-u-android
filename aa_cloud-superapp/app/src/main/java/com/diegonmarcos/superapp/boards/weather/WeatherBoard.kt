@@ -3,29 +3,47 @@ package com.diegonmarcos.superapp.boards.weather
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.daytimelines.Astro
 import com.diegonmarcos.superapp.daytimelines.DayRepo
@@ -59,6 +77,22 @@ object WeatherBoardTags {
     fun dailyRow(date: String) = "wxboard:daily:row:$date"
     fun source(id: String) = "wxboard:source:$id"
     fun unit(key: String) = "wxboard:unit:$key"
+    // #2046 the persistent card on top, then the Hourly / Daily blocks in the reference layout
+    const val PERSISTENT = "wxboard:persistent"
+    const val FORECAST = "wxboard:forecast"
+    const val NOW_HEADER = "wxboard:fc:now"
+    const val NOW_TEMP = "wxboard:fc:now:temp"
+    const val NOW_CONDITION = "wxboard:fc:now:condition"
+    const val NOW_FEELS = "wxboard:fc:now:feels"
+    const val HOUR_STRIP = "wxboard:fc:hours"
+    const val CHIPS = "wxboard:fc:days"
+    fun hour(i: Int) = "wxboard:fc:hour:$i"
+    fun chip(i: Int) = "wxboard:fc:day:$i"
+    fun chipSelected(i: Int) = "wxboard:fc:day-selected:$i"
+    fun section(id: String) = "wxboard:fc:section:$id"
+    fun sectionToggle(id: String) = "wxboard:fc:section-toggle:$id"
+    fun sectionDay(id: String) = "wxboard:fc:section-day:$id"
+    fun sectionCell(id: String, i: Int) = "wxboard:fc:cell:$id:$i"
 }
 
 /**
@@ -131,9 +165,19 @@ object WeatherBoard {
      * a filter that drops one line and proves the test goes red.
      */
     @Composable
-    fun Content(m: Model, graphic: Boolean = true, badgeLine: (WeatherBadgeLines.Line) -> Boolean = { true }) {
+    fun Content(
+        m: Model,
+        graphic: Boolean = true,
+        badgeLine: (WeatherBadgeLines.Line) -> Boolean = { true },
+        persistentCard: @Composable () -> Unit = { PersistentCard() },
+    ) {
         val ctx = LocalContext.current
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NotifCard.gap)) {
+            // #2046 0. FIRST: Notify > Persistent cards > Weather itself, the one card both Notify pages draw (BadgeCard over
+            // BadgeCardData, through the board-badge body the Markets / AI boards use). Not a copy: same look, values, actions.
+            Column(Modifier.fillMaxWidth().testTag(WeatherBoardTags.PERSISTENT)) { persistentCard() }
+            // #2046 then Hourly (next 24 h) and Daily (next 7 days) in the reference layout, from the same MET body
+            m.full?.let { Forecast(it, m.nowMs, m.zone) }
             // 1. the persistent badge, every line
             Card(WeatherBoardTags.card("badge"), stringResource(R.string.wxboard_badge)) {
                 for (l in m.badge.lines) if (badgeLine(l)) {
@@ -175,6 +219,205 @@ object WeatherBoard {
                 Daily(f, m.zone)
             }
             Source(m)
+        }
+    }
+
+    /**
+     * #2046 The persistent Weather card exactly as Notify > Persistent cards draws it: [com.diegonmarcos.superapp.launcher.BoardBadgeBody]
+     * reads [com.diegonmarcos.superapp.notificationcenter.BadgeCardData] for the weather badge and draws the one card renderer
+     * (BadgeCard -> BadgeCardBody). WeatherFirstBlock2046Test proves the identity by render and by source.
+     */
+    @Composable
+    fun PersistentCard() = com.diegonmarcos.superapp.launcher.BoardBadgeBody(WeatherBadgeService.BADGE_ID)
+
+    private val BLUE = Color(0xFF8AB4F8)
+    private const val COL_W = 58
+
+    private fun deg(c: Double?): String = c?.let { "${Math.round(it)}°" } ?: "—"
+    private fun pct(p: Double?): String = p?.let { "${Math.round(it)}%" } ?: "—"
+
+    /**
+     * #2046 Hourly and Daily in the reference layout: the Now header (temperature, icon, condition, feels-like), the hourly
+     * strip (temperature, precipitation probability, icon, hour), the day chips (weekday, icon, max / min; a tap switches the
+     * hours and the sections to that day), then Precipitation, Wind and Humidity over the same hours, each expandable.
+     * MET Norway's locationforecast publishes no warnings, so no warning pill is drawn (none is invented).
+     */
+    @Composable
+    private fun Forecast(f: WeatherFull.Full, nowMs: Long, zone: ZoneId) {
+        val chips = remember(f, nowMs) { WeatherHourly.chips(f, nowMs, zone) }
+        var sel by rememberSaveable { mutableStateOf(0) }
+        val pick = sel.coerceIn(0, (chips.size - 1).coerceAtLeast(0))
+        val hours = remember(f, pick, nowMs) { WeatherHourly.hoursFor(f, pick, chips, nowMs, zone) }
+        val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+        val date = chips.getOrNull(pick)?.date ?: today
+        val sec = remember(f, date) { WeatherHourly.sections(f, date, zone) }
+        val hourMs = nowMs - Math.floorMod(nowMs, 3_600_000L)
+        val nowLabel = stringResource(R.string.wxboard_fc_now)
+        val labels = hours.map { h -> if (pick == 0 && h.epochMs == hourMs) nowLabel else h.time }
+        val isToday = pick == 0
+        Card(WeatherBoardTags.FORECAST, if (isToday) stringResource(R.string.wxboard_fc_hourly, WeatherHourly.HOURS)
+            else stringResource(R.string.wxboard_fc_hourly_day, WeatherHourly.weekday(date) + " " + date.dayOfMonth)) {
+            NowHeader(f)
+            HourStrip(hours, labels)
+            Text(stringResource(R.string.wxboard_fc_daily, chips.size), color = NotifCard.title, fontSize = NotifCard.bodySp,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
+            DayChips(chips, pick) { sel = it }
+            val first = hours.firstOrNull()
+            val beaufort = stringArrayResource(R.array.wxboard_beaufort)
+            Section("precip", "☔", stringResource(R.string.wxboard_fc_precip), pct(first?.precipPct),
+                stringResource(if (isToday) R.string.wxboard_fc_today_amount else R.string.wxboard_fc_day_amount),
+                sec.dayPrecipMm?.let { String.format(Locale.US, "%.1f mm", it) } ?: stringResource(R.string.wxboard_fc_not_provided)) {
+                PrecipCells(hours, labels)
+            }
+            Section("wind", "🌬", stringResource(R.string.wxboard_fc_wind), first?.windKmh?.let { "${Math.round(it)} km/h" } ?: "—",
+                stringResource(if (isToday) R.string.wxboard_fc_today_high else R.string.wxboard_fc_day_high),
+                sec.dayWindHighKmh?.let { "${Math.round(it)} km/h, " + beaufort.getOrElse(WeatherHourly.beaufort(it)) { "" } }
+                    ?: stringResource(R.string.wxboard_fc_not_provided)) {
+                WindCells(hours, labels)
+            }
+            Section("humidity", "💧", stringResource(R.string.wxboard_fc_humidity), pct(first?.humidityPct),
+                stringResource(if (isToday) R.string.wxboard_fc_today_avg else R.string.wxboard_fc_day_avg),
+                sec.dayHumidityAvgPct?.let { pct(it) } ?: stringResource(R.string.wxboard_fc_not_provided)) {
+                HumidityCells(hours, labels)
+            }
+            Cap(stringResource(R.string.wxboard_fc_note, WeatherFull.SOURCE))
+        }
+    }
+
+    @Composable
+    private fun NowHeader(f: WeatherFull.Full) {
+        val n = WeatherHourly.now(f) ?: return
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp).testTag(WeatherBoardTags.NOW_HEADER), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.wxboard_fc_now), color = NotifCard.body, fontSize = NotifCard.bodySp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(deg(n.tempC), color = NotifCard.title, fontSize = 48.sp, fontWeight = FontWeight.Medium,
+                        modifier = Modifier.testTag(WeatherBoardTags.NOW_TEMP))
+                    Text(WeatherHourly.icon(n.symbol), fontSize = 36.sp, modifier = Modifier.padding(start = 6.dp))
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(n.condition ?: stringResource(R.string.wxboard_fc_not_provided), color = NotifCard.title, fontSize = NotifCard.titleSp,
+                    fontWeight = FontWeight.Medium, modifier = Modifier.testTag(WeatherBoardTags.NOW_CONDITION))
+                Text(n.feelsLikeC?.let { stringResource(R.string.wxboard_fc_feels, deg(it)) }
+                    ?: stringResource(R.string.wxboard_fc_feels_missing, WeatherFull.SOURCE),
+                    color = NotifCard.body, fontSize = NotifCard.bodySp, modifier = Modifier.padding(top = 4.dp).testTag(WeatherBoardTags.NOW_FEELS))
+            }
+        }
+    }
+
+    @Composable
+    private fun HourStrip(hours: List<WeatherHourly.Hour>, labels: List<String>) {
+        if (hours.isEmpty()) { Cap(stringResource(R.string.wxboard_fc_no_steps, WeatherFull.SOURCE)); return }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp).horizontalScroll(rememberScrollState()).testTag(WeatherBoardTags.HOUR_STRIP)) {
+            for ((i, h) in hours.withIndex()) Column(Modifier.width(COL_W.dp).testTag(WeatherBoardTags.hour(i)),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(deg(h.tempC), color = NotifCard.title, fontSize = NotifCard.bodySp)
+                Text(pct(h.precipPct), color = BLUE, fontSize = NotifCard.metaSp, modifier = Modifier.padding(top = 4.dp))
+                Text(WeatherHourly.icon(h.symbol), fontSize = 22.sp, modifier = Modifier.padding(top = 2.dp))
+                Text(labels[i], color = NotifCard.body, fontSize = NotifCard.metaSp, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+    }
+
+    @Composable
+    private fun DayChips(chips: List<WeatherHourly.DayChip>, selected: Int, onPick: (Int) -> Unit) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()).testTag(WeatherBoardTags.CHIPS),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((i, c) in chips.withIndex()) {
+                val on = i == selected
+                Column(Modifier.width(66.dp).clip(RoundedCornerShape(14.dp)).background(NotifCard.pill)
+                    .then(if (on) Modifier.border(1.5.dp, NotifCard.title, RoundedCornerShape(14.dp)) else Modifier)
+                    .clickable { onPick(i) }.padding(vertical = 8.dp)
+                    .testTag(if (on) WeatherBoardTags.chipSelected(i) else WeatherBoardTags.chip(i)),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(WeatherHourly.weekday(c.date), color = if (on) NotifCard.title else NotifCard.body, fontSize = NotifCard.bodySp,
+                        fontWeight = FontWeight.Medium)
+                    Text(WeatherHourly.icon(c.symbol), fontSize = 22.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text("${deg(c.maxC)}/${deg(c.minC)}", color = NotifCard.body, fontSize = NotifCard.metaSp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }
+
+    /** An expandable section: icon, name · current value, chevron; open: the day figure, then the per-hour cells. */
+    @Composable
+    private fun Section(id: String, icon: String, name: String, current: String, dayLabel: String, dayValue: String, cells: @Composable () -> Unit) {
+        var open by rememberSaveable(id) { mutableStateOf(true) }
+        Column(Modifier.fillMaxWidth().padding(top = 14.dp).testTag(WeatherBoardTags.section(id))) {
+            Row(Modifier.fillMaxWidth().clickable { open = !open }.testTag(WeatherBoardTags.sectionToggle(id)),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(NotifCard.pill), contentAlignment = Alignment.Center) {
+                    Text(icon, fontSize = 18.sp)
+                }
+                Text(name, color = NotifCard.title, fontSize = NotifCard.titleSp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 12.dp))
+                Text(" · $current", color = NotifCard.body, fontSize = NotifCard.titleSp, modifier = Modifier.weight(1f))
+                Text(if (open) "⌃" else "⌄", color = NotifCard.title, fontSize = NotifCard.titleSp)
+            }
+            if (open) {
+                Row(Modifier.padding(top = 10.dp).testTag(WeatherBoardTags.sectionDay(id))) {
+                    Text("$dayLabel ", color = NotifCard.body, fontSize = NotifCard.bodySp)
+                    Text(dayValue, color = NotifCard.title, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Bold)
+                }
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { cells() }
+            }
+        }
+    }
+
+    @Composable
+    private fun PrecipCells(hours: List<WeatherHourly.Hour>, labels: List<String>) {
+        val max = hours.mapNotNull { it.precipMm }.maxOrNull()?.takeIf { it > 0 } ?: 1.0
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            for ((i, h) in hours.withIndex()) Column(Modifier.width(COL_W.dp).testTag(WeatherBoardTags.sectionCell("precip", i)),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(h.precipMm?.let { String.format(Locale.US, "%.1f", it) + if (h.periodH > 1) "/${h.periodH}h" else "" } ?: "—",
+                    color = NotifCard.title, fontSize = NotifCard.metaSp)
+                Box(Modifier.height(30.dp), contentAlignment = Alignment.BottomCenter) {
+                    val frac = ((h.precipMm ?: 0.0) / max).toFloat().coerceIn(0f, 1f)
+                    Box(Modifier.width(44.dp).height((6 + 22 * frac).dp).clip(RoundedCornerShape(6.dp))
+                        .background(if (h.precipMm == null) NotifCard.pill else BLUE.copy(alpha = 0.35f + 0.65f * frac)))
+                }
+                Text(pct(h.precipPct), color = BLUE, fontSize = NotifCard.metaSp, modifier = Modifier.padding(top = 4.dp))
+                Text(labels[i], color = NotifCard.body, fontSize = NotifCard.metaSp)
+            }
+        }
+    }
+
+    @Composable
+    private fun WindCells(hours: List<WeatherHourly.Hour>, labels: List<String>) {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            for ((i, h) in hours.withIndex()) Column(Modifier.width(COL_W.dp).testTag(WeatherBoardTags.sectionCell("wind", i)),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(h.windKmh?.let { "${Math.round(it)}" } ?: "—", color = NotifCard.title, fontSize = NotifCard.bodySp)
+                // the arrow points where the wind goes (MET gives the direction it comes FROM)
+                Text(if (h.windFromDeg == null) "·" else "↑", color = BLUE, fontSize = 20.sp,
+                    modifier = Modifier.padding(vertical = 6.dp).rotate(((h.windFromDeg ?: 0.0) + 180.0).toFloat()))
+                Text(labels[i], color = NotifCard.body, fontSize = NotifCard.metaSp)
+            }
+        }
+    }
+
+    @Composable
+    private fun HumidityCells(hours: List<WeatherHourly.Hour>, labels: List<String>) {
+        val vals = hours.map { it.humidityPct }
+        val lo = (vals.filterNotNull().minOrNull() ?: 0.0) - 2.0
+        val hi = (vals.filterNotNull().maxOrNull() ?: 100.0) + 2.0
+        Column(Modifier.horizontalScroll(rememberScrollState())) {
+            Row {
+                for ((i, v) in vals.withIndex()) Text(pct(v), color = NotifCard.body, fontSize = NotifCard.metaSp, textAlign = TextAlign.Center,
+                    modifier = Modifier.width(COL_W.dp).testTag(WeatherBoardTags.sectionCell("humidity", i)))
+            }
+            Canvas(Modifier.width((COL_W * hours.size.coerceAtLeast(1)).dp).height(40.dp)) {
+                val w = size.width / hours.size.coerceAtLeast(1)
+                val pts = vals.withIndex().mapNotNull { (i, v) ->
+                    v?.let { Offset(w * (i + 0.5f), (size.height * (1 - (it - lo) / (hi - lo))).toFloat()) }
+                }
+                if (pts.size >= 2) {
+                    val path = Path().apply { moveTo(pts[0].x, pts[0].y); for (p in pts.drop(1)) lineTo(p.x, p.y) }
+                    drawPath(path, BLUE, style = Stroke(width = 4f))
+                }
+            }
+            Row { for (l in labels) Text(l, color = NotifCard.body, fontSize = NotifCard.metaSp, textAlign = TextAlign.Center, modifier = Modifier.width(COL_W.dp)) }
         }
     }
 

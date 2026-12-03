@@ -750,4 +750,38 @@
     <string name="cache_detail_board_ntfy">Temas de ntfy</string>
     <string name="cache_detail_board_github">Feed de GitHub</string>
     <string name="cache_detail_board_gitea">Feed de Gitea</string>
+    <!-- #2046 Notify > Tableros > Tiempo: por horas y por días -->
+    <string name="wxboard_fc_now">Ahora</string>
+    <string name="wxboard_fc_hourly">Por horas · próximas %1$d h</string>
+    <string name="wxboard_fc_hourly_day">Por horas · %1$s</string>
+    <string name="wxboard_fc_daily">Por días · próximos %1$d días</string>
+    <string name="wxboard_fc_feels">Sensación %1$s</string>
+    <string name="wxboard_fc_feels_missing">Sensación térmica: %1$s no la publica</string>
+    <string name="wxboard_fc_not_provided">no publicado</string>
+    <string name="wxboard_fc_no_steps">%1$s no publica pasos para estas horas.</string>
+    <string name="wxboard_fc_precip">Precipitación</string>
+    <string name="wxboard_fc_wind">Viento</string>
+    <string name="wxboard_fc_humidity">Humedad</string>
+    <string name="wxboard_fc_today_amount">Cantidad de hoy</string>
+    <string name="wxboard_fc_day_amount">Cantidad del día</string>
+    <string name="wxboard_fc_today_high">Máxima de hoy</string>
+    <string name="wxboard_fc_day_high">Máxima del día</string>
+    <string name="wxboard_fc_today_avg">Media de hoy</string>
+    <string name="wxboard_fc_day_avg">Media del día</string>
+    <string name="wxboard_fc_note">De %1$s locationforecast: temperatura, símbolo, precipitación (mm y probabilidad), viento (m/s mostrado en km/h, la flecha indica hacia dónde sopla), humedad. Pasadas unas 60 h la fuente da pasos de 6 horas (cantidades marcadas /6h). La fuente no publica avisos meteorológicos, así que no se muestra ninguno.</string>
+    <string-array name="wxboard_beaufort">
+        <item>calma</item>
+        <item>ventolina</item>
+        <item>flojito</item>
+        <item>flojo</item>
+        <item>bonancible</item>
+        <item>fresquito</item>
+        <item>fresco</item>
+        <item>frescachón</item>
+        <item>temporal</item>
+        <item>temporal fuerte</item>
+        <item>temporal duro</item>
+        <item>temporal muy duro</item>
+        <item>huracán</item>
+    </string-array>
 </resources>
