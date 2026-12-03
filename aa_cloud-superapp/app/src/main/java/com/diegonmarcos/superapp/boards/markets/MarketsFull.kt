@@ -249,6 +249,9 @@ object MarketsFull {
     /** The fields of the quote table, in column order. */
     val QUOTE_FIELDS = listOf("last", "change", "change_pct", "day_range", "previous_close", "range_52w", "volume", "time", "age", "source")
 
+    /** A text field of the answer; a JSON null (Yahoo sends `"currency": null` for some indexes) is no value, never "null". */
+    private fun str(o: JSONObject, k: String): String? = if (o.isNull(k)) null else o.optString(k).trim().ifBlank { null }
+
     private fun num(o: JSONObject, k: String): Double? = (o.opt(k) as? Number)?.toDouble()?.takeIf { it.isFinite() }
 
     /** One Yahoo chart v8 answer. A body without a positive price is an error quote that says why. */
@@ -264,8 +267,8 @@ object MarketsFull {
             num(meta, "fiftyTwoWeekLow"), num(meta, "fiftyTwoWeekHigh"),
             (meta.opt("regularMarketVolume") as? Number)?.toLong()?.takeIf { it > 0 },
             ((meta.opt("regularMarketTime") as? Number)?.toLong() ?: 0L) * 1000L,
-            meta.optString("currency").ifBlank { null }, meta.optString("fullExchangeName").ifBlank { meta.optString("exchangeName").ifBlank { null } },
-            meta.optString("longName").ifBlank { meta.optString("shortName").ifBlank { null } },
+            str(meta, "currency"), str(meta, "fullExchangeName") ?: str(meta, "exchangeName"),
+            str(meta, "longName") ?: str(meta, "shortName"),
         )
     }
 

@@ -261,7 +261,7 @@ object MarketsBoard {
             }
             CurveChart(id, snaps)
             // legend
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (s in snaps) Text("● ${pointLabel(s.point)} ${s.date}", color = POINT_COLORS[s.point] ?: NotifCard.body, fontSize = NotifCard.metaSp)
             }
             val published = cv.curve.tenors.map { it.second }.toSet()

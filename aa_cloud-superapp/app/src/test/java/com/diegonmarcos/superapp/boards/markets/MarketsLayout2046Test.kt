@@ -70,6 +70,9 @@ class MarketsLayout2046Test {
         val gspc = MarketsFull.parseQuote("^GSPC", parts.getValue("^GSPC"))
         assertEquals(7401.26, gspc.price!!, 1e-9)
         assertEquals(-0.0397, gspc.changePct!!, 0.001)
+        // Yahoo sends "currency": null for some indexes: no currency, never the text "null"
+        assertNull(MarketsFull.parseQuote("^STOXX50E", parts.getValue("^STOXX50E")).currency)
+        assertEquals("USD", gspc.currency)
         // a broken answer: nothing, never a number
         assertEquals(emptyMap<String, String>(), MarketsFull.parseSpark("""{"spark":{"result":null,"error":{"code":"Bad Request"}}}"""))
         assertEquals(emptyMap<String, String>(), MarketsFull.parseSpark(null))
