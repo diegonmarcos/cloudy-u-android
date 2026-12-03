@@ -6,7 +6,7 @@
 #   D  declaration: at least one store; ids unique lower-case slugs; paths relative to the data directory; what, refetch_cost and
 #      invalidation non-empty; survives_update a boolean (the same rules as 1_cicd/src/scripts/cloud-android-cache-stores-guard.py)
 #   C  coverage: every folder or file the app's main sources name (the guard's own scan) is covered by a declared store
-#   K  the app's known stores (KNOWN below) are declared by id
+#   K  the app's known stores (cache-stores.json::known_stores) are declared by id
 #   MUT each property, broken on a copy of build.json, turns this tester red; a mutation that leaves it green fails it ("hollow").
 #
 # The SAME file is in every app that has no JVM test of its declaration; it picks its app from the directory it lives in.
@@ -18,15 +18,12 @@ import copy, importlib.util, json, os, re, sys
 DIR = sys.argv[1]
 APP = os.path.basename(DIR)
 ROOT = os.path.dirname(DIR)
-KNOWN = {
-    "ac_cloud-myterminal": ["ssh-key", "self-update-apk", "webview", "crashes", "telemetry"],
-    "ac_cloud-dialer": ["mms-staging", "crashes", "telemetry"],
-}
 spec = importlib.util.spec_from_file_location("g", os.path.join(ROOT, "1_cicd/src/scripts/cloud-android-cache-stores-guard.py"))
 g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
-roots = set(json.load(open(os.path.join(ROOT, g.DATA), encoding="utf-8")).get("path_roots", []))
+data = json.load(open(os.path.join(ROOT, g.DATA), encoding="utf-8"))
+roots = set(data.get("path_roots", []))
 named = sorted(set(p for p, _ in g.named_paths(DIR)))
-known = KNOWN.get(APP, [])
+known = data.get("known_stores", {}).get(APP, [])
 
 def problems(bj):
     out = []
