@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2030 Configs > Cache & Data: this terminal's own sections (com.termux.cloud.TermuxCacheDetails). -->
+<resources>
+    <string name="cloud_cache_detail_linux_title">Entorno Linux</string>
+    <string name="cloud_cache_detail_linux_note">El prefijo de Termux (usr: paquetes instalados) y el directorio personal, una línea por carpeta. Los paquetes se vuelven a descargar con pkg; el directorio personal guarda tus propios archivos y no se puede volver a descargar.</string>
+    <string name="cloud_cache_detail_rootfs_title">Raíz Linux de la nube (rootfs)</string>
+    <string name="cloud_cache_detail_rootfs_note">La raíz Linux desempaquetada de cloud-lib-rootfs-termux y sus archivos preparados. Está dentro de usr/var, así que la sección Entorno Linux también la cuenta.</string>
+</resources>

@@ -25,6 +25,10 @@ public class TermuxApplication extends Application {
         // import fills and then restarts this app) into the file every login sources.
         AgentAuth.provision(this);
 
+        // #2030 Configs > Cache & Data: the Linux environment and the cloud Linux root as sections of their own (read only when
+        // the page measures).
+        try { com.termux.cloud.TermuxCacheDetails.register(this); } catch (Throwable t) { /* the page still shows the declared stores */ }
+
         // #1512 `rish` over the SuperApp's shell broker (libs:shell-client): start the in-process loopback relay
         // and export `rish` + its env (relay URL, random token) into the rootfs stage dir, so a shell INSIDE proot
         // runs allowlisted commands at adb-shell privilege through the broker, under this terminal's own entry.

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2030 Configs > Cache & Data: this terminal's own sections (com.termux.cloud.TermuxCacheDetails). -->
+<resources>
+    <string name="cloud_cache_detail_linux_title">Linux environment</string>
+    <string name="cloud_cache_detail_linux_note">The Termux prefix (usr: installed packages) and home, one line per folder. Packages download again with pkg; home holds your own files and cannot be fetched again.</string>
+    <string name="cloud_cache_detail_rootfs_title">Cloud Linux root (rootfs)</string>
+    <string name="cloud_cache_detail_rootfs_note">The cloud Linux root unpacked from cloud-lib-rootfs-termux and its staged files. It sits inside usr/var, so the Linux environment section counts it too.</string>
+</resources>
