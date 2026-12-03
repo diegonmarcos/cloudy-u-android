@@ -784,4 +784,30 @@
         <item>temporal muy duro</item>
         <item>huracán</item>
     </string-array>
+    <!-- #2046 Notify > Tableros > Mercados: el diseño de referencia -->
+    <string name="mkboard_tab_overview">Resumen</string>
+    <string name="mkboard_tab_world">Índices mundiales</string>
+    <string name="mkboard_tab_futures">Futuros</string>
+    <string name="mkboard_tab_bonds">Bonos</string>
+    <string name="mkboard_tab_currencies">Divisas</string>
+    <string name="mkboard_tab_sectors">Sectores</string>
+    <string name="mkboard_tab_crypto">Cripto</string>
+    <string name="mkboard_overview">Resumen de mercados</string>
+    <string name="mkboard_assets">Activos</string>
+    <string name="mkboard_col_symbol">Símbolo</string>
+    <string name="mkboard_col_name">Nombre</string>
+    <string name="mkboard_col_price">Precio</string>
+    <string name="mkboard_col_change">Cambio</string>
+    <string name="mkboard_col_change_pct" formatted="false">Cambio %</string>
+    <string name="mkboard_col_52w">Rango 52 sem.</string>
+    <string name="mkboard_col_sector">Sector</string>
+    <string name="mkboard_col_weight">Peso de mercado</string>
+    <string name="mkboard_col_day">Día</string>
+    <string name="mkboard_all_sectors">Todos los sectores</string>
+    <string name="mkboard_sectors_note">Mapa de calor: área = peso de mercado, color = rentabilidad del día (%). Peso = nivel del índice del sector (su valor de mercado) sobre la suma de todos los sectores.</string>
+    <string name="mkboard_sectors_source">Índices sectoriales de Yahoo Finance</string>
+    <string name="mkboard_sectors_none">La fuente de sectores no ha respondido: %1$s</string>
+    <string name="mkboard_quotes_age">%1$s · respuesta más nueva hace %2$s, más antigua hace %3$s · %4$d de %5$d instrumentos · se vuelve a pedir pasados %6$d min</string>
+    <string name="mkboard_quotes_none">%1$s aún no ha respondido.</string>
+    <string name="mkboard_src_batch">Cotizaciones en lote (hasta %1$d símbolos por petición, minigráficos intradía)</string>
 </resources>

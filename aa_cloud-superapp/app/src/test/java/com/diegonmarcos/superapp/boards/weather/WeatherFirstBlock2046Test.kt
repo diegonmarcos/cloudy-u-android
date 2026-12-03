@@ -60,7 +60,7 @@ import java.time.ZoneId
  *   W4 screenshot: app/build/board-shots/board-2046-weather.png
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class, qualifiers = "w412dp-h6000dp-xxhdpi")
+@Config(sdk = [34], application = Application::class, qualifiers = "w412dp-h3000dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WeatherFirstBlock2046Test : KitPageHarness() {
     private val ctx get() = ApplicationProvider.getApplicationContext<Application>()

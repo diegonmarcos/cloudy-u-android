@@ -21,7 +21,7 @@ class MarketsFullTest {
 
     @Test fun `the declaration carries every asset class, the badge's instruments, two curve sources and policy rates`() {
         val d = decl
-        assertEquals(listOf("equity", "fx", "rates", "commodities", "crypto"), d.classes.map { it.id })
+        assertEquals(listOf("equity", "fx", "rates", "commodities", "crypto", "futures", "bond_prices"), d.classes.map { it.id })   // #2046 adds the last two
         val badge = JSONObject(nc).getJSONArray("producers").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
             .first { it.optString("id") == "markets_prices" }.getJSONArray("instruments")
         val badgeSymbols = (0 until badge.length()).map { badge.getJSONObject(it).getString("symbol") }

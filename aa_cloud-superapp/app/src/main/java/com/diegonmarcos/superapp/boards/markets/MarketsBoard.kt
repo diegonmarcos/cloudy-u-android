@@ -16,7 +16,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -115,7 +118,25 @@ object MarketsBoard {
     @Composable
     fun Content(m: Model, badgeLine: (MarketsBadgeLines.Line) -> Boolean = { true }) {
         val ctx = LocalContext.current
+        var tab by rememberSaveable { mutableStateOf("overview") }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NotifCard.gap)) {
+            // #2046 the reference layout on top: the futures ticker strip, the tabs, the quotes' age; Overview then draws the
+            // region / asset tables and the sectors, followed by everything #2033 drew (kept, rule 16); another tab draws its view.
+            val decl = m.decl
+            val lay = decl?.layout
+            if (decl != null && lay != null) {
+                MarketsLayout.Ticker(lay, decl, m)
+                MarketsLayout.Tabs(lay, tab) { tab = it }
+                MarketsLayout.QuotesAge(decl, m)
+                if (tab != "overview" && tab in lay.tabs) {
+                    MarketsLayout.TabBody(tab, lay, decl, m) {
+                        for (cv in m.data?.curves.orEmpty()) CurveCard(cv)
+                        PolicyCard(m)
+                    }
+                    return@Column
+                }
+                MarketsLayout.Overview(lay, decl, m)
+            }
             Card(MarketsBoardTags.card("badge"), stringResource(R.string.mkboard_badge)) {
                 if (m.badgeState.isNotBlank()) Text(stringResource(R.string.mkboard_badge_state, m.badgeState), color = NotifCard.meta,
                     fontSize = NotifCard.metaSp, modifier = Modifier.padding(top = 2.dp).testTag(MarketsBoardTags.BADGE_STATE))
@@ -142,20 +163,29 @@ object MarketsBoard {
             }
             for (c in d.classes) AssetTable(c, d, m)
             for (cv in m.data?.curves.orEmpty()) CurveCard(cv)
-            if (m.data?.policies.orEmpty().isNotEmpty()) Card(MarketsBoardTags.card("policy"), stringResource(R.string.mkboard_policy)) {
-                for (p in m.data!!.policies) Column(Modifier.fillMaxWidth().padding(top = 6.dp).testTag(MarketsBoardTags.policy(p.policy.id))) {
-                    Text(p.policy.label, color = NotifCard.title, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Medium)
-                    if (p.rates.isEmpty()) Cap(stringResource(R.string.mkboard_no_answer, p.policy.source, p.error ?: MarketsBoardRepo.NOT_FETCHED))
-                    for ((i, r) in p.rates.withIndex()) KV(r.label, "${r.value} · ${r.date}", MarketsBoardTags.rate(p.policy.id, i))
-                    p.error?.let { if (p.rates.isNotEmpty()) Cap(stringResource(R.string.mkboard_last_error, it)) }
-                    Cap(sourceLine(p.policy.source, p.fetchedMs, m.nowMs) + " · " + p.policy.attribution)
-                }
-            }
+            PolicyCard(m)
             Card(MarketsBoardTags.card("sources"), stringResource(R.string.mkboard_sources)) {
                 KV(d.quoteSource, d.quoteEndpoint + (if (d.quoteTerms.isNotBlank()) " · " + d.quoteTerms else ""), MarketsBoardTags.source("quotes"))
+                if (d.batchEndpoint.isNotBlank()) KV(stringResource(R.string.mkboard_src_batch, d.batchMax), d.batchEndpoint, MarketsBoardTags.source("quotes_batch"))
+                d.layout?.takeIf { it.sectorsEndpoint.isNotBlank() }?.let { KV(it.sectorsSource, it.sectorsEndpoint, MarketsBoardTags.source("sectors")) }
                 for (cv in d.curves) KV(cv.source, cv.endpoint + " · " + cv.terms, MarketsBoardTags.source(cv.id))
                 for (p in d.policies) KV(p.source, p.endpoint + " · " + p.terms, MarketsBoardTags.source(p.id))
                 KV(stringResource(R.string.mkboard_refresh), stringResource(R.string.mkboard_refresh_fmt, d.refreshMinutes), MarketsBoardTags.source("refresh"))
+            }
+        }
+    }
+
+    /** The policy rates (ECB key rates, NY Fed EFFR and the FOMC range): on Overview and on the Bonds tab. */
+    @Composable
+    private fun PolicyCard(m: Model) {
+        val pols = m.data?.policies.orEmpty()
+        if (pols.isNotEmpty()) Card(MarketsBoardTags.card("policy"), stringResource(R.string.mkboard_policy)) {
+            for (p in pols) Column(Modifier.fillMaxWidth().padding(top = 6.dp).testTag(MarketsBoardTags.policy(p.policy.id))) {
+                Text(p.policy.label, color = NotifCard.title, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Medium)
+                if (p.rates.isEmpty()) Cap(stringResource(R.string.mkboard_no_answer, p.policy.source, p.error ?: MarketsBoardRepo.NOT_FETCHED))
+                for ((i, r) in p.rates.withIndex()) KV(r.label, "${r.value} · ${r.date}", MarketsBoardTags.rate(p.policy.id, i))
+                p.error?.let { if (p.rates.isNotEmpty()) Cap(stringResource(R.string.mkboard_last_error, it)) }
+                Cap(sourceLine(p.policy.source, p.fetchedMs, m.nowMs) + " · " + p.policy.attribution)
             }
         }
     }

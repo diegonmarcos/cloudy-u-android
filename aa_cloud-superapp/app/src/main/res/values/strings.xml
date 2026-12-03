@@ -896,4 +896,30 @@
         <item>violent storm</item>
         <item>hurricane</item>
     </string-array>
+    <!-- #2046 Notify > Boards > Markets: the reference layout -->
+    <string name="mkboard_tab_overview">Overview</string>
+    <string name="mkboard_tab_world">World Indices</string>
+    <string name="mkboard_tab_futures">Futures</string>
+    <string name="mkboard_tab_bonds">Bonds</string>
+    <string name="mkboard_tab_currencies">Currencies</string>
+    <string name="mkboard_tab_sectors">Sectors</string>
+    <string name="mkboard_tab_crypto">Crypto</string>
+    <string name="mkboard_overview">Markets Overview</string>
+    <string name="mkboard_assets">Assets</string>
+    <string name="mkboard_col_symbol">Symbol</string>
+    <string name="mkboard_col_name">Name</string>
+    <string name="mkboard_col_price">Price</string>
+    <string name="mkboard_col_change">Change</string>
+    <string name="mkboard_col_change_pct" formatted="false">Change %</string>
+    <string name="mkboard_col_52w">52 Wk Range</string>
+    <string name="mkboard_col_sector">Sector</string>
+    <string name="mkboard_col_weight">Market Weight</string>
+    <string name="mkboard_col_day">Day</string>
+    <string name="mkboard_all_sectors">All Sectors</string>
+    <string name="mkboard_sectors_note">Heatmap: tile area = market weight, colour = day return (%). Weight = the sector index level (the sector\'s market value) over the sum of all sectors.</string>
+    <string name="mkboard_sectors_source">Yahoo Finance sector indexes</string>
+    <string name="mkboard_sectors_none">The sector source has not answered: %1$s</string>
+    <string name="mkboard_quotes_age">%1$s · newest answer %2$s ago, oldest %3$s ago · %4$d of %5$d instruments · refetched when older than %6$d min</string>
+    <string name="mkboard_quotes_none">%1$s has not answered yet.</string>
+    <string name="mkboard_src_batch">Batched quotes (up to %1$d symbols per request, intraday sparklines)</string>
 </resources>

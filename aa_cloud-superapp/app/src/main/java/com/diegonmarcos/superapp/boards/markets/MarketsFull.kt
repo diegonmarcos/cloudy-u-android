@@ -38,8 +38,28 @@ object MarketsFull {
     data class Decl(
         val quoteSource: String, val quoteEndpoint: String, val quoteTerms: String, val refreshMinutes: Int,
         val classes: List<AssetClass>, val curves: List<Curve>, val policies: List<Policy>,
+        /** #2046 the batched form of the quote source ({symbols} = comma-separated, at most [batchMax] per request); blank = one request per symbol. */
+        val batchEndpoint: String = "", val batchMax: Int = 20,
+        /** #2046 the reference layout (ticker strip, tabs, region / asset tables, bonds, sectors); null = not declared. */
+        val layout: Layout? = null,
     ) {
         val instruments: List<Instrument> get() = classes.flatMap { it.instruments }
+        /** Every declared instrument by symbol (the first declaration wins). */
+        val bySymbol: Map<String, Instrument> get() = LinkedHashMap<String, Instrument>().apply { for (i in instruments) putIfAbsent(i.symbol, i) }
+    }
+
+    /** #2046 a titled list of declared symbols (a region table, an asset table, a tab's table). */
+    data class Group(val id: String, val label: String, val symbols: List<String>)
+    /** #2046 one sector: its Yahoo sector index (level = the sector's market value) and its name. */
+    data class SectorDecl(val symbol: String, val label: String)
+    data class Layout(
+        val tickerTitle: String, val ticker: List<Pair<String, String>>, val tabs: List<String>,
+        val worldIndices: List<Group>, val assets: List<Group>, val tabGroups: Map<String, List<Group>>,
+        val sectorsEndpoint: String, val sectors: List<SectorDecl>, val sectorsSource: String,
+    ) {
+        /** Every instrument symbol the layout draws (the sector indexes are read apart, by [sectorsEndpoint]). */
+        val symbols: Set<String> get() = (ticker.map { it.first } + worldIndices.flatMap { it.symbols } + assets.flatMap { it.symbols } +
+            tabGroups.values.flatten().flatMap { it.symbols }).toSet()
     }
 
     /** The tenor grid every curve table is drawn on (a tenor a source does not publish reads "not published by <source>"). */
@@ -85,8 +105,134 @@ object MarketsFull {
             }
         }.orEmpty()
         Decl(q.getString("name"), q.getString("endpoint"), q.optString("terms"), b.optInt("refresh_minutes", 30).coerceAtLeast(15),
-            classes, curves, policies)
+            classes, curves, policies, q.optString("batch_endpoint"), q.optInt("batch_max", 20).coerceIn(1, 20),
+            b.optJSONObject("layout")?.let { runCatching { parseLayout(it) }.getOrNull() })
     }.getOrNull()
+
+    private fun strings(a: org.json.JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
+
+    private fun groups(a: org.json.JSONArray?): List<Group> = if (a == null) emptyList() else (0 until a.length()).map { i ->
+        val o = a.getJSONObject(i); Group(o.getString("id"), o.getString("label"), strings(o.getJSONArray("symbols")))
+    }
+
+    /** #2046 `markets_board.layout`. */
+    fun parseLayout(o: JSONObject): Layout {
+        val t = o.getJSONObject("ticker")
+        val tabs = o.optJSONObject("tab_tables")
+        val sec = o.optJSONObject("sectors")
+        return Layout(
+            tickerTitle = t.optString("title"), ticker = pairs(t.getJSONArray("symbols")), tabs = strings(o.getJSONArray("tabs")),
+            worldIndices = groups(o.optJSONArray("world_indices")), assets = groups(o.optJSONArray("assets")),
+            tabGroups = tabs?.keys()?.asSequence()?.associateWith { groups(tabs.getJSONArray(it)) }.orEmpty(),
+            sectorsEndpoint = sec?.optString("endpoint").orEmpty(),
+            sectors = pairs(sec?.optJSONArray("rows")).map { SectorDecl(it.first, it.second) },
+            sectorsSource = sec?.optString("source").orEmpty(),
+        )
+    }
+
+    // ── #2046 batched quotes, sparklines, sectors ────────────────────────────
+
+    /**
+     * One Yahoo spark answer (v7/finance/spark, up to 20 symbols): symbol -> a chart-v8-shaped body
+     * (`{"chart":{"result":[...]}}`) carrying that symbol's meta and intraday series, so [parseQuote] and [series] read it
+     * exactly as they read a single chart answer. A symbol the answer lacks is absent.
+     */
+    fun parseSpark(body: String?): Map<String, String> = runCatching {
+        val res = JSONObject(body ?: return emptyMap()).getJSONObject("spark").optJSONArray("result") ?: return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        for (i in 0 until res.length()) {
+            val r = res.getJSONObject(i)
+            val sym = r.optString("symbol").ifBlank { null } ?: continue
+            val resp = r.optJSONArray("response")?.optJSONObject(0) ?: continue
+            out[sym] = JSONObject().put("chart", JSONObject().put("result", org.json.JSONArray().put(resp))).toString()
+        }
+        out
+    }.getOrDefault(emptyMap())
+
+    /** The closes of a chart body's series, in time order, gaps (null closes) dropped: the sparkline. */
+    fun series(body: String?): List<Double> = runCatching {
+        val r = JSONObject(body ?: return emptyList()).getJSONObject("chart").getJSONArray("result").getJSONObject(0)
+        val c = r.getJSONObject("indicators").getJSONArray("quote").getJSONObject(0).getJSONArray("close")
+        (0 until c.length()).mapNotNull { i -> (c.opt(i) as? Number)?.toDouble()?.takeIf { it.isFinite() } }
+    }.getOrDefault(emptyList())
+
+    /** One sector row: its index level, its share of all sectors' levels (the market weight), its day return. */
+    data class Sector(val symbol: String, val label: String, val level: Double?, val weightPct: Double?, val dayPct: Double?)
+
+    /**
+     * The sector rows from a daily (5 d / 1 d) spark answer of the Yahoo sector indexes. The level of a Yahoo sector index
+     * is the sector's market value, so a sector's weight is its level over the sum of all levels (checked against Yahoo's
+     * own market weights, 2026-12-03). The day return is the level against the close of the last daily bar before the
+     * current regular session started (Yahoo's own sector day return); a sector the answer lacks has no numbers.
+     */
+    fun sectors(decl: List<SectorDecl>, body: String?): List<Sector> {
+        val parts = parseSpark(body)
+        val raw = decl.map { d ->
+            val b = parts[d.symbol]
+            val meta = runCatching { JSONObject(b!!).getJSONObject("chart").getJSONArray("result").getJSONObject(0) }.getOrNull()
+            val level = meta?.getJSONObject("meta")?.let { num(it, "regularMarketPrice") }?.takeIf { it > 0 }
+            Triple(d, level, meta?.let { dayReturn(it) })
+        }
+        val total = raw.mapNotNull { it.second }.sum()
+        return raw.map { (d, level, day) -> Sector(d.symbol, d.label, level, if (level != null && total > 0) level / total * 100.0 else null, day) }
+    }
+
+    /** The day return of one chart result: level against the last daily close before the current regular session. */
+    fun dayReturn(result: JSONObject): Double? = runCatching {
+        val meta = result.getJSONObject("meta")
+        val level = num(meta, "regularMarketPrice") ?: return null
+        val start = meta.optJSONObject("currentTradingPeriod")?.optJSONObject("regular")?.optLong("start") ?: Long.MAX_VALUE
+        val ts = result.getJSONArray("timestamp")
+        val c = result.getJSONObject("indicators").getJSONArray("quote").getJSONObject(0).getJSONArray("close")
+        var prev: Double? = null
+        for (i in 0 until minOf(ts.length(), c.length())) {
+            val v = (c.opt(i) as? Number)?.toDouble() ?: continue
+            if (ts.getLong(i) < start && v > 0) prev = v
+        }
+        prev?.let { (level / it - 1.0) * 100.0 }
+    }.getOrNull()
+
+    /** A rectangle as fractions of its container. */
+    data class Tile(val index: Int, val x: Float, val y: Float, val w: Float, val h: Float)
+
+    /**
+     * A treemap of [weights] in a [aspect] (width / height) box: sorted by weight, split in two halves of about equal weight
+     * along the longer side, recursively. Every positive weight gets a tile whose area is its share.
+     */
+    fun treemap(weights: List<Double>, aspect: Float = 1f): List<Tile> {
+        val items = weights.withIndex().filter { it.value > 0 }.sortedByDescending { it.value }
+        val out = ArrayList<Tile>()
+        fun go(list: List<IndexedValue<Double>>, x: Float, y: Float, w: Float, h: Float) {
+            if (list.isEmpty()) return
+            if (list.size == 1) { out += Tile(list[0].index, x, y, w, h); return }
+            val total = list.sumOf { it.value }
+            var acc = 0.0; var k = 0
+            while (k < list.size - 1 && acc + list[k].value <= total / 2) { acc += list[k].value; k++ }
+            if (k == 0) { acc = list[0].value; k = 1 }
+            val f = (acc / total).toFloat()
+            if (w * aspect >= h) { go(list.subList(0, k), x, y, w * f, h); go(list.subList(k, list.size), x + w * f, y, w * (1 - f), h) }
+            else { go(list.subList(0, k), x, y, w, h * f); go(list.subList(k, list.size), x, y + h * f, w, h * (1 - f)) }
+        }
+        go(items, 0f, 0f, 1f, 1f)
+        return out
+    }
+
+    /** The heatmap colour (ARGB) of a day return: red below zero, grey at zero, green above, full at +-3 %. */
+    fun heat(pct: Double?): Int {
+        if (pct == null) return 0xFF3A3A3F.toInt()
+        val t = (kotlin.math.abs(pct) / 3.0).coerceIn(0.0, 1.0)
+        val (r0, g0, b0) = Triple(0x4A, 0x4C, 0x54)
+        val (r1, g1, b1) = if (pct >= 0) Triple(0x1E, 0xD7, 0x9C) else Triple(0xE5, 0x1C, 0x3A)
+        fun mix(a: Int, b: Int) = (a + (b - a) * t).toInt().coerceIn(0, 255)
+        return (0xFF shl 24) or (mix(r0, r1) shl 16) or (mix(g0, g1) shl 8) or mix(b0, b1)
+    }
+
+    /** #2046 a table's row order: declared (0), change % descending (1), ascending (2). Rows without a change % go last. */
+    fun sorted(symbols: List<String>, quotes: Map<String, Quote>, mode: Int): List<String> = when (mode) {
+        1 -> symbols.sortedWith(compareBy<String> { quotes[it]?.changePct == null }.thenByDescending { quotes[it]?.changePct ?: 0.0 })
+        2 -> symbols.sortedWith(compareBy<String> { quotes[it]?.changePct == null }.thenBy { quotes[it]?.changePct ?: 0.0 })
+        else -> symbols
+    }
 
     // ── instruments ──────────────────────────────────────────────────────────
 

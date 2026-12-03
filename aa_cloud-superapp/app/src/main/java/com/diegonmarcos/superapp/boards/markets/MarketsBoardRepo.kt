@@ -20,10 +20,16 @@ class MarketsBoardRepo(ctx: Context) {
 
     data class CurveData(val curve: MarketsFull.Curve, val history: MarketsFull.History, val fetchedMs: Long, val error: String?, val errorMs: Long)
     data class PolicyData(val policy: MarketsFull.Policy, val rates: List<MarketsFull.Rate>, val fetchedMs: Long, val error: String?, val errorMs: Long)
+    /** #2046 the sector rows with the time of their answer and its last error. */
+    data class SectorData(val rows: List<MarketsFull.Sector>, val fetchedMs: Long, val error: String?)
+
     data class Data(
         val quotes: Map<String, MarketsFull.Quote>,
         val curves: List<CurveData>,
         val policies: List<PolicyData>,
+        /** #2046 the intraday closes of each symbol (the sparklines), from the same cached answer as its quote. */
+        val series: Map<String, List<Double>> = emptyMap(),
+        val sectors: SectorData? = null,
     )
 
     fun cached(key: String): Cached = Cached(
@@ -44,16 +50,48 @@ class MarketsBoardRepo(ctx: Context) {
         }
     }
 
+    /**
+     * #2046 the batched quote fetch: the declared symbols in chunks of at most [MarketsFull.Decl.batchMax], one request per
+     * chunk, only for a chunk with a symbol older than [maxAgeMs]. Each symbol's part of the answer is cached under its own
+     * key (the same key the one-symbol path uses), so a symbol the answer lacks keeps its last good quote and records why.
+     */
+    private fun fetchBatches(decl: MarketsFull.Decl, symbols: List<String>, maxAgeMs: Long, nowMs: Long) {
+        for (chunk in symbols.chunked(decl.batchMax)) {
+            val stale = chunk.any { s -> val c = cached("q:$s"); c.body == null || nowMs - c.fetchedMs !in 0 until maxAgeMs }
+            if (!stale) continue
+            val url = decl.batchEndpoint.replace("{symbols}", chunk.joinToString(",") { URLEncoder.encode(it, "UTF-8") })
+            val (body, err) = http(url)
+            val parts = MarketsFull.parseSpark(body)
+            val e = prefs.edit()
+            for (s in chunk) {
+                val b = parts[s]
+                if (b != null && MarketsFull.parseQuote(s, b).price != null) e.putString("q:$s.body", b).putLong("q:$s.ms", nowMs)
+                else e.putString("q:$s.err", err ?: "the batch answer carries no quote for $s").putLong("q:$s.err_ms", nowMs)
+            }
+            e.commit()
+        }
+    }
+
     /** Everything the board draws. [fetch] false = cache only (a test, or the screen is off). */
     fun load(decl: MarketsFull.Decl, nowMs: Long = System.currentTimeMillis(), fetch: Boolean = true): Data {
         val maxAge = decl.refreshMinutes * 60_000L
         val quotes = LinkedHashMap<String, MarketsFull.Quote>()
+        val series = LinkedHashMap<String, List<Double>>()
+        val batched = decl.batchEndpoint.isNotBlank()
+        if (batched && fetch) fetchBatches(decl, decl.instruments.map { it.symbol }.distinct(), maxAge, nowMs)
         for (i in decl.instruments) {
             val url = decl.quoteEndpoint.replace("{symbol}", URLEncoder.encode(i.symbol, "UTF-8"))
-            val c = get("q:${i.symbol}", url, maxAge, nowMs, fetch) { MarketsFull.parseQuote(i.symbol, it).price != null }
+            val c = get("q:${i.symbol}", url, maxAge, nowMs, fetch && !batched) { MarketsFull.parseQuote(i.symbol, it).price != null }
             val q = MarketsFull.parseQuote(i.symbol, c.body)
             val err = c.error?.takeIf { c.errorMs >= c.fetchedMs } ?: if (c.body == null) NOT_FETCHED else null
             quotes[i.symbol] = q.copy(fetchedMs = c.fetchedMs, error = err)
+            series[i.symbol] = MarketsFull.series(c.body)
+        }
+        val sectors = decl.layout?.takeIf { it.sectorsEndpoint.isNotBlank() && it.sectors.isNotEmpty() }?.let { l ->
+            val url = l.sectorsEndpoint.replace("{symbols}", l.sectors.joinToString(",") { URLEncoder.encode(it.symbol, "UTF-8") })
+            val c = get("sectors", url, maxAge, nowMs, fetch) { MarketsFull.parseSpark(it).isNotEmpty() }
+            SectorData(MarketsFull.sectors(l.sectors, c.body), c.fetchedMs,
+                c.error?.takeIf { c.errorMs >= c.fetchedMs } ?: if (c.body == null) NOT_FETCHED else null)
         }
         val today = LocalDate.now()
         val curves = decl.curves.map { cv ->
@@ -77,7 +115,7 @@ class MarketsBoardRepo(ctx: Context) {
             val c = get("p:${p.id}", p.endpoint, maxAge, nowMs, fetch) { rates(it).isNotEmpty() }
             PolicyData(p, rates(c.body), c.fetchedMs, c.error?.takeIf { c.errorMs >= c.fetchedMs }, c.errorMs)
         }
-        return Data(quotes, curves, policies)
+        return Data(quotes, curves, policies, series, sectors)
     }
 
     companion object {
