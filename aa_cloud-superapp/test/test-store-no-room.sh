@@ -89,7 +89,8 @@ print("== T2: the validator sees each regression (mutation) ==")
 MUTANTS = [
     ("the bound is the fixed max again", "cache", "(free + cached - reserve).coerceIn(min, maxOf(min, max))", "max"),
     ("eviction takes pending entries", "cache", ".filter { it.second >= 0 }", ""),
-    ("eviction takes partials", "cache", "!it.partial && it.record != null", "it.record != null"),
+    # #2038 D made `!it.partial && it.record != null` appear in three more cache sweeps: the mutant aims at evict's own order line
+    ("eviction takes partials", "cache", "val order = all.filter { !it.partial && it.record != null }", "val order = all.filter { it.record != null }"),
     ("room goes back to the 1073 MB bound", "stages", "var room: (Context) -> Long = { c -> ApkCache.room(c) }",
      "var room: (Context) -> Long = { c -> com.diegonmarcos.superapp.updater.BuildConfig.APK_CACHE_MAX_BYTES - ApkCache.totalBytes(c) }"),
     ("no rounds: what does not fit just fails", "auto", "                    s.phase = DOWNLOAD\n", ""),
