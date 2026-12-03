@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- #2030 Configs > Cache & Data: Chat's own section (ChatCacheDetails) -->
+    <string name="cache_detail_media_title">Cachés de medios</string>
+    <string name="cache_detail_media_note">Archivos e imágenes abiertos en Chat, por servidor, y archivos preparados para compartir. Se vuelven a descargar del servidor al abrirlos de nuevo.</string>
+    <string name="cache_detail_server_files">Archivos</string>
+    <string name="cache_detail_images">Imágenes (expo-image)</string>
+    <string name="cache_detail_share">Archivos para compartir</string>
+</resources>

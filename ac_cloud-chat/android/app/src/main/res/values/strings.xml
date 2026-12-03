@@ -22,4 +22,10 @@
     <string name="vendor_description">Name of the EMM vendor or company deploying the app. Used in help text when prompting for passcodes so users are aware why the app is being protected.</string>
     <string name="inAppSessionAuth_title">In-App Session Auth</string>
     <string name="inAppSessionAuth_description">Instead of default flow from the mobile browser, enforce SSO with the WebView.</string>
+    <!-- #2030 Configs > Cache & Data: Chat's own section (ChatCacheDetails) -->
+    <string name="cache_detail_media_title">Media caches</string>
+    <string name="cache_detail_media_note">Files and images opened in Chat, per server, and files staged for sharing. Refetched from the server when opened again.</string>
+    <string name="cache_detail_server_files">Files</string>
+    <string name="cache_detail_images">Images (expo-image)</string>
+    <string name="cache_detail_share">Share staging</string>
 </resources>

@@ -173,6 +173,137 @@
       "credits": "Upstream: Mattermost Mobile (github.com/mattermost/mattermost-mobile), Apache-2.0, by Mattermost Inc. The fleet build adds the fleet's sign-in, update, crash and configs libraries; upstream authors keep their copyright."
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "server-files",
+        "label": "Server files",
+        "path": "cache/*/Files",
+        "what": "Files, images and videos of messages opened or downloaded, one folder per server (cacheDirectory/<server>/Files, app/utils/file getLocalFilePathFromFile).",
+        "refetch_cost": "One download per file from its server at next open.",
+        "invalidation": "Removed with the server's sign-out (deleteFileCache); Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "image-cache",
+        "label": "Image cache (expo-image)",
+        "path": "cache/image_manager_disk_cache",
+        "what": "Avatars, emoji and image previews kept by expo-image (Glide's disk cache).",
+        "refetch_cost": "One small download per image.",
+        "invalidation": "Glide's own size limit; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "share-temp",
+        "label": "Share staging",
+        "path": "cache/mmShare",
+        "what": "Files shared into Chat from other apps, copied before upload, and their video thumbnails (rnshare/rnutils RealPathUtil).",
+        "refetch_cost": "None: shared again by the user.",
+        "invalidation": "Deleted at each app start (MainApplication) and after the share; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "logs",
+        "label": "Logs",
+        "path": "cache/logs",
+        "what": "Chat's own log files (TurboLog), attached to a problem report.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Rolled by TurboLog; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "app-database",
+        "label": "App database",
+        "path": "files/app.db*",
+        "what": "The app-wide database: servers, global settings and the active server (WatermelonDB, DatabaseHelper app.db).",
+        "refetch_cost": "Not refetchable: every server must be added and signed in again.",
+        "invalidation": "Kept; rows removed when a server is removed.",
+        "survives_update": true
+      },
+      {
+        "id": "server-databases",
+        "label": "Server databases",
+        "path": "files/databases",
+        "what": "One database per server: channels, posts, users, drafts and preferences synced for offline reading (WatermelonDB).",
+        "refetch_cost": "A full sync of each server again; unsent drafts are lost.",
+        "invalidation": "Synced on every connect; removed with the server.",
+        "survives_update": true
+      },
+      {
+        "id": "keychain",
+        "label": "Sign-in tokens (DataStore)",
+        "path": "files/datastore",
+        "what": "Each server's session token, encrypted by the Android keystore and kept in a Preferences DataStore (react-native-keychain 10).",
+        "refetch_cost": "A sign-in again on each server.",
+        "invalidation": "Removed on sign-out.",
+        "survives_update": true
+      },
+      {
+        "id": "chat-setup",
+        "label": "Fleet setup",
+        "path": "shared_prefs/chat_setup.xml",
+        "what": "The fleet first-run setup answers of this app (FleetSetupModule).",
+        "refetch_cost": "The setup asked again.",
+        "invalidation": "Replaced when the setup is run again.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [

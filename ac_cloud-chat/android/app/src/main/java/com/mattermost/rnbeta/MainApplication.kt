@@ -70,6 +70,8 @@ class MainApplication : NavigationApplication(), INotificationsApplication {
         TurboLog.configure(options = ConfigureOptions(logsDirectory = applicationContext.cacheDir.absolutePath + "/logs", logPrefix = applicationContext.packageName))
 
         TurboLog.i("ReactNative", "Cleaning temp cache " + tempFolder.absolutePath)
+        // #2030 Configs > Cache & Data: the media caches as a section of their own (read only when the page measures)
+        runCatching { ChatCacheDetails.register(this) }
 
         // Tells React Native to use our RCTOkHttpClientFactory which builds an OKHttpClient
         // with a cookie jar defined in APIClientModule and an interceptor to intercept all
