@@ -114,9 +114,18 @@ class WeatherFirstBlock2046Test : KitPageHarness() {
             }
         }
         compose.waitForIdle()
-        val nodes = compose.onAllNodesWithTag(BadgeCardTags.card(id), useUnmergedTree = true).fetchSemanticsNodes()
-        assertEquals("one Weather card on Persistents and one on the board", 2, nodes.size)
-        return signature(nodes[0]) to signature(nodes[1])
+        fun pair(): Pair<List<String>, List<String>> {
+            val nodes = compose.onAllNodesWithTag(BadgeCardTags.card(id), useUnmergedTree = true).fetchSemanticsNodes()
+            assertEquals("one Weather card on Persistents and one on the board", 2, nodes.size)
+            return signature(nodes[0]) to signature(nodes[1])
+        }
+        // the card's day timelines load their forecast off the main thread, each instance on its own: compare once both
+        // have settled (the same model then draws the same card), never a half-loaded one against a loaded one
+        if (!mutate) runCatching {
+            compose.waitUntil(15_000) { pair().let { (a, b) -> a.none { "loading" in it } && b.none { "loading" in it } } }
+        }
+        compose.waitForIdle()
+        return pair()
     }
 
     @Test fun `W1 the first block is the persistent Weather card itself`() {
