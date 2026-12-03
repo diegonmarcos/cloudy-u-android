@@ -1131,6 +1131,164 @@
       ]
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "power-store",
+        "label": "Server switches",
+        "path": "external_files/power.json",
+        "what": "The server, keep-alive, per-service, door and site switches, read by the native server and the keep-alive glue (build.json::power.store, PowerState).",
+        "refetch_cost": "Not refetchable: the switches go back to their declared defaults.",
+        "invalidation": "Replaced at each switch change.",
+        "survives_update": true
+      },
+      {
+        "id": "repos-store",
+        "label": "Repos state",
+        "path": "external_files/repos.json",
+        "what": "The served repositories' state (build.json repos store, server/src/repos.rs).",
+        "refetch_cost": "Rebuilt from the declared sources.",
+        "invalidation": "Replaced when a repo is added, removed or refreshed.",
+        "survives_update": true
+      },
+      {
+        "id": "auth-store",
+        "label": "API access settings",
+        "path": "external_files/auth.json",
+        "what": "Who may call the server's API beside the mesh peers (server/src/auth.rs, next to the power store).",
+        "refetch_cost": "Not refetchable: the user's choices.",
+        "invalidation": "Replaced at each change.",
+        "survives_update": true
+      },
+      {
+        "id": "authorized-keys",
+        "label": "Extra SSH keys",
+        "path": "external_files/authorized_keys",
+        "what": "Optional public keys added to the SSH door's baked key list (server/src/sshd.rs, next to the power store).",
+        "refetch_cost": "Not refetchable: copied by the user.",
+        "invalidation": "Kept until removed by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "jump-helpers",
+        "label": "Jump-host helpers",
+        "path": "files/bin",
+        "what": "The fleet-nix, fleet-termux, fleet-adb and fleet-ipc helpers for a shell of this app, rendered from build.json::ssh_doors (core jump::install).",
+        "refetch_cost": "Written again at the next server start (no network).",
+        "invalidation": "Rewritten at each server start.",
+        "survives_update": false
+      },
+      {
+        "id": "keepalive-reason",
+        "label": "Keep-alive reason",
+        "path": "files/keepalive-reason.txt",
+        "what": "Why the keep-alive service last started or stopped (KeepAliveFlow).",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Replaced at each keep-alive change.",
+        "survives_update": true
+      },
+      {
+        "id": "home-export",
+        "label": "Home page exports",
+        "path": "cache/cloud-c3-webserver-home-*",
+        "what": "Markdown exports of the home page handed to the share sheet (HomePage shareMarkdown).",
+        "refetch_cost": "None: exported again.",
+        "invalidation": "Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-token",
+        "label": "Fleet token",
+        "path": "shared_prefs/fleet_token_vault.xml",
+        "what": "The fleet API token, encrypted with the Android keystore key c3-fleet-token (FleetTokenAndroid, build.json fleet_token.store).",
+        "refetch_cost": "Provisioned again from the fleet.",
+        "invalidation": "Replaced when the token is rotated.",
+        "survives_update": true
+      },
+      {
+        "id": "link-choices",
+        "label": "Link choices",
+        "path": "shared_prefs/c3_links.xml",
+        "what": "The app chosen to open each kind of link (ui/Links).",
+        "refetch_cost": "Not refetchable: asked again.",
+        "invalidation": "Updated as choices change.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      },
+      {
+        "id": "webview",
+        "label": "WebView profile",
+        "path": "app_webview",
+        "what": "The WebView profile of this app's web pages: site storage (localStorage, IndexedDB), cookies and service workers (libs:web-core).",
+        "refetch_cost": "Site data is lost; pages load again from the network.",
+        "invalidation": "WebView's own rules; Cache & Data > Site storage clears one origin.",
+        "survives_update": true
+      },
+      {
+        "id": "webview-http-cache",
+        "label": "WebView HTTP cache",
+        "path": "cache/WebView",
+        "what": "Chromium's HTTP cache of this app's web pages.",
+        "refetch_cost": "Each resource again at its next load.",
+        "invalidation": "WebView's own size limit; Android may purge it.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [
