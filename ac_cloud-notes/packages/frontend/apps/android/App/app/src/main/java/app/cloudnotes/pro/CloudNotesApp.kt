@@ -21,6 +21,8 @@ class CloudNotesApp : Application() {
     override fun onCreate() {
         super.onCreate()
         LifecycleProbe.install(this)
+        // #2030 Configs > Cache & Data: the workspaces as a section of their own (read only when the page measures)
+        runCatching { app.cloudnotes.pro.configs.NotesCacheDetails.register(this) }
         startWebView()
         _context = applicationContext
         // DE-CLOUDED (#469): Firebase/Crashlytics removed — this is a local-first
