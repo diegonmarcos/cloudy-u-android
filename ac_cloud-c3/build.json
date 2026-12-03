@@ -1864,6 +1864,254 @@
       ]
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "cloud-data",
+        "label": "Cloud data cache",
+        "path": "cache/cloud_data_consolidated.json",
+        "what": "The last good copy of the consolidated fleet data the C3 pages draw (CloudData: live first, then this copy).",
+        "refetch_cost": "One request to the fleet at next open.",
+        "invalidation": "Replaced at each successful refresh; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "ntfy-topics",
+        "label": "ntfy topics cache",
+        "path": "cache/ntfy_topics.json",
+        "what": "The last good list of ntfy topics (CloudData).",
+        "refetch_cost": "One request to the fleet.",
+        "invalidation": "Replaced at each successful refresh; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "private-data",
+        "label": "Private data cache",
+        "path": "files/private",
+        "what": "The last good copy of each private identity source read from GitHub with the user's token (PrivateData, one JSON per source).",
+        "refetch_cost": "One GitHub request per source (needs the token).",
+        "invalidation": "Replaced at each successful read.",
+        "survives_update": true
+      },
+      {
+        "id": "private-side-loaded",
+        "label": "Private data (side-loaded)",
+        "path": "external_files/private",
+        "what": "Private identity files copied onto the phone by hand, read before the cache (PrivateData sideFile).",
+        "refetch_cost": "Not refetchable here: copied by the user.",
+        "invalidation": "Kept until removed by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "private-token",
+        "label": "Private data token",
+        "path": "shared_prefs/c3_private*",
+        "what": "The GitHub token for the private sources, encrypted (SafeEncryptedPrefs c3_private).",
+        "refetch_cost": "The token entered again.",
+        "invalidation": "Replaced when the token changes.",
+        "survives_update": true
+      },
+      {
+        "id": "github-feed",
+        "label": "GitHub feed cache",
+        "path": "shared_prefs/gh_feed_cache.xml",
+        "what": "The last GitHub activity feed shown on the C3 pages (GitHubFeed).",
+        "refetch_cost": "One GitHub API request.",
+        "invalidation": "Replaced at each refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "gitea-feed",
+        "label": "Gitea feed cache",
+        "path": "shared_prefs/gitea_feed_cache.xml",
+        "what": "The last Gitea activity feed (GiteaFeed).",
+        "refetch_cost": "One request to the fleet's Gitea.",
+        "invalidation": "Replaced at each refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "net-viewer",
+        "label": "Network viewer settings",
+        "path": "shared_prefs/c3_net_viewer.xml",
+        "what": "The network viewer's choices (NetViewerFragment c3_net_viewer).",
+        "refetch_cost": "Not refetchable: the user's choices.",
+        "invalidation": "Updated as they change.",
+        "survives_update": true
+      },
+      {
+        "id": "routes-table",
+        "label": "Routes table settings",
+        "path": "shared_prefs/c3_routes_table.xml",
+        "what": "The routes table's choices (RoutesTable c3_routes_table).",
+        "refetch_cost": "Not refetchable: the user's choices.",
+        "invalidation": "Updated as they change.",
+        "survives_update": true
+      },
+      {
+        "id": "vpn-console",
+        "label": "VPN console baseline",
+        "path": "shared_prefs/vpn_console.xml",
+        "what": "The VPN console's saved baseline (VpnPages).",
+        "refetch_cost": "Measured again.",
+        "invalidation": "Replaced at each new baseline.",
+        "survives_update": true
+      },
+      {
+        "id": "stack-filters",
+        "label": "Stack filters",
+        "path": "shared_prefs/stack_filters.xml",
+        "what": "The filters chosen on the stack pages (StackFilters).",
+        "refetch_cost": "Not refetchable: the user's choices.",
+        "invalidation": "Updated as they change.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions",
+        "label": "Decision relay",
+        "path": "cache/decisions-*",
+        "what": "Requests and images queued for the fleet decision model (libs:decisions-link).",
+        "refetch_cost": "None: rebuilt at the next question.",
+        "invalidation": "Removed once answered; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions-pending",
+        "label": "Pending advice",
+        "path": "files/jev",
+        "what": "Advice questions waiting for an answer from the fleet decision model (libs:decisions-link).",
+        "refetch_cost": "None: asked again at the next use.",
+        "invalidation": "Each entry is removed once answered.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "apk-cache",
+        "label": "APK cache",
+        "path": "no_backup/updater/apk-cache",
+        "what": "Downloaded APKs of this app's self-update (libs:updater).",
+        "refetch_cost": "One APK download.",
+        "invalidation": "Superseded builds first, then the oldest (release.apk_cache).",
+        "survives_update": true
+      },
+      {
+        "id": "install-sessions",
+        "label": "Install session log",
+        "path": "files/install-sessions.log",
+        "what": "The log of this app's update install sessions (libs:updater InstallDiagnostics).",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Rolled by the writer.",
+        "survives_update": true
+      },
+      {
+        "id": "shell-stage",
+        "label": "Shell install staging",
+        "path": "external_files/shell-stage",
+        "what": "An APK staged for a shell install (libs:updater InstallChannel).",
+        "refetch_cost": "One APK download.",
+        "invalidation": "Replaced at the next staged install.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-sessions",
+        "label": "AI chat sessions",
+        "path": "files/ai-sessions.json",
+        "what": "The AI chat history of this app (libs:ai).",
+        "refetch_cost": "Not refetchable: the conversation history.",
+        "invalidation": "Kept until a session is deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-images",
+        "label": "AI images",
+        "path": "files/ai-images",
+        "what": "Images attached to or produced in AI chats (libs:ai AiImageStore).",
+        "refetch_cost": "Not refetchable: the user's attachments.",
+        "invalidation": "Removed with their session.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-attachments",
+        "label": "AI attachment staging",
+        "path": "cache/ai-attach",
+        "what": "Attachments staged while they are sent to a model (libs:ai).",
+        "refetch_cost": "None: picked again by the user.",
+        "invalidation": "Overwritten per message; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-pictures",
+        "label": "AI camera pictures",
+        "path": "external_files/Pictures",
+        "what": "Photos taken from the AI chat's camera button (libs:ai).",
+        "refetch_cost": "Not refetchable: taken on this phone.",
+        "invalidation": "Kept until deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "model-catalogue",
+        "label": "Model catalogue",
+        "path": "files/model-catalogue",
+        "what": "The AI model catalogue fetched from the gateway, kept for offline use (libs:ai, libs:model-catalogue).",
+        "refetch_cost": "One small request.",
+        "invalidation": "Replaced when its time to live runs out.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [
