@@ -431,7 +431,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-2.5-flash",
-        "pricing_as_of": "2026-12-02",
+        "pricing_as_of": "2026-12-03",
         "models": [
           {
             "id": "meta-llama/llama-3.1-8b-instruct",
@@ -474,11 +474,10 @@
             "trained_for": [
               "academia",
               "marketing",
-              "roleplay",
-              "translation"
+              "roleplay"
             ],
-            "prompt": 0.0765,
-            "completion": 0.255,
+            "prompt": 0.09,
+            "completion": 0.3,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
@@ -576,8 +575,8 @@
               "technology",
               "translation"
             ],
-            "prompt": 0.0456,
-            "completion": 0.27,
+            "prompt": 0.13,
+            "completion": 0.23,
             "note": "Ranked in all twelve categories at the second-lowest price here."
           },
           {
@@ -630,7 +629,7 @@
             "id": "moonshotai/kimi-k2-0905",
             "name": "Kimi K2 0905",
             "open": true,
-            "quant": ["fp8"],
+            "quant": [],
             "prompt": 0.6,
             "completion": 2.5,
             "note": "Priciest open row; a single fp8 endpoint, aimed at long-context rewriting."
@@ -646,7 +645,7 @@
           {
             "id": "openai/gpt-4.1-mini",
             "name": "GPT-4.1 mini",
-            "trained_for": [],
+            "trained_for": ["translation"],
             "prompt": 0.4,
             "completion": 1.6,
             "note": "Translation-ranked and closed-weight; steady, conservative English grammar fixes."
