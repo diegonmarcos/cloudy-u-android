@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         FleetChrome.apply(this)
+        // #2030 Configs > Cache & Data: the boards and paintings as a section of their own (read only when the page measures)
+        runCatching { com.diegonmarcos.cloudcanvas.configs.CanvasCacheDetails.register(this) }
         // Configs > AI: an own tab of the fleet Configs strip, after General
         FleetConfigsExtensions.register(FleetConfigsTab("ai", "AI", "auto_awesome") { AiConfigsPage() })
         val start = CanvasStart.from(intent)

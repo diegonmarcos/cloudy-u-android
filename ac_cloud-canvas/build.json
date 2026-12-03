@@ -417,6 +417,182 @@
       "credits": "Sampled instruments: Salamander Grand Piano V3 by Alexander Holm, licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/), from https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html (archive.org/details/SalamanderGrandPianoV3), a subset (every 3 semitones, velocity layers 4, 9 and 14 of 16) mixed to mono, shortened and encoded as Ogg Vorbis. MuldjordKit by Lars Muldjord (drumgizmo.org), FreePats stereo edition by Roberto (FreePats project), licensed CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), from https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html, three velocity layers of nine kit pieces mixed to mono, shortened and encoded as Ogg Vorbis. Board: Quickdraw (https://github.com/quickdrawjs/quickdraw, @quickdrawjs/core 0.3.0), MIT licence, Copyright (c) 2026 Quickdraw contributors, with the Libre Baskerville font (SIL OFL 1.1). The fleet's tldraw build was the first choice but tldraw 5 does not render without a licence key, so it is not shipped. Painter: three.js r128 (https://threejs.org, three@0.128.0, with its OrbitControls), MIT licence, Copyright (c) 2010-2021 three.js authors; the Inter typeface, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter, @fontsource/inter 5.3.0), SIL OFL 1.1. Play's SoundFont engine (#1809): FluidSynth 2.5.1 (https://www.fluidsynth.org), LGPL-2.1-or-later, dynamically linked from its official Android build with GLib and libsndfile (LGPL-2.1-or-later), PCRE, FLAC, Ogg, Vorbis and Opus (BSD-3-Clause); Oboe 1.9.0 (Apache-2.0, The Android Open Source Project); the SoundFont bank GeneralUser GS v2.0.3 by S. Christian Collins (https://www.schristiancollins.com), GeneralUser GS License v2.0. The Classic engine keeps the sampled instruments above."
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-sessions",
+        "label": "AI chat sessions",
+        "path": "files/ai-sessions.json",
+        "what": "The AI chat history of this app (libs:ai).",
+        "refetch_cost": "Not refetchable: the conversation history.",
+        "invalidation": "Kept until a session is deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-images",
+        "label": "AI images",
+        "path": "files/ai-images",
+        "what": "Images attached to or produced in AI chats (libs:ai AiImageStore).",
+        "refetch_cost": "Not refetchable: the user's attachments.",
+        "invalidation": "Removed with their session.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-attachments",
+        "label": "AI attachment staging",
+        "path": "cache/ai-attach",
+        "what": "Attachments staged while they are sent to a model (libs:ai).",
+        "refetch_cost": "None: picked again by the user.",
+        "invalidation": "Overwritten per message; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-pictures",
+        "label": "AI camera pictures",
+        "path": "external_files/Pictures",
+        "what": "Photos taken from the AI chat's camera button (libs:ai).",
+        "refetch_cost": "Not refetchable: taken on this phone.",
+        "invalidation": "Kept until deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "model-catalogue",
+        "label": "Model catalogue",
+        "path": "files/model-catalogue",
+        "what": "The AI model catalogue fetched from the gateway, kept for offline use (libs:ai, libs:model-catalogue).",
+        "refetch_cost": "One small request.",
+        "invalidation": "Replaced when its time to live runs out.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions",
+        "label": "Decision relay",
+        "path": "cache/decisions-*",
+        "what": "Requests and images queued for the fleet decision model (libs:decisions-link).",
+        "refetch_cost": "None: rebuilt at the next question.",
+        "invalidation": "Removed once answered; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions-pending",
+        "label": "Pending advice",
+        "path": "files/jev",
+        "what": "Advice questions waiting for an answer from the fleet decision model (libs:decisions-link).",
+        "refetch_cost": "None: asked again at the next use.",
+        "invalidation": "Each entry is removed once answered.",
+        "survives_update": true
+      },
+      {
+        "id": "webview",
+        "label": "WebView profile",
+        "path": "app_webview",
+        "what": "The WebView profile of this app's web pages: site storage (localStorage, IndexedDB), cookies and service workers (libs:web-core).",
+        "refetch_cost": "Site data is lost; pages load again from the network.",
+        "invalidation": "WebView's own rules; Cache & Data > Site storage clears one origin.",
+        "survives_update": true
+      },
+      {
+        "id": "webview-http-cache",
+        "label": "WebView HTTP cache",
+        "path": "cache/WebView",
+        "what": "Chromium's HTTP cache of this app's web pages.",
+        "refetch_cost": "Each resource again at its next load.",
+        "invalidation": "WebView's own size limit; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "canvas-share",
+        "label": "Canvas share staging",
+        "path": "cache/share",
+        "what": "Images staged to be shared from a canvas (libs:canvas-core).",
+        "refetch_cost": "None: exported again.",
+        "invalidation": "Overwritten per share; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "boards",
+        "label": "Boards",
+        "path": "files/boards",
+        "what": "The drawing boards and their index (libs:canvas-draw BoardStore).",
+        "refetch_cost": "Not refetchable: the user's drawings.",
+        "invalidation": "Kept until a board is deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "paintings",
+        "label": "Paintings",
+        "path": "files/painter",
+        "what": "The paintings (libs:canvas-painter PainterStore).",
+        "refetch_cost": "Not refetchable: the user's paintings.",
+        "invalidation": "Kept until deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "audio-latency",
+        "label": "Audio latency",
+        "path": "files/audio-latency.txt",
+        "what": "The measured audio output latency (libs:canvas-play AudioOut).",
+        "refetch_cost": "Measured again.",
+        "invalidation": "Replaced at each measurement.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [
