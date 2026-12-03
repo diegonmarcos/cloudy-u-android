@@ -19,6 +19,8 @@ class MainActivity : ComponentActivity(), PermsHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         FleetChrome.apply(this)
+        // #2030 Configs > Cache & Data: the sheets, recordings and photos as a section of their own (read only when the page measures)
+        runCatching { com.diegonmarcos.cloudcalc.configs.CalcCacheDetails.register(this) }
         val api = CalcClient(applicationContext)
         state = CalcState(getSharedPreferences(PREFS, Context.MODE_PRIVATE))
         // #1987 the Clock pages Calc no longer shows open in Cloud Tasks
