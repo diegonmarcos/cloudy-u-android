@@ -594,6 +594,155 @@
       ]
     }
   },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "results",
+        "label": "Search results cache",
+        "path": "files/results",
+        "what": "Answers of the knowledge-graph search engines, kept for offline reading (SearchEngine Cache).",
+        "refetch_cost": "One search request per query and engine.",
+        "invalidation": "Entries expire by the declared time to live.",
+        "survives_update": true
+      },
+      {
+        "id": "webview",
+        "label": "App pages (WebView)",
+        "path": "app_webview",
+        "what": "The WebView profile of this app's pages: site storage (localStorage, IndexedDB), cookies and service workers.",
+        "refetch_cost": "Pages load again; settings kept only in the page are lost.",
+        "invalidation": "WebView's own rules; Cache & Data > Site storage clears one origin.",
+        "survives_update": true
+      },
+      {
+        "id": "webview-http-cache",
+        "label": "WebView HTTP cache",
+        "path": "cache/WebView",
+        "what": "Chromium's HTTP cache of this app's pages.",
+        "refetch_cost": "Each resource again at its next load.",
+        "invalidation": "WebView's own size limit; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-sessions",
+        "label": "AI chat sessions",
+        "path": "files/ai-sessions.json",
+        "what": "The AI chat history of this app (libs:ai).",
+        "refetch_cost": "Not refetchable: the conversation history.",
+        "invalidation": "Kept until a session is deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-images",
+        "label": "AI images",
+        "path": "files/ai-images",
+        "what": "Images attached to or produced in AI chats (libs:ai AiImageStore).",
+        "refetch_cost": "Not refetchable: the user's attachments.",
+        "invalidation": "Removed with their session.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-attachments",
+        "label": "AI attachment staging",
+        "path": "cache/ai-attach",
+        "what": "Attachments staged while they are sent to a model (libs:ai).",
+        "refetch_cost": "None: picked again by the user.",
+        "invalidation": "Overwritten per message; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "ai-pictures",
+        "label": "AI camera pictures",
+        "path": "external_files/Pictures",
+        "what": "Photos taken from the AI chat's camera button (libs:ai).",
+        "refetch_cost": "Not refetchable: taken on this phone.",
+        "invalidation": "Kept until deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "model-catalogue",
+        "label": "Model catalogue",
+        "path": "files/model-catalogue",
+        "what": "The AI model catalogue fetched from the gateway, kept for offline use (libs:ai, libs:model-catalogue).",
+        "refetch_cost": "One small request.",
+        "invalidation": "Replaced when its time to live runs out.",
+        "survives_update": true
+      },
+      {
+        "id": "git-scratch",
+        "label": "Git scratch",
+        "path": "cache/git-scratch",
+        "what": "Working files of a git sync in progress (libs:git-sync).",
+        "refetch_cost": "None: rebuilt at the next sync.",
+        "invalidation": "Deleted after the sync; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "git-sync",
+        "label": "Git sync state",
+        "path": "files/git-sync",
+        "what": "The repositories git sync keeps and their known hosts (libs:git-sync).",
+        "refetch_cost": "Repositories cloned again.",
+        "invalidation": "Kept until a repository is removed.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      }
+    ]
+  },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [],
