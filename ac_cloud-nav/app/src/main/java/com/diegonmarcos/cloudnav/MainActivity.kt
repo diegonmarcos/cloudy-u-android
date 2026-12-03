@@ -68,6 +68,8 @@ class MainActivity : AppCompatActivity() {
         FleetChrome.apply(this)
         // #1728 the X-Ray App > Performance benchmarks of this app
         runCatching { NavBenchmarks.register() }
+        // #2030 Configs > Cache & Data: the map tiles as a section of their own (read only when the page measures)
+        runCatching { com.diegonmarcos.cloudnav.configs.NavCacheDetails.register(this) }
 
         // Schedule the periodic GHCR self-update check (data-driven cadence).
         // The Update tab in Configs offers a manual check-now button.
