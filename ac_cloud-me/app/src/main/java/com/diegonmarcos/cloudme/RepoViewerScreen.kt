@@ -1,10 +1,12 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.cloudlib.web.CloudWeb
+import com.diegonmarcos.cloudlib.web.CloudWebClient
+import com.diegonmarcos.cloudlib.web.WebProfile
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -210,12 +212,12 @@ private fun HtmlView(html: String, ref: RepoViews.Ref, modifier: Modifier) {
         modifier = Modifier.fillMaxSize().testTag(RepoViewerTags.HTML),
         update = { com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(it, collapse) },
         factory = { c ->
-            WebView(c).apply {
-                settings.javaScriptEnabled = false
-                settings.allowFileAccess = false
-                settings.allowContentAccess = false
+            // #1371 built by libs:web-core: a README is foreign markup, so UNTRUSTED_HTML (no JS, no storage, no file or content access,
+            // never mixed content); its images are part of the README and load as they always did (the remote-image gate is lifted)
+            CloudWeb.create(c, WebProfile.UNTRUSTED_HTML).apply {
+                CloudWeb.remoteImages(this, true)
                 setBackgroundColor(0xFFFFFFFF.toInt())
-                webViewClient = object : WebViewClient() {
+                webViewClient = object : CloudWebClient(WebProfile.UNTRUSTED_HTML) {
                     override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
                         // the README never navigates in place: a web link opens in the browser, any other scheme in its app (never loaded here)
                         request?.url?.toString()?.let { if (it.startsWith("http")) open(ctx, it) else ExternalLinks.override(null, it, launch = ExternalLinks.starter(ctx)) { u -> noApp = u } }

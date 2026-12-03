@@ -60,7 +60,8 @@ for f in sorted(glob.glob(os.path.join(app, "app/src/main/res/values*/strings.xm
     names = {e.get("name") for e in ET.parse(f).getroot()}
     for s in new:
         if s not in names: print("V5\t%s lacks %s" % (os.path.relpath(f, app), s))
-if "settings.javaScriptEnabled = false" not in V or "loadDataWithBaseURL(ref.baseUrl()" not in V: print("V6\tREADME.html is not a JS-off WebView loaded with a base URL")
+# JavaScript off: libs:web-core's UNTRUSTED_HTML profile (javaScript = false) builds it, and nothing turns JS back on (#1371 webview guard)
+if "CloudWeb.create(c, WebProfile.UNTRUSTED_HTML)" not in V or "loadDataWithBaseURL(ref.baseUrl()" not in V or re.search(r"javaScriptEnabled\s*=\s*true|sandboxedJs\(", V): print("V6\tREADME.html is not a JS-off WebView loaded with a base URL")
 PY
 }
 out=$(check "$APP" x); if [ -z "$out" ]; then ok "V1-V6 views declared, GH page kept, derived, wired, translated"; else bad "$out"; fi
@@ -83,5 +84,6 @@ mut "the choice is not remembered" 'import sys;p=sys.argv[1]+"/app/src/main/java
 mut "the failure view loses Retry" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViewerScreen.kt";s=open(p,encoding="utf-8").read().replace("repo_view_retry","repo_view_x");open(p,"w",encoding="utf-8").write(s)'
 mut "the lib module is unlinked" 'import sys;p=sys.argv[1]+"/build.json";s=open(p,encoding="utf-8").read().replace("\"libs:json-canvas\"","\"libs:other\"");open(p,"w",encoding="utf-8").write(s)'
 mut "a Spanish string is missing" 'import sys;p=sys.argv[1]+"/app/src/main/res/values-es/strings.xml";s=open(p,encoding="utf-8").read().replace("name=\"canvas_fit\"","name=\"canvas_fitx\"");open(p,"w",encoding="utf-8").write(s)'
-mut "README.html enables JavaScript" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViewerScreen.kt";s=open(p,encoding="utf-8").read().replace("javaScriptEnabled = false","javaScriptEnabled = true");open(p,"w",encoding="utf-8").write(s)'
+mut "README.html is built with a JS profile" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViewerScreen.kt";s=open(p,encoding="utf-8").read().replace("CloudWeb.create(c, WebProfile.UNTRUSTED_HTML)","CloudWeb.create(c, WebProfile.APP_PAGE)");open(p,"w",encoding="utf-8").write(s)'
+mut "README.html enables JavaScript" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViewerScreen.kt";s=open(p,encoding="utf-8").read().replace("CloudWeb.remoteImages(this, true)","CloudWeb.remoteImages(this, true); settings.javaScriptEnabled = true");open(p,"w",encoding="utf-8").write(s)'
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]
