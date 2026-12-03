@@ -11,7 +11,7 @@
     "ad_Hardtech-BioMed", "ad_Hardtech-CAD"
   ],
   "_doc_required": "Apps whose declaration is done: each must keep at least one store, and every folder its sources name must stay declared. An app joins when its declaration ships (#2030 part b, one app per ship in `order`). `order` names every fleet app: the #2029 migration order first, then the rest.",
-  "required": ["ac_cloud-store", "ac_cloud-browser", "ac_cloud-mail", "ac_cloud-gallery", "ac_cloud-nav", "ac_cloud-keyboard", "ac_cloud-tasks", "ac_cloud-calc", "ac_cloud-drive", "ac_cloud-myterminal", "ac_cloud-dialer", "ac_cloud-me", "ac_cloud-notes", "ac_cloud-account", "ac_cloud-vault", "ac_cloud-contacts", "ac_cloud-camera", "ac_cloud-news"],
+  "required": ["ac_cloud-store", "ac_cloud-browser", "ac_cloud-mail", "ac_cloud-gallery", "ac_cloud-nav", "ac_cloud-keyboard", "ac_cloud-tasks", "ac_cloud-calc", "ac_cloud-drive", "ac_cloud-myterminal", "ac_cloud-dialer", "ac_cloud-me", "ac_cloud-notes", "ac_cloud-account", "ac_cloud-vault", "ac_cloud-contacts", "ac_cloud-camera", "ac_cloud-news", "ac_cloud-search"],
   "_doc_known_stores": "Per app, the store ids its shell tester test/test-cache-stores-2030.sh requires by id (apps whose declaration is checked by a JVM test name theirs in that test).",
   "known_stores": {
     "ac_cloud-myterminal": ["ssh-key", "self-update-apk", "webview", "crashes", "telemetry"],
@@ -22,7 +22,8 @@
     "ac_cloud-vault": ["vault-database", "authenticator-database", "camera-temp"],
     "ac_cloud-contacts": ["social-contacts", "webview", "apk-cache"],
     "ac_cloud-camera": ["voice-models", "capture-temp", "scans"],
-    "ac_cloud-news": ["media", "events", "apify"]
+    "ac_cloud-news": ["media", "events", "apify"],
+    "ac_cloud-search": ["results", "chat-sessions", "agents"]
   },
   "path_roots": ["cache", "files", "no_backup", "databases", "shared_prefs", "app_webview", "external_cache", "external_files"],
   "lib_needles": {
