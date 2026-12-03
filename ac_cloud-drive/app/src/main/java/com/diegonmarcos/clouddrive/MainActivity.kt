@@ -158,6 +158,8 @@ class MainActivity : ComponentActivity(), DriveActions {
             }
         }
         guarded("DriveBenchmarks", optional = true) { com.diegonmarcos.clouddrive.manage.DriveBenchmarks.register() }
+        // #2030 Configs > Cache & Data: the sync state as a section of its own (read only when the page measures)
+        guarded("DriveCacheDetails", optional = true) { com.diegonmarcos.clouddrive.configs.DriveCacheDetails.register(this) }
         // #1693 the Cloud (Authelia) session is Cloud Account's: read over the fleet IPC, never earned here
         guarded("DriveSessionSource", optional = true) {
             com.diegonmarcos.clouddrive.sync.DriveSessionSource.install(this)
