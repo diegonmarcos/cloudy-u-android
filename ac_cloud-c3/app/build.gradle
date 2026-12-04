@@ -40,9 +40,10 @@ def fleetSourceTime = { ->
     } catch (ignored) { }
     return java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
 }()
+// #2049 counted in 1-second ticks (version-floor.json::rule.tick_seconds): two commits made in the same tick share a code.
 def codeFinal = { ->
     def base = java.time.LocalDateTime.of(2026, 1, 1, 0, 0)
-    long mins = java.time.Duration.between(base, fleetSourceTime).toMinutes()
+    long mins = Math.floorDiv(java.time.Duration.between(base, fleetSourceTime).getSeconds(), 1L)
     return (int) Math.max(3462240L, 3000000L + mins)
 }()
 // #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): versionName = "<declared MAJOR.MINOR>.<minute>", the minute

@@ -29,7 +29,7 @@ BARE_NAME_LINE = re.compile(r'(versionName\s+)([\w.]+\.version_name)\s*$', re.M)
 USES_NAME = re.compile(r'^\s*versionName\s+"?\$?\{?fleetVersionName\(', re.M)
 
 
-def block(floor):
+def block(floor, tick=60):
     return f'''// #1783 P5: deterministic version. The SOURCE commit time (FLEET_SOURCE_TIME 'yyyyMMdd.HHmmss' UTC, else COMMS_BUILD_TIMESTAMP,
 // else the HEAD commit's committer time, else the wall clock for a local build): the same commit always builds the same code,
 // floored at {floor} (1_cicd/src/data/version-floor.json, above every code published before) so an installed app is never offered a lower one.
@@ -48,9 +48,10 @@ def fleetSourceTime = {{ ->
     }} catch (ignored) {{ }}
     return java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
 }}()
+// #2049 counted in {tick}-second ticks (version-floor.json::rule.tick_seconds): two commits made in the same tick share a code.
 def codeFinal = {{ ->
     def base = java.time.LocalDateTime.of(2026, 1, 1, 0, 0)
-    long mins = java.time.Duration.between(base, fleetSourceTime).toMinutes()
+    long mins = Math.floorDiv(java.time.Duration.between(base, fleetSourceTime).getSeconds(), {tick}L)
     return (int) Math.max({floor}L, 3000000L + mins)
 }}()
 // #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): versionName = "<declared MAJOR.MINOR>.<minute>", the minute
@@ -61,6 +62,12 @@ def fleetVersionName = {{ declared ->
     return "${{m.group(1)}}.${{m.group(2) ?: '0'}}.${{codeFinal - 3000000}}"
 }}
 '''
+
+
+def tick_of(cfg):
+    """#2049 version-floor.json::rule.tick_seconds (60 when undeclared: the first rule's minute)."""
+    v = (cfg or {}).get("rule", {}).get("tick_seconds", 60)
+    return v if isinstance(v, int) and v > 0 else 60
 
 
 def code(root, f):
@@ -79,10 +86,10 @@ def named(t):
     return NAME_MARK in t and bool(USES_NAME.search(t))
 
 
-def upgrade(t, floor):
+def upgrade(t, floor, tick=60):
     """A migrated file brought to the current block (fleetVersionName) and its versionName line onto the rule."""
     assert CUR_BLOCK.search(t), "deterministic block not found"
-    t = CUR_BLOCK.sub(lambda m: block(floor), t, count=1)
+    t = CUR_BLOCK.sub(lambda m: block(floor, tick), t, count=1)
     t = NAME_LINE.sub(lambda m: '%s"${fleetVersionName(%s.version_name)} (sha-${shortSha})"' % (m.group(1), m.group(2)), t)
     return BARE_NAME_LINE.sub(lambda m: '%sfleetVersionName(%s)' % (m.group(1), m.group(2)), t)
 
@@ -92,7 +99,7 @@ def apply(root, files):
     for f in files:
         t = code(root, f)
         if migrated(t):
-            u = upgrade(t, cfg["floor"])
+            u = upgrade(t, cfg["floor"], tick_of(cfg))
             if u != t:
                 open(os.path.join(root, f), "w").write(u)
                 print("upgraded", f)
@@ -100,12 +107,12 @@ def apply(root, files):
                 print("already migrated", f)
         else:
             assert OLD_CODE.search(t), f"{f}: old codeFinal block not found"
-            t = OLD_CODE.sub(lambda m: block(cfg["floor"]), t, count=1)
+            t = OLD_CODE.sub(lambda m: block(cfg["floor"], tick_of(cfg)), t, count=1)
             n = t.count('def buildTimestamp = new java.text.SimpleDateFormat')
             t = re.sub(r"def buildTimestamp = new java\.text\.SimpleDateFormat\((.*?)\)\.with \{\n\s*setTimeZone\(.*?\)\n\s*format\(new java\.util\.Date\(\)\)\n\}",
                        lambda m: "def buildTimestamp = new java.text.SimpleDateFormat(%s).with {\n    setTimeZone(java.util.TimeZone.getTimeZone('UTC'))\n    format(java.util.Date.from(fleetSourceTime.toInstant(java.time.ZoneOffset.UTC)))\n}" % m.group(1), t, flags=re.S)
             t = t.replace('"${System.currentTimeMillis() - gradleScriptStartMs}L"', '"0L"')
-            t = upgrade(t, cfg["floor"])
+            t = upgrade(t, cfg["floor"], tick_of(cfg))
             open(os.path.join(root, f), "w").write(t)
             print("migrated", f)
         if f in cfg["pending"]:
@@ -146,7 +153,7 @@ def check(root):
             bad.append(f"{f}: BUILD_TIMESTAMP / STACK_GRADLE_CONFIG_MS still read the wall clock")
         if not named(t):
             bad.append(f"{f}: versionName is not on the #2049 fleet version rule (def fleetVersionName + versionName \"${{fleetVersionName(...)}}\"): cloud-android-versioncode-guard.py apply {f}")
-        elif block(floor) not in t:
+        elif block(floor, tick_of(cfg)) not in t:
             bad.append(f"{f}: the version block differs from the engine's (cloud-android-versioncode-guard.py apply {f})")
     tr = set(tracked(root))
     for f in pending:

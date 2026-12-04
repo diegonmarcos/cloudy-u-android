@@ -53,6 +53,10 @@ grep -q 'versionName "${fleetVersionName(buildJson.android.version_name)} (sha-$
 mk "$W/m6"; sed -i 's/versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"/versionName "${buildJson.android.version_name} (sha-${shortSha})"/' "$W/m6/b/app/build.gradle"; git -C "$W/m6" add -A; red "$W/m6" "M6 a versionName back on the static declared name (v0.1.0-dev forever)"
 mk "$W/m7"; sed -i 's/codeFinal - 3000000}"/codeFinal - 3000001}"/' "$W/m7/b/app/build.gradle"; git -C "$W/m7" add -A; red "$W/m7" "M7 a versionName patch that is not the minute versionCode counts"
 mk "$W/m8"; sed -i '/def fleetVersionName = {/,/^}$/d' "$W/m8/b/app/build.gradle"; git -C "$W/m8" add -A; red "$W/m8" "M8 the fleetVersionName rule removed"
+# #2049 follow-up: the block counts version-floor.json::rule.tick_seconds (1); a block left on the minute collides within a minute
+grep -q 'getSeconds(), 1L)' "$W/ok/b/app/build.gradle" && ok "apply renders the declared one-second tick" || fail "apply did not render the declared tick"
+mk "$W/m9"; sed -i 's/getSeconds(), 1L)/getSeconds(), 60L)/' "$W/m9/b/app/build.gradle"; git -C "$W/m9" add -A; red "$W/m9" "M9 a block counting minutes again (two commits of one minute share a code)"
+mk "$W/m10"; sed -i 's/Math.floorDiv(java.time.Duration.between(base, fleetSourceTime).getSeconds(), 1L)/java.time.Duration.between(base, fleetSourceTime).toMinutes()/' "$W/m10/b/app/build.gradle"; git -C "$W/m10" add -A; red "$W/m10" "M10 the old toMinutes() block"
 
 python3 "$G" --root "$ROOT" check >/dev/null && ok "the real tree is held" || fail "the real tree violates the version code guard"
 echo

@@ -7,7 +7,8 @@
 //     apply from: fleetVersionScript   (groovy)     apply(from = fleetVersionScript)   (kts)
 //     versionCode = fleetVersionCode               versionName = "$fleetVersionName (sha-...)"
 //
-// minute       = max(floor - 3000000, minutes from 2026-01-01T00:00Z to the SOURCE commit time: FLEET_SOURCE_TIME
+// minute       = max(floor - 3000000, ticks (version-floor.json::rule.tick_seconds, 1: one-second resolution, it was 60 and two
+//                commits of the same minute shared a code) from 2026-01-01T00:00Z to the SOURCE commit time: FLEET_SOURCE_TIME
 //                'yyyyMMdd.HHmmss' UTC, else COMMS_BUILD_TIMESTAMP, else the HEAD committer time, else the wall clock
 //                for a local build); floor = 1_cicd/src/data/version-floor.json::floor
 // versionCode  = base + minute; base = <app>/build.json::android.version_code_base (a fork whose published codes sat
@@ -46,8 +47,10 @@ def fleetTime = { ->
     } catch (ignored) { }
     return java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
 }()
+long fleetTickS = ((fleetCfg.rule?.tick_seconds ?: 60) as long)
+if (fleetTickS <= 0L) fleetTickS = 60L
 long fleetMinuteV = Math.max(((fleetCfg.floor as long) - 3000000L),
-    java.time.Duration.between(java.time.LocalDateTime.of(2026, 1, 1, 0, 0), fleetTime).toMinutes())
+    Math.floorDiv(java.time.Duration.between(java.time.LocalDateTime.of(2026, 1, 1, 0, 0), fleetTime).getSeconds(), fleetTickS))
 long fleetBase = (fleetAndroid.version_code_base ?: fleetCfg.rule.code_base) as long
 def fleetM = ((fleetAndroid.version_name ?: '') as String) =~ /^v?(\d+)(?:\.(\d+))?/
 if (!fleetM.find()) throw new GradleException("#2049 ${fleetApp}: android.version_name is not declared (semantic MAJOR.MINOR[.PATCH]): '${fleetAndroid.version_name}'")

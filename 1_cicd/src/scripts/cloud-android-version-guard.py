@@ -2,7 +2,8 @@
 """cloud-android-version-guard -- #2049: the APK about to be published carries the fleet version, and it goes UP.
 
 THE FLEET VERSION RULE (1_cicd/src/data/version-floor.json::rule), one for every app and fork:
-  minute       = max(floor - 3000000, minutes from 2026-01-01T00:00Z to the SOURCE commit time)
+  minute       = max(floor - 3000000, ticks from 2026-01-01T00:00Z to the SOURCE commit time); a tick is rule.tick_seconds
+                 (1: a commit time has one-second resolution; it was 60, and two commits of the same minute shared a code)
                  (FLEET_SOURCE_TIME 'yyyyMMdd.HHmmss' UTC, else COMMS_BUILD_TIMESTAMP, else the HEAD committer time)
   versionCode  = base + minute      base = build.json::android.version_code_base, else rule.code_base (3000000)
   versionName  = "<MAJOR>.<MINOR>.<minute>"  MAJOR.MINOR from build.json::android.version_name, then " (sha-<hex>)"
@@ -99,8 +100,15 @@ def source_time(root):
     return datetime.datetime.fromtimestamp(int(ct), datetime.timezone.utc).replace(tzinfo=None)
 
 
-def minute_of(t, floor):
-    return max(floor - 3000000, int((t - EPOCH).total_seconds() // 60))
+def tick_seconds(cfg):
+    """#2049 the rule's unit (rule.tick_seconds; 60 when undeclared, the first rule's minute)."""
+    v = (cfg or {}).get("rule", {}).get("tick_seconds", 60)
+    return int(v) if isinstance(v, int) and v > 0 else 60
+
+
+def minute_of(t, floor, tick=60):
+    """The rule's count (named minute for history) of [tick]-second units from 2026-01-01T00:00Z to [t], floored."""
+    return max(floor - 3000000, int((t - EPOCH).total_seconds() // tick))
 
 
 def declared(root, app):
@@ -176,7 +184,7 @@ def apk(root, app, tag, asset, apks):
         t, a = release_of(root, app)
         tag, asset = tag or t, asset or a
     name, base = declared(root, app)
-    minute = minute_of(source_time(root), cfg["floor"])
+    minute = minute_of(source_time(root), cfg["floor"], tick_seconds(cfg))
     want = expected(cfg, name, base, minute)
     pending = cfg["rule"].get("pending", {}).get(app)
     with tempfile.TemporaryDirectory() as w:

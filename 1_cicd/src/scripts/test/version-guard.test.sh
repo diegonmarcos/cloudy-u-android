@@ -70,6 +70,28 @@ ok(vg.judge(cfg, "ac_cloud-x", good, want, ("p", 3484474, "x"), True) == [], "th
 pend = next(iter(cfg["rule"]["pending"]))
 ok(vg.judge(cfg, pend, ("p", 5, "upstream 1.2"), (None, "undeclared"), ("p", 4, "x"), False) == [], "a pending app is held to goes-up only")
 red(("p", 3, "upstream 1.2"), (None, "undeclared"), ("p", 4, "x"), False, "M9 a pending app whose code goes down", app=pend)
+# #2049 follow-up: two commits made in the same MINUTE (Ship Cloud Me 47320615640: 5ad248429 and 200513228, both 10:56 UTC,
+# both versionCode 3485925, the second refused as "not greater than the published"). The rule counts rule.tick_seconds.
+D = vg.datetime.datetime
+tick = vg.tick_seconds(cfg)
+ok(tick == 1, "C0 the rule counts seconds (rule.tick_seconds = 1)")
+def code_at(c, t_, base=None, tk=None):
+    return vg.expected(c, "0.1", base, vg.minute_of(t_, c["floor"], tk if tk is not None else vg.tick_seconds(c)))
+t1, t2 = D(2026, 12, 4, 10, 56, 10), D(2026, 12, 4, 10, 56, 40)
+w1, w2 = code_at(cfg, t1), code_at(cfg, t2)
+ok(w2[0] > w1[0], "C1 two commits 30 s apart in the same minute get different codes, the later one higher (%d > %d)" % (w2[0], w1[0]))
+g2 = ("p", w2[0], w2[1] + " (sha-b)")
+ok(vg.judge(cfg, "ac_cloud-x", g2, w2, ("p", w1[0], w1[1] + " (sha-a)"), False) == [], "C2 the second commit of the minute publishes over the first")
+m1, m2 = code_at(cfg, t1, tk=60), code_at(cfg, t2, tk=60)
+ok(m1[0] == m2[0] and vg.judge(cfg, "ac_cloud-x", ("p", m2[0], m2[1] + " (sha-b)"), m2, ("p", m1[0], "x"), False) != [],
+   "M11 a 60-second tick goes red: the second commit of the minute cannot publish")
+c60 = json.loads(json.dumps(cfg)); c60["rule"].pop("tick_seconds", None)
+ok(vg.tick_seconds(c60) == 60 and code_at(c60, t1)[0] == code_at(c60, t2)[0], "M12 an undeclared tick falls back to the minute, which collides (so the declaration is what fixes it)")
+for later in (D(2026, 12, 4, 11, 0), D(2027, 6, 1), D(2030, 1, 1)):
+    ok(code_at(cfg, later)[0] >= code_at(cfg, later, tk=60)[0], "C3 every code goes up across the switch (%s: seconds >= minutes)" % later.date())
+ok(code_at(cfg, D(2026, 12, 4, 10, 56, 10))[0] > 3485925, "C4 the first code after the switch is above Cloud Me's published 3485925")
+ok(code_at(cfg, D(2086, 12, 31), base=210000000)[0] < 2147483647, "C5 the highest base (Cloud Matrix 210000000) stays in Android's int range through 2086")
+ok(code_at(cfg, D(2088, 1, 1), base=210000000)[0] > 2147483647, "C5 (and the bound is real: it leaves it by 2088)")
 # end to end through the CLI on a fixture repo (no release: first publish)
 import os, subprocess
 r = w + "/repo"; os.makedirs(r + "/1_cicd/src/data"); os.makedirs(r + "/ac_cloud-x")
@@ -79,7 +101,7 @@ stub = w + "/gh-stub"
 open(stub, "w").write("#!/bin/sh\necho \"${GH_STUB_ERR:-release not found}\" >&2\nexit 1\n"); os.chmod(stub, 0o755)
 env = dict(os.environ, FLEET_SOURCE_TIME="20261204.103400", VERSION_GUARD_GH=stub)
 env.pop("COMMS_BUILD_TIMESTAMP", None)
-m = vg.minute_of(vg.datetime.datetime(2026, 12, 4, 10, 34), cfg["floor"])
+m = vg.minute_of(vg.datetime.datetime(2026, 12, 4, 10, 34), cfg["floor"], vg.tick_seconds(cfg))
 okapk = apk(w + "/ok.apk", "p", 3000000 + m, "0.1.%d (sha-abc)" % m)
 badapk = apk(w + "/bad.apk", "p", 1, "0.1.0-dev (sha-abc)")
 run = lambda a: subprocess.run([sys.executable, "-I", g_path, "--root", r, "apk", "ac_cloud-x", "", "", a], env=env, capture_output=True, text=True, cwd=w)
