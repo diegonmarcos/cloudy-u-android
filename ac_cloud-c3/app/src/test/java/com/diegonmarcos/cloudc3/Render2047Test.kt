@@ -151,10 +151,11 @@ class Render2047Test {
         compose.onNodeWithTag(AnalyticsTags.kpi("infra.matomo.visits")).assertExists()
         compose.onNodeWithTag(AnalyticsTags.breakdown("countries")).assertExists()
         compose.onNodeWithTag(AnalyticsTags.range("last30")).assertExists()
+        compose.onNodeWithTag(AnalyticsTags.period("month")).assertExists()
         save("c3-2047-analytics-matomo.png")
     }
 
-    @Test fun `the Analytics page states why a source did not answer and what the route cannot serve`() {
+    @Test fun `the Analytics page states why a source did not answer`() {
         val src = decl.source("umami")!!
         val w = Analytics.Window(LocalDate.of(2026, 11, 28), LocalDate.of(2026, 12, 4))
         val why = "no route answered: mesh http://c3-services-mcp.../mcp: UnknownHostException (not on the mesh); public https://.../mcp: no Authelia bearer on this device"
@@ -162,7 +163,8 @@ class Render2047Test {
         compose.setContent {
             CloudKitTheme(palette) { Column(Modifier.background(Color(0xFF0B0F14))) { AnalyticsBody(src, decl, emptyList(), r, "last7", true, w, false, "", "", {}, {}, {}, {}, {}, {}) } }
         }
-        compose.onNodeWithTag(AnalyticsTags.notServed("cities")).assertExists()
+        // #2047 Umami cities is served now (infra.umami.metrics type city): its section states why it was not read
+        compose.onNodeWithTag(AnalyticsTags.breakdown("cities")).assertExists()
         save("c3-2047-analytics-umami-unreachable.png")
     }
 }

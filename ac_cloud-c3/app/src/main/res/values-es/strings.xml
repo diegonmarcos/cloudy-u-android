@@ -23,8 +23,10 @@
     <string name="analytics_bucket">Intervalo</string>
     <string name="analytics_pageviews">Páginas vistas</string>
     <string name="analytics_sessions">Sesiones</string>
-    <string name="analytics_rows_note">Desgloses: %1$d visitas, %2$s</string>
+    <string name="analytics_rows_note">Visitas Live leídas en el periodo: %1$d, %2$s</string>
     <string name="analytics_none">ninguno en este periodo</string>
+    <string name="analytics_period">Periodo</string>
+    <string name="analytics_fallback">nota: %1$s</string>
     <string name="analytics_not_served">la ruta declarada no lo sirve: %1$s</string>
     <!-- #2047 Projects: README viewer and Docs -->
     <string name="readme_none">No hay README declarado para %1$s (Cloud Me ac_cloud-me/data/ui/proj no le asigna ningún repositorio de GitHub).</string>
