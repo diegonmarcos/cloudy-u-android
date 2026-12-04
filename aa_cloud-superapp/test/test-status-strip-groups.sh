@@ -10,7 +10,7 @@
 #   G5  no polling: the door checks run from start / resume / network change only (no timer, no postDelayed, no loop)
 #   G6  TypC from the USB_STATE and battery broadcasts (no polling): UsbDataModel.cable, re-derived in refreshBattery
 #
-# Static only (python3). A mutation proves G1 and G5 can go red.
+# Static only (python3). A mutation proves G1, G5 and G6 can go red.
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 check() {
@@ -83,12 +83,17 @@ if mut == "poll": body += "mainHandler.postDelayed(x, 1000)"
 ok(not re.search(r'postDelayed|Timer\(|schedule|while\s*\(\s*true|delay\(', body + ldc), "G5 the door checks never poll")
 ok("refreshDoors()" in strip.split("fun start()")[1].split("fun stop()")[0] and "model.refreshDoors()" in strip and "onAvailable" in strip, "G5 checks run on start, resume and network change")
 um = code(read(SRC + "network/UsbDataModel.kt"))
-ok("val cable: Cable" in um and "EXTRA_PLUGGED" in strip.split("private fun refreshBattery")[1].split("private fun")[0] and "deriveCable()" in strip, "G6 TypC from USB_STATE + battery broadcasts")
+# #2017 the battery broadcast is read through the battery source of truth (DeviceStatusSource.battery -> libs:battery
+# BatteryRepository.probe, which reads EXTRA_PLUGGED from that same broadcast); the plug state still comes from it, no polling
+rb = strip.split("private fun refreshBattery")[1].split("private fun")[0]
+if mut == "plug": rb = rb.replace("r?.plugged", "0")
+plug_from_broadcast = "EXTRA_PLUGGED" in rb or ("DeviceStatusSource.battery(context, intent)" in rb and "r?.plugged" in rb)
+ok("val cable: Cable" in um and plug_from_broadcast and "deriveCable()" in rb, "G6 TypC from USB_STATE + battery broadcasts")
 sys.exit(1 if fails else 0)
 PY
 }
 check "$APP" none || exit 1
-for m in order poll; do
+for m in order poll plug; do
   if check "$APP" "$m" >/dev/null 2>&1; then echo "FAIL mutation '$m' did not go red"; exit 1; else echo "ok   mutation '$m' goes red"; fi
 done
 echo "PASS"
