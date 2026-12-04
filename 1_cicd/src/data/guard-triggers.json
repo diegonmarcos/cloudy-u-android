@@ -102,10 +102,13 @@
       ]
     },
     "maven-mirror-guard.yml": {
-      "_doc": "#2050 every Gradle file in the repository (settings and build scripts of every app, fork and lib), the guard and its tester.",
+      "_doc": "#2050 every Gradle file in the repository (settings and build scripts of every app, fork and lib), the Kotlin sources of build-logic trees (a convention plugin adding Robolectric), the guard and its tester.",
       "paths": [
         "**/*.gradle",
         "**/*.gradle.kts",
+        "**/plugins/src/main/**/*.kt",
+        "**/buildSrc/src/**/*.kt",
+        "**/build-logic/**/*.kt",
         "1_cicd/src/scripts/cloud-android-maven-mirror-guard.py",
         "1_cicd/src/scripts/test/maven-mirror-guard.test.sh"
       ]

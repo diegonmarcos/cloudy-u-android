@@ -19,6 +19,9 @@ on:
     paths:
       - "**/*.gradle"
       - "**/*.gradle.kts"
+      - "**/build-logic/**/*.kt"
+      - "**/buildSrc/src/**/*.kt"
+      - "**/plugins/src/main/**/*.kt"
       - "1_cicd/src/cicd/maven-mirror-guard.yml"
       - "1_cicd/src/scripts/cloud-android-maven-mirror-guard.py"
       - "1_cicd/src/scripts/test/maven-mirror-guard.test.sh"

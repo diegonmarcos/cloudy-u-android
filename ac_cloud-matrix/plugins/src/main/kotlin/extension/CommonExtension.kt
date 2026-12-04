@@ -33,6 +33,13 @@ fun CommonExtension<*, *, *, *, *, *>.androidConfig(project: Project) {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // #2050 Robolectric (added to every module by DependencyHandleScope.kt) downloads android-all itself at test
+        // time (MavenArtifactFetcher), outside Gradle's repositories: it asks Google's Maven Central mirror, as the
+        // fleet's Gradle repositories do (1_cicd/src/scripts/cloud-android-maven-mirror-guard.py).
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+            it.systemProperty("robolectric.dependency.repo.id", "MavenCentralGoogleMirror")
+        }
     }
 
     lint {

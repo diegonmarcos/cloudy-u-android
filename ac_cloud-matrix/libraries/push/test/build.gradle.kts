@@ -28,3 +28,10 @@ dependencies {
     implementation(libs.coil.test)
     implementation(libs.test.robolectric)
 }
+
+// #2050 Robolectric downloads android-all itself at test time (MavenArtifactFetcher), outside Gradle's
+// repositories: it asks Google's Maven Central mirror too (1_cicd/src/scripts/cloud-android-maven-mirror-guard.py).
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+    systemProperty("robolectric.dependency.repo.id", "MavenCentralGoogleMirror")
+}

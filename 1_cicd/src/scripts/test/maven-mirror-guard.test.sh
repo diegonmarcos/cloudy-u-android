@@ -144,6 +144,37 @@ else
     fail "  fix moved Central into the conditional or did not report: $(cat "$d/build.gradle.kts")"
 fi
 
+# ── Robolectric's own android-all fetch (MavenArtifactFetcher) goes to the mirror too ──
+case_ "Robolectric module pointing Robolectric at the mirror is green" green build.gradle \
+"dependencies { testImplementation 'org.robolectric:robolectric:4.14.1' }
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', '$M'
+}"
+case_ "Robolectric named only in a comment is not a finding" green build.gradle \
+"dependencies {
+    // pure JVM tests, no Robolectric (org.robolectric:robolectric is not needed)
+    testImplementation 'junit:junit:4.13.2'
+}"
+case_ "groovy Robolectric dependency without the mirror setting" red build.gradle \
+"dependencies { testImplementation 'org.robolectric:robolectric:4.14.1' }"
+case_ "kts catalog Robolectric dependency without the mirror setting" red build.gradle.kts \
+"dependencies { testImplementation(libs.test.robolectric) }"
+case_ "Robolectric setting names Central, not the mirror" red build.gradle \
+"dependencies { testImplementation libs.robolectric }
+tasks.withType(Test).configureEach { systemProperty 'robolectric.dependency.repo.url', 'https://repo1.maven.org/maven2/' }"
+# Build logic (a convention plugin adds Robolectric to every module): one source of the tree must set it.
+d="$WORK/build-logic"; mkdir -p "$d/app/plugins/src/main/kotlin/extension"
+printf 'fun DependencyHandlerScope.testCommonDependencies(libs: LibrariesForLibs) {\n    testImplementation(libs.test.robolectric)\n}\n' \
+    > "$d/app/plugins/src/main/kotlin/extension/DependencyHandleScope.kt"
+printf 'fun CommonExtension.androidConfig() {\n    testOptions {\n        unitTests.isReturnDefaultValues = true\n    }\n}\n' \
+    > "$d/app/plugins/src/main/kotlin/extension/CommonExtension.kt"
+python3 -I "$GUARD" check "$d" >"$d/out" 2>&1 && fail "build logic adding Robolectric with no mirror setting: expected red" \
+    || { grep -q "build logic adds Robolectric" "$d/out" && ok "build logic adding Robolectric with no mirror setting -> red" || fail "build logic: wrong finding: $(cat "$d/out")"; }
+printf 'fun CommonExtension.androidConfig() {\n    testOptions {\n        unitTests.all {\n            it.systemProperty("robolectric.dependency.repo.url", "%s")\n        }\n    }\n}\n' "$M" \
+    > "$d/app/plugins/src/main/kotlin/extension/CommonExtension.kt"
+python3 -I "$GUARD" check "$d" >/dev/null 2>&1 && ok "  the same tree with unitTests.all setting the mirror in another source -> green" \
+    || fail "  build logic still red once another source of the tree sets the mirror"
+
 # ── the fixed declaration resolves the way each DSL expects ──
 d="$WORK/dsl"; mkdir -p "$d"
 printf 'repositories {\n    mavenCentral()\n}\n' > "$d/a.gradle.kts"

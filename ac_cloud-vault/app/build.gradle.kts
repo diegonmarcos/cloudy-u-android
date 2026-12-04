@@ -399,3 +399,10 @@ private fun renameFile(path: String, newName: String) {
         throw RuntimeException("Failed to rename $originalFile to $newFile")
     }
 }
+
+// #2050 Robolectric downloads android-all itself at test time (MavenArtifactFetcher), outside Gradle's
+// repositories: it asks Google's Maven Central mirror too (1_cicd/src/scripts/cloud-android-maven-mirror-guard.py).
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+    systemProperty("robolectric.dependency.repo.id", "MavenCentralGoogleMirror")
+}

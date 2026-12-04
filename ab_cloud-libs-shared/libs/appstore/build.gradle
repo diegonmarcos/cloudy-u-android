@@ -204,3 +204,10 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.16.1'   // CrossProcessTest (#1121, moved here with CrossProcess, #1660): Parcel round-trips need the framework
     testImplementation 'org.json:json:20231013'
 }
+
+// #2050 Robolectric downloads android-all itself at test time (MavenArtifactFetcher), outside Gradle's
+// repositories: it asks Google's Maven Central mirror too (1_cicd/src/scripts/cloud-android-maven-mirror-guard.py).
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
+    systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+}

@@ -1,7 +1,9 @@
 # ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-maven-mirror-guard.py ───
 #!/usr/bin/env python3
 """maven mirror guard: every Gradle `repositories {}` block that lists mavenCentral() lists
-Google's Maven Central mirror BEFORE it, and lists no JitPack repository AFTER it.
+Google's Maven Central mirror BEFORE it, and lists no JitPack repository AFTER it; and every
+module that declares a Robolectric dependency sends Robolectric's own android-all download to the
+same mirror (robolectric.dependency.repo.url).
 
 WHY (#2050 fan-out reds, 2026-12-04). A lib change starts dozens of ship workflows at once and
 every one of them asked repo.maven.apache.org for the same artifacts. Maven Central answered
@@ -17,6 +19,15 @@ There is no shared settings template in this repository: every app and vendored 
 its own settings.gradle(.kts) and build.gradle(.kts). This file is the one source of the
 declaration instead: `check` (the guard) and `fix` (inserts the declaration in front of the
 first mavenCentral() of every block that lacks it, in the file's own DSL).
+
+Robolectric fetches org.robolectric:android-all-instrumented itself at TEST time
+(MavenArtifactFetcher), outside Gradle's repositories, from repo.maven.apache.org unless the test
+JVM sets robolectric.dependency.repo.url: c3-webserver ADB owner verify 47426655236 lost
+OpenArmPageTest to that download. A Gradle file whose code declares a Robolectric dependency
+(org.robolectric:robolectric, libs.<..>.robolectric) must set that property to the mirror in the
+same file (`fix` appends a tasks.withType(Test) block); a build-logic Kotlin source tree
+(plugins/src/main, buildSrc/src, build-logic) that adds the dependency must set it in one of
+its sources (a hand edit: `fix` reports it).
 
 Usage: cloud-android-maven-mirror-guard.py check|fix [ROOT]
 Scans every *.gradle and *.gradle.kts under ROOT (default: the repository root), skipping
@@ -34,6 +45,40 @@ DECL_GROOVY = 'maven { name = "%s"; url = "%s" }' % (MIRROR_NAME, MIRROR_URL)
 SKIP_DIRS = {".git", "node_modules", "build", ".gradle", ".idea", ".cxx", ".fleet-private", ".vault"}
 CENTRAL = "mavenCentral()"
 JITPACK = "jitpack.io"
+ROBO_USE = re.compile(r"org\.robolectric:robolectric\b|\blibs\.[\w.]*\brobolectric\b")
+ROBO_PROP = "robolectric.dependency.repo.url"
+ROBO_GROOVY = """
+// #2050 Robolectric downloads android-all itself at test time (MavenArtifactFetcher), outside Gradle's
+// repositories: it asks Google's Maven Central mirror too (1_cicd/src/scripts/cloud-android-maven-mirror-guard.py).
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', '%s'
+    systemProperty 'robolectric.dependency.repo.id', '%s'
+}
+""" % (MIRROR_URL, MIRROR_NAME)
+ROBO_KTS = """
+// #2050 Robolectric downloads android-all itself at test time (MavenArtifactFetcher), outside Gradle's
+// repositories: it asks Google's Maven Central mirror too (1_cicd/src/scripts/cloud-android-maven-mirror-guard.py).
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "%s")
+    systemProperty("robolectric.dependency.repo.id", "%s")
+}
+""" % (MIRROR_URL, MIRROR_NAME)
+BUILD_LOGIC = ("/plugins/src/main/", "/buildSrc/src/", "/build-logic/")
+
+
+def robo_sets(code):
+    # the LAST setting: a later configureEach overrides an earlier systemProperty of the same name
+    i = code.rfind(ROBO_PROP)
+    return i >= 0 and MIRROR_URL in code[i:i + 400]
+
+
+def robo_finding(text):
+    """Offset of the first Robolectric dependency in a file that does not point Robolectric at the mirror."""
+    code = blank_comments(text)
+    m = ROBO_USE.search(code)
+    if m is None or robo_sets(code):
+        return []
+    return [m.start()]
 
 
 def blank_comments(text):
@@ -113,7 +158,8 @@ def findings(text, kind="mirror"):
 
 
 def all_findings(text):
-    return [(o, "mirror") for o in findings(text, "mirror")] + [(o, "jitpack") for o in findings(text, "jitpack")]
+    return ([(o, "mirror") for o in findings(text, "mirror")] + [(o, "jitpack") for o in findings(text, "jitpack")]
+            + [(o, "robolectric") for o in robo_finding(text)])
 
 
 def gradle_files(root):
@@ -161,7 +207,32 @@ def fix_text(text, kts):
         central_line = text[cs:ce + 1]
         text = text[:je + 1] + central_line + text[je + 1:]
         text = text[:cs] + text[ce + 1:]
+    if robo_finding(text):
+        text = text.rstrip("\n") + "\n" + (ROBO_KTS if kts else ROBO_GROOVY)
     return text
+
+
+def build_logic_findings(root):
+    """(file, offset) of a build-logic Kotlin source adding Robolectric where no source of its tree sets the mirror."""
+    trees = {}
+    for d, dirs, files in os.walk(root):
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
+        for f in sorted(files):
+            if not f.endswith(".kt"):
+                continue
+            p = os.path.join(d, f)
+            norm = p.replace(os.sep, "/")
+            mark = next((m for m in BUILD_LOGIC if m in norm), None)
+            if mark is None:
+                continue
+            with open(p, encoding="utf-8") as fh:
+                code = blank_comments(fh.read())
+            t = trees.setdefault(norm[: norm.index(mark) + len(mark)], {"uses": [], "sets": False})
+            m = ROBO_USE.search(code)
+            if m:
+                t["uses"].append((p, m.start(), code))
+            t["sets"] = t["sets"] or robo_sets(code)
+    return [(p, o, c) for t in trees.values() if not t["sets"] for p, o, c in t["uses"]]
 
 
 def main(argv):
@@ -182,7 +253,7 @@ def main(argv):
         if mode == "fix":
             new = fix_text(text, p.endswith(".kts"))
             if all_findings(new):
-                bad.append("%s: fix could not place the mirror before, or JitPack ahead of, every mavenCentral(); edit it by hand" % rel)
+                bad.append("%s: fix could not place the mirror before, or JitPack ahead of, every mavenCentral(), or point Robolectric at the mirror; edit it by hand" % rel)
                 continue
             with open(p, "w", encoding="utf-8") as fh:
                 fh.write(new)
@@ -192,9 +263,15 @@ def main(argv):
                 if kind == "mirror":
                     bad.append("%s:%d: mavenCentral() with no %s before it in this repositories block"
                                % (rel, text.count("\n", 0, o) + 1, MIRROR_URL))
-                else:
+                elif kind == "jitpack":
                     bad.append("%s:%d: JitPack listed after mavenCentral(): its artifacts are looked up on Maven Central first"
                                % (rel, text.count("\n", 0, o) + 1))
+                else:
+                    bad.append("%s:%d: Robolectric dependency, but %s is not set to %s: android-all comes from Maven Central"
+                               % (rel, text.count("\n", 0, o) + 1, ROBO_PROP, MIRROR_URL))
+    for p, o, code in build_logic_findings(root):
+        bad.append("%s:%d: build logic adds Robolectric, but no source of its tree sets %s to %s (hand edit: unitTests.all)"
+                   % (os.path.relpath(p, root), code.count("\n", 0, o) + 1, ROBO_PROP, MIRROR_URL))
     for f in fixed:
         print("fixed  " + f)
     for b in bad:
@@ -203,7 +280,7 @@ def main(argv):
         print("maven mirror guard: %d finding(s) in %d Gradle file(s). Run: python3 %s fix"
               % (len(bad), scanned, os.path.relpath(os.path.abspath(__file__), root)))
         return 1
-    print("ok     maven mirror guard: every repositories block that lists mavenCentral() asks %s first, and no JitPack sits behind it (%d Gradle files)"
+    print("ok     maven mirror guard: every repositories block that lists mavenCentral() asks %s first, no JitPack sits behind it, and Robolectric fetches from the mirror (%d Gradle files)"
           % (MIRROR_URL, scanned))
     return 0
 
