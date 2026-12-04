@@ -19,6 +19,11 @@ P8 THE BINDING: the fields the declaration reads are exactly the fields the tunn
    only), every own / list key it reads is one that source writes, every bound row names a declared field, no report field name
    is spelled in the Kotlin that renders it, a not-given field can never be mapped to green, the four fixtures have the shape
    the route writes, and the automatic query skips the path MTU.
+P9 THE HUB FINGERPRINTS (#2015 follow-up 1): the hub's wg read (GET /security/wireguard, cloudy-u-containers f1208e49) carries
+   public_key_fp per peer and interface_keys per VM; the declaration holds 'matches hub' of this phone's key against the hub peer of
+   its own address (with hub_peer) and each declared node key against the hub's peer entry and its own interface key (with
+   hub_nodes), the hub_fingerprints source is provisioned, the parser reads both fields and keeps only the short form, a mismatch is
+   red, and the relay key (another form of another key) is still said not compared, with the reason.
 Each property is mutated once to prove it can go red.
 """
 import copy, json, os, re, subprocess, sys
@@ -417,7 +422,7 @@ def binding(d, kotlin, route_text, posture_text, fixtures, held):
             if label not in k["fields"] or f is None or (key != "value" and key not in f.get("own", [])):
                 bad.append(f"key {k['id']}: field {label} reads {key}, which its bound report field does not declare")
         for label, c in k.get("compare", {}).items():
-            if label not in k["fields"] or c.get("with") not in ("decl_nodes", "none") or (c["with"] == "decl_nodes" and "phone is not a node" not in c.get("why", "")) or (c["with"] == "none" and not (c.get("why") or d["sources"].get(c.get("source"), {}).get("missing"))):
+            if label not in k["fields"] or c.get("with") not in ("decl_nodes", "none", "hub_peer", "hub_nodes") or ((c["with"] in ("hub_peer", "hub_nodes")) and not (c.get("how") and d["sources"].get(c.get("source"), {}).get("provisioned"))) or (c["with"] == "decl_nodes" and "phone is not a node" not in c.get("why", "")) or (c["with"] == "none" and not (c.get("why") or d["sources"].get(c.get("source"), {}).get("missing"))):
                 bad.append(f"key {k['id']}: comparison {label} is not declared whole")
         if k.get("fingerprint") and (f is None or k["fingerprint"] not in f.get("own", [])):
             bad.append(f"key {k['id']}: its fingerprint key is not declared")
@@ -459,6 +464,37 @@ def binding(d, kotlin, route_text, posture_text, fixtures, held):
                 bad.append("fixture absent: not what the device reader says")
     if not any(not f["known"] for f in fixtures["not-given"]["body"]["fields"].values()):
         bad.append("fixture not-given has no not-given field")
+    return bad
+
+
+def hub_fingerprints(d, netlive, model):
+    """P9: the hub-side key fingerprints are bound, parsed and compared; nothing of the read is guessed."""
+    bad = []
+    keys = {k["id"]: k for k in d["keys"]}
+    src = d["sources"].get("hub_fingerprints", {})
+    if not src.get("provisioned") or "/security/wireguard" not in src.get("read", ""):
+        bad.append("source hub_fingerprints is not the provisioned hub wg read")
+    dev = keys["wg_device"].get("compare", {}).get("matches hub", {})
+    if dev.get("with") != "hub_peer" or dev.get("source") != "hub_fingerprints":
+        bad.append("wg_device 'matches hub' is not held against the hub peer of this phone's address")
+    peers = keys["wg_peers"]
+    cmp = peers.get("compare", {}).get("matches declaration", {})
+    if cmp.get("with") != "hub_nodes" or cmp.get("source") != "hub_fingerprints":
+        bad.append("wg_peers 'matches declaration' is not held against the hub's readings")
+    if any(f not in peers["fields"] for f in ("fingerprint", "matches declaration", "held by the hub", "held by the node")):
+        bad.append("wg_peers lost a field or does not show both hub-side readings")
+    relay = keys["relay_key"]["compare"].get("matches hub fingerprint", {})
+    if relay.get("with") != "none" or "another form" not in relay.get("why", ""):
+        bad.append("the relay key is compared with WireGuard key fingerprints, or its reason is not said")
+    for lit in ('p.s("public_key_fp")', 'o["interface_keys"]', 'k.s("public_key_fp")', 'p.s("interface")', "shortFpOnly("):
+        if lit not in netlive:
+            bad.append(f"NetLive.kt does not read {lit}")
+    if 'SHORT_FP.matches(' not in netlive:
+        bad.append("NetLive.kt keeps a fingerprint that is not in the short form")
+    for lit in ('const val HUB_PEER = "hub_peer"', 'const val HUB_NODES = "hub_nodes"', 'cmp.with == HUB_PEER -> phoneOnHub(', 'if (mismatch != null) St.FAIL else state',
+                'h.held.all { it.second == fp } -> St.PASS; else -> St.FAIL', 'h.held.isEmpty() -> unread'):
+        if lit not in model:
+            bad.append(f"VpnFramework.kt lost: {lit}")
     return bad
 
 
@@ -504,6 +540,8 @@ def main():
     prop("P7 field parity of the mesh report binding with the revision before it: literals, names, rows, sources, verdict, causes, actions, keys, pages, tests (%s)" % before2["revision"][:9],
          parity2(before2, {f: kotlin[f] for f in before2["files"]}, d, tests))
     prop("P8 the mesh report binding: the route's fields and keys, bound rows, state words, not-given never green, fixtures, throttle", binding(d, allk, route, posture, fixtures, held))
+    netlive = text(os.path.join(PAGES, "NetLive.kt"))
+    prop("P9 the hub key fingerprints: hub peer and interface keys parsed in short form, phone and node keys compared, mismatch red, relay key not compared", hub_fingerprints(d, netlive, kotlin["VpnFramework.kt"]))
 
     # ── mutations ──
     m = copy.deepcopy(d); m["rows"][0]["source"] = "nowhere"; mutant("a row with an undeclared source", declaration(m, bj, ops, manifest))
@@ -567,10 +605,23 @@ def main():
     f2 = copy.deepcopy(fixtures); f2["full"]["body"]["fields"]["relay_key"]["key"] = "x"; mutant("a fixture with a key the route does not write", b2(fx=f2))
     f2 = copy.deepcopy(fixtures); f2["not-given"]["body"]["fields"]["always_on"]["state"] = "PASS"; mutant("a fixture whose not-given field says PASS", b2(fx=f2))
 
+    # the hub fingerprints (P9)
+    def h9(dd=None, nl=None, km=None):
+        return hub_fingerprints(dd or d, nl or netlive, km or kotlin["VpnFramework.kt"])
+    m = copy.deepcopy(d); next(k for k in m["keys"] if k["id"] == "wg_device")["compare"]["matches hub"]["with"] = "none"; mutant("the phone key not held against the hub again", h9(m))
+    m = copy.deepcopy(d); next(k for k in m["keys"] if k["id"] == "wg_peers")["fields"].remove("held by the node"); mutant("a node's own interface key not shown", h9(m))
+    m = copy.deepcopy(d); m["sources"]["hub_fingerprints"]["provisioned"] = False; mutant("the hub fingerprint source declared absent", h9(m))
+    m = copy.deepcopy(d); next(k for k in m["keys"] if k["id"] == "relay_key")["compare"]["matches hub fingerprint"]["with"] = "hub_peer"; mutant("the relay key compared with WireGuard keys", h9(m))
+    mutant("the interface keys not parsed", h9(nl=netlive.replace('o["interface_keys"]', 'o["iface_keys"]')))
+    mutant("a full key kept as a fingerprint", h9(nl=netlive.replace("SHORT_FP.matches(", "SHORT_FP.containsMatchIn(")))
+    mutant("a hub mismatch not red", h9(km=kotlin["VpnFramework.kt"].replace("if (mismatch != null) St.FAIL else state", "state")))
+    mutant("a node mismatch read green", h9(km=kotlin["VpnFramework.kt"].replace("h.held.all { it.second == fp } -> St.PASS; else -> St.FAIL", "else -> St.PASS")))
+    m = copy.deepcopy(d); next(k for k in m["keys"] if k["id"] == "wg_device")["compare"]["matches hub"].pop("how"); mutant("a hub comparison declared without how it is held", b2(m))
+
     if fails:
         print(f"test_vpn_framework: {len(fails)} FAILED")
         return 1
-    print("test_vpn_framework: 8 properties asserted, 45 mutations each proved able to go red")
+    print("test_vpn_framework: 9 properties asserted, 54 mutations each proved able to go red")
     return 0
 
 
