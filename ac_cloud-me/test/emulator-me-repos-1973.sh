@@ -33,7 +33,7 @@ PY
 }
 for op in GET_USAGE_STATS SYSTEM_ALERT_WINDOW MANAGE_EXTERNAL_STORAGE REQUEST_INSTALL_PACKAGES; do $T adb shell appops set "$ME" "$op" allow; done
 open_page "page:configs/general"; sleep 12
-open_page "page:proj/pj-repos"; sleep 20   # warm-up: the first WebView of a cold start paints late
+open_page "page:lnktree/pj-repos"; sleep 20   # warm-up: the first WebView of a cold start paints late
 dump warm; sleep 5   # the first uiautomator dump switches the WebView accessibility tree on; the second one carries its nodes
 shot repos-1973-list 6
 for want in "Table" "Canvas" "List"; do grep -q "text=\"$want\"\|content-desc=\"$want\"" "$OUT/repos-1973-list.xml" && echo "PASS chip $want present" | tee -a "$OUT/verdict.txt" || { echo "FAIL chip $want missing" | tee -a "$OUT/verdict.txt"; rc=1; }; done

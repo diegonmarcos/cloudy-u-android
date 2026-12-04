@@ -3435,11 +3435,11 @@
                 "target": "extapp:cloud-me#page:prof/prof-professional"
               },
               {
-                "_doc": "Socials (#1771, was Tasks, before that RoadMap) — Cloud-Me's Socials tab, entered at Professional (Professional | Personal, the mysocials pages); Cloud-Me's Tasks section (Tree, Due, vault rows) left the bar and stays reachable from the title dropdown. The tile id stays myroadmap: it is the tile's identity, pinned by the cross-app deep-link tester. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
+                "_doc": "Socials (#1771, was Tasks, before that RoadMap) — Cloud-Me's Socials tab, entered at Professional (Professional | Personal, the mysocials pages); Cloud-Me's Tasks section (Tree, Due, vault rows) left the bar and stays reachable from the title dropdown. #2048 the Proj pages moved to Cloud Me Lnktree > Projects (page ids unchanged), so Me-Prj opens lnktree/pj-home. The tile id stays myroadmap: it is the tile's identity, pinned by the cross-app deep-link tester. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
                 "id": "myroadmap",
                 "label": "Me-Prj",
                 "icon": "ic_vcard",
-                "target": "extapp:cloud-me#page:proj/pj-home"
+                "target": "extapp:cloud-me#page:lnktree/pj-home"
               },
               {
                 "_doc": "Second rule of the Me row, between Me-Health Experiences Tasks and Me-Inventory Me-Buro Me-LLC, like the AGI row. NOT a tile: declares no target; GroupedTilesFragment draws it as a bare non-clickable '|'. test-me-account-tile.sh pins the row.",

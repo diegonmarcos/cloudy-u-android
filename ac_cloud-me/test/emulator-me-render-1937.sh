@@ -37,9 +37,9 @@ waitweb() {  # PAGE_ID: seconds until the page's main frame reports OK or an err
 }
 $T adb logcat -c
 open_page "section:pers";                 shot me-pers-early 12;      waitweb personal; shot me-pers 4
-open_page "page:proj/pj-home";            shot me-proj-home 10
+open_page "page:lnktree/pj-home";            shot me-proj-home 10
 open_page "page:lnktree/lt-lnktree-site"; shot me-lnktree-early 12;   waitweb lt-lnktree-site; shot me-lnktree 4
-open_page "page:proj/pj-unix-cloudme";    shot me-proj-cloudme 8
+open_page "page:lnktree/pj-unix-cloudme";    shot me-proj-cloudme 8
 $T adb logcat -d -s CloudMeWeb:V > "$OUT/cloudmeweb.log"
 # a SHORT pane (the page area of a smaller phone): the landpage shows its hero only when ALL of it fits the pane (IntersectionObserver 0.95), so it must be revealed
 $T adb shell wm size 1080x1500
