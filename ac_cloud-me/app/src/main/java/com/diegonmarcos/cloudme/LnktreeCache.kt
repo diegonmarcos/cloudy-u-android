@@ -1355,6 +1355,21 @@ object MainCopy {
     fun servable(status: Int, bytes: Long): Boolean = status == 200 && bytes > 0
 }
 
+/**
+ * #2048 a page's script or stylesheet is never answered with a stored known-missing mark (a 404/410 tombstone or a failure mark). Prof > Contact >
+ * VCard Professional drew only its Back link: a fill that met a 404 for vcard-card.js once (a deploy window) stored the mark, cache_ttl served it to
+ * the WebView as the script for ttl_days, and under assets.permanent neither the background job nor a pull-down asked for the file again, so the
+ * card script never ran. Such a mark is dropped at the request and the WebView's own network loads the file (the cache is filled again). Images,
+ * media and data files keep their marks (one dead image does not cost a request per open).
+ */
+object CriticalMark {
+    fun critical(url: String): Boolean {
+        val path = runCatching { URI(url).path.orEmpty().lowercase() }.getOrDefault("")
+        return path.endsWith(".js") || path.endsWith(".mjs") || path.endsWith(".css")
+    }
+    fun blocks(status: Int?, url: String): Boolean = status != null && status != 200 && critical(url)
+}
+
 /** shouldInterceptRequest's decision, with the network and the background refresh injected. */
 object LnktreeResolver {
     /**
@@ -1370,6 +1385,11 @@ object LnktreeResolver {
         if (pageUrl != null && CacheKey.normalize(url) == CacheKey.normalize(pageUrl)) {
             val bad = store.get(pageId, url)?.takeIf { !MainCopy.servable(it.status, it.body.length()) }
             if (bad != null) store.clearPage(pageId)
+        } else if (CriticalMark.blocks(store.get(pageId, url)?.status, url)) {
+            // #2048 a stored mark of the page's script or stylesheet: dropped, the WebView's network loads the file, the background refills the copy
+            store.metaFile(pageId, url).delete(); store.bodyFile(pageId, url).delete(); store.recount()
+            revalidate(url)
+            return null
         }
         // #1947 network_first: the live page (and its same-origin CSS/JS) comes from the network; a good answer refreshes the entry; the stored copy
         // is served ONLY when the network failed (offline, DNS, timeout, 5xx) and never an empty body

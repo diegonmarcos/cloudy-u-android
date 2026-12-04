@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- #2049 la línea de cada app de la flota: {cola} {estado} {HH:mm dd-MM-yy} {versión} {tamaño}; los campos movidos, en el detalle -->
+    <string name="store_row_installed">Instalada</string>
+    <string name="store_row_not_installed">No instalada</string>
+    <string name="store_row_update_available">Actualización disponible</string>
+    <string name="store_row_moved">Compilación: %1$s</string>
+    <string name="store_row_status">Estado: %1$s</string>
+</resources>
