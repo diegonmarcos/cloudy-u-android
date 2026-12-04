@@ -125,6 +125,19 @@ def expected(cfg, name, base, minute):
     return int(base or cfg["rule"]["code_base"]) + minute, "%s.%s.%d" % (m.group(1), m.group(2) or "0", minute)
 
 
+def same_source(src, pub, head):
+    """#2049 is the published build this very source commit? Its `.source` says so, or (when that file lags behind or belongs to
+    the other ABI's job of the same run, e.g. Cloud Matrix's two ABIs publishing one asset name) the published versionName's own
+    "(sha-<8 hex>)", which the rule stamps from the same commit."""
+    if not head:
+        return False
+    if src and src == head:
+        return True
+    name = (pub[2] if pub else "") or ""
+    m = re.search(r"\(sha-([0-9a-f]{7,40})\)", name)
+    return bool(m) and head.startswith(m.group(1))
+
+
 def judge(cfg, app, got, want, published, same_source):
     """Pure: the violations of one APK. got/published = (pkg, code, name) or None; want = (code, prefix) or (None, why)."""
     bad = []
@@ -193,7 +206,8 @@ def apk(root, app, tag, asset, apks):
         except RuntimeError as e:
             print("::warning::%s; the goes-up half is not checked this run" % e)
             pub, src = None, None
-    same = bool(src) and src == os.environ.get("GITHUB_SHA", subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
+    head = os.environ.get("GITHUB_SHA", subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
+    same = same_source(src, pub, head)
     bad = []
     for p in apks:
         got = read_apk(p)

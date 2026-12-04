@@ -92,6 +92,15 @@ for later in (D(2026, 12, 4, 11, 0), D(2027, 6, 1), D(2030, 1, 1)):
 ok(code_at(cfg, D(2026, 12, 4, 10, 56, 10))[0] > 3485925, "C4 the first code after the switch is above Cloud Me's published 3485925")
 ok(code_at(cfg, D(2086, 12, 31), base=210000000)[0] < 2147483647, "C5 the highest base (Cloud Matrix 210000000) stays in Android's int range through 2086")
 ok(code_at(cfg, D(2088, 1, 1), base=210000000)[0] > 2147483647, "C5 (and the bound is real: it leaves it by 2088)")
+# #2049 follow-up: the same commit's other ABI already published the asset (Ship Cloud Matrix 47340043892: x86_64 checked against
+# the arm64 build of the same run, 239159688 '26.6.29159688 (sha-7dd01322)', while the .source asset still named an older commit)
+H = "7dd013229aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ok(vg.same_source(None, ("p", 239159688, "26.6.29159688 (sha-7dd01322)"), H), "S1 the published name's sha is this commit: same source")
+ok(vg.same_source(H, ("p", 1, "x"), H), "S2 the .source naming this commit is still enough")
+ok(not vg.same_source("200513228", ("p", 239159688, "26.6.29159688 (sha-20051322)"), H), "S3 mutation goes red: another commit's build is not the same source")
+ok(not vg.same_source(None, ("p", 1, "26.6.1 (sha-7dd0132)"), "1dd013229"), "S4 mutation goes red: a short sha that is not a prefix of HEAD")
+ok(not vg.same_source(None, ("p", 1, "26.6.1"), H), "S5 mutation goes red: no sha in the name and no .source")
+ok(not vg.same_source(None, ("p", 1, "26.6.1 (sha-7dd01322)"), ""), "S6 mutation goes red: no HEAD known")
 # end to end through the CLI on a fixture repo (no release: first publish)
 import os, subprocess
 r = w + "/repo"; os.makedirs(r + "/1_cicd/src/data"); os.makedirs(r + "/ac_cloud-x")
