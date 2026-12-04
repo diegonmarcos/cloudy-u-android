@@ -1,0 +1,1598 @@
+[
+ {
+  "idVisit": "1000",
+  "visitorType": "new",
+  "actions": "2",
+  "referrerType": "direct",
+  "referrerTypeName": "Direct Entry",
+  "referrerName": "",
+  "country": "France",
+  "city": "Paris",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764806400,
+  "lastActionTimestamp": 1764806440,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764806400
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764806440
+   }
+  ]
+ },
+ {
+  "idVisit": "1001",
+  "visitorType": "returning",
+  "actions": "3",
+  "referrerType": "direct",
+  "referrerTypeName": "Direct Entry",
+  "referrerName": "",
+  "country": "Germany",
+  "city": "Berlin",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764808200,
+  "lastActionTimestamp": 1764808280,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764808200
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764808240
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764808280
+   }
+  ]
+ },
+ {
+  "idVisit": "1002",
+  "visitorType": "returning",
+  "actions": "4",
+  "referrerType": "search",
+  "referrerTypeName": "Search Engines",
+  "referrerName": "Google",
+  "country": "France",
+  "city": "Paris",
+  "deviceType": "Smartphone",
+  "browserName": "Mobile Safari",
+  "operatingSystemName": "iOS",
+  "firstActionTimestamp": 1764810000,
+  "lastActionTimestamp": 1764810120,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764810000
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764810040
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764810080
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764810120
+   }
+  ]
+ },
+ {
+  "idVisit": "1003",
+  "visitorType": "new",
+  "actions": "3",
+  "referrerType": "campaign",
+  "referrerTypeName": "Campaigns",
+  "referrerName": "newsletter-dec",
+  "country": "Brazil",
+  "city": "Sao Paulo",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764811800,
+  "lastActionTimestamp": 1764811880,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764811800
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764811840
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764811880
+   }
+  ]
+ },
+ {
+  "idVisit": "1004",
+  "visitorType": "returning",
+  "actions": "4",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Brazil",
+  "city": "Sao Paulo",
+  "deviceType": "Tablet",
+  "browserName": "Chrome",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764813600,
+  "lastActionTimestamp": 1764813720,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764813600
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764813640
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764813680
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764813720
+   }
+  ]
+ },
+ {
+  "idVisit": "1005",
+  "visitorType": "returning",
+  "actions": "2",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Spain",
+  "city": "Madrid",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764815400,
+  "lastActionTimestamp": 1764815440,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764815400
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764815440
+   }
+  ]
+ },
+ {
+  "idVisit": "1006",
+  "visitorType": "returning",
+  "actions": "5",
+  "referrerType": "direct",
+  "referrerTypeName": "Direct Entry",
+  "referrerName": "",
+  "country": "United States",
+  "city": "New York",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764817200,
+  "lastActionTimestamp": 1764817360,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764817200
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764817240
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764817280
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764817320
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764817360
+   }
+  ]
+ },
+ {
+  "idVisit": "1007",
+  "visitorType": "returning",
+  "actions": "4",
+  "referrerType": "search",
+  "referrerTypeName": "Search Engines",
+  "referrerName": "Google",
+  "country": "Brazil",
+  "city": "Sao Paulo",
+  "deviceType": "Smartphone",
+  "browserName": "Chrome Mobile",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764819000,
+  "lastActionTimestamp": 1764819120,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764819000
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764819040
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764819080
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764819120
+   }
+  ]
+ },
+ {
+  "idVisit": "1008",
+  "visitorType": "new",
+  "actions": "1",
+  "referrerType": "social",
+  "referrerTypeName": "Social Networks",
+  "referrerName": "LinkedIn",
+  "country": "France",
+  "city": "Paris",
+  "deviceType": "Smartphone",
+  "browserName": "Mobile Safari",
+  "operatingSystemName": "iOS",
+  "firstActionTimestamp": 1764820800,
+  "lastActionTimestamp": 1764820800,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764820800
+   }
+  ]
+ },
+ {
+  "idVisit": "1009",
+  "visitorType": "new",
+  "actions": "4",
+  "referrerType": "direct",
+  "referrerTypeName": "Direct Entry",
+  "referrerName": "",
+  "country": "United States",
+  "city": "New York",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764822600,
+  "lastActionTimestamp": 1764822720,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764822600
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764822640
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764822680
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764822720
+   }
+  ]
+ },
+ {
+  "idVisit": "1010",
+  "visitorType": "new",
+  "actions": "5",
+  "referrerType": "campaign",
+  "referrerTypeName": "Campaigns",
+  "referrerName": "newsletter-dec",
+  "country": "Germany",
+  "city": "Berlin",
+  "deviceType": "Tablet",
+  "browserName": "Chrome",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764824400,
+  "lastActionTimestamp": 1764824565,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764824400
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764824440
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764824480
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764824520
+   },
+   {
+    "type": "goal",
+    "goalName": "Contact form",
+    "goalId": "1",
+    "timestamp": 1764824565
+   }
+  ]
+ },
+ {
+  "idVisit": "1011",
+  "visitorType": "new",
+  "actions": "6",
+  "referrerType": "search",
+  "referrerTypeName": "Search Engines",
+  "referrerName": "Google",
+  "country": "Spain",
+  "city": "Madrid",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764826200,
+  "lastActionTimestamp": 1764826400,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764826200
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764826240
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764826280
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764826320
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764826360
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764826400
+   }
+  ]
+ },
+ {
+  "idVisit": "1012",
+  "visitorType": "returning",
+  "actions": "4",
+  "referrerType": "search",
+  "referrerTypeName": "Search Engines",
+  "referrerName": "Google",
+  "country": "France",
+  "city": "Paris",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764828000,
+  "lastActionTimestamp": 1764828120,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764828000
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764828040
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764828080
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764828120
+   }
+  ]
+ },
+ {
+  "idVisit": "1013",
+  "visitorType": "returning",
+  "actions": "5",
+  "referrerType": "social",
+  "referrerTypeName": "Social Networks",
+  "referrerName": "LinkedIn",
+  "country": "Spain",
+  "city": "Barcelona",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764829800,
+  "lastActionTimestamp": 1764829960,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764829800
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764829840
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764829880
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764829920
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764829960
+   }
+  ]
+ },
+ {
+  "idVisit": "1014",
+  "visitorType": "new",
+  "actions": "6",
+  "referrerType": "social",
+  "referrerTypeName": "Social Networks",
+  "referrerName": "LinkedIn",
+  "country": "Brazil",
+  "city": "Sao Paulo",
+  "deviceType": "Smartphone",
+  "browserName": "Chrome Mobile",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764831600,
+  "lastActionTimestamp": 1764831805,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764831600
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764831640
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764831680
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764831720
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764831760
+   },
+   {
+    "type": "goal",
+    "goalName": "Contact form",
+    "goalId": "1",
+    "timestamp": 1764831805
+   }
+  ]
+ },
+ {
+  "idVisit": "1015",
+  "visitorType": "new",
+  "actions": "2",
+  "referrerType": "social",
+  "referrerTypeName": "Social Networks",
+  "referrerName": "LinkedIn",
+  "country": "United States",
+  "city": "New York",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764833400,
+  "lastActionTimestamp": 1764833440,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764833400
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764833440
+   }
+  ]
+ },
+ {
+  "idVisit": "1016",
+  "visitorType": "new",
+  "actions": "3",
+  "referrerType": "direct",
+  "referrerTypeName": "Direct Entry",
+  "referrerName": "",
+  "country": "Spain",
+  "city": "Madrid",
+  "deviceType": "Smartphone",
+  "browserName": "Mobile Safari",
+  "operatingSystemName": "iOS",
+  "firstActionTimestamp": 1764835200,
+  "lastActionTimestamp": 1764835280,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764835200
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764835240
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764835280
+   }
+  ]
+ },
+ {
+  "idVisit": "1017",
+  "visitorType": "new",
+  "actions": "4",
+  "referrerType": "direct",
+  "referrerTypeName": "Direct Entry",
+  "referrerName": "",
+  "country": "France",
+  "city": "Paris",
+  "deviceType": "Tablet",
+  "browserName": "Chrome",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764837000,
+  "lastActionTimestamp": 1764837120,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764837000
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764837040
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764837080
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764837120
+   }
+  ]
+ },
+ {
+  "idVisit": "1018",
+  "visitorType": "returning",
+  "actions": "1",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "United States",
+  "city": "New York",
+  "deviceType": "Smartphone",
+  "browserName": "Mobile Safari",
+  "operatingSystemName": "iOS",
+  "firstActionTimestamp": 1764838800,
+  "lastActionTimestamp": 1764838800,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764838800
+   }
+  ]
+ },
+ {
+  "idVisit": "1019",
+  "visitorType": "returning",
+  "actions": "5",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Germany",
+  "city": "Berlin",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764840600,
+  "lastActionTimestamp": 1764840765,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764840600
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764840640
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764840680
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764840720
+   },
+   {
+    "type": "goal",
+    "goalName": "Contact form",
+    "goalId": "1",
+    "timestamp": 1764840765
+   }
+  ]
+ },
+ {
+  "idVisit": "1020",
+  "visitorType": "new",
+  "actions": "2",
+  "referrerType": "campaign",
+  "referrerTypeName": "Campaigns",
+  "referrerName": "newsletter-dec",
+  "country": "United States",
+  "city": "New York",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764842400,
+  "lastActionTimestamp": 1764842440,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764842400
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764842440
+   }
+  ]
+ },
+ {
+  "idVisit": "1021",
+  "visitorType": "returning",
+  "actions": "7",
+  "referrerType": "direct",
+  "referrerTypeName": "Direct Entry",
+  "referrerName": "",
+  "country": "Brazil",
+  "city": "Sao Paulo",
+  "deviceType": "Smartphone",
+  "browserName": "Chrome Mobile",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764844200,
+  "lastActionTimestamp": 1764844405,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764844200
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764844240
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764844280
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764844320
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764844360
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764844400
+   },
+   {
+    "type": "goal",
+    "goalName": "Contact form",
+    "goalId": "1",
+    "timestamp": 1764844405
+   }
+  ]
+ },
+ {
+  "idVisit": "1022",
+  "visitorType": "returning",
+  "actions": "5",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Spain",
+  "city": "Barcelona",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764846000,
+  "lastActionTimestamp": 1764846160,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764846000
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764846040
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764846080
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764846120
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764846160
+   }
+  ]
+ },
+ {
+  "idVisit": "1023",
+  "visitorType": "new",
+  "actions": "3",
+  "referrerType": "campaign",
+  "referrerTypeName": "Campaigns",
+  "referrerName": "newsletter-dec",
+  "country": "Brazil",
+  "city": "Sao Paulo",
+  "deviceType": "Tablet",
+  "browserName": "Chrome",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764847800,
+  "lastActionTimestamp": 1764847880,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764847800
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764847840
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764847880
+   }
+  ]
+ },
+ {
+  "idVisit": "1024",
+  "visitorType": "new",
+  "actions": "2",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Brazil",
+  "city": "Sao Paulo",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764849600,
+  "lastActionTimestamp": 1764849640,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764849600
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764849640
+   }
+  ]
+ },
+ {
+  "idVisit": "1025",
+  "visitorType": "new",
+  "actions": "3",
+  "referrerType": "search",
+  "referrerTypeName": "Search Engines",
+  "referrerName": "Google",
+  "country": "Germany",
+  "city": "Berlin",
+  "deviceType": "Smartphone",
+  "browserName": "Mobile Safari",
+  "operatingSystemName": "iOS",
+  "firstActionTimestamp": 1764851400,
+  "lastActionTimestamp": 1764851480,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764851400
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764851440
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764851480
+   }
+  ]
+ },
+ {
+  "idVisit": "1026",
+  "visitorType": "new",
+  "actions": "1",
+  "referrerType": "social",
+  "referrerTypeName": "Social Networks",
+  "referrerName": "LinkedIn",
+  "country": "Spain",
+  "city": "Barcelona",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764853200,
+  "lastActionTimestamp": 1764853200,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764853200
+   }
+  ]
+ },
+ {
+  "idVisit": "1027",
+  "visitorType": "returning",
+  "actions": "5",
+  "referrerType": "campaign",
+  "referrerTypeName": "Campaigns",
+  "referrerName": "newsletter-dec",
+  "country": "United States",
+  "city": "New York",
+  "deviceType": "Smartphone",
+  "browserName": "Chrome Mobile",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764855000,
+  "lastActionTimestamp": 1764855160,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764855000
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764855040
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764855080
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764855120
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764855160
+   }
+  ]
+ },
+ {
+  "idVisit": "1028",
+  "visitorType": "returning",
+  "actions": "2",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Spain",
+  "city": "Madrid",
+  "deviceType": "Smartphone",
+  "browserName": "Chrome Mobile",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764856800,
+  "lastActionTimestamp": 1764856840,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764856800
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764856840
+   }
+  ]
+ },
+ {
+  "idVisit": "1029",
+  "visitorType": "returning",
+  "actions": "2",
+  "referrerType": "social",
+  "referrerTypeName": "Social Networks",
+  "referrerName": "LinkedIn",
+  "country": "United States",
+  "city": "New York",
+  "deviceType": "Smartphone",
+  "browserName": "Mobile Safari",
+  "operatingSystemName": "iOS",
+  "firstActionTimestamp": 1764858600,
+  "lastActionTimestamp": 1764858640,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764858600
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764858640
+   }
+  ]
+ },
+ {
+  "idVisit": "1030",
+  "visitorType": "new",
+  "actions": "5",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Germany",
+  "city": "Berlin",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764860400,
+  "lastActionTimestamp": 1764860560,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764860400
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764860440
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764860480
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764860520
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764860560
+   }
+  ]
+ },
+ {
+  "idVisit": "1031",
+  "visitorType": "new",
+  "actions": "5",
+  "referrerType": "campaign",
+  "referrerTypeName": "Campaigns",
+  "referrerName": "newsletter-dec",
+  "country": "Spain",
+  "city": "Madrid",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764862200,
+  "lastActionTimestamp": 1764862360,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764862200
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764862240
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764862280
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764862320
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764862360
+   }
+  ]
+ },
+ {
+  "idVisit": "1032",
+  "visitorType": "new",
+  "actions": "3",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Spain",
+  "city": "Madrid",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764864000,
+  "lastActionTimestamp": 1764864080,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764864000
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764864040
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764864080
+   }
+  ]
+ },
+ {
+  "idVisit": "1033",
+  "visitorType": "returning",
+  "actions": "4",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Spain",
+  "city": "Barcelona",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764865800,
+  "lastActionTimestamp": 1764865920,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764865800
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764865840
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764865880
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764865920
+   }
+  ]
+ },
+ {
+  "idVisit": "1034",
+  "visitorType": "returning",
+  "actions": "4",
+  "referrerType": "direct",
+  "referrerTypeName": "Direct Entry",
+  "referrerName": "",
+  "country": "Spain",
+  "city": "Barcelona",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764867600,
+  "lastActionTimestamp": 1764867720,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764867600
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764867640
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764867680
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764867720
+   }
+  ]
+ },
+ {
+  "idVisit": "1035",
+  "visitorType": "returning",
+  "actions": "6",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Spain",
+  "city": "Barcelona",
+  "deviceType": "Smartphone",
+  "browserName": "Mobile Safari",
+  "operatingSystemName": "iOS",
+  "firstActionTimestamp": 1764869400,
+  "lastActionTimestamp": 1764869605,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764869400
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764869440
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764869480
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764869520
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764869560
+   },
+   {
+    "type": "goal",
+    "goalName": "Contact form",
+    "goalId": "1",
+    "timestamp": 1764869605
+   }
+  ]
+ },
+ {
+  "idVisit": "1036",
+  "visitorType": "new",
+  "actions": "5",
+  "referrerType": "campaign",
+  "referrerTypeName": "Campaigns",
+  "referrerName": "newsletter-dec",
+  "country": "Brazil",
+  "city": "Sao Paulo",
+  "deviceType": "Desktop",
+  "browserName": "Chrome",
+  "operatingSystemName": "Windows",
+  "firstActionTimestamp": 1764871200,
+  "lastActionTimestamp": 1764871360,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764871200
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764871240
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764871280
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/contact",
+    "pageTitle": "Contact",
+    "timestamp": 1764871320
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764871360
+   }
+  ]
+ },
+ {
+  "idVisit": "1037",
+  "visitorType": "returning",
+  "actions": "5",
+  "referrerType": "social",
+  "referrerTypeName": "Social Networks",
+  "referrerName": "LinkedIn",
+  "country": "Spain",
+  "city": "Barcelona",
+  "deviceType": "Desktop",
+  "browserName": "Firefox",
+  "operatingSystemName": "GNU/Linux",
+  "firstActionTimestamp": 1764873000,
+  "lastActionTimestamp": 1764873160,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764873000
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764873040
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764873080
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764873120
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764873160
+   }
+  ]
+ },
+ {
+  "idVisit": "1038",
+  "visitorType": "returning",
+  "actions": "4",
+  "referrerType": "direct",
+  "referrerTypeName": "Direct Entry",
+  "referrerName": "",
+  "country": "France",
+  "city": "Paris",
+  "deviceType": "Smartphone",
+  "browserName": "Chrome Mobile",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764874800,
+  "lastActionTimestamp": 1764874920,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/linktree",
+    "pageTitle": "Links",
+    "timestamp": 1764874800
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/cv",
+    "pageTitle": "CV",
+    "timestamp": 1764874840
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764874880
+   },
+   {
+    "type": "event",
+    "eventCategory": "cv",
+    "eventAction": "download",
+    "eventName": "pdf",
+    "timestamp": 1764874920
+   }
+  ]
+ },
+ {
+  "idVisit": "1039",
+  "visitorType": "new",
+  "actions": "5",
+  "referrerType": "website",
+  "referrerTypeName": "Websites",
+  "referrerName": "github.com",
+  "country": "Spain",
+  "city": "Barcelona",
+  "deviceType": "Tablet",
+  "browserName": "Chrome",
+  "operatingSystemName": "Android",
+  "firstActionTimestamp": 1764876600,
+  "lastActionTimestamp": 1764876760,
+  "actionDetails": [
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764876600
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/",
+    "pageTitle": "Home",
+    "timestamp": 1764876640
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764876680
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/blog/nix",
+    "pageTitle": "Nix notes",
+    "timestamp": 1764876720
+   },
+   {
+    "type": "action",
+    "url": "https://site.example/projects",
+    "pageTitle": "Projects",
+    "timestamp": 1764876760
+   }
+  ]
+ }
+]

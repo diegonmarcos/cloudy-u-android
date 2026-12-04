@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -115,7 +117,7 @@ class Render2047Test {
         }
         compose.onNodeWithText("Topo").assertExists()
         compose.onNodeWithText("Mail-Topo").assertExists()
-        compose.onNodeWithText("Analytics").assertExists()
+        compose.onAllNodesWithText("Analytics").onFirst().assertExists()  // Obsv > Analytics and the Cloudy Analytics service
         save("c3-2047-nav.png")
     }
 

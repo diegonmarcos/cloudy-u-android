@@ -121,6 +121,8 @@ object Analytics {
      * `{result: "error", message}` for a refused call, and an MCP `isError` result carries its text.
      */
     fun toolText(text: String, via: String): Answer {
+        // the lenient parser would take a bare word (an HTML or proxy error page) as a string: an answer is an object or an array
+        if (text.trimStart().firstOrNull().let { it != '{' && it != '[' }) return Answer.Fail("the tool answered text that is not JSON: ${text.take(160)}")
         val el = runCatching { json.parseToJsonElement(text) }.getOrNull() ?: return Answer.Fail("the tool answered text that is not JSON: ${text.take(160)}")
         val o = el as? JsonObject
         if (o != null && o.containsKey("error") && (o.containsKey("status") || o.size == 1)) {
