@@ -75,7 +75,10 @@ if [ -z "${L:-}" ]; then fail "expand: no bottomnav_island in the dump"; else
     for n in Lnktree Buro Vault Configs; do has expanded "text=\"$n\"" || fail "expand: no page name $n"; done
     s=" $(shown expanded) "; for i in prof lnktree pers inventory buro llc id secrets money configs; do case "$s" in *" $i "*) ;; *) fail "expand: $i is not on screen";; esac; done
     ok "expand: rows named Lnktree, Buro, Vault, Configs with every section"
-    $T adb shell input keyevent KEYCODE_BACK; sleep 2
+    # fold it with a swipe down (the app stays open: a later route is a selection change the bar follows; after a cold start the bar opens
+    # on its remembered page, the #2043 rule)
+    $T adb shell input swipe "$x" $((Tp - 300)) "$x" $((B - 10)) 200; sleep 3; shot folded
+    if has folded 'bottomnav_expanded'; then fail "expand: a swipe down does not fold the bar"; else ok "expand: a swipe down folds the bar"; fi
 fi
 # Buro > ID & DD moved to Vault > ID: the old link lands on ID > IDs, Buro shows its other rows only
 open_route "page:buro/ids"; shot old-link-buro-ids
