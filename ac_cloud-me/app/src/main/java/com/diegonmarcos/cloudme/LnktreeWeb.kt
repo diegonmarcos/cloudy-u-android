@@ -12,6 +12,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.diegonmarcos.superapp.core.BackgroundNet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -185,7 +186,32 @@ object LnktreeCache {
 
 /** Background fill of the pages that have no valid entry; enqueued once per app start. */
 class LnktreePrefetchWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+    /**
+     * #2039 one counted BackgroundNet run of lnktree-prefetch (or lnktree-refresh, the periodic re-check): both are declared never on
+     * metered (build.json::background_network.jobs), so a run on a metered network moves nothing; the bytes the page-cache ledger
+     * counts for the run are written to the BackgroundNet ledger (Configs > Cache & Data > Data use).
+     */
+    override suspend fun doWork(): Result {
+        val job = if (LnktreePrefetchScheduler.JOB_REFRESH in tags) LnktreePrefetchScheduler.JOB_REFRESH else LnktreePrefetchScheduler.JOB_PREFETCH
+        val s = BackgroundNet.open(applicationContext, job, userInitiated = false)
+        var err: Throwable? = null
+        val ledger = runCatching { LnktreeCache.auto(applicationContext).ledger }.getOrNull()
+        val before = ledger?.spentToday() ?: 0L
+        try {
+            if (!s.admit.allowed) {
+                android.util.Log.i("CloudMeWeb", "CACHE_PROGRESS done=0 job=$job skipped=bgnet:${s.admit.reason}")
+                return Result.success()
+            }
+            return work()
+        } catch (t: Throwable) {
+            err = t
+            throw t
+        } finally {
+            runCatching { s.count(((ledger?.spentToday() ?: 0L) - before).coerceAtLeast(0L), 0L); s.close(err) }
+        }
+    }
+
+    private suspend fun work(): Result = withContext(Dispatchers.IO) {
         val cfg = LnktreeCache.config
         val store = LnktreeCache.store(applicationContext)
         val every = LnktreeCache.pages(applicationContext, cfg)
@@ -222,6 +248,13 @@ class LnktreePrefetchWorker(ctx: Context, params: WorkerParameters) : CoroutineW
 
 object LnktreePrefetchScheduler {
     const val UNIQUE = "lnktree-prefetch"
+    /** #2039 the BackgroundNet jobs (build.json::background_network.jobs): the start-up / update fill and the periodic re-check. */
+    const val JOB_PREFETCH = "lnktree-prefetch"
+    const val JOB_REFRESH = "lnktree-refresh"
+
+    /** #2039 the stricter of the page-cache declaration's network and the job's BackgroundNet rule (never on metered = UNMETERED). */
+    fun withBackgroundNet(net: NetworkType, jobId: String): NetworkType =
+        if (net == NetworkType.UNMETERED || BackgroundNet.unmeteredOnly(jobId)) NetworkType.UNMETERED else net
     const val SITE_STORAGE_DELAY_MS = 20_000L
 
     /** #2038 3a the background job, one-off and periodic, is stopped (a running fill ends at its next request). */
@@ -242,7 +275,7 @@ object LnktreePrefetchScheduler {
         // #2028 the job waits for an unmetered network (WorkManager's own constraint); the fetch path asks ConnectivityManager again before every request
         val net = if (cfg.prefetchNetwork == "unmetered" || cfg.backgroundUnmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
         val req = OneTimeWorkRequestBuilder<LnktreePrefetchWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(net).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(withBackgroundNet(net, JOB_PREFETCH)).build())
             .setInputData(androidx.work.workDataOf("trigger" to trigger))
             .setInitialDelay(cfg.prefetchStartDelaySeconds.toLong(), java.util.concurrent.TimeUnit.SECONDS).build()
         // #1957 EVERY app start (and an app update) runs the job: a finished one is replaced, a running one is kept
@@ -252,7 +285,8 @@ object LnktreePrefetchScheduler {
         // #1951 and again every prefetch.refresh_hours, so a changed live page is stored before it is opened
         if (cfg.prefetchRefreshHours > 0) WorkManager.getInstance(ctx.applicationContext).enqueueUniquePeriodicWork(UNIQUE + "-periodic", androidx.work.ExistingPeriodicWorkPolicy.KEEP,
             androidx.work.PeriodicWorkRequestBuilder<LnktreePrefetchWorker>(cfg.prefetchRefreshHours.toLong(), java.util.concurrent.TimeUnit.HOURS)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(net).build()).build())
+                .addTag(JOB_REFRESH)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(withBackgroundNet(net, JOB_REFRESH)).build()).build())
     }
 }
 

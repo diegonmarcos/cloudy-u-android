@@ -2185,6 +2185,10 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {"id": "lnktree-prefetch", "metered": "never", "why": "The page-cache fill at app start and after an update (LnktreePrefetchWorker, #2028): pages with no copy or past ttl_days, only on unmetered Wi-Fi (ui.lnktree_cache.background.network); the fetch path checks the network again before each request."},
+      {"id": "lnktree-refresh", "metered": "never", "why": "The periodic re-check of the cached pages (every prefetch.refresh_hours; 0 = off, the default): only on unmetered Wi-Fi."}
+    ],
     "stores": [
       {
         "id": "page-cache",
