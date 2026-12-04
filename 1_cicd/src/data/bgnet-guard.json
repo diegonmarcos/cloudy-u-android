@@ -9,19 +9,12 @@
     "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/GitSyncWorker.kt": "#2029 B12 declared in build.json storage.git_sync.require_unmetered (BuildConfig.GIT_SYNC_REQUIRE_UNMETERED) and applied per repository in doWork; correct, one declaration.",
     "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/StoreSeed.kt": "#2029 B12 declared in build.json storage.seed.require_unmetered_network (BuildConfig.SEED_REQUIRE_UNMETERED), bounded retry policy; correct, one declaration.",
     "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/UnisonSyncWorker.kt": "#2029 B12 the 15 min tick is CONNECTED; each Unison pair is held to its own require_unmetered (default true, unknown network = metered) in doWork; correct.",
-    "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/cloud/sync/CloudOfflineDownloadWorker.kt": "#2039 STEP 2 Cloud Gallery: Available offline waits for unmetered Wi-Fi by default (9955b18d8), user-started, skips what is pinned; moves to BackgroundNet with Gallery's job declarations.",
-    "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/cloud/sync/CloudSyncWorker.kt": "#2029 B4 Cloud Gallery metadata sync: UNMETERED unless the account allows cellular, runtime isActiveNetworkMetered per account; correct, moves with Gallery's job declarations.",
-    "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/cloud/sync/CloudUploadWorker.kt": "#2029 B4 Cloud Gallery backup upload: UNMETERED unless the account allows cellular (defaults Wi-Fi only), runtime check per account; correct, moves with Gallery's job declarations.",
-    "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/core/workers/ModelDownloadWorker.kt": "#2029 B4 Cloud Gallery model download (about 80 MB): user-started; the ask-on-metered prompt lands with Gallery's job declarations.",
     "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/LnktreeWeb.kt": "#2028 owns Cloud Me's prefetch fix; its jobs lnktree-prefetch / lnktree-refresh are declared never-on-metered with that ticket."
   },
   "g2_exempt": {
     "_doc": "path -> reason. Each site keeps its own declared network rule until its migration lands; G5 fails an exemption whose site no longer needs it.",
     "ab_cloud-libs-shared/libs/web-core/src/main/java/com/diegonmarcos/cloudlib/web/SiteMirrorAndroid.kt": "#2039 STEP 2 Cloud Browser: PinRecorder stores a pinned copy only off mobile data (0f0a6e82d) and the full-site crawl runs only charging on unmetered Wi-Fi (MirrorGate); moves to BackgroundNet with Cloud Browser's job declarations.",
     "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/notificationcenter/WeatherBadgeService.kt": "#2029 B13 SuperApp notification badges: KB probes on a tick while the screen is on; moves to BackgroundNet as a declared allowed job.",
-    "ac_cloud-chat/libraries/@mattermost/rnshare/android/src/main/java/com/mattermost/rnshare/ShareWorker.kt": "#2029 B14 upstream (Mattermost) share worker: uploads what the user shares, user-initiated, not a background schedule.",
-    "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/cloud/sync/CloudOfflineDownloadWorker.kt": "#2039 STEP 2 Cloud Gallery: Available offline waits for unmetered Wi-Fi by default (9955b18d8); its downloads move to BackgroundNet sessions with Gallery's job declarations.",
-    "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/core/workers/MediaCopyWorker.kt": "Cloud Gallery copy/move of media the user started; not part of the #2029 audit's network list, to be read and declared with Gallery's job declarations.",
-    "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/core/workers/ModelDownloadWorker.kt": "#2029 B4 Cloud Gallery model download: user-started; moves to a BackgroundNet session (user_only) with Gallery's job declarations."
+    "ac_cloud-chat/libraries/@mattermost/rnshare/android/src/main/java/com/mattermost/rnshare/ShareWorker.kt": "#2029 B14 upstream (Mattermost) share worker: uploads what the user shares, user-initiated, not a background schedule."
   }
 }

@@ -16,6 +16,8 @@ import androidx.work.workDataOf
 import com.diegonmarcos.mediacenter.cloud.core.ProviderType
 import com.diegonmarcos.mediacenter.cloud.core.capabilities.RemoteMediaProvider
 import com.diegonmarcos.mediacenter.cloud.image.CloudFetcherRegistryHolder
+import com.diegonmarcos.mediacenter.cloud.sync.GalleryBackgroundNet
+import com.diegonmarcos.superapp.core.Session
 import com.diegonmarcos.mediacenter.core.util.ProgressThrottler
 import com.diegonmarcos.mediacenter.feature_node.domain.model.Media
 import com.diegonmarcos.mediacenter.feature_node.domain.util.getUri
@@ -76,7 +78,14 @@ class MediaCopyWorker @AssistedInject constructor(
         private const val MAX_CONCURRENT_COPIES = 4
     }
 
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+    /** #2039 this run's BackgroundNet session (media-copy, user_only: the user's copy or move, so any network); counts cloud reads. */
+    @Volatile private var bg: Session? = null
+
+    override suspend fun doWork(): Result = try {
+        GalleryBackgroundNet.counted(appContext, GalleryBackgroundNet.JOB_MEDIA_COPY, userChoseMetered = true) { s -> bg = s; work() }
+    } finally { bg = null }
+
+    private suspend fun work(): Result = withContext(Dispatchers.IO) {
         val uris = params.inputData.getStringArray("uris") ?: return@withContext Result.failure()
         val paths = params.inputData.getStringArray("paths") ?: return@withContext Result.failure()
         val mimeTypes = params.inputData.getStringArray("mimeTypes")
@@ -226,7 +235,7 @@ class MediaCopyWorker @AssistedInject constructor(
         val client = CloudFetcherRegistryHolder.okHttpClient ?: return null
         val response = client.newCall(requestBuilder.build()).execute()
         if (!response.isSuccessful) return null
-        return response.body?.byteStream()
+        return response.body?.byteStream()?.let { bg?.input(it) ?: it }   // #2039 counted
     }
 }
 
