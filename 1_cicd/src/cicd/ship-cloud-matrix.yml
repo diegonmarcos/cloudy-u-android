@@ -204,8 +204,13 @@ jobs:
           # #1783 P5: the SOURCE commit time, not the wall clock: the same commit always builds the same version code and tag
           echo "COMMS_BUILD_TIMESTAMP=$(TZ=UTC git show -s --date=format-local:'%Y%m%d.%H%M%S' --format=%cd HEAD)" >> "$GITHUB_ENV"
 
+      # #2050 fan-out reds: twice this step never finished and the runner was lost ~53 min into the
+      # job with no log at all (47398161557 x86_64, 46596573662 arm64); green builds take 8 to 22 min.
+      # The step now stops at 40 min, before the runner is lost, so the log survives, and it prints
+      # the runner's memory and the largest processes every minute, so a stall shows its cause.
       - name: Build fork APK (fork's own gradle wrapper + constellation signing)
         if: steps.gate.outputs.skip != 'true'
+        timeout-minutes: 40
         working-directory: ${{ env.WORK_DIR }}
         env:
           BYPASS_NIX: "1"
@@ -213,6 +218,11 @@ jobs:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
           COMMS_BUILD_TIMESTAMP: ${{ env.COMMS_BUILD_TIMESTAMP }}
         run: |
+          ( while sleep 60; do
+              echo "[mem $(date -u +%H:%M:%S)] $(free -m | awk 'NR==2{print "used "$3"M avail "$7"M"} NR==3{print "swap "$3"M"}' | tr '\n' ' ')| $(ps -eo rss=,comm= --sort=-rss | head -4 | awk '{printf "%s %dM, ", $2, $1/1024}')"
+            done ) &
+          mem_sampler=$!
+          trap 'kill "$mem_sampler" 2>/dev/null || true' EXIT
           ./build.sh build-fork "$FORK"
           ls -la dist/
 
