@@ -27,6 +27,8 @@ adb install -r -g "$APK" || { echo "::error::install failed"; exit 2; }
 # the SuperApp's idle Screensaver overlay covered shots before (screenshot-baseline.yml): no overlay grant
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny || true
 adb shell settings put global hide_error_dialogs 1 || true
+# the first-run "Install unknown apps" prompt covered the board in run 47276924270: the install source is allowed up front
+adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow || true
 
 read -r SW SH < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
 echo "screen ${SW}x${SH}"
@@ -85,6 +87,8 @@ PY
 
 wake; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 10
 wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:boards/mobility" >/dev/null; sleep 8
+# any first-run prompt still over the board (install source, permissions) is skipped, never accepted
+for i in 1 2 3; do dump; xy=$(centre "Skip"); [ -z "$xy" ] && break; cp "$OUT/ui.xml" "$OUT/w0-prompt-$i.xml"; adb shell input tap $xy; sleep 2; done
 
 # W1
 xy=$(find_text "Pick To on map") || { cap w1-no-board; echo "::error::W1 the Mobility board (Pick To on map) is not on screen"; exit 1; }
