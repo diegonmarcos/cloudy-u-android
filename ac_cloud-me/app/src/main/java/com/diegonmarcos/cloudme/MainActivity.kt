@@ -246,6 +246,8 @@ class MainActivity : AppCompatActivity() {
         // An id of the retired layout (Work, House, Profile > Tasks, Buro's old pages) goes to where it moved.
         val (toSection, toPage) = LegacyRoutes.resolve(sectionId, pageId)
         val section = Sections.byId(toSection) ?: return
+        // #1980 a route's trace: what was asked, what it resolved to (a cold first launch painted Pers' first page for page:pers/personal)
+        android.util.Log.i("CloudMeWeb", "ROUTE_OPEN asked=$sectionId/${pageId.orEmpty()} resolved=${section.id}/${toPage.orEmpty()}")
         currentSection = section.id
         currentPage = toPage
         openSeq++

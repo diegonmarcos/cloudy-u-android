@@ -64,6 +64,10 @@ fun SectionScreen(sectionId: String, requestedPage: String?, modifier: Modifier 
         mutableStateOf(section.page(requestedPage)?.leaf()?.id)
     }
     val page = section.page(pageId)?.leaf() ?: return
+    // #1980 which page the section shows for the page it was asked to open (a strip pick changes it later; this logs each change)
+    androidx.compose.runtime.LaunchedEffect(sectionId, requestedPage, page.id) {
+        android.util.Log.i("CloudMeWeb", "SECTION_PAGE section=$sectionId requested=${requestedPage.orEmpty()} shown=${page.id}")
+    }
     // #1630 Configs ends with the fleet-default tail: {own tabs} | Agents, Perms, Logcat, X-Ray App, About. Agents / Logcat / X-Ray App are the
     // opt-in libs' tabs (libs:fleetconfigs-*), not declared pages: they are kept by id and drawn by FleetConfigsPageBody.
     val isConfigs = sectionId == "configs"
