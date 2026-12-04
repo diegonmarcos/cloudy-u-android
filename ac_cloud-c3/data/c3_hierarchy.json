@@ -1225,6 +1225,24 @@
        "mcp": []
       }
      ]
+    },
+    {
+     "id": "analytics",
+     "label": "Analytics",
+     "children": [
+      {
+       "id": "matomo",
+       "label": "Matomo",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "umami",
+       "label": "Umami",
+       "api": [],
+       "mcp": []
+      }
+     ]
     }
    ]
   },

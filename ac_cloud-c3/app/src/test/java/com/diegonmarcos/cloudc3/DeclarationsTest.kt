@@ -195,7 +195,7 @@ class DeclarationsTest {
 
     @Test
     fun `the Ops tab reads Network Mail, Health Obsv with a divider before Health, and Agents moved to Orch`() {
-        assertEquals("#2047 Network is Network > VPN > Topo now", listOf("mail", "ops_health", "obs"), pageIds("ops"))
+        assertEquals("#2047 Network is Network > VPN > Topo now", listOf("mail", "ops_health", "obs", "analytics"), pageIds("ops"))
         assertEquals("#2047 Topo opens VPN, just before Tiers", listOf("net", "vpn_tiers", "vpn_health", "vpn_peers", "vpn_probes", "vpn_keys"), nav().section("network")!!.pages.first { it.id == "vpn" }.pages.map { it.id })
         assertEquals("#2012 VPN and DNS & Caddy moved to the Network tab", listOf("vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"), pageIds("network"))
         assertEquals(listOf("net_c3"), nav().section("network")!!.pages.filter { it.separatorBefore }.map { it.id })

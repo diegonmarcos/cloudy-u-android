@@ -186,6 +186,9 @@ class OpsFragment : PagedFragment() {
         "metrics" -> OpsMapFragment.newInstance("hier_$leafId")
         "alerts" -> OpsMapFragment.newInstance("hier_$leafId")
         "notify" -> OpsMapFragment.newInstance("hier_$leafId")
+        // #2047 Obsv > Analytics: the declared Matomo and Umami reports (data/ops_maps.json analytics.sources)
+        "matomo" -> AnalyticsFragment.newInstance("matomo")
+        "umami" -> AnalyticsFragment.newInstance("umami")
         else -> null
     }
 }

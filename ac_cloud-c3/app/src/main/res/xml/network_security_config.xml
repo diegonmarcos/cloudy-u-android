@@ -45,6 +45,10 @@
              mesh service the fleet names that way. -->
         <domain includeSubdomains="true">app</domain>
 
+        <!-- #2047 Obsv > Analytics reads the Matomo and Umami reports through the fleet MCP that holds their tokens: its mesh name
+             (data/routes.json cloud-services-mcp private_url, http over WireGuard) is tried first, then its public https route. -->
+        <domain includeSubdomains="false">c3-services-mcp.mesh.diegonmarcos.com</domain>
+
         <!-- Home / office LAN typical first-octet pairs. Add more as
              needed; CIDR is not supported by this schema. -->
         <domain includeSubdomains="true">192.168.0.1</domain>

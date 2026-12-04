@@ -68,7 +68,7 @@ class Hierarchy(unittest.TestCase):
     def test_ops_and_infra_rows_of_the_owner(self):
         by = {s["id"]: s for s in self.h["sections"]}
         self.assertEqual([g["id"] for g in by["infra"]["children"]], ["bare", "personal", "apis", "domains_row", "projects_row"])
-        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["mail", "ops_health", "obs"])
+        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["mail", "ops_health", "obs", "analytics"])
         self.assertEqual([g["id"] for g in by["network"]["children"][0]["children"]][:2], ["net", "tiers"])  # #2047 Topo before Tiers
         self.assertEqual([g["id"] for g in by["network"]["children"]], ["vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"])
         self.assertEqual([g["id"] for g in by["services"]["children"]], ["user", "infra"])

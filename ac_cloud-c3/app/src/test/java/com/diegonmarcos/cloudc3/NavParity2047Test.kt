@@ -105,6 +105,16 @@ class NavParity2047Test {
     }
 
     @Test
+    fun `#2047 Obsv gains Analytics with Matomo and Umami after Health and Logs`() {
+        val ops = nav.section("ops")!!
+        assertEquals(listOf("ops_health", "obs", "analytics"), ops.pages.map { it.id }.filter { it != "mail" })
+        val an = ops.pages.first { it.id == "analytics" }
+        assertEquals("Analytics", an.label)
+        assertEquals(listOf("analytics_matomo", "analytics_umami"), an.pages.map { it.id })
+        assertEquals(listOf("Matomo", "Umami"), an.pages.map { it.label })
+    }
+
+    @Test
     fun `the nested strip helpers find a page any depth down`() {
         val tree = listOf(NavPage("vpn", "VPN", "ic_wg", pages = listOf(NavPage("net", "Topo", "ic_wg", pages = listOf(NavPage("net_network", "Routes", "ic_wg"))), NavPage("vpn_tiers", "Tiers", "ic_wg"))))
         assertTrue(NestedPages.holds(tree, "net_network"))

@@ -876,7 +876,7 @@
         "id": "ops",
         "label": "Obsv",
         "icon": "ic_robot",
-        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, so Obsv reads Mail | Health Logs. #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Orch bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is obs_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
+        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, so Obsv reads Mail | Health Logs Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Orch bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is obs_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
         "pages": [
           {
             "id": "mail",
@@ -962,6 +962,16 @@
                 "icon": "ic_p_c3_workflows",
                 "_doc": "#648 the SuperApp's Observability tab CARRIED WHOLE: C3StackFragment renders ui.sections[c3].stack_observability — the Index row, the FIVE feed cards (Analytics/github_run_stats, GHA/github_runs, Dagu/dagu_runs, GH Repos/github_commits, Gitea Repos/gitea_commits), the NTFY notification centre (stream=channels, last 5 per channel), and the More row."
               }
+            ]
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "icon": "ic_p_c3_reports",
+            "_doc": "#2047 NEW: the fleet's Matomo and Umami reports (visits, unique visitors, page views, bounce, time on site, top pages, entry and exit pages, referrers, campaigns, countries and cities, devices, browsers and OS, events and goals, real-time visitors), per site, over a declared date range with the previous period beside it. Declared in data/ops_maps.json `analytics`; read through the fleet's MCP route that holds the analytics tokens (cloud-services-mcp, data/routes.json), mesh first then the public route with the bearer; a report the declared tools cannot produce, or a source that does not answer, says why. Body: AnalyticsFragment (pages/AnalyticsScreens.kt) over pages/Analytics.kt.",
+            "pages": [
+              {"id": "analytics_matomo", "label": "Matomo", "icon": "ic_p_c3_reports"},
+              {"id": "analytics_umami", "label": "Umami", "icon": "ic_p_c3_reports"}
             ]
           }
         ]

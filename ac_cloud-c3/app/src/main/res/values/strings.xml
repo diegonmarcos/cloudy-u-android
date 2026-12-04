@@ -84,4 +84,30 @@
     <string name="sheet_logs_loading">… reading %1$s logs</string>
     <string name="sheet_logs_title">%1$s · %2$s</string>
     <string name="sheet_logs_empty">The container has written no log lines.</string>
+    <!-- #2047 Obsv > Analytics -->
+    <string name="analytics_undeclared">No analytics source %1$s is declared in data/ops_maps.json analytics.sources.</string>
+    <string name="analytics_no_route">No route: data/routes.json declares no container %1$s, so no report can be read.</string>
+    <string name="analytics_route">%1$s via %2$s; answered: %3$s</string>
+    <string name="analytics_from">From</string>
+    <string name="analytics_to">To</string>
+    <string name="analytics_compare">Compare with the previous period</string>
+    <string name="analytics_refresh">Refresh</string>
+    <string name="analytics_bad_window">The custom range is not two dates YYYY-MM-DD with From before To.</string>
+    <string name="analytics_window">Window %1$s, previous %2$s</string>
+    <string name="analytics_loading">reading…</string>
+    <string name="analytics_not_read">not read: %1$s</string>
+    <string name="analytics_all_sites">All sites (%1$d)</string>
+    <string name="analytics_site">Site</string>
+    <string name="analytics_metric">Metric</string>
+    <string name="analytics_value">Value</string>
+    <string name="analytics_previous">Previous</string>
+    <string name="analytics_change">Change</string>
+    <string name="analytics_realtime">Real-time (last %1$d min)</string>
+    <string name="analytics_series">Page views over time</string>
+    <string name="analytics_bucket">Bucket</string>
+    <string name="analytics_pageviews">Page views</string>
+    <string name="analytics_sessions">Sessions</string>
+    <string name="analytics_rows_note">Breakdowns below: %1$d visits, %2$s</string>
+    <string name="analytics_none">none in this range</string>
+    <string name="analytics_not_served">not served by the declared route: %1$s</string>
 </resources>

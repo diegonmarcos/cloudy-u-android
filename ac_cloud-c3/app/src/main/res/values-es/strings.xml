@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- #2047 Obsv > Analytics (Spanish); every other string falls back to values/ -->
+    <string name="analytics_undeclared">No hay ninguna fuente de analítica %1$s declarada en data/ops_maps.json analytics.sources.</string>
+    <string name="analytics_no_route">Sin ruta: data/routes.json no declara el contenedor %1$s, así que no se puede leer ningún informe.</string>
+    <string name="analytics_route">%1$s vía %2$s; respondió: %3$s</string>
+    <string name="analytics_from">Desde</string>
+    <string name="analytics_to">Hasta</string>
+    <string name="analytics_compare">Comparar con el periodo anterior</string>
+    <string name="analytics_refresh">Actualizar</string>
+    <string name="analytics_bad_window">El rango personalizado no son dos fechas AAAA-MM-DD con Desde antes de Hasta.</string>
+    <string name="analytics_window">Periodo %1$s, anterior %2$s</string>
+    <string name="analytics_loading">leyendo…</string>
+    <string name="analytics_not_read">no leído: %1$s</string>
+    <string name="analytics_all_sites">Todos los sitios (%1$d)</string>
+    <string name="analytics_site">Sitio</string>
+    <string name="analytics_metric">Métrica</string>
+    <string name="analytics_value">Valor</string>
+    <string name="analytics_previous">Anterior</string>
+    <string name="analytics_change">Cambio</string>
+    <string name="analytics_realtime">Tiempo real (últimos %1$d min)</string>
+    <string name="analytics_series">Páginas vistas en el tiempo</string>
+    <string name="analytics_bucket">Intervalo</string>
+    <string name="analytics_pageviews">Páginas vistas</string>
+    <string name="analytics_sessions">Sesiones</string>
+    <string name="analytics_rows_note">Desgloses: %1$d visitas, %2$s</string>
+    <string name="analytics_none">ninguno en este periodo</string>
+    <string name="analytics_not_served">la ruta declarada no lo sirve: %1$s</string>
+</resources>

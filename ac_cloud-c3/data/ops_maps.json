@@ -1125,5 +1125,398 @@
     "net_c3": {
       "infra_page": "api_endpoints"
     }
+  },
+  "analytics": {
+    "_doc": "#2047 Obsv > Analytics: the fleet's Matomo and Umami reports, read through the fleet's declared route to them, never with a token in this app. The route is the MCP server that holds the Matomo token_auth and the Umami API token (MATOMO_API_TOKEN / UMAMI_API_TOKEN, provisioned on its host): cloud-services-mcp (cloudy-u-containers infra-api_cloud-services-mcp; the `services` alias of cloudy-all-mcp). Its address is READ from data/routes.json (container `route.container`): the mesh name first (private_url, http over WireGuard), then the public route (public_url, https) with the Authelia bearer this app already keeps (libs:ops DaguPrefs). Every report is one MCP tools/call; `kpis` are the fields of a summary tool, `breakdowns` are derived from a tool's rows (Matomo: the visits Live returns for the range; Umami: infra.umami.metrics by type), `not_served` names a report the declared tools cannot produce and why, so the page states it instead of drawing an empty table. A call that does not answer prints its URL and reason.",
+    "route": {
+      "container": "cloud-services-mcp",
+      "path": "/mcp"
+    },
+    "ranges": [
+      {
+        "id": "today",
+        "label": "Today"
+      },
+      {
+        "id": "yesterday",
+        "label": "Yesterday"
+      },
+      {
+        "id": "last7",
+        "label": "Last 7 days"
+      },
+      {
+        "id": "last30",
+        "label": "Last 30 days"
+      },
+      {
+        "id": "month",
+        "label": "This month"
+      },
+      {
+        "id": "year",
+        "label": "This year"
+      },
+      {
+        "id": "custom",
+        "label": "Custom"
+      }
+    ],
+    "realtime_minutes": 30,
+    "top_n": 25,
+    "sources": [
+      {
+        "id": "matomo",
+        "label": "Matomo",
+        "sites": {
+          "tool": "infra.matomo.sites",
+          "id": "idsite",
+          "name": "name",
+          "url": "main_url"
+        },
+        "kpis": [
+          {
+            "tool": "infra.matomo.visits",
+            "title": "Visits",
+            "fields": [
+              {
+                "key": "nb_visits",
+                "label": "Visits"
+              },
+              {
+                "key": "nb_uniq_visitors",
+                "label": "Unique visitors"
+              },
+              {
+                "key": "nb_users",
+                "label": "Users"
+              },
+              {
+                "key": "nb_actions",
+                "label": "Actions"
+              },
+              {
+                "key": "nb_actions_per_visit",
+                "label": "Actions per visit"
+              },
+              {
+                "key": "max_actions",
+                "label": "Max actions in one visit"
+              },
+              {
+                "key": "bounce_count",
+                "label": "Bounces"
+              },
+              {
+                "key": "bounce_rate",
+                "label": "Bounce rate",
+                "kind": "percent"
+              },
+              {
+                "key": "avg_time_on_site",
+                "label": "Avg time on site",
+                "kind": "seconds"
+              },
+              {
+                "key": "sum_visit_length",
+                "label": "Total time on site",
+                "kind": "seconds"
+              },
+              {
+                "key": "nb_visits_converted",
+                "label": "Converted visits"
+              }
+            ]
+          },
+          {
+            "tool": "infra.matomo.actions",
+            "title": "Actions",
+            "fields": [
+              {
+                "key": "nb_pageviews",
+                "label": "Page views"
+              },
+              {
+                "key": "nb_uniq_pageviews",
+                "label": "Unique page views"
+              },
+              {
+                "key": "nb_downloads",
+                "label": "Downloads"
+              },
+              {
+                "key": "nb_uniq_downloads",
+                "label": "Unique downloads"
+              },
+              {
+                "key": "nb_outlinks",
+                "label": "Outlinks"
+              },
+              {
+                "key": "nb_uniq_outlinks",
+                "label": "Unique outlinks"
+              },
+              {
+                "key": "nb_searches",
+                "label": "Site searches"
+              },
+              {
+                "key": "nb_keywords",
+                "label": "Search keywords"
+              },
+              {
+                "key": "avg_time_generation",
+                "label": "Avg page generation",
+                "kind": "seconds"
+              }
+            ]
+          },
+          {
+            "tool": "infra.matomo.referrers",
+            "title": "Referrers",
+            "fields": [
+              {
+                "key": "Referrers_visitorsFromDirectEntry",
+                "label": "Direct entry"
+              },
+              {
+                "key": "Referrers_visitorsFromSearchEngines",
+                "label": "Search engines"
+              },
+              {
+                "key": "Referrers_visitorsFromWebsites",
+                "label": "Websites"
+              },
+              {
+                "key": "Referrers_visitorsFromCampaigns",
+                "label": "Campaigns"
+              },
+              {
+                "key": "Referrers_visitorsFromSocialNetworks",
+                "label": "Social networks"
+              },
+              {
+                "key": "Referrers_distinctSearchEngines",
+                "label": "Distinct search engines"
+              },
+              {
+                "key": "Referrers_distinctWebsites",
+                "label": "Distinct websites"
+              },
+              {
+                "key": "Referrers_distinctCampaigns",
+                "label": "Distinct campaigns"
+              },
+              {
+                "key": "Referrers_distinctKeywords",
+                "label": "Distinct keywords"
+              },
+              {
+                "key": "Referrers_distinctSocialNetworks",
+                "label": "Distinct social networks"
+              }
+            ]
+          }
+        ],
+        "rows_tool": "infra.matomo.live",
+        "rows_note": "from the visits Live.getLastVisitsDetails returns for the range (the declared tool passes no filter_limit, so Matomo's default limit applies)",
+        "breakdowns": [
+          {
+            "id": "pages",
+            "label": "Top pages",
+            "of": "page"
+          },
+          {
+            "id": "titles",
+            "label": "Top page titles",
+            "of": "title"
+          },
+          {
+            "id": "entry",
+            "label": "Entry pages",
+            "of": "entry"
+          },
+          {
+            "id": "exit",
+            "label": "Exit pages",
+            "of": "exit"
+          },
+          {
+            "id": "referrers",
+            "label": "Referrers",
+            "of": "referrer"
+          },
+          {
+            "id": "referrer_types",
+            "label": "Referrer types",
+            "of": "referrer_type"
+          },
+          {
+            "id": "campaigns",
+            "label": "Campaigns",
+            "of": "campaign"
+          },
+          {
+            "id": "countries",
+            "label": "Countries",
+            "of": "country"
+          },
+          {
+            "id": "cities",
+            "label": "Cities",
+            "of": "city"
+          },
+          {
+            "id": "devices",
+            "label": "Devices",
+            "of": "device"
+          },
+          {
+            "id": "browsers",
+            "label": "Browsers",
+            "of": "browser"
+          },
+          {
+            "id": "os",
+            "label": "Operating systems",
+            "of": "os"
+          },
+          {
+            "id": "events",
+            "label": "Events",
+            "of": "event"
+          },
+          {
+            "id": "goals",
+            "label": "Goals",
+            "of": "goal"
+          }
+        ],
+        "not_served": []
+      },
+      {
+        "id": "umami",
+        "label": "Umami",
+        "sites": {
+          "tool": "infra.umami.websites",
+          "id": "id",
+          "name": "name",
+          "url": "domain"
+        },
+        "kpis": [
+          {
+            "tool": "infra.umami.website_stats",
+            "title": "Summary",
+            "fields": [
+              {
+                "key": "pageviews",
+                "label": "Page views"
+              },
+              {
+                "key": "visitors",
+                "label": "Unique visitors"
+              },
+              {
+                "key": "visits",
+                "label": "Visits"
+              },
+              {
+                "key": "bounces",
+                "label": "Bounces"
+              },
+              {
+                "key": "bounce_rate",
+                "label": "Bounce rate",
+                "kind": "percent",
+                "derive": "bounces/visits"
+              },
+              {
+                "key": "totaltime",
+                "label": "Total time on site",
+                "kind": "seconds"
+              },
+              {
+                "key": "avg_time_on_site",
+                "label": "Avg time on site",
+                "kind": "seconds",
+                "derive": "totaltime/visits"
+              },
+              {
+                "key": "pages_per_visit",
+                "label": "Page views per visit",
+                "derive": "pageviews/visits"
+              }
+            ]
+          }
+        ],
+        "series_tool": "infra.umami.pageviews",
+        "active_tool": "infra.umami.active",
+        "metrics_tool": "infra.umami.metrics",
+        "breakdowns": [
+          {
+            "id": "pages",
+            "label": "Top pages",
+            "of": "url"
+          },
+          {
+            "id": "referrers",
+            "label": "Referrers",
+            "of": "referrer"
+          },
+          {
+            "id": "countries",
+            "label": "Countries",
+            "of": "country"
+          },
+          {
+            "id": "devices",
+            "label": "Devices",
+            "of": "device"
+          },
+          {
+            "id": "browsers",
+            "label": "Browsers",
+            "of": "browser"
+          },
+          {
+            "id": "os",
+            "label": "Operating systems",
+            "of": "os"
+          },
+          {
+            "id": "events",
+            "label": "Events",
+            "of": "event"
+          }
+        ],
+        "not_served": [
+          {
+            "id": "cities",
+            "label": "Cities",
+            "why": "the declared tool infra.umami.metrics serves the types url, referrer, browser, os, device, country and event only; city is not one of them"
+          },
+          {
+            "id": "entry",
+            "label": "Entry pages",
+            "why": "infra.umami.metrics has no entry type on the declared route"
+          },
+          {
+            "id": "exit",
+            "label": "Exit pages",
+            "why": "infra.umami.metrics has no exit type on the declared route"
+          },
+          {
+            "id": "campaigns",
+            "label": "Campaigns",
+            "why": "infra.umami.metrics has no utm or query type on the declared route"
+          },
+          {
+            "id": "goals",
+            "label": "Goals",
+            "why": "Umami has no goals report on the declared route (its custom events are under Events)"
+          }
+        ]
+      }
+    ]
   }
 }

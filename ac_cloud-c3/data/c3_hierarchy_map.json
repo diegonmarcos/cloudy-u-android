@@ -452,6 +452,14 @@
   "services/infra/svc_network": {
    "api": [],
    "mcp": []
+  },
+  "ops/analytics/matomo": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/analytics/umami": {
+   "api": [],
+   "mcp": []
   }
  }
 }
