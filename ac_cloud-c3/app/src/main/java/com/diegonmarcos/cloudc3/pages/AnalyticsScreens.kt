@@ -54,6 +54,7 @@ object AnalyticsTags {
     const val PAGE = "analytics_page"
     const val ROUTE = "analytics_route"
     fun range(id: String) = "analytics_range_$id"
+    fun period(id: String) = "analytics_period_$id"
     fun site(id: String) = "analytics_site_$id"
     const val COMPARE = "analytics_compare"
     const val REFRESH = "analytics_refresh"
@@ -98,6 +99,7 @@ class AnalyticsFragment : KitComposeFragment() {
         }
         val endpoints = remember { Analytics.endpoints(decl, Declarations.routes) }
         var range by rememberSaveable { mutableStateOf("last7") }
+        var period by rememberSaveable { mutableStateOf("range") }
         var compare by rememberSaveable { mutableStateOf(true) }
         var site by rememberSaveable { mutableStateOf("") }
         var fromText by rememberSaveable { mutableStateOf(LocalDate.now().minusDays(13).toString()) }
@@ -106,7 +108,8 @@ class AnalyticsFragment : KitComposeFragment() {
         var report by remember { mutableStateOf<AnalyticsReport?>(null) }
         var loading by remember { mutableStateOf(false) }
         val window = Analytics.window(range, LocalDate.now(), runCatching { LocalDate.parse(fromText.trim()) }.getOrNull(), runCatching { LocalDate.parse(toText.trim()) }.getOrNull())
-        LaunchedEffect(range, compare, site, refresh, window) {
+            ?.let { Analytics.periodWindow(period, it) }
+        LaunchedEffect(range, period, compare, site, refresh, window) {
             if (window == null) return@LaunchedEffect
             loading = true
             val bearer = runCatching { com.diegonmarcos.superapp.ops.dagu.DaguPrefs(ctx).bearerToken }.getOrDefault("")
@@ -115,7 +118,8 @@ class AnalyticsFragment : KitComposeFragment() {
             loading = false
         }
         AnalyticsBody(src, decl, endpoints, report, range, compare, window, loading, fromText, toText,
-            onRange = { range = it }, onCompare = { compare = !compare }, onRefresh = { refresh++ }, onSite = { site = it }, onFrom = { fromText = it }, onTo = { toText = it })
+            onRange = { range = it }, onCompare = { compare = !compare }, onRefresh = { refresh++ }, onSite = { site = it }, onFrom = { fromText = it }, onTo = { toText = it },
+            period = period, onPeriod = { period = it })
     }
 
     companion object {
@@ -134,16 +138,34 @@ class AnalyticsFragment : KitComposeFragment() {
             val site = siteWanted.takeIf { s -> sites.any { it.id == s } } ?: sites.firstOrNull()?.id.orEmpty()
             fun args(tool: String, wd: Analytics.Window, sid: String = site, extra: Map<String, String> = emptyMap()) = Analytics.args(src.id, tool, sid, wd, zone, extra)
             val noSite = sitesWhy ?: "no site is declared in ${src.label}"
+            // a KPI with a declared Matomo report method is read through the source's report tool (#2047)
+            fun kpiArgs(k: Analytics.Kpi, wd: Analytics.Window, sid: String = site) =
+                if (k.method.isBlank()) args(k.tool, wd, sid) else args(k.tool, wd, sid, mapOf("method" to k.method, "flat" to "false"))
             val kpis = src.kpis.map { k ->
                 if (site.isBlank()) k to (null to noSite) else {
-                    val (now, whyNow) = call(k.tool, args(k.tool, w))
-                    val before = if (compare && now != null) call(k.tool, args(k.tool, w.previous())).first else null
+                    val (now, whyNow) = call(k.tool, kpiArgs(k, w))
+                    val before = if (compare && now != null) call(k.tool, kpiArgs(k, w.previous())).first else null
                     k to (if (now == null) null to whyNow else Analytics.kpiRows(k, now, before) to null)
                 }
             }
             val overview = src.kpis.firstOrNull()?.let { k ->
-                sites.map { s -> val (j, why) = call(k.tool, args(k.tool, w, s.id)); s to (if (j == null) null to why else Analytics.kpiRows(k, j, null) to null) }
+                sites.map { s -> val (j, why) = call(k.tool, kpiArgs(k, w, s.id)); s to (if (j == null) null to why else Analytics.kpiRows(k, j, null) to null) }
             }.orEmpty()
+            /** A breakdown read from a report (Matomo reporting API, a goals/event-data tool, Umami metrics); null + why when it did not answer. */
+            fun reported(b: Analytics.Breakdown): Pair<List<Analytics.Item>?, String?>? {
+                val keep = b.sort == "source"
+                return when {
+                    b.report.isNotBlank() -> if (src.reportTool.isBlank()) null to "no report_tool is declared for ${src.label}" else {
+                        val (j, why) = call(src.reportTool, args(src.reportTool, w, extra = mapOf("method" to b.report, "filter_limit" to src.reportLimit.toString(), "flat" to "true")))
+                        if (j == null) null to why else Analytics.reportItems(j, b.name, b.metric, src.reportLimit, keep) to null
+                    }
+                    b.tool.isNotBlank() -> {
+                        val (j, why) = call(b.tool, args(b.tool, w))
+                        if (j == null) null to why else Analytics.reportItems(j, b.name, b.metric, src.reportLimit, keep) to null
+                    }
+                    else -> null
+                }
+            }
             val breakdowns = linkedMapOf<String, Pair<List<Analytics.Item>?, String?>>()
             var rowsCount: Int? = null
             val today = LocalDate.now()
@@ -153,20 +175,36 @@ class AnalyticsFragment : KitComposeFragment() {
                 src.breakdowns.forEach { breakdowns[it.id] = null to noSite }
                 realtime = null to noSite; series = null to noSite
             } else if (src.rowsTool.isNotBlank()) {
+                // the Live visits of the window: the fallback of a report that does not answer, and the visit count stated on the page
                 val (rows, why) = call(src.rowsTool, args(src.rowsTool, w))
                 val visits = Analytics.visits(rows)
                 if (rows != null) rowsCount = visits.size
-                src.breakdowns.forEach { b -> breakdowns[b.id] = if (rows == null) null to why else Analytics.matomoItems(visits, b.of, decl.topN) to null }
+                src.breakdowns.forEach { b ->
+                    val r = reported(b)
+                    breakdowns[b.id] = when {
+                        r == null -> if (rows == null) null to why else Analytics.matomoItems(visits, b.of, decl.topN) to null
+                        r.first != null -> r
+                        rows != null && b.of.isNotBlank() -> Analytics.matomoItems(visits, b.of, decl.topN) to "the report did not answer (${r.second}); counted from the ${visits.size} Live visits instead"
+                        else -> r
+                    }
+                }
                 val (todayRows, whyToday) = call(src.rowsTool, args(src.rowsTool, Analytics.Window(today, today)))
-                realtime = if (todayRows == null) null to whyToday else {
+                val counted = if (src.countersTool.isBlank()) null else call(src.countersTool, kotlinx.serialization.json.buildJsonObject {
+                    put("idSite", kotlinx.serialization.json.JsonPrimitive(site)); put("lastMinutes", kotlinx.serialization.json.JsonPrimitive(decl.realtimeMinutes))
+                })
+                val countersLine = counted?.let { (j, why) -> if (j == null) "Live.getCounters not read: $why" else Analytics.counters(j)?.let { "Live.getCounters: $it" } ?: "Live.getCounters answered no counter: $j" }
+                realtime = if (todayRows == null) { if (counted?.first != null) countersLine to null else null to whyToday } else {
                     val now = Analytics.realtime(Analytics.visits(todayRows), System.currentTimeMillis() / 1000, decl.realtimeMinutes)
+                    listOfNotNull(countersLine).joinToString("") { "$it; " } +
                     "${now.size} visits active, ${now.sumOf { v -> Analytics.valuesOf(v, "page").size }} page views; " +
                         now.take(10).joinToString("; ") { v -> listOf("country", "device", "browser").flatMap { Analytics.valuesOf(v, it) }.joinToString(" ") } to null
                 }
             } else {
                 src.breakdowns.forEach { b ->
-                    val (j, why) = call(src.metricsTool, args(src.metricsTool, w, extra = mapOf("type" to b.of, "limit" to decl.topN.toString())))
-                    breakdowns[b.id] = if (j == null) null to why else Analytics.umamiItems(j, decl.topN) to null
+                    breakdowns[b.id] = reported(b) ?: run {
+                        val (j, why) = call(src.metricsTool, args(src.metricsTool, w, extra = mapOf("type" to b.of, "limit" to maxOf(decl.topN, src.reportLimit).toString())))
+                        if (j == null) null to why else Analytics.umamiItems(j, maxOf(decl.topN, src.reportLimit)) to null
+                    }
                 }
                 if (src.activeTool.isNotBlank()) {
                     val (a, why) = call(src.activeTool, kotlinx.serialization.json.buildJsonObject { put("website_id", kotlinx.serialization.json.JsonPrimitive(site)) })
@@ -188,6 +226,7 @@ fun AnalyticsBody(
     src: Analytics.Source, decl: Analytics.Decl, endpoints: List<Analytics.Endpoint>, report: AnalyticsReport?, range: String, compare: Boolean,
     window: Analytics.Window?, loading: Boolean, fromText: String, toText: String,
     onRange: (String) -> Unit, onCompare: () -> Unit, onRefresh: () -> Unit, onSite: (String) -> Unit, onFrom: (String) -> Unit, onTo: (String) -> Unit,
+    period: String = "range", onPeriod: (String) -> Unit = {},
 ) {
     val p = LocalKitPalette.current
     fun mono(size: Float, c: Color, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, color = c, fontWeight = w)
@@ -212,6 +251,11 @@ fun AnalyticsBody(
         )
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
             decl.ranges.forEach { rg -> chip(rg.label, range == rg.id, AnalyticsTags.range(rg.id)) { onRange(rg.id) } }
+        }
+        // #2047 the period: the range as one span, or the Matomo calendar period (day / week / month / year) that holds its last day
+        if (decl.periods.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
+            Text(stringResource(R.string.analytics_period) + " ", style = mono(11f, p.textSecondary), modifier = Modifier.padding(top = 3.dp, end = 4.dp))
+            decl.periods.forEach { pd -> chip(pd.label, period == pd.id, AnalyticsTags.period(pd.id)) { onPeriod(pd.id) } }
         }
         if (range == "custom") Row(Modifier.padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
             listOf(stringResource(R.string.analytics_from) to fromText, stringResource(R.string.analytics_to) to toText).forEachIndexed { i, (lab, v) ->
@@ -277,8 +321,11 @@ fun AnalyticsBody(
             Column(Modifier.testTag(AnalyticsTags.breakdown(b.id))) {
                 head("${b.label} (${a?.first?.size ?: 0})")
                 val items = a?.first
-                if (items == null) why(a?.second ?: "-") else if (items.isEmpty()) cells(stringResource(R.string.analytics_none) to 1f) else {
-                    items.forEach { cells(it.name to 4f, "%,d".format(it.count) to 1f, "%.1f%%".format(it.share) to 1f) }
+                if (items == null) why(a?.second ?: "-") else {
+                    a?.second?.let { Text(stringResource(R.string.analytics_fallback, it), style = mono(11f, p.textSecondary), modifier = Modifier.padding(horizontal = KitStoreRow.padH)) }
+                    if (items.isEmpty()) cells(stringResource(R.string.analytics_none) to 1f) else {
+                        items.forEach { cells(it.name to 4f, "%,d".format(it.count) to 1f, "%.1f%%".format(it.share) to 1f) }
+                    }
                 }
             }
         }

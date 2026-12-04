@@ -88,13 +88,27 @@ WORLD_PINS = {
     "shared readers (ClockMetrics, rememberClock, rememberNow, HHMM, HHMMSS, DAY)": "de6e767348a59e8aff382ebec2952b0c25b442b2e002e5e71af3ad0dd9ba66cd",
 }
 EARTH_ITEM = '        item(key = "earth") { WorldEarth(zones, home, ref, cat, onZones = { setZones(it) }) }\n'
+# #2034 follow-up: the rows take the coordinates the map pins (host place, else the bundled zone table); clock-2034.sh t6
+# checks these lines, the pin below holds the rest as it was
+ROWS_2034 = (
+    '''    // #2034 the bundled zone table (zone.tab): the map and globe pin a zone there when the host has no place for it, so the
+    // row's sunrise / sunset come from the same point; the 06-18 h estimate is left for a zone neither knows.
+    val zoneTable = rememberLoaded("clock-zone-coords") { EarthAssets.zones(ctx).takeIf { it.isNotEmpty() } } ?: emptyMap()
+    // Recomputed once a minute while live (the day bars move by minutes), at once when anything else changes.
+    val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat, zoneTable) {
+        WorldTable.rows(home, zones, ref) { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) }
+    }''',
+    '''    // Recomputed once a minute while live (the day bars move by minutes), at once when anything else changes.
+    val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat) {
+        WorldTable.rows(home, zones, ref) { z -> cat?.at(z)?.let { WorldTable.LatLon(it.lat, it.lon) } }
+    }''')
 def world_parts(f):
     w = f["world"]; s = code(f["screens"])
     i = s.find("internal object ClockMetrics"); j = s.find("private fun firstDay()")
     return {
         # #2034 adds ONE item under the list (the day/night map and the globe, clock-2034.sh checks it): the pin holds for
         # everything else of the page, byte for byte as before #1986
-        "WorldClock.kt up to FullClock": w[: w.find("const val CITY_LIST_TAG")].replace(EARTH_ITEM, "", 1),
+        "WorldClock.kt up to FullClock": w[: w.find("const val CITY_LIST_TAG")].replace(EARTH_ITEM, "", 1).replace(ROWS_2034[0], ROWS_2034[1], 1),
         "AnalogDial": body(code(f["widgets"]), "AnalogDial"),
         "shared readers (ClockMetrics, rememberClock, rememberNow, HHMM, HHMMSS, DAY)": s[i:j] if i >= 0 and j > i else "",
     }

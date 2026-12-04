@@ -74,4 +74,14 @@
     <string name="cache_extra_leftovers_none">ninguno</string>
     <string name="cache_extra_clear_webview">Vaciar la caché HTTP de WebView</string>
     <string name="cache_extra_cleared">Caché HTTP de WebView vaciada</string>
+    <!-- #2038 Caché y datos: una fila de página de la tabla declarado / en disco abre su detalle -->
+    <string name="cache_row_refresh">Actualizar esta página</string>
+    <string name="cache_row_clear">Vaciar esta página</string>
+    <string name="cache_row_clear_confirm">Confirmar: vaciar %1$s</string>
+    <string name="cache_row_cancel">Cancelar</string>
+    <string name="cache_row_open">Abrir</string>
+    <string name="cache_row_refreshing">Actualizando %1$s</string>
+    <string name="cache_row_cleared">%1$s vaciada</string>
+    <string name="cache_row_opening">Abriendo %1$s</string>
+    <string name="cache_row_last">Última acción</string>
 </resources>

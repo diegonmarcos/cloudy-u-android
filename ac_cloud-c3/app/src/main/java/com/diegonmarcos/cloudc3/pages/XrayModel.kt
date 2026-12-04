@@ -50,6 +50,7 @@ object XrayModel {
 
     fun classify(r: FleetLive.Result): State = when (r) {
         is FleetLive.Result.Failed -> when {
+            EnginesModel.notPublished(r.why) -> State.NotServed(EnginesModel.NOT_PUBLISHED)
             r.why.startsWith("NOT_FOUND") -> State.NotServed(HealthModel.NOT_SERVED_ROUTE)
             r.why.startsWith("NO_TOKEN") -> State.Device(HealthModel.NO_TOKEN_NOTE)
             else -> State.Blind("unreachable from here: ${r.why}")

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsCard
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsRow
+import com.diegonmarcos.superapp.fleetconfigs.ConfigsRowAction
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsSubheading
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsTable
 import com.diegonmarcos.superapp.themebg.ThemeColors
@@ -136,8 +137,11 @@ private fun <T> shown(cell: Cell<T>, now: Long, text: (T) -> String): String {
  * and the answers of the last opening are shown until the new ones arrive. [scan] and [static] are the test seams.
  */
 @Composable
-fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, static: CacheStatic? = null) {
+fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, static: CacheStatic? = null, ops: CachePageOps? = null) {
     val ctx = LocalContext.current.applicationContext
+    // #2038 one page's Refresh / Clear (the page card and the table row's detail run the same two), and Open through the app's one target path
+    val pageOps = ops ?: CachePageOps.Default
+    val onTarget = LocalMeTarget.current
     val c = com.diegonmarcos.superapp.themebg.ThemeBackground.colors(true)
     val scope = rememberCoroutineScope()
     val st = remember(static) { static ?: CacheStatic.of(ctx) }
@@ -236,8 +240,25 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) { for (f in CacheManagerModel.Filter.values()) Action((if (f == filter) "● " else "") + f.label, c, "cache-filter-${f.name}") { filter = f } }
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) { for (s in CacheManagerModel.Sort.values()) Action((if (s == sort) "▼ " else "") + s.name.lowercase().replace('_', ' '), c, "cache-sort-${s.name}") { sort = s } }
                 val rows = CacheManagerModel.table(pages, st.sizes, { sc.rows[it]?.value }, sort, filter)
+                // #2038 a page row is tappable: its detail has Refresh (this page), Clear (this page, confirmed) and Open (the page in the app); the Total line is not
+                val refreshL = stringResource(R.string.cache_row_refresh); val clearL = stringResource(R.string.cache_row_clear); val openL = stringResource(R.string.cache_row_open)
+                val confirmL = stringResource(R.string.cache_row_clear_confirm, "%s"); val cancelL = stringResource(R.string.cache_row_cancel)
+                val refreshingL = stringResource(R.string.cache_row_refreshing, "%s"); val clearedL = stringResource(R.string.cache_row_cleared, "%s"); val openingL = stringResource(R.string.cache_row_opening, "%s")
                 ConfigsTable(listOf("Page", "Declared", "On disk", "%", "State"), rows.map { listOf(it.id, it.declared?.let { b -> CacheManagerModel.human(b) } ?: "–", it.onDisk?.let { b -> CacheManagerModel.human(b) } ?: "…", it.percent?.toString() ?: "–", it.state) } +
-                    listOf(listOf("Total (${rows.size})", CacheManagerModel.human(rows.sumOf { it.declared ?: 0L }), CacheManagerModel.human(rows.sumOf { it.onDisk ?: 0L }), "", "")), c)
+                    listOf(listOf("Total (${rows.size})", CacheManagerModel.human(rows.sumOf { it.declared ?: 0L }), CacheManagerModel.human(rows.sumOf { it.onDisk ?: 0L }), "", "")), c,
+                    rowTag = { i -> "cache-table-row-" + (rows.getOrNull(i)?.id ?: "total") },
+                    rowActions = { i ->
+                        val p = rows.getOrNull(i)?.let { r -> pages.firstOrNull { it.id == r.id } }
+                        if (p == null) emptyList() else listOf(
+                            ConfigsRowAction(refreshL, "cache-table-refresh-${p.id}") { io(refreshingL.replace("%s", p.id), { sc.refresh(p) }) { pageOps.refresh(ctx, p) } },
+                        ) + (if (confirm == "table:" + p.id) listOf(
+                            ConfigsRowAction(confirmL.replace("%s", p.id), "cache-table-clear-confirm-${p.id}") { io(clearedL.replace("%s", p.id), { sc.refresh(p) }) { pageOps.clear(ctx, p, pages) } },
+                            ConfigsRowAction(cancelL, "cache-table-cancel-${p.id}") { confirm = "" },
+                        ) else listOf(ConfigsRowAction(clearL, "cache-table-clear-${p.id}") { confirm = "table:" + p.id })) + listOf(
+                            ConfigsRowAction(openL, "cache-table-open-${p.id}") { note = openingL.replace("%s", p.id); onTarget(CachePageOpen.target(p.id, p.url, CachePageOpen::sectionOf)) },
+                        )
+                    })
+                if (note.isNotEmpty()) ConfigsRow(stringResource(R.string.cache_row_last), note, c, Modifier.testTag("cache-table-note"))
             }
         }
         item(key = "stores") {
@@ -319,13 +340,32 @@ fun CacheManagerScreen(modifier: Modifier = Modifier, scan: CacheScan? = null, s
                     if (load.overrides.containsKey(p.id)) Action(stringResource(R.string.cache_load_follow, modeName.getValue(load.mode)), c, "cache-load-${p.id}-follow") { choose(load.withPage(p.id, null), p.id + ": " + modeName.getValue(load.mode)) }
                 }
                 Row {
-                    Action("Refresh", c, "cache-refresh-${p.id}") { io("Refreshing ${p.id}", { sc.refresh(p) }) { LnktreeCache.hardRefresh(ctx, p.id); LnktreeCache.refill(ctx, p.id, p.url) } }
-                    if (confirm == p.id) { Action("Confirm: clear ${p.id}", c, "cache-clear-confirm-${p.id}") { io("${p.id} cleared", { sc.refresh(p) }) { LnktreeCache.store(ctx).clearPageExclusive(p.id, pages.map { it.id }) } }; Action("Cancel", c, "cache-cancel-${p.id}") { confirm = "" } }
+                    Action("Refresh", c, "cache-refresh-${p.id}") { io("Refreshing ${p.id}", { sc.refresh(p) }) { pageOps.refresh(ctx, p) } }
+                    if (confirm == p.id) { Action("Confirm: clear ${p.id}", c, "cache-clear-confirm-${p.id}") { io("${p.id} cleared", { sc.refresh(p) }) { pageOps.clear(ctx, p, pages) } }; Action("Cancel", c, "cache-cancel-${p.id}") { confirm = "" } }
                     else Action("Clear", c, "cache-clear-${p.id}") { confirm = p.id }
                 }
             }
         }
     }
+}
+
+/** #2038 one page's Refresh and Clear, as the page card has always run them; [Default] is the app's, a test passes its own. Called off the main thread. */
+interface CachePageOps {
+    fun refresh(ctx: Context, p: LnktreePage)
+    fun clear(ctx: Context, p: LnktreePage, all: List<LnktreePage>)
+
+    object Default : CachePageOps {
+        override fun refresh(ctx: Context, p: LnktreePage) { LnktreeCache.hardRefresh(ctx, p.id); LnktreeCache.refill(ctx, p.id, p.url) }
+        override fun clear(ctx: Context, p: LnktreePage, all: List<LnktreePage>) { LnktreeCache.store(ctx).clearPageExclusive(p.id, all.map { it.id }) }
+    }
+}
+
+/** #2038 Open from a Cache & Data row: the page inside the app (`page:<section>/<page>`, the app's one target path), else its URL in the browser. */
+object CachePageOpen {
+    fun target(id: String, url: String, sectionOf: (String) -> String?): String = sectionOf(id)?.let { "page:$it/$id" } ?: url
+
+    /** The cached section that declares page [id] (the sections LnktreeCache.pages walks), or null. */
+    fun sectionOf(id: String): String? = LnktreeCache.config.cachedSections().firstOrNull { s -> Sections.byId(s)?.path(id)?.lastOrNull()?.id == id }
 }
 
 /** #2038 the rows of the Totals card as text: the page draws them and the export writes the same lines. */

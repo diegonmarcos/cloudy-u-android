@@ -25,10 +25,10 @@ class RepoViewsTest {
         for (i in 0 until kids.length()) kids.getJSONObject(i).let { leaves(it, path + it.getString("id"), out) }
     }
     private fun projBlocks(): List<Pair<String, JSONObject>> {
-        val proj = (0 until ui.getJSONArray("sections").length()).map { ui.getJSONArray("sections").getJSONObject(it) }.first { it.getString("id") == "proj" }
+        val proj = (0 until ui.getJSONArray("sections").length()).map { ui.getJSONArray("sections").getJSONObject(it) }.first { it.getString("id") == "lnktree" }   // #2048 the Proj pages are Lnktree > Projects
         val all = ArrayList<List<String>>(); leaves(proj, emptyList(), all)
         return all.filter { it.isNotEmpty() }.mapNotNull { p ->
-            val text = runCatching { BuroLlcTestData.text("data/ui/proj/" + p.joinToString("/") + ".json") }.getOrNull() ?: return@mapNotNull null
+            val text = runCatching { BuroLlcTestData.text("data/ui/lnktree/" + p.joinToString("/") + ".json") }.getOrNull() ?: return@mapNotNull null
             val a = JSONArray(text)
             if (a.length() == 1 && a.getJSONObject(0).optString("id") == "web") p.last() to a.getJSONObject(0) else null
         }

@@ -11,6 +11,7 @@ check() { python3 - "$1" <<'PY'
 import json, os, sys
 app = sys.argv[1]; J = lambda p: json.load(open(os.path.join(app, p), encoding="utf-8"))
 ui = J("build.json")["ui"]; secs = {s["id"]: s for s in ui["sections"]}; tab = J("data/web/me-proj-emoji.json")
+secs["proj"] = {"pages": [x for x in next(s for s in ui["sections"] if s["id"] == "lnktree")["pages"] if x["id"].startswith("pj-")]}   # #2048 the former Proj pages, in Lnktree > Projects
 def flat(o):
     for p in o.get("pages", []) or []:
         yield p; yield from flat(p)
@@ -23,7 +24,7 @@ for g in ("pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projec
 ids = [p["id"] for p in secs["proj"]["pages"]]
 if "pj-repos" not in ids or ids.index("pj-repos") != ids.index("pj-home") + 1: print("E3\tRepos does not follow Home")
 try:
-    if J("data/ui/proj/pj-repos.json")[0].get("url") != "repos-explorer.html" or len(open(os.path.join(app, "data/web/repos-explorer.html"), encoding="utf-8").read()) < 50000 or len(open(os.path.join(app, "data/web/repos-tree.html"), encoding="utf-8").read()) < 50000: print("E3\tRepos does not embed the bundled explorer (and keep the tree)")
+    if J("data/ui/lnktree/pj-repos.json")[0].get("url") != "repos-explorer.html" or len(open(os.path.join(app, "data/web/repos-explorer.html"), encoding="utf-8").read()) < 50000 or len(open(os.path.join(app, "data/web/repos-tree.html"), encoding="utf-8").read()) < 50000: print("E3\tRepos does not embed the bundled explorer (and keep the tree)")
 except Exception as x: print("E3\t%s" % x)
 prof = {p["id"]: p for p in flat(secs["prof"])}
 if [i for i in prof if i.startswith("prof-")] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]: print("E4\tProf > Profiles is not Professional | LinkedIn | Portfolio | Developer | CV")
@@ -43,7 +44,7 @@ mut() { rm -rf "$T/app"; mkdir -p "$T/app/data"; cp "$APP/build.json" "$T/app/";
 mut "a Proj label loses its emoji" 'import sys;p=sys.argv[1]+"/build.json";s=open(p,encoding="utf-8").read().replace("\U0001F427 Unix","Unix");open(p,"w",encoding="utf-8").write(s)'
 mut "a banner is dropped" 'import json,sys;p=sys.argv[1]+"/data/web/me-proj-emoji.json";d=json.load(open(p,encoding="utf-8"));del d["banners"]["pj-cg"];json.dump(d,open(p,"w",encoding="utf-8"))'
 mut "a banner leaves the Linktree site" 'import json,sys;p=sys.argv[1]+"/data/web/me-proj-emoji.json";d=json.load(open(p,encoding="utf-8"));d["banners"]["pj-cg"]["url"]="https://example.com/x.gif";json.dump(d,open(p,"w",encoding="utf-8"))'
-mut "Repos is dropped" 'import sys;p=sys.argv[1]+"/data/ui/proj/pj-repos.json";import os;os.remove(p)'
+mut "Repos is dropped" 'import sys;p=sys.argv[1]+"/data/ui/lnktree/pj-repos.json";import os;os.remove(p)'
 mut "Repos explorer is empty" 'import sys;open(sys.argv[1]+"/data/web/repos-explorer.html","w").write("x")'
 mut "LinkedIn tab is dropped" 'import re,sys;p=sys.argv[1]+"/build.json";s=open(p,encoding="utf-8").read().replace("\"id\": \"prof-linkedin\"","\"id\": \"prof-x\"");open(p,"w",encoding="utf-8").write(s)'
 mut "the Leaf.y page is gone" 'import sys;p=sys.argv[1]+"/build.json";s=open(p,encoding="utf-8").read().replace("\"id\": \"leafy\"","\"id\": \"lfy\"");open(p,"w",encoding="utf-8").write(s)'

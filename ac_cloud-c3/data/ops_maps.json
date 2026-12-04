@@ -1134,7 +1134,7 @@
     }
   },
   "analytics": {
-    "_doc": "#2047 Obsv > Analytics: the fleet's Matomo and Umami reports, read through the fleet's declared route to them, never with a token in this app. The route is the MCP server that holds the Matomo token_auth and the Umami API token (MATOMO_API_TOKEN / UMAMI_API_TOKEN, provisioned on its host): cloud-services-mcp (cloudy-u-containers infra-api_cloud-services-mcp; the `services` alias of cloudy-all-mcp). Its address is READ from data/routes.json (container `route.container`): the mesh name first (private_url, http over WireGuard), then the public route (public_url, https) with the Authelia bearer this app already keeps (libs:ops DaguPrefs). Every report is one MCP tools/call; `kpis` are the fields of a summary tool, `breakdowns` are derived from a tool's rows (Matomo: the visits Live returns for the range; Umami: infra.umami.metrics by type), `not_served` names a report the declared tools cannot produce and why, so the page states it instead of drawing an empty table. A call that does not answer prints its URL and reason.",
+    "_doc": "#2047 Obsv > Analytics: the fleet's Matomo and Umami reports, read through the fleet's declared route to them, never with a token in this app. The route is the MCP server that holds the Matomo token_auth and the Umami API token (MATOMO_API_TOKEN / UMAMI_API_TOKEN, provisioned on its host): cloud-services-mcp (cloudy-u-containers infra-api_cloud-services-mcp; the `services` alias of cloudy-all-mcp). Its address is READ from data/routes.json (container `route.container`): the mesh name first (private_url, http over WireGuard), then the public route (public_url, https) with the Authelia bearer this app already keeps (libs:ops DaguPrefs). Every report is one MCP tools/call; `kpis` are the fields of a summary tool, `breakdowns` are read from the reporting API (#2047: Matomo `report` = the report method read through the source's `report_tool` infra.matomo.report, period and date from the selected range and `periods` entry; a breakdown with `tool` reads that tool (goals, event data); Umami: infra.umami.metrics by type `of`), `name`/`metric` are the row keys, `sort: source` keeps the report's order; a Matomo report that does not answer falls back to the visits Live returns for the range (`of`), stated as such, `not_served` names a report the declared tools cannot produce and why, so the page states it instead of drawing an empty table. A call that does not answer prints its URL and reason.",
     "route": {
       "container": "cloud-services-mcp",
       "path": "/mcp"
@@ -1323,83 +1323,430 @@
                 "label": "Distinct social networks"
               }
             ]
+          },
+          {
+            "tool": "infra.matomo.report",
+            "method": "VisitFrequency.get",
+            "title": "New and returning",
+            "fields": [
+              {
+                "key": "nb_visits_new",
+                "label": "New visits"
+              },
+              {
+                "key": "nb_visits_returning",
+                "label": "Returning visits"
+              },
+              {
+                "key": "nb_uniq_visitors_returning",
+                "label": "Returning unique visitors"
+              },
+              {
+                "key": "nb_actions_returning",
+                "label": "Returning actions"
+              },
+              {
+                "key": "nb_actions_per_visit_returning",
+                "label": "Actions per returning visit"
+              },
+              {
+                "key": "bounce_rate_returning",
+                "label": "Returning bounce rate",
+                "kind": "percent"
+              },
+              {
+                "key": "avg_time_on_site_returning",
+                "label": "Returning avg time on site",
+                "kind": "seconds"
+              },
+              {
+                "key": "bounce_rate_new",
+                "label": "New bounce rate",
+                "kind": "percent"
+              },
+              {
+                "key": "avg_time_on_site_new",
+                "label": "New avg time on site",
+                "kind": "seconds"
+              }
+            ]
+          },
+          {
+            "tool": "infra.matomo.report",
+            "method": "Goals.get",
+            "title": "Goals overview",
+            "fields": [
+              {
+                "key": "nb_conversions",
+                "label": "Conversions"
+              },
+              {
+                "key": "nb_visits_converted",
+                "label": "Converted visits"
+              },
+              {
+                "key": "conversion_rate",
+                "label": "Conversion rate",
+                "kind": "percent"
+              },
+              {
+                "key": "revenue",
+                "label": "Revenue"
+              }
+            ]
           }
         ],
         "rows_tool": "infra.matomo.live",
-        "rows_note": "from the visits Live.getLastVisitsDetails returns for the range (the declared tool passes no filter_limit, so Matomo's default limit applies)",
+        "rows_note": "from the visits Live.getLastVisitsDetails returns for the range (Matomo's default limit applies): the real-time list, and the fallback of a breakdown whose report does not answer; the breakdowns are read from the reporting API",
         "breakdowns": [
           {
             "id": "pages",
             "label": "Top pages",
-            "of": "page"
+            "of": "page",
+            "report": "Actions.getPageUrls",
+            "metric": "nb_hits",
+            "name": "url"
           },
           {
             "id": "titles",
             "label": "Top page titles",
-            "of": "title"
+            "of": "title",
+            "report": "Actions.getPageTitles",
+            "metric": "nb_hits",
+            "name": "label"
           },
           {
             "id": "entry",
             "label": "Entry pages",
-            "of": "entry"
+            "of": "entry",
+            "report": "Actions.getEntryPageUrls",
+            "metric": "entry_nb_visits",
+            "name": "url"
           },
           {
             "id": "exit",
             "label": "Exit pages",
-            "of": "exit"
+            "of": "exit",
+            "report": "Actions.getExitPageUrls",
+            "metric": "exit_nb_visits",
+            "name": "url"
           },
           {
             "id": "referrers",
             "label": "Referrers",
-            "of": "referrer"
+            "of": "referrer",
+            "report": "Referrers.getAll",
+            "metric": "nb_visits",
+            "name": "label"
           },
           {
             "id": "referrer_types",
             "label": "Referrer types",
-            "of": "referrer_type"
+            "of": "referrer_type",
+            "report": "Referrers.getReferrerType",
+            "metric": "nb_visits",
+            "name": "label"
           },
           {
             "id": "campaigns",
             "label": "Campaigns",
-            "of": "campaign"
+            "of": "campaign",
+            "report": "Referrers.getCampaigns",
+            "metric": "nb_visits",
+            "name": "label"
           },
           {
             "id": "countries",
             "label": "Countries",
-            "of": "country"
+            "of": "country",
+            "report": "UserCountry.getCountry",
+            "metric": "nb_visits",
+            "name": "label"
           },
           {
             "id": "cities",
             "label": "Cities",
-            "of": "city"
+            "of": "city",
+            "report": "UserCountry.getCity",
+            "metric": "nb_visits",
+            "name": "label"
           },
           {
             "id": "devices",
             "label": "Devices",
-            "of": "device"
+            "of": "device",
+            "report": "DevicesDetection.getType",
+            "metric": "nb_visits",
+            "name": "label"
           },
           {
             "id": "browsers",
             "label": "Browsers",
-            "of": "browser"
+            "of": "browser",
+            "report": "DevicesDetection.getBrowsers",
+            "metric": "nb_visits",
+            "name": "label"
           },
           {
             "id": "os",
             "label": "Operating systems",
-            "of": "os"
+            "of": "os",
+            "report": "DevicesDetection.getOsVersions",
+            "metric": "nb_visits",
+            "name": "label"
           },
           {
             "id": "events",
             "label": "Events",
-            "of": "event"
+            "of": "event",
+            "report": "Events.getCategory",
+            "metric": "nb_events",
+            "name": "label"
           },
           {
             "id": "goals",
             "label": "Goals",
-            "of": "goal"
+            "of": "goal",
+            "tool": "infra.matomo.goals",
+            "metric": "nb_conversions",
+            "name": "name"
+          },
+          {
+            "id": "entry_titles",
+            "label": "Entry page titles",
+            "of": "",
+            "report": "Actions.getEntryPageTitles",
+            "metric": "entry_nb_visits",
+            "name": ""
+          },
+          {
+            "id": "exit_titles",
+            "label": "Exit page titles",
+            "of": "",
+            "report": "Actions.getExitPageTitles",
+            "metric": "exit_nb_visits",
+            "name": ""
+          },
+          {
+            "id": "outlinks",
+            "label": "Outlinks",
+            "of": "",
+            "report": "Actions.getOutlinks",
+            "metric": "nb_hits",
+            "name": ""
+          },
+          {
+            "id": "downloads",
+            "label": "Downloads",
+            "of": "",
+            "report": "Actions.getDownloads",
+            "metric": "nb_hits",
+            "name": ""
+          },
+          {
+            "id": "site_search",
+            "label": "Site search keywords",
+            "of": "",
+            "report": "Actions.getSiteSearchKeywords",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "search_engines",
+            "label": "Search engines",
+            "of": "",
+            "report": "Referrers.getSearchEngines",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "keywords",
+            "label": "Search keywords",
+            "of": "",
+            "report": "Referrers.getKeywords",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "websites",
+            "label": "Referring websites",
+            "of": "",
+            "report": "Referrers.getWebsites",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "socials",
+            "label": "Social networks",
+            "of": "",
+            "report": "Referrers.getSocials",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "continents",
+            "label": "Continents",
+            "of": "",
+            "report": "UserCountry.getContinent",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "regions",
+            "label": "Regions",
+            "of": "",
+            "report": "UserCountry.getRegion",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "languages",
+            "label": "Languages",
+            "of": "",
+            "report": "UserLanguage.getLanguage",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "brands",
+            "label": "Device brands",
+            "of": "",
+            "report": "DevicesDetection.getBrand",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "models",
+            "label": "Device models",
+            "of": "",
+            "report": "DevicesDetection.getModel",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "os_families",
+            "label": "Operating system families",
+            "of": "",
+            "report": "DevicesDetection.getOsFamilies",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "browser_versions",
+            "label": "Browser versions",
+            "of": "",
+            "report": "DevicesDetection.getBrowserVersions",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "browser_engines",
+            "label": "Browser engines",
+            "of": "",
+            "report": "DevicesDetection.getBrowserEngines",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "resolutions",
+            "label": "Screen resolutions",
+            "of": "",
+            "report": "Resolution.getResolution",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "configurations",
+            "label": "Configurations",
+            "of": "",
+            "report": "Resolution.getConfiguration",
+            "metric": "nb_visits",
+            "name": ""
+          },
+          {
+            "id": "event_actions",
+            "label": "Event actions",
+            "of": "",
+            "report": "Events.getAction",
+            "metric": "nb_events",
+            "name": ""
+          },
+          {
+            "id": "event_names",
+            "label": "Event names",
+            "of": "",
+            "report": "Events.getName",
+            "metric": "nb_events",
+            "name": ""
+          },
+          {
+            "id": "local_time",
+            "label": "Visits per local time",
+            "of": "",
+            "report": "VisitTime.getVisitInformationPerLocalTime",
+            "metric": "nb_visits",
+            "name": "",
+            "sort": "source"
+          },
+          {
+            "id": "server_time",
+            "label": "Visits per server time",
+            "of": "",
+            "report": "VisitTime.getVisitInformationPerServerTime",
+            "metric": "nb_visits",
+            "name": "",
+            "sort": "source"
+          },
+          {
+            "id": "day_of_week",
+            "label": "Visits per day of week",
+            "of": "",
+            "report": "VisitTime.getByDayOfWeek",
+            "metric": "nb_visits",
+            "name": "",
+            "sort": "source"
+          },
+          {
+            "id": "visit_duration",
+            "label": "Visits per visit duration",
+            "of": "",
+            "report": "VisitorInterest.getNumberOfVisitsPerVisitDuration",
+            "metric": "nb_visits",
+            "name": "",
+            "sort": "source"
+          },
+          {
+            "id": "pages_per_visit",
+            "label": "Visits per number of pages",
+            "of": "",
+            "report": "VisitorInterest.getNumberOfVisitsPerPage",
+            "metric": "nb_visits",
+            "name": "",
+            "sort": "source"
+          },
+          {
+            "id": "visit_count",
+            "label": "Visits by visit number",
+            "of": "",
+            "report": "VisitorInterest.getNumberOfVisitsByVisitCount",
+            "metric": "nb_visits",
+            "name": "",
+            "sort": "source"
+          },
+          {
+            "id": "days_since_last",
+            "label": "Visits by days since last visit",
+            "of": "",
+            "report": "VisitorInterest.getNumberOfVisitsByDaysSinceLast",
+            "metric": "nb_visits",
+            "name": "",
+            "sort": "source"
           }
         ],
-        "not_served": []
+        "not_served": [],
+        "report_tool": "infra.matomo.report",
+        "counters_tool": "infra.matomo.live_counters",
+        "report_limit": 100
       },
       {
         "id": "umami",
@@ -1463,7 +1810,7 @@
           {
             "id": "pages",
             "label": "Top pages",
-            "of": "url"
+            "of": "path"
           },
           {
             "id": "referrers",
@@ -1494,35 +1841,133 @@
             "id": "events",
             "label": "Events",
             "of": "event"
-          }
-        ],
-        "not_served": [
-          {
-            "id": "cities",
-            "label": "Cities",
-            "why": "the declared tool infra.umami.metrics serves the types url, referrer, browser, os, device, country and event only; city is not one of them"
           },
           {
             "id": "entry",
             "label": "Entry pages",
-            "why": "infra.umami.metrics has no entry type on the declared route"
+            "of": "entry"
           },
           {
             "id": "exit",
             "label": "Exit pages",
-            "why": "infra.umami.metrics has no exit type on the declared route"
+            "of": "exit"
+          },
+          {
+            "id": "cities",
+            "label": "Cities",
+            "of": "city"
           },
           {
             "id": "campaigns",
             "label": "Campaigns",
-            "why": "infra.umami.metrics has no utm or query type on the declared route"
+            "of": "utmCampaign"
           },
           {
             "id": "goals",
             "label": "Goals",
-            "why": "Umami has no goals report on the declared route (its custom events are under Events)"
+            "of": "",
+            "tool": "infra.umami.goals",
+            "metric": "num",
+            "name": "name"
+          },
+          {
+            "id": "utm_source",
+            "label": "UTM sources",
+            "of": "utmSource"
+          },
+          {
+            "id": "utm_medium",
+            "label": "UTM media",
+            "of": "utmMedium"
+          },
+          {
+            "id": "utm_content",
+            "label": "UTM contents",
+            "of": "utmContent"
+          },
+          {
+            "id": "utm_term",
+            "label": "UTM terms",
+            "of": "utmTerm"
+          },
+          {
+            "id": "titles",
+            "label": "Top page titles",
+            "of": "title"
+          },
+          {
+            "id": "query",
+            "label": "Query parameters",
+            "of": "query"
+          },
+          {
+            "id": "channels",
+            "label": "Channels",
+            "of": "channel"
+          },
+          {
+            "id": "referrer_domains",
+            "label": "Referrer domains",
+            "of": "domain"
+          },
+          {
+            "id": "hostnames",
+            "label": "Hostnames",
+            "of": "hostname"
+          },
+          {
+            "id": "regions",
+            "label": "Regions",
+            "of": "region"
+          },
+          {
+            "id": "languages",
+            "label": "Languages",
+            "of": "language"
+          },
+          {
+            "id": "screens",
+            "label": "Screens",
+            "of": "screen"
+          },
+          {
+            "id": "tags",
+            "label": "Tags",
+            "of": "tag"
+          },
+          {
+            "id": "event_data",
+            "label": "Event properties",
+            "of": "",
+            "tool": "infra.umami.event_data",
+            "metric": "total",
+            "name": "eventName+propertyName"
           }
-        ]
+        ],
+        "not_served": [],
+        "report_limit": 100
+      }
+    ],
+    "periods": [
+      {
+        "id": "range",
+        "label": "Range"
+      },
+      {
+        "id": "day",
+        "label": "Day"
+      },
+      {
+        "id": "week",
+        "label": "Week"
+      },
+      {
+        "id": "month",
+        "label": "Month"
+      },
+      {
+        "id": "year",
+        "label": "Year"
       }
     ]
   }
