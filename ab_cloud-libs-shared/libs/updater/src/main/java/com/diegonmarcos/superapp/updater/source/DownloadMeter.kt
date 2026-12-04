@@ -54,7 +54,7 @@ object DownloadMeter {
     fun wrap(input: InputStream): InputStream {
         val jobId = currentJob()
         val sink = sinkForTest ?: app?.let { ctx -> { j: String, n: Long -> count(ctx, j, n) } } ?: return input
-        return Counted(input) { n -> sink(jobId, n) }
+        return Counted(input, onClose = { flush() }) { n -> sink(jobId, n) }
     }
 
     private fun count(ctx: Context, jobId: String, n: Long) {
@@ -65,8 +65,13 @@ object DownloadMeter {
     /** Writes what the meters hold to the ledger (after each transfer; the engines also flush once a minute). */
     fun flush() { for (m in meters.values) runCatching { m.engine.flush() } }
 
-    /** Counts every byte read through it; [onBytes] gets each read's size. */
-    class Counted(inner: InputStream, private val onBytes: (Long) -> Unit) : FilterInputStream(inner) {
+    /** Counts every byte read through it; [onBytes] gets each read's size; [onClose] runs once the stream is closed (the flush). */
+    class Counted(inner: InputStream, private val onClose: () -> Unit = {}, private val onBytes: (Long) -> Unit) : FilterInputStream(inner) {
+        private var closed = false
+        override fun close() {
+            try { super.close() } catch (e: java.io.IOException) { if (!closed) { closed = true; runCatching(onClose) }; throw e }
+            if (!closed) { closed = true; runCatching(onClose) }
+        }
         override fun read(): Int { val r = super.read(); if (r >= 0) onBytes(1); return r }
         override fun read(b: ByteArray, off: Int, len: Int): Int { val n = super.read(b, off, len); if (n > 0) onBytes(n.toLong()); return n }
         override fun skip(n: Long): Long { val s = super.skip(n); if (s > 0) onBytes(s); return s }

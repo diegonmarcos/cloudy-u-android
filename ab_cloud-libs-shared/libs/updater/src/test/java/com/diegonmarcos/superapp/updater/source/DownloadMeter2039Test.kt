@@ -55,7 +55,8 @@ class DownloadMeter2039Test {
         fun need(c: Boolean, w: String) { if (!c) bad += w }
         val dl = t.getValue(files[0])
         need("DownloadMeter.wrap(conn.inputStream).use { input ->" in dl, "the streaming loop reads the raw stream")
-        need("} } finally { DownloadMeter.flush() }" in dl, "the meter is not flushed after a transfer")
+        need("finally {" !in dl, "Download.kt has a finally (test-download-resume.sh forbids one: the partial is what is resumed)")
+        need("return Counted(input, onClose = { flush() })" in t.getValue(files[5]), "the meter is not flushed when the transfer's stream closes")
         need("DownloadMeter.job(applicationContext, if (inputData.getBoolean(KEY_FORCE, false)) BackgroundGate.JOB_UPDATE_NOW else BackgroundGate.JOB_SELF_UPDATE)" in t.getValue(files[1]), "UpdateWorker names no job")
         need("DownloadMeter.job(applicationContext, BackgroundGate.JOB_COMPANION_INSTALL)" in t.getValue(files[2]), "ApkInstallWorker names no job")
         need("DownloadMeter.job(applicationContext, com.diegonmarcos.superapp.updater.BackgroundGate.JOB_STORE_HANDOFF)" in t.getValue(files[3]), "StoreHandoffWorker names no job")
@@ -73,7 +74,7 @@ class DownloadMeter2039Test {
         assertEquals(emptyList<String>(), wiring(real))
         val mutants = listOf(
             files[0] to ("DownloadMeter.wrap(conn.inputStream).use { input ->" to "(conn.inputStream).use { input ->"),
-            files[0] to ("} } finally { DownloadMeter.flush() }" to "} } finally { }"),
+            files[5] to ("return Counted(input, onClose = { flush() })" to "return Counted(input)"),
             files[1] to ("BackgroundGate.JOB_UPDATE_NOW else BackgroundGate.JOB_SELF_UPDATE" to "BackgroundGate.JOB_SELF_UPDATE else BackgroundGate.JOB_SELF_UPDATE"),
             files[2] to ("BackgroundGate.JOB_COMPANION_INSTALL)) {" to "BackgroundGate.JOB_UPDATE_NOW)) {"),
             files[4] to ("DownloadMeter.job(applicationContext, BackgroundGate.JOB_CONSTELLATION)" to "DownloadMeter.job(applicationContext, BackgroundGate.JOB_SELF_UPDATE)"),
@@ -85,6 +86,13 @@ class DownloadMeter2039Test {
             assertTrue("mutant anchor missing in $f: $a", a in real.getValue(f))
             assertTrue("planted defect survived in $f: $a", wiring(real + (f to real.getValue(f).replaceFirst(a, b))).isNotEmpty())
         }
+    }
+
+    @Test fun closingTheCountedStreamFlushesOnce() {
+        var flushes = 0
+        val s = DownloadMeter.Counted(ByteArrayInputStream(ByteArray(3)), onClose = { flushes++ }) { }
+        drain(s); s.close(); s.close()
+        assertEquals(1, flushes)
     }
 
     @Test fun theCountedStreamCountsSingleBytesAndSkips() {
