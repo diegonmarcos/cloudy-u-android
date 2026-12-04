@@ -188,4 +188,10 @@
     <string name="store_landing_failed">Our list could not be read: %1$s</string>
     <string name="store_landing_shelf">%1$s  ·  %2$d</string>
     <string name="store_landing_installed">Installed</string>
+    <!-- #2049 the fleet row line: {queue status} {install state} {HH:mm dd-MM-yy} {version} {size}; moved fields in the detail view -->
+    <string name="store_row_installed">Installed</string>
+    <string name="store_row_not_installed">Not installed</string>
+    <string name="store_row_update_available">Update available</string>
+    <string name="store_row_moved">Build: %1$s</string>
+    <string name="store_row_status">Status: %1$s</string>
 </resources>

@@ -225,6 +225,8 @@ class StoreCloudFragment : KitComposeFragment() {
     // WITHOUT re-hitting the network - re-checking 24 libs to hide 21 of them
     // would make filtering slower than scrolling.
     private val states = mutableStateMapOf<String, Fleet.State>()
+    /** #2049 a missing app's published asset Last-Modified (epoch ms), probed with its check: the row's date when not installed. */
+    private val publishedAt = mutableStateMapOf<String, Long>()
     /** #774 the cache stage per app: StoreStages owns the logic; this only draws. */
     private val stages = mutableStateMapOf<String, StoreStages.Stage>()
     /** Apps whose network check is in flight (their meta line says "checking…"). */
@@ -670,6 +672,8 @@ class StoreCloudFragment : KitComposeFragment() {
     private class RowUi(
         val dot: String, val dotColor: Int, val meta: String, val metaColor: Int, val full: String, val fullColor: Int,
         val quick: Pair<String, Int>?, val error: StoreRowError.Look?,
+        /** #2049 the previous row line (state · identity · stage), kept for the detail view and the parity check. */
+        val oldMeta: String = meta,
     )
 
     /**
@@ -679,7 +683,8 @@ class StoreCloudFragment : KitComposeFragment() {
      * and only the verbs [StoreStages.Stage.actions] allows are live. The quick button is always the
      * NEXT stage, so one tap takes over from exactly where a stage (or the auto chain) stopped.
      */
-    private fun rowUi(ctx: Context, app: Fleet.App, s: Fleet.State?, stg: StoreStages.Stage?, isChecking: Boolean): RowUi {
+    private fun rowUi(ctx: Context, app: Fleet.App, s: Fleet.State?, stg: StoreStages.Stage?, isChecking: Boolean,
+                      build: StoreRowLine.Build? = null): RowUi {
         var dot = "·"; var dotColor = cDim
         var meta = "checking…"; var metaColor = cDim
         var full = "checking…"; var fullColor = cDim
@@ -757,8 +762,28 @@ class StoreCloudFragment : KitComposeFragment() {
             dot = error.glyph; dotColor = cErr
             meta = error.meta; metaColor = cErr
         }
+        val oldMeta = meta
+        // #2049 the row line: {queue status} {Installed / Not installed / Update available} {HH:mm dd-MM-yy} {version} {size}.
+        // The fields it no longer carries (declared code, apk build, sha, silent) are the detail view's StoreRowLine.moved line.
+        val word = when (s) {
+            is Fleet.State.Installed       -> ctx.getString(R.string.store_row_installed)
+            is Fleet.State.UpdateAvailable -> ctx.getString(R.string.store_row_update_available)
+            is Fleet.State.Missing         -> ctx.getString(R.string.store_row_not_installed)
+            else                           -> null
+        }
+        if (s != null && word != null) {
+            val b = build ?: StoreRowLine.Build()
+            val q = if (error != null) StoreRowError.META
+                    else StoreRowLine.queue(stg?.id, stg?.text, stg?.failedAt, stg?.cached != null, StoreJobs.board.row(app.pkg))
+            val name = when (s) {
+                is Fleet.State.Installed       -> s.versionName
+                is Fleet.State.UpdateAvailable -> s.versionName ?: b.installedName
+                else                           -> null
+            }
+            meta = StoreRowLine.row(q, word, StoreRowLine.builtAtMs(b), StoreRowLine.version(name, app.declaredVersionName), s.bytes)
+        }
         if (isChecking) { meta = "checking…"; metaColor = cDim }
-        return RowUi(dot, dotColor, meta, metaColor, full, fullColor, quick, error)
+        return RowUi(dot, dotColor, meta, metaColor, full, fullColor, quick, error, oldMeta)
     }
 
     @Composable
@@ -766,14 +791,15 @@ class StoreCloudFragment : KitComposeFragment() {
         // THE Store row (StoreRow), the same card and head the Phone page draws.
         val s = states[app.id]
         val stg = stages[app.id]
-        val ui = rowUi(ctx, app, s, stg, checking[app.id] == true)
+        val build = remember(s, stg) { buildOf(ctx, app, s) }
+        val ui = rowUi(ctx, app, s, stg, checking[app.id] == true, build)
         val open = expanded[app.id] == true
-        // #1744 the row is ONE line in every tab: the next update (silent or prompting) is only the small marker in the right-hand
-        // status ("· silent" / "· prompts"); the full "Next update: ..." text, and why, lives in the detail view.
+        // #1744 the row is ONE line in every tab. #2049 the next-update marker ("silent" / "prompts") moved off the row into the
+        // detail view's moved-fields line (store-detail-moved), next to the full "Next update: ..." text and why.
         val marker = remember(stg, adoptTick) { StoreAdopt.marker(nextUpdateLine(ctx, app)) }
         StoreRow.Item(app.label, open, { expanded[app.id] = !open },
             Modifier.onGloballyPositioned { rowTops[app.id] = it.positionInRoot().y }, tag = "store-row:${app.id}",
-            dot = ui.dot, dotColor = ui.dotColor, meta = if (ui.meta.isNotEmpty()) ui.meta + marker else marker.removePrefix(" · "), metaColor = ui.metaColor,
+            dot = ui.dot, dotColor = ui.dotColor, meta = ui.meta, metaColor = ui.metaColor,
             // The per-app action, on the collapsed row on purpose: updating ONE app is the common case, and
             // making it expand-then-tap would cost two taps for the thing people do most.
             quick = ui.quick?.let { (label, fill) -> StoreQuick(label, fill) { next(ctx, app) } },
@@ -781,7 +807,18 @@ class StoreCloudFragment : KitComposeFragment() {
             below = {
                 ui.error?.let { ErrorArea(ctx, app, it) }
                 MigrationArea(ctx, app, stg)
-            }) { FleetDetail(ctx, app, ui, stg) }
+            }) { FleetDetail(ctx, app, ui, stg, build, marker) }
+    }
+
+    /** #2049 what the device knows about the row's build: the installed package's name, code and update time; for a
+     *  missing app the published asset's Last-Modified (probed once per state, off the main thread by the caller's check). */
+    private fun buildOf(ctx: Context, app: Fleet.App, s: Fleet.State?): StoreRowLine.Build {
+        val pkg = runCatching { Fleet.installedId(ctx, app) }.getOrNull()
+        if (pkg != null) return runCatching {
+            @Suppress("DEPRECATION") val pi = ctx.packageManager.getPackageInfo(pkg, 0)
+            StoreRowLine.Build(pi.versionName, androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(pi), pi.lastUpdateTime)
+        }.getOrDefault(StoreRowLine.Build())
+        return StoreRowLine.Build(publishedAtMs = if (s is Fleet.State.Missing) publishedAt[app.id] ?: 0L else 0L)
     }
 
     /** The assessed next-update line of an installed app (null when not installed or unreadable). */
@@ -887,8 +924,21 @@ class StoreCloudFragment : KitComposeFragment() {
 
     /** Everything the old always-visible card carried, now behind the chevron. */
     @Composable
-    private fun FleetDetail(ctx: Context, app: Fleet.App, ui: RowUi, stg: StoreStages.Stage?) {
+    private fun FleetDetail(ctx: Context, app: Fleet.App, ui: RowUi, stg: StoreStages.Stage?,
+                            build: StoreRowLine.Build = StoreRowLine.Build(), marker: String = "") {
         Column {
+            // #2049 the fields the row line no longer carries (rule 16: moved, not lost): declared version and code, the
+            // installed APK's build code, the sha and the next-update marker; then the previous row line itself.
+            val s = states[app.id]
+            val sha = when (s) { is Fleet.State.Installed -> s.sha12; is Fleet.State.UpdateAvailable -> s.remoteDigest12; else -> null }
+                ?.takeIf { it.isNotBlank() && it.all { c -> c in "0123456789abcdefABCDEF" } }
+            Text(ctx.getString(R.string.store_row_moved, StoreRowLine.moved(app.declaredVersionName, app.declaredVersionCode,
+                    build.installedCode, sha, marker)),
+                color = cDim.ink(), fontSize = StoreDensity.T_META.sp,
+                modifier = Modifier.padding(bottom = sdp(StoreDensity.S4)).testTag("store-detail-moved:${app.id}"))
+            if (ui.oldMeta.isNotBlank() && ui.oldMeta != ui.meta)
+                Text(ctx.getString(R.string.store_row_status, ui.oldMeta), color = ui.metaColor.ink(), fontSize = StoreDensity.T_META.sp,
+                    modifier = Modifier.padding(bottom = sdp(StoreDensity.S4)).testTag("store-detail-status:${app.id}"))
             // #1704 the full next-update text, always reachable here (rule 16: the row only folds it).
             remember(stg, adoptTick) { nextUpdateLine(ctx, app) }?.let { line ->
                 Text("Next update: $line", color = (if (line == "silent") cDim else cErr).ink(), fontSize = StoreDensity.T_META.sp,
@@ -1019,13 +1069,19 @@ class StoreCloudFragment : KitComposeFragment() {
             try {
                 val st = StoreChecks.status(ctx, app, force)
                 val stg = StoreStages.stage(ctx, app, st)
+                val at = publishedAtOf(app, st)
                 // A filtered-out app still has a state worth recording, and it has no row to post to.
-                main.post { states[app.id] = st; stages[app.id] = stg; checking.remove(app.id) }
+                main.post { at?.let { publishedAt[app.id] = it }; states[app.id] = st; stages[app.id] = stg; checking.remove(app.id) }
             } catch (t: Throwable) {
                 main.post { checking.remove(app.id) }
             }
         }
     }
+
+    /** #2049 the published asset's Last-Modified for a missing app (one HEAD, only when not installed), else null. */
+    private fun publishedAtOf(app: Fleet.App, st: Fleet.State): Long? =
+        if (st !is Fleet.State.Missing || app.releaseUrl.isEmpty()) null
+        else runCatching { Fleet.releaseAsset(app) }.getOrNull()?.publishedAtMillis?.takeIf { it > 0L }
 
     /** The one size format, owned by [FleetIdentity] (#631) so the summary
      *  line and the progress line cannot drift from the row's own size. */
