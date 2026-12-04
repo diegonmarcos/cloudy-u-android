@@ -59,7 +59,7 @@ class PagePager1938Test {
         val blocking: suspend (String) -> Result<Unit> = { id -> started += id; never.await() }
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(LocalPageFetch provides blocking) {
-                CloudKitTheme(KitPalette(Color.Black, Color.DarkGray, Color.White, Color.LightGray, Color.Magenta, Color.Gray, Color.Black)) { SectionScreen("proj", null) }
+                CloudKitTheme(KitPalette(Color.Black, Color.DarkGray, Color.White, Color.LightGray, Color.Magenta, Color.Gray, Color.Black)) { SectionScreen("lnktree", "pj-home") }   // #2048 the Proj pages are Lnktree > Projects
             }
         }
         compose.waitForIdle()

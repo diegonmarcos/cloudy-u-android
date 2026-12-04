@@ -27,8 +27,8 @@ if "?: views.first()" not in V: print("T1\tthe viewer does not open the first de
 if ".horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp).testTag(RepoViewerTags.SELECTOR)" not in V: print("T1\tthe tab row does not scroll (README.md and Site fall off a phone screen)")
 links = J("data/web/me-links.json")["entries"]; n = 0; cg = 0
 for e in links:
-    if e.get("section") != "proj" or "repo" not in e["source"]: continue
-    f = "data/ui/proj/" + "/".join(e["path"]) + ".json"
+    if e.get("section") != "lnktree" or "repo" not in e["source"]: continue
+    f = "data/ui/lnktree/" + "/".join(e["path"]) + ".json"
     if not os.path.exists(os.path.join(app, f)): print("T2\t%s has no page file" % f); continue
     b = J(f)[0]; n += 1; site = not b.get("url", "").startswith("https://github.com/")
     want = ORDER + (["site"] if site else [])
@@ -41,11 +41,11 @@ if n < 24: print("T2\tonly %d Proj repo entries" % n)
 if cg < 2: print("T2\tCG declares %d repo entries (want 2)" % cg)
 fx = J("test/fixtures/proj-readme-trio-1961.json")
 for e in links:
-    if e.get("section") != "proj" or "repo" not in e["source"]: continue
+    if e.get("section") != "lnktree" or "repo" not in e["source"]: continue
     k = e["path"][-1]; v = fx.get(k)
     if not v: print("T3\t%s is not in the README trio fixture" % k); continue
     if v["repo"] != "diegonmarcos/" + e["source"]["repo"]: print("T3\t%s fixture repo %s" % (k, v["repo"]))
-    gp = J("data/ui/proj/" + "/".join(e["path"]) + ".json")[0].get("repo", "").split("/")
+    gp = J("data/ui/lnktree/" + "/".join(e["path"]) + ".json")[0].get("repo", "").split("/")
     if gp[5:7] == ["tree", "main"] and v.get("dir") != "/".join(gp[7:]): print("T3\t%s is a folder entry (%s) but the fixture's trio dir is %r (the README tabs read <folder>/README.*)" % (k, "/".join(gp[7:]), v.get("dir")))
     for f in ("README.html", "README.canvas", "README.md"):
         if not v["files"].get(f): print("T3\t%s (%s) lacks %s on main" % (k, v["repo"], f))
@@ -64,10 +64,10 @@ mut() { rm -rf "$T/r"; mkdir -p "$T/r/ac_cloud-me/app/src/main/java/com/diegonma
 K='app/src/main/java/com/diegonmarcos/cloudme/RepoViews.kt'
 mut "GH Repo Page is first again" "import sys;p=sys.argv[1]+'/$K';s=open(p).read().replace('listOf(View(HTML, \"README.html\"), View(GH, null)','listOf(View(GH, null), View(HTML, \"README.html\")');open(p,'w').write(s)"
 mut "the default tab is GH" "import sys;p=sys.argv[1]+'/$K';s=open(p).read().replace('else IDS.first()','else GH');open(p,'w').write(s)"
-mut "a CG entry loses its README tabs" 'import json,sys;p=sys.argv[1]+"/data/ui/proj/pj-cg/pj-cg-omniverse.json";d=json.load(open(p));del d[0]["views"];json.dump(d,open(p,"w"))'
-mut "a CG entry loses its repo" 'import json,sys;p=sys.argv[1]+"/data/ui/proj/pj-cg/pj-cg-zirkusverse.json";d=json.load(open(p));del d[0]["repo"];json.dump(d,open(p,"w"))'
-mut "a CG entry drops its site tab" 'import json,sys;p=sys.argv[1]+"/data/ui/proj/pj-cg/pj-cg-zirkusverse.json";d=json.load(open(p));d[0]["views"]=d[0]["views"][:4];json.dump(d,open(p,"w"))'
-mut "an entry declares README.md before README.canvas" 'import json,sys;p=sys.argv[1]+"/data/ui/proj/pj-unix/pj-unix-superapp.json";d=json.load(open(p));d[0]["views"]=["html","gh","md","canvas"];json.dump(d,open(p,"w"))'
+mut "a CG entry loses its README tabs" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/pj-cg/pj-cg-omniverse.json";d=json.load(open(p));del d[0]["views"];json.dump(d,open(p,"w"))'
+mut "a CG entry loses its repo" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/pj-cg/pj-cg-zirkusverse.json";d=json.load(open(p));del d[0]["repo"];json.dump(d,open(p,"w"))'
+mut "a CG entry drops its site tab" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/pj-cg/pj-cg-zirkusverse.json";d=json.load(open(p));d[0]["views"]=d[0]["views"][:4];json.dump(d,open(p,"w"))'
+mut "an entry declares README.md before README.canvas" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/pj-unix/pj-unix-superapp.json";d=json.load(open(p));d[0]["views"]=["html","gh","md","canvas"];json.dump(d,open(p,"w"))'
 mut "CG-galaxy lacks README.canvas" 'import json,sys;p=sys.argv[1]+"/test/fixtures/proj-readme-trio-1961.json";d=json.load(open(p));d["pj-cg-omniverse"]["files"]["README.canvas"]=0;json.dump(d,open(p,"w"))'
 mut "a Wiki folder entry's trio is read at the repo root" 'import json,sys;p=sys.argv[1]+"/test/fixtures/proj-readme-trio-1961.json";d=json.load(open(p));del d["pj-wiki-modernsc"]["dir"];json.dump(d,open(p,"w"))'
 mut "a Wiki folder has no README.md on main" 'import json,sys;p=sys.argv[1]+"/test/fixtures/proj-readme-trio-1961.json";d=json.load(open(p));d["pj-wiki-arcanum"]["files"]["README.md"]=0;json.dump(d,open(p,"w"))'

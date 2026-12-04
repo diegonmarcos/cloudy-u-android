@@ -74,7 +74,9 @@ class Websites2035Test {
     }
 
     @Test fun `the vCard page of the Contact row is the page of Lnktree, written once`() {
-        val mine = block("data/ui/prof/contact-vcard-professional.json"); val lt = block("data/ui/lnktree/lt-vcard-professional.json")
+        // #2048 the Lnktree copy left with its row (owner order): the address is the one lnktree-vcard-professional declares
+        val mine = block("data/ui/prof/contact-vcard-professional.json")
+        val lt = JSONObject(BuroLlcTestData.text("data/web/me-links.json")).getJSONArray("entries").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.single { it.getString("id") == "lnktree-vcard-professional" }
         assertEquals("fragment", mine.getString("kind")); assertEquals("web", mine.getString("id"))
         assertEquals(lt.getString("url"), mine.getString("url")); assertEquals(mine.getString("url"), mine.getString("link"))
         val table = JSONObject(BuroLlcTestData.text("data/web/me-links.json")).getJSONArray("entries").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }

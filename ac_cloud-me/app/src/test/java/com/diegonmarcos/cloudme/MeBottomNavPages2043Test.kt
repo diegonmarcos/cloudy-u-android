@@ -47,7 +47,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * #2043 Cloud Me's bar in pages (build.json::ui.bottom_nav_paging): Page 1 Prof, Lnktree, Pers, Proj; Page 2 Inventory, Buro,
+ * #2043 Cloud Me's bar in pages (build.json::ui.bottom_nav_paging): Page 1 Prof, Lnktree, Pers (#2048: Proj left); Page 2 Inventory, Buro,
  * LLC. Measured on the real shell body (MeBody), and both pages are written as PNG screenshots to
  * app/build/reports/bottomnav-pages-2043/ (the 2043 workflow uploads them). Mutations: .github/workflows/bottomnav-pages-2043-mutation.yml.
  */
@@ -68,7 +68,7 @@ class MeBottomNavPages2043Test {
         }
     }).around(compose)
 
-    private val page1 = listOf("prof", "lnktree", "pers", "proj")
+    private val page1 = listOf("prof", "lnktree", "pers")   // #2048 Proj left the bar (Lnktree > Projects)
     private val page2 = listOf("inventory", "buro", "llc")
     private var selected by mutableStateOf<String?>("lnktree")
     private lateinit var hostView: View
@@ -105,7 +105,7 @@ class MeBottomNavPages2043Test {
         assertEquals(emptyList<String>(), Sections.pagingProblems())
         val bar = Sections.bottom().map { it.id }
         assertEquals("every bar section is on exactly one page", bar.sorted(), Sections.bottomPages().flatten().sorted())
-        assertEquals("the bar's membership is unchanged (rule 16)", listOf("prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"), bar)
+        assertEquals("the bar's membership is unchanged (rule 16)", listOf("prof", "lnktree", "pers", "inventory", "buro", "llc"), bar)
         // the declaration itself, as build.json writes it, passes the shared rule
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val problems = NavBarPages.problems(NavPaging.parse(ui.getJSONObject("bottom_nav_paging").toString()), bar)
@@ -115,7 +115,7 @@ class MeBottomNavPages2043Test {
     @Test fun `the bar shows page 1, a swipe shows page 2, and both pages are photographed`() {
         show("lnktree")
         val xs = page1.map { x(it) }
-        assertEquals("page 1 reads Prof, Lnktree, Pers, Proj left to right: $xs", xs.sorted(), xs)
+        assertEquals("page 1 reads Prof, Lnktree, Pers left to right: $xs", xs.sorted(), xs)
         assertTrue("page 1 is on screen", page1.all { displayed(it) })
         assertTrue("page 2 is not", page2.none { displayed(it) })
         for (s in page1 + page2) compose.onNodeWithTag(BottomNavTags.label(s), useUnmergedTree = true).assertTextEquals(Sections.byId(s)!!.label)

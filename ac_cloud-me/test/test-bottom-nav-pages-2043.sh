@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tester (#2043): the bottom nav in PAGES of icons, Cloud Me first.
-#   P1 declared  build.json::ui.bottom_nav_paging is Page 1 Prof, Lnktree, Pers, Proj | Page 2 Inventory, Buro, LLC; every ui.bottom_nav id
+#   P1 declared  build.json::ui.bottom_nav_paging is Page 1 Prof, Lnktree, Pers | Page 2 Inventory, Buro, LLC (#2048: Proj left the bar); every ui.bottom_nav id
 #                is on exactly one page, no other id, no empty page, one way of declaring it; ui.bottom_nav (the membership) is unchanged
 #   P2 baked     app/build.gradle bakes it as UI_BOTTOM_NAV_PAGING_B64 and FAILS the build on a split that repeats, misses or adds an id
 #   P3 wired     Sections reads it through NavDecl.fromBuildConfig and MeBottomBar hands Sections.bottomPages() to NavBarBottom
@@ -41,8 +41,8 @@ def problems(paging, bar):
     return out
 b = json.load(open(os.path.join(app, "build.json"), encoding="utf-8")); ui = b["ui"]
 bar = ui.get("bottom_nav") or []
-want = [["prof", "lnktree", "pers", "proj"], ["inventory", "buro", "llc"]]
-if bar != ["prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"]: E("P1", "ui.bottom_nav (the bar's membership) changed: %r" % bar)
+want = [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"]]   # #2048 owner order
+if bar != ["prof", "lnktree", "pers", "inventory", "buro", "llc"]: E("P1", "ui.bottom_nav (the bar's membership) changed: %r" % bar)   # #2048 Proj left the bar
 pg = ui.get("bottom_nav_paging")
 p = problems(pg, bar) if pg is not None else ["ui.bottom_nav_paging is not declared"]
 if p: E("P1", "ui.bottom_nav_paging: %s" % "; ".join(p))

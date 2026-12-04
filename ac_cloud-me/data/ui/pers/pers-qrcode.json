@@ -1,0 +1,9 @@
+[
+  {
+    "kind": "fragment",
+    "id": "web",
+    "url": "https://linktree.diegonmarcos.com/qrcode.html",
+    "_doc": "#2048 Pers > Connect > QR Codes (moved from Lnktree > Contact, page id lt-qrcode, which resolves here through ui.renamed): the published page qrcode.html of the linktree site, embedded by its https URL (same page the browser opens). Its address is written by data/regen-me-links.py from the me-links.json entry lnktree-qrcode.",
+    "link": "https://linktree.diegonmarcos.com/qrcode.html"
+  }
+]

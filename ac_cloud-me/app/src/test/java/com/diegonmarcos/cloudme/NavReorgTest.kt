@@ -32,11 +32,12 @@ class NavReorgTest {
     // ---- the navigation tree
 
     @Test fun `the bar is Pers Prof Proj Lnktree Inventory Buro LLC and the app opens on Lnktree`() {
-        assertEquals(listOf("Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"), Sections.bottom().map { it.label })
-        assertEquals(listOf("prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"), Sections.bottom().map { it.id })
+        assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"), Sections.bottom().map { it.label })
+        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc"), Sections.bottom().map { it.id })
         assertEquals("lnktree", Sections.default()?.id)
-        // #1901 correction: the Lnktree bottom-nav entry is not removed, it keeps its sixteen pages (#2019 plus the three VCards pages)
-        assertEquals(19, Sections.byId("lnktree")!!.pages.size)
+        // #1901 correction: the Lnktree bottom-nav entry is not removed; #2048 it is the site, the nine former Proj pages and the six area trees
+        assertEquals(16, Sections.byId("lnktree")!!.pages.size)
+        assertNull("#2048 Proj left the bar, it is no section", Sections.byId("proj"))
         assertEquals("lt-lnktree-site", leafOf("lnktree", null))
         for (gone in listOf("health", "experiences", "socials")) assertEquals("$gone moved, it is no section", null, Sections.byId(gone))
     }
@@ -44,8 +45,8 @@ class NavReorgTest {
     @Test fun `Pers is two rows, Profiles Media Health Astro DD over Achieves Geo to By 50, with Health holding the whole former Health section`() {
         val pers = Sections.byId("pers")!!
         // #1976 one flat strip of pages, drawn as the two declared rows (nav_mode horizontal_two_rows, groups)
-        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"), pers.pages.map { it.label })
-        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-profiles", "social", "health", "astro", "dd"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "dms-top")),   // #2022 DMs moved to the Connect row
+        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "Websites", "QR Codes")   /* #2048 the Connect pages */, pers.pages.map { it.label })
+        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-profiles", "social", "health", "astro", "dd"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
             pers.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })
         // Media is ONE flat strip, Personal (the mySocials home of the others) first, no Instagram / Social grouping level
         assertEquals(listOf("personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"), ids(pers.page("pers-profiles")!!.pages))
@@ -81,19 +82,22 @@ class NavReorgTest {
         assertEquals("prof-web still resolves (old container route)", "prof" to "prof-professional", LegacyRoutes.resolve("prof", "prof-web"))
         for (gone in listOf("prof-profiles", "professional", "work", "study", "cv", "roadmap")) assertTrue("$gone is removed", prof.path(gone).isEmpty())
         assertEquals("prof-professional", leafOf("prof", null))   // #1948 Prof opens on Profiles > Professional
-        val proj = Sections.byId("proj")!!
-        assertEquals(listOf("pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"), ids(proj.pages))
-        assertEquals(listOf("Home", "Repos", "Unix", "CG", "Capital", "Hardtech", "Wiki", "Projects", "42"), proj.pages.map { Regex("^[^\\p{L}\\p{N}]+ ").replace(it.label, "") })   // #1918 each label carries its Linktree emoji
-        assertEquals("proj opens on its Home grid", "pj-home", leafOf("proj", null))
+        // #2048 the Proj pages are Lnktree > Projects (same pages, same order, same subpages); page:proj/<id> resolves there
+        val proj = Sections.byId("lnktree")!!.pages.filter { it.id.startsWith("pj-") }
+        assertEquals(listOf("pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"), ids(proj))
+        assertEquals(listOf("Home", "Repos", "Unix", "CG", "Capital", "Hardtech", "Wiki", "Projects", "42"), proj.map { Regex("^[^\\p{L}\\p{N}]+ ").replace(it.label, "") })   // #1918 each label carries its Linktree emoji
+        assertEquals("page:proj opens Lnktree", "lnktree" to null, LegacyRoutes.resolve("proj", null))
+        assertEquals("the Projects row opens on its Home grid", "pj-home", leafOf("lnktree", "pj-home"))
         assertEquals("the Lnktree bottom-nav entry opens on the Lnktree site", "lt-lnktree-site", leafOf("lnktree", null))
         // the groups are the declared rows: Prof is `Profiles | Leaf.y, Nexus.z, Stark.x`, Proj is `Lnktree` over the areas
         fun groups(s: String) = arr(ui.getJSONArray("sections")).first { it.getString("id") == s }.getJSONArray("groups").let { g -> arr(g).associate { it.getString("id") to (0 until it.getJSONArray("pages").length()).map { i -> it.getJSONArray("pages").getString(i) } } }
         assertEquals(mapOf("profiles" to listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), "companies" to listOf("leafy", "nexus", "stark"), "contact" to listOf("contact-vcard-professional", "contact-websites")), groups("prof"))   // #2035 the Contact row after LLCs
-        // #2019 the row of the QR Codes page and the two vCards of the linktree site; #2035 it is labelled Contact (id vcards kept) and is the last row: Lnktree, Prof, Proj, Pers, Contact
-        assertEquals(listOf("lnktree", "prof", "proj", "pers", "vcards"), groups("lnktree").keys.toList())
-        assertEquals(listOf("lt-vcard-professional", "lt-vcard-personal", "lt-qrcode"), groups("lnktree").getValue("vcards"))   // #2040 Professional, Personal, QR Codes
-        assertEquals(listOf("Lnktree", "Prof", "Proj", "Pers", "Contact"), Sections.byId("lnktree")!!.nav.rowGroups().map { it.label })
-        assertEquals("the flat strip follows the rows", listOf("lt-astro", "lt-vcard-professional", "lt-vcard-personal", "lt-qrcode"), ids(Sections.byId("lnktree")!!.pages).takeLast(4))
+        // #2048 owner order: Lnktree is the rows Lnktree (the site) and Projects (the former Proj pages, then the six registry area trees)
+        assertEquals(listOf("lnktree", "projects"), groups("lnktree").keys.toList())
+        val areas = listOf("lt-area-unix", "lt-area-cg", "lt-area-capital", "lt-area-hardtech", "lt-area-lecole42", "lt-area-front")
+        assertEquals(ids(proj) + areas, groups("lnktree").getValue("projects"))
+        assertEquals(listOf("Lnktree", "Projects"), Sections.byId("lnktree")!!.nav.rowGroups().map { it.label })
+        assertEquals("the flat strip follows the rows", areas, ids(Sections.byId("lnktree")!!.pages).takeLast(6))
         assertEquals(listOf("lt-lnktree-site"), groups("lnktree").getValue("lnktree"))
     }
 
@@ -124,17 +128,21 @@ class NavReorgTest {
             ("experiences" to "work") to ("prof" to "prof-professional"), ("experiences" to "cv") to ("prof" to "prof-professional"), ("prof" to "prof-profiles") to ("prof" to "prof-professional"), ("prof" to "study") to ("prof" to "prof-professional"), ("experiences" to "achieves") to ("pers" to "geo"),
             ("experiences" to "geo") to ("pers" to "geo"), ("experiences" to "by50") to ("pers" to "by50"),
             ("socials" to "socials-professional") to ("prof" to "prof-professional"), ("socials" to "socials-personal") to ("pers" to "ig0"), ("pers" to "instagram") to ("pers" to "ig0"), ("pers" to "social") to ("pers" to "social"),
-            ("lnktree" to "professional") to ("lnktree" to "lt-professional"), ("lnktree" to "personal") to ("lnktree" to "lt-personal"),
-            ("lnktree" to "leafy") to ("lnktree" to "lt-leafy"), ("lnktree" to "dd") to ("lnktree" to "lt-dd"), ("lnktree" to "health") to ("lnktree" to "lt-health"),
-            ("lnktree" to "lnktree-site") to ("lnktree" to "lt-lnktree-site"), ("proj" to "lnktree-site") to ("lnktree" to "lt-lnktree-site"), ("proj" to "area-unix") to ("proj" to "pj-unix"), ("proj" to "area-front") to ("proj" to "pj-projects"), ("lnktree" to "area-unix") to ("lnktree" to "lt-area-unix"),
-            ("lnktree" to null) to ("lnktree" to null), ("socials" to null) to ("proj" to null),
+            // #2048 the pages of the removed Lnktree rows land in their own section; the Proj pages in Lnktree > Projects
+            ("lnktree" to "professional") to ("prof" to "prof-linkedin"), ("lnktree" to "personal") to ("pers" to "ig0"),
+            ("lnktree" to "leafy") to ("prof" to "leafy"), ("lnktree" to "dd") to ("pers" to "dd"), ("lnktree" to "health") to ("pers" to "health-profile"),
+            ("lnktree" to "lt-professional") to ("prof" to "prof-linkedin"), ("lnktree" to "lt-astro") to ("pers" to "astro"), ("lnktree" to "lt-social") to ("pers" to "social"),
+            ("lnktree" to "lt-vcard-professional") to ("prof" to "contact-vcard-professional"), ("lnktree" to "lt-vcard-personal") to ("pers" to "pers-vcard-personal"), ("lnktree" to "lt-qrcode") to ("pers" to "pers-qrcode"), ("lnktree" to "qrcode") to ("pers" to "pers-qrcode"),
+            ("proj" to "pj-home") to ("lnktree" to "pj-home"), ("proj" to "pj-cg-omniverse") to ("lnktree" to "pj-cg-omniverse"),
+            ("lnktree" to "lnktree-site") to ("lnktree" to "lt-lnktree-site"), ("proj" to "lnktree-site") to ("lnktree" to "lt-lnktree-site"), ("proj" to "area-unix") to ("lnktree" to "pj-unix"), ("proj" to "area-front") to ("lnktree" to "pj-projects"), ("lnktree" to "area-unix") to ("lnktree" to "lt-area-unix"),
+            ("lnktree" to null) to ("lnktree" to null), ("socials" to null) to ("lnktree" to null), ("proj" to null) to ("lnktree" to null),
             // ids of the layouts before the previous one chain through both tables
-            ("me" to "leafy") to ("lnktree" to "lt-leafy"), ("me" to "lnktree") to ("lnktree" to "lt-lnktree-site"), ("study" to "cv") to ("prof" to "prof-professional"),
+            ("me" to "leafy") to ("prof" to "leafy"), ("me" to "lnktree") to ("lnktree" to "lt-lnktree-site"), ("study" to "cv") to ("prof" to "prof-professional"),
             ("achieves" to "personal") to ("pers" to "growth"),
         )
         for ((old, to) in want) assertEquals("${old.first}/${old.second}", to, LegacyRoutes.resolve(old.first, old.second))
         // the live ids pass through untouched
-        for (live in listOf("pers" to "geo", "prof" to "prof-professional", "proj" to "pj-home", "buro" to "ids", "tasks" to "backlogs")) assertEquals(live, LegacyRoutes.resolve(live.first, live.second))
+        for (live in listOf("pers" to "geo", "prof" to "prof-professional", "lnktree" to "pj-home", "buro" to "ids", "tasks" to "backlogs")) assertEquals(live, LegacyRoutes.resolve(live.first, live.second))
     }
 
     @Test fun `ui renamed names only pages and sections of the live tree and the asset the app reads is build json's`() {
@@ -162,8 +170,8 @@ class NavReorgTest {
             Triple("prof", "stark", "https://diegonmarcos.github.io/stark/"),
             Triple("pers", "personal", "https://diegonmarcos.github.io/mySocials/"), Triple("pers", "ig0", "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"),
             Triple("pers", "astro", "https://diegonmarcos.github.io/myAstro/"), Triple("lnktree", "lt-lnktree-site", "https://linktree.diegonmarcos.com/"),
-            Triple("lnktree", "lt-qrcode", "https://linktree.diegonmarcos.com/qrcode.html"), Triple("lnktree", "lt-vcard-personal", "https://linktree.diegonmarcos.com/vcard-personal.html"),
-            Triple("lnktree", "lt-vcard-professional", "https://linktree.diegonmarcos.com/vcard-professional.html"),
+            // #2048 the linktree QR Codes and VCard Personal pages are Pers > Connect
+            Triple("pers", "pers-qrcode", "https://linktree.diegonmarcos.com/qrcode.html"), Triple("pers", "pers-vcard-personal", "https://linktree.diegonmarcos.com/vcard-personal.html"),
             // #2035 the professional vCard page a second time: Prof > Contact
             Triple("prof", "contact-vcard-professional", "https://linktree.diegonmarcos.com/vcard-professional.html"),
         )
@@ -181,7 +189,7 @@ class NavReorgTest {
             val chain = Sections.byId(s)!!.path(p).map { it.id }
             LnktreePages.fromStack(p, JSONArray(BuroLlcTestData.text("data/ui/$s/${chain.joinToString("/")}.json")), cfg)
         }
-        assertEquals(setOf("leafy", "nexus", "stark", "personal", "ig0", "astro", "lt-lnktree-site", "lt-qrcode", "lt-vcard-personal", "lt-vcard-professional", "contact-vcard-professional"), cached.map { it.id }.toSet())
-        assertTrue(cfg.cachedSections().containsAll(listOf("pers", "prof", "proj")))   // #1951 every section with https pages is cached
+        assertEquals(setOf("leafy", "nexus", "stark", "personal", "ig0", "astro", "lt-lnktree-site", "pers-qrcode", "pers-vcard-personal", "contact-vcard-professional"), cached.map { it.id }.toSet())
+        assertTrue(cfg.cachedSections().containsAll(listOf("pers", "prof", "lnktree")))   // #1951 every section with https pages is cached
     }
 }
