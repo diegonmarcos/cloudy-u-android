@@ -157,6 +157,9 @@ jobs:
             # emulator, so ConstellationsRenderTest seeds the app's last-known-good copy from these (repo data/fleet).
             adb shell mkdir -p /data/local/tmp/fleetdata-celestial
             adb push ../data/fleet/app/com.diegonmarcos.cloudnav/celestial/. /data/local/tmp/fleetdata-celestial/
+            # #1566 the fleet manifest is fleet-private and served by Cloud Account, which is not on this emulator either:
+            # FleetMigrationTest reads the copy the fleet-private step materialised (a missing copy fails the job here).
+            adb push ../fleet-private-data/fleet-config.json /data/local/tmp/fleetdata-fleet-config.json
             rc=0
             ./build.sh instrument || rc=$?
             # Collect evidence into a WORKSPACE-relative dir — upload-artifact v4

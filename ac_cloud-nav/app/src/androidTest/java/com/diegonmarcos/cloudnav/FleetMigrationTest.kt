@@ -45,8 +45,25 @@ class FleetMigrationTest {
      *  engine APK, which carries it (libs:fleetconfig-model); empty when the engine is absent,
      *  and then every test is skipped by [snapshot]. */
     private val manifest: String by lazy {
-        // #1566 the manifest is a served fleet-private dataset (fleet/fleet-config), no longer an asset of the engine APK
-        runCatching { FleetConfig.manifestText(ctx) }.getOrNull() ?: "{}"
+        // #1566 the manifest is a served fleet-private dataset (fleet/fleet-config), no longer an asset of the engine APK.
+        // Nothing serves it on the CI emulator (no Cloud Account there), so since 8c9c6c76b every call read "{}" and the engine
+        // refused cloud-nav as undeclared. test-cloud-nav.yml pushes the fleet-private copy it materialises to
+        // /data/local/tmp/fleetdata-fleet-config.json (read as the shell user: the app cannot read /data/local/tmp), as it does
+        // for the celestial catalog. Neither present = "{}" and the tests fail on it, never skip.
+        runCatching { FleetConfig.manifestText(ctx) }.getOrNull() ?: pushedManifest() ?: "{}"
+    }
+
+    private fun pushedManifest(): String? = runCatching {
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("cat /data/local/tmp/fleetdata-fleet-config.json")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }.toString(Charsets.UTF_8).takeIf { it.trimStart().startsWith("{") }
+    }.getOrNull()
+
+    @Test fun the_manifest_this_test_hands_over_declares_cloud_nav() {
+        // a guard of the seam above: without a manifest that names this app every other test here is red for the wrong reason
+        val apps = JSONObject(manifest).optJSONObject("apps")
+        assertNotNull("the fleet manifest reached the test (served, or pushed by test-cloud-nav.yml)", apps)
+        assertTrue("cloud-nav (${ctx.packageName}) is declared in the manifest",
+            apps!!.keys().asSequence().any { apps.getJSONObject(it).optString("package") == ctx.packageName })
     }
 
     /** cloud-nav's declared schema_version, or null when the manifest does not declare it. */

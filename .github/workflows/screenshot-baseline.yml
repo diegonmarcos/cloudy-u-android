@@ -181,7 +181,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github/actions
+          # publish-ghcr runs 1_cicd/dist/scripts/cloud-android-release-swap.sh for a release upload (cb09ba603, #1783 atomic
+          # release swap); with .github/actions alone the publish failed "No such file" on every run since
+          sparse-checkout: |
+            .github/actions
+            1_cicd/dist/scripts/cloud-android-release-swap.sh
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with: { pattern: 'baseline-*', path: dl }
       - name: Assemble Cloud-UI-Baseline.zip

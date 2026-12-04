@@ -24,6 +24,15 @@ expect_fail() { # name needle
     else fail "$1: failed for the wrong reason: $(cat "$WORK/c/out.txt")"; fi
 }
 
+fresh; W=1_cicd/src/cicd/screenshot-baseline.yml
+python3 - "$WORK/c/$W" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+s = s.replace("            1_cicd/dist/scripts/cloud-android-release-swap.sh\n", "")
+open(p, "w").write(s)
+PY
+expect_fail "a release publish behind a sparse checkout that lacks the swap script" "sparse checkout without"
+
 fresh; W=1_cicd/src/cicd/ship-cloud-notes.yml
 printf '      - run: docker push ghcr.io/diegonmarcos/x:latest\n' >> "$WORK/c/$W"
 expect_fail "a new docker push in a workflow" "$W"

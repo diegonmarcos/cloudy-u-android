@@ -174,6 +174,24 @@ for d, exts in SCAN[:2]:
                 fail("%s/%s:%d: `GHCR_TOKEN ||` fallback -- log in with secrets.GITHUB_TOKEN "
                      "(permissions: packages: write)" % (d, f, i))
 
+# a release upload runs the module's atomic swap script (#1783 P4): a job whose checkout is SPARSE must check it out, or the
+# publish dies "No such file" (screenshot-baseline.yml, red from cb09ba603 until this check)
+SWAP = "1_cicd/dist/scripts/cloud-android-release-swap.sh"
+for d, exts in SCAN[:1]:
+    full = os.path.join(ROOT, d)
+    for f in sorted(os.listdir(full)) if os.path.isdir(full) else []:
+        if not f.endswith(exts):
+            continue
+        t = read(os.path.join(d, f))
+        jobs = re.split(r"\n(?=  [A-Za-z0-9_-]+:\s*\n)", t.split("\njobs:", 1)[1]) if "\njobs:" in t else []
+        for job in jobs:
+            if not re.search(r"publish-ghcr\b(?:(?!\n\s*-\s).)*?\bkind:\s*release", job, re.S):
+                continue
+            for co in re.finditer(r"actions/checkout@[^\n]*((?:\n(?!\s*-\s)[^\n]*)*)", job):
+                blk = "\n".join(l for l in co.group(1).split("\n") if not l.lstrip().startswith("#"))
+                if "sparse-checkout:" in blk and SWAP not in blk and "1_cicd/dist/scripts" not in blk:
+                    fail("%s/%s: a release publish behind a sparse checkout without %s" % (d, f, SWAP))
+
 if problems:
     print("publish-module-guard FAILED:")
     for p in problems: print("  - " + p)
