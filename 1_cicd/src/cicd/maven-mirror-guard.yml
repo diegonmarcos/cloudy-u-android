@@ -1,0 +1,49 @@
+name: "maven mirror guard — every repositories block asks Google's Maven Central mirror before mavenCentral()"
+
+# WHY (#2050 fan-out reds, 2026-12-04). A lib change starts dozens of ship workflows at once, and
+# Maven Central answered HTTP 429 to about one ship per fan-out all day (News, Wiki, Matrix,
+# Terminal, Code, Morpheus, KG Store, Gallery, Test Clock, Vault). Gradle fails a resolution on a
+# 429 instead of moving to the next repository. Every settings.gradle(.kts) and build.gradle(.kts)
+# that lists mavenCentral() now lists maven-central.storage-download.googleapis.com before it,
+# and this guard keeps a new app, fork or vendored upstream bump from bringing the bare
+# mavenCentral() back. 1_cicd/src/scripts/cloud-android-maven-mirror-guard.py is the one source of
+# the declaration: `check` here, `fix` to insert it.
+#
+# The tester runs FIRST: it feeds the guard every shape of a block that reaches Central without the
+# mirror and requires red, the fleet's real shapes and requires green, and requires `fix` to turn
+# each red one green.
+
+on:
+  push:
+    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
+    paths:
+      - "**/*.gradle"
+      - "**/*.gradle.kts"
+      - "1_cicd/src/cicd/maven-mirror-guard.yml"
+      - "1_cicd/src/scripts/cloud-android-maven-mirror-guard.py"
+      - "1_cicd/src/scripts/test/maven-mirror-guard.test.sh"
+    # ── end MANAGED-GUARD-TRIGGERS ──
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: maven-mirror-guard-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  maven-mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The guard still fails on a mavenCentral() without the mirror first
+        run: bash 1_cicd/src/scripts/test/maven-mirror-guard.test.sh
+
+      - name: Every repositories block asks the mirror before mavenCentral()
+        run: python3 1_cicd/src/scripts/cloud-android-maven-mirror-guard.py check .

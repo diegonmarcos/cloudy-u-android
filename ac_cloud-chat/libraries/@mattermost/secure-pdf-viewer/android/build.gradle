@@ -56,6 +56,7 @@ android {
 
 repositories {
   google()
+  maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
   mavenCentral()
   maven {
       // All of React Native (JS, Obj-C sources, Android binaries) is installed from npm

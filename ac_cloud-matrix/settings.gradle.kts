@@ -11,6 +11,7 @@ pluginManagement {
         includeBuild("plugins")
         gradlePluginPortal()
         google()
+        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
     }
 }
@@ -26,6 +27,7 @@ dependencyResolutionManagement {
             }
         }
         google()
+        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         maven {
             url = uri("https://repo1.maven.org/maven2/")

@@ -1,6 +1,7 @@
 buildscript {
     repositories {
         google()
+        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
     }
     dependencies {
@@ -14,6 +15,7 @@ buildscript {
 allprojects {
     repositories {
         google()
+        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         // #1682 P2b the owner side's libadb-android (com.github.MuntashirAkon) is on JitPack; only when the owner side is built.
         if ((gradle as ExtensionAware).extensions.extraProperties.let { it.has("adbOwnerSide") && it.get("adbOwnerSide") == true }) {

@@ -5,6 +5,7 @@
 pluginManagement {
     repositories {
         google()
+        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -14,6 +15,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
+        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         // Kotlin/Wasm toolchain downloads. Declared HERE because PREFER_SETTINGS ignores the
         // repositories the Kotlin plugin adds to the project, which left Node unresolvable.

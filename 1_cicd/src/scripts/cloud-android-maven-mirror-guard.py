@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""maven mirror guard: every Gradle `repositories {}` block that lists mavenCentral() lists
+Google's Maven Central mirror BEFORE it.
+
+WHY (#2050 fan-out reds, 2026-12-04). A lib change starts dozens of ship workflows at once and
+every one of them asked repo.maven.apache.org for the same artifacts. Maven Central answered
+HTTP 429 to about one ship per fan-out all day (News, Wiki, Matrix, Terminal, Code, Morpheus,
+KG Store, Gallery, Test Clock, Vault). Gradle fails a resolution on a 429 instead of moving to
+the next repository, and a Gradle cache saved after it can carry the failure into the rerun
+(Cloud Vault 47398158754: the Hilt 2.60 plugin, published, reported unresolvable). Google's
+mirror (maven-central.storage-download.googleapis.com) serves the same artifacts without that
+limit; mavenCentral() stays right behind it for anything the mirror does not have yet. Cloud
+Vault 4e009871f was the first app on it (ship 47415325139 green).
+
+There is no shared settings template in this repository: every app and vendored fork writes
+its own settings.gradle(.kts) and build.gradle(.kts). This file is the one source of the
+declaration instead: `check` (the guard) and `fix` (inserts the declaration in front of the
+first mavenCentral() of every block that lacks it, in the file's own DSL).
+
+Usage: cloud-android-maven-mirror-guard.py check|fix [ROOT]
+Scans every *.gradle and *.gradle.kts under ROOT (default: the repository root), skipping
+build output, node_modules and VCS directories. Comments are ignored, so a mirror named only
+in a comment does not count and a mavenCentral() named only in a comment is not a finding.
+"""
+import os
+import re
+import sys
+
+MIRROR_URL = "https://maven-central.storage-download.googleapis.com/maven2/"
+MIRROR_NAME = "MavenCentralGoogleMirror"
+DECL_KTS = 'maven { name = "%s"; url = uri("%s") }' % (MIRROR_NAME, MIRROR_URL)
+DECL_GROOVY = 'maven { name = "%s"; url = "%s" }' % (MIRROR_NAME, MIRROR_URL)
+SKIP_DIRS = {".git", "node_modules", "build", ".gradle", ".idea", ".cxx", ".fleet-private", ".vault"}
+CENTRAL = "mavenCentral()"
+
+
+def blank_comments(text):
+    """Same length and line breaks, comments replaced by spaces; string literals kept."""
+    out = list(text)
+    i, n = 0, len(text)
+    quote = None
+    while i < n:
+        c = text[i]
+        if quote:
+            if c == "\\":
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+            i += 1
+            continue
+        if c in "\"'":
+            quote = c
+            i += 1
+            continue
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            for k in range(i, j):
+                out[k] = " "
+            i = j
+            continue
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            for k in range(i, j):
+                if out[k] != "\n":
+                    out[k] = " "
+            i = j
+            continue
+        i += 1
+    return "".join(out)
+
+
+def repo_blocks(code):
+    """(start, end) of the body of every `repositories {` block, nested ones included."""
+    for m in re.finditer(r"\brepositories\s*\{", code):
+        depth, i = 1, m.end()
+        while i < len(code) and depth:
+            if code[i] == "{":
+                depth += 1
+            elif code[i] == "}":
+                depth -= 1
+            i += 1
+        yield m.end(), i - 1
+
+
+def findings(text):
+    """Offsets of the first mavenCentral() of each block that has no mirror before it."""
+    code = blank_comments(text)
+    found = []
+    for s, e in repo_blocks(code):
+        body = code[s:e]
+        c = body.find(CENTRAL)
+        if c < 0:
+            continue
+        if MIRROR_URL not in body[:c]:
+            found.append(s + c)
+    return sorted(set(found))
+
+
+def gradle_files(root):
+    for d, dirs, files in os.walk(root):
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
+        for f in sorted(files):
+            if f.endswith(".gradle") or f.endswith(".gradle.kts"):
+                yield os.path.join(d, f)
+
+
+def fix_text(text, kts):
+    decl = DECL_KTS if kts else DECL_GROOVY
+    for off in reversed(findings(text)):
+        ls = text.rfind("\n", 0, off) + 1
+        le = text.find("\n", off)
+        le = len(text) if le < 0 else le
+        line = text[ls:le]
+        if line.strip() == CENTRAL:
+            indent = line[: len(line) - len(line.lstrip())]
+            text = text[:ls] + indent + decl + "\n" + text[ls:]
+        else:
+            text = text[:off] + decl + "; " + text[off:]
+    return text
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] not in ("check", "fix"):
+        print(__doc__.strip().splitlines()[-6])
+        return 2
+    mode = argv[1]
+    root = os.path.abspath(argv[2] if len(argv) > 2 else os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+    bad, fixed, scanned = [], [], 0
+    for p in gradle_files(root):
+        with open(p, encoding="utf-8") as fh:
+            text = fh.read()
+        scanned += 1
+        offs = findings(text)
+        if not offs:
+            continue
+        rel = os.path.relpath(p, root)
+        if mode == "fix":
+            new = fix_text(text, p.endswith(".kts"))
+            if findings(new):
+                bad.append("%s: fix left a mavenCentral() without the mirror before it" % rel)
+                continue
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(new)
+            fixed.append("%s (%d block(s))" % (rel, len(offs)))
+        else:
+            for o in offs:
+                bad.append("%s:%d: mavenCentral() with no %s before it in this repositories block"
+                           % (rel, text.count("\n", 0, o) + 1, MIRROR_URL))
+    for f in fixed:
+        print("fixed  " + f)
+    for b in bad:
+        print("FAIL   " + b)
+    if bad:
+        print("maven mirror guard: %d finding(s) in %d Gradle file(s). Run: python3 %s fix"
+              % (len(bad), scanned, os.path.relpath(os.path.abspath(__file__), root)))
+        return 1
+    print("ok     maven mirror guard: every repositories block that lists mavenCentral() asks %s first (%d Gradle files)"
+          % (MIRROR_URL, scanned))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

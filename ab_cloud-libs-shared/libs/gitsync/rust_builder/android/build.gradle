@@ -6,6 +6,7 @@ version '1.0'
 buildscript {
     repositories {
         google()
+        maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
         mavenCentral()
     }
 
@@ -18,6 +19,7 @@ buildscript {
 rootProject.allprojects {
     repositories {
         google()
+        maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
         mavenCentral()
     }
 }

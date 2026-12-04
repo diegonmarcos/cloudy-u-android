@@ -101,6 +101,15 @@
         "1_cicd/src/templates/**"
       ]
     },
+    "maven-mirror-guard.yml": {
+      "_doc": "#2050 every Gradle file in the repository (settings and build scripts of every app, fork and lib), the guard and its tester.",
+      "paths": [
+        "**/*.gradle",
+        "**/*.gradle.kts",
+        "1_cicd/src/scripts/cloud-android-maven-mirror-guard.py",
+        "1_cicd/src/scripts/test/maven-mirror-guard.test.sh"
+      ]
+    },
     "licence-guard.yml": {
       "_doc": "The two app trees licence-boundaries.json names, and that declaration.",
       "paths": [

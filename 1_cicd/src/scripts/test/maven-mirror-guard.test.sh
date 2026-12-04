@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# maven-mirror-guard.test -- prove cloud-android-maven-mirror-guard.py goes RED on every way a
+# Gradle repositories block can reach Maven Central without the mirror first, stays GREEN on the
+# shapes the fleet really uses, and that its `fix` mode turns every red fixture green. A guard only
+# ever watched passing proves nothing (#2050 fan-out reds: Maven Central 429s, the guard's WHY).
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+GUARD="$ROOT/1_cicd/src/scripts/cloud-android-maven-mirror-guard.py"
+M="https://maven-central.storage-download.googleapis.com/maven2/"
+FAILURES=0
+ok()   { printf 'ok     %s\n' "$1"; }
+fail() { printf 'FAIL   %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# case <label> <expect green|red> <file name> <content>
+case_() {
+    local label="$1" want="$2" name="$3" body="$4" d
+    d="$WORK/$(printf '%s' "$label" | tr -c 'a-zA-Z0-9' _)"
+    mkdir -p "$d/app"
+    printf '%s\n' "$body" > "$d/app/$name"
+    if python3 -I "$GUARD" check "$d" >"$d/out" 2>&1; then got=green; else got=red; fi
+    if [ "$got" = "$want" ]; then ok "$label -> $want"; else fail "$label: expected $want, got $got ($(tail -1 "$d/out"))"; fi
+    if [ "$want" = red ]; then
+        python3 -I "$GUARD" fix "$d" >/dev/null 2>&1
+        if python3 -I "$GUARD" check "$d" >/dev/null 2>&1; then ok "  fix turns it green"
+        else fail "  fix left it red: $(cat "$d/app/$name")"; fi
+        python3 -I "$GUARD" fix "$d" >/dev/null 2>&1
+        cp "$d/app/$name" "$d/once"
+        python3 -I "$GUARD" fix "$d" >/dev/null 2>&1
+        cmp -s "$d/once" "$d/app/$name" && ok "  fix is idempotent" || fail "  a second fix changed the file again"
+    fi
+}
+
+# ── green: the shapes the fleet uses once fixed, and what is not a finding ──
+case_ "kts, mirror before mavenCentral (multi-line, as Cloud Vault)" green settings.gradle.kts \
+"pluginManagement {
+    repositories {
+        google()
+        maven {
+            name = \"MavenCentralGoogleMirror\"
+            url = uri(\"$M\")
+        }
+        mavenCentral()
+    }
+}"
+case_ "groovy, one-line mirror before mavenCentral" green build.gradle \
+"buildscript {
+    repositories {
+        google()
+        maven { name = \"MavenCentralGoogleMirror\"; url = \"$M\" }
+        mavenCentral()
+    }
+}"
+case_ "one-line block, mirror first" green build.gradle \
+"allprojects { repositories { maven { url = \"$M\" }; mavenCentral(); google() } }"
+case_ "a block without mavenCentral is not a finding" green settings.gradle.kts \
+"dependencyResolutionManagement { repositories { google() } }"
+case_ "mavenCentral() named only in a comment is not a finding" green build.gradle.kts \
+"repositories {
+    google() // was: mavenCentral()
+    /* mavenCentral() */
+}"
+
+# ── red: every way to reach Central without the mirror first ──
+case_ "mavenCentral without the mirror" red settings.gradle.kts \
+"pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}"
+case_ "mirror AFTER mavenCentral" red settings.gradle \
+"pluginManagement {
+    repositories {
+        mavenCentral()
+        maven { url = \"$M\" }
+    }
+}"
+case_ "mirror in pluginManagement only, not in dependencyResolutionManagement" red settings.gradle.kts \
+"pluginManagement { repositories { maven { url = uri(\"$M\") }; mavenCentral() } }
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}"
+case_ "one-line groovy block without the mirror" red build.gradle \
+"allprojects { repositories { mavenCentral(); google() } }"
+case_ "mirror named only in a comment" red build.gradle.kts \
+"repositories {
+    // $M
+    mavenCentral()
+}"
+case_ "nested buildscript block without the mirror" red build.gradle \
+"buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies { classpath 'com.android.tools.build:gradle:8.0.0' }
+}"
+
+# ── the fixed declaration resolves the way each DSL expects ──
+d="$WORK/dsl"; mkdir -p "$d"
+printf 'repositories {\n    mavenCentral()\n}\n' > "$d/a.gradle.kts"
+printf 'repositories {\n    mavenCentral()\n}\n' > "$d/b.gradle"
+python3 -I "$GUARD" fix "$d" >/dev/null 2>&1
+grep -q "url = uri(\"$M\")" "$d/a.gradle.kts" && ok "kts gets url = uri(...)" || fail "kts fix: $(cat "$d/a.gradle.kts")"
+grep -q "url = \"$M\"" "$d/b.gradle" && ! grep -q 'uri(' "$d/b.gradle" && ok "groovy gets url = \"...\"" || fail "groovy fix: $(cat "$d/b.gradle")"
+
+# ── the real tree is green ──
+if python3 -I "$GUARD" check "$ROOT" >"$WORK/real" 2>&1; then ok "the repository itself: $(tail -1 "$WORK/real")"
+else fail "the repository itself is red: $(grep -c FAIL "$WORK/real") finding(s), first: $(grep -m1 FAIL "$WORK/real")"; fi
+
+[ "$FAILURES" -eq 0 ] && { echo "PASS maven-mirror-guard.test"; exit 0; }
+echo "FAIL maven-mirror-guard.test: $FAILURES"; exit 1
