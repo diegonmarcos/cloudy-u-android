@@ -41,6 +41,18 @@ state prof-cold     "page:prof/contact-vcard-professional" 'vcard-professional'
 state lnktree       "page:lnktree/lt-vcard-professional"   'vcard-professional'
 state prof-kept     "page:prof/contact-vcard-professional" 'vcard-professional'
 state personal      "page:lnktree/lt-vcard-personal"       'vcard-personal'
+# A stored known-missing mark (404 tombstone) of the card script, the state a fill leaves when the site answered 404 for it once (a deploy window):
+# cache_ttl served the mark to the WebView for ttl_days (assets.permanent never asks again), so the script never ran and the page drew only its
+# Back link. The app must not serve a mark for a page's script or stylesheet: the WebView's own network loads it and the card face is drawn.
+tomb() {  # mark every stored copy of vcard-card.js as a 404 with no body
+    $T adb shell am force-stop "$ME"; sleep 2
+    $T adb shell "for m in \$(grep -l -E 'vcard-card[.]js' $CACHE/*/*.meta 2>/dev/null); do sed -i 's/^status=200/status=404/' \$m; : > \${m%.meta}.body; echo \$m; grep status \$m; done" | tee -a "$OUT/tombstones.txt"
+    grep -q 'status=404' "$OUT/tombstones.txt" || fail "tombstone: no stored vcard-card.js copy to mark"
+}
+tomb
+open_route "page:configs/general"; sleep 8
+state prof-tomb     "page:prof/contact-vcard-professional" 'vcard-professional'
+state lnktree-tomb  "page:lnktree/lt-vcard-professional"   'vcard-professional'
 sleep 90   # the start-up cache job fills the copies (unmetered emulator network)
 $T adb shell am force-stop "$ME"; sleep 3
 open_route "page:configs/general"; sleep 10
