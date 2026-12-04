@@ -102,9 +102,12 @@ fun WorldClockScreen(modifier: Modifier = Modifier) {
     val homeZone = WorldTable.zoneOrNull(home) ?: ClockEngine.zone()
     val zones = d.zones ?: ClockTools.config(ctx).zones
     val cat = rememberLoaded("places") { host.places(ctx).load(ctx) }
+    // #2034 the bundled zone table (zone.tab): the map and globe pin a zone there when the host has no place for it, so the
+    // row's sunrise / sunset come from the same point; the 06-18 h estimate is left for a zone neither knows.
+    val zoneTable = rememberLoaded("clock-zone-coords") { EarthAssets.zones(ctx).takeIf { it.isNotEmpty() } } ?: emptyMap()
     // Recomputed once a minute while live (the day bars move by minutes), at once when anything else changes.
-    val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat) {
-        WorldTable.rows(home, zones, ref) { z -> cat?.at(z)?.let { WorldTable.LatLon(it.lat, it.lon) } }
+    val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat, zoneTable) {
+        WorldTable.rows(home, zones, ref) { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) }
     }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingHome by rememberSaveable { mutableStateOf(false) }
