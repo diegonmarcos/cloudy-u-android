@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -14,13 +13,17 @@ import androidx.work.workDataOf
 import app.sterna.container
 import app.sterna.push.NewMailNotifier
 import java.util.concurrent.TimeUnit
+import app.sterna.bgnet.MailBackgroundNet
 
 /**
  * Executes a confirmed folder delete after its undo window. WorkManager persistence
  */
 class FolderDeleteWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    // #2039 one counted BackgroundNet run of the declared job (build.json::background_network.jobs)
+    override suspend fun doWork(): Result = MailBackgroundNet.counted(applicationContext, MailBackgroundNet.JOB_FOLDER_DELETE) { work() }
+
+    private suspend fun work(): Result {
         val accountId = inputData.getString(KEY_ACCOUNT_ID) ?: return Result.success()
         val mailboxId = inputData.getString(KEY_MAILBOX_ID) ?: return Result.success()
         val container = (applicationContext as Application).container
@@ -50,7 +53,7 @@ class FolderDeleteWorker(context: Context, params: WorkerParameters) : Coroutine
         fun schedule(context: Context, accountId: String, mailboxId: String, holdBackMs: Long) {
             val request = OneTimeWorkRequestBuilder<FolderDeleteWorker>()
                 .setInitialDelay(holdBackMs + DELAY_MARGIN_MS, TimeUnit.MILLISECONDS)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_FOLDER_DELETE)).build())
                 .setInputData(workDataOf(KEY_ACCOUNT_ID to accountId, KEY_MAILBOX_ID to mailboxId))
                 .build()
             WorkManager.getInstance(context)

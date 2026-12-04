@@ -1037,6 +1037,17 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {"id": "mail-core-sync", "metered": "allowed", "why": "The Rust mail core's pass per JMAP account (MailCoreSyncWorker, every 15 min and at app open): headers, changes and the newest bodies; any network, as before, a failed pass retries at most 5 times."},
+      {"id": "offline-fill", "metered": "allowed", "why": "Keep mail offline for (OfflineSyncWorker): the full sync / IMAP offline fill; any network, under its own metered rules: text only and the per-run count on a metered link, at most mail_cache.bodies.metered_per_day bodies a day on metered networks (MeteredDayBudget), nothing on battery saver."},
+      {"id": "mail-fetch", "metered": "allowed", "why": "The 30 min safety poll for new mail when live push is down (MailFetchWorker): one delta per account, KB."},
+      {"id": "push-fetch", "metered": "allowed", "why": "One fetch and notify after a push for an account (PushFetchWorker): KB, at most 3 attempts."},
+      {"id": "outbox", "metered": "allowed", "why": "Sends what the user wrote (OutboxWorker): user mail, so any network."},
+      {"id": "scheduled-send", "metered": "allowed", "why": "Sends a message the user scheduled, at its time (ScheduledSendWorker): user mail, so any network."},
+      {"id": "draft-upload", "metered": "allowed", "why": "Uploads a draft the user saved offline (LocalDraftUploadWorker): KB, any network."},
+      {"id": "folder-delete", "metered": "allowed", "why": "Deletes a folder on the server after the user's confirmed delete and its undo window (FolderDeleteWorker)."},
+      {"id": "message-destroy", "metered": "allowed", "why": "Destroys messages on the server after the user's delete / Empty trash and its undo window (MessageDestroyWorker)."}
+    ],
     "stores": [
       {
         "id": "mail-core",

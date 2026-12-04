@@ -9,7 +9,6 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -21,6 +20,7 @@ import app.sterna.core.data.mail.FullSyncSchedule
 import app.sterna.core.data.mail.MeteredDayBudget
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
+import app.sterna.bgnet.MailBackgroundNet
 
 /**
  * Background full sync (#1768): keeps every message inside the "Keep mail offline for" window downloaded, so opening the
@@ -35,7 +35,10 @@ import java.util.concurrent.TimeUnit
  */
 class OfflineSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    // #2039 one counted BackgroundNet run of the declared job (build.json::background_network.jobs)
+    override suspend fun doWork(): Result = MailBackgroundNet.counted(applicationContext, MailBackgroundNet.JOB_OFFLINE_FILL) { work() }
+
+    private suspend fun work(): Result {
         val container = (applicationContext as Application).container
         val settings = container.settingsRepository
         val window = settings.offlineWindow.first()
@@ -106,13 +109,13 @@ class OfflineSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val CONTINUE = "offline-sync-continue"
 
         private fun constraints() = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_OFFLINE_FILL))
             .setRequiresBatteryNotLow(true)
             .build()
 
         /** Expedited work accepts the network constraint only (WorkManager rejects battery-not-low on it). */
         private fun expeditedConstraints() = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_OFFLINE_FILL))
             .build()
 
         /**

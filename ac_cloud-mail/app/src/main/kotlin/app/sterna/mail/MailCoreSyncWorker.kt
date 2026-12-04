@@ -9,7 +9,6 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -18,6 +17,7 @@ import androidx.work.WorkerParameters
 import app.sterna.container
 import app.sterna.core.data.account.MailProtocol
 import java.util.concurrent.TimeUnit
+import app.sterna.bgnet.MailBackgroundNet
 
 /**
  * #1837 phase 1: the background driver of the Rust mail core (libs:mail-core-rs). For every JMAP account one core pass
@@ -33,7 +33,10 @@ import java.util.concurrent.TimeUnit
  */
 class MailCoreSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    // #2039 one counted BackgroundNet run of the declared job (build.json::background_network.jobs)
+    override suspend fun doWork(): Result = MailBackgroundNet.counted(applicationContext, MailBackgroundNet.JOB_MAIL_CORE_SYNC) { work() }
+
+    private suspend fun work(): Result {
         val container = (applicationContext as Application).container
         var failed = false
         var pending = false
@@ -62,7 +65,7 @@ class MailCoreSyncWorker(context: Context, params: WorkerParameters) : Coroutine
         private const val BACKOFF_SECONDS = 30L
         private const val MAX_ATTEMPTS = 5
 
-        private fun constraints() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        private fun constraints() = Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_MAIL_CORE_SYNC)).build()
 
         /** Idempotent periodic schedule (Application.onCreate). */
         fun ensureScheduled(context: Context) {

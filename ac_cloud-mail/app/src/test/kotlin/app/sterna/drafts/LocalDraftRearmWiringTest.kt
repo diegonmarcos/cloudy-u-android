@@ -79,7 +79,8 @@ class LocalDraftRearmWiringTest {
                 "val request = OneTimeWorkRequestBuilder<LocalDraftUploadWorker>()",
                 ".setInitialDelay(delayMillis.coerceAtLeast(0), TimeUnit.MILLISECONDS)",
                 ".setInputData(workDataOf(KEY_ACCOUNT to accountId, KEY_ID to id))",
-                ".setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())",
+                // #2039 the constraint comes from the job's BackgroundNet declaration (allowed = CONNECTED, MailBackgroundNet2039Test)
+                ".setConstraints(Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_DRAFT_UPLOAD)).build())",
                 ".setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)",
                 ".build()",
                 "val policy = if (keepExisting) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE",

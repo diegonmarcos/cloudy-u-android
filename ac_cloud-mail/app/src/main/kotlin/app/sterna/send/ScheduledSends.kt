@@ -3,11 +3,11 @@ package app.sterna.send
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
+import app.sterna.bgnet.MailBackgroundNet
 
 object ScheduledSends {
     /**
@@ -22,7 +22,7 @@ object ScheduledSends {
         val request = OneTimeWorkRequestBuilder<ScheduledSendWorker>()
             .setInitialDelay(initialDelayMillis.coerceAtLeast(0), TimeUnit.MILLISECONDS)
             .setInputData(workDataOf(ScheduledSendWorker.KEY_ID to id))
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_SCHEDULED_SEND)).build())
             .build()
         val policy = if (keepExisting) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
         WorkManager.getInstance(context).enqueueUniqueWork(workName(id), policy, request)
