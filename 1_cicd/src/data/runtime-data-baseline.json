@@ -18,7 +18,8 @@
  },
  "json_max": 68,
  "gradle_max": 22,
- "b64_max": 304,
+ "b64_max": 306,
+ "buildconfig_b64_reasons": {"ac_cloud-me/app/build.gradle": "5 -> 7 (2026-12-04, recorded after the fact): UI_BOTTOM_NAV_PAGING_B64 (#2043 4bd8c158e, the bottom nav in pages; libs:bottomnav NavDecl.fromBuildConfig takes the paging as a BuildConfig string) and UI_EXTERNAL_LINKS_B64 (#2035 f7c60fc75d, which links of an embedded page go to Android) both landed on 2026-12-02 without a baseline change. Both are app UI declarations read at start-up, like UI_SECTIONS_B64 beside them; moving them to the fleet data framework goes with the other five (ticket #1547 phase 2)."},
  "mock_files": [
   "shop.json",
   "mock-tasks.json",
@@ -353,7 +354,7 @@
   "ac_cloud-keyboard/app/build.gradle": 1,
   "ac_cloud-kg-store/app/build.gradle": 5,
   "ac_cloud-mail/app/build.gradle.kts": 4,
-  "ac_cloud-me/app/build.gradle": 5,
+  "ac_cloud-me/app/build.gradle": 7,
   "ac_cloud-myterminal/hub/build.gradle": 6,
   "ac_cloud-nav/app/build.gradle": 13,
   "ac_cloud-news/app/build.gradle": 13,
