@@ -25,7 +25,7 @@ if media["id"] != "pers-profiles" or media["label"] != "Media": E("M0", "the fir
 tabs = media.get("pages", [])
 if [(t["id"], t["label"]) for t in tabs] != [(i, l) for i, l, _ in ORDER]: E("M1", "Media strip is %r" % [(t["id"], t["label"]) for t in tabs])
 if any(t.get("pages") for t in tabs) or media.get("groups"): E("M2", "Media is not one flat strip (a tab holds pages, or Media has groups)")
-if [g["pages"] for g in pers.get("groups", [])][:1] != [["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]]: E("M3", "Pers rows changed")
+if [g["pages"] for g in pers.get("groups", [])][:1] != [["personal-hub", "pers-profiles", "social", "health", "astro"]]: E("M3", "Pers rows changed")   # #2050 DD moved to Buro > ID & DD
 if [(g["label"], g["pages"]) for g in pers.get("groups", [])][2:] != [("Refs", [r[0] for r in REFS]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])] or len(pers.get("groups", [])) != 4: E("M3", "Pers has no third group Refs (Shelf Vinyl Bar Menu Theater Articles) after Achieves, then Connect (#2022; #2048 VCard Personal | DMs | Websites | QR Codes)")
 for i, l, page in ORDER + REFS:
     try: b = J("data/ui/pers/%s%s.json" % ("" if (i, l, page) in REFS else "pers-profiles/", i))
@@ -44,8 +44,10 @@ for r_, _, _ in REFS:
     except Exception: pass
 for f in nav["site_pages"]:
     if BASE + f not in urls: E("G2", "no Media tab or Refs page embeds %s%s" % (BASE, f))
-for n in ("health", "dd"):
+for n in ("health",):
     if n in [t["id"] for t in tabs] or n not in [p["id"] for p in pers["pages"]]: E("G3", "%s must stay Pers' own page, outside Media" % n)
+# #2050 DD left Pers for Buro > ID & DD (page dd-shareholder); it is never a Media tab
+if "dd" in [t["id"] for t in tabs] or "dd-shareholder" in [t["id"] for t in tabs]: E("G3", "DD must stay outside Media")
 r = subprocess.run([sys.executable, os.path.join(app, "data/regen-media-1976.py"), "--check"], capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
 if r.returncode != 0: E("G4", (r.stderr or r.stdout).strip()[:200])
 links = {e["path"][-1]: e["url"] for e in J("data/web/me-links.json")["entries"] if e.get("section") == "pers" and (e.get("path", [""])[0] == "pers-profiles" or e.get("path", [""])[-1] in [r[0] for r in REFS])}

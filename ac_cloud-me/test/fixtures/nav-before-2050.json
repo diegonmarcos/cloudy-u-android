@@ -1,0 +1,1159 @@
+{
+ "_doc": "#2050 the WHOLE Cloud Me navigation BEFORE #2050 (bar Prof, Lnktree, Pers | Inventory, Buro, LLC; Pers > Profiles held DD; Buro held the rows ID & DD, Secrets Web, Secrets CLI, Configs, Financial, Portfolio, Events), written once by test/nav-snapshot.py from the tree at e1fa7ad1f. Every page: its label, its content file and that file's sha1; `containers`: the tabs that hold subpages. test/test-nav-reorg.sh proves every page still resolves through ui.renamed to a declared page whose file is byte-identical, and every container to a declared page.",
+ "bottom_nav": [
+  "prof",
+  "lnktree",
+  "pers",
+  "inventory",
+  "buro",
+  "llc"
+ ],
+ "bottom_nav_paging": {
+  "pages": [
+   [
+    "prof",
+    "lnktree",
+    "pers"
+   ],
+   [
+    "inventory",
+    "buro",
+    "llc"
+   ]
+  ]
+ },
+ "sections": {
+  "pers": {
+   "label": "Pers",
+   "groups": [
+    [
+     "profiles",
+     "Profiles",
+     [
+      "personal-hub",
+      "pers-profiles",
+      "social",
+      "health",
+      "astro",
+      "dd"
+     ]
+    ],
+    [
+     "achieves",
+     "Achieves",
+     [
+      "geo",
+      "endurance",
+      "growth",
+      "community",
+      "by30",
+      "by40",
+      "by50"
+     ]
+    ],
+    [
+     "refs",
+     "Refs",
+     [
+      "shelf",
+      "vinyl",
+      "bar",
+      "menu",
+      "theater",
+      "articles"
+     ]
+    ],
+    [
+     "connect",
+     "Connect",
+     [
+      "pers-vcard-personal",
+      "dms-top",
+      "pers-websites",
+      "pers-qrcode"
+     ]
+    ]
+   ]
+  },
+  "prof": {
+   "label": "Prof",
+   "groups": [
+    [
+     "profiles",
+     "Profiles",
+     [
+      "prof-professional",
+      "prof-linkedin",
+      "prof-portfolio",
+      "prof-developer",
+      "prof-cv"
+     ]
+    ],
+    [
+     "companies",
+     "LLCs",
+     [
+      "leafy",
+      "nexus",
+      "stark"
+     ]
+    ],
+    [
+     "contact",
+     "Contact",
+     [
+      "contact-vcard-professional",
+      "contact-websites"
+     ]
+    ]
+   ]
+  },
+  "tasks": {
+   "label": "Tasks",
+   "groups": [
+    [
+     "backlogs",
+     "Backlogs",
+     [
+      "backlogs"
+     ]
+    ],
+    [
+     "roadmaps",
+     "RoadMaps",
+     [
+      "roadmaps"
+     ]
+    ]
+   ]
+  },
+  "lnktree": {
+   "label": "Lnktree",
+   "groups": [
+    [
+     "lnktree",
+     "Lnktree",
+     [
+      "lt-lnktree-site"
+     ]
+    ],
+    [
+     "projects",
+     "Projects",
+     [
+      "pj-home",
+      "pj-repos",
+      "pj-unix",
+      "pj-cg",
+      "pj-capital",
+      "pj-hardtech",
+      "pj-wiki",
+      "pj-projects",
+      "pj-lecole42",
+      "lt-area-unix",
+      "lt-area-cg",
+      "lt-area-capital",
+      "lt-area-hardtech",
+      "lt-area-lecole42",
+      "lt-area-front"
+     ]
+    ]
+   ]
+  },
+  "inventory": {
+   "label": "Inventory",
+   "groups": [
+    [
+     "city",
+     "City",
+     [
+      "housing",
+      "household",
+      "transport",
+      "parking"
+     ]
+    ],
+    [
+     "buro",
+     "Büro",
+     [
+      "utilities",
+      "taxes",
+      "insurance",
+      "contracts",
+      "banking",
+      "subscriptions"
+     ]
+    ],
+    [
+     "lifestyle",
+     "Lifestyle",
+     [
+      "leisure",
+      "food",
+      "care",
+      "clothing",
+      "electronics",
+      "education"
+     ]
+    ]
+   ]
+  },
+  "buro": {
+   "label": "Buro",
+   "groups": [
+    [
+     "iddd",
+     "ID & DD",
+     [
+      "ids",
+      "personal-dd",
+      "paycards",
+      "autocomplete",
+      "wallet",
+      "account"
+     ]
+    ],
+    [
+     "sec-web",
+     "Secrets · Web",
+     [
+      "logins",
+      "totp",
+      "passkeys"
+     ]
+    ],
+    [
+     "sec-cli",
+     "Secrets · CLI",
+     [
+      "ssh",
+      "apitokens",
+      "jwt",
+      "certs"
+     ]
+    ],
+    [
+     "cfg",
+     "Configs",
+     [
+      "repos",
+      "android",
+      "desktop",
+      "c3",
+      "backup"
+     ]
+    ],
+    [
+     "financial",
+     "Financial",
+     [
+      "accounts",
+      "cards",
+      "statements",
+      "ir",
+      "cashflow",
+      "budgeting",
+      "services"
+     ]
+    ],
+    [
+     "portfolio",
+     "Portfolio",
+     [
+      "assets",
+      "liabilities",
+      "nav-value",
+      "performance"
+     ]
+    ],
+    [
+     "events",
+     "Events",
+     [
+      "events-list",
+      "calendar"
+     ]
+    ]
+   ]
+  },
+  "llc": {
+   "label": "LLC",
+   "groups": [
+    [
+     "income",
+     "Income",
+     [
+      "employed",
+      "side-hustles"
+     ]
+    ],
+    [
+     "manage",
+     "Assets & Portfolio",
+     [
+      "company-assets",
+      "portfolio"
+     ]
+    ],
+    [
+     "calendar",
+     "Calendar",
+     [
+      "llc-calendar"
+     ]
+    ]
+   ]
+  },
+  "profile": {
+   "label": "Profile",
+   "groups": []
+  },
+  "configs": {
+   "label": "Configs",
+   "groups": []
+  }
+ },
+ "containers": [
+  "pers/pers-profiles",
+  "pers/health",
+  "pers/trackers",
+  "pers/plan",
+  "pers/geo",
+  "lnktree/pj-unix",
+  "lnktree/pj-cg",
+  "lnktree/pj-capital",
+  "lnktree/pj-hardtech",
+  "lnktree/pj-wiki",
+  "lnktree/pj-projects",
+  "lnktree/pj-lecole42"
+ ],
+ "pages": {
+  "pers/personal-hub": {
+   "label": "Personal",
+   "file": "data/ui/pers/personal-hub.json",
+   "sha1": "24b9e510e55579d3cfd769b35c74663924083ba1"
+  },
+  "pers/dms-top": {
+   "label": "DMs",
+   "file": "data/ui/pers/dms-top.json",
+   "sha1": "506fa58527691487f4de3b0c6cd69561734e0568"
+  },
+  "pers/personal": {
+   "label": "Personal",
+   "file": "data/ui/pers/pers-profiles/personal.json",
+   "sha1": "95da3262e8988e59e3b4d0d541c51cd31e22ee95"
+  },
+  "pers/story": {
+   "label": "Story",
+   "file": "data/ui/pers/pers-profiles/story.json",
+   "sha1": "677eec4d9195f6f7492bca421c38cb313c436cf6"
+  },
+  "pers/ig0": {
+   "label": "ig0",
+   "file": "data/ui/pers/pers-profiles/ig0.json",
+   "sha1": "aca334a6d9e3ce35f0aa979dbcabb1c6ccdba933"
+  },
+  "pers/ig1": {
+   "label": "ig1",
+   "file": "data/ui/pers/pers-profiles/ig1.json",
+   "sha1": "47993abd24338620dc7b06971fe37eaafbac0c71"
+  },
+  "pers/ig2": {
+   "label": "ig2",
+   "file": "data/ui/pers/pers-profiles/ig2.json",
+   "sha1": "e3343e79d0118fecb6b01f059e203b749310051f"
+  },
+  "pers/face0": {
+   "label": "face0",
+   "file": "data/ui/pers/pers-profiles/face0.json",
+   "sha1": "c03fb382b94f90307e84b2280e92dfccbf24dc8d"
+  },
+  "pers/pinterest": {
+   "label": "Pinterest",
+   "file": "data/ui/pers/pers-profiles/pinterest.json",
+   "sha1": "a3f72ef3d36d0b79cb8372bedcb85b7ee017810e"
+  },
+  "pers/youtube": {
+   "label": "YouTube",
+   "file": "data/ui/pers/pers-profiles/youtube.json",
+   "sha1": "70318ad345b1b916b5d3a94f415300bed8880ba7"
+  },
+  "pers/tidal": {
+   "label": "Tidal",
+   "file": "data/ui/pers/pers-profiles/tidal.json",
+   "sha1": "45538a7d9ebd6ac1cf88b9d03bffd25169b00fd2"
+  },
+  "pers/linkedin": {
+   "label": "LinkedIn",
+   "file": "data/ui/pers/pers-profiles/linkedin.json",
+   "sha1": "8d1b20bd387cab5b137dfa784748ed05977e80ef"
+  },
+  "pers/orkut": {
+   "label": "Orkut",
+   "file": "data/ui/pers/pers-profiles/orkut.json",
+   "sha1": "097da8ac87563136dff71e55798858a46e69c2a5"
+  },
+  "pers/icq": {
+   "label": "ICQ",
+   "file": "data/ui/pers/pers-profiles/icq.json",
+   "sha1": "86f482009c0f2cc311af5306790ad2ae824c1009"
+  },
+  "pers/dms": {
+   "label": "DMs",
+   "file": "data/ui/pers/pers-profiles/dms.json",
+   "sha1": "17b6a3dae2324ef9694e2a3da33cb6119f6f9b15"
+  },
+  "pers/social": {
+   "label": "Social",
+   "file": "data/ui/pers/social.json",
+   "sha1": "3a42042f56540ec0a411d58dea916c2124cdf166"
+  },
+  "pers/tracked": {
+   "label": "Tracked",
+   "file": "data/ui/pers/health/trackers/tracked.json",
+   "sha1": "40443b83ff552806bf1562eaaa4c68fa982e941c"
+  },
+  "pers/activities": {
+   "label": "Activities",
+   "file": "data/ui/pers/health/trackers/activities.json",
+   "sha1": "006de1ecd609965dbbce19bad1ca37809fa5c3d4"
+  },
+  "pers/bodycomp": {
+   "label": "Body comp",
+   "file": "data/ui/pers/health/trackers/bodycomp.json",
+   "sha1": "182c7d2234da3ce066ab4f4615f0237e9ef7e482"
+  },
+  "pers/hr": {
+   "label": "HR & HRV",
+   "file": "data/ui/pers/health/trackers/hr.json",
+   "sha1": "d1d158786a6cc26f2b273e39a05da6d0604823c5"
+  },
+  "pers/sleep": {
+   "label": "Sleep",
+   "file": "data/ui/pers/health/trackers/sleep.json",
+   "sha1": "dd90ea6a4e33fd6cc1e0ca8fccf40feeda80133a"
+  },
+  "pers/home": {
+   "label": "Index",
+   "file": "data/ui/pers/health/plan/home.json",
+   "sha1": "5dee51c79151b53040779cf2d926f29473347ed3"
+  },
+  "pers/bio": {
+   "label": "Anthropometrics",
+   "file": "data/ui/pers/health/plan/bio.json",
+   "sha1": "90b88086bf6555fff83da9bcbfd1494c3853c73a"
+  },
+  "pers/circadian": {
+   "label": "Circadian",
+   "file": "data/ui/pers/health/plan/circadian.json",
+   "sha1": "6651ea6b63a4c877b06f57f7a9355d4d97933397"
+  },
+  "pers/biomarkers": {
+   "label": "Biomarkers",
+   "file": "data/ui/pers/health/plan/biomarkers.json",
+   "sha1": "5afb1bd01e4c5ad70f4b14b472a7443e5e6e1aac"
+  },
+  "pers/timeline": {
+   "label": "Timeline",
+   "file": "data/ui/pers/health/plan/timeline.json",
+   "sha1": "24fda1c2ae39c5f99dc632dbfc70e38f7aad3dd6"
+  },
+  "pers/objectives": {
+   "label": "Objectives",
+   "file": "data/ui/pers/health/plan/objectives.json",
+   "sha1": "18035d307b1e5dccd14ed536589b9ec70e0c67a4"
+  },
+  "pers/matrix": {
+   "label": "Matrix",
+   "file": "data/ui/pers/health/plan/matrix.json",
+   "sha1": "9867bfafdd2b8ab1a064592531ffb3faadfcefb8"
+  },
+  "pers/culinary": {
+   "label": "Culinary",
+   "file": "data/ui/pers/health/plan/culinary.json",
+   "sha1": "a98844061f8ce586b8bbcf738f3a75ba07a00736"
+  },
+  "pers/clash": {
+   "label": "Absorption clash",
+   "file": "data/ui/pers/health/plan/clash.json",
+   "sha1": "a97ce5fb77bfaa24a57136c312198b9cb2cbd561"
+  },
+  "pers/thermal": {
+   "label": "Thermal",
+   "file": "data/ui/pers/health/plan/thermal.json",
+   "sha1": "554c266c3580c6cf4a7fc6b564e9443e9e795ced"
+  },
+  "pers/hemo": {
+   "label": "Hemodynamics",
+   "file": "data/ui/pers/health/plan/hemo.json",
+   "sha1": "7409e5377a50e10a3fa74839dbbf096824d9dc61"
+  },
+  "pers/shop": {
+   "label": "Supermarket",
+   "file": "data/ui/pers/health/plan/shop.json",
+   "sha1": "d9b5ef2189d6b17f12d399b8b464c9811ae815b5"
+  },
+  "pers/dossier": {
+   "label": "Dossier",
+   "file": "data/ui/pers/health/plan/dossier.json",
+   "sha1": "b2ce4d8b3b2d8fd84892888a1813ea48a38920c7"
+  },
+  "pers/workout": {
+   "label": "Workout plan",
+   "file": "data/ui/pers/health/plan/workout.json",
+   "sha1": "3d3633cb9199264d4ab2bec7217dfb9726a64ed7"
+  },
+  "pers/health-profile": {
+   "label": "Record",
+   "file": "data/ui/pers/health/health-profile.json",
+   "sha1": "c360911e9a091734c25d17d273181fb4c09fee09"
+  },
+  "pers/astro": {
+   "label": "Astro",
+   "file": "data/ui/pers/astro.json",
+   "sha1": "51cb4cd3338126b99856a72f77c2b017496c0613"
+  },
+  "pers/dd": {
+   "label": "DD",
+   "file": "data/ui/pers/dd.json",
+   "sha1": "2dad9a15bd054fbea9601efd8dd3cc5022cefdc8"
+  },
+  "pers/geo-summary": {
+   "label": "Summary",
+   "file": "data/ui/pers/geo/geo-summary.json",
+   "sha1": "3c0115a45ba9e630c2972ce3ffa0af2eaa1c9e27"
+  },
+  "pers/geo-globe": {
+   "label": "Globe",
+   "file": "data/ui/pers/geo/geo-globe.json",
+   "sha1": "7f3b550797e71a5f1406169f71538ddd031e2d46"
+  },
+  "pers/geo-atlas": {
+   "label": "Atlas",
+   "file": "data/ui/pers/geo/geo-atlas.json",
+   "sha1": "d3248e88d200feea050c9114945bd490a42b9768"
+  },
+  "pers/geo-collections": {
+   "label": "Collections",
+   "file": "data/ui/pers/geo/geo-collections.json",
+   "sha1": "68ce0b0f4c85f26fa40435d2140be415d9a7aa23"
+  },
+  "pers/geo-stats": {
+   "label": "Stats",
+   "file": "data/ui/pers/geo/geo-stats.json",
+   "sha1": "a5d3fd0cd7278878fdeab157fe74703381f56155"
+  },
+  "pers/geo-timeline": {
+   "label": "Timeline",
+   "file": "data/ui/pers/geo/geo-timeline.json",
+   "sha1": "1452505f22f6d4df1ebf44ebe5a23ad014a4a592"
+  },
+  "pers/endurance": {
+   "label": "Endurance",
+   "file": "data/ui/pers/endurance.json",
+   "sha1": "98489c5aa370746838d651c96b5b2acfc6f6d935"
+  },
+  "pers/growth": {
+   "label": "Personal Growth",
+   "file": "data/ui/pers/growth.json",
+   "sha1": "71a24a0b660e5e26d8d066cd5f17d9245a3e857e"
+  },
+  "pers/community": {
+   "label": "Community",
+   "file": "data/ui/pers/community.json",
+   "sha1": "ad2be922b1070471141a655143e86d4a12ef7608"
+  },
+  "pers/by30": {
+   "label": "By 30",
+   "file": "data/ui/pers/by30.json",
+   "sha1": "8269712ffa77622124678bda4143a5c9620a8dae"
+  },
+  "pers/by40": {
+   "label": "By 40",
+   "file": "data/ui/pers/by40.json",
+   "sha1": "5c7efb6cdf0e03a3c859cd6f743aba94d04c6126"
+  },
+  "pers/by50": {
+   "label": "By 50",
+   "file": "data/ui/pers/by50.json",
+   "sha1": "aa136424e3978dd6496cb4afdbd01e80da81420e"
+  },
+  "pers/shelf": {
+   "label": "Shelf",
+   "file": "data/ui/pers/shelf.json",
+   "sha1": "c2b5743c5d6de9b0418ab14a2d27cd9a92fd02db"
+  },
+  "pers/vinyl": {
+   "label": "Vinyl",
+   "file": "data/ui/pers/vinyl.json",
+   "sha1": "7bc7b1173beb2d116ec07fbe20127cd3edb7c677"
+  },
+  "pers/bar": {
+   "label": "Bar",
+   "file": "data/ui/pers/bar.json",
+   "sha1": "be05ba93846c850ddc9d32b14db9fcac8dfbe3a1"
+  },
+  "pers/menu": {
+   "label": "Menu",
+   "file": "data/ui/pers/menu.json",
+   "sha1": "9adcc6261aeee94453025f6f3c4316a6691caf48"
+  },
+  "pers/theater": {
+   "label": "Theater",
+   "file": "data/ui/pers/theater.json",
+   "sha1": "e37edb684689a54faeace2430d3ade5e8d34d94b"
+  },
+  "pers/articles": {
+   "label": "Articles",
+   "file": "data/ui/pers/articles.json",
+   "sha1": "78de5507b867f74bb859d51a1c23a317b8b4cfa0"
+  },
+  "pers/pers-vcard-personal": {
+   "label": "VCard Personal",
+   "file": "data/ui/pers/pers-vcard-personal.json",
+   "sha1": "db0cc732be5f49dadf0490e7862aca49af8d49da"
+  },
+  "pers/pers-websites": {
+   "label": "Websites",
+   "file": "data/ui/pers/pers-websites.json",
+   "sha1": "7888f6fd641e56d0fb98fdbd41bafebd2650e972"
+  },
+  "pers/pers-qrcode": {
+   "label": "QR Codes",
+   "file": "data/ui/pers/pers-qrcode.json",
+   "sha1": "7c45605aefdf93716c4293aaf84c0d169e00ff6e"
+  },
+  "prof/prof-professional": {
+   "label": "Professional",
+   "file": "data/ui/prof/prof-professional.json",
+   "sha1": "ebd44a205984edde86c5ea97f5c98ee9a3a63d12"
+  },
+  "prof/prof-linkedin": {
+   "label": "LinkedIn",
+   "file": "data/ui/prof/prof-linkedin.json",
+   "sha1": "d72b0d2fda6512a81875a43ba174ddd83682f6e6"
+  },
+  "prof/prof-portfolio": {
+   "label": "Portfolio",
+   "file": "data/ui/prof/prof-portfolio.json",
+   "sha1": "2d3e2642cf75b23b06cb2c946cb5dfc2bd3d28a8"
+  },
+  "prof/prof-developer": {
+   "label": "Developer",
+   "file": "data/ui/prof/prof-developer.json",
+   "sha1": "3556d368f1df0184db016b6b404b863fe2f33ac4"
+  },
+  "prof/prof-cv": {
+   "label": "CV",
+   "file": "data/ui/prof/prof-cv.json",
+   "sha1": "97fed1f31db98736006e6edfd2f262435b932a86"
+  },
+  "prof/leafy": {
+   "label": "Leaf.y",
+   "file": "data/ui/prof/leafy.json",
+   "sha1": "2417a4b6098005af303ed48152dd1ee8a10994a2"
+  },
+  "prof/nexus": {
+   "label": "Nexus.z",
+   "file": "data/ui/prof/nexus.json",
+   "sha1": "b0381c7f7f1ca14358af13f8fd998ea5f08143aa"
+  },
+  "prof/stark": {
+   "label": "Stark.x",
+   "file": "data/ui/prof/stark.json",
+   "sha1": "ecfbfdbd9bf611f6f8d60e29a76b41dc07d0137a"
+  },
+  "prof/contact-vcard-professional": {
+   "label": "VCard Professional",
+   "file": "data/ui/prof/contact-vcard-professional.json",
+   "sha1": "14e9fdb0ac5859cd83d17cc07fad22cee19047a3"
+  },
+  "prof/contact-websites": {
+   "label": "Websites",
+   "file": "data/ui/prof/contact-websites.json",
+   "sha1": "bcf41b215ade947b5fb24785a4dfaaba54d35c57"
+  },
+  "tasks/roadmaps": {
+   "label": "Tree",
+   "file": "data/ui/tasks/roadmaps.json",
+   "sha1": "a9f8627caa69b0154c027861370c9a80f7739e29"
+  },
+  "tasks/backlogs": {
+   "label": "Due",
+   "file": "data/ui/tasks/backlogs.json",
+   "sha1": "c3bfb55ccc445d5b63c950fcd105d6b71bfd8fe2"
+  },
+  "lnktree/lt-lnktree-site": {
+   "label": "Lnktree",
+   "file": "data/ui/lnktree/lt-lnktree-site.json",
+   "sha1": "96fd78d8b31a7777389a7e6ef7a57b889c25f44c"
+  },
+  "lnktree/pj-home": {
+   "label": "🏠 Home",
+   "file": "data/ui/lnktree/pj-home.json",
+   "sha1": "558d1fd520651675ef207145b1b91c4161c07999"
+  },
+  "lnktree/pj-repos": {
+   "label": "📦 Repos",
+   "file": "data/ui/lnktree/pj-repos.json",
+   "sha1": "71a40d3d7396dc44c4d49aa77cd1555fef47064d"
+  },
+  "lnktree/pj-unix-superapp": {
+   "label": "📱 SuperApp",
+   "file": "data/ui/lnktree/pj-unix/pj-unix-superapp.json",
+   "sha1": "85c76af8c86770d08ec78116b148f7ce93a3f5ba"
+  },
+  "lnktree/pj-unix-cloudme": {
+   "label": "🙋 Cloud-me",
+   "file": "data/ui/lnktree/pj-unix/pj-unix-cloudme.json",
+   "sha1": "fd062a9da385763733d1f167391e7288cbf7cca2"
+  },
+  "lnktree/pj-unix-cloudy": {
+   "label": "☁️ Cloudy",
+   "file": "data/ui/lnktree/pj-unix/pj-unix-cloudy.json",
+   "sha1": "ea008e238eb6e991903223be9dd888e073ccca8d"
+  },
+  "lnktree/pj-cg-omniverse": {
+   "label": "🌌 Omniverse",
+   "file": "data/ui/lnktree/pj-cg/pj-cg-omniverse.json",
+   "sha1": "f19e54a7cb1d29bc7a025eb359ac45fed0444a97"
+  },
+  "lnktree/pj-cg-zirkusverse": {
+   "label": "🎪 Zirkusverse",
+   "file": "data/ui/lnktree/pj-cg/pj-cg-zirkusverse.json",
+   "sha1": "164f74024a20fced1d1ed6bbc2b87aa21e0c5261"
+  },
+  "lnktree/pj-capital-cb": {
+   "label": "📈 CB",
+   "file": "data/ui/lnktree/pj-capital/pj-capital-cb.json",
+   "sha1": "7650fe63048adffaf2b2da46ff43bd8d08946490"
+  },
+  "lnktree/pj-capital-pm": {
+   "label": "🏢 PM",
+   "file": "data/ui/lnktree/pj-capital/pj-capital-pm.json",
+   "sha1": "7183452b2e75d83f8a74884e8f43ba5f1ffc2e74"
+  },
+  "lnktree/pj-capital-finterm": {
+   "label": "📰 FinTerm",
+   "file": "data/ui/lnktree/pj-capital/pj-capital-finterm.json",
+   "sha1": "08946f0f85bb557e0641315efc5ae76509b37bd1"
+  },
+  "lnktree/pj-hardtech-biomed": {
+   "label": "💊 BioMed",
+   "file": "data/ui/lnktree/pj-hardtech/pj-hardtech-biomed.json",
+   "sha1": "b13e16d441e82fb8b16153f1abf48c85d58079cf"
+  },
+  "lnktree/pj-hardtech-cad": {
+   "label": "📐 CAD",
+   "file": "data/ui/lnktree/pj-hardtech/pj-hardtech-cad.json",
+   "sha1": "5638c1613b3583062e77b822ac4797cebc98eaf4"
+  },
+  "lnktree/pj-hardtech-deepxtech": {
+   "label": "🧬 DeepXTech",
+   "file": "data/ui/lnktree/pj-hardtech/pj-hardtech-deepxtech.json",
+   "sha1": "ad0e0b4dd2ec9d89bd1c14bdf1a60de34acf9555"
+  },
+  "lnktree/pj-wiki-modernsc": {
+   "label": "🔭 ModernSc",
+   "file": "data/ui/lnktree/pj-wiki/pj-wiki-modernsc.json",
+   "sha1": "4f97e372dd036d038611317c8ad92cbea5bd20f3"
+  },
+  "lnktree/pj-wiki-arcanum": {
+   "label": "🔮 Arcanum",
+   "file": "data/ui/lnktree/pj-wiki/pj-wiki-arcanum.json",
+   "sha1": "d5ca2ebbc5a83a816f04e1b11122d06cfaf54fb8"
+  },
+  "lnktree/pj-wiki-projects": {
+   "label": "🗂️ Projects",
+   "file": "data/ui/lnktree/pj-wiki/pj-wiki-projects.json",
+   "sha1": "23afc41497ed3fe360eaf6dc0fa9fdef8c5d9082"
+  },
+  "lnktree/pj-projects-endeavours": {
+   "label": "🚀 Endeavours",
+   "file": "data/ui/lnktree/pj-projects/pj-projects-endeavours.json",
+   "sha1": "a25fa8849f88d86a25a8d5eb21f32be1771d1d1e"
+  },
+  "lnktree/pj-projects-duckpeng": {
+   "label": "🦆 DuckPeng",
+   "file": "data/ui/lnktree/pj-projects/pj-projects-duckpeng.json",
+   "sha1": "9f15da395ee4883eb4b5ab18360faa821f50d800"
+  },
+  "lnktree/pj-lecole42-algo": {
+   "label": "🧮 Algo",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-algo.json",
+   "sha1": "6171167dbe5b196b23dbb8e280d6c5726ad471fc"
+  },
+  "lnktree/pj-lecole42-graphic": {
+   "label": "🖼️ Graphic",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-graphic.json",
+   "sha1": "cd8ee404e43a8aa2efe41f39efdd3141774ed1c4"
+  },
+  "lnktree/pj-lecole42-system": {
+   "label": "⚙️ System",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-system.json",
+   "sha1": "28a0519f7bf6d01528bd8f1a731be439aa5177fe"
+  },
+  "lnktree/pj-lecole42-mylibs": {
+   "label": "📚 Mylibs",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-mylibs.json",
+   "sha1": "2fba2748997fe73d0502d4bf8ffe9ad41302fd3d"
+  },
+  "lnktree/pj-lecole42-curriculum": {
+   "label": "🗂️ Curriculum",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-curriculum.json",
+   "sha1": "42f0f1625729e5b84f2a0fd76d13e0e55a7ddbb4"
+  },
+  "lnktree/pj-lecole42-agentic": {
+   "label": "🤖 Agentic",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-agentic.json",
+   "sha1": "ca98904b5c6d093990bfdbcd858c293f80c01f97"
+  },
+  "lnktree/pj-lecole42-datascience": {
+   "label": "📊 DataScience",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-datascience.json",
+   "sha1": "90b3282e63a772d1932bae14fe48a8e65e6d2da9"
+  },
+  "lnktree/pj-lecole42-machinelearning": {
+   "label": "🧠 MachineLearning",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-machinelearning.json",
+   "sha1": "73adaa1c40c2f8fe1179c008d2dd623737bd9f3b"
+  },
+  "lnktree/pj-lecole42-cyberwarfare": {
+   "label": "🛡️ Cyberwarfare",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-cyberwarfare.json",
+   "sha1": "b29b8892616061b8ea98ebba0578c83d03304ee0"
+  },
+  "lnktree/pj-lecole42-dev": {
+   "label": "💻 Dev",
+   "file": "data/ui/lnktree/pj-lecole42/pj-lecole42-dev.json",
+   "sha1": "174c65ebef98b39eeaf1946ee23abbbd2e113743"
+  },
+  "lnktree/lt-area-unix": {
+   "label": null,
+   "file": "data/ui/lnktree/lt-area-unix.json",
+   "sha1": "9acc9882f58cf0ad0a94c719f4886c5938056b76"
+  },
+  "lnktree/lt-area-cg": {
+   "label": null,
+   "file": "data/ui/lnktree/lt-area-cg.json",
+   "sha1": "30aae9c16e3cc80ba4ecd08310756d7df9f0df88"
+  },
+  "lnktree/lt-area-capital": {
+   "label": null,
+   "file": "data/ui/lnktree/lt-area-capital.json",
+   "sha1": "666131a0608212036a8c54af77089d8459ca7805"
+  },
+  "lnktree/lt-area-hardtech": {
+   "label": null,
+   "file": "data/ui/lnktree/lt-area-hardtech.json",
+   "sha1": "2cf535f5aba8b770b40990b8bc1e280f555771c7"
+  },
+  "lnktree/lt-area-lecole42": {
+   "label": null,
+   "file": "data/ui/lnktree/lt-area-lecole42.json",
+   "sha1": "0ad15b4892298017f0473ac2688f0d06b5764dc1"
+  },
+  "lnktree/lt-area-front": {
+   "label": null,
+   "file": "data/ui/lnktree/lt-area-front.json",
+   "sha1": "33426c07af6e6ab0db128c8f29dde735508d6b09"
+  },
+  "inventory/housing": {
+   "label": "Housing",
+   "file": "data/ui/inventory/housing.json",
+   "sha1": "9197650f836e725f5148b76d3f710ca9363fff0a"
+  },
+  "inventory/household": {
+   "label": "Household",
+   "file": "data/ui/inventory/household.json",
+   "sha1": "4820aec32e687b89d56283fde6022bdb4ef2098a"
+  },
+  "inventory/transport": {
+   "label": "Transport",
+   "file": "data/ui/inventory/transport.json",
+   "sha1": "8d002d66b870244b407ceaaba2152c913d5cc0fd"
+  },
+  "inventory/parking": {
+   "label": "Parking",
+   "file": "data/ui/inventory/parking.json",
+   "sha1": "d22a2fad2da62a8fb39fdcb6f267e71c3b2e4ca9"
+  },
+  "inventory/utilities": {
+   "label": "Utilities",
+   "file": "data/ui/inventory/utilities.json",
+   "sha1": "ba64727382dfc078c9cff887fe5a2dda29d5e370"
+  },
+  "inventory/taxes": {
+   "label": "Taxes",
+   "file": "data/ui/inventory/taxes.json",
+   "sha1": "19515765805bc5c85bf4d65d8599a65c1e7641a1"
+  },
+  "inventory/insurance": {
+   "label": "Insurance",
+   "file": "data/ui/inventory/insurance.json",
+   "sha1": "3a92693c4889c0ea2762e10de77be5ede3d3346a"
+  },
+  "inventory/contracts": {
+   "label": "Contracts",
+   "file": "data/ui/inventory/contracts.json",
+   "sha1": "4359a6db79468ad4c79a2757da4845c4b2f27d2b"
+  },
+  "inventory/banking": {
+   "label": "Banking",
+   "file": "data/ui/inventory/banking.json",
+   "sha1": "9a38d28c0a562457ce7b34840430ce43571198a4"
+  },
+  "inventory/subscriptions": {
+   "label": "Subscriptions",
+   "file": "data/ui/inventory/subscriptions.json",
+   "sha1": "c6002748d49c632301d4eec9e1753d6957dcec41"
+  },
+  "inventory/leisure": {
+   "label": "Leisure",
+   "file": "data/ui/inventory/leisure.json",
+   "sha1": "dc90a95d89b7a9eac597c3fa5cdf3d79c369de3f"
+  },
+  "inventory/food": {
+   "label": "Food",
+   "file": "data/ui/inventory/food.json",
+   "sha1": "0ff19de332c81f676b8feb898576eba8a4d1bd4c"
+  },
+  "inventory/care": {
+   "label": "Care",
+   "file": "data/ui/inventory/care.json",
+   "sha1": "97a867d5d395ad85e0dae03b2e5106d9c6363b63"
+  },
+  "inventory/clothing": {
+   "label": "Clothing",
+   "file": "data/ui/inventory/clothing.json",
+   "sha1": "775194df23cc5f14b5bb0ff2d4bda53cf7e49e2e"
+  },
+  "inventory/electronics": {
+   "label": "Electronics",
+   "file": "data/ui/inventory/electronics.json",
+   "sha1": "3e3af6d74acd205e4826faa0217b3c33b25d5e6e"
+  },
+  "inventory/education": {
+   "label": "Education",
+   "file": "data/ui/inventory/education.json",
+   "sha1": "a0543303f6f1c3e49dc8442bb931239fd9e19f7a"
+  },
+  "buro/ids": {
+   "label": "IDs",
+   "file": "data/ui/buro/ids.json",
+   "sha1": "1868c752ca63a011d7c17fd213071f7776139f55"
+  },
+  "buro/personal-dd": {
+   "label": "Personal DD",
+   "file": "data/ui/buro/personal-dd.json",
+   "sha1": "7a4f1524923b355385bfd40bdd7353e9bf31a352"
+  },
+  "buro/paycards": {
+   "label": "Pay Cards",
+   "file": "data/ui/buro/paycards.json",
+   "sha1": "2559f268b9536f1d8a7bac6833c6eb8bab9c1bbc"
+  },
+  "buro/autocomplete": {
+   "label": "Autocomplete",
+   "file": "data/ui/buro/autocomplete.json",
+   "sha1": "74358dd502cbc710850e29d4de2d9da6f2e44589"
+  },
+  "buro/wallet": {
+   "label": "Wallet",
+   "file": "data/ui/buro/wallet.json",
+   "sha1": "da2b80aa305cdd00255de66c91e9a2bfe1bc905c"
+  },
+  "buro/account": {
+   "label": "Account",
+   "file": "data/ui/buro/account.json",
+   "sha1": "da01d0460d427497a3948c33066838762d004215",
+   "action": "extapp:cloud-account"
+  },
+  "buro/logins": {
+   "label": "Logins",
+   "file": "data/ui/buro/logins.json",
+   "sha1": "e77543473237cb8f5873e88f34bb237bfdfc4853"
+  },
+  "buro/totp": {
+   "label": "TOTP",
+   "file": "data/ui/buro/totp.json",
+   "sha1": "0f5e76220295569a6b3e6a1891b1bc294fc90bfb"
+  },
+  "buro/passkeys": {
+   "label": "Passkeys",
+   "file": "data/ui/buro/passkeys.json",
+   "sha1": "97d0308009c45c6a96301363d844d33dd09f8362"
+  },
+  "buro/ssh": {
+   "label": "SSH",
+   "file": "data/ui/buro/ssh.json",
+   "sha1": "250a3ab8b925b349aea4fcc422cdfc1eca850ae9"
+  },
+  "buro/apitokens": {
+   "label": "API Tokens",
+   "file": "data/ui/buro/apitokens.json",
+   "sha1": "6d26e9072ed1b9c9069fbc548b0c87cf90d619be"
+  },
+  "buro/jwt": {
+   "label": "JWT",
+   "file": "data/ui/buro/jwt.json",
+   "sha1": "39ebcdac1b005a1ba09b204db67fc5b19de68d72"
+  },
+  "buro/certs": {
+   "label": "Certificates",
+   "file": "data/ui/buro/certs.json",
+   "sha1": "33914437569f0a53a9208f2b6b06e5eff3d531b7"
+  },
+  "buro/repos": {
+   "label": "Repos",
+   "file": "data/ui/buro/repos.json",
+   "sha1": "9a78bbf115beda3b31a8b4dda9279a6a07245aa6"
+  },
+  "buro/android": {
+   "label": "Android",
+   "file": "data/ui/buro/android.json",
+   "sha1": "59d9376ca1a5d0a729088ad24535191f791b4b5a"
+  },
+  "buro/desktop": {
+   "label": "Desktop",
+   "file": "data/ui/buro/desktop.json",
+   "sha1": "a027dd3cb3397716f10eb42e81c616193ba56e24"
+  },
+  "buro/c3": {
+   "label": "C3",
+   "file": "data/ui/buro/c3.json",
+   "sha1": "61160795998ff443fb1464251ae68bbbb67dc6be"
+  },
+  "buro/backup": {
+   "label": "Import / Export",
+   "file": "data/ui/buro/backup.json",
+   "sha1": "5fe2fac775024ad182f6bfbe42661e8b3576ea06"
+  },
+  "buro/accounts": {
+   "label": "Accounts",
+   "file": "data/ui/buro/accounts.json",
+   "sha1": "ab132f6f8e45a4772330334f9f760669453010df"
+  },
+  "buro/cards": {
+   "label": "Cards",
+   "file": "data/ui/buro/cards.json",
+   "sha1": "c7c6d4f6d229b5cb1ee9e127b1a95781709f270a"
+  },
+  "buro/statements": {
+   "label": "Statements",
+   "file": "data/ui/buro/statements.json",
+   "sha1": "7fbcb5b4913f0f53998e353107792d131728f4b5"
+  },
+  "buro/ir": {
+   "label": "IR",
+   "file": "data/ui/buro/ir.json",
+   "sha1": "bae68d7c41784026c0f7ab5e3f482e61bd2d00c8"
+  },
+  "buro/cashflow": {
+   "label": "Accounts vs Cashflow",
+   "file": "data/ui/buro/cashflow.json",
+   "sha1": "a7e8b4213ae02ecf864689f2d42ce1dc5f68f3be"
+  },
+  "buro/budgeting": {
+   "label": "Budgeting",
+   "file": "data/ui/buro/budgeting.json",
+   "sha1": "f49cb82936abdb88ff0a9c551db0b49a9c00a767"
+  },
+  "buro/services": {
+   "label": "Services",
+   "file": "data/ui/buro/services.json",
+   "sha1": "04f3abb4a58bf3ce59f9c0caefdf82b7b494fb02"
+  },
+  "buro/assets": {
+   "label": "Assets",
+   "file": "data/ui/buro/assets.json",
+   "sha1": "b5ebae2a8188048a99a1a48a5a4574aec11fe627"
+  },
+  "buro/liabilities": {
+   "label": "Liabilities & Taxes",
+   "file": "data/ui/buro/liabilities.json",
+   "sha1": "2a7e305162312e68af896c0502dd83d325182819"
+  },
+  "buro/nav-value": {
+   "label": "NaV",
+   "file": "data/ui/buro/nav-value.json",
+   "sha1": "41123bb226cde1e6c598c18faccb97cbf77661a9"
+  },
+  "buro/performance": {
+   "label": "Performance",
+   "file": "data/ui/buro/performance.json",
+   "sha1": "98bee6261b3890ae69e02d07e232206579e487c4"
+  },
+  "buro/events-list": {
+   "label": "List",
+   "file": "data/ui/buro/events-list.json",
+   "sha1": "e4191a041f1c83f152d0e0897528ac1f3eb13955"
+  },
+  "buro/calendar": {
+   "label": "Calendar",
+   "file": "data/ui/buro/calendar.json",
+   "sha1": "c23377c5adff91d4f45dbd7b602b7089f0d2e0f0"
+  },
+  "llc/employed": {
+   "label": "Employed",
+   "file": "data/ui/llc/employed.json",
+   "sha1": "cc420e5ec5d7bf7cefdf748d8e3f3c97d47e16b4"
+  },
+  "llc/side-hustles": {
+   "label": "Side hustles",
+   "file": "data/ui/llc/side-hustles.json",
+   "sha1": "2b39681b3fd2933d433bd6d678a3fc5f26414912"
+  },
+  "llc/company-assets": {
+   "label": "Assets",
+   "file": "data/ui/llc/company-assets.json",
+   "sha1": "bf8fbe4ba35a83a5a54ff227e5e6dc601fda7a4e"
+  },
+  "llc/portfolio": {
+   "label": "Portfolio",
+   "file": "data/ui/llc/portfolio.json",
+   "sha1": "967e72a692068351642d767aa17414a41281b22b"
+  },
+  "llc/llc-calendar": {
+   "label": "Calendar",
+   "file": "data/ui/llc/llc-calendar.json",
+   "sha1": "864be1d0a465ddb9903304995d8d17543791582c"
+  },
+  "profile/profile": {
+   "label": "Profile",
+   "file": "data/ui/profile/profile.json",
+   "sha1": "1cc8d2cad55add90be5438031f9ac08eb9bbe848"
+  },
+  "configs/nav": {
+   "label": "Navigation",
+   "file": "data/ui/configs/nav.json",
+   "sha1": "51e416796d13d2e5b512e60c3d9863b39e2976ce"
+  },
+  "configs/apps": {
+   "label": "Apps",
+   "file": "data/ui/configs/apps.json",
+   "sha1": "4bb386c6df2e00d7abfa1ba24982c7934acabcb4"
+  },
+  "configs/cache": {
+   "label": "Cache & Data",
+   "file": "data/ui/configs/cache.json",
+   "sha1": "36d058a44a19a186c183e82cc2e2b326a3095542"
+  },
+  "configs/general": {
+   "label": "General",
+   "file": "data/ui/configs/general.json",
+   "sha1": "c103e9969819703355c762818d0cf238669c04c0"
+  },
+  "configs/perms": {
+   "label": "Perms",
+   "file": "data/ui/configs/perms.json",
+   "sha1": "e46bb99fe72d9a32e43370240ddd6b5267343b30"
+  },
+  "configs/about": {
+   "label": "About",
+   "file": "data/ui/configs/about.json",
+   "sha1": "bb2d79f81a2a8cca188b2b8afb1fafc5a071736c"
+  }
+ }
+}

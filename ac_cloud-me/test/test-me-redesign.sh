@@ -116,10 +116,10 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites", "pers-qrcode"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs", "Connect"] or \
-   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "health", "astro", "dd"], ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites", "pers-qrcode"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs", "Connect"] or \
+   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "health", "astro"], ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
     # #2022 a fourth row Connect after Refs holds DMs (moved out of Profiles, page id kept)
-    bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Health, Astro, DD), Achieves (the seven tabs), Refs and Connect (DMs) (#2022)")
+    bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Health, Astro; #2050 DD moved to Buro), Achieves (the seven tabs), Refs and Connect (DMs) (#2022)")
 if "study" in secs or "achieves" in secs or "experiences" in secs:
     bad("achieves", "Study, Achieves or Experiences is still a section of its own")
 _ach = [g for g in _exp.get("groups", []) if g["id"] == "achieves"]
@@ -289,7 +289,7 @@ for dead in ("page:home/", "page:house/", "page:work/", "page:me/tasks"):
 # the many_rows contract of Buro and LLC: every flat page in exactly one group, groups have a label and an icon from libs:ui-icons
 icons = open(os.path.join(libs, "ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"), encoding="utf-8").read()
 want_groups = {
-    "buro": {"iddd": ["ids", "personal-dd", "paycards", "autocomplete", "wallet", "account"], "sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"], "cfg": ["repos", "android", "desktop", "c3", "backup"], "financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"]},
+    "buro": {"iddd": ["ids", "due-diligence", "autocomplete", "wallet", "account"], "money": ["paycards"], "sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"], "cfg": ["repos", "android", "desktop", "c3", "backup"], "financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"]},
     "llc": {"income": ["employed", "side-hustles"], "manage": ["company-assets", "portfolio"], "calendar": ["llc-calendar"]},
 }
 for sid, want in want_groups.items():
@@ -318,8 +318,12 @@ for sid, store in stores.items():
     st = fc.get("stores", {}).get(store)
     if not st or "ac_cloud-me" not in st.get("used_by", []) or st.get("class") != "config":
         bad("pages", f"{store} is not a declared config store of ac_cloud-me in fleet-config.json (the backup would miss it)")
-    for pg in secs.get(sid, {}).get("pages", []):
-        f = os.path.join(app, f"data/ui/{sid}/{pg['id']}.json")
+    def _leaves(ps, d):   # #2050 a ledger page may sit in a container (Buro > ID & DD > DD > Personal DD)
+        for q in ps or []:
+            if q.get("pages"): yield from _leaves(q["pages"], f"{d}/{q['id']}")
+            else: yield f"{d}/{q['id']}"
+    for rel in _leaves(secs.get(sid, {}).get("pages", []), sid):
+        f = os.path.join(app, f"data/ui/{rel}.json")
         for blk in json.load(open(f, encoding="utf-8")) if os.path.exists(f) else []:
             if blk.get("kind") != "ledger":
                 continue
@@ -378,7 +382,7 @@ if "extapp:cloud-wallet" in blob:
 want_pages = {
     "#health": ["Tracked", "Activities", "Body comp", "HR & HRV", "Sleep", "Index", "Anthropometrics", "Circadian", "Biomarkers", "Timeline", "Objectives", "Matrix", "Culinary", "Absorption clash", "Thermal", "Hemodynamics", "Supermarket", "Dossier", "Workout plan"],
     "llc": ["Employed", "Side hustles", "Assets", "Portfolio", "Calendar"],
-    "buro": ["IDs", "Personal DD", "Pay Cards", "Autocomplete", "Wallet", "Account", "Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates", "Repos", "Android", "Desktop", "C3", "Import / Export", "Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
+    "buro": ["IDs", "DD", "Pay Cards", "Autocomplete", "Wallet", "Account", "Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates", "Repos", "Android", "Desktop", "C3", "Import / Export", "Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
 }
 for sid, labels in want_pages.items():
     if sid == "#health":   # #1901 the whole former Health section is Pers > Health > Trackers + Plan, every page and label kept

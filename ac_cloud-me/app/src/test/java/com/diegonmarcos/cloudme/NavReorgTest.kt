@@ -45,8 +45,8 @@ class NavReorgTest {
     @Test fun `Pers is two rows, Profiles Media Health Astro DD over Achieves Geo to By 50, with Health holding the whole former Health section`() {
         val pers = Sections.byId("pers")!!
         // #1976 one flat strip of pages, drawn as the two declared rows (nav_mode horizontal_two_rows, groups)
-        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "DD", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "Websites", "QR Codes")   /* #2048 the Connect pages */, pers.pages.map { it.label })
-        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-profiles", "social", "health", "astro", "dd"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
+        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "Websites", "QR Codes")   /* #2048 the Connect pages */, pers.pages.map { it.label })
+        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-profiles", "social", "health", "astro"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
             pers.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })
         // Media is ONE flat strip, Personal (the mySocials home of the others) first, no Instagram / Social grouping level
         assertEquals(listOf("personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"), ids(pers.page("pers-profiles")!!.pages))
@@ -130,7 +130,7 @@ class NavReorgTest {
             ("socials" to "socials-professional") to ("prof" to "prof-professional"), ("socials" to "socials-personal") to ("pers" to "ig0"), ("pers" to "instagram") to ("pers" to "ig0"), ("pers" to "social") to ("pers" to "social"),
             // #2048 the pages of the removed Lnktree rows land in their own section; the Proj pages in Lnktree > Projects
             ("lnktree" to "professional") to ("prof" to "prof-linkedin"), ("lnktree" to "personal") to ("pers" to "ig0"),
-            ("lnktree" to "leafy") to ("prof" to "leafy"), ("lnktree" to "dd") to ("pers" to "dd"), ("lnktree" to "health") to ("pers" to "health-profile"),
+            ("lnktree" to "leafy") to ("prof" to "leafy"), ("lnktree" to "dd") to ("buro" to "due-diligence"), ("pers" to "dd") to ("buro" to "due-diligence"), ("lnktree" to "health") to ("pers" to "health-profile"),
             ("lnktree" to "lt-professional") to ("prof" to "prof-linkedin"), ("lnktree" to "lt-astro") to ("pers" to "astro"), ("lnktree" to "lt-social") to ("pers" to "social"),
             ("lnktree" to "lt-vcard-professional") to ("prof" to "contact-vcard-professional"), ("lnktree" to "lt-vcard-personal") to ("pers" to "pers-vcard-personal"), ("lnktree" to "lt-qrcode") to ("pers" to "pers-qrcode"), ("lnktree" to "qrcode") to ("pers" to "pers-qrcode"),
             ("proj" to "pj-home") to ("lnktree" to "pj-home"), ("proj" to "pj-cg-omniverse") to ("lnktree" to "pj-cg-omniverse"),

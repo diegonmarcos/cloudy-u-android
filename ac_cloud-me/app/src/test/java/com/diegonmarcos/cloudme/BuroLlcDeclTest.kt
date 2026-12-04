@@ -54,7 +54,9 @@ class BuroLlcDeclTest {
     @Test fun `Buro follows the owner hierarchy ID&DD, Secrets Web, Secrets CLI, Configs, Financial, Portfolio, Events and Docs is gone`() {
         assertEquals("horizontal_two_rows", sections.getValue("buro").getString("nav_mode"))
         assertEquals(mapOf(
-            "iddd" to listOf("ids", "personal-dd", "paycards", "autocomplete", "wallet", "account"),
+            // #2050 ID & DD holds DD (Dossier = the former Pers > DD, Personal DD = the ledger); Money holds Pay Cards
+            "iddd" to listOf("ids", "due-diligence", "autocomplete", "wallet", "account"),
+            "money" to listOf("paycards"),
             "sec-web" to listOf("logins", "totp", "passkeys"),
             "sec-cli" to listOf("ssh", "apitokens", "jwt", "certs"),
             "cfg" to listOf("repos", "android", "desktop", "c3", "backup"),

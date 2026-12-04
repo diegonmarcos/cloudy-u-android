@@ -31,8 +31,17 @@ ent = {e["id"]: e for e in snap["entries"]}
 if snap.get("page") != URL: E("P2", "the snapshot is of %r" % snap.get("page"))
 for p in pages:
     if p not in ent: E("P2", "the Pers page %s is not represented by the portfolio" % p)
+BJ = J("build.json")["ui"]
+def _ids(ps):
+    for q in ps or []:
+        yield q["id"]; yield from _ids(q.get("pages"))
+_moved = BJ.get("renamed", {}).get("pages", {})
 for i in ent:
-    if i not in pages: E("P2", "the portfolio entry %s is no page of Pers" % i)
+    # #2050 a Pers page moved to another section by owner order (DD -> Buro > ID & DD) stays a portfolio entry: its page:pers/<id> target
+    # must resolve through ui.renamed to a page that section declares (LegacyRoutes opens it there)
+    _to = _moved.get("pers/" + i, "")
+    _ok = "/" in _to and _to.split("/", 1)[1] in set(_ids(next((s["pages"] for s in BJ["sections"] if s["id"] == _to.split("/", 1)[0]), [])))
+    if i not in pages and not _ok: E("P2", "the portfolio entry %s is no page of Pers%s" % (i, " (its alias %r names no declared page)" % _to if _to else ""))
     if ent[i].get("target") != "page:pers/" + i: E("P2", "the entry %s opens %r" % (i, ent[i].get("target")))
 row = {p: g["id"] for g in pers.get("groups", []) for p in g["pages"]}
 for i, e in ent.items():
@@ -80,6 +89,8 @@ mut P2 "the portfolio drops an existing Pers page (Theater)" "${SN}d['entries']=
 mut P2 "the portfolio keeps an entry that is no Pers page" "${SN}d['entries'].append({'id':'ghost','group':'refs','label':'Ghost','visibility':'public','target':'page:pers/ghost'});$WP"
 mut P2 "an entry opens another section" "${SN}X['shelf']['target']='page:buro/shelf';$WP"
 mut P2 "an entry sits under another row than the nav's" "${SN}X['dms-top']['group']='profiles';$WP"
+mut P2 "the moved DD loses its alias to Buro (#2050)" "${BJ}d['ui']['renamed']['pages'].pop('pers/dd');$WP"
+mut P2 "the moved DD aliases to a page that is gone (#2050)" "${BJ}d['ui']['renamed']['pages']['pers/dd']='buro/gone';$WP"
 mut P3 "Health is published" "${SN}X['health']['visibility']='public';$WP"
 mut P3 "an Achieves ledger is published" "${SN}X['by40']['visibility']='public';$WP"
 mut P1 "the hub is the four-tile grid again" "${HB}d=[{'kind':'link_grid','title':'Personal','links':[]}];$WP"

@@ -12,10 +12,10 @@ app = sys.argv[1]; J = lambda p: json.load(open(os.path.join(app, p), encoding="
 def E(c, m): print("%s\t%s" % (c, m))
 pers = [s for s in J("build.json")["ui"]["sections"] if s["id"] == "pers"][0]
 row = pers["groups"][0]
-if row["label"] != "Profiles" or row["pages"] != ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]: E("D1", "Profiles row is %r, want Personal hub, Media, Social, Health, Astro, DD (#2022: DMs moved to Connect)" % row["pages"])
+if row["label"] != "Profiles" or row["pages"] != ["personal-hub", "pers-profiles", "social", "health", "astro"]: E("D1", "Profiles row is %r, want Personal hub, Media, Social, Health, Astro (#2022: DMs moved to Connect; #2050 DD moved to Buro > ID & DD)" % row["pages"])
 if [(g["label"], g["pages"]) for g in pers["groups"][3:]] != [("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])] or len(pers["groups"]) != 4: E("D6", "#2022 Pers has no fourth group Connect after Refs (#2048: VCard Personal | DMs | Websites | QR Codes)")
 byid = {p["id"]: p for p in pers["pages"]}
-if [byid[i]["label"] for i in row["pages"] if i in byid] != ["Personal", "Media", "Social", "Health", "Astro", "DD"]: E("D2", "row labels are not Personal | Media | Social | Health | Astro | DD")
+if [byid[i]["label"] for i in row["pages"] if i in byid] != ["Personal", "Media", "Social", "Health", "Astro"]: E("D2", "row labels are not Personal | Media | Social | Health | Astro (#2050 DD moved to Buro > ID & DD)")
 try: b = J("data/ui/pers/dms-top.json")
 except Exception: E("D3", "dms-top has no page file"); b = [{}]
 if not str(b[0].get("url", "")).startswith("https://diegonmarcos.github.io/mySocials/dms.html"): E("D3", "DMs does not embed dms.html (%r)" % b[0].get("url"))
@@ -35,7 +35,8 @@ mut "DMs is back in the Profiles row (#2022)" "${BJ}G.insert(1,'dms-top');$WB"
 mut "the Connect group is dropped (#2022)" "${BJ}P['groups'].pop();$WB"
 mut "DMs is dropped from the row" "${BJ}G.pop(0);$WB"
 mut "Astro is dropped from the row" "${BJ}G.remove('astro');$WB"
-mut "DD and Astro swap" "${BJ}i=G.index('astro');G[i],G[i+1]=G[i+1],G[i];$WB"
+mut "Health and Astro swap" "${BJ}i=G.index('astro');G[i-1],G[i]=G[i],G[i-1];$WB"
+mut "DD comes back to the Pers Profiles row (#2050)" "${BJ}G.append('dd');P['pages'].append({'id':'dd','label':'DD','icon':'ic_nav_buro'});$WB"
 mut "DMs embeds another page" 'import json,sys;p=sys.argv[1]+"/data/ui/pers/dms-top.json";d=json.load(open(p));d[0]["url"]="https://example.com/";json.dump(d,open(p,"w"))'
 mut "Media loses its DMs tab" "${BJ}M=[x for x in P['pages'] if x['id']=='pers-profiles'][0];M['pages']=[t for t in M['pages'] if t['id']!='dms'];$WB"
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

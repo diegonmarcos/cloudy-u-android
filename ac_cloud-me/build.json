@@ -383,7 +383,7 @@
         "lnktree/lt-personal": "pers/ig0",
         "lnktree/lt-social": "pers/social",
         "lnktree/lt-health": "pers/health-profile",
-        "lnktree/lt-dd": "pers/dd",
+        "lnktree/lt-dd": "buro/due-diligence",
         "lnktree/lt-astro": "pers/astro",
         "lnktree/lt-vcard-professional": "prof/contact-vcard-professional",
         "lnktree/lt-vcard-personal": "pers/pers-vcard-personal",
@@ -451,7 +451,7 @@
         "lnktree/personal": "pers/ig0",
         "lnktree/social": "pers/social",
         "lnktree/health": "pers/health-profile",
-        "lnktree/dd": "pers/dd",
+        "lnktree/dd": "buro/due-diligence",
         "lnktree/astro": "pers/astro",
         "lnktree/lnktree-site": "lnktree/lt-lnktree-site",
         "lnktree/area-unix": "lnktree/lt-area-unix",
@@ -462,7 +462,8 @@
         "lnktree/area-front": "lnktree/lt-area-front",
         "lnktree/qrcode": "pers/pers-qrcode",
         "lnktree/vcard-personal": "pers/pers-vcard-personal",
-        "lnktree/vcard-professional": "prof/contact-vcard-professional"
+        "lnktree/vcard-professional": "prof/contact-vcard-professional",
+        "pers/dd": "buro/due-diligence"
       }
     },
     "configs_ui": ["nav_ui"],
@@ -493,7 +494,7 @@
         "icon": "ic_nav_health",
         "nav_mode": "horizontal_two_rows",
         "groups": [
-          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]},
+          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "pers-profiles", "social", "health", "astro"]},
           {"id": "achieves", "label": "Achieves", "icon": "ic_nav_achieves", "pages": ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]},
           {"id": "refs", "label": "Refs", "icon": "ic_p_identities", "pages": ["shelf", "vinyl", "bar", "menu", "theater", "articles"]},
           {"id": "connect", "label": "Connect", "icon": "ic_p_identities", "pages": ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]}
@@ -835,11 +836,6 @@
             "id": "astro",
             "label": "Astro",
             "icon": "ic_world"
-          },
-          {
-            "id": "dd",
-            "label": "DD",
-            "icon": "ic_nav_buro"
           },
           {
             "id": "geo",
@@ -1528,7 +1524,7 @@
         ]
       },
       {
-        "_doc": "Buro \u2014 the owner's bureau, redesigned (#1557) as seven many_rows groups, each page in exactly one. ID & DD (identity documents, personal due-diligence, pay cards and autocomplete fed by the me-iddd pack, the wallet file browser, Account which launches Cloud Account). Secrets \u00b7 Web (Logins, TOTP, Passkeys) and Secrets \u00b7 CLI (SSH, API Tokens, JWT, Certificates) render the Vaultwarden export from the me-secrets pack as authenticator-first tables with an All | By Folders scope control; huge values open a file-link popup, never inline. Configs lists the owner's repos by domain (Repos, Android, Desktop, C3), a read-only viewer. Financial (Accounts, Cards, Statements, IR, Accounts vs Cashflow, Budgeting, Services) and Portfolio (Assets, Liabilities & Taxes, NaV, Performance) keep every former Buro/Docs ledger. Events (List, Calendar). The former Docs group is removed and its Assets/Services/Liabilities pages moved into Portfolio and Financial (buro/docs redirects to buro/assets). Personal data is fetched at runtime from private GitHub release-asset SQLite packs with the user's own GitHub login (github-login-direct); nothing personal is bundled in the public apk. No figure is seeded.",
+        "_doc": "Buro \u2014 the owner's bureau, redesigned (#1557) as seven many_rows groups, each page in exactly one. ID & DD (identity documents, personal due-diligence, pay cards and autocomplete fed by the me-iddd pack, the wallet file browser, Account which launches Cloud Account). Secrets \u00b7 Web (Logins, TOTP, Passkeys) and Secrets \u00b7 CLI (SSH, API Tokens, JWT, Certificates) render the Vaultwarden export from the me-secrets pack as authenticator-first tables with an All | By Folders scope control; huge values open a file-link popup, never inline. Configs lists the owner's repos by domain (Repos, Android, Desktop, C3), a read-only viewer. Financial (Accounts, Cards, Statements, IR, Accounts vs Cashflow, Budgeting, Services) and Portfolio (Assets, Liabilities & Taxes, NaV, Performance) keep every former Buro/Docs ledger. Events (List, Calendar). The former Docs group is removed and its Assets/Services/Liabilities pages moved into Portfolio and Financial (buro/docs redirects to buro/assets). Personal data is fetched at runtime from private GitHub release-asset SQLite packs with the user's own GitHub login (github-login-direct); nothing personal is bundled in the public apk. No figure is seeded. #2050: ID & DD = IDs | DD (Dossier: the former Pers > DD; Personal DD: the ledger) | Autocomplete | Wallet | Account; the new Money row holds Pay Cards (moved out of ID & DD).",
         "id": "buro",
         "nav_mode": "horizontal_two_rows",
         "label": "Buro",
@@ -1540,9 +1536,22 @@
             "icon": "ids"
           },
           {
-            "id": "personal-dd",
-            "label": "Personal DD",
-            "icon": "verified_user"
+            "id": "due-diligence",
+            "label": "DD",
+            "icon": "verified_user",
+            "_doc": "#2050 DD: the shareholder due-diligence dossier (the former Pers > Profiles > DD, page id dd-shareholder, data/ui/buro/due-diligence/dd-shareholder.json) and the Personal DD ledger (page id personal-dd, store buro_user, unchanged). The Personal DD tab of the ID & DD row is gone (owner order); it held a ledger, so the ledger moved in here instead of being dropped. page:pers/dd and page:lnktree/dd resolve here through ui.renamed.",
+            "pages": [
+              {
+                "id": "dd-shareholder",
+                "label": "Dossier",
+                "icon": "ic_nav_buro"
+              },
+              {
+                "id": "personal-dd",
+                "label": "Personal DD",
+                "icon": "verified_user"
+              }
+            ]
           },
           {
             "id": "paycards",
@@ -1699,11 +1708,18 @@
             "icon": "badge",
             "pages": [
               "ids",
-              "personal-dd",
-              "paycards",
+              "due-diligence",
               "autocomplete",
               "wallet",
               "account"
+            ]
+          },
+          {
+            "id": "money",
+            "label": "Money",
+            "icon": "payments",
+            "pages": [
+              "paycards"
             ]
           },
           {

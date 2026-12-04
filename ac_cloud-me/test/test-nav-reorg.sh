@@ -70,10 +70,10 @@ if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
-if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-websites", "Websites"), ("pers-qrcode", "QR Codes")]:   # #2048 the Connect pages
-    bad("tree", "Pers is not Media, Health, Astro, DD, Geo, Endurance, Personal Growth, Community, By 30, By 40, By 50 (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
-    bad("tree", "Pers is not two rows: Profiles | Media Health Astro DD over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976)")
+if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-websites", "Websites"), ("pers-qrcode", "QR Codes")]:   # #2048 the Connect pages
+    bad("tree", "Pers is not Media, Health, Astro, Geo (#2050: DD moved to Buro > ID & DD), Endurance, Personal Growth, Community, By 30, By 40, By 50 (#1976)")
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "health", "astro"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
+    bad("tree", "Pers is not two rows: Profiles | Media Health Astro (#2050 DD moved) over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976)")
 if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
     bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
 if labels(sub("pers", "health").get("pages", [])) != [("trackers", "Trackers"), ("plan", "Plan"), ("health-profile", "Record")]:
@@ -116,6 +116,11 @@ def resolve(section, page):
     if to: return to.split("/", 1)[0], to.split("/", 1)[1] if "/" in to else None
     return ren.get("sections", {}).get(section, section), page
 
+def _first_leaf(ns, np):
+    """#2050 the first leaf below the container ns/np in the live dump (its DFS order is the declaration's)."""
+    head = now["pages"][f"{ns}/{np}"]["path"]
+    return next((e for e in now["pages"].values() if e["section"] == ns and not e["container"] and e["path"][:len(head)] == head), now["pages"][f"{ns}/{np}"])
+
 def norm(leaf):
     """A tile target inside a page ("page:<old section>/<old page>") is compared through the rename map."""
     m = re.match(r'^(.*)="(page|section):([^"/]*)(?:/([^"]*))?"$', leaf)
@@ -156,6 +161,9 @@ for key, b in sorted(base["pages"].items()):
     t = now["pages"].get(f"{ns}/{np}")
     if t is None:
         bad("parity", f"{key} -> {ns}/{np}: the page is gone"); continue
+    tlabel = t["label"]
+    if not b["container"] and t["container"]:   # #2050 a moved leaf heads a container now (Pers > DD = Buro > ID & DD > DD > Dossier): its content is the first leaf
+        t = _first_leaf(ns, np)
     if b["container"] != t["container"]:
         bad("parity", f"{key} -> {ns}/{np}: a container became a leaf or the other way round")
     have = {norm(x) for x in t["leaves"]}
@@ -167,14 +175,15 @@ for key, b in sorted(base["pages"].items()):
     for tg in b["targets"]:
         n = norm(f'x="{tg}"')[3:-1]
         if n not in t["targets"]: bad("parity", f"{key} -> {ns}/{np}: the tile target {tg} is gone")
-    if b["label"] and t["label"] != RELABELED.get(key, b["label"]):
+    if b["label"] and tlabel != RELABELED.get(key, b["label"]):
         bad("parity", f"{key} -> {ns}/{np}: the label {b['label']!r} became {t['label']!r}")
 # the Lnktree bottom-nav pages (restored, lt- ids) also live on as the reorganised pages of Pers, Prof and Proj: those hold every baseline field too
 ALSO = {"leafy": "prof/leafy", "nexus": "prof/nexus", "stark": "prof/stark", "personal": "pers/ig0",
-        "health": "pers/health-profile", "dd": "pers/dd", "astro": "pers/astro", }
+        "health": "pers/health-profile", "dd": "/".join(resolve("pers", "dd")), "astro": "pers/astro", }   # #2050 DD lives where pers/dd resolves
 for pid, to in ALSO.items():
     b = base["pages"].get(f"lnktree/{pid}")
     t = now["pages"].get(to)
+    if t is not None and t["container"]: t = _first_leaf(*to.split("/", 1))
     if b is None or t is None:
         bad("parity", f"lnktree/{pid} is also expected at {to}: one of them is gone"); continue
     have = {norm(x) for x in t["leaves"]}
@@ -194,6 +203,14 @@ def _path(sec, pid):
             r = walk(p.get("pages"), d + [p["id"]])
             if r: return r
     return walk(secs.get(sec, {}).get("pages"), [])
+def _leaf_chain(sec, chain):
+    ps = secs.get(sec, {}).get("pages")
+    node = None
+    for c in chain:
+        node = next((p for p in ps or [] if p["id"] == c), None); ps = (node or {}).get("pages")
+    while node and node.get("pages"):
+        node = node["pages"][0]; chain = chain + [node["id"]]
+    return chain
 try: _c48 = json.load(open(os.path.join(app, "test/fixtures/nav-before-2048.json"), encoding="utf-8")).get("containers", [])
 except (OSError, ValueError): _c48 = []
 if len(_b48) != 47 or len(_c48) != 7: bad("parity", f"#2048 the before-list holds {len(_b48)} pages and {len(_c48)} containers, wanted 47 and 7")
@@ -205,10 +222,40 @@ for key, blk in sorted(_b48.items()):
     ns, np = resolve(sec, pid)
     chain = _path(ns, np) if np else None
     if not chain: bad("parity", f"#2048 {key} resolves to {ns}/{np}, which is not a declared page"); continue
+    chain = _leaf_chain(ns, chain)   # #2050 a page that heads a container now (DD) is compared by its first leaf
     try: nb = json.load(open(os.path.join(app, "data/ui", ns, *chain) + ".json", encoding="utf-8"))[0]
     except (OSError, ValueError, IndexError): bad("parity", f"#2048 {key} -> {ns}/{np}: no page file"); continue
     if (nb.get("kind"), nb.get("id")) != (blk.get("kind"), blk.get("id")) or not _same_url(nb.get("url"), blk.get("url")) or nb.get("area") != blk.get("area") or nb.get("items") != blk.get("items"):
         bad("parity", f"#2048 {key} -> {ns}/{np} holds another page ({nb.get('id')} {nb.get('url') or nb.get('area')}, was {blk.get('id')} {blk.get('url') or blk.get('area')})")
+# #2050 parity: the WHOLE tree before #2050 (test/fixtures/nav-before-2050.json, written once by test/nav-snapshot.py): every page resolves through
+# ui.renamed to a declared page (a page that heads a container now: its first leaf) whose file is byte-identical, with the same label and launch
+# action; every container resolves to a declared page; every section stays declared and every bar section stays on the bar
+import hashlib
+try: _n50 = json.load(open(os.path.join(app, "test/fixtures/nav-before-2050.json"), encoding="utf-8"))
+except (OSError, ValueError): _n50 = {}; bad("parity", "test/fixtures/nav-before-2050.json is missing")
+if len(_n50.get("pages", {})) != 165 or len(_n50.get("containers", [])) != 12: bad("parity", f"#2050 the before-tree holds {len(_n50.get('pages', {}))} pages and {len(_n50.get('containers', []))} containers, wanted 165 and 12")
+def _node(sec, chain):
+    ps, node = secs.get(sec, {}).get("pages"), None
+    for c in chain:
+        node = next((p for p in ps or [] if p["id"] == c), None); ps = (node or {}).get("pages")
+    return node or {}
+for key in _n50.get("containers", []):
+    ns, np = resolve(*key.split("/", 1))
+    if not _path(ns, np): bad("parity", f"#2050 the container {key} resolves to {ns}/{np}, which is not declared")
+for key, b in sorted(_n50.get("pages", {}).items()):
+    ns, np = resolve(*key.split("/", 1))
+    chain = _path(ns, np) if np else None
+    if not chain: bad("parity", f"#2050 {key} resolves to {ns}/{np}, which is not a declared page"); continue
+    if _node(ns, chain).get("label") != b["label"]: bad("parity", f"#2050 {key} -> {ns}/{np}: the label {b['label']!r} became {_node(ns, chain).get('label')!r}")
+    lc = _leaf_chain(ns, chain)
+    if _node(ns, lc).get("action", None) != b.get("action", None): bad("parity", f"#2050 {key} -> {ns}/{np}: the launch action changed")
+    f = os.path.join(app, "data/ui", ns, *lc) + ".json"
+    sha = hashlib.sha1(open(f, "rb").read()).hexdigest() if os.path.exists(f) else None
+    if sha != b["sha1"]: bad("parity", f"#2050 {key} -> {ns}/{'/'.join(lc)}: the page file is {'missing' if sha is None else 'not the same content'}")
+for _s in _n50.get("sections", {}):
+    if _s not in secs: bad("parity", f"#2050 the section {_s} is gone")
+for _i in _n50.get("bottom_nav", []):
+    if _i not in ui.get("bottom_nav", []): bad("parity", f"#2050 the bar section {_i} left the bar")
 # every section's own data (Health's metric taxonomy, the Achieves migration ...) is still declared, on the section that took it over
 allextras = {x for s in now["sections"] for x in s["extras"]}
 for s in base["sections"]:
@@ -226,13 +273,15 @@ _oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc"]   # #2048 owne
 if sorted(ui.get("bottom_nav", [])) != sorted(_oldbar): bad("parity", f"the bar entries changed, not only their order: {ui.get('bottom_nav')}")
 if resolve("proj", "pj-home") != ("lnktree", "pj-home") or "pj-home" not in ids(secs.get("lnktree", {}).get("pages")): bad("parity", "#2048 page:proj/pj-home does not land on Lnktree > Projects > Home")
 _pp = [p["id"] for p in secs["pers"]["pages"]]
-_old5 = ["dms-top", "pers-profiles", "health", "astro", "dd"]
+_old5 = ["dms-top", "pers-profiles", "health", "astro"]   # #2050 owner order: DD moved to Buro > ID & DD (proven below and by the #2050 parity)
 if [i for i in _pp if i in _old5] != _old5: bad("parity", f"a prior Pers Profiles page is gone or reordered: {_pp}")
-if [i for i in _pp[:_pp.index("dd") + 1] if i not in _old5] != ["personal-hub", "social"]: bad("parity", f"the Profiles row gained something other than personal-hub + social: {_pp}")
-if _pp[:7] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"]: bad("parity", f"Profiles order is {_pp[:7]}")
+if [i for i in _pp[:_pp.index("astro") + 1 if "astro" in _pp else 6] if i not in _old5] != ["personal-hub", "social"]: bad("parity", f"the Profiles row gained something other than personal-hub + social: {_pp}")
+if _pp[:6] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro"]: bad("parity", f"Profiles order is {_pp[:6]}")
 _grp = [g for g in secs["pers"]["groups"] if g["id"] == "profiles"][0]["pages"]
-if _grp != [i for i in _pp[:7] if i != "dms-top"]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
-if [p["label"] for p in secs["pers"]["pages"][:7]] != ["Personal", "DMs", "Media", "Social", "Health", "Astro", "DD"]: bad("parity", "Profiles labels are not Personal | DMs | Media | Social | Health | Astro | DD")
+if _grp != [i for i in _pp[:6] if i != "dms-top"]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
+if [p["label"] for p in secs["pers"]["pages"][:6]] != ["Personal", "DMs", "Media", "Social", "Health", "Astro"]: bad("parity", "Profiles labels are not Personal | DMs | Media | Social | Health | Astro")
+_dd = resolve("pers", "dd")
+if "dd" in _pp or _leaf_chain(_dd[0], _path(*_dd) or [])[-1:] != ["dd-shareholder"]: bad("parity", f"#2050 page:pers/dd does not land on the DD dossier (dd-shareholder): it resolves to {_dd}")
 _hub = json.load(open(os.path.join(app, "data/ui/pers/personal-hub.json"), encoding="utf-8"))
 # #2020 the hub is the embedded portfolio page now; the four pages its tiles opened are entries of that page (the snapshot), with the same targets
 _pf = [e["target"] for e in json.load(open(os.path.join(app, "data/web/personal-portfolio.json"), encoding="utf-8"))["entries"]]
@@ -379,7 +428,12 @@ BJ="import json;d=json.load(open('build.json'));U=d['ui'];S={s['id']:s for s in 
 W_="json.dump(d,open('build.json','w'),indent=1)"
 # parity: a field, a page, a block, a value, a tile target, section data
 mutant parity "a field is dropped from a moved Leaf.y page" "$J \"import json;f='data/ui/prof/leafy.json';d=json.load(open(f));d[0].pop('url');json.dump(d,open(f,'w'))\""
-mutant parity "a page's content is emptied (DD)" "echo '[]' > data/ui/pers/dd.json"
+mutant parity "a page's content is emptied (DD)" "echo '[]' > \"\$(find data/ui -name dd-shareholder.json | head -1)\""
+mutant parity "the moved DD loses its alias (#2050)" "$J \"$BJ;U['renamed']['pages'].pop('pers/dd');$W_\""
+mutant parity "Pay Cards is dropped (#2050)" "$J \"$BJ;[s.__setitem__('pages',[p for p in s['pages'] if p['id']!='paycards']) or [g['pages'].remove('paycards') for g in s.get('groups',[]) if 'paycards' in g['pages']] for s in U['sections'] if 'paycards' in [p['id'] for p in s['pages']]];$W_\""
+mutant parity "Personal DD is relabelled (#2050)" "$J \"$BJ;F=lambda ps:[F(p.get('pages',[])) or (p.__setitem__('label','PDD') if p['id']=='personal-dd' else None) for p in ps];[F(s['pages']) for s in U['sections']];$W_\""
+mutant parity "the Pay Cards file is changed (#2050)" "sed -i 's/Pay cards/Paycards/' \"\$(find data/ui -name paycards.json | head -1)\""
+mutant tree "DD is back in Pers (#2050)" "$J \"$BJ;S['pers']['pages'].insert(6,{'id':'dd','label':'DD','icon':'ic_nav_buro'});S['pers']['groups'][0]['pages'].append('dd');$W_\""
 mutant parity "a ledger field is dropped from a moved Personal Archives tab" "$J \"import json;f='data/ui/pers/by40.json';d=json.load(open(f));l=d[0]['ledgers'][0];l['fields']=l['fields'][1:];json.dump(d,open(f,'w'))\""
 mutant renamed "a removed Prof page id (work) no longer resolves to Profiles (#1937)" "$J \"$BJ;U['renamed']['pages'].pop('prof/work');$W_\""
 mutant parity "an old experiences id (cv) resolves elsewhere than Profiles (#1937)" "$J \"$BJ;U['renamed']['pages']['experiences/cv']='pers/geo';$W_\""

@@ -67,6 +67,14 @@ def leaves(ps, d):
     for p in ps:
         if p.get("pages"): yield from leaves(p["pages"], d + "/" + p["id"])
         else: yield p["id"], d + "/" + p["id"]
+def heads(ps, d):
+    """#2050 a container resolves to its first leaf (Buro > ID & DD > DD holds the former Pers > DD as its first page)."""
+    for p in ps:
+        if p.get("pages"):
+            q = p
+            while q.get("pages"): q = q["pages"][0]
+            yield p["id"], d + "/" + p["id"] + dict(leaves(p["pages"], ""))[q["id"]]
+            yield from heads(p["pages"], d + "/" + p["id"])
 try: base = J("test/fixtures/nav-pages-2035.json")
 except (OSError, ValueError): base = {}; E("K5", "test/fixtures/nav-pages-2035.json is missing")
 for sec, ids in base.items():
@@ -77,7 +85,7 @@ for sec, ids in base.items():
             # #2048 a page of a Lnktree row removed by owner order lives on in its own section: its old id must resolve there, to a page with a file
             to = b["ui"].get("renamed", {}).get("pages", {}).get("%s/%s" % (sec, i), "")
             ts, tp = (to.split("/", 1) + [""])[:2]
-            tl = dict(leaves(secs.get(ts, {}).get("pages", []), ts)) if to else {}
+            tl = {**dict(leaves(secs.get(ts, {}).get("pages", []), ts)), **dict(heads(secs.get(ts, {}).get("pages", []), ts))} if to else {}
             if tp not in tl: E("K5", "%s/%s was a page before #2035 and is gone (no ui.renamed alias to a live page)" % (sec, i))
             elif not os.path.isfile(os.path.join(app, "data/ui", tl[tp] + ".json")): E("K5", "%s/%s resolves to %s, which has no page file" % (sec, i, to))
         elif secs[sec]["id"] != "tasks" and not os.path.isfile(os.path.join(app, "data/ui", now[i] + ".json")): E("K5", "%s/%s lost its page file" % (sec, i))
@@ -133,6 +141,7 @@ mut "an older Prof page is dropped (Stark.x)" K5 "${BJ}S['prof']['pages']=[x for
 mut "an older Lnktree page is dropped (the Lnktree site)" K5 "${BJ}S['lnktree']['pages']=[x for x in S['lnktree']['pages'] if x['id']!='lt-lnktree-site'];$WB"
 mut "a removed Lnktree page loses its alias (Astro, #2048)" K5 "${BJ}d['ui']['renamed']['pages'].pop('lnktree/lt-astro');$WB"
 mut "a removed Lnktree page aliases to a page that is gone (#2048)" K5 "${BJ}d['ui']['renamed']['pages']['lnktree/lt-astro']='pers/astro-gone';$WB"
+mut "the moved DD aliases to a container that is gone (#2050)" K5 "${BJ}d['ui']['renamed']['pages']['pers/dd']='buro/dd-gone';$WB"
 mut "the qr_links block is not drawn" K6 "$(printf "$KT" StackScreen.kt)s=s.replace('QrLinksBlock(o)','Unit')$WS"
 mut "the embedded page no longer asks ExternalLinks" K6 "$(printf "$KT" WebPage.kt)s=s.replace('ExternalLinks.override(view, request?.url?.toString()) { noApp = it }','false')$WS"
 mut "the Back control is gone" K6 "$(printf "$KT" WebPage.kt)s=s.replace('WebBackButton(goHome','Unit; listOf(goHome')$WS"
