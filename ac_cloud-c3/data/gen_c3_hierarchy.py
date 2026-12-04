@@ -81,6 +81,10 @@ def build():
                 raise SystemExit(f"scoped base {leaf['same_as']} has no map entry")
             continue
         if path not in nodes:
+            # #2047 a GENERATED section (Projects: data/gen_projects_nav.py) declares its route-owning nodes only; the rest own none
+            if sec in mp.get("generated_sections", []):
+                leaf["api"], leaf["mcp"] = [], []
+                continue
             raise SystemExit(f"tree node {path} has no entry in c3_hierarchy_map.json")
         leaf["api"], leaf["mcp"] = nodes[path]["api"], nodes[path]["mcp"]
         want[path] = 1

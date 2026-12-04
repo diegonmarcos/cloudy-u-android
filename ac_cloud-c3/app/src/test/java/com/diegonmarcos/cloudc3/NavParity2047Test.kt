@@ -38,7 +38,7 @@ class NavParity2047Test {
     private val aliases by lazy { Declarations.parseAliases(ui["aliases"]!!.toString()) }
 
     /** The owner-named renames of #2047 (id -> new label). Nothing else may change a label. */
-    private val RENAMED = mapOf("ops" to "Obsv", "net" to "Topo", "obs" to "Logs")
+    private val RENAMED = mapOf("ops" to "Obsv", "net" to "Topo", "obs" to "Logs", "services" to "Projects", "mail" to "Mail-Topo")
 
     private data class Old(val section: String, val id: String, val label: String)
     private val old by lazy {
@@ -107,7 +107,7 @@ class NavParity2047Test {
     @Test
     fun `#2047 Obsv gains Analytics with Matomo and Umami after Health and Logs`() {
         val ops = nav.section("ops")!!
-        assertEquals(listOf("ops_health", "obs", "analytics"), ops.pages.map { it.id }.filter { it != "mail" })
+        assertEquals(listOf("ops_health", "obs", "analytics"), ops.pages.map { it.id })
         val an = ops.pages.first { it.id == "analytics" }
         assertEquals("Analytics", an.label)
         assertEquals(listOf("analytics_matomo", "analytics_umami"), an.pages.map { it.id })

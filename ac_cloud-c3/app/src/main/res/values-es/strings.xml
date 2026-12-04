@@ -26,4 +26,35 @@
     <string name="analytics_rows_note">Desgloses: %1$d visitas, %2$s</string>
     <string name="analytics_none">ninguno en este periodo</string>
     <string name="analytics_not_served">la ruta declarada no lo sirve: %1$s</string>
+    <!-- #2047 Projects: README viewer and Docs -->
+    <string name="readme_none">No hay README declarado para %1$s (Cloud Me ac_cloud-me/data/ui/proj no le asigna ningún repositorio de GitHub).</string>
+    <string name="readme_view_gh">Página GH</string>
+    <string name="readme_view_md">README.md</string>
+    <string name="readme_view_html">README.html</string>
+    <string name="readme_view_canvas">README.canvas</string>
+    <string name="readme_view_site">Sitio</string>
+    <string name="readme_loading">Leyendo %1$s…</string>
+    <string name="readme_failed">No se pudo mostrar %1$s</string>
+    <string name="readme_bad_canvas">No es un JSON Canvas: %1$s</string>
+    <string name="readme_detail_url">URL: %1$s</string>
+    <string name="readme_detail_status">Estado HTTP: %1$d</string>
+    <string name="readme_detail_error">Error: %1$s</string>
+    <string name="readme_retry">Reintentar</string>
+    <string name="readme_canvas_fit">Ajustar</string>
+    <string name="readme_canvas_open">Abrir</string>
+    <string name="readme_canvas_close">Cerrar</string>
+    <string name="readme_canvas_file">Archivo</string>
+    <string name="readme_canvas_link">Enlace</string>
+    <string name="readme_canvas_group">Grupo</string>
+    <string name="readme_canvas_empty">Este canvas no tiene nodos.</string>
+    <string name="projects_services_count">%1$d servicios</string>
+    <string name="projects_service_decl">Servicio %1$s: declaración</string>
+    <string name="projects_service_containers">Contenedores (%1$d), todos los campos declarados</string>
+    <string name="projects_not_declared">no está en data/containers_declared.json</string>
+    <string name="projects_decl">Proyecto %1$s: declaración</string>
+    <string name="projects_no_services">Este proyecto no declara ningún servicio: ninguno de sus contenedores está en la declaración de la flota.</string>
+    <string name="projects_readme_entry">Entrada README (Cloud Me > Proj)</string>
+    <string name="projects_repos">Repositorios (%1$d)</string>
+    <string name="projects_services">Servicios (%1$d)</string>
+    <string name="projects_containers">Contenedores (%1$d)</string>
 </resources>

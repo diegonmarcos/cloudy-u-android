@@ -40,8 +40,9 @@ class OrchOpsReorgTest {
         "ops/net_network" to "network/net_network", "ops/net_security" to "network/net_security", "ops/net_wgmesh" to "network/net_wgmesh",
         "ops/vpn" to "network/vpn", "ops/vpn_tiers" to "network/vpn_tiers", "ops/vpn_health" to "network/vpn_health", "ops/vpn_peers" to "network/vpn_peers",
         "ops/vpn_probes" to "network/vpn_probes", "ops/vpn_keys" to "network/vpn_keys",
-        "ops/mail" to "ops/mail", "ops/mail_tables" to "ops/mail_tables", "ops/mail_topology_inbound" to "ops/mail_topology_inbound",
-        "ops/mail_topology_outbound" to "ops/mail_topology_outbound", "ops/mail_map" to "ops/mail_tables",
+        // #2047 Ops > Mail is Mail-Topo under Projects > Unix > Cloudy > Services > Mail (same ids)
+        "ops/mail" to "projects/mail", "ops/mail_tables" to "projects/mail_tables", "ops/mail_topology_inbound" to "projects/mail_topology_inbound",
+        "ops/mail_topology_outbound" to "projects/mail_topology_outbound", "ops/mail_map" to "projects/mail_tables",
         "ops/orch" to "orch", "ops/orch_flow" to "orch/orch_home",
         // #1954 what is deployed (the Service and Declared pages) is in the Containers Table; the Release page is the Graph of the one GH Releases page
         "ops/orch_service" to "containers/all_table",
@@ -79,14 +80,14 @@ class OrchOpsReorgTest {
             "net_dns" to Target("network", "net_dns"), "vpn" to Target("network", "vpn"), "vpn_keys" to Target("network", "vpn_keys"), "vpn_tiers" to Target("network", "vpn_tiers"), "service" to Target("containers", "all_table"), "infrastructure" to Target("containers", "all_table"), "orch_infrastructure" to Target("containers", "all_table"),
             "orchestration" to Target("containers", "all_table"), "release" to Target("orch", "orch_gh_releases"), "agents" to Target("orch", "orch_agents"),
             "orch_service" to Target("containers", "all_table"), "orch_orchestration" to Target("containers", "all_table"), "orch_release" to Target("orch", "orch_gh_releases"),
-            "network" to Target("network"), "observ" to Target("ops"), "mail_map" to Target("ops", "mail_tables"),
+            "network" to Target("network"), "observ" to Target("ops"), "mail_map" to Target("projects", "mail_tables"), "mail" to Target("projects", "mail"), "mail_tables" to Target("projects", "mail_tables"), "services" to Target("projects"),
         )
         moved.forEach { (old, to) -> assertEquals(old, to, C3Nav.resolve(nav, aliases, old)) }
     }
 
     @Test
     fun `Orch is the second bottom tab with the orchestration pages, Dagu, the release table and the GHCR table`() {
-        assertEquals(listOf("infra", "network", "services", "home", "containers", "orch", "ops"), nav.bottomNav)
+        assertEquals(listOf("infra", "network", "projects", "home", "containers", "orch", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
         assertEquals(
             listOf("orch_home", "orch_workflows", "orch_deploys", "orch_gh_releases", "orch_ghcr", "orch_dagu", "orch_agents"),

@@ -87,7 +87,8 @@ class NavParityTest {
 
     @Test
     fun `every Services page shows rows, Others takes the unclaimed public services, and Network is a link to a declared page`() {
-        val svc = nav.section("services")!!
+        // #2047 the Services tab is Projects > Unix > Cloudy > Services, same ids
+        val svc = nav.section("projects")!!.allPages().first { it.id == "prj-unix-cloudy_services" }
         svc.pages.filter { it.id != "svc_network" }.forEach { assertTrue("${it.id} names no container that exists", names(it.id).any { n -> n in all || pub.any { p -> p.first == n } }) }
         val claimed = listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_dns", "svc_c3").flatMap { names(it) }.toSet()
         assertEquals(pub.map { it.first }.filter { it !in claimed }.toSet(), names("svc_others").intersect(pub.map { it.first }.toSet()))
@@ -99,8 +100,8 @@ class NavParityTest {
 
     @Test
     fun `the new bar holds the seven sections and the old five are all still sections`() {
-        assertEquals(listOf("infra", "network", "services", "home", "containers", "orch", "ops"), nav.bottomNav)
-        listOf("infra", "orch", "home", "containers", "ops", "configs").forEach { assertTrue("$it was dropped", nav.section(it) != null) }
+        assertEquals(listOf("infra", "network", "projects", "home", "containers", "orch", "ops"), nav.bottomNav)
+        listOf("infra", "orch", "home", "containers", "ops", "configs", "projects").forEach { assertTrue("$it was dropped", nav.section(it) != null) }
         assertEquals(emptyList<String>(), nav.problems())
         assertEquals(emptyList<String>(), nav.iconProblems())
     }

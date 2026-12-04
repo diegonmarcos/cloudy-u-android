@@ -67,7 +67,14 @@ def b64 = { obj -> groovy.json.JsonOutput.toJson(obj).bytes.encodeBase64().toStr
 // ONE bake per declared list. Declarations.kt is the only decoder; no screen reads
 // a BuildConfig blob. #868 ui.bottom_nav + ui.sections + ui.default_section are THE nav declaration
 // (libs:bottomnav's NavDecl reads all three).
-def uiSectionsB64      = b64(buildJson.ui.sections       ?: [])
+// #2047 chunked like ROUTES_B64: the Projects tab's generated page tree (data/gen_projects_nav.py) took the sections past the 65,535-byte
+// limit of one class-file string constant. Declarations joins the chunks before NavDecl reads them.
+def chunkStr = { String all ->
+    def parts = []
+    for (int i = 0; i < all.length(); i += 30000) parts << all.substring(i, Math.min(all.length(), i + 30000))
+    return "{" + parts.collect { "\"${it}\"" }.join(",") + "}"
+}
+def uiSectionsB64Array = chunkStr(b64(buildJson.ui.sections ?: []))
 def uiBottomNav        = (buildJson.ui.bottom_nav        ?: []).join(',')
 def uiDefaultSection   = (buildJson.ui.default_section   ?: '').toString()
 def uiIconDefault      = (buildJson.ui.icon_default      ?: 'stack').toString()
@@ -246,7 +253,7 @@ android {
         buildConfigField "String", "BUILD_TIMESTAMP", "\"${buildTimestamp}\""
         buildConfigField "String", "LOG_SINK_URL",    "\"${logSinkUrl}\""
         buildConfigField "String", "LOG_SINK_STREAM", "\"${logSinkStream}\""
-        buildConfigField "String", "UI_SECTIONS_B64",       "\"${uiSectionsB64}\""
+        buildConfigField "String[]", "UI_SECTIONS_B64",     uiSectionsB64Array
         buildConfigField "String", "UI_BOTTOM_NAV",         "\"${uiBottomNav}\""
         buildConfigField "String", "UI_DEFAULT_SECTION",    "\"${uiDefaultSection}\""
         buildConfigField "String", "UI_ICON_DEFAULT",       "\"${uiIconDefault}\""
@@ -351,6 +358,9 @@ dependencies {
     // store of the Authelia bearer the feed cards' Re-run buttons and the container sheet's
     // actions send — shared BY REFERENCE, same as every module above.
     implementation project(':libs:ops')
+    // #2047 Projects > README: the #1932 viewer's renderers (libs:json-canvas) and web views (libs:web-core), as Cloud Me links them.
+    implementation project(':libs:json-canvas')
+    implementation project(':libs:web-core')
     // 2026-10-15 owner decision: all apps must be Compose. The Agents and Catalog pages are
     // ComposeViews under the fleet's CloudKitTheme, shared BY REFERENCE like the modules above.
     implementation project(':libs:ui-kit')

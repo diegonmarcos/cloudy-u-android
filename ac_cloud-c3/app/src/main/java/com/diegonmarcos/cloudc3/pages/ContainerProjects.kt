@@ -224,9 +224,12 @@ object ContainerProjects {
     }
 
     /** The containers of [projectId] (null = every project) and of [kindId] (null = every kind) only, groups and categories kept in the document's order (empty categories dropped). */
-    fun scope(decl: Decl, c0: ContainersModel.Catalog, projectId: String?, kindId: String? = null, types: Set<String> = emptySet(), vms: Set<String> = emptySet()): ContainersModel.Catalog {
+    fun scope(decl: Decl, c0: ContainersModel.Catalog, projectId: String?, kindId: String? = null, types: Set<String> = emptySet(), vms: Set<String> = emptySet(),
+              only: Set<String>? = null): ContainersModel.Catalog {
         val c = full(decl, c0)
+        // #2047 [only]: the containers of one service (Projects > a project > Services > a service > Containers > Graphic)
         val keep = c.entries.filter {
+            (only == null || it.name in only) &&
             (projectId == null || decl.scopeMatches(it, projectId)) && (kindId == null || decl.kindsOf(it).any { k -> k.id == kindId }) &&
                 (types.isEmpty() || decl.typeOf(it) in types) && (vms.isEmpty() || it.host in vms)
         }

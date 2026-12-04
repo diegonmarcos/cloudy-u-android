@@ -377,57 +377,57 @@
     },
     {
      "tool": "obs.health.mail",
-     "tree": "c3_ops mail.tables.obs_health_mail",
-     "route": "/ops/mail/tables <- /mail/*",
-     "node": "ops/mail/tables"
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.services.svc_mail.mail.tables.obs_health_mail",
+     "route": "/projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables"
     },
     {
      "tool": "obs.health.mail_up",
-     "tree": "c3_ops mail.tables.obs_health_mail_up",
-     "route": "/ops/mail/tables <- /mail/*",
-     "node": "ops/mail/tables"
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.services.svc_mail.mail.tables.obs_health_mail_up",
+     "route": "/projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables"
     },
     {
      "tool": "obs.health.mail_profile",
-     "tree": "c3_ops mail.tables.obs_health_mail_profile",
-     "route": "/ops/mail/tables <- /mail/*",
-     "node": "ops/mail/tables"
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.services.svc_mail.mail.tables.obs_health_mail_profile",
+     "route": "/projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables"
     },
     {
      "tool": "obs.health.mail_inbound",
-     "tree": "c3_ops mail.tables.obs_health_mail_inbound",
-     "route": "/ops/mail/tables <- /mail/*",
-     "node": "ops/mail/tables"
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.services.svc_mail.mail.tables.obs_health_mail_inbound",
+     "route": "/projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables"
     },
     {
      "tool": "obs.health.mail_outbound",
-     "tree": "c3_ops mail.tables.obs_health_mail_outbound",
-     "route": "/ops/mail/tables <- /mail/*",
-     "node": "ops/mail/tables"
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.services.svc_mail.mail.tables.obs_health_mail_outbound",
+     "route": "/projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables"
     },
     {
      "tool": "devops.mail.post_hoc",
-     "tree": "c3_ops mail.tables.devops_mail_post_hoc",
-     "route": "/ops/mail/tables <- /mail/*",
-     "node": "ops/mail/tables"
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.services.svc_mail.mail.tables.devops_mail_post_hoc",
+     "route": "/projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables"
     },
     {
      "tool": "obs.health.mail_distribution",
-     "tree": "c3_ops mail.tables.obs_health_mail_distribution",
-     "route": "/ops/mail/tables <- /mail/*",
-     "node": "ops/mail/tables"
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.services.svc_mail.mail.tables.obs_health_mail_distribution",
+     "route": "/projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables"
     },
     {
      "tool": "obs.health.mail_ingest",
-     "tree": "c3_ops mail.tables.obs_health_mail_ingest",
-     "route": "/ops/mail/tables <- /mail/*",
-     "node": "ops/mail/tables"
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.services.svc_mail.mail.tables.obs_health_mail_ingest",
+     "route": "/projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables"
     },
     {
      "tool": "obs.health.mail_puller",
-     "tree": "c3_ops mail.tables.obs_health_mail_puller",
-     "route": "/ops/mail/tables <- /mail/*",
-     "node": "ops/mail/tables"
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.services.svc_mail.mail.tables.obs_health_mail_puller",
+     "route": "/projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables"
     },
     {
      "tool": "peers.mesh_health",

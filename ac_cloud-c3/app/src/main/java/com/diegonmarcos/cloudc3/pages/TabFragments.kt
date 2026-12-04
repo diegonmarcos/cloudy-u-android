@@ -175,9 +175,7 @@ class OpsFragment : PagedFragment() {
     /** A nested page `<page>_<view>`: the view is the rest of its id; the Ops pivot links open the topology views by that view id. */
     override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
         // #2047 the Network group (Mesh WG WS CF1, Routes, Security) is Network > VPN > Topo now: NetworkFragment resolves it.
-        "tables" -> MailStackFragment.newInstance("tables")
-        "topology_inbound" -> MailStackFragment.newInstance("inbound")
-        "topology_outbound" -> MailStackFragment.newInstance("outbound")
+        // #2047 Mail (Mail-Topo) moved to Projects > Unix > Cloudy > Services > Mail: ProjectsFragment resolves its three pages by kind.
         "uptime" -> OpsHealthFragment()
         "health" -> HealthDebugFragment.newInstance()
         "stack" -> C3StackFragment.newInstance(C3StackFragment.STACK_OBSERVABILITY)
@@ -224,16 +222,8 @@ class NetworkFragment : PagedFragment() {
     }
 }
 
-/**
- * SERVICES (#2012) - the Services bottom tab, two groups: User (Drive, Mail, Chat, Analytics, Others) and Infra (DNS & Caddy, C3, Network).
- * A service page is the Containers Table over the containers its nav_views declaration names; Network is a link to the Network tab.
- */
-class ServicesFragment : PagedFragment() {
-    override fun pages(): List<NavPage> = Declarations.servicesPages
-    override fun section() = Declarations.nav.section("services")
-    override fun pageFragment(pageId: String): Fragment? =
-        NavViews.link(Declarations.opsMaps, pageId).takeIf { it.isNotBlank() }?.let { LinkPageFragment.newInstance(it) } ?: navViewTable(pageId)
-}
+/* #2047 the Services tab (#2012) is the Projects tab now: ProjectsFragment (pages/ProjectsPages.kt). Its pages are Projects > Unix > Cloudy >
+ * Services, same ids, each Containers > Table the same navViewTable over the same nav_views rows; the link page is svc_network_link. */
 
 /**
  * CONFIGS — #1443 starts General | Perms | About (the fleet's shared pages of libs:ui-nav-bars), then this app's own settings.

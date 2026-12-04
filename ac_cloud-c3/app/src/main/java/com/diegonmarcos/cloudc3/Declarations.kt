@@ -64,7 +64,7 @@ object Declarations {
 
     /** THE navigation declaration (#868): ui.bottom_nav + ui.sections + ui.default_section. */
     val nav: NavDecl by lazy {
-        NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
+        NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64.joinToString(""), BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
     }
 
     /** The bar's sections, in DECLARED ORDER — the order is load-bearing, it IS the nav order. */
@@ -82,7 +82,8 @@ object Declarations {
     val configsPages: List<NavPage> get() = pages("configs")
     val opsPages: List<NavPage> get() = pages("ops")
     val networkPages: List<NavPage> get() = pages("network")
-    val servicesPages: List<NavPage> get() = pages("services")
+    /** #2047 the Projects tab (was Services): the tree data/gen_projects_nav.py generates from Cloud Me > Proj. */
+    val projectsPages: List<NavPage> get() = pages("projects")
 
     /** The Orch pages and the nested Ops pages (`<page>_<view>`) that show a topology [view]: its pivot target and label. #2047 the Network
      *  view's page (Routes) moved with Ops > Network to Network > VPN > Topo: Topo's pages are searched too. */

@@ -1,0 +1,148 @@
+package com.diegonmarcos.cloudc3
+
+import com.diegonmarcos.cloudc3.C3Nav.Target
+import com.diegonmarcos.cloudc3.pages.ProjectsNav
+import com.diegonmarcos.cloudc3.pages.ReadmeViews
+import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * #2047 Projects (was Services): its top rows are Cloud Me > Proj from the one source (ac_cloud-me/build.json, read here, never retyped),
+ * every project has README | Docs | Services, every service Docs | Containers (Table | Graphic), Cloudy's services are the former Services
+ * pages (same ids, labels, rows), Mail carries Mail-Topo (the former Ops > Mail, same ids), every page's `kind` has a body, and the README
+ * viewer follows Cloud Me's #1932 rules. Each property is proven red by a mutation.
+ */
+class ProjectsNavTest {
+
+    private fun appDir(): File {
+        var dir = File("").absoluteFile
+        while (dir.parentFile != null && !File(dir, "build.json").isFile) dir = dir.parentFile
+        return dir
+    }
+    private fun read(f: File) = Json.parseToJsonElement(f.readText())
+    private val ui by lazy { read(File(appDir(), "build.json")).jsonObject["ui"]!!.jsonObject }
+    private val me by lazy { read(File(appDir(), "../ac_cloud-me/build.json")).jsonObject["ui"]!!.jsonObject }
+    private val nav by lazy {
+        NavDecl.parse(ui["sections"]!!.toString(), ui["bottom_nav"]!!.jsonArray.joinToString(",") { it.jsonPrimitive.content }, ui["default_section"]!!.jsonPrimitive.content)
+    }
+    private val aliases by lazy { Declarations.parseAliases(ui["aliases"]!!.toString()) }
+    private val projects by lazy { nav.section("projects")!! }
+    private val index by lazy { ProjectsNav.index(ui["sections"]!!.jsonArray) }
+    private fun id(o: JsonObject) = o["id"]!!.jsonPrimitive.content
+    private fun label(o: JsonObject) = o["label"]!!.jsonPrimitive.content
+
+    /** (prefixed id, label) of the two top rows of a Proj-shaped tree. */
+    private fun rows(pages: List<JsonObject>, map: (String) -> String): List<Pair<String, String>> =
+        pages.flatMap { p -> listOf(map(id(p)) to label(p)) + (p["pages"] as? JsonArray).orEmpty().map { it.jsonObject }.map { map(id(it)) to label(it) } }
+
+    private fun cloudMeRows(): List<Pair<String, String>> {
+        val proj = me["sections"]!!.jsonArray.map { it.jsonObject }.first { id(it) == "proj" }["pages"]!!.jsonArray.map { it.jsonObject }
+        return rows(proj) { "prj-" + it.removePrefix("pj-") }
+    }
+
+    private fun c3Rows(p: List<NavPage>): List<Pair<String, String>> =
+        p.flatMap { g -> listOf(g.id to g.label) + if (g.pages.any { it.id.endsWith("_readme") }) emptyList() else g.pages.map { it.id to it.label } }
+
+    @Test
+    fun `the Projects top rows are Cloud Me Proj, read from its build json, same order, labels and emoji`() {
+        assertEquals("projects", nav.bottomNav[2])
+        assertEquals("Projects", projects.label)
+        assertEquals(cloudMeRows(), c3Rows(projects.pages))
+        assertTrue(cloudMeRows().size > 30)
+        // mutation: one project relabelled in the C3 copy -> red
+        val mutated = projects.pages.map { g -> g.copy(pages = g.pages.map { if (it.id == "prj-unix-cloudy") it.copy(label = "Cloudy") else it }) }
+        assertFalse(cloudMeRows() == c3Rows(mutated))
+    }
+
+    @Test
+    fun `every project has README, Docs and Services and every service Docs and Containers with Table and Graphic`() {
+        val leaves = projects.pages.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_readme") } }
+        assertEquals(cloudMeRows().count { it.first.count { c -> c == '-' } >= 2 }, leaves.size)
+        leaves.forEach { l ->
+            assertEquals(l.id, listOf("${l.id}_readme", "${l.id}_docs", "${l.id}_services"), l.pages.map { it.id })
+            assertEquals(listOf("README", "Docs", "Services"), l.pages.map { it.label })
+            val svc = l.pages.last().pages
+            assertTrue("${l.id} Services is empty", svc.isNotEmpty())
+            svc.filter { !it.id.endsWith("_none") }.forEach { s ->
+                assertEquals(s.id, "Docs", s.pages.first().label)
+                if (s.pages.size > 1 || ProjectsNav.str(index[s.id], "nav_view").isNotBlank()) {
+                    val c = s.pages.first { it.label == "Containers" }
+                    assertEquals(listOf("Table", "Graphic"), c.pages.map { it.label })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `Cloudy Services are the former Services pages with the same rows, and Mail carries Mail-Topo`() {
+        val svc = projects.allPages().first { it.id == "prj-unix-cloudy_services" }.pages
+        assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), svc.map { it.id })
+        assertEquals(listOf("Drive", "Mail", "Chat", "Analytics", "Others", "DNS & Caddy", "C3", "Network"), svc.map { it.label })
+        // field parity: each former page's Table is the same navViewTable over its own nav_views entry
+        svc.filter { it.id != "svc_network" }.forEach { s ->
+            assertEquals(s.id, s.id, ProjectsNav.str(index["${s.id}_containers_table"], "nav_view"))
+            assertEquals("svc_table", ProjectsNav.str(index["${s.id}_containers_table"], "kind"))
+        }
+        assertEquals("page:network/vpn", ProjectsNav.str(index["svc_network_link"], "link"))
+        val mail = svc.first { it.id == "svc_mail" }.pages.first { it.id == "mail" }
+        assertEquals("Mail-Topo", mail.label)
+        assertEquals(listOf("mail_tables", "mail_topology_inbound", "mail_topology_outbound"), mail.pages.map { it.id })
+        assertEquals(listOf("Tables", "Topology-Inbound", "Topology-Outbound"), mail.pages.map { it.label })
+        assertFalse("Mail left Obsv", nav.section("ops")!!.allPages().any { it.id.startsWith("mail") })
+    }
+
+    @Test
+    fun `old ids resolve into Projects`() {
+        assertEquals(Target("projects"), C3Nav.resolve(nav, aliases, "services"))
+        listOf("svc_drive", "svc_network", "mail", "mail_tables", "mail_topology_outbound", "mail_map").forEach { assertEquals(it, "projects", C3Nav.resolve(nav, aliases, it)?.section) }
+    }
+
+    @Test
+    fun `every generated leaf page names a kind the Projects tab has a body for`() {
+        val kinds = projects.allPages().filter { it.pages.isEmpty() }.map { it.id to ProjectsNav.str(index[it.id], "kind") }
+        kinds.forEach { (id, k) -> assertTrue("$id has kind '$k' with no body", k in ProjectsNav.KINDS) }
+        assertTrue("mutation: an unknown kind must be red", "nope" !in ProjectsNav.KINDS)
+        val src = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/ProjectsPages.kt").readText()
+        ProjectsNav.KINDS.forEach { k -> assertTrue("ProjectsFragment has no arm for $k", Regex("\"$k\"[^\\n]*->").containsMatchIn(src)) }
+    }
+
+    @Test
+    fun `each README is Cloud Me's page file entry and the viewer follows Cloud Me's RepoViews`() {
+        val leaves = projects.pages.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_readme") } }
+        var withRepo = 0
+        leaves.forEach { l ->
+            val group = projects.pages.first { g -> g.pages.contains(l) }.id.replace("prj-", "pj-")
+            val f = File(appDir(), "../ac_cloud-me/data/ui/proj/$group/${l.id.replace("prj-", "pj-")}.json")
+            val readme = ProjectsNav.obj(index["${l.id}_readme"], "readme")
+            if (f.isFile) {
+                val b = read(f).jsonArray.first().jsonObject
+                assertEquals(l.id, b["url"]?.jsonPrimitive?.content.orEmpty(), ProjectsNav.str(readme, "url"))
+                assertEquals(l.id, b["repo"]?.jsonPrimitive?.content.orEmpty(), ProjectsNav.str(readme, "repo"))
+                if (ReadmeViews.entry(ProjectsNav.str(readme, "url"), ProjectsNav.str(readme, "repo"), ProjectsNav.strs(readme, "views")) != null) withRepo++
+            }
+        }
+        assertTrue("most projects have a repo README entry ($withRepo)", withRepo >= 20)
+        val repoViews = File(appDir(), "../ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/RepoViews.kt").readText()
+        // the same tab order and the same derived raw URL as Cloud Me (#1932, #1961)
+        assertTrue(repoViews.contains("listOf(View(HTML, \"README.html\"), View(GH, null), View(CANVAS, \"README.canvas\"), View(MD, \"README.md\"), View(SITE, null))"))
+        assertEquals(listOf("html", "gh", "canvas", "md", "site"), ReadmeViews.IDS)
+        assertTrue(repoViews.contains("https://raw.githubusercontent.com/\$owner/\$repo/\$branch/\${path(file)}"))
+        val ref = ReadmeViews.parse("https://github.com/o/r/tree/main/sub/dir")!!
+        assertEquals("https://raw.githubusercontent.com/o/r/main/sub/dir/README.md", ref.rawUrl("README.md"))
+        assertNotNull(ReadmeViews.parse("https://github.com/diegonmarcos/cloudy-___"))
+        assertEquals(null, ReadmeViews.parse("https://diegonmarcos.github.io/galaxy/"))
+        assertEquals(listOf("html", "gh", "md"), ReadmeViews.declared(listOf("md", "gh", "html", "nope")))
+    }
+}

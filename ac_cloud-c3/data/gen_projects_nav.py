@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""#2047 Generate the page tree of Cloud C3's Projects tab (build.json ui.sections[id=projects].pages) from ONE source.
+
+The top two rows ARE Cloud Me > Proj: ../ac_cloud-me/build.json ui.sections[id=proj] (Home | Repos | Unix | CG | Capital | Hardtech | Wiki |
+Projects | 42 and every project leaf, same order, labels, emoji, separators), read here and never retyped; only the ids take the
+`id_prefix` so they do not collide with the Containers tab's own project page ids (pj-*). Each project's README entry is Cloud Me's own page
+file (../ac_cloud-me/data/ui/proj/<group>/<leaf>.json: url, repo, views; the #1932 viewer). Under each project the pages of
+ui.projects_nav.project_pages (README | Docs | Services); under Services one page per service: the services ui.projects_nav.declared_services
+lists for a project (Cloudy: the former Services tab, same ids), else one service per cloudy-u-containers stack (containers_declared.json `dir`)
+of the project's containers (data/container_projects.json rules); every service has ui.projects_nav.service_pages (Docs | Containers ->
+Table | Graphic), and ui.projects_nav.attach adds declared pages to a service (Mail: Mail-Topo, the former Ops > Mail).
+
+  python3 data/gen_projects_nav.py          rewrite the generated `pages` of the projects section in build.json
+  python3 data/gen_projects_nav.py --check  exit 1 when build.json differs from what the sources produce (test/test-c3-projects-2047.sh)
+
+Deterministic; no network; reads only the files named above.
+"""
+import json, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+APP = os.path.dirname(HERE)
+BUILD = os.path.join(APP, "build.json")
+BEGIN = '"pages_generated_by": "data/gen_projects_nav.py",'
+
+
+def load(p):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def project_of(cp, c):
+    """data/container_projects.json: name_overrides, then the first folder_prefix / name_prefix match, then `default`."""
+    o = (cp.get("name_overrides") or {}).get(c["name"])
+    if o:
+        return o
+    for p in cp["projects"]:
+        if any((c.get("dir") or "").startswith(f) for f in p.get("folder_prefix") or []) or any(c["name"].startswith(n) for n in p.get("name_prefix") or []):
+            return p["id"]
+    return cp["default"]
+
+
+def stack_label(d):
+    return d.split("_", 1)[1] if "_" in d else d
+
+
+def build(app=APP, me=None):
+    me = me or os.path.normpath(os.path.join(app, "..", "ac_cloud-me"))
+    bj = load(os.path.join(app, "build.json"))
+    tpl = bj["ui"]["projects_nav"]
+    src = next(s for s in load(os.path.join(me, "build.json"))["ui"]["sections"] if s["id"] == tpl["source"]["section"])
+    cp = load(os.path.join(app, "data", "container_projects.json"))
+    cd = load(os.path.join(app, "data", "containers_declared.json"))["containers"]
+    frm, to = tpl["id_prefix"]["from"], tpl["id_prefix"]["to"]
+    rid = lambda i: to + i[len(frm):] if i.startswith(frm) else to + i
+    stacks = {}
+    for c in cd:
+        stacks.setdefault(project_of(cp, c), {}).setdefault(c.get("dir") or c["name"], []).append(c["name"])
+    keep = tpl.get("keep_keys") or ["label", "icon", "separator_before", "emoji_only"]
+
+    def pages_of(spec, base, extra=None):
+        out = []
+        for q in spec:
+            pid = f"{base}_{q['id']}"
+            n = {"id": pid, "label": q["label"], "icon": q["icon"]}
+            if q.get("kind"):
+                n["kind"] = q["kind"]
+            n.update(extra or {})
+            if q.get("pages"):
+                n["pages"] = pages_of(q["pages"], pid, extra)
+            out.append(n)
+        return out
+
+    def service(proj, s):
+        n = {"id": s["id"], "label": s["label"], "icon": s.get("icon") or tpl["service_icon"], "project": proj}
+        for k in ("nav_view", "names", "link", "stack", "group", "separator_before"):
+            if k in s:
+                n[k] = s[k]
+        sel = {k: s[k] for k in ("nav_view", "names") if k in s}
+        kids = [] if s.get("link") and not s.get("nav_view") and not s.get("names") else pages_of(tpl["service_pages"], s["id"], dict(sel, project=proj))
+        if s.get("link"):
+            kids.append({"id": s["id"] + "_link", "label": tpl["link_label"], "icon": n["icon"], "kind": "link", "link": s["link"]})
+        kids += [dict(a) for a in (tpl.get("attach") or {}).get(s["id"], [])]
+        n["pages"] = kids
+        return n
+
+    def services(proj, leaf_id):
+        decl = (tpl.get("declared_services") or {}).get(proj)
+        if decl is not None:
+            return [service(proj, s) for s in decl]
+        out = []
+        for d, names in sorted((stacks.get(proj) or {}).items()):
+            sid = f"{leaf_id}_svc_{re.sub(r'[^A-Za-z0-9-]+', '-', d).strip('-').lower()}"
+            out.append(service(proj, {"id": sid, "label": stack_label(d), "names": sorted(names), "stack": d}))
+        return out
+
+    def leaf(path, p):
+        pid = rid(p["id"])
+        n = {"id": pid}
+        n.update({k: p[k] for k in keep if k in p})
+        if not path:   # a top page with no project under it: Home, Repos
+            n["kind"] = (tpl.get("top_kinds") or {}).get(p["id"], "")
+            return n
+        proj = p["id"]
+        pf = os.path.join(me, tpl["source"]["page_files"], *path, p["id"] + ".json")
+        readme = {}
+        if os.path.exists(pf):
+            b = load(pf)[0]
+            readme = {k: b[k] for k in ("url", "repo", "views", "link") if k in b}
+        n["project"] = proj
+        kids = []
+        for q in tpl["project_pages"]:
+            qid = f"{pid}_{q['id']}"
+            k = {"id": qid, "label": q["label"], "icon": q["icon"], "project": proj}
+            if q.get("kind"):
+                k["kind"] = q["kind"]
+            if q.get("kind") == "readme":
+                k["readme"] = readme
+            if q.get("pages"):
+                k["pages"] = pages_of(q["pages"], qid, {"project": proj})
+            if q.get("kind") == "services":
+                k.pop("kind")
+                svc = services(proj, pid)
+                k["pages"] = svc if svc else [{"id": qid + "_none", "label": tpl["no_services_label"], "icon": q["icon"], "kind": "no_services", "project": proj}]
+            kids.append(k)
+        n["pages"] = kids
+        return n
+
+    def node(path, p):
+        if p.get("pages"):
+            g = {"id": rid(p["id"])}
+            g.update({k: p[k] for k in keep if k in p})
+            g["pages"] = [leaf(path + [p["id"]], q) if not q.get("pages") else node(path + [p["id"]], q) for q in p["pages"]]
+            return g
+        return leaf(path, p)
+
+    return [node([], p) for p in src["pages"]]
+
+
+def emit(nodes, ind):
+    """One node per line, children nested, so a diff of the generated tree reads page by page."""
+    out = []
+    for i, n in enumerate(nodes):
+        tail = "," if i < len(nodes) - 1 else ""
+        flat = {k: v for k, v in n.items() if k != "pages"}
+        head = json.dumps(flat, ensure_ascii=False)
+        if n.get("pages"):
+            out.append(" " * ind + head[:-1] + ', "pages": [')
+            out += emit(n["pages"], ind + 2)
+            out.append(" " * ind + "]}" + tail)
+        else:
+            out.append(" " * ind + head + tail)
+    return out
+
+
+def render(text, pages):
+    """Replace the generated `pages` of the projects section (the array after BEGIN) in build.json's text."""
+    i = text.index(BEGIN)
+    j = text.index('"pages": [', i)
+    line_start = text.rfind("\n", 0, j) + 1
+    ind = j - line_start
+    # the generated array ends at the first line that is exactly `<ind spaces>]` after j
+    end = text.index("\n" + " " * ind + "]", j)
+    body = "\n".join(emit(pages, ind + 2))
+    return text[:j] + '"pages": [\n' + body + text[end:]
+
+
+def main():
+    pages = build()
+    text = open(BUILD, encoding="utf-8").read()
+    new = render(text, pages)
+    json.loads(new)
+    if "--check" in sys.argv:
+        if new != text:
+            print("build.json ui.sections[projects].pages is stale against ac_cloud-me/build.json ui.sections[proj] / the C3 declarations: run python3 data/gen_projects_nav.py")
+            sys.exit(1)
+        print("projects nav: current (%d top pages)" % len(pages))
+        return
+    open(BUILD, "w", encoding="utf-8").write(new)
+    print("wrote build.json ui.sections[projects].pages (%d top pages)" % len(pages))
+
+
+if __name__ == "__main__":
+    main()

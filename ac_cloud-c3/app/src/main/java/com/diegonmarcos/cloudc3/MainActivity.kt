@@ -39,7 +39,7 @@ import com.diegonmarcos.cloudc3.pages.InfraFragment
 import com.diegonmarcos.cloudc3.pages.OrchFragment
 import com.diegonmarcos.cloudc3.pages.NetworkFragment
 import com.diegonmarcos.cloudc3.pages.OpsFragment
-import com.diegonmarcos.cloudc3.pages.ServicesFragment
+import com.diegonmarcos.cloudc3.pages.ProjectsFragment
 import com.diegonmarcos.cloudc3.pages.PagedFragment
 import com.diegonmarcos.cloudc3.pages.c3KitPalette
 import com.diegonmarcos.superapp.ai.AiFleetChatPanel
@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity(),
         val fragment = when (tabId) {
             "infra" -> InfraFragment()
             "network" -> NetworkFragment()
-            "services" -> ServicesFragment()
+            "projects" -> ProjectsFragment()
             "containers" -> ContainersFragment()
             "orch" -> OrchFragment()
             "home" -> HomeFragment()

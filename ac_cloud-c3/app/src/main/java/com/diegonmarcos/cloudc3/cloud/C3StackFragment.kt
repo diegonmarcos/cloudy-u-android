@@ -130,6 +130,9 @@ class C3StackFragment : KitComposeFragment() {
     /** The Containers sub-page's project id (null = unscoped); an id the project declaration does not know is All. */
     private val projectId: String? get() = arguments?.getString(ARG_PROJECT)
 
+    /** #2047 the container names of one service (null = the whole scope): Projects > a service > Containers > Graphic. */
+    private val only: Set<String>? get() = arguments?.getStringArrayList(ARG_ONLY)?.toSet()
+
     /** In-page `anchor:` links for this stack. Generic — the registry is fed
      *  from the panels' own declarations. */
     private val anchors = StackAnchors()
@@ -188,7 +191,7 @@ class C3StackFragment : KitComposeFragment() {
         }
         stackPanels = panels
         val scoped = projectId?.let { id -> Declarations.containerProjects.project(id) }
-        if (scoped != null && Stacks.cloudServices(scoped.id).groups.all { g -> g.subgroups.all { it.containers.isEmpty() } }) {
+        if (scoped != null && Stacks.cloudServices(scoped.id, only = only).groups.all { g -> g.subgroups.all { it.containers.isEmpty() } }) {
             Text("No container is declared for ${scoped.label}", color = p.textSecondary,
                 style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
             return
@@ -264,7 +267,7 @@ class C3StackFragment : KitComposeFragment() {
         return remember(ContainersSource.version, projectId, types, vms, panels) {
             val cards = if (stackId == STACK_TOPOLOGY) {
                 // #1953 the Topology body is the declared plan: per band a heading (or its one empty line), per non-empty section one card
-                val plan = Stacks.topology(projectId, types, vms).first
+                val plan = Stacks.topology(projectId, types, vms, only).first
                 val label = Declarations.containerProjects.scopeLabel(projectId)
                 plan.bands.flatMap { b ->
                     val head = Stacks.StackPanel("topo_band", b.label, anchor = "topo-band-${b.id}", dashSection = b.id)
@@ -274,7 +277,7 @@ class C3StackFragment : KitComposeFragment() {
                     }
                 }
             } else {
-                val dash = Stacks.cloudServices(projectId, null, types, vms)
+                val dash = Stacks.cloudServices(projectId, null, types, vms, only)
                 dash.groups.filter { g -> g.subgroups.any { it.containers.isNotEmpty() } }
                     .map { g -> panels[first].copy(title = g.label, anchor = "containers-${g.id}", anchors = emptyList(), dashGroupIds = listOf(g.id)) }
             }
@@ -291,7 +294,7 @@ class C3StackFragment : KitComposeFragment() {
         if (stackId != STACK_TOPOLOGY) return null
         val types = ContainerFilter.types
         val vms = ContainerFilter.vms
-        return remember(ContainersSource.version, projectId, types, vms) { Stacks.topology(projectId, types, vms).first }
+        return remember(ContainersSource.version, projectId, types, vms) { Stacks.topology(projectId, types, vms, only).first }
     }
 
     /** kind=section_title — a plain heading between cards (NOT a card). */
@@ -1244,7 +1247,7 @@ class C3StackFragment : KitComposeFragment() {
     private suspend fun pingAll(panel: Stacks.StackPanel) {
         if (panel.dashSection.isNotBlank()) {
             // #1953 a section card pings its own entities only
-            val (plan, byName) = Stacks.topology(projectId)
+            val (plan, byName) = Stacks.topology(projectId, only = only)
             val names = plan.section(panel.dashSection)?.parts.orEmpty().flatMap { p -> p.subs.flatMap { it.names } }
             return pingTargets(containerTiles(Stacks.CloudSub("", "", names.mapNotNull { byName[it] })).mapNotNull { it.ping }.distinct())
         }
@@ -1284,7 +1287,7 @@ class C3StackFragment : KitComposeFragment() {
         val lightIds = ContainerFilter.lights
         if (panel.dashSection.isNotBlank()) {
             // #1953 one Topology section: its Public / Private parts and `<group> · <category>` sub-headers, the same tiles, lights and tap
-            val (plan, byName) = remember(ContainersSource.version, projectId, types, vms) { Stacks.topology(projectId, types, vms) }
+            val (plan, byName) = remember(ContainersSource.version, projectId, types, vms) { Stacks.topology(projectId, types, vms, only) }
             val section = plan.section(panel.dashSection) ?: return
             val cols = Stacks.tileColumns()
             TopologySectionBody(section) { names ->
@@ -1296,7 +1299,7 @@ class C3StackFragment : KitComposeFragment() {
             }
             return
         }
-        val dash = remember(ContainersSource.version, projectId, types, vms) { Stacks.cloudServices(projectId, null, types, vms) }
+        val dash = remember(ContainersSource.version, projectId, types, vms) { Stacks.cloudServices(projectId, null, types, vms, only) }
         val cols = Stacks.tileColumns()
         val wanted = panel.dashGroupIds.ifEmpty { dash.groups.map { it.id } }
         val groups = dash.groups.filter { it.id in wanted }
@@ -1480,6 +1483,7 @@ class C3StackFragment : KitComposeFragment() {
     companion object {
         private const val ARG_STACK = "stack"
         private const val ARG_PROJECT = "project"
+        private const val ARG_ONLY = "only"
         const val STACK_TOPOLOGY = "stack_topology"
         const val STACK_OBSERVABILITY = "stack_observability"
 
@@ -1508,9 +1512,12 @@ class C3StackFragment : KitComposeFragment() {
          *  polled, so that is the largest set a successful poll is entitled to prune. */
         private fun ntfyNs(topic: String) = "ntfy:$topic:"
 
-        fun newInstance(stackId: String, project: String? = null): C3StackFragment =
+        fun newInstance(stackId: String, project: String? = null, only: Set<String>? = null): C3StackFragment =
             C3StackFragment().apply {
-                arguments = Bundle().apply { putString(ARG_STACK, stackId); project?.let { putString(ARG_PROJECT, it) } }
+                arguments = Bundle().apply {
+                    putString(ARG_STACK, stackId); project?.let { putString(ARG_PROJECT, it) }
+                    only?.let { putStringArrayList(ARG_ONLY, ArrayList(it.sorted())) }
+                }
             }
     }
 }

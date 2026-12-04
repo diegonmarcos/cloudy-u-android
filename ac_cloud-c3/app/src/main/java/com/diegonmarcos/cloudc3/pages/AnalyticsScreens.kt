@@ -114,106 +114,8 @@ class AnalyticsFragment : KitComposeFragment() {
             if (site.isBlank()) report?.site?.takeIf { it.isNotBlank() }?.let { site = it }
             loading = false
         }
-        fun mono(size: Float, c: Color, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, color = c, fontWeight = w)
-        @Composable
-        fun chip(label: String, on: Boolean, tag: String, onClick: () -> Unit) = Text(label, style = mono(11f, if (on) p.tileInk else p.textPrimary),
-            modifier = Modifier.padding(end = 4.dp).background(if (on) p.textPrimary else Color.Transparent, RoundedCornerShape(4.dp))
-                .border(1.dp, p.hairline, RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(6.dp, 3.dp).testTag(tag))
-        @Composable
-        fun head(t: String) = Text(t, color = p.accent, fontSize = KitStoreRow.meta, modifier = Modifier.padding(start = KitStoreRow.padH, top = KitStoreRow.gap, bottom = KitStoreRow.tight))
-        @Composable
-        fun why(t: String) = Text(stringResource(R.string.analytics_not_read, t), style = mono(11f, p.textSecondary), modifier = Modifier.padding(horizontal = KitStoreRow.padH))
-        @Composable
-        fun cells(vararg c: Pair<String, Float>, bold: Boolean = false) = Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = 1.dp)) {
-            c.forEach { (t, w) -> Text(t, style = mono(11f, p.textPrimary, if (bold) FontWeight.Bold else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(w)) }
-        }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(AnalyticsTags.PAGE)) {
-            val r = report
-            Text(
-                if (endpoints.isEmpty()) stringResource(R.string.analytics_no_route, decl.routeContainer)
-                else stringResource(R.string.analytics_route, src.label, endpoints.joinToString("  then  ") { "${it.via} ${it.url}" + if (it.bearer) " (bearer)" else "" }, r?.via?.ifBlank { "-" } ?: "-"),
-                style = mono(11f, p.textSecondary), modifier = Modifier.padding(KitStoreRow.padH, 4.dp).testTag(AnalyticsTags.ROUTE),
-            )
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
-                decl.ranges.forEach { rg -> chip(rg.label, range == rg.id, AnalyticsTags.range(rg.id)) { range = rg.id } }
-            }
-            if (range == "custom") Row(Modifier.padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
-                listOf(stringResource(R.string.analytics_from) to fromText, stringResource(R.string.analytics_to) to toText).forEachIndexed { i, (lab, v) ->
-                    Text("$lab ", style = mono(11f, p.textSecondary), modifier = Modifier.padding(top = 6.dp))
-                    BasicTextField(v, { if (i == 0) fromText = it else toText = it }, singleLine = true, textStyle = mono(12f, p.textPrimary), cursorBrush = SolidColor(p.accent),
-                        modifier = Modifier.width(110.dp).padding(end = 8.dp).border(1.dp, p.hairline, RoundedCornerShape(4.dp)).padding(6.dp))
-                }
-            }
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
-                chip(stringResource(R.string.analytics_compare), compare, AnalyticsTags.COMPARE) { compare = !compare }
-                chip(stringResource(R.string.analytics_refresh), false, AnalyticsTags.REFRESH) { refresh++ }
-            }
-            Text(
-                if (window == null) stringResource(R.string.analytics_bad_window) else stringResource(R.string.analytics_window, window.toString(), if (compare) window.previous().toString() else "-") +
-                    if (loading) "  " + stringResource(R.string.analytics_loading) else "",
-                style = mono(11f, p.textSecondary), modifier = Modifier.padding(horizontal = KitStoreRow.padH),
-            )
-            if (r == null) return@Column
-            if (r.sitesWhy != null) why(r.sitesWhy)
-            if (r.sites.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
-                r.sites.forEach { s -> chip(s.name, r.site == s.id, AnalyticsTags.site(s.id)) { site = s.id } }
-            }
-            if (r.tried.isNotEmpty() && r.via.isBlank()) r.tried.forEach { why(it) }
-            // every site at a glance: the first summary tool's first fields
-            Column(Modifier.testTag(AnalyticsTags.OVERVIEW)) {
-                head(stringResource(R.string.analytics_all_sites, r.overview.size))
-                val first = src.kpis.firstOrNull()?.fields.orEmpty().take(4)
-                cells(*(listOf(stringResource(R.string.analytics_site) to 2f) + first.map { it.label to 1f }).toTypedArray(), bold = true)
-                r.overview.forEach { (s, a) ->
-                    val rows = a.first
-                    if (rows == null) cells(s.name to 2f, (a.second ?: "") to 4f)
-                    else cells(*(listOf(s.name to 2f) + rows.take(4).map { Analytics.format(it.value, it.kind) to 1f }).toTypedArray())
-                }
-            }
-            r.kpis.forEach { (k, a) ->
-                Column(Modifier.testTag(AnalyticsTags.kpi(k.tool))) {
-                    head(k.title)
-                    val rows = a.first
-                    if (rows == null) why(a.second.orEmpty()) else {
-                        cells(stringResource(R.string.analytics_metric) to 2f, stringResource(R.string.analytics_value) to 1f, stringResource(R.string.analytics_previous) to 1f, stringResource(R.string.analytics_change) to 1f, bold = true)
-                        rows.forEach { kr ->
-                            cells(kr.label to 2f, Analytics.format(kr.value, kr.kind) to 1f, (if (compare) Analytics.format(kr.previous, kr.kind) else "-") to 1f,
-                                (kr.deltaPct?.takeIf { compare }?.let { "%+.1f%%".format(it) } ?: "-") to 1f)
-                        }
-                    }
-                }
-            }
-            Column(Modifier.testTag(AnalyticsTags.REALTIME)) {
-                head(stringResource(R.string.analytics_realtime, decl.realtimeMinutes))
-                r.realtime.first?.let { cells(it to 1f) } ?: why(r.realtime.second.orEmpty())
-            }
-            if (src.seriesTool.isNotBlank()) Column(Modifier.testTag(AnalyticsTags.SERIES)) {
-                head(stringResource(R.string.analytics_series))
-                val s = r.series.first
-                if (s == null) why(r.series.second.orEmpty()) else {
-                    cells(stringResource(R.string.analytics_bucket) to 2f, stringResource(R.string.analytics_pageviews) to 1f, stringResource(R.string.analytics_sessions) to 1f, bold = true)
-                    s.forEach { (b, pv, ss) -> cells(b to 2f, "%,d".format(pv) to 1f, "%,d".format(ss) to 1f) }
-                }
-            }
-            if (src.rowsNote.isNotBlank() && r.rowsCount != null) Text(stringResource(R.string.analytics_rows_note, r.rowsCount, src.rowsNote), style = mono(11f, p.textSecondary), modifier = Modifier.padding(KitStoreRow.padH, 6.dp))
-            src.breakdowns.forEach { b ->
-                val a = r.breakdowns[b.id]
-                Column(Modifier.testTag(AnalyticsTags.breakdown(b.id))) {
-                    head("${b.label} (${a?.first?.size ?: 0})")
-                    val items = a?.first
-                    if (items == null) why(a?.second ?: "-") else if (items.isEmpty()) cells(stringResource(R.string.analytics_none) to 1f) else {
-                        items.forEach { cells(it.name to 4f, "%,d".format(it.count) to 1f, "%.1f%%".format(it.share) to 1f) }
-                    }
-                }
-            }
-            src.notServed.forEach { n ->
-                Column(Modifier.testTag(AnalyticsTags.notServed(n.id))) {
-                    head(n.label)
-                    Text(stringResource(R.string.analytics_not_served, n.why), style = mono(11f, p.textSecondary), modifier = Modifier.padding(horizontal = KitStoreRow.padH))
-                }
-            }
-            Text("", modifier = Modifier.padding(bottom = 24.dp))
-        }
+        AnalyticsBody(src, decl, endpoints, report, range, compare, window, loading, fromText, toText,
+            onRange = { range = it }, onCompare = { compare = !compare }, onRefresh = { refresh++ }, onSite = { site = it }, onFrom = { fromText = it }, onTo = { toText = it })
     }
 
     companion object {
@@ -277,5 +179,115 @@ class AnalyticsFragment : KitComposeFragment() {
             }
             return AnalyticsReport(sites, sitesWhy, site, w, kpis, breakdowns, rowsCount, realtime, series, overview, via, mcp.tried.toList())
         }
+    }
+}
+
+/** The Analytics page drawn from its state (the fragment holds the state and loads; the JVM suite renders this with a fixture report). */
+@Composable
+fun AnalyticsBody(
+    src: Analytics.Source, decl: Analytics.Decl, endpoints: List<Analytics.Endpoint>, report: AnalyticsReport?, range: String, compare: Boolean,
+    window: Analytics.Window?, loading: Boolean, fromText: String, toText: String,
+    onRange: (String) -> Unit, onCompare: () -> Unit, onRefresh: () -> Unit, onSite: (String) -> Unit, onFrom: (String) -> Unit, onTo: (String) -> Unit,
+) {
+    val p = LocalKitPalette.current
+    fun mono(size: Float, c: Color, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, color = c, fontWeight = w)
+    @Composable
+    fun chip(label: String, on: Boolean, tag: String, onClick: () -> Unit) = Text(label, style = mono(11f, if (on) p.tileInk else p.textPrimary),
+        modifier = Modifier.padding(end = 4.dp).background(if (on) p.textPrimary else Color.Transparent, RoundedCornerShape(4.dp))
+            .border(1.dp, p.hairline, RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(6.dp, 3.dp).testTag(tag))
+    @Composable
+    fun head(t: String) = Text(t, color = p.accent, fontSize = KitStoreRow.meta, modifier = Modifier.padding(start = KitStoreRow.padH, top = KitStoreRow.gap, bottom = KitStoreRow.tight))
+    @Composable
+    fun why(t: String) = Text(stringResource(R.string.analytics_not_read, t), style = mono(11f, p.textSecondary), modifier = Modifier.padding(horizontal = KitStoreRow.padH))
+    @Composable
+    fun cells(vararg c: Pair<String, Float>, bold: Boolean = false) = Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = 1.dp)) {
+        c.forEach { (t, w) -> Text(t, style = mono(11f, p.textPrimary, if (bold) FontWeight.Bold else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(w)) }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(AnalyticsTags.PAGE)) {
+        val r = report
+        Text(
+            if (endpoints.isEmpty()) stringResource(R.string.analytics_no_route, decl.routeContainer)
+            else stringResource(R.string.analytics_route, src.label, endpoints.joinToString("  then  ") { "${it.via} ${it.url}" + if (it.bearer) " (bearer)" else "" }, r?.via?.ifBlank { "-" } ?: "-"),
+            style = mono(11f, p.textSecondary), modifier = Modifier.padding(KitStoreRow.padH, 4.dp).testTag(AnalyticsTags.ROUTE),
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
+            decl.ranges.forEach { rg -> chip(rg.label, range == rg.id, AnalyticsTags.range(rg.id)) { onRange(rg.id) } }
+        }
+        if (range == "custom") Row(Modifier.padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
+            listOf(stringResource(R.string.analytics_from) to fromText, stringResource(R.string.analytics_to) to toText).forEachIndexed { i, (lab, v) ->
+                Text("$lab ", style = mono(11f, p.textSecondary), modifier = Modifier.padding(top = 6.dp))
+                BasicTextField(v, { if (i == 0) onFrom(it) else onTo(it) }, singleLine = true, textStyle = mono(12f, p.textPrimary), cursorBrush = SolidColor(p.accent),
+                    modifier = Modifier.width(110.dp).padding(end = 8.dp).border(1.dp, p.hairline, RoundedCornerShape(4.dp)).padding(6.dp))
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
+            chip(stringResource(R.string.analytics_compare), compare, AnalyticsTags.COMPARE) { onCompare() }
+            chip(stringResource(R.string.analytics_refresh), false, AnalyticsTags.REFRESH) { onRefresh() }
+        }
+        Text(
+            if (window == null) stringResource(R.string.analytics_bad_window) else stringResource(R.string.analytics_window, window.toString(), if (compare) window.previous().toString() else "-") +
+                if (loading) "  " + stringResource(R.string.analytics_loading) else "",
+            style = mono(11f, p.textSecondary), modifier = Modifier.padding(horizontal = KitStoreRow.padH),
+        )
+        if (r == null) return@Column
+        if (r.sitesWhy != null) why(r.sitesWhy)
+        if (r.sites.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = 2.dp)) {
+            r.sites.forEach { s -> chip(s.name, r.site == s.id, AnalyticsTags.site(s.id)) { onSite(s.id) } }
+        }
+        if (r.tried.isNotEmpty() && r.via.isBlank()) r.tried.forEach { why(it) }
+        // every site at a glance: the first summary tool's first fields
+        Column(Modifier.testTag(AnalyticsTags.OVERVIEW)) {
+            head(stringResource(R.string.analytics_all_sites, r.overview.size))
+            val first = src.kpis.firstOrNull()?.fields.orEmpty().take(4)
+            cells(*(listOf(stringResource(R.string.analytics_site) to 2f) + first.map { it.label to 1f }).toTypedArray(), bold = true)
+            r.overview.forEach { (s, a) ->
+                val rows = a.first
+                if (rows == null) cells(s.name to 2f, (a.second ?: "") to 4f)
+                else cells(*(listOf(s.name to 2f) + rows.take(4).map { Analytics.format(it.value, it.kind) to 1f }).toTypedArray())
+            }
+        }
+        r.kpis.forEach { (k, a) ->
+            Column(Modifier.testTag(AnalyticsTags.kpi(k.tool))) {
+                head(k.title)
+                val rows = a.first
+                if (rows == null) why(a.second.orEmpty()) else {
+                    cells(stringResource(R.string.analytics_metric) to 2f, stringResource(R.string.analytics_value) to 1f, stringResource(R.string.analytics_previous) to 1f, stringResource(R.string.analytics_change) to 1f, bold = true)
+                    rows.forEach { kr ->
+                        cells(kr.label to 2f, Analytics.format(kr.value, kr.kind) to 1f, (if (compare) Analytics.format(kr.previous, kr.kind) else "-") to 1f,
+                            (kr.deltaPct?.takeIf { compare }?.let { "%+.1f%%".format(it) } ?: "-") to 1f)
+                    }
+                }
+            }
+        }
+        Column(Modifier.testTag(AnalyticsTags.REALTIME)) {
+            head(stringResource(R.string.analytics_realtime, decl.realtimeMinutes))
+            r.realtime.first?.let { cells(it to 1f) } ?: why(r.realtime.second.orEmpty())
+        }
+        if (src.seriesTool.isNotBlank()) Column(Modifier.testTag(AnalyticsTags.SERIES)) {
+            head(stringResource(R.string.analytics_series))
+            val s = r.series.first
+            if (s == null) why(r.series.second.orEmpty()) else {
+                cells(stringResource(R.string.analytics_bucket) to 2f, stringResource(R.string.analytics_pageviews) to 1f, stringResource(R.string.analytics_sessions) to 1f, bold = true)
+                s.forEach { (b, pv, ss) -> cells(b to 2f, "%,d".format(pv) to 1f, "%,d".format(ss) to 1f) }
+            }
+        }
+        if (src.rowsNote.isNotBlank() && r.rowsCount != null) Text(stringResource(R.string.analytics_rows_note, r.rowsCount, src.rowsNote), style = mono(11f, p.textSecondary), modifier = Modifier.padding(KitStoreRow.padH, 6.dp))
+        src.breakdowns.forEach { b ->
+            val a = r.breakdowns[b.id]
+            Column(Modifier.testTag(AnalyticsTags.breakdown(b.id))) {
+                head("${b.label} (${a?.first?.size ?: 0})")
+                val items = a?.first
+                if (items == null) why(a?.second ?: "-") else if (items.isEmpty()) cells(stringResource(R.string.analytics_none) to 1f) else {
+                    items.forEach { cells(it.name to 4f, "%,d".format(it.count) to 1f, "%.1f%%".format(it.share) to 1f) }
+                }
+            }
+        }
+        src.notServed.forEach { n ->
+            Column(Modifier.testTag(AnalyticsTags.notServed(n.id))) {
+                head(n.label)
+                Text(stringResource(R.string.analytics_not_served, n.why), style = mono(11f, p.textSecondary), modifier = Modifier.padding(horizontal = KitStoreRow.padH))
+            }
+        }
+        Text("", modifier = Modifier.padding(bottom = 24.dp))
     }
 }

@@ -57,7 +57,7 @@ class DeclarationsTest {
         assertEquals("every declared tab must parse; a dropped one is an invisible missing tab",
             7, tabs.size)
         assertEquals("owner order, #2012: Infra | Network | Services | Home | Containers | Orch | Ops; Configs is off the bar",
-            listOf("Infra", "Network", "Services", "Home", "Containers", "Orch", "Obsv"), tabs.map { it.label })
+            listOf("Infra", "Network", "Projects", "Home", "Containers", "Orch", "Obsv"), tabs.map { it.label })
         assertEquals("Home must be the centre item", "home", tabs[3].id)
         assertTrue("no tab may parse with a blank label or icon",
             tabs.all { it.label.isNotBlank() && it.icon.isNotBlank() })
@@ -195,12 +195,14 @@ class DeclarationsTest {
 
     @Test
     fun `the Ops tab reads Network Mail, Health Obsv with a divider before Health, and Agents moved to Orch`() {
-        assertEquals("#2047 Network is Network > VPN > Topo now", listOf("mail", "ops_health", "obs", "analytics"), pageIds("ops"))
+        assertEquals("#2047 Network is Network > VPN > Topo now", listOf("ops_health", "obs", "analytics"), pageIds("ops"))
         assertEquals("#2047 Topo opens VPN, just before Tiers", listOf("net", "vpn_tiers", "vpn_health", "vpn_peers", "vpn_probes", "vpn_keys"), nav().section("network")!!.pages.first { it.id == "vpn" }.pages.map { it.id })
         assertEquals("#2012 VPN and DNS & Caddy moved to the Network tab", listOf("vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"), pageIds("network"))
         assertEquals(listOf("net_c3"), nav().section("network")!!.pages.filter { it.separatorBefore }.map { it.id })
-        assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), pageIds("services"))
-        assertEquals(listOf(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others"), listOf("svc_dns", "svc_c3", "svc_network")), nav().section("services")!!.groups.map { g -> g.pages.map { it.id } })
+        // #2047 the Services tab is Projects > Unix > Cloudy > Services (same ids, the User | Infra boundary is the separator before DNS & Caddy)
+        val cloudy = nav().section("projects")!!.allPages().first { it.id == "prj-unix-cloudy_services" }.pages
+        assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), cloudy.map { it.id })
+        assertEquals(listOf("svc_dns"), cloudy.filter { it.separatorBefore }.map { it.id })
         assertEquals(listOf("ops_health"), nav().section("ops")!!.pages.filter { it.separatorBefore }.map { it.id })
         assertTrue("Agents is an Orch page", "orch_agents" in nav().section("orch")!!.allPages().map { it.id })
         assertTrue("Services and Tools are gone from Ops", pageIds("ops").none { it == "services" || it == "tools" })

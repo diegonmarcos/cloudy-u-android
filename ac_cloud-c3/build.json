@@ -120,7 +120,9 @@
         "libs:ops",
         "libs:ui-kit",
         "libs:ai",
-        "libs:health-core-rs"
+        "libs:health-core-rs",
+        "libs:json-canvas",
+        "libs:web-core"
       ]
     },
     "libs:core": {
@@ -187,6 +189,16 @@
       "dir": "../ab_cloud-libs-shared/libs/ui-kit",
       "type": "library"
     },
+    "libs:json-canvas": {
+      "_doc": "#2047 Projects > a project > README: the JSON Canvas 1.0 renderer and Markdown-light Cloud Me's #1932 README viewer draws README.canvas and README.md with, shared BY REFERENCE.",
+      "dir": "../ab_cloud-libs-shared/libs/json-canvas",
+      "type": "library"
+    },
+    "libs:web-core": {
+      "_doc": "#2047 Projects > a project > README: README.html (UNTRUSTED_HTML) and the GH Repo Page / Site (APP_PAGE) through THE embedded web view of the fleet (#1371), shared BY REFERENCE.",
+      "dir": "../ab_cloud-libs-shared/libs/web-core",
+      "type": "library"
+    },
     "libs:ai": {
       "_doc_dir": "The AI panel behind the top bar's AI button: the fleet's AI chat (libs:ai), the SAME shared chat Cloud Code has, over the fleet agent gateway (my-ai-api, mesh only). Shared BY REFERENCE. The gateway's mesh address is baked as BuildConfig.AI_GATEWAY_URL by libs/ai/ai-gateway.gradle, which reads it from this app's data/services_private.json.",
       "dir": "../ab_cloud-libs-shared/libs/ai",
@@ -204,7 +216,7 @@
     "bottom_nav": [
       "infra",
       "network",
-      "services",
+      "projects",
       "home",
       "containers",
       "orch",
@@ -242,7 +254,8 @@
       "sections": {
         "topology": "containers",
         "apps": "ops",
-        "observ": "ops"
+        "observ": "ops",
+        "services": "projects"
       },
       "pages": {
         "public": "containers/all_table",
@@ -260,7 +273,7 @@
         "vpn_peers": "network/vpn_peers",
         "vpn_probes": "network/vpn_probes",
         "vpn_keys": "network/vpn_keys",
-        "mail_map": "ops/mail_tables",
+        "mail_map": "projects/mail_tables", "mail": "projects/mail", "mail_tables": "projects/mail_tables", "mail_topology_inbound": "projects/mail_topology_inbound", "mail_topology_outbound": "projects/mail_topology_outbound", "mail_topo": "projects/mail",
         "release": "orch/orch_gh_releases",
         "agents": "orch/orch_agents",
         "observability": "ops/obs_stack",
@@ -279,6 +292,192 @@
         "orch_release": "orch/orch_gh_releases",
         "orch_flow": "orch/orch_home",
         "control": "infra/gadgets", "net": "network/net", "topo": "network/net", "net_wgmesh": "network/net_wgmesh", "net_network": "network/net_network", "net_security": "network/net_security"
+      }
+    },
+    "projects_nav": {
+      "_doc": "#2047 The template data/gen_projects_nav.py expands into ui.sections[projects].pages. `source`: the one shared declaration of the top rows (Cloud Me > Proj) and its page files (the README entry of each project). `id_prefix`: Cloud Me's pj-* ids become prj-* here (the Containers tab already owns the pj-* page ids). `project_pages` under every project, `service_pages` under every service, `declared_services` the services of a project when declared (Cloudy: the former Services tab, ids, labels, icons and User/Infra group kept; `nav_view` = the data/ops_maps.json nav_views entry that selects its containers, exactly as before), else one service per stack of the project's containers. `attach` adds declared pages to a service (svc_mail: Mail-Topo, the former Ops > Mail, moved whole). `kind` picks the body (ProjectsFragment).",
+      "source": {
+        "build_json": "../ac_cloud-me/build.json",
+        "section": "proj",
+        "page_files": "data/ui/proj"
+      },
+      "id_prefix": {
+        "from": "pj-",
+        "to": "prj-"
+      },
+      "keep_keys": [
+        "label",
+        "icon",
+        "separator_before",
+        "emoji_only"
+      ],
+      "top_kinds": {
+        "pj-home": "home",
+        "pj-repos": "repos"
+      },
+      "service_icon": "ic_p_c3_workflows",
+      "link_label": "Open the Network tab",
+      "no_services_label": "No service",
+      "project_pages": [
+        {
+          "id": "readme",
+          "label": "README",
+          "icon": "ic_code",
+          "kind": "readme"
+        },
+        {
+          "id": "docs",
+          "label": "Docs",
+          "icon": "info",
+          "pages": [
+            {
+              "id": "decl",
+              "label": "Declaration",
+              "icon": "info",
+              "kind": "decl"
+            },
+            {
+              "id": "topology",
+              "label": "Topology",
+              "icon": "ic_p_c3_stack",
+              "kind": "topology"
+            },
+            {
+              "id": "table",
+              "label": "Table",
+              "icon": "ic_link_tile",
+              "kind": "project_table"
+            }
+          ]
+        },
+        {
+          "id": "services",
+          "label": "Services",
+          "icon": "ic_p_c3_workflows",
+          "kind": "services"
+        }
+      ],
+      "service_pages": [
+        {
+          "id": "docs",
+          "label": "Docs",
+          "icon": "info",
+          "kind": "svc_docs"
+        },
+        {
+          "id": "containers",
+          "label": "Containers",
+          "icon": "ic_p_c3_stack",
+          "pages": [
+            {
+              "id": "table",
+              "label": "Table",
+              "icon": "ic_link_tile",
+              "kind": "svc_table"
+            },
+            {
+              "id": "graphic",
+              "label": "Graphic",
+              "icon": "ic_p_c3_stack",
+              "kind": "svc_graphic"
+            }
+          ]
+        }
+      ],
+      "declared_services": {
+        "pj-unix-cloudy": [
+          {
+            "id": "svc_drive",
+            "label": "Drive",
+            "icon": "ic_p_sol_cloud",
+            "group": "User",
+            "nav_view": "svc_drive"
+          },
+          {
+            "id": "svc_mail",
+            "label": "Mail",
+            "icon": "ic_rss",
+            "group": "User",
+            "nav_view": "svc_mail"
+          },
+          {
+            "id": "svc_chat",
+            "label": "Chat",
+            "icon": "ic_robot",
+            "group": "User",
+            "nav_view": "svc_chat"
+          },
+          {
+            "id": "svc_analytics",
+            "label": "Analytics",
+            "icon": "ic_p_c3_reports",
+            "group": "User",
+            "nav_view": "svc_analytics"
+          },
+          {
+            "id": "svc_others",
+            "label": "Others",
+            "icon": "ic_link_tile",
+            "group": "User",
+            "nav_view": "svc_others"
+          },
+          {
+            "id": "svc_dns",
+            "label": "DNS & Caddy",
+            "icon": "ic_link_tile",
+            "group": "Infra",
+            "separator_before": true,
+            "nav_view": "svc_dns"
+          },
+          {
+            "id": "svc_c3",
+            "label": "C3",
+            "icon": "ic_p_c3_stack",
+            "group": "Infra",
+            "nav_view": "svc_c3"
+          },
+          {
+            "id": "svc_network",
+            "label": "Network",
+            "icon": "ic_wg",
+            "group": "Infra",
+            "nav_view": "svc_network_containers",
+            "link": "page:network/vpn"
+          }
+        ]
+      },
+      "attach": {
+        "svc_mail": [
+          {
+            "id": "mail",
+            "label": "Mail-Topo",
+            "icon": "mail",
+            "pages": [
+              {
+                "id": "mail_tables",
+                "label": "Tables",
+                "icon": "mail",
+                "_doc": "#1926 Every data point of the mail stack in filterable, searchable tables (DNS, inbound and outbound path, accounts, mailboxes, ports, TLS expiry, health, queues, freshness, pullers, failures, tests). Declared in data/mail_stack.json, filled by cloudy-c3-api GET /mail/stack; a field the API does not serve prints as not served.",
+                "kind": "mail_tables"
+              },
+              {
+                "id": "mail_topology_inbound",
+                "label": "Topology-Inbound",
+                "icon": "mail",
+                "_doc": "#1926 The inbound path as a canvas map (data/mail_stack.json topologies.inbound), drawn by the one generic MailTopologyCanvas.",
+                "kind": "mail_inbound"
+              },
+              {
+                "id": "mail_topology_outbound",
+                "label": "Topology-Outbound",
+                "icon": "mail",
+                "_doc": "#1926 The outbound path as a canvas map (data/mail_stack.json topologies.outbound), drawn by the one generic MailTopologyCanvas.",
+                "kind": "mail_outbound"
+              }
+            ],
+            "_doc": "#2047 RENAMED Mail-Topo (was Ops > Mail) and MOVED to Projects > Unix > Cloudy > Services > Mail (same id `mail`, same three pages and ids; ui.aliases resolves the old ids). #1926 the mail stack declared in data/mail_stack.json: Tables, Topology-Inbound, Topology-Outbound."
+          }
+        ]
       }
     },
     "sections": [
@@ -499,24 +698,407 @@
         ]
       },
       {
-        "id": "services",
-        "label": "Services",
+        "id": "projects",
+        "label": "Projects",
         "icon": "ic_p_c3_workflows",
-        "_doc": "#2012 NEW bottom tab, two groups: User (Drive, Mail, Chat, Analytics, Others) and Infra (DNS & Caddy, C3, Network). A service page is the Containers Table over the containers data/ops_maps.json nav_views names for it (live probe lights); Others is every public service no other page claims. Network is a LINK page to the Network tab (the page:<section>/<page> grammar).",
-        "nav_mode": "horizontal_two_rows",
-        "groups": [
-          {"id": "user", "label": "User", "icon": "ic_robot", "pages": ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others"]},
-          {"id": "infra", "label": "Infra", "icon": "ic_p_sol_cloud", "pages": ["svc_dns", "svc_c3", "svc_network"]}
-        ],
+        "_doc": "#2047 RENAMED Projects (was Services, #2012; ui.aliases.sections maps services here). Its top rows ARE Cloud Me > Proj (ac_cloud-me/build.json ui.sections[proj]: Home | Repos | Unix | CG | Capital | Hardtech | Wiki | Projects | 42 and every project), GENERATED into `pages` by data/gen_projects_nav.py from that one source plus ui.projects_nav (never edit `pages` by hand; test/test-c3-projects-2047.sh fails on drift). Each project: README (the #1932 viewer: README.html | GH Repo Page | README.canvas | README.md), Docs (Declaration | Topology), Services (one page per service: Docs, Containers -> Table | Graphic). Cloudy's services are the former Services pages, same ids (svc_*), each Table the same Containers Table over the same data/ops_maps.json nav_views rows; Mail carries Mail-Topo (the former Ops > Mail). Body: ProjectsFragment (pages/ProjectsPages.kt), the page `kind` field picks the body.",
+        "pages_generated_by": "data/gen_projects_nav.py",
         "pages": [
-          {"id": "svc_drive", "label": "Drive", "icon": "ic_p_sol_cloud"},
-          {"id": "svc_mail", "label": "Mail", "icon": "ic_rss"},
-          {"id": "svc_chat", "label": "Chat", "icon": "ic_robot"},
-          {"id": "svc_analytics", "label": "Analytics", "icon": "ic_p_c3_reports"},
-          {"id": "svc_others", "label": "Others", "icon": "ic_link_tile"},
-          {"id": "svc_dns", "label": "DNS & Caddy", "icon": "ic_link_tile"},
-          {"id": "svc_c3", "label": "C3", "icon": "ic_p_c3_stack"},
-          {"id": "svc_network", "label": "Network", "icon": "ic_wg", "_doc": "A LINK to the Network tab (nav_views.svc_network.link, page:network/vpn)."}
+          {"id": "prj-home", "label": "🏠 Home", "icon": "ic_link_tile", "emoji_only": true, "kind": "home"},
+          {"id": "prj-repos", "label": "📦 Repos", "icon": "ic_link_tile", "separator_before": true, "emoji_only": true, "kind": "repos"},
+          {"id": "prj-unix", "label": "🐧 Unix", "icon": "ic_link_tile", "separator_before": true, "emoji_only": true, "pages": [
+            {"id": "prj-unix-superapp", "label": "📱 SuperApp", "icon": "ic_world", "emoji_only": true, "project": "pj-unix-superapp", "pages": [
+              {"id": "prj-unix-superapp_readme", "label": "README", "icon": "ic_code", "project": "pj-unix-superapp", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/cloudy-u-android", "repo": "https://github.com/diegonmarcos/cloudy-u-android", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-u-android"}},
+              {"id": "prj-unix-superapp_docs", "label": "Docs", "icon": "info", "project": "pj-unix-superapp", "pages": [
+                {"id": "prj-unix-superapp_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-unix-superapp"},
+                {"id": "prj-unix-superapp_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-unix-superapp"},
+                {"id": "prj-unix-superapp_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-unix-superapp"}
+              ]},
+              {"id": "prj-unix-superapp_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-unix-superapp", "pages": [
+                {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp", "label": "cloud-superapp-mcp", "icon": "ic_p_c3_workflows", "project": "pj-unix-superapp", "names": ["cloud-superapp-mcp"], "stack": "infra-api_cloud-superapp-mcp", "pages": [
+                  {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "names": ["cloud-superapp-mcp"], "project": "pj-unix-superapp"},
+                  {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["cloud-superapp-mcp"], "project": "pj-unix-superapp", "pages": [
+                    {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["cloud-superapp-mcp"], "project": "pj-unix-superapp"},
+                    {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["cloud-superapp-mcp"], "project": "pj-unix-superapp"}
+                  ]}
+                ]}
+              ]}
+            ]},
+            {"id": "prj-unix-cloudme", "label": "🙋 Cloud-me", "icon": "ic_world", "emoji_only": true, "project": "pj-unix-cloudme", "pages": [
+              {"id": "prj-unix-cloudme_readme", "label": "README", "icon": "ic_code", "project": "pj-unix-cloudme", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/cloud-me-___", "repo": "https://github.com/diegonmarcos/cloud-me-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloud-me-___"}},
+              {"id": "prj-unix-cloudme_docs", "label": "Docs", "icon": "info", "project": "pj-unix-cloudme", "pages": [
+                {"id": "prj-unix-cloudme_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-unix-cloudme"},
+                {"id": "prj-unix-cloudme_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-unix-cloudme"},
+                {"id": "prj-unix-cloudme_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-unix-cloudme"}
+              ]},
+              {"id": "prj-unix-cloudme_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-unix-cloudme", "pages": [
+                {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api", "label": "cloud-me-api", "icon": "ic_p_c3_workflows", "project": "pj-unix-cloudme", "names": ["cloud-me-api"], "stack": "infra-api_cloud-me-api", "pages": [
+                  {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "names": ["cloud-me-api"], "project": "pj-unix-cloudme"},
+                  {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["cloud-me-api"], "project": "pj-unix-cloudme", "pages": [
+                    {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["cloud-me-api"], "project": "pj-unix-cloudme"},
+                    {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["cloud-me-api"], "project": "pj-unix-cloudme"}
+                  ]}
+                ]}
+              ]}
+            ]},
+            {"id": "prj-unix-cloudy", "label": "☁️ Cloudy", "icon": "ic_world", "emoji_only": true, "project": "pj-unix-cloudy", "pages": [
+              {"id": "prj-unix-cloudy_readme", "label": "README", "icon": "ic_code", "project": "pj-unix-cloudy", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/cloudy-___", "repo": "https://github.com/diegonmarcos/cloudy-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-___"}},
+              {"id": "prj-unix-cloudy_docs", "label": "Docs", "icon": "info", "project": "pj-unix-cloudy", "pages": [
+                {"id": "prj-unix-cloudy_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-unix-cloudy"},
+                {"id": "prj-unix-cloudy_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-unix-cloudy"},
+                {"id": "prj-unix-cloudy_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-unix-cloudy"}
+              ]},
+              {"id": "prj-unix-cloudy_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-unix-cloudy", "pages": [
+                {"id": "svc_drive", "label": "Drive", "icon": "ic_p_sol_cloud", "project": "pj-unix-cloudy", "nav_view": "svc_drive", "group": "User", "pages": [
+                  {"id": "svc_drive_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "nav_view": "svc_drive", "project": "pj-unix-cloudy"},
+                  {"id": "svc_drive_containers", "label": "Containers", "icon": "ic_p_c3_stack", "nav_view": "svc_drive", "project": "pj-unix-cloudy", "pages": [
+                    {"id": "svc_drive_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "nav_view": "svc_drive", "project": "pj-unix-cloudy"},
+                    {"id": "svc_drive_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "nav_view": "svc_drive", "project": "pj-unix-cloudy"}
+                  ]}
+                ]},
+                {"id": "svc_mail", "label": "Mail", "icon": "ic_rss", "project": "pj-unix-cloudy", "nav_view": "svc_mail", "group": "User", "pages": [
+                  {"id": "svc_mail_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "nav_view": "svc_mail", "project": "pj-unix-cloudy"},
+                  {"id": "svc_mail_containers", "label": "Containers", "icon": "ic_p_c3_stack", "nav_view": "svc_mail", "project": "pj-unix-cloudy", "pages": [
+                    {"id": "svc_mail_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "nav_view": "svc_mail", "project": "pj-unix-cloudy"},
+                    {"id": "svc_mail_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "nav_view": "svc_mail", "project": "pj-unix-cloudy"}
+                  ]},
+                  {"id": "mail", "label": "Mail-Topo", "icon": "mail", "_doc": "#2047 RENAMED Mail-Topo (was Ops > Mail) and MOVED to Projects > Unix > Cloudy > Services > Mail (same id `mail`, same three pages and ids; ui.aliases resolves the old ids). #1926 the mail stack declared in data/mail_stack.json: Tables, Topology-Inbound, Topology-Outbound.", "pages": [
+                    {"id": "mail_tables", "label": "Tables", "icon": "mail", "_doc": "#1926 Every data point of the mail stack in filterable, searchable tables (DNS, inbound and outbound path, accounts, mailboxes, ports, TLS expiry, health, queues, freshness, pullers, failures, tests). Declared in data/mail_stack.json, filled by cloudy-c3-api GET /mail/stack; a field the API does not serve prints as not served.", "kind": "mail_tables"},
+                    {"id": "mail_topology_inbound", "label": "Topology-Inbound", "icon": "mail", "_doc": "#1926 The inbound path as a canvas map (data/mail_stack.json topologies.inbound), drawn by the one generic MailTopologyCanvas.", "kind": "mail_inbound"},
+                    {"id": "mail_topology_outbound", "label": "Topology-Outbound", "icon": "mail", "_doc": "#1926 The outbound path as a canvas map (data/mail_stack.json topologies.outbound), drawn by the one generic MailTopologyCanvas.", "kind": "mail_outbound"}
+                  ]}
+                ]},
+                {"id": "svc_chat", "label": "Chat", "icon": "ic_robot", "project": "pj-unix-cloudy", "nav_view": "svc_chat", "group": "User", "pages": [
+                  {"id": "svc_chat_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "nav_view": "svc_chat", "project": "pj-unix-cloudy"},
+                  {"id": "svc_chat_containers", "label": "Containers", "icon": "ic_p_c3_stack", "nav_view": "svc_chat", "project": "pj-unix-cloudy", "pages": [
+                    {"id": "svc_chat_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "nav_view": "svc_chat", "project": "pj-unix-cloudy"},
+                    {"id": "svc_chat_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "nav_view": "svc_chat", "project": "pj-unix-cloudy"}
+                  ]}
+                ]},
+                {"id": "svc_analytics", "label": "Analytics", "icon": "ic_p_c3_reports", "project": "pj-unix-cloudy", "nav_view": "svc_analytics", "group": "User", "pages": [
+                  {"id": "svc_analytics_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "nav_view": "svc_analytics", "project": "pj-unix-cloudy"},
+                  {"id": "svc_analytics_containers", "label": "Containers", "icon": "ic_p_c3_stack", "nav_view": "svc_analytics", "project": "pj-unix-cloudy", "pages": [
+                    {"id": "svc_analytics_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "nav_view": "svc_analytics", "project": "pj-unix-cloudy"},
+                    {"id": "svc_analytics_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "nav_view": "svc_analytics", "project": "pj-unix-cloudy"}
+                  ]}
+                ]},
+                {"id": "svc_others", "label": "Others", "icon": "ic_link_tile", "project": "pj-unix-cloudy", "nav_view": "svc_others", "group": "User", "pages": [
+                  {"id": "svc_others_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "nav_view": "svc_others", "project": "pj-unix-cloudy"},
+                  {"id": "svc_others_containers", "label": "Containers", "icon": "ic_p_c3_stack", "nav_view": "svc_others", "project": "pj-unix-cloudy", "pages": [
+                    {"id": "svc_others_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "nav_view": "svc_others", "project": "pj-unix-cloudy"},
+                    {"id": "svc_others_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "nav_view": "svc_others", "project": "pj-unix-cloudy"}
+                  ]}
+                ]},
+                {"id": "svc_dns", "label": "DNS & Caddy", "icon": "ic_link_tile", "project": "pj-unix-cloudy", "nav_view": "svc_dns", "group": "Infra", "separator_before": true, "pages": [
+                  {"id": "svc_dns_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "nav_view": "svc_dns", "project": "pj-unix-cloudy"},
+                  {"id": "svc_dns_containers", "label": "Containers", "icon": "ic_p_c3_stack", "nav_view": "svc_dns", "project": "pj-unix-cloudy", "pages": [
+                    {"id": "svc_dns_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "nav_view": "svc_dns", "project": "pj-unix-cloudy"},
+                    {"id": "svc_dns_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "nav_view": "svc_dns", "project": "pj-unix-cloudy"}
+                  ]}
+                ]},
+                {"id": "svc_c3", "label": "C3", "icon": "ic_p_c3_stack", "project": "pj-unix-cloudy", "nav_view": "svc_c3", "group": "Infra", "pages": [
+                  {"id": "svc_c3_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "nav_view": "svc_c3", "project": "pj-unix-cloudy"},
+                  {"id": "svc_c3_containers", "label": "Containers", "icon": "ic_p_c3_stack", "nav_view": "svc_c3", "project": "pj-unix-cloudy", "pages": [
+                    {"id": "svc_c3_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "nav_view": "svc_c3", "project": "pj-unix-cloudy"},
+                    {"id": "svc_c3_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "nav_view": "svc_c3", "project": "pj-unix-cloudy"}
+                  ]}
+                ]},
+                {"id": "svc_network", "label": "Network", "icon": "ic_wg", "project": "pj-unix-cloudy", "nav_view": "svc_network_containers", "link": "page:network/vpn", "group": "Infra", "pages": [
+                  {"id": "svc_network_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "nav_view": "svc_network_containers", "project": "pj-unix-cloudy"},
+                  {"id": "svc_network_containers", "label": "Containers", "icon": "ic_p_c3_stack", "nav_view": "svc_network_containers", "project": "pj-unix-cloudy", "pages": [
+                    {"id": "svc_network_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "nav_view": "svc_network_containers", "project": "pj-unix-cloudy"},
+                    {"id": "svc_network_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "nav_view": "svc_network_containers", "project": "pj-unix-cloudy"}
+                  ]},
+                  {"id": "svc_network_link", "label": "Open the Network tab", "icon": "ic_wg", "kind": "link", "link": "page:network/vpn"}
+                ]}
+              ]}
+            ]}
+          ]},
+          {"id": "prj-cg", "label": "🎮 CG", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+            {"id": "prj-cg-omniverse", "label": "🌌 Omniverse", "icon": "ic_world", "emoji_only": true, "project": "pj-cg-omniverse", "pages": [
+              {"id": "prj-cg-omniverse_readme", "label": "README", "icon": "ic_code", "project": "pj-cg-omniverse", "kind": "readme", "readme": {"url": "https://diegonmarcos.github.io/galaxy/", "repo": "https://github.com/diegonmarcos/CG-galaxy", "views": ["html", "gh", "canvas", "md", "site"], "link": "https://diegonmarcos.github.io/galaxy/"}},
+              {"id": "prj-cg-omniverse_docs", "label": "Docs", "icon": "info", "project": "pj-cg-omniverse", "pages": [
+                {"id": "prj-cg-omniverse_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-cg-omniverse"},
+                {"id": "prj-cg-omniverse_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-cg-omniverse"},
+                {"id": "prj-cg-omniverse_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-cg-omniverse"}
+              ]},
+              {"id": "prj-cg-omniverse_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-cg-omniverse", "pages": [
+                {"id": "prj-cg-omniverse_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-cg-omniverse"}
+              ]}
+            ]},
+            {"id": "prj-cg-zirkusverse", "label": "🎪 Zirkusverse", "icon": "ic_world", "emoji_only": true, "project": "pj-cg-zirkusverse", "pages": [
+              {"id": "prj-cg-zirkusverse_readme", "label": "README", "icon": "ic_code", "project": "pj-cg-zirkusverse", "kind": "readme", "readme": {"url": "https://diegonmarcos.github.io/games/", "repo": "https://github.com/diegonmarcos/CG-circus", "views": ["html", "gh", "canvas", "md", "site"], "link": "https://diegonmarcos.github.io/games/"}},
+              {"id": "prj-cg-zirkusverse_docs", "label": "Docs", "icon": "info", "project": "pj-cg-zirkusverse", "pages": [
+                {"id": "prj-cg-zirkusverse_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-cg-zirkusverse"},
+                {"id": "prj-cg-zirkusverse_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-cg-zirkusverse"},
+                {"id": "prj-cg-zirkusverse_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-cg-zirkusverse"}
+              ]},
+              {"id": "prj-cg-zirkusverse_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-cg-zirkusverse", "pages": [
+                {"id": "prj-cg-zirkusverse_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-cg-zirkusverse"}
+              ]}
+            ]}
+          ]},
+          {"id": "prj-capital", "label": "💹 Capital", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+            {"id": "prj-capital-cb", "label": "📈 CB", "icon": "ic_world", "emoji_only": true, "project": "pj-capital-cb", "pages": [
+              {"id": "prj-capital-cb_readme", "label": "README", "icon": "ic_code", "project": "pj-capital-cb", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank", "repo": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank"}},
+              {"id": "prj-capital-cb_docs", "label": "Docs", "icon": "info", "project": "pj-capital-cb", "pages": [
+                {"id": "prj-capital-cb_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-capital-cb"},
+                {"id": "prj-capital-cb_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-capital-cb"},
+                {"id": "prj-capital-cb_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-capital-cb"}
+              ]},
+              {"id": "prj-capital-cb_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-capital-cb", "pages": [
+                {"id": "prj-capital-cb_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-capital-cb"}
+              ]}
+            ]},
+            {"id": "prj-capital-pm", "label": "🏢 PM", "icon": "ic_world", "emoji_only": true, "project": "pj-capital-pm", "pages": [
+              {"id": "prj-capital-pm_readme", "label": "README", "icon": "ic_code", "project": "pj-capital-pm", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/Capital-Micro-Asset-Management", "repo": "https://github.com/diegonmarcos/Capital-Micro-Asset-Management", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/Capital-Micro-Asset-Management"}},
+              {"id": "prj-capital-pm_docs", "label": "Docs", "icon": "info", "project": "pj-capital-pm", "pages": [
+                {"id": "prj-capital-pm_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-capital-pm"},
+                {"id": "prj-capital-pm_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-capital-pm"},
+                {"id": "prj-capital-pm_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-capital-pm"}
+              ]},
+              {"id": "prj-capital-pm_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-capital-pm", "pages": [
+                {"id": "prj-capital-pm_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-capital-pm"}
+              ]}
+            ]},
+            {"id": "prj-capital-finterm", "label": "📰 FinTerm", "icon": "ic_world", "emoji_only": true, "project": "pj-capital-finterm", "pages": [
+              {"id": "prj-capital-finterm_readme", "label": "README", "icon": "ic_code", "project": "pj-capital-finterm", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/Capital-Stack-Fin-Terminal", "repo": "https://github.com/diegonmarcos/Capital-Stack-Fin-Terminal", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/Capital-Stack-Fin-Terminal"}},
+              {"id": "prj-capital-finterm_docs", "label": "Docs", "icon": "info", "project": "pj-capital-finterm", "pages": [
+                {"id": "prj-capital-finterm_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-capital-finterm"},
+                {"id": "prj-capital-finterm_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-capital-finterm"},
+                {"id": "prj-capital-finterm_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-capital-finterm"}
+              ]},
+              {"id": "prj-capital-finterm_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "pages": [
+                {"id": "prj-capital-finterm_svc_infra-obs-ntfy", "label": "ntfy", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["github-rss", "rss-gateway"], "stack": "infra-obs_ntfy", "pages": [
+                  {"id": "prj-capital-finterm_svc_infra-obs-ntfy_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm"},
+                  {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm", "pages": [
+                    {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm"},
+                    {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm"}
+                  ]}
+                ]},
+                {"id": "prj-capital-finterm_svc_user-fin-fin-api", "label": "fin-api", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["fin-api"], "stack": "user-fin_fin-api", "pages": [
+                  {"id": "prj-capital-finterm_svc_user-fin-fin-api_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "names": ["fin-api"], "project": "pj-capital-finterm"},
+                  {"id": "prj-capital-finterm_svc_user-fin-fin-api_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["fin-api"], "project": "pj-capital-finterm", "pages": [
+                    {"id": "prj-capital-finterm_svc_user-fin-fin-api_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["fin-api"], "project": "pj-capital-finterm"},
+                    {"id": "prj-capital-finterm_svc_user-fin-fin-api_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["fin-api"], "project": "pj-capital-finterm"}
+                  ]}
+                ]},
+                {"id": "prj-capital-finterm_svc_user-news-news-gdelt", "label": "news-gdelt", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["news-gdelt"], "stack": "user-news_news-gdelt", "pages": [
+                  {"id": "prj-capital-finterm_svc_user-news-news-gdelt_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "names": ["news-gdelt"], "project": "pj-capital-finterm"},
+                  {"id": "prj-capital-finterm_svc_user-news-news-gdelt_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["news-gdelt"], "project": "pj-capital-finterm", "pages": [
+                    {"id": "prj-capital-finterm_svc_user-news-news-gdelt_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["news-gdelt"], "project": "pj-capital-finterm"},
+                    {"id": "prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["news-gdelt"], "project": "pj-capital-finterm"}
+                  ]}
+                ]}
+              ]}
+            ]}
+          ]},
+          {"id": "prj-hardtech", "label": "🔬 Hardtech", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+            {"id": "prj-hardtech-biomed", "label": "💊 BioMed", "icon": "ic_world", "emoji_only": true, "project": "pj-hardtech-biomed", "pages": [
+              {"id": "prj-hardtech-biomed_readme", "label": "README", "icon": "ic_code", "project": "pj-hardtech-biomed", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/HardTech-___", "repo": "https://github.com/diegonmarcos/HardTech-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/HardTech-___"}},
+              {"id": "prj-hardtech-biomed_docs", "label": "Docs", "icon": "info", "project": "pj-hardtech-biomed", "pages": [
+                {"id": "prj-hardtech-biomed_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-hardtech-biomed"},
+                {"id": "prj-hardtech-biomed_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-hardtech-biomed"},
+                {"id": "prj-hardtech-biomed_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-hardtech-biomed"}
+              ]},
+              {"id": "prj-hardtech-biomed_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-hardtech-biomed", "pages": [
+                {"id": "prj-hardtech-biomed_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-hardtech-biomed"}
+              ]}
+            ]},
+            {"id": "prj-hardtech-cad", "label": "📐 CAD", "icon": "ic_world", "emoji_only": true, "project": "pj-hardtech-cad", "pages": [
+              {"id": "prj-hardtech-cad_readme", "label": "README", "icon": "ic_code", "project": "pj-hardtech-cad", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/HardTech-Stack-CAD-Simulators", "repo": "https://github.com/diegonmarcos/HardTech-Stack-CAD-Simulators", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/HardTech-Stack-CAD-Simulators"}},
+              {"id": "prj-hardtech-cad_docs", "label": "Docs", "icon": "info", "project": "pj-hardtech-cad", "pages": [
+                {"id": "prj-hardtech-cad_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-hardtech-cad"},
+                {"id": "prj-hardtech-cad_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-hardtech-cad"},
+                {"id": "prj-hardtech-cad_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-hardtech-cad"}
+              ]},
+              {"id": "prj-hardtech-cad_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-hardtech-cad", "pages": [
+                {"id": "prj-hardtech-cad_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-hardtech-cad"}
+              ]}
+            ]},
+            {"id": "prj-hardtech-deepxtech", "label": "🧬 DeepXTech", "icon": "ic_world", "emoji_only": true, "project": "pj-hardtech-deepxtech", "pages": [
+              {"id": "prj-hardtech-deepxtech_readme", "label": "README", "icon": "ic_code", "project": "pj-hardtech-deepxtech", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/HardTech-DeepXTech", "repo": "https://github.com/diegonmarcos/HardTech-DeepXTech", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/HardTech-DeepXTech"}},
+              {"id": "prj-hardtech-deepxtech_docs", "label": "Docs", "icon": "info", "project": "pj-hardtech-deepxtech", "pages": [
+                {"id": "prj-hardtech-deepxtech_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-hardtech-deepxtech"},
+                {"id": "prj-hardtech-deepxtech_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-hardtech-deepxtech"},
+                {"id": "prj-hardtech-deepxtech_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-hardtech-deepxtech"}
+              ]},
+              {"id": "prj-hardtech-deepxtech_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-hardtech-deepxtech", "pages": [
+                {"id": "prj-hardtech-deepxtech_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-hardtech-deepxtech"}
+              ]}
+            ]}
+          ]},
+          {"id": "prj-wiki", "label": "📖 Wiki", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+            {"id": "prj-wiki-modernsc", "label": "🔭 ModernSc", "icon": "ic_world", "emoji_only": true, "project": "pj-wiki-modernsc", "pages": [
+              {"id": "prj-wiki-modernsc_readme", "label": "README", "icon": "ic_code", "project": "pj-wiki-modernsc", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science", "repo": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science"}},
+              {"id": "prj-wiki-modernsc_docs", "label": "Docs", "icon": "info", "project": "pj-wiki-modernsc", "pages": [
+                {"id": "prj-wiki-modernsc_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-wiki-modernsc"},
+                {"id": "prj-wiki-modernsc_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-wiki-modernsc"},
+                {"id": "prj-wiki-modernsc_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-wiki-modernsc"}
+              ]},
+              {"id": "prj-wiki-modernsc_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-wiki-modernsc", "pages": [
+                {"id": "prj-wiki-modernsc_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-wiki-modernsc"}
+              ]}
+            ]},
+            {"id": "prj-wiki-arcanum", "label": "🔮 Arcanum", "icon": "ic_world", "emoji_only": true, "project": "pj-wiki-arcanum", "pages": [
+              {"id": "prj-wiki-arcanum_readme", "label": "README", "icon": "ic_code", "project": "pj-wiki-arcanum", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lib-chronos/tree/main/2.Arcanum-science", "repo": "https://github.com/diegonmarcos/lib-chronos/tree/main/2.Arcanum-science", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lib-chronos/tree/main/2.Arcanum-science"}},
+              {"id": "prj-wiki-arcanum_docs", "label": "Docs", "icon": "info", "project": "pj-wiki-arcanum", "pages": [
+                {"id": "prj-wiki-arcanum_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-wiki-arcanum"},
+                {"id": "prj-wiki-arcanum_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-wiki-arcanum"},
+                {"id": "prj-wiki-arcanum_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-wiki-arcanum"}
+              ]},
+              {"id": "prj-wiki-arcanum_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-wiki-arcanum", "pages": [
+                {"id": "prj-wiki-arcanum_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-wiki-arcanum"}
+              ]}
+            ]},
+            {"id": "prj-wiki-projects", "label": "🗂️ Projects", "icon": "ic_world", "emoji_only": true, "project": "pj-wiki-projects", "pages": [
+              {"id": "prj-wiki-projects_readme", "label": "README", "icon": "ic_code", "project": "pj-wiki-projects", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lib-chronos/tree/main/3.Projects", "repo": "https://github.com/diegonmarcos/lib-chronos/tree/main/3.Projects", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lib-chronos/tree/main/3.Projects"}},
+              {"id": "prj-wiki-projects_docs", "label": "Docs", "icon": "info", "project": "pj-wiki-projects", "pages": [
+                {"id": "prj-wiki-projects_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-wiki-projects"},
+                {"id": "prj-wiki-projects_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-wiki-projects"},
+                {"id": "prj-wiki-projects_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-wiki-projects"}
+              ]},
+              {"id": "prj-wiki-projects_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-wiki-projects", "pages": [
+                {"id": "prj-wiki-projects_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-wiki-projects"}
+              ]}
+            ]}
+          ]},
+          {"id": "prj-projects", "label": "🎨 Projects", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+            {"id": "prj-projects-endeavours", "label": "🚀 Endeavours", "icon": "ic_world", "emoji_only": true, "project": "pj-projects-endeavours", "pages": [
+              {"id": "prj-projects-endeavours_readme", "label": "README", "icon": "ic_code", "project": "pj-projects-endeavours", "kind": "readme", "readme": {"url": "https://diegonmarcos.github.io/Warehouse/", "repo": "https://github.com/diegonmarcos/Projects-endeavours", "views": ["html", "gh", "canvas", "md", "site"], "link": "https://diegonmarcos.github.io/Warehouse/"}},
+              {"id": "prj-projects-endeavours_docs", "label": "Docs", "icon": "info", "project": "pj-projects-endeavours", "pages": [
+                {"id": "prj-projects-endeavours_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-projects-endeavours"},
+                {"id": "prj-projects-endeavours_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-projects-endeavours"},
+                {"id": "prj-projects-endeavours_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-projects-endeavours"}
+              ]},
+              {"id": "prj-projects-endeavours_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-projects-endeavours", "pages": [
+                {"id": "prj-projects-endeavours_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-projects-endeavours"}
+              ]}
+            ]},
+            {"id": "prj-projects-duckpeng", "label": "🦆 DuckPeng", "icon": "ic_world", "emoji_only": true, "project": "pj-projects-duckpeng", "pages": [
+              {"id": "prj-projects-duckpeng_readme", "label": "README", "icon": "ic_code", "project": "pj-projects-duckpeng", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/DuckPeng-___", "repo": "https://github.com/diegonmarcos/DuckPeng-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/DuckPeng-___"}},
+              {"id": "prj-projects-duckpeng_docs", "label": "Docs", "icon": "info", "project": "pj-projects-duckpeng", "pages": [
+                {"id": "prj-projects-duckpeng_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-projects-duckpeng"},
+                {"id": "prj-projects-duckpeng_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-projects-duckpeng"},
+                {"id": "prj-projects-duckpeng_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-projects-duckpeng"}
+              ]},
+              {"id": "prj-projects-duckpeng_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-projects-duckpeng", "pages": [
+                {"id": "prj-projects-duckpeng_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-projects-duckpeng"}
+              ]}
+            ]}
+          ]},
+          {"id": "prj-lecole42", "label": "🎓 42", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+            {"id": "prj-lecole42-algo", "label": "🧮 Algo", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-algo", "pages": [
+              {"id": "prj-lecole42-algo_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-algo", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_back-Algo", "repo": "https://github.com/diegonmarcos/lecole-42_back-Algo", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_back-Algo"}},
+              {"id": "prj-lecole42-algo_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-algo", "pages": [
+                {"id": "prj-lecole42-algo_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-algo"},
+                {"id": "prj-lecole42-algo_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-algo"},
+                {"id": "prj-lecole42-algo_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-algo"}
+              ]},
+              {"id": "prj-lecole42-algo_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-algo", "pages": [
+                {"id": "prj-lecole42-algo_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-algo"}
+              ]}
+            ]},
+            {"id": "prj-lecole42-graphic", "label": "🖼️ Graphic", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-graphic", "pages": [
+              {"id": "prj-lecole42-graphic_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-graphic", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_back-Graphic", "repo": "https://github.com/diegonmarcos/lecole-42_back-Graphic", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_back-Graphic"}},
+              {"id": "prj-lecole42-graphic_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-graphic", "pages": [
+                {"id": "prj-lecole42-graphic_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-graphic"},
+                {"id": "prj-lecole42-graphic_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-graphic"},
+                {"id": "prj-lecole42-graphic_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-graphic"}
+              ]},
+              {"id": "prj-lecole42-graphic_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-graphic", "pages": [
+                {"id": "prj-lecole42-graphic_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-graphic"}
+              ]}
+            ]},
+            {"id": "prj-lecole42-system", "label": "⚙️ System", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-system", "pages": [
+              {"id": "prj-lecole42-system_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-system", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_back-System", "repo": "https://github.com/diegonmarcos/lecole-42_back-System", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_back-System"}},
+              {"id": "prj-lecole42-system_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-system", "pages": [
+                {"id": "prj-lecole42-system_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-system"},
+                {"id": "prj-lecole42-system_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-system"},
+                {"id": "prj-lecole42-system_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-system"}
+              ]},
+              {"id": "prj-lecole42-system_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-system", "pages": [
+                {"id": "prj-lecole42-system_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-system"}
+              ]}
+            ]},
+            {"id": "prj-lecole42-mylibs", "label": "📚 Mylibs", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-mylibs", "pages": [
+              {"id": "prj-lecole42-mylibs_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-mylibs", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_ops-Mylibs", "repo": "https://github.com/diegonmarcos/lecole-42_ops-Mylibs", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_ops-Mylibs"}},
+              {"id": "prj-lecole42-mylibs_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-mylibs", "pages": [
+                {"id": "prj-lecole42-mylibs_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-mylibs"},
+                {"id": "prj-lecole42-mylibs_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-mylibs"},
+                {"id": "prj-lecole42-mylibs_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-mylibs"}
+              ]},
+              {"id": "prj-lecole42-mylibs_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-mylibs", "pages": [
+                {"id": "prj-lecole42-mylibs_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-mylibs"}
+              ]}
+            ]},
+            {"id": "prj-lecole42-curriculum", "label": "🗂️ Curriculum", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-curriculum", "pages": [
+              {"id": "prj-lecole42-curriculum_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-curriculum", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42-projects", "repo": "https://github.com/diegonmarcos/lecole-42-projects", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42-projects"}},
+              {"id": "prj-lecole42-curriculum_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-curriculum", "pages": [
+                {"id": "prj-lecole42-curriculum_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-curriculum"},
+                {"id": "prj-lecole42-curriculum_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-curriculum"},
+                {"id": "prj-lecole42-curriculum_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-curriculum"}
+              ]},
+              {"id": "prj-lecole42-curriculum_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-curriculum", "pages": [
+                {"id": "prj-lecole42-curriculum_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-curriculum"}
+              ]}
+            ]},
+            {"id": "prj-lecole42-agentic", "label": "🤖 Agentic", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-agentic", "pages": [
+              {"id": "prj-lecole42-agentic_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-agentic", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_ml-Agentic", "repo": "https://github.com/diegonmarcos/lecole-42_ml-Agentic", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_ml-Agentic"}},
+              {"id": "prj-lecole42-agentic_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-agentic", "pages": [
+                {"id": "prj-lecole42-agentic_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-agentic"},
+                {"id": "prj-lecole42-agentic_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-agentic"},
+                {"id": "prj-lecole42-agentic_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-agentic"}
+              ]},
+              {"id": "prj-lecole42-agentic_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-agentic", "pages": [
+                {"id": "prj-lecole42-agentic_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-agentic"}
+              ]}
+            ]},
+            {"id": "prj-lecole42-datascience", "label": "📊 DataScience", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-datascience", "pages": [
+              {"id": "prj-lecole42-datascience_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-datascience", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_ml-DataScience", "repo": "https://github.com/diegonmarcos/lecole-42_ml-DataScience", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_ml-DataScience"}},
+              {"id": "prj-lecole42-datascience_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-datascience", "pages": [
+                {"id": "prj-lecole42-datascience_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-datascience"},
+                {"id": "prj-lecole42-datascience_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-datascience"},
+                {"id": "prj-lecole42-datascience_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-datascience"}
+              ]},
+              {"id": "prj-lecole42-datascience_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-datascience", "pages": [
+                {"id": "prj-lecole42-datascience_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-datascience"}
+              ]}
+            ]},
+            {"id": "prj-lecole42-machinelearning", "label": "🧠 MachineLearning", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-machinelearning", "pages": [
+              {"id": "prj-lecole42-machinelearning_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-machinelearning", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_ml-MachineLearning", "repo": "https://github.com/diegonmarcos/lecole-42_ml-MachineLearning", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_ml-MachineLearning"}},
+              {"id": "prj-lecole42-machinelearning_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-machinelearning", "pages": [
+                {"id": "prj-lecole42-machinelearning_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-machinelearning"},
+                {"id": "prj-lecole42-machinelearning_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-machinelearning"},
+                {"id": "prj-lecole42-machinelearning_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-machinelearning"}
+              ]},
+              {"id": "prj-lecole42-machinelearning_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-machinelearning", "pages": [
+                {"id": "prj-lecole42-machinelearning_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-machinelearning"}
+              ]}
+            ]},
+            {"id": "prj-lecole42-cyberwarfare", "label": "🛡️ Cyberwarfare", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-cyberwarfare", "pages": [
+              {"id": "prj-lecole42-cyberwarfare_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-cyberwarfare", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_cyber-Cyberwarfare", "repo": "https://github.com/diegonmarcos/lecole-42_cyber-Cyberwarfare", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_cyber-Cyberwarfare"}},
+              {"id": "prj-lecole42-cyberwarfare_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-cyberwarfare", "pages": [
+                {"id": "prj-lecole42-cyberwarfare_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-cyberwarfare"},
+                {"id": "prj-lecole42-cyberwarfare_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-cyberwarfare"},
+                {"id": "prj-lecole42-cyberwarfare_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-cyberwarfare"}
+              ]},
+              {"id": "prj-lecole42-cyberwarfare_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-cyberwarfare", "pages": [
+                {"id": "prj-lecole42-cyberwarfare_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-cyberwarfare"}
+              ]}
+            ]},
+            {"id": "prj-lecole42-dev", "label": "💻 Dev", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-dev", "pages": [
+              {"id": "prj-lecole42-dev_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-dev", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_dev", "repo": "https://github.com/diegonmarcos/lecole-42_dev", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_dev"}},
+              {"id": "prj-lecole42-dev_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-dev", "pages": [
+                {"id": "prj-lecole42-dev_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-dev"},
+                {"id": "prj-lecole42-dev_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "kind": "topology", "project": "pj-lecole42-dev"},
+                {"id": "prj-lecole42-dev_docs_table", "label": "Table", "icon": "ic_link_tile", "kind": "project_table", "project": "pj-lecole42-dev"}
+              ]},
+              {"id": "prj-lecole42-dev_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-lecole42-dev", "pages": [
+                {"id": "prj-lecole42-dev_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-dev"}
+              ]}
+            ]}
+          ]}
         ]
       },
       {
@@ -876,33 +1458,8 @@
         "id": "ops",
         "label": "Obsv",
         "icon": "ic_robot",
-        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, so Obsv reads Mail | Health Logs Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Orch bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is obs_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
+        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, and its Mail group is Mail-Topo under Projects > Unix > Cloudy > Services > Mail, so Obsv reads Health | Logs | Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Orch bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is obs_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
         "pages": [
-          {
-            "id": "mail",
-            "label": "Mail",
-            "icon": "mail",
-            "pages": [
-              {
-                "id": "mail_tables",
-                "label": "Tables",
-                "icon": "mail",
-                "_doc": "#1926 Every data point of the mail stack in filterable, searchable tables (DNS, inbound and outbound path, accounts, mailboxes, ports, TLS expiry, health, queues, freshness, pullers, failures, tests). Declared in data/mail_stack.json, filled by cloudy-c3-api GET /mail/stack; a field the API does not serve prints as not served."
-              },
-              {
-                "id": "mail_topology_inbound",
-                "label": "Topology-Inbound",
-                "icon": "mail",
-                "_doc": "#1926 The inbound path as a canvas map (data/mail_stack.json topologies.inbound), drawn by the one generic MailTopologyCanvas."
-              },
-              {
-                "id": "mail_topology_outbound",
-                "label": "Topology-Outbound",
-                "icon": "mail",
-                "_doc": "#1926 The outbound path as a canvas map (data/mail_stack.json topologies.outbound), drawn by the one generic MailTopologyCanvas."
-              }
-            ]
-          },
           {
             "id": "ops_health",
             "label": "Health",

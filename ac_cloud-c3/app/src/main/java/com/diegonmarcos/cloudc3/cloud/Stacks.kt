@@ -241,17 +241,17 @@ object Stacks {
 
     /** #1148 the container dashboards: the SAME document as the Table page (ContainersSource), one card per group, one
      *  sub-table per category, in the document's order. Not cached: the live copy may replace the baked one. */
-    fun cloudServices(project: String? = null, kind: String? = null, types: Set<String> = emptySet(), vms: Set<String> = emptySet()): CloudDash {
+    fun cloudServices(project: String? = null, kind: String? = null, types: Set<String> = emptySet(), vms: Set<String> = emptySet(), only: Set<String>? = null): CloudDash {
         val c = ContainersSource.current()
         val d = Declarations.containerProjects
-        return dashOf(ContainerProjects.scope(d, c, project?.takeIf { d.scopeKnown(it) }, kind, types, vms))
+        return dashOf(ContainerProjects.scope(d, c, project?.takeIf { d.scopeKnown(it) }, kind, types, vms, only))
     }
 
     /** #1953 the Topology plan of [project] (null = All) under the Type / VM filters, and every drawn entity's dashboard entry by name. */
-    fun topology(project: String? = null, types: Set<String> = emptySet(), vms: Set<String> = emptySet()): Pair<com.diegonmarcos.cloudc3.pages.ContainerTopology.Plan, Map<String, CloudContainer>> {
+    fun topology(project: String? = null, types: Set<String> = emptySet(), vms: Set<String> = emptySet(), only: Set<String>? = null): Pair<com.diegonmarcos.cloudc3.pages.ContainerTopology.Plan, Map<String, CloudContainer>> {
         val d = Declarations.containerProjects
         val pid = project?.takeIf { d.scopeKnown(it) }
-        val scoped = ContainerProjects.scope(d, ContainersSource.current(), pid, null, types, vms)
+        val scoped = ContainerProjects.scope(d, ContainersSource.current(), pid, null, types, vms, only)
         val byName = dashOf(scoped).groups.flatMap { g -> g.subgroups.flatMap { it.containers } }.associateBy { it.name }
         return com.diegonmarcos.cloudc3.pages.ContainerTopology.plan(d, scoped, pid) to byName
     }

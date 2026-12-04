@@ -110,4 +110,35 @@
     <string name="analytics_rows_note">Breakdowns below: %1$d visits, %2$s</string>
     <string name="analytics_none">none in this range</string>
     <string name="analytics_not_served">not served by the declared route: %1$s</string>
+    <!-- #2047 Projects: README viewer and Docs -->
+    <string name="readme_none">No README entry is declared for %1$s (Cloud Me ac_cloud-me/data/ui/proj names no GitHub repo for it).</string>
+    <string name="readme_view_gh">GH Repo Page</string>
+    <string name="readme_view_md">README.md</string>
+    <string name="readme_view_html">README.html</string>
+    <string name="readme_view_canvas">README.canvas</string>
+    <string name="readme_view_site">Site</string>
+    <string name="readme_loading">Reading %1$s…</string>
+    <string name="readme_failed">%1$s could not be shown</string>
+    <string name="readme_bad_canvas">Not a JSON Canvas: %1$s</string>
+    <string name="readme_detail_url">URL: %1$s</string>
+    <string name="readme_detail_status">HTTP status: %1$d</string>
+    <string name="readme_detail_error">Error: %1$s</string>
+    <string name="readme_retry">Retry</string>
+    <string name="readme_canvas_fit">Fit</string>
+    <string name="readme_canvas_open">Open</string>
+    <string name="readme_canvas_close">Close</string>
+    <string name="readme_canvas_file">File</string>
+    <string name="readme_canvas_link">Link</string>
+    <string name="readme_canvas_group">Group</string>
+    <string name="readme_canvas_empty">This canvas has no nodes.</string>
+    <string name="projects_services_count">%1$d services</string>
+    <string name="projects_service_decl">Service %1$s: declaration</string>
+    <string name="projects_service_containers">Containers (%1$d), every declared field</string>
+    <string name="projects_not_declared">not in data/containers_declared.json</string>
+    <string name="projects_decl">Project %1$s: declaration</string>
+    <string name="projects_no_services">No service is declared for this project: none of its containers is in the fleet declaration.</string>
+    <string name="projects_readme_entry">README entry (Cloud Me > Proj)</string>
+    <string name="projects_repos">Repos (%1$d)</string>
+    <string name="projects_services">Services (%1$d)</string>
+    <string name="projects_containers">Containers (%1$d)</string>
 </resources>

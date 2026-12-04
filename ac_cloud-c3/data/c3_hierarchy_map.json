@@ -1,10 +1,13 @@
 {
- "_doc": "#1495 THE DECLARED MAPPING of the one hierarchy: tree node (the Cloud-C3 app's ui.sections as data/gen_c3_hierarchy.py reads it) -> the cloudy-c3-api route patterns and the cloudy-c3-mcp tool-name patterns it owns. Route patterns: `:` is one segment, a trailing `*` is the rest; tool patterns: exact legacy dotted name or a prefix ending in `*`. The most specific pattern wins, an overlap with the same specificity is an error, and every route and tool must be owned (guarded in cloudy-u-containers cloudy-c3-api/cloudy-c3-mcp tests and by test/test_c3_hierarchy.py). A page of the Containers section other than All is the same data scoped by project (`scoped`). `catalog_pages` are the pages that have no fragment of their own: they draw their API routes and MCP tools as OpsMap rows (maps.hier_<leaf id> of data/ops_maps.json, generated). Node ids are the app's page ids with the parent's `<parent>_` prefix dropped (ops/net/wg is net_wg). Edit this file and the app's build.json, then run data/gen_c3_hierarchy.py; never edit c3_hierarchy.json.",
+ "_doc": "#1495 THE DECLARED MAPPING of the one hierarchy: tree node (the Cloud-C3 app's ui.sections as data/gen_c3_hierarchy.py reads it) -> the cloudy-c3-api route patterns and the cloudy-c3-mcp tool-name patterns it owns. Route patterns: `:` is one segment, a trailing `*` is the rest; tool patterns: exact legacy dotted name or a prefix ending in `*`. The most specific pattern wins, an overlap with the same specificity is an error, and every route and tool must be owned (guarded in cloudy-u-containers cloudy-c3-api/cloudy-c3-mcp tests and by test/test_c3_hierarchy.py). A page of the Containers section other than All is the same data scoped by project (`scoped`). `catalog_pages` are the pages that have no fragment of their own: they draw their API routes and MCP tools as OpsMap rows (maps.hier_<leaf id> of data/ops_maps.json, generated). Node ids are the app's page ids with the parent's `<parent>_` prefix dropped (ops/net/wg is net_wg). Edit this file and the app's build.json, then run data/gen_c3_hierarchy.py; never edit c3_hierarchy.json. #2047 `generated_sections`: a section whose pages are generated (Projects, data/gen_projects_nav.py) lists only the nodes that own routes or tools (Mail-Topo's, moved from ops/mail); every other node of it owns none.",
  "scoped": {
   "containers": {
    "base": "all"
   }
  },
+ "generated_sections": [
+  "projects"
+ ],
  "catalog_pages": [
   "network/vpn/net/security",
   "ops/ops_health/tests",
@@ -177,7 +180,7 @@
    ],
    "mcp": []
   },
-  "ops/mail/tables": {
+  "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables": {
    "api": [
     "/mail/*"
    ],
@@ -186,11 +189,11 @@
     "devops.mail.*"
    ]
   },
-  "ops/mail/topology_inbound": {
+  "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/topology_inbound": {
    "api": [],
    "mcp": []
   },
-  "ops/mail/topology_outbound": {
+  "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/topology_outbound": {
    "api": [],
    "mcp": []
   },
@@ -420,38 +423,6 @@
    "mcp": [
     "devops.caddy.*"
    ]
-  },
-  "services/user/svc_drive": {
-   "api": [],
-   "mcp": []
-  },
-  "services/user/svc_mail": {
-   "api": [],
-   "mcp": []
-  },
-  "services/user/svc_chat": {
-   "api": [],
-   "mcp": []
-  },
-  "services/user/svc_analytics": {
-   "api": [],
-   "mcp": []
-  },
-  "services/user/svc_others": {
-   "api": [],
-   "mcp": []
-  },
-  "services/infra/svc_dns": {
-   "api": [],
-   "mcp": []
-  },
-  "services/infra/svc_c3": {
-   "api": [],
-   "mcp": []
-  },
-  "services/infra/svc_network": {
-   "api": [],
-   "mcp": []
   },
   "ops/analytics/matomo": {
    "api": [],
