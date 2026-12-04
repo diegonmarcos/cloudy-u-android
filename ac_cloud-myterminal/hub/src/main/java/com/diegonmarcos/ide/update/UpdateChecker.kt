@@ -12,9 +12,12 @@ import java.security.MessageDigest
  * Mirrors aa_cloud-superapp's UpdateChecker (self-update of the hub APK from
  * com.diegonmarcos.ide.BuildConfig.GHCR_IMAGE at com.diegonmarcos.ide.BuildConfig.AUTO_UPDATE_TAG).
  */
-internal class UpdateChecker(private val context: Context) {
+internal class UpdateChecker(
+    private val context: Context,
+    meter: (java.io.InputStream) -> java.io.InputStream = { it },   // #2039 the run's BackgroundNet session
+) {
     private val tag = "Ide/Update/Check"
-    private val client = GhcrClient(image = com.diegonmarcos.ide.BuildConfig.GHCR_IMAGE)
+    private val client = GhcrClient(image = com.diegonmarcos.ide.BuildConfig.GHCR_IMAGE, meter = meter)
 
     data class Update(val remoteDigest: String, val remoteSize: Long, val assetTitle: String, val downloadedTo: File)
 

@@ -289,6 +289,10 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {"id": "hub-self-update", "metered": "never", "why": "The hub's own periodic self-update from GHCR (update/UpdateWorker, every release.auto_update.interval_hours, only while Cloud Store is not installed): token, manifest and the APK, only on unmetered Wi-Fi (release.auto_update.require_unmetered_network); bytes counted (#2029 B10)."},
+      {"id": "hub-update-now", "metered": "user_only", "why": "Check for updates, the user's tap in Configs / About: any network then; bytes counted."}
+    ],
     "stores": [
       {
         "id": "ssh-key",
