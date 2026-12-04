@@ -1,6 +1,9 @@
 package com.diegonmarcos.superapp.boards
 
+import android.app.ActivityManager
 import android.content.Context
+import android.os.Environment
+import android.os.StatFs
 import com.diegonmarcos.superapp.boards.network.NetTableReader
 import com.diegonmarcos.superapp.network.NetUsageSpan
 import com.diegonmarcos.superapp.network.NetValue
@@ -17,6 +20,21 @@ internal interface DeviceStatusProvider {
     fun networkFacts(ctx: Context, pub: PublicIp.Info?, pubFailed: Boolean): Map<String, List<NetValue>>
     /** The network table's usage spans (today, 24 h). */
     fun networkUsage(ctx: Context): Pair<NetUsageSpan?, NetUsageSpan?>
+    /** #2017 the numbers behind the home status strip's R / S / C chips: read here, so the strip keeps no reader of its own. */
+    fun chips(ctx: Context): StripChips = PlatformDeviceStatus.readChips(ctx)
+}
+
+/** #2017 The home strip's chip readings: RAM and /data storage in use (percent), the raw 1-minute load average and the core count; null = not read. */
+data class StripChips(val ramPct: Int?, val storagePct: Int?, val loadAvg1m: Double?, val cores: Int)
+
+/** #2017 The chip texts and pet levels from [StripChips]: pure, so the strip and a test draw the same thing from the same reading. */
+object StripChipText {
+    fun ram(c: StripChips): String? = c.ramPct?.let { "R$it%" }
+    fun storage(c: StripChips): String? = c.storagePct?.let { "S$it%" }
+    /** The raw load figure suffixed "s" (the same value the system popup shows), never a core-normalised percentage. */
+    fun cpu(c: StripChips): String? = c.loadAvg1m?.let { "C%.2fs".format(it) }
+    /** The pet bucket wants an int level: the core-normalised load percent serves only for that. */
+    fun cpuLevel(c: StripChips): Int? = c.loadAvg1m?.let { (it / c.cores.coerceAtLeast(1) * 100).toInt().coerceAtLeast(0) }
 }
 
 /**
@@ -49,6 +67,9 @@ object DeviceStatusSource {
         provider.networkFacts(ctx, pub, pubFailed)
 
     internal fun networkUsage(ctx: Context): Pair<NetUsageSpan?, NetUsageSpan?> = provider.networkUsage(ctx)
+
+    /** The home status strip's chip readings (a binder call, StatFs, /proc: call it off the main thread). */
+    fun chips(ctx: Context): StripChips = provider.chips(ctx)
 }
 
 /** The phone's own answers. */
@@ -71,4 +92,23 @@ internal object PlatformDeviceStatus : DeviceStatusProvider {
         NetTableReader.read(ctx, pub, pubFailed)
 
     override fun networkUsage(ctx: Context): Pair<NetUsageSpan?, NetUsageSpan?> = NetTableReader.usage(ctx)
+
+    /** Moved from launcher/LauncherStatusStrip.refreshMetrics (#2017 point 3), same reads and arithmetic. */
+    internal fun readChips(ctx: Context): StripChips {
+        val ramPct = runCatching {
+            (ctx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.let {
+                val info = ActivityManager.MemoryInfo()
+                it.getMemoryInfo(info)
+                ((1.0 - info.availMem.toDouble() / info.totalMem.toDouble()) * 100).toInt()
+            }
+        }.getOrNull()
+        val storagePct = runCatching {
+            val stat = StatFs(Environment.getDataDirectory().absolutePath)
+            val total = stat.blockCountLong * stat.blockSizeLong
+            val avail = stat.availableBlocksLong * stat.blockSizeLong
+            ((1.0 - avail.toDouble() / total.toDouble()) * 100).toInt()
+        }.getOrNull()
+        val load = runCatching { com.diegonmarcos.superapp.battery.SysfsProc.cpuLoad() }.getOrNull()
+        return StripChips(ramPct, storagePct, load?.loadAvg1m, load?.cores ?: Runtime.getRuntime().availableProcessors())
+    }
 }
