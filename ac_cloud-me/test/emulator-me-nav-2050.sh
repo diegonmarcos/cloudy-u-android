@@ -21,9 +21,14 @@ wake() { $T adb shell svc power stayon true; $T adb shell input keyevent KEYCODE
 launcher() { $T adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$1" | tail -1 | tr -d '\r'; }
 open_route() { wake; $T adb shell am start -W -n "$(launcher "$ME")" -f 0x14000000 --es shortcut_action "$1" >/dev/null; sleep 8; }
 for op in GET_USAGE_STATS SYSTEM_ALERT_WINDOW MANAGE_EXTERNAL_STORAGE; do $T adb shell appops set "$ME" "$op" allow; done
-dump() { $T adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; $T adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null; }
+alive() { [ "$($T adb get-state 2>/dev/null | tr -d '\r')" = device ]; }
+# a uiautomator dump can miss while a WebView animates: tried up to four times
+dump() { local i; for i in 1 2 3 4; do $T adb shell rm -f /sdcard/ui.xml; $T adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    $T adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null; [ -s "$OUT/$1.xml" ] && grep -q '<hierarchy' "$OUT/$1.xml" && return 0; sleep 3; done
+    alive || fail "$1: the emulator is gone (adb lost the device)"; return 1; }
 shot() { $T adb exec-out screencap -p > "$OUT/2050-$1.png"; dump "$1"; echo "shot $1"; }
 has() { grep -q "$2" "$OUT/$1.xml"; }
+dumped() { [ -s "$OUT/$1.xml" ]; }
 # shown: the bar items whose node lies inside the screen (a page off screen sits outside 0..1080)
 shown() { python3 - "$OUT/$1.xml" <<'PY'
 import re, sys
@@ -52,8 +57,10 @@ want_page page1-lnktree "page:lnktree"            "prof lnktree pers"
 want_page page2-buro    "page:buro"               "inventory buro llc"
 want_page page3-vault   "page:id/ids"             "id secrets money"
 want_page page4-configs "page:configs/general"    "configs"
+# the bar's bounds are the same on every page: from the first dump that holds them
+BAR=""; for f in page2-buro page3-vault page4-configs page1-lnktree; do BAR="$(bar $f 2>/dev/null)"; [ -n "$BAR" ] && break; done
 # the wrap: on page 1 a swipe RIGHT shows the last page (Configs)
-open_route "page:lnktree"; dump wrap-before; read -r L Tp R B <<<"$(bar wrap-before)"
+open_route "page:lnktree"; dump wrap-before; read -r L Tp R B <<<"$BAR"
 if [ -z "${L:-}" ]; then fail "wrap: no bottomnav_island in the dump"; else
     y=$(( (Tp + B) / 2 )); $T adb shell input swipe $((L + 80)) "$y" $((R - 80)) "$y" 250; sleep 3; shot wrap-right
     case " $(shown wrap-right) " in *" configs "*) ok "wrap: a swipe right on page 1 shows Configs, the last page";; *) fail "wrap: a swipe right on page 1 shows $(shown wrap-right)";; esac
@@ -61,7 +68,7 @@ if [ -z "${L:-}" ]; then fail "wrap: no bottomnav_island in the dump"; else
     case " $(shown wrap-left) " in *" lnktree "*) ok "wrap: a swipe left on the last page shows page 1";; *) fail "wrap: a swipe left on the last page shows $(shown wrap-left)";; esac
 fi
 # the expanded bar: a swipe up on the bar shows every page, one named row each
-open_route "page:lnktree"; dump expand-before; read -r L Tp R B <<<"$(bar expand-before)"
+open_route "page:lnktree"; dump expand-before; read -r L Tp R B <<<"$BAR"
 if [ -z "${L:-}" ]; then fail "expand: no bottomnav_island in the dump"; else
     x=$(( (L + R) / 2 )); $T adb shell input swipe "$x" $((B - 20)) "$x" $((Tp - 400)) 200; sleep 3; shot expanded
     if has expanded 'bottomnav_expanded'; then ok "expand: a swipe up expands the bar"; else fail "expand: no bottomnav_expanded after a swipe up"; fi
@@ -75,7 +82,7 @@ open_route "page:buro/ids"; shot old-link-buro-ids
 case " $(shown old-link-buro-ids) " in *" id "*) ok "page:buro/ids turns the bar to the Vault page";; *) fail "page:buro/ids: the bar shows $(shown old-link-buro-ids)";; esac
 has old-link-buro-ids 'text="IDs"' && ok "page:buro/ids opens ID > IDs" || fail "page:buro/ids does not show the IDs tab"
 open_route "page:buro"; shot buro-rows
-if has buro-rows 'text="ID &amp; DD"' || has buro-rows 'text="Secrets · Web"'; then fail "Buro still shows the ID & DD or Secrets row"; else ok "Buro no longer holds ID & DD or Secrets"; fi
+if ! dumped buro-rows; then fail "Buro: no dump to check"; elif has buro-rows 'text="ID &amp; DD"' || has buro-rows 'text="Secrets · Web"'; then fail "Buro still shows the ID & DD or Secrets row"; else ok "Buro no longer holds ID & DD or Secrets"; fi
 open_route "page:id/due-diligence"; shot id-dd
 has id-dd 'text="Dossier"' && ok "ID > DD holds the Dossier (the former Pers > DD)" || fail "ID > DD shows no Dossier tab"
 echo "rc=$rc" | tee -a "$OUT/verdict.txt"
