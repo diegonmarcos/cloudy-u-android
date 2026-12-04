@@ -365,10 +365,23 @@ else
     git -C "$G/selftest-repo" -c user.name=ci -c user.email=ci@localhost commit -q --allow-empty -m init
     sudo -n chown -R 4242:4242 "$G/selftest-repo"
     sudo -n chmod -R a+rwX "$G/selftest-repo"
+    # #2050 fan-out reds: each pty-check line gets ITS DECLARED deadline_s here, as pty-selftest.py
+    # (the #795 block below) already gives it. pty-check caps every deadline at 20 s
+    # (PTY_CHECK_MAX_S) only because the phone's /api/terminal/exec allows one check 30 s with the
+    # login included; this harness calls enter.sh directly, so that budget does not apply here.
+    # Why it matters: this guest has no route to api.anthropic.com (resolv.conf names only the
+    # app's DNS bridge), and claude 2.1.281 holds its first frame while it retries the
+    # remote-settings and policy-limits fetches 5 times (500 ms doubling, up to +25% jitter: 15.5
+    # to 19.4 s of waits), measured with `claude --debug` on the pinned binary outside proot
+    # (17.6 to 18.9 s, empty $HOME, no token). CI measured 17.6 to 19.6 s on both ABIs for a month
+    # and 20.0 s on run 47398161672 (arm64), where the 20 s cap failed it. The check itself is
+    # unchanged: bracketed paste or a hidden cursor, never the --print refusal. enter.sh starts the
+    # guest from `env -i`, so the deadline travels inside the command line.
+    PTY_MAX_S="$(python3 -c 'import json,sys; print(max(c["deadline_s"] for c in json.load(open(sys.argv[1]))["checks"]))' "$HERE/../../ab_cloud-terminal-store/pty-selftest.json")"
     selftest_failures() {  # one line per check that does not exit 0
         python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))["checks"]))' "$SELFTEST" \
             | while IFS= read -r check; do
-                out="$(enter -c "$check" 2>&1 </dev/null)" \
+                out="$(enter -c "env PTY_CHECK_MAX_S=$PTY_MAX_S $check" 2>&1 </dev/null)" \
                     || echo "$check => $(echo "$out" | tail -2 | tr '\n' ' ')"
             done
     }

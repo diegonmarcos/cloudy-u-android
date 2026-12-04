@@ -350,6 +350,25 @@ grep -q 'pty-check' "$R/build-rootfs.sh" && grep -q 'pty-selftest.json' "$R/buil
     && ok "build-rootfs.sh stages pty-check and pty-selftest.json beside the store (#797)" \
     || bad "build-rootfs.sh does not stage the pty selftest: terminal-selftest.json's pty-check lines would run nothing"
 
+# #2050 fan-out reds: verify-rootfs.sh's #771 pass runs pty-check through enter.sh (an `env -i`
+# guest), so the phone API's 20 s cap applied unless the harness hands each check its declared
+# deadline_s. Offline, claude 2.1.281 retries remote settings + policy limits for 15.5 to 19.4 s
+# before its first frame; under the cap claude-tui failed at 20.0 s (run 47398161672 arm64).
+pty_deadline_wired() {  # $1 = a verify-rootfs.sh; 0 when the #771 pass carries the declared deadline
+    grep -q 'deadline_s.*ab_cloud-terminal-store/pty-selftest.json' "$1" \
+        && grep -q 'enter -c "env PTY_CHECK_MAX_S=\$PTY_MAX_S \$check"' "$1"
+}
+sed 's|enter -c "env PTY_CHECK_MAX_S=\$PTY_MAX_S \$check"|enter -c "$check"|' "$R/verify-rootfs.sh" > "$T/verify-no-deadline.sh"
+if ! pty_deadline_wired "$R/verify-rootfs.sh"; then
+    bad "verify-rootfs.sh's #771 pass does not give pty-check the declared deadline_s: claude-tui meets the phone API's 20 s cap in CI"
+elif cmp -s "$R/verify-rootfs.sh" "$T/verify-no-deadline.sh"; then
+    bad "the deadline mutation DID NOT MUTATE verify-rootfs.sh"
+elif pty_deadline_wired "$T/verify-no-deadline.sh"; then
+    bad "MUTATION SURVIVED: a #771 pass without PTY_CHECK_MAX_S still passes the deadline check"
+else
+    ok "verify-rootfs.sh's #771 pass gives each pty-check its declared deadline_s (mutation without it goes red)"
+fi
+
 # #797 — the phone had the store assets in the APK and NOTHING copied them: refreshFiles staged only
 # FILES (proot, enter.sh), enter.sh found no cloud-store beside itself and, guarded as above, left
 # the store unwired on every termux phone (measured 2026-10-03: /usr/lib/cloud-store empty in the
