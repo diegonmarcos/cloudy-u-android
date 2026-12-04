@@ -93,7 +93,7 @@ class HierarchyTest {
         val decl = Json.parseToJsonElement(File(appDir(), "data/ops_maps.json").readText()).jsonObject
         val secs = com.diegonmarcos.cloudc3.pages.OpsMaps.rows(decl, "hier_net_security")
         assertEquals(listOf("cloudy-c3-api routes", "cloudy-c3-mcp tools"), secs.map { it.title })
-        assertTrue(secs.flatMap { it.rows }.any { it.name == "/security/*" && it.note.startsWith("also /ops/net/security/") })
-        assertTrue(secs[1].rows.any { it.name.startsWith("c3_ops ") })
+        assertTrue(secs.flatMap { it.rows }.any { it.name == "/security/*" && it.note.startsWith("also /network/vpn/net/security/") })  // #2047 Security moved with Topo to Network > VPN
+        assertTrue(secs[1].rows.any { it.name.startsWith("c3_network ") })
     }
 }

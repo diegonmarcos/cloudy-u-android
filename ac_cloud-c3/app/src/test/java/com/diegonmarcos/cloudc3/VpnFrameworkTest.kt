@@ -324,7 +324,8 @@ class VpnFrameworkTest {
     fun `every page binds blocks the console knows and every declared reference resolves`() {
         val known = setOf("strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy")
         val nav = read("build.json")["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "network" }["pages"]!!.jsonArray
-            .map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "vpn" }["pages"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
+            .map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "vpn" }["pages"]!!.jsonArray
+            .filter { it.jsonObject["pages"] == null }.map { it.jsonObject["id"]!!.jsonPrimitive.content }   // #2047 Topo (a group of its own pages) opens VPN; the framework binds the pillars
         assertEquals(nav.toSet(), d.pages.keys)
         d.pages.forEach { (id, p) ->
             assertTrue("$id binds an unknown block", known.containsAll(p.blocks)); assertTrue("$id dropped the legacy view", "legacy" in p.blocks)
