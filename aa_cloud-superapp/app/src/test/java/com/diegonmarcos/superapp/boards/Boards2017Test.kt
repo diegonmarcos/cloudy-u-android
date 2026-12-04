@@ -252,4 +252,24 @@ class Boards2017Test {
             assertTrue("the provider reads $r", src.contains(r))
         }
     }
+
+    @Test fun `the BAT chip is drawn from the battery source of truth through the Boards provider`() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val real = DeviceStatusSource.provider
+        val reading = com.diegonmarcos.superapp.battery.BatteryReading(nowMs = 1L, levelPct = 73, status = android.os.BatteryManager.BATTERY_STATUS_CHARGING, plugged = 2)
+        DeviceStatusSource.provider = object : DeviceStatusProvider by real {
+            override fun battery(ctx: android.content.Context, sticky: android.content.Intent?) = reading
+        }
+        try {
+            val r = DeviceStatusSource.battery(ctx, null)
+            assertEquals(73, StripChipText.batteryPct(r)); assertTrue(StripChipText.batteryCharging(r)); assertEquals(2, r!!.plugged)
+            assertFalse(StripChipText.batteryCharging(reading.copy(status = android.os.BatteryManager.BATTERY_STATUS_DISCHARGING)))
+            assertTrue(StripChipText.batteryCharging(reading.copy(status = android.os.BatteryManager.BATTERY_STATUS_FULL)))
+            // not read: no level, never a 0 %
+            assertEquals(-1, StripChipText.batteryPct(null)); assertFalse(StripChipText.batteryCharging(null))
+        } finally { DeviceStatusSource.provider = real }
+        val strip = File(main, "launcher/LauncherStatusStrip.kt").readText()
+        assertTrue(strip.contains("DeviceStatusSource.battery(context, intent)"))
+        assertFalse("the strip still reads the battery broadcast's level itself", strip.contains("BatteryManager.EXTRA_LEVEL"))
+    }
 }
