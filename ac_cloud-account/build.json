@@ -524,6 +524,21 @@
           "policy": "mesh_first",
           "health": "/health"
         },
+        {
+          "id": "c3-services-mcp",
+          "kind": "mcp",
+          "source": "cloud-u-containers/infra-api_cloud-services-mcp/build.json",
+          "_doc": "#2047 Cloud C3 > Obsv > Analytics reads the Matomo and Umami reports through this MCP, which holds their tokens (container cloud-services-mcp, oci-apps). Topology from ac_cloud-c3/data/containers_declared.json and routes.json: mesh dns c3-services-mcp.mesh.diegonmarcos.com port 3101 protocol http (WireGuard encrypts), public route mcp.diegonmarcos.com/c3-services-mcp. Mesh first, then the public route with the fleet bearer. Declared here so Cloud C3's cleartext mesh allowlist is generated (fleet-nsc.json), never hand-listed.",
+          "mesh_dns": "c3-services-mcp.mesh.diegonmarcos.com",
+          "mesh_port": 3101,
+          "mesh_scheme": "http",
+          "public_domain": "mcp.diegonmarcos.com",
+          "public_path": "/c3-services-mcp",
+          "public_scheme": "https",
+          "route_paths": ["/mcp"],
+          "policy": "mesh_first",
+          "health": "/health"
+        },
       {
         "id": "languagetool",
         "kind": "tools",
