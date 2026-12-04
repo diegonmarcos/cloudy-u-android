@@ -103,6 +103,47 @@ case_ "nested buildscript block without the mirror" red build.gradle \
     dependencies { classpath 'com.android.tools.build:gradle:8.0.0' }
 }"
 
+# ── JitPack behind Central (a com.github.<user> artifact reaches repo.maven.apache.org first) ──
+case_ "JitPack ahead of mavenCentral is green" green settings.gradle \
+"dependencyResolutionManagement {
+    repositories {
+        google()
+        maven { url = \"$M\" }
+        maven { url 'https://jitpack.io' }
+        mavenCentral()
+    }
+}"
+case_ "JitPack after mavenCentral" red settings.gradle \
+"dependencyResolutionManagement {
+    repositories {
+        google()
+        maven { url = \"$M\" }
+        mavenCentral()
+        // JitPack for com.github artifacts
+        maven { url 'https://jitpack.io' }
+    }
+}"
+case_ "kts JitPack after mavenCentral, mirror missing too" red settings.gradle.kts \
+"dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven(\"https://jitpack.io\")
+        mavenLocal()
+    }
+}"
+# A JitPack inside an `if`: moving Central next to it would make Central conditional. The fix must
+# refuse (stay red, leave Central unconditional) and name the file for a hand edit.
+d="$WORK/jitpack-in-if"; mkdir -p "$d"
+printf 'allprojects {\n    repositories {\n        maven { url = uri("%s") }\n        mavenCentral()\n        if (owner) {\n            maven { url = uri("https://jitpack.io") }\n        }\n    }\n}\n' "$M" > "$d/build.gradle.kts"
+python3 -I "$GUARD" check "$d" >/dev/null 2>&1 && fail "JitPack inside an if after Central: expected red" || ok "JitPack inside an if after Central -> red"
+python3 -I "$GUARD" fix "$d" >"$d/out" 2>&1
+if grep -q "edit it by hand" "$d/out" && awk '/if \(owner\)/{f=1} f&&/mavenCentral/{bad=1} /^        }/{f=0} END{exit bad}' "$d/build.gradle.kts"; then
+    ok "  fix refuses to move Central into the if and asks for a hand edit"
+else
+    fail "  fix moved Central into the conditional or did not report: $(cat "$d/build.gradle.kts")"
+fi
+
 # ── the fixed declaration resolves the way each DSL expects ──
 d="$WORK/dsl"; mkdir -p "$d"
 printf 'repositories {\n    mavenCentral()\n}\n' > "$d/a.gradle.kts"

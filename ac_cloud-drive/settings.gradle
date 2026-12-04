@@ -14,9 +14,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
-        mavenCentral()
         // JitPack: kept for the other JitPack-hosted dependencies of this build (libadb-android left with #1510).
         maven { url 'https://jitpack.io' }
+        mavenCentral()
     }
 }
 

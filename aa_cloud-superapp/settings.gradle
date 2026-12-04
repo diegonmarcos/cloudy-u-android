@@ -15,10 +15,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
-        mavenCentral()
         // JitPack — libadb-android (com.github.MuntashirAkon). FAIL_ON_PROJECT_REPOS
         // forbids per-module repos, so the central declaration lives here.
         maven { url 'https://jitpack.io' }
+        mavenCentral()
         // Prebuilt firestack netstack aar (`build.sh firestack` → ab_cloud-libs-shared/libs/firewall/firestack/
         // firestack.aar), consumed by :libs:firewall. Central for the same
         // FAIL_ON_PROJECT_REPOS reason. See ab_cloud-libs-shared/libs/firewall/firestack/README.md.

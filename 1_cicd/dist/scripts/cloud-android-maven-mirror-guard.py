@@ -1,7 +1,7 @@
 # ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-maven-mirror-guard.py ───
 #!/usr/bin/env python3
 """maven mirror guard: every Gradle `repositories {}` block that lists mavenCentral() lists
-Google's Maven Central mirror BEFORE it.
+Google's Maven Central mirror BEFORE it, and lists no JitPack repository AFTER it.
 
 WHY (#2050 fan-out reds, 2026-12-04). A lib change starts dozens of ship workflows at once and
 every one of them asked repo.maven.apache.org for the same artifacts. Maven Central answered
@@ -33,6 +33,7 @@ DECL_KTS = 'maven { name = "%s"; url = uri("%s") }' % (MIRROR_NAME, MIRROR_URL)
 DECL_GROOVY = 'maven { name = "%s"; url = "%s" }' % (MIRROR_NAME, MIRROR_URL)
 SKIP_DIRS = {".git", "node_modules", "build", ".gradle", ".idea", ".cxx", ".fleet-private", ".vault"}
 CENTRAL = "mavenCentral()"
+JITPACK = "jitpack.io"
 
 
 def blank_comments(text):
@@ -86,8 +87,13 @@ def repo_blocks(code):
         yield m.end(), i - 1
 
 
-def findings(text):
-    """Offsets of the first mavenCentral() of each block that has no mirror before it."""
+def findings(text, kind="mirror"):
+    """kind "mirror": offsets of the first mavenCentral() of each block with no mirror before it.
+    kind "jitpack": offsets of each JitPack repository listed AFTER the block's mavenCentral(). A
+    JitPack-only artifact (com.github.<user>) is in neither Google's Maven nor the mirror, so with
+    JitPack behind Central every lookup of it still reaches repo.maven.apache.org, and a 429 there
+    ends the resolution before JitPack is asked (Ship Cloud-C3-WebServer 47426655094:
+    com.github.MuntashirAkon:libadb-android:3.1.1)."""
     code = blank_comments(text)
     found = []
     for s, e in repo_blocks(code):
@@ -95,9 +101,19 @@ def findings(text):
         c = body.find(CENTRAL)
         if c < 0:
             continue
-        if MIRROR_URL not in body[:c]:
-            found.append(s + c)
+        if kind == "mirror":
+            if MIRROR_URL not in body[:c]:
+                found.append(s + c)
+        else:
+            j = body.find(JITPACK, c)
+            while j >= 0:
+                found.append(s + j)
+                j = body.find(JITPACK, j + 1)
     return sorted(set(found))
+
+
+def all_findings(text):
+    return [(o, "mirror") for o in findings(text, "mirror")] + [(o, "jitpack") for o in findings(text, "jitpack")]
 
 
 def gradle_files(root):
@@ -108,18 +124,43 @@ def gradle_files(root):
                 yield os.path.join(d, f)
 
 
+def line_span(text, off):
+    ls = text.rfind("\n", 0, off) + 1
+    le = text.find("\n", off)
+    return ls, (len(text) if le < 0 else le)
+
+
 def fix_text(text, kts):
     decl = DECL_KTS if kts else DECL_GROOVY
-    for off in reversed(findings(text)):
-        ls = text.rfind("\n", 0, off) + 1
-        le = text.find("\n", off)
-        le = len(text) if le < 0 else le
+    for off in reversed(findings(text, "mirror")):
+        ls, le = line_span(text, off)
         line = text[ls:le]
         if line.strip() == CENTRAL:
             indent = line[: len(line) - len(line.lstrip())]
             text = text[:ls] + indent + decl + "\n" + text[ls:]
         else:
             text = text[:off] + decl + "; " + text[off:]
+    # JitPack behind Central: move the block's mavenCentral() line to just after the JitPack line,
+    # when both are whole one-line statements; anything else is left for a hand edit (reported).
+    for _ in range(100):
+        js = findings(text, "jitpack")
+        if not js:
+            break
+        j = js[0]
+        code = blank_comments(text)
+        block = next((s, e) for s, e in repo_blocks(code) if s <= j < e and CENTRAL in code[s:j])
+        c = block[0] + code[block[0]:j].find(CENTRAL)
+        cs, ce = line_span(text, c)
+        js_, je = line_span(text, j)
+        jl = blank_comments(text[js_:je]).strip()
+        between = code[ce:js_]
+        if text[cs:ce].strip() != CENTRAL or not jl.startswith("maven") \
+                or jl.count("{") != jl.count("}") or jl.count("(") != jl.count(")") \
+                or between.count("{") != between.count("}"):
+            break  # e.g. JitPack inside an `if`: moving Central there would make it conditional
+        central_line = text[cs:ce + 1]
+        text = text[:je + 1] + central_line + text[je + 1:]
+        text = text[:cs] + text[ce + 1:]
     return text
 
 
@@ -134,22 +175,26 @@ def main(argv):
         with open(p, encoding="utf-8") as fh:
             text = fh.read()
         scanned += 1
-        offs = findings(text)
+        offs = all_findings(text)
         if not offs:
             continue
         rel = os.path.relpath(p, root)
         if mode == "fix":
             new = fix_text(text, p.endswith(".kts"))
-            if findings(new):
-                bad.append("%s: fix left a mavenCentral() without the mirror before it" % rel)
+            if all_findings(new):
+                bad.append("%s: fix could not place the mirror before, or JitPack ahead of, every mavenCentral(); edit it by hand" % rel)
                 continue
             with open(p, "w", encoding="utf-8") as fh:
                 fh.write(new)
             fixed.append("%s (%d block(s))" % (rel, len(offs)))
         else:
-            for o in offs:
-                bad.append("%s:%d: mavenCentral() with no %s before it in this repositories block"
-                           % (rel, text.count("\n", 0, o) + 1, MIRROR_URL))
+            for o, kind in sorted(offs):
+                if kind == "mirror":
+                    bad.append("%s:%d: mavenCentral() with no %s before it in this repositories block"
+                               % (rel, text.count("\n", 0, o) + 1, MIRROR_URL))
+                else:
+                    bad.append("%s:%d: JitPack listed after mavenCentral(): its artifacts are looked up on Maven Central first"
+                               % (rel, text.count("\n", 0, o) + 1))
     for f in fixed:
         print("fixed  " + f)
     for b in bad:
@@ -158,7 +203,7 @@ def main(argv):
         print("maven mirror guard: %d finding(s) in %d Gradle file(s). Run: python3 %s fix"
               % (len(bad), scanned, os.path.relpath(os.path.abspath(__file__), root)))
         return 1
-    print("ok     maven mirror guard: every repositories block that lists mavenCentral() asks %s first (%d Gradle files)"
+    print("ok     maven mirror guard: every repositories block that lists mavenCentral() asks %s first, and no JitPack sits behind it (%d Gradle files)"
           % (MIRROR_URL, scanned))
     return 0
 

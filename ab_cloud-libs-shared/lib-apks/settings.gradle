@@ -23,7 +23,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
-        mavenCentral()
         // The same set the consuming repos declare, because these are THEIR
         // modules: libs:shizuku-adb-debug-tools resolves libadb-android from
         // JitPack, and libs:firewall picks up the prebuilt firestack.aar from a
@@ -31,6 +30,7 @@ dependencyResolutionManagement {
         // either for itself - they have to be here or the module does not
         // resolve, which is exactly how this build first failed.
         maven { url 'https://jitpack.io' }
+        mavenCentral()
         if (!firestackDirs.isEmpty()) flatDir { dirs firestackDirs*.absolutePath }
     }
 }

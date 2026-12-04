@@ -16,11 +16,13 @@ allprojects {
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-        mavenCentral()
         // #1682 P2b the owner side's libadb-android (com.github.MuntashirAkon) is on JitPack; only when the owner side is built.
+        // #2050 ahead of mavenCentral(): behind it, every libadb lookup reached Maven Central first and a 429 there
+        // ended the resolution before JitPack was asked (Ship Cloud-C3-WebServer 47426655094).
         if ((gradle as ExtensionAware).extensions.extraProperties.let { it.has("adbOwnerSide") && it.get("adbOwnerSide") == true }) {
             maven { url = uri("https://jitpack.io") }
         }
+        mavenCentral()
     }
 }
 
