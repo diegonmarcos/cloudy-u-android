@@ -11,7 +11,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -482,14 +481,14 @@ class StatusStripModel(private val context: Context) {
     }
 
     private fun refreshBattery(intent: Intent) {
-        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-        val pct = if (level >= 0 && scale > 0) (level * 100 / scale) else -1
+        // #2017 the BAT chip reads the battery source of truth (libs:battery BatteryRepository, through the Boards device table),
+        // the same reading the Battery board and the battery dropdown draw, on the broadcast that woke it
+        val r = com.diegonmarcos.superapp.boards.DeviceStatusSource.battery(context, intent)
+        val T = com.diegonmarcos.superapp.boards.StripChipText
+        val pct = T.batteryPct(r)
         batteryPct = pct
-        batteryCharging = charging
-        val p = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+        batteryCharging = T.batteryCharging(r)
+        val p = r?.plugged ?: 0
         if (p != plugged) { plugged = p; deriveCable(); applyIconTints() }
         if (pct >= 0) toolCfg["battery"]?.let { updatePet("battery", bucketLevel(pct, it.buckets)) }
     }

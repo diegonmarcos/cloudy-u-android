@@ -2,6 +2,7 @@ package com.diegonmarcos.superapp.boards
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.os.Environment
 import android.os.StatFs
 import com.diegonmarcos.superapp.boards.network.NetTableReader
@@ -22,6 +23,9 @@ internal interface DeviceStatusProvider {
     fun networkUsage(ctx: Context): Pair<NetUsageSpan?, NetUsageSpan?>
     /** #2017 the numbers behind the home status strip's R / S / C chips: read here, so the strip keeps no reader of its own. */
     fun chips(ctx: Context): StripChips = PlatformDeviceStatus.readChips(ctx)
+    /** #2017 the BAT chip's reading: the battery source of truth (libs:battery BatteryRepository.probe) on the broadcast it was given. */
+    fun battery(ctx: Context, sticky: Intent?): com.diegonmarcos.superapp.battery.BatteryReading? =
+        runCatching { com.diegonmarcos.superapp.battery.BatteryRepository.probe(ctx, sticky) }.getOrNull()
 }
 
 /** #2017 The home strip's chip readings: RAM and /data storage in use (percent), the raw 1-minute load average and the core count; null = not read. */
@@ -35,6 +39,11 @@ object StripChipText {
     fun cpu(c: StripChips): String? = c.loadAvg1m?.let { "C%.2fs".format(it) }
     /** The pet bucket wants an int level: the core-normalised load percent serves only for that. */
     fun cpuLevel(c: StripChips): Int? = c.loadAvg1m?.let { (it / c.cores.coerceAtLeast(1) * 100).toInt().coerceAtLeast(0) }
+    /** BAT: the level of the battery SoT's reading, -1 when not read (the chip then shows no level). */
+    fun batteryPct(r: com.diegonmarcos.superapp.battery.BatteryReading?): Int = r?.levelPct ?: -1
+    /** Charging = the system says charging or full, as the strip always drew it. */
+    fun batteryCharging(r: com.diegonmarcos.superapp.battery.BatteryReading?): Boolean =
+        r != null && (r.status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || r.status == android.os.BatteryManager.BATTERY_STATUS_FULL)
 }
 
 /**
@@ -70,6 +79,9 @@ object DeviceStatusSource {
 
     /** The home status strip's chip readings (a binder call, StatFs, /proc: call it off the main thread). */
     fun chips(ctx: Context): StripChips = provider.chips(ctx)
+
+    /** The BAT chip's reading from the battery broadcast [sticky] (null = the sticky one). */
+    fun battery(ctx: Context, sticky: Intent?): com.diegonmarcos.superapp.battery.BatteryReading? = provider.battery(ctx, sticky)
 }
 
 /** The phone's own answers. */
