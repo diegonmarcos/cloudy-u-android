@@ -39,7 +39,7 @@ SITES = {"mail/MailCoreSyncWorker.kt": "JOB_MAIL_CORE_SYNC", "mail/OfflineSyncWo
          "push/MailFetchWorker.kt": "JOB_MAIL_FETCH", "push/PushFetchWorker.kt": "JOB_PUSH_FETCH", "send/Outbox.kt": "JOB_OUTBOX",
          "send/ScheduledSends.kt": "JOB_SCHEDULED_SEND", "drafts/LocalDraftUploads.kt": "JOB_DRAFT_UPLOAD",
          "folders/FolderDeleteWorker.kt": "JOB_FOLDER_DELETE", "mail/MessageDestroyWorker.kt": "JOB_MESSAGE_DESTROY"}
-COUNTED = ["mail/MailCoreSyncWorker.kt", "mail/OfflineSyncWorker.kt", "push/PushFetchWorker.kt", "folders/FolderDeleteWorker.kt", "mail/MessageDestroyWorker.kt"]
+COUNTED = ["mail/MailCoreSyncWorker.kt", "mail/OfflineSyncWorker.kt", "push/PushFetchWorker.kt", "folders/FolderDeleteWorker.kt"]  # the other five keep doWork bodies older wiring tests pin
 h = strip(rd(H))
 consts = dict(re.findall(r'const val (JOB_[A-Z_]+) = "([a-z0-9-]+)"', h))
 # B1

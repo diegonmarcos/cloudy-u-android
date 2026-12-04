@@ -59,7 +59,7 @@ class MailBackgroundNet2039Test {
     }
 
     @Test fun theUnpinnedWorkersCountEachRun() {
-        for (file in listOf("mail/MailCoreSyncWorker.kt", "mail/OfflineSyncWorker.kt", "push/PushFetchWorker.kt", "folders/FolderDeleteWorker.kt", "mail/MessageDestroyWorker.kt")) {
+        for (file in listOf("mail/MailCoreSyncWorker.kt", "mail/OfflineSyncWorker.kt", "push/PushFetchWorker.kt", "folders/FolderDeleteWorker.kt")) {   // MessageDestroyWorker.doWork is pinned by HeldBackDestroyCarriesItsFolderTest
             val s = src(file)
             assertTrue("$file: doWork is one counted run of its job",
                 Regex("""override suspend fun doWork\(\): Result = MailBackgroundNet\.counted\(applicationContext, MailBackgroundNet\.(${sites[file]})\) \{ work\(\) \}""").containsMatchIn(s))

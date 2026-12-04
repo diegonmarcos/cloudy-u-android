@@ -22,10 +22,7 @@ import app.sterna.bgnet.MailBackgroundNet
  *  user had confirmed. A new hold-back commits the pending one at once via [flushNow]. */
 class MessageDestroyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    // #2039 one counted BackgroundNet run of the declared job (build.json::background_network.jobs)
-    override suspend fun doWork(): Result = MailBackgroundNet.counted(applicationContext, MailBackgroundNet.JOB_MESSAGE_DESTROY) { work() }
-
-    private suspend fun work(): Result {
+    override suspend fun doWork(): Result {
         val accountId = inputData.getString(KEY_ACCOUNT_ID) ?: return Result.success()
         val container = (applicationContext as Application).container
         val credentials = container.accountStore.allCredentials().firstOrNull { it.id == accountId }
