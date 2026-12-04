@@ -48,7 +48,7 @@ def repo_page(root, s):
     reg = {r["name"]: r for r in load(root, "git-repos-master/0_registry/repos.json")["repos"]}
     return "https://github.com/" + reg[s["repo"]]["url"].split(":", 1)[1][:-4] + ("/" + s["github_path"] if "github_path" in s else "")
 def tabs(e, v):
-    if e.get("section") != "proj" or "repo" not in e["source"]: return None
+    if e.get("section") != "lnktree" or "repo" not in e["source"]: return None   # #2048 the Proj leaves are pages of Lnktree > Projects
     return VIEWS + ([] if v.startswith("https://github.com/") else ["site"])
 def sot_value(root, e, table=None, seen=()):
     s = e["source"]

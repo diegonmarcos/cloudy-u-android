@@ -1,0 +1,9 @@
+[
+  {
+    "kind": "fragment",
+    "id": "web",
+    "url": "https://linktree.diegonmarcos.com/vcard-personal.html",
+    "_doc": "#2048 Pers > Connect > VCard Personal (moved from Lnktree > Contact, page id lt-vcard-personal, which resolves here through ui.renamed; #2035 declared this page): the published page vcard-personal.html of the linktree site, embedded by its https URL. Its address is written by data/regen-me-links.py from the me-links.json entry lnktree-vcard-personal (one declaration).",
+    "link": "https://linktree.diegonmarcos.com/vcard-personal.html"
+  }
+]

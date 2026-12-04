@@ -201,11 +201,14 @@ def vaultSection = { s ->
         def src = (buildJson.ui.sections ?: []).find { it.id == pj.section }
         def g = src?.groups?.find { it.id == pj.group }
         if (g == null) throw new GradleException("ui.vault_rows.projects names ${pj.section}/${pj.group}, which is not a declared group")
-        g.pages.each { pid ->
+        // #2048 `pages`: the row takes only these pages of the group (Lnktree > Projects also holds the former Proj pages; Tasks keeps the area trees)
+        def take = pj.pages ? pj.pages.collect { it.toString() } : g.pages
+        take.each { pid -> if (!(pid in g.pages)) throw new GradleException("ui.vault_rows.projects.pages names '${pid}', which is not a page of ${pj.section}/${pj.group}") }
+        take.each { pid ->
             pages << new LinkedHashMap(src.pages.find { it.id == pid })
             emit(pid, file("../data/ui/${pj.section}/${pid}.json"))
         }
-        groups << [id: pj.id, label: pj.label, icon: pj.icon ?: g.icon, pages: new ArrayList(g.pages)]
+        groups << [id: pj.id, label: pj.label, icon: pj.icon ?: g.icon, pages: new ArrayList(take)]
     }
     new LinkedHashMap(s) + [pages: pages, groups: groups]
 }

@@ -1,0 +1,239 @@
+{
+ "_doc": "#2048 every page of the Lnktree and Proj sections BEFORE #2048 (Lnktree rows Lnktree/Prof/Proj/Pers/Contact, Proj on the bar), with the first block of its page file (kind, id, url or area). test/test-nav-reorg.sh proves each one still resolves through ui.renamed to a declared page whose file holds the same block (a bundled mySocials mirror counts as its live https page). Written once from the tree at 634c85fe5.",
+ "pages": {
+  "lnktree/lt-lnktree-site": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://linktree.diegonmarcos.com/"
+  },
+  "lnktree/lt-professional": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "mysocials/linkedin.html"
+  },
+  "lnktree/lt-leafy": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://diegonmarcos.github.io/leafy/"
+  },
+  "lnktree/lt-nexus": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://diegonmarcos.github.io/nexus/"
+  },
+  "lnktree/lt-stark": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://diegonmarcos.github.io/stark/"
+  },
+  "lnktree/lt-area-unix": {
+   "kind": "fragment",
+   "id": "repo_tree",
+   "area": "1"
+  },
+  "lnktree/lt-area-cg": {
+   "kind": "fragment",
+   "id": "repo_tree",
+   "area": "2"
+  },
+  "lnktree/lt-area-capital": {
+   "kind": "fragment",
+   "id": "repo_tree",
+   "area": "3"
+  },
+  "lnktree/lt-area-hardtech": {
+   "kind": "fragment",
+   "id": "repo_tree",
+   "area": "4"
+  },
+  "lnktree/lt-area-lecole42": {
+   "kind": "fragment",
+   "id": "repo_tree",
+   "area": "5"
+  },
+  "lnktree/lt-area-front": {
+   "kind": "fragment",
+   "id": "repo_tree",
+   "area": "6"
+  },
+  "lnktree/lt-personal": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "mysocials/instagram-diegocnmarcos_.html"
+  },
+  "lnktree/lt-social": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "mysocials/social.html"
+  },
+  "lnktree/lt-health": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "mysocials/health.html"
+  },
+  "lnktree/lt-dd": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "mysocials/dd.html"
+  },
+  "lnktree/lt-astro": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://diegonmarcos.github.io/myAstro/"
+  },
+  "lnktree/lt-vcard-professional": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://linktree.diegonmarcos.com/vcard-professional.html"
+  },
+  "lnktree/lt-vcard-personal": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://linktree.diegonmarcos.com/vcard-personal.html"
+  },
+  "lnktree/lt-qrcode": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://linktree.diegonmarcos.com/qrcode.html"
+  },
+  "proj/pj-home": {
+   "kind": "fragment",
+   "id": "proj_home"
+  },
+  "proj/pj-repos": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "repos-explorer.html"
+  },
+  "proj/pj-unix-superapp": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/cloudy-u-android"
+  },
+  "proj/pj-unix-cloudme": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/cloud-me-___"
+  },
+  "proj/pj-unix-cloudy": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/cloudy-___"
+  },
+  "proj/pj-cg-omniverse": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://diegonmarcos.github.io/galaxy/"
+  },
+  "proj/pj-cg-zirkusverse": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://diegonmarcos.github.io/games/"
+  },
+  "proj/pj-capital-cb": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank"
+  },
+  "proj/pj-capital-pm": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/Capital-Micro-Asset-Management"
+  },
+  "proj/pj-capital-finterm": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/Capital-Stack-Fin-Terminal"
+  },
+  "proj/pj-hardtech-biomed": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/HardTech-___"
+  },
+  "proj/pj-hardtech-cad": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/HardTech-Stack-CAD-Simulators"
+  },
+  "proj/pj-hardtech-deepxtech": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/HardTech-DeepXTech"
+  },
+  "proj/pj-wiki-modernsc": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science"
+  },
+  "proj/pj-wiki-arcanum": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lib-chronos/tree/main/2.Arcanum-science"
+  },
+  "proj/pj-wiki-projects": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lib-chronos/tree/main/3.Projects"
+  },
+  "proj/pj-projects-endeavours": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://diegonmarcos.github.io/Warehouse/"
+  },
+  "proj/pj-projects-duckpeng": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/DuckPeng-___"
+  },
+  "proj/pj-lecole42-algo": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42_back-Algo"
+  },
+  "proj/pj-lecole42-graphic": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42_back-Graphic"
+  },
+  "proj/pj-lecole42-system": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42_back-System"
+  },
+  "proj/pj-lecole42-mylibs": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42_ops-Mylibs"
+  },
+  "proj/pj-lecole42-curriculum": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42-projects"
+  },
+  "proj/pj-lecole42-agentic": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42_ml-Agentic"
+  },
+  "proj/pj-lecole42-datascience": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42_ml-DataScience"
+  },
+  "proj/pj-lecole42-machinelearning": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42_ml-MachineLearning"
+  },
+  "proj/pj-lecole42-cyberwarfare": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42_cyber-Cyberwarfare"
+  },
+  "proj/pj-lecole42-dev": {
+   "kind": "fragment",
+   "id": "web",
+   "url": "https://github.com/diegonmarcos/lecole-42_dev"
+  }
+ }
+}

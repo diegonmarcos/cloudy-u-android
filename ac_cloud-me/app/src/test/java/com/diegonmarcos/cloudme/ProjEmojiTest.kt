@@ -21,11 +21,13 @@ class ProjEmojiTest {
     private fun obj(p: String) = JSONObject(BuroLlcTestData.text(p))
     private val ui = obj("build.json").getJSONObject("ui")
     private fun section(id: String) = (0 until ui.getJSONArray("sections").length()).map { ui.getJSONArray("sections").getJSONObject(it) }.first { it.getString("id") == id }
+    /** #2048 the former Proj section: its pages are the pj- pages of Lnktree > Projects, same order. */
+    private fun projView() = JSONObject().put("pages", section("lnktree").getJSONArray("pages").let { a -> JSONArray((0 until a.length()).map { a.getJSONObject(it) }.filter { it.getString("id").startsWith("pj-") }) })
     private fun flat(o: JSONObject): List<JSONObject> = (o.optJSONArray("pages") ?: JSONArray()).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.flatMap { listOf(it) + flat(it) }
     private val table = obj("data/web/me-proj-emoji.json")
 
     @Test fun `every Proj page label starts with its Linktree emoji`() {
-        val pages = flat(section("proj"))
+        val pages = flat(projView())
         assertEquals(35, table.getJSONObject("emoji").length())
         assertTrue(pages.size >= 35)
         for (p in pages) {
@@ -48,9 +50,9 @@ class ProjEmojiTest {
     }
 
     @Test fun `Repos follows 42 and embeds the bundled repos tree`() {
-        val ids = (0 until section("proj").getJSONArray("pages").length()).map { section("proj").getJSONArray("pages").getJSONObject(it).getString("id") }
+        val ids = (0 until projView().getJSONArray("pages").length()).map { projView().getJSONArray("pages").getJSONObject(it).getString("id") }
         assertEquals("pj-repos", ids[ids.indexOf("pj-home") + 1])   // #1973 Repos right after Home
-        assertEquals("repos-explorer.html", JSONArray(BuroLlcTestData.text("data/ui/proj/pj-repos.json")).getJSONObject(0).getString("url"))
+        assertEquals("repos-explorer.html", JSONArray(BuroLlcTestData.text("data/ui/lnktree/pj-repos.json")).getJSONObject(0).getString("url"))
         val html = BuroLlcTestData.text("data/web/repos-tree.html")
         assertTrue(html.length > 50_000 && html.contains("Repos"))
     }

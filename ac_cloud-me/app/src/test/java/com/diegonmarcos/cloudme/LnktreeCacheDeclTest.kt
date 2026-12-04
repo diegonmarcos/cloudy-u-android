@@ -26,8 +26,8 @@ class LnktreeCacheDeclTest {
         // site (meta color-scheme, its dark-icons.test.ts); under cache_ttl a copy taken before it is shown for ttl_days with no live compare, so cache_version
         // must be at least the 2023 one that wipes those copies. Bump it again whenever a site fix must reach copies already on the phone.
         assertTrue("cache_version ${cfg.cacheVersion} keeps the copies taken before the linktree pages declared their colour scheme", (cfg.cacheVersion.toLongOrNull() ?: 0L) >= 2023L)
-        assertEquals("proj", cfg.section)   // #1901 the Lnktree section is Proj
-        assertTrue(cfg.cachedSections().containsAll(listOf("pers", "prof", "proj", "lnktree")))   // #1951 all sections
+        assertEquals("lnktree", cfg.section)   // #1901 the Lnktree section was Proj; #2048 Proj is Lnktree > Projects
+        assertTrue(cfg.cachedSections().containsAll(listOf("pers", "prof", "lnktree")))   // #1951 all sections
         assertEquals(30 * 24 * 60 * 60 * 1000L, cfg.ttlMs)   // #2028 the page documents are valid for 30 days (was 7); assets have no ttl
         assertTrue(cfg.prefetchEnabled)
         assertEquals(3, cfg.prefetchConcurrency)
@@ -83,7 +83,7 @@ class LnktreeCacheDeclTest {
     @Test fun `the pages the cache covers are the https web pages of the section`() {
         val files = mapOf("leafy" to "prof/leafy", "nexus" to "prof/nexus", "stark" to "prof/stark", "astro" to "pers/astro", "lt-lnktree-site" to "lnktree/lt-lnktree-site",
             "personal" to "pers/pers-profiles/personal", "ig0" to "pers/pers-profiles/ig0", "orkut" to "pers/pers-profiles/orkut",
-            "health-profile" to "pers/health/health-profile", "dd" to "pers/dd", "pj-cg-omniverse" to "proj/pj-cg/pj-cg-omniverse", "lt-area-unix" to "lnktree/lt-area-unix")
+            "health-profile" to "pers/health/health-profile", "dd" to "pers/dd", "pj-cg-omniverse" to "lnktree/pj-cg/pj-cg-omniverse", "lt-area-unix" to "lnktree/lt-area-unix")
         val got = files.mapNotNull { (id, f) -> LnktreePages.fromStack(id, JSONArray(BuroLlcTestData.text("data/ui/$f.json")), cfg) }
         assertEquals(setOf("leafy", "nexus", "stark", "astro", "lt-lnktree-site", "personal", "ig0", "orkut", "pj-cg-omniverse"), got.map { it.id }.toSet())
         assertTrue(got.all { it.url.startsWith("https://") })

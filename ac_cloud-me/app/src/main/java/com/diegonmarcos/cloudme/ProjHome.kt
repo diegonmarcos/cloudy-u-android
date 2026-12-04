@@ -74,11 +74,14 @@ object ProjBanners {
 
 /** #1937 the declared tile icon of every Proj page (`tile_icon` in build.json ui.sections proj): the project's own app icon or a distinct vector, bundled as a drawable. */
 object ProjTileIcons {
+    /** #2048 the section that holds the Proj pages: Lnktree (row Projects); the Proj bottom-nav section is gone, page:proj/<id> resolves there through ui.renamed. */
+    const val SECTION = "lnktree"
+
     fun parse(sections: org.json.JSONArray): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         fun walk(a: org.json.JSONArray?) { for (i in 0 until (a?.length() ?: 0)) { val o = a!!.optJSONObject(i) ?: continue
             o.optString("tile_icon").takeIf { it.isNotBlank() }?.let { out[o.optString("id")] = it }; walk(o.optJSONArray("pages")) } }
-        for (i in 0 until sections.length()) sections.optJSONObject(i)?.takeIf { it.optString("id") == "proj" }?.let { walk(it.optJSONArray("pages")) }
+        for (i in 0 until sections.length()) sections.optJSONObject(i)?.takeIf { it.optString("id") == SECTION }?.let { walk(it.optJSONArray("pages")) }
         return out
     }
 
@@ -161,7 +164,8 @@ fun ProjHomeScreen(modifier: Modifier = Modifier) {
     val onTarget = LocalMeTarget.current
     val banners = remember { ProjBanners.entries(ctx) }
     // #1918 the groups with leaves, and Repos (a leaf that is its own category): each main category shows its Linktree banner
-    val groups = Sections.byId("proj")?.pages.orEmpty().filter { it.pages.isNotEmpty() || it.id in banners }
+    // #2048 the Proj pages are Lnktree > Projects now (ProjTileIcons.SECTION): its groups with leaves, and Repos; the Lnktree site and the area trees are neither
+    val groups = Sections.byId(ProjTileIcons.SECTION)?.pages.orEmpty().filter { it.pages.isNotEmpty() || it.id in banners }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(96.dp), modifier = modifier.fillMaxWidth().testTag(ProjHomeTags.GRID),
         contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -171,9 +175,9 @@ fun ProjHomeScreen(modifier: Modifier = Modifier) {
                 Text(g.label, Modifier.padding(top = 8.dp).testTag(ProjHomeTags.header(g.id)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
             banners[g.id]?.let { entry -> item(key = "b-${g.id}", span = { GridItemSpan(maxLineSpan) }) { BannerImage(entry, ProjTileIcons.plainLabel(g.label), ProjHomeTags.banner(g.id)) } }
-            if (g.pages.isEmpty()) item(key = "t-${g.id}") { Column(Modifier.clickable { onTarget("page:proj/${g.id}") }.padding(8.dp).testTag(ProjHomeTags.tile(g.id)), horizontalAlignment = Alignment.CenterHorizontally) { Text(ProjTileIcons.plainLabel(g.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2) } }
+            if (g.pages.isEmpty()) item(key = "t-${g.id}") { Column(Modifier.clickable { onTarget("page:${ProjTileIcons.SECTION}/${g.id}") }.padding(8.dp).testTag(ProjHomeTags.tile(g.id)), horizontalAlignment = Alignment.CenterHorizontally) { Text(ProjTileIcons.plainLabel(g.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2) } }
             items(g.pages, key = { it.id }) { leaf ->
-                Column(Modifier.clickable { onTarget("page:proj/${leaf.id}") }.padding(8.dp).testTag(ProjHomeTags.tile(leaf.id)), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.clickable { onTarget("page:${ProjTileIcons.SECTION}/${leaf.id}") }.padding(8.dp).testTag(ProjHomeTags.tile(leaf.id)), horizontalAlignment = Alignment.CenterHorizontally) {
                     // #1937 the project's own icon (declared `tile_icon`, bundled); never the shared globe: a missing drawable draws the label's initial in a badge
                     val res = ProjTileIcons.declared[leaf.id]?.let { ctx.resources.getIdentifier(it, "drawable", ctx.packageName) }?.takeIf { it != 0 }
                     if (res != null) Image(painterResource(res), contentDescription = null, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).testTag(ProjHomeTags.icon(leaf.id)))

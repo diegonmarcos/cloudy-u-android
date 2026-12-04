@@ -13,13 +13,13 @@ import json, os, re, sys
 app = sys.argv[1]; J = lambda p: json.load(open(os.path.join(app, p), encoding="utf-8")); T = lambda p: open(os.path.join(app, p), encoding="utf-8").read()
 def E(c, m): print("%s\t%s" % (c, m))
 # N: nav order and separators
-proj = [s for s in J("build.json")["ui"]["sections"] if s["id"] == "proj"][0]["pages"]
+proj = [x for x in [s for s in J("build.json")["ui"]["sections"] if s["id"] == "lnktree"][0]["pages"] if x["id"].startswith("pj-")]   # #2048 the former Proj pages, in Lnktree > Projects
 ids = [p["id"] for p in proj]
 if ids != ["pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"]: E("N1", "Proj nav order is %r, want Home | Repos | Unix | CG | Capital | Hardtech | Wiki | Projects | 42" % ids)
 if [bool(p.get("separator_before")) for p in proj[:4]] != [False, True, True, False] or any(p.get("separator_before") for p in proj[3:]): E("N2", "separators are not Home | Repos | Unix | CG ...")
 # P: the page embeds the bundled explorer
 try:
-    b = J("data/ui/proj/pj-repos.json")[0]
+    b = J("data/ui/lnktree/pj-repos.json")[0]
     if b.get("url") != "repos-explorer.html": E("P1", "pj-repos does not embed repos-explorer.html (%r)" % b.get("url"))
 except Exception as e: E("P1", "no pj-repos page (%s)" % e)
 H = T("data/web/repos-explorer.html")
@@ -80,12 +80,12 @@ out=$(check "$APP"); if [ -z "$out" ]; then ok "N/P/F/L/T: nav order, bundled ex
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/app"; mkdir -p "$T/app/data"; cp "$APP/build.json" "$T/app/"; cp -r "$APP/data/web" "$T/app/data/web"; cp -r "$APP/data/ui" "$T/app/data/ui";
   MUTANT=1 python3 -c "$2" "$T/app"; r=$(MUTANT=1 check "$T/app"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
-BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));S=[s for s in d["ui"]["sections"] if s["id"]=="proj"][0]["pages"];'
+BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));S=[s for s in d["ui"]["sections"] if s["id"]=="lnktree"][0]["pages"];'
 WB='json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 RJ='import json,sys;p=sys.argv[1]+"/data/web/repos-explorer.json";d=json.load(open(p,encoding="utf-8"));'
-mut "Repos back at the end of the Proj nav" "${BJ}S.append(S.pop(1));$WB"
-mut "the separator after Repos is gone" "${BJ}S[2].pop('separator_before');$WB"
-mut "Repos page points at the old tree" 'import sys;p=sys.argv[1]+"/data/ui/proj/pj-repos.json";s=open(p,encoding="utf-8").read().replace("repos-explorer.html","repos-tree.html");open(p,"w",encoding="utf-8").write(s)'
+mut "Repos back at the end of the Proj nav" "${BJ}S.append(S.pop(3));$WB"
+mut "the separator after Repos is gone" "${BJ}S[4].pop('separator_before');$WB"
+mut "Repos page points at the old tree" 'import sys;p=sys.argv[1]+"/data/ui/lnktree/pj-repos.json";s=open(p,encoding="utf-8").read().replace("repos-explorer.html","repos-tree.html");open(p,"w",encoding="utf-8").write(s)'
 mut "the Canvas view is dropped" 'import sys;p=sys.argv[1]+"/data/web/repos-explorer.html";s=open(p,encoding="utf-8").read().replace("data-m=\"canvas\"","data-m=\"x\"");open(p,"w",encoding="utf-8").write(s)'
 mut "a repo field of the previous page is lost (stars)" "${RJ}[r['gh'].pop('stars') for r in d['rows']];json.dump(d,open(p,'w',encoding='utf-8'))"
 mut "a registry field is lost from the Table (school)" "${RJ}[r.pop('school') for r in d['rows']];json.dump(d,open(p,'w',encoding='utf-8'))"

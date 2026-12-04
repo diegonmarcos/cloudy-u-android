@@ -75,13 +75,13 @@ class MeShellTest {
     private val opened = mutableListOf<String>()
     private val targets = mutableListOf<String>()
     private val pagesOpened = mutableListOf<Pair<String, String>>()
-    private var selected by mutableStateOf<String?>("proj")
+    private var selected by mutableStateOf<String?>("lnktree")   // #2048 Proj is Lnktree > Projects
 
     private fun show() {
         compose.setContent {
             CloudKitTheme(KitPalette(Color.Black, Color.DarkGray, Color.White, Color.LightGray, Color.Magenta, Color.Gray, Color.Black)) {
                 MeShell(
-                    "Proj", selected, onOpen = { opened += it; selected = it }, onTarget = { targets += it },
+                    "Lnktree", selected, onOpen = { opened += it; selected = it }, onTarget = { targets += it },
                     onOpenPage = { section, page -> pagesOpened += section to page },
                 ) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(PAGE)) { Spacer(Modifier.height(6000.dp)) }
@@ -118,7 +118,7 @@ class MeShellTest {
     @Test
     fun `tapping the title island lists the shown section's hierarchy and a pick opens that page (#1154)`() {
         show()
-        val section = Sections.byId("proj")!!
+        val section = Sections.byId("lnktree")!!   // #2048 the site, the Projects pages and the area trees
         compose.onNodeWithTag(TopBarTags.TITLE).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(TopFirstRowTags.entry(section.id)).assertIsDisplayed()

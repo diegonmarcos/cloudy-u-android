@@ -3,7 +3,7 @@
 #   P1 gone     none of the six page ids is declared in Prof, in a group, nor has a data/ui/prof/prof-profiles folder; the generator no longer writes them
 #   P2 aliases  every id of the removed pages (this layout's and the experiences/socials ones of #1901) resolves, through ui.renamed, to prof/prof-web (Prof > Profiles)
 #   P3 kept     every other Prof page is still declared with its page file: Profiles (Professional, LinkedIn, Portfolio, Developer, CV), Leaf.y, Nexus.z, Stark.x, in their two groups
-#   P4 lnktree  the Lnktree section's own pages (lt-professional ...) are untouched
+#   P4 lnktree  the Lnktree page lt-professional (#2048: its row was removed by owner order) resolves to Prof > LinkedIn, the same mySocials page
 # Each check is proven red by a mutation of a copy.
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,7 +33,7 @@ if {g["id"]: g["pages"] for g in prof.get("groups", [])} != {"profiles": ["prof-
 for f in ("leafy", "nexus", "stark", "prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"):
     if not os.path.isfile(os.path.join(app, "data/ui/prof", f + ".json")): print("P3\tdata/ui/prof/%s.json is missing" % f)
 lt = [p["id"] for p in secs["lnktree"]["pages"]]
-if "lt-professional" not in lt or not os.path.isfile(os.path.join(app, "data/ui/lnktree/lt-professional.json")): print("P4\tthe Lnktree page lt-professional is gone")
+if "lt-professional" not in lt and ren.get("lnktree/lt-professional") != "prof/prof-linkedin": print("P4\tthe Lnktree page lt-professional is gone and does not resolve to Prof > LinkedIn")
 PY
 }
 out=$(check "$APP"); if [ -z "$out" ]; then ok "P1-P4 More and its subpages are gone, their ids resolve to Profiles, every other Prof page stays"; else bad "$out"; fi
@@ -47,9 +47,10 @@ mut "Work is declared again inside Profiles" "${BJ}S['prof']['pages'].insert(1,{
 mut "More is back in its group" "${BJ}S['prof']['groups'][0]['pages'].append('prof-profiles');$WR"
 mut "the More folder is back" 'import os,sys;os.makedirs(sys.argv[1]+"/data/ui/prof/prof-profiles");open(sys.argv[1]+"/data/ui/prof/prof-profiles/work.json","w").write("[]")'
 mut "an old More id stops resolving" "${BJ}del U['renamed']['pages']['prof/prof-profiles'];$WR"
+mut "the old Lnktree Professional id resolves nowhere (#2048)" "${BJ}del U['renamed']['pages']['lnktree/lt-professional'];$WR"
 mut "an old Study id resolves elsewhere" "${BJ}U['renamed']['pages']['experiences/study']='pers/geo';$WR"
 mut "Leaf.y is dropped" "${BJ}S['prof']['pages']=[p for p in S['prof']['pages'] if p['id']!='leafy'];$WR"
 mut "CV is dropped from Profiles" "${BJ}S['prof']['pages'].pop(4);$WR"
 mut "a Prof page file is lost" 'import os,sys;os.remove(sys.argv[1]+"/data/ui/prof/stark.json")'
-mut "the Lnktree Professional page is dropped" "${BJ}S['lnktree']['pages']=[p for p in S['lnktree']['pages'] if p['id']!='lt-professional'];$WR"
+mut "the old Lnktree Professional id resolves to another page (#2048)" "${BJ}U['renamed']['pages']['lnktree/lt-professional']='prof/leafy';$WR"
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

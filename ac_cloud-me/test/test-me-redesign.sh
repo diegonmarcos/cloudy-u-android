@@ -47,8 +47,8 @@ def strings(o):
         for v in o: yield from strings(v)
 
 # ---- N1 nav order
-want_ids = ["prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"]
-want_labels = ["Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"]
+want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects)
+want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"]
 if ui.get("bottom_nav") != want_ids:
     bad("nav-order", f"ui.bottom_nav is {ui.get('bottom_nav')}, wanted {want_ids}")
 if [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != want_labels:
@@ -116,8 +116,8 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs", "Connect"] or \
-   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "health", "astro", "dd"], ["dms-top"]]:
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs", "Connect"] or \
+   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "health", "astro", "dd"], ["pers-vcard-personal", "dms-top", "pers-websites"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
     # #2022 a fourth row Connect after Refs holds DMs (moved out of Profiles, page id kept)
     bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Health, Astro, DD), Achieves (the seven tabs), Refs and Connect (DMs) (#2022)")
 if "study" in secs or "achieves" in secs or "experiences" in secs:
@@ -217,14 +217,15 @@ for gone in ("house", "work"):
         bad("pages", f"data/ui/{gone} is back")
 # #1901 the Lnktree section is gone: Prof = Profiles | Leaf.y, Nexus.z, Stark.x; Pers holds Profiles, Health, Astro, DD, Personal Archives; Proj = Lnktree | the areas
 _lt = secs.get("lnktree", {})   # #1901 correction: the Lnktree bottom-nav entry is restored with its sixteen pages (lt- prefix, N12)
-if "lnktree" not in ui.get("bottom_nav", []) or [p["id"] for p in _lt.get("pages", [])] != ["lt-" + x for x in ["lnktree-site", "professional", "leafy", "nexus", "stark", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front", "personal", "social", "health", "dd", "astro", "vcard-professional", "vcard-personal", "qrcode"]]:
-    bad("pages", "the Lnktree bottom-nav entry with its nineteen pages (#2019; #2035 the vCard pages are the last row) is missing")
+_PJ = ["pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"]
+if "lnktree" not in ui.get("bottom_nav", []) or [p["id"] for p in _lt.get("pages", [])] != ["lt-lnktree-site", "lt-qrcode"] + _PJ + ["lt-" + x for x in ["area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front"]]:
+    bad("pages", "the Lnktree bottom-nav entry is not the site, the former Proj pages and the six area trees (#2048)")
 _pf = secs.get("prof", {})
 if [p["id"] for p in _pf.get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"] + ["leafy", "nexus", "stark"] + ["contact-vcard-professional", "contact-websites"] or \
    {g["id"]: g["pages"] for g in _pf.get("groups", [])} != {"profiles": ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"], "companies": ["leafy", "nexus", "stark"], "contact": ["contact-vcard-professional", "contact-websites"]}:
     bad("pages", "Prof is not Profiles (Professional, LinkedIn, Portfolio, Developer, CV) | LLCs (Leaf.y, Nexus.z, Stark.x) | Contact (VCard Professional, Websites) (#2022 rows; #1937 More removed; #2035 Contact)")
-_pj = secs.get("proj", {})
-if [p["id"] for p in _pj.get("pages", [])] != ["pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"]:
+_pj = {"pages": [p for p in _lt.get("pages", []) if p["id"].startswith("pj-")]}   # #2048 the Proj pages are Lnktree > Projects
+if "proj" in secs or [p["id"] for p in _pj.get("pages", [])] != _PJ:
     bad("pages", "Proj pages are not Home, Unix, CG, Capital, Hardtech, Wiki, Projects, 42 (#1914)")
 if ui.get("default_section") != "lnktree" or (_lt.get("pages") or [{}])[0].get("id") != "lt-lnktree-site" or (_pj.get("pages") or [{}])[0].get("id") != "pj-home":
     bad("pages", "the app does not open on Lnktree, the Lnktree entry on its Lnktree site, or Proj on its Home (#1914)")
@@ -527,7 +528,7 @@ mutant pages "Instagram dropped from Pers Profiles" "python3 -c \"import json;d=
 mutant pages "Tasks section dropped with the bar slot" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections']=[s for s in d['ui']['sections'] if s['id']!='tasks'];json.dump(d,open('build.json','w'))\""
 mutant pages "the Duties section comes back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'duties','label':'Duties','pages':[]});json.dump(d,open('build.json','w'))\""
 mutant nav-order "Inventory and Tasks swapped" "python3 -c \"import json;d=json.load(open('build.json'));b=d['ui']['bottom_nav'];b[2],b[4]=b[4],b[2];json.dump(d,open('build.json','w'))\""
-mutant nav-order "Proj relabelled RoadMap" "python3 -c \"import json;d=json.load(open('build.json'));[s.update(label='RoadMap') for s in d['ui']['sections'] if s['id']=='proj'];json.dump(d,open('build.json','w'))\""
+mutant nav-order "Lnktree relabelled RoadMap" "python3 -c \"import json;d=json.load(open('build.json'));[s.update(label='RoadMap') for s in d['ui']['sections'] if s['id']=='lnktree'];json.dump(d,open('build.json','w'))\""
 mutant redirects "duties no longer redirected" "sed -i '/\"duties\" to \"tasks\/backlogs\"/d' app/src/main/java/com/diegonmarcos/cloudme/LegacyRoutes.kt"
 mutant redirects "roadmap/* pages fall through (not retired)" "sed -i 's/\"house\", \"roadmap\", \"duties\"/\"house\", \"duties\"/' app/src/main/java/com/diegonmarcos/cloudme/LegacyRoutes.kt"
 mutant redirects "roadmap sent to Backlogs" "sed -i 's#\"roadmap\" to \"tasks/roadmaps\"#\"roadmap\" to \"tasks/backlogs\"#' app/src/main/java/com/diegonmarcos/cloudme/LegacyRoutes.kt"
@@ -561,7 +562,7 @@ mutant pages "the done date is no longer stamped" "sed -i 's/\"move_stamp\": \"d
 mutant achieves "Study is a section again" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'study','label':'Study','pages':[]});json.dump(d,open('build.json','w'))\""
 mutant pages "LinkedIn dropped from Prof Profiles" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].pop(1) for s in d['ui']['sections'] if s['id']=='prof'];json.dump(d,open('build.json','w'))\""
 mutant pages "the Prof Contact row is dropped (#2035)" "python3 -c \"import json;d=json.load(open('build.json'));[s['groups'].pop() for s in d['ui']['sections'] if s['id']=='prof'];json.dump(d,open('build.json','w'))\""
-mutant pages "the Lnktree vCard pages are back before the Pers pages (#2035)" "python3 -c \"import json;d=json.load(open('build.json'));P=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];P[11:11]=P[-3:];del P[-3:];json.dump(d,open('build.json','w'))\""
+mutant pages "the area trees come before the former Proj pages (#2048)" "python3 -c \"import json;d=json.load(open('build.json'));P=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];P[2:2]=P[-6:];del P[-6:];json.dump(d,open('build.json','w'))\""
 mutant achieves "DMs back in the Pers Profiles row" "python3 -c \"import json;d=json.load(open('build.json'));g={x['id']:x for s in d['ui']['sections'] if s['id']=='pers' for x in s['groups']};g['connect']['pages'].remove('dms-top');g['profiles']['pages'].insert(1,'dms-top');json.dump(d,open('build.json','w'))\""
 mutant achieves "the Pers Connect row is dropped" "python3 -c \"import json;d=json.load(open('build.json'));[s['groups'].pop() for s in d['ui']['sections'] if s['id']=='pers'];json.dump(d,open('build.json','w'))\""
 mutant nav-order "Tasks after Lnktree" "python3 -c \"import json;d=json.load(open('build.json'));b=d['ui']['bottom_nav'];b[2],b[3]=b[3],b[2];json.dump(d,open('build.json','w'))\""
