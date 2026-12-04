@@ -490,7 +490,7 @@ object Declarations {
     val sync: SyncDecl by lazy { parseSync(decode(BuildConfig.UI_SYNC_B64), nav.sections.filter { it.id in SYNC_SECTIONS }.map { PageDecl(it.id, it.label, it.icon) }) }
     /** #1149 Git > Cloud's public list (ui.sync.cloud_list) and Git > Me's extra hosts (ui.sync.git_hosts). */
     /** #1934 the unified repo control sheet (build.json ui.git_control_sheet): tabs, groups, controls, presets; libs:git-ui parses and draws it. */
-    val controlSheet: JsonObject by lazy { runCatching { element(decode(BuildConfig.UI_GIT_SHEET_B64)) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap()) }
+    val controlSheet: JsonObject by lazy { runCatching { element(BuildConfig.UI_GIT_SHEET_JSON) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap()) }
     val cloudList: GitHostsDecl.CloudListDecl by lazy { GitHostsDecl.parseCloud(decode(BuildConfig.UI_SYNC_B64)) }
     val gitHosts: List<GitHostsDecl.GitHostDecl> by lazy { GitHostsDecl.parseHosts(decode(BuildConfig.UI_SYNC_B64)) }
     /** #1679 ui.sync.git.auto_cloned_cleanup: the folders the retired seed cloned by itself (More ▸ Remove auto-cloned copies). */
