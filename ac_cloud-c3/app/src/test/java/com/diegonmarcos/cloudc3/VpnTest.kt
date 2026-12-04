@@ -41,12 +41,15 @@ class VpnTest {
         assertFalse("vpn left Ops", ops.map(::id).contains("vpn"))
         assertEquals("vpn", id(network.first()))
         val vpn = network.first { id(it) == "vpn" }["pages"]!!.jsonArray.map { id(it.jsonObject) }
-        assertEquals(VpnTags.VIEWS.map { "vpn_$it" }, vpn)
+        // #2047 Topo (the former Ops > Network, id net) opens the group, just before Tiers
+        assertEquals(listOf("net") + VpnTags.VIEWS.map { "vpn_$it" }, vpn)
     }
 
     @Test
     fun `no existing Ops page was removed (rule 16 parity)`() {
-        val all = ops.flatMap { g -> listOf(id(g)) + (g["pages"]?.jsonArray.orEmpty().map { id(it.jsonObject) }) }.toSet()
+        fun tree(o: JsonObject): List<String> = listOf(id(o)) + o["pages"]?.jsonArray.orEmpty().flatMap { tree(it.jsonObject) }
+        // #2047 Ops > Network is Network > VPN > Topo now: the Ops pages are looked up in Ops and Network together
+        val all = (ops + network).flatMap { tree(it) }.toSet()
         // #2012 the two owner-named merges (net_wg + net_mesh, net_auth + net_security) and the move of net_dns: their ids resolve through ui.aliases (OrchOpsReorgTest)
         listOf("net", "net_wgmesh", "net_network", "net_security", "mail", "mail_tables", "mail_topology_inbound", "mail_topology_outbound",
             "ops_health", "ops_health_uptime", "ops_health_tests", "ops_health_health", "obs", "obs_logs", "obs_metrics", "obs_alerts", "obs_notify", "obs_stack").forEach { assertTrue("$it missing", it in all) }

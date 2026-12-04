@@ -40,8 +40,9 @@ class HierarchyTest {
     )
 
     /** The leaf ids of a page list, a nested page with its parent's `<parent>_` prefix dropped. */
-    private fun leaves(pages: List<NavPage>): List<String> = pages.flatMap { p ->
-        if (p.pages.isEmpty()) listOf(p.id) else p.pages.map { it.id.removePrefix(p.id + "_") }
+    /** #2047 to any depth, as gen_c3_hierarchy.py names them: a nested leaf is its id minus "<parent>_". */
+    private fun leaves(pages: List<NavPage>, parent: String? = null): List<String> = pages.flatMap { p ->
+        if (p.pages.isEmpty()) listOf(if (parent == null) p.id else p.id.removePrefix(parent + "_")) else leaves(p.pages, p.id)
     }
 
     private fun hierLeaves(nodes: JsonArray): List<String> = nodes.flatMap { n ->
@@ -71,9 +72,9 @@ class HierarchyTest {
     fun `the new categories are declared pages with a catalog map`() {
         val ops = Json.parseToJsonElement(File(appDir(), "data/ops_maps.json").readText()).jsonObject["maps"]!!.jsonObject
         val nav = nav()
-        listOf("ops" to "net_security", "ops" to "ops_health_tests", "ops" to "obs_metrics", "ops" to "obs_alerts", "ops" to "obs_notify", "configs" to "plugins")
+        listOf("network" to "net_security", "ops" to "ops_health_tests", "ops" to "obs_metrics", "ops" to "obs_alerts", "ops" to "obs_notify", "configs" to "plugins")
             .forEach { (sec, page) ->
-                val ids = nav.section(sec)!!.pages.flatMap { listOf(it.id) + it.pages.map { q -> q.id } }
+                val ids = nav.section(sec)!!.allPages().map { it.id }
                 assertTrue("$page is not declared in $sec", page in ids)
                 assertTrue("maps.hier_$page is missing from data/ops_maps.json (run data/gen_c3_hierarchy.py)", "hier_$page" in ops)
             }

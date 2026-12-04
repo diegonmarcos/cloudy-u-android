@@ -6,7 +6,7 @@
   }
  },
  "catalog_pages": [
-  "ops/net/security",
+  "network/vpn/net/security",
   "ops/ops_health/tests",
   "ops/obs/metrics",
   "ops/obs/alerts",
@@ -169,7 +169,7 @@
     "obs.debug.profile_service"
    ]
   },
-  "ops/net/network": {
+  "network/vpn/net/network": {
    "api": [
     "/cloud-data/firewall-rules",
     "/cloud-data/topology/network",
@@ -359,14 +359,14 @@
    "api": [],
    "mcp": []
   },
-  "ops/net/wgmesh": {
+  "network/vpn/net/wgmesh": {
    "api": [
     "/security/wireguard",
     "/cloud-data/wireguard-peers"
    ],
    "mcp": []
   },
-  "ops/net/security": {
+  "network/vpn/net/security": {
    "api": [
     "/cloud-data/authelia-acl",
     "/cloud-data/ntfy-acl",

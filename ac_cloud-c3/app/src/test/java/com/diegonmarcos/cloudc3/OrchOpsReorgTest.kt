@@ -35,8 +35,9 @@ class OrchOpsReorgTest {
     /** Old place "section/page" -> new place "section/page" (a section id alone for a whole tab or group that became a tab). */
     private val BEFORE: Map<String, String> = linkedMapOf(
         // #2012 the two merges the owner named (WireGuard + WG Mesh -> Mesh WG WS CF1, Auth + Security -> Security) and the two moves (DNS & Caddy and the #2011 VPN pillars -> the Network tab)
-        "ops/net" to "ops/net", "ops/net_wg" to "ops/net_wgmesh", "ops/net_mesh" to "ops/net_wgmesh", "ops/net_auth" to "ops/net_security", "ops/net_dns" to "network/net_dns",
-        "ops/net_network" to "ops/net_network", "ops/net_security" to "ops/net_security",
+        // #2047 Ops > Network is Network > VPN > Topo (same ids)
+        "ops/net" to "network/net", "ops/net_wg" to "network/net_wgmesh", "ops/net_mesh" to "network/net_wgmesh", "ops/net_auth" to "network/net_security", "ops/net_dns" to "network/net_dns",
+        "ops/net_network" to "network/net_network", "ops/net_security" to "network/net_security", "ops/net_wgmesh" to "network/net_wgmesh",
         "ops/vpn" to "network/vpn", "ops/vpn_tiers" to "network/vpn_tiers", "ops/vpn_health" to "network/vpn_health", "ops/vpn_peers" to "network/vpn_peers",
         "ops/vpn_probes" to "network/vpn_probes", "ops/vpn_keys" to "network/vpn_keys",
         "ops/mail" to "ops/mail", "ops/mail_tables" to "ops/mail_tables", "ops/mail_topology_inbound" to "ops/mail_topology_inbound",
@@ -49,7 +50,7 @@ class OrchOpsReorgTest {
         "ops/ops_health" to "ops/ops_health", "ops/ops_health_uptime" to "ops/ops_health_uptime", "ops/ops_health_tests" to "ops/ops_health_tests",
         "ops/obs" to "ops/obs", "ops/obs_logs" to "ops/obs_logs", "ops/obs_metrics" to "ops/obs_metrics", "ops/obs_alerts" to "ops/obs_alerts", "ops/obs_notify" to "ops/obs_notify",
         "observ" to "ops", "observ/observability" to "ops/obs_stack", "observ/health" to "ops/ops_health_health",
-        "observ/dagu" to "orch/orch_dagu", "observ/mesh" to "ops/net_wgmesh",
+        "observ/dagu" to "orch/orch_dagu", "observ/mesh" to "network/net_wgmesh",
     )
 
     /** The places a nav declares, as "section", "section/page" for every top and nested page. */
@@ -73,7 +74,8 @@ class OrchOpsReorgTest {
     fun `every old page id still resolves through the aliases to its new place`() {
         val moved = mapOf(
             "observability" to Target("ops", "obs_stack"), "health" to Target("ops", "ops_health_health"), "dagu" to Target("orch", "orch_dagu"),
-            "mesh" to Target("ops", "net_wgmesh"), "net_mesh" to Target("ops", "net_wgmesh"), "net_wg" to Target("ops", "net_wgmesh"), "net_auth" to Target("ops", "net_security"),
+            "mesh" to Target("network", "net_wgmesh"), "net_mesh" to Target("network", "net_wgmesh"), "net_wg" to Target("network", "net_wgmesh"), "net_auth" to Target("network", "net_security"),
+            "net" to Target("network", "net"), "topo" to Target("network", "net"), "net_wgmesh" to Target("network", "net_wgmesh"), "net_network" to Target("network", "net_network"), "net_security" to Target("network", "net_security"),
             "net_dns" to Target("network", "net_dns"), "vpn" to Target("network", "vpn"), "vpn_keys" to Target("network", "vpn_keys"), "vpn_tiers" to Target("network", "vpn_tiers"), "service" to Target("containers", "all_table"), "infrastructure" to Target("containers", "all_table"), "orch_infrastructure" to Target("containers", "all_table"),
             "orchestration" to Target("containers", "all_table"), "release" to Target("orch", "orch_gh_releases"), "agents" to Target("orch", "orch_agents"),
             "orch_service" to Target("containers", "all_table"), "orch_orchestration" to Target("containers", "all_table"), "orch_release" to Target("orch", "orch_gh_releases"),
@@ -190,13 +192,17 @@ class OrchOpsReorgTest {
     }
 
     @Test
-    fun `Health sits beside Uptime and Tests, WG Mesh is under Network, and the Observability group is labelled Obsv`() {
+    fun `Health sits beside Uptime and Tests, WG Mesh is under Topo, and the Observability group is labelled Logs`() {
         val ops = nav.section("ops")!!
+        assertEquals("#2047 Ops is labelled Obsv", "Obsv", ops.label)
         assertEquals(listOf("ops_health_uptime", "ops_health_tests", "ops_health_health"), ops.pages.first { it.id == "ops_health" }.pages.map { it.id })
-        assertEquals("Mesh WG WS CF1", ops.pages.first { it.id == "net" }.pages.first { it.id == "net_wgmesh" }.label)
-        assertEquals(listOf("net_wgmesh", "net_network", "net_security"), ops.pages.first { it.id == "net" }.pages.map { it.id })
+        val topo = nav.section("network")!!.pages.first { it.id == "vpn" }.pages.first { it.id == "net" }
+        assertEquals("#2047 Ops > Network is renamed Topo", "Topo", topo.label)
+        assertEquals("Mesh WG WS CF1", topo.pages.first { it.id == "net_wgmesh" }.label)
+        assertEquals(listOf("net_wgmesh", "net_network", "net_security"), topo.pages.map { it.id })
+        assertFalse("#2047 Network left Ops", ops.pages.any { it.id == "net" })
         val obs = ops.pages.first { it.id == "obs" }
-        assertEquals("Obsv", obs.label)
+        assertEquals("#2047 Obsv > Obsv is renamed Logs", "Logs", obs.label)
         assertEquals("Observability", obs.pages.first { it.id == "obs_stack" }.label)
         assertFalse("no Ops entry duplicates the name Observability beside its page", ops.pages.any { it.label == "Observability" })
     }

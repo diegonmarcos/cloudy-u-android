@@ -358,23 +358,23 @@
           "rows": [
             {
               "name": "/cloud-data/authelia-acl",
-              "note": "also /ops/net/security/cloud-data/authelia-acl"
+              "note": "also /network/vpn/net/security/cloud-data/authelia-acl"
             },
             {
               "name": "/cloud-data/ntfy-acl",
-              "note": "also /ops/net/security/cloud-data/ntfy-acl"
+              "note": "also /network/vpn/net/security/cloud-data/ntfy-acl"
             },
             {
               "name": "/security/*",
-              "note": "also /ops/net/security/security/*"
+              "note": "also /network/vpn/net/security/security/*"
             },
             {
               "name": "/cloud-data/topology/security",
-              "note": "also /ops/net/security/cloud-data/topology/security"
+              "note": "also /network/vpn/net/security/cloud-data/topology/security"
             },
             {
               "name": "/files/secrets/:",
-              "note": "also /ops/net/security/files/secrets/:"
+              "note": "also /network/vpn/net/security/files/secrets/:"
             }
           ]
         },
@@ -382,15 +382,15 @@
           "title": "cloudy-c3-mcp tools",
           "rows": [
             {
-              "name": "c3_ops net.security.sec_*",
+              "name": "c3_network vpn.net.security.sec_*",
               "note": "legacy sec.*"
             },
             {
-              "name": "c3_ops net.security.devops_secrets_*",
+              "name": "c3_network vpn.net.security.devops_secrets_*",
               "note": "legacy devops.secrets.*"
             },
             {
-              "name": "c3_ops net.security.devops_build_secrets_status",
+              "name": "c3_network vpn.net.security.devops_build_secrets_status",
               "note": "legacy devops.build.secrets_status"
             }
           ]

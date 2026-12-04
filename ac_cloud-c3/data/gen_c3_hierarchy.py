@@ -36,17 +36,16 @@ def tree(ui):
                     ids[f"{s['id']}/{g['id']}/{pid}"] = pid
                 kids.append({"id": g["id"], "label": g["label"], "children": gk})
         else:
-            for p in s.get("pages", []):
+            # #2047 a page nests to any depth (Network > VPN > Topo > Mesh WG WS CF1): a nested node's id is its own id minus "<parent>_"
+            def node(parent, p, path):
+                nid = strip(parent, p["id"]) if parent else p["id"]
+                at = f"{path}/{nid}"
                 if p.get("pages"):
-                    gk = []
-                    for q in p["pages"]:
-                        leaf = strip(p["id"], q["id"])
-                        gk.append({"id": leaf, "label": q["label"]})
-                        ids[f"{s['id']}/{p['id']}/{leaf}"] = q["id"]
-                    kids.append({"id": p["id"], "label": p["label"], "children": gk})
-                else:
-                    kids.append({"id": p["id"], "label": p["label"]})
-                    ids[f"{s['id']}/{p['id']}"] = p["id"]
+                    return {"id": nid, "label": p["label"], "children": [node(p["id"], q, at) for q in p["pages"]]}
+                ids[at] = p["id"]
+                return {"id": nid, "label": p["label"]}
+            for p in s.get("pages", []):
+                kids.append(node(None, p, s["id"]))
         if not kids:
             ids[s["id"]] = s["id"]
         if kids:

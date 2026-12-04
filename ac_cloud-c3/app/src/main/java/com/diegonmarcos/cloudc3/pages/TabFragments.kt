@@ -163,7 +163,7 @@ class OrchFragment : PagedFragment() {
 }
 
 /**
- * OPS (#1480, #1495: the catalog pages Security, Tests, Metrics, Alerts, Notify draw their API routes and MCP tools from data/c3_hierarchy.json via [OpsMapFragment]): Network Mail | Health Obsv (Orchestration moved to the Orch tab, #1942), one top page each, every one a nested strip of views (build.json,
+ * OPS, labelled Obsv since #2047 (id unchanged; its Network group is Network > VPN > Topo, its Obsv group is labelled Logs). (#1480, #1495: the catalog pages Security, Tests, Metrics, Alerts, Notify draw their API routes and MCP tools from data/c3_hierarchy.json via [OpsMapFragment]): Network Mail | Health Obsv (Orchestration moved to the Orch tab, #1942), one top page each, every one a nested strip of views (build.json,
  * ids `<page>_<view>`). Network and Mail are the maps of data/ops_maps.json ([OpsMapFragment], derived from mesh.json, infra_slice.json
  * and containers_declared.json); Orchestration is the CI/CD flow map, then the topology views and Agents ([TopologyViewFragment] over
  * ui.topology); Health is [OpsHealthFragment]; Observability is the logs catcher [OpsLogsFragment].
@@ -174,11 +174,7 @@ class OpsFragment : PagedFragment() {
 
     /** A nested page `<page>_<view>`: the view is the rest of its id; the Ops pivot links open the topology views by that view id. */
     override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
-        // #2012 Ops Network: Mesh WG WS CF1 (WireGuard + WG Mesh merged) and Security (Auth + Security merged) are pages with in-page sections
-        // (data/ops_maps.json nav_views); Routes is unchanged. DNS & Caddy and the VPN pillars moved to the Network tab.
-        "wgmesh" -> SubTabsFragment.newInstance("net_wgmesh")
-        "network" -> NetViewerFragment.newInstance(leafId)
-        "security" -> SubTabsFragment.newInstance("net_security")
+        // #2047 the Network group (Mesh WG WS CF1, Routes, Security) is Network > VPN > Topo now: NetworkFragment resolves it.
         "tables" -> MailStackFragment.newInstance("tables")
         "topology_inbound" -> MailStackFragment.newInstance("inbound")
         "topology_outbound" -> MailStackFragment.newInstance("outbound")
@@ -195,7 +191,7 @@ class OpsFragment : PagedFragment() {
 }
 
 /**
- * NETWORK (#2012) - the Network bottom tab: VPN (the #2011 pillars Tiers, Health, Peers, Probes, Keys) | Public Auth, Public Open | C3, DNS & Caddy.
+ * NETWORK (#2012) - the Network bottom tab: VPN (#2047 Topo, the former Ops > Network, then the #2011 pillars Tiers, Health, Peers, Probes, Keys) | Public Auth, Public Open | C3, DNS & Caddy.
  * Public Auth and Public Open are the Containers Table over the public services split by auth tier (data/ops_maps.json nav_views).
  */
 class NetworkFragment : PagedFragment() {
@@ -206,9 +202,23 @@ class NetworkFragment : PagedFragment() {
         "net_dns" -> NetViewerFragment.newInstance(pageId)
         else -> null
     }
-    /** A nested page `vpn_<view>`: the VPN pillar of that view. */
-    override fun leafFragment(parentId: String, leafId: String): Fragment? =
-        if (parentId == "vpn" && leafId.removePrefix("vpn_") in VpnTags.VIEWS) VpnFragment.newInstance(leafId.removePrefix("vpn_")) else null
+    /** A nested page `vpn_<view>`: the VPN pillar of that view; #2047 a page of VPN > Topo (`net_<view>`, the former Ops > Network). */
+    override fun leafFragment(parentId: String, leafId: String): Fragment? = when {
+        parentId == "vpn" && leafId.removePrefix("vpn_") in VpnTags.VIEWS -> VpnFragment.newInstance(leafId.removePrefix("vpn_"))
+        parentId == "net" -> topoLeaf(leafId)
+        else -> null
+    }
+
+    /**
+     * #2047 Topo (was Ops > Network, the same pages and ids): Mesh WG WS CF1 (WireGuard + WG Mesh merged, #2012) and Security (Auth + Security
+     * merged) are pages with in-page sections (data/ops_maps.json nav_views); Routes is the Network topology viewer.
+     */
+    private fun topoLeaf(leafId: String): Fragment? = when (leafId.removePrefix("net_")) {
+        "wgmesh" -> SubTabsFragment.newInstance("net_wgmesh")
+        "network" -> NetViewerFragment.newInstance(leafId)
+        "security" -> SubTabsFragment.newInstance("net_security")
+        else -> null
+    }
 }
 
 /**

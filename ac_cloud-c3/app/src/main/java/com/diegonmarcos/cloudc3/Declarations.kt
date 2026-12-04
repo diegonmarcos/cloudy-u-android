@@ -84,8 +84,12 @@ object Declarations {
     val networkPages: List<NavPage> get() = pages("network")
     val servicesPages: List<NavPage> get() = pages("services")
 
-    /** The Orch pages and the nested Ops pages (`<page>_<view>`) that show a topology [view]: its pivot target and label. */
-    fun opsViewPage(view: String): NavPage? = (orchPages + opsPages.flatMap { it.pages }).firstOrNull { it.id.endsWith("_$view") }
+    /** The Orch pages and the nested Ops pages (`<page>_<view>`) that show a topology [view]: its pivot target and label. #2047 the Network
+     *  view's page (Routes) moved with Ops > Network to Network > VPN > Topo: Topo's pages are searched too. */
+    fun opsViewPage(view: String): NavPage? = (orchPages + opsPages.flatMap { it.pages } + topoPages).firstOrNull { it.id.endsWith("_$view") }
+
+    /** #2047 Topo's pages (Network > VPN > Topo, the former Ops > Network): the pages below the declared page `net`. */
+    val topoPages: List<NavPage> get() = nav.section("network")?.allPages()?.firstOrNull { it.id == "net" }?.pages.orEmpty()
 
     /** ui.top_bar (libs:bottomnav TopBarDecl): the shared first row. Null = the app declares none. */
     val topBar: TopBarDecl? by lazy { TopBarDecl.fromBuildConfig(BuildConfig.UI_TOP_BAR_B64) }

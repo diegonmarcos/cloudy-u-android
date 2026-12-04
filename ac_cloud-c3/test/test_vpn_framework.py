@@ -115,7 +115,8 @@ def declaration(d, bj, ops, devtools_manifest):
         if a["backing"].startswith("page:") and a["backing"][5:].split("/")[1] not in page_ids(bj):
             bad.append(f"action {a['id']}: {a['backing']} is not a declared page")
     net = next(s for s in bj["ui"]["sections"] if s["id"] == "network")
-    vpn = [p["id"] for p in next(p for p in net["pages"] if p["id"] == "vpn")["pages"]]
+    # #2047 Topo (the former Ops > Network, a group of its own pages) opens VPN; the framework pages are the VPN pillars
+    vpn = [p["id"] for p in next(p for p in net["pages"] if p["id"] == "vpn")["pages"] if not p.get("pages")]
     if sorted(pages) != sorted(vpn):
         bad.append(f"pages {sorted(pages)} are not the Network > VPN pages {sorted(vpn)}")
     blocks = {"strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy"}
@@ -209,7 +210,8 @@ def parity(before, cur_files, bj, ops):
     for p in before["nav"]["pages"]:
         if p["id"] not in vpn or any(vpn[p["id"]].get(k) != p[k] for k in ("label", "icon")):
             bad.append(f"nav: VPN page {p['id']} removed or changed")
-    if list(vpn)[: len(before["nav"]["pages"])] != [p["id"] for p in before["nav"]["pages"]]:
+    # #2047 Topo was added before Tiers (owner order): the previous pages keep their relative order
+    if [i for i in vpn if i in {p["id"] for p in before["nav"]["pages"]}] != [p["id"] for p in before["nav"]["pages"]]:
         bad.append("nav: the VPN pages changed order")
     for k, v in before["ops_maps_vpn"].items():
         if ops["vpn"].get(k) != v:
@@ -522,6 +524,8 @@ def main():
     mutant("a removed legacy function", parity(before, {f: cut[f] for f in before["files"]}, bj, ops))
     b2 = copy.deepcopy(bj); n = next(s for s in b2["ui"]["sections"] if s["id"] == "network"); v = next(p for p in n["pages"] if p["id"] == "vpn"); v["pages"] = v["pages"][:-1]
     mutant("a removed VPN page", parity(before, {f: kotlin[f] for f in before["files"]}, b2, ops))
+    b3 = copy.deepcopy(bj); n = next(s for s in b3["ui"]["sections"] if s["id"] == "network"); v = next(p for p in n["pages"] if p["id"] == "vpn"); v["pages"][-1], v["pages"][-2] = v["pages"][-2], v["pages"][-1]
+    mutant("#2047 two VPN pillar pages swapped", parity(before, {f: kotlin[f] for f in before["files"]}, b3, ops))
     o2 = copy.deepcopy(ops); o2["vpn"]["probes"].remove("doh"); mutant("a removed probe", parity(before, {f: kotlin[f] for f in before["files"]}, bj, o2))
 
     # the binding and its parity

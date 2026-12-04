@@ -57,7 +57,7 @@ class DeclarationsTest {
         assertEquals("every declared tab must parse; a dropped one is an invisible missing tab",
             7, tabs.size)
         assertEquals("owner order, #2012: Infra | Network | Services | Home | Containers | Orch | Ops; Configs is off the bar",
-            listOf("Infra", "Network", "Services", "Home", "Containers", "Orch", "Ops"), tabs.map { it.label })
+            listOf("Infra", "Network", "Services", "Home", "Containers", "Orch", "Obsv"), tabs.map { it.label })
         assertEquals("Home must be the centre item", "home", tabs[3].id)
         assertTrue("no tab may parse with a blank label or icon",
             tabs.all { it.label.isNotBlank() && it.icon.isNotBlank() })
@@ -195,7 +195,8 @@ class DeclarationsTest {
 
     @Test
     fun `the Ops tab reads Network Mail, Health Obsv with a divider before Health, and Agents moved to Orch`() {
-        assertEquals(listOf("net", "mail", "ops_health", "obs"), pageIds("ops"))
+        assertEquals("#2047 Network is Network > VPN > Topo now", listOf("mail", "ops_health", "obs"), pageIds("ops"))
+        assertEquals("#2047 Topo opens VPN, just before Tiers", listOf("net", "vpn_tiers", "vpn_health", "vpn_peers", "vpn_probes", "vpn_keys"), nav().section("network")!!.pages.first { it.id == "vpn" }.pages.map { it.id })
         assertEquals("#2012 VPN and DNS & Caddy moved to the Network tab", listOf("vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"), pageIds("network"))
         assertEquals(listOf("net_c3"), nav().section("network")!!.pages.filter { it.separatorBefore }.map { it.id })
         assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), pageIds("services"))
@@ -209,14 +210,15 @@ class DeclarationsTest {
     @Test
     fun `every topology view has an Ops page, and every Ops page has an icon from the shared catalog`() {
         val topo = com.diegonmarcos.cloudc3.pages.TopologyModel.parseDecl(ui()["topology"]!!.toString())
-        val leaves = nav().section("ops")!!.pages.flatMap { it.pages }.map { it.id } + nav().section("orch")!!.allPages().map { it.id }
+        val leaves = nav().section("ops")!!.pages.flatMap { it.pages }.map { it.id } + nav().section("orch")!!.allPages().map { it.id } +
+            nav().section("network")!!.allPages().filter { p -> nav().section("network")!!.path(p.id).any { it.id == "net" } && p.id != "net" }.map { it.id }   // #2047 Topo (was Ops > Network)
         topo.views.forEach {
             assertTrue("${it.id} lacks grouping/metric/question/missing", it.grouping.isNotBlank() && it.metric.isNotBlank() && it.question.isNotBlank() && it.missing.isNotEmpty())
             // #1972 the owner removed the Orch Infrastructure page; #1954 Service and Declared (orchestration) are Containers columns and Release is the Graph of GH Releases: the views stay declared, their ids are aliases
             assertEquals("${it.id} is shown by exactly one Ops or Orch page", if (it.id in setOf("infrastructure", "service", "orchestration", "release")) 0 else 1, leaves.count { id -> id.endsWith("_${it.id}") })
         }
         assertEquals("Ship", topo.release?.workflow)
-        (nav().section("ops")!!.allPages() + nav().section("orch")!!.allPages()).forEach {
+        (nav().section("ops")!!.allPages() + nav().section("orch")!!.allPages() + nav().section("network")!!.allPages()).forEach {
             assertTrue("${it.id} icon ${it.icon} is not in libs:ui-icons", com.diegonmarcos.superapp.uiicons.UiIcons.has(it.icon))
         }
     }

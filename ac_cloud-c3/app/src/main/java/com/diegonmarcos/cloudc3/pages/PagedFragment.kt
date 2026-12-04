@@ -63,21 +63,30 @@ abstract class PagedFragment : KitComposeFragment() {
     /** The selected nested page of the selected top page (null when that page declares none). */
     private var selectedSub by mutableStateOf<String?>(null)
 
+    /** #2047 a page id below [selectedSub] (Network > VPN > Topo > Routes): handed to the [NestedPagesFragment] that draws that level. */
+    private var selectedDeep by mutableStateOf<String?>(null)
+
     /** The selected top page and nested page ids, for a tab that draws its own rows (Containers, #1941); [selectLeaf] picks a nested page of the selected top page. */
     protected val selectedTop: String? get() = selected
     protected val selectedLeaf: String? get() = selectedSub
     protected fun selectLeaf(id: String) { selectedSub = id }
 
-    /** [id] as (top page, nested page): a top page id gives its first nested page, a nested id its parent; null when undeclared. */
-    private fun locate(id: String?): Pair<String, String?>? {
-        val top = pages().firstOrNull { it.id == id } ?: pages().firstOrNull { p -> p.pages.any { it.id == id } } ?: return null
-        return top.id to (top.pages.firstOrNull { it.id == id } ?: top.pages.firstOrNull())?.id
+    /**
+     * [id] as (top page, nested page, deeper page): a top page id gives its first nested page, a nested id its parent; #2047 an id
+     * any level further down (a page of a nested page) gives the nested page that holds it, and itself as the deeper page. Null when undeclared.
+     */
+    private fun locate(id: String?): Triple<String, String?, String?>? {
+        val top = pages().firstOrNull { it.id == id } ?: pages().firstOrNull { p -> NestedPages.holds(p.pages, id) } ?: return null
+        val sub = top.pages.firstOrNull { it.id == id } ?: top.pages.firstOrNull { NestedPages.holds(it.pages, id) } ?: top.pages.firstOrNull()
+        val deep = id.takeIf { sub != null && it != sub.id && NestedPages.holds(sub.pages, it) }
+        return Triple(top.id, sub?.id, deep)
     }
 
     private fun select(id: String?) {
         val at = locate(id) ?: return
         selected = at.first
         selectedSub = at.second
+        selectedDeep = at.third
     }
 
     /** Show a declared page of this tab (a pivot link from one page to a sibling); an id the tab does not declare is ignored. */
@@ -133,20 +142,25 @@ abstract class PagedFragment : KitComposeFragment() {
                 NavBarTopSecondRow(
                     pages = subs,
                     selectedId = selectedSub,
-                    onSelect = { selectedSub = it.id },
+                    onSelect = { selectedSub = it.id; selectedDeep = null },
                     underTopChrome = false,
                 )
             }
             if (id != null) {
                 val leaf = selectedSub
+                val deep = selectedDeep
+                // #2047 a nested page that declares pages of its own (Network > VPN > Topo) is a further strip: NestedPagesFragment draws it
+                // and resolves each of its pages through this tab's leafFragment, so the dispatch stays in one place.
+                val leafPage = subs.firstOrNull { it.id == leaf }
                 C3FragmentHost(
                     fm = childFragmentManager,
                     containerId = R.id.page_container,
-                    key = leaf ?: id,
+                    key = (leaf ?: id) + (deep?.let { "|$it" }.orEmpty()),
                     modifier = Modifier.weight(1f),
                 ) {
                     // A declared page with no fragment. Stated, not drawn blank.
-                    (if (leaf != null) leafFragment(id, leaf) else pageFragment(id)) ?: UndeclaredPageFragment.newInstance(leaf ?: id)
+                    (if (leaf != null && leafPage != null && leafPage.pages.isNotEmpty()) NestedPagesFragment.newInstance(arguments?.getString(ARG_TAB).orEmpty(), leaf, deep)
+                        else if (leaf != null) leafFragment(id, leaf) else pageFragment(id)) ?: UndeclaredPageFragment.newInstance(leaf ?: id)
                 }
             }
         }
@@ -154,7 +168,7 @@ abstract class PagedFragment : KitComposeFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_PAGE, selectedSub ?: selected)
+        outState.putString(STATE_PAGE, selectedDeep ?: selectedSub ?: selected)
     }
 
     /** The host that wants to know which page a tab is showing. */
@@ -171,6 +185,60 @@ abstract class PagedFragment : KitComposeFragment() {
         fun args(tab: String, page: String?) = Bundle().apply {
             putString(ARG_TAB, tab)
             if (page != null) putString(ARG_PAGE, page)
+        }
+    }
+}
+
+/** #2047 pure helpers over the declared page tree (the JVM suite runs them). */
+object NestedPages {
+    /** True when [id] is one of [pages] or a page anywhere below them. */
+    fun holds(pages: List<NavPage>, id: String?): Boolean = id != null && pages.any { it.id == id || holds(it.pages, id) }
+
+    /** The child of [pages] that is [id] or holds it; null when none does. */
+    fun childToward(pages: List<NavPage>, id: String?): NavPage? = pages.firstOrNull { it.id == id || holds(it.pages, id) }
+}
+
+/**
+ * #2047 one more strip under a nested page that declares pages of its own (Network > VPN > Topo: Mesh WG WS CF1 | Routes | Security;
+ * Projects > a project > Services > a service ...), to any depth. The strip is libs:ui-nav-bars' NavBarTopSecondRow over the DECLARED pages
+ * (build.json), never a list of its own; each page resolves through the owning tab's [PagedFragment.leafFragment] (parent = this page),
+ * and a page that nests further is another NestedPagesFragment. [ARG_DEEP] is a page id below this one to open on (a deep link).
+ */
+class NestedPagesFragment : KitComposeFragment() {
+
+    override fun palette(): KitPalette = c3KitPalette(requireContext())
+
+    private fun owner(): PagedFragment? {
+        var f: Fragment? = parentFragment
+        while (f != null && f !is PagedFragment) f = f.parentFragment
+        return f as? PagedFragment
+    }
+
+    @Composable
+    override fun Content() {
+        val tab = remember { arguments?.getString(ARG_TAB).orEmpty() }
+        val pageId = remember { arguments?.getString(ARG_PAGE_ID).orEmpty() }
+        val deep = remember { arguments?.getString(ARG_DEEP) }
+        val page = remember { com.diegonmarcos.cloudc3.Declarations.nav.section(tab)?.path(pageId)?.lastOrNull() }
+        val kids = page?.pages.orEmpty()
+        var sel by androidx.compose.runtime.saveable.rememberSaveable(pageId) { mutableStateOf((NestedPages.childToward(kids, deep) ?: kids.firstOrNull())?.id.orEmpty()) }
+        LaunchedEffect(sel) { if (sel.isNotBlank()) (activity as? PagedFragment.PageListener)?.onPageShown(tab, sel) }
+        Column(Modifier.fillMaxSize()) {
+            if (kids.size > 1) NavBarTopSecondRow(pages = kids, selectedId = sel, onSelect = { sel = it.id }, underTopChrome = false)
+            val cur = kids.firstOrNull { it.id == sel }
+            if (cur != null) C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = cur.id, modifier = Modifier.weight(1f)) {
+                (if (cur.pages.isNotEmpty()) newInstance(tab, cur.id, deep?.takeIf { NestedPages.holds(cur.pages, it) })
+                    else owner()?.leafFragment(pageId, cur.id)) ?: UndeclaredPageFragment.newInstance(cur.id)
+            }
+        }
+    }
+
+    companion object {
+        private const val ARG_TAB = "nested_tab"
+        private const val ARG_PAGE_ID = "nested_page"
+        private const val ARG_DEEP = "nested_deep"
+        fun newInstance(tab: String, pageId: String, deep: String? = null) = NestedPagesFragment().apply {
+            arguments = Bundle().apply { putString(ARG_TAB, tab); putString(ARG_PAGE_ID, pageId); deep?.let { putString(ARG_DEEP, it) } }
         }
     }
 }

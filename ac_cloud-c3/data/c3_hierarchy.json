@@ -179,6 +179,47 @@
      "label": "VPN",
      "children": [
       {
+       "id": "net",
+       "label": "Topo",
+       "children": [
+        {
+         "id": "wgmesh",
+         "label": "Mesh WG WS CF1",
+         "api": [
+          "/security/wireguard",
+          "/cloud-data/wireguard-peers"
+         ],
+         "mcp": []
+        },
+        {
+         "id": "network",
+         "label": "Routes",
+         "api": [
+          "/cloud-data/firewall-rules",
+          "/cloud-data/topology/network",
+          "/reach/:"
+         ],
+         "mcp": []
+        },
+        {
+         "id": "security",
+         "label": "Security",
+         "api": [
+          "/cloud-data/authelia-acl",
+          "/cloud-data/ntfy-acl",
+          "/security/*",
+          "/cloud-data/topology/security",
+          "/files/secrets/:"
+         ],
+         "mcp": [
+          "sec.*",
+          "devops.secrets.*",
+          "devops.build.secrets_status"
+         ]
+        }
+       ]
+      },
+      {
        "id": "tiers",
        "label": "Tiers",
        "api": [],
@@ -1033,49 +1074,8 @@
   },
   {
    "id": "ops",
-   "label": "Ops",
+   "label": "Obsv",
    "children": [
-    {
-     "id": "net",
-     "label": "Network",
-     "children": [
-      {
-       "id": "wgmesh",
-       "label": "Mesh WG WS CF1",
-       "api": [
-        "/security/wireguard",
-        "/cloud-data/wireguard-peers"
-       ],
-       "mcp": []
-      },
-      {
-       "id": "network",
-       "label": "Routes",
-       "api": [
-        "/cloud-data/firewall-rules",
-        "/cloud-data/topology/network",
-        "/reach/:"
-       ],
-       "mcp": []
-      },
-      {
-       "id": "security",
-       "label": "Security",
-       "api": [
-        "/cloud-data/authelia-acl",
-        "/cloud-data/ntfy-acl",
-        "/security/*",
-        "/cloud-data/topology/security",
-        "/files/secrets/:"
-       ],
-       "mcp": [
-        "sec.*",
-        "devops.secrets.*",
-        "devops.build.secrets_status"
-       ]
-      }
-     ]
-    },
     {
      "id": "mail",
      "label": "Mail",
@@ -1159,7 +1159,7 @@
     },
     {
      "id": "obs",
-     "label": "Obsv",
+     "label": "Logs",
      "children": [
       {
        "id": "logs",

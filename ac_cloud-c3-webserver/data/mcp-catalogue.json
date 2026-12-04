@@ -179,9 +179,9 @@
     },
     {
      "tool": "devops.build.secrets_status",
-     "tree": "c3_ops net.security.devops_build_secrets_status",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.devops_build_secrets_status",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "devops.build.backup",
@@ -209,21 +209,21 @@
     },
     {
      "tool": "devops.secrets.list",
-     "tree": "c3_ops net.security.devops_secrets_list",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.devops_secrets_list",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "devops.secrets.set",
-     "tree": "c3_ops net.security.devops_secrets_set",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.devops_secrets_set",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "devops.secrets.delete",
-     "tree": "c3_ops net.security.devops_secrets_delete",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.devops_secrets_delete",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "obs.finops.oci_instances",
@@ -1001,45 +1001,45 @@
     },
     {
      "tool": "sec.all",
-     "tree": "c3_ops net.security.sec_all",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.sec_all",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "sec.scan",
-     "tree": "c3_ops net.security.sec_scan",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.sec_scan",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "sec.docker",
-     "tree": "c3_ops net.security.sec_docker",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.sec_docker",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "sec.ssh_keys",
-     "tree": "c3_ops net.security.sec_ssh_keys",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.sec_ssh_keys",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "sec.tokens",
-     "tree": "c3_ops net.security.sec_tokens",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.sec_tokens",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "sec.topology",
-     "tree": "c3_ops net.security.sec_topology",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.sec_topology",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "sec.secrets_status",
-     "tree": "c3_ops net.security.sec_secrets_status",
-     "route": "/ops/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
-     "node": "ops/net/security"
+     "tree": "c3_network vpn.net.security.sec_secrets_status",
+     "route": "/network/vpn/net/security <- /cloud-data/authelia-acl /cloud-data/ntfy-acl /security/* /cloud-data/topology/security +1",
+     "node": "network/vpn/net/security"
     },
     {
      "tool": "devops.telegram.send",

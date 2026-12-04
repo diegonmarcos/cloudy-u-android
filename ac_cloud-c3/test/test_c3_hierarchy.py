@@ -49,8 +49,14 @@ class Hierarchy(unittest.TestCase):
         self.assertEqual([s["id"] for s in self.h["sections"]], [s["id"] for s in self.ui["sections"]])
         for s in self.ui["sections"]:
             ids = set()
+            def walk(parent, p):  # #2047 pages nest to any depth (Network > VPN > Topo > ...)
+                if p.get("pages"):
+                    for q in p["pages"]:
+                        walk(p["id"], q)
+                else:
+                    ids.add(p["id"][len(parent) + 1:] if parent and p["id"].startswith(parent + "_") else p["id"])
             for p in s.get("pages", []):
-                ids |= {q["id"][len(p["id"]) + 1:] if q["id"].startswith(p["id"] + "_") else q["id"] for q in p["pages"]} if p.get("pages") else {p["id"]}
+                walk(None, p)
             hs = next(x for x in self.h["sections"] if x["id"] == s["id"])
             got = {p.split("/")[-1] for p, _ in leaves(hs.get("children", []))}
             self.assertEqual(ids, got, s["id"])
@@ -62,7 +68,8 @@ class Hierarchy(unittest.TestCase):
     def test_ops_and_infra_rows_of_the_owner(self):
         by = {s["id"]: s for s in self.h["sections"]}
         self.assertEqual([g["id"] for g in by["infra"]["children"]], ["bare", "personal", "apis", "domains_row", "projects_row"])
-        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["net", "mail", "ops_health", "obs"])
+        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["mail", "ops_health", "obs"])
+        self.assertEqual([g["id"] for g in by["network"]["children"][0]["children"]][:2], ["net", "tiers"])  # #2047 Topo before Tiers
         self.assertEqual([g["id"] for g in by["network"]["children"]], ["vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"])
         self.assertEqual([g["id"] for g in by["services"]["children"]], ["user", "infra"])
         self.assertEqual(self.h["bottom_nav"], ["infra", "network", "services", "home", "containers", "orch", "ops"])

@@ -88,7 +88,7 @@ secs = {s.get("id"): s for s in (ui.get("sections") or [])}
 ids = ui.get("bottom_nav") or []
 tabs = [secs.get(i) or {"id": i} for i in ids]
 labels = [t.get("label") for t in tabs]
-want = ["Infra", "Network", "Services", "Home", "Containers", "Orch", "Ops"]  # #2012
+want = ["Infra", "Network", "Services", "Home", "Containers", "Orch", "Obsv"]  # #2012, #2047 Ops renamed Obsv
 bad = []
 if len(ids) != 7: bad.append("ui.bottom_nav declares %d tabs, not seven: %s" % (len(ids), ids))
 if labels != want: bad.append("ui.bottom_nav labels are %s, not %s in that order" % (labels, want))
@@ -555,7 +555,9 @@ if pids("containers") != ["all"] + _cp: bad.append("Containers pages are %s, not
 for _p in (secs.get("containers") or {}).get("pages") or []:
     if [q["id"] for q in _p.get("pages") or []] != [_p["id"] + "_topology", _p["id"] + "_table"]:
         bad.append("Containers project %r lost its Topology | Table switch (nested pages %s)" % (_p["id"], [q["id"] for q in _p.get("pages") or []]))
-if pids("ops") != ["net", "mail", "ops_health", "obs"]: bad.append("Ops pages are %s, not Network Mail | Health Obsv (#1480, #1942; VPN and DNS & Caddy moved to the Network tab, #2012)" % pids("ops"))
+if pids("ops") != ["mail", "ops_health", "obs"]: bad.append("Ops (Obsv) pages are %s, not Mail | Health Logs (#1480, #1942; VPN and DNS & Caddy moved to the Network tab, #2012; Network is Network > VPN > Topo, #2047)" % pids("ops"))
+_vpn = next((p for p in (secs.get("network") or {}).get("pages") or [] if p["id"] == "vpn"), {})
+if [q["id"] for q in _vpn.get("pages") or []][:2] != ["net", "vpn_tiers"] or [q["id"] for q in next((q for q in _vpn.get("pages") or [] if q["id"] == "net"), {}).get("pages") or []] != ["net_wgmesh", "net_network", "net_security"]: bad.append("#2047 Topo (net: Mesh WG WS CF1, Routes, Security) is not the first VPN page, just before Tiers")
 if pids("network") != ["vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"]: bad.append("Network pages are %s (#2012)" % pids("network"))
 if pids("services") != ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"]: bad.append("Services pages are %s (#2012)" % pids("services"))
 if pids("orch") != ["orch_home", "orch_workflows", "orch_deploys", "orch_gh_releases", "orch_ghcr", "orch_dagu", "orch_agents"]: bad.append("Orch pages are %s (#1942, #1954)" % pids("orch"))
