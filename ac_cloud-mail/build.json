@@ -433,7 +433,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-2.5-flash",
-        "pricing_as_of": "2026-12-03",
+        "pricing_as_of": "2026-12-04",
         "models": [
           {
             "id": "meta-llama/llama-3.1-8b-instruct",
@@ -476,7 +476,8 @@
             "trained_for": [
               "academia",
               "marketing",
-              "roleplay"
+              "roleplay",
+              "translation"
             ],
             "prompt": 0.09,
             "completion": 0.3,
@@ -551,7 +552,7 @@
               "roleplay"
             ],
             "prompt": 0.26,
-            "completion": 0.38,
+            "completion": 0.8,
             "note": "Translation and roleplay ranked; mid-price open weights."
           },
           {
@@ -577,8 +578,8 @@
               "technology",
               "translation"
             ],
-            "prompt": 0.13,
-            "completion": 0.23,
+            "prompt": 0.0458,
+            "completion": 0.27,
             "note": "Ranked in all twelve categories at the second-lowest price here."
           },
           {
@@ -591,8 +592,6 @@
             ],
             "trained_for": [
               "academia",
-              "health",
-              "legal",
               "programming",
               "roleplay"
             ],
