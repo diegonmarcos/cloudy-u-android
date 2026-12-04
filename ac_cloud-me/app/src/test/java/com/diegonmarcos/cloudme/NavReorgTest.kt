@@ -32,8 +32,8 @@ class NavReorgTest {
     // ---- the navigation tree
 
     @Test fun `the bar is Pers Prof Proj Lnktree Inventory Buro LLC and the app opens on Lnktree`() {
-        assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"), Sections.bottom().map { it.label })
-        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc"), Sections.bottom().map { it.id })
+        assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"), Sections.bottom().map { it.label })   // #2050
+        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "configs"), Sections.bottom().map { it.id })
         assertEquals("lnktree", Sections.default()?.id)
         // #1901 correction: the Lnktree bottom-nav entry is not removed; #2048 it is the site, the nine former Proj pages and the six area trees
         assertEquals(16, Sections.byId("lnktree")!!.pages.size)
@@ -130,7 +130,10 @@ class NavReorgTest {
             ("socials" to "socials-professional") to ("prof" to "prof-professional"), ("socials" to "socials-personal") to ("pers" to "ig0"), ("pers" to "instagram") to ("pers" to "ig0"), ("pers" to "social") to ("pers" to "social"),
             // #2048 the pages of the removed Lnktree rows land in their own section; the Proj pages in Lnktree > Projects
             ("lnktree" to "professional") to ("prof" to "prof-linkedin"), ("lnktree" to "personal") to ("pers" to "ig0"),
-            ("lnktree" to "leafy") to ("prof" to "leafy"), ("lnktree" to "dd") to ("buro" to "due-diligence"), ("pers" to "dd") to ("buro" to "due-diligence"), ("lnktree" to "health") to ("pers" to "health-profile"),
+            ("lnktree" to "leafy") to ("prof" to "leafy"), ("lnktree" to "dd") to ("id" to "due-diligence"), ("pers" to "dd") to ("id" to "due-diligence"),
+            // #2050 the Buro pages that moved to the Vault sections ID, Secrets and Money (the SuperApp and older links name buro/<id>)
+            ("buro" to "ids") to ("id" to "ids"), ("buro" to "personal-dd") to ("id" to "personal-dd"), ("buro" to "summary") to ("id" to "ids"), ("buro" to "dd") to ("id" to "personal-dd"),
+            ("buro" to "totp") to ("secrets" to "totp"), ("buro" to "certs") to ("secrets" to "certs"), ("buro" to "paycards") to ("money" to "paycards"), ("buro" to "account") to ("id" to "account"), ("lnktree" to "health") to ("pers" to "health-profile"),
             ("lnktree" to "lt-professional") to ("prof" to "prof-linkedin"), ("lnktree" to "lt-astro") to ("pers" to "astro"), ("lnktree" to "lt-social") to ("pers" to "social"),
             ("lnktree" to "lt-vcard-professional") to ("prof" to "contact-vcard-professional"), ("lnktree" to "lt-vcard-personal") to ("pers" to "pers-vcard-personal"), ("lnktree" to "lt-qrcode") to ("pers" to "pers-qrcode"), ("lnktree" to "qrcode") to ("pers" to "pers-qrcode"),
             ("proj" to "pj-home") to ("lnktree" to "pj-home"), ("proj" to "pj-cg-omniverse") to ("lnktree" to "pj-cg-omniverse"),
@@ -142,7 +145,7 @@ class NavReorgTest {
         )
         for ((old, to) in want) assertEquals("${old.first}/${old.second}", to, LegacyRoutes.resolve(old.first, old.second))
         // the live ids pass through untouched
-        for (live in listOf("pers" to "geo", "prof" to "prof-professional", "lnktree" to "pj-home", "buro" to "ids", "tasks" to "backlogs")) assertEquals(live, LegacyRoutes.resolve(live.first, live.second))
+        for (live in listOf("pers" to "geo", "prof" to "prof-professional", "lnktree" to "pj-home", "buro" to "repos", "id" to "ids", "secrets" to "totp", "money" to "paycards", "tasks" to "backlogs")) assertEquals(live, LegacyRoutes.resolve(live.first, live.second))
     }
 
     @Test fun `ui renamed names only pages and sections of the live tree and the asset the app reads is build json's`() {

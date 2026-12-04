@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# emulator-me-nav-2050 — #2050 Cloud Me's bottom nav on a booted emulator: the four bar pages (Lnktree | Buro | Vault | Configs), the wrap
+# swipe (a swipe right on page 1 shows Configs, the last page), the expanded bar (a swipe up: one named row per page) and the moved Buro
+# pages (the old deep link page:buro/ids lands on Vault > ID > IDs; Buro no longer holds the ID & DD, Secrets and Money rows).
+# Each state: a screenshot and a uiautomator dump (the bar exposes its test tags as resource ids). Usage: emulator-me-nav-2050.sh ME_APK OUT_DIR.
+# Exit 1 when a state does not show what it must. Writes OUT_DIR/verdict.txt.
+set -uo pipefail
+ME_APK="$1"; OUT="$2"; mkdir -p "$OUT"
+T="timeout 120"; ME=com.diegonmarcos.cloudme; rc=0
+HERE="$(cd "$(dirname "$0")" && pwd)"
+fail() { echo "FAIL $*" | tee -a "$OUT/verdict.txt"; rc=1; }
+ok() { echo "PASS $*" | tee -a "$OUT/verdict.txt"; }
+$T adb wait-for-device
+$T adb uninstall "$ME" >/dev/null 2>&1 || true
+$T adb install -r -g "$ME_APK" || { echo "install failed"; exit 1; }
+. "$HERE/walk-no-autoupdate.sh"; no_autoupdate
+$T adb shell settings put global window_animation_scale 0
+$T adb shell locksettings set-disabled true; $T adb shell settings put system screen_off_timeout 1800000
+$T adb shell cmd uimode night yes; $T adb shell wm size 1080x2400; $T adb shell wm density 420
+wake() { $T adb shell svc power stayon true; $T adb shell input keyevent KEYCODE_WAKEUP; $T adb shell wm dismiss-keyguard; }
+launcher() { $T adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$1" | tail -1 | tr -d '\r'; }
+open_route() { wake; $T adb shell am start -W -n "$(launcher "$ME")" -f 0x14000000 --es shortcut_action "$1" >/dev/null; sleep 8; }
+for op in GET_USAGE_STATS SYSTEM_ALERT_WINDOW MANAGE_EXTERNAL_STORAGE; do $T adb shell appops set "$ME" "$op" allow; done
+dump() { $T adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; $T adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null; }
+shot() { $T adb exec-out screencap -p > "$OUT/2050-$1.png"; dump "$1"; echo "shot $1"; }
+has() { grep -q "$2" "$OUT/$1.xml"; }
+# shown: the bar items whose node lies inside the screen (a page off screen sits outside 0..1080)
+shown() { python3 - "$OUT/$1.xml" <<'PY'
+import re, sys
+x = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+out = []
+for m in re.finditer(r'resource-id="(?:[^"]*:id/)?bottomnav_item_([a-z0-9-]+)"[^>]*bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', x):
+    i, l, t, r, b = m.group(1), *map(int, m.groups()[1:])
+    if l >= 0 and r <= 1080 and r > l: out.append(i)
+print(" ".join(dict.fromkeys(out)))
+PY
+}
+bar() { python3 - "$OUT/$1.xml" <<'PY'
+import re, sys
+x = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+m = re.search(r'resource-id="(?:[^"]*:id/)?bottomnav_island"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+print(" ".join(m.groups()) if m else "")
+PY
+}
+want_page() {  # NAME ROUTE "ids that must be shown"
+    open_route "$2"; shot "$1"; local s; s=" $(shown "$1") "
+    for i in $3; do case "$s" in *" $i "*) ;; *) fail "$1: the bar does not show $i (shown:$s)"; return;; esac; done
+    ok "$1: the bar shows$s"
+}
+open_route "page:configs/general"; sleep 4
+want_page page1-lnktree "page:lnktree"            "prof lnktree pers"
+want_page page2-buro    "page:buro"               "inventory buro llc"
+want_page page3-vault   "page:id/ids"             "id secrets money"
+want_page page4-configs "page:configs/general"    "configs"
+# the wrap: on page 1 a swipe RIGHT shows the last page (Configs)
+open_route "page:lnktree"; dump wrap-before; read -r L Tp R B <<<"$(bar wrap-before)"
+if [ -z "${L:-}" ]; then fail "wrap: no bottomnav_island in the dump"; else
+    y=$(( (Tp + B) / 2 )); $T adb shell input swipe $((L + 80)) "$y" $((R - 80)) "$y" 250; sleep 3; shot wrap-right
+    case " $(shown wrap-right) " in *" configs "*) ok "wrap: a swipe right on page 1 shows Configs, the last page";; *) fail "wrap: a swipe right on page 1 shows $(shown wrap-right)";; esac
+    $T adb shell input swipe $((R - 80)) "$y" $((L + 80)) "$y" 250; sleep 3; shot wrap-left
+    case " $(shown wrap-left) " in *" lnktree "*) ok "wrap: a swipe left on the last page shows page 1";; *) fail "wrap: a swipe left on the last page shows $(shown wrap-left)";; esac
+fi
+# the expanded bar: a swipe up on the bar shows every page, one named row each
+open_route "page:lnktree"; dump expand-before; read -r L Tp R B <<<"$(bar expand-before)"
+if [ -z "${L:-}" ]; then fail "expand: no bottomnav_island in the dump"; else
+    x=$(( (L + R) / 2 )); $T adb shell input swipe "$x" $((B - 20)) "$x" $((Tp - 400)) 200; sleep 3; shot expanded
+    if has expanded 'bottomnav_expanded'; then ok "expand: a swipe up expands the bar"; else fail "expand: no bottomnav_expanded after a swipe up"; fi
+    for n in Lnktree Buro Vault Configs; do has expanded "text=\"$n\"" || fail "expand: no page name $n"; done
+    s=" $(shown expanded) "; for i in prof lnktree pers inventory buro llc id secrets money configs; do case "$s" in *" $i "*) ;; *) fail "expand: $i is not on screen";; esac; done
+    ok "expand: rows named Lnktree, Buro, Vault, Configs with every section"
+    $T adb shell input keyevent KEYCODE_BACK; sleep 2
+fi
+# Buro > ID & DD moved to Vault > ID: the old link lands on ID > IDs, Buro shows its other rows only
+open_route "page:buro/ids"; shot old-link-buro-ids
+case " $(shown old-link-buro-ids) " in *" id "*) ok "page:buro/ids turns the bar to the Vault page";; *) fail "page:buro/ids: the bar shows $(shown old-link-buro-ids)";; esac
+has old-link-buro-ids 'text="IDs"' && ok "page:buro/ids opens ID > IDs" || fail "page:buro/ids does not show the IDs tab"
+open_route "page:buro"; shot buro-rows
+if has buro-rows 'text="ID &amp; DD"' || has buro-rows 'text="Secrets · Web"'; then fail "Buro still shows the ID & DD or Secrets row"; else ok "Buro no longer holds ID & DD or Secrets"; fi
+open_route "page:id/due-diligence"; shot id-dd
+has id-dd 'text="Dossier"' && ok "ID > DD holds the Dossier (the former Pers > DD)" || fail "ID > DD shows no Dossier tab"
+echo "rc=$rc" | tee -a "$OUT/verdict.txt"
+exit $rc

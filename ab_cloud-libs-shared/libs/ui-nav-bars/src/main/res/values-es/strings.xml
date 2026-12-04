@@ -78,4 +78,8 @@
     <string name="fleetcfg_cache_store_not_offered_open">Borrar no disponible: la app lo mantiene abierto (base de datos o preferencias).</string>
     <string name="fleetcfg_cache_store_not_offered_webview">Borrar no disponible: es el perfil de WebView; usa Almacenamiento de sitios abajo.</string>
     <string name="fleetcfg_cache_store_not_offered_top">Borrar no disponible: es una carpeta principal entera; usa Borrar caché abajo o los ajustes de Android de la app.</string>
+    <!-- #2050 la barra inferior en páginas: deslizar hacia arriba muestra todas las páginas, una fila con nombre por página -->
+    <string name="navbar_bottom_show_pages">Mostrar todas las páginas</string>
+    <string name="navbar_bottom_show_one_page">Mostrar una página</string>
+    <string name="navbar_bottom_page_n">Página %1$d</string>
 </resources>

@@ -135,9 +135,16 @@ class MeBottomNavTest {
         show(pages.first().id)
         assertTrue("build.json declares no bar sections", bar.isNotEmpty())
         assertEquals("#2043 the pages hold every bar section once", bar.map { it.id }.sorted(), drawn.map { it.id }.sorted())
-        // unclipped positions: a second page waits off screen to the right of the first (#2043)
-        val xs = drawn.map { compose.onNodeWithTag(BottomNavTags.item(it.id), useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x }
-        assertEquals("the items are not drawn in `order`, left to right: $xs", xs.sorted(), xs)
+        // unclipped positions: a second page waits off screen to the right of the first (#2043); #2050 the pages wrap, so the LAST page
+        // waits off screen to the LEFT of the first (a swipe right on page 1 shows it); every page reads left to right
+        fun x(id: String) = compose.onNodeWithTag(BottomNavTags.item(id), useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
+        val byPage = Sections.bottomPages().map { p -> p.map { x(it) } }
+        for ((i, xs) in byPage.withIndex()) assertEquals("page ${i + 1} is not drawn in `order`, left to right: $xs", xs.sorted(), xs)
+        if (byPage.size >= 2) assertTrue("page 2 does not wait to the right of page 1: $byPage", byPage[1].min() > byPage[0].max())
+        if (byPage.size >= 3) {
+            if (Sections.bottomPagesWrap()) assertTrue("#2050 the last page does not wait to the left of page 1: $byPage", byPage.last().max() < byPage[0].min())
+            else assertTrue("the last page is not the rightmost: $byPage", byPage.last().min() > byPage[byPage.size - 2].max())
+        }
         for (s in bar) {
             compose.onNodeWithTag(BottomNavTags.label(s.id), useUnmergedTree = true).assertTextEquals(s.label)
         }

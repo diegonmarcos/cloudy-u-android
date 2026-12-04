@@ -118,6 +118,17 @@ if (uiPaging) {
         named.findAll { !(it in barIds) }.each { throw new GradleException("ui.bottom_nav_paging.pages names '${it}', which is not a ui.bottom_nav id") }
         barIds.findAll { !(it in named) }.each { throw new GradleException("ui.bottom_nav_paging.pages leaves ui.bottom_nav id '${it}' on no page") }
     }
+    // #2050 NavBarPages.problems: a page holds at most 8 ids (MAX_BOTTOM; the bar may hold more in all), `names` is one string per page,
+    // `wrap` is true or false
+    def split = uiPaging.containsKey('pages') ? uiPaging.pages : (uiPaging.icons_per_page instanceof Integer && uiPaging.icons_per_page >= 1 ? barIds.collate(uiPaging.icons_per_page) : [])
+    split.eachWithIndex { pg, i -> if (pg.size() > 8) throw new GradleException("ui.bottom_nav_paging page ${i + 1} holds ${pg.size()} ids, a page holds at most 8") }
+    if (split.size() < 2 && barIds.size() > 8) throw new GradleException("ui.bottom_nav has ${barIds.size()} ids, the island holds at most 8 (a paged bar 8 per page)")
+    if (uiPaging.containsKey('names')) {
+        def nm = uiPaging.names
+        if (!(nm instanceof List) || nm.any { !(it instanceof String) }) throw new GradleException("ui.bottom_nav_paging.names is not a list of strings")
+        if (nm.size() != split.size()) throw new GradleException("ui.bottom_nav_paging.names holds ${nm.size()} names for ${split.size()} pages; one name per page")
+    }
+    if (uiPaging.containsKey('wrap') && !(uiPaging.wrap instanceof Boolean)) throw new GradleException("ui.bottom_nav_paging.wrap is not true or false")
 }
 def uiBottomNavPagingB64 = uiPaging ? b64(uiPaging) : ''
 // ui.settings: the section ids drawn as the visible Settings entries at the top right (Profile, Configs).

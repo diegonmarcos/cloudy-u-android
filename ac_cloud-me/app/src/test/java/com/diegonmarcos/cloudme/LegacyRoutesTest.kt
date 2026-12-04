@@ -35,7 +35,7 @@ class LegacyRoutesTest {
 
     @Test fun `Tasks moved from Profile to Tasks Backlogs and the old Buro pages map to the new groups`() {
         assertEquals("tasks" to "backlogs", LegacyRoutes.resolve("me", "tasks"))
-        assertEquals("buro" to "ids", LegacyRoutes.resolve("buro", "summary"))
+        assertEquals("id" to "ids", LegacyRoutes.resolve("buro", "summary"))   // #2050 IDs moved with ID & DD to the ID section (ui.renamed)
         assertEquals("buro" to "assets", LegacyRoutes.resolve("buro", "docs"))
         assertEquals("buro" to "cashflow", LegacyRoutes.resolve("buro", "acct"))
         assertEquals("buro" to "budgeting", LegacyRoutes.resolve("buro", "budget"))

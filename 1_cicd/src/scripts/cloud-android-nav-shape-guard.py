@@ -14,7 +14,9 @@ DECLARATION  1_cicd/src/data/nav-shape.json (the rules, the forbidden widgets, a
       8 on a 360dp phone being 44dp cells), each one a ui.sections id;
       ui.default_section is one of them; #2043 ui.bottom_nav_paging (the bar in pages of icons, optional) is either
       {icons_per_page: N >= 1} or {pages: [[ids], ...]} whose pages are non-empty and name every ui.bottom_nav id exactly once
-      and no other id (libs:bottomnav NavBarPages.problems states the same rule at runtime)
+      and no other id (libs:bottomnav NavBarPages.problems states the same rule at runtime); #2050 a page holds at most max_bottom ids
+      and a validly paged bar (2+ pages) may hold more than max_bottom in all; optional `names` is one string per page (a swipe up
+      expands the bar to every named page) and optional `wrap` is true or false (default true: the pages wrap around)
   N2  the app compiles libs:bottomnav
   N3  no hand-rolled nav widget (BottomNavigationView, NavigationBar, NavigationRail,
       BottomAppBar, TabLayout, TabRow, ScrollableTabRow, PrimaryTabRow, a local
@@ -303,7 +305,7 @@ def check_variants(root, apps, uis, spec, exempt, bad):
             bad.append(f"N8 {app}: draws BottomNavIsland as well as its variant — one island per app")
 
 
-def paging_problems(paging, bar):
+def paging_problems(paging, bar, max_bottom=8):
     """#2043 what is wrong with ui.bottom_nav_paging for the bar ids [bar] (empty = valid): libs:bottomnav NavBarPages.problems."""
     if not isinstance(paging, dict):
         return ["ui.bottom_nav_paging is not an object"]
@@ -323,7 +325,30 @@ def paging_problems(paging, bar):
         out += [f"ui.bottom_nav_paging.pages leaves ui.bottom_nav id {i!r} on no page" for i in bar if i not in named]
     if not ("icons_per_page" in paging or "pages" in paging) and any(not k.startswith("_") for k in paging):
         out.append(f"ui.bottom_nav_paging declares {sorted(k for k in paging if not k.startswith('_'))}, not icons_per_page or pages")
+    # #2050 a page holds at most max_bottom ids; `names` one string per page; `wrap` a boolean
+    split = paging_split(paging, bar)
+    out += [f"ui.bottom_nav_paging page {i + 1} holds {len(p)} ids, a page holds at most {max_bottom}" for i, p in enumerate(split) if len(p) > max_bottom]
+    if "names" in paging:
+        nm = paging["names"]
+        if not isinstance(nm, list) or any(not isinstance(n, str) for n in nm):
+            out.append("ui.bottom_nav_paging.names is not a list of strings")
+        elif split and len(nm) != len(split):
+            out.append(f"ui.bottom_nav_paging.names holds {len(nm)} names for {len(split)} pages; one name per page")
+    if "wrap" in paging and not isinstance(paging["wrap"], bool):
+        out.append(f"ui.bottom_nav_paging.wrap is {paging['wrap']!r}, not true or false")
     return out
+
+
+def paging_split(paging, bar):
+    """#2050 the pages a valid ui.bottom_nav_paging cuts [bar] into ([] = not paged): explicit pages, or bar in chunks of icons_per_page."""
+    if not isinstance(paging, dict):
+        return []
+    if isinstance(paging.get("pages"), list) and all(isinstance(p, list) for p in paging["pages"]):
+        return paging["pages"]
+    per = paging.get("icons_per_page")
+    if isinstance(per, int) and not isinstance(per, bool) and per >= 1:
+        return [bar[i:i + per] for i in range(0, len(bar), per)]
+    return []
 
 
 def check_n1(app, ui, spec, bad):
@@ -346,7 +371,9 @@ def check_n1(app, ui, spec, bad):
     if not isinstance(bar, list) or not bar:
         bad.append(f"N1 {app}: build.json ui.bottom_nav is missing or empty")
         bar = []
-    if len(bar) > spec["max_bottom"]:
+    # #2050 a validly paged bar (2+ pages, every page at most max_bottom) may hold more in all
+    _paged = "bottom_nav_paging" in ui and len(paging_split(ui["bottom_nav_paging"], bar)) >= 2 and not paging_problems(ui["bottom_nav_paging"], bar, spec["max_bottom"])
+    if len(bar) > spec["max_bottom"] and not _paged:
         bad.append(f"N1 {app}: ui.bottom_nav has {len(bar)} ids, the island holds at most {spec['max_bottom']}")
     single = app in (spec.get("single_bottom") or {})
     if bar and len(bar) < (1 if single else spec["min_bottom"]):
@@ -363,7 +390,7 @@ def check_n1(app, ui, spec, bad):
         bad.append(f"N1 {app}: ui.default_section {ui.get('default_section')!r} is not one of {'ui.sections' if single else 'ui.bottom_nav'}")
     # #2043 the bar in pages of icons: every bar id on exactly one page
     if "bottom_nav_paging" in ui:
-        for p in paging_problems(ui["bottom_nav_paging"], bar):
+        for p in paging_problems(ui["bottom_nav_paging"], bar, spec["max_bottom"]):
             bad.append(f"N1 {app}: {p}")
     return sections, ids
 

@@ -54,6 +54,8 @@ private fun parseNav(text: String): NavDecl {
         sections = ui["sections"].toString(),
         bottomNav = ui["bottom_nav"].toString(),
         defaultSection = ui["default_section"]?.jsonPrimitive?.contentOrNull ?: "",
+        // #2050 with its pages the bar holds every section (ten in Cloud Me; one row on the web, eight per page on the phone)
+        paging = (ui["bottom_nav_paging"] as? kotlinx.serialization.json.JsonObject)?.toString() ?: "",
     )
 }
 

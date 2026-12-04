@@ -27,6 +27,8 @@ val genNav by tasks.registering {
             "sections" to ui["sections"],
             "bottom_nav" to ui["bottom_nav"],
             "default_section" to ui["default_section"],
+            // #2050 the bar's pages: a paged bar may hold more than eight sections (NavDecl.barIds), so the web island draws all ten
+            "bottom_nav_paging" to ui["bottom_nav_paging"],
         )
         navJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(out))
     }

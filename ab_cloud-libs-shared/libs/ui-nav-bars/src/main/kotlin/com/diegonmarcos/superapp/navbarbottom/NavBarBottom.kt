@@ -5,6 +5,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -97,6 +101,7 @@ import com.diegonmarcos.superapp.bottomnav.chromeScroll
 import com.diegonmarcos.superapp.bottomnav.navHiddenByIme
 import com.diegonmarcos.superapp.bottomnav.rememberBottomNavCollapse
 import com.diegonmarcos.superapp.themebg.themeBackground
+import com.diegonmarcos.superapp.uinavbars.R
 
 /**
  * The bottom nav's numbers and colours (#1154): Cloud Search's look (glass pill, hairline, accent-coloured selection
@@ -140,6 +145,12 @@ public object BottomSpec {
     public val DOT_BOTTOM: Dp = 3.dp
     /** #2043 the current page's dot is drawn this much larger as well as brighter. */
     public const val DOT_ON_SCALE: Float = 1.15f
+    /** #2050 the EXPANDED bar (a swipe up, [NavBarBottom] `pageNames`): one row per page, its name as a subtitle above its icons. */
+    public val EXPANDED_NAME: TextUnit = 11.sp
+    public val EXPANDED_NAME_ROOM: Dp = 16.dp
+    public val EXPANDED_PAD: Dp = 8.dp
+    /** #2050 a page's subtitle ink in the expanded bar: the idle ink, the page holding the selection in the accent. */
+    public fun nameInk(dark: Boolean, current: Boolean): Color = if (current) selectedInk(dark) else idleInk(dark)
     /** #2043 a page dot's ink: the current page's bright, the others faint (the mockup's #ffffffc0 / #ffffff38 on the dark bar). */
     public fun dotInk(dark: Boolean, current: Boolean): Color =
         (if (dark) Color.White else Color.Black).copy(alpha = if (current) 0xC0 / 255f else 0x38 / 255f)
@@ -167,7 +178,17 @@ public object BottomTags {
     public fun page(index: Int): String = "bottomnav_page_$index"
     /** #2043 page [index]'s dot. */
     public fun dot(index: Int): String = "bottomnav_page_dot_$index"
+    /** #2050 the expanded bar (every page, one row each); absent while the bar shows one page. */
+    public const val EXPANDED: String = "bottomnav_expanded"
+    /** #2050 page [index]'s row in the expanded bar. */
+    public fun expandedPage(index: Int): String = "bottomnav_expanded_page_$index"
+    /** #2050 page [index]'s name (subtitle) in the expanded bar. */
+    public fun pageName(index: Int): String = "bottomnav_page_name_$index"
 }
+
+/** #2050 true while the paged bar is expanded to every page (a test reads it on [BottomTags.BAR] / [BottomTags.EXPANDED]). */
+public val NavBarExpanded: SemanticsPropertyKey<Boolean> = SemanticsPropertyKey("NavBarExpanded")
+private var SemanticsPropertyReceiver.barExpanded by NavBarExpanded
 
 /** #2043 true on the dot of the page the bar shows (a test reads it; the dot carries no text and nothing TalkBack reads). */
 public val NavBarPageDotCurrent: SemanticsPropertyKey<Boolean> = SemanticsPropertyKey("NavBarPageDotCurrent")
@@ -219,6 +240,14 @@ public fun NavBarBottom(
      * the icons show which. Anything else (the default: none) = the bar as it always was, one row, the same pixels.
      */
     pages: List<List<String>> = emptyList(),
+    /**
+     * #2050 the name of each page (NavDecl.bottomPageNames(), from build.json::ui.bottom_nav_paging.names; "" = unnamed). Any name turns
+     * on the EXPANDED bar: a swipe up on a paged bar shows every page, one row per page, its name as a subtitle; a swipe down, or a
+     * tap on an icon, folds it back. None (the default) = no expansion, the bar as before.
+     */
+    pageNames: List<String> = emptyList(),
+    /** #2050 the pages wrap around: a swipe left on the last page shows the first, a swipe right on the first the last (NavDecl.bottomPagesWrap()). */
+    wrap: Boolean = false,
 ) {
     // #1160 the keyboard HIDES the bar (it used to be lifted above it); the host gives the room back to the content.
     if (navHiddenByIme()) return
@@ -238,7 +267,7 @@ public fun NavBarBottom(
             // #2043 a declared split that names every entry once is drawn paged; anything else is the one row below, unchanged.
             val groups = NavBarPages.group(entries.map { it.id }, pages)
             if (groups != null) {
-                PagedBar(entries, groups, selectedId, onSelect, dark, clean, collapsed, tokens, shape, maxWidth)
+                PagedBar(entries, groups, selectedId, onSelect, dark, clean, collapsed, tokens, shape, maxWidth, pageNames, wrap)
                 return@BoxWithConstraints
             }
             val cell = BottomSpec.cellWidth(maxWidth, entries.size)
@@ -329,6 +358,8 @@ private fun PagedBar(
     tokens: NavTokens,
     shape: RoundedCornerShape,
     maxWidth: Dp,
+    pageNames: List<String> = emptyList(),
+    wrap: Boolean = false,
 ) {
     val pages = groups.map { g -> g.map { entries[it].id } }
     val count = groups.size
@@ -353,6 +384,12 @@ private fun PagedBar(
     val widthPx = with(density) { maxWidth.toPx() }
     val flingPx = with(density) { NavBarPages.FLING_DP_PER_S.dp.toPx() }
     val settleSpec = tween<Float>(NavBarPages.SETTLE_MS, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))
+    // #2050 the expanded bar: only with declared page names; a vertical swipe on the bar opens (up) and folds (down) it
+    val names = List(count) { pageNames.getOrNull(it).orEmpty() }
+    val expandable = names.any { it.isNotBlank() }
+    var expanded by rememberSaveable(key) { mutableStateOf(false) }
+    var vdrag by remember(key) { mutableFloatStateOf(0f) }
+    val heightPx = with(density) { barHeight.toPx() }
 
     // a selection that lands on another page (a tap there, a deep link, a restored section) turns the bar to that page
     var seen by remember(key) { mutableStateOf(selectedId) }
@@ -363,22 +400,33 @@ private fun PagedBar(
         if (target >= 0 && target != page) {
             page = target
             store.write(key, target)
+            pos.snapTo(NavBarPages.nearest(pos.value, page, count, wrap))   // #2050 the short way round on a wrapping bar
             pos.animateTo(page.toFloat(), settleSpec)
         }
     }
 
     val dragState = rememberDraggableState { delta -> drag += delta }
+    val vdragState = rememberDraggableState { delta -> vdrag += delta }
+    val showAll = stringResource(R.string.navbar_bottom_show_pages)
+    val showOne = stringResource(R.string.navbar_bottom_show_one_page)
     Box(
-        Modifier.fillMaxWidth().height(barHeight + BottomSpec.PAGER_ROOM).testTag(BottomTags.BAR)
+        Modifier.fillMaxWidth().animateContentSize().testTag(BottomTags.BAR)
             .clip(shape).background(BottomSpec.fill(dark)).border(1.dp, BottomSpec.border(dark), shape)
-            .draggable(
+            .then(if (!expandable) Modifier else Modifier.draggable(
+                vdragState, Orientation.Vertical,
+                onDragStarted = { vdrag = 0f },
+                onDragStopped = { velocity -> expanded = NavBarPages.expandSettle(expanded, vdrag, velocity, heightPx, flingPx); vdrag = 0f },
+            ))
+            .then(if (expanded) Modifier else Modifier.draggable(
                 dragState, Orientation.Horizontal,
                 onDragStarted = { scope.launch(start = CoroutineStart.UNDISPATCHED) { pos.stop() } },
                 onDragStopped = { velocity ->
                     val from = page
-                    val target = NavBarPages.settle(from, drag, velocity, widthPx, flingPx, count)
-                    // hand the finger's offset over to the animation without a jump (all before the next frame), then settle on a whole page
-                    val shown = if (widthPx > 0f) pos.value - NavBarPages.dragOffset(from, drag, widthPx, count) / widthPx else pos.value
+                    val target = NavBarPages.settle(from, drag, velocity, widthPx, flingPx, count, wrap)
+                    // hand the finger's offset over to the animation without a jump (all before the next frame), then settle on a whole page;
+                    // #2050 on a wrapping bar the position is first moved by whole turns next to the target (the same picture), so the row
+                    // goes one page on across the seam instead of back across every page
+                    val shown = NavBarPages.nearest(if (widthPx > 0f) pos.value - NavBarPages.dragOffset(from, drag, widthPx, count, wrap) / widthPx else pos.value, target, count, wrap)
                     if (target != page) { page = target; store.write(key, target) }
                     scope.launch(start = CoroutineStart.UNDISPATCHED) {
                         pos.snapTo(shown)
@@ -386,17 +434,52 @@ private fun PagedBar(
                         pos.animateTo(target.toFloat(), settleSpec)
                     }
                 },
-            )
+            ))
             .selectableGroup()
-            .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = entries.size) },
+            .semantics {
+                collectionInfo = CollectionInfo(rowCount = if (expanded) count else 1, columnCount = if (expanded) perPage else entries.size)
+                if (expandable) {
+                    barExpanded = expanded
+                    customActions = listOf(CustomAccessibilityAction(if (expanded) showOne else showAll) { expanded = !expanded; true })
+                }
+            },
     ) {
         // a cell's tab position (TalkBack's "n of N") is where it is drawn: page 1 left to right, then page 2
         val shownAt = groups.flatten().withIndex().associate { (at, i) -> i to at }
+        if (expanded) {
+            // #2050 every page, one row each, its name as a subtitle above its icons; a tap selects and folds the bar back
+            Column(Modifier.fillMaxWidth().padding(vertical = BottomSpec.EXPANDED_PAD).testTag(BottomTags.EXPANDED).semantics { barExpanded = true }) {
+                groups.forEachIndexed { p, g ->
+                    val current = selectedId != null && selectedId in pages[p]
+                    Text(
+                        names[p].ifBlank { stringResource(R.string.navbar_bottom_page_n, p + 1) },
+                        color = BottomSpec.nameInk(dark, current), fontSize = BottomSpec.EXPANDED_NAME, fontWeight = FontWeight.Medium, maxLines = 1,
+                        modifier = Modifier.padding(horizontal = BottomSpec.INNER_PAD * 2).height(BottomSpec.EXPANDED_NAME_ROOM).testTag(BottomTags.pageName(p)),
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().height(barHeight).testTag(BottomTags.expandedPage(p)).padding(horizontal = BottomSpec.INNER_PAD),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        g.forEach { i ->
+                            BarCell(entries[i], shownAt.getValue(i), entries[i].id == selectedId, { e -> expanded = false; onSelect(e) }, dark, clean, collapsed, cell, cellHeight, labelRoom, tokens)
+                        }
+                    }
+                }
+            }
+            return@Box
+        }
+        Box(Modifier.fillMaxWidth().height(barHeight + BottomSpec.PAGER_ROOM)) {
         groups.forEachIndexed { p, g ->
             Row(
                 Modifier.fillMaxWidth().height(barHeight).align(Alignment.TopStart)
-                    // physical, not mirrored: the finger's travel and the row's are the same direction in any layout direction
-                    .absoluteOffset { IntOffset((((p - pos.value) * widthPx) + NavBarPages.dragOffset(page, drag, widthPx, count)).roundToInt(), 0) }
+                    // physical, not mirrored: the finger's travel and the row's are the same direction in any layout direction;
+                    // #2050 on a wrapping bar each page is drawn the short way round (the last page left of the first)
+                    .absoluteOffset {
+                        // the position the row shows, in pages (fractional while a finger drags or the row settles), read at layout
+                        val shownPos = if (widthPx > 0f) pos.value - NavBarPages.dragOffset(page, drag, widthPx, count, wrap) / widthPx else pos.value
+                        IntOffset((NavBarPages.rowOffset(p, shownPos, count, wrap) * widthPx).roundToInt(), 0)
+                    }
                     .testTag(BottomTags.page(p))
                     .padding(horizontal = BottomSpec.INNER_PAD),
                 horizontalArrangement = Arrangement.SpaceAround,
@@ -421,6 +504,7 @@ private fun PagedBar(
                         .semantics { pageDotCurrent = current },
                 )
             }
+        }
         }
     }
 }
@@ -449,6 +533,10 @@ public fun NavBarBottomHost(
     dark: Boolean = true,
     /** #2043 the bar's pages of icons (see [NavBarBottom]); none = one page, the bar as it always was. */
     pages: List<List<String>> = emptyList(),
+    /** #2050 the pages' names (see [NavBarBottom]); none = no expanded bar. */
+    pageNames: List<String> = emptyList(),
+    /** #2050 the pages wrap around (see [NavBarBottom]). */
+    wrap: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // #1157 one connection for the whole chrome: an outer scaffold's, else this host's own (provided to everything inside).
@@ -479,7 +567,7 @@ public fun NavBarBottomHost(
                 .testTag(NAV_BAR_BOTTOM_CONTENT_TAG),
         ) { content() }
         Box(Modifier.fillMaxWidth().heightIn(min = slot).testTag(NAV_BAR_BOTTOM_SLOT_TAG), contentAlignment = Alignment.BottomCenter) {
-            NavBarBottom(entries, selectedId, onSelect, dark, collapsed = collapse.collapsed, pages = pages,
+            NavBarBottom(entries, selectedId, onSelect, dark, collapsed = collapse.collapsed, pages = pages, pageNames = pageNames, wrap = wrap,
                 modifier = Modifier.onSizeChanged { sz -> if (navBottomSlotShouldMeasure(collapse.collapsed, collapse.hidden)) expandedPx = sz.height })
         }
     }

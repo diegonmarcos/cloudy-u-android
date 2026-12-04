@@ -357,18 +357,25 @@
       "pers",
       "inventory",
       "buro",
-      "llc"
+      "llc",
+      "id",
+      "secrets",
+      "money",
+      "configs"
     ],
     "default_section": "lnktree",
-    "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order.",
+    "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order. #2050: the bar is FOUR pages, Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money: moved out of Buro) | Configs (the Configs section, also still behind the gear). `names` names each page: a swipe UP on the bar expands it to every page, one row per page with its name as a subtitle (a swipe down or a tap folds it back); the pages wrap around (`wrap`, default true): a swipe left on the first page shows the last. A paged bar holds at most 8 ids per page (libs:bottomnav NavDecl.barIds); the name of page 4 is an assumption until the owner names it.",
     "bottom_nav_paging": {
       "pages": [
         ["prof", "lnktree", "pers"],
-        ["inventory", "buro", "llc"]
-      ]
+        ["inventory", "buro", "llc"],
+        ["id", "secrets", "money"],
+        ["configs"]
+      ],
+      "names": ["Lnktree", "Buro", "Vault", "Configs"]
     },
     "renamed": {
-      "_doc": "#1901 the old section and page ids of the Cloud Me layout before Health became Pers, Experiences Prof and Socials Proj (and the Lnktree section was spread over Pers, Prof and Proj). LegacyRoutes reads it after its own table, so a deep link (page:<old section>/<old page>, e.g. the SuperApp's Me row), a shortcut or a saved state written against the old ids still lands on the page that now holds that content. `pages` maps \"<old section>/<old page>\" to \"<section>/<page>\" (the page is a leaf or a container; every page of the old tree is listed, test-nav-reorg.sh proves it against test/fixtures/nav-baseline-1901.json); `sections` maps an old section id alone (or one whose page is not listed) to the section that took its place. Professional and Personal were two copies of the same LinkedIn and Instagram pages (Lnktree and Socials): both ids point at the one page that now holds them.",
+      "_doc": "#1901 the old section and page ids of the Cloud Me layout before Health became Pers, Experiences Prof and Socials Proj (and the Lnktree section was spread over Pers, Prof and Proj). LegacyRoutes reads it after its own table, so a deep link (page:<old section>/<old page>, e.g. the SuperApp's Me row), a shortcut or a saved state written against the old ids still lands on the page that now holds that content. `pages` maps \"<old section>/<old page>\" to \"<section>/<page>\" (the page is a leaf or a container; every page of the old tree is listed, test-nav-reorg.sh proves it against test/fixtures/nav-baseline-1901.json); `sections` maps an old section id alone (or one whose page is not listed) to the section that took its place. Professional and Personal were two copies of the same LinkedIn and Instagram pages (Lnktree and Socials): both ids point at the one page that now holds them. #2050 the pages that moved out of Buro to the Vault sections ID, Secrets and Money (buro/<id> -> id|secrets|money/<id>, every id at any depth) and Pers > DD (pers/dd -> id/due-diligence).",
       "sections": {
         "health": "pers",
         "experiences": "prof",
@@ -383,7 +390,7 @@
         "lnktree/lt-personal": "pers/ig0",
         "lnktree/lt-social": "pers/social",
         "lnktree/lt-health": "pers/health-profile",
-        "lnktree/lt-dd": "buro/due-diligence",
+        "lnktree/lt-dd": "id/due-diligence",
         "lnktree/lt-astro": "pers/astro",
         "lnktree/lt-vcard-professional": "prof/contact-vcard-professional",
         "lnktree/lt-vcard-personal": "pers/pers-vcard-personal",
@@ -451,7 +458,7 @@
         "lnktree/personal": "pers/ig0",
         "lnktree/social": "pers/social",
         "lnktree/health": "pers/health-profile",
-        "lnktree/dd": "buro/due-diligence",
+        "lnktree/dd": "id/due-diligence",
         "lnktree/astro": "pers/astro",
         "lnktree/lnktree-site": "lnktree/lt-lnktree-site",
         "lnktree/area-unix": "lnktree/lt-area-unix",
@@ -463,7 +470,22 @@
         "lnktree/qrcode": "pers/pers-qrcode",
         "lnktree/vcard-personal": "pers/pers-vcard-personal",
         "lnktree/vcard-professional": "prof/contact-vcard-professional",
-        "pers/dd": "buro/due-diligence"
+        "pers/dd": "id/due-diligence",
+        "buro/ids": "id/ids",
+        "buro/due-diligence": "id/due-diligence",
+        "buro/dd-shareholder": "id/dd-shareholder",
+        "buro/personal-dd": "id/personal-dd",
+        "buro/autocomplete": "id/autocomplete",
+        "buro/wallet": "id/wallet",
+        "buro/account": "id/account",
+        "buro/paycards": "money/paycards",
+        "buro/logins": "secrets/logins",
+        "buro/totp": "secrets/totp",
+        "buro/passkeys": "secrets/passkeys",
+        "buro/ssh": "secrets/ssh",
+        "buro/apitokens": "secrets/apitokens",
+        "buro/jwt": "secrets/jwt",
+        "buro/certs": "secrets/certs"
       }
     },
     "configs_ui": ["nav_ui"],
@@ -1524,92 +1546,12 @@
         ]
       },
       {
-        "_doc": "Buro \u2014 the owner's bureau, redesigned (#1557) as seven many_rows groups, each page in exactly one. ID & DD (identity documents, personal due-diligence, pay cards and autocomplete fed by the me-iddd pack, the wallet file browser, Account which launches Cloud Account). Secrets \u00b7 Web (Logins, TOTP, Passkeys) and Secrets \u00b7 CLI (SSH, API Tokens, JWT, Certificates) render the Vaultwarden export from the me-secrets pack as authenticator-first tables with an All | By Folders scope control; huge values open a file-link popup, never inline. Configs lists the owner's repos by domain (Repos, Android, Desktop, C3), a read-only viewer. Financial (Accounts, Cards, Statements, IR, Accounts vs Cashflow, Budgeting, Services) and Portfolio (Assets, Liabilities & Taxes, NaV, Performance) keep every former Buro/Docs ledger. Events (List, Calendar). The former Docs group is removed and its Assets/Services/Liabilities pages moved into Portfolio and Financial (buro/docs redirects to buro/assets). Personal data is fetched at runtime from private GitHub release-asset SQLite packs with the user's own GitHub login (github-login-direct); nothing personal is bundled in the public apk. No figure is seeded. #2050: ID & DD = IDs | DD (Dossier: the former Pers > DD; Personal DD: the ledger) | Autocomplete | Wallet | Account; the new Money row holds Pay Cards (moved out of ID & DD).",
+        "_doc": "Buro \u2014 the owner's bureau, redesigned (#1557) as seven many_rows groups, each page in exactly one. ID & DD (identity documents, personal due-diligence, pay cards and autocomplete fed by the me-iddd pack, the wallet file browser, Account which launches Cloud Account). Secrets \u00b7 Web (Logins, TOTP, Passkeys) and Secrets \u00b7 CLI (SSH, API Tokens, JWT, Certificates) render the Vaultwarden export from the me-secrets pack as authenticator-first tables with an All | By Folders scope control; huge values open a file-link popup, never inline. Configs lists the owner's repos by domain (Repos, Android, Desktop, C3), a read-only viewer. Financial (Accounts, Cards, Statements, IR, Accounts vs Cashflow, Budgeting, Services) and Portfolio (Assets, Liabilities & Taxes, NaV, Performance) keep every former Buro/Docs ledger. Events (List, Calendar). The former Docs group is removed and its Assets/Services/Liabilities pages moved into Portfolio and Financial (buro/docs redirects to buro/assets). Personal data is fetched at runtime from private GitHub release-asset SQLite packs with the user's own GitHub login (github-login-direct); nothing personal is bundled in the public apk. No figure is seeded. #2050: ID & DD = IDs | DD (Dossier: the former Pers > DD; Personal DD: the ledger) | Autocomplete | Wallet | Account; the new Money row holds Pay Cards (moved out of ID & DD). #2050: ID & DD (as ID), Secrets Web and Secrets CLI (as Secrets) and Money moved out to their own bar sections on the third bar page Vault (ui.sections id, secrets, money; every page id kept, page:buro/<id> resolves there through ui.renamed); Buro keeps Configs, Financial, Portfolio and Events.",
         "id": "buro",
         "nav_mode": "horizontal_two_rows",
         "label": "Buro",
         "icon": "ic_nav_buro",
         "pages": [
-          {
-            "id": "ids",
-            "label": "IDs",
-            "icon": "ids"
-          },
-          {
-            "id": "due-diligence",
-            "label": "DD",
-            "icon": "verified_user",
-            "_doc": "#2050 DD: the shareholder due-diligence dossier (the former Pers > Profiles > DD, page id dd-shareholder, data/ui/buro/due-diligence/dd-shareholder.json) and the Personal DD ledger (page id personal-dd, store buro_user, unchanged). The Personal DD tab of the ID & DD row is gone (owner order); it held a ledger, so the ledger moved in here instead of being dropped. page:pers/dd and page:lnktree/dd resolve here through ui.renamed.",
-            "pages": [
-              {
-                "id": "dd-shareholder",
-                "label": "Dossier",
-                "icon": "ic_nav_buro"
-              },
-              {
-                "id": "personal-dd",
-                "label": "Personal DD",
-                "icon": "verified_user"
-              }
-            ]
-          },
-          {
-            "id": "paycards",
-            "label": "Pay Cards",
-            "icon": "payments"
-          },
-          {
-            "id": "autocomplete",
-            "label": "Autocomplete",
-            "icon": "edit_note"
-          },
-          {
-            "id": "wallet",
-            "label": "Wallet",
-            "icon": "wallet"
-          },
-          {
-            "id": "account",
-            "label": "Account",
-            "icon": "account_circle",
-            "action": "extapp:cloud-account",
-            "_doc": "A LAUNCH tab: hands `extapp:cloud-account` to MainActivity.onTarget instead of showing content."
-          },
-          {
-            "id": "logins",
-            "label": "Logins",
-            "icon": "key"
-          },
-          {
-            "id": "totp",
-            "label": "TOTP",
-            "icon": "token"
-          },
-          {
-            "id": "passkeys",
-            "label": "Passkeys",
-            "icon": "fingerprint"
-          },
-          {
-            "id": "ssh",
-            "label": "SSH",
-            "icon": "vpn_key"
-          },
-          {
-            "id": "apitokens",
-            "label": "API Tokens",
-            "icon": "dns"
-          },
-          {
-            "id": "jwt",
-            "label": "JWT",
-            "icon": "code"
-          },
-          {
-            "id": "certs",
-            "label": "Certificates",
-            "icon": "security"
-          },
           {
             "id": "repos",
             "label": "Repos",
@@ -1703,47 +1645,6 @@
         ],
         "groups": [
           {
-            "id": "iddd",
-            "label": "ID & DD",
-            "icon": "badge",
-            "pages": [
-              "ids",
-              "due-diligence",
-              "autocomplete",
-              "wallet",
-              "account"
-            ]
-          },
-          {
-            "id": "money",
-            "label": "Money",
-            "icon": "payments",
-            "pages": [
-              "paycards"
-            ]
-          },
-          {
-            "id": "sec-web",
-            "label": "Secrets \u00b7 Web",
-            "icon": "lock",
-            "pages": [
-              "logins",
-              "totp",
-              "passkeys"
-            ]
-          },
-          {
-            "id": "sec-cli",
-            "label": "Secrets \u00b7 CLI",
-            "icon": "terminal",
-            "pages": [
-              "ssh",
-              "apitokens",
-              "jwt",
-              "certs"
-            ]
-          },
-          {
             "id": "cfg",
             "label": "Configs",
             "icon": "settings",
@@ -1788,6 +1689,134 @@
               "events-list",
               "calendar"
             ]
+          }
+        ]
+      },
+      {
+        "_doc": "#2050 ID: the former Buro row ID & DD as its own bar section (third bar page, Vault): IDs | DD (Dossier: the shareholder due-diligence dossier, the former Pers > DD; Personal DD: the due-diligence ledger, store buro_user) | Autocomplete | Wallet | Account (launches Cloud Account). Every page keeps its id and its file content; page:buro/<id> and the older ids resolve here through ui.renamed.",
+        "id": "id",
+        "label": "ID",
+        "icon": "badge",
+        "pages": [
+          {
+            "id": "ids",
+            "label": "IDs",
+            "icon": "ids"
+          },
+          {
+            "id": "due-diligence",
+            "label": "DD",
+            "icon": "verified_user",
+            "_doc": "#2050 DD: the shareholder due-diligence dossier (the former Pers > Profiles > DD, page id dd-shareholder, data/ui/id/due-diligence/dd-shareholder.json) and the Personal DD ledger (page id personal-dd, store buro_user, unchanged). The Personal DD tab of the ID & DD row is gone (owner order); it held a ledger, so the ledger moved in here instead of being dropped. page:pers/dd and page:lnktree/dd resolve here through ui.renamed.",
+            "pages": [
+              {
+                "id": "dd-shareholder",
+                "label": "Dossier",
+                "icon": "ic_nav_buro"
+              },
+              {
+                "id": "personal-dd",
+                "label": "Personal DD",
+                "icon": "verified_user"
+              }
+            ]
+          },
+          {
+            "id": "autocomplete",
+            "label": "Autocomplete",
+            "icon": "edit_note"
+          },
+          {
+            "id": "wallet",
+            "label": "Wallet",
+            "icon": "wallet"
+          },
+          {
+            "id": "account",
+            "label": "Account",
+            "icon": "account_circle",
+            "action": "extapp:cloud-account",
+            "_doc": "A LAUNCH tab: hands `extapp:cloud-account` to MainActivity.onTarget instead of showing content."
+          }
+        ]
+      },
+      {
+        "_doc": "#2050 Secrets: the former Buro rows Secrets \u00b7 Web (Logins, TOTP, Passkeys) and Secrets \u00b7 CLI (SSH, API Tokens, JWT, Certificates) as their own bar section (third bar page, Vault), the same two rows. The pages render the Vaultwarden export of the me-secrets pack, fetched at runtime with the user's own GitHub login; nothing is bundled. Every page keeps its id and file content; page:buro/<id> resolves here through ui.renamed.",
+        "id": "secrets",
+        "nav_mode": "horizontal_two_rows",
+        "label": "Secrets",
+        "icon": "lock",
+        "pages": [
+          {
+            "id": "logins",
+            "label": "Logins",
+            "icon": "key"
+          },
+          {
+            "id": "totp",
+            "label": "TOTP",
+            "icon": "token"
+          },
+          {
+            "id": "passkeys",
+            "label": "Passkeys",
+            "icon": "fingerprint"
+          },
+          {
+            "id": "ssh",
+            "label": "SSH",
+            "icon": "vpn_key"
+          },
+          {
+            "id": "apitokens",
+            "label": "API Tokens",
+            "icon": "dns"
+          },
+          {
+            "id": "jwt",
+            "label": "JWT",
+            "icon": "code"
+          },
+          {
+            "id": "certs",
+            "label": "Certificates",
+            "icon": "security"
+          }
+        ],
+        "groups": [
+          {
+            "id": "sec-web",
+            "label": "Secrets \u00b7 Web",
+            "icon": "lock",
+            "pages": [
+              "logins",
+              "totp",
+              "passkeys"
+            ]
+          },
+          {
+            "id": "sec-cli",
+            "label": "Secrets \u00b7 CLI",
+            "icon": "terminal",
+            "pages": [
+              "ssh",
+              "apitokens",
+              "jwt",
+              "certs"
+            ]
+          }
+        ]
+      },
+      {
+        "_doc": "#2050 Money: the Buro row Money as its own bar section (third bar page, Vault): Pay Cards (the me-iddd pack's payment cards). page:buro/paycards resolves here through ui.renamed.",
+        "id": "money",
+        "label": "Money",
+        "icon": "payments",
+        "pages": [
+          {
+            "id": "paycards",
+            "label": "Pay Cards",
+            "icon": "payments"
           }
         ]
       },
@@ -1926,6 +1955,9 @@
         "inventory",
         "buro",
         "llc",
+        "id",
+        "secrets",
+        "money",
         "profile",
         "configs"
       ],

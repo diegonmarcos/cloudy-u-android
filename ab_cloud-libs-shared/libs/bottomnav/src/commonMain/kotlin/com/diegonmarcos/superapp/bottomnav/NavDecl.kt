@@ -12,7 +12,10 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  *   ui.style           "fleet" (default) | "search-html"   see [NavStyle]; only the apps nav-shape.json::variants
  *                                            names may declare anything but the default (rule N8)
  *   ui.bottom_nav_paging {icons_per_page:N} | {pages:[[ids],...]}   #2043 the bar in pages of icons, a swipe turns the
- *                                            page ([NavPaging], [NavBarPages]); absent = one page, the bar as it always was
+ *                                            page ([NavPaging], [NavBarPages]); absent = one page, the bar as it always was.
+ *                                            #2050 optional `names` (one per page: a swipe up expands the bar to every page,
+ *                                            one named row each) and `wrap` (default true: the pages wrap around); a valid
+ *                                            paged bar may hold more than [MAX_BOTTOM] ids, at most [MAX_BOTTOM] per page
  *
  * A section's `pages` are its TOP tab strip ([PageTabs]); a page's own `pages` are a SECOND strip
  * below it, to any depth (Cloud Me's Projects > Health > Workout > Gym is three deep). The app
@@ -190,20 +193,35 @@ public class NavDecl(
     public fun section(id: String?): NavSection? = if (id == null) null else index[id]
 
     /** The island's sections, in bottom_nav order, at most [MAX_BOTTOM]; an id with no section is skipped. A paged bar (#2043)
-     *  keeps this membership order; [bottomPages] is the order it is DRAWN in. */
-    public fun bottomSections(): List<NavSection> = bottomNav.take(MAX_BOTTOM).mapNotNull { index[it] }
+     *  keeps this membership order; [bottomPages] is the order it is DRAWN in. #2050 a valid paged bar holds every declared id
+     *  (at most [MAX_BOTTOM] per page, [barIds]). */
+    public fun bottomSections(): List<NavSection> = barIds().mapNotNull { index[it] }
+
+    /**
+     * #2050 the bar ids that are drawn: every ui.bottom_nav id when the bar is validly paged (2+ pages, [pagingProblems] empty, so no
+     * page holds more than [MAX_BOTTOM]), else the first [MAX_BOTTOM] (a one-page bar never scrolls, [MAX_BOTTOM] is its cap).
+     */
+    public fun barIds(): List<String> =
+        if (bottomNav.size > MAX_BOTTOM && pagingProblems().isEmpty() && NavBarPages.resolve(paging, bottomNav).size >= 2) bottomNav
+        else bottomNav.take(MAX_BOTTOM)
 
     /**
      * #2043 the bar's pages of sections, in display order ([NavBarPages.resolve]): one page holding the whole bar when nothing
      * is declared or the declaration has [pagingProblems] (fail soft, no item is ever lost). Empty pages are dropped.
      */
     public fun bottomPages(): List<List<NavSection>> {
-        val bar = bottomNav.take(MAX_BOTTOM)
+        val bar = barIds()
         return NavBarPages.resolve(paging, bar).map { p -> p.mapNotNull { index[it] } }.filter { it.isNotEmpty() }
     }
 
     /** #2043 the bar's pages as section ids, what libs:ui-nav-bars' NavBarBottom takes as `pages`. */
     public fun bottomPageIds(): List<List<String>> = bottomPages().map { p -> p.map { it.id } }
+
+    /** #2050 the name of each page of [bottomPages] ("" = unnamed); all blank = the bar does not expand. */
+    public fun bottomPageNames(): List<String> = NavBarPages.names(paging, bottomPages().size)
+
+    /** #2050 whether the bar's pages wrap around ([NavPaging.wrap], true unless declared false). */
+    public fun bottomPagesWrap(): Boolean = paging.wrap
 
     /** #2043 what is wrong with `ui.bottom_nav_paging` (empty = valid or not declared): every bar id on exactly one page. */
     public fun pagingProblems(): List<String> = NavBarPages.problems(paging, bottomNav)
@@ -219,7 +237,7 @@ public class NavDecl(
      */
     public fun problems(): List<String> = buildList {
         if (bottomNav.size < MIN_BOTTOM) add("ui.bottom_nav has ${bottomNav.size} ids, the island needs at least $MIN_BOTTOM")
-        if (bottomNav.size > MAX_BOTTOM) add("ui.bottom_nav has ${bottomNav.size} ids, the island holds at most $MAX_BOTTOM")
+        if (barIds().size < bottomNav.size) add("ui.bottom_nav has ${bottomNav.size} ids, the island holds at most $MAX_BOTTOM")   // #2050 a validly paged bar holds more (at most MAX_BOTTOM per page)
         bottomNav.filter { it !in index }.forEach { add("ui.bottom_nav id '$it' is not a ui.sections id") }
         if (defaultSection.isNotBlank() && defaultSection !in bottomNav) add("ui.default_section '$defaultSection' is not one of ui.bottom_nav")
         addAll(pagingProblems())

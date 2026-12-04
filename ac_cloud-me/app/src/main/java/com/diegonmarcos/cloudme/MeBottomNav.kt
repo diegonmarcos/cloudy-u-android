@@ -62,8 +62,11 @@ fun MeBottomBar(
         dark = true,
         modifier = modifier,
         collapsed = collapsed,
-        // #2043 build.json::ui.bottom_nav_paging: Prof, Lnktree, Pers, Proj | Inventory, Buro, LLC; a swipe on the bar turns the page
+        // #2043 build.json::ui.bottom_nav_paging: the bar in pages, a swipe on the bar turns the page; #2050 Lnktree (Prof, Lnktree, Pers) |
+        // Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money) | Configs; the pages wrap around and a swipe up shows every page by name
         pages = Sections.bottomPages(),
+        pageNames = Sections.bottomPageNames(),
+        wrap = Sections.bottomPagesWrap(),
     )
 }
 

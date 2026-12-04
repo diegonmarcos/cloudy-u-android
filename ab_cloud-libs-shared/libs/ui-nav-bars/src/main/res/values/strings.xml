@@ -78,4 +78,8 @@
     <string name="fleetcfg_cache_store_not_offered_open">Clear not offered: the app keeps it open (database or preferences).</string>
     <string name="fleetcfg_cache_store_not_offered_webview">Clear not offered: WebView\'s own profile; use Site storage below.</string>
     <string name="fleetcfg_cache_store_not_offered_top">Clear not offered: a whole top folder; use Clear cache below or Android\'s app settings.</string>
+    <!-- #2050 the bottom nav in pages: a swipe up shows every page, one named row each (NavBarBottom, TalkBack actions and an unnamed page's row) -->
+    <string name="navbar_bottom_show_pages">Show all pages</string>
+    <string name="navbar_bottom_show_one_page">Show one page</string>
+    <string name="navbar_bottom_page_n">Page %1$d</string>
 </resources>

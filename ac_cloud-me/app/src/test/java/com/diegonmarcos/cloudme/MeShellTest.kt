@@ -105,7 +105,8 @@ class MeShellTest {
         compose.onNodeWithTag(TopBarTags.SETTINGS).assertDoesNotExist()
         // icons only: none of the three draws its name as text (the title is the only text in the bar)
         for (name in listOf("AI", "Profile account", "Configs")) {
-            assertEquals("a label '$name' is drawn in the bar", 0, compose.onAllNodes(hasText(name)).fetchSemanticsNodes().size)
+            // #2050 Configs is also a bottom-nav entry now (its own bar page): its bottom label is not the top bar's
+            assertEquals("a label '$name' is drawn in the bar", 0, compose.onAllNodes(hasText(name).and(!androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(BottomNavTags.ISLAND)))).fetchSemanticsNodes().size)
         }
         compose.onNodeWithTag(TopBarTags.AI).performClick()
         compose.onNodeWithTag(TopBarTags.ACCOUNT).performClick()

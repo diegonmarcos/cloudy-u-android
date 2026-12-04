@@ -173,8 +173,12 @@ by_id = {s["id"]: s for s in secs}
 for i in bar_ids:
     if i not in by_id:
         bad.append(f"ui.bottom_nav names '{i}' — no such section")
-if len(bar_ids) > 8:
+# #2050 a paged bar (ui.bottom_nav_paging.pages, 2+ pages) holds eight PER PAGE (libs:bottomnav NavDecl.barIds)
+_pages = (ui.get("bottom_nav_paging") or {}).get("pages") or []
+if len(bar_ids) > 8 and not (len(_pages) >= 2 and all(len(p) <= 8 for p in _pages) and sorted(i for p in _pages for i in p) == sorted(bar_ids)):
     bad.append(f"{len(bar_ids)} ui.bottom_nav ids — the island holds eight")
+if any(len(p) > 8 for p in _pages):
+    bad.append("a ui.bottom_nav_paging page holds more than eight ids")
 if ui.get("default_section") not in bar_ids:
     bad.append(f"ui.default_section '{ui.get('default_section')}' is not in ui.bottom_nav")
 for s in secs:
@@ -186,7 +190,7 @@ bar = [by_id[i] for i in bar_ids if i in by_id]
 # Mirror NavDecl.bottomSections() — the order is the declared order. Diego's
 # Owner order (#1367): Health, Experiences, Socials, Lnktree, Inventory, Buro, LLC, left to right.
 bar_order = [s.get("label") for s in bar]
-EXPECTED_BAR_ORDER = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"]  # #1901; #2048 Proj left the bar (Lnktree > Projects)
+EXPECTED_BAR_ORDER = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"]  # #1901; #2048 Proj left the bar (Lnktree > Projects); #2050 Vault (ID, Secrets, Money) and Configs
 if bar_order != EXPECTED_BAR_ORDER:
     bad.append(f"bottom bar order is {bar_order}, expected {EXPECTED_BAR_ORDER}")
 

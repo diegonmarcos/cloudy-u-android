@@ -1,0 +1,69 @@
+name: "Test -> Cloud Me bottom nav: the four pages, the wrap swipe, the expanded bar and the moved Buro pages (#2050, emulator)"
+
+# #2050: ac_cloud-me/test/emulator-me-nav-2050.sh installs a shipped Cloud Me, screenshots each bar page (Lnktree | Buro | Vault | Configs), the wrap swipe (right on page 1 shows Configs), the expanded bar (a swipe up, one named row per page) and the old link page:buro/ids landing on Vault > ID > IDs, and checks each in a uiautomator dump.
+
+on:
+  workflow_dispatch:
+    inputs:
+      me_run_id:
+        description: "Ship Cloud Me run id whose x86_64 APK artifact to test"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: ac_cloud-me/test
+
+      - name: Fetch the APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ME_RUN: ${{ inputs.me_run_id }}
+        run: |
+          set -eu
+          fetch() {  # fetch RUN PREFIX OUT
+            mkdir -p "dl/$2"
+            if [ "$1" = release ]; then gh release download latest -R "$REPO" -p "$2*.apk" -D "dl/$2"; else
+            gh api "repos/$REPO/actions/runs/$1/artifacts" --paginate --jq ".artifacts[] | select(.name|startswith(\"$2-x86_64\")) | .name" |
+            while read -r name; do gh run download "$1" -R "$REPO" -n "$name" -D "dl/$2/$name"; done
+            fi
+            pick=$(find "dl/$2" -name '*.apk' | sort | grep -i -- x86_64 | head -1); [ -n "$pick" ] || pick=$(find "dl/$2" -name '*.apk' | sort | grep -vi arm | head -1)
+            [ -n "$pick" ] || { echo "::error::no $2 x86_64 APK in run $1"; exit 1; }
+            cp "$pick" "$3"
+          }
+          fetch "$ME_RUN" Cloud-Me me.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator + bottom nav walk
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash ac_cloud-me/test/emulator-me-nav-2050.sh me.apk out
+
+      - name: Upload evidence (screenshots, ui dumps, logcat, verdict)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: me-nav-2050-evidence
+          path: out/
+          if-no-files-found: warn

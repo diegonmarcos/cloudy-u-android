@@ -47,8 +47,8 @@ def strings(o):
         for v in o: yield from strings(v)
 
 # ---- N1 nav order
-want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects)
-want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"]
+want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "configs"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 the Vault page ID, Secrets, Money and the Configs page
+want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"]
 if ui.get("bottom_nav") != want_ids:
     bad("nav-order", f"ui.bottom_nav is {ui.get('bottom_nav')}, wanted {want_ids}")
 if [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != want_labels:
@@ -289,7 +289,9 @@ for dead in ("page:home/", "page:house/", "page:work/", "page:me/tasks"):
 # the many_rows contract of Buro and LLC: every flat page in exactly one group, groups have a label and an icon from libs:ui-icons
 icons = open(os.path.join(libs, "ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"), encoding="utf-8").read()
 want_groups = {
-    "buro": {"iddd": ["ids", "due-diligence", "autocomplete", "wallet", "account"], "money": ["paycards"], "sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"], "cfg": ["repos", "android", "desktop", "c3", "backup"], "financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"]},
+    # #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money left Buro for their own bar sections on the Vault page
+    "secrets": {"sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"]},
+    "buro": {"cfg": ["repos", "android", "desktop", "c3", "backup"], "financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"]},
     "llc": {"income": ["employed", "side-hustles"], "manage": ["company-assets", "portfolio"], "calendar": ["llc-calendar"]},
 }
 for sid, want in want_groups.items():
@@ -312,7 +314,7 @@ for sid, want in want_groups.items():
 
 # Buro and LLC user data: every ledger block names a declared store, typed fields, and only known report ids
 known_reports = {"budget_vs_actual", "accounts_vs_cashflow", "portfolio", "income"}
-stores = {"buro": "buro_user", "llc": "llc_user"}
+stores = {"buro": "buro_user", "llc": "llc_user", "id": "buro_user"}   # #2050 the Personal DD ledger moved with ID & DD
 fc = json.load(open(os.path.join(libs, "../../fleet-private-data/fleet-config.json"), encoding="utf-8"))
 for sid, store in stores.items():
     st = fc.get("stores", {}).get(store)
@@ -339,13 +341,13 @@ for sid, store in stores.items():
                 if any(k in json.dumps(led) for k in ("sample", "mock", "demo")):
                     bad("pages", f"{f} carries sample/mock/demo text: ledgers are empty until typed into")
 
-# ---- N6 Account: renamed from Vault and launching Cloud Account
-buro = secs["buro"]
+# ---- N6 Account: renamed from Vault and launching Cloud Account (#2050: it moved with ID & DD from Buro to the ID section)
+buro = secs.get("id", {"pages": []})
 acct = [p for p in buro["pages"] if p["id"] == "account"]
 if not acct or acct[0].get("label") != "Account":
-    bad("account", "Buro has no page `account` labelled Account")
+    bad("account", "ID (#2050, was Buro) has no page `account` labelled Account")
 elif acct[0].get("action") != "extapp:cloud-account":
-    bad("account", "Buro > Account is not a launch tab for extapp:cloud-account")
+    bad("account", "ID > Account is not a launch tab for extapp:cloud-account")
 if any(p.get("label") == "Vault" or p["id"] == "vault" for p in pages(buro["pages"])):
     bad("account", "Buro still has a Vault tab")
 ea = {a["id"]: a["package"] for a in ui.get("external_apps", [])}
@@ -359,9 +361,11 @@ if os.path.exists(fleet):
 mf = open(os.path.join(MAIN, "AndroidManifest.xml")).read()
 if "com.diegonmarcos.cloudaccount" not in mf:
     bad("account", "AndroidManifest <queries> does not list com.diegonmarcos.cloudaccount (the launch would be invisible on API 30+)")
-af = os.path.join(app, "data/ui/buro/account.json")
+af = os.path.join(app, "data/ui/id/account.json")
 if not os.path.exists(af) or "extapp:cloud-account" not in open(af).read():
-    bad("account", "data/ui/buro/account.json has no extapp:cloud-account tile")
+    bad("account", "data/ui/id/account.json has no extapp:cloud-account tile")
+if any(p.get("label") == "Vault" or p["id"] == "vault" for p in pages(secs.get("buro", {}).get("pages"))):
+    bad("account", "Buro has a Vault tab again")
 if "page:buro/vault" in "\n".join(strings([json.load(open(os.path.join(r, f))) for r, _, fs in os.walk(os.path.join(app, "data/ui")) for f in fs if f.endswith(".json")])):
     bad("account", "a page still targets page:buro/vault")
 sec_src = code(os.path.join(MAIN, "java/com/diegonmarcos/cloudme/SectionScreen.kt"))
@@ -382,7 +386,11 @@ if "extapp:cloud-wallet" in blob:
 want_pages = {
     "#health": ["Tracked", "Activities", "Body comp", "HR & HRV", "Sleep", "Index", "Anthropometrics", "Circadian", "Biomarkers", "Timeline", "Objectives", "Matrix", "Culinary", "Absorption clash", "Thermal", "Hemodynamics", "Supermarket", "Dossier", "Workout plan"],
     "llc": ["Employed", "Side hustles", "Assets", "Portfolio", "Calendar"],
-    "buro": ["IDs", "DD", "Pay Cards", "Autocomplete", "Wallet", "Account", "Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates", "Repos", "Android", "Desktop", "C3", "Import / Export", "Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
+    # #2050 the Vault page: ID (IDs, DD, Autocomplete, Wallet, Account), Secrets, Money (Pay Cards), moved out of Buro
+    "id": ["IDs", "DD", "Autocomplete", "Wallet", "Account"],
+    "secrets": ["Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates"],
+    "money": ["Pay Cards"],
+    "buro": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
 }
 for sid, labels in want_pages.items():
     if sid == "#health":   # #1901 the whole former Health section is Pers > Health > Trackers + Plan, every page and label kept
@@ -420,7 +428,9 @@ for (s, p), want in {("roadmap", None): ("tasks", "roadmaps"), ("roadmap", "fold
                      ("me", "tasks"): ("tasks", "backlogs"), ("tasks", "roadmaps"): ("tasks", "roadmaps"), ("inventory", "food"): ("inventory", "food")}.items():
     if resolve(s, p) != want:
         bad("redirects", f"{s}/{p or ''} resolves to {resolve(s, p)}, wanted {want}")
+_renp = ui.get("renamed", {}).get("pages", {})   # #2050 LegacyRoutes applies ui.renamed to its own table's result (a moved Buro page)
 for k, to in _mv.items():
+    to = _renp.get(to, to)
     ts, _, tp = to.partition("/")
     if ts not in secs or (tp and tp not in [x["id"] for x in pages(secs[ts].get("pages"))]):
         bad("redirects", f"LegacyRoutes sends {k} to {to}, which is not a declared page")
@@ -487,12 +497,12 @@ only() { # <check id>: nothing but that id is red in the real tree
   local r; r="$(check_tree "$APP" "$APP/../ab_cloud-libs-shared/libs" | cut -f1 | sort -u | grep -x "$1" || true)"
   [ -z "$r" ]
 }
-for t in "nav-order|the bar reads Health, Experiences, Socials, Lnktree, Inventory, Buro, LLC" \
+for t in "nav-order|the bar reads Prof, Lnktree, Pers, Inventory, Buro, LLC, ID, Secrets, Money, Configs (#2050)" \
          "tab-style|page tabs show every name at rest and only the selected name when scrolled down (#1159)" \
          "settings|the top bar is the fleet AppTopBar: hamburger, AI, Profile, Configs, no dropdown" \
          "achieves|Experiences is Work, Study, Personal Achieves; Personal Achieves is Geo first then Endurance, Personal Growth, Community, By 30/40/50, keeping the owner's text (B1, B2, B3, region table with its link)" \
          "no-drawer|no swipe-to-open drawer handler anywhere (shell, the lib top bar, Profile page, resources)" \
-         "account|Buro > Account launches Cloud Account through extapp, Vault is gone" \
+         "account|ID > Account (was Buro > Account, #2050) launches Cloud Account through extapp, Vault is gone" \
          "no-wallet|the Wallet link is gone" \
          "pages|Health, Experiences (Work, Study, Achieves tabs), Socials (Professional, Personal), Tasks (RoadMaps, Backlogs, off the bar), LLC, Buro pages are declared with their data, House, Work, RoadMap and Duties are gone" \
          "redirects|#1367 roadmap, roadmap/*, duties, duties/* and me/tasks land on Tasks > RoadMaps / Backlogs, every redirect target is declared" \
@@ -577,8 +587,12 @@ mutant pages "migration sends records to an undeclared tab" "sed -i 's/\"default
 mutant no-drawer "the drawer is back in the shell" "echo 'val d = ModalNavigationDrawer' >> app/src/main/java/com/diegonmarcos/cloudme/MainActivity.kt"
 mutant no-drawer "a drag handler is back in the shell" "echo 'val d = detectHorizontalDragGestures' >> app/src/main/java/com/diegonmarcos/cloudme/StackScreen.kt"
 mutant no-drawer "Profile page gains a swipe handler" "echo '<script>document.addEventListener(\"touchstart\",function(){})</script>' >> data/web/mysocials/linkedin.html"
-mutant account "Account tab loses its launch action" "python3 -c \"import json;d=json.load(open('build.json'));[p.pop('action',None) for s in d['ui']['sections'] if s['id']=='buro' for p in s['pages']];json.dump(d,open('build.json','w'))\""
+mutant account "Account tab loses its launch action" "python3 -c \"import json;d=json.load(open('build.json'));[p.pop('action',None) for s in d['ui']['sections'] if s['id']=='id' for p in s['pages']];json.dump(d,open('build.json','w'))\""
 mutant account "Account renamed back to Vault" "sed -i 's/\"label\": \"Account\"/\"label\": \"Vault\"/' build.json"
+mutant nav-order "Configs leaves the bar (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['bottom_nav'].remove('configs');json.dump(d,open('build.json','w'))\""
+mutant pages "Secrets goes back into Buro (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));S={s['id']:s for s in d['ui']['sections']};S['buro']['groups'].append(S['secrets']['groups'][0]);json.dump(d,open('build.json','w'))\""
+mutant pages "Pay Cards is relabelled in Money (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));S={s['id']:s for s in d['ui']['sections']};S['money']['pages'][0]['label']='Cards';json.dump(d,open('build.json','w'))\""
+mutant pages "the moved Personal DD ledger names the wrong store (#2050)" "sed -i 's/\"store\": \"buro_user\"/\"store\": \"llc_user\"/' data/ui/id/due-diligence/personal-dd.json"
 mutant no-wallet "Wallet link comes back" "sed -i 's#extapp:cloud-account#extapp:cloud-wallet#' data/ui/configs/apps.json"
 mutant no-wallet "Wallet section comes back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'wallet','label':'Wallet','pages':[]});json.dump(d,open('build.json','w'))\""
 mutant pages "a Health page is dropped" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'][4]['pages'][0]['pages'].pop(3) for s in d['ui']['sections'] if s['id']=='pers'];json.dump(d,open('build.json','w'))\""

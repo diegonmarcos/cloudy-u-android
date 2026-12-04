@@ -8,7 +8,7 @@
 # assets, plus app/src/main/assets, and asserts:
 #   1. no secret material (PEM key/cert, otpauth seed, JWT, a Vaultwarden/Bitwarden export) is present;
 #   2. no baked data pack (*.sqlite / *.db / *.pack / a me-* domain pack) is present;
-#   3. the Buro > Secrets and ID&DD runtime pages ship only {note, fragment} blocks — never inline
+#   3. the Secrets, Money and ID runtime pages (#2050, were Buro > Secrets and ID&DD) ship only {note, fragment} blocks — never inline
 #      secret rows/values.
 # Then plants each violation in a scratch copy and requires it be CAUGHT, so a check that cannot
 # fail does not count.
@@ -66,10 +66,11 @@ if [ -z "$found" ]; then ok "no secret material or baked pack in any shipped ass
 # 3: the Secrets + runtime ID&DD pages are declarative shells only
 python3 - <<'PY' || exit_code=1
 import json, sys, os
-runtime = ["logins","totp","passkeys","ssh","apitokens","jwt","certs","paycards","autocomplete"]
+# #2050 the pages moved from Buro to the Vault sections: Secrets (secrets/), Money (money/), ID (id/)
+runtime = ["secrets/logins","secrets/totp","secrets/passkeys","secrets/ssh","secrets/apitokens","secrets/jwt","secrets/certs","money/paycards","id/autocomplete"]
 bad = []
 for p in runtime:
-    f = f"data/ui/buro/{p}.json"
+    f = f"data/ui/{p}.json"
     if not os.path.exists(f):
         bad.append(f"{f} missing"); continue
     for blk in json.load(open(f)):
@@ -87,11 +88,11 @@ exit_code=0
 # ---- self-mutation: each violation must be caught -----------------------------
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/nbs.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/data/ui/buro"
-cp data/ui/buro/logins.json "$tmp/data/ui/buro/logins.json"
+mkdir -p "$tmp/data/ui/secrets"
+cp data/ui/secrets/logins.json "$tmp/data/ui/secrets/logins.json"
 
 # M1: a PEM private key planted in an asset
-printf '[{"kind":"note","title":"x","body":"-----BEGIN OPENSSH PRIVATE KEY-----\\nAAAA\\n-----END OPENSSH PRIVATE KEY-----"}]' > "$tmp/data/ui/buro/logins.json"
+printf '[{"kind":"note","title":"x","body":"-----BEGIN OPENSSH PRIVATE KEY-----\\nAAAA\\n-----END OPENSSH PRIVATE KEY-----"}]' > "$tmp/data/ui/secrets/logins.json"
 if [ -n "$(scan "$tmp/data/ui")" ]; then ok "red: a planted private key is caught"; else bad "a planted private key slipped through"; fi
 
 # M2: a bundled pack

@@ -41,7 +41,7 @@ class BuroLlcDeclTest {
     @Test fun `the bar is Pers Prof Proj Inventory Buro LLC and House, Work, RoadMap, Duties and the Lnktree section are gone`() {
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val bar = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc"), bar)
+        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "configs"), bar)   // #2050
         assertFalse("#2048 Proj left the bar", "proj" in sections)
         assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"), bar.map { sections.getValue(it).getString("label") })
         assertFalse("house" in sections); assertFalse("work" in sections); assertFalse("roadmap" in sections); assertFalse("duties" in sections)
@@ -68,11 +68,7 @@ class BuroLlcDeclTest {
     @Test fun `Buro follows the owner hierarchy ID&DD, Secrets Web, Secrets CLI, Configs, Financial, Portfolio, Events and Docs is gone`() {
         assertEquals("horizontal_two_rows", sections.getValue("buro").getString("nav_mode"))
         assertEquals(mapOf(
-            // #2050 ID & DD holds DD (Dossier = the former Pers > DD, Personal DD = the ledger); Money holds Pay Cards
-            "iddd" to listOf("ids", "due-diligence", "autocomplete", "wallet", "account"),
-            "money" to listOf("paycards"),
-            "sec-web" to listOf("logins", "totp", "passkeys"),
-            "sec-cli" to listOf("ssh", "apitokens", "jwt", "certs"),
+            // #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money moved to their own bar sections on the Vault page
             "cfg" to listOf("repos", "android", "desktop", "c3", "backup"),
             "financial" to listOf("accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"),
             "portfolio" to listOf("assets", "liabilities", "nav-value", "performance"),
@@ -82,6 +78,11 @@ class BuroLlcDeclTest {
         val flat = ids(sections.getValue("buro").getJSONArray("pages"))
         assertTrue(listOf("assets", "liabilities").all { it in flat })
         assertTrue("services" in flat)
+        // #2050 the Vault page: ID, Secrets (the same two rows) and Money, every page id kept
+        assertEquals(listOf("ids", "due-diligence", "autocomplete", "wallet", "account"), ids(sections.getValue("id").getJSONArray("pages")))
+        assertEquals(mapOf("sec-web" to listOf("logins", "totp", "passkeys"), "sec-cli" to listOf("ssh", "apitokens", "jwt", "certs")), groups("secrets"))
+        assertEquals(listOf("paycards"), ids(sections.getValue("money").getJSONArray("pages")))
+        for (gone in listOf("ids", "paycards", "logins", "certs", "account")) assertFalse("$gone left Buro (#2050)", gone in flat)
     }
 
     @Test fun `the removed Docs route still lands on a kept page`() {
@@ -91,7 +92,7 @@ class BuroLlcDeclTest {
 
     @Test fun `each Secrets page hosts the secrets fragment bound to the me-secrets pack`() {
         for (p in listOf("logins", "totp", "passkeys", "ssh", "apitokens", "jwt", "certs")) {
-            val frag = page("buro", p).let { st -> (0 until st.length()).map { st.getJSONObject(it) } }
+            val frag = page("secrets", p).let { st -> (0 until st.length()).map { st.getJSONObject(it) } }
                 .single { it.optString("kind") == "fragment" }
             assertEquals("secrets", frag.getString("id"))
             assertEquals("me-secrets", frag.getString("pack"))

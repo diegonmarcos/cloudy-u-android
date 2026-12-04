@@ -47,11 +47,22 @@ def sub(section, *chain):
     return cur
 
 # ---- N1 the declared tree
-if ui.get("bottom_nav") != ["prof", "lnktree", "pers", "inventory", "buro", "llc"] or \
-   [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"]:
-    bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Lnktree | Pers | Inventory | Buro | LLC (#2048; the Lnktree entry is NOT removed)")
-if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"]]:
-    bad("tree", "#2048 the bar pages are not Prof, Lnktree, Pers | Inventory, Buro, LLC")
+if ui.get("bottom_nav") != ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "configs"] or \
+   [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"]:
+    bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Lnktree | Pers | Inventory | Buro | LLC | ID | Secrets | Money | Configs (#2048; #2050)")
+if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["configs"]] or \
+   (ui.get("bottom_nav_paging") or {}).get("names") != ["Lnktree", "Buro", "Vault", "Configs"] or (ui.get("bottom_nav_paging") or {}).get("wrap", True) is not True:
+    bad("tree", "#2050 the bar pages are not Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money) | Configs (Configs), wrapping")
+# #2050 the Vault page: ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money moved out of Buro; Buro keeps its other rows; Configs stays behind the gear too
+if [p["id"] for p in secs.get("id", {}).get("pages", [])] != ["ids", "due-diligence", "autocomplete", "wallet", "account"] or \
+   [p["id"] for p in sub("id", "due-diligence").get("pages", [])] != ["dd-shareholder", "personal-dd"] or \
+   [(g["id"], g["pages"]) for g in secs.get("secrets", {}).get("groups", [])] != [("sec-web", ["logins", "totp", "passkeys"]), ("sec-cli", ["ssh", "apitokens", "jwt", "certs"])] or \
+   secs.get("secrets", {}).get("nav_mode") != "horizontal_two_rows" or [p["id"] for p in secs.get("money", {}).get("pages", [])] != ["paycards"]:
+    bad("tree", "#2050 ID is not IDs | DD (Dossier, Personal DD) | Autocomplete | Wallet | Account, Secrets not the rows Web and CLI, or Money not Pay Cards")
+if [g["id"] for g in secs.get("buro", {}).get("groups", [])] != ["cfg", "financial", "portfolio", "events"]:
+    bad("tree", "#2050 Buro does not keep exactly its rows Configs, Financial, Portfolio and Events")
+if "configs" not in ui.get("settings", []): bad("tree", "#2050 Configs is no longer behind the gear (it joined the bar, it did not leave the top bar)")
+if not {"id", "secrets", "money"} <= set((ui.get("lnktree_cache") or {}).get("sections", [])): bad("tree", "#2050 the page cache does not cover ID, Secrets and Money")
 if "proj" in secs or ren.get("sections", {}).get("proj") != "lnktree": bad("renamed", "#2048 Proj is a section again, or page:proj/<id> does not resolve to lnktree/<id>")
 PJ = ["pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"]   # #2048 the former Proj section, same pages, same order
 AREAS = ["lt-area-unix", "lt-area-cg", "lt-area-capital", "lt-area-hardtech", "lt-area-lecole42", "lt-area-front"]
@@ -269,7 +280,7 @@ if os.path.isdir(os.path.join(app, "data/ui/prof/prof-profiles")): bad("parity",
 for i in base["bottom_nav"]:
     if resolve(i, None)[0] not in ui.get("bottom_nav", []): bad("parity", f"the old bar section {i} resolves to {resolve(i, None)[0]}, which is not on the bar")
 # #2005 field parity: the bar only reordered (same seven entries, nothing dropped), and Pers Profiles gained ONLY personal-hub + social
-_oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); nothing else may
+_oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc", "id", "secrets", "money", "configs"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 ID, Secrets, Money, Configs joined; nothing else may
 if sorted(ui.get("bottom_nav", [])) != sorted(_oldbar): bad("parity", f"the bar entries changed, not only their order: {ui.get('bottom_nav')}")
 if resolve("proj", "pj-home") != ("lnktree", "pj-home") or "pj-home" not in ids(secs.get("lnktree", {}).get("pages")): bad("parity", "#2048 page:proj/pj-home does not land on Lnktree > Projects > Home")
 _pp = [p["id"] for p in secs["pers"]["pages"]]
@@ -405,7 +416,7 @@ expect_green() { local r; r="$(check_tree "$APP")"; if [ -z "$r" ]; then ok "the
 only() { check_tree "$APP" | cut -f1 | grep -qx "$1" && return 1 || return 0; }
 echo "== checks on the real tree =="
 expect_green
-for t in "tree|the bar, subpages, groups and defaults are as declared (#2048: Prof | Lnktree | Pers, Lnktree = Lnktree and Projects, Lnktree the default)" \
+for t in "tree|the bar, subpages, groups and defaults are as declared (#2048: Lnktree = Lnktree and Projects, Lnktree the default; #2050 the bar pages Lnktree | Buro | Vault (ID, Secrets, Money) | Configs)" \
          "parity|every page, field, url and tile target of the baseline tree is still there (field parity)" \
          "renamed|ui.renamed lists every old page and section, names only live pages, and LegacyRoutes loads and applies it" \
          "urls|every tile opens its own site, the URL is declared data and no Kotlin file carries one" \
@@ -434,6 +445,12 @@ mutant parity "Pay Cards is dropped (#2050)" "$J \"$BJ;[s.__setitem__('pages',[p
 mutant parity "Personal DD is relabelled (#2050)" "$J \"$BJ;F=lambda ps:[F(p.get('pages',[])) or (p.__setitem__('label','PDD') if p['id']=='personal-dd' else None) for p in ps];[F(s['pages']) for s in U['sections']];$W_\""
 mutant parity "the Pay Cards file is changed (#2050)" "sed -i 's/Pay cards/Paycards/' \"\$(find data/ui -name paycards.json | head -1)\""
 mutant tree "DD is back in Pers (#2050)" "$J \"$BJ;S['pers']['pages'].insert(6,{'id':'dd','label':'DD','icon':'ic_nav_buro'});S['pers']['groups'][0]['pages'].append('dd');$W_\""
+mutant tree "the Vault page is not named (#2050)" "$J \"$BJ;U['bottom_nav_paging']['names'][2]='Buro 2';$W_\""
+mutant tree "the pages do not wrap (#2050)" "$J \"$BJ;U['bottom_nav_paging']['wrap']=False;$W_\""
+mutant tree "Secrets goes back into Buro (#2050)" "$J \"$BJ;S['buro']['groups'].insert(0,S['secrets']['groups'][0]);$W_\""
+mutant tree "Configs leaves the gear (#2050)" "$J \"$BJ;U['settings'].remove('configs');$W_\""
+mutant parity "a moved Secrets page has no alias (#2050)" "$J \"$BJ;U['renamed']['pages'].pop('buro/totp');$W_\""
+mutant parity "the bar loses Money (#2050)" "$J \"$BJ;U['bottom_nav'].remove('money');U['bottom_nav_paging']['pages'][2].remove('money');$W_\""
 mutant parity "a ledger field is dropped from a moved Personal Archives tab" "$J \"import json;f='data/ui/pers/by40.json';d=json.load(open(f));l=d[0]['ledgers'][0];l['fields']=l['fields'][1:];json.dump(d,open(f,'w'))\""
 mutant renamed "a removed Prof page id (work) no longer resolves to Profiles (#1937)" "$J \"$BJ;U['renamed']['pages'].pop('prof/work');$W_\""
 mutant parity "an old experiences id (cv) resolves elsewhere than Profiles (#1937)" "$J \"$BJ;U['renamed']['pages']['experiences/cv']='pers/geo';$W_\""
@@ -466,7 +483,7 @@ mutant tree "Prof > More is declared again (#1937)" "$J \"$BJ;S['prof']['pages']
 mutant parity "a Health plan page's content is changed" "sed -i 's/\"page\": \"circadian\"/\"page\": \"circadian2\"/' data/ui/pers/health/plan/circadian.json"
 mutant parity "a Health tracker page file is lost" "rm data/ui/pers/health/trackers/sleep.json; $J \"$BJ;h=[p for p in S['pers']['pages'] if p['id']=='health'][0];h['pages'][0]['pages']=[p for p in h['pages'][0]['pages'] if p['id']!='sleep'];$W_\""
 mutant parity "a page is dropped from Pers (Astro)" "rm data/ui/pers/astro.json; $J \"$BJ;S['pers']['pages']=[p for p in S['pers']['pages'] if p['id']!='astro'];$W_\""
-mutant parity "a tile target inside a page changes" "sed -i 's#\"extapp:cloud-account\"#\"extapp:cloud-mail\"#' data/ui/buro/account.json"
+mutant parity "a tile target inside a page changes" "sed -i 's#\"extapp:cloud-account\"#\"extapp:cloud-mail\"#' data/ui/id/account.json"
 mutant parity "the Health metric taxonomy loses a metric" "$J \"$BJ;S['pers']['metrics'].pop(0);$W_\""
 mutant parity "the Achieves migration is dropped" "$J \"$BJ;S['pers'].pop('migration');$W_\""
 mutant parity "the ig0 page (the old Instagram content) is dropped" "rm data/ui/pers/pers-profiles/ig0.json; $J \"$BJ;S['pers']['pages'][1]['pages'].pop(1);$W_\""

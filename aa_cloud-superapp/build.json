@@ -3455,11 +3455,11 @@
                 "target": "extapp:cloud-me#page:tasks/backlogs"
               },
               {
-                "_doc": "Me-Buro — Cloud-Me's Buro section, entered at IDs & DD (the MyBuro tile, renamed; Buro has four row groups: IDs & DD, Docs, Financial Reports, Calendar). Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
+                "_doc": "Me-Buro — Cloud-Me's Buro section, entered at IDs & DD (the MyBuro tile, renamed; Buro has four row groups: IDs & DD, Docs, Financial Reports, Calendar). #2050: ID & DD, the Secrets rows and Money left Buro for Cloud Me's Vault bar page (sections id, secrets, money; page:buro/ids still resolves to id/ids through Cloud Me's ui.renamed), so the tile enters Buro at its first page, Configs > Repos. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
                 "id": "myburo",
                 "label": "Me-Buro",
                 "icon": "ic_p_folder",
-                "target": "extapp:cloud-me#page:buro/ids"
+                "target": "extapp:cloud-me#page:buro/repos"
               },
               {
                 "_doc": "Me-LLC — Cloud-Me's LLC section, the former Work, entered at Employed. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
