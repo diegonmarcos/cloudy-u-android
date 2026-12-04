@@ -1,0 +1,180 @@
+# #2050 the paged bottom nav WRAPS and EXPANDS: the proof runs. `baseline` runs the #2050 suites on the code as it is (libs:bottomnav
+# NavBarPages2050Test, libs:ui-nav-bars NavBarBottom2050Test, Cloud Me MeBottomNav2050Test, plus the #2043 suites and MeBottomNavTest they
+# sit beside) inside Cloud Me's Gradle build, must find every one of their tests GREEN, and uploads the Compose screenshots of Cloud Me's
+# wrapped and expanded bar (app/build/reports/bottomnav-2050/wrap-to-last.png, expanded.png). Every other leg applies ONE deliberate break
+# and runs the suite whose named test must catch it: the JOB is green only when that test FAILED (KILLED); a mutation it survives, or a
+# test that never ran, fails the job. Before the lib change lands on main (one fleet-wide fan-out) the change is carried as
+# .github/preflight/bottomnav-2050.patch and applied first; once it is on main the patch file is gone and the legs run on the tree as it is.
+# Manual only; one dispatch runs every leg (matrix).
+name: bottomnav-2050-mutation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  WORK_DIR: ac_cloud-me
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [baseline, no-wrap, no-wrap-draw, long-way, names-ignored, cap-eight, no-expand, tap-stays-open, expand-without-names, no-subtitle, me-no-names, me-no-wrap]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the change carried as a patch (before it lands)
+        run: |
+          if [ -f .github/preflight/bottomnav-2050.patch ]; then
+            git -c user.name=ci -c user.email=ci@localhost apply --3way .github/preflight/bottomnav-2050.patch
+            git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm "preflight: #2050 patch" && git log --stat -1 | tail -3
+          else
+            echo "no patch: the change is on main"
+          fi
+      - name: Apply mutation
+        env:
+          M: ${{ matrix.name }}
+        run: |
+          P=ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt
+          D=ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt
+          B=ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
+          S=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/Sections.kt
+          N=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/MeBottomNav.kt
+          case "$M" in
+            baseline)      : ;;
+            # a released drag past the last page stops there (no wrap)
+            no-wrap)       sed -i 's/if (wrap) return ((current + step) % count + count) % count/if (false) return 0/' $P ;;
+            # the pages are drawn at their plain distance: the last page is not left of the first
+            no-wrap-draw)  sed -i 's/return ((d + half) % count + count) % count - half/return d/' $P ;;
+            # the row settles across the seam the long way (back across every page)
+            long-way)      sed -i 's/while (s - target > count \/ 2f) s -= count/Unit/' $P ;;
+            # the declared page names are dropped
+            names-ignored) sed -i 's/return NavPaging(per, pages, bad, names, wrap)/return NavPaging(per, pages, bad, emptyList(), wrap)/' $P ;;
+            # a paged bar is cut to eight sections again
+            cap-eight)     sed -i 's/if (bottomNav.size > MAX_BOTTOM \&\& pagingProblems().isEmpty() \&\& NavBarPages.resolve(paging, bottomNav).size >= 2) bottomNav/if (false) bottomNav/' $D ;;
+            # a swipe up never expands the bar
+            no-expand)     sed -i 's/onDragStopped = { velocity -> expanded = NavBarPages.expandSettle(/onDragStopped = { velocity -> expanded = false \&\& NavBarPages.expandSettle(/' $B ;;
+            # a tap in the expanded bar leaves it expanded
+            tap-stays-open) sed -i 's/{ e -> expanded = false; onSelect(e) }/{ e -> onSelect(e) }/' $B ;;
+            # a bar without names expands too (it no longer looks as before)
+            expand-without-names) sed -i 's/val expandable = names.any { it.isNotBlank() }/val expandable = true/' $B ;;
+            # the expanded rows lose their subtitles
+            no-subtitle)   sed -i 's/names\[p\].ifBlank { stringResource(R.string.navbar_bottom_page_n, p + 1) }/""/' $B ;;
+            # Cloud Me hands the bar no names
+            me-no-names)   sed -i 's/fun bottomPageNames(): List<String> = decl.bottomPageNames()/fun bottomPageNames(): List<String> = emptyList()/' $S ;;
+            # Cloud Me's bar does not wrap
+            me-no-wrap)    sed -i 's/wrap = Sections.bottomPagesWrap(),/wrap = false,/' $N ;;
+            *) echo "unknown mutation"; exit 2 ;;
+          esac
+          git diff --stat
+          [ "$M" = baseline ] || test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
+          case "$M" in
+            baseline)                                                   T=":libs:bottomnav:testDebugUnitTest :libs:ui-nav-bars:testDebugUnitTest :app:testDebugUnitTest" ;;
+            no-wrap|no-wrap-draw|long-way|names-ignored|cap-eight)      T=":libs:bottomnav:testDebugUnitTest" ;;
+            no-expand|tap-stays-open|expand-without-names|no-subtitle)  T=":libs:ui-nav-bars:testDebugUnitTest" ;;
+            me-no-names|me-no-wrap)                                     T=":app:testDebugUnitTest" ;;
+          esac
+          echo "TASKS=$T" >> "$GITHUB_ENV"
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      # Cloud Me's build.sh runs the ONE task build.json::tests.unit.task names; each suite is run through it in turn (the lib suites
+      # are compiled inside Cloud Me's build, which links both libs).
+      - name: JVM unit tests (a mutation leg is RED by design; the verdict step reads the XML)
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          cp "$WORK_DIR/build.json" "$RUNNER_TEMP/build.json.orig"
+          for t in $TASKS; do
+            jq --arg t "$t" '.tests.unit.task = $t' "$RUNNER_TEMP/build.json.orig" > "$WORK_DIR/build.json"
+            sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" || echo "::warning::$t exited non-zero"
+          done
+          cp "$RUNNER_TEMP/build.json.orig" "$WORK_DIR/build.json"
+      - name: Verdict
+        env:
+          M: ${{ matrix.name }}
+        run: |
+          python3 -I - "$M" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          leg = sys.argv[1]
+          kill = {
+              "no-wrap":       ("NavBarPages2050Test", "on a wrapping bar a swipe past the last page shows the first and back, one page per swipe"),
+              "no-wrap-draw":  ("NavBarPages2050Test", "each page is drawn the short way round and the finger is followed one to one"),
+              "long-way":      ("NavBarPages2050Test", "each page is drawn the short way round and the finger is followed one to one"),
+              "names-ignored": ("NavBarPages2050Test", "names and wrap are read from the declaration, wrap is on unless declared off"),
+              "cap-eight":     ("NavBarPages2050Test", "a paged bar holds more than eight sections, at most eight per page"),
+              "no-expand":     ("NavBarBottom2050Test", "with names a swipe up shows every page in a named row, a tap selects and folds, a swipe down folds"),
+              "tap-stays-open": ("NavBarBottom2050Test", "with names a swipe up shows every page in a named row, a tap selects and folds, a swipe down folds"),
+              "expand-without-names": ("NavBarBottom2050Test", "without names a swipe up changes nothing and the bar draws its 2043 pixels"),
+              "no-subtitle":   ("NavBarBottom2050Test", "with names a swipe up shows every page in a named row, a tap selects and folds, a swipe down folds"),
+              "me-no-names":   ("MeBottomNav2050Test", "the bar is four named pages that wrap"),
+              "me-no-wrap":    ("MeBottomNav2050Test", "a swipe right on page 1 shows the last page, and swiping on from the last page comes back to page 1"),
+          }
+          def cases(cls):
+              paths = glob.glob("**/build/test-results/**/TEST-*.%s.xml" % cls, recursive=True)
+              out = {}
+              for p in paths:
+                  for c in ET.parse(p).getroot().iter("testcase"):
+                      out[c.get("name")] = c.find("failure") is not None or c.find("error") is not None
+              return out
+          if leg == "baseline":
+              bad = []
+              for cls in ("NavBarPages2050Test", "NavBarBottom2050Test", "MeBottomNav2050Test", "NavBarPages2043Test", "NavBarBottomPages2043Test", "MeBottomNavPages2043Test", "MeBottomNavTest"):
+                  c = cases(cls)
+                  if not c: bad.append("%s did not run" % cls)
+                  bad += ["%s FAILED: %s" % (cls, n) for n, f in sorted(c.items()) if f]
+                  print("%s: %d tests, %d failed" % (cls, len(c), sum(c.values())))
+              for png in ("wrap-to-last.png", "expanded.png"):
+                  if not glob.glob("ac_cloud-me/app/build/reports/bottomnav-2050/" + png): bad.append("no screenshot " + png)
+              if bad: print("::error::" + "; ".join(bad)); sys.exit(1)
+              print("BASELINE GREEN"); sys.exit(0)
+          cls, want = kill[leg]
+          c = cases(cls)
+          print("failed tests of %s:" % cls, sorted(n for n, f in c.items() if f))
+          if want not in c: print("::error::LEG ERROR %s: the named test did not run: %s" % (leg, want)); sys.exit(1)
+          if not c[want]: print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (leg, want)); sys.exit(1)
+          print("KILLED %s by: %s" % (leg, want))
+          PY
+      - name: Screenshots of the wrapped and the expanded bar (Compose, Robolectric)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bottomnav-2050-${{ matrix.name }}
+          path: ac_cloud-me/app/build/reports/bottomnav-2050/
+          if-no-files-found: ignore
+      - name: Failed tests
+        if: always()
+        run: grep -rl "<failure" --include="TEST-*.xml" ac_cloud-me/app/build ab_cloud-libs-shared/libs/bottomnav/build ab_cloud-libs-shared/libs/ui-nav-bars/build 2>/dev/null | xargs -r grep -h -o 'testcase name="[^"]*"' | head -60 || true
