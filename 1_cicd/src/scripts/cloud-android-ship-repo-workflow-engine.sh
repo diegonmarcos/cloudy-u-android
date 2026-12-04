@@ -771,6 +771,14 @@ PYGUARD
 log_step "inject the 16 KB page-size guard"
 PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-page-size-inject.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
 
+# ── #2049 fleet version guard ─────────────────────────────────────
+# Before every ship workflow's APK upload (right above the page-size guard): the built APK
+# declares a semantic versionName on the fleet rule and its versionCode is greater than the
+# published one (cloud-android-version-guard.py, rule 1_cicd/src/data/version-floor.json::rule),
+# preceded by the guard's mutation test. generated-up-to-date runs the `check` mode.
+log_step "inject the fleet version guard"
+PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-version-guard-inject.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
+
 # ── gradle cache hygiene ──────────────────────────────────────────
 # After every setup-gradle step: a gradle shim that retries a failed dependency
 # resolution once with --refresh-dependencies and, if it fails again, deletes the

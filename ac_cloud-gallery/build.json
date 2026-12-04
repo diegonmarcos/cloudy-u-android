@@ -14,6 +14,8 @@
   "_doc_mode": "Engine data-signal (cloud-comms-fork-engine.sh) opting this app OUT of the hub+bundle-forks+IPC-contract model used by ea_cloud-{mail,chat,dialer,matrix}. Absence of this key (their build.json shape) means the engine's original hub-coupled steps run unchanged; 'single-app' means the engine builds+signs the one forks.<key> entry directly via the existing step_build_fork machinery.",
   "launcher_activity": "com.diegonmarcos.mediacenter.MainActivity",
   "android": {
+    "_doc_version_rule": "#2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule, applied by 1_cicd/src/gradle/fleet-version.gradle): versionName = MAJOR.MINOR of version_name + the source commit's minute since 2026-01-01; versionCode = (version_code_base, else 3000000) + that minute. version_code_base keeps the code above the 34838674 (wall clock x10 + ABI digit) published before.",
+    "version_code_base": 40000000,
     "application_id": "com.diegonmarcos.mediacenter",
     "compile_sdk": 37,
     "min_sdk": 29,

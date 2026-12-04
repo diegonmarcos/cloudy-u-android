@@ -1,6 +1,10 @@
 {
   "launcher_icon": {"_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.", "glyph": "forum", "category": "comms", "res": "android/app/src/main/res"},
   "name": "cloud-chat",
+  "android": {
+    "_doc_version_rule": "#2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule, applied by 1_cicd/src/gradle/fleet-version.gradle): versionName = MAJOR.MINOR of version_name + the source commit's minute since 2026-01-01; versionCode = (version_code_base, else 3000000) + that minute. 2.40.0 is the upstream version the fork was cut from.",
+    "version_name": "2.40.0"
+  },
   "display_name": "Cloud Chat",
   "vendored_engine": "cloud-chat-fork-engine.sh",
   "_doc_vendored_engine": "CI does NOT run the engine source in 1_cicd/src/scripts — it runs the VENDORED COPY at ./build.sh, from this directory. This key DECLARES that copy relationship so the workflow generator can enforce byte-identity (cloud-android-ship-repo-workflow-engine.sh, step 'verify engine ↔ vendored build.sh parity') and go red on drift. Editing the engine alone used to change nothing at ship time, silently — which is how the ABI gate and the GHCR auto-delete gate came to exist only in the file nobody executes. Re-sync with: cp 1_cicd/src/scripts/<engine> ./build.sh",

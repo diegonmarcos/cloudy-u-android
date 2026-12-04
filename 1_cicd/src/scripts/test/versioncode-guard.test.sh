@@ -48,6 +48,12 @@ git -C "$W/m3" add -A; red "$W/m3" "M3 an app on the wall-clock block that is no
 mk "$W/m4"; sed -i "s/return java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)/return java.time.LocalDateTime.ofEpochSecond(System.currentTimeMillis() \/ 1000, 0, java.time.ZoneOffset.UTC)/" "$W/m4/b/app/build.gradle"; git -C "$W/m4" add -A; red "$W/m4" "M4 a wall clock call in the version block"
 mk "$W/m5"; sed -i 's/"floor": 3462240/"floor": 3462241/' "$W/m5/1_cicd/src/data/version-floor.json"; git -C "$W/m5" add -A; red "$W/m5" "M5 a floor that no longer matches floor_utc"
 
+# #2049 the fleet version rule: the versionName is "<declared MAJOR.MINOR>.<source minute>" through fleetVersionName
+grep -q 'versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"' "$W/ok/b/app/build.gradle" && ok "apply puts versionName on the fleet rule" || fail "apply left versionName off the fleet rule"
+mk "$W/m6"; sed -i 's/versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"/versionName "${buildJson.android.version_name} (sha-${shortSha})"/' "$W/m6/b/app/build.gradle"; git -C "$W/m6" add -A; red "$W/m6" "M6 a versionName back on the static declared name (v0.1.0-dev forever)"
+mk "$W/m7"; sed -i 's/codeFinal - 3000000}"/codeFinal - 3000001}"/' "$W/m7/b/app/build.gradle"; git -C "$W/m7" add -A; red "$W/m7" "M7 a versionName patch that is not the minute versionCode counts"
+mk "$W/m8"; sed -i '/def fleetVersionName = {/,/^}$/d' "$W/m8/b/app/build.gradle"; git -C "$W/m8" add -A; red "$W/m8" "M8 the fleetVersionName rule removed"
+
 python3 "$G" --root "$ROOT" check >/dev/null && ok "the real tree is held" || fail "the real tree violates the version code guard"
 echo
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#1783 version code guard): held =="; exit 0; }

@@ -49,14 +49,22 @@ val gitShortSha: String = (System.getenv("GITHUB_SHA")?.takeIf { it.isNotBlank()
     }.standardOutput.asText.get().trim())
     .take(8)
 
+// #2049 THE fleet version rule (1_cicd/src/gradle/fleet-version.gradle, the same rule the managed apps carry): versionCode =
+// base + the source commit's minute since 2026-01-01, versionName = "<build.json android.version_name MAJOR.MINOR>.<minute>".
+// Checked on the built APK by 1_cicd/src/scripts/cloud-android-version-guard.py before every publish.
+apply(from = generateSequence(projectDir) { it.parentFile }.map { File(it, "1_cicd/src/gradle/fleet-version.gradle") }.first { it.isFile })
+val fleetVersionCode: Int = extra["fleetVersionCode"] as Int
+val fleetVersionName: String = extra["fleetVersionName"] as String
 android {
     namespace = "io.element.android.x"
 
     defaultConfig {
         applicationId = BuildTimeConfig.APPLICATION_ID
         targetSdk = Versions.TARGET_SDK
-        versionCode = Versions.VERSION_CODE
-        versionName = "${Versions.VERSION_NAME} (sha-$gitShortSha)"
+        // #2049 was Versions.VERSION_CODE / VERSION_NAME (upstream CalVer 20260602 / 26.06.2): the fleet rule
+        // (build.json::android.version_code_base 210000000 keeps it above the 202606022 published before)
+        versionCode = fleetVersionCode
+        versionName = "$fleetVersionName (sha-$gitShortSha)"
         buildConfigField("String", "GIT_SHORT_SHA", "\"$gitShortSha\"")
 
         // Keep abiFilter for the universalApk
@@ -249,7 +257,8 @@ androidComponents {
             val abiCode = abiVersionCodes[name] ?: 0
             // Assigns the new version code to output.versionCode, which changes the version code
             // for only the output APK, not for the variant itself.
-            output.versionCode.set((output.versionCode.orNull ?: 0) * 10 + abiCode)
+            // #2049 the fleet rule is the code of every output (each ABI is its own published asset): no x10 + ABI digit
+            if (abiCode < 0) output.versionCode.set((output.versionCode.orNull ?: 0) * 10 + abiCode)
         }
     }
 

@@ -55,6 +55,13 @@ def codeFinal = { ->
     long mins = java.time.Duration.between(base, fleetSourceTime).toMinutes()
     return (int) Math.max(3462240L, 3000000L + mins)
 }()
+// #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): versionName = "<declared MAJOR.MINOR>.<minute>", the minute
+// being the one versionCode counts (codeFinal - 3000000), so every published build bumps it. An undeclared version fails the build.
+def fleetVersionName = { declared ->
+    def m = ((declared ?: '') as String) =~ /^v?(\d+)(?:\.(\d+))?/
+    if (!m.find()) throw new GradleException("#2049 build.json::android.version_name is not declared (semantic MAJOR.MINOR[.PATCH]): '${declared}'")
+    return "${m.group(1)}.${m.group(2) ?: '0'}.${codeFinal - 3000000}"
+}
 // The built commit, FULL 40 hex. A released APK used to carry only an 8-char short sha
 // (and Cloud-Drive.apk.source is a content digest, not a git sha), so nobody could name
 // the exact commit of the build installed on a phone. GITHUB_SHA first: Actions checks out
@@ -550,7 +557,7 @@ android {
         // libraries this app merges (:libs:analytics, :libs:core, :libs:updater).
         resConfigs "en"
         versionCode codeFinal
-        versionName "${buildJson.android.version_name} (sha-${shortSha})"
+        versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"
         // #642 the manifest's <uses-permission> for the terminal's RUN_COMMAND cannot read
         // build.json, and a retyped package literal there would be the second copy this whole
         // resolution exists to avoid — so it interpolates the SAME answer the UI declaration got.

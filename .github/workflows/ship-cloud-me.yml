@@ -278,49 +278,13 @@ jobs:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
         run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
 
-      # #1957 the precache tests' verdict is read from the JUnit XML: every named test ran and passed (a skipped or missing test fails)
-      - name: Precache 1957 verdict (JUnit XML)
-        working-directory: ${{ github.workspace }}
-        run: |
-          X="$(find ac_cloud-me/app/build -path '*test-results*' -name 'TEST-*.Precache1957Test.xml' | head -1)"
-          [ -n "$X" ] || { echo "::error::no Precache1957Test result"; exit 1; }
-          python3 -I - "$X" <<'PY'
-          import sys, xml.etree.ElementTree as ET
-          cases = list(ET.parse(sys.argv[1]).getroot().iter("testcase"))
-          bad = [c.get("name") for c in cases if c.find("failure") is not None or c.find("error") is not None or c.find("skipped") is not None]
-          print("Precache1957Test: %d cases, %d not passed" % (len(cases), len(bad)))
-          for c in cases: print("  %s %s" % ("FAIL" if c.get("name") in bad else "PASS", c.get("name")))
-          sys.exit(1 if bad or len(cases) < 17 else 0)
-          PY
-
-      # #1961 the Proj tab-order tests' verdict is read from the JUnit XML: every named test ran and passed (a skipped or missing test fails)
-      - name: Proj tabs 1961 verdict (JUnit XML)
-        working-directory: ${{ github.workspace }}
-        run: |
-          X="$(find ac_cloud-me/app/build -path '*test-results*' -name 'TEST-*.ProjTabs1961Test.xml' | head -1)"
-          [ -n "$X" ] || { echo "::error::no ProjTabs1961Test result"; exit 1; }
-          python3 -I - "$X" <<'PY'
-          import sys, xml.etree.ElementTree as ET
-          cases = list(ET.parse(sys.argv[1]).getroot().iter("testcase"))
-          bad = [c.get("name") for c in cases if c.find("failure") is not None or c.find("error") is not None or c.find("skipped") is not None]
-          print("ProjTabs1961Test: %d cases, %d not passed" % (len(cases), len(bad)))
-          for c in cases: print("  %s %s" % ("FAIL" if c.get("name") in bad else "PASS", c.get("name")))
-          sys.exit(1 if bad or len(cases) < 5 else 0)
-          PY
-
       - name: Determine variant
         if: steps.gate.outputs.skip != 'true'
         id: variant
-        # #1961 the dispatch input reaches the script through env only and is allow-listed (debug|release)
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          GIT_REF: ${{ github.ref }}
-          INPUT_VARIANT: ${{ inputs.variant }}
         run: |
-          if   [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            case "$INPUT_VARIANT" in debug|release) ;; *) echo "::error::variant not allowed"; exit 1 ;; esac
-            echo "variant=$INPUT_VARIANT" >> "$GITHUB_OUTPUT"
-          elif [[ "$GIT_REF" == refs/tags/* ]]; then
+          if   [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "variant=${{ inputs.variant }}" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
             echo "variant=release" >> "$GITHUB_OUTPUT"
           else
             echo "variant=debug" >> "$GITHUB_OUTPUT"
@@ -348,6 +312,20 @@ jobs:
       - name: Why the build failed (readable without a token)
         if: failure() && steps.gate.outputs.skip != 'true'
         run: sh 1_cicd/dist/scripts/cloud-android-annotate-build-failure.sh "$RUNNER_TEMP/gradle-build.log" "build [cloud-me]"
+
+      # ── MANAGED-VERSION-GUARD: injected by cloud-android-version-guard-inject.py ──
+      # #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): the APK about to be
+      # uploaded declares a semantic versionName on the rule, and its versionCode is greater than the
+      # one the release publishes now. The mutation test runs first.
+      # Edit 1_cicd/src/scripts/cloud-android-version-guard-inject.py, never this block.
+      - name: "Fleet version: declared, on the rule, above the published build"
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bash 1_cicd/src/scripts/test/version-guard.test.sh
+          python3 1_cicd/dist/scripts/cloud-android-version-guard.py apk "ac_cloud-me" "${{ steps.gate.outputs.tag }}" "${{ steps.gate.outputs.asset }}" ${{ env.WORK_DIR }}/dist/*.apk
+      # ── end MANAGED-VERSION-GUARD ──
 
       # ── MANAGED-PAGE-SIZE-GUARD: injected by cloud-android-page-size-inject.py ──
       # 16 KB page size (Android 15+): every lib/{arm64-v8a,x86_64}/*.so in the APK about

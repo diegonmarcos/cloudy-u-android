@@ -80,6 +80,12 @@ jobs:
       - name: Every ship APK upload carries the 16 KB page-size guard
         run: python3 1_cicd/src/scripts/cloud-android-page-size-inject.py check .
 
+      # #2049 Every APK upload in a ship workflow is preceded by the fleet version guard.
+      - name: Every ship APK upload carries the fleet version guard
+        run: |
+          bash 1_cicd/src/scripts/test/version-guard.test.sh
+          python3 1_cicd/src/scripts/cloud-android-version-guard-inject.py check .
+
       - name: Regenerate everything from source
         env:
           CLAUDE_SOT_DIR: /nonexistent/claude-source-of-truth

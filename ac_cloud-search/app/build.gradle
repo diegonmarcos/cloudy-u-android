@@ -31,6 +31,13 @@ def codeFinal = { ->
     long mins = java.time.Duration.between(base, fleetSourceTime).toMinutes()
     return (int) Math.max(3462240L, 3000000L + mins)
 }()
+// #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): versionName = "<declared MAJOR.MINOR>.<minute>", the minute
+// being the one versionCode counts (codeFinal - 3000000), so every published build bumps it. An undeclared version fails the build.
+def fleetVersionName = { declared ->
+    def m = ((declared ?: '') as String) =~ /^v?(\d+)(?:\.(\d+))?/
+    if (!m.find()) throw new GradleException("#2049 build.json::android.version_name is not declared (semantic MAJOR.MINOR[.PATCH]): '${declared}'")
+    return "${m.group(1)}.${m.group(2) ?: '0'}.${codeFinal - 3000000}"
+}
 
 def shortSha = (System.getenv('GITHUB_SHA')
                 ?: providers.exec {
@@ -119,7 +126,7 @@ android {
         // English is the fleet's base language (#299).
         resConfigs "en"
         versionCode codeFinal
-        versionName "${buildJson.android.version_name} (sha-${shortSha})"
+        versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"
         ndk {
             def abiOverride = System.getenv('CLOUDSEARCH_ABIS')
             def abis = (abiOverride?.trim()) \
