@@ -40,9 +40,12 @@ class ContainerProjectsTest {
     /** The Cloud Me Proj tree: (category label, [(page id, label)]), emoji stripped from the labels. */
     private fun cloudMeProj(): List<Pair<String, List<Pair<String, String>>>> {
         val root = Json.parseToJsonElement(File(dir.parentFile, "ac_cloud-me/build.json").readText()).jsonObject
-        val proj = root["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "proj" }
+        // #2048 Proj is the Projects row of Cloud Me > Lnktree (group projects): its pj-* pages, in the row's order
+        val lt = root["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "lnktree" }
+        val row = lt["groups"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "projects" }["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
+        val byId = lt["pages"]!!.jsonArray.map { it.jsonObject }.associateBy { it["id"]!!.jsonPrimitive.content }
         fun plain(o: JsonObject) = o["label"]!!.jsonPrimitive.content.dropWhile { !it.isLetterOrDigit() }.trim()
-        return proj["pages"]!!.jsonArray.map { it.jsonObject }.filter { it["pages"]?.jsonArray?.isNotEmpty() == true }
+        return row.filter { it.startsWith("pj-") }.map { byId.getValue(it) }.filter { it["pages"]?.jsonArray?.isNotEmpty() == true }
             .map { c -> plain(c) to c["pages"]!!.jsonArray.map { it.jsonObject }.map { it["id"]!!.jsonPrimitive.content to plain(it) } }
     }
 

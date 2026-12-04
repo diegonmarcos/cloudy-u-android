@@ -48,7 +48,11 @@ class ProjectsNavTest {
         pages.flatMap { p -> listOf(map(id(p)) to label(p)) + (p["pages"] as? JsonArray).orEmpty().map { it.jsonObject }.map { map(id(it)) to label(it) } }
 
     private fun cloudMeRows(): List<Pair<String, String>> {
-        val proj = me["sections"]!!.jsonArray.map { it.jsonObject }.first { id(it) == "proj" }["pages"]!!.jsonArray.map { it.jsonObject }
+        // #2048 Proj is the Projects row of Cloud Me > Lnktree (group projects): its pj-* pages, in the row's order
+        val lt = me["sections"]!!.jsonArray.map { it.jsonObject }.first { id(it) == "lnktree" }
+        val byId = lt["pages"]!!.jsonArray.map { it.jsonObject }.associateBy { id(it) }
+        val proj = lt["groups"]!!.jsonArray.map { it.jsonObject }.first { id(it) == "projects" }["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
+            .filter { it.startsWith("pj-") }.map { byId.getValue(it) }
         return rows(proj) { "prj-" + it.removePrefix("pj-") }
     }
 
@@ -124,7 +128,7 @@ class ProjectsNavTest {
         var withRepo = 0
         leaves.forEach { l ->
             val group = projects.pages.first { g -> g.pages.contains(l) }.id.replace("prj-", "pj-")
-            val f = File(appDir(), "../ac_cloud-me/data/ui/proj/$group/${l.id.replace("prj-", "pj-")}.json")
+            val f = File(appDir(), "../ac_cloud-me/data/ui/lnktree/$group/${l.id.replace("prj-", "pj-")}.json")
             val readme = ProjectsNav.obj(index["${l.id}_readme"], "readme")
             if (f.isFile) {
                 val b = read(f).jsonArray.first().jsonObject
