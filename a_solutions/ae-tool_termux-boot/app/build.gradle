@@ -13,6 +13,20 @@ def cfg       = buildJson.android
 // without editing data.
 def hostPackage = project.findProperty("NOD_PACKAGE_NAME") ?: cfg.host_package
 
+// #2049 THE fleet version rule (1_cicd/src/gradle/fleet-version.gradle, the same rule the managed apps carry): versionCode =
+// base + the source commit's tick since 2026-01-01, versionName = "<build.json android.version_name MAJOR.MINOR>.<tick>".
+// This build is the fleet's own (every value comes from build.json), so it takes the rule: the pinned android.version_code 1
+// made every rebuild "versionCode 1 is not greater than the published 1" (Ship Cloud Unix Termux Boot 47426652755).
+apply from: { def d = projectDir; while (d != null && !new File(d, '1_cicd/src/gradle/fleet-version.gradle').isFile()) d = d.parentFile
+              if (d == null) throw new GradleException('#2049 1_cicd/src/gradle/fleet-version.gradle not found'); new File(d, '1_cicd/src/gradle/fleet-version.gradle') }()
+// #830 the build commit in versionName "(sha-xxxxxxxx)", same derivation as the rest of the fleet: GITHUB_SHA, else git.
+def shortSha = (System.getenv('GITHUB_SHA')
+                ?: providers.exec {
+                       commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
+                       ignoreExitValue = true
+                   }.standardOutput.asText.get().trim())
+                .take(8)
+
 android {
     namespace "com.termux.nix.boot"
     compileSdk buildJson.toolchain.compile_sdk
@@ -21,8 +35,8 @@ android {
         applicationId cfg.application_id
         minSdk    cfg.min_sdk
         targetSdk cfg.target_sdk
-        versionCode cfg.version_code
-        versionName cfg.version_name
+        versionCode fleetVersionCode
+        versionName "${fleetVersionName} (sha-${shortSha})"
 
         // The host package is compiled in: every intent action, extra key and
         // permission below is namespaced by it (TermuxConstants derives them
@@ -61,7 +75,7 @@ android {
 
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
-            outputFileName = new File("cloud-unix-termux-boot_v" + variant.versionName + "+" + variant.buildType.name + ".apk")
+            outputFileName = new File("cloud-unix-termux-boot_v" + fleetVersionName + "+" + variant.buildType.name + ".apk")  // no "(sha-...)": the ship loops over $(find ...) unquoted
         }
     }
 }

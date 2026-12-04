@@ -145,6 +145,29 @@ ok(not code_on_rule(cfg, extras.replace("apply from: new File(rootProject.projec
    "F2 mutation goes red: the rule script is not applied")
 ok(not code_on_rule(cfg, extras.replace('output.versionName.set("${fleetVersionName} (sha-${shortSha})")', 'output.versionName.set("${cloudBuildJson.android.version_name} (sha-${shortSha})")')),
    "F2 mutation goes red: the versionName is the static declared one")
+# #2050 Cloud Unix Termux Boot is the fleet's own build (every value from build.json), not upstream's: it applies
+# fleet-version.gradle and left rule.pending. Its pinned android.version_code 1 failed Ship 47426652755 ("versionCode 1 is
+# not greater than the published 1") on the first rebuild after #2049. The APK file name keeps the space-free fleetVersionName
+# because the ship loops over $(find ... -name '*.apk') unquoted.
+boot = open(os.path.join(root, "a_solutions/ae-tool_termux-boot/app/build.gradle")).read()
+def boot_on_rule(c, g):
+    return ("a_solutions/ae-tool_termux-boot" not in c["rule"]["pending"]
+            and "1_cicd/src/gradle/fleet-version.gradle" in g and re.search(r"^apply from: \{", g, re.M) is not None
+            and re.search(r"^\s*versionCode fleetVersionCode\s*$", g, re.M) is not None
+            and 'versionName "${fleetVersionName} (sha-${shortSha})"' in g
+            and "cfg.version_code" not in g and "cfg.version_name" not in g
+            and '"cloud-unix-termux-boot_v" + fleetVersionName' in g)
+ok(boot_on_rule(cfg, boot), "F3 Termux Boot builds with the fleet rule and is not pending")
+c2 = json.loads(json.dumps(cfg)); c2["rule"]["pending"]["a_solutions/ae-tool_termux-boot"] = "x"
+ok(not boot_on_rule(c2, boot), "F3 mutation goes red: Termux Boot back in rule.pending")
+ok(not boot_on_rule(cfg, boot.replace("versionCode fleetVersionCode", "versionCode cfg.version_code")),
+   "F3 mutation goes red: Termux Boot ships the pinned version_code again")
+ok(not boot_on_rule(cfg, boot.replace('versionName "${fleetVersionName} (sha-${shortSha})"', "versionName cfg.version_name")),
+   "F3 mutation goes red: the versionName is the static declared one")
+ok(not boot_on_rule(cfg, re.sub(r"^apply from: \{.*?\}\(\)\n", "", boot, count=1, flags=re.M | re.S)),
+   "F3 mutation goes red: the rule script is not applied")
+ok(not boot_on_rule(cfg, boot.replace('"cloud-unix-termux-boot_v" + fleetVersionName', '"cloud-unix-termux-boot_v" + variant.versionName')),
+   "F3 mutation goes red: the APK file name carries the versionName's space")
 print()
 print("== RESULT(#2049 fleet version guard): %s ==" % ("held" if fails == 0 else "%d check(s) failed" % fails))
 sys.exit(1 if fails else 0)

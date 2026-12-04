@@ -8,6 +8,7 @@
     "application_id": "cld.termux.nix.boot",
     "_doc_host_package": "Compiled into BuildConfig and substituted into the manifest as ${NOD_PACKAGE_NAME}. Must match the installed Nix-on-Droid package or every intent this app sends is addressed to nothing. Was a gradle property with a default buried in app/build.gradle. Moved to cld.termux.nix on 2026-08-31 to follow ac_cloud-nix-on-droid's 2026-08-30 rename: until this line changed, the app kept BUILDING AND PUBLISHING GREEN while doing nothing at boot, because setClassName/RUN_COMMAND/the uses-permission/the queries entry/the /data/data/<host>/files paths all derive from here and all pointed at a package that had ceased to exist.",
     "host_package": "cld.termux.nix",
+    "_doc_version_code": "#2050/#2049: no longer read. app/build.gradle applies 1_cicd/src/gradle/fleet-version.gradle (versionCode = code_base + the source commit tick, versionName = version_name MAJOR.MINOR + tick); this pinned 1 made every rebuild fail the fleet version guard (not greater than the published 1). Kept as the record of the last hand-set code.",
     "version_code": 1,
     "version_name": "1.0.0",
     "min_sdk": 21,
