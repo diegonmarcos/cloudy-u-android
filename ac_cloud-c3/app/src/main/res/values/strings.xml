@@ -143,4 +143,7 @@
     <string name="projects_repos">Repos (%1$d)</string>
     <string name="projects_services">Services (%1$d)</string>
     <string name="projects_containers">Containers (%1$d)</string>
+    <!-- #1978 Engines: the cloud-xray card runs one VM or one service -->
+    <string name="eng_xray_run_vm">Run one VM (xray-vm)</string>
+    <string name="eng_xray_run_service">Run one service (xray-service)</string>
 </resources>

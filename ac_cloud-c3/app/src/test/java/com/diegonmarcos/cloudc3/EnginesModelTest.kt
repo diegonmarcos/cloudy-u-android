@@ -77,7 +77,7 @@ class EnginesModelTest {
 
     @Test fun `a Run button exists only where an allow-listed trigger exists`() {
         val can = EnginesModel.ENGINES.filter { EnginesModel.canRun(it) }.map { it.id }.toSet()
-        assertEquals(setOf("mail", "daily", "url", "sec-network", "sec-data", "leak-scan", "lint-secrets", "audit-credentials", "vm-pilotd"), can)
+        assertEquals(setOf("mail", "daily", "url", "sec-network", "sec-data", "xray", "xray-layers", "leak-scan", "lint-secrets", "audit-credentials", "vm-pilotd"), can)
         EnginesModel.ENGINES.forEach { assertTrue(it.id, it.dispatch == null || it.dispatch in EnginesModel.DISPATCH) }
         assertNull(EnginesModel.dispatchArgs("ship.yml"))
         assertNull(EnginesModel.dispatchArgs("leak-scan.yml; id"))
@@ -155,7 +155,8 @@ class EnginesModelTest {
         assertNull(EnginesModel.runBody("xray-vm"))
         assertNull(EnginesModel.runBody("mail; rm -rf /"))
         assertNull(EnginesModel.runBody(null))
-        EnginesModel.ENGINES.forEach { assertTrue(it.id, it.kind == null || it.kind in EnginesModel.RUN_KINDS) }
+        // #1978 an X-ray card runs an X-ray kind (XRAY_KINDS of the API), every other card a plain report kind
+        EnginesModel.ENGINES.forEach { assertTrue(it.id, it.kind == null || it.kind in EnginesModel.RUN_KINDS || it.kind in com.diegonmarcos.cloudc3.pages.XrayModel.KINDS) }
         val analytics = EnginesModel.ENGINES.first { it.id == "analytics" }
         assertTrue(EnginesModel.runLabel(analytics).contains("no trigger"))
         val api = File(dir.parentFile.parentFile, "cloudy-u-containers/infra-api_cloudy-c3-api/src/code/api/routes/reports.ts")

@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.cloudc3.R
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
@@ -29,6 +33,8 @@ object EngineTags {
     fun check(id: String, phase: String, i: Int) = "eng_check_${id}_${phase}_$i"
     fun history(id: String) = "eng_history_$id"
     fun noToken(id: String) = "eng_notoken_$id"
+    /** #1978 one per-subject X-ray run chip of the cloud-xray card ([kind] xray-vm or xray-service, [subject] the declared name). */
+    fun runSubject(kind: String, subject: String) = "eng_run_${kind}_$subject"
 }
 
 /**
@@ -61,19 +67,29 @@ private const val MAX_ROWS = 300
  * fields), the history of past runs and the Run button. A missing report prints its reason, never a number.
  */
 @Composable
-fun EnginesBody(items: List<EngineItem>, runs: List<EnginesModel.Run>?, runsWhy: String, onRun: (EnginesModel.Engine) -> Unit) {
-    items.forEach { EngineCard(it, runs, runsWhy, onRun) }
+fun EnginesBody(
+    items: List<EngineItem>, runs: List<EnginesModel.Run>?, runsWhy: String,
+    /** #1978 the declared subjects of the per-subject X-ray runs: xray-vm to the VM ids, xray-service to the service names. */
+    subjects: Map<String, List<String>> = emptyMap(),
+    /** #1978 a tap on one per-subject chip of the cloud-xray card: (kind, subject), validated again by the caller (XrayModel.runRequest). */
+    onRunSubject: (String, String) -> Unit = { _, _ -> },
+    onRun: (EnginesModel.Engine) -> Unit,
+) {
+    items.forEach { EngineCard(it, runs, runsWhy, onRun, subjects, onRunSubject) }
 }
 
 @Composable
-private fun EngineCard(i: EngineItem, runs: List<EnginesModel.Run>?, runsWhy: String, onRun: (EnginesModel.Engine) -> Unit) {
+private fun EngineCard(
+    i: EngineItem, runs: List<EnginesModel.Run>?, runsWhy: String, onRun: (EnginesModel.Engine) -> Unit,
+    subjects: Map<String, List<String>> = emptyMap(), onRunSubject: (String, String) -> Unit = { _, _ -> },
+) {
     val p = LocalKitPalette.current
     val e = i.engine
     var open by remember { mutableStateOf(false) }
     val got = (i.body as? EnginesModel.Body.Got)?.report
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag(EngineTags.card(e.id))) {
         Row(Modifier.padding(horizontal = KitStoreRow.padH), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(e.dir + "  [${e.tag}]", color = p.textPrimary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
+            Text(e.title + "  [${e.tag}]", color = p.textPrimary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).clickable { open = !open })
             XChip(EngineTags.run(e.id), EnginesModel.runLabel(e), false) { if (EnginesModel.canRun(e)) onRun(e) }
         }
@@ -94,6 +110,15 @@ private fun EngineCard(i: EngineItem, runs: List<EnginesModel.Run>?, runsWhy: St
         }
         if (got != null) XLine(EnginesModel.freshText(i.fresh), mono = true)
         XLine(if (open) "hide phases and history" else "tap the name: phases, checks, history", color = p.accent)
+        if (open && e.id == "xray") {
+            // #1978 one run per declared VM / service (POST /reports/run xray-vm:<id> / xray-service:<name>)
+            listOf("xray-vm" to R.string.eng_xray_run_vm, "xray-service" to R.string.eng_xray_run_service).forEach { (kind, label) ->
+                XLine(stringResource(label) + " · ${subjects[kind].orEmpty().size}", color = p.accent)
+                Row(Modifier.padding(horizontal = KitStoreRow.padH, vertical = 1.dp).horizontalScroll(rememberScrollState())) {
+                    subjects[kind].orEmpty().forEach { s -> XChip(EngineTags.runSubject(kind, s), s, false) { onRunSubject(kind, s) } }
+                }
+            }
+        }
         if (open) {
             got?.extra?.forEach { (k, v) -> XLine("$k: $v", mono = true) }
             got?.phases?.forEach { PhaseRows(e.id, it) }
