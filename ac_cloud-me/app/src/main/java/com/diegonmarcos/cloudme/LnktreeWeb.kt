@@ -96,6 +96,8 @@ object LnktreeCache {
         val t = cfg.interceptTimeoutMs
         // #2023 the line that names the cause when a page's stored copy is not a page (LnktreeResolver.serve drops it and the page loads from the network)
         if (isMain) s.get(pageId, u)?.let { e -> if (!MainCopy.servable(e.status, e.body.length())) android.util.Log.w("CloudMeWeb", "CACHE_BAD_MAIN page=$pageId status=${e.status} bytes=${e.body.length()} action=dropped") }
+        // #2048 the line that names a stored mark of the page's script or stylesheet (LnktreeResolver.serve drops it, the file loads from the network)
+        if (!isMain) s.get(pageId, u)?.let { e -> if (CriticalMark.blocks(e.status, u)) android.util.Log.w("CloudMeWeb", "CACHE_BAD_CRITICAL page=$pageId url=$u status=${e.status} action=dropped") }
         val served = LnktreeResolver.serve(pageId, u, cfg, s, { if (t > 0) fetch(it, t, t) else fetch(it) }, { stale ->
             if (cfg.cacheTtl) ttlBackground(ctx, s, pageId, stale, pageUrl)
             else {
