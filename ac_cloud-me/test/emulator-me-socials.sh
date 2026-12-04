@@ -67,7 +67,7 @@ for i in 1 2 3 4 5; do $T adb shell input tap $((W*61/100)) $((H*58/100)); sleep
 shot superapp-cloud-apps 3
 # the Me row (Lnktree first, Socials fifth) sits at ~80% height; scroll the page so it is fully in view
 $T adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*40/100)) 500; shot superapp-cloud-apps-me-row 3
-walk_tab page:lnktree/pj-home me-proj Projects   # #2048 Proj is Lnktree > Projects
+walk_tab section:proj me-proj Proj   # #2048 section:proj resolves through ui.renamed to Lnktree (test-nav-reorg N5 pins it)
 open_page "$ME" "page:lnktree/pj-home"; shot me-proj-home 8   # #1914 the icon grid of every group and leaf
 # #1918 the Home grid wears the emoji of Linktree and the banners of its categories; Repos (the bundled repos tree) loads in the page WebView
 python3 -c "import html,sys;sys.exit(0 if '\U0001F427' in html.unescape(open(sys.argv[1],errors='ignore').read()) else 1)" "$OUT/me-proj-home.xml" 2>/dev/null || { echo "me-proj-home: the Linktree emoji is not on the Proj tabs"; rc=1; }
