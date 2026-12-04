@@ -17,7 +17,7 @@ def size(repo, f):
     return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else 0
 def main():
     t = {}
-    for p in sorted(glob.glob(os.path.join(HERE, "ui", "proj", "*", "*.json"))):
+    for p in sorted(glob.glob(os.path.join(HERE, "ui", "lnktree", "pj-*", "*.json"))):   # #2048 the Proj pages moved under Lnktree > Projects
         b = json.load(open(p, encoding="utf-8"))[0]
         if "repo" not in b: continue
         parts = b["repo"].split("/"); repo = "/".join(parts[3:5])   # the repo root: the engine writes the trio there

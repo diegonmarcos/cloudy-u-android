@@ -44,11 +44,14 @@ class VaultRowsTest {
     }
 
     @Test fun `Projects is the Proj row of the Lnktree bottom-nav section (#1914 Proj became Home and its groups)`() {
-        val proj = groups("lnktree").first { it.getString("id") == "proj" }
+        // #2048 the Lnktree row is Projects now (the former Proj pages, then the area trees): Tasks > Projects takes its area trees (vault_rows.projects.pages)
+        val proj = groups("lnktree").first { it.getString("id") == "projects" }
         val mine = groups("tasks").first { it.getString("id") == "projects" }
-        assertEquals(ids(proj.getJSONArray("pages")), ids(mine.getJSONArray("pages")))
+        val areas = ids(proj.getJSONArray("pages")).filter { it.startsWith("lt-area-") }
+        assertEquals(6, areas.size)
+        assertEquals(areas, ids(mine.getJSONArray("pages")))
         val lp = pages("lnktree"); val tp = pages("tasks")
-        ids(proj.getJSONArray("pages")).forEach { assertEquals(lp.getValue(it).toString(), tp.getValue(it).toString()) }
+        areas.forEach { assertEquals(lp.getValue(it).toString(), tp.getValue(it).toString()) }
     }
 
     @Test fun `a chip path finds its folder, a Library sub-folder too, and a bad file is no rows`() {

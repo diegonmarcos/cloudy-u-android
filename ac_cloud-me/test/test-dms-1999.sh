@@ -13,7 +13,7 @@ def E(c, m): print("%s\t%s" % (c, m))
 pers = [s for s in J("build.json")["ui"]["sections"] if s["id"] == "pers"][0]
 row = pers["groups"][0]
 if row["label"] != "Profiles" or row["pages"] != ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]: E("D1", "Profiles row is %r, want Personal hub, Media, Social, Health, Astro, DD (#2022: DMs moved to Connect)" % row["pages"])
-if [(g["label"], g["pages"]) for g in pers["groups"][3:]] != [("Connect", ["dms-top"])] or len(pers["groups"]) != 4: E("D6", "#2022 Pers has no fourth group Connect [dms-top] after Refs")
+if [(g["label"], g["pages"]) for g in pers["groups"][3:]] != [("Connect", ["pers-vcard-personal", "dms-top", "pers-websites"])] or len(pers["groups"]) != 4: E("D6", "#2022 Pers has no fourth group Connect after Refs (#2048: VCard Personal | DMs | Websites | QR Codes)")
 byid = {p["id"]: p for p in pers["pages"]}
 if [byid[i]["label"] for i in row["pages"] if i in byid] != ["Personal", "Media", "Social", "Health", "Astro", "DD"]: E("D2", "row labels are not Personal | Media | Social | Health | Astro | DD")
 try: b = J("data/ui/pers/dms-top.json")

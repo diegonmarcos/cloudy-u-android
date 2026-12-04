@@ -186,7 +186,7 @@ bar = [by_id[i] for i in bar_ids if i in by_id]
 # Mirror NavDecl.bottomSections() — the order is the declared order. Diego's
 # Owner order (#1367): Health, Experiences, Socials, Lnktree, Inventory, Buro, LLC, left to right.
 bar_order = [s.get("label") for s in bar]
-EXPECTED_BAR_ORDER = ["Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"]  # #1901
+EXPECTED_BAR_ORDER = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"]  # #1901; #2048 Proj left the bar (Lnktree > Projects)
 if bar_order != EXPECTED_BAR_ORDER:
     bad.append(f"bottom bar order is {bar_order}, expected {EXPECTED_BAR_ORDER}")
 
@@ -289,6 +289,12 @@ routes.add("page:pers/geo")
 routes.add("page:pers/tracked")
 routes.add("page:prof/work")
 routes.add("page:proj/lnktree-site")
+routes.add("page:proj/pj-home")          # #2048 the Proj pages are Lnktree > Projects; the pages of the removed Lnktree rows live in their own section
+routes.add("page:proj/pj-cg-omniverse")
+routes.add("page:lnktree/lt-qrcode")
+routes.add("page:lnktree/lt-vcard-personal")
+routes.add("page:lnktree/lt-vcard-professional")
+routes.add("page:lnktree/lt-astro")
 routes.add("page:tasks/roadmaps")
 routes.add("page:socials/socials-professional")  # #1771 the Cloud SA Socials tile
 routes.add("page:socials/socials-personal")

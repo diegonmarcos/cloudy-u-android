@@ -4,7 +4,7 @@
 #   T2 folder-to-row mapping on a fixture vault: 0.x -> Inboxes, 00.x and 1.N -> Backlogs (row roots excluded),
 #      1.1.x -> RoadMaps (an orphan 1.1.10.1 anchors on 1.1), 2.x -> Library with 2.x.y as its sub-folders, natural order.
 #   T3 label cleanup: number prefix and surrounding underscores stripped, "_" -> space.
-#   T4 Projects is Lnktree's Proj group: build.json names that group (no page typed for Tasks), app/build.gradle takes the
+#   T4 Projects is the area pages (vault_rows.projects.pages) of Lnktree's Projects group (#2048; was the Proj group): build.json names that group (no page typed for Tasks), app/build.gradle takes the
 #      pages and page files from the named section/group, and ui.sections[tasks] declares only its two lead pages.
 #   Mutations: each check must go red on its own break, on a scratch copy.
 set -uo pipefail
@@ -59,9 +59,12 @@ if pj.get("section") != "lnktree" or g is None or pj.get("group") != ui.get("rep
 if [p["id"] for p in secs["tasks"]["pages"]] != ["roadmaps", "backlogs"] or {x["id"]: x["pages"] for x in secs["tasks"].get("groups", [])} != {"backlogs": ["backlogs"], "roadmaps": ["roadmaps"]}: print("Tasks types its own pages or groups")
 gr = open(os.path.join(app, "app/build.gradle"), encoding="utf-8").read()
 if "area-" in gr: print("app/build.gradle types an area page")
-if not re.search(r"src\?\.groups\?\.find \{ it\.id == pj\.group \}", gr) or "g.pages.each" not in gr or 'file("../data/ui/${pj.section}/${pid}.json")' not in gr:
+if not re.search(r"src\?\.groups\?\.find \{ it\.id == pj\.group \}", gr) or "def take = pj.pages ? pj.pages.collect { it.toString() } : g.pages" not in gr or "take.each { pid ->" not in gr or 'file("../data/ui/${pj.section}/${pid}.json")' not in gr:
     print("app/build.gradle does not take the Projects pages and files from the named group")
 if "vaultSection(s0)" not in gr: print("the Tasks rows are not baked into UI_SECTIONS_B64")
+# #2048 Lnktree > Projects also holds the former Proj pages: Tasks > Projects takes only the six registry area trees, in the registry order
+want = ["lt-" + a["page"] for a in ui.get("repo_tree", {}).get("areas", [])]
+if g is not None and (pj.get("pages") != want or not set(want) <= set(g["pages"])): print("Tasks > Projects is not the registry area pages %r of the group (#2048)" % want)
 PY
 }
 
@@ -69,7 +72,7 @@ echo "== T1 vault-rows.json is the render of its snapshot =="
 if (cd "$APP" && python3 data/regen-vault-rows.py --check >/dev/null); then ok "vault-rows.json current"; else bad "vault-rows.json drifted — run ./data/regen-vault-rows.py"; fi
 echo "== T2/T3 mapping and labels =="
 r="$(mapping "$APP")"; if [ -z "$r" ]; then ok "folders map to rows, labels are clean"; else bad "mapping"; echo "$r" | sed 's/^/        /'; fi
-echo "== T4 Projects is the Lnktree Proj group =="
+echo "== T4 Projects is the area pages of the Lnktree Projects group (#2048; was the Lnktree Proj group) =="
 r="$(projects "$APP")"; if [ -z "$r" ]; then ok "Projects reuses Lnktree's declaration"; else bad "projects"; echo "$r" | sed 's/^/        /'; fi
 
 echo "== mutations =="
@@ -87,9 +90,10 @@ red mapping "Backlogs stops reading 00.x" "sed -i 's/\"under\": \[\"00\", \"1\"\
 red mapping "labels keep the ___ (no trimming)" "sed -i 's/rest.strip(\"_\")/rest/; s/)).strip()\$/))/' data/regen-vault-rows.py"
 red mapping "labels keep the number" "sed -i 's/rest = m.group(2) if m else name/rest = name/' data/regen-vault-rows.py"
 red mapping "underscores stay in labels" "sed -i 's/.replace(\"_\", \" \")//' data/regen-vault-rows.py"
-red projects "Projects points at another group" "sed -i 's/\"group\": \"proj\"}/\"group\": \"pers\"}/' build.json"
+red projects "Projects points at another group" "sed -i 's/\"group\": \"projects\", \"pages\"/\"group\": \"pers\", \"pages\"/' build.json"
+red projects "Tasks > Projects takes the former Proj pages too (#2048)" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['vault_rows']['projects']['pages'].insert(0,'pj-home');json.dump(d,open('build.json','w'))\""
 red projects "Tasks copies the area pages into build.json" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].append({'id':'area-unix'}) for s in d['ui']['sections'] if s['id']=='tasks'];json.dump(d,open('build.json','w'))\""
-red projects "gradle types the Projects pages" "sed -i 's/g.pages.each { pid ->/[\"area-unix\", \"area-cg\"].each { pid ->/' app/build.gradle"
+red projects "gradle types the Projects pages" "sed -i 's/        take.each { pid ->\$/        [\"area-unix\", \"area-cg\"].each { pid ->/' app/build.gradle"
 red projects "the rows are not baked" "sed -i 's/vaultSection(s0)/s0/' app/build.gradle"
 
 echo; echo "== RESULT: $PASS passed, $FAIL failed =="

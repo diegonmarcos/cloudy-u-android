@@ -353,9 +353,8 @@
     },
     "bottom_nav": [
       "prof",
-      "proj",
-      "pers",
       "lnktree",
+      "pers",
       "inventory",
       "buro",
       "llc"
@@ -364,7 +363,7 @@
     "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order.",
     "bottom_nav_paging": {
       "pages": [
-        ["prof", "lnktree", "pers", "proj"],
+        ["prof", "lnktree", "pers"],
         ["inventory", "buro", "llc"]
       ]
     },
@@ -373,9 +372,21 @@
       "sections": {
         "health": "pers",
         "experiences": "prof",
-        "socials": "proj"
+        "socials": "lnktree",
+        "proj": "lnktree"
       },
       "pages": {
+        "lnktree/lt-professional": "prof/prof-linkedin",
+        "lnktree/lt-leafy": "prof/leafy",
+        "lnktree/lt-nexus": "prof/nexus",
+        "lnktree/lt-stark": "prof/stark",
+        "lnktree/lt-personal": "pers/ig0",
+        "lnktree/lt-social": "pers/social",
+        "lnktree/lt-health": "pers/health-profile",
+        "lnktree/lt-dd": "pers/dd",
+        "lnktree/lt-astro": "pers/astro",
+        "lnktree/lt-vcard-professional": "prof/contact-vcard-professional",
+        "lnktree/lt-vcard-personal": "pers/pers-vcard-personal",
         "health/tracked": "pers/tracked",
         "health/activities": "pers/activities",
         "health/bodycomp": "pers/bodycomp",
@@ -426,21 +437,21 @@
         "pers/pers-profiles/menu": "pers/menu",
         "pers/pers-profiles/theater": "pers/theater",
         "proj/lnktree-site": "lnktree/lt-lnktree-site",
-        "proj/area-unix": "proj/pj-unix",
-        "proj/area-cg": "proj/pj-cg",
-        "proj/area-capital": "proj/pj-capital",
-        "proj/area-hardtech": "proj/pj-hardtech",
-        "proj/area-lecole42": "proj/pj-lecole42",
-        "proj/area-front": "proj/pj-projects",
-        "lnktree/professional": "lnktree/lt-professional",
-        "lnktree/leafy": "lnktree/lt-leafy",
-        "lnktree/nexus": "lnktree/lt-nexus",
-        "lnktree/stark": "lnktree/lt-stark",
-        "lnktree/personal": "lnktree/lt-personal",
-        "lnktree/social": "lnktree/lt-social",
-        "lnktree/health": "lnktree/lt-health",
-        "lnktree/dd": "lnktree/lt-dd",
-        "lnktree/astro": "lnktree/lt-astro",
+        "proj/area-unix": "lnktree/pj-unix",
+        "proj/area-cg": "lnktree/pj-cg",
+        "proj/area-capital": "lnktree/pj-capital",
+        "proj/area-hardtech": "lnktree/pj-hardtech",
+        "proj/area-lecole42": "lnktree/pj-lecole42",
+        "proj/area-front": "lnktree/pj-projects",
+        "lnktree/professional": "prof/prof-linkedin",
+        "lnktree/leafy": "prof/leafy",
+        "lnktree/nexus": "prof/nexus",
+        "lnktree/stark": "prof/stark",
+        "lnktree/personal": "pers/ig0",
+        "lnktree/social": "pers/social",
+        "lnktree/health": "pers/health-profile",
+        "lnktree/dd": "pers/dd",
+        "lnktree/astro": "pers/astro",
         "lnktree/lnktree-site": "lnktree/lt-lnktree-site",
         "lnktree/area-unix": "lnktree/lt-area-unix",
         "lnktree/area-cg": "lnktree/lt-area-cg",
@@ -449,8 +460,8 @@
         "lnktree/area-lecole42": "lnktree/lt-area-lecole42",
         "lnktree/area-front": "lnktree/lt-area-front",
         "lnktree/qrcode": "lnktree/lt-qrcode",
-        "lnktree/vcard-personal": "lnktree/lt-vcard-personal",
-        "lnktree/vcard-professional": "lnktree/lt-vcard-professional"
+        "lnktree/vcard-personal": "pers/pers-vcard-personal",
+        "lnktree/vcard-professional": "prof/contact-vcard-professional"
       }
     },
     "configs_ui": ["nav_ui"],
@@ -484,7 +495,7 @@
           {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]},
           {"id": "achieves", "label": "Achieves", "icon": "ic_nav_achieves", "pages": ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]},
           {"id": "refs", "label": "Refs", "icon": "ic_p_identities", "pages": ["shelf", "vinyl", "bar", "menu", "theater", "articles"]},
-          {"id": "connect", "label": "Connect", "icon": "ic_p_identities", "pages": ["dms-top"]}
+          {"id": "connect", "label": "Connect", "icon": "ic_p_identities", "pages": ["pers-vcard-personal", "dms-top", "pers-websites"]}
         ],
         "metrics": [
           {
@@ -925,6 +936,16 @@
             "id": "articles",
             "label": "Articles",
             "icon": "ic_p_identities"
+          },
+          {
+            "id": "pers-vcard-personal",
+            "label": "VCard Personal",
+            "icon": "ic_p_identities"
+          },
+          {
+            "id": "pers-websites",
+            "label": "Websites",
+            "icon": "ic_link_tile"
           }
         ]
       },
@@ -1045,11 +1066,56 @@
         ]
       },
       {
-        "_doc": "#1914 Proj: Home (an icon grid of every group and leaf) | Unix, CG, Capital, Hardtech, Wiki, Projects, 42, each group holding its project leaves; every leaf embeds its site (me-links.json, derived from repos-pages.json and the registry) or its GitHub repo page. The Lnktree site is the default page of the Lnktree bottom-nav entry; the registry area trees stay on Lnktree > Proj (lt-area-*). #1973: Repos moved right after Home (Home | Repos | Unix | CG | ...; separator_before on Repos and on Unix). #1937: every Proj page is `emoji_only` (its chip draws the emoji + name and no glyph: neither the grey link icon nor the default globe), `separator_before` on Unix puts a | after Home (the fleet convention), every project leaf declares its `tile_icon` (its own app icon where its repository has one in this monorepo, else a distinct vector; data/regen-proj-icons.py) and every banner is bundled (data/web/banners, me-proj-emoji.json `asset`)",
-        "id": "proj",
-        "label": "Proj",
-        "icon": "ic_link_tile",
+        "_doc": "#1901 correction: Lnktree stays its own bottom-nav entry, restored as it was before the reorganisation (the app opens here, ui.default_section): the rows Lnktree / Prof / Proj / VCards / Pers (#2019: VCards, after Proj, holds the QR Codes page and the two vCards of the linktree site; Pers moved last) and the sixteen restored pages plus those three, each page the same embedded site or registry tree as the page of the same name in Pers, Prof and Proj (those are the reorganised copies). Page ids carry the prefix lt- because a page id names ONE page in the whole app (nav-shape N12); ui.renamed sends every old lnktree/<page> id to its lt- page, so deep links resolve here as they did. Page content: data/ui/lnktree/lt-<page>.json. The area chips' labels are declared here (they are the registry area names of the outline). #2035: the row of the QR Codes page and the two vCards is labelled Contact (the group id vcards and the three page ids are kept, so saved links and state resolve) and is the LAST row: Lnktree / Prof / Proj / Pers / Contact; the flat page strip follows the same order. #2040: inside the Contact row the order is VCard Professional, VCard Personal, QR Codes. #2048 (owner order): Lnktree is TWO rows, Lnktree (the site, lt-lnktree-site) and Projects (group id projects): the pages of the former Proj bottom-nav section, same pages, same order, same subpages (Home, Repos, Unix, CG, Capital, Hardtech, Wiki, Projects, 42; their files moved from data/ui/proj to data/ui/lnktree), then the six registry area trees (lt-area-*, the group label opens the full tree, ui.repo_tree). The rows Prof, Proj, Pers and Contact are removed by owner order; every page they held is a page of its own section and its old id resolves there through ui.renamed (Professional = Prof > LinkedIn, Leaf.y/Nexus.z/Stark.x = Prof > LLCs, Personal = Pers > Media > ig0, Social, Health = Pers > Health > Record, DD, Astro, VCard Professional = Prof > Contact, VCard Personal = Pers > Connect). QR Codes (lt-qrcode) stays in the Lnktree row after the site until the mySocials portfolio lists it (test-personal-2020.sh P2); then it moves to Pers > Connect. Proj left the bar; page:proj/<id> resolves to lnktree/<id>.",
+        "id": "lnktree",
+        "nav_mode": "horizontal_two_rows",
+        "label": "Lnktree",
+        "icon": "ic_nav_me",
+        "groups": [
+          {
+            "id": "lnktree",
+            "label": "Lnktree",
+            "icon": "ic_link_tile",
+            "pages": [
+              "lt-lnktree-site",
+              "lt-qrcode"
+            ]
+          },
+          {
+            "id": "projects",
+            "label": "Projects",
+            "icon": "account_tree",
+            "pages": [
+              "pj-home",
+              "pj-repos",
+              "pj-unix",
+              "pj-cg",
+              "pj-capital",
+              "pj-hardtech",
+              "pj-wiki",
+              "pj-projects",
+              "pj-lecole42",
+              "lt-area-unix",
+              "lt-area-cg",
+              "lt-area-capital",
+              "lt-area-hardtech",
+              "lt-area-lecole42",
+              "lt-area-front"
+            ]
+          }
+        ],
         "pages": [
+          {
+            "id": "lt-lnktree-site",
+            "label": "Lnktree",
+            "icon": "ic_link_tile",
+            "separator_before": true
+          },
+          {
+            "id": "lt-qrcode",
+            "label": "QR Codes",
+            "icon": "ic_link_tile"
+          },
           {
             "id": "pj-home",
             "label": "🏠 Home",
@@ -1301,103 +1367,11 @@
                 "tile_icon": "ic_pj_lecole42_dev"
               }
             ]
-          }
-        ]
-      },
-
-      {
-        "_doc": "#1901 correction: Lnktree stays its own bottom-nav entry, restored as it was before the reorganisation (the app opens here, ui.default_section): the rows Lnktree / Prof / Proj / VCards / Pers (#2019: VCards, after Proj, holds the QR Codes page and the two vCards of the linktree site; Pers moved last) and the sixteen restored pages plus those three, each page the same embedded site or registry tree as the page of the same name in Pers, Prof and Proj (those are the reorganised copies). Page ids carry the prefix lt- because a page id names ONE page in the whole app (nav-shape N12); ui.renamed sends every old lnktree/<page> id to its lt- page, so deep links resolve here as they did. Page content: data/ui/lnktree/lt-<page>.json. The area chips' labels are declared here (they are the registry area names of the outline). #2035: the row of the QR Codes page and the two vCards is labelled Contact (the group id vcards and the three page ids are kept, so saved links and state resolve) and is the LAST row: Lnktree / Prof / Proj / Pers / Contact; the flat page strip follows the same order. #2040: inside the Contact row the order is VCard Professional, VCard Personal, QR Codes.",
-        "id": "lnktree",
-        "nav_mode": "horizontal_two_rows",
-        "label": "Lnktree",
-        "icon": "ic_nav_me",
-        "groups": [
-          {
-            "id": "lnktree",
-            "label": "Lnktree",
-            "icon": "ic_link_tile",
-            "pages": [
-              "lt-lnktree-site"
-            ]
-          },
-          {
-            "id": "prof",
-            "label": "Prof",
-            "icon": "badge",
-            "pages": [
-              "lt-professional",
-              "lt-leafy",
-              "lt-nexus",
-              "lt-stark"
-            ]
-          },
-          {
-            "id": "proj",
-            "label": "Proj",
-            "icon": "account_tree",
-            "pages": [
-              "lt-area-unix",
-              "lt-area-cg",
-              "lt-area-capital",
-              "lt-area-hardtech",
-              "lt-area-lecole42",
-              "lt-area-front"
-            ]
-          },
-          {
-            "id": "pers",
-            "label": "Pers",
-            "icon": "person",
-            "pages": [
-              "lt-personal",
-              "lt-social",
-              "lt-health",
-              "lt-dd",
-              "lt-astro"
-            ]
-          },
-          {
-            "id": "vcards",
-            "label": "Contact",
-            "icon": "ic_p_identities",
-            "pages": [
-              "lt-vcard-professional",
-              "lt-vcard-personal",
-              "lt-qrcode"
-            ]
-          }
-        ],
-        "pages": [
-          {
-            "id": "lt-lnktree-site",
-            "label": "Lnktree",
-            "icon": "ic_link_tile",
-            "separator_before": true
-          },
-          {
-            "id": "lt-professional",
-            "label": "Professional",
-            "icon": "ic_nav_me"
-          },
-          {
-            "id": "lt-leafy",
-            "label": "Leaf.y",
-            "icon": "ic_world",
-            "separator_before": true
-          },
-          {
-            "id": "lt-nexus",
-            "label": "Nexus.z",
-            "icon": "ic_world"
-          },
-          {
-            "id": "lt-stark",
-            "label": "Stark.x",
-            "icon": "ic_world"
           },
           {
             "id": "lt-area-unix",
-            "icon": "terminal"
+            "icon": "terminal",
+            "separator_before": true
           },
           {
             "id": "lt-area-cg",
@@ -1418,50 +1392,9 @@
           {
             "id": "lt-area-front",
             "icon": "rocket_launch"
-          },
-          {
-            "id": "lt-personal",
-            "label": "Personal",
-            "icon": "ic_p_identities"
-          },
-          {
-            "id": "lt-social",
-            "label": "Social",
-            "icon": "ic_p_identities"
-          },
-          {
-            "id": "lt-health",
-            "label": "Health",
-            "icon": "ic_nav_health",
-            "separator_before": true
-          },
-          {
-            "id": "lt-dd",
-            "label": "DD",
-            "icon": "ic_nav_buro"
-          },
-          {
-            "id": "lt-astro",
-            "label": "Astro",
-            "icon": "ic_world"
-          },
-          {
-            "id": "lt-vcard-professional",
-            "label": "VCard Professional",
-            "icon": "ic_nav_me",
-            "separator_before": true
-          },
-          {
-            "id": "lt-vcard-personal",
-            "label": "VCard Personal",
-            "icon": "ic_p_identities"
-          },
-          {
-            "id": "lt-qrcode",
-            "label": "QR Codes",
-            "icon": "ic_link_tile"
           }
-        ]
+        ],
+        "_doc_projects": "#2048 the former Proj section's declaration, kept with its pages: #1914 Proj: Home (an icon grid of every group and leaf) | Unix, CG, Capital, Hardtech, Wiki, Projects, 42, each group holding its project leaves; every leaf embeds its site (me-links.json, derived from repos-pages.json and the registry) or its GitHub repo page. The Lnktree site is the default page of the Lnktree bottom-nav entry; the registry area trees stay on Lnktree > Proj (lt-area-*). #1973: Repos moved right after Home (Home | Repos | Unix | CG | ...; separator_before on Repos and on Unix). #1937: every Proj page is `emoji_only` (its chip draws the emoji + name and no glyph: neither the grey link icon nor the default globe), `separator_before` on Unix puts a | after Home (the fleet convention), every project leaf declares its `tile_icon` (its own app icon where its repository has one in this monorepo, else a distinct vector; data/regen-proj-icons.py) and every banner is bundled (data/web/banners, me-proj-emoji.json `asset`)"
       },
       {
         "_doc": "#1367 Inventory: what the owner has and what it costs, in the slot Duties held. Three rows (horizontal_two_rows groups; `separator_before` draws the \"|\" inside a row, the same as Lnktree): City = Housing, Household, Transport, Parking; Buro = Utilities, Taxes, Insurance, Contracts, Banking, Subscriptions; Lifestyle = Leisure | Food, Care | Clothing, Electronics | Education. Every page is one `ledger` block over the inventory_user store (a declared fleet-config config store, so the backup and the new-phone migration carry it) with the same item fields (name, category, brand/model, purchased, price, monthly, location, status, note) and a `summary` header (count, value, monthly recurring; LedgerReports.summary). Each collection declares a `seed` of MOCK records (marked mock) that LedgerSeed copies into the store ONCE, on the first load that has not seen that collection; after that the records are the owner's to edit or delete and a seed is never applied again.",
@@ -1940,12 +1873,12 @@
         {"id": "roadmaps", "label": "RoadMaps", "root": "1.1_RoadMaps___", "under": ["1.1"], "icon": "ic_p_roadmap"},
         {"id": "library", "label": "Library", "root": "2___Library___", "under": ["2"], "sub": true, "icon": "menu_book"}
       ],
-      "projects": {"id": "projects", "label": "Projects", "icon": "account_tree", "section": "lnktree", "group": "proj"}
+      "projects": {"id": "projects", "label": "Projects", "icon": "account_tree", "section": "lnktree", "group": "projects", "pages": ["lt-area-unix", "lt-area-cg", "lt-area-capital", "lt-area-hardtech", "lt-area-lecole42", "lt-area-front"]}
     },
     "repo_tree": {
       "_doc": "#1298 Lnktree > Proj: the registry outline as a collapsible tree. outline_asset is libs:repos repos.outline.json (byte-equal copy in data/repos, guarded by RepoOutlineTest and libs/repos/sync.sh --check-outline). group is the second-row group whose label opens the FULL tree. areas maps each page of that group to a registry area code, in registry order. NO names here: a chip label, the area order and which areas are listed all come from the registry (git-repos-master projects-repos.json: area name, and the area flag show_in containing lnktree), through the outline; app/build.gradle bakes each chip label from the outline and RepoTreeTest guards that nothing is overridden. Expansion state is the SharedPreferences store repo_tree (one set of expanded node codes, declared in fleet-config.json). A leaf opens the fleet app whose constellation repo_url is its url when there is one, else its GitHub url.",
       "outline_asset": "repos.outline.json",
-      "group": "proj",
+      "group": "projects",
       "areas": [
         {"page": "area-unix", "code": "1"},
         {"page": "area-cg", "code": "2"},
@@ -1968,12 +1901,11 @@
       },
       "intercept_timeout_ms": 2000,
       "enabled": true,
-      "section": "proj",
+      "section": "lnktree",
       "sections": [
         "pers",
         "prof",
         "tasks",
-        "proj",
         "lnktree",
         "inventory",
         "buro",

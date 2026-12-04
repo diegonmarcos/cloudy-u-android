@@ -3,7 +3,7 @@
     "kind": "fragment",
     "id": "web",
     "url": "https://linktree.diegonmarcos.com/qrcode.html",
-    "_doc": "#2019 Lnktree > VCards: the published page qrcode.html of the linktree site, embedded by its https URL (same page the browser opens).",
+    "_doc": "#2019 the published page qrcode.html of the linktree site, embedded by its https URL (same page the browser opens). #2048 it stays in the Lnktree row (after the site) until the mySocials portfolio lists it; then it moves to Pers > Connect (test-personal-2020.sh P2 holds every Pers page to a portfolio entry).",
     "link": "https://linktree.diegonmarcos.com/qrcode.html"
   }
 ]
