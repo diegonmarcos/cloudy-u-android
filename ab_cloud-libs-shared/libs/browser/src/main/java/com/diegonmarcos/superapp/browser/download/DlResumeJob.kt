@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.browser.download
 
 import android.app.job.JobInfo
+import com.diegonmarcos.superapp.core.BackgroundNet
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
 import android.app.job.JobService
@@ -58,6 +59,8 @@ class DlResumeJob : JobService() {
         const val JOB_ID = 0xD10AD
         /** While a download is in flight, check this often that a process is still working on it. */
         const val WATCHDOG_MS = 5 * 60_000L
+        /** #2039 the BackgroundNet job of the unattended resume (libs/core/bgnet-jobs.json). */
+        const val JOB_DL_RESUME = "dl-resume"
 
         /** True while this job is the one running the queue: re-scheduling the same id now would stop it. */
         @Volatile var inJob = false; private set
@@ -66,9 +69,9 @@ class DlResumeJob : JobService() {
             if (inJob) return
             val js = ctx.getSystemService(JobScheduler::class.java) ?: return
             val jobs = runCatching { DlQueue.get(ctx).all() }.getOrDefault(emptyList())
-            val net = if (needsUnmetered(policy, jobs)) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
+            // #2039 the stricter of the download policy over the queue's rows and the job's BackgroundNet rule (dl-resume, allowed)
             val info = JobInfo.Builder(JOB_ID, ComponentName(ctx, DlResumeJob::class.java))
-                .setRequiredNetworkType(net)
+                .setRequiredNetworkType(if (needsUnmetered(policy, jobs)) JobInfo.NETWORK_TYPE_UNMETERED else BackgroundNet.jobInfoNetwork(JOB_DL_RESUME))
                 .setMinimumLatency(delayMs.coerceAtLeast(0))
                 .setBackoffCriteria(30_000, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
                 .setPersisted(true)

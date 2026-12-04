@@ -8,6 +8,9 @@
     {"id": "constellation", "lib": "libs:appstore", "metered": "allowed", "why": "The Store's fleet pass (periodic, launch kick, Wi-Fi kick): on a metered network it checks and defers downloads at run time. Cloud Store declares it never."},
     {"id": "fleet-data-sync", "lib": "libs:fleet-data-provider", "metered": "never", "max_attempts": 5, "why": "Periodic fleet data refresh (6 h, battery not low, ETag)."},
     {"id": "voice-model", "lib": "libs:voice", "metered": "user_only", "why": "The Vosk model of a language (about 40-50 MB), downloaded at the first use of voice input in it: a user action, so it may use mobile data then; never in the background."},
-    {"id": "fleet-data-sync-now", "lib": "libs:fleet-data-provider", "metered": "user_only", "max_attempts": 5, "why": "Sync now, the user's tap."}
+    {"id": "fleet-data-sync-now", "lib": "libs:fleet-data-provider", "metered": "user_only", "max_attempts": 5, "why": "Sync now, the user's tap."},
+    {"id": "dl-resume", "lib": "libs:browser", "metered": "allowed", "why": "#2039 the unattended resume of unfinished downloads (DlResumeJob, after process death, a reboot or the time limit): any network unless the download policy says Wi-Fi only or a row is big (over 50 MB, unknown size or a torrent), then unmetered Wi-Fi (needsUnmetered, the stricter rule)."},
+    {"id": "pin-record", "lib": "libs:web-core", "metered": "never", "why": "#2039 the pinned site's recorder (PinRecorder): stores a request the WebView made into the offline copy, only on unmetered Wi-Fi (no second fetch of a live page on mobile data); bytes counted when the host installs the seam (Cloud Browser)."},
+    {"id": "site-mirror", "lib": "libs:web-core", "metered": "user_only", "why": "#2039 the whole-site download / Refresh of a pinned site (SiteMirrorRunner): a tap runs now on any network; unattended only on the charger and unmetered Wi-Fi (MirrorGate); bytes counted when the host installs the seam (Cloud Browser)."}
   ]
 }

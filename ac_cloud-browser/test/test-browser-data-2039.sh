@@ -66,7 +66,7 @@ ok("NET_CAPABILITY_NOT_METERED" in m and "isActiveNetworkMetered" in m and "}.ge
    "W1 the network read is fail-closed (unreadable = metered)")
 # W2
 s = body(rj, "fun schedule(")
-ok("needsUnmetered(policy, jobs)" in s and "DlQueue.get(ctx).all()" in s and "NETWORK_TYPE_ANY" in s,
+ok("needsUnmetered(policy, jobs)" in s and "DlQueue.get(ctx).all()" in s and "BackgroundNet.jobInfoNetwork(JOB_DL_RESUME)" in s,
    "W2 the resume job's network comes from needsUnmetered over the queue's rows")
 ok(re.search(r'UNATTENDED_METERED_MAX_BYTES = 50L \* 1024 \* 1024', rj) is not None, "W2 the unattended metered limit is 50 MB")
 # W3

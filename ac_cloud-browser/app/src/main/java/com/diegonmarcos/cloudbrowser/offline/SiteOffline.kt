@@ -9,6 +9,8 @@ import com.diegonmarcos.cloudlib.web.PinnedSites
 import com.diegonmarcos.cloudlib.web.SiteCache
 import com.diegonmarcos.cloudlib.web.SiteMirrorRunner
 import com.diegonmarcos.cloudlib.web.SiteMirrorStore
+import com.diegonmarcos.cloudlib.web.SiteMirrorBackgroundNet
+import com.diegonmarcos.superapp.core.BackgroundNet
 import com.diegonmarcos.superapp.browser.BrowserHostHooks
 
 /**
@@ -27,6 +29,8 @@ object SiteOffline {
     /** Wires the shared host to the offline copy: serving, the two menu actions and the fact behind the pin toggle. */
     fun install(ctx: Context) {
         val app = ctx.applicationContext
+        // #2039 the pinned copy's recorder and the whole-site download go through libs:core BackgroundNet (admit + bytes ledger)
+        SiteMirrorStore.backgroundNet = BrowserSiteMirrorNet
         // #2039 on a metered network the copy answers only what it holds and records nothing (no second fetch of a live page)
         BrowserHostHooks.intercept = { req -> if (handToCopy(app, req)) SiteMirrorStore.intercept(app, pinned(app), req) else null }
         BrowserHostHooks.fact = { id, url -> id == "site_pinned" && PinnedSites.isPinned(pinned(app), PinnedSites.keyOf(url)) }
@@ -71,5 +75,32 @@ object SiteOffline {
             declared.map { PinnedSites.keyOf(it) }.firstOrNull { cache.stats(it).files == 0 && PinnedSites.isPinned(pinned(app), it) }
                 ?.let { SiteMirrorRunner.of(app).download("https://$it/", userTap = false) }
         }.start()
+    }
+}
+
+/**
+ * #2039 Cloud Browser's install of web-core's [SiteMirrorBackgroundNet] seam: [admit] is libs:core BackgroundNet.admit (the job's
+ * declaration in libs/core/bgnet-jobs.json on the active network; a refusal is a ledger row), [count] writes the bytes through a
+ * count-only BackgroundNet engine per job (attributed to the network they moved on).
+ */
+object BrowserSiteMirrorNet : SiteMirrorBackgroundNet {
+    private class Meter(val engine: com.diegonmarcos.superapp.core.BackgroundNetEngine) {
+        val total = java.util.concurrent.atomic.AtomicLong(0)
+        val flushedAt = java.util.concurrent.atomic.AtomicLong(0)
+        init { engine.report(0, 0) }
+    }
+    private val meters = java.util.concurrent.ConcurrentHashMap<String, Meter>()
+
+    override fun admit(ctx: Context, jobId: String, userInitiated: Boolean): Boolean =
+        BackgroundNet.admit(ctx, jobId, userInitiated).allowed
+
+    override fun count(ctx: Context, jobId: String, bytes: Long) {
+        if (bytes <= 0) return
+        val m = meters.getOrPut(jobId) { Meter(BackgroundNet.engine(ctx, jobId)) }
+        val now = m.total.addAndGet(bytes)
+        m.engine.report(now, 0)
+        // the engine writes once a minute by itself; a crawl also writes every MB so a killed process loses little
+        val last = m.flushedAt.get()
+        if (now - last >= BackgroundNet.MB && m.flushedAt.compareAndSet(last, now)) m.engine.flush()
     }
 }

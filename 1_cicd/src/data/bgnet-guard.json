@@ -3,14 +3,12 @@
   "mode": "fail",
   "g1_exempt": {
     "_doc": "path -> reason. Each site keeps its own declared network rule until its migration lands; G5 fails an exemption whose site no longer needs it.",
-    "ab_cloud-libs-shared/libs/browser/src/main/java/com/diegonmarcos/superapp/browser/download/DlResumeJob.kt": "#2039 STEP 2 Cloud Browser: the resume job's JobInfo network comes from the download's own policy (Wi-Fi only, or unmetered above the declared size); moves to BackgroundNet with Cloud Browser's job declarations.",
     "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/GitSyncWorker.kt": "#2029 B12 declared in build.json storage.git_sync.require_unmetered (BuildConfig.GIT_SYNC_REQUIRE_UNMETERED) and applied per repository in doWork; correct, one declaration.",
     "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/StoreSeed.kt": "#2029 B12 declared in build.json storage.seed.require_unmetered_network (BuildConfig.SEED_REQUIRE_UNMETERED), bounded retry policy; correct, one declaration.",
     "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/UnisonSyncWorker.kt": "#2029 B12 the 15 min tick is CONNECTED; each Unison pair is held to its own require_unmetered (default true, unknown network = metered) in doWork; correct."
   },
   "g2_exempt": {
     "_doc": "path -> reason. Each site keeps its own declared network rule until its migration lands; G5 fails an exemption whose site no longer needs it.",
-    "ab_cloud-libs-shared/libs/web-core/src/main/java/com/diegonmarcos/cloudlib/web/SiteMirrorAndroid.kt": "#2039 STEP 2 Cloud Browser: PinRecorder stores a pinned copy only off mobile data (0f0a6e82d) and the full-site crawl runs only charging on unmetered Wi-Fi (MirrorGate); moves to BackgroundNet with Cloud Browser's job declarations.",
     "ac_cloud-chat/libraries/@mattermost/rnshare/android/src/main/java/com/mattermost/rnshare/ShareWorker.kt": "#2029 B14 upstream (Mattermost) share worker: uploads what the user shares, user-initiated, not a background schedule."
   }
 }

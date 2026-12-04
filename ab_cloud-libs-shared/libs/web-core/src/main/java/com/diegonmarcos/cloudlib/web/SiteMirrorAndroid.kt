@@ -25,8 +25,31 @@ import java.lang.ref.WeakReference
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+/**
+ * #2039 the seam to libs:core BackgroundNet. web-core links no libs:core, so the host app installs this
+ * ([SiteMirrorStore.backgroundNet]; Cloud Browser's SiteOffline.install): [admit] may the job move bytes now (its declaration in
+ * libs/core/bgnet-jobs.json, on the active network), [count] adds bytes to the job's ledger (Configs > Cache & Data > Data use).
+ * Not installed = the rules of before (PinNetRule, MirrorGate) and nothing counted.
+ */
+interface SiteMirrorBackgroundNet {
+    fun admit(ctx: Context, jobId: String, userInitiated: Boolean): Boolean
+    fun count(ctx: Context, jobId: String, bytes: Long)
+}
+
 /** #1518 the Android half of the offline copy: the one cache, the network, the pin list, serving a pinned page. */
 object SiteMirrorStore {
+    /** #2039 the BackgroundNet jobs (libs/core/bgnet-jobs.json): the pinned copy's recorder and the whole-site download / refresh. */
+    const val JOB_PIN_RECORD = "pin-record"
+    const val JOB_SITE_MIRROR = "site-mirror"
+
+    /** #2039 set by the host app; see [SiteMirrorBackgroundNet]. */
+    @Volatile var backgroundNet: SiteMirrorBackgroundNet? = null
+
+    /** #2039 [f] with every answered body counted under [jobId]. */
+    fun counted(ctx: Context, jobId: String, f: Fetcher = http): Fetcher = Fetcher { url, etag ->
+        f.fetch(url, etag)?.also { r -> backgroundNet?.let { bg -> runCatching { bg.count(ctx, jobId, r.body.size.toLong()) } } }
+    }
+
     /**
      * The one cache. v2 (#1537): copies made before it lack the response headers and were fetched with a bare Java user agent, so
      * the old directory is dropped once and every pinned site is recaptured the way the page really loads.
@@ -181,9 +204,13 @@ object PinRecorder {
         val exact = c.lookup(job.host, job.url)
         val newest = if (exact == null && hasQuery) c.newest(job.host, job.url) else exact
         if (!PinPolicy.record(job.refresh, job.document, hasQuery, exact?.stored, newest?.stored, System.currentTimeMillis())) return
+        // #2039 pin-record is never on metered: a request queued on Wi-Fi is not fetched once the network turned metered
+        val bg = SiteMirrorStore.backgroundNet
+        if (bg?.admit(app, SiteMirrorStore.JOB_PIN_RECORD, false) == false) { PinLog.add(PinLog.RECORD_FAILED, job.url, 0L, "metered: waits for Wi-Fi"); return }
         val t0 = System.nanoTime()
         val r = SiteMirrorStore.http.fetch(job.url, exact?.headers?.entries?.firstOrNull { it.key.equals("ETag", true) }?.value)
         val ms = (System.nanoTime() - t0) / 1_000_000
+        r?.let { runCatching { bg?.count(app, SiteMirrorStore.JOB_PIN_RECORD, it.body.size.toLong()) } }   // #2039 counted
         when {
             r == null -> PinLog.add(PinLog.RECORD_FAILED, job.url, ms, "no answer")
             r.code == 200 -> {
@@ -227,7 +254,7 @@ class SiteMirrorRunner(context: Context) {
     fun download(start: String, userTap: Boolean, limits: MirrorLimits = MirrorLimits(), onFinished: () -> Unit = {}) =
         launch(PinnedSites.keyOf(start), userTap, {
             val cache = SiteMirrorStore.cache(ctx)
-            val r = SiteMirrorEngine.crawl(cache, start, limits, SiteMirrorStore.http, { cancelled }, ::progress)
+            val r = SiteMirrorEngine.crawl(cache, start, limits, SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR), { cancelled }, ::progress)
             if (r.files > 0 && !cancelled) {
                 publish(state.copy(running = true, done = false, current = "recording the page's own requests"))
                 record(start)
@@ -255,7 +282,7 @@ class SiteMirrorRunner(context: Context) {
 
     /** Refresh [host]: the only thing that refetches an already-held file. A tap, so it runs now. */
     fun refresh(host: String, onFinished: () -> Unit = {}) =
-        launch(host, true, { SiteMirrorEngine.refresh(SiteMirrorStore.cache(ctx), host, SiteMirrorStore.http, { cancelled }, ::progress); true }, onFinished)
+        launch(host, true, { SiteMirrorEngine.refresh(SiteMirrorStore.cache(ctx), host, SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR), { cancelled }, ::progress); true }, onFinished)
 
     private fun progress(p: SiteMirrorEngine.Progress) = publish(state.copy(running = !p.done, files = p.files, bytes = p.bytes, pending = p.pending, current = p.current, done = p.done,
         message = if (p.done) p.stopped.ifEmpty { "done" } else "", waiting = ""))
