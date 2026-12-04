@@ -1000,7 +1000,7 @@
     ]
   },
   "nav_views": {
-    "_doc": "#2012 What the pages of the Network and Services tabs and the in-page sections of the merged Ops Network pages show. `tabs` are in-page sections (kind net = NetViewerFragment over viewers.pages[id]; kind vpn = VpnFragment view). `auth` selects the public services of data/services_public.json by auth tier; `names` and `name_prefix` select containers of the Containers Table; `public_rest_of` is every public service not claimed by the listed pages; `link` is a page:<section>/<page> target; `infra_page` is an Infra page id. Status of every row is a live probe, never declared. No secret value here. #2047 the svc_* views are the Services of Projects > Unix > Cloudy (the former Services tab): a service's Containers > Table is the Containers Table over exactly these rows, as the Services page was.",
+    "_doc": "#2012 What the pages of the Network and Services tabs and the in-page sections of the merged Ops Network pages show. `tabs` are in-page sections (kind net = NetViewerFragment over viewers.pages[id]; kind vpn = VpnFragment view). `auth` selects the public services of data/services_public.json by auth tier; `names` and `name_prefix` select containers of the Containers Table; `public_rest_of` is every public service not claimed by the listed pages; `link` is a page:<section>/<page> target; `infra_page` is an Infra page id. Status of every row is a live probe, never declared. No secret value here.",
     "net_wgmesh": {
       "tabs": [
         {
@@ -1123,7 +1123,7 @@
       "link": "page:network/vpn"
     },
     "svc_network_containers": {
-      "_doc": "#2047 the containers of Projects > Unix > Cloudy > Services > Network (its Docs and Containers pages): the WireGuard mesh and its WSS relay. The Network service keeps its link to the Network tab (svc_network.link) as a page of its own.",
+      "_doc": "#2047 the containers of Projects > Unix > Cloudy > Services > Network (its Docs and Containers pages): the WireGuard mesh and its WSS relay. The Network service keeps its link to the Network tab (svc_network.link) as a page of its own. The svc_* views are the Services of Projects > Unix > Cloudy (the former Services tab): a service's Containers > Table is the Containers Table over exactly these rows, as the Services page was.",
       "names": [
         "wireguard-mesh",
         "wireguard-mesh-ws-tunnel"

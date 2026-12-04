@@ -126,6 +126,7 @@ class AnalyticsTest {
         assertTrue((Analytics.toolText("""{"error":"Unauthorized","status":401}""", "mesh") as Analytics.Answer.Fail).why.contains("401"))
         assertTrue((Analytics.toolText("""{"result":"error","message":"token_auth is not valid"}""", "mesh") as Analytics.Answer.Fail).why.contains("refused"))
         assertTrue(Analytics.toolText("<html>", "mesh") is Analytics.Answer.Fail)
+        assertTrue("a bare word is not an answer", Analytics.toolText("Unauthorized", "public") is Analytics.Answer.Fail)
         assertTrue(Analytics.toolText("""[{"idsite":"1","name":"web"}]""", "public") is Analytics.Answer.Ok)
     }
 
@@ -139,7 +140,8 @@ class AnalyticsTest {
         assertEquals(3L, Analytics.active(j("""{"x":3}""")))
         assertEquals(3L, Analytics.active(j("""{"visitors":3}""")))
         val vs = listOf(j("""{"lastActionTimestamp":1000}""").jsonObject, j("""{"lastActionTimestamp":100}""").jsonObject)
-        assertEquals(1, Analytics.realtime(vs, 1100, 30).size)
+        assertEquals(1, Analytics.realtime(vs, 2000, 30).size)
+        assertEquals("mutation: a wider window takes both", 2, Analytics.realtime(vs, 2000, 60).size)
     }
 
     @Test

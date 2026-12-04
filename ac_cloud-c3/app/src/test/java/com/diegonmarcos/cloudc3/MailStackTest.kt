@@ -32,7 +32,7 @@ class MailStackTest {
         assertTrue(decl.tables.size >= 14)
         listOf("mail_tables", "mail_topology_inbound", "mail_topology_outbound").forEach { assertTrue(it, File(dir, "build.json").readText().contains("\"$it\"")) }
         // #1955 B the Mail subpage merged into Tables: no page object, only the alias
-        assertTrue(File(dir, "build.json").readText().contains("\"mail_map\": \"ops/mail_tables\""))
+        assertTrue(File(dir, "build.json").readText().contains("\"mail_map\": \"projects/mail_tables\"")  // #2047 Mail-Topo moved to Projects)
         assertTrue(!File(dir, "build.json").readText().contains("\"id\": \"mail_map\""))
     }
 
