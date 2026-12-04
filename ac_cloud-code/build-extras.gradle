@@ -34,7 +34,7 @@ configurations {
 // #830 the build commit, baked into versionName "(sha-xxxxxxxx)" + BuildConfig.GIT_SHORT_SHA so
 // Store Details (libs/appstore BuiltFrom) and About can name the installed build. Same
 // derivation as the rest of the fleet (#826): GITHUB_SHA first, `git rev-parse` locally, 8 hex.
-// versionCode is untouched.
+// versionCode follows the fleet rule (#2049, below).
 def shortSha = (System.getenv('GITHUB_SHA')
                 ?: providers.exec {
                        commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
@@ -43,12 +43,18 @@ def shortSha = (System.getenv('GITHUB_SHA')
                 .take(8)
 
 def cloudBuildJson = new groovy.json.JsonSlurper().parse(new File(rootProject.projectDir, '../../build.json'))
+// #2049 THE fleet version rule (1_cicd/src/data/version-floor.json::rule): versionCode = base + the source commit's minute
+// since 2026-01-01, versionName = "<MAJOR.MINOR of build.json::android.version_name>.<minute> (sha-...)". The rule's script
+// finds this app's build.json above the Cordova project (platforms/android/app) and sets fleetVersionCode / fleetVersionName.
+// The hand-bumped build.json::android.version_code (9 at the switch) is no longer what ships: every rebuild of a new commit
+// gets a higher code without a bump, and the fleet's first rule code (3,000,000 + minute) is above every code published before.
+apply from: new File(rootProject.projectDir, '../../../1_cicd/src/gradle/fleet-version.gradle')
 androidComponents {
     onVariants(selector().all()) { variant ->
         variant.applicationId.set(cloudBuildJson.android.application_id as String)
         variant.outputs.each { output ->
-            output.versionCode.set(cloudBuildJson.android.version_code as Integer)
-            output.versionName.set("${cloudBuildJson.android.version_name} (sha-${shortSha})")
+            output.versionCode.set(fleetVersionCode as Integer)
+            output.versionName.set("${fleetVersionName} (sha-${shortSha})")
         }
     }
 }

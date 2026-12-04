@@ -87,6 +87,33 @@ ok(run(okapk).returncode == 0, "CLI: an APK on the rule passes (no release yet: 
 ok(run(badapk).returncode == 1, "CLI: M10 an off-rule APK fails the ship")
 env["GH_STUB_ERR"] = "HTTP 502"
 o = run(okapk); ok(o.returncode == 0 and "::warning::" in o.stdout, "CLI: an unreadable release warns and still checks the rule")
+# rule.pending only shrinks, and an app that left it builds with the rule: Cloud Code (Cordova) applies fleet-version.gradle in
+# build-extras.gradle and no longer ships the hand-bumped build.json::android.version_code (Ship Cloud Code 47298262015:
+# "versionCode 9 is not greater than the published 9", the goes-up-only hold on a rebuild without a bump).
+import re
+root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(data))))
+WAS_PENDING = {"ac_cloud-office", "ac_cloud-code", "ac_cloud-termux", "ac_cloud-nix-on-droid", "ab_cloud-libs-shared/lib-apks", "a_solutions/ae-tool_termux-boot"}
+def pending_ok(c):
+    return set(c["rule"]["pending"]) <= WAS_PENDING
+def code_on_rule(c, extras):
+    return ("ac_cloud-code" not in c["rule"]["pending"]
+            and re.search(r"apply from: new File\(rootProject\.projectDir, '\.\./\.\./\.\./1_cicd/src/gradle/fleet-version\.gradle'\)", extras) is not None
+            and "output.versionCode.set(fleetVersionCode as Integer)" in extras
+            and 'output.versionName.set("${fleetVersionName} (sha-${shortSha})")' in extras
+            and "android.version_code as Integer" not in extras)
+extras = open(os.path.join(root, "ac_cloud-code/build-extras.gradle")).read()
+ok(pending_ok(cfg), "F1 rule.pending only shrinks (no app joins it)")
+ok(code_on_rule(cfg, extras), "F2 Cloud Code builds with the fleet rule and is not pending")
+c2 = json.loads(json.dumps(cfg)); c2["rule"]["pending"]["ac_cloud-new"] = "x"
+ok(not pending_ok(c2), "F1 mutation goes red: an app added to rule.pending")
+c2 = json.loads(json.dumps(cfg)); c2["rule"]["pending"]["ac_cloud-code"] = "x"
+ok(not code_on_rule(c2, extras), "F2 mutation goes red: Cloud Code back in rule.pending")
+ok(not code_on_rule(cfg, extras.replace("output.versionCode.set(fleetVersionCode as Integer)", "output.versionCode.set(cloudBuildJson.android.version_code as Integer)")),
+   "F2 mutation goes red: Cloud Code ships the hand-bumped version_code again")
+ok(not code_on_rule(cfg, extras.replace("apply from: new File(rootProject.projectDir, '../../../1_cicd/src/gradle/fleet-version.gradle')", "")),
+   "F2 mutation goes red: the rule script is not applied")
+ok(not code_on_rule(cfg, extras.replace('output.versionName.set("${fleetVersionName} (sha-${shortSha})")', 'output.versionName.set("${cloudBuildJson.android.version_name} (sha-${shortSha})")')),
+   "F2 mutation goes red: the versionName is the static declared one")
 print()
 print("== RESULT(#2049 fleet version guard): %s ==" % ("held" if fails == 0 else "%d check(s) failed" % fails))
 sys.exit(1 if fails else 0)
