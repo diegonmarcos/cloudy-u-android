@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.net.HttpURLConnection
+import com.diegonmarcos.superapp.core.BackgroundNet
 import java.net.URL
 import java.time.Instant
 import java.time.ZoneId
@@ -147,8 +148,14 @@ class WeatherBadgeService : Service() {
         val forecast: WeatherModel.Forecast,
     )
 
+    /**
+     * #2039 (audit #2029 B13) the fetch is BackgroundNet job [JOB_WEATHER_BADGE] (build.json::background_network.jobs: KB per fetch,
+     * at most one per 4 h window, metered allowed): refused with no network before any connection, and its bytes are counted in the
+     * ledger (Configs > Cache & Data > Data use).
+     */
     private fun fetchToday(loc: WeatherLocation.Fix): WeatherToday? {
-        val conn = (URL(WeatherModel.apiUrl(loc.lat, loc.lon)).openConnection() as HttpURLConnection).apply {
+        val http = BackgroundNet.http(this, URL(WeatherModel.apiUrl(loc.lat, loc.lon)), JOB_WEATHER_BADGE, userInitiated = false)
+        val conn = http.connection.apply {
             requestMethod = "GET"
             connectTimeout = 5_000
             readTimeout = 5_000
@@ -160,9 +167,9 @@ class WeatherBadgeService : Service() {
                 store.saveError(WeatherFixStore.FetchError("HTTP ${conn.responseCode} from api.met.no", System.currentTimeMillis()))
                 return null
             }
-            conn.inputStream.bufferedReader().use { it.readText() }
+            http.input().bufferedReader().use { it.readText() }
         } finally {
-            conn.disconnect()
+            http.close()
         }
         val f = WeatherModel.parse(body, Instant.now(), ZoneId.systemDefault()) ?: run {
             store.saveError(WeatherFixStore.FetchError("api.met.no answered a body that does not parse as locationforecast", System.currentTimeMillis()))
@@ -227,6 +234,8 @@ class WeatherBadgeService : Service() {
         // 7714 is Markets'. Sharing it meant each badge's post REPLACED the
         // other one in the shade (#535).
         const val NOTIF_ID = 7715
+        /** #2039 the BackgroundNet job of the forecast fetch (build.json::background_network.jobs). */
+        const val JOB_WEATHER_BADGE = "weather-badge"
         /** #1690 starts the fleet install of Cloud Nav (the card's button when it is not installed). */
         const val ACTION_INSTALL_NAV = "com.diegonmarcos.superapp.weather.INSTALL_NAV"
         private const val CHANNEL_ID = "weather_today"

@@ -13861,6 +13861,9 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {"id": "weather-badge", "metered": "allowed", "why": "The weather notification badge (WeatherBadgeService, #2029 B13): one api.met.no forecast of a few KB per refresh window (4 h by default, the badge's refresh_minutes), only while the badge is on; any network, as before; refused with no network before any connection."}
+    ],
     "stores": [
       {
         "id": "data-usage-history",

@@ -13,7 +13,6 @@
   "g2_exempt": {
     "_doc": "path -> reason. Each site keeps its own declared network rule until its migration lands; G5 fails an exemption whose site no longer needs it.",
     "ab_cloud-libs-shared/libs/web-core/src/main/java/com/diegonmarcos/cloudlib/web/SiteMirrorAndroid.kt": "#2039 STEP 2 Cloud Browser: PinRecorder stores a pinned copy only off mobile data (0f0a6e82d) and the full-site crawl runs only charging on unmetered Wi-Fi (MirrorGate); moves to BackgroundNet with Cloud Browser's job declarations.",
-    "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/notificationcenter/WeatherBadgeService.kt": "#2029 B13 SuperApp notification badges: KB probes on a tick while the screen is on; moves to BackgroundNet as a declared allowed job.",
     "ac_cloud-chat/libraries/@mattermost/rnshare/android/src/main/java/com/mattermost/rnshare/ShareWorker.kt": "#2029 B14 upstream (Mattermost) share worker: uploads what the user shares, user-initiated, not a background schedule."
   }
 }
