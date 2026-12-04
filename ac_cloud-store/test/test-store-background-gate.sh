@@ -8,7 +8,7 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 python3 -I - "$ROOT" <<'PY'
-import os, re, sys
+import json, os, re, sys
 R = sys.argv[1]
 fails = 0
 def code(p):
@@ -24,8 +24,12 @@ L = "ab_cloud-libs-shared/libs/"
 up = code(L + "updater/src/main/java/com/diegonmarcos/superapp/updater/Updater.kt")
 cw = code(L + "appstore/src/main/java/com/diegonmarcos/superapp/appstore/ConstellationWorker.kt")
 bg = code(L + "updater/src/main/java/com/diegonmarcos/superapp/updater/BackgroundGate.kt")
-ok("NetworkType.UNMETERED" in bg and "AUTO_UPDATE_UNMETERED" in bg, "S1 BackgroundGate.network is UNMETERED for the Store", "S1 BackgroundGate lost the UNMETERED constraint")
-ok("setRequiredNetworkType(BackgroundGate.network(context))" in up and "setRequiredNetworkType(BackgroundGate.network(context))" in cw, "S1 the self-update and the fleet check take their network type from BackgroundGate", "S1 a periodic request has its own network type")
+# #2039 BackgroundGate is a thin caller of libs:core BackgroundNet: the Store's package still forces UNMETERED, and its declaration says so too
+ok('"UNMETERED"' in bg and "AUTO_UPDATE_UNMETERED" in bg and "BackgroundNet.workNetworkType(jobId)" in bg, "S1 BackgroundGate.network is UNMETERED for the Store", "S1 BackgroundGate lost the UNMETERED constraint")
+sj = json.load(open(os.path.join(R, "ac_cloud-store/build.json")))
+sjobs = {j.get("id"): j.get("metered") for j in (sj.get("background_network") or {}).get("jobs", [])}
+ok(sjobs.get("self-update") == "never" and sjobs.get("constellation") == "never", "S1 the Store declares self-update and constellation never on metered (BackgroundNet)", "S1 the Store's BackgroundNet declaration lets a background pass use mobile data")
+ok("setRequiredNetworkType(BackgroundGate.network(context))" in up and "setRequiredNetworkType(BackgroundGate.network(context, BackgroundGate.JOB_CONSTELLATION))" in cw, "S1 the self-update and the fleet check take their network type from BackgroundGate", "S1 a periodic request has its own network type")
 ok("NetworkType.CONNECTED" not in up.split("fun start")[1].split("fun cancel(")[0] and "NetworkType.CONNECTED" not in cw.split("private fun constraints")[1].split("fun cancelAll")[0], "S1 no hard-coded CONNECTED in the periodic and delayed constraints", "S1 a periodic constraint is CONNECTED again")
 ok(cw.count("constraints(context)") >= 3 and "setInitialDelay(30, TimeUnit.SECONDS)" in cw, "S1 periodic, kick and the 30 s one-shot all use the gated constraints", "S1 a ConstellationWorker request lost the gated constraints")
 ok("AUTO_UPDATE_ENABLED || !AutoUpdatePrefs.enabled(context)" in up.replace("!BuildConfig.", "").replace("!AuConfig.", "") or ("!AutoUpdatePrefs.enabled(context)" in up and "cancel(context)" in up), "S1 auto-update off cancels the self-update", "S1 auto-update off no longer cancels the self-update")
