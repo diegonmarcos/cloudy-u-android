@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.diegonmarcos.superapp.core.BackgroundNet
 
 /**
  * The Fsync and Mounts pages' one reading of REAL state: the phone's rclone remotes (rclone itself answers), the FUSE
@@ -198,13 +199,19 @@ class StorageCoordinator(private val ctx: Context, private val scope: CoroutineS
     data class Serving(val port: Int, val handle: RcloneRunner.Handle, val lines: List<String> = emptyList())
     val serving = MutableStateFlow<Map<String, Serving>>(emptyMap())
 
+    /** #2039 the BackgroundNet job of a mount's read-ahead and read-cache fill (build.json::background_network.jobs, never on metered). */
+    companion object { const val JOB_MOUNT_READ_AHEAD = "mount-read-ahead" }
+
+    /** #2039 true when the active network is metered (or unknown): the mount or serve starts with no read-ahead and no read-cache fill. */
+    private fun meteredNoFill(): Boolean = !BackgroundNet.admit(ctx, JOB_MOUNT_READ_AHEAD, userInitiated = false).allowed
+
     fun serve(name: String, cacheMode: String = FuseWire.DEFAULT_CACHE_MODE) {
         if (serving.value.containsKey(name) || !RcloneProviders.validName(name)) return
         val taken = serving.value.values.map { it.port }.toSet()
         val port = generateSequence(FuseWire.servePort(name)) { it + 1 }.first { it !in taken }
         val handle = ops.serve("$name:", port, cacheMode,
             onLine = { l -> serving.update { m -> m[name]?.let { s -> m + (name to s.copy(lines = (s.lines + l).takeLast(40))) } ?: m } },
-            onExit = { serving.update { it - name } })
+            onExit = { serving.update { it - name } }, metered = meteredNoFill())
         serving.update { it + (name to Serving(port, handle)) }
     }
 
@@ -298,7 +305,7 @@ class StorageCoordinator(private val ctx: Context, private val scope: CoroutineS
         runFuse(spec, "mounting…") {
             val (withKey, why) = stage(spec)
             if (why != null) why else {
-                val r = guest(FuseWire.mountScript(spec, withKey = withKey), timeoutMs = 90_000)
+                val r = guest(FuseWire.mountScript(spec, withKey = withKey, metered = meteredNoFill()), timeoutMs = 90_000)
                 val last = r.out.lines().lastOrNull { it.isNotBlank() }.orEmpty()
                 if (r.ok && (last == "started" || last == "already-mounted")) null
                 else (r.err.ifBlank { r.out }.ifBlank { "mount failed (exit ${r.exit})" } + guest(FuseWire.logTail(spec), timeoutMs = 15_000).out.takeLast(300)).trim().take(400)
@@ -320,7 +327,7 @@ class StorageCoordinator(private val ctx: Context, private val scope: CoroutineS
         runFuse(spec, "starting…") {
             val (_, why) = stage(spec)
             if (why != null) why else {
-                val r = guest(FuseWire.serveScript(spec.id, spec.source, FuseWire.servePort(spec.id), spec.cacheMode), timeoutMs = 60_000)
+                val r = guest(FuseWire.serveScript(spec.id, spec.source, FuseWire.servePort(spec.id), spec.cacheMode, metered = meteredNoFill()), timeoutMs = 60_000)
                 if (r.ok) null else (r.out.ifBlank { r.err }).trim().take(300)
             }
         }

@@ -66,6 +66,6 @@ class RcloneConfigOps(private val runner: RcloneRunner) {
     }
 
     /** `rclone serve webdav name:path` on loopback, until the handle is cancelled; [onLine] gets rclone's own lines. */
-    fun serve(source: String, port: Int, cacheMode: String, onLine: (String) -> Unit, onExit: (Int) -> Unit): RcloneRunner.Handle =
-        runner.stream(listOf("serve", "webdav", source, "--addr", "127.0.0.1:$port", "--vfs-cache-mode", cacheMode), onLine, onExit)
+    fun serve(source: String, port: Int, cacheMode: String, onLine: (String) -> Unit, onExit: (Int) -> Unit, metered: Boolean = false): RcloneRunner.Handle =
+        runner.stream(listOf("serve", "webdav", source, "--addr", "127.0.0.1:$port") + FuseWire.vfsFlags(cacheMode, metered), onLine, onExit)   // #2039
 }

@@ -20,6 +20,16 @@ object FuseWire {
     val CACHE_MODES = listOf("off", "minimal", "writes", "full")
     const val DEFAULT_CACHE_MODE = "writes"
 
+    /**
+     * #2039 the vfs flags of a mount or serve. Unmetered: the declared cache mode, rclone's defaults otherwise (as before).
+     * [metered] (StorageCoordinator asks BackgroundNet job mount-read-ahead, never on metered): no read-ahead and no read buffer
+     * (`--vfs-read-ahead 0 --buffer-size 0`), and a `full` cache that would fill itself with every file read is lowered to
+     * `writes` (only what the user writes is cached). Only bytes an app actually reads move then.
+     */
+    fun vfsFlags(cacheMode: String, metered: Boolean): List<String> =
+        if (!metered) listOf("--vfs-cache-mode", cacheMode)
+        else listOf("--vfs-cache-mode", if (cacheMode == "full") "writes" else cacheMode, "--vfs-read-ahead", "0", "--buffer-size", "0")
+
     enum class Kind(val label: String) { RCLONE("rclone mount"), SSHFS("sshfs") }
 
     /** One mount the user asked for. [source] is `remote:path` for rclone, `user@host:/path` for sshfs. */
@@ -115,13 +125,13 @@ object FuseWire {
     fun confStage(id: String): String = "mkdir -p $STATE_DIR && chmod 700 $STATE_DIR && umask 177 && cat > ${conf(id)}"
 
     /** The mount, started as a daemon in the guest. Prints `started` or the failure; the log is kept for [logTail]. */
-    fun mountScript(s: Spec, mountpointInGuest: String = s.mountpoint, withKey: Boolean = false): String {
+    fun mountScript(s: Spec, mountpointInGuest: String = s.mountpoint, withKey: Boolean = false, metered: Boolean = false): String {
         refusal(s)?.let { throw IllegalArgumentException(it) }
         val mp = q(mountpointInGuest)
         val ro = if (s.readOnly) " --read-only" else ""
         val start = when (s.kind) {
             Kind.RCLONE ->
-                "rclone mount ${q(s.source)} $mp --config ${conf(s.id)} --vfs-cache-mode ${s.cacheMode}$ro --daemon --log-file ${log(s.id)} --log-level NOTICE"
+                "rclone mount ${q(s.source)} $mp --config ${conf(s.id)} ${vfsFlags(s.cacheMode, metered).joinToString(" ")}$ro --daemon --log-file ${log(s.id)} --log-level NOTICE"
             Kind.SSHFS ->
                 "sshfs ${q(s.source)} $mp -o reconnect,ServerAliveInterval=15,StrictHostKeyChecking=accept-new${if (s.readOnly) ",ro" else ""}${if (withKey) ",IdentitiesOnly=yes,IdentityFile=${key(s.id)}" else ""}"
         }
@@ -155,10 +165,10 @@ object FuseWire {
      * The fallback when FUSE is not usable: rclone serves the remote as WebDAV on loopback inside the guest. It is not a
      * mount (no path in the filesystem), it is a way to reach the remote from apps that speak WebDAV. Cache mode applies.
      */
-    fun serveScript(id: String, source: String, port: Int, cacheMode: String): String {
+    fun serveScript(id: String, source: String, port: Int, cacheMode: String, metered: Boolean = false): String {
         require(validId(id) && RCLONE_SOURCE.matches(source) && port in 1024..65535 && cacheMode in CACHE_MODES) { "refused serve of $id" }
         return "set -e; mkdir -p $STATE_DIR; chmod 700 $STATE_DIR; if [ -f ${pid(id)} ] && kill -0 \$(cat ${pid(id)}) 2>/dev/null; then echo already-serving; exit 0; fi; " +
-            "nohup rclone serve webdav ${q(source)} --addr 127.0.0.1:$port --config ${conf(id)} --vfs-cache-mode $cacheMode --log-file ${log(id)} --log-level NOTICE >/dev/null 2>&1 & echo \$! > ${pid(id)}; sleep 1; " +
+            "nohup rclone serve webdav ${q(source)} --addr 127.0.0.1:$port --config ${conf(id)} ${vfsFlags(cacheMode, metered).joinToString(" ")} --log-file ${log(id)} --log-level NOTICE >/dev/null 2>&1 & echo \$! > ${pid(id)}; sleep 1; " +
             "if kill -0 \$(cat ${pid(id)}) 2>/dev/null; then echo serving; else echo failed; tail -n 5 ${log(id)} 2>/dev/null; exit 1; fi"
     }
 
