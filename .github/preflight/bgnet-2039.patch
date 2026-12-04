@@ -1,34 +1,55 @@
-diff --git a/1_cicd/src/data/bgnet-guard.json b/1_cicd/src/data/bgnet-guard.json
+diff --git a/1_cicd/dist/cicd/bgnet-guard.yml b/1_cicd/dist/cicd/bgnet-guard.yml
 new file mode 100644
-index 000000000..8742839f5
+index 000000000..0d7ec85e3
 --- /dev/null
-+++ b/1_cicd/src/data/bgnet-guard.json
-@@ -0,0 +1,6 @@
-+{
-+  "_doc": "#2029 C / #2039 THE policy of cloud-android-bgnet-guard.py: every background network job goes through libs:core BackgroundNet (declared in the app's build.json::background_network.jobs[] or, for the shared libs, ab_cloud-libs-shared/libs/core/bgnet-jobs.json). mode: report (findings are warnings, the run stays green while the apps migrate) or fail. g1_exempt / g2_exempt: path -> reason, for a site that must keep its own rule; a stale exemption is a finding (G5). Tester: 1_cicd/src/scripts/test/bgnet-guard.test.sh.",
-+  "mode": "report",
-+  "g1_exempt": {},
-+  "g2_exempt": {}
-+}
-diff --git a/1_cicd/src/data/lib-classes.json b/1_cicd/src/data/lib-classes.json
-index 022e0f291..d02652cf7 100644
---- a/1_cicd/src/data/lib-classes.json
-+++ b/1_cicd/src/data/lib-classes.json
-@@ -54,7 +54,7 @@
-     "calc":                    { "class": "engine",   "why": "#767 Cloud-Lib-Calc: libqalculate as a pinned libqalc.so behind CalcBackendService; cloud-calc binds it." },
-     "chat":                    { "class": "gui",      "why": "SuperApp chat screens." },
-     "contacts":                { "class": "pinned",   "why": "DeviceContacts reads the CALLER's READ_CONTACTS; runtime permissions are per package, so the engine process would read nothing (libs-backend-split)." },
--    "core":                    { "class": "mesh",     "why": "CONSTELLATION_DATA and (#777) FleetAlerts, the fleet alerts client every app raises through. +50 lines for it: the alert API has to be in-process in every app, which is what mesh means. #783 +400 for FleetConfig + its provider, the fleet configuration contract: it reads and writes the app's OWN SharedPreferences, which no other process can open, so it is in-process in every app by necessity — the same reason as the alerts client. #796 2000 -> 1400: ProfileSyncClient (SuperApp only), ConfigSyncClient (libs:auth) and HealthStore (libs:health) left for their one consumer each -- five of the twenty core edits in the 60 days to 2026-10-03 were to those three files, each rebuilding all 32 apps. #825 1400 -> 1260: the engine wire (DataBackendClient/Service + IDataBackend) left for libs:databackend, compiled only by the engines and the six apps that bind one. 1260 -> 1190: the SuperApp pager markers (Collapsible, SuppressHorizontalSwipe, SuppressVerticalSwipe) left for the SuperApp, their one reader. 1190 -> 1080: the fleet-config manifest parsing, store classes and migration policy (FleetConfig.Manifest/exportApp/importApp) left for libs:fleetconfig-model, run for every app by the Cloud-Lib-Fleetconfig engine over IFleetConfigEngine; core keeps the provider (its own SharedPreferences read/write), the client constants and the tiny versioned engine client (FleetConfigEngine, CONTRACT_VERSION handshake).. #855 (architect, option b) 1080 -> 1100 = actual 1067 + ~3%, a ceiling, not a target: what remains is in-process by necessity. Telemetry + LogUpload: the crash handler CoreInitProvider installs in every app must run in the crashing process and get the report off it. FleetAlerts and NotificationStore: the in-app clients every app raises alerts and notifications through. FleetConfig + FleetConfigProvider + FleetConfigEngine: the app's own SharedPreferences read/write and the versioned engine client (the policy is already in Cloud-Lib-Fleetconfig). Moving more out would cost a one-app push per consumer to declare a new module, for ~15% fewer lines (rejected); a telemetry engine would lose the in-process view (rejected). 1100 -> 1195 = actual 1161 + ~3%, a ceiling: SilentChannels (+63 lines), the one place a fleet notification channel is created silent for Cloud Store (new _silent_v2 ids, no sound/vibration/light, importance <= LOW) and its old channels deleted. A channel belongs to the package that creates it, so the rule runs in-process in the posting app; FleetAlerts (here) is one of its five posters, so it cannot live in libs:updater or libs:shizuku-adb-debug-tools, which depend on core. 1195 -> 1245 = actual 1208 + ~3%, a ceiling: StoreNotifyPrefs + StoreNotifyGate (Cloud Store > Configs > Notifications, the owner's per-kind/per-channel switches over the same silent Store channels). The posters that ask StoreNotifyPrefs.allows are in-process in every posting app (SilentChannels/FleetAlerts/NotificationStore are already here for the same reason: a notification belongs to the package that posts it, and the switch is stored in that package's own SharedPreferences, store_notify), and the pure matrix is held by StoreNotifyPrefsTest. Moving it to libs:appstore was rejected: libs:updater, a poster, does not compile libs:appstore, so it would have to start, for ~50 lines #1093 1245 -> 1255 = +6 lines: Telemetry sends its POST through FleetHttpSeam (libs:fleetconfig-model) first, so an app running the fleet endpoints routes it mesh first; libs:core cannot link the transport itself. #1093 1255 -> 1372 = actual 1332 + ~3%, a ceiling: the crash handler's delivery path (TelemetryRoute: the per-app /apk/<app>/logs route with the mesh origin first, TelemetryQueue: the offline queue a crash waits in until the next start, deviceMeta, and the two-leg send) +77 lines. It runs in the CRASHING process by necessity, the same reason as Telemetry itself (#855): a crash that cannot leave must be written to the app's own files dir before the process dies, so it cannot live in an engine. The moves were tried and rejected: libs:fleetconfig-model is a contract lib at 996 of its 1000-line ceiling (+98 lines would turn it red), and a new module for ~100 lines costs a one-app push per consumer (the #855 argument). 1372 -> 1500 = actual 1462 + ~2.5%, a ceiling: DataSyncBudget (the one gate for holding a dataSync foreground service, 92 lines) is in-process in every app by necessity, as the foreground service and its 6h/24h budget belong to the holding package (the updater, appstore and gallery workers all call mayHold in their own process); the rest of the growth is the same alert/notification/telemetry clients already argued above. Moving the gate out was rejected: libs:updater and libs:appstore both depend on core, and a new module for ~100 lines costs a one-app push per consumer (the #855 argument).", "budget_lines": 1500 },
-+    "core":                    { "class": "mesh",     "why": "CONSTELLATION_DATA and (#777) FleetAlerts, the fleet alerts client every app raises through. +50 lines for it: the alert API has to be in-process in every app, which is what mesh means. #783 +400 for FleetConfig + its provider, the fleet configuration contract: it reads and writes the app's OWN SharedPreferences, which no other process can open, so it is in-process in every app by necessity — the same reason as the alerts client. #796 2000 -> 1400: ProfileSyncClient (SuperApp only), ConfigSyncClient (libs:auth) and HealthStore (libs:health) left for their one consumer each -- five of the twenty core edits in the 60 days to 2026-10-03 were to those three files, each rebuilding all 32 apps. #825 1400 -> 1260: the engine wire (DataBackendClient/Service + IDataBackend) left for libs:databackend, compiled only by the engines and the six apps that bind one. 1260 -> 1190: the SuperApp pager markers (Collapsible, SuppressHorizontalSwipe, SuppressVerticalSwipe) left for the SuperApp, their one reader. 1190 -> 1080: the fleet-config manifest parsing, store classes and migration policy (FleetConfig.Manifest/exportApp/importApp) left for libs:fleetconfig-model, run for every app by the Cloud-Lib-Fleetconfig engine over IFleetConfigEngine; core keeps the provider (its own SharedPreferences read/write), the client constants and the tiny versioned engine client (FleetConfigEngine, CONTRACT_VERSION handshake).. #855 (architect, option b) 1080 -> 1100 = actual 1067 + ~3%, a ceiling, not a target: what remains is in-process by necessity. Telemetry + LogUpload: the crash handler CoreInitProvider installs in every app must run in the crashing process and get the report off it. FleetAlerts and NotificationStore: the in-app clients every app raises alerts and notifications through. FleetConfig + FleetConfigProvider + FleetConfigEngine: the app's own SharedPreferences read/write and the versioned engine client (the policy is already in Cloud-Lib-Fleetconfig). Moving more out would cost a one-app push per consumer to declare a new module, for ~15% fewer lines (rejected); a telemetry engine would lose the in-process view (rejected). 1100 -> 1195 = actual 1161 + ~3%, a ceiling: SilentChannels (+63 lines), the one place a fleet notification channel is created silent for Cloud Store (new _silent_v2 ids, no sound/vibration/light, importance <= LOW) and its old channels deleted. A channel belongs to the package that creates it, so the rule runs in-process in the posting app; FleetAlerts (here) is one of its five posters, so it cannot live in libs:updater or libs:shizuku-adb-debug-tools, which depend on core. 1195 -> 1245 = actual 1208 + ~3%, a ceiling: StoreNotifyPrefs + StoreNotifyGate (Cloud Store > Configs > Notifications, the owner's per-kind/per-channel switches over the same silent Store channels). The posters that ask StoreNotifyPrefs.allows are in-process in every posting app (SilentChannels/FleetAlerts/NotificationStore are already here for the same reason: a notification belongs to the package that posts it, and the switch is stored in that package's own SharedPreferences, store_notify), and the pure matrix is held by StoreNotifyPrefsTest. Moving it to libs:appstore was rejected: libs:updater, a poster, does not compile libs:appstore, so it would have to start, for ~50 lines #1093 1245 -> 1255 = +6 lines: Telemetry sends its POST through FleetHttpSeam (libs:fleetconfig-model) first, so an app running the fleet endpoints routes it mesh first; libs:core cannot link the transport itself. #1093 1255 -> 1372 = actual 1332 + ~3%, a ceiling: the crash handler's delivery path (TelemetryRoute: the per-app /apk/<app>/logs route with the mesh origin first, TelemetryQueue: the offline queue a crash waits in until the next start, deviceMeta, and the two-leg send) +77 lines. It runs in the CRASHING process by necessity, the same reason as Telemetry itself (#855): a crash that cannot leave must be written to the app's own files dir before the process dies, so it cannot live in an engine. The moves were tried and rejected: libs:fleetconfig-model is a contract lib at 996 of its 1000-line ceiling (+98 lines would turn it red), and a new module for ~100 lines costs a one-app push per consumer (the #855 argument). 1372 -> 1500 = actual 1462 + ~2.5%, a ceiling: DataSyncBudget (the one gate for holding a dataSync foreground service, 92 lines) is in-process in every app by necessity, as the foreground service and its 6h/24h budget belong to the holding package (the updater, appstore and gallery workers all call mayHold in their own process); the rest of the growth is the same alert/notification/telemetry clients already argued above. Moving the gate out was rejected: libs:updater and libs:appstore both depend on core, and a new module for ~100 lines costs a one-app push per consumer (the #855 argument). #2039 1500 -> 1980 = actual 1922 + ~3%, a ceiling: BackgroundNet + BackgroundNetLedger (#2029 C, the owner-approved fleet gate for background bytes, ~460 lines) are in-process by necessity: a job's bytes, its ACTIVE network (ConnectivityManager of the calling app), the WorkManager / JobScheduler constraint and the ledger in the app's own files dir all belong to the package that runs the job, and the gate has to answer before each buffer moves, so an IPC round trip per read is not an option. libs:updater, libs:appstore and libs:fleet-data-provider call it and depend on core already (fleet-data-provider gains the edge); a new module costs a one-app push per consumer (the #855 argument).", "budget_lines": 1980 },
-     "crash":                   { "class": "mesh",     "why": "#1122 the crash-safe default of every fleet app, split out of libs:core, which is AT its 1372-line budget (the budget was not raised: CrashReports left, 1531 -> 1335). Linked by libs:core (`api`) and installed from CoreInitProvider, so every app gets it with no code of its own: CrashReports (the persist-first report in files/crashes, the POST to the phone's local C3 WebServer, retry of unsunk reports, the uncaught-exception handler) and the generic crash screen (CrashActivity in its own :crash process: stack trace, Copy, Share, Retry in safe mode; Compose, with a share-sheet fallback for the apps whose build has no compose compiler). In-process by necessity, the same reason as Telemetry (#855): the handler must run in the CRASHING process and write the report to the app's own files dir before the process dies, and the screen must be in the app's own package (a crash screen of another app could not read files/crashes). It depends on nothing else in this repo, so the core -> crash edge has no cycle. 321 lines = what src/main holds (the Compose screen and its plain fallback are both counted, though one builds) + ~3%, a ceiling: 330. #1106 330 -> 460 = actual 428 + ~7%, a ceiling: SafeEncryptedPrefs (107 lines), the one place the fleet opens an EncryptedSharedPreferences file and the crash-safe default of the secret stores: a Keystore master key that does not match the surviving prefs file (shared-uid migration, restored backup) threw AEADBadTagException from Compose on the main thread (Drive #1106), so the open never throws, resets the file and key alias, and says so. It lives here because libs:core is at its budget and every app already links libs:crash (core api), so no module is added and no app build.json changes.", "budget_lines": 460 },
-     "cropper":                 { "class": "gui",      "why": "Upstream image-cropper UI, gallery only." },
-     "datamanager":             { "class": "pinned",   "why": "PACKAGE_USAGE_STATS is special access granted per package in Settings; an engine would need a second grant (libs-backend-split)." },
-diff --git a/1_cicd/src/scripts/cloud-android-bgnet-guard.py b/1_cicd/src/scripts/cloud-android-bgnet-guard.py
++++ b/1_cicd/dist/cicd/bgnet-guard.yml
+@@ -0,0 +1,39 @@
++name: "bgnet guard — every background network job goes through libs:core BackgroundNet"
++
++# WHY (#2029 C / #2039). Cloud Me moved 11 GB and Cloud Store 25 GB over mobile data in the background: each job carried its own
++# network rule or none. libs:core BackgroundNet is the one gate (declared jobs, metered rule, budgets, bytes ledger). This guard
++# holds the line: no WorkManager or JobScheduler network constraint outside BackgroundNet (G1), no worker / service / receiver that
++# opens a connection without it (G2), every job id declared and used (G3), no refetchable store under the cache and no whole-store
++# version wipe (G4), no stale exemption (G5). Policy and mode (report while apps migrate, then fail): 1_cicd/src/data/bgnet-guard.json.
++#
++# Its own workflow and every push: the commit it has to catch can touch any app's or lib's worker, service or build.json.
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
++concurrency:
++  group: bgnet-guard-${{ github.ref }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
++# ── end MANAGED-GUARD-CONCURRENCY ──
++
++jobs:
++  bgnet:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++
++      - name: The guard still fails on each way a job can bypass BackgroundNet
++        run: bash 1_cicd/src/scripts/test/bgnet-guard.test.sh
++
++      - name: The ledger's writer (libs:core) and reader (libs:ui-nav-bars) agree on the format
++        run: bash 1_cicd/src/scripts/test/test-bgnet-ledger-format.sh
++
++      - name: Every background network job in the fleet goes through BackgroundNet
++        run: python3 1_cicd/src/scripts/cloud-android-bgnet-guard.py .
+diff --git a/1_cicd/dist/scripts/cloud-android-bgnet-guard.py b/1_cicd/dist/scripts/cloud-android-bgnet-guard.py
 new file mode 100644
-index 000000000..8e96c0a55
+index 000000000..33f7e7419
 --- /dev/null
-+++ b/1_cicd/src/scripts/cloud-android-bgnet-guard.py
-@@ -0,0 +1,202 @@
++++ b/1_cicd/dist/scripts/cloud-android-bgnet-guard.py
+@@ -0,0 +1,204 @@
++# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-bgnet-guard.py ───
 +#!/usr/bin/env python3
 +"""#2029 C / #2039 BackgroundNet guard: every background network job of every app and lib goes through libs:core BackgroundNet.
 +
@@ -65,11 +86,12 @@ index 000000000..8e96c0a55
 +METERED = {"never", "user_only", "budget", "allowed"}
 +ID = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 +NET = re.compile(r"setRequiredNetworkType\s*\(|setRequiredNetwork\s*\(|NetworkType\.(CONNECTED|UNMETERED|METERED|NOT_ROAMING|TEMPORARILY_UNMETERED)\b|JobInfo\.NETWORK_TYPE_[A-Z_]+")
++NET_VALUE = re.compile(r"NetworkType\.(CONNECTED|UNMETERED|METERED|NOT_ROAMING|TEMPORARILY_UNMETERED)\b|JobInfo\.NETWORK_TYPE_")
 +OK_SOURCE = re.compile(r"BackgroundNet|BackgroundGate\.")
 +COMPONENT = re.compile(r"(:\s*|extends\s+)(CoroutineWorker|Worker|ListenableWorker|RxWorker|JobService|Service|LifecycleService|IntentService|BroadcastReceiver)\b")
 +CONNECT = re.compile(r"openConnection\s*\(|HttpURLConnection|OkHttpClient|\.newCall\s*\(")
 +CALL = re.compile(r"BackgroundNet\.(?:admit|open|session|http|engine|webViewGate|workNetworkType|jobInfoNetwork|unmeteredOnly|maxAttempts|job|storeRefreshed)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)")
-+CONST = re.compile(r"const\s+val\s+(?:BG_)?JOB_[A-Z0-9_]*\s*(?::\s*String)?\s*=\s*\"([^\"]+)\"")
++CONST = re.compile(r"const\s+val\s+(?:BG_)?JOB(?:_[A-Z0-9_]*)?\s*(?::\s*String)?\s*=\s*\"([^\"]+)\"")
 +LITERAL = re.compile(r"\"([a-z0-9][a-z0-9._-]*)\"")
 +
 +
@@ -120,7 +142,7 @@ index 000000000..8e96c0a55
 +                continue
 +            if NET.search(line):
 +                window = "\n".join(lines[max(0, i - 1): i + 3])
-+                if not OK_SOURCE.search(window):
++                if not OK_SOURCE.search(window) and not (not NET_VALUE.search(line) and "NetworkType.NOT_REQUIRED" in window):
 +                    g1.append(i + 1)
 +    g2 = bool(COMPONENT.search(t) and CONNECT.search(t) and "BackgroundNet" not in t)
 +    ids = set()
@@ -231,6 +253,372 @@ index 000000000..8e96c0a55
 +
 +if __name__ == "__main__":
 +    sys.exit(main())
+diff --git a/1_cicd/src/cicd/bgnet-guard.yml b/1_cicd/src/cicd/bgnet-guard.yml
+new file mode 100644
+index 000000000..0d7ec85e3
+--- /dev/null
++++ b/1_cicd/src/cicd/bgnet-guard.yml
+@@ -0,0 +1,39 @@
++name: "bgnet guard — every background network job goes through libs:core BackgroundNet"
++
++# WHY (#2029 C / #2039). Cloud Me moved 11 GB and Cloud Store 25 GB over mobile data in the background: each job carried its own
++# network rule or none. libs:core BackgroundNet is the one gate (declared jobs, metered rule, budgets, bytes ledger). This guard
++# holds the line: no WorkManager or JobScheduler network constraint outside BackgroundNet (G1), no worker / service / receiver that
++# opens a connection without it (G2), every job id declared and used (G3), no refetchable store under the cache and no whole-store
++# version wipe (G4), no stale exemption (G5). Policy and mode (report while apps migrate, then fail): 1_cicd/src/data/bgnet-guard.json.
++#
++# Its own workflow and every push: the commit it has to catch can touch any app's or lib's worker, service or build.json.
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
++concurrency:
++  group: bgnet-guard-${{ github.ref }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
++# ── end MANAGED-GUARD-CONCURRENCY ──
++
++jobs:
++  bgnet:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++
++      - name: The guard still fails on each way a job can bypass BackgroundNet
++        run: bash 1_cicd/src/scripts/test/bgnet-guard.test.sh
++
++      - name: The ledger's writer (libs:core) and reader (libs:ui-nav-bars) agree on the format
++        run: bash 1_cicd/src/scripts/test/test-bgnet-ledger-format.sh
++
++      - name: Every background network job in the fleet goes through BackgroundNet
++        run: python3 1_cicd/src/scripts/cloud-android-bgnet-guard.py .
+diff --git a/1_cicd/src/data/bgnet-guard.json b/1_cicd/src/data/bgnet-guard.json
+new file mode 100644
+index 000000000..3e85f0137
+--- /dev/null
++++ b/1_cicd/src/data/bgnet-guard.json
+@@ -0,0 +1,17 @@
++{
++  "_doc": "#2029 C / #2039 THE policy of cloud-android-bgnet-guard.py: every background network job goes through libs:core BackgroundNet (declared in the app's build.json::background_network.jobs[] or, for the shared libs, ab_cloud-libs-shared/libs/core/bgnet-jobs.json). mode: report (findings are warnings, the run stays green while the apps migrate) or fail. g1_exempt / g2_exempt: path -> reason, for a site that must keep its own rule; a stale exemption is a finding (G5). Tester: 1_cicd/src/scripts/test/bgnet-guard.test.sh.",
++  "mode": "report",
++  "g1_exempt": {
++    "_doc": "path -> reason. Each site keeps its own declared network rule until its migration lands; G5 fails an exemption whose site no longer needs it.",
++    "ab_cloud-libs-shared/libs/browser/src/main/java/com/diegonmarcos/superapp/browser/download/DlResumeJob.kt": "#2039 STEP 2 Cloud Browser: the resume job's JobInfo network comes from the download's own policy (Wi-Fi only, or unmetered above the declared size); moves to BackgroundNet with Cloud Browser's job declarations.",
++    "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/updater/Updater.kt": "#2029 B11 the fork's private updater (patch 0005), UNMETERED by default and cancelled when Cloud Store is installed; to be folded into libs:updater.",
++    "ac_cloud-myterminal/hub/src/main/java/com/diegonmarcos/ide/update/Updater.kt": "#2029 B10 the hub's private updater, UNMETERED by declaration and cancelled when Cloud Store is installed; to be folded into libs:updater.",
++    "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/GitSyncWorker.kt": "#2029 B12 declared in build.json storage.git_sync.require_unmetered (BuildConfig.GIT_SYNC_REQUIRE_UNMETERED) and applied per repository in doWork; correct, one declaration.",
++    "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/StoreSeed.kt": "#2029 B12 declared in build.json storage.seed.require_unmetered_network (BuildConfig.SEED_REQUIRE_UNMETERED), bounded retry policy; correct, one declaration.",
++    "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/UnisonSyncWorker.kt": "#2029 B12 the 15 min tick is CONNECTED; each Unison pair is held to its own require_unmetered (default true, unknown network = metered) in doWork; correct."
++  },
++  "g2_exempt": {
++    "_doc": "path -> reason. Each site keeps its own declared network rule until its migration lands; G5 fails an exemption whose site no longer needs it.",
++    "ab_cloud-libs-shared/libs/web-core/src/main/java/com/diegonmarcos/cloudlib/web/SiteMirrorAndroid.kt": "#2039 STEP 2 Cloud Browser: PinRecorder stores a pinned copy only off mobile data (0f0a6e82d) and the full-site crawl runs only charging on unmetered Wi-Fi (MirrorGate); moves to BackgroundNet with Cloud Browser's job declarations."
++  }
++}
+diff --git a/1_cicd/src/data/guard-triggers.json b/1_cicd/src/data/guard-triggers.json
+index 5b18d25d2..860e8cc53 100644
+--- a/1_cicd/src/data/guard-triggers.json
++++ b/1_cicd/src/data/guard-triggers.json
+@@ -41,6 +41,7 @@
+     "publish-module-guard.yml": "scans every workflow, template and script in 1_cicd/src for hand-rolled ghcr/release pushes; the offending line can be anywhere",
+     "shrink-keep-guard.yml": "scans every gradle script, every Kotlin/Java source and every res/raw keep file of every app and lib for by-name resource lookups in resource-shrinking modules; a filter would be a second list of every tree",
+     "location-owner-guard.yml": "#1770 scans every app's and lib's Kotlin/Java sources and Gradle files for a location-request API outside Cloud Nav; the commit it must catch can be any source file anywhere",
++    "bgnet-guard.yml": "#2039 scans every app's and lib's workers, services, receivers and build.json background_network: any app's commit can add a network job outside BackgroundNet",
+     "fgs-timeout-guard.yml": "#fgs-timeout scans every app's and lib's workers, services and Gradle/catalog pins: any app's commit can add a dataSync foreground without timeout handling"
+   },
+   "filtered": {
+diff --git a/1_cicd/src/data/lib-classes.json b/1_cicd/src/data/lib-classes.json
+index 022e0f291..d02652cf7 100644
+--- a/1_cicd/src/data/lib-classes.json
++++ b/1_cicd/src/data/lib-classes.json
+@@ -54,7 +54,7 @@
+     "calc":                    { "class": "engine",   "why": "#767 Cloud-Lib-Calc: libqalculate as a pinned libqalc.so behind CalcBackendService; cloud-calc binds it." },
+     "chat":                    { "class": "gui",      "why": "SuperApp chat screens." },
+     "contacts":                { "class": "pinned",   "why": "DeviceContacts reads the CALLER's READ_CONTACTS; runtime permissions are per package, so the engine process would read nothing (libs-backend-split)." },
+-    "core":                    { "class": "mesh",     "why": "CONSTELLATION_DATA and (#777) FleetAlerts, the fleet alerts client every app raises through. +50 lines for it: the alert API has to be in-process in every app, which is what mesh means. #783 +400 for FleetConfig + its provider, the fleet configuration contract: it reads and writes the app's OWN SharedPreferences, which no other process can open, so it is in-process in every app by necessity — the same reason as the alerts client. #796 2000 -> 1400: ProfileSyncClient (SuperApp only), ConfigSyncClient (libs:auth) and HealthStore (libs:health) left for their one consumer each -- five of the twenty core edits in the 60 days to 2026-10-03 were to those three files, each rebuilding all 32 apps. #825 1400 -> 1260: the engine wire (DataBackendClient/Service + IDataBackend) left for libs:databackend, compiled only by the engines and the six apps that bind one. 1260 -> 1190: the SuperApp pager markers (Collapsible, SuppressHorizontalSwipe, SuppressVerticalSwipe) left for the SuperApp, their one reader. 1190 -> 1080: the fleet-config manifest parsing, store classes and migration policy (FleetConfig.Manifest/exportApp/importApp) left for libs:fleetconfig-model, run for every app by the Cloud-Lib-Fleetconfig engine over IFleetConfigEngine; core keeps the provider (its own SharedPreferences read/write), the client constants and the tiny versioned engine client (FleetConfigEngine, CONTRACT_VERSION handshake).. #855 (architect, option b) 1080 -> 1100 = actual 1067 + ~3%, a ceiling, not a target: what remains is in-process by necessity. Telemetry + LogUpload: the crash handler CoreInitProvider installs in every app must run in the crashing process and get the report off it. FleetAlerts and NotificationStore: the in-app clients every app raises alerts and notifications through. FleetConfig + FleetConfigProvider + FleetConfigEngine: the app's own SharedPreferences read/write and the versioned engine client (the policy is already in Cloud-Lib-Fleetconfig). Moving more out would cost a one-app push per consumer to declare a new module, for ~15% fewer lines (rejected); a telemetry engine would lose the in-process view (rejected). 1100 -> 1195 = actual 1161 + ~3%, a ceiling: SilentChannels (+63 lines), the one place a fleet notification channel is created silent for Cloud Store (new _silent_v2 ids, no sound/vibration/light, importance <= LOW) and its old channels deleted. A channel belongs to the package that creates it, so the rule runs in-process in the posting app; FleetAlerts (here) is one of its five posters, so it cannot live in libs:updater or libs:shizuku-adb-debug-tools, which depend on core. 1195 -> 1245 = actual 1208 + ~3%, a ceiling: StoreNotifyPrefs + StoreNotifyGate (Cloud Store > Configs > Notifications, the owner's per-kind/per-channel switches over the same silent Store channels). The posters that ask StoreNotifyPrefs.allows are in-process in every posting app (SilentChannels/FleetAlerts/NotificationStore are already here for the same reason: a notification belongs to the package that posts it, and the switch is stored in that package's own SharedPreferences, store_notify), and the pure matrix is held by StoreNotifyPrefsTest. Moving it to libs:appstore was rejected: libs:updater, a poster, does not compile libs:appstore, so it would have to start, for ~50 lines #1093 1245 -> 1255 = +6 lines: Telemetry sends its POST through FleetHttpSeam (libs:fleetconfig-model) first, so an app running the fleet endpoints routes it mesh first; libs:core cannot link the transport itself. #1093 1255 -> 1372 = actual 1332 + ~3%, a ceiling: the crash handler's delivery path (TelemetryRoute: the per-app /apk/<app>/logs route with the mesh origin first, TelemetryQueue: the offline queue a crash waits in until the next start, deviceMeta, and the two-leg send) +77 lines. It runs in the CRASHING process by necessity, the same reason as Telemetry itself (#855): a crash that cannot leave must be written to the app's own files dir before the process dies, so it cannot live in an engine. The moves were tried and rejected: libs:fleetconfig-model is a contract lib at 996 of its 1000-line ceiling (+98 lines would turn it red), and a new module for ~100 lines costs a one-app push per consumer (the #855 argument). 1372 -> 1500 = actual 1462 + ~2.5%, a ceiling: DataSyncBudget (the one gate for holding a dataSync foreground service, 92 lines) is in-process in every app by necessity, as the foreground service and its 6h/24h budget belong to the holding package (the updater, appstore and gallery workers all call mayHold in their own process); the rest of the growth is the same alert/notification/telemetry clients already argued above. Moving the gate out was rejected: libs:updater and libs:appstore both depend on core, and a new module for ~100 lines costs a one-app push per consumer (the #855 argument).", "budget_lines": 1500 },
++    "core":                    { "class": "mesh",     "why": "CONSTELLATION_DATA and (#777) FleetAlerts, the fleet alerts client every app raises through. +50 lines for it: the alert API has to be in-process in every app, which is what mesh means. #783 +400 for FleetConfig + its provider, the fleet configuration contract: it reads and writes the app's OWN SharedPreferences, which no other process can open, so it is in-process in every app by necessity — the same reason as the alerts client. #796 2000 -> 1400: ProfileSyncClient (SuperApp only), ConfigSyncClient (libs:auth) and HealthStore (libs:health) left for their one consumer each -- five of the twenty core edits in the 60 days to 2026-10-03 were to those three files, each rebuilding all 32 apps. #825 1400 -> 1260: the engine wire (DataBackendClient/Service + IDataBackend) left for libs:databackend, compiled only by the engines and the six apps that bind one. 1260 -> 1190: the SuperApp pager markers (Collapsible, SuppressHorizontalSwipe, SuppressVerticalSwipe) left for the SuperApp, their one reader. 1190 -> 1080: the fleet-config manifest parsing, store classes and migration policy (FleetConfig.Manifest/exportApp/importApp) left for libs:fleetconfig-model, run for every app by the Cloud-Lib-Fleetconfig engine over IFleetConfigEngine; core keeps the provider (its own SharedPreferences read/write), the client constants and the tiny versioned engine client (FleetConfigEngine, CONTRACT_VERSION handshake).. #855 (architect, option b) 1080 -> 1100 = actual 1067 + ~3%, a ceiling, not a target: what remains is in-process by necessity. Telemetry + LogUpload: the crash handler CoreInitProvider installs in every app must run in the crashing process and get the report off it. FleetAlerts and NotificationStore: the in-app clients every app raises alerts and notifications through. FleetConfig + FleetConfigProvider + FleetConfigEngine: the app's own SharedPreferences read/write and the versioned engine client (the policy is already in Cloud-Lib-Fleetconfig). Moving more out would cost a one-app push per consumer to declare a new module, for ~15% fewer lines (rejected); a telemetry engine would lose the in-process view (rejected). 1100 -> 1195 = actual 1161 + ~3%, a ceiling: SilentChannels (+63 lines), the one place a fleet notification channel is created silent for Cloud Store (new _silent_v2 ids, no sound/vibration/light, importance <= LOW) and its old channels deleted. A channel belongs to the package that creates it, so the rule runs in-process in the posting app; FleetAlerts (here) is one of its five posters, so it cannot live in libs:updater or libs:shizuku-adb-debug-tools, which depend on core. 1195 -> 1245 = actual 1208 + ~3%, a ceiling: StoreNotifyPrefs + StoreNotifyGate (Cloud Store > Configs > Notifications, the owner's per-kind/per-channel switches over the same silent Store channels). The posters that ask StoreNotifyPrefs.allows are in-process in every posting app (SilentChannels/FleetAlerts/NotificationStore are already here for the same reason: a notification belongs to the package that posts it, and the switch is stored in that package's own SharedPreferences, store_notify), and the pure matrix is held by StoreNotifyPrefsTest. Moving it to libs:appstore was rejected: libs:updater, a poster, does not compile libs:appstore, so it would have to start, for ~50 lines #1093 1245 -> 1255 = +6 lines: Telemetry sends its POST through FleetHttpSeam (libs:fleetconfig-model) first, so an app running the fleet endpoints routes it mesh first; libs:core cannot link the transport itself. #1093 1255 -> 1372 = actual 1332 + ~3%, a ceiling: the crash handler's delivery path (TelemetryRoute: the per-app /apk/<app>/logs route with the mesh origin first, TelemetryQueue: the offline queue a crash waits in until the next start, deviceMeta, and the two-leg send) +77 lines. It runs in the CRASHING process by necessity, the same reason as Telemetry itself (#855): a crash that cannot leave must be written to the app's own files dir before the process dies, so it cannot live in an engine. The moves were tried and rejected: libs:fleetconfig-model is a contract lib at 996 of its 1000-line ceiling (+98 lines would turn it red), and a new module for ~100 lines costs a one-app push per consumer (the #855 argument). 1372 -> 1500 = actual 1462 + ~2.5%, a ceiling: DataSyncBudget (the one gate for holding a dataSync foreground service, 92 lines) is in-process in every app by necessity, as the foreground service and its 6h/24h budget belong to the holding package (the updater, appstore and gallery workers all call mayHold in their own process); the rest of the growth is the same alert/notification/telemetry clients already argued above. Moving the gate out was rejected: libs:updater and libs:appstore both depend on core, and a new module for ~100 lines costs a one-app push per consumer (the #855 argument). #2039 1500 -> 1980 = actual 1922 + ~3%, a ceiling: BackgroundNet + BackgroundNetLedger (#2029 C, the owner-approved fleet gate for background bytes, ~460 lines) are in-process by necessity: a job's bytes, its ACTIVE network (ConnectivityManager of the calling app), the WorkManager / JobScheduler constraint and the ledger in the app's own files dir all belong to the package that runs the job, and the gate has to answer before each buffer moves, so an IPC round trip per read is not an option. libs:updater, libs:appstore and libs:fleet-data-provider call it and depend on core already (fleet-data-provider gains the edge); a new module costs a one-app push per consumer (the #855 argument).", "budget_lines": 1980 },
+     "crash":                   { "class": "mesh",     "why": "#1122 the crash-safe default of every fleet app, split out of libs:core, which is AT its 1372-line budget (the budget was not raised: CrashReports left, 1531 -> 1335). Linked by libs:core (`api`) and installed from CoreInitProvider, so every app gets it with no code of its own: CrashReports (the persist-first report in files/crashes, the POST to the phone's local C3 WebServer, retry of unsunk reports, the uncaught-exception handler) and the generic crash screen (CrashActivity in its own :crash process: stack trace, Copy, Share, Retry in safe mode; Compose, with a share-sheet fallback for the apps whose build has no compose compiler). In-process by necessity, the same reason as Telemetry (#855): the handler must run in the CRASHING process and write the report to the app's own files dir before the process dies, and the screen must be in the app's own package (a crash screen of another app could not read files/crashes). It depends on nothing else in this repo, so the core -> crash edge has no cycle. 321 lines = what src/main holds (the Compose screen and its plain fallback are both counted, though one builds) + ~3%, a ceiling: 330. #1106 330 -> 460 = actual 428 + ~7%, a ceiling: SafeEncryptedPrefs (107 lines), the one place the fleet opens an EncryptedSharedPreferences file and the crash-safe default of the secret stores: a Keystore master key that does not match the surviving prefs file (shared-uid migration, restored backup) threw AEADBadTagException from Compose on the main thread (Drive #1106), so the open never throws, resets the file and key alias, and says so. It lives here because libs:core is at its budget and every app already links libs:crash (core api), so no module is added and no app build.json changes.", "budget_lines": 460 },
+     "cropper":                 { "class": "gui",      "why": "Upstream image-cropper UI, gallery only." },
+     "datamanager":             { "class": "pinned",   "why": "PACKAGE_USAGE_STATS is special access granted per package in Settings; an engine would need a second grant (libs-backend-split)." },
+diff --git a/1_cicd/src/scripts/cloud-android-bgnet-guard.py b/1_cicd/src/scripts/cloud-android-bgnet-guard.py
+new file mode 100644
+index 000000000..9b7d7dc12
+--- /dev/null
++++ b/1_cicd/src/scripts/cloud-android-bgnet-guard.py
+@@ -0,0 +1,203 @@
++#!/usr/bin/env python3
++"""#2029 C / #2039 BackgroundNet guard: every background network job of every app and lib goes through libs:core BackgroundNet.
++
++Usage: cloud-android-bgnet-guard.py [ROOT] [--mode=report|fail]
++Policy: 1_cicd/src/data/bgnet-guard.json (mode, exemptions with reasons). Rules:
++  G1 no WorkManager network constraint (setRequiredNetworkType / NetworkType.CONNECTED|UNMETERED|METERED|NOT_ROAMING|
++     TEMPORARILY_UNMETERED) and no JobInfo network type outside BackgroundNet: the statement must take its value from BackgroundNet
++     (or libs:updater BackgroundGate, its thin caller). NetworkType.NOT_REQUIRED (no network) is not a network job.
++  G2 a Worker, Service, JobService or BroadcastReceiver file that opens a connection (openConnection, HttpURLConnection, OkHttpClient,
++     newCall) references BackgroundNet.
++  G3 every job id the code names (a string literal in a BackgroundNet call, or a `const val JOB_*` in a file that calls BackgroundNet or
++     BackgroundGate) is declared (the app's build.json::background_network.jobs[] or libs/core/bgnet-jobs.json); every declared job is
++     used (an app job in the app's sources, a lib job in the libs); a declaration is well formed (unique id, metered one of never /
++     user_only / budget / allowed, a budget job has metered_budget_mb_per_day > 0, a why).
++  G4 a job's store names a store the app declares (background_network.stores[]), and that store is not under cache, code_cache or
++     external_cache (content that costs data to fetch again is not left to Android's cache purge); no job or store carries a
++     "version" key (a version bump that deletes a whole store).
++  G5 every exemption names a file that still has a finding of that rule (a stale exemption is a finding).
++mode report prints the findings as warnings and exits 0; mode fail exits 1 on any finding.
++"""
++import json
++import os
++import re
++import sys
++
++ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
++ROOT = os.path.abspath(ARGS[0] if ARGS else ".")
++MODE_ARG = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mode=")), None)
++POLICY = os.path.join(ROOT, "1_cicd/src/data/bgnet-guard.json")
++LIBS = "ab_cloud-libs-shared/libs"
++CORE_JOBS = os.path.join(LIBS, "core/bgnet-jobs.json")
++SKIP = {"build", "node_modules", ".git", ".gradle", "z_archive", "intermediates", "test", "androidTest", "testDebug", "testRelease"}
++APP_DIR = re.compile(r"^(aa|ac|ad)_")
++METERED = {"never", "user_only", "budget", "allowed"}
++ID = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
++NET = re.compile(r"setRequiredNetworkType\s*\(|setRequiredNetwork\s*\(|NetworkType\.(CONNECTED|UNMETERED|METERED|NOT_ROAMING|TEMPORARILY_UNMETERED)\b|JobInfo\.NETWORK_TYPE_[A-Z_]+")
++NET_VALUE = re.compile(r"NetworkType\.(CONNECTED|UNMETERED|METERED|NOT_ROAMING|TEMPORARILY_UNMETERED)\b|JobInfo\.NETWORK_TYPE_")
++OK_SOURCE = re.compile(r"BackgroundNet|BackgroundGate\.")
++COMPONENT = re.compile(r"(:\s*|extends\s+)(CoroutineWorker|Worker|ListenableWorker|RxWorker|JobService|Service|LifecycleService|IntentService|BroadcastReceiver)\b")
++CONNECT = re.compile(r"openConnection\s*\(|HttpURLConnection|OkHttpClient|\.newCall\s*\(")
++CALL = re.compile(r"BackgroundNet\.(?:admit|open|session|http|engine|webViewGate|workNetworkType|jobInfoNetwork|unmeteredOnly|maxAttempts|job|storeRefreshed)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)")
++CONST = re.compile(r"const\s+val\s+(?:BG_)?JOB(?:_[A-Z0-9_]*)?\s*(?::\s*String)?\s*=\s*\"([^\"]+)\"")
++LITERAL = re.compile(r"\"([a-z0-9][a-z0-9._-]*)\"")
++
++
++def strip_comments(t):
++    t = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), t, flags=re.S)
++    return re.sub(r"(?m)(^|[^:\"])//[^\n]*", r"\1", t)
++
++
++def sources(top):
++    base = os.path.join(ROOT, top)
++    for d, dirs, files in os.walk(base):
++        dirs[:] = [x for x in dirs if x not in SKIP]
++        for f in files:
++            if f.endswith((".kt", ".java")):
++                p = os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, "/")
++                if "/src/" in p and "/src/test" not in p and "/src/androidTest" not in p:
++                    yield p
++
++
++def read(p):
++    try:
++        with open(os.path.join(ROOT, p), encoding="utf-8", errors="replace") as f:
++            return f.read()
++    except OSError:
++        return ""
++
++
++def load_json(p):
++    try:
++        with open(os.path.join(ROOT, p), encoding="utf-8") as f:
++            return json.load(f)
++    except (OSError, ValueError):
++        return None
++
++
++def is_core_impl(p):
++    return p.startswith(LIBS + "/core/") and os.path.basename(p).startswith("BackgroundNet")
++
++
++def scan_file(p):
++    """(g1 line numbers, g2 hit, ids named)"""
++    t = strip_comments(read(p))
++    lines = t.split("\n")
++    g1 = []
++    if not is_core_impl(p):
++        for i, line in enumerate(lines):
++            if line.lstrip().startswith("import "):
++                continue
++            if NET.search(line):
++                window = "\n".join(lines[max(0, i - 1): i + 3])
++                if not OK_SOURCE.search(window) and not (not NET_VALUE.search(line) and "NetworkType.NOT_REQUIRED" in window):
++                    g1.append(i + 1)
++    g2 = bool(COMPONENT.search(t) and CONNECT.search(t) and "BackgroundNet" not in t)
++    ids = set()
++    if not is_core_impl(p):
++        for m in CALL.finditer(t):
++            ids.update(LITERAL.findall(m.group(1)))
++        if OK_SOURCE.search(t):
++            ids.update(CONST.findall(t))
++    return g1, g2, ids
++
++
++def main():
++    policy = load_json("1_cicd/src/data/bgnet-guard.json") or {}
++    mode = MODE_ARG or policy.get("mode", "report")
++    ex1 = {k: v for k, v in (policy.get("g1_exempt") or {}).items() if not k.startswith("_")}
++    ex2 = {k: v for k, v in (policy.get("g2_exempt") or {}).items() if not k.startswith("_")}
++    findings = []
++    hit1, hit2 = set(), set()
++
++    core = load_json(CORE_JOBS)
++    lib_jobs = (core or {}).get("jobs") if isinstance(core, dict) else None
++    if not isinstance(lib_jobs, list):
++        findings.append("G3 %s: missing or has no jobs[]" % CORE_JOBS)
++        lib_jobs = []
++
++    def check_decl(where, jobs, stores):
++        seen = set()
++        for j in jobs:
++            if not isinstance(j, dict):
++                findings.append("G3 %s: a job is not an object" % where); continue
++            jid = j.get("id", "")
++            if not ID.match(str(jid)):
++                findings.append("G3 %s: job id %r is not [a-z0-9][a-z0-9._-]*" % (where, jid)); continue
++            if jid in seen:
++                findings.append("G3 %s: job %s declared twice" % (where, jid))
++            seen.add(jid)
++            if j.get("metered") not in METERED:
++                findings.append("G3 %s: job %s metered %r is not one of %s" % (where, jid, j.get("metered"), "/".join(sorted(METERED))))
++            if j.get("metered") == "budget" and not (isinstance(j.get("metered_budget_mb_per_day"), (int, float)) and j["metered_budget_mb_per_day"] > 0):
++                findings.append("G3 %s: budget job %s has no metered_budget_mb_per_day > 0" % (where, jid))
++            if not str(j.get("why", "")).strip():
++                findings.append("G3 %s: job %s says no why" % (where, jid))
++            if "version" in j:
++                findings.append("G4 %s: job %s carries a version key" % (where, jid))
++            st = j.get("store", "")
++            if st and stores is not None:
++                s = next((x for x in stores if isinstance(x, dict) and x.get("id") == st), None)
++                if s is None:
++                    findings.append("G4 %s: job %s fills store %r, which background_network.stores does not declare" % (where, jid, st))
++                elif str(s.get("path", "")).strip("/").split("/")[0] in ("cache", "code_cache", "external_cache"):
++                    findings.append("G4 %s: job %s fills store %s under %s: a store that costs data to refetch is not left to the cache purge" % (where, jid, st, s.get("path")))
++            elif st and stores is None:
++                findings.append("G4 %s: lib job %s names a store; stores are an app's (declare it in the app)" % (where, jid))
++        return seen
++
++    lib_ids = check_decl(CORE_JOBS, lib_jobs, None)
++
++    apps = sorted(d for d in os.listdir(ROOT) if APP_DIR.match(d) and os.path.isfile(os.path.join(ROOT, d, "build.json")))
++    used_in_libs = set()
++    for p in sources(LIBS):
++        g1, g2, ids = scan_file(p)
++        if g1: hit1.add(p); findings += ["G1 %s:%d network constraint not from BackgroundNet" % (p, n) for n in g1 if p not in ex1]
++        if g2: hit2.add(p); findings += ["G2 %s: a worker/service/receiver opens a connection without BackgroundNet" % p] if p not in ex2 else []
++        used_in_libs |= ids
++    all_app_ids = set()
++    per_app = {}
++    for a in apps:
++        bj = load_json(a + "/build.json") or {}
++        bn = bj.get("background_network") if isinstance(bj, dict) else None
++        bn = bn if isinstance(bn, dict) else {}
++        stores = bn.get("stores") if isinstance(bn.get("stores"), list) else []
++        for s in stores:
++            if isinstance(s, dict) and "version" in s:
++                findings.append("G4 %s/build.json: store %s carries a version key (a whole-store wipe)" % (a, s.get("id")))
++        jobs = bn.get("jobs", [])
++        if not isinstance(jobs, list):
++            findings.append("G3 %s/build.json: background_network.jobs is not a list" % a); jobs = []
++        ids = check_decl(a + "/build.json", jobs, stores)
++        all_app_ids |= ids
++        used = set()
++        for p in sources(a):
++            g1, g2, named = scan_file(p)
++            if g1: hit1.add(p); findings += ["G1 %s:%d network constraint not from BackgroundNet" % (p, n) for n in g1 if p not in ex1]
++            if g2: hit2.add(p); findings += ["G2 %s: a worker/service/receiver opens a connection without BackgroundNet" % p] if p not in ex2 else []
++            used |= named
++        per_app[a] = (ids, used)
++    for a, (ids, used) in per_app.items():
++        for jid in sorted(used - ids - lib_ids):
++            findings.append("G3 %s: job id %s is used in the code but declared neither in its build.json nor in %s" % (a, jid, CORE_JOBS))
++        for jid in sorted(ids - used - lib_ids):
++            findings.append("G3 %s/build.json: job %s is declared but no source of the app names it" % (a, jid))
++    for jid in sorted(used_in_libs - lib_ids - all_app_ids):
++        findings.append("G3 %s: job id %s is used in a lib but declared nowhere" % (LIBS, jid))
++    for jid in sorted(lib_ids - used_in_libs):
++        findings.append("G3 %s: lib job %s is declared but no lib source names it" % (CORE_JOBS, jid))
++    for p in sorted(ex1):
++        if p not in hit1: findings.append("G5 bgnet-guard.json g1_exempt %s: stale (no G1 finding there any more), drop it" % p)
++    for p in sorted(ex2):
++        if p not in hit2: findings.append("G5 bgnet-guard.json g2_exempt %s: stale (no G2 finding there any more), drop it" % p)
++    for p, why in list(ex1.items()) + list(ex2.items()):
++        if not str(why).strip(): findings.append("G5 bgnet-guard.json exemption %s has no reason" % p)
++
++    for f in findings:
++        print(("::error::" if mode == "fail" else "::warning::") + f)
++    print("── bgnet guard (mode %s): %d app(s), %d finding(s) ──" % (mode, len(apps), len(findings)))
++    return 1 if (findings and mode == "fail") else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/1_cicd/src/scripts/test/bgnet-guard.test.sh b/1_cicd/src/scripts/test/bgnet-guard.test.sh
+new file mode 100644
+index 000000000..2670df417
+--- /dev/null
++++ b/1_cicd/src/scripts/test/bgnet-guard.test.sh
+@@ -0,0 +1,58 @@
++#!/usr/bin/env bash
++# #2039 the BackgroundNet guard must be RED (mode fail) for each way a background network job can bypass libs:core BackgroundNet, and
++# GREEN on a conforming tree; mode report never fails. A fixture tree is planted per case; the real tree is the workflow's next step.
++set -u
++HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
++GUARD="$HERE/../cloud-android-bgnet-guard.py"
++fails=0
++OUT="$(mktemp)"
++K="ac_a/app/src/main/java/a"
++L="ab_cloud-libs-shared/libs/updater/src/main/java/u"
++mk() {
++  local r; r="$(mktemp -d)"
++  mkdir -p "$r/1_cicd/src/data" "$r/$K" "$r/$L" "$r/ab_cloud-libs-shared/libs/core"
++  echo '{"mode":"fail","g1_exempt":{},"g2_exempt":{}}' > "$r/1_cicd/src/data/bgnet-guard.json"
++  echo '{"jobs":[{"id":"self-update","metered":"allowed","why":"w"}]}' > "$r/ab_cloud-libs-shared/libs/core/bgnet-jobs.json"
++  cat > "$r/ac_a/build.json" <<'J'
++{"background_network": {"jobs": [{"id": "rates", "metered": "budget", "metered_budget_mb_per_day": 1, "store": "rates", "why": "w"}],
++ "stores": [{"id": "rates", "path": "files/rates"}]}}
++J
++  cat > "$r/$K/RatesWorker.kt" <<'X'
++class RatesWorker : CoroutineWorker() {
++    override suspend fun doWork(): Result = BackgroundNet.session(applicationContext, JOB_RATES, false) { s -> URL(u).openConnection(); Result.success() }
++    companion object {
++        const val JOB_RATES = "rates"
++        fun c() = Constraints.Builder()
++            .setRequiredNetworkType(NetworkType.valueOf(BackgroundNet.workNetworkType(JOB_RATES)))
++            .build()
++    }
++}
++X
++  printf 'object Gate {\n  fun n() = NetworkType.valueOf(BackgroundNet.workNetworkType("self-update"))\n}\n' > "$r/$L/Gate.kt"
++  echo "$r"
++}
++expect() { # name want-exit root [args]
++  python3 "$GUARD" "$3" ${4:-} > "$OUT" 2>&1; got=$?
++  if [ "$got" -eq "$2" ]; then echo "  ok   $1"; else echo "  FAIL $1 (exit $got, wanted $2)"; cat "$OUT"; fails=$((fails+1)); fi
++  rm -rf "$3"
++}
++expect "a conforming tree is green" 0 "$(mk)"
++r="$(mk)"; printf 'class W : CoroutineWorker() { fun c() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build() }\n' > "$r/$K/W.kt"; expect "G1 a bare NetworkType.CONNECTED is red" 1 "$r"
++r="$(mk)"; printf 'class W : CoroutineWorker() { fun c() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build() }\n' > "$r/$K/W.kt"; expect "mode report stays green with the same finding" 0 "$r" --mode=report
++r="$(mk)"; printf 'class J { fun j() = b.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY) }\n' > "$r/$K/J.kt"; expect "G1 a JobInfo network type is red" 1 "$r"
++r="$(mk)"; printf 'class J { fun j() = 1 // setRequiredNetworkType(NetworkType.CONNECTED)\n}\n' > "$r/$K/J.kt"; expect "G1 a commented-out constraint is green" 0 "$r"
++r="$(mk)"; printf 'class W : Worker() { fun c() = Constraints.Builder().setRequiredNetworkType(NetworkType.NOT_REQUIRED) }\n' > "$r/$K/W.kt"; expect "G1 NOT_REQUIRED (no network) is green" 0 "$r"
++r="$(mk)"; printf 'class S : Service() { fun f() { URL(u).openConnection() } }\n' > "$r/$K/S.kt"; expect "G2 a service that opens a connection without BackgroundNet is red" 1 "$r"
++r="$(mk)"; sed -i 's/const val JOB_RATES = "rates"/const val JOB_RATES = "ratez"/' "$r/$K/RatesWorker.kt"; expect "G3 an undeclared job id in code is red (and the declared one unused)" 1 "$r"
++r="$(mk)"; sed -i 's/"metered_budget_mb_per_day": 1, //' "$r/ac_a/build.json"; expect "G3 a budget job without a budget is red" 1 "$r"
++r="$(mk)"; sed -i 's/"budget"/"sometimes"/' "$r/ac_a/build.json"; expect "G3 an unknown metered rule is red" 1 "$r"
++r="$(mk)"; sed -i 's/"why": "w"}\]/"why": ""}]/' "$r/ac_a/build.json"; expect "G3 a job with no why is red" 1 "$r"
++r="$(mk)"; sed -i 's/"self-update"/"self-updatez"/' "$r/$L/Gate.kt"; expect "G3 a lib job used under another id is red" 1 "$r"
++r="$(mk)"; sed -i 's#files/rates#cache/rates#' "$r/ac_a/build.json"; expect "G4 a job's store under cache is red" 1 "$r"
++r="$(mk)"; sed -i 's/"store": "rates"/"store": "nope"/' "$r/ac_a/build.json"; expect "G4 a job's undeclared store is red" 1 "$r"
++r="$(mk)"; sed -i 's#"path": "files/rates"#"path": "files/rates", "version": 3#' "$r/ac_a/build.json"; expect "G4 a store with a version key is red" 1 "$r"
++r="$(mk)"; echo '{"mode":"fail","g1_exempt":{"ac_a/app/src/main/java/a/RatesWorker.kt":"was needed"},"g2_exempt":{}}' > "$r/1_cicd/src/data/bgnet-guard.json"; expect "G5 a stale exemption is red" 1 "$r"
++r="$(mk)"; printf 'class W : CoroutineWorker() { fun c() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build() }\n' > "$r/$K/W.kt"
++echo '{"mode":"fail","g1_exempt":{"ac_a/app/src/main/java/a/W.kt":"upstream worker, own runtime rule"},"g2_exempt":{}}' > "$r/1_cicd/src/data/bgnet-guard.json"; expect "G1 an exempted site with a reason is green" 0 "$r"
++rm -f "$OUT"
++[ "$fails" -eq 0 ] && echo "bgnet-guard.test: all green" || { echo "bgnet-guard.test: $fails FAILED"; exit 1; }
 diff --git a/1_cicd/src/scripts/test/test-bgnet-ledger-format.sh b/1_cicd/src/scripts/test/test-bgnet-ledger-format.sh
 new file mode 100644
 index 000000000..a05e7fd78
@@ -291,10 +679,10 @@ index 45a727ae1..271cb42e6 100644
          }.build()
 diff --git a/ab_cloud-libs-shared/libs/core/bgnet-jobs.json b/ab_cloud-libs-shared/libs/core/bgnet-jobs.json
 new file mode 100644
-index 000000000..f051f5c03
+index 000000000..f3b6c72ba
 --- /dev/null
 +++ b/ab_cloud-libs-shared/libs/core/bgnet-jobs.json
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,13 @@
 +{
 +  "_doc": "#2029 C / #2039 The background network jobs the SHARED libs run, baked into every app's libs:core BackgroundNet with the app's own build.json::background_network.jobs[] (an app may override a lib job by declaring the same id, e.g. Cloud Store makes self-update and constellation never-on-metered). Fields: id, lib (the module that runs it), metered: never | user_only | budget | allowed, metered_budget_mb_per_day (budget), unmetered_budget_mb_per_run (0 = none), max_attempts (0 = the caller's own cap), store (a declared store id it fills, optional), why. The scheduler constraint follows metered: never, and user_only unless the user started it, wait for unmetered Wi-Fi; budget and allowed run on any network. Guard: 1_cicd/src/scripts/cloud-android-bgnet-guard.py (G3: every id in code is declared, every declared id is used).",
 +  "jobs": [
@@ -304,6 +692,7 @@ index 000000000..f051f5c03
 +    {"id": "store-handoff", "lib": "libs:updater", "metered": "user_only", "why": "Cloud Store installs an app another fleet app handed over on the user's request."},
 +    {"id": "constellation", "lib": "libs:appstore", "metered": "allowed", "why": "The Store's fleet pass (periodic, launch kick, Wi-Fi kick): on a metered network it checks and defers downloads at run time. Cloud Store declares it never."},
 +    {"id": "fleet-data-sync", "lib": "libs:fleet-data-provider", "metered": "never", "max_attempts": 5, "why": "Periodic fleet data refresh (6 h, battery not low, ETag)."},
++    {"id": "voice-model", "lib": "libs:voice", "metered": "user_only", "why": "The Vosk model of a language (about 40-50 MB), downloaded at the first use of voice input in it: a user action, so it may use mobile data then; never in the background."},
 +    {"id": "fleet-data-sync-now", "lib": "libs:fleet-data-provider", "metered": "user_only", "max_attempts": 5, "why": "Sync now, the user's tap."}
 +  ]
 +}
@@ -2041,6 +2430,168 @@ index 6cc7f4d88..7cf589249 100644
              WorkManager.getInstance(ctx).enqueueUniqueWork("store-handoff-$pkg", ExistingWorkPolicy.KEEP, req)
              Log.i(TAG, "queued $pkg from ${intent.getStringExtra(EXTRA_FROM)}")
              intent.removeExtra(EXTRA_INSTALL)   // a rotation or a re-delivered intent does not queue it twice
+diff --git a/ab_cloud-libs-shared/libs/voice/build.gradle b/ab_cloud-libs-shared/libs/voice/build.gradle
+index ca73aac71..7b6871dda 100644
+--- a/ab_cloud-libs-shared/libs/voice/build.gradle
++++ b/ab_cloud-libs-shared/libs/voice/build.gradle
+@@ -58,6 +58,7 @@ android {
+ }
+ 
+ dependencies {
++    implementation project(':libs:core')   // #2039 BackgroundNet: the model download is a declared job, counted in the ledger
+     implementation project(':libs:perms')   // #1274 PermsLink: the host's Permissions page asks, not this lib
+     api project(':libs:ui-kit')   // CloudKitTheme + the IME host VoiceBarView is built on
+     // VoiceBarView is Compose; the BOM is the one every Compose module in the fleet resolves.
+diff --git a/ab_cloud-libs-shared/libs/voice/src/main/java/com/diegonmarcos/superapp/voice/VoiceModelManager.kt b/ab_cloud-libs-shared/libs/voice/src/main/java/com/diegonmarcos/superapp/voice/VoiceModelManager.kt
+index 5b7e2d135..800c51ec4 100644
+--- a/ab_cloud-libs-shared/libs/voice/src/main/java/com/diegonmarcos/superapp/voice/VoiceModelManager.kt
++++ b/ab_cloud-libs-shared/libs/voice/src/main/java/com/diegonmarcos/superapp/voice/VoiceModelManager.kt
+@@ -1,5 +1,6 @@
+ package com.diegonmarcos.superapp.voice
+ 
++import com.diegonmarcos.superapp.core.BackgroundNet
+ import android.content.Context
+ import android.util.Base64
+ import org.json.JSONObject
+@@ -8,7 +9,6 @@ import java.io.File
+ import java.io.FileOutputStream
+ import java.util.concurrent.Executors
+ import java.util.zip.ZipInputStream
+-import javax.net.ssl.HttpsURLConnection
+ import java.net.URL
+ 
+ /**
+@@ -84,7 +84,7 @@ object VoiceModelManager {
+             try {
+                 root.mkdirs()
+                 val tmpZip = File(root, "$dirName.zip.part")
+-                downloadTo(url, tmpZip)
++                downloadTo(ctx, url, tmpZip)
+                 unzip(tmpZip, root)
+                 tmpZip.delete()
+                 if (File(modelDir, "am").isDirectory) onReady(modelDir.absolutePath)
+@@ -95,18 +95,21 @@ object VoiceModelManager {
+         }
+     }
+ 
+-    private fun downloadTo(url: String, dest: File) {
+-        val conn = (URL(url).openConnection() as HttpsURLConnection).apply {
++    /** #2039 BackgroundNet job id (libs/core/bgnet-jobs.json): the first use of voice input in a language, a user action. */
++    const val JOB_VOICE_MODEL = "voice-model"
++
++    /** #2039 through BackgroundNet: refused with no network, every byte counted in the ledger (Configs > Cache & Data > Data use). */
++    private fun downloadTo(ctx: Context, url: String, dest: File) {
++        val h = BackgroundNet.http(ctx, URL(url), JOB_VOICE_MODEL, userInitiated = true)
++        h.connection.apply {
+             connectTimeout = 30_000
+             readTimeout = 60_000
+             instanceFollowRedirects = true
+         }
+-        try {
+-            conn.inputStream.use { input ->
++        h.use {
++            h.input().use { input ->
+                 FileOutputStream(dest).use { out -> input.copyTo(out, 64 * 1024) }
+             }
+-        } finally {
+-            conn.disconnect()
+         }
+     }
+ 
+diff --git a/ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/RatesWorker.kt b/ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/RatesWorker.kt
+index 3238746c6..1d8cf9890 100644
+--- a/ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/RatesWorker.kt
++++ b/ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/RatesWorker.kt
+@@ -9,6 +9,7 @@ import androidx.work.WorkManager
+ import androidx.work.Worker
+ import androidx.work.WorkerParameters
+ import com.diegonmarcos.cloudcalc.engine.CalcClient
++import com.diegonmarcos.superapp.core.BackgroundNet
+ import org.json.JSONObject
+ import java.util.concurrent.TimeUnit
+ 
+@@ -16,19 +17,33 @@ import java.util.concurrent.TimeUnit
+  * The daily exchange-rate refresh: once a day, only with a network, the calc engine re-downloads its rate
+  * files (the engine does the fetching; this app opens no URL) and replaces them only on success, so the
+  * date Convert > Currency shows is always the fetched file's own.
++ * #2039 the run is BackgroundNet job [JOB] (build.json::background_network.jobs: KB, metered allowed, max 5 attempts): its constraint
++ * comes from the declaration, each run is counted in the ledger (Configs > Cache & Data > Data use), and a failed refresh is retried at
++ * most [BackgroundNet.maxAttempts] times before it waits for the next day (it used to retry with no cap).
+  */
+ class RatesWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
+-    override fun doWork(): Result {
++    override fun doWork(): Result = BackgroundNet.session(applicationContext, JOB, userInitiated = false) { s ->
++        if (!s.admit.allowed) return@session Result.success()   // no network or refused: the next daily run tries again
+         val answer = Fx.refresh(CalcClient(applicationContext), System.currentTimeMillis())
+-        return if (runCatching { JSONObject(answer).optBoolean("ok") }.getOrDefault(false)) Result.success() else Result.retry()
++        val ok = runCatching { JSONObject(answer).optBoolean("ok") }.getOrDefault(false)
++        retryOrStop(ok, runAttemptCount, BackgroundNet.maxAttempts(JOB))
+     }
+ 
+     companion object {
+         const val NAME = "cloud-calc-rates-daily"
++        /** #2039 BackgroundNet job id, declared in build.json::background_network.jobs. */
++        const val JOB = "rates-refresh"
++
++        /** Pure: success on success; retry while [attempt] (0-based) + 1 is under [max]; then failure until the next daily run. */
++        fun retryOrStop(ok: Boolean, attempt: Int, max: Int): androidx.work.ListenableWorker.Result = when {
++            ok -> androidx.work.ListenableWorker.Result.success()
++            attempt + 1 < max -> androidx.work.ListenableWorker.Result.retry()
++            else -> androidx.work.ListenableWorker.Result.failure()
++        }
+ 
+         fun schedule(ctx: Context) {
+             val req = PeriodicWorkRequestBuilder<RatesWorker>(1, TimeUnit.DAYS)
+-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
++                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.valueOf(BackgroundNet.workNetworkType(JOB))).build())
+                 .build()
+             WorkManager.getInstance(ctx.applicationContext).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, req)
+         }
+diff --git a/ac_cloud-calc/app/src/test/java/com/diegonmarcos/cloudcalc/RatesWorker2039Test.kt b/ac_cloud-calc/app/src/test/java/com/diegonmarcos/cloudcalc/RatesWorker2039Test.kt
+new file mode 100644
+index 000000000..e551c612c
+--- /dev/null
++++ b/ac_cloud-calc/app/src/test/java/com/diegonmarcos/cloudcalc/RatesWorker2039Test.kt
+@@ -0,0 +1,25 @@
++package com.diegonmarcos.cloudcalc
++
++import androidx.work.ListenableWorker.Result
++import com.diegonmarcos.superapp.core.BackgroundNet
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** #2039 (#2029 B9) the daily rate refresh is a declared BackgroundNet job and retries at most its declared attempts. */
++class RatesWorker2039Test {
++    @Test fun theJobIsDeclaredAndRunsOnAnyNetwork() {
++        val job = BackgroundNet.job(RatesWorker.JOB)
++        assertTrue("rates-refresh missing from BG_NET_JOBS", job != null)
++        assertEquals(BackgroundNet.Metered.ALLOWED, job!!.metered)
++        assertEquals("CONNECTED", BackgroundNet.workNetworkType(RatesWorker.JOB))
++        assertEquals(5, BackgroundNet.maxAttempts(RatesWorker.JOB))
++    }
++
++    @Test fun aFailedRefreshRetriesFiveTimesThenWaitsForTheNextDay() {
++        assertEquals(Result.success(), RatesWorker.retryOrStop(true, 9, 5))
++        for (a in 0..3) assertEquals("attempt $a", Result.retry(), RatesWorker.retryOrStop(false, a, 5))
++        assertEquals(Result.failure(), RatesWorker.retryOrStop(false, 4, 5))
++        assertEquals(Result.failure(), RatesWorker.retryOrStop(false, 40, 5))
++    }
++}
+diff --git a/ac_cloud-calc/build.json b/ac_cloud-calc/build.json
+index 3c2398cd8..7228cfb36 100644
+--- a/ac_cloud-calc/build.json
++++ b/ac_cloud-calc/build.json
+@@ -5488,6 +5488,9 @@
+   },
+   "background_network": {
+     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
++    "jobs": [
++      {"id": "rates-refresh", "metered": "allowed", "max_attempts": 5, "why": "Daily exchange-rate refresh (RatesWorker): the calc engine fetches a few KB of rate files; any network, at most 5 attempts a day (#2029 B9)."}
++    ],
+     "stores": [
+       {
+         "id": "sheets",
 diff --git a/ac_cloud-store/build.json b/ac_cloud-store/build.json
 index df971e921..63a31c5fc 100644
 --- a/ac_cloud-store/build.json
@@ -2056,3 +2607,65 @@ index df971e921..63a31c5fc 100644
      "stores": [
        {
          "id": "apk-cache",
+diff --git a/ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/agent/MailAgentWorker.kt b/ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/agent/MailAgentWorker.kt
+index 682bf4903..4cec1d5ad 100644
+--- a/ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/agent/MailAgentWorker.kt
++++ b/ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/agent/MailAgentWorker.kt
+@@ -13,6 +13,7 @@ import com.diegonmarcos.cloudagenda.data.TasksDb
+ import com.diegonmarcos.cloudagenda.data.TasksRepository
+ import com.diegonmarcos.superapp.ai.AiAgents
+ import com.diegonmarcos.superapp.ai.AiConfig
++import com.diegonmarcos.superapp.core.BackgroundNet
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.withContext
+ import androidx.work.WorkManager
+@@ -34,10 +35,16 @@ object AgentRunners {
+  * The periodic worker behind Settings > Agent. It runs [AgentRunner] once: the runner checks the backend, reads the
+  * new mail and stores PROPOSALS, never tasks. Returns success whatever the pass found: a missing backend is recorded
+  * as the agent's status (and shown on the page), not retried in a tight loop.
++ * #2039 (#2029 B8) BackgroundNet job [AgentScheduler.JOB] (build.json::background_network.jobs: mail text to the fleet AI gateway,
++ * KB per run, metered allowed): the constraint comes from the declaration and each run is counted in the ledger.
+  */
+ class MailAgentWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+     override suspend fun doWork(): Result {
+-        withContext(Dispatchers.IO) { runCatching { AgentRunners.build(applicationContext).run() } }
++        withContext(Dispatchers.IO) {
++            BackgroundNet.session(applicationContext, AgentScheduler.JOB, userInitiated = false) { s ->
++                if (s.admit.allowed) runCatching { AgentRunners.build(applicationContext).run() }
++            }
++        }
+         return Result.success()
+     }
+ }
+@@ -46,6 +53,8 @@ class MailAgentWorker(context: Context, params: WorkerParameters) : CoroutineWor
+ object AgentScheduler {
+     /** The unique work name; build.json::fleet_agents[mail-tasks].status.unique names the same string. */
+     const val UNIQUE = "tasks-mail-agent"
++    /** #2039 the BackgroundNet job id (build.json::background_network.jobs). */
++    const val JOB = "mail-agent"
+     /** WorkManager's floor for periodic work. */
+     const val MIN_PERIOD_MINUTES = 15L
+ 
+@@ -61,7 +70,7 @@ object AgentScheduler {
+             return
+         }
+         val request = PeriodicWorkRequestBuilder<MailAgentWorker>(period, TimeUnit.MINUTES)
+-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
++            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.valueOf(BackgroundNet.workNetworkType(JOB))).build())
+             .build()
+         wm.enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.UPDATE, request)
+     }
+diff --git a/ac_cloud-tasks/build.json b/ac_cloud-tasks/build.json
+index 96ee9b94d..329ed11ba 100644
+--- a/ac_cloud-tasks/build.json
++++ b/ac_cloud-tasks/build.json
+@@ -561,6 +561,9 @@
+   },
+   "background_network": {
+     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
++    "jobs": [
++      {"id": "mail-agent", "metered": "allowed", "why": "Settings > Agent: the periodic mail agent (user-set period, 15 min floor) sends new mail text to the fleet AI gateway and stores proposals; KB per run, so mobile data is allowed (#2029 B8)."}
++    ],
+     "stores": [
+       {
+         "id": "webview",
