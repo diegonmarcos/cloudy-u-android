@@ -30,9 +30,14 @@ uid_bytes() {  # rx+tx of the app's UID across every network, after a forced pol
 
 adb wait-for-device
 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+adb shell pm list packages -U | tr -d '\r' | sort > "$OUT/packages-before.txt"
 adb install -r -g "$APK" > "$OUT/install.txt" 2>&1 || { bad "install: $(tail -1 "$OUT/install.txt")"; exit 1; }
-UID_=$(adb shell dumpsys package "$PKG" | sed -n 's/.*userId=\([0-9][0-9]*\).*/\1/p' | head -1)
-[ -n "$UID_" ] || { bad "no uid for $PKG"; exit 1; }
+adb shell pm list packages -U | tr -d '\r' | sort > "$OUT/packages-after.txt"
+# the package the APK installed (the release's applicationId may differ from the default): the one line the install added
+NEW=$(comm -13 "$OUT/packages-before.txt" "$OUT/packages-after.txt" | sed -n 's/^package:\([^ ]*\) .*/\1/p' | head -1)
+[ -n "$NEW" ] && PKG="$NEW"
+UID_=$(grep "^package:$PKG uid:" "$OUT/packages-after.txt" | sed -n 's/.* uid:\([0-9][0-9]*\).*/\1/p' | head -1)
+[ -n "$UID_" ] || { bad "no uid for $PKG (installed: $(comm -13 "$OUT/packages-before.txt" "$OUT/packages-after.txt" | tr '\n' ' '))"; exit 1; }
 say "package $PKG uid $UID_"
 
 # 1. metered: Wi-Fi off, cellular only
