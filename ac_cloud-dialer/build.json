@@ -371,6 +371,10 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {"id": "dialer-self-update", "metered": "never", "why": "The Dialer fork's own periodic self-update from GHCR (updater/UpdateWorker, patch 0005, only while Cloud Store is not installed): token, manifest and the APK, only on unmetered Wi-Fi (AU_REQUIRE_UNMETERED, default true); bytes counted (#2029 B11)."},
+      {"id": "dialer-update-now", "metered": "user_only", "why": "Check for updates, the user's tap on the Update tab: any network then; bytes counted."}
+    ],
     "stores": [
       {
         "id": "screening-log",

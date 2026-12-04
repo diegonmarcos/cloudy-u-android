@@ -11,9 +11,12 @@ import java.security.MessageDigest
  * Detect whether GHCR has an APK whose sha256 differs from the currently
  * installed APK. Returns null when no update is needed.
  */
-internal class UpdateChecker(private val context: Context) {
+internal class UpdateChecker(
+    private val context: Context,
+    meter: (java.io.InputStream) -> java.io.InputStream = { it },   // #2039 the run's BackgroundNet session
+) {
     private val tag = "Updater/Check"
-    private val client = GhcrClient()
+    private val client = GhcrClient(meter = meter)
 
     data class Update(
         val remoteDigest: String,

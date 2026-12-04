@@ -8,6 +8,8 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.workDataOf
+import com.diegonmarcos.superapp.core.BackgroundNet
 import org.fossify.phone.BuildConfig
 import java.util.concurrent.TimeUnit
 
@@ -28,17 +30,14 @@ object Updater {
             return
         }
         val constraints = Constraints.Builder().apply {
-            if (BuildConfig.AU_REQUIRE_UNMETERED) {
-                setRequiredNetworkType(NetworkType.UNMETERED)
-            } else {
-                setRequiredNetworkType(NetworkType.CONNECTED)
-            }
+            // #2039 the stricter of build.json::release.auto_update.require_unmetered_network and the job's BackgroundNet rule
+            setRequiredNetworkType(if (BuildConfig.AU_REQUIRE_UNMETERED) NetworkType.UNMETERED else NetworkType.valueOf(BackgroundNet.workNetworkType(JOB_SELF_UPDATE)))
             if (BuildConfig.AU_REQUIRE_CHARGING) setRequiresCharging(true)
         }.build()
 
         val request = PeriodicWorkRequestBuilder<UpdateWorker>(
             BuildConfig.AUTO_UPDATE_INTERVAL_HOURS, TimeUnit.HOURS,
-        ).setConstraints(constraints).build()
+        ).setConstraints(constraints).setInputData(workDataOf(KEY_JOB to JOB_SELF_UPDATE)).build()
 
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request,
@@ -58,9 +57,9 @@ object Updater {
         val request = OneTimeWorkRequestBuilder<UpdateWorker>()
             .setConstraints(
                 Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .setRequiredNetworkType(NetworkType.valueOf(BackgroundNet.workNetworkType(JOB_UPDATE_NOW, userInitiated = true)))
                     .build()
-            ).build()
+            ).setInputData(workDataOf(KEY_JOB to JOB_UPDATE_NOW)).build()
         WorkManager.getInstance(context).enqueueUniqueWork(
             ONE_SHOT_NAME, ExistingWorkPolicy.REPLACE, request,
         )
@@ -76,4 +75,9 @@ object Updater {
         runCatching { context.packageManager.getPackageInfo(STORE_PKG, 0); true }.getOrDefault(false)
 
     const val STORE_PKG = "com.diegonmarcos.cloudstore"
+
+    /** #2039 the BackgroundNet jobs of this updater (build.json::background_network.jobs) and the worker's input key. */
+    const val JOB_SELF_UPDATE = "dialer-self-update"
+    const val JOB_UPDATE_NOW = "dialer-update-now"
+    const val KEY_JOB = "bgnet_job"
 }

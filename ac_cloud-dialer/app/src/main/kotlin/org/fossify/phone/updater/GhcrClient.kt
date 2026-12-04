@@ -20,6 +20,8 @@ internal class GhcrClient(
     private val registry: String = BuildConfig.GHCR_REGISTRY,
     private val namespace: String = BuildConfig.GHCR_NAMESPACE,
     private val image: String = BuildConfig.GHCR_IMAGE,
+    /** #2039 wraps every response body (the update run's BackgroundNet session counts it); identity when not counted. */
+    private val meter: (java.io.InputStream) -> java.io.InputStream = { it },
 ) {
     private val repo = "$namespace/$image"
 
@@ -83,7 +85,7 @@ internal class GhcrClient(
             throw java.io.IOException("HTTP ${conn.responseCode} for $url: $msg")
         }
         val total = conn.contentLengthLong
-        conn.inputStream.use { input ->
+        meter(conn.inputStream).use { input ->
             target.outputStream().use { output ->
                 val buf = ByteArray(64 * 1024)
                 var read: Int
@@ -125,5 +127,5 @@ internal class GhcrClient(
                 val msg = errorStream?.bufferedReader()?.readText()
                 throw HttpException(responseCode, url.toString(), msg)
             }
-        }.inputStream
+        }.inputStream.let(meter)
 }

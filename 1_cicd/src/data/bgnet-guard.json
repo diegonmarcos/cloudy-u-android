@@ -4,8 +4,6 @@
   "g1_exempt": {
     "_doc": "path -> reason. Each site keeps its own declared network rule until its migration lands; G5 fails an exemption whose site no longer needs it.",
     "ab_cloud-libs-shared/libs/browser/src/main/java/com/diegonmarcos/superapp/browser/download/DlResumeJob.kt": "#2039 STEP 2 Cloud Browser: the resume job's JobInfo network comes from the download's own policy (Wi-Fi only, or unmetered above the declared size); moves to BackgroundNet with Cloud Browser's job declarations.",
-    "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/updater/Updater.kt": "#2029 B11 the fork's private updater (patch 0005), UNMETERED by default and cancelled when Cloud Store is installed; to be folded into libs:updater.",
-    "ac_cloud-myterminal/hub/src/main/java/com/diegonmarcos/ide/update/Updater.kt": "#2029 B10 the hub's private updater, UNMETERED by declaration and cancelled when Cloud Store is installed; to be folded into libs:updater.",
     "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/GitSyncWorker.kt": "#2029 B12 declared in build.json storage.git_sync.require_unmetered (BuildConfig.GIT_SYNC_REQUIRE_UNMETERED) and applied per repository in doWork; correct, one declaration.",
     "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/StoreSeed.kt": "#2029 B12 declared in build.json storage.seed.require_unmetered_network (BuildConfig.SEED_REQUIRE_UNMETERED), bounded retry policy; correct, one declaration.",
     "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/UnisonSyncWorker.kt": "#2029 B12 the 15 min tick is CONNECTED; each Unison pair is held to its own require_unmetered (default true, unknown network = metered) in doWork; correct."
