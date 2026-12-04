@@ -194,6 +194,12 @@ def _path(sec, pid):
             r = walk(p.get("pages"), d + [p["id"]])
             if r: return r
     return walk(secs.get(sec, {}).get("pages"), [])
+try: _c48 = json.load(open(os.path.join(app, "test/fixtures/nav-before-2048.json"), encoding="utf-8")).get("containers", [])
+except (OSError, ValueError): _c48 = []
+if len(_b48) != 47 or len(_c48) != 7: bad("parity", f"#2048 the before-list holds {len(_b48)} pages and {len(_c48)} containers, wanted 47 and 7")
+for key in _c48:
+    ns, np = resolve(*key.split("/", 1))
+    if not _path(ns, np): bad("parity", f"#2048 the container {key} resolves to {ns}/{np}, which is not declared")
 for key, blk in sorted(_b48.items()):
     sec, pid = key.split("/", 1)
     ns, np = resolve(sec, pid)
@@ -389,6 +395,8 @@ mutant tree "VCard Personal leaves Pers > Connect (#2048)" "$J \"$BJ;S['pers']['
 mutant parity "the old Lnktree Leaf.y id resolves to Nexus.z (#2048)" "$J \"$BJ;U['renamed']['pages']['lnktree/lt-leafy']='prof/nexus';$W_\""
 mutant parity "a former Proj leaf resolves to a page that is gone (#2048)" "$J \"$BJ;U['renamed']['pages']['proj/pj-cg-omniverse']='lnktree/pj-cg-gone';$W_\""
 mutant parity "the #2048 baseline fixture is lost" "rm test/fixtures/nav-before-2048.json"
+mutant parity "a page is dropped from the #2048 before-list" "$J \"import json;f='test/fixtures/nav-before-2048.json';d=json.load(open(f));d['pages'].pop('proj/pj-home');json.dump(d,open(f,'w'))\""
+mutant parity "a former Proj container loses its route (#2048)" "$J \"$BJ;U['renamed']['pages']['proj/pj-cg']='lnktree/pj-gone';$W_\""
 mutant parity "Prof > LinkedIn (the old Lnktree Professional) embeds another page (#2048)" "sed -i 's#mySocials/linkedin.html#mySocials/orkut.html#' data/ui/prof/prof-linkedin.json"
 mutant tree "the Prof Contact row is dropped (#2035)" "$J \"$BJ;S['prof']['groups'].pop();$W_\""
 mutant tree "the Prof Contact row is before LLCs (#2035)" "$J \"$BJ;g=S['prof']['groups'];g.insert(1,g.pop());$W_\""

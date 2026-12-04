@@ -19,7 +19,9 @@ body = sec[sec.index("levels.forEachIndexed"):sec.index("PageContent(section, pa
 if not body: print("Q1\tSectionScreen no longer draws strips then PageContent")
 if re.search(r"prefetcher|queueVersion|PageFetchQueue", body.split("PageContent(section, page")[0]): print("Q1\tthe strips wait on (or read) the prefetcher")
 if "NavBarTopSecondRow(" not in body or "NavBarTopSecondRows(" not in body: print("Q1\tSectionScreen does not draw both strip kinds")
-if re.search(r"LaunchedEffect\([^)]*\)\s*\{\s*prefetcher\?\.run\(\)", sec) is None: print("Q2\tthe prefetcher is not run in the background (LaunchedEffect)")
+if re.search(r"LaunchedEffect\([^)]*\)\s*\{\s*(prefetcher\?\.show\(page\.id\);\s*)?prefetcher\?\.run\(\)", sec) is None: print("Q2\tthe prefetcher is not run in the background (LaunchedEffect)")
+# #2048 the page on screen reaches the queue before its first fetch (else a section opened on a later page fetched its first page first)
+if re.search(r"LaunchedEffect\(prefetcher\)\s*\{\s*prefetcher\?\.show\(page\.id\);\s*prefetcher\?\.run\(\)", sec) is None: print("Q2\tthe queue starts before it knows the page on screen (#2048)")
 if "prefetcher?.show(page.id)" not in sec: print("Q2\tthe visible page is not handed to the queue")
 if "PageFetchErrorStrip" not in sec or "me:page:fetch-retry" not in sec: print("Q2\ta failed page shows no error with Retry")
 if "if (inFlight != null) return null" not in q: print("Q2\tthe queue can run two fetches at once")
@@ -42,6 +44,7 @@ SUB='import sys;d=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/";f=d
 sub() { printf "$SUB" "$1" "$2" "$2" "$3"; }
 mut "the nav waits on the prefetcher" "$(sub SectionScreen.kt 'if (level >= from && siblings.size > 1) {' 'if (prefetcher?.queue?.stateOf(page.id) != PageFetchQueue.State.LOADING \&\& level >= from \&\& siblings.size > 1) {')" Q1
 mut "the prefetcher is never run" "$(sub SectionScreen.kt 'prefetcher?.run() }' 'Unit }')" Q2
+mut "the queue starts before the page on screen is shown (#2048)" "$(sub SectionScreen.kt 'prefetcher?.show(page.id); prefetcher?.run() }' 'prefetcher?.run() }')" Q2
 mut "two fetches may run at once" "$(sub PageFetchQueue.kt 'if (inFlight != null) return null' '')" Q2
 mut "the queue ignores the visible page" "$(sub PageFetchQueue.kt 'state[v] in setOf(State.IDLE, State.RELEASED)' 'false')" Q2
 mut "a failure holds the queue" "$(sub PageFetchQueue.kt 'errors[id] = message; if (inFlight == id) inFlight = null' 'errors[id] = message')" Q2
