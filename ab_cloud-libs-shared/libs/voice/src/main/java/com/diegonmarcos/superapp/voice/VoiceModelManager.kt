@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.voice
 
+import com.diegonmarcos.superapp.core.BackgroundNet
 import android.content.Context
 import android.util.Base64
 import org.json.JSONObject
@@ -8,7 +9,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import java.util.zip.ZipInputStream
-import javax.net.ssl.HttpsURLConnection
 import java.net.URL
 
 /**
@@ -84,7 +84,7 @@ object VoiceModelManager {
             try {
                 root.mkdirs()
                 val tmpZip = File(root, "$dirName.zip.part")
-                downloadTo(url, tmpZip)
+                downloadTo(ctx, url, tmpZip)
                 unzip(tmpZip, root)
                 tmpZip.delete()
                 if (File(modelDir, "am").isDirectory) onReady(modelDir.absolutePath)
@@ -95,18 +95,21 @@ object VoiceModelManager {
         }
     }
 
-    private fun downloadTo(url: String, dest: File) {
-        val conn = (URL(url).openConnection() as HttpsURLConnection).apply {
+    /** #2039 BackgroundNet job id (libs/core/bgnet-jobs.json): the first use of voice input in a language, a user action. */
+    const val JOB_VOICE_MODEL = "voice-model"
+
+    /** #2039 through BackgroundNet: refused with no network, every byte counted in the ledger (Configs > Cache & Data > Data use). */
+    private fun downloadTo(ctx: Context, url: String, dest: File) {
+        val h = BackgroundNet.http(ctx, URL(url), JOB_VOICE_MODEL, userInitiated = true)
+        h.connection.apply {
             connectTimeout = 30_000
             readTimeout = 60_000
             instanceFollowRedirects = true
         }
-        try {
-            conn.inputStream.use { input ->
+        h.use {
+            h.input().use { input ->
                 FileOutputStream(dest).use { out -> input.copyTo(out, 64 * 1024) }
             }
-        } finally {
-            conn.disconnect()
         }
     }
 

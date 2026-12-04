@@ -8,7 +8,6 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -120,7 +119,7 @@ object StoreHandoff {
         return runCatching {
             val req = OneTimeWorkRequestBuilder<StoreHandoffWorker>()
                 .setInputData(Data.Builder().putString(EXTRA_INSTALL, pkg).build())
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(com.diegonmarcos.superapp.updater.BackgroundGate.userNetwork(com.diegonmarcos.superapp.updater.BackgroundGate.JOB_STORE_HANDOFF)).build()).build()   // #2039 BackgroundNet
             WorkManager.getInstance(ctx).enqueueUniqueWork("store-handoff-$pkg", ExistingWorkPolicy.KEEP, req)
             Log.i(TAG, "queued $pkg from ${intent.getStringExtra(EXTRA_FROM)}")
             intent.removeExtra(EXTRA_INSTALL)   // a rotation or a re-delivered intent does not queue it twice

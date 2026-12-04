@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Test tags of Configs > Cache & Data (also UiAutomator resource ids). */
 public object FleetCacheTags {
@@ -67,6 +70,12 @@ public object FleetCacheTags {
     /** #2030 the line of one undeclared folder (its path under the data directory). */
     public fun undeclared(path: String): String = "fleetcfg_cache_undeclared_$path"
     public const val STORES_NONE: String = "fleetcfg_cache_stores_none"
+    /** #2039 the Data use card, one job's line, a store's last refresh line and its Clear / Confirm. */
+    public const val DATA_USE: String = "fleetcfg_cache_data_use"
+    public fun dataUseJob(id: String): String = "fleetcfg_cache_data_use_$id"
+    public fun storeLast(id: String): String = "fleetcfg_cache_store_last_$id"
+    public fun storeClear(id: String): String = "fleetcfg_cache_store_clear_$id"
+    public fun storeClearConfirm(id: String): String = "fleetcfg_cache_store_clear_confirm_$id"
 }
 
 /** The device side of the page: this app's own directories, Android's storage figures, WebView site storage, the saved readings. */
@@ -161,6 +170,24 @@ public object FleetCacheAndroid {
     /** Empties the cache folder and the external cache (what [FleetCacheTags.CLEAR] does after its confirmation). Off the main thread. */
     public fun clearCache(ctx: Context): Int = CacheFolderWalk.clear(ctx.cacheDir) + CacheFolderWalk.clear(runCatching { ctx.externalCacheDir }.getOrNull())
 
+    /** #2039 what the Data use card and the stores' last refresh lines show, read from the BackgroundNet ledger (off the main thread). */
+    public data class DataUseReading(val jobs: List<FleetDataUse.JobUse>, val stores: Map<String, FleetDataUse.StoreResult>, val at: Long) {
+        public companion object { public val EMPTY: DataUseReading = DataUseReading(emptyList(), emptyMap(), 0L) }
+    }
+
+    public fun dataUse(ctx: Context, decl: FleetConfigsDecl = FleetConfigs.current): DataUseReading {
+        val dir = File(ctx.filesDir, FleetDataUse.DIR)
+        val now = System.currentTimeMillis()
+        return DataUseReading(FleetDataUse.summary(decl.bgnetJobs, FleetDataUse.rows(dir), FleetDataUse.day(now)), FleetDataUse.stores(dir), now)
+    }
+
+    /** #2039 per-store Clear: deletes what [st]'s declared path holds (never offered where [FleetStoreClear.notOffered] says no). Off the main thread. */
+    public fun clearStore(ctx: Context, st: CacheStoreDecl): Int {
+        if (FleetStoreClear.notOffered(st) != null) return 0
+        val dataDir = File(ctx.applicationInfo.dataDir)
+        return FleetStoreClear.clear(FleetCacheStores.resolve(st.path, dataDir, { runCatching { ctx.externalCacheDir }.getOrNull() }, { runCatching { ctx.getExternalFilesDir(null) }.getOrNull() }))
+    }
+
     public fun meta(ctx: Context, decl: FleetConfigsDecl = FleetConfigs.current): FleetCacheReport.Meta =
         FleetCacheReport.Meta(decl.name, ctx.packageName, runCatching { installedVersion(ctx, decl) }.getOrDefault(decl.version), decl.sha, System.currentTimeMillis())
 
@@ -222,6 +249,11 @@ public fun FleetCacheSections(dark: Boolean, modifier: Modifier = Modifier, mode
         onDispose { model.onChange = {} }
     }
     val rows = remember(model, version) { model.rows() }
+    // #2039 the BackgroundNet ledger: per-job data use and each store's last refresh result, read again on Re-measure and after a Clear
+    var useTick by remember { mutableIntStateOf(0) }
+    var use by remember { mutableStateOf(FleetCacheAndroid.DataUseReading.EMPTY) }
+    LaunchedEffect(useTick) { use = withContext(Dispatchers.IO) { runCatching { FleetCacheAndroid.dataUse(ctx) }.getOrDefault(FleetCacheAndroid.DataUseReading.EMPTY) } }
+    val jobs = remember { FleetConfigs.current.bgnetJobs }
     val cleared = stringResource(R.string.fleetcfg_cache_cleared)
     val copied = stringResource(R.string.fleetcfg_cache_copied)
     val copyFailed = stringResource(R.string.fleetcfg_cache_copy_failed)
@@ -246,9 +278,19 @@ public fun FleetCacheSections(dark: Boolean, modifier: Modifier = Modifier, mode
                     }
                 }
             } else if (kind == CacheKind.STORES) {
+                DataUseCard(use, c)
                 SectionCard(stringResource(R.string.fleetcfg_cache_stores), Icons.Filled.Storage, c, Modifier.testTag(FleetCacheTags.group(kind))) {
                     if (mine.isEmpty()) Text(stringResource(R.string.fleetcfg_cache_stores_none), Modifier.testTag(FleetCacheTags.STORES_NONE), color = c.inkDim, fontSize = 11.sp)
-                    mine.forEach { r -> StoreRow(r, FleetCacheStores.storeOf(r.spec.id, stores), c) }
+                    mine.forEach { r ->
+                        val st = FleetCacheStores.storeOf(r.spec.id, stores)
+                        StoreRow(r, st, c, use.stores[st?.id.orEmpty()], FleetDataUse.jobsOf(st?.id.orEmpty(), jobs)) { decl ->
+                            FleetCacheAndroid.run {
+                                val n = FleetCacheAndroid.clearStore(ctx, decl)
+                                Handler(Looper.getMainLooper()).post { note = ctx.getString(R.string.fleetcfg_cache_store_cleared, decl.label, n); useTick++ }
+                                model.refresh(listOf(r.spec.id, FleetCacheFolders.ID_ANDROID))
+                            }
+                        }
+                    }
                     UndeclaredRows(remember(version) { FleetCacheStores.undeclared(rows, stores) }, c)
                 }
             } else {
@@ -282,7 +324,7 @@ public fun FleetCacheSections(dark: Boolean, modifier: Modifier = Modifier, mode
             SectionCard(stringResource(R.string.fleetcfg_cache_actions), Icons.Filled.Storage, c) {
                 if (note.isNotEmpty()) Text(note, Modifier.testTag(FleetCacheTags.NOTE), color = c.accent, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ActionButton(stringResource(R.string.fleetcfg_cache_remeasure), c, FleetCacheTags.REMEASURE) { note = ""; model.refresh() }
+                    ActionButton(stringResource(R.string.fleetcfg_cache_remeasure), c, FleetCacheTags.REMEASURE) { note = ""; model.refresh(); useTick++ }
                     if (!confirm) ActionButton(stringResource(R.string.fleetcfg_cache_clear), c, FleetCacheTags.CLEAR) { confirm = true }
                 }
                 if (confirm) {
@@ -300,7 +342,7 @@ public fun FleetCacheSections(dark: Boolean, modifier: Modifier = Modifier, mode
                 Text(stringResource(R.string.fleetcfg_cache_export), Modifier.padding(top = 4.dp), color = c.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ActionButton(stringResource(R.string.fleetcfg_cache_copy_md), c, FleetCacheTags.COPY_MD) {
-                        note = if (FleetCacheAndroid.copyMarkdown(ctx, FleetCacheReport.markdown(FleetCacheAndroid.meta(ctx), model.rows(), stores))) copied else copyFailed
+                        note = if (FleetCacheAndroid.copyMarkdown(ctx, FleetCacheReport.markdown(FleetCacheAndroid.meta(ctx), model.rows(), stores, use.jobs, use.stores))) copied else copyFailed
                     }
                     ActionButton(stringResource(R.string.fleetcfg_cache_share_csv), c, FleetCacheTags.SHARE_CSV) {
                         val meta = FleetCacheAndroid.meta(ctx)
@@ -308,7 +350,7 @@ public fun FleetCacheSections(dark: Boolean, modifier: Modifier = Modifier, mode
                     }
                     ActionButton(stringResource(R.string.fleetcfg_cache_share_json), c, FleetCacheTags.SHARE_JSON) {
                         val meta = FleetCacheAndroid.meta(ctx)
-                        open(ctx, FleetCacheAndroid.shareIntent(FleetCacheReport.json(meta, model.rows(), stores), "application/json", FleetCacheReport.fileName(meta, "json")))
+                        open(ctx, FleetCacheAndroid.shareIntent(FleetCacheReport.json(meta, model.rows(), stores, use.jobs, use.stores), "application/json", FleetCacheReport.fileName(meta, "json")))
                     }
                 }
             }
@@ -426,9 +468,13 @@ private fun SiteRows(r: CacheRow, c: ThemeColors, onClear: (String, String) -> U
  * rule and whether it survives an update; then its first-level entries (largest first).
  */
 @Composable
-private fun StoreRow(r: CacheRow, st: CacheStoreDecl?, c: ThemeColors) {
+private fun StoreRow(
+    r: CacheRow, st: CacheStoreDecl?, c: ThemeColors, result: FleetDataUse.StoreResult? = null, fillers: List<BgNetJobDecl> = emptyList(),
+    onClear: (CacheStoreDecl) -> Unit = {},
+) {
     val last = r.state.last?.reading
     val now = remember(r.state) { System.currentTimeMillis() }
+    var asking by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag(FleetCacheTags.row(r.spec.id))) {
         Line(r.spec.label, when {
             last == null -> stateText(r.state).ifEmpty { "–" }
@@ -452,6 +498,7 @@ private fun StoreRow(r: CacheRow, st: CacheStoreDecl?, c: ThemeColors) {
                 ).joinToString("  ·  "),
                 color = c.inkDim, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
             )
+            StoreLastAndClear(st, result, fillers, c, asking, { asking = it }, onClear)
         }
         last?.children.orEmpty().take(MAX_CHILDREN).forEach { k -> Line(k.name, figures(k.bytes, k.files, k.newest), c, indent = true) }
         val more = (last?.children?.size ?: 0) - MAX_CHILDREN
@@ -469,5 +516,116 @@ private fun UndeclaredRows(list: List<UndeclaredFolder>, c: ThemeColors) {
             u.path, stringResource(R.string.fleetcfg_cache_undeclared) + "  ·  " + figures(u.bytes, u.files, u.newest), c,
             Modifier.testTag(FleetCacheTags.undeclared(u.path)),
         )
+    }
+}
+
+/**
+ * #2039 under a declared store: its last refresh result from the BackgroundNet ledger (what, when, how many bytes, by which job;
+ * "none recorded" when a declared job fills it and has not yet), and Clear with a confirmation that says what is lost.
+ */
+@Composable
+private fun StoreLastAndClear(
+    st: CacheStoreDecl, result: FleetDataUse.StoreResult?, fillers: List<BgNetJobDecl>, c: ThemeColors,
+    asking: Boolean, setAsking: (Boolean) -> Unit, onClear: (CacheStoreDecl) -> Unit,
+) {
+    if (result != null) {
+        val what = stringResource(
+            when (result.result) {
+                "ok" -> R.string.fleetcfg_cache_store_result_ok
+                "refused" -> R.string.fleetcfg_cache_store_result_refused
+                else -> R.string.fleetcfg_cache_store_result_failed
+            },
+        )
+        Text(
+            stringResource(R.string.fleetcfg_cache_store_last, what, FleetCacheReport.date(result.at), FleetCacheReport.human(result.bytes), result.job) +
+                if (result.detail.isNotBlank()) "  ·  " + result.detail else "",
+            Modifier.testTag(FleetCacheTags.storeLast(st.id)), color = if (result.result == "ok") c.inkDim else c.accent, fontSize = 11.sp,
+        )
+    } else if (fillers.isNotEmpty()) {
+        Text(
+            stringResource(R.string.fleetcfg_cache_store_last_none, fillers.joinToString(", ") { it.id }),
+            Modifier.testTag(FleetCacheTags.storeLast(st.id)), color = c.inkDim, fontSize = 11.sp,
+        )
+    }
+    val why = FleetStoreClear.notOffered(st)
+    if (why != null) {
+        Text(
+            stringResource(
+                when (why) {
+                    FleetStoreClear.NOT_OFFERED_OPEN -> R.string.fleetcfg_cache_store_not_offered_open
+                    FleetStoreClear.NOT_OFFERED_WEBVIEW -> R.string.fleetcfg_cache_store_not_offered_webview
+                    else -> R.string.fleetcfg_cache_store_not_offered_top
+                },
+            ),
+            color = c.inkDim, fontSize = 10.sp,
+        )
+        return
+    }
+    if (!asking) {
+        ActionButton(stringResource(R.string.fleetcfg_cache_store_clear), c, FleetCacheTags.storeClear(st.id)) { setAsking(true) }
+        return
+    }
+    Text(stringResource(R.string.fleetcfg_cache_store_clear_note, st.label, st.path, st.refetchCost.ifBlank { "-" }), color = c.inkDim, fontSize = 11.sp)
+    if (FleetStoreClear.irreplaceable(st)) Text(stringResource(R.string.fleetcfg_cache_store_clear_warn), color = c.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        ActionButton(stringResource(R.string.fleetcfg_cache_store_clear_confirm, st.label), c, FleetCacheTags.storeClearConfirm(st.id)) { setAsking(false); onClear(st) }
+        ActionButton(stringResource(R.string.fleetcfg_cache_cancel), c, FleetCacheTags.CANCEL) { setAsking(false) }
+    }
+}
+
+/** The label of a job's rule, as the person reads it (never, only when started by the user, a day budget, allowed) plus its bounds. */
+@Composable
+private fun ruleText(j: BgNetJobDecl): String {
+    val parts = ArrayList<String>()
+    parts += when (j.metered) {
+        "user_only" -> stringResource(R.string.fleetcfg_cache_rule_user_only)
+        "budget" -> stringResource(R.string.fleetcfg_cache_rule_budget, j.budgetMbPerDay.toInt())
+        "allowed" -> stringResource(R.string.fleetcfg_cache_rule_allowed)
+        else -> stringResource(R.string.fleetcfg_cache_rule_never)
+    }
+    if (j.runMb > 0) parts += stringResource(R.string.fleetcfg_cache_rule_run, j.runMb.toInt())
+    if (j.maxAttempts > 0) parts += stringResource(R.string.fleetcfg_cache_rule_attempts, j.maxAttempts)
+    if (j.store.isNotBlank()) parts += stringResource(R.string.fleetcfg_cache_rule_store, j.store)
+    parts += j.origin
+    return parts.joinToString("  ·  ")
+}
+
+@Composable
+private fun split(u: FleetDataUse.Use): String = stringResource(R.string.fleetcfg_cache_data_use_split, FleetCacheReport.human(u.unmetered), FleetCacheReport.human(u.metered))
+
+/**
+ * #2039 Data use: every declared background job (libs:core BackgroundNet) with its rule, why, today's and this month's bytes on
+ * unmetered and metered networks, runs, refusals and the last refusal reason; ids the ledger holds that this build no longer declares
+ * are listed too. Real values only: a job that never moved a byte shows 0 B.
+ */
+@Composable
+private fun DataUseCard(use: FleetCacheAndroid.DataUseReading, c: ThemeColors) {
+    val today = FleetDataUse.total(use.jobs, month = false)
+    val month = FleetDataUse.total(use.jobs, month = true)
+    val state = if (use.at == 0L) "" else stringResource(R.string.fleetcfg_cache_data_use_today, FleetCacheReport.human(today.total)) + "  ·  " +
+        stringResource(R.string.fleetcfg_cache_data_use_month, FleetCacheReport.human(month.total))
+    SectionCard(stringResource(R.string.fleetcfg_cache_data_use), Icons.Filled.Storage, c, Modifier.testTag(FleetCacheTags.DATA_USE), state = state) {
+        Text(stringResource(R.string.fleetcfg_cache_data_use_note), color = c.inkDim, fontSize = 10.sp)
+        if (use.at == 0L) { Text(stringResource(R.string.fleetcfg_cache_reading), color = c.inkDim, fontSize = 11.sp); return@SectionCard }
+        if (use.jobs.isEmpty()) { Text(stringResource(R.string.fleetcfg_cache_data_use_none), color = c.inkDim, fontSize = 11.sp); return@SectionCard }
+        Line(stringResource(R.string.fleetcfg_cache_data_use_all), stringResource(R.string.fleetcfg_cache_data_use_today, split(today)) + "  ·  " +
+            stringResource(R.string.fleetcfg_cache_data_use_month, split(month)), c, mono = false)
+        use.jobs.forEach { j ->
+            Column(Modifier.fillMaxWidth().padding(top = 3.dp).testTag(FleetCacheTags.dataUseJob(j.id))) {
+                Line(j.id, stringResource(R.string.fleetcfg_cache_data_use_today, split(j.today)) + "  ·  " +
+                    stringResource(R.string.fleetcfg_cache_data_use_month, split(j.month)), c)
+                val d = j.job
+                Text(
+                    listOfNotNull(
+                        if (d != null) ruleText(d) else stringResource(R.string.fleetcfg_cache_data_use_undeclared),
+                        stringResource(R.string.fleetcfg_cache_data_use_runs, j.month.runs, j.month.refused),
+                        j.lastAt.takeIf { it > 0 }?.let { stringResource(R.string.fleetcfg_cache_last, FleetCacheReport.date(it)) },
+                    ).joinToString("  ·  "),
+                    color = c.inkDim, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
+                )
+                if (d != null && d.why.isNotBlank()) Text(d.why, color = c.inkDim, fontSize = 10.sp)
+                if (j.lastRefusal.isNotBlank()) Text(stringResource(R.string.fleetcfg_cache_data_use_last_refusal, j.lastRefusal), color = c.accent, fontSize = 10.sp)
+            }
+        }
     }
 }

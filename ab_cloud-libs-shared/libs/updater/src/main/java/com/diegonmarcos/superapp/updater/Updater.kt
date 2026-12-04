@@ -6,7 +6,6 @@ import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.Operation
 import androidx.work.PeriodicWorkRequestBuilder
@@ -259,7 +258,7 @@ object Updater {
             )
             .setConstraints(
                 Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .setRequiredNetworkType(BackgroundGate.userNetwork(BackgroundGate.JOB_UPDATE_NOW))   // #2039 BackgroundNet
                     .build()
             ).build()
         return WorkManager.getInstance(context).enqueueUniqueWork(
@@ -293,7 +292,7 @@ object Updater {
             .addTag(COMPANION_TAG) // so cancelNow's cancelAllWorkByTag(COMPANION_TAG) matches
             .setConstraints(
                 Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .setRequiredNetworkType(BackgroundGate.userNetwork(BackgroundGate.JOB_COMPANION_INSTALL))   // #2039 BackgroundNet
                     .build()
             ).build()
         WorkManager.getInstance(context).enqueueUniqueWork(

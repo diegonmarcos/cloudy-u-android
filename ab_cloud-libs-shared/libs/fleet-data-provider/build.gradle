@@ -36,6 +36,7 @@ kotlin {
 
 dependencies {
     api project(':libs:fleet-data-client')
+    implementation project(':libs:core')   // #2039 BackgroundNet: the sync's network rule and attempt cap come from its declaration
     implementation 'androidx.work:work-runtime-ktx:2.12.0'
 
     testImplementation 'junit:junit:4.13.2'

@@ -13,6 +13,7 @@ import com.diegonmarcos.cloudagenda.data.TasksDb
 import com.diegonmarcos.cloudagenda.data.TasksRepository
 import com.diegonmarcos.superapp.ai.AiAgents
 import com.diegonmarcos.superapp.ai.AiConfig
+import com.diegonmarcos.superapp.core.BackgroundNet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.work.WorkManager
@@ -34,10 +35,16 @@ object AgentRunners {
  * The periodic worker behind Settings > Agent. It runs [AgentRunner] once: the runner checks the backend, reads the
  * new mail and stores PROPOSALS, never tasks. Returns success whatever the pass found: a missing backend is recorded
  * as the agent's status (and shown on the page), not retried in a tight loop.
+ * #2039 (#2029 B8) BackgroundNet job [AgentScheduler.JOB] (build.json::background_network.jobs: mail text to the fleet AI gateway,
+ * KB per run, metered allowed): the constraint comes from the declaration and each run is counted in the ledger.
  */
 class MailAgentWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        withContext(Dispatchers.IO) { runCatching { AgentRunners.build(applicationContext).run() } }
+        withContext(Dispatchers.IO) {
+            BackgroundNet.session(applicationContext, AgentScheduler.JOB, userInitiated = false) { s ->
+                if (s.admit.allowed) runCatching { AgentRunners.build(applicationContext).run() }
+            }
+        }
         return Result.success()
     }
 }
@@ -46,6 +53,8 @@ class MailAgentWorker(context: Context, params: WorkerParameters) : CoroutineWor
 object AgentScheduler {
     /** The unique work name; build.json::fleet_agents[mail-tasks].status.unique names the same string. */
     const val UNIQUE = "tasks-mail-agent"
+    /** #2039 the BackgroundNet job id (build.json::background_network.jobs). */
+    const val JOB = "mail-agent"
     /** WorkManager's floor for periodic work. */
     const val MIN_PERIOD_MINUTES = 15L
 
@@ -61,7 +70,7 @@ object AgentScheduler {
             return
         }
         val request = PeriodicWorkRequestBuilder<MailAgentWorker>(period, TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.valueOf(BackgroundNet.workNetworkType(JOB))).build())
             .build()
         wm.enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.UPDATE, request)
     }

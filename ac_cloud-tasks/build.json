@@ -561,6 +561,9 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {"id": "mail-agent", "metered": "allowed", "why": "Settings > Agent: the periodic mail agent (user-set period, 15 min floor) sends new mail text to the fleet AI gateway and stores proposals; KB per run, so mobile data is allowed (#2029 B8)."}
+    ],
     "stores": [
       {
         "id": "webview",

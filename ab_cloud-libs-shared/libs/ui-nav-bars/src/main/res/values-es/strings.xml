@@ -47,4 +47,35 @@
     <string name="fleetcfg_cache_survives_no">se vacía al actualizar</string>
     <string name="fleetcfg_cache_undeclared_title">Carpetas no declaradas de más de 1 MB</string>
     <string name="fleetcfg_cache_undeclared">no declarada</string>
+    <!-- #2039 Cache & Data: Data use (BackgroundNet ledger), last refresh and Clear per store -->
+    <string name="fleetcfg_cache_data_use">Uso de datos (tareas en segundo plano)</string>
+    <string name="fleetcfg_cache_data_use_note">Bytes que movió cada tarea en segundo plano declarada, contados por BackgroundNet (se guardan 35 días). Sin medir = Wi-Fi; medida = datos móviles o un punto de acceso medido.</string>
+    <string name="fleetcfg_cache_data_use_none">Ninguna tarea de red en segundo plano declarada y nada contado.</string>
+    <string name="fleetcfg_cache_data_use_all">Todas las tareas</string>
+    <string name="fleetcfg_cache_data_use_today">hoy %1$s</string>
+    <string name="fleetcfg_cache_data_use_month">mes %1$s</string>
+    <string name="fleetcfg_cache_data_use_split">%1$s sin medir / %2$s medida</string>
+    <string name="fleetcfg_cache_data_use_runs">%1$d ejecuciones, %2$d rechazadas este mes</string>
+    <string name="fleetcfg_cache_data_use_last_refusal">Último rechazo: %1$s</string>
+    <string name="fleetcfg_cache_data_use_undeclared">no declarada en esta versión</string>
+    <string name="fleetcfg_cache_rule_never">datos móviles: nunca</string>
+    <string name="fleetcfg_cache_rule_user_only">datos móviles: solo cuando la inicias tú</string>
+    <string name="fleetcfg_cache_rule_budget">datos móviles: %1$d MB al día</string>
+    <string name="fleetcfg_cache_rule_allowed">datos móviles: permitidos</string>
+    <string name="fleetcfg_cache_rule_run">Wi-Fi: %1$d MB por ejecución</string>
+    <string name="fleetcfg_cache_rule_attempts">%1$d intentos</string>
+    <string name="fleetcfg_cache_rule_store">llena %1$s</string>
+    <string name="fleetcfg_cache_store_last">Última actualización: %1$s, %2$s, %3$s por %4$s</string>
+    <string name="fleetcfg_cache_store_last_none">Última actualización: aún no registrada (la llena %1$s)</string>
+    <string name="fleetcfg_cache_store_result_ok">correcta</string>
+    <string name="fleetcfg_cache_store_result_refused">rechazada</string>
+    <string name="fleetcfg_cache_store_result_failed">fallida</string>
+    <string name="fleetcfg_cache_store_clear">Borrar</string>
+    <string name="fleetcfg_cache_store_clear_note">Borra lo que contiene %1$s (%2$s). Coste de volver a descargar: %3$s</string>
+    <string name="fleetcfg_cache_store_clear_warn">Este almacén guarda datos que no se pueden volver a descargar.</string>
+    <string name="fleetcfg_cache_store_clear_confirm">Borrar %1$s</string>
+    <string name="fleetcfg_cache_store_cleared">%1$s borrado (%2$d elementos eliminados).</string>
+    <string name="fleetcfg_cache_store_not_offered_open">Borrar no disponible: la app lo mantiene abierto (base de datos o preferencias).</string>
+    <string name="fleetcfg_cache_store_not_offered_webview">Borrar no disponible: es el perfil de WebView; usa Almacenamiento de sitios abajo.</string>
+    <string name="fleetcfg_cache_store_not_offered_top">Borrar no disponible: es una carpeta principal entera; usa Borrar caché abajo o los ajustes de Android de la app.</string>
 </resources>

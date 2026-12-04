@@ -1,0 +1,13 @@
+{
+  "_doc": "#2029 C / #2039 The background network jobs the SHARED libs run, baked into every app's libs:core BackgroundNet with the app's own build.json::background_network.jobs[] (an app may override a lib job by declaring the same id, e.g. Cloud Store makes self-update and constellation never-on-metered). Fields: id, lib (the module that runs it), metered: never | user_only | budget | allowed, metered_budget_mb_per_day (budget), unmetered_budget_mb_per_run (0 = none), max_attempts (0 = the caller's own cap), store (a declared store id it fills, optional), why. The scheduler constraint follows metered: never, and user_only unless the user started it, wait for unmetered Wi-Fi; budget and allowed run on any network. Guard: 1_cicd/src/scripts/cloud-android-bgnet-guard.py (G3: every id in code is declared, every declared id is used).",
+  "jobs": [
+    {"id": "self-update", "lib": "libs:updater", "metered": "allowed", "max_attempts": 0, "why": "Periodic self-update (6 h) and its launch kick: on a metered network the pass stops at the manifest (KB) and only prompts; the APK download waits for Wi-Fi (AutoUpdatePrefs.requireUnmetered). Cloud Store declares it never."},
+    {"id": "update-now", "lib": "libs:updater", "metered": "user_only", "why": "Check / install now, started by a tap in Configs or the update prompt."},
+    {"id": "companion-install", "lib": "libs:updater", "metered": "user_only", "why": "A companion app's APK, downloaded when the user taps its tile."},
+    {"id": "store-handoff", "lib": "libs:updater", "metered": "user_only", "why": "Cloud Store installs an app another fleet app handed over on the user's request."},
+    {"id": "constellation", "lib": "libs:appstore", "metered": "allowed", "why": "The Store's fleet pass (periodic, launch kick, Wi-Fi kick): on a metered network it checks and defers downloads at run time. Cloud Store declares it never."},
+    {"id": "fleet-data-sync", "lib": "libs:fleet-data-provider", "metered": "never", "max_attempts": 5, "why": "Periodic fleet data refresh (6 h, battery not low, ETag)."},
+    {"id": "voice-model", "lib": "libs:voice", "metered": "user_only", "why": "The Vosk model of a language (about 40-50 MB), downloaded at the first use of voice input in it: a user action, so it may use mobile data then; never in the background."},
+    {"id": "fleet-data-sync-now", "lib": "libs:fleet-data-provider", "metered": "user_only", "max_attempts": 5, "why": "Sync now, the user's tap."}
+  ]
+}

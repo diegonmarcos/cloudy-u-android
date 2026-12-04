@@ -519,6 +519,10 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {"id": "self-update", "metered": "never", "why": "#1502 Cloud Store's own self-update pass wakes only on unmetered Wi-Fi (overrides the libs:updater default)."},
+      {"id": "constellation", "metered": "never", "why": "#1502 the fleet update pass (periodic, launch kick, Wi-Fi kick) wakes only on unmetered Wi-Fi (overrides the libs:appstore default)."}
+    ],
     "stores": [
       {
         "id": "apk-cache",

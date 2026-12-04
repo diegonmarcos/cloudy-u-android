@@ -71,6 +71,24 @@ public data class FleetConfigsDecl(
     val agents: List<FleetAgentRow> = emptyList(),
     /** #2030 build.json::background_network.stores of this app, drawn by Configs > Cache & Data by name. Empty when none declared. */
     val cacheStores: List<CacheStoreDecl> = emptyList(),
+    /** #2039 the background network jobs (libs/core/bgnet-jobs.json + build.json::background_network.jobs[]), drawn by Cache & Data > Data use. */
+    val bgnetJobs: List<BgNetJobDecl> = emptyList(),
+)
+
+/**
+ * #2039 One declared background network job, as libs:core BackgroundNet enforces it: its [id], its [metered] rule (never, user_only,
+ * budget, allowed), the metered day budget and the unmetered run budget in MB (0 = none), its attempt cap, the [store] it fills, [why]
+ * it exists and its [origin] (the lib that runs it, or "app").
+ */
+public data class BgNetJobDecl(
+    val id: String,
+    val metered: String,
+    val budgetMbPerDay: Long,
+    val runMb: Long,
+    val maxAttempts: Int,
+    val store: String,
+    val why: String,
+    val origin: String,
 )
 
 /**
@@ -233,6 +251,13 @@ public object FleetConfigs {
                     survivesUpdate = it.optBoolean("survives_update", true),
                 )
             }.filter { it.id.isNotBlank() && it.path.isNotBlank() },
+            bgnetJobs = o.optJSONArray("bgnet_jobs").objects().map {
+                BgNetJobDecl(
+                    id = it.optString("id"), metered = it.optString("metered").ifBlank { "never" }, budgetMbPerDay = it.optLong("budget_mb_per_day"),
+                    runMb = it.optLong("run_mb"), maxAttempts = it.optInt("max_attempts"), store = it.optString("store"), why = it.optString("why"),
+                    origin = it.optString("origin"),
+                )
+            }.filter { it.id.isNotBlank() },
         )
     }
 

@@ -508,7 +508,10 @@ public object FleetCacheReport {
             last?.reading?.children.orEmpty().map { line(it.name, it.bytes, it.files, it.newest) }
     }
 
-    public fun markdown(meta: Meta, rows: List<CacheRow>, stores: List<CacheStoreDecl> = emptyList()): String = buildString {
+    public fun markdown(
+        meta: Meta, rows: List<CacheRow>, stores: List<CacheStoreDecl> = emptyList(),
+        use: List<FleetDataUse.JobUse> = emptyList(), storeResults: Map<String, FleetDataUse.StoreResult> = emptyMap(),
+    ): String = buildString {
         append("# Cache & Data: ").append(meta.app.ifBlank { meta.pkg }).append("\n\n")
         append("- Package: `").append(meta.pkg).append("`\n")
         append("- Version: ").append(meta.version.ifBlank { "?" }).append("\n")
@@ -532,6 +535,14 @@ public object FleetCacheReport {
                         ).joinToString(" | ") { it.replace("|", "\\|").replace("\n", " ") }).append(" |\n")
                     }
                 }
+                // #2039 each store's last refresh result (BackgroundNet ledger)
+                val results = mine.mapNotNull { r -> FleetCacheStores.storeOf(r.spec.id, stores)?.let { st -> storeResults[st.id] } }
+                if (results.isNotEmpty()) {
+                    append("\nLast refresh per store:\n\n| Store | Result | When | Bytes | Job | Detail |\n|---|---|---|---:|---|---|\n")
+                    results.forEach { x ->
+                        append("| ").append(listOf(x.store, x.result, date(x.at), human(x.bytes), x.job, x.detail).joinToString(" | ") { it.replace("|", "\\|") }).append(" |\n")
+                    }
+                }
                 val und = FleetCacheStores.undeclared(rows, stores)
                 if (und.isNotEmpty()) {
                     append("\nUndeclared folders over 1 MB:\n\n| Path | Size | Files | Newest |\n|---|---:|---:|---|\n")
@@ -546,6 +557,20 @@ public object FleetCacheReport {
             for (l in lines(mine)) {
                 append("| ").append(listOf(l[1], l[2], l[6], l[7], l[8], l[4], l[9]).joinToString(" | ") { it.replace("|", "\\|").replace("\n", " ") }).append(" |\n")
             }
+        }
+        dataUse(use)
+    }
+
+    /** #2039 the Data use table (Markdown): every declared job, today's and this month's bytes per network, runs, refusals. */
+    private fun StringBuilder.dataUse(use: List<FleetDataUse.JobUse>) {
+        if (use.isEmpty()) return
+        append("\n## Data use (background jobs)\n\n| Job | Rule | Today unmetered | Today metered | Month unmetered | Month metered | Runs | Refused | Last refusal |\n")
+        append("|---|---|---:|---:|---:|---:|---:|---:|---|\n")
+        use.forEach { j ->
+            append("| ").append(listOf(
+                j.id, j.job?.metered ?: "not declared", human(j.today.unmetered), human(j.today.metered), human(j.month.unmetered), human(j.month.metered),
+                j.month.runs.toString(), j.month.refused.toString(), j.lastRefusal,
+            ).joinToString(" | ") { it.replace("|", "\\|") }).append(" |\n")
         }
     }
 
@@ -563,7 +588,10 @@ public object FleetCacheReport {
         line.joinToString(",") { cell -> if (cell.any { it == ',' || it == '"' || it == '\n' }) "\"" + cell.replace("\"", "\"\"") + "\"" else cell }
     }
 
-    public fun json(meta: Meta, rows: List<CacheRow>, stores: List<CacheStoreDecl> = emptyList()): String = JSONObject()
+    public fun json(
+        meta: Meta, rows: List<CacheRow>, stores: List<CacheStoreDecl> = emptyList(),
+        use: List<FleetDataUse.JobUse> = emptyList(), storeResults: Map<String, FleetDataUse.StoreResult> = emptyMap(),
+    ): String = JSONObject()
         .put("app", meta.app).put("package", meta.pkg).put("version", meta.version).put("build", meta.sha).put("report_time", date(meta.at)).put("report_time_ms", meta.at)
         .put("rows", JSONArray().also { a ->
             rows.forEach { r ->
@@ -574,12 +602,21 @@ public object FleetCacheReport {
                 FleetCacheStores.storeOf(r.spec.id, stores)?.let { st ->
                     o.put("store", JSONObject().put("id", st.id).put("what", st.what).put("refetch_cost", st.refetchCost)
                         .put("invalidation", st.invalidation).put("survives_update", st.survivesUpdate))
+                    storeResults[st.id]?.let { x ->
+                        o.put("last_refresh", JSONObject().put("result", x.result).put("at_ms", x.at).put("bytes", x.bytes).put("job", x.job).put("detail", x.detail))
+                    }
                 }
                 a.put(o)
             }
         }).put("undeclared", JSONArray().also { a ->
             FleetCacheStores.undeclared(rows, stores).forEach { u ->
                 a.put(JSONObject().put("row", u.rowId).put("path", u.path).put("bytes", u.bytes).put("files", u.files).put("newest", u.newest))
+            }
+        }).put("data_use", JSONArray().also { a ->
+            use.forEach { j ->
+                fun u(x: FleetDataUse.Use) = JSONObject().put("unmetered", x.unmetered).put("metered", x.metered).put("runs", x.runs).put("refused", x.refused)
+                a.put(JSONObject().put("job", j.id).put("rule", j.job?.metered ?: "not declared").put("today", u(j.today)).put("month", u(j.month))
+                    .put("last_at_ms", j.lastAt).put("last_refusal", j.lastRefusal))
             }
         }).toString(2)
 

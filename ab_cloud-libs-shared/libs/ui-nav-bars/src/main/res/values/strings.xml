@@ -47,4 +47,35 @@
     <string name="fleetcfg_cache_survives_no">emptied by an update</string>
     <string name="fleetcfg_cache_undeclared_title">Undeclared folders over 1 MB</string>
     <string name="fleetcfg_cache_undeclared">undeclared</string>
+    <!-- #2039 Cache & Data: Data use (BackgroundNet ledger), last refresh and Clear per store -->
+    <string name="fleetcfg_cache_data_use">Data use (background jobs)</string>
+    <string name="fleetcfg_cache_data_use_note">Bytes each declared background job moved, counted by BackgroundNet (kept 35 days). Unmetered = Wi-Fi; metered = mobile data or a metered hotspot.</string>
+    <string name="fleetcfg_cache_data_use_none">No background network job declared and nothing counted.</string>
+    <string name="fleetcfg_cache_data_use_all">All jobs</string>
+    <string name="fleetcfg_cache_data_use_today">today %1$s</string>
+    <string name="fleetcfg_cache_data_use_month">month %1$s</string>
+    <string name="fleetcfg_cache_data_use_split">%1$s unmetered / %2$s metered</string>
+    <string name="fleetcfg_cache_data_use_runs">%1$d runs, %2$d refused this month</string>
+    <string name="fleetcfg_cache_data_use_last_refusal">Last refusal: %1$s</string>
+    <string name="fleetcfg_cache_data_use_undeclared">not declared in this build</string>
+    <string name="fleetcfg_cache_rule_never">mobile data: never</string>
+    <string name="fleetcfg_cache_rule_user_only">mobile data: only when you start it</string>
+    <string name="fleetcfg_cache_rule_budget">mobile data: %1$d MB a day</string>
+    <string name="fleetcfg_cache_rule_allowed">mobile data: allowed</string>
+    <string name="fleetcfg_cache_rule_run">Wi-Fi: %1$d MB a run</string>
+    <string name="fleetcfg_cache_rule_attempts">%1$d attempts</string>
+    <string name="fleetcfg_cache_rule_store">fills %1$s</string>
+    <string name="fleetcfg_cache_store_last">Last refresh: %1$s, %2$s, %3$s by %4$s</string>
+    <string name="fleetcfg_cache_store_last_none">Last refresh: none recorded yet (filled by %1$s)</string>
+    <string name="fleetcfg_cache_store_result_ok">ok</string>
+    <string name="fleetcfg_cache_store_result_refused">refused</string>
+    <string name="fleetcfg_cache_store_result_failed">failed</string>
+    <string name="fleetcfg_cache_store_clear">Clear</string>
+    <string name="fleetcfg_cache_store_clear_note">Deletes what %1$s holds (%2$s). Refetch cost: %3$s</string>
+    <string name="fleetcfg_cache_store_clear_warn">This store holds data that cannot be fetched again.</string>
+    <string name="fleetcfg_cache_store_clear_confirm">Clear %1$s</string>
+    <string name="fleetcfg_cache_store_cleared">%1$s cleared (%2$d entries removed).</string>
+    <string name="fleetcfg_cache_store_not_offered_open">Clear not offered: the app keeps it open (database or preferences).</string>
+    <string name="fleetcfg_cache_store_not_offered_webview">Clear not offered: WebView\'s own profile; use Site storage below.</string>
+    <string name="fleetcfg_cache_store_not_offered_top">Clear not offered: a whole top folder; use Clear cache below or Android\'s app settings.</string>
 </resources>
