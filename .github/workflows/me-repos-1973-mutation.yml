@@ -37,8 +37,8 @@ jobs:
           set -eu
           A=ac_cloud-me
           case "$MUTATION" in
-            repos-last)     python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));S=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];S.append(S.pop(3));json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
-            drop-separator) python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));S=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];S[4].pop('separator_before');json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
+            repos-last)     python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));S=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];S.append(S.pop(2));json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
+            drop-separator) python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));S=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];S[3].pop('separator_before');json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
             old-tree)       sed -i 's#repos-explorer.html#repos-tree.html#' $A/data/ui/lnktree/pj-repos.json ;;
             drop-canvas)    sed -i 's#data-m="canvas"#data-m="x"#' $A/data/web/repos-explorer.html ;;
             drop-stars)     python3 -c "import json;p='$A/data/web/repos-explorer.json';d=json.load(open(p,encoding='utf-8'));[r['gh'].pop('stars') for r in d['rows']];json.dump(d,open(p,'w',encoding='utf-8'))" ;;

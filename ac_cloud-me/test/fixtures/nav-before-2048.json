@@ -1,5 +1,5 @@
 {
- "_doc": "#2048 every page of the Lnktree and Proj sections BEFORE #2048 (Lnktree rows Lnktree/Prof/Proj/Pers/Contact, Proj on the bar), with the first block of its page file (kind, id, url or area). test/test-nav-reorg.sh proves each one still resolves through ui.renamed to a declared page whose file holds the same block (a bundled mySocials mirror counts as its live https page). Written once from the tree at 634c85fe5.",
+ "_doc": "#2048 every page of the Lnktree and Proj sections BEFORE #2048 (Lnktree rows Lnktree/Prof/Proj/Pers/Contact, Proj on the bar), with the first block of its page file (kind, id, url or area). test/test-nav-reorg.sh proves each one still resolves through ui.renamed to a declared page whose file holds the same block (a bundled mySocials mirror counts as its live https page). Written once from the tree at 634c85fe5. `containers`: the tabs that hold subpages (each must resolve to a declared container). `rows`: the Lnktree groups before; the rows Prof, Proj, Pers and Contact were removed by owner order, their pages are listed above.",
  "pages": {
   "lnktree/lt-lnktree-site": {
    "kind": "fragment",
@@ -235,5 +235,23 @@
    "id": "web",
    "url": "https://github.com/diegonmarcos/lecole-42_dev"
   }
+ },
+ "containers": [
+  "proj/pj-unix",
+  "proj/pj-cg",
+  "proj/pj-capital",
+  "proj/pj-hardtech",
+  "proj/pj-wiki",
+  "proj/pj-projects",
+  "proj/pj-lecole42"
+ ],
+ "rows": {
+  "lnktree": [
+   "lnktree",
+   "prof",
+   "proj",
+   "pers",
+   "vcards"
+  ]
  }
 }

@@ -26,7 +26,7 @@ tabs = media.get("pages", [])
 if [(t["id"], t["label"]) for t in tabs] != [(i, l) for i, l, _ in ORDER]: E("M1", "Media strip is %r" % [(t["id"], t["label"]) for t in tabs])
 if any(t.get("pages") for t in tabs) or media.get("groups"): E("M2", "Media is not one flat strip (a tab holds pages, or Media has groups)")
 if [g["pages"] for g in pers.get("groups", [])][:1] != [["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]]: E("M3", "Pers rows changed")
-if [(g["label"], g["pages"]) for g in pers.get("groups", [])][2:] != [("Refs", [r[0] for r in REFS]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites"])] or len(pers.get("groups", [])) != 4: E("M3", "Pers has no third group Refs (Shelf Vinyl Bar Menu Theater Articles) after Achieves, then Connect (#2022; #2048 VCard Personal | DMs | Websites | QR Codes)")
+if [(g["label"], g["pages"]) for g in pers.get("groups", [])][2:] != [("Refs", [r[0] for r in REFS]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])] or len(pers.get("groups", [])) != 4: E("M3", "Pers has no third group Refs (Shelf Vinyl Bar Menu Theater Articles) after Achieves, then Connect (#2022; #2048 VCard Personal | DMs | Websites | QR Codes)")
 for i, l, page in ORDER + REFS:
     try: b = J("data/ui/pers/%s%s.json" % ("" if (i, l, page) in REFS else "pers-profiles/", i))
     except Exception: E("M4", "tab %s has no page file" % i); continue

@@ -157,6 +157,13 @@
       "label": "Websites",
       "visibility": "external",
       "target": "page:pers/pers-websites"
+    },
+    {
+      "id": "pers-qrcode",
+      "group": "connect",
+      "label": "QR Codes",
+      "visibility": "external",
+      "target": "page:pers/pers-qrcode"
     }
   ]
 }

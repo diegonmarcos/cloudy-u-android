@@ -84,7 +84,9 @@ fun SectionScreen(sectionId: String, requestedPage: String?, modifier: Modifier 
             onChange = { queueVersion++ },
         )
     } else null
-    androidx.compose.runtime.LaunchedEffect(prefetcher) { prefetcher?.run() }
+    // #2048 the page on screen is shown to the queue BEFORE it starts: run() first took the first page of the strip, so a section opened on
+    // another page (Lnktree > Projects > Home, a deep link) fetched the strip's first page first (PagePager1938Test)
+    androidx.compose.runtime.LaunchedEffect(prefetcher) { prefetcher?.show(page.id); prefetcher?.run() }
     androidx.compose.runtime.LaunchedEffect(prefetcher, page.id) { prefetcher?.show(page.id) }
 
     val store = LocalNavModeStore.current ?: rememberNavModePrefs()

@@ -83,8 +83,8 @@ mut() { rm -rf "$T/app"; mkdir -p "$T/app/data"; cp "$APP/build.json" "$T/app/";
 BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));S=[s for s in d["ui"]["sections"] if s["id"]=="lnktree"][0]["pages"];'
 WB='json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 RJ='import json,sys;p=sys.argv[1]+"/data/web/repos-explorer.json";d=json.load(open(p,encoding="utf-8"));'
-mut "Repos back at the end of the Proj nav" "${BJ}S.append(S.pop(3));$WB"
-mut "the separator after Repos is gone" "${BJ}S[4].pop('separator_before');$WB"
+mut "Repos back at the end of the Proj nav" "${BJ}S.append(S.pop(2));$WB"
+mut "the separator after Repos is gone" "${BJ}S[3].pop('separator_before');$WB"
 mut "Repos page points at the old tree" 'import sys;p=sys.argv[1]+"/data/ui/lnktree/pj-repos.json";s=open(p,encoding="utf-8").read().replace("repos-explorer.html","repos-tree.html");open(p,"w",encoding="utf-8").write(s)'
 mut "the Canvas view is dropped" 'import sys;p=sys.argv[1]+"/data/web/repos-explorer.html";s=open(p,encoding="utf-8").read().replace("data-m=\"canvas\"","data-m=\"x\"");open(p,"w",encoding="utf-8").write(s)'
 mut "a repo field of the previous page is lost (stars)" "${RJ}[r['gh'].pop('stars') for r in d['rows']];json.dump(d,open(p,'w',encoding='utf-8'))"

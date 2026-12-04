@@ -9334,8 +9334,8 @@
    "video_bytes": 0,
    "unmeasurable": []
   },
-  "lt-qrcode": {
-   "path": "data/ui/lnktree/lt-qrcode.json",
+  "pers-qrcode": {
+   "path": "data/ui/pers/pers-qrcode.json",
    "url": "https://linktree.diegonmarcos.com/qrcode.html",
    "files": 2,
    "bytes": 29797,

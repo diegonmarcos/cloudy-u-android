@@ -116,8 +116,8 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs", "Connect"] or \
-   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "health", "astro", "dd"], ["pers-vcard-personal", "dms-top", "pers-websites"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro", "dd"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites", "pers-qrcode"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs", "Connect"] or \
+   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "health", "astro", "dd"], ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
     # #2022 a fourth row Connect after Refs holds DMs (moved out of Profiles, page id kept)
     bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Health, Astro, DD), Achieves (the seven tabs), Refs and Connect (DMs) (#2022)")
 if "study" in secs or "achieves" in secs or "experiences" in secs:
@@ -218,7 +218,7 @@ for gone in ("house", "work"):
 # #1901 the Lnktree section is gone: Prof = Profiles | Leaf.y, Nexus.z, Stark.x; Pers holds Profiles, Health, Astro, DD, Personal Archives; Proj = Lnktree | the areas
 _lt = secs.get("lnktree", {})   # #1901 correction: the Lnktree bottom-nav entry is restored with its sixteen pages (lt- prefix, N12)
 _PJ = ["pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"]
-if "lnktree" not in ui.get("bottom_nav", []) or [p["id"] for p in _lt.get("pages", [])] != ["lt-lnktree-site", "lt-qrcode"] + _PJ + ["lt-" + x for x in ["area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front"]]:
+if "lnktree" not in ui.get("bottom_nav", []) or [p["id"] for p in _lt.get("pages", [])] != ["lt-lnktree-site"] + _PJ + ["lt-" + x for x in ["area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front"]]:
     bad("pages", "the Lnktree bottom-nav entry is not the site, the former Proj pages and the six area trees (#2048)")
 _pf = secs.get("prof", {})
 if [p["id"] for p in _pf.get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"] + ["leafy", "nexus", "stark"] + ["contact-vcard-professional", "contact-websites"] or \
@@ -562,7 +562,7 @@ mutant pages "the done date is no longer stamped" "sed -i 's/\"move_stamp\": \"d
 mutant achieves "Study is a section again" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'study','label':'Study','pages':[]});json.dump(d,open('build.json','w'))\""
 mutant pages "LinkedIn dropped from Prof Profiles" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].pop(1) for s in d['ui']['sections'] if s['id']=='prof'];json.dump(d,open('build.json','w'))\""
 mutant pages "the Prof Contact row is dropped (#2035)" "python3 -c \"import json;d=json.load(open('build.json'));[s['groups'].pop() for s in d['ui']['sections'] if s['id']=='prof'];json.dump(d,open('build.json','w'))\""
-mutant pages "the area trees come before the former Proj pages (#2048)" "python3 -c \"import json;d=json.load(open('build.json'));P=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];P[2:2]=P[-6:];del P[-6:];json.dump(d,open('build.json','w'))\""
+mutant pages "the area trees come before the former Proj pages (#2048)" "python3 -c \"import json;d=json.load(open('build.json'));P=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];P[1:1]=P[-6:];del P[-6:];json.dump(d,open('build.json','w'))\""
 mutant achieves "DMs back in the Pers Profiles row" "python3 -c \"import json;d=json.load(open('build.json'));g={x['id']:x for s in d['ui']['sections'] if s['id']=='pers' for x in s['groups']};g['connect']['pages'].remove('dms-top');g['profiles']['pages'].insert(1,'dms-top');json.dump(d,open('build.json','w'))\""
 mutant achieves "the Pers Connect row is dropped" "python3 -c \"import json;d=json.load(open('build.json'));[s['groups'].pop() for s in d['ui']['sections'] if s['id']=='pers'];json.dump(d,open('build.json','w'))\""
 mutant nav-order "Tasks after Lnktree" "python3 -c \"import json;d=json.load(open('build.json'));b=d['ui']['bottom_nav'];b[2],b[3]=b[3],b[2];json.dump(d,open('build.json','w'))\""
