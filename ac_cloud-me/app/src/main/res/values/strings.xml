@@ -85,4 +85,14 @@
     <string name="cache_extra_leftovers_none">none</string>
     <string name="cache_extra_clear_webview">Clear WebView HTTP cache</string>
     <string name="cache_extra_cleared">WebView HTTP cache cleared</string>
+    <!-- #2038 Cache & Data: a page row of the declared-vs-on-disk table opens its detail -->
+    <string name="cache_row_refresh">Refresh this page</string>
+    <string name="cache_row_clear">Clear this page</string>
+    <string name="cache_row_clear_confirm">Confirm: clear %1$s</string>
+    <string name="cache_row_cancel">Cancel</string>
+    <string name="cache_row_open">Open</string>
+    <string name="cache_row_refreshing">Refreshing %1$s</string>
+    <string name="cache_row_cleared">%1$s cleared</string>
+    <string name="cache_row_opening">Opening %1$s</string>
+    <string name="cache_row_last">Last action</string>
 </resources>
