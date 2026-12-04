@@ -125,7 +125,9 @@ class MainActivity : AppCompatActivity() {
             // land in the same frame, so the default is never drawn.
             handleShortcutIntent(intent)
         } else {
-            currentSection = savedInstanceState.getString(STATE_SECTION)?.let { LegacyRoutes.resolve(it, null).first }
+            // #1980 the page comes back with its section: a recreated activity (a system dialog of the start-up permission walk, a
+            // theme or size change, process death) reopened the section on its FIRST page (Pers > Personal became the Personal hub)
+            MeRouteState.restore(savedInstanceState)?.let { (s, p) -> currentSection = s; currentPage = p }
         }
 
         setContent {
@@ -194,7 +196,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_SECTION, currentSection)
+        MeRouteState.save(outState, currentSection, currentPage)
     }
 
     override fun onResume() {
