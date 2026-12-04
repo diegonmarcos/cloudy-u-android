@@ -1,9 +1,21 @@
 import java.io.FileInputStream
 import java.util.Properties
 
+// #2050 fan-out reds: Google's mirror of Maven Central goes before repo.maven.apache.org.
+// Ship Cloud Vault 47398158754 got HTTP 429 from Maven Central (nativeruntime-dist-compat in the
+// unit step) and its rerun then failed to resolve the Hilt plugin marker 2.60, which IS published
+// (Central and the Plugin Portal answer 200; google() has no com.google.dagger artifacts) and has
+// been pinned since 2026-08-30. The rerun was also the first vault fork job to restore a setup-java
+// Gradle cache, saved during the same fan-out after that 429. Every ship workflow in this repo hits
+// repo.maven.apache.org at once on a lib fan-out; the mirror serves the same artifacts without that
+// rate limit, and mavenCentral() stays behind it for anything the mirror does not have yet.
 pluginManagement {
     repositories {
         google()
+        maven {
+            name = "MavenCentralGoogleMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -24,6 +36,10 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        maven {
+            name = "MavenCentralGoogleMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
         maven {
             name = "GitHubPackages (Bitwarden)"
