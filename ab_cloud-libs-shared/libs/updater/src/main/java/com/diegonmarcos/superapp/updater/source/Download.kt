@@ -262,7 +262,8 @@ object Download {
                 Log.w(TAG, "server ignored Range for $current — restarting from zero")
             val startAt = if (append) resumeFrom else 0L
             val total = totalBytes(conn, startAt, append)
-            conn.inputStream.use { input ->
+            // #2039 counted in the BackgroundNet ledger under the run's job (DownloadMeter; count-only, nothing refused here)
+            try { DownloadMeter.wrap(conn.inputStream).use { input ->
                 FileOutputStream(part, append).use { output ->
                     val buf = ByteArray(64 * 1024)
                     var written = startAt
@@ -282,7 +283,7 @@ object Download {
                     output.fd.sync()
                     onProgress?.invoke(written, total)
                 }
-            }
+            } } finally { DownloadMeter.flush() }
             return
         }
     }

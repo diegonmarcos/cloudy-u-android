@@ -137,7 +137,8 @@ object StoreHandoff {
 
 /** Runs a handed-off install inside Cloud Store, through the ordinary fleet path (download, verify, one session). */
 class StoreHandoffWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+    // #2039 the handed-off install's APK counts under BackgroundNet job store-handoff.
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO + com.diegonmarcos.superapp.updater.source.DownloadMeter.job(applicationContext, com.diegonmarcos.superapp.updater.BackgroundGate.JOB_STORE_HANDOFF)) {
         val pkg = inputData.getString(StoreHandoff.EXTRA_INSTALL).orEmpty()
         if (pkg.isBlank()) return@withContext Result.failure()
         runCatching {

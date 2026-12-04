@@ -4,6 +4,7 @@ import com.diegonmarcos.superapp.updater.apk.VerifiedApk
 import com.diegonmarcos.superapp.updater.cache.ApkCache
 import com.diegonmarcos.superapp.updater.install.UpdateInstaller
 import com.diegonmarcos.superapp.updater.source.Download
+import com.diegonmarcos.superapp.updater.source.DownloadMeter
 import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
@@ -39,8 +40,10 @@ class ApkInstallWorker(
 
     // #fgs-timeout a stop (Android 15's dataSync timeout, which WorkManager >= 2.10 turns into one,
     // a lost constraint, a cancel) reaches the blocking downloads at once; the hold is closed on every exit.
-    override suspend fun doWork(): Result = try { stopCooperatively { work() } }
-        finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
+    // #2039 a companion app's APK counts under BackgroundNet job companion-install.
+    override suspend fun doWork(): Result = try {
+        withContext(DownloadMeter.job(applicationContext, BackgroundGate.JOB_COMPANION_INSTALL)) { stopCooperatively { work() } }
+    } finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
 
     private suspend fun work(): Result = withContext(Dispatchers.IO) {
         val url   = inputData.getString(KEY_URL)

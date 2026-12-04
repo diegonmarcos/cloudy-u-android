@@ -49,8 +49,10 @@ class ConstellationWorker(appCtx: Context, params: WorkerParameters) :
 
     // #fgs-timeout a stop (Android 15's dataSync timeout, which WorkManager >= 2.10 turns into one,
     // a lost constraint, a cancel) reaches the blocking downloads at once; the hold is closed on every exit.
-    override suspend fun doWork(): Result = try { stopCooperatively { work() } }
-        finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
+    // #2039 the fleet pass's downloads count under BackgroundNet job constellation.
+    override suspend fun doWork(): Result = try {
+        kotlinx.coroutines.withContext(com.diegonmarcos.superapp.updater.source.DownloadMeter.job(applicationContext, BackgroundGate.JOB_CONSTELLATION)) { stopCooperatively { work() } }
+    } finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
 
     private suspend fun work(): Result = withContext(Dispatchers.IO) {
         // #894 Store work and Store notifications are Cloud Store's. A pass still persisted in

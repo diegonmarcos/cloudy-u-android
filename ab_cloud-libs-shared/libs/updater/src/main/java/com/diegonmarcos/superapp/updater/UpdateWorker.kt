@@ -5,6 +5,7 @@ import com.diegonmarcos.superapp.updater.install.InstallRefused
 import com.diegonmarcos.superapp.updater.install.ShellInstall
 import com.diegonmarcos.superapp.updater.install.UpdateInstaller
 import com.diegonmarcos.superapp.updater.source.UpdateChecker
+import com.diegonmarcos.superapp.updater.source.DownloadMeter
 import android.content.Context
 import com.diegonmarcos.superapp.core.DataSyncBudget
 import com.diegonmarcos.superapp.core.StoreNotifyGate
@@ -39,8 +40,12 @@ class UpdateWorker(
 
     // #fgs-timeout a stop (Android 15's dataSync timeout, which WorkManager >= 2.10 turns into one,
     // a lost constraint, a cancel) reaches the blocking downloads at once; the hold is closed on every exit.
-    override suspend fun doWork(): Result = try { stopCooperatively { work() } }
-        finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
+    // #2039 the run's downloads count under its BackgroundNet job: update-now when a human asked (force), self-update otherwise.
+    override suspend fun doWork(): Result = try {
+        withContext(DownloadMeter.job(applicationContext, if (inputData.getBoolean(KEY_FORCE, false)) BackgroundGate.JOB_UPDATE_NOW else BackgroundGate.JOB_SELF_UPDATE)) {
+            stopCooperatively { work() }
+        }
+    } finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
 
     private suspend fun work(): Result = withContext(Dispatchers.IO) {
         // #894 The SuperApp does no self-update and posts no update notification: a job still
