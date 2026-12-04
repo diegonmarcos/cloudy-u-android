@@ -124,6 +124,26 @@ class MeBottomNav2050Test {
         assertTrue("four swipes left go once round the four pages", pages[0].all { displayed(it) })
     }
 
+    private fun storePage(page: Int, selectedThen: String) {
+        val key = com.diegonmarcos.superapp.bottomnav.NavBarPages.key(pages)
+        RuntimeEnvironment.getApplication().getSharedPreferences(com.diegonmarcos.superapp.navbarbottom.PAGE_PREFS, android.content.Context.MODE_PRIVATE)
+            .edit().putInt(key, page).putString(key + MeBottomNav.SelectionPageStore.SEL, selectedThen).commit()
+    }
+
+    @Test fun `a cold start on a section of another page opens the bar on that page, the remembered page is not used for another selection`() {
+        // the bar was left on page 1 with Lnktree selected; the app is opened by the old link page:buro/ids, which lands on ID (Vault page)
+        storePage(0, "lnktree")
+        show("id")
+        assertTrue("the Vault page holding the selected ID is shown", pages[2].all { displayed(it) })
+    }
+
+    @Test fun `the remembered page wins while the section it was stored with is still selected`() {
+        // #2043: the bar comes back on the page it was swiped to
+        storePage(1, "lnktree")
+        show("lnktree")
+        assertTrue("the remembered Buro page is shown", pages[1].all { displayed(it) })
+    }
+
     @Test fun `a swipe up shows every page by name, a tap opens a section and folds the bar, a swipe down folds it`() {
         show("lnktree")
         assertFalse("the bar starts folded", exists(BottomTags.EXPANDED))

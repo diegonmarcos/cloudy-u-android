@@ -4,13 +4,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.superapp.bottomnav.BottomNavCollapse
 import com.diegonmarcos.superapp.bottomnav.navEntry
 import com.diegonmarcos.superapp.bottomnav.rememberBottomNavCollapse
+import com.diegonmarcos.superapp.navbarbottom.LocalNavBarPageStore
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottom
+import com.diegonmarcos.superapp.navbarbottom.NavBarPageStore
+import com.diegonmarcos.superapp.navbarbottom.PAGE_PREFS
 
 /**
  * Cloud Me's bottom nav: libs:ui-nav-bars's bar (#1154, Cloud Search's coloured selection) fed from [Sections.bottom] (#531).
@@ -32,6 +36,20 @@ object MeBottomNav {
      *  (reached from the Settings entries, a tile or restored state) leaves none lit. */
     fun pillFor(sectionId: String?): String? =
         sectionId?.takeIf { id -> Sections.bottom().any { it.id == id } }
+
+    /**
+     * #2050 the bar's remembered page, kept with the section that was selected when it was stored (same file as the lib's own store,
+     * [PAGE_PREFS]). The bar opens on the remembered page only while that section is still the selected one; a different selection
+     * (a deep link such as page:buro/ids opening ID on the Vault page, a cold start on another section) opens on the selection's
+     * page instead, so the lit item is always on screen. A swipe without a new selection is still remembered (#2043).
+     */
+    class SelectionPageStore(ctx: android.content.Context, private val selected: () -> String?) : NavBarPageStore {
+        private val prefs = ctx.getSharedPreferences(PAGE_PREFS, android.content.Context.MODE_PRIVATE)
+        override fun read(key: String): Int? =
+            if (!prefs.contains(key) || prefs.getString(key + SEL, null) != selected()) null else prefs.getInt(key, 0)
+        override fun write(key: String, page: Int) { prefs.edit().putInt(key, page).putString(key + SEL, selected()).apply() }
+        companion object { const val SEL = "#selected" }
+    }
 }
 
 /**
@@ -48,6 +66,11 @@ fun MeBottomBar(
     collapsed: Boolean = false,
 ) {
     val entries = Sections.bottom().map { navEntry(it.id, it.label, it.icon) }
+    val pill by androidx.compose.runtime.rememberUpdatedState(MeBottomNav.pillFor(selectedSectionId))
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // #2050 a test hands in its own store; the app keeps the page with the selection it was stored for (MeBottomNav.SelectionPageStore)
+    val store = LocalNavBarPageStore.current ?: androidx.compose.runtime.remember(ctx) { MeBottomNav.SelectionPageStore(ctx.applicationContext) { pill } }
+    androidx.compose.runtime.CompositionLocalProvider(LocalNavBarPageStore provides store) {
     NavBarBottom(
         entries = entries,
         selectedId = MeBottomNav.pillFor(selectedSectionId),
@@ -68,6 +91,7 @@ fun MeBottomBar(
         pageNames = Sections.bottomPageNames(),
         wrap = Sections.bottomPagesWrap(),
     )
+    }
 }
 
 /**
