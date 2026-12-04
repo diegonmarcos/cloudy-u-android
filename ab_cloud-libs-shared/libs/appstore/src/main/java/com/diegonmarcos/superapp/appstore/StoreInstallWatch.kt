@@ -93,8 +93,16 @@ object StoreInstallWatch {
         ctx.packageManager.packageInstaller.mySessions.any { it.appPackageName == pkg }
     }.getOrDefault(true)
 
-    private fun failedFor(pkg: String): Boolean =
-        (UpdateProgress.state as? UpdateProgress.State.Failed)?.pkg == pkg
+    /**
+     * The installer said no for [pkg]. The process-wide progress state is one witness, but in a parallel batch (Update all) another
+     * app's install overwrites it between this app's rejection and this sweep, which then read WAITING and reported a rejected
+     * install as pending (StoreCacheStagesTest 785, red on arm64 only). The package's own Install-stage note is the other: StoreStages
+     * clears it when an install starts and the installer receiver writes it on a failure, so a note present now is this handover's
+     * verdict, whatever any other app did meanwhile.
+     */
+    private fun failedFor(ctx: Context, pkg: String): Boolean =
+        (UpdateProgress.state as? UpdateProgress.State.Failed)?.pkg == pkg ||
+            ApkCache.noteOf(ctx, pkg)?.stage == ApkCache.STAGE_INSTALL
 
     /**
      * Resolve [app]'s handover, if any, and return the verdict (null = none).
@@ -103,7 +111,7 @@ object StoreInstallWatch {
      */
     fun sweep(ctx: Context, app: Fleet.App, now: Long = System.currentTimeMillis()): String? {
         val p = pending(ctx, app.pkg) ?: return null
-        val v = decide(p, now, StoreStages.installedKey(ctx, app), failedFor(app.pkg),
+        val v = decide(p, now, StoreStages.installedKey(ctx, app), failedFor(ctx, app.pkg),
             sessionAlive(ctx, app.pkg), load(ctx).timeoutMs)
         when (v) {
             LANDED -> {

@@ -178,12 +178,13 @@ class StoreCacheStagesTest {
     )
 
     /** What Android delivers when the user taps Cancel on the install sheet. */
-    private fun cancelInstallSheet(path: String) {
+    /** The installer's ABORTED verdict for [target] (the app being installed: a verdict filed under another package lands on that row). */
+    private fun cancelInstallSheet(path: String, target: String = pkg) {
         PackageInstallerReceiver().onReceive(ctx, Intent()
             .putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE_ABORTED)
             .putExtra(PackageInstaller.EXTRA_STATUS_MESSAGE, "User rejected permissions")
             .putExtra(PackageInstallerReceiver.EXTRA_APK_PATH, path)
-            .putExtra(PackageInstallerReceiver.EXTRA_TARGET_PKG, pkg))
+            .putExtra(PackageInstallerReceiver.EXTRA_TARGET_PKG, target))
     }
 
     @Test
@@ -267,7 +268,10 @@ class StoreCacheStagesTest {
      *  really runs them — [ApkCache.landed] hashes sourceDir); Cancel delivers
      *  STATUS_FAILURE_ABORTED to the REAL receiver, exactly as the platform does. */
     private fun sheet(accept: Boolean, code: Long = 7L) {
-        StoreStages.installer = { c, _, v ->
+        // The sheet answers for the app it was opened for: a fixed package filed the second app's verdict of a two-app batch
+        // under Rootfs (785 Update all).
+        StoreStages.installer = { c, a, v ->
+            val pkg = a.pkg
             sheets.incrementAndGet()
             if (accept) {
                 // Named by content: ApkCache memoizes the installed digest by path +
@@ -279,7 +283,7 @@ class StoreCacheStagesTest {
                     lastUpdateTime = sheets.get().toLong()
                     applicationInfo = ApplicationInfo().apply { packageName = pkg; sourceDir = src.absolutePath }
                 })
-            } else cancelInstallSheet(v.file.absolutePath)
+            } else cancelInstallSheet(v.file.absolutePath, pkg)
             null
         }
     }
@@ -767,6 +771,8 @@ class StoreCacheStagesTest {
         val up = StoreStages.updateAll(ctx, listOf(app(), two()), online = false)
         com.diegonmarcos.superapp.appstore.StoreJobs.removeObserver(rowWatch)
         assertEquals(up.summary, StoreStages.FAILED, up.outcomes.first { it.app.id == app().id }.result)
+        // both sheets were refused: the second app's verdict is its own, not filed under Rootfs
+        assertEquals(up.summary, StoreStages.FAILED, up.outcomes.first { it.app.id == two().id }.result)
         val mine = rowLog.filter { it.key == app().pkg }.map { it.phase }
         for (ph in listOf(com.diegonmarcos.superapp.appstore.JobBoard.Phase.VERIFYING, com.diegonmarcos.superapp.appstore.JobBoard.Phase.INSTALLING))
             assertTrue("Rootfs never went through $ph: $mine", ph in mine)
@@ -809,6 +815,22 @@ class StoreCacheStagesTest {
         sheet(accept = true)
         StoreStages.install(ctx, app())
         assertFalse(StoreDebugApi.progress().getBoolean("active"))
+    }
+
+    @Test
+    fun `785 a refused install stays refused when another app takes the progress bar before its row is read`() {
+        // Update all installs apps in parallel: between this app's refusal and the read of its row, another app's install
+        // overwrites the process-wide progress state. The row must still read the refusal (its own Install-stage note), not
+        // "waiting on Android's installer". Deterministic: the other app's move is made inside the installer call.
+        installedAt(1, bytesOf("v1")); cachedAt(2, bytesOf("v2"))
+        StoreStages.installer = { _, a, v ->
+            cancelInstallSheet(v.file.absolutePath, a.pkg)
+            UpdateProgress.update(UpdateProgress.State.Idle)   // the other app's thread, as in a parallel batch
+            null
+        }
+        val s = StoreStages.install(ctx, app())
+        assertEquals(s.text, "install", s.failedAt)
+        assertTrue(s.text, "User rejected" in s.text)
     }
 
     // ── #906 a handover that goes quiet says why, never "cached" ─────────
