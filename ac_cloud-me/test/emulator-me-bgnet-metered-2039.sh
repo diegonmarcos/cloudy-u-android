@@ -5,14 +5,19 @@
 #   1. install the shipped APK; Wi-Fi OFF so the only network is the emulator's cellular one (metered); the evidence records it
 #   2. open the app once (it schedules its jobs; what the open page loads is the user's foreground, not a background job), HOME,
 #      then the process is killed in the background (am kill: its scheduled jobs stay, unlike force-stop)
-#   3. the app's UID byte counters (dumpsys netstats after a forced poll) are read, every JobScheduler job of the package is
-#      forced to run (cmd jobscheduler run -f: the scheduler's UNMETERED constraint is bypassed on purpose, so the job itself
-#      must refuse), 60 s pass, the counters are read again
+#   3. every JobScheduler job of the package is forced to run ONE AT A TIME (cmd jobscheduler run -f -n <namespace>: the
+#      scheduler's constraint is bypassed on purpose, so the job itself must refuse); the app UID's bytes (dumpsys netstats after a
+#      forced poll) are read before and after each, and the window's worker class is taken from WorkManager's own log line
 #   4. negative control: the app opened in the foreground on the same network must show bytes > 0 on the same counter
-#   5. PASS = at least one declared job ran, the BackgroundNet gate logged its refusal (skipped=bgnet), the UID moved 0 bytes in
-#      step 3, and the control saw bytes (so a counter that always reads 0 fails the run)
+#   5. PASS = a worker declared never on metered ([NEVER_CLASSES]) ran, moved 0 bytes and logged the BackgroundNet refusal
+#      (skipped=bgnet); every other job stayed under [ALLOWED_MAX_BYTES] (allowed jobs stop at KB on metered: no APK, no fill);
+#      and the control saw bytes (a counter that always reads 0 fails the run)
 set -u
 APK="$1"; OUT="$2"; PKG="${3:-com.diegonmarcos.cloudme}"
+# workers whose job is declared never on metered (build.json::background_network.jobs): 0 bytes and the gate's refusal
+NEVER_CLASSES="${NEVER_CLASSES:-LnktreePrefetchWorker}"
+# a job declared allowed on metered (libs:updater self-update: the manifest only, the APK waits for Wi-Fi) may move KB, never an APK
+ALLOWED_MAX_BYTES="${ALLOWED_MAX_BYTES:-262144}"
 mkdir -p "$OUT"
 V="$OUT/verdict.txt"; : > "$V"
 say() { echo "$*" | tee -a "$V"; }
@@ -53,19 +58,37 @@ sleep 25
 adb shell input keyevent KEYCODE_HOME; sleep 5
 adb shell am kill "$PKG"; sleep 5
 adb shell dumpsys jobscheduler > "$OUT/jobs.txt" 2>&1
-JOBS=$(sed -n "s#.*JOB \#u[0-9]*a[0-9]*/\([0-9][0-9]*\): [0-9a-f]* $PKG/.*#\1#p" "$OUT/jobs.txt" | sort -u)
-say "scheduled job ids of $PKG: $(echo $JOBS)"
+# API 34: "JOB <namespace>:u0a192/<id>: <hash> @<namespace>@<pkg>/<service>" (WorkManager uses the androidx.work.systemjobscheduler namespace)
+JOBS=$(sed -n "s#^ *JOB \([^ :]*\):u[0-9]*a[0-9]*/\([0-9][0-9]*\): [0-9a-f]* @[^@]*@$PKG/.*#\1|\2#p; s#^ *JOB \#u[0-9]*a[0-9]*/\([0-9][0-9]*\): [0-9a-f]* $PKG/.*#|\1#p" "$OUT/jobs.txt" | sort -u)
+say "scheduled jobs of $PKG (namespace|id): $(echo $JOBS)"
 [ -n "$JOBS" ] || bad "the app scheduled no background job: nothing to test"
 
-# 3. bytes before, every job forced, bytes after
-B0=$(uid_bytes before)
-adb logcat -c
-for j in $JOBS; do adb shell cmd jobscheduler run -f "$PKG" "$j" | tee -a "$V"; done
-sleep 60
+# 3. one job at a time: bytes before, the job forced, bytes after; the window's worker class from WorkManager's own log line
+NEVER_RAN=0
+for nj in $JOBS; do
+  ns="${nj%%|*}"; id="${nj#*|}"
+  b0=$(uid_bytes "before-$id")
+  adb logcat -c
+  if [ -n "$ns" ]; then adb shell cmd jobscheduler run -f -n "$ns" "$PKG" "$id" >> "$OUT/run.txt" 2>&1; else adb shell cmd jobscheduler run -f "$PKG" "$id" >> "$OUT/run.txt" 2>&1; fi
+  sleep 40
+  b1=$(uid_bytes "after-$id")
+  adb logcat -d > "$OUT/logcat-$id.txt" 2>&1
+  classes=$(grep "WM-WorkerWrapper" "$OUT/logcat-$id.txt" | grep -o "class=[A-Za-z0-9_.\$]*" | sed 's/class=//' | sort -u | tr '\n' ' ')
+  d=$((b1 - b0))
+  say "job $id: workers [${classes}] moved $d bytes"
+  for c in $classes; do
+    case " $NEVER_CLASSES " in
+      *" ${c##*.} "*)
+        NEVER_RAN=$((NEVER_RAN + 1))
+        [ "$d" -eq 0 ] || bad "${c##*.} (declared never on metered) moved $d bytes on a metered network"
+        grep -q "skipped=bgnet" "$OUT/logcat-$id.txt" || bad "${c##*.} ran without the BackgroundNet gate's refusal (no skipped=bgnet line)"
+        grep -q "AUTO_FETCH_RUN" "$OUT/logcat-$id.txt" && bad "${c##*.} ran its fetch pass on a metered network" ;;
+      *) [ "$d" -le "$ALLOWED_MAX_BYTES" ] || bad "job $id [${classes}] moved $d bytes on a metered network (an allowed job stops at KB: limit $ALLOWED_MAX_BYTES)" ;;
+    esac
+  done
+done
+[ "$NEVER_RAN" -gt 0 ] || bad "no job declared never on metered ran (${NEVER_CLASSES}): nothing to test"
 B1=$(uid_bytes after)
-adb logcat -d > "$OUT/logcat.txt" 2>&1
-grep -E "CloudMeWeb|BackgroundNet|WM-" "$OUT/logcat.txt" | grep -E "skipped=|CACHE_PROGRESS|AUTO_FETCH_RUN|Worker result" | head -40 | tee -a "$V" >/dev/null
-say "uid bytes before $B0 after $B1 (delta $((B1 - B0)))"
 
 # 4. negative control: the same counter must SEE bytes when the app does move them (the foreground page over the same metered
 #    network). A counter that reads 0 whatever happens would make step 3 green by default: then the run fails.
@@ -76,9 +99,6 @@ say "control: foreground open moved $((B2 - B1)) bytes"
 [ "$((B2 - B1))" -gt 0 ] || bad "negative control: the counter saw 0 bytes for a foreground page load, so a 0 above proves nothing"
 
 # 5. verdict
-grep -q "skipped=bgnet" "$OUT/logcat.txt" || bad "no declared job reached the BackgroundNet gate (no skipped=bgnet line)"
-grep -q "AUTO_FETCH_RUN" "$OUT/logcat.txt" && bad "a job ran its fetch pass on a metered network"
-[ "$((B1 - B0))" -eq 0 ] || bad "the declared jobs moved $((B1 - B0)) bytes on a metered network"
 adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png "$OUT/screen.png" >/dev/null 2>&1
 if [ "$fails" -eq 0 ]; then say "PASS: $PKG's declared background jobs moved 0 bytes on a metered network"; exit 0; fi
 say "RESULT: $fails failure(s)"; exit 1
