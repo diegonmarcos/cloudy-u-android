@@ -57,13 +57,12 @@ lk = secs["lnktree"]; g = lk.get("groups", [])
 if [(x["id"], x["label"]) for x in g] != [("lnktree", "Lnktree"), ("projects", "Projects")]: E("K4", "the Lnktree rows are %r (#2048: Lnktree, Projects)" % [(x["id"], x["label"]) for x in g])
 ren = b["ui"].get("renamed", {}).get("pages", {})
 pers = secs.get("pers", {}); conn = [x["pages"] for x in pers.get("groups", []) if x["id"] == "connect"]
-for old, new in (("lnktree/lt-vcard-professional", "prof/contact-vcard-professional"), ("lnktree/lt-vcard-personal", "pers/pers-vcard-personal")):
+for old, new in (("lnktree/lt-vcard-professional", "prof/contact-vcard-professional"), ("lnktree/lt-vcard-personal", "pers/pers-vcard-personal"), ("lnktree/lt-qrcode", "pers/pers-qrcode")):
     if ren.get(old) != new: E("K4", "%s does not resolve to %s" % (old, new))
     sec, pid = new.split("/")
     if pid not in [p["id"] for p in secs.get(sec, {}).get("pages", [])]: E("K4", "%s is no page" % new)
-if not conn or "pers-vcard-personal" not in conn[0]: E("K4", "Pers > Connect does not hold VCard Personal")
-# QR Codes stays in the Lnktree row (after the site) until the mySocials portfolio lists it (test-personal-2020.sh P2)
-if [x["pages"] for x in g if x["id"] == "lnktree"] != [["lt-lnktree-site", "lt-qrcode"]]: E("K4", "the Lnktree row is not the site and QR Codes")
+if not conn or not {"pers-vcard-personal", "pers-qrcode"} <= set(conn[0]): E("K4", "Pers > Connect does not hold VCard Personal and QR Codes")
+if [x["pages"] for x in g if x["id"] == "lnktree"] != [["lt-lnktree-site"]]: E("K4", "the Lnktree row is not the site alone")
 def leaves(ps, d):
     for p in ps:
         if p.get("pages"): yield from leaves(p["pages"], d + "/" + p["id"])
@@ -125,9 +124,10 @@ mut "Websites types an address" K3 "$(printf "$PF" contact-websites)d[0]['items'
 mut "Websites names an entry of another site" K3 "$(printf "$PF" contact-websites)d[0]['items'][1]['link']='prof-developer';$WB"
 mut "Websites is a plain web page" K3 "$(printf "$PF" contact-websites)d[0]={'kind':'fragment','id':'web','url':'https://linktree.diegonmarcos.com/qrcode.html'};$WB"
 mut "a QR image is shipped" K3 'import sys;open(sys.argv[1]+"/data/ui/prof/qr-linktree.png","wb").write(b"x")'
-mut "a third Lnktree row comes back (#2048)" K4 "${BJ}S['lnktree']['groups'].append({'id':'vcards','label':'Contact','pages':['lt-qrcode']});$WB"
+mut "a third Lnktree row comes back (#2048)" K4 "${BJ}S['lnktree']['groups'].append({'id':'vcards','label':'Contact','pages':['lt-lnktree-site']});$WB"
 mut "the Projects row is labelled Proj (#2048)" K4 "${BJ}S['lnktree']['groups'][-1]['label']='Proj';$WB"
-mut "QR Codes leaves the Lnktree row (#2048)" K4 "${BJ}S['lnktree']['groups'][0]['pages'].remove('lt-qrcode');$WB"
+mut "the old QR Codes id no longer resolves to Pers (#2048)" K4 "${BJ}d['ui']['renamed']['pages'].pop('lnktree/lt-qrcode');$WB"
+mut "QR Codes is back in the Lnktree row (#2048)" K4 "${BJ}S['lnktree']['groups'][0]['pages'].append('pers-qrcode');$WB"
 mut "VCard Personal leaves Pers > Connect (#2048)" K4 "${BJ}[x['pages'].remove('pers-vcard-personal') for x in S['pers']['groups'] if x['id']=='connect'];$WB"
 mut "an older Prof page is dropped (Stark.x)" K5 "${BJ}S['prof']['pages']=[x for x in S['prof']['pages'] if x['id']!='stark'];$WB"
 mut "an older Lnktree page is dropped (the Lnktree site)" K5 "${BJ}S['lnktree']['pages']=[x for x in S['lnktree']['pages'] if x['id']!='lt-lnktree-site'];$WB"

@@ -167,7 +167,7 @@ class BuroLlcDeclTest {
         // #1914 Proj is one row: Home | Unix, CG, Capital, Hardtech, Wiki, Projects, 42; the Lnktree bottom-nav section holds the Lnktree row, first and default
         // #2048 the Proj pages are the Lnktree Projects row, opening on Home
         assertEquals("pj-home", groups("lnktree").getValue("projects").first())
-        assertEquals(mapOf("lnktree" to listOf("lt-lnktree-site", "lt-qrcode")), groups("lnktree").filterKeys { it == "lnktree" })   // #2048 QR Codes waits in the Lnktree row
+        assertEquals(mapOf("lnktree" to listOf("lt-lnktree-site")), groups("lnktree").filterKeys { it == "lnktree" })
         assertEquals("lt-lnktree-site", ids(sections.getValue("lnktree").getJSONArray("pages")).first())
         assertEquals(mapOf("profiles" to listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), "companies" to listOf("leafy", "nexus", "stark"), "contact" to listOf("contact-vcard-professional", "contact-websites")), groups("prof"))   // #2022 two rows, direct tabs
         assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv", "leafy", "nexus", "stark", "contact-vcard-professional", "contact-websites"), ids(sections.getValue("prof").getJSONArray("pages")))   // #2035 + the Contact row pages

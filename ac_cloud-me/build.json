@@ -387,6 +387,7 @@
         "lnktree/lt-astro": "pers/astro",
         "lnktree/lt-vcard-professional": "prof/contact-vcard-professional",
         "lnktree/lt-vcard-personal": "pers/pers-vcard-personal",
+        "lnktree/lt-qrcode": "pers/pers-qrcode",
         "health/tracked": "pers/tracked",
         "health/activities": "pers/activities",
         "health/bodycomp": "pers/bodycomp",
@@ -459,7 +460,7 @@
         "lnktree/area-hardtech": "lnktree/lt-area-hardtech",
         "lnktree/area-lecole42": "lnktree/lt-area-lecole42",
         "lnktree/area-front": "lnktree/lt-area-front",
-        "lnktree/qrcode": "lnktree/lt-qrcode",
+        "lnktree/qrcode": "pers/pers-qrcode",
         "lnktree/vcard-personal": "pers/pers-vcard-personal",
         "lnktree/vcard-professional": "prof/contact-vcard-professional"
       }
@@ -495,7 +496,7 @@
           {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]},
           {"id": "achieves", "label": "Achieves", "icon": "ic_nav_achieves", "pages": ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]},
           {"id": "refs", "label": "Refs", "icon": "ic_p_identities", "pages": ["shelf", "vinyl", "bar", "menu", "theater", "articles"]},
-          {"id": "connect", "label": "Connect", "icon": "ic_p_identities", "pages": ["pers-vcard-personal", "dms-top", "pers-websites"]}
+          {"id": "connect", "label": "Connect", "icon": "ic_p_identities", "pages": ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]}
         ],
         "metrics": [
           {
@@ -946,6 +947,11 @@
             "id": "pers-websites",
             "label": "Websites",
             "icon": "ic_link_tile"
+          },
+          {
+            "id": "pers-qrcode",
+            "label": "QR Codes",
+            "icon": "ic_link_tile"
           }
         ]
       },
@@ -1066,7 +1072,7 @@
         ]
       },
       {
-        "_doc": "#1901 correction: Lnktree stays its own bottom-nav entry, restored as it was before the reorganisation (the app opens here, ui.default_section): the rows Lnktree / Prof / Proj / VCards / Pers (#2019: VCards, after Proj, holds the QR Codes page and the two vCards of the linktree site; Pers moved last) and the sixteen restored pages plus those three, each page the same embedded site or registry tree as the page of the same name in Pers, Prof and Proj (those are the reorganised copies). Page ids carry the prefix lt- because a page id names ONE page in the whole app (nav-shape N12); ui.renamed sends every old lnktree/<page> id to its lt- page, so deep links resolve here as they did. Page content: data/ui/lnktree/lt-<page>.json. The area chips' labels are declared here (they are the registry area names of the outline). #2035: the row of the QR Codes page and the two vCards is labelled Contact (the group id vcards and the three page ids are kept, so saved links and state resolve) and is the LAST row: Lnktree / Prof / Proj / Pers / Contact; the flat page strip follows the same order. #2040: inside the Contact row the order is VCard Professional, VCard Personal, QR Codes. #2048 (owner order): Lnktree is TWO rows, Lnktree (the site, lt-lnktree-site) and Projects (group id projects): the pages of the former Proj bottom-nav section, same pages, same order, same subpages (Home, Repos, Unix, CG, Capital, Hardtech, Wiki, Projects, 42; their files moved from data/ui/proj to data/ui/lnktree), then the six registry area trees (lt-area-*, the group label opens the full tree, ui.repo_tree). The rows Prof, Proj, Pers and Contact are removed by owner order; every page they held is a page of its own section and its old id resolves there through ui.renamed (Professional = Prof > LinkedIn, Leaf.y/Nexus.z/Stark.x = Prof > LLCs, Personal = Pers > Media > ig0, Social, Health = Pers > Health > Record, DD, Astro, VCard Professional = Prof > Contact, VCard Personal = Pers > Connect). QR Codes (lt-qrcode) stays in the Lnktree row after the site until the mySocials portfolio lists it (test-personal-2020.sh P2); then it moves to Pers > Connect. Proj left the bar; page:proj/<id> resolves to lnktree/<id>.",
+        "_doc": "#1901 correction: Lnktree stays its own bottom-nav entry, restored as it was before the reorganisation (the app opens here, ui.default_section): the rows Lnktree / Prof / Proj / VCards / Pers (#2019: VCards, after Proj, holds the QR Codes page and the two vCards of the linktree site; Pers moved last) and the sixteen restored pages plus those three, each page the same embedded site or registry tree as the page of the same name in Pers, Prof and Proj (those are the reorganised copies). Page ids carry the prefix lt- because a page id names ONE page in the whole app (nav-shape N12); ui.renamed sends every old lnktree/<page> id to its lt- page, so deep links resolve here as they did. Page content: data/ui/lnktree/lt-<page>.json. The area chips' labels are declared here (they are the registry area names of the outline). #2035: the row of the QR Codes page and the two vCards is labelled Contact (the group id vcards and the three page ids are kept, so saved links and state resolve) and is the LAST row: Lnktree / Prof / Proj / Pers / Contact; the flat page strip follows the same order. #2040: inside the Contact row the order is VCard Professional, VCard Personal, QR Codes. #2048 (owner order): Lnktree is TWO rows, Lnktree (the site, lt-lnktree-site) and Projects (group id projects): the pages of the former Proj bottom-nav section, same pages, same order, same subpages (Home, Repos, Unix, CG, Capital, Hardtech, Wiki, Projects, 42; their files moved from data/ui/proj to data/ui/lnktree), then the six registry area trees (lt-area-*, the group label opens the full tree, ui.repo_tree). The rows Prof, Proj, Pers and Contact are removed by owner order; every page they held is a page of its own section and its old id resolves there through ui.renamed (Professional = Prof > LinkedIn, Leaf.y/Nexus.z/Stark.x = Prof > LLCs, Personal = Pers > Media > ig0, Social, Health = Pers > Health > Record, DD, Astro, VCard Professional = Prof > Contact, VCard Personal and QR Codes = Pers > Connect). Proj left the bar; page:proj/<id> resolves to lnktree/<id>.",
         "id": "lnktree",
         "nav_mode": "horizontal_two_rows",
         "label": "Lnktree",
@@ -1077,8 +1083,7 @@
             "label": "Lnktree",
             "icon": "ic_link_tile",
             "pages": [
-              "lt-lnktree-site",
-              "lt-qrcode"
+              "lt-lnktree-site"
             ]
           },
           {
@@ -1110,11 +1115,6 @@
             "label": "Lnktree",
             "icon": "ic_link_tile",
             "separator_before": true
-          },
-          {
-            "id": "lt-qrcode",
-            "label": "QR Codes",
-            "icon": "ic_link_tile"
           },
           {
             "id": "pj-home",

@@ -55,25 +55,24 @@ if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "per
 if "proj" in secs or ren.get("sections", {}).get("proj") != "lnktree": bad("renamed", "#2048 Proj is a section again, or page:proj/<id> does not resolve to lnktree/<id>")
 PJ = ["pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"]   # #2048 the former Proj section, same pages, same order
 AREAS = ["lt-area-unix", "lt-area-cg", "lt-area-capital", "lt-area-hardtech", "lt-area-lecole42", "lt-area-front"]
-if [p["id"] for p in secs.get("lnktree", {}).get("pages", [])] != ["lt-lnktree-site", "lt-qrcode"] + PJ + AREAS or secs.get("lnktree", {}).get("nav_mode") != "horizontal_two_rows" or \
-   [(g["id"], g["label"], g["pages"]) for g in secs.get("lnktree", {}).get("groups", [])] != [("lnktree", "Lnktree", ["lt-lnktree-site", "lt-qrcode"]), ("projects", "Projects", PJ + AREAS)] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
-    bad("tree", "#2048 the Lnktree section is not the two rows Lnktree (the site, QR Codes until the portfolio lists it in Pers > Connect) and Projects (Home, Repos, Unix, CG, Capital, Hardtech, Wiki, Projects, 42, then the six area trees), opening on lt-lnktree-site")
+if [p["id"] for p in secs.get("lnktree", {}).get("pages", [])] != ["lt-lnktree-site"] + PJ + AREAS or secs.get("lnktree", {}).get("nav_mode") != "horizontal_two_rows" or \
+   [(g["id"], g["label"], g["pages"]) for g in secs.get("lnktree", {}).get("groups", [])] != [("lnktree", "Lnktree", ["lt-lnktree-site"]), ("projects", "Projects", PJ + AREAS)] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
+    bad("tree", "#2048 the Lnktree section is not the two rows Lnktree (the site) and Projects (Home, Repos, Unix, CG, Capital, Hardtech, Wiki, Projects, 42, then the six area trees), opening on lt-lnktree-site")
 # #2019 the three linktree pages (QR Codes, VCard Personal, VCard Professional), #2048 moved out of Lnktree: QR Codes and VCard Personal are Pers > Connect,
 # VCard Professional is Prof > Contact; each embeds its live linktree page and every old id of it (lnktree/<n>, lnktree/lt-<n>) resolves there
-for _n, _to in (("qrcode", "lnktree/lt-qrcode"), ("vcard-personal", "pers/pers-vcard-personal"), ("vcard-professional", "prof/contact-vcard-professional")):
+for _n, _to in (("qrcode", "pers/pers-qrcode"), ("vcard-personal", "pers/pers-vcard-personal"), ("vcard-professional", "prof/contact-vcard-professional")):
     try: _u = json.load(open(os.path.join(app, f"data/ui/{_to}.json")))[0].get("url")
     except Exception: _u = None
     if _u != f"https://linktree.diegonmarcos.com/{_n}.html": bad("tree", f"#2019 {_to} does not embed https://linktree.diegonmarcos.com/{_n}.html")
     for _old in (f"lnktree/{_n}", f"lnktree/lt-{_n}"):
-        if _old == _to: continue   # QR Codes keeps its own id while it stays in the Lnktree row
         if ren.get("pages", {}).get(_old) != _to: bad("renamed", f"#2048 {_old} has no alias to {_to}")
 if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on the Lnktree entry")
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
-if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-websites", "Websites")]:   # #2048 the Connect pages
+if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-websites", "Websites"), ("pers-qrcode", "QR Codes")]:   # #2048 the Connect pages
     bad("tree", "Pers is not Media, Health, Astro, DD, Geo, Endurance, Personal Growth, Community, By 30, By 40, By 50 (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
     bad("tree", "Pers is not two rows: Profiles | Media Health Astro DD over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976)")
 if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
     bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
@@ -297,7 +296,7 @@ SITES = {  # tile -> (page file, the url it embeds)
     "Pers > Astro": ("data/ui/pers/astro.json", "https://diegonmarcos.github.io/myAstro/"),
         "Lnktree (bottom nav) > Lnktree": ("data/ui/lnktree/lt-lnktree-site.json", "https://linktree.diegonmarcos.com/"),
     # #2048 the Lnktree copy of Leaf.y left with its row (owner order): Prof > Leaf.y above is the page; the Connect pages are checked here instead
-    "Lnktree > QR Codes": ("data/ui/lnktree/lt-qrcode.json", "https://linktree.diegonmarcos.com/qrcode.html"),
+    "Pers > Connect > QR Codes": ("data/ui/pers/pers-qrcode.json", "https://linktree.diegonmarcos.com/qrcode.html"),
     "Pers > Connect > VCard Personal": ("data/ui/pers/pers-vcard-personal.json", "https://linktree.diegonmarcos.com/vcard-personal.html"),
 }
 for tile, (f, url) in SITES.items():
@@ -381,10 +380,11 @@ mutant parity "an old experiences id (cv) resolves elsewhere than Profiles (#193
 mutant tree "a third Lnktree row comes back (#2048)" "$J \"$BJ;S['lnktree']['groups'].append({'id':'vcards','label':'Contact','pages':['lt-lnktree-site']});$W_\""
 mutant tree "the Projects row is labelled Proj (#2048)" "$J \"$BJ;S['lnktree']['groups'][1]['label']='Proj';$W_\""
 mutant tree "Repos is dropped from the Projects row (#2048)" "$J \"$BJ;S['lnktree']['groups'][1]['pages'].remove('pj-repos');$W_\""
-mutant tree "the area trees come before the Proj pages (#2048)" "$J \"$BJ;P=S['lnktree']['pages'];P[2:2]=P[-6:];del P[-6:];$W_\""
+mutant tree "the area trees come before the Proj pages (#2048)" "$J \"$BJ;P=S['lnktree']['pages'];P[1:1]=P[-6:];del P[-6:];$W_\""
 mutant tree "Proj is back on the bar (#2048)" "$J \"$BJ;U['bottom_nav'].insert(1,'proj');U['bottom_nav_paging']['pages'][0].append('proj');U['sections'].append({'id':'proj','label':'Proj','icon':'ic_link_tile','pages':[{'id':'pj-x','label':'X','icon':'ic_link_tile'}]});$W_\""
 mutant renamed "page:proj/<id> no longer resolves to Lnktree (#2048)" "$J \"$BJ;U['renamed']['sections'].pop('proj');$W_\""
-mutant renamed "the old qrcode id no longer resolves to QR Codes (#2019)" "$J \"$BJ;U['renamed']['pages']['lnktree/qrcode']='lnktree/lt-lnktree-site';$W_\""
+mutant renamed "the old lt-qrcode id no longer resolves to Pers > Connect (#2048)" "$J \"$BJ;U['renamed']['pages'].pop('lnktree/lt-qrcode');$W_\""
+mutant tree "QR Codes leaves Pers > Connect (#2048)" "$J \"$BJ;S['pers']['groups'][-1]['pages'].remove('pers-qrcode');$W_\""
 mutant tree "VCard Personal leaves Pers > Connect (#2048)" "$J \"$BJ;S['pers']['groups'][-1]['pages'].remove('pers-vcard-personal');$W_\""
 mutant parity "the old Lnktree Leaf.y id resolves to Nexus.z (#2048)" "$J \"$BJ;U['renamed']['pages']['lnktree/lt-leafy']='prof/nexus';$W_\""
 mutant parity "a former Proj leaf resolves to a page that is gone (#2048)" "$J \"$BJ;U['renamed']['pages']['proj/pj-cg-omniverse']='lnktree/pj-cg-gone';$W_\""
@@ -430,7 +430,7 @@ mutant renamed "MainActivity stops loading the table" "sed -i 's/LegacyRoutes.lo
 mutant renamed "MainActivity stops resolving old ids" "sed -i 's/LegacyRoutes.resolve(sectionId, pageId)/Pair(sectionId, pageId)/' app/src/main/java/com/diegonmarcos/cloudme/MainActivity.kt"
 # tree
 mutant tree "the bar order is swapped" "$J \"$BJ;b=U['bottom_nav'];b[0],b[1]=b[1],b[0];$W_\""
-mutant tree "Projects opens on Unix, not Home (#2048)" "$J \"$BJ;p=S['lnktree']['pages'];p.insert(4,p.pop(2));$W_\""
+mutant tree "Projects opens on Unix, not Home (#2048)" "$J \"$BJ;p=S['lnktree']['pages'];p.insert(3,p.pop(1));$W_\""
 mutant tree "the app opens on Pers" "$J \"$BJ;U['default_section']='pers';$W_\""
 mutant tree "the Lnktree tile is back under Pers" "$J \"$BJ;S['pers']['pages'].append({'id':'lnktree-site','label':'Lnktree','icon':'ic_link_tile'});$W_\""
 mutant tree "Prof loses its companies group" "$J \"$BJ;S['prof']['groups']=S['prof']['groups'][:1];$W_\""

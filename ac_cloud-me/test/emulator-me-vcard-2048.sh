@@ -41,6 +41,9 @@ state prof-cold     "page:prof/contact-vcard-professional" 'vcard-professional'
 state lnktree       "page:lnktree/lt-vcard-professional"   'vcard-professional'
 state prof-kept     "page:prof/contact-vcard-professional" 'vcard-professional'
 state personal      "page:lnktree/lt-vcard-personal"       'vcard-personal'
+# #2048 Pers > Connect: VCard Personal and QR Codes (moved from Lnktree), each drawn in the WebView (the card face; the QR thumbnail grid)
+state pers-vcard    "page:pers/pers-vcard-personal"        'vcard-personal'
+state pers-qrcode   "page:pers/pers-qrcode"                'qrcode'
 # A stored known-missing mark (404 tombstone) of the card script, the state a fill leaves when the site answered 404 for it once (a deploy window):
 # cache_ttl served the mark to the WebView for ttl_days (assets.permanent never asks again), so the script never ran and the page drew only its
 # Back link. The app must not serve a mark for a page's script or stylesheet: the WebView's own network loads it and the card face is drawn.
