@@ -7,20 +7,23 @@ import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.sterna.container
+import app.sterna.bgnet.MailBackgroundNet
 
 /**
  * One-shot fetch+notify for a single account, expedited — the fetch path when a
  */
 class PushFetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    // #2039 one counted BackgroundNet run of the declared job (build.json::background_network.jobs)
+    override suspend fun doWork(): Result = MailBackgroundNet.counted(applicationContext, MailBackgroundNet.JOB_PUSH_FETCH) { work() }
+
+    private suspend fun work(): Result {
         val accountId = inputData.getString(KEY_ACCOUNT_ID) ?: return Result.success()
         val reset = inputData.getBoolean(KEY_RESET_INBOX, false)
         val store = (applicationContext as Application).container.accountStore
@@ -46,7 +49,7 @@ class PushFetchWorker(context: Context, params: WorkerParameters) : CoroutineWor
         /** Unique per account, KEEP: one queued fetch covers coalesced pushes. */
         fun enqueue(context: Context, accountId: String, resetInbox: Boolean = false) {
             val builder = OneTimeWorkRequestBuilder<PushFetchWorker>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_PUSH_FETCH)).build())
                 .setInputData(workDataOf(KEY_ACCOUNT_ID to accountId, KEY_RESET_INBOX to resetInbox))
             // Expedited work runs as a foreground service on Android 11 and lower, which requires
             // overriding getForegroundInfo(); the CoroutineWorker default throws "Not implemented"

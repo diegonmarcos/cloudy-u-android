@@ -11,7 +11,6 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -39,7 +38,12 @@ class CloudSyncWorker @AssistedInject constructor(
     private val cloudMediaDao: CloudMediaDao
 ) : CoroutineWorker(context, workerParams) {
 
-    override suspend fun doWork(): Result {
+    // #2039 one counted BackgroundNet run of cloud-sync (the network rule is the constraint below and each account's own
+    // cellular switch, read in the run as before; the session counts the run in Configs > Cache & Data > Data use)
+    override suspend fun doWork(): Result =
+        GalleryBackgroundNet.counted(applicationContext, GalleryBackgroundNet.JOB_CLOUD_SYNC, userChoseMetered = true) { work() }
+
+    private suspend fun work(): Result {
         printDebug("CloudSyncWorker: Starting sync...")
         try {
             val configs = configDao.getAll().first()
@@ -101,9 +105,7 @@ class CloudSyncWorker @AssistedInject constructor(
             wifiOnly: Boolean = true
         ) {
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(
-                    if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
-                )
+                .setRequiredNetworkType(GalleryBackgroundNet.network(GalleryBackgroundNet.JOB_CLOUD_SYNC, userChoseMetered = !wifiOnly))
                 .build()
 
             val request = PeriodicWorkRequestBuilder<CloudSyncWorker>(

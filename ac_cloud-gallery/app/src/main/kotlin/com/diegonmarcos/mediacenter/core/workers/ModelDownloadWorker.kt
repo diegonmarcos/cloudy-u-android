@@ -19,13 +19,14 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.diegonmarcos.mediacenter.R
+import com.diegonmarcos.mediacenter.cloud.sync.GalleryBackgroundNet
+import com.diegonmarcos.superapp.core.Session
 import com.diegonmarcos.mediacenter.core.ml.DownloadInfo
 import com.diegonmarcos.mediacenter.core.ml.ModelGroup
 import com.diegonmarcos.mediacenter.core.ml.ModelManager
@@ -53,8 +54,13 @@ class ModelDownloadWorker @AssistedInject constructor(
     private var fgsToken = 0L
 
     // #fgs-timeout the hold is closed on every exit, whatever the path.
-    override suspend fun doWork(): Result = try { work() }
-        finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
+    /** #2039 this run's BackgroundNet session (model-download, user_only: the user's tap, so any network); counts the bytes. */
+    @Volatile private var bg: Session? = null
+
+    // #fgs-timeout the hold is closed on every exit, whatever the path. #2039 the run is one counted BackgroundNet session.
+    override suspend fun doWork(): Result = try {
+        GalleryBackgroundNet.counted(applicationContext, GalleryBackgroundNet.JOB_MODEL_DOWNLOAD, userChoseMetered = true) { s -> bg = s; work() }
+    } finally { bg = null; DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
 
     private suspend fun work(): Result = withContext(Dispatchers.IO) {
         // Which feature's models this worker instance is responsible for.
@@ -216,7 +222,7 @@ class ModelDownloadWorker @AssistedInject constructor(
             var bytesRead = 0L
             val startTime = System.currentTimeMillis()
 
-            connection.inputStream.use { input ->
+            (bg?.input(connection.inputStream) ?: connection.inputStream).use { input ->   // #2039 counted
                 destFile.outputStream().use { output ->
                     val buffer = ByteArray(65536)
                     var read: Int
@@ -327,7 +333,7 @@ class ModelDownloadWorker @AssistedInject constructor(
  */
 fun WorkManager.downloadModels(group: ModelGroup) {
     val constraints = Constraints.Builder()
-        .setRequiredNetworkType(NetworkType.CONNECTED)
+        .setRequiredNetworkType(GalleryBackgroundNet.network(GalleryBackgroundNet.JOB_MODEL_DOWNLOAD, userChoseMetered = true))   // the user's tap
         .setRequiresStorageNotLow(true)
         .build()
 

@@ -22,7 +22,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -86,8 +85,11 @@ class CloudUploadWorker @AssistedInject constructor(
     private var fgsToken = 0L
 
     // #fgs-timeout the hold is closed on every exit, whatever the path.
-    override suspend fun doWork(): Result = try { work() }
-        finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
+    // #2039 and one counted BackgroundNet run of cloud-upload (the network rule is the constraint and each account's own
+    // "Use cellular data" switch, read in the run as before).
+    override suspend fun doWork(): Result = try {
+        GalleryBackgroundNet.counted(applicationContext, GalleryBackgroundNet.JOB_CLOUD_UPLOAD, userChoseMetered = true) { work() }
+    } finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
 
     private suspend fun work(): Result {
         printDebug("CloudUploadWorker: Starting upload check...")
@@ -542,9 +544,7 @@ class CloudUploadWorker @AssistedInject constructor(
             wifiOnly: Boolean = true
         ) {
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(
-                    if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
-                )
+                .setRequiredNetworkType(GalleryBackgroundNet.network(GalleryBackgroundNet.JOB_CLOUD_UPLOAD, userChoseMetered = !wifiOnly))
                 .build()
 
             val request = PeriodicWorkRequestBuilder<CloudUploadWorker>(
@@ -570,7 +570,7 @@ class CloudUploadWorker @AssistedInject constructor(
          */
         fun triggerNow(workManager: WorkManager, configId: Long = -1L) {
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiredNetworkType(GalleryBackgroundNet.network(GalleryBackgroundNet.JOB_CLOUD_UPLOAD, userChoseMetered = true))   // the user's tap
                 .build()
             val builder = OneTimeWorkRequestBuilder<CloudUploadWorker>()
                 .setConstraints(constraints)

@@ -6,13 +6,13 @@ import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.sterna.container
 import app.sterna.core.data.account.MailProtocol
 import java.util.concurrent.TimeUnit
+import app.sterna.bgnet.MailBackgroundNet
 
 /**
  * Fallback new-mail poll for when live push is down (#11). Android 15+ budgets long-running
@@ -93,7 +93,7 @@ class MailFetchWorker(context: Context, params: WorkerParameters) : CoroutineWor
         /** Idempotent: keeps the existing schedule if one is already enqueued. */
         fun ensureScheduled(context: Context) {
             val request = PeriodicWorkRequestBuilder<MailFetchWorker>(30, TimeUnit.MINUTES)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_MAIL_FETCH)).build())
                 .build()
             WorkManager.getInstance(context)
                 .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)

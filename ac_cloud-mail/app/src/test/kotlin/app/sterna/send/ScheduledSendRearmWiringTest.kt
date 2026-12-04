@@ -49,7 +49,8 @@ class ScheduledSendRearmWiringTest {
                 "val request = OneTimeWorkRequestBuilder<ScheduledSendWorker>()",
                 ".setInitialDelay(initialDelayMillis.coerceAtLeast(0), TimeUnit.MILLISECONDS)",
                 ".setInputData(workDataOf(ScheduledSendWorker.KEY_ID to id))",
-                ".setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())",
+                // #2039 the constraint comes from the job's BackgroundNet declaration (allowed = CONNECTED, MailBackgroundNet2039Test)
+                ".setConstraints(Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_SCHEDULED_SEND)).build())",
                 ".build()",
                 "val policy = if (keepExisting) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE",
                 "WorkManager.getInstance(context).enqueueUniqueWork(workName(id), policy, request)",

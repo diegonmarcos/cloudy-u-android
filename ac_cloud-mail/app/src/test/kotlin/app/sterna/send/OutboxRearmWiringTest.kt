@@ -46,7 +46,8 @@ class OutboxRearmWiringTest {
                 "val request = OneTimeWorkRequestBuilder<OutboxWorker>()",
                 ".setInitialDelay(initialDelayMillis.coerceAtLeast(0), TimeUnit.MILLISECONDS)",
                 ".setInputData(workDataOf(OutboxWorker.KEY_ID to id))",
-                ".setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())",
+                // #2039 the constraint comes from the job's BackgroundNet declaration (allowed = CONNECTED, MailBackgroundNet2039Test)
+                ".setConstraints(Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_OUTBOX)).build())",
                 ".setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)",
                 ".build()",
                 "val policy = if (keepExisting) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE",

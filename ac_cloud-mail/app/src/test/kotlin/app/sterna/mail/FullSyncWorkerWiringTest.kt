@@ -43,7 +43,7 @@ class FullSyncWorkerWiringTest {
         val w = src("mail/OfflineSyncWorker.kt")
         assertTrue("the expedited request carries the network constraint only", ".setConstraints(expeditedConstraints())" in w)
         val expedited = w.substringAfter("private fun expeditedConstraints()").substringBefore(".build()")
-        assertTrue("network" , "setRequiredNetworkType(NetworkType.CONNECTED)" in expedited)
+        assertTrue("network (#2039 from the offline-fill job's BackgroundNet declaration)", "setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_OFFLINE_FILL))" in expedited)
         assertTrue("WorkManager rejects battery-not-low on expedited work", "setRequiresBatteryNotLow" !in expedited)
         assertTrue("the periodic job keeps battery-not-low", "setRequiresBatteryNotLow(true)" in w.substringAfter("private fun constraints()").substringBefore("private fun expeditedConstraints()"))
         assertTrue("the inline images are logged per pass", "inline=\${it.inlineImages}" in w)

@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -15,6 +14,7 @@ import androidx.work.await
 import androidx.work.workDataOf
 import app.sterna.container
 import java.util.concurrent.TimeUnit
+import app.sterna.bgnet.MailBackgroundNet
 
 /** Executes a held-back permanent destroy (in-Trash delete, or an Empty-trash purge) after its undo
  *  window. WorkManager persistence means it survives the ViewModel and the process: with the
@@ -22,7 +22,10 @@ import java.util.concurrent.TimeUnit
  *  user had confirmed. A new hold-back commits the pending one at once via [flushNow]. */
 class MessageDestroyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    // #2039 one counted BackgroundNet run of the declared job (build.json::background_network.jobs)
+    override suspend fun doWork(): Result = MailBackgroundNet.counted(applicationContext, MailBackgroundNet.JOB_MESSAGE_DESTROY) { work() }
+
+    private suspend fun work(): Result {
         val accountId = inputData.getString(KEY_ACCOUNT_ID) ?: return Result.success()
         val container = (applicationContext as Application).container
         val credentials = container.accountStore.allCredentials().firstOrNull { it.id == accountId }
@@ -137,7 +140,7 @@ class MessageDestroyWorker(context: Context, params: WorkerParameters) : Corouti
         fun schedulePurge(context: Context, accountId: String, mailboxId: String, purgeId: String, holdBackMs: Long) {
             val request = OneTimeWorkRequestBuilder<MessageDestroyWorker>()
                 .setInitialDelay(holdBackMs + DELAY_MARGIN_MS, TimeUnit.MILLISECONDS)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_MESSAGE_DESTROY)).build())
                 .setInputData(workDataOf(KEY_ACCOUNT_ID to accountId, KEY_PURGE_ID to purgeId))
                 .build()
             WorkManager.getInstance(context)
@@ -158,7 +161,7 @@ class MessageDestroyWorker(context: Context, params: WorkerParameters) : Corouti
                 chunkBySize(folder.emailIds).map { chunk ->
                     OneTimeWorkRequestBuilder<MessageDestroyWorker>()
                         .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
-                        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                        .setConstraints(Constraints.Builder().setRequiredNetworkType(MailBackgroundNet.network(MailBackgroundNet.JOB_MESSAGE_DESTROY)).build())
                         .setInputData(
                             workDataOf(
                                 KEY_ACCOUNT_ID to accountId,
