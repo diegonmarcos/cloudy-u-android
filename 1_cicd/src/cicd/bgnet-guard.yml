@@ -1,0 +1,39 @@
+name: "bgnet guard — every background network job goes through libs:core BackgroundNet"
+
+# WHY (#2029 C / #2039). Cloud Me moved 11 GB and Cloud Store 25 GB over mobile data in the background: each job carried its own
+# network rule or none. libs:core BackgroundNet is the one gate (declared jobs, metered rule, budgets, bytes ledger). This guard
+# holds the line: no WorkManager or JobScheduler network constraint outside BackgroundNet (G1), no worker / service / receiver that
+# opens a connection without it (G2), every job id declared and used (G3), no refetchable store under the cache and no whole-store
+# version wipe (G4), no stale exemption (G5). Policy and mode (report while apps migrate, then fail): 1_cicd/src/data/bgnet-guard.json.
+#
+# Its own workflow and every push: the commit it has to catch can touch any app's or lib's worker, service or build.json.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: bgnet-guard-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  bgnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The guard still fails on each way a job can bypass BackgroundNet
+        run: bash 1_cicd/src/scripts/test/bgnet-guard.test.sh
+
+      - name: The ledger's writer (libs:core) and reader (libs:ui-nav-bars) agree on the format
+        run: bash 1_cicd/src/scripts/test/test-bgnet-ledger-format.sh
+
+      - name: Every background network job in the fleet goes through BackgroundNet
+        run: python3 1_cicd/src/scripts/cloud-android-bgnet-guard.py .

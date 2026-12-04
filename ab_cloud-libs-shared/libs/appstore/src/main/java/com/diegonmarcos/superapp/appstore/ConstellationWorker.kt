@@ -170,7 +170,7 @@ class ConstellationWorker(appCtx: Context, params: WorkerParameters) :
          *  full disk — Download all would only fail its storage check there. */
         private fun constraints(context: Context) = Constraints.Builder().apply {
             // #1502 UNMETERED in Cloud Store (the owner rule: no background wake off Wi-Fi), CONNECTED elsewhere.
-            setRequiredNetworkType(BackgroundGate.network(context))
+            setRequiredNetworkType(BackgroundGate.network(context, BackgroundGate.JOB_CONSTELLATION))   // #2039 BackgroundNet job constellation
             setRequiresStorageNotLow(true)
             if (AuConfig.AU_REQUIRE_CHARGING) setRequiresCharging(true)
         }.build()

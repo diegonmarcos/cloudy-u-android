@@ -33,9 +33,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.diegonmarcos.cloudkeyboard.R
 import com.diegonmarcos.cloudkeyboard.grabber.GC
+import com.diegonmarcos.superapp.core.BackgroundNet
 import com.diegonmarcos.cloudkeyboard.grabber.GrabberTheme
 import helium314.keyboard.keyboard.handwrite.Handwriting
 import helium314.keyboard.keyboard.handwrite.HandwriteSettings
@@ -80,6 +83,14 @@ private fun SettingsPage() {
         e.isModelReady(tag) { set(tag, if (it) "ready" else "not downloaded") }
     }
     LaunchedEffect(Unit) { MlKitHandwritingEngine.LANGUAGES.forEach { refresh(it.first) } }
+    // #2039 (#2029 B7) the model download is BackgroundNet job handwriting-model (user_only): on mobile data it asks first, with the size
+    var askMetered by remember { mutableStateOf<String?>(null) }
+    fun start(tag: String) {
+        val a = BackgroundNet.admit(ctx, HandwriteJob.JOB, userInitiated = true)
+        if (!a.allowed) return set(tag, "failed: ${a.reason}")
+        set(tag, "downloading")
+        Handwriting.engine?.download(tag) { ok, why -> if (ok) refresh(tag) else set(tag, "failed: $why") }
+    }
 
     Text("HANDWRITE", color = GC.accent, fontSize = 11.sp)
     Text("Write with a finger or a stylus on the keyboard's HandWrite panel (toolbar, last key). Recognition runs on this phone with Google ML Kit Digital Ink; " +
@@ -99,8 +110,14 @@ private fun SettingsPage() {
             }
             if (st == "ready") Btn("Delete") { Handwriting.engine?.delete(tag) { refresh(tag) } }
             else Btn("Download", enabled = st != "downloading") {
-                set(tag, "downloading")
-                Handwriting.engine?.download(tag) { ok, why -> if (ok) refresh(tag) else set(tag, "failed: $why") }
+                if (BackgroundNet.network(ctx) == BackgroundNet.Net.METERED) askMetered = tag else start(tag)
+            }
+        }
+        if (askMetered == tag) {
+            Text(stringResource(R.string.handwrite_metered_ask, name, HandwriteJob.MODEL_MB), color = GC.text, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Btn(stringResource(R.string.handwrite_metered_go)) { askMetered = null; start(tag) }
+                Btn(stringResource(R.string.handwrite_metered_cancel)) { askMetered = null }
             }
         }
     }
@@ -161,4 +178,11 @@ private fun PracticePage() {
         Recognition.NoEngine -> "Handwriting recognition is not available in this build"
         is Recognition.Failed -> r.why
     }, color = GC.text, fontSize = 14.sp)
+}
+
+/** #2039 the handwriting model download as a declared BackgroundNet job (build.json::background_network.jobs). */
+object HandwriteJob {
+    const val JOB = "handwriting-model"
+    /** The size the mobile-data question names: an ML Kit Digital Ink model is about 20 MB (audit #2029 B7: 20-50 MB per model). */
+    const val MODEL_MB = 20
 }

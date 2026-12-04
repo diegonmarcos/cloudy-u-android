@@ -315,6 +315,9 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {"id": "handwriting-model", "metered": "user_only", "why": "A language's ML Kit Digital Ink model (about 20 MB), downloaded only when the user taps Download on Settings > HandWrite; on mobile data the page asks first with the size (#2029 B7)."}
+    ],
     "stores": [
       {
         "id": "dictionaries",

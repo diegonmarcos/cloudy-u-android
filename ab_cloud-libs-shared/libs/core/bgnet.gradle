@@ -1,0 +1,39 @@
+// libs:core BackgroundNet (#2029 C / #2039): the background network jobs of the CONSUMING app, baked as BuildConfig.BG_NET_JOBS.
+//
+// This module is compiled inside each app's own Gradle build, so rootDir is that app (or a directory below it). Two declarations:
+//   1. libs/core/bgnet-jobs.json::jobs[]  the jobs the shared libs run (self-update, the Store passes, fleet data, model downloads)
+//   2. the app's build.json::background_network.jobs[]  the app's own jobs; an id declared in both is the app's (an override)
+// Each job: { id, metered: never | user_only | budget | allowed, metered_budget_mb_per_day, unmetered_budget_mb_per_run,
+// max_attempts, store, why }. Baked as plain text `id|metered|mb_per_day|mb_per_run|max_attempts|store` joined by `;` (a policy the
+// code enforces, not a dataset: no base64, no asset). why is not baked here (Configs reads it from libs:ui-nav-bars' declaration).
+// Rule and guard: 1_cicd/src/data/bgnet-guard.json, cloud-android-bgnet-guard.py.
+import groovy.json.JsonSlurper
+
+def bgNetAppBuildJson = { ->
+    def d = rootDir.canonicalFile
+    while (d != null) {
+        def f = new File(d, 'build.json')
+        if (f.isFile() && f.getText('UTF-8').contains('"background_network"')) return f
+        d = d.parentFile
+    }
+    null
+}
+
+ext.bgNetJobs = { ->
+    def slurp = new JsonSlurper()
+    def jobs = new LinkedHashMap()
+    def take = { File f, boolean app ->
+        if (f == null || !f.isFile()) return
+        def j = slurp.parse(f)
+        def list = app ? ((j.background_network instanceof Map) ? j.background_network.jobs : null) : j.jobs
+        if (!(list instanceof List)) return
+        list.findAll { it instanceof Map && (it.id ?: '') ==~ /[a-z0-9][a-z0-9._-]*/ }.each { jobs[it.id] = it }
+    }
+    take(new File(projectDir.canonicalFile, 'bgnet-jobs.json'), false)
+    take(bgNetAppBuildJson(), true)
+    def num = { v -> (v instanceof Number) ? v.longValue().toString() : '0' }
+    def word = { v -> (v ?: '').toString().replaceAll(/[^a-z0-9._-]/, '') }
+    jobs.values().collect { j ->
+        [j.id, word(j.metered) ?: 'never', num(j.metered_budget_mb_per_day), num(j.unmetered_budget_mb_per_run), num(j.max_attempts), word(j.store)].join('|')
+    }.join(';')
+}

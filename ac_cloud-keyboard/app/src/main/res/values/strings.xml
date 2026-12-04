@@ -80,4 +80,8 @@
     <string name="grabber_assist_capture">Capture</string>
     <string name="grabber_assist_close">Close</string>
     <string name="grabber_assist_ocr_empty">No text found in the screenshot.</string>
+    <!-- #2039 handwriting model download on mobile data -->
+    <string name="handwrite_metered_ask">Mobile data: the %1$s handwriting model is about %2$d MB. Download it now on mobile data?</string>
+    <string name="handwrite_metered_go">Download on mobile data</string>
+    <string name="handwrite_metered_cancel">Wait for Wi-Fi</string>
 </resources>

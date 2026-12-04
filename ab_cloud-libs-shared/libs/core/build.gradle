@@ -14,6 +14,8 @@ if (project.extensions.findByName('kotlin') == null) {
 // canonicalFile: a fetched-tree consumer (cloud-office) LINKS this module at android/libs/core, and Gradle joins '..' lexically,
 // which lands on android/libs/ (no fleet-urls.gradle there). The canonical dir is the real ab_cloud-libs-shared/libs/core.
 apply from: new File(projectDir.canonicalFile.parentFile, 'fleet-urls.gradle')
+// #2039 BackgroundNet: the consuming app's background network jobs (bgnet-jobs.json + the app's build.json), see bgnet.gradle.
+apply from: new File(projectDir.canonicalFile, 'bgnet.gradle')
 
 android {
 
@@ -30,6 +32,8 @@ android {
         // Telemetry's per-app crash/log route: both origins of c3-infra-api come from the one fleet declaration.
         buildConfigField "String", "INFRA_API_MESH",   "\"${fleetMeshUrl('c3-infra-api')}\""
         buildConfigField "String", "INFRA_API_PUBLIC", "\"${fleetUrl('c3-infra-api')}\""
+        // #2039 BackgroundNet's declaration: plain `id|metered|mb_per_day|mb_per_run|max_attempts|store;...` (see bgnet.gradle)
+        buildConfigField "String", "BG_NET_JOBS", "\"${bgNetJobs()}\""
     }
 
     // #825 IFleetConfigEngine: the provider's one wire to the fleet-config policy engine

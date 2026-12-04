@@ -14,6 +14,7 @@
 //   below), so build.json declares only what a person writes: tagline, description, features, screens, guide, privacy, backends,
 //   related, credits (and perms_why overrides)
 //   cache_stores -> build.json::background_network.stores[] (#2030), as declared
+//   bgnet_jobs -> libs/core/bgnet-jobs.json::jobs[] + build.json::background_network.jobs[] (#2039), the app's id wins
 // No process is started (some apps run with the configuration cache on, which forbids it at configuration time).
 // The rule these declarations are held to: 1_cicd/src/data/configs-pages.json, cloud-android-configs-pages-guard.py.
 import groovy.json.JsonOutput
@@ -27,6 +28,21 @@ def fcAppBuildJson = { ->
         d = d.parentFile
     }
     null
+}
+
+def fcBgNetJobs = { app ->
+    def jobs = new LinkedHashMap()
+    def add = { list, String origin ->
+        (list instanceof List ? list : []).findAll { it instanceof Map && (it.id ?: '') ==~ /[a-z0-9][a-z0-9._-]*/ }.each { j ->
+            jobs[j.id] = [id: j.id, metered: j.metered ?: 'never', budget_mb_per_day: (j.metered_budget_mb_per_day instanceof Number) ? j.metered_budget_mb_per_day : 0,
+                          run_mb: (j.unmetered_budget_mb_per_run instanceof Number) ? j.unmetered_budget_mb_per_run : 0,
+                          max_attempts: (j.max_attempts instanceof Number) ? j.max_attempts : 0, store: j.store ?: '', why: j.why ?: '', origin: j.lib ?: origin]
+        }
+    }
+    def core = new File(projectDir.canonicalFile.parentFile, 'core/bgnet-jobs.json')
+    if (core.isFile()) add(new JsonSlurper().parse(core).jobs, 'lib')
+    add((app.background_network instanceof Map) ? app.background_network.jobs : null, 'app')
+    jobs.values().toList()
 }
 
 ext.fleetConfigsB64 = { ->
@@ -122,6 +138,9 @@ ext.fleetConfigsB64 = { ->
                  invalidation: st.invalidation ?: '', survives_update: st.survives_update instanceof Boolean ? st.survives_update : true]
             },
         update        : [repo: 'diegonmarcos/cloudy-u-android', tag: rel.gh_release?.rolling_tag ?: 'latest', assets: assets],
+        // #2039 the background network jobs (libs/core/bgnet-jobs.json, then build.json::background_network.jobs[], the app's id wins),
+        // drawn by Configs > Cache & Data > Data use with their rule and why; libs:core bakes the same list for the gate itself
+        bgnet_jobs    : fcBgNetJobs(app),
     ]
     JsonOutput.toJson(out).getBytes('UTF-8').encodeBase64().toString()
 }

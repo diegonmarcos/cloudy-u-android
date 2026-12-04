@@ -53,4 +53,8 @@
     <string name="grabber_assist_capture">Capturar</string>
     <string name="grabber_assist_close">Cerrar</string>
     <string name="grabber_assist_ocr_empty">No se encontró texto en la captura.</string>
+    <!-- #2039 handwriting model download on mobile data -->
+    <string name="handwrite_metered_ask">Datos móviles: el modelo de escritura a mano de %1$s ocupa unos %2$d MB. ¿Descargarlo ahora con datos móviles?</string>
+    <string name="handwrite_metered_go">Descargar con datos móviles</string>
+    <string name="handwrite_metered_cancel">Esperar al Wi-Fi</string>
 </resources>
