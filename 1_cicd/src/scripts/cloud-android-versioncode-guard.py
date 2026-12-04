@@ -9,7 +9,11 @@
                    Monotonic: the block's formula, evaluated on a time series, never yields a value below the floor
                    and never decreases.
   apply <file>...  rewrite the old wall-clock block of those gradle files to the deterministic block and drop them
-                   from `pending`.
+                   from `pending`; a file already on the deterministic block is brought to the current block (#2049: the
+                   fleet versionName) in place.
+  #2049 the fleet version rule (version-floor.json::rule): versionName = "<build.json android.version_name MAJOR.MINOR>.
+                   <the source minute the versionCode counts>", so every published build bumps it; check holds every
+                   migrated file to `def fleetVersionName` and `versionName "${fleetVersionName(...)}..."`.
 USAGE  cloud-android-versioncode-guard.py [--root R] check | apply FILE...
 """
 import json, os, re, subprocess, sys
@@ -17,6 +21,11 @@ import json, os, re, subprocess, sys
 DATA = "1_cicd/src/data/version-floor.json"
 OLD_CODE = re.compile(r"def codeFinal = \{ ->.*?\n\}\(\)\n", re.S)
 NEW_MARK = "FLEET_SOURCE_TIME"
+NAME_MARK = "def fleetVersionName"
+CUR_BLOCK = re.compile(r"// #1783 P5: deterministic version\..*?\ndef codeFinal = \{ ->.*?\n\}\(\)\n(?:// #2049 the fleet version rule.*?\ndef fleetVersionName = \{.*?\n\}\n)?", re.S)
+NAME_LINE = re.compile(r'(versionName\s+)"\$\{([\w.]+)\.version_name\} \(sha-\$\{shortSha\}\)"')
+BARE_NAME_LINE = re.compile(r'(versionName\s+)([\w.]+\.version_name)\s*$', re.M)
+USES_NAME = re.compile(r'^\s*versionName\s+"?\$?\{?fleetVersionName\(', re.M)
 
 
 def block(floor):
@@ -43,6 +52,13 @@ def codeFinal = {{ ->
     long mins = java.time.Duration.between(base, fleetSourceTime).toMinutes()
     return (int) Math.max({floor}L, 3000000L + mins)
 }}()
+// #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): versionName = "<declared MAJOR.MINOR>.<minute>", the minute
+// being the one versionCode counts (codeFinal - 3000000), so every published build bumps it. An undeclared version fails the build.
+def fleetVersionName = {{ declared ->
+    def m = ((declared ?: '') as String) =~ /^v?(\d+)(?:\.(\d+))?/
+    if (!m.find()) throw new GradleException("#2049 build.json::android.version_name is not declared (semantic MAJOR.MINOR[.PATCH]): '${{declared}}'")
+    return "${{m.group(1)}}.${{m.group(2) ?: '0'}}.${{codeFinal - 3000000}}"
+}}
 '''
 
 
@@ -57,12 +73,30 @@ def migrated(t):
     return NEW_MARK in t and "def codeFinal" in t
 
 
+def named(t):
+    """#2049 on the fleet version rule: the block defines fleetVersionName and the versionName line uses it."""
+    return NAME_MARK in t and bool(USES_NAME.search(t))
+
+
+def upgrade(t, floor):
+    """A migrated file brought to the current block (fleetVersionName) and its versionName line onto the rule."""
+    assert CUR_BLOCK.search(t), "deterministic block not found"
+    t = CUR_BLOCK.sub(lambda m: block(floor), t, count=1)
+    t = NAME_LINE.sub(lambda m: '%s"${fleetVersionName(%s.version_name)} (sha-${shortSha})"' % (m.group(1), m.group(2)), t)
+    return BARE_NAME_LINE.sub(lambda m: '%sfleetVersionName(%s)' % (m.group(1), m.group(2)), t)
+
+
 def apply(root, files):
     cfg = json.load(open(os.path.join(root, DATA)))
     for f in files:
         t = code(root, f)
         if migrated(t):
-            print("already migrated", f)
+            u = upgrade(t, cfg["floor"])
+            if u != t:
+                open(os.path.join(root, f), "w").write(u)
+                print("upgraded", f)
+            else:
+                print("already migrated", f)
         else:
             assert OLD_CODE.search(t), f"{f}: old codeFinal block not found"
             t = OLD_CODE.sub(lambda m: block(cfg["floor"]), t, count=1)
@@ -70,6 +104,7 @@ def apply(root, files):
             t = re.sub(r"def buildTimestamp = new java\.text\.SimpleDateFormat\((.*?)\)\.with \{\n\s*setTimeZone\(.*?\)\n\s*format\(new java\.util\.Date\(\)\)\n\}",
                        lambda m: "def buildTimestamp = new java.text.SimpleDateFormat(%s).with {\n    setTimeZone(java.util.TimeZone.getTimeZone('UTC'))\n    format(java.util.Date.from(fleetSourceTime.toInstant(java.time.ZoneOffset.UTC)))\n}" % m.group(1), t, flags=re.S)
             t = t.replace('"${System.currentTimeMillis() - gradleScriptStartMs}L"', '"0L"')
+            t = upgrade(t, cfg["floor"])
             open(os.path.join(root, f), "w").write(t)
             print("migrated", f)
         if f in cfg["pending"]:
@@ -108,6 +143,10 @@ def check(root):
             bad.append(f"{f}: a wall clock call inside the versionCode block")
         if re.search(r"format\(new java\.util\.Date\(\)\)", t) or "currentTimeMillis() - gradleScriptStartMs" in t:
             bad.append(f"{f}: BUILD_TIMESTAMP / STACK_GRADLE_CONFIG_MS still read the wall clock")
+        if not named(t):
+            bad.append(f"{f}: versionName is not on the #2049 fleet version rule (def fleetVersionName + versionName \"${{fleetVersionName(...)}}\"): cloud-android-versioncode-guard.py apply {f}")
+        elif block(floor) not in t:
+            bad.append(f"{f}: the version block differs from the engine's (cloud-android-versioncode-guard.py apply {f})")
     tr = set(tracked(root))
     for f in pending:
         if f not in tr:

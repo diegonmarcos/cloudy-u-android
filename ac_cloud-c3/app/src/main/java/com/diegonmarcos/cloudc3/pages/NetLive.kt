@@ -19,8 +19,16 @@ object NetLive {
 
     const val WIREGUARD_PATH = "/security/wireguard"
 
-    data class WgPeer(val endpoint: String, val allowedIps: List<String>, val latestHandshake: String, val transfer: String)
-    data class WgVm(val vm: String, val peers: List<WgPeer>)
+    /**
+     * One peer of a VM's `wg show`. #2015: [publicKeyFp] is the peer's public key in the fleet's short form (first 5, an ellipsis, last 4,
+     * as data/mesh.json public_key_fp), "" when the hub gave none (a c3-infra-api older than the field, or a line with no well-formed key);
+     * [iface] is the interface the peer sits on ("" when not given).
+     */
+    data class WgPeer(val endpoint: String, val allowedIps: List<String>, val latestHandshake: String, val transfer: String, val publicKeyFp: String = "", val iface: String = "")
+    /** #2015 one interface's OWN public key, short form only; "" when the hub could not read a well-formed one. */
+    data class WgIfaceKey(val iface: String, val publicKeyFp: String)
+    /** [interfaceKeys] null = the answer carries no interface_keys at all (an older hub), empty = it carries them and lists none. */
+    data class WgVm(val vm: String, val peers: List<WgPeer>, val interfaceKeys: List<WgIfaceKey>? = null)
 
     /** One reading of one binding. [unreadable] = the read failed (the node is failing, but only "suspected"); [positive] = a real observation. */
     data class Reading(
@@ -54,7 +62,7 @@ object NetLive {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
 
-    /** `[{vm, peers:[{endpoint, allowedIps, latestHandshake, transfer}]}]`; null when it is not that shape. */
+    /** `[{vm, peers:[{endpoint, allowedIps, latestHandshake, transfer, interface, public_key_fp}], interface_keys:[{interface, public_key_fp}]}]`; null when it is not that shape. */
     fun parseWireguard(body: String): List<WgVm>? {
         val a = runCatching { json.parseToJsonElement(body) as? JsonArray }.getOrNull() ?: return null
         return a.mapNotNull { it as? JsonObject }.map { o ->
@@ -64,10 +72,15 @@ object NetLive {
                     is JsonPrimitive -> v.contentOrNull.orEmpty().split(',').map { it.trim() }.filter { it.isNotBlank() }
                     else -> emptyList()
                 }
-                WgPeer(p.s("endpoint"), ips, p.s("latestHandshake"), p.s("transfer"))
-            })
+                WgPeer(p.s("endpoint"), ips, p.s("latestHandshake"), p.s("transfer"), shortFpOnly(p.s("public_key_fp")), p.s("interface"))
+            }, (o["interface_keys"] as? JsonArray)?.mapNotNull { it as? JsonObject }?.map { k -> WgIfaceKey(k.s("interface"), shortFpOnly(k.s("public_key_fp"))) })
         }
     }
+
+    private val SHORT_FP = Regex("^[A-Za-z0-9+/]{5}\u2026[A-Za-z0-9+/]{3}=$")
+
+    /** #2015 a key fingerprint of the hub's answer is kept only in the fleet's short form; anything else (a full key, a value of another shape) reads "" and is never drawn. */
+    fun shortFpOnly(fp: String): String = fp.trim().takeIf { SHORT_FP.matches(it) }.orEmpty()
 
     /** `wg show` handshake text to seconds: "1 minute, 12 seconds ago" = 72; "never", "(none)" or blank = null (no handshake). */
     fun handshakeAgeS(text: String): Long? {

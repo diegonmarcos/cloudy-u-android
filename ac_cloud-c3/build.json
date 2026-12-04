@@ -298,8 +298,10 @@
       "_doc": "#2047 The template data/gen_projects_nav.py expands into ui.sections[projects].pages. `source`: the one shared declaration of the top rows (Cloud Me > Proj) and its page files (the README entry of each project). `id_prefix`: Cloud Me's pj-* ids become prj-* here (the Containers tab already owns the pj-* page ids). `project_pages` under every project, `service_pages` under every service, `declared_services` the services of a project when declared (Cloudy: the former Services tab, ids, labels, icons and User/Infra group kept; `nav_view` = the data/ops_maps.json nav_views entry that selects its containers, exactly as before), else one service per stack of the project's containers. `attach` adds declared pages to a service (svc_mail: Mail-Topo, the former Ops > Mail, moved whole). `kind` picks the body (ProjectsFragment).",
       "source": {
         "build_json": "../ac_cloud-me/build.json",
-        "section": "proj",
-        "page_files": "data/ui/proj"
+        "section": "lnktree",
+        "group": "projects",
+        "page_files": "data/ui/lnktree",
+        "_doc": "#2048 Proj moved into Cloud Me > Lnktree as its Projects row (group projects, same pages, same order; page files moved from data/ui/proj to data/ui/lnktree); the tree takes that row's pj-* pages (its lt-area-* registry trees were never Proj pages)"
       },
       "id_prefix": {
         "from": "pj-",

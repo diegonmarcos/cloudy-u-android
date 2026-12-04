@@ -7,7 +7,7 @@
 const [port, match] = process.argv.slice(2);
 const EXPR = `(() => { const v = document.getElementById('vcard'); return JSON.stringify({ url: location.href, readyState: document.readyState,
   vcardChildren: v ? v.children.length : -1, vcardText: v ? v.innerText.slice(0, 120) : null,
-  hasFace: !!document.querySelector('#vcard .vc-face, #vcard [class*=face]'),
+  hasFace: !!document.querySelector('#vcard .vc-face, #vcard [class*=face]') || document.querySelectorAll('.qr-grid .qr-thumb img.qr-image').length >= 3,   // #2048 QR Codes: the thumbnail grid is drawn
   scripts: [...document.scripts].map(s => s.src || 'inline'),
   resources: performance.getEntriesByType('resource').map(r => ({ name: r.name.replace(/^https?:\\/\\/[^/]+/, ''), type: r.initiatorType,
     transfer: r.transferSize, body: r.encodedBodySize, decoded: r.decodedBodySize, status: r.responseStatus })) }); })()`;

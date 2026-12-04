@@ -223,4 +223,33 @@ class Boards2017Test {
         // mutation: a board that drew another dropdown would not be the Device table
         assertNotEquals(listOf("board_status_dropdown" to "right_battery"), boards.stackByPage["device"]!!.map { it.kind to it.resource })
     }
+
+    // ── #2017 point 3: the home strip's chips read the Boards device table ──
+    @Test fun `the strip chips are drawn from the Boards provider - a fake reading is what the chips say`() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val real = DeviceStatusSource.provider
+        val fake = StripChips(ramPct = 61, storagePct = 47, loadAvg1m = 2.5, cores = 8)
+        DeviceStatusSource.provider = object : DeviceStatusProvider by real { override fun chips(ctx: android.content.Context) = fake }
+        try {
+            val c = DeviceStatusSource.chips(ctx)
+            assertEquals(fake, c)
+            assertEquals("R61%", StripChipText.ram(c)); assertEquals("S47%", StripChipText.storage(c))
+            assertEquals("C%.2fs".format(2.5), StripChipText.cpu(c)); assertEquals(31, StripChipText.cpuLevel(c))
+            // not read is not drawn: no chip text from a missing reading, never a 0
+            val none = StripChips(null, null, null, 8)
+            assertEquals(null, StripChipText.ram(none)); assertEquals(null, StripChipText.storage(none)); assertEquals(null, StripChipText.cpu(none)); assertEquals(null, StripChipText.cpuLevel(none))
+        } finally { DeviceStatusSource.provider = real }
+        // mutation: a different reading gives different chips
+        assertNotEquals("R61%", StripChipText.ram(fake.copy(ramPct = 60)))
+    }
+
+    @Test fun `the strip keeps no reader of its own - RAM, storage and load come from DeviceStatusSource chips`() {
+        val strip = File(main, "launcher/LauncherStatusStrip.kt").readText()
+        val src = File(main, "boards/DeviceStatusSource.kt").readText()
+        assertTrue(strip.contains("DeviceStatusSource.chips(context)"))
+        listOf("ActivityManager.MemoryInfo()", "StatFs(", "SysfsProc.cpuLoad()").forEach { r ->
+            assertFalse("the strip still reads $r itself", strip.contains(r))
+            assertTrue("the provider reads $r", src.contains(r))
+        }
+    }
 }

@@ -60,6 +60,11 @@ def shortSha = (System.getenv('GITHUB_SHA')
                    }.standardOutput.asText.get().trim())
                 .take(8)
 
+// #2049 THE fleet version rule (1_cicd/src/gradle/fleet-version.gradle, the same rule the managed apps carry): versionCode =
+// base + the source commit's minute since 2026-01-01, versionName = "<build.json android.version_name MAJOR.MINOR>.<minute>".
+// Checked on the built APK by 1_cicd/src/scripts/cloud-android-version-guard.py before every publish.
+apply from: { def d = projectDir; while (d != null && !new File(d, '1_cicd/src/gradle/fleet-version.gradle').isFile()) d = d.parentFile
+              if (d == null) throw new GradleException('#2049 1_cicd/src/gradle/fleet-version.gradle not found'); new File(d, '1_cicd/src/gradle/fleet-version.gradle') }()
 android {
     namespace = "app.cloudnotes.pro"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -76,8 +81,9 @@ android {
         // every values-* locale this app and its libraries merge, so a phone
         // set to Spanish still gets English — and the i18n guard requires it.
         resConfigs "en"
-        versionCode = androidMeta.version_code
-        versionName = "${androidMeta.version_name} (sha-${shortSha})"
+        // #2049 was build.json::android.version_code (172) / the bare declared name: the fleet rule
+        versionCode = fleetVersionCode
+        versionName = "${fleetVersionName} (sha-${shortSha})"
         buildConfigField "String", "GIT_SHORT_SHA", "\"${shortSha}\""
         buildConfigField "String", "UI_BOTTOM_NAV", "\"${uiBottomNav}\""
         buildConfigField "String", "UI_SECTIONS_B64", "\"${uiSectionsB64}\""

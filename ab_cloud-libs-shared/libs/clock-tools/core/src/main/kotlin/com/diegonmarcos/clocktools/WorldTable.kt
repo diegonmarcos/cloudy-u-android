@@ -70,6 +70,13 @@ object WorldTable {
         }
     }
 
+    /**
+     * #2034 where a row's sun is computed: the host's place for the zone (the same point the map and the globe pin), else
+     * the zone's own city from the bundled zone table (tz database zone.tab, the map's fallback too). Null only when
+     * neither knows the zone; then, and only then, the bar is the 06-18 h estimate (Sky.ESTIMATED).
+     */
+    fun coords(zone: String, host: (String) -> LatLon?, table: Map<String, LatLon>): LatLon? = host(zone) ?: table[zone]
+
     fun zoneOrNull(id: String?): ZoneId? = runCatching { ZoneId.of(id ?: return null) }.getOrNull()
 
     /** One city's bar over the window [from, to). */

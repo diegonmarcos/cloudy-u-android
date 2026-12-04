@@ -45,6 +45,13 @@ val gitShortSha: String = (System.getenv("GITHUB_SHA")?.takeIf { it.isNotBlank()
     }.standardOutput.asText.get().trim())
     .take(8)
 
+// #2049 THE fleet version rule (1_cicd/src/gradle/fleet-version.gradle, the same rule the managed apps carry): versionCode =
+// base + the source commit's minute since 2026-01-01, versionName = "<build.json android.version_name MAJOR.MINOR>.<minute>".
+// Checked on the built APK by 1_cicd/src/scripts/cloud-android-version-guard.py before every publish.
+apply(from = generateSequence(projectDir) { it.parentFile }.map { File(it, "1_cicd/src/gradle/fleet-version.gradle") }.first { it.isFile })
+val fleetVersionCode: Int = extra["fleetVersionCode"] as Int
+val fleetVersionName: String = extra["fleetVersionName"] as String
+
 android {
     compileSdk = project.libs.versions.app.build.compileSDKVersion.get().toInt()
 
@@ -59,8 +66,9 @@ android {
         applicationId = (project.findProperty("APPLICATION_ID") ?: project.property("APP_ID")).toString()
         minSdk = project.libs.versions.app.build.minimumSDK.get().toInt()
         targetSdk = project.libs.versions.app.build.targetSDK.get().toInt()
-        versionName = "${project.property("VERSION_NAME")} (sha-$gitShortSha)"
-        versionCode = project.property("VERSION_CODE").toString().toInt()
+        // #2049 was gradle.properties VERSION_NAME / VERSION_CODE (upstream 1.11.1 / 22): the fleet rule
+        versionName = "$fleetVersionName (sha-$gitShortSha)"
+        versionCode = fleetVersionCode
         setProperty("archivesBaseName", "phone-$versionCode")
 
         // ---- Cloud Dialer self-contained updater (GHCR/WorkManager) ----

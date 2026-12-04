@@ -55,6 +55,13 @@ def codeFinal = { ->
     long mins = java.time.Duration.between(base, fleetSourceTime).toMinutes()
     return (int) Math.max(3462240L, 3000000L + mins)
 }()
+// #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): versionName = "<declared MAJOR.MINOR>.<minute>", the minute
+// being the one versionCode counts (codeFinal - 3000000), so every published build bumps it. An undeclared version fails the build.
+def fleetVersionName = { declared ->
+    def m = ((declared ?: '') as String) =~ /^v?(\d+)(?:\.(\d+))?/
+    if (!m.find()) throw new GradleException("#2049 build.json::android.version_name is not declared (semantic MAJOR.MINOR[.PATCH]): '${declared}'")
+    return "${m.group(1)}.${m.group(2) ?: '0'}.${codeFinal - 3000000}"
+}
 // The built commit, FULL 40 hex. A released APK used to carry only an 8-char short sha
 // (and Cloud-Drive.apk.source is a content digest, not a git sha), so nobody could name
 // the exact commit of the build installed on a phone. GITHUB_SHA first: Actions checks out
@@ -422,7 +429,8 @@ def mountKeeperB64 = b64((buildJson.mount_keeper ?: [:]).findAll { k, v -> !k.st
 def uiSyncB64     = b64(uiDecl.sync.findAll { k, v -> !k.startsWith('_') })
 def uiFilesB64    = b64(uiDecl.files.findAll { k, v -> !k.startsWith('_') })
 // #1934 the control sheet declaration is its own constant: ui.sync is one BuildConfig string and the JVM caps a constant at 65535 bytes.
-def uiGitSheetB64 = b64(uiDecl.git_control_sheet.findAll { k, v -> !k.startsWith('_') })
+// #2049 (runtime-data guard D3) baked as plain JSON, escaped for the Java string literal, not base64: the same declaration, no new b64 field.
+def uiGitSheetJson = groovy.json.JsonOutput.toJson(uiDecl.git_control_sheet.findAll { k, v -> !k.startsWith('_') }).replace('\\', '\\\\').replace('"', '\\"')
 // #1537 Manage's volume sources and the legacy routes of the deleted Home (decoded by Declarations.kt).
 def uiManageB64  = b64((uiDecl.manage ?: [:]).findAll { k, v -> !k.startsWith('_') })
 def uiLegacyB64  = b64(uiDecl.legacy_routes ?: [])
@@ -550,7 +558,7 @@ android {
         // libraries this app merges (:libs:analytics, :libs:core, :libs:updater).
         resConfigs "en"
         versionCode codeFinal
-        versionName "${buildJson.android.version_name} (sha-${shortSha})"
+        versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"
         // #642 the manifest's <uses-permission> for the terminal's RUN_COMMAND cannot read
         // build.json, and a retyped package literal there would be the second copy this whole
         // resolution exists to avoid — so it interpolates the SAME answer the UI declaration got.
@@ -597,7 +605,7 @@ android {
         buildConfigField "String", "UI_WEBSERVER_B64",    "\"${webserverB64}\""
         buildConfigField "String", "MOUNT_KEEPER_B64", "\"${mountKeeperB64}\""
         buildConfigField "String", "UI_SYNC_B64",     "\"${uiSyncB64}\""
-        buildConfigField "String", "UI_GIT_SHEET_B64", "\"${uiGitSheetB64}\""
+        buildConfigField "String", "UI_GIT_SHEET_JSON", "\"${uiGitSheetJson}\""
         // #705 the gh engine: where it is, how to find its service, the contract this build needs.
         buildConfigField "String", "GH_ENGINE_PACKAGE",      "\"${ghEnginePackage}\""
         buildConfigField "String", "AUTH_MISSION_PERMISSION", "\"${authMissionPermission}\"" // #1333 the Perms list resolves its {authMissionPermission}

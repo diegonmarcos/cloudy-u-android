@@ -111,6 +111,11 @@ def shortSha = (System.getenv('GITHUB_SHA')
                    }.standardOutput.asText.get().trim())
                 .take(8)
 
+// #2049 THE fleet version rule (1_cicd/src/gradle/fleet-version.gradle, the same rule the managed apps carry): versionCode =
+// base + the source commit's minute since 2026-01-01, versionName = "<build.json android.version_name MAJOR.MINOR>.<minute>".
+// Checked on the built APK by 1_cicd/src/scripts/cloud-android-version-guard.py before every publish.
+apply from: { def d = projectDir; while (d != null && !new File(d, '1_cicd/src/gradle/fleet-version.gradle').isFile()) d = d.parentFile
+              if (d == null) throw new GradleException('#2049 1_cicd/src/gradle/fleet-version.gradle not found'); new File(d, '1_cicd/src/gradle/fleet-version.gradle') }()
 android {
     buildFeatures {
         buildConfig true
@@ -129,8 +134,9 @@ android {
         applicationId "com.diegonmarcos.comms.chat"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 749
-        versionName "2.40.0 (sha-${shortSha})"
+        // #2049 was 749 / "2.40.0" (upstream, now build.json::android.version_name): the fleet rule
+        versionCode fleetVersionCode
+        versionName "${fleetVersionName} (sha-${shortSha})"
         buildConfigField "String", "GIT_SHORT_SHA", "\"${shortSha}\""
         testBuildType System.getProperty('testBuildType', 'debug')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'

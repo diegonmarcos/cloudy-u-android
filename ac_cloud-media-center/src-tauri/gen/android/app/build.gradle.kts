@@ -49,6 +49,12 @@ val gitShortSha: String = (System.getenv("GITHUB_SHA")?.takeIf { it.isNotBlank()
     }.standardOutput.asText.get().trim())
     .take(8)
 
+// #2049 THE fleet version rule (1_cicd/src/gradle/fleet-version.gradle, the same rule the managed apps carry): versionCode =
+// base + the source commit's minute since 2026-01-01, versionName = "<build.json android.version_name MAJOR.MINOR>.<minute>".
+// Checked on the built APK by 1_cicd/src/scripts/cloud-android-version-guard.py before every publish.
+apply(from = generateSequence(projectDir) { it.parentFile }.map { File(it, "1_cicd/src/gradle/fleet-version.gradle") }.first { it.isFile })
+val fleetRuleCode: Int = extra["fleetVersionCode"] as Int
+val fleetRuleName: String = extra["fleetVersionName"] as String
 android {
     compileSdk = (androidJson["compile_sdk"] as Number).toInt()
     namespace = androidJson["application_id"] as String
@@ -60,8 +66,9 @@ android {
         applicationId = androidJson["application_id"] as String
         minSdk = (androidJson["min_sdk"] as Number).toInt()
         targetSdk = (androidJson["target_sdk"] as Number).toInt()
-        versionCode = fleetVersionCode
-        versionName = "${androidJson["version_name"] as String} (sha-$gitShortSha)"
+        // #2049 the fleet rule (1_cicd/src/gradle/fleet-version.gradle): code and name from the source minute
+        versionCode = fleetRuleCode
+        versionName = "$fleetRuleName (sha-$gitShortSha)"
         buildConfigField("String", "GIT_SHORT_SHA", "\"$gitShortSha\"")
         // Launcher label = build.json::name, the application's one name (#351).
         resValue("string", "app_name", buildJson["display_name"] as String)

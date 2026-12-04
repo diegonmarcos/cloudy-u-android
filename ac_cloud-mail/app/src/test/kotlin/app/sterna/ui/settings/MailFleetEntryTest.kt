@@ -161,15 +161,18 @@ class MailFleetEntryTest {
 
     @Test fun `the declared-field check goes RED when a declared field is dropped`() {
         // THE MUTATION. Without it the test above is indistinguishable from one that
-        // asserts nothing, because mail currently declares nothing for it to find —
-        // exactly how a conditional assertion becomes a blind one.
+        // asserts nothing. #2049 mail now declares version_name and its entry carries it,
+        // so the mutation is a regen that DROPPED the version fields: the entry's keys
+        // without them, against a declaration of both, must report both as missing.
         val declaresBoth = """{"android":{"version_name":"9.9.9","version_code":424242}}"""
+        val dropped = keys(mailBlock) - setOf("version_name", "version_code")
         assertEquals(
             "a build.json declaring both version fields, against an entry carrying " +
                 "neither, must report both as missing",
             setOf("version_name", "version_code"),
-            declaredOptionalFields(declaresBoth) - keys(mailBlock),
+            declaredOptionalFields(declaresBoth) - dropped,
         )
+        assertTrue("#2049 the real entry carries the declared version_name", "version_name" in keys(mailBlock))
         assertEquals(
             "…and a build.json declaring nothing must report nothing, so the check is " +
                 "conditional on the declaration and not simply always-empty",

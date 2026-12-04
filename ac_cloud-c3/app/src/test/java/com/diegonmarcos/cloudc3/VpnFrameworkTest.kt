@@ -554,7 +554,9 @@ class VpnFrameworkTest {
         // a fingerprint that equals no declared NODE key is not a mismatch: a phone is not a declared node, so this is UNTESTED with the reason, never "no"
         assertTrue(f(dev, "matches declaration"), f(dev, "matches declaration").startsWith("UNTESTED: equals none of the 4 declared node fingerprints") && f(dev, "matches declaration").contains("a phone is not a node there"))
         assertFalse(f(dev, "matches declaration").startsWith("no"))
+        // the hub answered in the shape before its fingerprint fields: not compared, with the reason, on each mesh
         assertTrue(f(dev, "matches hub"), f(dev, "matches hub").startsWith("UNTESTED: not compared") && f(dev, "matches hub").contains("no key or fingerprint"))
+        assertTrue(f(dev, "matches hub"), f(dev, "matches hub").contains("[Mesh-1]") && f(dev, "matches hub").contains("[Mesh-2]"))
         assertTrue(f(dev, "rotate").startsWith("UNTESTED"))
         val relay = keys.first { it.id == "relay_key" }
         assertEquals(St.PASS, relay.state); assertEquals("1a2b3c4d", relay.fingerprint)
@@ -669,5 +671,97 @@ class VpnFrameworkTest {
         VpnFramework.evaluate(d, run).filter { it.row.eval == "report_field" }.forEach { assertTrue(it.id, it.evidence.endsWith("read by a Run at $at")) }
         VpnFramework.evaluate(d, auto).filter { it.row.eval == "report_field" }.forEach { assertTrue(it.id, it.evidence.endsWith("read by an automatic refresh at $at")) }
         assertTrue(VpnFramework.reportLine(d, run).contains("automatic at most every 60s, a Run always (two within 5s are one)"))
+    }
+
+    // ── #2015 follow-up 1: the hub's key fingerprints (GET /security/wireguard public_key_fp + interface_keys, cloudy-u-containers f1208e49) ──
+
+    private fun keyed(ip: String, fp: String, iface: String = "wg0", handshake: String = "12 seconds ago", endpoint: String = "203.0.113.7:40000") =
+        peer(ip, handshake, endpoint).copy(publicKeyFp = fp, iface = iface)
+    private fun declaredFp(alias: String) = mesh["nodes"]!!.jsonArray.map { it.jsonObject }.first { it["alias"]!!.jsonPrimitive.content == alias }["public_key_fp"]!!.jsonPrimitive.content
+    private val phoneFp = "AbCdE…wxy="
+
+    /** Both hubs holding this phone's peer with [fp0] / [fp1], each with its own interface key; oci-mail's own VM with [mailOwn]. */
+    private fun keyedHubs(fp0: String = phoneFp, fp1: String = phoneFp, mailOnHub: String = declaredFp("oci-mail"), mailOwn: String = declaredFp("oci-mail"), hubOwn: String = declaredFp("gcp-proxy")) = listOf(
+        NetLive.WgVm("gcp-proxy", listOf(keyed("10.0.0.9", fp0), keyed("10.0.0.3", mailOnHub, handshake = "20 seconds ago", endpoint = "203.0.113.9:51820"),
+            keyed("10.1.0.1", "ZzZzZ…abc=", iface = "wg-public")), listOf(NetLive.WgIfaceKey("wg0", hubOwn), NetLive.WgIfaceKey("wg-public", "YyYyY…abc="))),
+        NetLive.WgVm("oci-analytics", listOf(keyed("10.1.0.9", fp1, iface = "wg-public"), keyed("10.1.0.3", "XxXxX…abc=", iface = "wg-public", handshake = "20 seconds ago", endpoint = "203.0.113.9:51821")),
+            listOf(NetLive.WgIfaceKey("wg-public", "WwWwW…abc="))),
+        NetLive.WgVm("oci-mail", listOf(keyed("10.0.0.1", hubOwn).copy(allowedIps = listOf("10.0.0.0/24"))), listOf(NetLive.WgIfaceKey("wg0", mailOwn))),
+    )
+
+    @Test
+    fun `the hub's wg read is parsed with its key fingerprints, and only the short form is kept`() {
+        val full = "A".repeat(42) + "A=" // a well-formed public key shape, built at run time: it must never be kept as a fingerprint
+        val body = """[{"vm":"gcp-proxy","ok":true,"error":null,"interface":"wg0","interfaces":["wg0"],
+            "peers":[{"interface":"wg0","endpoint":"203.0.113.7:40000","allowedIps":"10.0.0.9/32","latestHandshake":"12 seconds ago","transfer":"1 KiB","handshake_age_s":12,"public_key_fp":"$phoneFp"},
+                     {"interface":"wg0","endpoint":"","allowedIps":"10.0.0.3/32","latestHandshake":"","transfer":"","handshake_age_s":null,"public_key_fp":"$full"},
+                     {"interface":"wg0","endpoint":"","allowedIps":"10.0.0.4/32","latestHandshake":"","transfer":"","handshake_age_s":null,"public_key_fp":""}],
+            "interface_keys":[{"interface":"wg0","public_key_fp":"vV/ph…mDc="}]},
+            {"vm":"oci-apps","ok":false,"error":"ssh failed","interface":null,"interfaces":[],"peers":[],"interface_keys":[]}]"""
+        val vms = NetLive.parseWireguard(body)!!
+        assertEquals(listOf(phoneFp, "", ""), vms[0].peers.map { it.publicKeyFp })
+        assertEquals(listOf("wg0", "wg0", "wg0"), vms[0].peers.map { it.iface })
+        assertEquals(listOf(NetLive.WgIfaceKey("wg0", "vV/ph…mDc=")), vms[0].interfaceKeys)
+        assertEquals(emptyList<NetLive.WgIfaceKey>(), vms[1].interfaceKeys)
+        assertFalse(vms.toString().contains(full))
+        // the shape before the fingerprint fields: no fingerprint, and the interface keys are said absent (null), not empty
+        val old = NetLive.parseWireguard("""[{"vm":"gcp-proxy","peers":[{"endpoint":"x:1","allowedIps":"10.0.0.9/32","latestHandshake":"now","transfer":""}]}]""")!!
+        assertEquals("", old[0].peers[0].publicKeyFp); assertNull(old[0].interfaceKeys)
+        assertEquals("", NetLive.shortFpOnly(full)); assertEquals("", NetLive.shortFpOnly("AbCdE...wxy=")); assertEquals(phoneFp, NetLive.shortFpOnly(" $phoneFp "))
+    }
+
+    @Test
+    fun `this phone's key against the hub - yes per mesh, a different key on one mesh is red, an older hub is not compared`() {
+        fun dev(r: VpnFramework.Readings) = VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, r), r).first { it.id == "wg_device" }
+        fun f(k: VpnFramework.KeyRow) = k.fields.first { it.first == "matches hub" }.second
+        val ok = withReport(healthy(wg = keyedHubs(), probes = relayUp), reply("full"))
+        val yes = dev(ok)
+        assertEquals("yes: gcp-proxy peer 10.0.0.9 [Mesh-1]; oci-analytics peer 10.1.0.9 [Mesh-2]", f(yes))
+        assertEquals(St.PASS, yes.state)
+        // the hub holds another key for this phone's Mesh-2 address: NO, and the key row is red whatever the report said
+        val bad = dev(withReport(healthy(wg = keyedHubs(fp1 = "QqQqQ…abc="), probes = relayUp), reply("full")))
+        assertTrue(f(bad), f(bad).startsWith("NO: oci-analytics peer 10.1.0.9 holds QqQqQ…abc=, this phone's is $phoneFp [Mesh-2]"))
+        assertTrue(f(bad), f(bad).contains("yes: gcp-proxy peer 10.0.0.9 [Mesh-1]"))
+        assertEquals(St.FAIL, bad.state); assertTrue(bad.evidence.contains("The hub holds another key for this phone"))
+        // this phone's addresses not read: a hub peer holding the same key is still a yes; none holding it is UNTESTED, never NO
+        val noLink = withReport(healthy(wg = keyedHubs(), link = null), reply("full"))
+        assertTrue(f(dev(noLink)), f(dev(noLink)).startsWith("yes: held by gcp-proxy peer 10.0.0.9/32 (this phone's address not read)"))
+        val noLinkOther = withReport(healthy(wg = keyedHubs(fp0 = "QqQqQ…abc=", fp1 = "QqQqQ…abc="), link = null), reply("full"))
+        assertTrue(f(dev(noLinkOther)), f(dev(noLinkOther)).startsWith("UNTESTED: this phone's address in 10.0.0.0/24 is not read"))
+        // the hub not read: UNTESTED with the reason
+        assertTrue(f(dev(withReport(healthy(wg = null), reply("full")))).startsWith("UNTESTED: hub not read: HTTP 401"))
+        // a phone fingerprint of another form is not compared
+        val hex = withReport(healthy(wg = keyedHubs()), reply("full", body("full").replace(phoneFp, "0a1b2c3d4e5f")))
+        assertTrue(f(dev(hex)).startsWith("not compared: the forms differ"))
+    }
+
+    @Test
+    fun `declared node keys against the hub - the hub's peer entry and the node's own interface key, a mismatch is red, nothing read is UNTESTED`() {
+        fun rows(wg: List<NetLive.WgVm>?) = healthy(wg = wg).let { r -> VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, r), r).filter { it.id.startsWith("wg_peers.") }.associateBy { it.id } }
+        fun f(k: VpnFramework.KeyRow, name: String) = k.fields.first { it.first == name }.second
+        val mail = declaredFp("oci-mail"); val hub = declaredFp("gcp-proxy")
+        val ok = rows(keyedHubs())
+        val m = ok.getValue("wg_peers.oci-mail")
+        assertEquals(St.PASS, m.state)
+        assertEquals(listOf("fingerprint", "matches declaration", "held by the hub", "held by the node"), m.fields.map { it.first })
+        assertEquals("yes: gcp-proxy peer 10.0.0.3; oci-mail's own interface", f(m, "matches declaration"))
+        assertEquals("gcp-proxy peer 10.0.0.3: $mail", f(m, "held by the hub")); assertEquals("oci-mail interface wg0: $mail", f(m, "held by the node"))
+        val h = ok.getValue("wg_peers.gcp-proxy")
+        assertEquals(St.PASS, h.state); assertEquals("yes: gcp-proxy's own interface", f(h, "matches declaration"))
+        // a node not in the answer and with no peer on the hub reads UNTESTED with both reasons, never NO
+        val apps = ok.getValue("wg_peers.oci-apps")
+        assertEquals(St.UNTESTED, apps.state); assertTrue(f(apps, "matches declaration"), f(apps, "matches declaration").startsWith("UNTESTED: no peer of 10.0.0.6 on gcp-proxy"))
+        // the node's own interface holds another key: NO, red
+        val bad = rows(keyedHubs(mailOwn = "QqQqQ…abc=")).getValue("wg_peers.oci-mail")
+        assertEquals(St.FAIL, bad.state); assertEquals("NO: oci-mail's own interface holds QqQqQ…abc=, declared $mail", f(bad, "matches declaration"))
+        // the hub's peer entry holds another key: NO, red
+        assertEquals(St.FAIL, rows(keyedHubs(mailOnHub = "QqQqQ…abc=")).getValue("wg_peers.oci-mail").state)
+        assertEquals(St.FAIL, rows(keyedHubs(hubOwn = "QqQqQ…abc=")).getValue("wg_peers.gcp-proxy").state)
+        // an older hub (no fingerprint fields) and an unread hub: UNTESTED, never green
+        val old = rows(hubs())
+        assertTrue(old.values.none { it.state == St.PASS })
+        assertTrue(f(old.getValue("wg_peers.oci-mail"), "held by the hub").contains("older than the fingerprint fields"))
+        assertTrue(rows(null).values.all { it.state == St.UNTESTED || it.state == St.NOT_PROVISIONED })
+        assertEquals("declared node without a key stays NOT-PROVISIONED", St.NOT_PROVISIONED, ok.getValue("wg_peers.vast-ollama").state)
     }
 }

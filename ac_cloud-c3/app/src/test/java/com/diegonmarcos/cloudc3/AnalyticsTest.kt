@@ -32,6 +32,26 @@ class AnalyticsTest {
     private val routes by lazy { RoutesTableModel.parse(Json.parseToJsonElement(File(appDir(), "data/routes.json").readText())) }
     private fun j(s: String) = Json.parseToJsonElement(s)
 
+    /** cloud-services-mcp analytics-reports.ts UMAMI_METRIC_TYPES (the infra.umami.metrics enum, cloudy-u-containers ef41a12). */
+    private val UMAMI_TYPES = setOf("url", "referrer", "browser", "os", "device", "country", "event", "path", "fullPath", "entry", "exit", "title", "query",
+        "domain", "hostname", "tag", "channel", "utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "screen", "language", "region", "city")
+    /** cloud-services-mcp analytics-reports.ts MATOMO_REPORT_METHODS (the infra.matomo.report allowlist). */
+    private val MATOMO_METHODS = setOf("VisitsSummary.get", "VisitFrequency.get", "Actions.get", "Actions.getPageUrls", "Actions.getPageTitles",
+        "Actions.getEntryPageUrls", "Actions.getEntryPageTitles", "Actions.getExitPageUrls", "Actions.getExitPageTitles", "Actions.getOutlinks",
+        "Actions.getDownloads", "Actions.getSiteSearchKeywords", "Referrers.get", "Referrers.getReferrerType", "Referrers.getAll", "Referrers.getWebsites",
+        "Referrers.getSearchEngines", "Referrers.getKeywords", "Referrers.getCampaigns", "Referrers.getSocials", "UserCountry.getContinent",
+        "UserCountry.getCountry", "UserCountry.getRegion", "UserCountry.getCity", "UserLanguage.getLanguage", "DevicesDetection.getType",
+        "DevicesDetection.getBrand", "DevicesDetection.getModel", "DevicesDetection.getOsFamilies", "DevicesDetection.getOsVersions",
+        "DevicesDetection.getBrowsers", "DevicesDetection.getBrowserVersions", "DevicesDetection.getBrowserEngines", "Resolution.getResolution",
+        "Resolution.getConfiguration", "Goals.get", "Goals.getGoals", "Events.getCategory", "Events.getAction", "Events.getName",
+        "VisitTime.getVisitInformationPerLocalTime", "VisitTime.getVisitInformationPerServerTime", "VisitTime.getByDayOfWeek",
+        "VisitorInterest.getNumberOfVisitsPerVisitDuration", "VisitorInterest.getNumberOfVisitsPerPage", "VisitorInterest.getNumberOfVisitsByVisitCount",
+        "VisitorInterest.getNumberOfVisitsByDaysSinceLast")
+    /** The cloud-services-mcp tools of Matomo and Umami (matomo.ts, umami.ts). */
+    private val TOOLS = setOf("infra.matomo.visits", "infra.matomo.sites", "infra.matomo.actions", "infra.matomo.referrers", "infra.matomo.live",
+        "infra.matomo.report", "infra.matomo.goals", "infra.matomo.live_counters", "infra.umami.websites", "infra.umami.website_stats",
+        "infra.umami.pageviews", "infra.umami.metrics", "infra.umami.active", "infra.umami.events", "infra.umami.goals", "infra.umami.event_data")
+
     /** The reports the ticket names, as (id, how a source covers it): a KPI field key or label word, a breakdown `of`, or a not_served id. */
     private val WANTED = listOf("visits", "visitors", "pageviews", "bounce", "time", "pages", "entry", "exit", "referrers", "campaigns", "countries", "cities", "devices", "browsers", "os", "events", "goals", "realtime")
 
@@ -55,9 +75,11 @@ class AnalyticsTest {
     fun `every report of the ticket is served or stated as not served, for Matomo and for Umami`() {
         assertEquals(listOf("matomo", "umami"), decl.sources.map { it.id })
         decl.sources.forEach { s -> assertEquals("${s.id} misses a report", WANTED, covered(s)) }
-        // mutation: drop Umami's cities reason -> red
-        val cut = decl.source("umami")!!.let { it.copy(notServed = it.notServed.filter { n -> n.id != "cities" }) }
+        // mutation: drop Umami's cities breakdown -> red
+        val cut = decl.source("umami")!!.let { it.copy(breakdowns = it.breakdowns.filter { n -> n.id != "cities" }) }
         assertFalse(covered(cut) == WANTED)
+        // #2047 nothing is left "not served": every report is read from the reporting API
+        decl.sources.forEach { assertEquals("${it.id} still declares not served reports", emptyList<String>(), it.notServed.map { n -> n.id }) }
     }
 
     @Test
@@ -66,15 +88,16 @@ class AnalyticsTest {
             "browserName":"Chrome Mobile","operatingSystemName":"Android","lastActionTimestamp":1000,
             "actionDetails":[{"type":"action","url":"https://a/x","pageTitle":"X"},{"type":"event","eventCategory":"c","eventAction":"a","eventName":"n"},
             {"type":"goal","goalName":"Signup"},{"type":"action","url":"https://a/y","pageTitle":"Y"}]}""").jsonObject
-        decl.source("matomo")!!.breakdowns.forEach { b -> assertTrue("${b.of} extracts nothing", Analytics.valuesOf(visit, b.of).any { it != "(none)" }) }
+        // the Live fallback: every Matomo breakdown that declares a Live field extracts it
+        decl.source("matomo")!!.breakdowns.filter { it.of.isNotBlank() }.forEach { b -> assertTrue("${b.of} extracts nothing", Analytics.valuesOf(visit, b.of).any { it != "(none)" }) }
         assertTrue("an unknown breakdown must extract nothing (mutation)", Analytics.valuesOf(visit, "nope").isEmpty())
         assertEquals(listOf("https://a/x"), Analytics.valuesOf(visit, "entry"))
         assertEquals(listOf("https://a/y"), Analytics.valuesOf(visit, "exit"))
         assertEquals(listOf("Madrid, Spain"), Analytics.valuesOf(visit, "city"))
         assertEquals(listOf("c / a / n"), Analytics.valuesOf(visit, "event"))
         assertEquals(listOf("Signup"), Analytics.valuesOf(visit, "goal"))
-        val umamiTypes = setOf("url", "referrer", "browser", "os", "device", "country", "event")  // cloud-services-mcp infra.umami.metrics enum
-        decl.source("umami")!!.breakdowns.forEach { assertTrue("${it.of} is not a type the declared tool serves", it.of in umamiTypes) }
+        decl.source("umami")!!.breakdowns.filter { it.tool.isBlank() }.forEach { assertTrue("${it.of} is not a type the declared tool serves", it.of in UMAMI_TYPES) }
+        decl.source("umami")!!.breakdowns.filter { it.tool.isNotBlank() }.forEach { assertTrue("${it.tool} is not a declared tool", it.tool in TOOLS) }
     }
 
     @Test
@@ -160,5 +183,73 @@ class AnalyticsTest {
             File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsScreens.kt").readText() + opsMaps["analytics"].toString()
         listOf(Regex("token_auth=[A-Za-z0-9]"), Regex("Bearer [A-Za-z0-9]{12,}"), Regex("[0-9a-f]{32}")).forEach { assertFalse("$it found", it.containsMatchIn(src)) }
         assertFalse("no host literal: the route is data/routes.json", src.contains("10.0.0.") || src.contains(".mesh.diegonmarcos.com:"))
+    }
+
+    @Test
+    fun `Matomo breakdowns and KPIs read the reporting API with methods the tool allows`() {
+        val m = decl.source("matomo")!!
+        assertEquals("infra.matomo.report", m.reportTool)
+        assertEquals("infra.matomo.live_counters", m.countersTool)
+        assertTrue(m.reportTool in TOOLS && m.countersTool in TOOLS && m.rowsTool in TOOLS)
+        m.breakdowns.forEach { b ->
+            assertTrue("${b.id} reads neither a report nor a tool", b.report.isNotBlank() || b.tool.isNotBlank())
+            if (b.report.isNotBlank()) assertTrue("${b.report} is not in the tool's allowlist", b.report in MATOMO_METHODS)
+            if (b.tool.isNotBlank()) assertTrue(b.tool in TOOLS)
+            assertTrue("${b.id} has no metric", b.metric.isNotBlank())
+        }
+        val wanted = mapOf("pages" to "Actions.getPageUrls", "entry" to "Actions.getEntryPageUrls", "exit" to "Actions.getExitPageUrls", "referrers" to "Referrers.getAll",
+            "campaigns" to "Referrers.getCampaigns", "countries" to "UserCountry.getCountry", "cities" to "UserCountry.getCity", "devices" to "DevicesDetection.getType",
+            "browsers" to "DevicesDetection.getBrowsers", "events" to "Events.getCategory", "local_time" to "VisitTime.getVisitInformationPerLocalTime")
+        wanted.forEach { (id, method) -> assertEquals(id, method, m.breakdowns.first { it.id == id }.report) }
+        assertEquals("infra.matomo.goals", m.breakdowns.first { it.id == "goals" }.tool)
+        m.kpis.filter { it.method.isNotBlank() }.forEach { assertTrue(it.method in MATOMO_METHODS); assertEquals(m.reportTool, it.tool) }
+        assertEquals(listOf("Goals.get", "VisitFrequency.get"), m.kpis.map { it.method }.filter { it.isNotBlank() }.sorted())
+        m.kpis.forEach { assertTrue("${it.tool} is not a tool", it.tool in TOOLS) }
+        decl.source("umami")!!.kpis.forEach { assertTrue(it.tool in TOOLS) }
+    }
+
+    @Test
+    fun `report rows become ranked items, in the answer's order when declared, and goal and event-data rows are read`() {
+        val pages = j("""[{"label":"/blog","url":"https://a/blog","nb_hits":7,"nb_visits":5},{"label":"/cv","url":"https://a/cv","nb_hits":3},{"label":"/x","nb_hits":10}]""")
+        val items = Analytics.reportItems(pages, "url", "nb_hits", 100)
+        assertEquals(listOf("/x", "https://a/blog", "https://a/cv"), items.map { it.name })
+        assertEquals(listOf(10L, 7L, 3L), items.map { it.count })
+        assertEquals(50.0, items[0].share, 0.001)
+        assertEquals("mutation: the metric decides the count", listOf(5L, 0L, 0L), Analytics.reportItems(pages, "url", "nb_visits", 100, keepOrder = true).map { it.count })
+        val hours = j("""[{"label":"0h","nb_visits":1},{"label":"1h","nb_visits":9}]""")
+        assertEquals(listOf("0h", "1h"), Analytics.reportItems(hours, "", "nb_visits", 100, keepOrder = true).map { it.name })
+        assertEquals("mutation: ranking reorders", listOf("1h", "0h"), Analytics.reportItems(hours, "", "nb_visits", 100).map { it.name })
+        assertEquals(1, Analytics.reportItems(pages, "url", "nb_hits", 1).size)
+        assertEquals("an object of lists (several dates) is folded", listOf(4L), Analytics.reportItems(j("""{"2026-12-01":[{"label":"a","nb_visits":1}],"2026-12-02":[{"label":"a","nb_visits":3}]}"""), "", "nb_visits", 10).map { it.count })
+        assertEquals(listOf("Signup"), Analytics.reportItems(j("""[{"idgoal":"1","name":"Signup","nb_conversions":4}]"""), "name", "nb_conversions", 10).map { it.name })
+        assertEquals(listOf("buy / sku"), Analytics.reportItems(j("""[{"eventName":"buy","propertyName":"sku","total":3}]"""), "eventName+propertyName", "total", 10).map { it.name })
+        assertTrue(Analytics.reportItems(j("""{"result":"error"}"""), "", "nb_visits", 10).isEmpty())
+        assertEquals("12 visits, 30 actions, 9 visitors, 1 converted visits", Analytics.counters(j("""[{"visits":12,"actions":30,"visitors":9,"visitsConverted":1}]""")))
+        assertNull(Analytics.counters(j("""[{}]""")))
+    }
+
+    @Test
+    fun `the period selector gives calendar windows, their previous period and Matomo's period arguments`() {
+        val d = LocalDate.of(2026, 12, 4)  // a Friday
+        val w = Analytics.window("last7", d)!!
+        assertEquals(listOf("range", "day", "week", "month", "year"), decl.periods.map { it.id })
+        decl.periods.forEach { assertNotNull("declared period ${it.id} has no window", Analytics.periodWindow(it.id, w)) }
+        assertNull(Analytics.periodWindow("decade", w))
+        assertEquals(w, Analytics.periodWindow("range", w))
+        assertEquals(Analytics.Window(d, d, "day"), Analytics.periodWindow("day", w))
+        assertEquals(Analytics.Window(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 6), "week"), Analytics.periodWindow("week", w))
+        val month = Analytics.periodWindow("month", w)!!
+        assertEquals(Analytics.Window(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), "month"), month)
+        assertEquals("the previous month is the whole of November", Analytics.Window(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), "month"), month.previous())
+        assertEquals(Analytics.Window(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31), "year"), Analytics.periodWindow("year", w)!!.previous())
+        assertEquals(Analytics.Window(LocalDate.of(2026, 11, 23), LocalDate.of(2026, 11, 29), "week"), Analytics.periodWindow("week", w)!!.previous())
+        val zone = java.time.ZoneId.of("UTC")
+        val a = Analytics.args("matomo", "infra.matomo.report", "3", month, zone, mapOf("method" to "Actions.getEntryPageUrls", "filter_limit" to "100", "flat" to "true"))
+        assertEquals("month", a["period"].toString().trim('"')); assertEquals("2026-12-01", a["date"].toString().trim('"'))
+        assertEquals("100", a["filter_limit"].toString()); assertEquals("true", a["flat"].toString()); assertEquals("\"Actions.getEntryPageUrls\"", a["method"].toString())
+        val r = Analytics.args("matomo", "infra.matomo.visits", "3", w, zone)
+        assertEquals("range", r["period"].toString().trim('"')); assertEquals("2026-11-28,2026-12-04", r["date"].toString().trim('"'))
+        val u = Analytics.args("umami", "infra.umami.metrics", "u", month, zone, mapOf("type" to "entry", "limit" to "100"))
+        assertEquals("1796083200000", u["start_at"].toString().trim('"')); assertEquals("100", u["limit"].toString())
     }
 }

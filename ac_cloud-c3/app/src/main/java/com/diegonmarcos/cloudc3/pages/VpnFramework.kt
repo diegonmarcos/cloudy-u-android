@@ -822,11 +822,35 @@ object VpnFramework {
         val bound = cells.firstOrNull { it.id == k.row }
         if (k.kind == "peer_fingerprints") {
             val match = d.source(k.matchSource)
+            val hubCmp = k.compare.values.firstOrNull { it.with == HUB_NODES }
             meshJson.nodes().map { n ->
                 val fp = n.s("public_key_fp")
-                KeyRow("${k.id}.${n.s("alias")}", "${k.label}: ${n.s("alias")}", if (fp.isBlank()) St.NOT_PROVISIONED else unread, fp.ifBlank { "-" },
-                    if (fp.isBlank()) "no key declared for this node" else "declared fingerprint; held by the hub: ${d.word(St.UNTESTED)}, ${match.missing}",
-                    listOf("fingerprint" to fp.ifBlank { "-" }, "matches declaration" to if (match.provisioned) "not read" else "${d.word(St.UNTESTED)}: ${match.missing}"), src.label, k.actions)
+                if (hubCmp == null || !match.provisioned || fp.isBlank()) {
+                    KeyRow("${k.id}.${n.s("alias")}", "${k.label}: ${n.s("alias")}", if (fp.isBlank()) St.NOT_PROVISIONED else unread, fp.ifBlank { "-" },
+                        if (fp.isBlank()) "no key declared for this node" else "declared fingerprint; held by the hub: ${d.word(St.UNTESTED)}, ${match.missing}",
+                        k.fields.map { name -> name to when (name) {
+                            "fingerprint" -> fp.ifBlank { "-" }
+                            "matches declaration" -> if (match.provisioned) "not read" else "${d.word(St.UNTESTED)}: ${match.missing}"
+                            else -> if (fp.isBlank()) "-" else "${d.word(St.UNTESTED)}: ${match.missing}"
+                        } }, src.label, k.actions)
+                } else {
+                    val h = hubHeld(d, n.s("alias"), n.s("wg_ip"), n.s("role"), r)
+                    val verdict = when {
+                        h.held.isEmpty() -> "${d.word(St.UNTESTED)}: ${h.why}"
+                        h.held.all { it.second == fp } -> "yes: " + h.held.joinToString("; ") { it.first }
+                        else -> "NO: " + h.held.filter { it.second != fp }.joinToString("; ") { "${it.first} holds ${it.second}" } + ", declared $fp"
+                    }
+                    val state = when { h.held.isEmpty() -> unread; h.held.all { it.second == fp } -> St.PASS; else -> St.FAIL }
+                    KeyRow("${k.id}.${n.s("alias")}", "${k.label}: ${n.s("alias")}", state, fp,
+                        "declared fingerprint; ${match.label}: " + (if (h.held.isEmpty()) "${d.word(St.UNTESTED)}, ${h.why}" else verdict) + " (${age(r.wgAtMs, r.nowMs)})",
+                        k.fields.map { name -> name to when {
+                            name == "fingerprint" -> fp
+                            k.compare[name]?.with == HUB_NODES -> verdict
+                            name == HELD_BY_HUB -> h.hubSide ?: "${d.word(St.UNTESTED)}: ${h.hubWhy}"
+                            name == HELD_BY_NODE -> h.nodeSide ?: "${d.word(St.UNTESTED)}: ${h.nodeWhy}"
+                            else -> "${d.word(St.UNTESTED)}: no source reports this"
+                        } }, src.label, k.actions)
+                }
             }
         } else {
             val state = bound?.state ?: if (src.provisioned) St.UNTESTED else unread
@@ -843,12 +867,99 @@ object VpnFramework {
                         from == REPORT_VALUE -> f.value ?: NOT_GIVEN
                         else -> f.ownOf(from) ?: "not in the report"
                     }
+                    cmp != null && cmp.with == HUB_PEER -> phoneOnHub(d, cmp, mine, r)
                     cmp != null -> compare(d, cmp, mine, meshJson)
                     else -> "${d.word(St.UNTESTED)}: no source reports this"
                 }
             }
-            listOf(KeyRow(k.id, k.label, state, mine ?: "-", "${k.what} $why".trim(), fields, src.label, k.actions))
+            // a hub peer of this phone's own address that holds ANOTHER key is a real mismatch (its handshakes cannot succeed): red, whatever the report said
+            val mismatch = k.compare.entries.firstOrNull { it.value.with == HUB_PEER }?.let { e -> fields.firstOrNull { it.first == e.key }?.second?.takeIf { it.startsWith("NO:") } }
+            listOf(KeyRow(k.id, k.label, if (mismatch != null) St.FAIL else state, mine ?: "-", ("${k.what} $why" + (mismatch?.let { " The hub holds another key for this phone: $it" } ?: "")).trim(), fields, src.label, k.actions))
         }
+    }
+
+    /** `with` of a comparison against the hub's peer entry of this phone's own mesh address (c3 API GET /security/wireguard public_key_fp). */
+    const val HUB_PEER = "hub_peer"
+    /** `with` of a comparison of a declared node fingerprint against what the hub's wg read holds for that node: its peer entry on the mesh hub, or the interface key of its own VM. */
+    const val HUB_NODES = "hub_nodes"
+    /** The two hub-side readings a declared node key is held against (field labels of the peer_fingerprints key). */
+    const val HELD_BY_HUB = "held by the hub"
+    const val HELD_BY_NODE = "held by the node"
+
+    /** The hub-side readings of one declared node: [held] = (where, fingerprint) of every reading that gave one; the sides say what each holds, or why not. */
+    data class HubHeld(val held: List<Pair<String, String>>, val hubSide: String?, val hubWhy: String, val nodeSide: String?, val nodeWhy: String, val why: String)
+
+    /** The interface of [vm] that carries [m]: the one whose peers sit in the mesh (the hub read tags each peer with it). */
+    private fun ifaceOf(vm: NetLive.WgVm, m: Mesh): String? =
+        vm.peers.filter { p -> p.iface.isNotBlank() && p.allowedIps.any { it.substringAfter('/', "") != "0" && inMesh(it, m) } }.map { it.iface }.distinct().singleOrNull()
+
+    private fun ifaceKey(vm: NetLive.WgVm, m: Mesh): Pair<String?, String> {
+        val keys = vm.interfaceKeys ?: return null to "the answer for ${vm.vm} carries no interface keys (a c3-infra-api older than the fingerprint fields)"
+        val iface = ifaceOf(vm, m) ?: return null to "the interface of ${m.label} on ${vm.vm} is not known (no peer of ${m.cidr} tagged with its interface)"
+        val fp = keys.firstOrNull { it.iface == iface }?.publicKeyFp ?: return null to "${vm.vm} lists no key for $iface"
+        return fp.ifBlank { null } to "${vm.vm} gave no well-formed key for $iface"
+    }
+
+    /** What the hub's wg read holds for one declared node of [alias] / [ip]: the mesh hub's peer entry for its address (its own interface key when it is the hub), and its own VM's interface key. */
+    fun hubHeld(d: Decl, alias: String, ip: String, role: String, r: Readings): HubHeld {
+        val wg = r.wg ?: return HubHeld(emptyList(), null, "hub not read: ${r.wgWhy}", null, "hub not read: ${r.wgWhy}", "the hub's wg read did not answer: ${r.wgWhy}")
+        val m = d.meshes.firstOrNull { ip.isNotBlank() && inMesh(ip, it) }
+            ?: return HubHeld(emptyList(), null, "no declared mesh holds $ip", null, "no declared mesh holds $ip", "the node's address ${ip.ifBlank { "(none)" }} is in no declared mesh")
+        val hub = hubVm(m, wg)
+        val held = ArrayList<Pair<String, String>>()
+        val (hubSide, hubWhy) = when {
+            hub == null -> null to "the hub ${m.hubAlias} is not in the API answer"
+            role == "hub" || alias == m.hubAlias -> {
+                val (fp, why) = ifaceKey(hub, m)
+                if (fp != null) { held += "${m.hubAlias}'s own interface" to fp; "${m.hubAlias} interface ${ifaceOf(hub, m)}: $fp" to "" } else null to why
+            }
+            else -> peerOf(hub, ip).let { p ->
+                when {
+                    p == null -> null to (if (interfaceRead(hub, m)) "no peer of $ip on ${m.hubAlias}" else "the hub answer carries no peer of ${m.cidr}")
+                    p.publicKeyFp.isBlank() -> null to "the hub answer carries no key or fingerprint for peer $ip (a c3-infra-api older than the fingerprint fields)"
+                    else -> { held += "${m.hubAlias} peer $ip" to p.publicKeyFp; "${m.hubAlias} peer $ip: ${p.publicKeyFp}" to "" }
+                }
+            }
+        }
+        val own = wg.firstOrNull { it.vm == alias }
+        val (nodeSide, nodeWhy) = when {
+            own == null -> null to "$alias is not in the API answer"
+            own === hub -> hubSide to hubWhy
+            else -> ifaceKey(own, m).let { (fp, why) -> if (fp != null) { held += "$alias's own interface" to fp; "$alias interface ${ifaceOf(own, m)}: $fp" to "" } else null to why }
+        }
+        return HubHeld(held, hubSide, hubWhy, nodeSide, nodeWhy, listOf(hubWhy, nodeWhy).filter { it.isNotBlank() }.distinct().joinToString("; ").ifBlank { "no reading" })
+    }
+
+    /**
+     * This phone's key against the hub, per mesh: the hub's peer entry for the phone's own address in that mesh holds a fingerprint
+     * in the same short form, equal or not. A mesh where the phone has no address is skipped; with no address known at all, a hub peer
+     * holding the same fingerprint is still a yes, and none holding it says nothing (which peer is the phone's is unknown).
+     */
+    private fun phoneOnHub(d: Decl, c: Compare, mine: String?, r: Readings): String {
+        val untested = d.word(St.UNTESTED)
+        if (mine == null) return "$untested: the tunnel app gave no fingerprint"
+        if (fingerprintForm(mine) != "short public key") return "not compared: the forms differ (this phone's is a ${fingerprintForm(mine)}, the hub's a short public key)"
+        val wg = r.wg ?: return "$untested: hub not read: ${r.wgWhy}"
+        val per = d.meshes.mapNotNull { m ->
+            val hub = hubVm(m, wg) ?: return@mapNotNull m to "$untested: the hub ${m.hubAlias} is not in the API answer"
+            val mineIps = deviceAddresses(m, r.link)
+            if (r.link != null && mineIps.isEmpty()) return@mapNotNull null
+            val peers = mineIps.mapNotNull { ip -> peerOf(hub, ip)?.let { ip to it } }
+            when {
+                mineIps.isEmpty() -> hub.peers.firstOrNull { it.publicKeyFp == mine }?.let { p -> m to "yes: held by ${m.hubAlias} peer ${p.allowedIps.joinToString(",")} (this phone's address not read)" }
+                    ?: (m to "$untested: this phone's address in ${m.cidr} is not read, so its peer on ${m.hubAlias} cannot be picked")
+                peers.isEmpty() -> m to "$untested: ${m.hubAlias} holds no peer of ${mineIps.joinToString(", ")}"
+                peers.all { it.second.publicKeyFp.isBlank() } -> m to "$untested: not compared: the hub answer carries no key or fingerprint for peer ${peers.joinToString(", ") { it.first }} (" + c.why.ifBlank { d.source(c.source).missing } + ")"
+                peers.any { it.second.publicKeyFp.isNotBlank() && it.second.publicKeyFp != mine } ->
+                    m to "NO: ${m.hubAlias} peer " + peers.filter { it.second.publicKeyFp.isNotBlank() && it.second.publicKeyFp != mine }.joinToString(", ") { "${it.first} holds ${it.second.publicKeyFp}" } + ", this phone's is $mine"
+                else -> m to "yes: ${m.hubAlias} peer ${peers.filter { it.second.publicKeyFp == mine }.joinToString(", ") { it.first }}"
+            }
+        }
+        if (per.isEmpty()) return "$untested: this phone holds no address in any declared mesh"
+        // the worst reading leads: a mismatch on any mesh, then an unread one, then yes
+        val lead = per.firstOrNull { it.second.startsWith("NO:") } ?: per.firstOrNull { !it.second.startsWith("yes") } ?: per.first()
+        val word = lead.second.substringBefore(':')
+        return "$word: " + (listOf(lead) + per.filter { it !== lead }).joinToString("; ") { (m, t) -> (if (t.substringBefore(':') == word) t.substringAfter(": ") else t) + " [${m.label}]" }
     }
 
     /** No fingerprint is longer than this; a longer text is not drawn as one. */

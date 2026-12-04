@@ -28,7 +28,6 @@ class RepoTreeTest {
     /** #1901 the Lnktree section became Proj: its first row is the Lnktree page, its second the Proj areas. */
     // #1914 Proj became Home and its groups: the registry area trees stay on the Lnktree bottom-nav section (Proj row, lt- ids)
     private val lnktree = ui.getJSONArray("sections").objects().first { it.getString("id") == "lnktree" }
-    private val projSection = ui.getJSONArray("sections").objects().first { it.getString("id") == "proj" }
 
     private fun strings(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
     private fun node(roots: List<RepoNode>, label: String) = roots.first { it.label == label }
@@ -132,12 +131,14 @@ class RepoTreeTest {
 
     @Test fun `the Proj row sits after Prof, then VCards and Pers (#2019) and its areas are the registry areas in registry order`() {
         val groups = lnktree.getJSONArray("groups").objects()
-        assertEquals(listOf("lnktree", "prof", "proj", "pers", "vcards"), groups.map { it.getString("id") })   // #2035 the vcards row (labelled Contact) is last
-        val proj = groups.first { it.getString("id") == "proj" }
-        assertEquals("Proj", proj.getString("label"))
+        assertEquals(listOf("lnktree", "projects"), groups.map { it.getString("id") })   // #2048 owner order: Lnktree is the rows Lnktree and Projects
+        val proj = groups.first { it.getString("id") == "projects" }
+        assertEquals("Projects", proj.getString("label"))
         assertEquals(config.group, proj.getString("id"))
         val rowPages = strings(proj.getJSONArray("pages"))
-        assertEquals("every Proj chip is a declared area and nothing else", config.areas.map { "lt-" + it.first }, rowPages)
+        // #2048 the row is the former Proj pages, then the area chips: every area chip is a declared area, in the declared order, and they close the row
+        assertEquals("the area chips close the Projects row", config.areas.map { "lt-" + it.first }, rowPages.takeLast(config.areas.size))
+        assertTrue("before them only the former Proj pages", rowPages.dropLast(config.areas.size).all { it.startsWith("pj-") })
         assertEquals("the Proj areas == the registry areas flagged show_in lnktree, in registry order",
             outline.filter { RepoTreeConfig.SURFACE in it.showIn }.map { it.code }, config.areas.map { it.second })
         assertEquals(listOf("1", "2", "3", "4", "5", "6"), config.areas.map { it.second })
@@ -170,15 +171,15 @@ class RepoTreeTest {
         // Proj is a bar section, so each area page is a walked page.
         val walker = BuroLlcTestData.text("1_cicd/src/scripts/cloud-android-nav-walk.py")
         assertTrue(walker.contains("bottom_nav")); assertTrue(walker.contains("pages_of"))
-        assertTrue("proj" in strings(ui.getJSONArray("bottom_nav"))); assertTrue("lnktree" in strings(ui.getJSONArray("bottom_nav")))
+        assertFalse("#2048 Proj left the bar", "proj" in strings(ui.getJSONArray("bottom_nav"))); assertTrue("lnktree" in strings(ui.getJSONArray("bottom_nav")))
         val walked = lnktree.getJSONArray("pages").objects().map { it.getString("id") }
         assertTrue(walked.containsAll(config.areas.map { "lt-" + it.first }))
     }
 
     @Test fun `Proj opens on Lnktree, Profile is only the avatar page and the old routes still open Lnktree`() {
         assertEquals("lnktree", ui.getString("default_section"))   // #1901 correction: the app opens on the restored Lnktree entry
-        assertEquals("Proj", projSection.getString("label"))
-        assertEquals("pj-home", projSection.getJSONArray("pages").objects().first().getString("id"))
+        // #2048 the Proj pages are the Lnktree Projects row, opening on Home
+        assertEquals("pj-home", strings(lnktree.getJSONArray("groups").objects().first { it.getString("id") == "projects" }.getJSONArray("pages")).first())
         assertEquals("lt-lnktree-site", lnktree.getJSONArray("pages").objects().first().getString("id"))
         fun labels(o: JSONObject): List<String> = listOf(o.optString("label")) + o.optJSONArray("pages").objects().flatMap(::labels)
         // #1439 the one Profile is the avatar's section (libs:account-ui); no page is labelled Profile again. #1901 asked for the subpage
@@ -186,7 +187,7 @@ class RepoTreeTest {
         val all = ui.getJSONArray("sections").objects().filter { it.getString("id") != "profile" }.flatMap(::labels)
         assertFalse("no other section or page is labelled Profile: $all", all.any { it == "Profile" })
         assertEquals("profile", ui.getJSONArray("settings").getString(0))
-        assertEquals("lnktree" to "lt-leafy", LegacyRoutes.resolve("me", "leafy"))
+        assertEquals("prof" to "leafy", LegacyRoutes.resolve("me", "leafy"))   // #2048 the Lnktree Leaf.y row page is Prof > Leaf.y
         assertEquals("lnktree" to null, LegacyRoutes.resolve("me", null))
         assertEquals("tasks" to "backlogs", LegacyRoutes.resolve("me", "tasks"))
         assertEquals("lnktree" to "lt-lnktree-site", LegacyRoutes.resolve("me", "lnktree"))
@@ -194,6 +195,6 @@ class RepoTreeTest {
         // a page id never equals a section id (two title-menu entries, one tag)
         val sectionIds = ui.getJSONArray("sections").objects().map { it.getString("id") }.toSet()
         fun pageIds(o: JSONObject): List<String> = o.optJSONArray("pages").objects().flatMap { listOf(it.getString("id")) + pageIds(it) }
-        for (s in ui.getJSONArray("sections").objects().filter { it.getString("id") in setOf("pers", "prof", "proj") }) assertTrue("${s.getString("id")} has a page id equal to a section id", pageIds(s).none { it in sectionIds })
+        for (s in ui.getJSONArray("sections").objects().filter { it.getString("id") in setOf("pers", "prof", "lnktree") }) assertTrue("${s.getString("id")} has a page id equal to a section id", pageIds(s).none { it in sectionIds })
     }
 }

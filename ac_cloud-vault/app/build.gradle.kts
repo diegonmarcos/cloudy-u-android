@@ -76,6 +76,12 @@ val uiSectionsB64: String = Base64.getEncoder().encodeToString(
 val uiDefaultSection = (fleetUi?.get("default_section") as? String).orEmpty()
 // ── end fleet nav patch ─────────────────────────────────────────────────────────────────────
 
+// #2049 THE fleet version rule (1_cicd/src/gradle/fleet-version.gradle, the same rule the managed apps carry): versionCode =
+// base + the source commit's minute since 2026-01-01, versionName = "<build.json android.version_name MAJOR.MINOR>.<minute>".
+// Checked on the built APK by 1_cicd/src/scripts/cloud-android-version-guard.py before every publish.
+apply(from = generateSequence(projectDir) { it.parentFile }.map { File(it, "1_cicd/src/gradle/fleet-version.gradle") }.first { it.isFile })
+val fleetVersionCode: Int = extra["fleetVersionCode"] as Int
+val fleetVersionName: String = extra["fleetVersionName"] as String
 configure<ApplicationExtension> {
     namespace = "com.x8bit.bitwarden"
     // #1093 the Android halves of the fleet endpoint design (NetworkChangeWatch, FleetEndpointsClient): two files shared with
@@ -96,8 +102,10 @@ configure<ApplicationExtension> {
         targetSdk {
             version = release(libs.versions.targetSdk.get().toInt())
         }
-        versionCode = libs.versions.appVersionCode.get().toInt()
-        versionName = "${libs.versions.appVersionName.get()} (sha-$gitShortSha)"
+        // #2049 was libs.versions appVersionCode / appVersionName (1 / 2026.6.0): the fleet rule. CLIENT_VERSION below keeps
+        // the upstream client version the server reads.
+        versionCode = fleetVersionCode
+        versionName = "$fleetVersionName (sha-$gitShortSha)"
         buildConfigField("String", "GIT_SHORT_SHA", "\"$gitShortSha\"")
         buildConfigField("String", "CLIENT_VERSION", "\"${libs.versions.appVersionName.get()}\"")
         // #868 fleet nav patch: the declaration NavDecl.fromBuildConfig reads.

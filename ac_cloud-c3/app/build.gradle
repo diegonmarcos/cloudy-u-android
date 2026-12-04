@@ -45,6 +45,13 @@ def codeFinal = { ->
     long mins = java.time.Duration.between(base, fleetSourceTime).toMinutes()
     return (int) Math.max(3462240L, 3000000L + mins)
 }()
+// #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): versionName = "<declared MAJOR.MINOR>.<minute>", the minute
+// being the one versionCode counts (codeFinal - 3000000), so every published build bumps it. An undeclared version fails the build.
+def fleetVersionName = { declared ->
+    def m = ((declared ?: '') as String) =~ /^v?(\d+)(?:\.(\d+))?/
+    if (!m.find()) throw new GradleException("#2049 build.json::android.version_name is not declared (semantic MAJOR.MINOR[.PATCH]): '${declared}'")
+    return "${m.group(1)}.${m.group(2) ?: '0'}.${codeFinal - 3000000}"
+}
 
 def shortSha = (System.getenv('GITHUB_SHA')
                 ?: providers.exec {
@@ -118,7 +125,8 @@ def apiProvidersB64Array = chunkedB64(apiProvidersFile)
 // #1480 the Ops maps (Network, Mail, Orchestration flow): declared rows and edges, plus which derived source fills each section.
 def opsMapsFile = file("../data/ops_maps.json")
 if (!opsMapsFile.exists()) throw new GradleException("missing data/ops_maps.json - the Ops maps would bake empty")
-def opsMapsB64 = opsMapsFile.bytes.encodeBase64().toString()
+// #2047 chunked: with the full Matomo/Umami report declaration (analytics) the file passes the 65,535-byte limit of one class-file string constant
+def opsMapsB64Array = chunkedB64(opsMapsFile)
 // #1954 Orch > Home: the declared pipeline flow (stages, pipelines); the live status of each stage is folded from the Orch sources.
 def orchFlowFile = file("../data/orch_flow.json")
 if (!orchFlowFile.exists()) throw new GradleException("missing data/orch_flow.json - Orch > Home would bake empty")
@@ -241,7 +249,7 @@ android {
         // library locale (libs:bottomnav and the rest) can make the app come up in another.
         resConfigs "en"
         versionCode codeFinal
-        versionName "${buildJson.android.version_name} (sha-${shortSha})"
+        versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"
         ndk {
             def abiOverride = System.getenv('CLOUDC3_ABIS')
             def abis = (abiOverride?.trim()) \
@@ -268,7 +276,7 @@ android {
         buildConfigField "String", "UI_PRIVATE_SOURCES_B64", "\"${uiPrivateSourcesB64}\""
         buildConfigField "String", "PUBLIC_IDENTITIES_B64", "\"${publicIdentitiesB64}\""
         buildConfigField "String[]", "API_PROVIDERS_B64", apiProvidersB64Array
-        buildConfigField "String", "OPS_MAPS_B64", "\"${opsMapsB64}\""
+        buildConfigField "String[]", "OPS_MAPS_B64", opsMapsB64Array
         buildConfigField "String", "ORCH_FLOW_B64", "\"${orchFlowB64}\""
         buildConfigField "String", "MAIL_STACK_B64", "\"${mailStackB64}\""
         buildConfigField "String", "CONTAINER_PROJECTS_B64",  "\"${containerProjectsB64}\""

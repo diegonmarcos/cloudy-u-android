@@ -55,6 +55,9 @@ class ProjHome1937Test {
     private val ctx get() = RuntimeEnvironment.getApplication()
     private val noNetwork: (String) -> ByteArray? = { throw java.io.IOException("network is off") }
 
+    /** #2048 the Proj pages are Lnktree > Projects (the pj- pages, same order). */
+    private fun projPages(): List<Page> = Sections.byId(ProjTileIcons.SECTION)!!.pages.filter { it.id.startsWith("pj-") }
+
     @Test fun `every banner is a bundled image read with the network off`() {
         val entries = ProjBanners.entries(ctx)
         assertEquals(setOf("pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42", "pj-repos"), entries.keys)
@@ -91,7 +94,7 @@ class ProjHome1937Test {
 
     @Test fun `the rendered Home draws a banner of its height per category and a project icon per tile, network off`() {
         showHome()
-        val groups = Sections.byId("proj")!!.pages.filter { it.pages.isNotEmpty() || it.id in ProjBanners.entries(ctx) }
+        val groups = projPages().filter { it.pages.isNotEmpty() || it.id in ProjBanners.entries(ctx) }
         assertTrue(groups.size >= 8)
         val grid = compose.onNodeWithTag(ProjHomeTags.GRID)
         for (g in groups) {
@@ -107,7 +110,7 @@ class ProjHome1937Test {
     }
 
     @Test fun `tile labels carry no emoji and every project resolves its own declared drawable, never the globe`() {
-        val leaves = Sections.byId("proj")!!.pages.flatMap { it.pages }
+        val leaves = projPages().flatMap { it.pages }
         assertEquals(26, leaves.size)
         val seen = HashMap<String, String>()
         for (leaf in leaves) {
@@ -122,11 +125,11 @@ class ProjHome1937Test {
     }
 
     @Test fun `the Proj strips draw no glyph, the Home is followed by a separator, declared`() {
-        val proj = Sections.byId("proj")!!
+        val proj = projPages()
         fun all(ps: List<Page>): List<Page> = ps.flatMap { listOf(it) + all(it.pages) }
-        for (p in all(proj.pages)) assertTrue("${p.id} still draws a glyph", p.emojiOnly)
-        assertEquals("pj-home", proj.pages[0].id)
-        assertTrue("a separator follows Home and Repos (#1973)", proj.pages[1].separatorBefore && proj.pages[2].separatorBefore && proj.pages.drop(3).none { it.separatorBefore })
+        for (p in all(proj)) assertTrue("${p.id} still draws a glyph", p.emojiOnly)
+        assertEquals("pj-home", proj[0].id)
+        assertTrue("a separator follows Home and Repos (#1973)", proj[1].separatorBefore && proj[2].separatorBefore && proj.drop(3).none { it.separatorBefore })
     }
 
     @Test fun `a failed remote page draws a visible error with Retry, and the rules that decide it`() {

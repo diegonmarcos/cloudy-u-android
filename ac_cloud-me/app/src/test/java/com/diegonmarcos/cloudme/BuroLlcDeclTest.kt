@@ -27,12 +27,13 @@ class BuroLlcDeclTest {
     @Test fun `the bar is Pers Prof Proj Inventory Buro LLC and House, Work, RoadMap, Duties and the Lnktree section are gone`() {
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val bar = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"), bar)
-        assertEquals(listOf("Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"), bar.map { sections.getValue(it).getString("label") })
+        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc"), bar)
+        assertFalse("#2048 Proj left the bar", "proj" in sections)
+        assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"), bar.map { sections.getValue(it).getString("label") })
         assertFalse("house" in sections); assertFalse("work" in sections); assertFalse("roadmap" in sections); assertFalse("duties" in sections)
         for (gone in listOf("health", "experiences", "socials")) assertFalse("$gone is a section of the layout before #1901", gone in sections)
         assertEquals("lnktree", ui.getString("default_section"))   // #1901 correction: the app opens on the restored Lnktree entry
-        assertEquals(listOf("pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"), ids(sections.getValue("proj").getJSONArray("pages")))
+        assertEquals(listOf("pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"), ids(sections.getValue("lnktree").getJSONArray("pages")).filter { it.startsWith("pj-") })   // #2048 the Proj pages are Lnktree > Projects
         assertEquals(listOf("roadmaps", "backlogs"), ids(sections.getValue("tasks").getJSONArray("pages")))
         assertEquals("tasks", page("tasks", "backlogs").getJSONObject(0).getString("id"))
     }
@@ -163,9 +164,9 @@ class BuroLlcDeclTest {
     }
 
     @Test fun `Proj is two rows, Lnktree then the areas, and Prof is Profiles then the three company sites`() {
-        val proj = sections.getValue("proj")
         // #1914 Proj is one row: Home | Unix, CG, Capital, Hardtech, Wiki, Projects, 42; the Lnktree bottom-nav section holds the Lnktree row, first and default
-        assertEquals("pj-home", ids(proj.getJSONArray("pages")).first())
+        // #2048 the Proj pages are the Lnktree Projects row, opening on Home
+        assertEquals("pj-home", groups("lnktree").getValue("projects").first())
         assertEquals(mapOf("lnktree" to listOf("lt-lnktree-site")), groups("lnktree").filterKeys { it == "lnktree" })
         assertEquals("lt-lnktree-site", ids(sections.getValue("lnktree").getJSONArray("pages")).first())
         assertEquals(mapOf("profiles" to listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), "companies" to listOf("leafy", "nexus", "stark"), "contact" to listOf("contact-vcard-professional", "contact-websites")), groups("prof"))   // #2022 two rows, direct tabs

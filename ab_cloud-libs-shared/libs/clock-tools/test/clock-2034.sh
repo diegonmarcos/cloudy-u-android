@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #2034 World clock: a 2D day/night map with the chosen cities pinned (tap a city to add it, tap a pin to remove it) and a
-# 3D globe with day/night lights, both under the list. Five source tests over the Android half's wiring, each with
+# 3D globe with day/night lights, both under the list. Six source tests over the Android half's wiring, each with
 # mutations on a scratch copy that must turn it red. The rules (sub-solar point, twilight, hit testing, toggle, globe
 # projection and renderer) are JVM-tested in EarthSunTest with planted mutants (test-clock-1970.yml jvm job), and run on
 # Android in Cloud Tasks' ClockWorld2034Test (Robolectric, every Ship Cloud Tasks).
@@ -14,6 +14,8 @@
 #                        atmosphere rim, pins projected on the visible side, optional auto-rotate the way the Earth turns
 #   t5_offline_assets    textures and zone table bundled with their licence, strings in values and values-es, the
 #                        Robolectric suite, the JVM suite
+#   t6_row_sun           every row's day bar uses the point the map pins (the host's place, else the bundled zone table):
+#                        real sunrise / sunset; the 06-18 h estimate only for a zone neither knows
 # Usage: clock-2034.sh   JUNIT_OUT=<file> also writes a JUnit XML (the CI verdict reads it, never this script's exit code)
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -33,6 +35,7 @@ FILES = {
     "licence": A + "LICENSE-earth.txt", "zones": A + "zone-coords.tsv",
     "robo": "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockWorld2034Test.kt",
     "jvm": LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/EarthSunTest.kt",
+    "table": C + "WorldTable.kt", "wtest": LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/WorldClockTest.kt",
 }
 BINARIES = [A + "earth-day.jpg", A + "earth-night.jpg"]
 
@@ -126,7 +129,21 @@ def t5_assets(f):
     if 'contentDescription = "World map' not in f["earth"]: bad.append("the map has no description")
     return bad
 
-TESTS = [("t1_under_the_list", t1_under), ("t2_day_night_map", t2_map), ("t3_tap_to_pin", t3_tap), ("t4_globe", t4_globe), ("t5_offline_assets", t5_assets)]
+ROWS = "WorldTable.rows(home, zones, ref) { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) }"
+
+def t6_row_sun(f):
+    # follow-up: a row's day bar uses the point the map pins (host place, else the bundled zone table), the 06-18 h
+    # estimate only when neither has the zone
+    ws = body(code(f["world"]), "WorldClockScreen")
+    bad = need("WorldClockScreen", ws, [ROWS, 'val zoneTable = rememberLoaded("clock-zone-coords") { EarthAssets.zones(ctx).takeIf { it.isNotEmpty() } } ?: emptyMap()',
+        "val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat, zoneTable) {"], "the row's coordinates")
+    bad += need("WorldTable.coords", f["table"], ["fun coords(zone: String, host: (String) -> LatLon?, table: Map<String, LatLon>): LatLon? = host(zone) ?: table[zone]"], "the rule")
+    bad += need("ClockWorld2034Test", f["robo"], ['onAllNodesWithText("Daylight estimated", substring = true).assertCountEquals(0)', 'onNodeWithText("Sunrise 06:3", substring = true)'], "a row check")
+    bad += need("WorldClockTest", f["wtest"], ["WorldTable.coords(z, { null }, table)", "assertEquals(WorldTable.Sky.ESTIMATED, rows[2].bar.sky)"], "a JVM check")
+    return bad
+
+TESTS = [("t1_under_the_list", t1_under), ("t2_day_night_map", t2_map), ("t3_tap_to_pin", t3_tap), ("t4_globe", t4_globe), ("t5_offline_assets", t5_assets),
+         ("t6_row_sun", t6_row_sun)]
 
 MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m1-no-earth-item", "t1_under_the_list", "world", ITEM, "item { }"),
@@ -147,6 +164,8 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m16-spanish-missing", "t5_offline_assets", "strings_es", '    <string name="clock_earth_auto_rotate">Girar solo</string>\n', ""),
     ("m18-spins-backwards", "t4_globe", "earth", "yaw.snapTo(yaw.value - (t - last) / 1e9f * 6f)", "yaw.snapTo(yaw.value + (t - last) / 1e9f * 6f)"),
     ("m17-textures-gone", "t5_offline_assets", "binaries", A + "earth-night.jpg", ""),
+    ("m19-rows-host-only", "t6_row_sun", "world", ROWS, "WorldTable.rows(home, zones, ref) { z -> cat?.at(z)?.let { WorldTable.LatLon(it.lat, it.lon) } }"),
+    ("m20-rows-ignore-table-update", "t6_row_sun", "world", "val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat, zoneTable) {", "val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat) {"),
 ]
 
 def run(f): return {n: fn(f) for n, fn in TESTS}

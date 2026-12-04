@@ -308,6 +308,8 @@
     }
   },
   "android": {
+    "_doc_version_rule": "#2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule, applied by 1_cicd/src/gradle/fleet-version.gradle): versionName = MAJOR.MINOR of version_name + the source commit's minute since 2026-01-01; versionCode = (version_code_base, else 3000000) + that minute. 1.5.4 is the upstream version the fork was cut from.",
+    "version_name": "1.5.4",
     "application_id": "com.diegonmarcos.comms.mail",
     "_doc_application_id": "The installed package, as every fleet app declares it here. The build itself takes it from forks.mail.app_id (app/build.gradle.kts commsApplicationId); this copy is what fleet-wide testers key on (aa_cloud-superapp/test/test-store-mesh.sh M1 maps a fleet row to its build.json by it), and that tester fails when the two differ."
   },

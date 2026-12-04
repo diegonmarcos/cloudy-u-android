@@ -195,13 +195,29 @@ class XrayFragment : KitComposeFragment() {
             val wf = e.workflow?.let { wfRuns[it] }
             EngineItem(e, e.family?.let { fresh[it] }, wf?.first ?: bodies[e.id] ?: if (e.family == null && e.workflow == null) EnginesModel.Body.Why(e.note.ifBlank { "no report" }) else EnginesModel.Body.Idle, wf?.second)
         }
-        val verdicts = engineItems.associate { it.engine.id to "${it.engine.dir} ${EnginesModel.verdictText(it.body)}" }
+        val verdicts = engineItems.associate { it.engine.id to "${it.engine.title} ${EnginesModel.verdictText(it.body)}" }
+        // one X-ray run through POST /reports/run (the X-ray tabs, the cloud-xray Engines card and its per-subject chips, #1978): validated here first
+        val runXray: (String, String) -> Unit = { kind, subject ->
+            val req = XrayModel.runRequest(kind, subject, if (kind == "xray-vm") vmIds else svcNames)
+            if (req == null) runNote = "refused here: $kind of '$subject' is not a declared subject"
+            else scope.launch {
+                val bearer = runCatching { DaguPrefs(ctx).bearerToken }.getOrDefault("")
+                runNote = "asking the API to run ${req.first} (${req.second})..."
+                val r = withContext(Dispatchers.IO) { OpsClient.runReport(req.first, req.second, bearer) }
+                runNote = when (r) {
+                    is OpsClient.Outcome.Ok -> "the API accepted ${req.first} (${req.second}): ${r.body.take(160)}"
+                    is OpsClient.Outcome.Failed -> "the API did not run ${req.first}: ${r.kind}: ${r.message.lineSequence().first().take(160)} (the X-ray engines are #1978, the routes #1977)"
+                }
+            }
+        }
         XrayScreen(full, vms, services, runNote, initialTab = "engines",
             engines = {
-                EnginesBody(engineItems, runs, runsWhy) { e ->
+                EnginesBody(engineItems, runs, runsWhy, subjects = mapOf("xray-vm" to vmIds, "xray-service" to svcNames), onRunSubject = runXray) { e ->
                     val body = EnginesModel.runBody(e.kind)
                     val wf = EnginesModel.dispatchArgs(e.dispatch)
-                    if (body == null && wf != null) scope.launch {
+                    val xray = EnginesModel.xrayRun(e.kind, EnginesModel.XRAY_FULL_SUBJECT, emptyList())
+                    if (xray != null) runXray(xray.first, xray.second)
+                    else if (body == null && wf != null) scope.launch {
                         val bearer = runCatching { DaguPrefs(ctx).bearerToken }.getOrDefault("")
                         runNote = "asking the API to dispatch ${wf.second}..."
                         val r = withContext(Dispatchers.IO) { OpsClient.dispatchCard(wf.second, bearer) }
@@ -224,19 +240,7 @@ class XrayFragment : KitComposeFragment() {
             },
             fedBy = { tab -> (EnginesModel.FEEDS[tab] ?: emptyList()).mapNotNull { verdicts[it] } },
             devices = devices,
-            onRun = { kind, subject ->
-            val req = XrayModel.runRequest(kind, subject, if (kind == "xray-vm") vmIds else svcNames)
-            if (req == null) runNote = "refused here: $kind of '$subject' is not a declared subject"
-            else scope.launch {
-                val bearer = runCatching { DaguPrefs(ctx).bearerToken }.getOrDefault("")
-                runNote = "asking the API to run ${req.first} (${req.second})..."
-                val r = withContext(Dispatchers.IO) { OpsClient.runReport(req.first, req.second, bearer) }
-                runNote = when (r) {
-                    is OpsClient.Outcome.Ok -> "the API accepted ${req.first} (${req.second}): ${r.body.take(160)}"
-                    is OpsClient.Outcome.Failed -> "the API did not run ${req.first}: ${r.kind}: ${r.message.lineSequence().first().take(160)} (the X-ray engines are #1978, the routes #1977)"
-                }
-            }
-        }, suites = { OpsMapBody(XrayModel.SUITES_MAP) })
+            onRun = runXray, suites = { OpsMapBody(XrayModel.SUITES_MAP) })
     }
 
     companion object { fun newInstance() = XrayFragment() }

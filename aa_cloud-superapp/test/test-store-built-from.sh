@@ -21,7 +21,8 @@ grep -q 'lines()?.getOrNull(1)' "$BF" && ok "T2 reads line 2" || bad "T2 BuiltFr
 grep -q 'Regex("^\[0-9a-f\]{40}\$")' "$BF" && ok "T2 demands 40 hex" || bad "T2 40-hex check missing"
 grep -q 'const val UNKNOWN = "unknown"' "$BF" && ok "T2 legacy -> unknown" || bad "T2 unknown fallback missing"
 grep -q 'sha-(\[0-9a-f\]' "$BF" && ok "T3 versionName sha" || bad "T3 versionName sha pattern missing"
-grep -q 'versionName "${buildJson.android.version_name} (sha-${shortSha})"' "$SG" && grep -q 'GITHUB_SHA' "$SG" \
+# #2049 the versionName is the fleet version rule's (MAJOR.MINOR.<source minute>), still followed by "(sha-<hex>)"
+grep -q 'versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"' "$SG" && grep -q 'GITHUB_SHA' "$SG" \
   && grep -q 'GIT_SHORT_SHA' "$SG" && ok "T4 superapp bakes its sha" || bad "T4 superapp sha bake changed"
 grep -q 'BuiltFrom.shaFromVersionName(d.versionName)' "$DS" && ok "T5 installed built-from" || bad "T5 installed built-from missing"
 grep -q 'BuiltFrom.fetchReleaseCommit(app.abiReleaseUrl)' "$DS" && grep -q '"Available built from"' "$DS" && ok "T5 available built-from" || bad "T5 available built-from missing"

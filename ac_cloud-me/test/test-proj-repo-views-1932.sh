@@ -16,7 +16,7 @@ import json, os, re, sys, xml.etree.ElementTree as ET
 app, repo = sys.argv[1], sys.argv[2]
 J = lambda p: json.load(open(os.path.join(app, p), encoding="utf-8")); T = lambda p: open(os.path.join(app, p), encoding="utf-8").read()
 R = re.compile(r"^https://github\.com/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+)(?:/tree/([A-Za-z0-9._-]+)/(.+?))?/?$")
-ui = J("build.json")["ui"]; proj = [s for s in ui["sections"] if s["id"] == "proj"][0]
+ui = J("build.json")["ui"]; proj = {"pages": [x for x in next(s for s in ui["sections"] if s["id"] == "lnktree")["pages"] if x["id"].startswith("pj-")]}   # #2048 the former Proj pages, in Lnktree > Projects
 def leaves(o, path):
     ks = o.get("pages") or []
     if not ks: yield path; return
@@ -24,7 +24,7 @@ def leaves(o, path):
 n = 0; urls = {}
 for p in leaves(proj, []):
     if not p: continue
-    f = "data/ui/proj/" + "/".join(p) + ".json"
+    f = "data/ui/lnktree/" + "/".join(p) + ".json"
     if not os.path.exists(os.path.join(app, f)): print("V1\t%s has no page file" % "/".join(p)); continue
     b = J(f)[0]; u = b.get("url", ""); urls[p[-1]] = u
     if b.get("id") == "web" and R.match(u):
@@ -72,11 +72,11 @@ mut() { rm -rf "$T/r"; mkdir -p "$T/r/ac_cloud-me/app/src/main" "$T/r/ab_cloud-l
   cp -r "$APP/data" "$T/r/ac_cloud-me/data" ; mkdir -p "$T/r/ac_cloud-me/test"; cp -r "$APP/test/fixtures" "$T/r/ac_cloud-me/test/fixtures"
   cp "$APP/../ab_cloud-libs-shared/libs/json-canvas/build.gradle" "$T/r/ab_cloud-libs-shared/libs/json-canvas/"; cp -r "$APP/../.github/workflows" "$T/r/.github/workflows"
   python3 -c "$2" "$T/r/ac_cloud-me"; r=$(check "$T/r/ac_cloud-me" x); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
-mut "an entry loses its views" 'import json,sys;p=sys.argv[1]+"/data/ui/proj/pj-unix/pj-unix-superapp.json";d=json.load(open(p,encoding="utf-8"));del d[0]["views"];json.dump(d,open(p,"w",encoding="utf-8"))'
-mut "an entry declares only three views" 'import json,sys;p=sys.argv[1]+"/data/ui/proj/pj-capital/pj-capital-pm.json";d=json.load(open(p,encoding="utf-8"));d[0]["views"]=["html","gh","canvas"];json.dump(d,open(p,"w",encoding="utf-8"))'
-mut "the GH page diverges from the entry url" 'import json,sys;p=sys.argv[1]+"/data/ui/proj/pj-unix/pj-unix-cloudy.json";d=json.load(open(p,encoding="utf-8"));d[0]["link"]="https://github.com/x/y";json.dump(d,open(p,"w",encoding="utf-8"))'
-mut "an entry url is dropped" 'import json,sys;p=sys.argv[1]+"/data/ui/proj/pj-hardtech/pj-hardtech-cad.json";d=json.load(open(p,encoding="utf-8"));d[0]["url"]="https://github.com/diegonmarcos/other";d[0]["link"]=d[0]["url"];json.dump(d,open(p,"w",encoding="utf-8"))'
-mut "a Proj page file is deleted" 'import os,sys;os.remove(sys.argv[1]+"/data/ui/proj/pj-wiki/pj-wiki-arcanum.json")'
+mut "an entry loses its views" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/pj-unix/pj-unix-superapp.json";d=json.load(open(p,encoding="utf-8"));del d[0]["views"];json.dump(d,open(p,"w",encoding="utf-8"))'
+mut "an entry declares only three views" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/pj-capital/pj-capital-pm.json";d=json.load(open(p,encoding="utf-8"));d[0]["views"]=["html","gh","canvas"];json.dump(d,open(p,"w",encoding="utf-8"))'
+mut "the GH page diverges from the entry url" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/pj-unix/pj-unix-cloudy.json";d=json.load(open(p,encoding="utf-8"));d[0]["link"]="https://github.com/x/y";json.dump(d,open(p,"w",encoding="utf-8"))'
+mut "an entry url is dropped" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/pj-hardtech/pj-hardtech-cad.json";d=json.load(open(p,encoding="utf-8"));d[0]["url"]="https://github.com/diegonmarcos/other";d[0]["link"]=d[0]["url"];json.dump(d,open(p,"w",encoding="utf-8"))'
+mut "a Proj page file is deleted" 'import os,sys;os.remove(sys.argv[1]+"/data/ui/lnktree/pj-wiki/pj-wiki-arcanum.json")'
 mut "the GH view stops being the WebPage" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViewerScreen.kt";s=open(p,encoding="utf-8").read().replace("RepoViews.GH -> if (RepoViewerDecl.ownsGh(block)) WebPage(block, body, pageId = pageId)","RepoViews.GH -> Unit");open(p,"w",encoding="utf-8").write(s)'
 mut "SectionScreen drops the bare WebPage" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt";s=open(p,encoding="utf-8").read().replace("WebPage(single, modifier, pageId = page.id)","Unit");open(p,"w",encoding="utf-8").write(s)'
 mut "the canvas view is hard-coded to a repo" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViews.kt";s=open(p,encoding="utf-8").read().replace("\"README.canvas\"","\"canvas.json\"");open(p,"w",encoding="utf-8").write(s)'

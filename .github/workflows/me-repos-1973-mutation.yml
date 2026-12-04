@@ -4,7 +4,8 @@ name: me-repos-1973-mutation
 on:
   push:
     paths:
-      - 'ac_cloud-me/data/ui/proj/**'
+      - 'ac_cloud-me/data/ui/lnktree/pj-*/**'
+      - 'ac_cloud-me/data/ui/lnktree/pj-*.json'
       - 'ac_cloud-me/data/web/repos-explorer.*'
       - 'ac_cloud-me/data/web/repos-tree.html'
       - 'ac_cloud-me/build.json'
@@ -36,9 +37,9 @@ jobs:
           set -eu
           A=ac_cloud-me
           case "$MUTATION" in
-            repos-last)     python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));S=[s for s in d['ui']['sections'] if s['id']=='proj'][0]['pages'];S.append(S.pop(1));json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
-            drop-separator) python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));S=[s for s in d['ui']['sections'] if s['id']=='proj'][0]['pages'];S[2].pop('separator_before');json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
-            old-tree)       sed -i 's#repos-explorer.html#repos-tree.html#' $A/data/ui/proj/pj-repos.json ;;
+            repos-last)     python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));S=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];S.append(S.pop(2));json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
+            drop-separator) python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));S=[s for s in d['ui']['sections'] if s['id']=='lnktree'][0]['pages'];S[3].pop('separator_before');json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
+            old-tree)       sed -i 's#repos-explorer.html#repos-tree.html#' $A/data/ui/lnktree/pj-repos.json ;;
             drop-canvas)    sed -i 's#data-m="canvas"#data-m="x"#' $A/data/web/repos-explorer.html ;;
             drop-stars)     python3 -c "import json;p='$A/data/web/repos-explorer.json';d=json.load(open(p,encoding='utf-8'));[r['gh'].pop('stars') for r in d['rows']];json.dump(d,open(p,'w',encoding='utf-8'))" ;;
             drop-school)    python3 -c "import json;p='$A/data/web/repos-explorer.json';d=json.load(open(p,encoding='utf-8'));[r.pop('school') for r in d['rows']];json.dump(d,open(p,'w',encoding='utf-8'))" ;;

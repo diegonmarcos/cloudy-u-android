@@ -67,12 +67,12 @@ for i in 1 2 3 4 5; do $T adb shell input tap $((W*61/100)) $((H*58/100)); sleep
 shot superapp-cloud-apps 3
 # the Me row (Lnktree first, Socials fifth) sits at ~80% height; scroll the page so it is fully in view
 $T adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*40/100)) 500; shot superapp-cloud-apps-me-row 3
-walk_tab section:proj me-proj Proj
-open_page "$ME" "page:proj/pj-home"; shot me-proj-home 8   # #1914 the icon grid of every group and leaf
+walk_tab section:proj me-proj Proj   # #2048 section:proj resolves through ui.renamed to Lnktree (test-nav-reorg N5 pins it)
+open_page "$ME" "page:lnktree/pj-home"; shot me-proj-home 8   # #1914 the icon grid of every group and leaf
 # #1918 the Home grid wears the emoji of Linktree and the banners of its categories; Repos (the bundled repos tree) loads in the page WebView
 python3 -c "import html,sys;sys.exit(0 if '\U0001F427' in html.unescape(open(sys.argv[1],errors='ignore').read()) else 1)" "$OUT/me-proj-home.xml" 2>/dev/null || { echo "me-proj-home: the Linktree emoji is not on the Proj tabs"; rc=1; }
 $T adb shell am force-stop "$ME" </dev/null; $T adb logcat -c </dev/null
-open_page "$ME" "page:proj/pj-repos" </dev/null; shot me-proj-repos 12 </dev/null
+open_page "$ME" "page:lnktree/pj-repos" </dev/null; shot me-proj-repos 12 </dev/null
 $T adb logcat -d -s CloudMeWeb:V < /dev/null > "$OUT/tab-proj-repos.log"
 grep -q "MAINFRAME_OK page=pj-repos " "$OUT/tab-proj-repos.log" && echo "proj-repos: loaded the bundled repos tree" || { echo "proj-repos: the repos tree did not load"; rc=1; }
 # #1911 every Pers/Prof/Proj tab of data/web/me-links.json: open it, screenshot it, and assert its main frame did not hit an error page

@@ -85,8 +85,9 @@ val galleryVersion = "5.1.1"
 val buildJson = groovy.json.JsonSlurper().parse(file("../build.json")) as Map<String, Any?>
 
 apkVersioning {
-    flavorVersionCodes.set(abiVersionCodes)
-    versionCodeMultiplier.set(10)
+    // #2049 no per-ABI digit and no x10: each ABI is its own asset, and the fleet rule IS the code (offset 0, multiplier 1)
+    flavorVersionCodes.set(abiVersionCodes.mapValues { 0 })
+    versionCodeMultiplier.set(1)
     outputFileName.set("{appName}-{fileVersion}-{versionCode}{suffix}-{ml}-{abi}-{buildType}")
     variables.put("appName", "Cloud-Gallery")
     variables.put("fileVersion", galleryVersion)
@@ -122,6 +123,12 @@ tasks.configureEach {
     }
 }
 
+// #2049 THE fleet version rule (1_cicd/src/gradle/fleet-version.gradle, the same rule the managed apps carry): versionCode =
+// base + the source commit's minute since 2026-01-01, versionName = "<build.json android.version_name MAJOR.MINOR>.<minute>".
+// Checked on the built APK by 1_cicd/src/scripts/cloud-android-version-guard.py before every publish.
+apply(from = generateSequence(projectDir) { it.parentFile }.map { File(it, "1_cicd/src/gradle/fleet-version.gradle") }.first { it.isFile })
+val fleetVersionCode: Int = extra["fleetVersionCode"] as Int
+val fleetVersionName: String = extra["fleetVersionName"] as String
 android {
     androidResources {
         // FLEET RULE (#299): English is the fleet's base language. Unlisted locales are dropped
@@ -143,8 +150,10 @@ android {
         applicationId = "com.diegonmarcos.mediacenter"
         minSdk = 29
         targetSdk = 37
-        versionCode = wallClockVersionCode
-        versionName = "$galleryVersion (sha-$gitShortSha)"
+        // #2049 was wallClockVersionCode x10 + ABI / galleryVersion: the fleet rule (build.json::android.version_code_base
+        // 40000000 keeps it above the 34.8M codes published before; galleryVersion still names the files)
+        versionCode = fleetVersionCode
+        versionName = "$fleetVersionName (sha-$gitShortSha)"
         buildConfigField("String", "GIT_SHORT_SHA", "\"$gitShortSha\"")
         // Cloud Drive's one shared store (its build.json::storage.shared_root): vault sync writes there.
         @Suppress("UNCHECKED_CAST")

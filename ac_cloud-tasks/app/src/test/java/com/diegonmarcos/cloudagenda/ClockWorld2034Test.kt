@@ -3,9 +3,11 @@ package com.diegonmarcos.cloudagenda
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
@@ -73,8 +75,17 @@ class ClockWorld2034Test {
     /** The map, scrolled into view once its zone table is there; returns its size in pixels. */
     private fun showMap(): Pair<Float, Float> {
         compose.setContent { WorldClockScreen() }
+        // both loads of the bundled zone table are done before any touch: the map's (its city count) and the rows' (#2034 follow-up:
+        // no row is estimated any more). No waitForIdle inside the condition: a nested measure during a pending layout throws
+        // "performMeasureAndLayout called during measure layout" (arm64 run 47276922221).
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Daylight estimated", substring = true).fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodesWithText("Sunrise", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
         compose.onNodeWithTag(ClockTags.WORLD).performScrollToNode(hasTestTag(EarthTags.MAP))
-        compose.waitUntil(10_000) { compose.waitForIdle(); !description(EarthTags.MAP).contains(": 0 cities") }
+        compose.waitUntil(10_000) { !description(EarthTags.MAP).contains(": 0 cities") }
+        compose.waitForIdle()
         val size = compose.onNodeWithTag(EarthTags.MAP).fetchSemanticsNode().size
         return size.width.toFloat() to size.height.toFloat()
     }
@@ -118,6 +129,20 @@ class ClockWorld2034Test {
         assertEquals(listOf("Europe/Madrid", "America/New_York"), zones())
         tap(40.71, -74.01, w, h)
         assertEquals(listOf("Europe/Madrid"), zones())
+    }
+
+    /**
+     * #2034 follow-up: with no host catalogue, a row's day bar uses the same bundled zone.tab point the map pins, so its
+     * caption gives that city's real sunrise and sunset; the 06-18 h estimate is only for a zone the table does not know.
+     */
+    @Test fun `every row with a pinned city shows its real sunrise and sunset, not the estimate`() {
+        ClockEngine.setZones(app, listOf("Europe/Madrid", "Asia/Tokyo"))
+        compose.setContent { WorldClockScreen() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Sunrise", substring = true).fetchSemanticsNodes().size == 2 }
+        compose.onAllNodesWithText("Daylight estimated", substring = true).assertCountEquals(0)
+        // Tokyo (35.65 N, 139.74 E) on 2026-12-02: sunrise about 06:33, sunset about 16:28 local
+        compose.onNodeWithText("Sunrise 06:3", substring = true).assertExists()
+        compose.onNodeWithText("sunset 16:2", substring = true).assertExists()
     }
 
     @Test fun `the globe is drawn under the map and turns with a drag`() {

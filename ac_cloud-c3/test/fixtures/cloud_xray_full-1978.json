@@ -1,0 +1,26 @@
+{
+  "schema": "c3-report/v1",
+  "engine": "cloud-xray",
+  "engine_version": "0.1.0",
+  "run": {"id": "47300000001", "started": "2026-12-04T06:00:00Z", "finished": "2026-12-04T06:01:30Z", "runner": "gha", "vantage": "fleet", "subject": {"kind": "fleet", "id": "fleet"}},
+  "status": "down",
+  "summary": {"total_checks": 5, "passed": 1, "failed": 2, "warnings": 1, "critical": 2, "unknown": 0, "not_served": 0, "gated": 1},
+  "sections": [
+    {"id": "x1", "title": "X1 identity", "layer": "vms", "status": "ok", "rows": [{"key": "oci-mail uptime", "value": "3 days", "volatile": true}]},
+    {"id": "x6", "title": "X6 mesh", "layer": "mesh", "status": "down", "rows": []}
+  ],
+  "checks": [
+    {"id": "vm.oci-mail", "layer": "vms", "entity": {"kind": "vm", "id": "oci-mail"}, "name": "oci-mail reachable (tcp 10.0.0.3:22)", "passed": true, "status": "ok", "details": "tcp answered", "duration_ms": 41, "phases": {"dns": null, "tcp": 41, "tls": null, "http": null}, "code": null, "needs": [], "evidence": ["tcp 10.0.0.3:22"], "explained_by": null, "confidence": "measured", "vantage": "fleet", "at": "2026-12-04T06:00:10Z"},
+    {"id": "vm.oci-apps", "layer": "vms", "entity": {"kind": "vm", "id": "oci-apps"}, "name": "oci-apps reachable (tcp 10.0.0.6:22)", "passed": false, "status": "down", "details": "connect timeout", "duration_ms": 5000, "phases": {"dns": null, "tcp": null, "tls": null, "http": null}, "code": null, "needs": [], "evidence": [], "explained_by": null, "confidence": "measured", "vantage": "fleet", "at": "2026-12-04T06:00:15Z"},
+    {"id": "mesh.oci-apps", "layer": "mesh", "entity": {"kind": "vm", "id": "oci-apps"}, "name": "oci-apps wg handshake", "passed": false, "status": "down", "details": "wg0: last handshake 900 s ago", "duration_ms": null, "phases": {"dns": null, "tcp": null, "tls": null, "http": null}, "code": null, "needs": ["vm.oci-apps"], "evidence": [], "explained_by": "vm.oci-apps", "confidence": "measured", "vantage": "fleet", "at": "2026-12-04T06:00:20Z"},
+    {"id": "res.oci-mail.disk", "layer": "resources", "entity": {"kind": "vm", "id": "oci-mail"}, "name": "oci-mail disk /", "passed": false, "status": "warn", "details": "86% used (8600 of 10000 MB)", "duration_ms": null, "phases": {"dns": null, "tcp": null, "tls": null, "http": null}, "code": null, "needs": ["vm.oci-mail"], "evidence": [], "explained_by": null, "confidence": "measured", "vantage": "fleet", "at": "2026-12-04T06:00:30Z"},
+    {"id": "ctr.oci-apps.c3-api", "layer": "containers", "entity": {"kind": "container", "id": "c3-api"}, "name": "c3-api container", "passed": false, "status": "gated", "details": "not checked: needs vm.oci-apps", "duration_ms": null, "phases": {"dns": null, "tcp": null, "tls": null, "http": null}, "code": null, "needs": ["vm.oci-apps"], "evidence": [], "explained_by": "vm.oci-apps", "confidence": "measured", "vantage": "fleet", "at": "2026-12-04T06:00:40Z"}
+  ],
+  "findings": [
+    {"id": "vm.oci-apps", "severity": "critical", "rank": 1, "layer": "vms", "title": "oci-apps reachable (tcp 10.0.0.6:22)", "detail": "connect timeout", "root": true, "explains": 2},
+    {"id": "res.oci-mail.disk", "severity": "warn", "rank": 2, "layer": "resources", "title": "oci-mail disk /", "detail": "86% used", "root": false, "explains": 0}
+  ],
+  "attribution": {"roots": ["vm.oci-apps"], "chains": {"vm.oci-apps": ["mesh.oci-apps", "ctr.oci-apps.c3-api"]}},
+  "missing": [{"id": "x8", "text": "not served: no previous report of this family to compare"}],
+  "redactions": 0
+}

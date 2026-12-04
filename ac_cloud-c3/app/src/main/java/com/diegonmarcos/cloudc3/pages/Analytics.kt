@@ -27,16 +27,26 @@ import kotlinx.serialization.json.put
 object Analytics {
 
     data class Field(val key: String, val label: String, val kind: String = "", val derive: String = "")
-    data class Kpi(val tool: String, val title: String, val fields: List<Field>)
-    data class Breakdown(val id: String, val label: String, val of: String)
+    /** A summary tool's fields; [method] set = the tool is the source's report tool reading that Matomo report (#2047). */
+    data class Kpi(val tool: String, val title: String, val fields: List<Field>, val method: String = "")
+    /**
+     * One breakdown. [of] = the Umami metrics type, or the Live visit field of the Matomo fallback; [report] = the Matomo report method read
+     * through the source's report tool; [tool] = a dedicated tool (goals, event data); [name]/[metric] = the row keys of the answer
+     * (`a+b` joins keys); [sort] `source` keeps the answer's order (time of day, day of week) instead of ranking by count.
+     */
+    data class Breakdown(val id: String, val label: String, val of: String, val report: String = "", val tool: String = "", val metric: String = "", val name: String = "", val sort: String = "")
     data class NotServed(val id: String, val label: String, val why: String)
     data class Sites(val tool: String, val id: String, val name: String, val url: String)
     data class Source(
         val id: String, val label: String, val sites: Sites, val kpis: List<Kpi>, val breakdowns: List<Breakdown>, val notServed: List<NotServed>,
         val rowsTool: String = "", val rowsNote: String = "", val seriesTool: String = "", val activeTool: String = "", val metricsTool: String = "",
+        val reportTool: String = "", val countersTool: String = "", val reportLimit: Int = 100,
     )
     data class Range(val id: String, val label: String)
-    data class Decl(val routeContainer: String, val routePath: String, val ranges: List<Range>, val realtimeMinutes: Int, val topN: Int, val sources: List<Source>) {
+    data class Decl(
+        val routeContainer: String, val routePath: String, val ranges: List<Range>, val realtimeMinutes: Int, val topN: Int, val sources: List<Source>,
+        val periods: List<Range> = emptyList(),
+    ) {
         fun source(id: String): Source? = sources.firstOrNull { it.id == id }
     }
 
@@ -57,12 +67,14 @@ object Analytics {
                 val st = s.o("sites")
                 Source(
                     s.s("id"), s.s("label"), Sites(st?.s("tool").orEmpty(), st?.s("id").orEmpty(), st?.s("name").orEmpty(), st?.s("url").orEmpty()),
-                    s.a("kpis").map { k -> Kpi(k.s("tool"), k.s("title"), k.a("fields").map { Field(it.s("key"), it.s("label"), it.s("kind"), it.s("derive")) }) },
-                    s.a("breakdowns").map { Breakdown(it.s("id"), it.s("label"), it.s("of")) },
+                    s.a("kpis").map { k -> Kpi(k.s("tool"), k.s("title"), k.a("fields").map { Field(it.s("key"), it.s("label"), it.s("kind"), it.s("derive")) }, k.s("method")) },
+                    s.a("breakdowns").map { Breakdown(it.s("id"), it.s("label"), it.s("of"), it.s("report"), it.s("tool"), it.s("metric"), it.s("name"), it.s("sort")) },
                     s.a("not_served").map { NotServed(it.s("id"), it.s("label"), it.s("why")) },
                     s.s("rows_tool"), s.s("rows_note"), s.s("series_tool"), s.s("active_tool"), s.s("metrics_tool"),
+                    s.s("report_tool"), s.s("counters_tool"), (s["report_limit"] as? JsonPrimitive)?.longOrNull?.toInt() ?: 100,
                 )
             },
+            a.a("periods").map { Range(it.s("id"), it.s("label").ifBlank { it.s("id") }) },
         )
     }
 
@@ -84,15 +96,40 @@ object Analytics {
 
     // ── date ranges ───────────────────────────────────────────────────────
 
-    /** A closed day window [from, to] and the window of the same length just before it (the comparison). */
-    data class Window(val from: LocalDate, val to: LocalDate) {
+    /**
+     * A closed day window [from, to] and the window just before it (the comparison). [period] `range` = any span, compared with the span
+     * of the same length before it; `day`/`week`/`month`/`year` = one Matomo calendar period, compared with the calendar period before it.
+     */
+    data class Window(val from: LocalDate, val to: LocalDate, val period: String = "range") {
         val days: Long get() = ChronoUnit.DAYS.between(from, to) + 1
-        fun previous(): Window = Window(from.minusDays(days), from.minusDays(1))
-        /** Matomo: period=range&date=from,to (a one-day range is the same day). */
-        fun matomoDate(): String = "$from,$to"
+        fun previous(): Window = when (period) {
+            "month" -> from.minusMonths(1).let { Window(it, it.plusMonths(1).minusDays(1), period) }
+            "year" -> from.minusYears(1).let { Window(it, it.plusYears(1).minusDays(1), period) }
+            else -> Window(from.minusDays(days), from.minusDays(1), period)
+        }
+        /** Matomo's period argument: `range`, or the calendar period. */
+        fun matomoPeriod(): String = period
+        /** Matomo: period=range&date=from,to (a one-day range is the same day); a calendar period is named by its first day. */
+        fun matomoDate(): String = if (period == "range") "$from,$to" else "$from"
         fun startMs(zone: ZoneId): Long = from.atStartOfDay(zone).toInstant().toEpochMilli()
         fun endMs(zone: ZoneId): Long = to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
-        override fun toString() = if (from == to) "$from" else "$from .. $to"
+        override fun toString() = (if (period == "range") "" else "$period ") + if (from == to) "$from" else "$from .. $to"
+    }
+
+    /**
+     * The window of a declared period over the range window [w]: `range` keeps [w]; `day`/`week`/`month`/`year` is the calendar period
+     * (ISO week, Monday first) that holds [w]'s last day. Null for an unknown period.
+     */
+    fun periodWindow(period: String, w: Window): Window? {
+        val d = w.to
+        return when (period) {
+            "range", "" -> w.copy(period = "range")
+            "day" -> Window(d, d, "day")
+            "week" -> d.minusDays((d.dayOfWeek.value - 1).toLong()).let { Window(it, it.plusDays(6), "week") }
+            "month" -> d.withDayOfMonth(1).let { Window(it, it.plusMonths(1).minusDays(1), "month") }
+            "year" -> d.withDayOfYear(1).let { Window(it, it.plusYears(1).minusDays(1), "year") }
+            else -> null
+        }
     }
 
     /** The window of a declared range id on [today]; `custom` uses [from]/[to]; null for an unknown id or an inverted custom range. */
@@ -202,6 +239,39 @@ object Analytics {
         return ranked(m, top)
     }
 
+    /** The value of a row key; `a+b` joins the non-blank values of several keys with " / ". */
+    private fun keyOf(o: JsonObject, key: String): String =
+        key.split('+').map { k -> (o[k.trim()] as? JsonPrimitive)?.contentOrNull.orEmpty() }.filter { it.isNotBlank() }.joinToString(" / ")
+
+    /**
+     * The rows of a report answer as items: Matomo reports answer `[{label, nb_visits, ...}]` (or, for several sites/dates, an object of
+     * such lists, which is folded), the goal and event-data tools a list of objects. [name] falls back to `label`; [metric] counts the row.
+     * [keepOrder] keeps the answer's order (time of day) instead of ranking; the share is over the rows read.
+     */
+    fun reportItems(e: JsonElement?, name: String, metric: String, top: Int, keepOrder: Boolean = false): List<Item> {
+        val rows: List<JsonObject> = when (e) {
+            is JsonArray -> e.mapNotNull { it as? JsonObject }
+            is JsonObject -> e.values.flatMap { v -> (v as? JsonArray).orEmpty().mapNotNull { it as? JsonObject } }
+            else -> emptyList()
+        }
+        val m = linkedMapOf<String, Long>()
+        rows.forEach { o ->
+            val k = (if (name.isBlank()) "" else keyOf(o, name)).ifBlank { keyOf(o, "label") }.ifBlank { "(none)" }
+            m[k] = (m[k] ?: 0) + (num(o[metric.ifBlank { "nb_visits" }])?.toLong() ?: 0)
+        }
+        if (!keepOrder) return ranked(m, top)
+        val total = m.values.sum().toDouble().takeIf { it > 0 } ?: 1.0
+        return m.entries.take(top).map { Item(it.key, it.value, it.value / total * 100.0) }
+    }
+
+    /** Matomo Live.getCounters `[{visits, actions, visitors, visitsConverted}]` as one line, or null when the answer carries none. */
+    fun counters(e: JsonElement?): String? {
+        val o = summaryObject(e) ?: return null
+        val parts = listOf("visits" to "visits", "actions" to "actions", "visitors" to "visitors", "visitsConverted" to "converted visits")
+            .mapNotNull { (k, l) -> num(o[k])?.let { "${it.toLong()} $l" } }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(", ")
+    }
+
     /** The visits Matomo Live answered (a list of visit objects). */
     fun visits(e: JsonElement?): List<JsonObject> = (e as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
 
@@ -261,12 +331,18 @@ object Analytics {
     /** The MCP arguments of a tool for [site] over [w] (Matomo: idSite/period/date; Umami: website_id/start_at/end_at). */
     fun args(source: String, tool: String, site: String, w: Window, zone: ZoneId, extra: Map<String, String> = emptyMap()): JsonObject = buildJsonObject {
         if (source == "matomo") {
-            put("idSite", site); put("period", "range"); put("date", w.matomoDate())
+            put("idSite", site); put("period", w.matomoPeriod()); put("date", w.matomoDate())
         } else {
             put("website_id", site); put("start_at", w.startMs(zone).toString()); put("end_at", w.endMs(zone).toString())
             if (tool.endsWith(".pageviews")) put("unit", if (w.days <= 2) "hour" else if (w.days <= 92) "day" else "month")
         }
-        extra.forEach { (k, v) -> if (k == "limit") put(k, v.toIntOrNull() ?: 25) else put(k, v) }
+        extra.forEach { (k, v) ->
+            when (k) {
+                "limit", "filter_limit", "lastMinutes" -> put(k, v.toIntOrNull() ?: 25)
+                "flat" -> put(k, v == "true")
+                else -> put(k, v)
+            }
+        }
     }
 }
 

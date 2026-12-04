@@ -206,6 +206,13 @@ val gitShortSha: String = (System.getenv("GITHUB_SHA")?.takeIf { it.isNotBlank()
     }.standardOutput.asText.get().trim())
     .take(8)
 
+// #2049 THE fleet version rule (1_cicd/src/gradle/fleet-version.gradle, the same rule the managed apps carry): versionCode =
+// base + the source commit's minute since 2026-01-01, versionName = "<build.json android.version_name MAJOR.MINOR>.<minute>".
+// Checked on the built APK by 1_cicd/src/scripts/cloud-android-version-guard.py before every publish.
+apply(from = generateSequence(projectDir) { it.parentFile }.map { File(it, "1_cicd/src/gradle/fleet-version.gradle") }.first { it.isFile })
+val fleetVersionCode: Int = extra["fleetVersionCode"] as Int
+val fleetVersionName: String = extra["fleetVersionName"] as String
+
 android {
     namespace = "app.sterna"
     compileSdk = 36
@@ -229,8 +236,9 @@ android {
         // field has already seen keeps going up; CI passes COMMS_BUILD_TIMESTAMP as both
         // a -P property and an env var, and a dev build with neither falls back to
         // upstream's own code.
-        versionCode = commsVersionCode(174)
-        versionName = "1.5.4 (sha-$gitShortSha)"
+        // #2049 was commsVersionCode(174) / "1.5.4": the fleet rule (upstream 1.5.4 is build.json::android.version_name)
+        versionCode = fleetVersionCode
+        versionName = "$fleetVersionName (sha-$gitShortSha)"
         buildConfigField("String", "GIT_SHORT_SHA", "\"$gitShortSha\"")
         // Shown on the Settings About row. Bump alongside versionCode/versionName at each
         // release (a static literal, so builds stay reproducible — never derive from clock).

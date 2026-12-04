@@ -8599,7 +8599,7 @@
    "unmeasurable": []
   },
   "pj-unix-superapp": {
-   "path": "data/ui/proj/pj-unix/pj-unix-superapp.json",
+   "path": "data/ui/lnktree/pj-unix/pj-unix-superapp.json",
    "url": "https://github.com/diegonmarcos/cloudy-u-android",
    "files": 131,
    "bytes": 10149038,
@@ -8627,7 +8627,7 @@
    ]
   },
   "pj-unix-cloudme": {
-   "path": "data/ui/proj/pj-unix/pj-unix-cloudme.json",
+   "path": "data/ui/lnktree/pj-unix/pj-unix-cloudme.json",
    "url": "https://github.com/diegonmarcos/cloud-me-___",
    "files": 131,
    "bytes": 9872141,
@@ -8655,7 +8655,7 @@
    ]
   },
   "pj-unix-cloudy": {
-   "path": "data/ui/proj/pj-unix/pj-unix-cloudy.json",
+   "path": "data/ui/lnktree/pj-unix/pj-unix-cloudy.json",
    "url": "https://github.com/diegonmarcos/cloudy-___",
    "files": 131,
    "bytes": 9888419,
@@ -8683,7 +8683,7 @@
    ]
   },
   "pj-cg-omniverse": {
-   "path": "data/ui/proj/pj-cg/pj-cg-omniverse.json",
+   "path": "data/ui/lnktree/pj-cg/pj-cg-omniverse.json",
    "url": "https://diegonmarcos.github.io/galaxy/",
    "files": 14,
    "bytes": 95132,
@@ -8702,7 +8702,7 @@
    "unmeasurable": []
   },
   "pj-cg-zirkusverse": {
-   "path": "data/ui/proj/pj-cg/pj-cg-zirkusverse.json",
+   "path": "data/ui/lnktree/pj-cg/pj-cg-zirkusverse.json",
    "url": "https://diegonmarcos.github.io/games/",
    "files": 28,
    "bytes": 467481,
@@ -8726,7 +8726,7 @@
    ]
   },
   "pj-capital-cb": {
-   "path": "data/ui/proj/pj-capital/pj-capital-cb.json",
+   "path": "data/ui/lnktree/pj-capital/pj-capital-cb.json",
    "url": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank",
    "files": 131,
    "bytes": 9845291,
@@ -8754,7 +8754,7 @@
    ]
   },
   "pj-capital-pm": {
-   "path": "data/ui/proj/pj-capital/pj-capital-pm.json",
+   "path": "data/ui/lnktree/pj-capital/pj-capital-pm.json",
    "url": "https://github.com/diegonmarcos/Capital-Micro-Asset-Management",
    "files": 131,
    "bytes": 9820768,
@@ -8782,7 +8782,7 @@
    ]
   },
   "pj-capital-finterm": {
-   "path": "data/ui/proj/pj-capital/pj-capital-finterm.json",
+   "path": "data/ui/lnktree/pj-capital/pj-capital-finterm.json",
    "url": "https://github.com/diegonmarcos/Capital-Stack-Fin-Terminal",
    "files": 131,
    "bytes": 9848220,
@@ -8810,7 +8810,7 @@
    ]
   },
   "pj-hardtech-biomed": {
-   "path": "data/ui/proj/pj-hardtech/pj-hardtech-biomed.json",
+   "path": "data/ui/lnktree/pj-hardtech/pj-hardtech-biomed.json",
    "url": "https://github.com/diegonmarcos/HardTech-___",
    "files": 131,
    "bytes": 9871591,
@@ -8838,7 +8838,7 @@
    ]
   },
   "pj-hardtech-cad": {
-   "path": "data/ui/proj/pj-hardtech/pj-hardtech-cad.json",
+   "path": "data/ui/lnktree/pj-hardtech/pj-hardtech-cad.json",
    "url": "https://github.com/diegonmarcos/HardTech-Stack-CAD-Simulators",
    "files": 131,
    "bytes": 9848839,
@@ -8866,7 +8866,7 @@
    ]
   },
   "pj-hardtech-deepxtech": {
-   "path": "data/ui/proj/pj-hardtech/pj-hardtech-deepxtech.json",
+   "path": "data/ui/lnktree/pj-hardtech/pj-hardtech-deepxtech.json",
    "url": "https://github.com/diegonmarcos/HardTech-DeepXTech",
    "files": 131,
    "bytes": 9841005,
@@ -8894,7 +8894,7 @@
    ]
   },
   "pj-wiki-modernsc": {
-   "path": "data/ui/proj/pj-wiki/pj-wiki-modernsc.json",
+   "path": "data/ui/lnktree/pj-wiki/pj-wiki-modernsc.json",
    "url": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science",
    "files": 132,
    "bytes": 10034410,
@@ -8922,7 +8922,7 @@
    ]
   },
   "pj-wiki-arcanum": {
-   "path": "data/ui/proj/pj-wiki/pj-wiki-arcanum.json",
+   "path": "data/ui/lnktree/pj-wiki/pj-wiki-arcanum.json",
    "url": "https://github.com/diegonmarcos/lib-chronos/tree/main/2.Arcanum-science",
    "files": 132,
    "bytes": 10035058,
@@ -8950,7 +8950,7 @@
    ]
   },
   "pj-wiki-projects": {
-   "path": "data/ui/proj/pj-wiki/pj-wiki-projects.json",
+   "path": "data/ui/lnktree/pj-wiki/pj-wiki-projects.json",
    "url": "https://github.com/diegonmarcos/lib-chronos/tree/main/3.Projects",
    "files": 132,
    "bytes": 10012866,
@@ -8978,7 +8978,7 @@
    ]
   },
   "pj-projects-endeavours": {
-   "path": "data/ui/proj/pj-projects/pj-projects-endeavours.json",
+   "path": "data/ui/lnktree/pj-projects/pj-projects-endeavours.json",
    "url": "https://diegonmarcos.github.io/Warehouse/",
    "files": 15,
    "bytes": 10053936,
@@ -8997,7 +8997,7 @@
    "unmeasurable": []
   },
   "pj-projects-duckpeng": {
-   "path": "data/ui/proj/pj-projects/pj-projects-duckpeng.json",
+   "path": "data/ui/lnktree/pj-projects/pj-projects-duckpeng.json",
    "url": "https://github.com/diegonmarcos/DuckPeng-___",
    "files": 131,
    "bytes": 9869735,
@@ -9025,7 +9025,7 @@
    ]
   },
   "pj-lecole42-algo": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-algo.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-algo.json",
    "url": "https://github.com/diegonmarcos/lecole-42_back-Algo",
    "files": 131,
    "bytes": 9841624,
@@ -9053,7 +9053,7 @@
    ]
   },
   "pj-lecole42-graphic": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-graphic.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-graphic.json",
    "url": "https://github.com/diegonmarcos/lecole-42_back-Graphic",
    "files": 131,
    "bytes": 9838234,
@@ -9081,7 +9081,7 @@
    ]
   },
   "pj-lecole42-system": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-system.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-system.json",
    "url": "https://github.com/diegonmarcos/lecole-42_back-System",
    "files": 131,
    "bytes": 9845466,
@@ -9109,7 +9109,7 @@
    ]
   },
   "pj-lecole42-mylibs": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-mylibs.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-mylibs.json",
    "url": "https://github.com/diegonmarcos/lecole-42_ops-Mylibs",
    "files": 131,
    "bytes": 9876911,
@@ -9137,7 +9137,7 @@
    ]
   },
   "pj-lecole42-curriculum": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-curriculum.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-curriculum.json",
    "url": "https://github.com/diegonmarcos/lecole-42-projects",
    "files": 0,
    "bytes": 0,
@@ -9161,7 +9161,7 @@
    ]
   },
   "pj-lecole42-agentic": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-agentic.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-agentic.json",
    "url": "https://github.com/diegonmarcos/lecole-42_ml-Agentic",
    "files": 131,
    "bytes": 9904232,
@@ -9189,7 +9189,7 @@
    ]
   },
   "pj-lecole42-datascience": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-datascience.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-datascience.json",
    "url": "https://github.com/diegonmarcos/lecole-42_ml-DataScience",
    "files": 137,
    "bytes": 9880229,
@@ -9217,7 +9217,7 @@
    ]
   },
   "pj-lecole42-machinelearning": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-machinelearning.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-machinelearning.json",
    "url": "https://github.com/diegonmarcos/lecole-42_ml-MachineLearning",
    "files": 131,
    "bytes": 10035698,
@@ -9245,7 +9245,7 @@
    ]
   },
   "pj-lecole42-cyberwarfare": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-cyberwarfare.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-cyberwarfare.json",
    "url": "https://github.com/diegonmarcos/lecole-42_cyber-Cyberwarfare",
    "files": 131,
    "bytes": 9830981,
@@ -9273,7 +9273,7 @@
    ]
   },
   "pj-lecole42-dev": {
-   "path": "data/ui/proj/pj-lecole42/pj-lecole42-dev.json",
+   "path": "data/ui/lnktree/pj-lecole42/pj-lecole42-dev.json",
    "url": "https://github.com/diegonmarcos/lecole-42_dev",
    "files": 0,
    "bytes": 0,
@@ -9315,108 +9315,8 @@
    "video_bytes": 0,
    "unmeasurable": []
   },
-  "lt-leafy": {
-   "path": "data/ui/lnktree/lt-leafy.json",
-   "url": "https://diegonmarcos.github.io/leafy/",
-   "files": 16,
-   "bytes": 1512154,
-   "own_host_bytes": 100042,
-   "other_host_bytes": 1412112,
-   "own_host_files": 5,
-   "other_host_files": 11,
-   "document_bytes": 28791,
-   "document_files": 2,
-   "asset_bytes": 1483363,
-   "asset_files": 14,
-   "media_files": 0,
-   "media_bytes": 0,
-   "video_files": 0,
-   "video_bytes": 0,
-   "unmeasurable": []
-  },
-  "lt-nexus": {
-   "path": "data/ui/lnktree/lt-nexus.json",
-   "url": "https://diegonmarcos.github.io/nexus/",
-   "files": 15,
-   "bytes": 2494638,
-   "own_host_bytes": 90121,
-   "other_host_bytes": 2404517,
-   "own_host_files": 4,
-   "other_host_files": 11,
-   "document_bytes": 72770,
-   "document_files": 2,
-   "asset_bytes": 2421868,
-   "asset_files": 13,
-   "media_files": 0,
-   "media_bytes": 0,
-   "video_files": 0,
-   "video_bytes": 0,
-   "unmeasurable": [
-    {
-     "url": "https://diegonmarcos.github.io/nexus/favicon.ico",
-     "reason": "http 404"
-    }
-   ]
-  },
-  "lt-stark": {
-   "path": "data/ui/lnktree/lt-stark.json",
-   "url": "https://diegonmarcos.github.io/stark/",
-   "files": 20,
-   "bytes": 1878958,
-   "own_host_bytes": 100565,
-   "other_host_bytes": 1778393,
-   "own_host_files": 5,
-   "other_host_files": 15,
-   "document_bytes": 31160,
-   "document_files": 2,
-   "asset_bytes": 1847798,
-   "asset_files": 18,
-   "media_files": 0,
-   "media_bytes": 0,
-   "video_files": 0,
-   "video_bytes": 0,
-   "unmeasurable": []
-  },
-  "lt-astro": {
-   "path": "data/ui/lnktree/lt-astro.json",
-   "url": "https://diegonmarcos.github.io/myAstro/",
-   "files": 6,
-   "bytes": 576101,
-   "own_host_bytes": 566804,
-   "other_host_bytes": 9297,
-   "own_host_files": 5,
-   "other_host_files": 1,
-   "document_bytes": 10274,
-   "document_files": 2,
-   "asset_bytes": 565827,
-   "asset_files": 4,
-   "media_files": 0,
-   "media_bytes": 0,
-   "video_files": 0,
-   "video_bytes": 0,
-   "unmeasurable": []
-  },
-  "lt-vcard-professional": {
-   "path": "data/ui/lnktree/lt-vcard-professional.json",
-   "url": "https://linktree.diegonmarcos.com/vcard-professional.html",
-   "files": 3,
-   "bytes": 17729,
-   "own_host_bytes": 17729,
-   "other_host_bytes": 0,
-   "own_host_files": 3,
-   "other_host_files": 0,
-   "document_bytes": 1018,
-   "document_files": 1,
-   "asset_bytes": 16711,
-   "asset_files": 2,
-   "media_files": 0,
-   "media_bytes": 0,
-   "video_files": 0,
-   "video_bytes": 0,
-   "unmeasurable": []
-  },
-  "lt-vcard-personal": {
-   "path": "data/ui/lnktree/lt-vcard-personal.json",
+  "pers-vcard-personal": {
+   "path": "data/ui/pers/pers-vcard-personal.json",
    "url": "https://linktree.diegonmarcos.com/vcard-personal.html",
    "files": 3,
    "bytes": 17721,
@@ -9434,8 +9334,8 @@
    "video_bytes": 0,
    "unmeasurable": []
   },
-  "lt-qrcode": {
-   "path": "data/ui/lnktree/lt-qrcode.json",
+  "pers-qrcode": {
+   "path": "data/ui/pers/pers-qrcode.json",
    "url": "https://linktree.diegonmarcos.com/qrcode.html",
    "files": 2,
    "bytes": 29797,

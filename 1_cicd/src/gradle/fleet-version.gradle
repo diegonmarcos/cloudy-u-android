@@ -1,0 +1,56 @@
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║ fleet-version.gradle — #2049 THE fleet version rule, for forks   ║
+// ╚══════════════════════════════════════════════════════════════════╝
+// The managed apps carry the same rule as the block cloud-android-versioncode-guard.py renders into their
+// app/build.gradle; a fork (its own upstream build files) applies this script instead:
+//
+//     apply from: fleetVersionScript   (groovy)     apply(from = fleetVersionScript)   (kts)
+//     versionCode = fleetVersionCode               versionName = "$fleetVersionName (sha-...)"
+//
+// minute       = max(floor - 3000000, minutes from 2026-01-01T00:00Z to the SOURCE commit time: FLEET_SOURCE_TIME
+//                'yyyyMMdd.HHmmss' UTC, else COMMS_BUILD_TIMESTAMP, else the HEAD committer time, else the wall clock
+//                for a local build); floor = 1_cicd/src/data/version-floor.json::floor
+// versionCode  = base + minute; base = <app>/build.json::android.version_code_base (a fork whose published codes sat
+//                above the fleet range, so its next code still goes up) else version-floor.json::rule.code_base
+// versionName  = "<MAJOR>.<MINOR>.<minute>", MAJOR.MINOR from <app>/build.json::android.version_name; undeclared = build fails
+//
+// <app> is the nearest directory above this project holding a build.json with an "android" block. Sets the project
+// extras fleetVersionCode (int), fleetVersionName (String) and fleetMinute (long). Checked on the built APK by
+// 1_cicd/src/scripts/cloud-android-version-guard.py before every publish.
+def fleetFind = { File from, String rel, Closure ok ->
+    for (File d = from; d != null; d = d.parentFile) {
+        def f = new File(d, rel)
+        if (f.isFile() && ok(f)) return f
+    }
+    return null
+}
+def fleetJson = { File f -> new groovy.json.JsonSlurper().parse(f) }
+def fleetApp = fleetFind(projectDir, 'build.json') { f -> fleetJson(f)?.android != null }
+if (fleetApp == null) throw new GradleException("#2049 fleet version: no build.json with an android block above ${projectDir}")
+def fleetData = fleetFind(fleetApp.parentFile, '1_cicd/src/data/version-floor.json') { true }
+if (fleetData == null) throw new GradleException("#2049 fleet version: 1_cicd/src/data/version-floor.json not found above ${fleetApp}")
+def fleetCfg = fleetJson(fleetData)
+def fleetAndroid = fleetJson(fleetApp).android
+def fleetFmt = java.time.format.DateTimeFormatter.ofPattern('yyyyMMdd.HHmmss')
+def fleetTime = { ->
+    def stamp = System.getenv('FLEET_SOURCE_TIME') ?: System.getenv('COMMS_BUILD_TIMESTAMP')
+    if (stamp) {
+        try { return java.time.LocalDateTime.parse(stamp, fleetFmt) } catch (ignored) { }
+    }
+    try {
+        def ct = providers.exec {
+            commandLine 'git', '-C', fleetApp.parentFile.path, 'show', '-s', '--format=%ct', 'HEAD'
+            ignoreExitValue = true
+        }.standardOutput.asText.get().trim()
+        if (ct) return java.time.LocalDateTime.ofEpochSecond(Long.parseLong(ct), 0, java.time.ZoneOffset.UTC)
+    } catch (ignored) { }
+    return java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
+}()
+long fleetMinuteV = Math.max(((fleetCfg.floor as long) - 3000000L),
+    java.time.Duration.between(java.time.LocalDateTime.of(2026, 1, 1, 0, 0), fleetTime).toMinutes())
+long fleetBase = (fleetAndroid.version_code_base ?: fleetCfg.rule.code_base) as long
+def fleetM = ((fleetAndroid.version_name ?: '') as String) =~ /^v?(\d+)(?:\.(\d+))?/
+if (!fleetM.find()) throw new GradleException("#2049 ${fleetApp}: android.version_name is not declared (semantic MAJOR.MINOR[.PATCH]): '${fleetAndroid.version_name}'")
+ext.fleetMinute = fleetMinuteV
+ext.fleetVersionCode = (int) (fleetBase + fleetMinuteV)
+ext.fleetVersionName = "${fleetM.group(1)}.${fleetM.group(2) ?: '0'}.${fleetMinuteV}".toString()

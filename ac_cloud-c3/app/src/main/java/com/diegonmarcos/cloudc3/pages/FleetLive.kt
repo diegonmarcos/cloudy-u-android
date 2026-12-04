@@ -38,7 +38,7 @@ class ApiFleetLive(private val context: Context) : FleetLive {
         val bearer = runCatching { DaguPrefs(context).bearerToken }.getOrDefault("")
         when (val r = OpsClient.get(path, bearer, path)) {
             is OpsClient.Outcome.Ok -> FleetLive.Result.Body(r.body)
-            is OpsClient.Outcome.Failed -> FleetLive.Result.Failed("${r.kind}: ${r.message.lineSequence().first()}")
+            is OpsClient.Outcome.Failed -> FleetLive.Result.Failed(EnginesModel.failureWhy(r.kind.name, r.message))
         }
     }
 

@@ -2,7 +2,6 @@ package com.diegonmarcos.superapp.launcher
 
 import com.diegonmarcos.superapp.uikit.KitDenseMaterial
 import android.app.Activity
-import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,10 +12,8 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.BatteryManager
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
-import android.os.StatFs
 import android.util.Base64
 import android.view.View
 import androidx.compose.foundation.background
@@ -696,42 +693,26 @@ class StatusStripModel(private val context: Context) {
 
     private val metricsIo by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "strip-metrics").apply { isDaemon = true } } }
 
-    /** RAM + /data storage + CPU load into the right cluster. The reads (a binder call, StatFs, /proc) run on a worker
+    /** RAM + /data storage + CPU load into the right cluster, read from the Boards device table (#2017). The reads (a binder call, StatFs, /proc) run on a worker
      *  thread so the 10s tick never hitches the foreground app; only the result is applied on the main thread. */
     private fun refreshMetrics() {
         runCatching { metricsIo.execute {
-            val ramPct = runCatching {
-                val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-                am?.let {
-                    val info = ActivityManager.MemoryInfo()
-                    it.getMemoryInfo(info)
-                    ((1.0 - info.availMem.toDouble() / info.totalMem.toDouble()) * 100).toInt()
-                }
-            }.getOrNull()
-            val storagePct = runCatching {
-                val stat = StatFs(Environment.getDataDirectory().absolutePath)
-                val total = stat.blockCountLong * stat.blockSizeLong
-                val avail = stat.availableBlocksLong * stat.blockSizeLong
-                ((1.0 - avail.toDouble() / total.toDouble()) * 100).toInt()
-            }.getOrNull()
-            // The raw 1-minute /proc/loadavg figure, the SAME source + value the SystemInfoPopup shows, suffixed "s";
-            // NOT a core-normalised percentage (that rounded to 0 on an idle phone).
-            val load = runCatching { com.diegonmarcos.superapp.battery.SysfsProc.cpuLoad() }.getOrNull()
+            // #2017 the readings are the Boards device table's (boards/DeviceStatusSource.chips), not a reader of the strip's own
+            val c = com.diegonmarcos.superapp.boards.DeviceStatusSource.chips(context)
+            val T = com.diegonmarcos.superapp.boards.StripChipText
             mainHandler.post {
                 runCatching {
-                    if (ramPct != null) {
-                        ram = "R$ramPct%"
-                        toolCfg["ram"]?.let { c -> updatePet("ram", bucketLevel(ramPct, c.buckets)) }
+                    T.ram(c)?.let { t ->
+                        ram = t
+                        toolCfg["ram"]?.let { cfg -> updatePet("ram", bucketLevel(c.ramPct!!, cfg.buckets)) }
                     }
-                    if (storagePct != null) {
-                        storage = "S$storagePct%"
-                        toolCfg["storage"]?.let { c -> updatePet("storage", bucketLevel(storagePct, c.buckets)) }
+                    T.storage(c)?.let { t ->
+                        storage = t
+                        toolCfg["storage"]?.let { cfg -> updatePet("storage", bucketLevel(c.storagePct!!, cfg.buckets)) }
                     }
-                    load?.let { c ->
-                        cpu = "C%.2fs".format(c.loadAvg1m)
-                        // the pet bucket still wants an int "level"; the normalised load% serves purely for that
-                        val lvlPct = (c.loadAvg1m / c.cores.coerceAtLeast(1) * 100).toInt().coerceAtLeast(0)
-                        toolCfg["cpu"]?.let { cfg -> updatePet("cpu", bucketLevel(lvlPct, cfg.buckets)) }
+                    T.cpu(c)?.let { t ->
+                        cpu = t
+                        toolCfg["cpu"]?.let { cfg -> updatePet("cpu", bucketLevel(T.cpuLevel(c)!!, cfg.buckets)) }
                     }
                 }
             }

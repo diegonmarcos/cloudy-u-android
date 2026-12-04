@@ -1,0 +1,136 @@
+# #2038 point 1 leftover: the rows of the shared ConfigsTable (libs:ui-nav-bars) can be tapped when the caller passes row actions
+# (add-only: a table without them is drawn as before), and Cloud Me's Configs > Cache & Data passes Refresh / Clear / Open for every
+# page row of "Pages: declared size and on disk". `baseline` runs both suites (libs:ui-nav-bars ConfigsTableRows2038Test, Cloud Me
+# CacheTableRows2038Test) inside Cloud Me's Gradle build and must find every one of their tests GREEN. Every other leg applies ONE
+# deliberate break and runs the suite whose named test must catch it: the leg is green only when that test FAILED (KILLED); a mutation
+# it survives, an anchor that moved, or a test that never ran fails the leg. Manual only; one dispatch runs every leg (matrix).
+name: configs-table-rows-2038-mutation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  WORK_DIR: ac_cloud-me
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: [baseline, lib-no-tap, lib-detail-drops-column, lib-plain-tappable, me-no-open, me-clear-unconfirmed]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply mutation
+        env:
+          M: ${{ matrix.leg }}
+        run: |
+          set -eu
+          T=ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsRows.kt
+          S=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/CacheManagerScreen.kt
+          sub() { python3 -I -c 'import sys; p, a, b = sys.argv[1:]; s = open(p).read(); assert s.count(a) == 1, "anchor missing or repeated: " + a; open(p, "w").write(s.replace(a, b, 1))' "$1" "$2" "$3"; }
+          case "$M" in
+            baseline) : ;;
+            # a tap on a row opens nothing
+            lib-no-tap) sub "$T" '{ open = if (shown) null else key }' '{ }' ;;
+            # the detail leaves out the first column (the page id the table line truncates)
+            lib-detail-drops-column) sub "$T" 'cells.forEachIndexed { i, v -> ConfigsRow(header.getOrElse(i) { "" }, v, c) }' 'cells.drop(1).forEachIndexed { i, v -> ConfigsRow(header.getOrElse(i + 1) { "" }, v, c) }' ;;
+            # every row becomes a button, also in tables that pass no actions (the other apps) and on a Total line
+            lib-plain-tappable) sub "$T" 'if (actions.isEmpty()) TableLine(cells, c, head = false, mark = if (marked) "" else null)' 'if (false) Unit' ;;
+            # Cloud Me's Open goes nowhere
+            me-no-open) sub "$S" 'onTarget(CachePageOpen.target(p.id, p.url, CachePageOpen::sectionOf))' 'Unit' ;;
+            # Clear one clears at once, without the confirm
+            me-clear-unconfirmed) sub "$S" '"cache-table-clear-${p.id}") { confirm = "table:" + p.id }' '"cache-table-clear-${p.id}") { io(clearedL.replace("%s", p.id), { sc.refresh(p) }) { pageOps.clear(ctx, p, pages) } }' ;;
+            *) echo "unknown mutation"; exit 2 ;;
+          esac
+          git diff --stat
+          [ "$M" = baseline ] || test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
+          case "$M" in
+            baseline)                                             TASKS=":libs:ui-nav-bars:testDebugUnitTest :app:testDebugUnitTest" ;;
+            lib-no-tap|lib-detail-drops-column|lib-plain-tappable) TASKS=":libs:ui-nav-bars:testDebugUnitTest" ;;
+            me-no-open|me-clear-unconfirmed)                      TASKS=":app:testDebugUnitTest" ;;
+          esac
+          echo "TASKS=$TASKS" >> "$GITHUB_ENV"
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      # Cloud Me's build.sh runs the ONE task build.json::tests.unit.task names; each suite is run through it in turn (the lib suite is
+      # compiled inside Cloud Me's build, which links libs:ui-nav-bars).
+      - name: JVM unit tests (a mutation leg is RED by design; the verdict step reads the XML)
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          cp "$WORK_DIR/build.json" "$RUNNER_TEMP/build.json.orig"
+          for t in $TASKS; do
+            jq --arg t "$t" '.tests.unit.task = $t' "$RUNNER_TEMP/build.json.orig" > "$WORK_DIR/build.json"
+            sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" || echo "::warning::$t exited non-zero"
+          done
+          cp "$RUNNER_TEMP/build.json.orig" "$WORK_DIR/build.json"
+      - name: Verdict
+        env:
+          M: ${{ matrix.leg }}
+        run: |
+          python3 -I - "$M" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          leg = sys.argv[1]
+          kill = {
+              "lib-no-tap":              ("ConfigsTableRows2038Test", "a tap opens the row's detail with every column and its actions, a second tap closes it"),
+              "lib-detail-drops-column": ("ConfigsTableRows2038Test", "a tap opens the row's detail with every column and its actions, a second tap closes it"),
+              "lib-plain-tappable":      ("ConfigsTableRows2038Test", "a table without row actions is drawn as before, no row is a button and no mark column"),
+              "me-no-open":              ("CacheTableRows2038Test", "a page row opens its detail with Refresh, Clear after a confirm, and Open, and the Total line opens nothing"),
+              "me-clear-unconfirmed":    ("CacheTableRows2038Test", "a page row opens its detail with Refresh, Clear after a confirm, and Open, and the Total line opens nothing"),
+          }
+          def cases(cls):
+              out = {}
+              for p in glob.glob("**/build/test-results/**/TEST-*.%s.xml" % cls, recursive=True):
+                  for c in ET.parse(p).getroot().iter("testcase"):
+                      out[c.get("name")] = c.find("failure") is not None or c.find("error") is not None
+              return out
+          if leg == "baseline":
+              bad = []
+              for cls, n in (("ConfigsTableRows2038Test", 2), ("CacheTableRows2038Test", 3)):
+                  c = cases(cls)
+                  if len(c) != n: bad.append("%s ran %d tests, expected %d" % (cls, len(c), n))
+                  bad += ["%s FAILED: %s" % (cls, t) for t, f in sorted(c.items()) if f]
+                  print("%s: %d tests, %d failed" % (cls, len(c), sum(c.values())))
+              if bad: print("::error::" + "; ".join(bad)); sys.exit(1)
+              print("BASELINE GREEN"); sys.exit(0)
+          cls, want = kill[leg]
+          c = cases(cls)
+          print("failed tests of %s:" % cls, sorted(t for t, f in c.items() if f))
+          if want not in c: print("::error::LEG ERROR %s: the named test did not run: %s" % (leg, want)); sys.exit(1)
+          if not c[want]: print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (leg, want)); sys.exit(1)
+          print("KILLED %s by: %s" % (leg, want))
+          PY
+      - name: Failed tests
+        if: always()
+        run: grep -rl "<failure" --include="TEST-*.xml" ac_cloud-me/app/build ab_cloud-libs-shared/libs/ui-nav-bars/build 2>/dev/null | xargs -r grep -h -o 'testcase name="[^"]*"' | head -60 || true

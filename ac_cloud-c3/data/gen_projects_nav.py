@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """#2047 Generate the page tree of Cloud C3's Projects tab (build.json ui.sections[id=projects].pages) from ONE source.
 
-The top two rows ARE Cloud Me > Proj: ../ac_cloud-me/build.json ui.sections[id=proj] (Home | Repos | Unix | CG | Capital | Hardtech | Wiki |
+The top two rows ARE Cloud Me > Proj, since #2048 the Projects row of Cloud Me > Lnktree: ../ac_cloud-me/build.json
+ui.sections[id=lnktree] group `projects`, its pj-* pages (Home | Repos | Unix | CG | Capital | Hardtech | Wiki |
 Projects | 42 and every project leaf, same order, labels, emoji, separators), read here and never retyped; only the ids take the
 `id_prefix` so they do not collide with the Containers tab's own project page ids (pj-*). Each project's README entry is Cloud Me's own page
-file (../ac_cloud-me/data/ui/proj/<group>/<leaf>.json: url, repo, views; the #1932 viewer). Under each project the pages of
+file (../ac_cloud-me/data/ui/lnktree/<group>/<leaf>.json, data/ui/proj before #2048: url, repo, views; the #1932 viewer). Under each project the pages of
 ui.projects_nav.project_pages (README | Docs | Services); under Services one page per service: the services ui.projects_nav.declared_services
 lists for a project (Cloudy: the former Services tab, same ids), else one service per cloudy-u-containers stack (containers_declared.json `dir`)
 of the project's containers (data/container_projects.json rules); every service has ui.projects_nav.service_pages (Docs | Containers ->
@@ -43,11 +44,25 @@ def stack_label(d):
     return d.split("_", 1)[1] if "_" in d else d
 
 
+def source_pages(me_build, tpl):
+    """The Cloud Me pages the Projects tree mirrors: ui.projects_nav.source names the section and, since #2048 moved Proj into Lnktree,
+    the group (row) of that section whose pages are taken, in the group's order, keeping only the project pages (ids with the
+    id_prefix `from`, pj-: the row's registry area trees lt-area-* were never Proj pages). Without a group: every page of the section."""
+    s = tpl["source"]
+    sec = next(x for x in me_build["ui"]["sections"] if x["id"] == s["section"])
+    if not s.get("group"):
+        return sec["pages"]
+    by = {p["id"]: p for p in sec["pages"]}
+    ids = next(g for g in sec.get("groups") or [] if g["id"] == s["group"])["pages"]
+    frm = tpl["id_prefix"]["from"]
+    return [by[i] for i in ids if i.startswith(frm)]
+
+
 def build(app=APP, me=None):
     me = me or os.path.normpath(os.path.join(app, "..", "ac_cloud-me"))
     bj = load(os.path.join(app, "build.json"))
     tpl = bj["ui"]["projects_nav"]
-    src = next(s for s in load(os.path.join(me, "build.json"))["ui"]["sections"] if s["id"] == tpl["source"]["section"])
+    src = source_pages(load(os.path.join(me, "build.json")), tpl)
     cp = load(os.path.join(app, "data", "container_projects.json"))
     cd = load(os.path.join(app, "data", "containers_declared.json"))["containers"]
     frm, to = tpl["id_prefix"]["from"], tpl["id_prefix"]["to"]
@@ -133,7 +148,7 @@ def build(app=APP, me=None):
             return g
         return leaf(path, p)
 
-    return [node([], p) for p in src["pages"]]
+    return [node([], p) for p in src]
 
 
 def emit(nodes, ind):

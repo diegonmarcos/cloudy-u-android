@@ -295,6 +295,20 @@ jobs:
         if: failure() && steps.gate.outputs.skip != 'true'
         run: sh 1_cicd/dist/scripts/cloud-android-annotate-build-failure.sh "$RUNNER_TEMP/gradle-build.log" "build [nix-on-droid]"
 
+      # ── MANAGED-VERSION-GUARD: injected by cloud-android-version-guard-inject.py ──
+      # #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): the APK about to be
+      # uploaded declares a semantic versionName on the rule, and its versionCode is greater than the
+      # one the release publishes now. The mutation test runs first.
+      # Edit 1_cicd/src/scripts/cloud-android-version-guard-inject.py, never this block.
+      - name: "Fleet version: declared, on the rule, above the published build"
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bash 1_cicd/src/scripts/test/version-guard.test.sh
+          python3 1_cicd/dist/scripts/cloud-android-version-guard.py apk "ac_cloud-nix-on-droid" "${{ steps.gate.outputs.tag }}" "${{ steps.gate.outputs.asset }}" ${{ env.WORK_DIR }}/dist/*.apk
+      # ── end MANAGED-VERSION-GUARD ──
+
       # ── MANAGED-PAGE-SIZE-GUARD: injected by cloud-android-page-size-inject.py ──
       # 16 KB page size (Android 15+): every lib/{arm64-v8a,x86_64}/*.so in the APK about
       # to be uploaded must have LOAD segments aligned >= 16 KB and sit stored at a 16 KB

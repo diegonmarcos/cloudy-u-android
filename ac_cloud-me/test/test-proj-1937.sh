@@ -17,7 +17,7 @@ import json, os, re, sys, hashlib
 app, mono = sys.argv[1], sys.argv[2]
 J = lambda p: json.load(open(os.path.join(app, p), encoding="utf-8"))
 T = lambda p: open(os.path.join(app, p), encoding="utf-8").read() if os.path.exists(os.path.join(app, p)) else ""
-ui = J("build.json")["ui"]; proj = next(s for s in ui["sections"] if s["id"] == "proj")
+ui = J("build.json")["ui"]; proj = {"pages": [x for x in next(s for s in ui["sections"] if s["id"] == "lnktree")["pages"] if x["id"].startswith("pj-")]}   # #2048 the former Proj pages, in Lnktree > Projects
 tab = J("data/web/me-proj-emoji.json")
 def flat(ps):
     for p in ps or []:
@@ -75,23 +75,23 @@ mut() { rm -rf "$T/m"; mkdir -p "$T/m/app/src/main/java/com/diegonmarcos/cloudme
   cp "$APP/app/src/main/java/com/diegonmarcos/cloudme/"{ProjHome,WebPage}.kt "$T/m/app/src/main/java/com/diegonmarcos/cloudme/"; cp -r "$APP/app/src/main/res/drawable" "$T/m/app/src/main/res/drawable"
   ln -sfn "$APP/../ab_cloud-libs-shared" "$T/ab_cloud-libs-shared"
   python3 -c "$2" "$T/m"; r=$(check "$T/m"); if echo "$r" | grep -q "^$3"; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
-BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p));S={s["id"]:s for s in d["ui"]["sections"]};'
+BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p));S={s["id"]:s for s in d["ui"]["sections"]};PJ=[x for x in S["lnktree"]["pages"] if x["id"].startswith("pj-")];'
 WR='json.dump(d,open(p,"w"))'
 mut "a banner asset is deleted" 'import os,sys;os.remove(sys.argv[1]+"/data/web/banners/cloud.gif")' B1
 mut "a banner asset is an HTML error page" 'import sys;open(sys.argv[1]+"/data/web/banners/circus.gif","w").write("<html>"+"x"*20000)' B1
 mut "the table drops a bundled asset" 'import json,sys;p=sys.argv[1]+"/data/web/me-proj-emoji.json";d=json.load(open(p));d["banners"]["pj-cg"].pop("asset");json.dump(d,open(p,"w"))' B1
 mut "ProjHome draws nothing when the banner fails" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/ProjHome.kt";s=open(p).read().replace("if (drawable == null)","if (false)");open(p,"w").write(s)' B1
-mut "a project falls back to the globe" "${BJ}S['proj']['pages'][2]['pages'][0]['tile_icon']='ic_world';$WR" I1
-mut "two projects share an icon" "${BJ}S['proj']['pages'][2]['pages'][1]['tile_icon']=S['proj']['pages'][2]['pages'][0]['tile_icon'];$WR" I1
+mut "a project falls back to the globe" "${BJ}PJ[2]['pages'][0]['tile_icon']='ic_world';$WR" I1
+mut "two projects share an icon" "${BJ}PJ[2]['pages'][1]['tile_icon']=PJ[2]['pages'][0]['tile_icon'];$WR" I1
 mut "two projects have the same artwork" 'import shutil,sys;d=sys.argv[1]+"/app/src/main/res/drawable/";shutil.copy(d+"ic_pj_cg_omniverse.xml",d+"ic_pj_cg_zirkusverse.xml")' I1
 mut "a project icon is not bundled" 'import os,sys;os.remove(sys.argv[1]+"/app/src/main/res/drawable/ic_pj_capital_cb.xml")' I1
-mut "a project declares no icon" "${BJ}S['proj']['pages'][3]['pages'][0].pop('tile_icon');$WR" I1
+mut "a project declares no icon" "${BJ}PJ[3]['pages'][0].pop('tile_icon');$WR" I1
 mut "ProjHome falls back to the declared page icon" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/ProjHome.kt";s=open(p).read().replace("ProjTileIcons.declared[leaf.id]","leaf.icon");open(p,"w").write(s)' I1
 mut "the tile label keeps its emoji" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/ProjHome.kt";s=open(p).read().replace("ProjTileIcons.plainLabel","String");open(p,"w").write(s)' B1
-mut "a top chip draws its glyph again" "${BJ}S['proj']['pages'][3].pop('emoji_only');$WR" V1
-mut "a sub chip draws its glyph again" "${BJ}S['proj']['pages'][2]['pages'][0].pop('emoji_only');$WR" V1
-mut "the separator after Home is gone" "${BJ}S['proj']['pages'][1].pop('separator_before');$WR" V1
-mut "the separator sits in the wrong place" "${BJ}S['proj']['pages'][1].pop('separator_before');S['proj']['pages'][3]['separator_before']=True;$WR" V1
+mut "a top chip draws its glyph again" "${BJ}PJ[3].pop('emoji_only');$WR" V1
+mut "a sub chip draws its glyph again" "${BJ}PJ[2]['pages'][0].pop('emoji_only');$WR" V1
+mut "the separator after Home is gone" "${BJ}PJ[1].pop('separator_before');$WR" V1
+mut "the separator sits in the wrong place" "${BJ}PJ[1].pop('separator_before');PJ[3]['separator_before']=True;$WR" V1
 mut "the failed page panel is not drawn" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/WebPage.kt";s=open(p).read().replace("WebLoadErrorPanel(it, retry","Unit.let { retry");open(p,"w").write(s)' L1
 mut "an HTTP failure is not handled" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/WebPage.kt";s=open(p).read().replace("override fun onReceivedHttpError","fun onReceivedHttpErrorZ");open(p,"w").write(s)' L1
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

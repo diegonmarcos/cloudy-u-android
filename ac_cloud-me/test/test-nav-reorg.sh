@@ -8,6 +8,9 @@
 #   N4 urls     each tile opens its own site: the URL of every embedded page is declared data (data/ui/<section>/..), none is a literal in Kotlin
 #   N6 profile  page:profile/profile (the Profile tile of the SuperApp Me row) stays reachable: settings section + page file, not renamed away
 #   N5 walk     the emulator walk visits Pers, Prof and Proj and screenshots each default page
+# #2048 (owner order): the bar is Prof | Lnktree | Pers | Inventory | Buro | LLC; Proj left it and its pages are Lnktree > Projects (page:proj/<id> resolves
+#   to lnktree/<id>); Lnktree is the rows Lnktree and Projects only; the pages of its removed rows Prof, Proj, Pers and Contact live in their own sections
+#   and every old id resolves there (OWNER_MOVED_2048 below: the same page, the bundled mySocials mirror compared as its live https page).
 # Every check is proven red by its own mutation of a copy of the tree (the tail of this file).
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -44,30 +47,32 @@ def sub(section, *chain):
     return cur
 
 # ---- N1 the declared tree
-if ui.get("bottom_nav") != ["prof", "proj", "pers", "lnktree", "inventory", "buro", "llc"] or \
-   [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Proj", "Pers", "Lnktree", "Inventory", "Buro", "LLC"]:
-    bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Proj | Pers | Lnktree | Inventory | Buro | LLC (the Lnktree entry is NOT removed)")
-LT = ["lnktree-site", "professional", "leafy", "nexus", "stark", "area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front", "personal", "social", "health", "dd", "astro", "vcard-professional", "vcard-personal", "qrcode"]   # #2040 Professional, Personal, QR Codes; #2019 the vCards row; #2035 it is labelled Contact and is LAST: rows Lnktree, Prof, Proj, Pers, Contact
-if [p["id"] for p in secs.get("lnktree", {}).get("pages", [])] != ["lt-" + x for x in LT] or secs.get("lnktree", {}).get("nav_mode") != "horizontal_two_rows" or \
-   [g["id"] for g in secs.get("lnktree", {}).get("groups", [])] != ["lnktree", "prof", "proj", "pers", "vcards"] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
-    bad("tree", "the Lnktree bottom-nav section does not hold its nineteen pages in the rows Lnktree / Prof / Proj / Pers / Contact (group id vcards), opening on lt-lnktree-site (#1914, #2035)")
-# #2019 the vCards row, #2035 labelled Contact (the group id vcards is kept, so saved links and state resolve) and moved to the last row: it holds (#2040) VCard Professional, VCard Personal, QR Codes, each embedding its live linktree page
-_lg = {g["id"]: g for g in secs.get("lnktree", {}).get("groups", [])}
-if _lg.get("vcards", {}).get("label") != "Contact" or _lg.get("vcards", {}).get("pages") != ["lt-vcard-professional", "lt-vcard-personal", "lt-qrcode"] or \
-   [g["label"] for g in secs.get("lnktree", {}).get("groups", [])] != ["Lnktree", "Prof", "Proj", "Pers", "Contact"]:
-    bad("tree", "#2035 the Lnktree rows are not Lnktree, Prof, Proj, Pers, Contact (#2040: VCard Professional, VCard Personal, QR Codes)")
-for _n in ("qrcode", "vcard-personal", "vcard-professional"):
-    try: _u = json.load(open(os.path.join(app, f"data/ui/lnktree/lt-{_n}.json")))[0].get("url")
+if ui.get("bottom_nav") != ["prof", "lnktree", "pers", "inventory", "buro", "llc"] or \
+   [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC"]:
+    bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Lnktree | Pers | Inventory | Buro | LLC (#2048; the Lnktree entry is NOT removed)")
+if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"]]:
+    bad("tree", "#2048 the bar pages are not Prof, Lnktree, Pers | Inventory, Buro, LLC")
+if "proj" in secs or ren.get("sections", {}).get("proj") != "lnktree": bad("renamed", "#2048 Proj is a section again, or page:proj/<id> does not resolve to lnktree/<id>")
+PJ = ["pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42"]   # #2048 the former Proj section, same pages, same order
+AREAS = ["lt-area-unix", "lt-area-cg", "lt-area-capital", "lt-area-hardtech", "lt-area-lecole42", "lt-area-front"]
+if [p["id"] for p in secs.get("lnktree", {}).get("pages", [])] != ["lt-lnktree-site"] + PJ + AREAS or secs.get("lnktree", {}).get("nav_mode") != "horizontal_two_rows" or \
+   [(g["id"], g["label"], g["pages"]) for g in secs.get("lnktree", {}).get("groups", [])] != [("lnktree", "Lnktree", ["lt-lnktree-site"]), ("projects", "Projects", PJ + AREAS)] or (secs.get("lnktree", {}).get("pages") or [{}])[0].get("id") != "lt-lnktree-site":
+    bad("tree", "#2048 the Lnktree section is not the two rows Lnktree (the site) and Projects (Home, Repos, Unix, CG, Capital, Hardtech, Wiki, Projects, 42, then the six area trees), opening on lt-lnktree-site")
+# #2019 the three linktree pages (QR Codes, VCard Personal, VCard Professional), #2048 moved out of Lnktree: QR Codes and VCard Personal are Pers > Connect,
+# VCard Professional is Prof > Contact; each embeds its live linktree page and every old id of it (lnktree/<n>, lnktree/lt-<n>) resolves there
+for _n, _to in (("qrcode", "pers/pers-qrcode"), ("vcard-personal", "pers/pers-vcard-personal"), ("vcard-professional", "prof/contact-vcard-professional")):
+    try: _u = json.load(open(os.path.join(app, f"data/ui/{_to}.json")))[0].get("url")
     except Exception: _u = None
-    if _u != f"https://linktree.diegonmarcos.com/{_n}.html": bad("tree", f"#2019 lt-{_n} does not embed https://linktree.diegonmarcos.com/{_n}.html")
-    if ren.get("pages", {}).get(f"lnktree/{_n}") != f"lnktree/lt-{_n}": bad("renamed", f"#2019 lnktree/{_n} has no alias to lt-{_n}")
+    if _u != f"https://linktree.diegonmarcos.com/{_n}.html": bad("tree", f"#2019 {_to} does not embed https://linktree.diegonmarcos.com/{_n}.html")
+    for _old in (f"lnktree/{_n}", f"lnktree/lt-{_n}"):
+        if ren.get("pages", {}).get(_old) != _to: bad("renamed", f"#2048 {_old} has no alias to {_to}")
 if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on the Lnktree entry")
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
-if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles")]:
+if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("dd", "DD"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-websites", "Websites"), ("pers-qrcode", "QR Codes")]:   # #2048 the Connect pages
     bad("tree", "Pers is not Media, Health, Astro, DD, Geo, Endurance, Personal Growth, Community, By 30, By 40, By 50 (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["dms-top"])]:   # #2022
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "health", "astro", "dd"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
     bad("tree", "Pers is not two rows: Profiles | Media Health Astro DD over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976)")
 if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
     bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
@@ -86,12 +91,13 @@ for _gone in ("prof-profiles", "professional", "work", "study", "cv", "roadmap")
     if _gone in set(ids(secs.get("prof", {}).get("pages"))): bad("tree", f"#1937 the removed Prof page {_gone} is declared again")
 PROJ = {"unix": ["superapp", "cloudme", "cloudy"], "cg": ["omniverse", "zirkusverse"], "capital": ["cb", "pm", "finterm"], "hardtech": ["biomed", "cad", "deepxtech"],
         "wiki": ["modernsc", "arcanum", "projects"], "projects": ["endeavours", "duckpeng"], "lecole42": ["algo", "graphic", "system", "mylibs", "curriculum", "agentic", "datascience", "machinelearning", "cyberwarfare", "dev"]}
-if [p["id"] for p in secs.get("proj", {}).get("pages", [])] != ["pj-home", "pj-repos"] + ["pj-" + g for g in PROJ] or \
-   [re.sub(r"^[^\w]+ ", "", p["label"]) for p in secs.get("proj", {}).get("pages", [])] != ["Home", "Repos", "Unix", "CG", "Capital", "Hardtech", "Wiki", "Projects", "42"] or \
-   any([c["id"] for c in next(p for p in secs["proj"]["pages"] if p["id"] == "pj-" + g).get("pages", [])] != [f"pj-{g}-{l}" for l in ls] for g, ls in PROJ.items()):
+_pjs = [p for p in secs.get("lnktree", {}).get("pages", []) if p["id"].startswith("pj-")]   # #2048 the Proj pages, in Lnktree > Projects
+if [p["id"] for p in _pjs] != ["pj-home", "pj-repos"] + ["pj-" + g for g in PROJ] or \
+   [re.sub(r"^[^\w]+ ", "", p["label"]) for p in _pjs] != ["Home", "Repos", "Unix", "CG", "Capital", "Hardtech", "Wiki", "Projects", "42"] or \
+   any([c["id"] for c in next((p for p in _pjs if p["id"] == "pj-" + g), {}).get("pages", [])] != [f"pj-{g}-{l}" for l in ls] for g, ls in PROJ.items()):
     bad("tree", "Proj is not Home | Unix, CG, Capital, Hardtech, Wiki, Projects, 42 with every project leaf (#1914)")
 for _o, _n in {"area-unix": "pj-unix", "area-cg": "pj-cg", "area-capital": "pj-capital", "area-hardtech": "pj-hardtech", "area-lecole42": "pj-lecole42", "area-front": "pj-projects"}.items():
-    if ren.get("pages", {}).get("proj/" + _o) != "proj/" + _n: bad("renamed", f"ui.renamed.pages has no alias proj/{_o} -> proj/{_n} (#1914)")
+    if ren.get("pages", {}).get("proj/" + _o) != "lnktree/" + _n: bad("renamed", f"ui.renamed.pages has no alias proj/{_o} -> lnktree/{_n} (#1914, #2048)")
 if ren.get("pages", {}).get("proj/lnktree-site") != "lnktree/lt-lnktree-site": bad("renamed", "proj/lnktree-site does not alias lnktree/lt-lnktree-site (#1914)")
 if "lnktree-site" in [p["id"] for p in secs.get("pers", {}).get("pages", [])] or "lnktree-site" in ids(secs.get("pers", {}).get("pages")):
     bad("tree", "the Lnktree tile is still under Pers (it moved to Proj)")
@@ -100,8 +106,8 @@ if ui.get("repo_tree", {}).get("group") not in {g["id"] for g in secs.get("lnktr
 if ui.get("vault_rows", {}).get("projects", {}).get("section") != "lnktree":
     bad("tree", "Tasks > Projects does not take the Lnktree bottom-nav section's Proj group")
 lc = ui.get("lnktree_cache", {})
-if not {"pers", "prof", "proj"} <= set(lc.get("sections", [])):
-    bad("tree", "the page cache does not cover Pers, Prof and Proj")
+if not {"pers", "prof", "lnktree"} <= set(lc.get("sections", [])):
+    bad("tree", "the page cache does not cover Pers, Prof and Lnktree (#2048: with the Proj pages)")
 
 # ---- N2 parity against the baseline
 def resolve(section, page):
@@ -119,12 +125,17 @@ def norm(leaf):
 
 RELABELED = {  # the owner's renames of #1901, and the page whose name the move gave to another page
     "socials/socials-personal": "ig0",
+    # #2048 OWNER_MOVED_2048: the pages of the removed Lnktree rows are named by their own section now (the same page)
+    "lnktree/professional": "LinkedIn", "lnktree/personal": "ig0", "lnktree/health": "Record",
 }
 # #1976 the Achieves container (Personal Archives) is the second ROW of Pers now (ui.sections[pers].groups, label Achieves): its old ids resolve to its first tab Geo
 ROW_1976 = {"experiences/achieves": "pers/geo", "experiences/geo": "pers/geo"}   # #1981 Geo is a container too (Summary | Globe | Atlas | Collections | Stats | Timeline): its leaves are held by test-geo-1976.sh over test/fixtures/geo-before-1981.json
 # #1911 owner order: these three tabs embed their real site (the declared me-links.json URL) instead of the bundled mysocials mirror; the
 # baseline value is compared through this table, ONLY on these pages (the Lnktree bottom-nav copies keep the mirrors)
-EMBED1911 = {"pers/ig0": {"mysocials/instagram-diegocnmarcos_.html": "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"}}
+EMBED1911 = {"pers/ig0": {"mysocials/instagram-diegocnmarcos_.html": "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"},
+             # #2048 OWNER_MOVED_2048: the removed Lnktree copies embedded the bundled mirror; their own section embeds the live page itself
+             "prof/prof-linkedin": {"mysocials/linkedin.html": "https://diegonmarcos.github.io/mySocials/linkedin.html"},
+             "pers/social": {"mysocials/social.html": "https://diegonmarcos.github.io/mySocials/social.html?nav=profiles"}}
 def real(x, to):
     for old, new in EMBED1911.get(to, {}).items(): x = x.replace(old, new)
     return x
@@ -169,6 +180,35 @@ for pid, to in ALSO.items():
     have = {norm(x) for x in t["leaves"]}
     for leaf in b["leaves"]:
         if norm(real(leaf, to)) not in have: bad("parity", f"lnktree/{pid} -> {to}: the field {leaf[:110]} is gone")
+# #2048 parity: every page of the Lnktree and Proj sections before #2048 (test/fixtures/nav-before-2048.json) resolves to a declared page that holds the
+# same block (same kind and id, same url or registry area or QR items); a bundled mySocials mirror counts as its live https page (query ignored)
+def _same_url(a, b):
+    m = lambda u: re.sub(r"^mysocials/", "https://diegonmarcos.github.io/mySocials/", u or "").split("?")[0]
+    return m(a) == m(b)
+try: _b48 = json.load(open(os.path.join(app, "test/fixtures/nav-before-2048.json"), encoding="utf-8"))["pages"]
+except (OSError, ValueError, KeyError): _b48 = {}; bad("parity", "test/fixtures/nav-before-2048.json is missing")
+def _path(sec, pid):
+    def walk(ps, d):
+        for p in ps or []:
+            if p["id"] == pid: return d + [pid]
+            r = walk(p.get("pages"), d + [p["id"]])
+            if r: return r
+    return walk(secs.get(sec, {}).get("pages"), [])
+try: _c48 = json.load(open(os.path.join(app, "test/fixtures/nav-before-2048.json"), encoding="utf-8")).get("containers", [])
+except (OSError, ValueError): _c48 = []
+if len(_b48) != 47 or len(_c48) != 7: bad("parity", f"#2048 the before-list holds {len(_b48)} pages and {len(_c48)} containers, wanted 47 and 7")
+for key in _c48:
+    ns, np = resolve(*key.split("/", 1))
+    if not _path(ns, np): bad("parity", f"#2048 the container {key} resolves to {ns}/{np}, which is not declared")
+for key, blk in sorted(_b48.items()):
+    sec, pid = key.split("/", 1)
+    ns, np = resolve(sec, pid)
+    chain = _path(ns, np) if np else None
+    if not chain: bad("parity", f"#2048 {key} resolves to {ns}/{np}, which is not a declared page"); continue
+    try: nb = json.load(open(os.path.join(app, "data/ui", ns, *chain) + ".json", encoding="utf-8"))[0]
+    except (OSError, ValueError, IndexError): bad("parity", f"#2048 {key} -> {ns}/{np}: no page file"); continue
+    if (nb.get("kind"), nb.get("id")) != (blk.get("kind"), blk.get("id")) or not _same_url(nb.get("url"), blk.get("url")) or nb.get("area") != blk.get("area") or nb.get("items") != blk.get("items"):
+        bad("parity", f"#2048 {key} -> {ns}/{np} holds another page ({nb.get('id')} {nb.get('url') or nb.get('area')}, was {blk.get('id')} {blk.get('url') or blk.get('area')})")
 # every section's own data (Health's metric taxonomy, the Achieves migration ...) is still declared, on the section that took it over
 allextras = {x for s in now["sections"] for x in s["extras"]}
 for s in base["sections"]:
@@ -182,8 +222,9 @@ if os.path.isdir(os.path.join(app, "data/ui/prof/prof-profiles")): bad("parity",
 for i in base["bottom_nav"]:
     if resolve(i, None)[0] not in ui.get("bottom_nav", []): bad("parity", f"the old bar section {i} resolves to {resolve(i, None)[0]}, which is not on the bar")
 # #2005 field parity: the bar only reordered (same seven entries, nothing dropped), and Pers Profiles gained ONLY personal-hub + social
-_oldbar = ["pers", "prof", "proj", "lnktree", "inventory", "buro", "llc"]
+_oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); nothing else may
 if sorted(ui.get("bottom_nav", [])) != sorted(_oldbar): bad("parity", f"the bar entries changed, not only their order: {ui.get('bottom_nav')}")
+if resolve("proj", "pj-home") != ("lnktree", "pj-home") or "pj-home" not in ids(secs.get("lnktree", {}).get("pages")): bad("parity", "#2048 page:proj/pj-home does not land on Lnktree > Projects > Home")
 _pp = [p["id"] for p in secs["pers"]["pages"]]
 _old5 = ["dms-top", "pers-profiles", "health", "astro", "dd"]
 if [i for i in _pp if i in _old5] != _old5: bad("parity", f"a prior Pers Profiles page is gone or reordered: {_pp}")
@@ -260,7 +301,9 @@ SITES = {  # tile -> (page file, the url it embeds)
     "Pers > Media > Orkut": ("data/ui/pers/pers-profiles/orkut.json", "https://diegonmarcos.github.io/mySocials/orkut.html"),
     "Pers > Astro": ("data/ui/pers/astro.json", "https://diegonmarcos.github.io/myAstro/"),
         "Lnktree (bottom nav) > Lnktree": ("data/ui/lnktree/lt-lnktree-site.json", "https://linktree.diegonmarcos.com/"),
-    "Lnktree (bottom nav) > Leaf.y": ("data/ui/lnktree/lt-leafy.json", "https://diegonmarcos.github.io/leafy/"),
+    # #2048 the Lnktree copy of Leaf.y left with its row (owner order): Prof > Leaf.y above is the page; the Connect pages are checked here instead
+    "Pers > Connect > QR Codes": ("data/ui/pers/pers-qrcode.json", "https://linktree.diegonmarcos.com/qrcode.html"),
+    "Pers > Connect > VCard Personal": ("data/ui/pers/pers-vcard-personal.json", "https://linktree.diegonmarcos.com/vcard-personal.html"),
 }
 for tile, (f, url) in SITES.items():
     try: blocks = json.load(open(os.path.join(app, f), encoding="utf-8"))
@@ -272,8 +315,8 @@ for tile, (f, url) in SITES.items():
 # #1914 every Proj leaf embeds the URL its me-links.json entry declares (derived from the SoT), no two the same
 _seen = {}
 for e in json.load(open(os.path.join(app, "data/web/me-links.json")))["entries"]:
-    if e["section"] != "proj": continue
-    f = os.path.join(app, "data/ui/proj", *e["path"]) + ".json"
+    if e["section"] != "lnktree" or not e.get("path", [""])[0].startswith("pj-"): continue   # #2048 the Proj leaves are Lnktree > Projects pages
+    f = os.path.join(app, "data/ui/lnktree", *e["path"]) + ".json"
     try: b = json.load(open(f, encoding="utf-8"))[0]
     except (OSError, ValueError): bad("urls", f"Proj leaf {e['id']}: {f} is missing"); continue
     if b.get("url") != e["url"] or b.get("kind") != "fragment" or b.get("id") != "web": bad("urls", f"Proj leaf {e['id']} does not embed {e['url']}")
@@ -313,7 +356,7 @@ expect_green() { local r; r="$(check_tree "$APP")"; if [ -z "$r" ]; then ok "the
 only() { check_tree "$APP" | cut -f1 | grep -qx "$1" && return 1 || return 0; }
 echo "== checks on the real tree =="
 expect_green
-for t in "tree|the bar, subpages, groups and defaults are Pers | Prof | Proj as declared (Lnktree first and default in Proj)" \
+for t in "tree|the bar, subpages, groups and defaults are as declared (#2048: Prof | Lnktree | Pers, Lnktree = Lnktree and Projects, Lnktree the default)" \
          "parity|every page, field, url and tile target of the baseline tree is still there (field parity)" \
          "renamed|ui.renamed lists every old page and section, names only live pages, and LegacyRoutes loads and applies it" \
          "urls|every tile opens its own site, the URL is declared data and no Kotlin file carries one" \
@@ -340,14 +383,24 @@ mutant parity "a page's content is emptied (DD)" "echo '[]' > data/ui/pers/dd.js
 mutant parity "a ledger field is dropped from a moved Personal Archives tab" "$J \"import json;f='data/ui/pers/by40.json';d=json.load(open(f));l=d[0]['ledgers'][0];l['fields']=l['fields'][1:];json.dump(d,open(f,'w'))\""
 mutant renamed "a removed Prof page id (work) no longer resolves to Profiles (#1937)" "$J \"$BJ;U['renamed']['pages'].pop('prof/work');$W_\""
 mutant parity "an old experiences id (cv) resolves elsewhere than Profiles (#1937)" "$J \"$BJ;U['renamed']['pages']['experiences/cv']='pers/geo';$W_\""
-mutant tree "the VCards group is dropped (#2019)" "$J \"$BJ;S['lnktree']['groups']=[g for g in S['lnktree']['groups'] if g['id']!='vcards'];$W_\""
-mutant tree "the Lnktree Contact row is back before Pers (#2035 row order)" "$J \"$BJ;g=S['lnktree']['groups'];g.insert(3,g.pop());$W_\""
-mutant tree "the Lnktree Contact row is back in the order QR Codes, Personal, Professional (#2040)" "$J \"$BJ;S['lnktree']['groups'][-1]['pages'].reverse();$W_\""
-mutant tree "the Lnktree Contact row is labelled VCards again (#2035)" "$J \"$BJ;S['lnktree']['groups'][-1]['label']='VCards';$W_\""
-mutant tree "the Lnktree vCard pages are back before the Pers pages in the strip (#2035)" "$J \"$BJ;P=S['lnktree']['pages'];P[11:11]=P[-3:];del P[-3:];$W_\""
+mutant tree "a third Lnktree row comes back (#2048)" "$J \"$BJ;S['lnktree']['groups'].append({'id':'vcards','label':'Contact','pages':['lt-lnktree-site']});$W_\""
+mutant tree "the Projects row is labelled Proj (#2048)" "$J \"$BJ;S['lnktree']['groups'][1]['label']='Proj';$W_\""
+mutant tree "Repos is dropped from the Projects row (#2048)" "$J \"$BJ;S['lnktree']['groups'][1]['pages'].remove('pj-repos');$W_\""
+mutant tree "the area trees come before the Proj pages (#2048)" "$J \"$BJ;P=S['lnktree']['pages'];P[1:1]=P[-6:];del P[-6:];$W_\""
+mutant tree "Proj is back on the bar (#2048)" "$J \"$BJ;U['bottom_nav'].insert(1,'proj');U['bottom_nav_paging']['pages'][0].append('proj');U['sections'].append({'id':'proj','label':'Proj','icon':'ic_link_tile','pages':[{'id':'pj-x','label':'X','icon':'ic_link_tile'}]});$W_\""
+mutant renamed "page:proj/<id> no longer resolves to Lnktree (#2048)" "$J \"$BJ;U['renamed']['sections'].pop('proj');$W_\""
+mutant renamed "the old lt-qrcode id no longer resolves to Pers > Connect (#2048)" "$J \"$BJ;U['renamed']['pages'].pop('lnktree/lt-qrcode');$W_\""
+mutant tree "QR Codes leaves Pers > Connect (#2048)" "$J \"$BJ;S['pers']['groups'][-1]['pages'].remove('pers-qrcode');$W_\""
+mutant tree "VCard Personal leaves Pers > Connect (#2048)" "$J \"$BJ;S['pers']['groups'][-1]['pages'].remove('pers-vcard-personal');$W_\""
+mutant parity "the old Lnktree Leaf.y id resolves to Nexus.z (#2048)" "$J \"$BJ;U['renamed']['pages']['lnktree/lt-leafy']='prof/nexus';$W_\""
+mutant parity "a former Proj leaf resolves to a page that is gone (#2048)" "$J \"$BJ;U['renamed']['pages']['proj/pj-cg-omniverse']='lnktree/pj-cg-gone';$W_\""
+mutant parity "the #2048 baseline fixture is lost" "rm test/fixtures/nav-before-2048.json"
+mutant parity "a page is dropped from the #2048 before-list" "$J \"import json;f='test/fixtures/nav-before-2048.json';d=json.load(open(f));d['pages'].pop('proj/pj-home');json.dump(d,open(f,'w'))\""
+mutant parity "a former Proj container loses its route (#2048)" "$J \"$BJ;U['renamed']['pages']['proj/pj-cg']='lnktree/pj-gone';$W_\""
+mutant parity "Prof > LinkedIn (the old Lnktree Professional) embeds another page (#2048)" "sed -i 's#mySocials/linkedin.html#mySocials/orkut.html#' data/ui/prof/prof-linkedin.json"
 mutant tree "the Prof Contact row is dropped (#2035)" "$J \"$BJ;S['prof']['groups'].pop();$W_\""
 mutant tree "the Prof Contact row is before LLCs (#2035)" "$J \"$BJ;g=S['prof']['groups'];g.insert(1,g.pop());$W_\""
-mutant tree "a vCard page embeds another URL (#2019)" "sed -i 's#vcard-personal.html#vcard-professional.html#' data/ui/lnktree/lt-vcard-personal.json"
+mutant tree "a vCard page embeds another URL (#2019)" "sed -i 's#vcard-personal.html#vcard-professional.html#' data/ui/pers/pers-vcard-personal.json"
 mutant renamed "the QR Codes alias is gone (#2019)" "$J \"$BJ;U['renamed']['pages'].pop('lnktree/qrcode');$W_\""
 mutant tree "Prof is one row again (#2022)" "$J \"$BJ;S['prof'].pop('nav_mode');$W_\""
 mutant tree "Companies is not relabelled LLCs (#2022)" "$J \"$BJ;S['prof']['groups'][1]['label']='Companies';$W_\""
@@ -385,7 +438,7 @@ mutant renamed "MainActivity stops loading the table" "sed -i 's/LegacyRoutes.lo
 mutant renamed "MainActivity stops resolving old ids" "sed -i 's/LegacyRoutes.resolve(sectionId, pageId)/Pair(sectionId, pageId)/' app/src/main/java/com/diegonmarcos/cloudme/MainActivity.kt"
 # tree
 mutant tree "the bar order is swapped" "$J \"$BJ;b=U['bottom_nav'];b[0],b[1]=b[1],b[0];$W_\""
-mutant tree "Proj opens on Unix, not Lnktree" "$J \"$BJ;p=S['proj']['pages'];p.append(p.pop(0));$W_\""
+mutant tree "Projects opens on Unix, not Home (#2048)" "$J \"$BJ;p=S['lnktree']['pages'];p.insert(3,p.pop(1));$W_\""
 mutant tree "the app opens on Pers" "$J \"$BJ;U['default_section']='pers';$W_\""
 mutant tree "the Lnktree tile is back under Pers" "$J \"$BJ;S['pers']['pages'].append({'id':'lnktree-site','label':'Lnktree','icon':'ic_link_tile'});$W_\""
 mutant tree "Prof loses its companies group" "$J \"$BJ;S['prof']['groups']=S['prof']['groups'][:1];$W_\""
@@ -399,13 +452,13 @@ mutant tree "the Lnktree section loses a page" "$J \"$BJ;S['lnktree']['pages'].p
 mutant tree "the Lnktree section is removed" "$J \"$BJ;U['bottom_nav'].remove('lnktree');U['sections']=[s for s in U['sections'] if s['id']!='lnktree'];U['default_section']='proj';$W_\""
 mutant tree "the app stops opening on Lnktree" "$J \"$BJ;U['default_section']='proj';$W_\""
 mutant urls "the Lnktree bottom-nav page loses its default URL" "sed -i 's#https://linktree.diegonmarcos.com/#https://example.com/#' data/ui/lnktree/lt-lnktree-site.json"
-mutant parity "a Lnktree bottom-nav page file is emptied" "echo '[]' > data/ui/lnktree/lt-dd.json"
-mutant tree "the page cache covers only Proj" "$J \"$BJ;U['lnktree_cache']['sections']=['proj'];$W_\""
+mutant parity "a Lnktree bottom-nav page file is emptied (an area tree)" "echo '[]' > data/ui/lnktree/lt-area-cg.json"
+mutant tree "the page cache covers only Lnktree" "$J \"$BJ;U['lnktree_cache']['sections']=['lnktree'];$W_\""
 # urls
 mutant urls "Pers > Personal opens another site" "sed -i 's#https://diegonmarcos.github.io/mySocials/#https://example.com/#' data/ui/pers/pers-profiles/personal.json"
-mutant urls "a Proj leaf embeds another site" "sed -i 's#https://diegonmarcos.github.io/galaxy/#https://example.com/#' data/ui/proj/pj-cg/pj-cg-omniverse.json"
-mutant tree "a Proj leaf is dropped (42 Dev)" "rm data/ui/proj/pj-lecole42/pj-lecole42-dev.json; $J \"$BJ;[g['pages'].pop() for p in [x for x in S['proj']['pages'] if x['id']=='pj-lecole42'] for g in [p]];$W_\""
-mutant tree "Lnktree opens on Professional again" "$J \"$BJ;p=S['lnktree']['pages'];p.append(p.pop(0));$W_\""
+mutant urls "a Proj leaf embeds another site" "sed -i 's#https://diegonmarcos.github.io/galaxy/#https://example.com/#' data/ui/lnktree/pj-cg/pj-cg-omniverse.json"
+mutant tree "a Proj leaf is dropped (42 Dev)" "rm data/ui/lnktree/pj-lecole42/pj-lecole42-dev.json; $J \"$BJ;[g['pages'].pop() for p in [x for x in S['lnktree']['pages'] if x['id']=='pj-lecole42'] for g in [p]];$W_\""
+mutant tree "Lnktree opens on Home, not the site" "$J \"$BJ;p=S['lnktree']['pages'];p.append(p.pop(0));$W_\""
 mutant renamed "an old Proj area id has no alias" "$J \"$BJ;U['renamed']['pages'].pop('proj/area-cg');$W_\""
 mutant renamed "the old Proj Lnktree id has no alias" "$J \"$BJ;U['renamed']['pages'].pop('proj/lnktree-site');$W_\""
 mutant urls "Prof > Nexus.z opens Stark.x" "sed -i 's#diegonmarcos.github.io/nexus/#diegonmarcos.github.io/stark/#' data/ui/prof/nexus.json"

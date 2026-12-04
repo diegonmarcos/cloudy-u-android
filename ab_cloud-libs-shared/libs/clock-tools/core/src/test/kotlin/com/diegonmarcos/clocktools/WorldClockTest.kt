@@ -214,6 +214,32 @@ class WorldClockTest {
         assertEquals(13.5 / 24.0, light[0].to, 1e-9)
     }
 
+    // #2034 follow-up: a row's sun comes from the city the map pins, the 06-18 h estimate only when no coordinates exist
+
+    @Test fun `a zone the host has no place for takes the zone table's city and its real sunrise and sunset`() {
+        val table = mapOf("Asia/Tokyo" to LatLon(35.65, 139.74), "Europe/Madrid" to LatLon(40.40, -3.68))
+        assertEquals(LatLon(35.65, 139.74), WorldTable.coords("Asia/Tokyo", { null }, table))
+        val ref = at(madrid, 2026, 1, 15, 10, 0)
+        val rows = WorldTable.rows("Europe/Madrid", listOf("Asia/Tokyo", "Asia/Kolkata"), ref) { z -> WorldTable.coords(z, { null }, table) }
+        val tokyoBar = rows[1].bar
+        assertEquals(WorldTable.Sky.TIMES, tokyoBar.sky)
+        // Tokyo 2026-01-15: sunrise 06:50, sunset 16:49 (almanac 06:50 / 16:51)
+        near(6 * 60 + 50, tokyoBar.rise)
+        near(16 * 60 + 50, tokyoBar.set)
+        assertEquals(WorldTable.Sky.TIMES, rows[0].bar.sky)
+        // a zone neither the host nor the table knows is still the estimate
+        assertEquals(WorldTable.Sky.ESTIMATED, rows[2].bar.sky)
+        assertNull(WorldTable.coords("Asia/Kolkata", { null }, table))
+    }
+
+    @Test fun `the host's place wins over the zone table, as on the map`() {
+        val table = mapOf("Asia/Kolkata" to LatLon(22.53, 88.37))
+        val delhi = LatLon(28.61, 77.21)
+        assertEquals(delhi, WorldTable.coords("Asia/Kolkata", { if (it == "Asia/Kolkata") delhi else null }, table))
+        assertEquals(LatLon(22.53, 88.37), WorldTable.coords("Asia/Kolkata", { null }, table))
+        assertNull(WorldTable.coords("Asia/Kolkata", { null }, emptyMap()))
+    }
+
     @Test fun `merge joins overlapping and touching intervals only`() {
         assertEquals(listOf(1L to 5L, 7L to 9L), WorldTable.merge(listOf(4L to 5L, 1L to 4L, 7L to 9L)))
         assertEquals(listOf(1L to 6L), WorldTable.merge(listOf(1L to 6L, 2L to 3L)))

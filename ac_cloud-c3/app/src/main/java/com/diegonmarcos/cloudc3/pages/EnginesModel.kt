@@ -30,6 +30,8 @@ object EnginesModel {
         val workflow: String? = null,
         /** The workflow file the Run button dispatches; only a file in [DISPATCH] is ever sent. */
         val dispatch: String? = null,
+        /** The card's title: the folder, or the folder plus the family when one engine folder publishes more than one report (#1978 cloud-xray). */
+        val title: String = dir,
     ) {
         val needsRewrite get() = tag == "shell" || tag == "gha"
     }
@@ -58,6 +60,16 @@ object EnginesModel {
         Engine("url", "cloud-url-health-report", "cloud_url_health", "url", true, "public and private URL health, email end to end"),
         Engine("sec-network", "cloud-sec-network-report", "cloud_sec_network", "sec-network", true, "network security: port scan, firewall, TLS, DNS, WireGuard"),
         Engine("sec-data", "cloud-sec-data-report", "cloud_sec_data", "sec-data", true, "data security: repo scan, YARA, SIEM, threat intel, journal"),
+        // #1978 cloud-xray: X-ray C3 full (per VM X1-X8, per service S1-S5) and the fleet layer report, both c3-report/v1, both from one run.
+        // Run asks POST /reports/run for xray-full; the open card runs one VM (xray-vm) or one service (xray-service) with its declared subject.
+        Engine("xray", "cloud-xray", "cloud_xray_full", "xray-full", true,
+            "X-ray C3 full: every VM by mesh probe and one SSH read (X1 identity, X2 cpu/memory, X3 disks, X4 containers, X5 services, X6 mesh, X7 system, X8 diff against the previous report), every declared service port (S1-S5), checks in six layers with root-cause attribution",
+            "Run asks for xray-full; open the card to run one VM (xray-vm) or one service (xray-service); each per-subject report is on the VMs and Services tabs",
+            title = "cloud-xray"),
+        Engine("xray-layers", "cloud-xray", "cloud_health_layers", "xray-full", true,
+            "fleet layer report (engine cloud-health-layers): one light per layer (vms, mesh, resources, system, containers, services) from the same checks",
+            "written by every cloud-xray run (xray-full, and the daily `all` run); Run starts xray-full",
+            title = "cloud-xray · cloud_health_layers"),
         Engine("analytics", "cloud-analytics-daily", null, null, false, "analytics daily (Matomo, Umami)",
             "shell scripts, not a Rust engine: it publishes .md/.html only and /reports/run has no analytics kind (rewrite in Rust is #1978)"),
         // the sources that are not Rust engines (#1983 owner check): security audits, code-index surfaces, vm-pilotd, CrowdSec; each tagged, none dropped
@@ -145,7 +157,17 @@ object EnginesModel {
     fun replacedLines(id: String): List<String> = REPLACED.filter { it.engine == id }.map { "replaces 1_cicd/src/ops/${it.script}: ${it.why}" }
 
     /** What the Run button of [e] sends: an allow-listed report kind, an allow-listed workflow, or nothing. */
-    fun canRun(e: Engine): Boolean = runBody(e.kind) != null || dispatchArgs(e.dispatch) != null
+    fun canRun(e: Engine): Boolean = runBody(e.kind) != null || xrayRun(e.kind, XRAY_FULL_SUBJECT, emptyList()) != null || dispatchArgs(e.dispatch) != null
+
+    /** #1978 The subject the app sends with xray-full (the API accepts none or this one). */
+    const val XRAY_FULL_SUBJECT = "fleet"
+
+    /**
+     * #1978 The (kind, subject) an X-ray run sends to `POST /reports/run`, or null when the app must not send it. The X-ray kinds are not
+     * [RUN_KINDS] (that list mirrors the API's REPORT_KINDS); they are XRAY_KINDS of c3-infra-api reports-data.ts (XrayModel.KINDS) and a VM or
+     * service run carries a subject from [declared].
+     */
+    fun xrayRun(kind: String?, subject: String, declared: Collection<String>): Pair<String, String>? = kind?.let { XrayModel.runRequest(it, subject, declared) }
 
     /** The kinds the app may ask `/reports/run` for; the same enum the API validates (REPORT_KINDS in c3-infra-api reports.ts). */
     val RUN_KINDS = listOf("all", "daily", "daily-mail", "mail", "url", "sec-network", "sec-data")
@@ -158,12 +180,23 @@ object EnginesModel {
 
     /** The engines an X-ray (VM, service, full) is built from: shown under the X-ray tabs. */
     val FEEDS = mapOf(
-        "full" to listOf("daily", "url", "sec-network", "sec-data", "mail"),
-        "vms" to listOf("daily", "sec-network"),
-        "services" to listOf("daily", "url", "mail"),
+        "full" to listOf("xray", "xray-layers", "daily", "url", "sec-network", "sec-data", "mail"),
+        "vms" to listOf("xray", "daily", "sec-network"),
+        "services" to listOf("xray", "daily", "url", "mail"),
     )
 
     const val BODY_GAP = "report body route not served yet (#1977): needs the main-server restart (cloud-data is a private repo, no token in the APK, and c3-infra-api has no GET /reports/data/<family> route yet)"
+    /** #1978 The API serves GET /reports/data/<family> and answered 404 for this family: the route is there, no run has published the report yet. */
+    const val PUBLISHED_MARK = "is not published yet"
+    const val NOT_PUBLISHED = "not published yet: the API serves GET /reports/data for this family, but no run has published it (Run starts one)"
+
+    /** The one-line reason of a failed GET: the first line of [message], plus the API's not-published mark when its 404 body carries it. */
+    fun failureWhy(kind: String, message: String): String =
+        "$kind: ${message.lineSequence().first()}" + if (kind == "NOT_FOUND" && message.contains(PUBLISHED_MARK)) " ($PUBLISHED_MARK)" else ""
+
+    /** True when a failed GET is the API's own "family not published yet" 404 (the route is served), not a missing route. */
+    fun notPublished(why: String): Boolean = why.startsWith("NOT_FOUND") && why.contains(PUBLISHED_MARK)
+
     const val STATUS_GAP = "freshness unknown: GET /reports/status does not list this family yet (#1977)"
 
     // ── what was read ───────────────────────────────────────────────────────
@@ -241,6 +274,7 @@ object EnginesModel {
 
     /** null when [text] is not a JSON object. Counts come from the engine's own summary when it has one, else from the checks. */
     fun parse(e: Engine, text: String): Parsed? {
+        HealthModel.parseReport(text)?.let { return fromReport(it) }
         val o = parseObj(text) ?: return null
         val phases = o.entries.mapNotNull { (k, v) ->
             val a = (v as? JsonArray)?.mapNotNull { it as? JsonObject } ?: return@mapNotNull null
@@ -265,6 +299,42 @@ object EnginesModel {
             o.o("email")?.let { add("email" to prim(it)) }
         }
         return Parsed(generated, dur, p, w, f, phases, extra)
+    }
+
+    /** A check status of c3-report/v1 as a card status: ok pass, warn warn, down fail; pending, blind, not_served and gated are info (no verdict of their own). */
+    fun cardStatus(s: HealthModel.St): String = when (s) {
+        HealthModel.St.OK -> "pass"
+        HealthModel.St.WARN -> "warn"
+        HealthModel.St.DOWN -> "fail"
+        else -> "info"
+    }
+
+    /**
+     * #1978 A c3-report/v1 report (cloud-xray, cloud-health-layers) as a card: one phase per layer in the report's own order, each check with every
+     * field it carries, the counts from its checks, and the envelope (status, engine, run, subject, summary, roots, findings, missing, sections) as extra lines.
+     */
+    fun fromReport(r: HealthModel.Report): Parsed {
+        val phases = r.checks.groupBy { it.layer.ifBlank { "(no layer)" } }.map { (layer, cs) ->
+            Phase(layer, cs.map { c ->
+                Chk(c.name.ifBlank { c.id }, cardStatus(c.status), listOf(
+                    "id" to c.id, "layer" to c.layer, "status" to c.status.id, "details" to c.details, "entity" to c.entity, "kind" to c.kind,
+                    "needs" to c.needs.joinToString(", ", "[", "]"), "evidence" to c.evidence.joinToString(", ", "[", "]"), "explained_by" to (c.explainedBy ?: "null"),
+                    "confidence" to c.confidence, "vantage" to c.vantage, "code" to (c.code?.toString() ?: "null"), "duration_ms" to (c.durationMs?.toString() ?: "null"),
+                ))
+            })
+        }
+        val all = phases.flatMap { it.checks }
+        val dur = runCatching { java.time.Instant.parse(r.finished).toEpochMilli() - java.time.Instant.parse(r.started).toEpochMilli() }.getOrNull()
+        val extra = buildList<Pair<String, String>> {
+            add("report" to "status ${r.status} · engine ${r.engine} ${r.engineVersion} · run ${r.runId} · ${r.runner} · ${r.vantage}" + if (r.subject.isNotBlank()) " · ${r.subject}" else "")
+            if (r.summary.isNotEmpty()) add("summary" to r.summary.entries.joinToString("  ") { "${it.key} ${it.value}" })
+            if (r.roots.isNotEmpty()) add("roots" to r.roots.joinToString(", "))
+            XrayModel.ranked(r).forEach { f -> add("finding ${f.rank}" to "${f.severity} ${f.layer} ${f.title}: ${f.detail}" + (if (f.root) " (root, explains ${f.explains})" else "")) }
+            r.missing.forEach { (id, t) -> add("missing $id" to t) }
+            if (r.sections.isNotEmpty()) add("sections" to r.sections.joinToString("  ") { "${it.id} ${it.status}" })
+            add("redactions" to r.redactions.toString())
+        }
+        return Parsed(r.finished.ifBlank { r.started }, dur, all.count { it.status == "pass" }, all.count { it.status == "warn" }, all.count { it.status == "fail" }, phases, extra)
     }
 
     /** `workflow_runs` of GitHub's `actions/workflows/<file>/runs`, newest first; null when [text] is not that. */
@@ -302,6 +372,7 @@ object EnginesModel {
 
     fun classify(e: Engine, r: FleetLive.Result): Body = when (r) {
         is FleetLive.Result.Failed -> when {
+            notPublished(r.why) -> Body.Why(NOT_PUBLISHED)
             r.why.startsWith("NOT_FOUND") -> Body.Why(BODY_GAP)
             r.why.startsWith("NO_TOKEN") -> Body.Why("device: ${HealthModel.NO_TOKEN_NOTE}")
             else -> Body.Why("unreachable from here: ${r.why}")

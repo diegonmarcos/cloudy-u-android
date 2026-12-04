@@ -26,6 +26,9 @@
     </base-config>
 
     <domain-config cleartextTrafficPermitted="true">
+        <!-- BEGIN fleet-mesh-cleartext (generated from ac_cloud-account/build.json::fleet_endpoints by 1_cicd/src/scripts/cloud-android-fleet-nsc.py; do not edit) -->
+        <domain includeSubdomains="false">c3-services-mcp.mesh.diegonmarcos.com</domain>
+        <!-- END fleet-mesh-cleartext -->
         <domain includeSubdomains="true">localhost</domain>
         <domain includeSubdomains="true">127.0.0.1</domain>
 
@@ -46,8 +49,8 @@
         <domain includeSubdomains="true">app</domain>
 
         <!-- #2047 Obsv > Analytics reads the Matomo and Umami reports through the fleet MCP that holds their tokens: its mesh name
-             (data/routes.json cloud-services-mcp private_url, http over WireGuard) is tried first, then its public https route. -->
-        <domain includeSubdomains="false">c3-services-mcp.mesh.diegonmarcos.com</domain>
+             (data/routes.json cloud-services-mcp private_url, http over WireGuard) is tried first, then its public https route.
+             The host is the c3-services-mcp service of ac_cloud-account/build.json::fleet_endpoints, in the generated block above. -->
 
         <!-- Home / office LAN typical first-octet pairs. Add more as
              needed; CIDR is not supported by this schema. -->
