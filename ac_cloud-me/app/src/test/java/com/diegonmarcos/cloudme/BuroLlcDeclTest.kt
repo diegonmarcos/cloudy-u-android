@@ -24,6 +24,20 @@ class BuroLlcDeclTest {
     }
     private fun page(s: String, p: String) = JSONArray(BuroLlcTestData.text("data/ui/$s/$p.json"))
 
+    /** #2050 every LEAF page of section [s] at any depth, with its file under data/ui (a container holds no file: ID & DD > DD is one). */
+    private fun leaves(s: String): List<Pair<String, String>> {
+        fun walk(a: JSONArray, dir: String): List<Pair<String, String>> = (0 until a.length()).map { a.getJSONObject(it) }.flatMap { o ->
+            val id = o.getString("id")
+            o.optJSONArray("pages")?.let { walk(it, "$dir/$id") } ?: listOf(id to "$dir/$id")
+        }
+        return walk(sections.getValue(s).getJSONArray("pages"), s)
+    }
+    private fun file(rel: String) = JSONArray(BuroLlcTestData.text("data/ui/$rel.json"))
+
+    /** #2050 the sections whose ledgers write a store: Buro and LLC, and ID (the Personal DD ledger moved there with ID & DD). */
+    private val ledgerSections: Map<String, String> get() =
+        mapOf("buro" to LedgerStore.BURO, "llc" to LedgerStore.LLC) + (if ("id" in sections) mapOf("id" to LedgerStore.BURO) else emptyMap())
+
     @Test fun `the bar is Pers Prof Proj Inventory Buro LLC and House, Work, RoadMap, Duties and the Lnktree section are gone`() {
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val bar = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
@@ -96,7 +110,7 @@ class BuroLlcDeclTest {
             val all = groups(s).values.flatten()
             assertEquals("$s: a page is in two groups", all.size, all.toSet().size)
             assertEquals("$s: every page is in a group", flat.toSet(), all.toSet())
-            for (p in flat) assertTrue("$s/$p has no file", page(s, p).length() > 0)
+            for ((p, rel) in leaves(s)) assertTrue("$s/$p has no file", file(rel).length() > 0)
         }
     }
 
@@ -110,8 +124,8 @@ class BuroLlcDeclTest {
     @Test fun `every ledger block names its section's store, typed fields, a known report and no seeded rows`() {
         val known = setOf(LedgerReports.BUDGET_VS_ACTUAL, LedgerReports.ACCOUNTS_VS_CASHFLOW, LedgerReports.PORTFOLIO, LedgerReports.INCOME)
         var ledgers = 0
-        for ((s, store) in mapOf("buro" to LedgerStore.BURO, "llc" to LedgerStore.LLC)) for (p in ids(sections.getValue(s).getJSONArray("pages"))) {
-            val stack = page(s, p)
+        for ((s, store) in ledgerSections) for ((p, rel) in leaves(s)) {
+            val stack = file(rel)
             for (b in (0 until stack.length()).map { stack.getJSONObject(it) }.filter { it.optString("kind") == "ledger" }) {
                 assertEquals("$s/$p store", store, b.getString("store"))
                 for (r in (b.optJSONArray("reports") ?: JSONArray()).let { a -> (0 until a.length()).map { a.getString(it) } }) assertTrue("$s/$p report $r", r in known)
@@ -127,12 +141,12 @@ class BuroLlcDeclTest {
                 }
             }
         }
-        assertEquals("the declared ledgers: 11 in Buro, 4 in LLC", 15, ledgers)
+        assertEquals("the declared ledgers: 11 in Buro (#2050: 10, and Personal DD's in ID), 4 in LLC", 15, ledgers)
     }
 
     @Test fun `the reports read collections the pages really declare`() {
-        fun collections(s: String) = ids(sections.getValue(s).getJSONArray("pages")).flatMap { p ->
-            page(s, p).let { st -> (0 until st.length()).map { st.getJSONObject(it) } }.filter { it.optString("kind") == "ledger" }
+        fun collections(s: String) = leaves(s).flatMap { (_, rel) ->
+            file(rel).let { st -> (0 until st.length()).map { st.getJSONObject(it) } }.filter { it.optString("kind") == "ledger" }
                 .flatMap { b -> b.getJSONArray("ledgers").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("collection") } } }
         }.toSet()
         assertTrue(collections("buro").containsAll(listOf("budget", "cashflow", "accounts")))
