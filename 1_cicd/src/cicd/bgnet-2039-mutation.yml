@@ -1,0 +1,134 @@
+# #2039 libs:core BackgroundNet (the #2029 C fleet gate for background bytes) and Configs > Cache & Data > Data use, mutation runs.
+# Leg `baseline` must be GREEN: the libs:core and libs:ui-nav-bars suites (BackgroundNetTest, BackgroundNetPolicyTest over Cloud Store's
+# declaration, FleetDataUseTest, FleetCacheDataTest) pass and libs:updater, libs:appstore, libs:fleet-data-provider and Cloud Store
+# compile. Every other leg applies ONE deliberate break to the rule and must go red on a TEST FAILURE of those suites (a compile error
+# does not count). Before the lib change lands on main (one fleet-wide fan-out), the change is carried as .github/preflight/bgnet-2039.patch
+# and applied first; once it is on main the patch file is gone and the legs run on the tree as it is. Manual only.
+name: bgnet-2039-mutation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  WORK_DIR: ac_cloud-store
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [baseline, never-metered, user-only-unattended, budget-ignored, no-recheck, undeclared-allowed, ledger-keeps-all, store-result-ok, constraint-user-only, month-is-everything, clear-follows-links, clear-databases, export-no-data-use, upload-ungated, engine-net-merged]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the change carried as a patch (before it lands)
+        run: |
+          if [ -f .github/preflight/bgnet-2039.patch ]; then
+            git -c user.name=ci -c user.email=ci@localhost apply --3way .github/preflight/bgnet-2039.patch
+            git diff --stat HEAD | tail -3
+          else
+            echo "no patch: the change is on main"
+          fi
+      - name: Apply mutation ${{ matrix.name }}
+        if: matrix.name != 'baseline'
+        env:
+          M: ${{ matrix.name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          C = "ab_cloud-libs-shared/libs/core/src/main/java/com/diegonmarcos/superapp/core/"
+          U = "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/"
+          m = {
+              "never-metered": (C + "BackgroundNet.kt", 'Metered.NEVER -> Admit(false, "metered network: unmetered Wi-Fi only", net)', 'Metered.NEVER -> Admit(true, "x", net)'),
+              "user-only-unattended": (C + "BackgroundNet.kt", 'else Admit(false, "metered network: only when started by the user", net)', 'else Admit(true, "x", net)'),
+              "budget-ignored": (C + "BackgroundNet.kt", "meteredToday + next > job.meteredMbPerDay * MB ->", "false ->"),
+              "no-recheck": (C + "BackgroundNet.kt", "if (now - netAt >= 1000L || now < netAt)", "if (false)"),
+              "undeclared-allowed": (C + "BackgroundNet.kt", 'if (job == null) return Admit(false, "undeclared job $jobId", net)', 'if (job == null) return Admit(true, "x", net)'),
+              "ledger-keeps-all": (C + "BackgroundNetLedger.kt", ".filter { it.day >= oldest }", ".filter { true }"),
+              "store-result-ok": (C + "BackgroundNet.kt", "!admit.allowed || error is BackgroundNetRefused || (refusedTotal > 0 && total == 0L) ->", "false ->"),
+              "constraint-user-only": (C + "BackgroundNet.kt", "Metered.USER_ONLY -> !userInitiated", "Metered.USER_ONLY -> false"),
+              "month-is-everything": (U + "FleetDataUse.kt", "mine.filter { it.day.startsWith(month) }", "mine"),
+              "clear-follows-links": (U + "FleetDataUse.kt", "if (!isLink(f) && f.isDirectory)", "if (f.isDirectory)"),
+              "clear-databases": (U + "FleetDataUse.kt", 'first == "databases" || first == "shared_prefs" -> NOT_OFFERED_OPEN', 'first == "shared_prefs" -> NOT_OFFERED_OPEN'),
+              "export-no-data-use": (U + "FleetCacheData.kt", "        dataUse(use)\n", ""),
+              "upload-ungated": (C + "BackgroundNet.kt", "override fun write(b: ByteArray, off: Int, len: Int) { gate(len.toLong()); ", "override fun write(b: ByteArray, off: Int, len: Int) { "),
+              "engine-net-merged": (C + "BackgroundNet.kt", "if (n != pendNet && (pendDown > 0 || pendUp > 0)) flushLocked()", "if (false) flushLocked()"),
+          }[os.environ["M"]]
+          s = open(m[0]).read()
+          assert s.count(m[1]) == 1, "mutation target missing or not unique"
+          open(m[0], "w").write(s.replace(m[1], m[2], 1))
+          PY
+          git diff --stat -- ab_cloud-libs-shared | tail -2
+      - name: Point the Store's unit task at the BackgroundNet suites and the compile of every caller
+        run: |
+          cat >> ac_cloud-store/build.gradle <<'G'
+          tasks.register('bgnet2039') {
+              dependsOn ':libs:core:testDebugUnitTest', ':libs:ui-nav-bars:testDebugUnitTest', ':libs:updater:compileDebugKotlin',
+                  ':libs:appstore:compileDebugKotlin', ':libs:fleet-data-provider:compileDebugKotlin', ':app:compileDebugKotlin'
+          }
+          G
+          jq '.tests.unit.task = "bgnet2039"' ac_cloud-store/build.json > /tmp/b.json && mv /tmp/b.json ac_cloud-store/build.json
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+          cache-read-only: true
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      - name: Cache Robolectric android-all (fetched from Maven Central at test time)
+        uses: ./.github/actions/robolectric-cache
+      - name: JVM suites
+        id: unit
+        continue-on-error: true
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
+      - name: Verdict
+        env:
+          OUTCOME: ${{ steps.unit.outcome }}
+          M: ${{ matrix.name }}
+        run: |
+          failed="$(grep -rlE "<failure" --include="TEST-*BackgroundNet*.xml" --include="TEST-*FleetDataUse*.xml" --include="TEST-*FleetCacheData*.xml" . 2>/dev/null | grep -v '/\.vault/' || true)"
+          echo "unit step: $OUTCOME"
+          echo "$failed" | sed 's/^/failed suite: /'
+          [ -n "$failed" ] && echo "$failed" | xargs grep -h -o 'testcase name="[^"]*"[^>]*>\s*<failure' | sed 's/ classname.*//' | sort -u | head -20 || true
+          if [ "$M" = baseline ]; then
+            [ "$OUTCOME" = success ] || { echo "::error::baseline red: the change does not compile or a suite fails"; exit 1; }
+            echo "baseline green"; exit 0
+          fi
+          [ "$OUTCOME" = "failure" ] || { echo "::error::MUTANT SURVIVED: the suites stayed green with $M applied"; exit 1; }
+          [ -n "$failed" ] || { echo "::error::the run failed, but not on a BackgroundNet / Data use test (a compile or setup error proves nothing)"; exit 1; }
+          echo "mutation $M caught"

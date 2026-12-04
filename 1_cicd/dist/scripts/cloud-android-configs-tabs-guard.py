@@ -1,7 +1,7 @@
 # ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-configs-tabs-guard.py ───
 #!/usr/bin/env python3
 """
-cloud-android-configs-tabs-guard — every app's Configs strip is {own tabs} | General, Agents, Perms, Logcat, X-Ray App, About (#1439, #1852).
+cloud-android-configs-tabs-guard — every app's Configs strip is {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About (#1439, #1852, #2031).
 
 DECLARATION  1_cicd/src/data/configs-pages.json::tabs (the shared pages, the tail order, the lib needles, the pending ledger)
 
@@ -22,7 +22,7 @@ DECLARATION  1_cicd/src/data/configs-pages.json::tabs (the shared pages, the tai
       pages (a `tabs.draw` needle in its non-test sources), so the order cannot be declared in build.json yet drawn by nothing
   T6  (#1470) an app may keep an order its owner chose, but only by name in tabs.app_order with its exact `order` and a reason;
       its declarations must equal that order, so the exception is per app and never loosens another app
-  T7  (#1630, #1852) the fleet-default tail: the strip is {own tabs} | General, Agents, Perms, Logcat, X-Ray App, About. The lib holds that
+  T7  (#1630, #1852) the fleet-default tail: the strip is {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About. The lib holds that
       order (FleetConfigsExtensions.TAIL_IDS + stripOrder), and every app that reaches the shared screen links the three
       opt-in libs (libs:fleetconfigs-agents / -logcat / -xray in build.json::modules) or is named in tabs.tail.pending with a
       reason; a pending entry for an app that links all three is stale (delete it in the commit that wires the app)
@@ -75,7 +75,7 @@ def own_tabs(d):
 
 
 def order_problems(ids, shared, tail_ids):
-    """#1852 why a declared strip is not {own tabs} | General, Agents, Perms, Logcat, X-Ray App, About ([] when it is)."""
+    """#1852 why a declared strip is not {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About ([] when it is)."""
     ids = [str(i) for i in ids]
     why = []
     at = [i for i, x in enumerate(ids) if x in tail_ids]

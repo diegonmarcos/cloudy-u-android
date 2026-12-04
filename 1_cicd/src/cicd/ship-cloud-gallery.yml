@@ -68,7 +68,10 @@ on:
       # app compiles is watched above: any change in it ships every consumer.
       # fleet-refresh.yml (schedule only) ships the app for a moved cross-app dir.
       #   input: "1_cicd/src/cicd/ship-cloud-gallery.yml"
+      #   input: "1_cicd/src/data/version-floor.json"
+      #   input: "1_cicd/src/gradle/fleet-version.gradle"
       # ── end MANAGED-PATHS-HEADER ──
+      # #2049 the fleet version rule this fork applies: hashed inputs above (the generator keeps shared inputs unwatched; fleet-refresh.yml ships the app when they move)
       - "1_cicd/src/scripts/cloud-gallery-fork-engine.sh"
       - "ab_cloud-libs-shared/libs/analytics/**"
       - "ab_cloud-libs-shared/libs/bottomnav/**"
