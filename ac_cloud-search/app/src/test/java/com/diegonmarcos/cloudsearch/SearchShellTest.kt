@@ -270,6 +270,9 @@ class SearchShellTest {
         compose.onNodeWithTag(com.diegonmarcos.superapp.ai.AiTags.AGENT).performClick()
         compose.waitForIdle()
         val tag = com.diegonmarcos.superapp.ai.AiTags.agent("deepseek")
+        // the agent menu is a popup: on a slow runner it is composed after the first idle (Ship Cloud Search 47298261073 x86_64
+        // missed it while arm64 passed on the same commit), so wait for its item instead of asserting on the first frame
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(tag).assertTextContains("DeepSeek Harness", substring = true)
         compose.onNodeWithTag(tag).assertTextContains("tools (MCP) · reasoning · text only", substring = true)
         listOf("claude", "hermes", "goose").forEach { compose.onNodeWithTag(com.diegonmarcos.superapp.ai.AiTags.agent(it)).assertExists() }
