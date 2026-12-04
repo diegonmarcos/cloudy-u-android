@@ -42,10 +42,10 @@ ok = labels == want
 print("%s tabs %s: %s (want %s)" % ("PASS" if ok else "FAIL", sys.argv[1].rsplit("/", 1)[-1], labels, want)); sys.exit(0 if ok else 1)
 PY
 }
-open_page "page:proj/pj-cg-omniverse"; sleep 20   # warm-up: the first WebView of a cold start paints late
+open_page "page:lnktree/pj-cg-omniverse"; sleep 20   # warm-up: the first WebView of a cold start paints late
 for p in "cg-omniverse:pj-cg-omniverse:site" "unix-cloudme:pj-unix-cloudme:" "wiki-modernsc:pj-wiki-modernsc:"; do
     id="${p%%:*}"; rest="${p#*:}"; page="${rest%%:*}"; site="${rest#*:}"
-    open_page "page:proj/$page"; shot "proj-1961-$id-readme-html" 20
+    open_page "page:lnktree/$page"; shot "proj-1961-$id-readme-html" 20
     if [ -n "$site" ]; then tabs "proj-1961-$id-readme-html" "README.html" "GH Repo Page" "README.canvas" "README.md" "Site" || rc=1
     else tabs "proj-1961-$id-readme-html" "README.html" "GH Repo Page" "README.canvas" "README.md" || rc=1; fi
     for k in 1 2 3 4 5 6; do $T adb shell input swipe 540 1500 540 600 400; shot "proj-1961-$id-readme-html-s$k" 3; done

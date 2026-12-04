@@ -15,7 +15,7 @@ import json, sys, copy, re
 root = sys.argv[1]
 bj0 = json.load(open(root + '/aa_cloud-superapp/build.json'))
 me0 = json.load(open(root + '/ac_cloud-me/build.json'))
-WANT = {'myhealth': 'pers', 'myexperiences': 'prof', 'myroadmap': 'proj', 'myduties': 'tasks', 'myburo': 'buro', 'myllc': 'llc'}
+WANT = {'myhealth': 'pers', 'myexperiences': 'prof', 'myroadmap': 'lnktree', 'myduties': 'tasks', 'myburo': 'buro', 'myllc': 'llc'}
 
 def ids(node):
     out = set()
@@ -44,7 +44,7 @@ def check(n, bj, me):
                     via = alias.get('%s/%s' % (sec, page))
                     f.append('%s: %s/%s is not declared by Cloud Me%s' % (tid, sec, page, ' (STALE: it only resolves through the alias to %s)' % via if via else ''))
             elif WANT.get(tid) != sec: f.append('%s lands in section %s, want %s' % (tid, sec, WANT.get(tid)))
-        if n == 'R2' and tiles['myroadmap']['target'] != 'extapp:cloud-me#page:proj/pj-home': f.append('Me-Prj is not on Proj Home: %s' % tiles['myroadmap']['target'])
+        if n == 'R2' and tiles['myroadmap']['target'] != 'extapp:cloud-me#page:lnktree/pj-home': f.append('Me-Prj is not on Proj Home: %s' % tiles['myroadmap']['target'])
     elif n == 'R3':
         if tiles['me']['icon'] != 'ic_tree' or tiles['myroadmap']['icon'] != 'ic_vcard': f.append('icons me=%s myroadmap=%s' % (tiles['me']['icon'], tiles['myroadmap']['icon']))
         if list(tiles) != ['me', 'myhealth', 'myexperiences', 'myroadmap', 'myduties', 'myburo', 'myllc']: f.append('tile ids %s' % list(tiles))
