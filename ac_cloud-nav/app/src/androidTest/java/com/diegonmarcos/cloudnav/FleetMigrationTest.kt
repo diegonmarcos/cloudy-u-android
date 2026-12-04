@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.diegonmarcos.superapp.core.FleetConfig
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -96,7 +97,19 @@ class FleetMigrationTest {
 
     private companion object { const val ENGINE = "com.diegonmarcos.cloudlib.fleetconfig" }
 
+    /**
+     * The app's own last-known-good copy of the served manifest (libs:fleet-data-client FileLkg, key of dataset
+     * fleet/fleet-config read shared), seeded from the copy test-cloud-nav.yml pushed: on a phone Cloud Account serves it and
+     * the client keeps this copy, so the provider answers from the app's own manifest ("self"). Without it, nothing on the CI
+     * emulator serves the dataset and the provider honestly says "caller".
+     */
+    private fun seedOwnManifest() {
+        val text = pushedManifest() ?: return
+        File(File(ctx.filesDir, "fleetdata-lkg").apply { mkdirs() }, "shared__fleet__fleet-config.json").writeText(text)
+    }
+
     @Before fun snapshot() {
+        seedOwnManifest()
         // #825 the policy is Cloud-Lib-Fleetconfig's: on an emulator that was not given the
         // engine APK, the provider says so, and there is nothing of this app's to test.
         val probe = ctx.contentResolver.call(Uri.parse("content://" + FleetConfig.authority(ctx.packageName)), FleetConfig.METHOD_EXPORT, null,
