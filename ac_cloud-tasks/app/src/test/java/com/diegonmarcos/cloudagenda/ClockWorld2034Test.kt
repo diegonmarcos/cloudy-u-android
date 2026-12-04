@@ -75,8 +75,17 @@ class ClockWorld2034Test {
     /** The map, scrolled into view once its zone table is there; returns its size in pixels. */
     private fun showMap(): Pair<Float, Float> {
         compose.setContent { WorldClockScreen() }
+        // both loads of the bundled zone table are done before any touch: the map's (its city count) and the rows' (#2034 follow-up:
+        // no row is estimated any more). No waitForIdle inside the condition: a nested measure during a pending layout throws
+        // "performMeasureAndLayout called during measure layout" (arm64 run 47276922221).
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Daylight estimated", substring = true).fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodesWithText("Sunrise", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
         compose.onNodeWithTag(ClockTags.WORLD).performScrollToNode(hasTestTag(EarthTags.MAP))
-        compose.waitUntil(10_000) { compose.waitForIdle(); !description(EarthTags.MAP).contains(": 0 cities") }
+        compose.waitUntil(10_000) { !description(EarthTags.MAP).contains(": 0 cities") }
+        compose.waitForIdle()
         val size = compose.onNodeWithTag(EarthTags.MAP).fetchSemanticsNode().size
         return size.width.toFloat() to size.height.toFloat()
     }
