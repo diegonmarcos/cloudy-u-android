@@ -6,9 +6,15 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.VolumeProvider
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Handler
@@ -38,6 +44,19 @@ class ClockService : Service() {
     /** #2036 the ring whose card is up, and whether this service has a foreground notification at all. */
     private var shownRing: String? = null
     private var foregrounded = false
+    /**
+     * #2036 (reopened) Volume Down stops the ring, screen on, off or locked: while something rings this service holds an
+     * active media session whose volume is remote ([volumeProvider]), so the system hands it the volume keys wherever they
+     * are pressed (MediaSessionService's default volume session) and a step down stops the ring. Beside it, [volumeWatch]
+     * catches a key that lowered a stream instead (a phone that routes the keys to a stream while something plays): the
+     * step is undone and the ring stops. RingActivity also takes the key itself while it is in front.
+     */
+    private var session: MediaSession? = null
+    var volumeProvider: VolumeProvider? = null
+        private set
+    private var volumes: MutableMap<Int, Int> = mutableMapOf()
+    private var volumeWatch: BroadcastReceiver? = null
+    private val main = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -55,6 +74,7 @@ class ClockService : Service() {
     override fun onDestroy() {
         live = null
         quiet()
+        volumeOff()
         super.onDestroy()
     }
 
@@ -68,9 +88,12 @@ class ClockService : Service() {
         // taken down first, so every new ring is posted as a new card.
         val ringNow = d.ringing.lastOrNull()?.key
         if (foregrounded && ringNow != null && ringNow != shownRing) ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        ServiceCompat.startForeground(this, ClockNotifications.ONGOING_ID, ClockNotifications.ongoing(this, d, now), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        val card = ClockNotifications.ongoing(this, d, now)
+        ServiceCompat.startForeground(this, ClockNotifications.ONGOING_ID, card, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         foregrounded = true
+        val newRing = ringNow != null && ringNow != shownRing
         shownRing = ringNow
+        if (newRing) d.ringing.lastOrNull()?.let { reportRing(it, card.fullScreenIntent != null) }
         ClockNotifications.timers(this, d, now)
         if (d.ringing.isEmpty()) quiet() else ring(d)
         if (!needed(d)) {
@@ -79,11 +102,80 @@ class ClockService : Service() {
         }
     }
 
+    /**
+     * #2036 (reopened) a ring's card was just handed to the system: its report is written (the grants as they are now, the
+     * app and build), the ring screen is started directly when the card cannot open it (notifications off, the channel
+     * blocked or low, the full-screen access refused: Android may refuse a start from the background, the report says), and
+     * a few seconds later the card is looked for among the active notifications.
+     */
+    private fun reportRing(ring: Ring, fullScreenAttached: Boolean) {
+        val r = runCatching { ClockRingReports.begin(this, ring, fullScreenAttached) }.getOrNull() ?: return
+        if (ring.key.startsWith("alarm:") && RingReport.startDirectly(r, inFront = false)) {
+            runCatching {
+                startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
+                ClockRingReports.tried(this, ring.key)
+            }
+        }
+        main.postDelayed({ runCatching { ClockRingReports.check(this, ring.key) } }, ClockRingReports.CHECK_AFTER_MS)
+    }
+
+    /** #2036 (reopened) the volume keys stop the ring while it sounds (see [session]). */
+    private fun volumeOn() {
+        if (session == null) runCatching {
+            val vp = object : VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 1, 1) {
+                override fun onAdjustVolume(direction: Int) { volumeKey(direction) }
+            }
+            session = MediaSession(this, "clocktools-ring").apply {
+                setPlaybackToRemote(vp)
+                setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).setActions(PlaybackState.ACTION_STOP).build())
+                isActive = true
+            }
+            volumeProvider = vp
+        }
+        if (volumeWatch == null) runCatching {
+            volumes = snapshot()
+            val r = object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) { volumeChanged() }
+            }
+            ContextCompat.registerReceiver(this, r, IntentFilter(VOLUME_CHANGED), ContextCompat.RECEIVER_EXPORTED)
+            volumeWatch = r
+        }
+    }
+
+    private fun volumeOff() {
+        session?.let { s -> runCatching { s.isActive = false; s.release() } }
+        session = null
+        volumeProvider = null
+        volumeWatch?.let { r -> runCatching { unregisterReceiver(r) } }
+        volumeWatch = null
+    }
+
+    /** A volume key reached the ring's session: down stops the ring, up does nothing. */
+    fun volumeKey(direction: Int) {
+        if (direction < 0) main.post { ClockEngine.volumeDown(this) }
+    }
+
+    private fun snapshot(): MutableMap<Int, Int> {
+        val am = getSystemService(AudioManager::class.java) ?: return mutableMapOf()
+        return STREAMS.associateWith { s -> runCatching { am.getStreamVolume(s) }.getOrDefault(0) }.toMutableMap()
+    }
+
+    /** A stream's volume moved while ringing: a step down is a Volume Down (the step is undone and the ring stops). */
+    fun volumeChanged() {
+        val am = getSystemService(AudioManager::class.java) ?: return
+        val now = snapshot()
+        val down = STREAMS.firstOrNull { s -> RingReport.isVolumeDown(volumes[s] ?: return@firstOrNull false, now[s] ?: return@firstOrNull false) }
+        if (down == null) { volumes = now; return }
+        runCatching { am.setStreamVolume(down, volumes.getValue(down), 0) }
+        volumeKey(-1)
+    }
+
     private fun ring(d: ClockData) {
         val top = d.ringing.last()
         if (playing == top.key) return
         quiet()
         playing = top.key
+        volumeOn()
         val alarm = d.alarms.firstOrNull { ClockLogic.alarmKey(it.id) == top.key }
         // Bounded: a ring the user never answers is silenced by the SILENCE wakeup at ringMs.
         wake = getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "clocktools:ring")
@@ -112,6 +204,7 @@ class ClockService : Service() {
     /** Stops the ring, and only the ring: an interval's short buzz is not this service's to cancel. */
     private fun quiet() {
         if (playing == null) return
+        volumeOff()
         player?.let { p -> runCatching { p.stop() }; p.release() }
         player = null
         vibrator(this)?.cancel()
@@ -122,6 +215,16 @@ class ClockService : Service() {
 
     companion object {
         @Volatile private var live: ClockService? = null
+
+        /** The system's volume-changed broadcast (AudioManager.VOLUME_CHANGED_ACTION, not in the public API). */
+        const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+
+        /** The streams a volume key may move while an alarm rings. */
+        val STREAMS = listOf(AudioManager.STREAM_ALARM, AudioManager.STREAM_MUSIC, AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION,
+            AudioManager.STREAM_SYSTEM)
+
+        /** The live service, for the Robolectric suites. */
+        fun current(): ClockService? = live
 
         /** Whether anything needs the service: something rings, runs, or waits paused. */
         fun needed(d: ClockData): Boolean = d.ringing.isNotEmpty() ||

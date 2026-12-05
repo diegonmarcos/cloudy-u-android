@@ -160,4 +160,31 @@
     <string name="clock_earth_globe_title">Globe</string>
     <string name="clock_earth_globe_hint">Drag or fling to turn it; city lights show on the night side.</string>
     <string name="clock_earth_auto_rotate">Auto-rotate</string>
+    <!-- #2036 (reopened) the ring report on the Alarms page and Volume Down -->
+    <string name="clock_ring_report_title">Last ring report</string>
+    <string name="clock_ring_report_none">No alarm has rung yet: the next ring writes its report here.</string>
+    <string name="clock_ring_report_when">%1$s rang at %2$s</string>
+    <string name="clock_ring_report_app">App: %1$s %2$s (%3$d) · Android API %4$d · %5$s</string>
+    <string name="clock_ring_report_notifications">Notifications for the app: %1$s</string>
+    <string name="clock_ring_report_channel">Alarm channel importance: %1$d (4 pops up, 0 blocked)</string>
+    <string name="clock_ring_report_full_screen">Full-screen access (canUseFullScreenIntent): %1$s · on the card: %2$s</string>
+    <string name="clock_ring_report_posted">Card in the notification centre: %1$s</string>
+    <string name="clock_ring_report_activity">Ring screen opened: %1$s (started directly: %2$s)</string>
+    <string name="clock_ring_report_screen">Screen on: %1$s · locked: %2$s · exact alarms: %3$s · battery unrestricted: %4$s</string>
+    <string name="clock_ring_report_ended">Ended by: %1$s</string>
+    <string name="clock_ring_report_seen">Seen on the phone: %1$s</string>
+    <string name="clock_ring_report_step">Failed step: %1$s</string>
+    <string name="clock_report_yes">yes</string>
+    <string name="clock_report_no">no</string>
+    <string name="clock_report_ringing">not answered yet</string>
+    <string name="clock_report_volume_down">Volume Down</string>
+    <string name="clock_step_ok">none, every step passed</string>
+    <string name="clock_step_pending">being checked</string>
+    <string name="clock_step_notifications_off">notifications are off for this app (sound only)</string>
+    <string name="clock_step_channel_off">the alarm channel is blocked</string>
+    <string name="clock_step_channel_low">the alarm channel is lowered (no pop-up)</string>
+    <string name="clock_step_not_posted">the card did not reach the notification centre</string>
+    <string name="clock_step_full_screen_denied">full-screen access refused (pop-up card only)</string>
+    <string name="clock_step_ring_screen">the ring screen did not open</string>
+    <string name="clock_volume_down_stops">Volume Down stops a ringing alarm, with the screen on, off or locked.</string>
 </resources>

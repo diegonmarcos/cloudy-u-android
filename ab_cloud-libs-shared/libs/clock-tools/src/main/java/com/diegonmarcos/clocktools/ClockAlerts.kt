@@ -96,6 +96,10 @@ object ClockAlerts {
         if (!key.startsWith("alarm:") || !inFront()) return
         val alarm = d.alarms.firstOrNull { ClockLogic.alarmKey(it.id) == key }
         if (alarm?.fullScreen == false) return
-        runCatching { ctx.startActivity(Intent(ctx, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)) }
+        runCatching {
+            ctx.startActivity(Intent(ctx, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
+            // #2036 (reopened) the ring report: started directly (the service writes the report itself; this marks it once it is there)
+            ClockRingReports.tried(ctx, key)
+        }
     }
 }

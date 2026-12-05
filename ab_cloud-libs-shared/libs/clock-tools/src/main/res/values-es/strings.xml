@@ -36,4 +36,31 @@
     <string name="clock_earth_globe_title">Globo</string>
     <string name="clock_earth_globe_hint">Arrastra o desliza para girarlo; las luces de las ciudades se ven en el lado de noche.</string>
     <string name="clock_earth_auto_rotate">Girar solo</string>
+    <!-- #2036 (reabierto) el informe de la alarma en la página Alarmas y Bajar volumen -->
+    <string name="clock_ring_report_title">Informe de la última alarma</string>
+    <string name="clock_ring_report_none">Aún no ha sonado ninguna alarma: la próxima escribirá aquí su informe.</string>
+    <string name="clock_ring_report_when">%1$s sonó a las %2$s</string>
+    <string name="clock_ring_report_app">App: %1$s %2$s (%3$d) · Android API %4$d · %5$s</string>
+    <string name="clock_ring_report_notifications">Notificaciones de la app: %1$s</string>
+    <string name="clock_ring_report_channel">Importancia del canal de alarmas: %1$d (4 emergente, 0 bloqueado)</string>
+    <string name="clock_ring_report_full_screen">Acceso a pantalla completa (canUseFullScreenIntent): %1$s · en la tarjeta: %2$s</string>
+    <string name="clock_ring_report_posted">Tarjeta en el centro de notificaciones: %1$s</string>
+    <string name="clock_ring_report_activity">Pantalla de alarma abierta: %1$s (abierta directamente: %2$s)</string>
+    <string name="clock_ring_report_screen">Pantalla encendida: %1$s · bloqueada: %2$s · alarmas exactas: %3$s · batería sin restricción: %4$s</string>
+    <string name="clock_ring_report_ended">Terminada con: %1$s</string>
+    <string name="clock_ring_report_seen">Visto en el teléfono: %1$s</string>
+    <string name="clock_ring_report_step">Paso fallido: %1$s</string>
+    <string name="clock_report_yes">sí</string>
+    <string name="clock_report_no">no</string>
+    <string name="clock_report_ringing">sin responder todavía</string>
+    <string name="clock_report_volume_down">Bajar volumen</string>
+    <string name="clock_step_ok">ninguno, todos los pasos correctos</string>
+    <string name="clock_step_pending">comprobando</string>
+    <string name="clock_step_notifications_off">las notificaciones de esta app están desactivadas (solo sonido)</string>
+    <string name="clock_step_channel_off">el canal de alarmas está bloqueado</string>
+    <string name="clock_step_channel_low">el canal de alarmas está bajado (sin emergente)</string>
+    <string name="clock_step_not_posted">la tarjeta no llegó al centro de notificaciones</string>
+    <string name="clock_step_full_screen_denied">acceso a pantalla completa denegado (solo tarjeta emergente)</string>
+    <string name="clock_step_ring_screen">la pantalla de alarma no se abrió</string>
+    <string name="clock_volume_down_stops">Bajar volumen detiene una alarma que suena, con la pantalla encendida, apagada o bloqueada.</string>
 </resources>

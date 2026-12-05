@@ -188,12 +188,36 @@ object ClockEngine {
     /** #1667 the default city, an existing zone: the stored one, else the device's. */
     fun home(d: ClockData): String = d.home?.takeIf { WorldTable.zoneOrNull(it) != null } ?: zone().id
 
-    fun dismiss(ctx: Context, key: String) = update(ctx) { ClockLogic.dismiss(it, key) }
-    fun dismissAll(ctx: Context) = update(ctx) { d -> d.ringing.fold(d) { acc, r -> ClockLogic.dismiss(acc, r.key) } }
-    fun snooze(ctx: Context, key: String) = update(ctx) { ClockLogic.snooze(it, key, now()) }
+    fun dismiss(ctx: Context, key: String): ClockData {
+        // #2036 (reopened) the ring report says how the ring ended (a Volume Down already said so)
+        runCatching { ClockRingReports.stopped(ctx, key, RingReport.BY_STOP) }
+        return update(ctx) { ClockLogic.dismiss(it, key) }
+    }
+    fun dismissAll(ctx: Context): ClockData {
+        runCatching { load(ctx).ringing.forEach { ClockRingReports.stopped(ctx, it.key, RingReport.BY_STOP) } }
+        return update(ctx) { d -> d.ringing.fold(d) { acc, r -> ClockLogic.dismiss(acc, r.key) } }
+    }
+    fun snooze(ctx: Context, key: String): ClockData {
+        runCatching { ClockRingReports.stopped(ctx, key, RingReport.BY_SNOOZE) }
+        return update(ctx) { ClockLogic.snooze(it, key, now()) }
+    }
 
     /** #2036 snooze [key]'s ring for [minutes] (the card's +5 / +10 min) instead of the alarm's own. */
-    fun snoozeFor(ctx: Context, key: String, minutes: Int) = update(ctx) { AlarmAlert.snoozeFor(it, key, now(), minutes) }
+    fun snoozeFor(ctx: Context, key: String, minutes: Int): ClockData {
+        runCatching { ClockRingReports.stopped(ctx, key, RingReport.BY_SNOOZE) }
+        return update(ctx) { AlarmAlert.snoozeFor(it, key, now(), minutes) }
+    }
+
+    /**
+     * #2036 (reopened) Volume Down while something rings: the newest ring stops, as its Stop button. From the ring's media
+     * session (any screen state), the stream watch, or the ring screen's own key handling. False when nothing rings.
+     */
+    fun volumeDown(ctx: Context): Boolean {
+        val key = RingReport.volumeDownKey(load(ctx)) ?: return false
+        runCatching { ClockRingReports.stopped(ctx, key, RingReport.BY_VOLUME_DOWN) }
+        dismiss(ctx, key)
+        return true
+    }
 
     /** #2036 the snoozed card's Dismiss: the snooze is dropped. */
     fun unsnooze(ctx: Context, key: String) = update(ctx) { AlarmAlert.unsnooze(it, key) }

@@ -1,0 +1,93 @@
+package com.diegonmarcos.clocktools
+
+import android.app.KeyguardManager
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
+import android.os.PowerManager
+import android.util.Log
+import androidx.core.content.pm.PackageInfoCompat
+
+/**
+ * #2036 (reopened 2026-12-05) the Android half of [RingReport]: written when a ring starts (the grants as the phone holds
+ * them, the app and build that rang), checked a few seconds later (the card really among the active notifications), and
+ * updated when the ring screen opens and when the ring ends. Kept in the Clock's store (the Alarms page shows the last one)
+ * and logged as one line per write under [TAG], which the app's log route (/api/diagnostics/logcat) serves.
+ */
+object ClockRingReports {
+    const val TAG = "ClockRingReport"
+    private const val KEY = "ring_reports"
+    /** How long after a ring starts its card is looked for among the active notifications (the post is asynchronous). */
+    const val CHECK_AFTER_MS = 3_000L
+
+    private val lock = Any()
+
+    private fun prefs(ctx: Context) = (ctx.applicationContext ?: ctx).getSharedPreferences(ClockEngine.PREFS, Context.MODE_PRIVATE)
+
+    fun all(ctx: Context): List<RingReport> = RingReport.decode(runCatching { prefs(ctx).getString(KEY, null) }.getOrNull())
+
+    fun last(ctx: Context): RingReport? = all(ctx).firstOrNull()
+
+    private fun write(ctx: Context, r: RingReport): RingReport {
+        synchronized(lock) { prefs(ctx).edit().putString(KEY, RingReport.encode(RingReport.put(all(ctx), r))).commit() }
+        runCatching { Log.i(TAG, r.toJson().toString()) }
+        ClockEngine.changes.value = ClockEngine.changes.value + 1
+        return r
+    }
+
+    private fun update(ctx: Context, key: String, f: (RingReport) -> RingReport): RingReport? {
+        val r = RingReport.open(all(ctx), key) ?: return null
+        return write(ctx, f(r))
+    }
+
+    /** The ring [ring] started and its card was handed to the system ([fullScreenAttached]: it carries the full-screen intent). */
+    fun begin(ctx: Context, ring: Ring, fullScreenAttached: Boolean): RingReport {
+        val s = ClockAlerts.state(ctx)
+        val info = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0) }.getOrNull()
+        val pm = ctx.getSystemService(PowerManager::class.java)
+        val existing = all(ctx).firstOrNull { it.key == ring.key && it.at == ring.since }
+        return write(ctx, RingReport(
+            at = ring.since, key = ring.key, label = ring.label,
+            host = ctx.packageName, version = info?.versionName.orEmpty(), versionCode = info?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0L,
+            sdk = Build.VERSION.SDK_INT, device = listOfNotNull(Build.MANUFACTURER, Build.MODEL).joinToString(" "),
+            notificationsEnabled = s.notifications, channelImportance = s.channelImportance, canFullScreen = s.fullScreenAllowed,
+            fullScreenAttached = fullScreenAttached,
+            screenOn = runCatching { pm?.isInteractive }.getOrNull() ?: true,
+            locked = runCatching { ctx.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked }.getOrNull() ?: false,
+            exactAlarms = ClockEngine.canExact(ctx),
+            batteryUnrestricted = runCatching { pm?.isIgnoringBatteryOptimizations(ctx.packageName) }.getOrNull() ?: false,
+            // a service restarted mid-ring keeps what was already learnt about this ring
+            activityTried = (existing?.activityTried ?: false) || RingActivity.showing,
+            activityLaunched = (existing?.activityLaunched ?: false) || RingActivity.showing,
+        ))
+    }
+
+    /** Whether this app's ring card for [key] is a notification the phone shows now. */
+    fun posted(ctx: Context, key: String): Boolean {
+        val s = ClockAlerts.state(ctx)
+        if (!s.notifications || s.channelImportance <= AlarmAlert.IMPORTANCE_NONE) return false
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return false
+        return runCatching {
+            nm.activeNotifications.any { it.id == ClockNotifications.ONGOING_ID && it.notification.extras.getString(AlarmAlert.MARK) == key }
+        }.getOrDefault(false)
+    }
+
+    /** A few seconds into the ring: the card looked for, and the grants read again. */
+    fun check(ctx: Context, key: String): RingReport? {
+        val s = ClockAlerts.state(ctx)
+        val shown = posted(ctx, key)
+        return update(ctx, key) { it.copy(checked = true, posted = shown, notificationsEnabled = s.notifications,
+            channelImportance = s.channelImportance, canFullScreen = s.fullScreenAllowed) }
+    }
+
+    fun tried(ctx: Context, key: String): RingReport? = update(ctx, key) { it.copy(activityTried = true) }
+
+    /** The ring screen opened: every ring it shows is marked. */
+    fun launched(ctx: Context, d: ClockData) {
+        d.ringing.forEach { r -> update(ctx, r.key) { it.copy(activityLaunched = true) } }
+    }
+
+    /** The ring [key] ended [by] Stop, Snooze or Volume Down (the first answer wins). */
+    fun stopped(ctx: Context, key: String, by: String): RingReport? =
+        update(ctx, key) { it.copy(stoppedBy = by, stoppedAt = ClockEngine.now()) }
+}

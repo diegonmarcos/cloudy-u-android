@@ -217,11 +217,21 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
         val missing = PermsChip.missing(ctx, listOf("notifications"))
         if (missing.isNotEmpty()) askNotifications(missing) else fullScreenOnce()
     }
+    // #2036 (reopened) an alarm that is on cannot show anything without the notification grant: the page asks for it as it
+    // opens (once per app run; the system dialog while Android still shows it, else the app's notification settings).
+    LaunchedEffect(Unit) {
+        if (!askedThisRun && d.alarms.any { it.enabled && !it.quiet }) {
+            val missing = PermsChip.missing(ctx, listOf("notifications"))
+            if (missing.isNotEmpty()) { askedThisRun = true; runCatching { askNotifications(missing) } }
+        }
+    }
     // #1986 the reference's dark page: each alarm a dark card, the lilac switch, Add alarm a lilac pill
     ClockFrame(modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ClockMetrics.gutter).testTag(ClockTags.ALARMS)) {
         RingingBar(d)
         PermissionBanners()
+        // #2036 (reopened) what the last ring did on this phone, step by step (also in the app's log route)
+        RingReportCard()
         val next = ClockLogic.nextAlarm(d, now, ClockEngine.zone())
         Text(
             if (next == null) stringResource(R.string.clock_no_alarm)
@@ -269,6 +279,74 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
         text = { Text(stringResource(R.string.clock_full_screen_ask_text)) },
         modifier = Modifier.testTag(ClockTags.FULL_SCREEN_ASK),
     )
+}
+
+/** #2036 (reopened) the Alarms page asks for the notification grant once per app run. */
+@Volatile private var askedThisRun = false
+
+/**
+ * #2036 (reopened) the last ring's report ([com.diegonmarcos.clocktools.RingReport]): which app and build rang, the grants as
+ * the phone held them, whether the card reached the notification centre, whether the ring screen opened, how it ended, and
+ * the first step that failed. The same report is one line in the app's log route.
+ */
+@Composable
+internal fun RingReportCard() {
+    val ctx = LocalContext.current
+    val version by ClockEngine.changes.collectAsState()
+    val r = remember(version) { com.diegonmarcos.clocktools.ClockRingReports.last(ctx) }
+    val yes = stringResource(R.string.clock_report_yes)
+    val no = stringResource(R.string.clock_report_no)
+    fun yn(b: Boolean) = if (b) yes else no
+    Card(Modifier.fillMaxWidth().padding(bottom = ClockMetrics.gap).testTag(ClockTags.RING_REPORT)) {
+        Column(Modifier.padding(ClockMetrics.gutter)) {
+            Text(stringResource(R.string.clock_ring_report_title), style = MaterialTheme.typography.titleSmall)
+            if (r == null) {
+                Text(stringResource(R.string.clock_ring_report_none), style = MaterialTheme.typography.bodySmall)
+            } else {
+                val step = r.step()
+                val stepText = stringResource(when (step) {
+                    com.diegonmarcos.clocktools.RingReport.Step.OK -> R.string.clock_step_ok
+                    com.diegonmarcos.clocktools.RingReport.Step.PENDING -> R.string.clock_step_pending
+                    com.diegonmarcos.clocktools.RingReport.Step.NOTIFICATIONS_OFF -> R.string.clock_step_notifications_off
+                    com.diegonmarcos.clocktools.RingReport.Step.CHANNEL_OFF -> R.string.clock_step_channel_off
+                    com.diegonmarcos.clocktools.RingReport.Step.CHANNEL_LOW -> R.string.clock_step_channel_low
+                    com.diegonmarcos.clocktools.RingReport.Step.NOT_POSTED -> R.string.clock_step_not_posted
+                    com.diegonmarcos.clocktools.RingReport.Step.FULL_SCREEN_DENIED -> R.string.clock_step_full_screen_denied
+                    com.diegonmarcos.clocktools.RingReport.Step.RING_SCREEN_NOT_OPENED -> R.string.clock_step_ring_screen
+                })
+                val seen = stringResource(when (r.shows()) {
+                    AlarmAlert.Shows.FULL_SCREEN -> R.string.clock_alert_full_screen
+                    AlarmAlert.Shows.HEADS_UP -> R.string.clock_alert_heads_up
+                    AlarmAlert.Shows.SHADE_ONLY -> R.string.clock_alert_shade
+                    AlarmAlert.Shows.NOTHING -> R.string.clock_alert_nothing
+                })
+                val ended = (when (r.stoppedBy) {
+                    com.diegonmarcos.clocktools.RingReport.BY_STOP -> stringResource(R.string.clock_stop)
+                    com.diegonmarcos.clocktools.RingReport.BY_SNOOZE -> stringResource(R.string.clock_snooze)
+                    com.diegonmarcos.clocktools.RingReport.BY_VOLUME_DOWN -> stringResource(R.string.clock_report_volume_down)
+                    else -> stringResource(R.string.clock_report_ringing)
+                }) + (if (r.stoppedAt > 0) " · " + HHMMSS.format(Instant.ofEpochMilli(r.stoppedAt).atZone(ClockEngine.zone())) else "")
+                val lines = listOf(
+                    stringResource(R.string.clock_ring_report_when, r.label.ifBlank { stringResource(R.string.clock_alarm) },
+                        HHMMSS.format(Instant.ofEpochMilli(r.at).atZone(ClockEngine.zone()))),
+                    stringResource(R.string.clock_ring_report_app, r.host, r.version, r.versionCode, r.sdk, r.device),
+                    stringResource(R.string.clock_ring_report_notifications, yn(r.notificationsEnabled)),
+                    stringResource(R.string.clock_ring_report_channel, r.channelImportance),
+                    stringResource(R.string.clock_ring_report_full_screen, yn(r.canFullScreen), yn(r.fullScreenAttached)),
+                    stringResource(R.string.clock_ring_report_posted, if (r.checked) yn(r.posted) else stringResource(R.string.clock_step_pending)),
+                    stringResource(R.string.clock_ring_report_activity, yn(r.activityLaunched), yn(r.activityTried)),
+                    stringResource(R.string.clock_ring_report_screen, yn(r.screenOn), yn(r.locked), yn(r.exactAlarms), yn(r.batteryUnrestricted)),
+                    stringResource(R.string.clock_ring_report_ended, ended),
+                    stringResource(R.string.clock_ring_report_seen, seen),
+                )
+                Text(stringResource(R.string.clock_ring_report_step, stepText),
+                    color = if (step == com.diegonmarcos.clocktools.RingReport.Step.OK) look(ClockLook.TITLE) else MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(ClockTags.RING_REPORT_STEP))
+                lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+            Text(stringResource(R.string.clock_volume_down_stops), style = MaterialTheme.typography.bodySmall, color = look(ClockLook.DETAIL))
+        }
+    }
 }
 
 /** "7 h 12 min" until a moment [ms] away. */
@@ -1017,6 +1095,9 @@ object ClockTags {
     const val BANNER_CHANNEL = "clock_banner_channel"
     const val BANNER_FULL_SCREEN = "clock_banner_full_screen"
     const val ALERT_STATUS = "clock_alert_status"
+    /** #2036 (reopened) the last ring's report on the Alarms page, and its failed-step line. */
+    const val RING_REPORT = "clock_ring_report"
+    const val RING_REPORT_STEP = "clock_ring_report_step"
     const val FULL_SCREEN_ASK = "clock_full_screen_ask"
     const val FULL_SCREEN_ALLOW = "clock_full_screen_allow"
     const val BACKGROUND_PREVIEW = "clock_background_preview"

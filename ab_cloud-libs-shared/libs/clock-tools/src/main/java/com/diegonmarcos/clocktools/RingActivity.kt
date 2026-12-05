@@ -2,6 +2,7 @@ package com.diegonmarcos.clocktools
 
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,8 +50,28 @@ class RingActivity : ComponentActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // #2036 (reopened) the ring report: the ring screen really opened for what rings now
+        showing = true
+        runCatching { ClockRingReports.launched(this, ClockEngine.load(this)) }
         val host = ClockTools.host(this)
         setContent { host.Theme { RingScreen { finish() } } }
+    }
+
+    override fun onDestroy() {
+        showing = false
+        super.onDestroy()
+    }
+
+    /** #2036 (reopened) Volume Down on the ring screen stops the ring (the service's media session takes it elsewhere). */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && ClockEngine.volumeDown(this)) return true
+        return super.onKeyDown(keyCode, event)
+    }
+
+    companion object {
+        /** Whether a ring screen is up (a ring report written after it opened still records it). */
+        @Volatile var showing = false
+            private set
     }
 }
 
