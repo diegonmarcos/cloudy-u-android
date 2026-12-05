@@ -286,7 +286,7 @@
       "tasks/gantt": "tasks/gantt",
       "tasks/kanban": "tasks/kanban",
       "tasks/mindmap": "tasks/mindmap",
-      "tasks/clock": "clock/clock",
+      "tasks/clock": "clock/world",
       "settings/general": "settings/general",
       "settings/perms": "settings/perms",
       "settings/about": "settings/about",
@@ -309,7 +309,9 @@
       "projects": ["home", "overview"],
       "backlogs": ["tasks", "backlog"],
       "backlogs/backlogs": ["tasks", "backlog"],
-      "tasks/clock": ["clock", "clock"]
+      "tasks/clock": ["clock", "world"],
+      "clock/clock": ["clock", "world"],
+      "clock/worldclock": ["clock", "world"]
     },
     "top_bar": {
       "_doc": "THE first row of the app (libs:bottomnav AppTopBar, declared once for the fleet): a hamburger that opens a side drawer the CURRENT page fills (the Tasks page: the projects and their lists; Calendar and Settings: their pages), the title, and two circular buttons: AI (libs:ai's chat in an anchored panel, one box for search and chat, history kept) and Settings (Account launches Cloud Account; Configs opens the Settings section: Appearance, Agent, Inbox, Feeds). No app draws its own copy of this row (cloud-android-top-bar-guard).",
@@ -416,11 +418,42 @@
         "label": "Clock",
         "icon": "clock",
         "background": "theme",
+        "_doc": "#2054 the Clock's subpages are this section's top subpage bar (libs:ui-nav-bars NavBarTopSecondRow, drawn by the shell like every section's pages) instead of the Clock's own bottom island: World clock, Alarms, then the others in the island's order (= libs:clock-tools ClockSubpages.BAR, held by test-tasks-2054-nav.sh and NavDeclTest). The old single page clock/clock and the route tasks/clock resolve to the World clock (route_aliases).",
         "pages": [
           {
-            "id": "clock",
-            "label": "Clock",
-            "icon": "clock"
+            "id": "world",
+            "label": "World clock",
+            "icon": "public"
+          },
+          {
+            "id": "alarms",
+            "label": "Alarms",
+            "icon": "notifications"
+          },
+          {
+            "id": "stopwatch",
+            "label": "Stopwatch",
+            "icon": "speed"
+          },
+          {
+            "id": "timers",
+            "label": "Timers",
+            "icon": "history"
+          },
+          {
+            "id": "interval",
+            "label": "Interval",
+            "icon": "cached"
+          },
+          {
+            "id": "bedtime",
+            "label": "Bedtime",
+            "icon": "bedtime"
+          },
+          {
+            "id": "pomodoro",
+            "label": "Pomodoro",
+            "icon": "schedule"
           }
         ]
       },
@@ -736,7 +769,8 @@
       "install_unknown",
       "exact_alarm",
       "calendar_read",
-      "calendar_write"
+      "calendar_write",
+      "dnd_access"
     ],
     "helpers": [],
     "first_run": "libs:perms"

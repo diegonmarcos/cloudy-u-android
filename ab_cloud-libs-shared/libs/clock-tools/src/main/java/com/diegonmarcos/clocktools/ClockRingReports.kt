@@ -52,6 +52,8 @@ object ClockRingReports {
         val info = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0) }.getOrNull()
         val pm = ctx.getSystemService(PowerManager::class.java)
         val existing = all(ctx).firstOrNull { it.key == ring.key && it.at == ring.since }
+        // #2054 the alarm's mode and maximum for this ring (a timer has none)
+        val alarm = runCatching { ClockEngine.load(ctx).alarms.firstOrNull { ClockLogic.alarmKey(it.id) == ring.key } }.getOrNull()
         return write(ctx, RingReport(
             at = ring.since, key = ring.key, label = ring.label,
             host = ctx.packageName, version = info?.versionName.orEmpty(), versionCode = info?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0L,
@@ -65,6 +67,7 @@ object ClockRingReports {
             // a service restarted mid-ring keeps what was already learnt about this ring
             activityTried = (existing?.activityTried ?: false) || RingActivity.showing,
             activityLaunched = (existing?.activityLaunched ?: false) || RingActivity.showing,
+            mode = alarm?.mode?.id.orEmpty(), volumeMax = alarm?.volume ?: 0, soundAt = existing?.soundAt ?: 0L,
         ))
     }
 
@@ -85,6 +88,10 @@ object ClockRingReports {
         return update(ctx, key, since) { it.copy(checked = true, posted = shown, notificationsEnabled = s.notifications,
             channelImportance = s.channelImportance, canFullScreen = s.fullScreenAllowed) }
     }
+
+    /** #2054 the ring [key] that started at [since] began its sound at [at] (Sound: at once; Hybrid: after its minute of vibration). */
+    fun soundStarted(ctx: Context, key: String, since: Long, at: Long): RingReport? =
+        update(ctx, key, since) { if (it.soundAt > 0) it else it.copy(soundAt = at) }
 
     fun tried(ctx: Context, key: String): RingReport? = update(ctx, key) { it.copy(activityTried = true) }
 

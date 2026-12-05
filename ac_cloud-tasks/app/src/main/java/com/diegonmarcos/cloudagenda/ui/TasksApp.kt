@@ -172,14 +172,22 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
     BackHandler(enabled = section == Ids.SETTINGS) { go(returnTo) }
     // #1987 a link to a Clock page opens the Clock (FullClock then turns to the page and clears the link)
     val clockLink by com.diegonmarcos.clocktools.ClockLink.pending.collectAsState()
-    LaunchedEffect(clockLink) { if (clockLink != null) go(Ids.CLOCK) }
+    // #2054 the Clock's pages are this section's top bar: the link names one (an old id through ClockSubpages.resolve) and is answered here
+    LaunchedEffect(clockLink) {
+        val link = clockLink ?: return@LaunchedEffect
+        go(Ids.CLOCK, com.diegonmarcos.clocktools.ClockSubpages.resolve(link))
+        com.diegonmarcos.clocktools.ClockLink.pending.value = null
+    }
 
     val content: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize()) {
             if (pages.size > 1) {
+                // #2054 the Clock's subpages too (World clock, Alarms, ...): over a dark Clock page the strip takes the dark palette
+                val clockStripDark = section == Ids.CLOCK && com.diegonmarcos.clocktools.ClockLook.darkChrome(com.diegonmarcos.clocktools.ClockSubpages.resolve(page))
                 NavBarTopSecondRow(
                     pages = pages, selectedId = page, onSelect = { pageOf[section] = it.id },
-                    underTopChrome = false, surface = nav.stripSurface(section, dark, page),
+                    underTopChrome = false,
+                    surface = if (clockStripDark) com.diegonmarcos.superapp.bottomnav.TabSurface.Dark else nav.stripSurface(section, dark, page),
                 )
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -201,7 +209,12 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
                         }
                     }
                     // #1964 the Clock: libs:clock-tools' FullClock, its subpages ClockSubpages.IDS (Cloud Calc's Tools > Clock), shared BY REFERENCE.
-                    Ids.CLOCK -> com.diegonmarcos.clocktools.ui.FullClock(Modifier.testTag("tasks:" + Ids.PAGE_CLOCK))
+                    // #2054 its subpages are the top subpage bar above (build.json clock pages = ClockSubpages.BAR); FullClock draws the page picked, no island.
+                    Ids.CLOCK -> com.diegonmarcos.clocktools.ui.FullClock(Modifier.testTag("tasks:" + Ids.PAGE_CLOCK), page = when (page) {
+                        Ids.PAGE_CLOCK_WORLD, Ids.PAGE_CLOCK_ALARMS, Ids.PAGE_CLOCK_STOPWATCH, Ids.PAGE_CLOCK_TIMERS,
+                        Ids.PAGE_CLOCK_INTERVAL, Ids.PAGE_CLOCK_BEDTIME, Ids.PAGE_CLOCK_POMODORO -> page
+                        else -> Ids.PAGE_CLOCK_WORLD
+                    })
                     // #1757 Home: Overview (the selector and the status cards).
                     Ids.HOME -> when (page) {
                         Ids.PAGE_OVERVIEW -> HomePage(

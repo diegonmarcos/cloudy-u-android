@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #1964 Cloud Tasks: opens on Home, the island has Clock and no Library, Library stays reachable (Home page + old routes),
-# and the Clock's subpages equal Cloud Calc's Tools > Clock. Four tests, each with a mutation that must turn it red.
+# and the Clock's subpages equal Cloud Calc's Tools > Clock. #2054 tasks/clock (the Clock's old single page) lands on its World clock. Four tests, each with a mutation that must turn it red.
 # Usage: test-tasks-1964-nav.sh            checks the tree, then runs every mutation on a scratch copy
 #   JUNIT_OUT=<file>   also writes a JUnit XML (the CI job reads the verdict from it, never from this script's exit code)
 set -uo pipefail
@@ -55,10 +55,10 @@ def t_library_reachable(f):
     if "assets" not in files: bad.append("Files has no Assets page (%s)" % files)
     if "library" in secs: bad.append("a library section is still declared (it would be a second copy)")
     al = ui.get("route_aliases", {})
-    if al.get("library") != ["files", "assets"] or al.get("tasks/clock") != ["clock", "clock"]: bad.append("build.json route_aliases lost an old route")
+    if al.get("library") != ["files", "assets"] or al.get("tasks/clock") != ["clock", "world"]: bad.append("build.json route_aliases lost an old route")
     nav, app = code(f["nav"]), code(f["app"])
     if not re.search(r'"library"\s+to\s+\(FILES\s+to\s+PAGE_ASSETS\)', nav): bad.append("Ids.ALIASES does not resolve library")
-    if not re.search(r'"tasks/clock"\s+to\s+\(CLOCK\s+to\s+PAGE_CLOCK\)', nav): bad.append("Ids.ALIASES does not resolve tasks/clock")
+    if not re.search(r'"tasks/clock"\s+to\s+\(CLOCK\s+to\s+PAGE_CLOCK_WORLD\)', nav): bad.append("Ids.ALIASES does not resolve tasks/clock")
     if not re.search(r"Ids\.PAGE_ASSETS\s*->\s*AssetsPage\(", app): bad.append("Files does not draw the Assets page (Library's re-homed content)")
     if "Ids.resolve(" not in app: bad.append("the shell does not route through Ids.resolve")
     return bad

@@ -45,7 +45,16 @@ data class Alarm(
     val calendarEventId: Long = 0,
     /** #2036 the ring opens the full-screen alert (over the lock screen, screen on); off keeps the card alone. */
     val fullScreen: Boolean = true,
+    /** #2054 how it rings: Sound (every alarm stored before #2054), Vibration, or Hybrid ([AlarmMode], [RingPlan]). */
+    val mode: AlarmMode = AlarmMode.DEFAULT,
+    /** #2054 (3b) the maximum the sound fades in to, in percent of the alarm stream's level ([RingPlan.ramp]); 100 before #2054. */
+    val volume: Int = RingPlan.VOLUME_DEFAULT,
+    /** #2054 (6) a Do Not Disturb entry: it turns Do Not Disturb on or off at its time and never rings; NONE is an ordinary alarm. */
+    val dnd: DndAction = DndAction.NONE,
 ) {
+    /** #2054 an alarm that rings (not the bedtime reminder, not a Do Not Disturb entry). */
+    val rings: Boolean get() = !quiet && dnd == DndAction.NONE
+
     companion object { const val SILENT = "silent" }
 }
 
@@ -111,6 +120,7 @@ object ClockCodec {
                 .put("snooze_on", a.snoozeOn).put("snooze_times", a.snoozeTimes).put("snooze_count", a.snoozeCount)
                 .put("vibration", a.vibration).put("group", a.group).put("background", a.background).put("date", a.date)
                 .put("calendar", a.calendar).put("calendar_event", a.calendarEventId).put("full_screen", a.fullScreen)
+                .put("mode", a.mode.id).put("volume", a.volume).put("dnd", a.dnd.id)
         }))
         .put("timers", JSONArray(d.timers.map { t ->
             JSONObject().put("id", t.id).put("label", t.label).put("duration", t.durationMs).put("state", t.state.name)
@@ -143,6 +153,9 @@ object ClockCodec {
                     a.optString("vibration", ClockDesign.VIBRATION_DEFAULT), a.optString("group"),
                     a.optString("background", ClockDesign.BACKGROUND_DEFAULT), a.optLong("date", -1),
                     a.optBoolean("calendar"), a.optLong("calendar_event"), a.optBoolean("full_screen", true),
+                    // #2054 an alarm stored before the modes rings as it did: Sound, at the full alarm level
+                    AlarmMode.of(a.optString("mode", AlarmMode.DEFAULT.id)), RingPlan.volumeOf(a.optInt("volume", RingPlan.VOLUME_DEFAULT)),
+                    DndAction.of(a.optString("dnd")),
                 )
             },
             timers = o.optJSONArray("timers").objects().map { t ->

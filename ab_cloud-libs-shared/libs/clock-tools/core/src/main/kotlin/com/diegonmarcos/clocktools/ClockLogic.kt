@@ -61,7 +61,7 @@ object ClockLogic {
 
     /** The soonest ringing (not quiet) alarm: (alarm, at), or null. */
     fun nextAlarm(d: ClockData, now: Long, zone: ZoneId): Pair<Alarm, Long>? =
-        d.alarms.filter { !it.quiet }.mapNotNull { a -> alarmAt(a, now, zone)?.let { a to it } }.minByOrNull { it.second }
+        d.alarms.filter { it.rings }.mapNotNull { a -> alarmAt(a, now, zone)?.let { a to it } }.minByOrNull { it.second }
 
     // ── timers ──────────────────────────────────────────────────────────────────────────────
 
@@ -144,7 +144,7 @@ object ClockLogic {
      * else it set before, so a deleted alarm or a finished timer can never ring from a stale entry.
      */
     fun plan(d: ClockData, now: Long, zone: ZoneId, ringMs: Long): List<Wakeup> = buildList {
-        d.alarms.forEach { a -> alarmAt(a, now, zone)?.let { add(Wakeup(alarmKey(a.id), it, clock = !a.quiet)) } }
+        d.alarms.forEach { a -> alarmAt(a, now, zone)?.let { add(Wakeup(alarmKey(a.id), it, clock = a.rings)) } }
         d.timers.filter { it.state == TimerState.RUNNING }.forEach { add(Wakeup(timerKey(it.id), it.endsAt, clock = false)) }
         // A session already over is finished by an immediate wakeup.
         d.interval?.let { i -> add(Wakeup(INTERVAL, phaseAt(i, now)?.endsAt ?: now, clock = false)) }
@@ -167,6 +167,9 @@ object ClockLogic {
         PAUSE_MEDIA,
         /** Rings that outlived ringMs were stopped. */
         SILENCE,
+        /** #2054 (6) a Do Not Disturb entry fired: turn Do Not Disturb on, or off, and say so; no sound. */
+        DND_ON,
+        DND_OFF,
     }
 
     data class Fired(val data: ClockData, val effect: Effect, val label: String = "")
@@ -188,6 +191,7 @@ object ClockLogic {
                 if (at > due) return Fired(d, Effect.NONE)
                 val after = a.copy(snoozedUntil = 0, enabled = a.days and ALL_DAYS != 0)
                 val alarms = d.alarms.map { if (it.id == a.id) after else it }
+                if (a.dnd != DndAction.NONE) return Fired(d.copy(alarms = alarms), if (a.dnd == DndAction.ON) Effect.DND_ON else Effect.DND_OFF, a.label)
                 return if (a.quiet) Fired(d.copy(alarms = alarms), Effect.NOTIFY, a.label)
                 else Fired(d.copy(alarms = alarms, ringing = d.ringing.filter { it.key != key } + Ring(key, a.label, now)), Effect.RING, a.label)
             }
@@ -322,7 +326,7 @@ object ClockLogic {
     /** From the next bedtime reminder to the first ringing alarm after it: the sleep window, or null. */
     fun sleepWindow(d: ClockData, now: Long, zone: ZoneId): Pair<Long, Long>? {
         val bed = d.alarms.filter { it.quiet }.mapNotNull { alarmAt(it, now, zone) }.minOrNull() ?: return null
-        val wake = d.alarms.filter { !it.quiet }.mapNotNull { alarmAt(it, bed, zone) }.minOrNull() ?: return null
+        val wake = d.alarms.filter { it.rings }.mapNotNull { alarmAt(it, bed, zone) }.minOrNull() ?: return null
         return bed to wake
     }
 

@@ -63,4 +63,35 @@
     <string name="clock_step_full_screen_denied">acceso a pantalla completa denegado (solo tarjeta emergente)</string>
     <string name="clock_step_ring_screen">la pantalla de alarma no se abrió</string>
     <string name="clock_volume_down_stops">Bajar volumen detiene una alarma que suena, con la pantalla encendida, apagada o bloqueada.</string>
+    <!-- #2054 alarm modes, fade-in, Do Not Disturb entries, titles -->
+    <string name="clock_mode_row">Modo de alarma</string>
+    <string name="clock_mode_sound">Sonido</string>
+    <string name="clock_mode_vibration">Solo vibración</string>
+    <string name="clock_mode_hybrid">Híbrido: 1 min de vibración y luego sonido</string>
+    <string name="clock_mode_hybrid_at">Híbrido: sonido a las %1$s</string>
+    <string name="clock_mode_sound_doc">El sonido empieza enseguida (subiendo poco a poco), con vibración si Vibración está activada.</string>
+    <string name="clock_mode_vibration_doc">Solo vibra; nunca suena.</string>
+    <string name="clock_mode_hybrid_doc">Vibra durante 1 minuto; si no se detiene ni se pospone, empieza el sonido (subiendo poco a poco) y la vibración continúa.</string>
+    <string name="clock_volume_row">Volumen máximo</string>
+    <string name="clock_volume_value">%1$d%% del volumen de alarma · sube en %2$d s</string>
+    <string name="clock_dnd_row">No molestar</string>
+    <string name="clock_dnd_none">Desactivado: es una alarma que suena</string>
+    <string name="clock_dnd_on">Activar No molestar a esta hora</string>
+    <string name="clock_dnd_off">Desactivar No molestar a esta hora</string>
+    <string name="clock_dnd_on_short">No molestar sí</string>
+    <string name="clock_dnd_off_short">No molestar no</string>
+    <string name="clock_dnd_turned_on">No molestar activado (las alarmas siguen sonando)</string>
+    <string name="clock_dnd_turned_off">No molestar desactivado</string>
+    <string name="clock_dnd_no_access">No se pudo cambiar No molestar: la app no tiene acceso a No molestar</string>
+    <string name="clock_dnd_entry">Entrada de No molestar</string>
+    <string name="clock_add_dnd">Añadir entrada No molestar</string>
+    <string name="clock_dnd_access">Acceso a No molestar: %1$s · No molestar ahora: %2$s</string>
+    <string name="clock_dnd_access_granted">concedido</string>
+    <string name="clock_dnd_access_missing">no concedido: las entradas No molestar no pueden actuar</string>
+    <string name="clock_dnd_state_on">activado</string>
+    <string name="clock_dnd_state_off">desactivado</string>
+    <string name="clock_dnd_needs_access">necesita acceso a No molestar</string>
+    <string name="clock_ring_report_mode">Modo: %1$s · sonido iniciado: %2$s · volumen máximo %3$d%%</string>
+    <string name="clock_report_no_sound">no (aún)</string>
+    <string name="clock_alarm_title">Título</string>
 </resources>

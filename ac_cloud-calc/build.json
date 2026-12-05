@@ -5699,7 +5699,8 @@
       "body_sensors",
       "exact_alarm",
       "calendar_read",
-      "calendar_write"
+      "calendar_write",
+      "dnd_access"
     ],
     "helpers": [],
     "first_run": "libs:perms"

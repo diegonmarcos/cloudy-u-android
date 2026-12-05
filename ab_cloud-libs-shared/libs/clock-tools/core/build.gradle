@@ -36,7 +36,10 @@ pitest {
                      // #1970 the wheel mapping, timer presets, Pomodoro state machine and calendar sync
                      'com.diegonmarcos.clocktools.Wheel*', 'com.diegonmarcos.clocktools.TimerPresets*',
                      'com.diegonmarcos.clocktools.ClockDesign*', 'com.diegonmarcos.clocktools.Pomodoro*',
-                     'com.diegonmarcos.clocktools.ClockCalendar*']
+                     'com.diegonmarcos.clocktools.ClockCalendar*',
+                     // #2054 the alarm modes, the fade-in, the Clock bar order and the Do Not Disturb entries
+                     'com.diegonmarcos.clocktools.AlarmMode*', 'com.diegonmarcos.clocktools.RingPlan*', 'com.diegonmarcos.clocktools.RingRun*',
+                     'com.diegonmarcos.clocktools.DndRule*', 'com.diegonmarcos.clocktools.DndAction*', 'com.diegonmarcos.clocktools.ClockSubpages*']
     // Every suite of the module (WorldClockTest holds Sun / WorldTable / ClockConfig); by default PIT would only run the
     // tests whose names match targetClasses.
     targetTests = ['com.diegonmarcos.clocktools.*Test']

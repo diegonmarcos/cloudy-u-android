@@ -107,6 +107,9 @@ class TasksPageTest {
         compose.waitForIdle()
         compose.onNodeWithTag("tasks:clock").assertExists()
         compose.onNodeWithTag(ClockTags.WORLD).assertExists()
+        // #2054 the bar is on top, World clock first, and the Clock's own bottom island is gone
+        for (id in com.diegonmarcos.clocktools.ClockSubpages.BAR) compose.onNodeWithTag(PageTabsTags.tab(id)).assertExists()
+        compose.onNodeWithTag(ClockTags.tab("alarms")).assertDoesNotExist()
         // #1667 the default city (the device zone) is the first row and carries its day bar; the converter starts live.
         val home = com.diegonmarcos.clocktools.ClockEngine.zone().id
         compose.onNodeWithTag(ClockTags.row(home)).assertExists()
@@ -114,12 +117,13 @@ class TasksPageTest {
         compose.onNodeWithTag(ClockTags.REF_NOW).assertIsNotEnabled()
         for ((tab, page) in listOf("alarms" to ClockTags.ALARMS, "timers" to ClockTags.TIMERS, "stopwatch" to ClockTags.STOPWATCH,
                 "interval" to ClockTags.INTERVAL, "bedtime" to ClockTags.BEDTIME, "pomodoro" to ClockTags.POMODORO, "world" to ClockTags.WORLD)) {
-            compose.onNodeWithTag(ClockTags.tab(tab)).performScrollTo().performClick()
+            // #2054 the Clock's pages are the top subpage bar (libs:ui-nav-bars' strip), no longer its bottom island
+            compose.onNodeWithTag(PageTabsTags.tab(tab)).performScrollTo().performClick()
             compose.waitForIdle()
             compose.onNodeWithTag(page).assertExists()
         }
         // The stopwatch writes the lib's one store (this app's own: an alarm or a stopwatch here is this app's alone).
-        compose.onNodeWithTag(ClockTags.tab("stopwatch")).performScrollTo().performClick()
+        compose.onNodeWithTag(PageTabsTags.tab("stopwatch")).performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Start").performClick()
         compose.waitForIdle()

@@ -69,6 +69,23 @@ class ClockService : Service() {
     private var screenWatch: BroadcastReceiver? = null
     private var volumeWatch: BroadcastReceiver? = null
     private val main = Handler(Looper.getMainLooper())
+    /**
+     * #2054 the ringing alarm's mode as it runs ([RingRun] over ClockEngine.now): Sound plays at once, Vibration never plays,
+     * Hybrid vibrates for a minute and then plays; the sound always fades in to the alarm's maximum ([RingPlan.ramp]). The level
+     * is the player's own gain (MediaPlayer.setVolume), never a stream's volume, so [volumeChanged] (a stream stepping down = a
+     * Volume Down press) can never see one of the ramp's steps.
+     */
+    private var run: RingRun? = null
+    private var vibrating = false
+    private var soundTried = false
+    private var ringSound = ""
+    private val tickRun = Runnable { tick() }
+    /** #2054 the ring as it runs, its player's gain, and whether it vibrates (the Robolectric suites read them). */
+    val ringRun: RingRun? get() = run
+    var level: Float = 0f
+        private set
+    val isVibrating: Boolean get() = vibrating
+    val soundPlaying: Boolean get() = player != null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -213,15 +230,52 @@ class ClockService : Service() {
         // Bounded: a ring the user never answers is silenced by the SILENCE wakeup at ringMs.
         wake = getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "clocktools:ring")
             ?.apply { acquire(ClockTools.config(this@ClockService).ringMs + ClockLogic.MINUTE_MS) }
-        val sound = alarm?.sound.orEmpty()
-        if (sound != Alarm.SILENT) player = play(sound) ?: play("")
-        if (alarm?.vibrate ?: ClockTools.config(this@ClockService).vibrateDefault) {
-            vibrator(this)?.vibrate(VibrationEffect.createWaveform(ClockDesign.vibrationPattern(alarm?.vibration ?: ClockDesign.VIBRATION_DEFAULT), 0), ClockEngine.alarmAudio)
+        if (alarm == null) {
+            // a timer, an interval or a Pomodoro phase: as before #2054 (the alarm modes and the fade-in are an alarm's)
+            player = play("")
+            level = 1f
+            if (ClockTools.config(this@ClockService).vibrateDefault) vibrate(ClockDesign.VIBRATION_DEFAULT)
+            return
         }
+        // #2054 the alarm's mode drives the ring from here on ([tick])
+        ringSound = alarm.sound
+        run = RingRun(alarm, top.since.takeIf { it > 0 } ?: ClockEngine.now())
+        vibrationId = alarm.vibration
+        tick()
+    }
+
+    private var vibrationId = ClockDesign.VIBRATION_DEFAULT
+
+    private fun vibrate(id: String) {
+        vibrator(this)?.vibrate(VibrationEffect.createWaveform(ClockDesign.vibrationPattern(id), 0), ClockEngine.alarmAudio)
+        vibrating = true
+    }
+
+    /**
+     * #2054 one step of the ringing alarm: the vibration starts when its mode says, the sound joins when its mode says (Hybrid:
+     * a minute in), and the player's gain follows the fade-in. Re-posted until nothing more changes; a stop cancels it.
+     */
+    private fun tick() {
+        main.removeCallbacks(tickRun)
+        val r = run ?: return
+        val now = ClockEngine.now()
+        val o = r.tick(now)
+        if (o.vibrate && !vibrating) vibrate(vibrationId)
+        if (o.sound) {
+            if (!soundTried) {
+                soundTried = true
+                player = play(ringSound, o.level) ?: play("", o.level)
+                val key = playing
+                if (key != null) runCatching { ClockRingReports.soundStarted(this, key, r.since, r.soundAt) }
+            }
+            level = o.level
+            player?.let { p -> runCatching { p.setVolume(o.level, o.level) } }
+        }
+        r.next(now)?.let { at -> main.postDelayed(tickRun, (at - now).coerceAtLeast(1)) }
     }
 
     /** [sound] "" is the system alarm sound (the user's choice in Settings); a URI that no longer plays falls back to it. */
-    private fun play(sound: String): MediaPlayer? = runCatching {
+    private fun play(sound: String, gain: Float = 1f): MediaPlayer? = runCatching {
         val uri: Uri = if (sound.isBlank()) {
             RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM) ?: Settings.System.DEFAULT_ALARM_ALERT_URI
         } else Uri.parse(sound)
@@ -230,6 +284,8 @@ class ClockService : Service() {
             setDataSource(this@ClockService, uri)
             isLooping = true
             prepare()
+            // #2054 (3b) the fade-in starts low: the gain is set before the first sample plays
+            setVolume(gain, gain)
             start()
         }
     }.getOrNull()
@@ -238,6 +294,13 @@ class ClockService : Service() {
     private fun quiet() {
         if (playing == null) return
         volumeOff()
+        // #2054 the ring's run ends: no later step can start a sound (Hybrid stopped or snoozed before its minute)
+        main.removeCallbacks(tickRun)
+        run?.stop(ClockEngine.now())
+        run = null
+        soundTried = false
+        vibrating = false
+        level = 0f
         screenOff()
         player?.let { p -> runCatching { p.stop() }; p.release() }
         player = null
@@ -299,6 +362,8 @@ object ClockNotifications {
     const val ONGOING_ID = 768
     private const val REMINDER_ID = 769
     private const val TIMER_TAG = "clock_timer"
+    /** #2054 (6) the Do Not Disturb entries' notes. */
+    const val DND_TAG = "clock_dnd"
     /** #2036 the ring's channel is a NEW id (AlarmAlert.CHANNEL): the old "clock_ring" keeps whatever the phone holds for it. */
     const val CH_RING = AlarmAlert.CHANNEL
     const val CH_SNOOZED = AlarmAlert.CHANNEL_SNOOZED
@@ -440,10 +505,35 @@ object ClockNotifications {
         val at = ClockLogic.timeText(Instant.ofEpochMilli(since).atZone(ClockEngine.zone()).let { it.hour * 60 + it.minute })
         val parts = mutableListOf(ctx.getString(R.string.clock_ringing_since, at))
         if (alarm != null) {
+            // #2054 how it rings (Hybrid: when the sound joins)
+            parts += modeText(ctx, alarm, since)
             parts += snoozesLeftText(ctx, alarm)
             if (ClockLogic.canSnooze(alarm)) parts += ctx.getString(R.string.clock_ring_snoozes, alarm.snoozeMinutes, snoozeAt)
         }
         return parts.joinToString(" · ")
+    }
+
+    /** #2054 an alarm's mode in words: "Sound", "Vibration only", "Hybrid: sound at 07:01" (with [since], a ring's start). */
+    fun modeText(ctx: Context, alarm: Alarm, since: Long? = null): String = when (alarm.mode) {
+        AlarmMode.SOUND -> ctx.getString(R.string.clock_mode_sound)
+        AlarmMode.VIBRATION -> ctx.getString(R.string.clock_mode_vibration)
+        AlarmMode.HYBRID -> if (since == null) ctx.getString(R.string.clock_mode_hybrid) else ctx.getString(R.string.clock_mode_hybrid_at,
+            ClockLogic.timeText(Instant.ofEpochMilli(since + RingPlan.HYBRID_ESCALATE_MS).atZone(ClockEngine.zone()).let { it.hour * 60 + it.minute }))
+    }
+
+    /** #2054 (6) a Do Not Disturb entry fired: what it did, or why it could not act. A short card on the reminder channel. */
+    fun dndNote(ctx: Context, id: Long, action: DndAction, label: String, outcome: DndRule.Outcome) {
+        channels(ctx)
+        val what = ctx.getString(if (action == DndAction.ON) R.string.clock_dnd_turned_on else R.string.clock_dnd_turned_off)
+        val text = if (outcome == DndRule.Outcome.NO_ACCESS) ctx.getString(R.string.clock_dnd_no_access) else what
+        val n = base(ctx, CH_REMINDER, "alarms")
+            .setContentTitle(label.ifBlank { ctx.getString(R.string.clock_dnd_entry) })
+            .setContentText(text)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setTimeoutAfter(10 * ClockLogic.MINUTE_MS)
+            .build()
+        runCatching { ctx.getSystemService(NotificationManager::class.java)?.notify(DND_TAG, id.toInt(), n) }
     }
 
     /** "2 snoozes left", "No snooze left", "Snooze unlimited". */

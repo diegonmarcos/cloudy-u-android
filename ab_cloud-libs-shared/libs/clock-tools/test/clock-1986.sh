@@ -188,7 +188,7 @@ def t6_calc(f):
     if "ClockLink.handOff(this, id)" not in code(f["calc_main"]): bad.append("Calc's MainActivity does not hand pages to Cloud Tasks")
     if "ClockSubpages.TASKS_PACKAGE" not in body(code(f["link"]), "handOff") or "com.diegonmarcos.cloudagenda" not in f["manifest"]: bad.append("the hand-over cannot see Cloud Tasks")
     if code(f["tasks_main"]).count("ClockLink.offer(intent)") < 2: bad.append("Cloud Tasks does not read a Clock link on start and on a new intent")
-    if "go(Ids.CLOCK)" not in code(f["tasks_app"]): bad.append("Cloud Tasks does not open its Clock for a link")
+    if "go(Ids.CLOCK" not in code(f["tasks_app"]): bad.append("Cloud Tasks does not open its Clock for a link")
     return bad
 
 def t7_chrome(f):

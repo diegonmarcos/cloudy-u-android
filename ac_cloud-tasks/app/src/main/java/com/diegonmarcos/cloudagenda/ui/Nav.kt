@@ -31,8 +31,21 @@ object Ids {
     const val PAGE_GANTT = "gantt"
     const val PAGE_KANBAN = "kanban"
     const val PAGE_MINDMAP = "mindmap"
-    /** #1668 the full clock of libs:clock-tools (shared with Cloud Calc and the SuperApp). */
-    const val PAGE_CLOCK = "clock"
+    /**
+     * #2054 the Clock's subpages, the Clock section's top subpage bar (build.json, = libs:clock-tools ClockSubpages.BAR): World
+     * clock, Alarms, then the others in the order of the Clock's former bottom island. Each is drawn by the lib's FullClock.
+     */
+    const val PAGE_CLOCK_WORLD = "world"
+    const val PAGE_CLOCK_ALARMS = "alarms"
+    const val PAGE_CLOCK_STOPWATCH = "stopwatch"
+    const val PAGE_CLOCK_TIMERS = "timers"
+    const val PAGE_CLOCK_INTERVAL = "interval"
+    const val PAGE_CLOCK_BEDTIME = "bedtime"
+    const val PAGE_CLOCK_POMODORO = "pomodoro"
+    /** #1668 the Clock's one page before #2054 (the full clock of libs:clock-tools): an old id, it resolves to [PAGE_CLOCK_WORLD]. */
+    val PAGE_CLOCK: String = "clock"
+    /** #2054 the Clock's pages, in bar order. */
+    val CLOCK_PAGES: List<String> = listOf(PAGE_CLOCK_WORLD, PAGE_CLOCK_ALARMS, PAGE_CLOCK_STOPWATCH, PAGE_CLOCK_TIMERS, PAGE_CLOCK_INTERVAL, PAGE_CLOCK_BEDTIME, PAGE_CLOCK_POMODORO)
     const val PAGE_GENERAL = "general"
     const val PAGE_PERMS = "perms"
     const val PAGE_ABOUT = "about"
@@ -53,7 +66,10 @@ object Ids {
         "projects" to (HOME to PAGE_OVERVIEW),
         "backlogs" to (TASKS to PAGE_BACKLOG),
         "backlogs/backlogs" to (TASKS to PAGE_BACKLOG),
-        "tasks/clock" to (CLOCK to PAGE_CLOCK),
+        "tasks/clock" to (CLOCK to PAGE_CLOCK_WORLD),
+        // #2054 the Clock's old single page and a notification's World clock kind
+        "clock/clock" to (CLOCK to PAGE_CLOCK_WORLD),
+        "clock/worldclock" to (CLOCK to PAGE_CLOCK_WORLD),
     )
 
     /** The (section, page) a route names; page null = the section's own first page. Aliases first, so an old id never dead-ends. */

@@ -122,7 +122,9 @@ if os.path.isdir(os.path.join(ROOT, "ac_cloud-calc", "clock")):
 # K4
 tasks = json.loads(read(ROOT, "ac_cloud-tasks", "build.json") or "{}")
 sec = next((s for s in tasks.get("ui", {}).get("sections", []) if s.get("id") == "clock"), {})
-if "clock" not in [p.get("id") for p in sec.get("pages", [])] or "clock" not in tasks.get("ui", {}).get("bottom_nav", []):
+# #2054 the Clock section's pages are the Clock's subpages (its top subpage bar), every one of them: ClockSubpages.IDS
+subs = re.findall(r'"([\w-]+)"', (re.search(r"IDS[^=]*=\s*listOf\(([^)]*)\)", code(read(ROOT, "ab_cloud-libs-shared", "libs", "clock-tools", "core", "src", "main", "kotlin", "com", "diegonmarcos", "clocktools", "ClockSubpages.kt"))) or re.match("()", "")).group(1))
+if not subs or sorted(p.get("id") for p in sec.get("pages", [])) != sorted(subs) or "clock" not in tasks.get("ui", {}).get("bottom_nav", []):
     bad.append("K4 Cloud Tasks' island does not declare the Clock section (build.json::ui.sections[clock], #1964)")
 tapp = code(read(ROOT, "ac_cloud-tasks", "app", "src", "main", "java", "com", "diegonmarcos", "cloudagenda", "ui", "TasksApp.kt"))
 if not re.search(r"Ids\.CLOCK\s*->\s*[\w.]*FullClock\(", tapp):

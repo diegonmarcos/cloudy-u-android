@@ -110,8 +110,11 @@ fun RingScreen(onDone: () -> Unit) {
                 r.label.ifBlank { stringResource(if (r.key.startsWith("alarm:")) R.string.clock_alarm else R.string.clock_times_up) },
                 style = MaterialTheme.typography.headlineSmall, color = Color(ClockLook.TITLE),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 36.dp),
+                modifier = Modifier.padding(top = 36.dp).testTag(RING_TITLE_TAG),
             )
+            // #2054 how this alarm rings (Hybrid: when its sound joins)
+            if (alarm != null) Text(ClockNotifications.modeText(ctx, alarm, r.since), style = MaterialTheme.typography.bodyMedium,
+                color = Color(ClockLook.DETAIL), modifier = Modifier.padding(top = 6.dp).testTag(RING_MODE_TAG))
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 20.dp)) {
                 card.actions.forEach { a ->
                     when {
@@ -149,4 +152,7 @@ fun RingScreen(onDone: () -> Unit) {
 
 const val RING_TAG = "clock_ring_screen"
 const val RING_SNOOZES_TAG = "clock_ring_snoozes_left"
+/** #2054 the ringing alarm's title and its mode on the ring screen. */
+const val RING_TITLE_TAG = "clock_ring_title"
+const val RING_MODE_TAG = "clock_ring_mode"
 const val RING_SNOOZE_PLUS_TAG = "clock_ring_snooze_plus_"

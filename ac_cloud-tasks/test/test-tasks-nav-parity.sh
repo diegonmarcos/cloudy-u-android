@@ -49,6 +49,13 @@ for (sid, pid), (s, p) in sorted(old_pages.items()):
     if page:
         # #1974 the one relabel: the Backlog section's page "Backlogs" is Tasks' tab "Backlog" (singular, as the ticket and the island named it); same icon
         labels_ok = {p["label"]} | ({"Backlog"} if (sid, pid) == ("backlogs", "backlogs") else set())
+        if (sid, pid) == ("tasks", "clock"):
+            # #2054 the Clock's one page became the Clock section's top subpage bar (its former island pages): the old page's label and
+            # icon are the section's now, and the old route lands on the section's first page (the World clock)
+            sec = new_sections.get(ts, {})
+            check(sec.get("label") == p["label"] and sec.get("icon") == p["icon"] and sec["pages"][0]["id"] == tp,
+                  "  %s: the Clock section keeps the old page's label (%s) and icon (%s), and the old route opens its first page" % (tgt, p["label"], p["icon"]))
+            continue
         check(page["label"] in labels_ok and page["icon"] == p["icon"], "  %s keeps its label (%s) and icon (%s)" % (tgt, "/".join(sorted(labels_ok)), p["icon"]))
 
 # ── every old section still declared, or folded into a named section ─────────────────────────────────────────

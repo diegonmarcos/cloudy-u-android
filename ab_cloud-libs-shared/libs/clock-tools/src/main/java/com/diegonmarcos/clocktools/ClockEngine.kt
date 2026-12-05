@@ -266,6 +266,9 @@ object ClockEngine {
         if (f.effect == ClockLogic.Effect.RING) ClockAlerts.showRing(ctx, f.data, key)
         when (f.effect) {
             ClockLogic.Effect.NOTIFY -> ClockNotifications.reminder(ctx, f.label)
+            // #2054 (6) a Do Not Disturb entry: on or off, and a short notification (or why it could not act)
+            ClockLogic.Effect.DND_ON, ClockLogic.Effect.DND_OFF -> ClockDnd.fire(ctx, key.substringAfter(':').toLongOrNull() ?: 0L,
+                if (f.effect == ClockLogic.Effect.DND_ON) DndAction.ON else DndAction.OFF, f.label)
             ClockLogic.Effect.BEEP -> beep(ctx)
             ClockLogic.Effect.PAUSE_MEDIA -> pauseMedia(ctx)
             // RING and SILENCE are the service's: settle() already handed it the new ringing list.

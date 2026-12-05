@@ -30,7 +30,10 @@ class NavDeclTest {
         assertEquals(Ids.FILES to Ids.PAGE_ASSETS, Ids.resolve("home", "library").let { it.first to it.second })
         assertEquals(Ids.TASKS to Ids.PAGE_BACKLOG, Ids.resolve("backlogs").let { it.first to it.second })
         assertEquals(Ids.TASKS to Ids.PAGE_BACKLOG, Ids.resolve("backlogs", "backlogs").let { it.first to it.second })
-        assertEquals(Ids.CLOCK to Ids.PAGE_CLOCK, Ids.resolve("tasks", "clock").let { it.first to it.second })
+        // #2054 the Clock's old single page (and the route that reached it) lands on the World clock, the bar's first page
+        assertEquals(Ids.CLOCK to Ids.PAGE_CLOCK_WORLD, Ids.resolve("tasks", "clock").let { it.first to it.second })
+        assertEquals(Ids.CLOCK to Ids.PAGE_CLOCK_WORLD, Ids.resolve("clock", Ids.PAGE_CLOCK).let { it.first to it.second })
+        assertEquals(Ids.CLOCK to Ids.PAGE_CLOCK_WORLD, Ids.resolve("clock", "worldclock").let { it.first to it.second })
         for ((_, target) in Ids.ALIASES) assertTrue(nav.section(target.first)!!.pages.any { it.id == target.second })
     }
 
@@ -44,6 +47,26 @@ class NavDeclTest {
         assertEquals(listOf("world"), calcClock)
         assertEquals(com.diegonmarcos.clocktools.ClockSubpages.CALC, calcClock)
         assertEquals(listOf("world", "alarms", "timers", "stopwatch", "interval", "bedtime", "pomodoro"), com.diegonmarcos.clocktools.ClockSubpages.IDS)
+    }
+
+    // #2054 the Clock's subpages are the section's top subpage bar: World clock, Alarms, then the island's order; every page of the
+    // island (ClockSubpages.IDS) is on it once (rule 16 parity), each with a label and a catalog icon, and every old Clock id lands
+    @Test fun `the Clock's top subpage bar is World clock, Alarms, then the rest, and holds every Clock page`() {
+        val clock = nav.section(Ids.CLOCK)!!
+        assertEquals(listOf("world", "alarms", "stopwatch", "timers", "interval", "bedtime", "pomodoro"), clock.pages.map { it.id })
+        assertEquals(com.diegonmarcos.clocktools.ClockSubpages.BAR, clock.pages.map { it.id })
+        assertEquals(com.diegonmarcos.clocktools.ClockSubpages.IDS.sorted(), clock.pages.map { it.id }.sorted())
+        assertEquals("Clock", clock.label); assertEquals("clock", clock.icon)
+        for (p in clock.pages) {
+            assertTrue("${p.id} has a label", p.label.isNotBlank())
+            assertTrue("${p.id} icon ${p.icon} is in the catalog", com.diegonmarcos.superapp.uiicons.UiIcons.has(p.icon))
+        }
+        assertEquals(Ids.PAGE_CLOCK_WORLD, clock.page(null)?.id)
+        assertEquals(Ids.PAGE_CLOCK_WORLD, clock.page(Ids.PAGE_CLOCK)?.id)
+        for (old in listOf("clock", "worldclock", "0", "1", "6") + com.diegonmarcos.clocktools.ClockSubpages.IDS) {
+            val id = com.diegonmarcos.clocktools.ClockSubpages.resolve(old)
+            assertTrue("old id $old lands on a declared page ($id)", clock.pages.any { it.id == id })
+        }
     }
 
     // #1987 the Clock pages Calc handed over are declared here (ui.clock_modes) with Calc's numbers, which are the lib's DEFAULT this app runs on
@@ -64,7 +87,7 @@ class NavDeclTest {
         )
         assertEquals(listOf(Ids.PAGE_NOTES, Ids.PAGE_SYNCED), nav.section(Ids.INBOXES)!!.pages.map { it.id })
         assertEquals(listOf(Ids.PAGE_ROADMAP, Ids.PAGE_ASSETS), nav.section(Ids.FILES)!!.pages.map { it.id })
-        assertEquals(listOf(Ids.PAGE_CLOCK), nav.section(Ids.CLOCK)!!.pages.map { it.id })
+        assertEquals(Ids.CLOCK_PAGES, nav.section(Ids.CLOCK)!!.pages.map { it.id })
         assertEquals(listOf(Ids.PAGE_OVERVIEW), nav.section(Ids.HOME)!!.pages.map { it.id })
     }
 

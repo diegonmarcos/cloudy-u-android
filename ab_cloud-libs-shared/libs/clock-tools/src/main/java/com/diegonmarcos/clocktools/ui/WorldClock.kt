@@ -326,8 +326,14 @@ const val CITY_LIST_TAG = "clock_city_list"
  * timer order, then the rest), over the reference's black and glow; the World clock is drawn as it was, in the host's theme.
  * #1987 a link to a page (ClockLink.pending: a notification tap, or Cloud Calc handing a page over) turns to it.
  */
+/*
+ * #2054 [page] given: the host draws the Clock's subpages as its own top subpage bar (libs:ui-nav-bars' NavBarTopSecondRow over
+ * its build.json::ui.sections clock pages, in ClockSubpages.BAR order, as every app declares its subpages) and FullClock draws
+ * that page only, with no island at the bottom. The host also answers ClockLink (old ids through ClockSubpages.resolve). With
+ * [page] null FullClock is the #1986 page with its own island, as before.
+ */
 @Composable
-fun FullClock(modifier: Modifier = Modifier, initialTab: Int = 0) {
+fun FullClock(modifier: Modifier = Modifier, initialTab: Int = 0, page: String? = null) {
     val labels = mapOf(
         "world" to R.string.clock_tab_world, "alarms" to R.string.clock_tab_alarms, "timers" to R.string.clock_tab_timers,
         "stopwatch" to R.string.clock_tab_stopwatch, "interval" to R.string.clock_tab_interval, "bedtime" to R.string.clock_tab_bedtime,
@@ -339,12 +345,15 @@ fun FullClock(modifier: Modifier = Modifier, initialTab: Int = 0) {
     val link = rememberClockLink()
     LaunchedEffect(link) {
         val i = tabs.indexOfFirst { it.first == link }
-        if (i >= 0) { tab = i; com.diegonmarcos.clocktools.ClockLink.pending.value = null }
+        if (page == null && i >= 0) { tab = i; com.diegonmarcos.clocktools.ClockLink.pending.value = null }
     }
+    // #2054 the host's top bar picked the page (an old id still lands: ClockSubpages.resolve)
+    val picked = page?.let { p -> tabs.indexOfFirst { it.first == (com.diegonmarcos.clocktools.ClockSubpages.resolve(p) ?: com.diegonmarcos.clocktools.ClockSubpages.FIRST) } }
+    val cur = picked?.takeIf { it >= 0 } ?: tab
     val names = tabs.associate { (id, label) -> id to stringResource(label) }
-    val world = tabs[tab].first == "world"
+    val world = tabs[cur].first == "world"
     // #1986 the page on screen, for the host's chrome (Cloud Tasks draws its bars dark on every page but the World clock)
-    val shownId = tabs[tab].first
+    val shownId = tabs[cur].first
     androidx.compose.runtime.DisposableEffect(shownId) {
         com.diegonmarcos.clocktools.ClockLink.shown.value = shownId
         onDispose { if (com.diegonmarcos.clocktools.ClockLink.shown.value == shownId) com.diegonmarcos.clocktools.ClockLink.shown.value = null }
@@ -353,7 +362,7 @@ fun FullClock(modifier: Modifier = Modifier, initialTab: Int = 0) {
         androidx.compose.runtime.CompositionLocalProvider(LocalClockBackdrop provides !world) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    when (tabs[tab].first) {
+                    when (tabs[cur].first) {
                         "world" -> WorldClockScreen()
                         "alarms" -> AlarmsScreen()
                         "timers" -> TimersScreen()
@@ -363,10 +372,10 @@ fun FullClock(modifier: Modifier = Modifier, initialTab: Int = 0) {
                         "pomodoro" -> PomodoroScreen()
                     }
                 }
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = Alignment.Center) {
+                if (page == null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = Alignment.Center) {
                     val ids = com.diegonmarcos.clocktools.ClockLook.islandOrder(tabs.map { it.first })
                     val item = minOf(44.5.dp, (maxWidth - 24.dp - 11.5.dp) / ids.size)
-                    ClockIsland(ids, names, tabs[tab].first, { id -> tab = tabs.indexOfFirst { it.first == id } }, itemWidth = item)
+                    ClockIsland(ids, names, tabs[cur].first, { id -> tab = tabs.indexOfFirst { it.first == id } }, itemWidth = item)
                 }
             }
         }

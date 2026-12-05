@@ -187,4 +187,35 @@
     <string name="clock_step_full_screen_denied">full-screen access refused (pop-up card only)</string>
     <string name="clock_step_ring_screen">the ring screen did not open</string>
     <string name="clock_volume_down_stops">Volume Down stops a ringing alarm, with the screen on, off or locked.</string>
+    <!-- #2054 alarm modes, fade-in, Do Not Disturb entries, titles -->
+    <string name="clock_mode_row">Ring mode</string>
+    <string name="clock_mode_sound">Sound</string>
+    <string name="clock_mode_vibration">Vibration only</string>
+    <string name="clock_mode_hybrid">Hybrid: 1 min vibration, then sound</string>
+    <string name="clock_mode_hybrid_at">Hybrid: sound at %1$s</string>
+    <string name="clock_mode_sound_doc">The sound plays at once (fading in), with vibration when Vibration is on.</string>
+    <string name="clock_mode_vibration_doc">Vibrates only; no sound ever plays.</string>
+    <string name="clock_mode_hybrid_doc">Vibrates for 1 minute; if not stopped or snoozed by then, the sound starts (fading in) and the vibration goes on.</string>
+    <string name="clock_volume_row">Maximum volume</string>
+    <string name="clock_volume_value">%1$d%% of the alarm volume · fades in over %2$d s</string>
+    <string name="clock_dnd_row">Do Not Disturb</string>
+    <string name="clock_dnd_none">Off: this is an alarm that rings</string>
+    <string name="clock_dnd_on">Turn Do Not Disturb ON at this time</string>
+    <string name="clock_dnd_off">Turn Do Not Disturb OFF at this time</string>
+    <string name="clock_dnd_on_short">DND on</string>
+    <string name="clock_dnd_off_short">DND off</string>
+    <string name="clock_dnd_turned_on">Do Not Disturb turned on (alarms still ring)</string>
+    <string name="clock_dnd_turned_off">Do Not Disturb turned off</string>
+    <string name="clock_dnd_no_access">Could not change Do Not Disturb: this app has no Do Not Disturb access</string>
+    <string name="clock_dnd_entry">Do Not Disturb entry</string>
+    <string name="clock_add_dnd">Add DND entry</string>
+    <string name="clock_dnd_access">Do Not Disturb access: %1$s · Do Not Disturb now: %2$s</string>
+    <string name="clock_dnd_access_granted">granted</string>
+    <string name="clock_dnd_access_missing">not granted: DND entries cannot act</string>
+    <string name="clock_dnd_state_on">on</string>
+    <string name="clock_dnd_state_off">off</string>
+    <string name="clock_dnd_needs_access">needs Do Not Disturb access</string>
+    <string name="clock_ring_report_mode">Mode: %1$s · sound started: %2$s · maximum volume %3$d%%</string>
+    <string name="clock_report_no_sound">not (yet)</string>
+    <string name="clock_alarm_title">Title</string>
 </resources>

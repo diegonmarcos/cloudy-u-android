@@ -43,6 +43,12 @@ data class RingReport(
     /** How the ring ended: stop, snooze, volume_down, timeout; "" while it rings. */
     val stoppedBy: String = "",
     val stoppedAt: Long = 0,
+    /** #2054 the alarm's mode for this ring (sound, vibration, hybrid; [AlarmMode.id]); "" for a timer or a report from before #2054. */
+    val mode: String = "",
+    /** #2054 when the sound really started (Sound: at once; Hybrid: after the minute of vibration); 0 while it has not (or never will). */
+    val soundAt: Long = 0,
+    /** #2054 (3b) the maximum the sound fades in to, percent of the alarm stream's level. */
+    val volumeMax: Int = 0,
 ) {
     /** The first step of the ring's path that failed, in the order the phone takes them. */
     enum class Step { OK, NOTIFICATIONS_OFF, CHANNEL_OFF, CHANNEL_LOW, NOT_POSTED, FULL_SCREEN_DENIED, RING_SCREEN_NOT_OPENED, PENDING }
@@ -72,6 +78,7 @@ data class RingReport(
         .put("can_full_screen", canFullScreen).put("full_screen_attached", fullScreenAttached).put("posted", posted).put("checked", checked)
         .put("activity_tried", activityTried).put("activity_launched", activityLaunched).put("screen_on", screenOn).put("locked", locked)
         .put("exact_alarms", exactAlarms).put("battery_unrestricted", batteryUnrestricted).put("stopped_by", stoppedBy).put("stopped_at", stoppedAt)
+        .put("mode", mode).put("sound_at", soundAt).put("volume_max", volumeMax)
         .put("step", step().name).put("shows", shows().name)
 
     companion object {
@@ -92,6 +99,7 @@ data class RingReport(
             activityLaunched = o.optBoolean("activity_launched"), screenOn = o.optBoolean("screen_on", true), locked = o.optBoolean("locked"),
             exactAlarms = o.optBoolean("exact_alarms", true), batteryUnrestricted = o.optBoolean("battery_unrestricted", true),
             stoppedBy = o.optString("stopped_by"), stoppedAt = o.optLong("stopped_at"),
+            mode = o.optString("mode"), soundAt = o.optLong("sound_at"), volumeMax = o.optInt("volume_max"),
         )
 
         fun encode(list: List<RingReport>): String = JSONArray().apply { list.take(KEEP).forEach { put(it.toJson()) } }.toString()
