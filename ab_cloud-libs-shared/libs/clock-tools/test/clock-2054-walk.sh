@@ -77,11 +77,13 @@ adb shell setprop persist.sys.timezone UTC || true
 adb shell cmd alarm set-timezone UTC >/dev/null 2>&1 || true
 # no soft keyboard: typed text goes to the focused field as key events and never covers the editor's Save pill
 adb shell settings put secure show_ime_with_hard_keyboard 0 || true
+# the keyboard apps themselves are switched off (adb root): with no input method the field still takes key events
+for k in com.google.android.inputmethod.latin com.android.inputmethod.latin; do adb shell pm disable-user --user 0 $k >/dev/null 2>&1 || true; done
 for i in $( (adb shell ime list -s; adb shell cmd input_method list -s) 2>/dev/null | tr -d '\r' | sort -u); do adb shell ime disable "$i" >/dev/null 2>&1 || true; done
-# types $1 into the focused field; a soft keyboard still up is hidden (Back hides an IME first, it never reaches the editor)
+# types $1 into the focused field as key events (no soft keyboard: Back would close the editor, the keyboard covers Save)
 type_text() {
   adb shell input text "$1"; sleep 1
-  if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent KEYCODE_BACK; sleep 1; echo "keyboard hidden after typing $1" >> walk-out/summary.txt; fi
+  adb shell dumpsys input_method | grep -q "mInputShown=true" && echo "soft keyboard still up after typing $1" >> walk-out/summary.txt || true
 }
 at_time() { # the clock set to day +$1 at $2 (HH:MM:SS, UTC)
   ts=$(date -u -d "$(date -u -d "+$1 day" +%Y-%m-%d) $2" +%s)
