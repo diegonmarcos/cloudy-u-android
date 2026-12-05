@@ -43,7 +43,6 @@ import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLog
-import org.robolectric.shadows.ShadowPowerManager
 import java.time.Duration
 import java.time.ZoneId
 
@@ -189,14 +188,14 @@ class ClockRing2036bTest {
     }
 
     @Test fun `the screen is turned on while it rings, again when it is switched off, and let go when it stops`() {
-        ring()
-        val first = ShadowPowerManager.getLatestWakeLock()
+        val s = ring()
+        val first = s.screenWakeLock
         assertNotNull(first)
         assertEquals(ClockService.SCREEN_WAKE_TAG, shadowOf(first).tag)
         assertTrue("the screen wake lock is held while it rings", first!!.isHeld)
         app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
         main.idle()
-        val again = ShadowPowerManager.getLatestWakeLock()!!
+        val again = s.screenWakeLock!!
         assertTrue("switched off while ringing, the screen is turned on again", again !== first && again.isHeld && shadowOf(again).tag == ClockService.SCREEN_WAKE_TAG)
         ClockEngine.dismiss(app, key)
         main.idle()

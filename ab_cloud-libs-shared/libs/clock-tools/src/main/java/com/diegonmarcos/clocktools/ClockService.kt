@@ -64,6 +64,8 @@ class ClockService : Service() {
      * screen is switched off while it still rings ([screenWatch]).
      */
     private var screenWake: PowerManager.WakeLock? = null
+    /** The screen wake lock while something rings (the Robolectric suites read it). */
+    val screenWakeLock: PowerManager.WakeLock? get() = screenWake
     private var screenWatch: BroadcastReceiver? = null
     private var volumeWatch: BroadcastReceiver? = null
     private val main = Handler(Looper.getMainLooper())
