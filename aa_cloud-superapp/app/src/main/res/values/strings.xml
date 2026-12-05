@@ -812,6 +812,14 @@
     <string name="wxboard_src_no_error">none recorded</string>
     <string name="wxboard_src_steps">Time steps in the answer</string>
     <string name="wxboard_units">Units declared by the source</string>
+    <string name="wxboard_summary">Summary</string>
+    <string name="wxboard_sum_unknown">not known</string>
+    <string name="wxboard_sum_updated">updated %1$s (%2$s)</string>
+    <string name="wxboard_sum_never">not updated yet</string>
+    <string name="wxboard_map">Map</string>
+    <string name="wxboard_map_none">No position yet: the map opens on the board\'s position once the badge has one.</string>
+    <string name="wxboard_map_open">Open yr.no weather map in the browser</string>
+    <string name="wxboard_map_note">Weather map by Yr (NRK and MET Norway), www.yr.no, pinned on the board\'s position. The page is loaded only while the board is open.</string>
     <!-- #2033 Notify > Boards > Markets: the full market data page -->
     <string name="mkboard_loading">Reading market data…</string>
     <string name="mkboard_badge">Persistent Markets badge</string>

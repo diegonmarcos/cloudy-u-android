@@ -1,0 +1,21 @@
+{
+  "_doc": "#2053 TEST DATA, not shipped. Field parity of Notify > Boards > Weather's part that comes from the persistent Weather badge (the card titled 'Persistent Weather badge', after the Hourly / Daily table), item by item as it was drawn BEFORE #2053 (main d5f00de1, 2026-12-05; #2033 drew every line WeatherBadgeLines emits). Owner order #2053 point 1 (owner-named removal): only the first two items, Weather (the badge's title and text lines: headline with place, and the day's high / low) and Hourly (the every-third-hour line), stay; every other item is `removed` and must be absent from that part. Removed items stay on the board's first table (the persistent card) and on the badge itself, which still posts every line. The other tables of the board are untouched (rule 16) and are pinned by WeatherBoard2033ComposeTest T4 and WeatherFirstBlock2046Test. Read by WeatherBoard2053Test. Entries are only ever added.",
+  "part": "wxboard:section:badge",
+  "order": "2053 point 1",
+  "items": [
+    {"id": "title", "before": "Weather: the badge title (headline 'temperature · rain %' and the place; 'Weather' when there is no forecast)", "group": "Weather", "status": "kept"},
+    {"id": "text", "before": "Weather: the badge text (the day's high and low '↑ max°  ↓ min°', or the reason there is no forecast)", "group": "Weather", "status": "kept"},
+    {"id": "row:sun_moon", "before": "row Sun: Dawn / Sunrise / Sunset / Dusk | Moon: Rise / Set", "status": "removed"},
+    {"id": "row:temp", "before": "row Temp: min / max | Feels like: min / max", "status": "removed"},
+    {"id": "row:humid_wind", "before": "row Humidity: min / max | Wind: min / max", "status": "removed"},
+    {"id": "row:precip_uv", "before": "row Precipitation: probability / amount | UV index", "status": "removed"},
+    {"id": "row:pressure_dew", "before": "row Pressure: min / max | Dew point: min~max (comfort)", "status": "removed"},
+    {"id": "row:phase_zodiac", "before": "row Moon phase | Sun zodiac / Moon zodiac", "status": "removed"},
+    {"id": "row:update_place", "before": "row Last update: time | Location", "status": "removed"},
+    {"id": "hourly", "before": "Hourly: every third hour '09h 12°   12h 14°'", "group": "Hourly", "status": "kept"},
+    {"id": "position", "before": "position line: fix source and age ('network · 12 min ago')", "status": "removed"},
+    {"id": "action", "before": "Button: the badge's action (Allow location / Location settings / Retry / Open Cloud Nav)", "status": "removed"},
+    {"id": "subtext", "before": "Info line: Cloud SA - Weather", "status": "removed"},
+    {"id": "tap", "before": "Tap opens: the forecast page the badge opens on a tap", "status": "removed"}
+  ]
+}

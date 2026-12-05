@@ -93,6 +93,15 @@ object WeatherBoardTags {
     fun sectionToggle(id: String) = "wxboard:fc:section-toggle:$id"
     fun sectionDay(id: String) = "wxboard:fc:section-day:$id"
     fun sectionCell(id: String, i: Int) = "wxboard:fc:cell:$id:$i"
+    // #2053 the first table's title line (Summary, place, coordinates, last update) and the third table (the Yr map)
+    const val SUMMARY = "wxboard:summary"
+    const val SUMMARY_TITLE = "wxboard:summary:title"
+    fun summary(key: String) = "wxboard:summary:$key"
+    const val MAP = "wxboard:map"
+    const val MAP_VIEW = "wxboard:map:view"
+    const val MAP_LINK = "wxboard:map:link"
+    const val MAP_URL = "wxboard:map:url"
+    const val MAP_NONE = "wxboard:map:none"
 }
 
 /**
@@ -107,6 +116,10 @@ object WeatherBoardTags {
  * coordinates, position fix, fetch time and age, the source's own update time, the last error, the declared units.
  *
  * No fetch here: the board reads what the badge stored (same 4 h cadence, MET's terms). Nothing is invented.
+ *
+ * #2053 (owner order) the first table carries the title Summary with the city and country, the coordinates and the last
+ * update; the third table is the Yr weather map pinned on the position ([WeatherMap]); of the badge part only the badge's
+ * Weather and Hourly lines stay ([BADGE_KEPT], an owner-named removal; the card in the first table still shows every line).
  */
 object WeatherBoard {
 
@@ -119,6 +132,8 @@ object WeatherBoard {
         val error: WeatherFixStore.FetchError?,
         val nowMs: Long,
         val zone: ZoneId,
+        /** #2053 the geocoder's country of the forecast point (null = the geocoder has none). */
+        val country: String? = null,
     )
 
     /** Test seam: a Robolectric render supplies its own model (fake source). */
@@ -134,13 +149,36 @@ object WeatherBoard {
         val badge = WeatherBadgeLines.of(ctx, state, snap, WeatherBadgeService.showHourly(ctx), nowMs)
         val cached = runCatching { store.loadForecast() }.getOrNull()
         val full = cached?.let { WeatherFull.parse(it.body, Instant.ofEpochMilli(nowMs), zone) }
-        return Model(badge, full, cached, runCatching { store.load() }.getOrNull(), runCatching { store.loadError() }.getOrNull(), nowMs, zone)
+        val fix = runCatching { store.load() }.getOrNull()
+        val pt = cached?.takeIf { !it.lat.isNaN() && !it.lon.isNaN() }?.let { it.lat to it.lon } ?: fix?.let { it.lat to it.lon }
+        val country = pt?.let { (la, lo) -> runCatching { com.diegonmarcos.superapp.notificationcenter.PlaceName.country(ctx, la, lo) }.getOrNull() }
+        return Model(badge, full, cached, fix, runCatching { store.loadError() }.getOrNull(), nowMs, zone, country)
     }
 
     fun age(nowMs: Long, thenMs: Long): String {
         val m = ((nowMs - thenMs) / 60_000L).coerceAtLeast(0)
         return when { m < 1 -> "now"; m < 60 -> "$m min ago"; m < 1_440 -> "${m / 60} h ${m % 60} min ago"; else -> "${m / 1_440} d ago" }
     }
+
+    /**
+     * #2053 point 1 (owner-named removal): of the part that comes from the persistent Weather badge, only the badge's
+     * Weather lines (its title: headline and place; its text: the day's high and low) and its Hourly line stay on the
+     * board. The seven day rows, the position line, the button, the info line and the tap target are no longer drawn
+     * here; the badge itself still posts every line, and the first table (the persistent card) still shows them.
+     * Recorded item by item in the field-parity fixture parity/weather-board-parity.json.
+     */
+    val BADGE_KEPT: List<String> = listOf(WeatherBadgeLines.TITLE, WeatherBadgeLines.TEXT, WeatherBadgeLines.HOURLY)
+
+    fun keptBadgeLine(id: String): Boolean = id in BADGE_KEPT
+
+    /** #2053 the Summary title's place: the city the badge stored (not a coordinates fallback) and the country, or null. */
+    fun city(m: Model): String? = m.cached?.place?.trim()?.takeIf { it.isNotBlank() && !com.diegonmarcos.superapp.notificationcenter.PlaceName.isCoords(it) }
+
+    /** #2053 simple coordinates "lat, lon" (3 decimals) of the board's position, or null. */
+    fun coords(m: Model): String? = WeatherMap.point(m)?.let { (la, lo) -> String.format(Locale.US, "%.3f, %.3f", la, lo) }
+
+    /** #2053 when the board's data was last updated: the time the stored forecast was fetched, or null. */
+    fun updatedMs(m: Model): Long? = m.cached?.savedMs?.takeIf { it > 0L }
 
     private val HM = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
     private val DHM = DateTimeFormatter.ofPattern("EEE dd.MM HH:mm", Locale.US)
@@ -161,24 +199,32 @@ object WeatherBoard {
     }
 
     /**
-     * The board's body. [badgeLine] filters the badge lines drawn: always true in the app; the parity test's mutation passes
-     * a filter that drops one line and proves the test goes red.
+     * The board's body. [badgeLine] filters the badge lines drawn: in the app the #2053 owner-ordered set ([keptBadgeLine]:
+     * Weather and Hourly); the parity tests' mutations pass a filter that drops a kept line or draws a removed one and prove
+     * the tests go red. [mapView] draws the map for a URL (the app: [WeatherMap.View]; JVM tests: a recorder).
      */
     @Composable
     fun Content(
         m: Model,
         graphic: Boolean = true,
-        badgeLine: (WeatherBadgeLines.Line) -> Boolean = { true },
+        badgeLine: (WeatherBadgeLines.Line) -> Boolean = { keptBadgeLine(it.id) },
         persistentCard: @Composable () -> Unit = { PersistentCard() },
+        mapView: @Composable (String) -> Unit = { WeatherMap.View(it) },
     ) {
         val ctx = LocalContext.current
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NotifCard.gap)) {
             // #2046 0. FIRST: Notify > Persistent cards > Weather itself, the one card both Notify pages draw (BadgeCard over
             // BadgeCardData, through the board-badge body the Markets / AI boards use). Not a copy: same look, values, actions.
-            Column(Modifier.fillMaxWidth().testTag(WeatherBoardTags.PERSISTENT)) { persistentCard() }
+            // #2053 the first table is titled Summary: place (city, country), coordinates and the last update over the card
+            Column(Modifier.fillMaxWidth().testTag(WeatherBoardTags.PERSISTENT)) {
+                SummaryTitle(m)
+                persistentCard()
+            }
             // #2046 then Hourly (next 24 h) and Daily (next 7 days) in the reference layout, from the same MET body
             m.full?.let { Forecast(it, m.nowMs, m.zone) }
-            // 1. the persistent badge, every line
+            // #2053 the third table: the Yr weather map, pinned on the board's position, and a link to the site
+            MapCard(m, mapView)
+            // 1. the persistent badge: its Weather and Hourly lines (#2053 owner order; the other lines are on the card above)
             Card(WeatherBoardTags.card("badge"), stringResource(R.string.wxboard_badge)) {
                 for (l in m.badge.lines) if (badgeLine(l)) {
                     val tap: (() -> Unit)? = when (l.id) {
@@ -229,6 +275,47 @@ object WeatherBoard {
      */
     @Composable
     fun PersistentCard() = com.diegonmarcos.superapp.launcher.BoardBadgeBody(WeatherBadgeService.BADGE_ID)
+
+    /** #2053 the Summary title line: "Summary", then the city and country, the coordinates and the last update (time and age). */
+    @Composable
+    private fun SummaryTitle(m: Model) {
+        val none = stringResource(R.string.wxboard_sum_unknown)
+        val place = listOfNotNull(city(m), m.country?.trim()?.takeIf { it.isNotBlank() }).joinToString(", ").ifBlank { none }
+        val upd = updatedMs(m)
+        Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp).testTag(WeatherBoardTags.SUMMARY)) {
+            Text(stringResource(R.string.wxboard_summary), color = NotifCard.title, fontSize = NotifCard.titleSp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag(WeatherBoardTags.SUMMARY_TITLE))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                Text(place, color = NotifCard.body, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Medium,
+                    modifier = Modifier.testTag(WeatherBoardTags.summary("place")))
+                Text("  ·  " + (coords(m) ?: none), color = NotifCard.body, fontSize = NotifCard.bodySp,
+                    modifier = Modifier.testTag(WeatherBoardTags.summary("coords")))
+                Text("  ·  " + (upd?.let { stringResource(R.string.wxboard_sum_updated, at(it, m.zone), age(m.nowMs, it)) }
+                    ?: stringResource(R.string.wxboard_sum_never)), color = NotifCard.body, fontSize = NotifCard.bodySp,
+                    modifier = Modifier.testTag(WeatherBoardTags.summary("updated")))
+            }
+        }
+    }
+
+    /** #2053 the third table: the Yr weather map in a small web view, centred and pinned on the board's position, and a link. */
+    @Composable
+    private fun MapCard(m: Model, mapView: @Composable (String) -> Unit) {
+        val ctx = LocalContext.current
+        val url = WeatherMap.urlFor(m)
+        Card(WeatherBoardTags.MAP, stringResource(R.string.wxboard_map)) {
+            if (url == null) {
+                Text(stringResource(R.string.wxboard_map_none), color = NotifCard.meta, fontSize = NotifCard.metaSp,
+                    modifier = Modifier.padding(top = 4.dp).testTag(WeatherBoardTags.MAP_NONE))
+            } else {
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { mapView(url) }
+                Text(url, color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(top = 6.dp).testTag(WeatherBoardTags.MAP_URL))
+            }
+            Text(stringResource(R.string.wxboard_map_open), color = BLUE, fontSize = NotifCard.bodySp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 8.dp).clickable { open(ctx, url ?: WeatherMap.SITE) }.testTag(WeatherBoardTags.MAP_LINK))
+            Text(stringResource(R.string.wxboard_map_note), color = NotifCard.meta, fontSize = NotifCard.metaSp, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
 
     private val BLUE = Color(0xFF8AB4F8)
     private const val COL_W = 58
