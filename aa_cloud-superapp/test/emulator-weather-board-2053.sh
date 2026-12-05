@@ -162,7 +162,11 @@ for i in $(seq 1 40); do
     continue
   fi
   if [ "$w3" = 0 ] && echo "$T" | grep -qx "Persistent Weather badge"; then
-    scroll 60 45; sleep 2; dump
+    # bring the part's title to the upper third: its lines are then on screen with it
+    for j in 1 2 3 4; do
+      xy=$(centre "Persistent Weather badge"); [ -z "$xy" ] && break; set -- $xy; [ "$2" -lt $((SH * 45 / 100)) ] && break
+      scroll 70 45; sleep 2; dump
+    done
     adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-w3-badge-part.png" >/dev/null; cp "$OUT/ui.xml" "$OUT/2053-w3-badge-part.xml"
     T=$(texts "$OUT/ui.xml")
     part=$(echo "$T" | sed -n '/^Persistent Weather badge$/,$p' | head -8)
