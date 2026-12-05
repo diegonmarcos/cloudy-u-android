@@ -96,6 +96,11 @@ object MeshDecl {
         val reachHosts: List<String> = emptyList(),
         /** #1797 host -> the name Status shows beside it (Vault, Chat, Mail, Drive ...). */
         val reachLabels: Map<String, String> = emptyMap(),
+        /**
+         * #2051 host -> the URL the Prober dials for it, when the host is not served on https :443 (a mesh-direct name such as
+         * c3-infra-api, served on http :8081 per the #1104 canonical mesh address). Absent = `https://<host>/` as before.
+         */
+        val reachUrls: Map<String, String> = emptyMap(),
         /** #1797 The meshes the per-mesh table and Cloud C3's profiler probe, one row each. */
         val meshes: List<com.diegonmarcos.superapp.fleetxray.mesh.C3MeshProbe.Target> = emptyList(),
         /** #1797 The IP packet sizes the profiler's MTU probe sends through the tunnel. */
@@ -148,6 +153,7 @@ object MeshDecl {
             logCap = o.optInt("log_cap", 200).coerceAtLeast(10),
             reachHosts = o.optJSONArray("reach_hosts").strings(),
             reachLabels = o.optJSONObject("reach_labels").let { l -> if (l == null) emptyMap() else l.keys().asSequence().associateWith { l.getString(it) } },
+            reachUrls = o.optJSONObject("reach_urls").let { l -> if (l == null) emptyMap() else l.keys().asSequence().filter { !it.startsWith("_") }.associateWith { l.getString(it) } },
             meshes = o.optJSONArray("meshes").let { a ->
                 if (a == null) emptyList() else (0 until a.length()).map { i ->
                     val m = a.getJSONObject(i)

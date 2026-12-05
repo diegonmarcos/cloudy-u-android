@@ -105,8 +105,9 @@ data class RingReport(
         fun put(list: List<RingReport>, r: RingReport): List<RingReport> =
             (listOf(r) + list.filterNot { it.key == r.key && it.at == r.at }).take(KEEP)
 
-        /** The report of the ring [key] still open (not ended), the newest. */
-        fun open(list: List<RingReport>, key: String): RingReport? = list.firstOrNull { it.key == key && it.stoppedBy.isEmpty() }
+        /** The report of the ring [key] still open (not ended), the newest; with [since], only the ring that started then. */
+        fun open(list: List<RingReport>, key: String, since: Long? = null): RingReport? =
+            list.firstOrNull { it.key == key && it.stoppedBy.isEmpty() && (since == null || it.at == since) }
 
         /**
          * Whether the ring screen is to be started directly, beside the card: with the app in front (the card alone would only

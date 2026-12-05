@@ -12,7 +12,6 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.media.RingtoneManager
@@ -45,15 +44,17 @@ class ClockService : Service() {
     private var shownRing: String? = null
     private var foregrounded = false
     /**
-     * #2036 (reopened) Volume Down stops the ring, screen on, off or locked: while something rings this service holds an
-     * active media session whose volume is remote ([volumeProvider]), so the system hands it the volume keys wherever they
-     * are pressed (MediaSessionService's default volume session) and a step down stops the ring. Beside it, [volumeWatch]
-     * catches a key that lowered a stream instead (a phone that routes the keys to a stream while something plays): the
-     * step is undone and the ring stops. RingActivity also takes the key itself while it is in front.
+     * #2036 (reopened) Volume Down stops the ring, screen on, off or locked. While something rings this service holds an
+     * active, playing media session whose playback is LOCAL on the alarm stream: MediaSessionService then hands the volume
+     * keys to it wherever they are pressed (its default volume session, also with the screen off, where a key otherwise only
+     * moves a music stream that is playing), so a key moves the ALARM stream. [volumeWatch] sees that stream step down,
+     * undoes the step and stops the ring. (A REMOTE volume session was tried first: since Android 12 the system gives the
+     * keys to a remote session only when it has a MediaRouter2 routing session, so the walk's Volume Down never reached it.)
+     * RingActivity also takes the key itself while it is in front.
      */
     private var session: MediaSession? = null
-    var volumeProvider: VolumeProvider? = null
-        private set
+    /** The ring's media session while something rings (the Robolectric suites read it). */
+    val volumeSession: MediaSession? get() = session
     private var volumes: MutableMap<Int, Int> = mutableMapOf()
     private var volumeWatch: BroadcastReceiver? = null
     private val main = Handler(Looper.getMainLooper())
@@ -116,21 +117,17 @@ class ClockService : Service() {
                 ClockRingReports.tried(this, ring.key)
             }
         }
-        main.postDelayed({ runCatching { ClockRingReports.check(this, ring.key) } }, ClockRingReports.CHECK_AFTER_MS)
+        main.postDelayed({ runCatching { ClockRingReports.check(this, ring.key, ring.since) } }, ClockRingReports.CHECK_AFTER_MS)
     }
 
     /** #2036 (reopened) the volume keys stop the ring while it sounds (see [session]). */
     private fun volumeOn() {
         if (session == null) runCatching {
-            val vp = object : VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 1, 1) {
-                override fun onAdjustVolume(direction: Int) { volumeKey(direction) }
-            }
             session = MediaSession(this, "clocktools-ring").apply {
-                setPlaybackToRemote(vp)
+                setPlaybackToLocal(ClockEngine.alarmAudio)
                 setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).setActions(PlaybackState.ACTION_STOP).build())
                 isActive = true
             }
-            volumeProvider = vp
         }
         if (volumeWatch == null) runCatching {
             volumes = snapshot()
@@ -145,12 +142,11 @@ class ClockService : Service() {
     private fun volumeOff() {
         session?.let { s -> runCatching { s.isActive = false; s.release() } }
         session = null
-        volumeProvider = null
         volumeWatch?.let { r -> runCatching { unregisterReceiver(r) } }
         volumeWatch = null
     }
 
-    /** A volume key reached the ring's session: down stops the ring, up does nothing. */
+    /** A volume key reached the ring (its stream stepped): down stops the ring, up does nothing. */
     fun volumeKey(direction: Int) {
         if (direction < 0) main.post { ClockEngine.volumeDown(this) }
     }
