@@ -173,6 +173,23 @@ class NavBarBottom2050Test {
         assertEquals("back to its folded size", folded.height, bounds(BottomTags.BAR).height, 1f)
     }
 
+    @Test fun `with names the bar shows a grabber handle at its top, and a tap on it expands and folds the bar`() {
+        show(listOf("One", "Two", "Three"))
+        assertTrue("the swipe-up cue is drawn", exists(BottomTags.HANDLE))
+        val bar = bounds(BottomTags.BAR); val h = bounds(BottomTags.HANDLE)
+        assertTrue("the handle sits inside the bar, at its top: $h in $bar", h.top >= bar.top - 1f && h.bottom <= bar.top + BottomSpec.HANDLE_ROOM.value + 1f)
+        assertEquals("centred", bar.center.x, h.center.x, 1.5f)
+        assertEquals("the bar makes room for it above the icons", BottomSpec.HANDLE_ROOM.value + BottomSpec.HEIGHT.value + BottomSpec.PAGER_ROOM.value, bar.height, 0.5f)
+        assertEquals("TalkBack reads what it does", listOf("Show all pages"), node(BottomTags.HANDLE).config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription))
+        compose.onNodeWithTag(BottomTags.HANDLE).performClick()
+        compose.waitForIdle()
+        assertTrue("a tap on the handle expands the bar", exists(BottomTags.EXPANDED))
+        assertTrue("the expanded bar keeps the handle", exists(BottomTags.HANDLE))
+        compose.onNodeWithTag(BottomTags.HANDLE).performClick()
+        compose.waitForIdle()
+        assertFalse("a second tap folds it", exists(BottomTags.EXPANDED))
+    }
+
     @Test fun `TalkBack can expand and fold the named bar`() {
         show(listOf("One", "Two", "Three"))
         val act = node(BottomTags.BAR).config.getOrNull(SemanticsActions.CustomActions).orEmpty()
@@ -189,6 +206,7 @@ class NavBarBottom2050Test {
         val b0 = bounds(BottomTags.BAR)
         swipe("up")
         assertFalse("no names: no expansion", exists(BottomTags.EXPANDED))
+        assertFalse("no names: no swipe-up handle", exists(BottomTags.HANDLE))
         assertTrue("no expand action either", node(BottomTags.BAR).config.getOrNull(SemanticsActions.CustomActions).isNullOrEmpty())
         assertEquals(b0, bounds(BottomTags.BAR))
         assertEquals("the #2043 paged bar: icons plus the dots' room", BottomSpec.HEIGHT.value + BottomSpec.PAGER_ROOM.value, b0.height, 0.5f)

@@ -80,6 +80,28 @@ if [ -z "${L:-}" ]; then fail "expand: no bottomnav_island in the dump"; else
     $T adb shell input swipe "$x" $((Tp - 300)) "$x" $((B - 10)) 200; sleep 3; shot folded
     if has folded 'bottomnav_expanded'; then fail "expand: a swipe down does not fold the bar"; else ok "expand: a swipe down folds the bar"; fi
 fi
+# the swipe-up cue: a grabber handle at the top of the bar; a tap on it expands the bar too
+open_route "page:pers/health"; shot handle
+if has handle 'bottomnav_handle'; then ok "handle: the bar shows the swipe-up handle"; else fail "handle: no bottomnav_handle on the bar"; fi
+python3 - "$OUT/handle.xml" > "$OUT/.tap" <<'PY' || true
+import re, sys
+x = open(sys.argv[1], errors="ignore").read()
+m = re.search(r'resource-id="(?:[^"]*:id/)?bottomnav_handle"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+if m: a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2)
+PY
+if [ -s "$OUT/.tap" ]; then $T adb shell input tap $(cat "$OUT/.tap"); sleep 3; shot handle-tapped
+    if has handle-tapped 'bottomnav_expanded'; then ok "handle: a tap on it expands the bar"; else fail "handle: a tap does not expand the bar"; fi
+    $T adb shell input tap $(cat "$OUT/.tap" | awk '{print $1}') $(python3 - "$OUT/handle-tapped.xml" <<'PY'
+import re, sys
+x = open(sys.argv[1], errors="ignore").read()
+m = re.search(r'resource-id="(?:[^"]*:id/)?bottomnav_handle"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+print((int(m.group(2)) + int(m.group(4))) // 2 if m else 0)
+PY
+); sleep 3
+else fail "handle: no bounds to tap"; fi
+# the app's Configs screen is behind the gear only: off the bar
+open_route "page:configs/general"; shot app-configs-gear
+case " $(shown app-configs-gear) " in *" configs "*) fail "the app Configs screen is on the bar";; *) ok "the app Configs screen is not a bar entry";; esac
 # Buro > ID & DD moved to Vault > ID: the old link lands on ID > IDs, Buro shows its other rows only
 open_route "page:buro/ids"; shot old-link-buro-ids
 case " $(shown old-link-buro-ids) " in *" id "*) ok "page:buro/ids turns the bar to the Vault page";; *) fail "page:buro/ids: the bar shows $(shown old-link-buro-ids)";; esac
