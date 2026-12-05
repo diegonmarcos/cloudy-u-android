@@ -86,7 +86,12 @@ find_text() { local i xy; for i in $(seq 1 14); do dump; xy=$(centre "$1"); if [
 # any such loss are kept here even when the device is gone
 adb logcat -c || true
 ( adb logcat -v time > "$OUT/logcat-live.txt" 2>/dev/null & )
-wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 15
+# the SuperApp is the home app on the walks that open its pages (emulator-categories.sh, emulator-battery-usage.sh): without the
+# role the launcher took focus right after MainActivity was displayed (run 47562376745)
+adb shell cmd package set-home-activity "$PKG/.HomeActivity" || true
+adb shell cmd role add-role-holder android.app.role.HOME "$PKG" 0 || true
+wake; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 12
+wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 12
 adb get-state >/dev/null 2>&1 || { echo "::error::the emulator was lost after the app started (see logcat-live.txt)"; tail -60 "$OUT/logcat-live.txt"; exit 1; }
 for i in 1 2 3; do dump; xy=$(centre "Skip"); [ -z "$xy" ] && break; cp "$OUT/ui.xml" "$OUT/w0-prompt-$i.xml"; adb shell input tap $xy; sleep 2; done
 # a skipped first-run prompt left the app in run 47560096955 (the launcher was on top): open the board again and check it has focus
