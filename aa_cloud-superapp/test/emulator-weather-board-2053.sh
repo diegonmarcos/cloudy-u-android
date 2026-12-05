@@ -78,7 +78,9 @@ import re, sys, html
 for m in re.finditer(r' (?:text|content-desc)="([^"]+)"', open(sys.argv[1], encoding="utf-8", errors="ignore").read()): print(html.unescape(m.group(1)))
 PY
 }
-scroll() { adb shell input swipe $((SW / 2)) $((SH * $1 / 100)) $((SW / 2)) $((SH * $2 / 100)) 500; }
+# swipes run in the card's left margin: a finger on the map pans the map (it keeps the gesture, as on a phone), which held the
+# board still in run 47574453096
+scroll() { adb shell input swipe 70 $((SH * $1 / 100)) 70 $((SH * $2 / 100)) 500; }
 # scroll down until a node starting with $1 sits in the upper part of the screen; prints its centre
 find_text() { local i xy; for i in $(seq 1 14); do dump; xy=$(centre "$1"); if [ -n "$xy" ]; then set -- $xy; [ "$2" -lt $((SH * 70 / 100)) ] && { echo "$1 $2"; return 0; }; fi; scroll 75 40; sleep 1.2; done; return 1; }
 
