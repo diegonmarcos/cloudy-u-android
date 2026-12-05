@@ -77,7 +77,7 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
         compose.onAllNodes(hasAnyAncestor(hasTestTag("root")), useUnmergedTree = true).fetchSemanticsNodes()
             .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.toSet()
 
-    private fun show(m: WeatherBoard.Model, badgeLine: (WeatherBadgeLines.Line) -> Boolean = { true }) {
+    private fun show(m: WeatherBoard.Model, badgeLine: (WeatherBadgeLines.Line) -> Boolean = { WeatherBoard.keptBadgeLine(it.id) }) {   // #2053 the app's own filter
         showKit {
             Column(Modifier.verticalScroll(rememberScrollState()).testTag("root")) {
                 WeatherBoard.Content(m, graphic = false, badgeLine = badgeLine)
