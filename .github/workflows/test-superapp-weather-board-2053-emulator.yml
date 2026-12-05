@@ -65,7 +65,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: true
           script: bash aa_cloud-superapp/test/emulator-weather-board-2053.sh apk/superapp.apk out
 
@@ -78,7 +78,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: true
           script: bash aa_cloud-superapp/test/emulator-weather-board-2053.sh apk/superapp.apk out
 

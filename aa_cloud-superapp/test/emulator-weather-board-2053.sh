@@ -80,8 +80,12 @@ scroll() { adb shell input swipe $((SW / 2)) $((SH * $1 / 100)) $((SW / 2)) $((S
 # scroll down until a node starting with $1 sits in the upper part of the screen; prints its centre
 find_text() { local i xy; for i in $(seq 1 14); do dump; xy=$(centre "$1"); if [ -n "$xy" ]; then set -- $xy; [ "$2" -lt $((SH * 70 / 100)) ] && { echo "$1 $2"; return 0; }; fi; scroll 75 40; sleep 1.2; done; return 1; }
 
-wake; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 10
-wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 8
+# a live logcat on the host: the first runs (47556799517) lost the emulator within 10 s of the app's start, so the last lines before
+# any such loss are kept here even when the device is gone
+adb logcat -c || true
+( adb logcat -v time > "$OUT/logcat-live.txt" 2>/dev/null & )
+wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 15
+adb get-state >/dev/null 2>&1 || { echo "::error::the emulator was lost after the app started (see logcat-live.txt)"; tail -60 "$OUT/logcat-live.txt"; exit 1; }
 for i in 1 2 3; do dump; xy=$(centre "Skip"); [ -z "$xy" ] && break; cp "$OUT/ui.xml" "$OUT/w0-prompt-$i.xml"; adb shell input tap $xy; sleep 2; done
 
 # W1 Notify's three subsections
