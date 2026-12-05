@@ -250,7 +250,7 @@ class ClockModes2054Test {
         ClockEngine.update(app) { ClockData(alarms = listOf(alarm(AlarmMode.SOUND, label = "Gym")), seq = 1) }
         compose.setContent { AlarmsScreen() }
         compose.waitForIdle()
-        compose.onNodeWithTag(ClockTags.alarmDetail(1)).assertTextContains("Gym", substring = true).assertTextContains("Sound", substring = true)
+        compose.onNodeWithTag(ClockTags.alarmDetail(1), useUnmergedTree = true).assertTextContains("Gym", substring = true).assertTextContains("Sound", substring = true)
         compose.onNodeWithTag(ClockTags.alarmRow(1)).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(ClockTags.ROW_MODE).performScrollTo().performClick()
@@ -262,7 +262,7 @@ class ClockModes2054Test {
         compose.waitForIdle()
         assertEquals(AlarmMode.HYBRID, stored().alarms.single().mode)
         assertEquals("Gym", stored().alarms.single().label)
-        compose.onNodeWithTag(ClockTags.alarmDetail(1)).assertTextContains("Hybrid", substring = true)
+        compose.onNodeWithTag(ClockTags.alarmDetail(1), useUnmergedTree = true).assertTextContains("Hybrid", substring = true)
     }
 
     // ── #2054 (6) Do Not Disturb entries ────────────────────────────────────────────────────────────────────────────────
@@ -317,8 +317,10 @@ class ClockModes2054Test {
         ClockEngine.update(app) { ClockData(alarms = listOf(dndEntry(DndAction.ON)), seq = 2) }
         compose.setContent { AlarmsScreen() }
         compose.waitForIdle()
-        compose.onNodeWithTag(ClockTags.DND_ACCESS).assertTextContains("not granted", substring = true)
+        // the row's detail is merged into its clickable card, the access card's line is a child of the card: read unmerged
+        compose.onNodeWithTag(ClockTags.DND_ACCESS).assertExists()
+        compose.onNodeWithText("Do Not Disturb access: not granted", substring = true, useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(ClockTags.DND_ALLOW).assertExists()
-        compose.onNodeWithTag(ClockTags.alarmDetail(2)).assertTextContains("needs Do Not Disturb access", substring = true)
+        compose.onNodeWithTag(ClockTags.alarmDetail(2), useUnmergedTree = true).assertTextContains("needs Do Not Disturb access", substring = true)
     }
 }
