@@ -361,21 +361,21 @@
       "id",
       "secrets",
       "money",
-      "configs"
+      "declarative"
     ],
     "default_section": "lnktree",
-    "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order. #2050: the bar is FOUR pages, Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money: moved out of Buro) | Configs (the Configs section, also still behind the gear). `names` names each page: a swipe UP on the bar expands it to every page, one row per page with its name as a subtitle (a swipe down or a tap folds it back); the pages wrap around (`wrap`, default true): a swipe left on the first page shows the last. A paged bar holds at most 8 ids per page (libs:bottomnav NavDecl.barIds); the name of page 4 is an assumption until the owner names it.",
+    "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order. #2050: the bar is FOUR pages, Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money: moved out of Buro) | Configs (the Configs section, also still behind the gear). `names` names each page: a swipe UP on the bar expands it to every page, one row per page with its name as a subtitle (a swipe down or a tap folds it back); the pages wrap around (`wrap`, default true): a swipe left on the first page shows the last. A paged bar holds at most 8 ids per page (libs:bottomnav NavDecl.barIds); the name of page 4 is an assumption until the owner names it. #2050 correction (owner, 2026-12-05): page 4 holds Buro's former Configs row (the declarative files: Repos, Android, Desktop, C3, Import / Export) as the section `declarative`, labelled Configs; the app's Configs screen left the bar and is again only behind the gear.",
     "bottom_nav_paging": {
       "pages": [
         ["prof", "lnktree", "pers"],
         ["inventory", "buro", "llc"],
         ["id", "secrets", "money"],
-        ["configs"]
+        ["declarative"]
       ],
       "names": ["Lnktree", "Buro", "Vault", "Configs"]
     },
     "renamed": {
-      "_doc": "#1901 the old section and page ids of the Cloud Me layout before Health became Pers, Experiences Prof and Socials Proj (and the Lnktree section was spread over Pers, Prof and Proj). LegacyRoutes reads it after its own table, so a deep link (page:<old section>/<old page>, e.g. the SuperApp's Me row), a shortcut or a saved state written against the old ids still lands on the page that now holds that content. `pages` maps \"<old section>/<old page>\" to \"<section>/<page>\" (the page is a leaf or a container; every page of the old tree is listed, test-nav-reorg.sh proves it against test/fixtures/nav-baseline-1901.json); `sections` maps an old section id alone (or one whose page is not listed) to the section that took its place. Professional and Personal were two copies of the same LinkedIn and Instagram pages (Lnktree and Socials): both ids point at the one page that now holds them. #2050 the pages that moved out of Buro to the Vault sections ID, Secrets and Money (buro/<id> -> id|secrets|money/<id>, every id at any depth) and Pers > DD (pers/dd -> id/due-diligence).",
+      "_doc": "#1901 the old section and page ids of the Cloud Me layout before Health became Pers, Experiences Prof and Socials Proj (and the Lnktree section was spread over Pers, Prof and Proj). LegacyRoutes reads it after its own table, so a deep link (page:<old section>/<old page>, e.g. the SuperApp's Me row), a shortcut or a saved state written against the old ids still lands on the page that now holds that content. `pages` maps \"<old section>/<old page>\" to \"<section>/<page>\" (the page is a leaf or a container; every page of the old tree is listed, test-nav-reorg.sh proves it against test/fixtures/nav-baseline-1901.json); `sections` maps an old section id alone (or one whose page is not listed) to the section that took its place. Professional and Personal were two copies of the same LinkedIn and Instagram pages (Lnktree and Socials): both ids point at the one page that now holds them. #2050 the pages that moved out of Buro to the Vault sections ID, Secrets and Money (buro/<id> -> id|secrets|money/<id>, every id at any depth) and Pers > DD (pers/dd -> id/due-diligence). #2050 correction: buro/<id> of the Configs row (repos, android, desktop, c3, backup) -> declarative/<id>.",
       "sections": {
         "health": "pers",
         "experiences": "prof",
@@ -485,7 +485,12 @@
         "buro/ssh": "secrets/ssh",
         "buro/apitokens": "secrets/apitokens",
         "buro/jwt": "secrets/jwt",
-        "buro/certs": "secrets/certs"
+        "buro/certs": "secrets/certs",
+        "buro/repos": "declarative/repos",
+        "buro/android": "declarative/android",
+        "buro/desktop": "declarative/desktop",
+        "buro/c3": "declarative/c3",
+        "buro/backup": "declarative/backup"
       }
     },
     "configs_ui": ["nav_ui"],
@@ -1546,37 +1551,12 @@
         ]
       },
       {
-        "_doc": "Buro \u2014 the owner's bureau, redesigned (#1557) as seven many_rows groups, each page in exactly one. ID & DD (identity documents, personal due-diligence, pay cards and autocomplete fed by the me-iddd pack, the wallet file browser, Account which launches Cloud Account). Secrets \u00b7 Web (Logins, TOTP, Passkeys) and Secrets \u00b7 CLI (SSH, API Tokens, JWT, Certificates) render the Vaultwarden export from the me-secrets pack as authenticator-first tables with an All | By Folders scope control; huge values open a file-link popup, never inline. Configs lists the owner's repos by domain (Repos, Android, Desktop, C3), a read-only viewer. Financial (Accounts, Cards, Statements, IR, Accounts vs Cashflow, Budgeting, Services) and Portfolio (Assets, Liabilities & Taxes, NaV, Performance) keep every former Buro/Docs ledger. Events (List, Calendar). The former Docs group is removed and its Assets/Services/Liabilities pages moved into Portfolio and Financial (buro/docs redirects to buro/assets). Personal data is fetched at runtime from private GitHub release-asset SQLite packs with the user's own GitHub login (github-login-direct); nothing personal is bundled in the public apk. No figure is seeded. #2050: ID & DD = IDs | DD (Dossier: the former Pers > DD; Personal DD: the ledger) | Autocomplete | Wallet | Account; the new Money row holds Pay Cards (moved out of ID & DD). #2050: ID & DD (as ID), Secrets Web and Secrets CLI (as Secrets) and Money moved out to their own bar sections on the third bar page Vault (ui.sections id, secrets, money; every page id kept, page:buro/<id> resolves there through ui.renamed); Buro keeps Configs, Financial, Portfolio and Events.",
+        "_doc": "Buro \u2014 the owner's bureau, redesigned (#1557) as seven many_rows groups, each page in exactly one. ID & DD (identity documents, personal due-diligence, pay cards and autocomplete fed by the me-iddd pack, the wallet file browser, Account which launches Cloud Account). Secrets \u00b7 Web (Logins, TOTP, Passkeys) and Secrets \u00b7 CLI (SSH, API Tokens, JWT, Certificates) render the Vaultwarden export from the me-secrets pack as authenticator-first tables with an All | By Folders scope control; huge values open a file-link popup, never inline. Configs lists the owner's repos by domain (Repos, Android, Desktop, C3), a read-only viewer. Financial (Accounts, Cards, Statements, IR, Accounts vs Cashflow, Budgeting, Services) and Portfolio (Assets, Liabilities & Taxes, NaV, Performance) keep every former Buro/Docs ledger. Events (List, Calendar). The former Docs group is removed and its Assets/Services/Liabilities pages moved into Portfolio and Financial (buro/docs redirects to buro/assets). Personal data is fetched at runtime from private GitHub release-asset SQLite packs with the user's own GitHub login (github-login-direct); nothing personal is bundled in the public apk. No figure is seeded. #2050: ID & DD = IDs | DD (Dossier: the former Pers > DD; Personal DD: the ledger) | Autocomplete | Wallet | Account; the new Money row holds Pay Cards (moved out of ID & DD). #2050: ID & DD (as ID), Secrets Web and Secrets CLI (as Secrets) and Money moved out to their own bar sections on the third bar page Vault (ui.sections id, secrets, money; every page id kept, page:buro/<id> resolves there through ui.renamed); Buro keeps Configs, Financial, Portfolio and Events. #2050 correction: the Configs row (the declarative files) moved out of Buro too, to bottom-nav page 4 (section declarative); Buro keeps Financial, Portfolio and Events.",
         "id": "buro",
         "nav_mode": "horizontal_two_rows",
         "label": "Buro",
         "icon": "ic_nav_buro",
         "pages": [
-          {
-            "id": "repos",
-            "label": "Repos",
-            "icon": "account_tree"
-          },
-          {
-            "id": "android",
-            "label": "Android",
-            "icon": "smartphone"
-          },
-          {
-            "id": "desktop",
-            "label": "Desktop",
-            "icon": "computer"
-          },
-          {
-            "id": "c3",
-            "label": "C3",
-            "icon": "cloud"
-          },
-          {
-            "id": "backup",
-            "label": "Import / Export",
-            "icon": "folder"
-          },
           {
             "id": "accounts",
             "label": "Accounts",
@@ -1644,18 +1624,6 @@
           }
         ],
         "groups": [
-          {
-            "id": "cfg",
-            "label": "Configs",
-            "icon": "settings",
-            "pages": [
-              "repos",
-              "android",
-              "desktop",
-              "c3",
-              "backup"
-            ]
-          },
           {
             "id": "financial",
             "label": "Financial",
@@ -1821,6 +1789,39 @@
         ]
       },
       {
+        "_doc": "#2050 Configs (bottom-nav page 4): the former Buro row Configs, the owner's declarative files: Repos (the repositories by domain, a read-only viewer over the me-configs pack), Android, Desktop, C3 and Import / Export (the Buro backup to a USB-C drive). Every page keeps its id and file; page:buro/<id> resolves here through ui.renamed. Not the app's Configs screen (section configs), which stays behind the gear.",
+        "id": "declarative",
+        "label": "Configs",
+        "icon": "settings",
+        "pages": [
+          {
+            "id": "repos",
+            "label": "Repos",
+            "icon": "account_tree"
+          },
+          {
+            "id": "android",
+            "label": "Android",
+            "icon": "smartphone"
+          },
+          {
+            "id": "desktop",
+            "label": "Desktop",
+            "icon": "computer"
+          },
+          {
+            "id": "c3",
+            "label": "C3",
+            "icon": "cloud"
+          },
+          {
+            "id": "backup",
+            "label": "Import / Export",
+            "icon": "folder"
+          }
+        ]
+      },
+      {
         "_doc": "LLC \u2014 the former Work section, redesigned as three many_rows groups: Income (Employed, Side hustles; the Work pages' LinkedIn history moved here with their generator, data/regen-study.py, each now led by typed records and the derived Income report), Assets & Portfolio (typed company assets, and holdings with derived gain and allocation) and Calendar (the calendar engine, tasks filed under LLC). User entries are the llc_user store. Nothing is seeded.",
         "id": "llc",
         "nav_mode": "horizontal_two_rows",
@@ -1958,6 +1959,7 @@
         "id",
         "secrets",
         "money",
+        "declarative",
         "profile",
         "configs"
       ],

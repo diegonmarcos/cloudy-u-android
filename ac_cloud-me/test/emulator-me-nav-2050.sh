@@ -56,14 +56,14 @@ open_route "page:configs/general"; sleep 4
 want_page page1-lnktree "page:pers/health"       "prof lnktree pers"
 want_page page2-buro    "page:buro"               "inventory buro llc"
 want_page page3-vault   "page:id/ids"             "id secrets money"
-want_page page4-configs "page:configs/general"    "configs"
+want_page page4-configs "page:declarative/repos"  "declarative"
 # the bar's bounds are the same on every page: from the first dump that holds them
 BAR=""; for f in page2-buro page3-vault page4-configs page1-lnktree; do BAR="$(bar $f 2>/dev/null)"; [ -n "$BAR" ] && break; done
 # the wrap: on page 1 a swipe RIGHT shows the last page (Configs)
 open_route "page:pers/health"; dump wrap-before; read -r L Tp R B <<<"$BAR"
 if [ -z "${L:-}" ]; then fail "wrap: no bottomnav_island in the dump"; else
     y=$(( (Tp + B) / 2 )); $T adb shell input swipe $((L + 80)) "$y" $((R - 80)) "$y" 250; sleep 3; shot wrap-right
-    case " $(shown wrap-right) " in *" configs "*) ok "wrap: a swipe right on page 1 shows Configs, the last page";; *) fail "wrap: a swipe right on page 1 shows $(shown wrap-right)";; esac
+    case " $(shown wrap-right) " in *" declarative "*) ok "wrap: a swipe right on page 1 shows Configs (the declarative files), the last page";; *) fail "wrap: a swipe right on page 1 shows $(shown wrap-right)";; esac
     $T adb shell input swipe $((R - 80)) "$y" $((L + 80)) "$y" 250; sleep 3; shot wrap-left
     case " $(shown wrap-left) " in *" lnktree "*) ok "wrap: a swipe left on the last page shows page 1";; *) fail "wrap: a swipe left on the last page shows $(shown wrap-left)";; esac
 fi
@@ -73,7 +73,7 @@ if [ -z "${L:-}" ]; then fail "expand: no bottomnav_island in the dump"; else
     x=$(( (L + R) / 2 )); $T adb shell input swipe "$x" $((B - 20)) "$x" $((Tp - 400)) 200; sleep 3; shot expanded
     if has expanded 'bottomnav_expanded'; then ok "expand: a swipe up expands the bar"; else fail "expand: no bottomnav_expanded after a swipe up"; fi
     for n in Lnktree Buro Vault Configs; do has expanded "text=\"$n\"" || fail "expand: no page name $n"; done
-    s=" $(shown expanded) "; for i in prof lnktree pers inventory buro llc id secrets money configs; do case "$s" in *" $i "*) ;; *) fail "expand: $i is not on screen";; esac; done
+    s=" $(shown expanded) "; for i in prof lnktree pers inventory buro llc id secrets money declarative; do case "$s" in *" $i "*) ;; *) fail "expand: $i is not on screen";; esac; done
     ok "expand: rows named Lnktree, Buro, Vault, Configs with every section"
     # fold it with a swipe down (the app stays open: a later route is a selection change the bar follows; after a cold start the bar opens
     # on its remembered page, the #2043 rule)

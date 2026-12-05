@@ -47,7 +47,7 @@ def strings(o):
         for v in o: yield from strings(v)
 
 # ---- N1 nav order
-want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "configs"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 the Vault page ID, Secrets, Money and the Configs page
+want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 the Vault page ID, Secrets, Money and the Configs page
 want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"]
 if ui.get("bottom_nav") != want_ids:
     bad("nav-order", f"ui.bottom_nav is {ui.get('bottom_nav')}, wanted {want_ids}")
@@ -291,7 +291,7 @@ icons = open(os.path.join(libs, "ui-icons/src/main/kotlin/com/diegonmarcos/super
 want_groups = {
     # #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money left Buro for their own bar sections on the Vault page
     "secrets": {"sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"]},
-    "buro": {"cfg": ["repos", "android", "desktop", "c3", "backup"], "financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"]},
+    "buro": {"financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"]},
     "llc": {"income": ["employed", "side-hustles"], "manage": ["company-assets", "portfolio"], "calendar": ["llc-calendar"]},
 }
 for sid, want in want_groups.items():
@@ -390,7 +390,8 @@ want_pages = {
     "id": ["IDs", "DD", "Autocomplete", "Wallet", "Account"],
     "secrets": ["Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates"],
     "money": ["Pay Cards"],
-    "buro": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
+    "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export"],   # #2050 correction: Buro's Configs row is bottom-nav page 4
+    "buro": ["Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
 }
 for sid, labels in want_pages.items():
     if sid == "#health":   # #1901 the whole former Health section is Pers > Health > Trackers + Plan, every page and label kept
@@ -589,7 +590,7 @@ mutant no-drawer "a drag handler is back in the shell" "echo 'val d = detectHori
 mutant no-drawer "Profile page gains a swipe handler" "echo '<script>document.addEventListener(\"touchstart\",function(){})</script>' >> data/web/mysocials/linkedin.html"
 mutant account "Account tab loses its launch action" "python3 -c \"import json;d=json.load(open('build.json'));[p.pop('action',None) for s in d['ui']['sections'] if s['id']=='id' for p in s['pages']];json.dump(d,open('build.json','w'))\""
 mutant account "Account renamed back to Vault" "sed -i 's/\"label\": \"Account\"/\"label\": \"Vault\"/' build.json"
-mutant nav-order "Configs leaves the bar (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['bottom_nav'].remove('configs');json.dump(d,open('build.json','w'))\""
+mutant nav-order "Configs leaves the bar (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['bottom_nav'].remove('declarative');json.dump(d,open('build.json','w'))\""
 mutant pages "Secrets goes back into Buro (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));S={s['id']:s for s in d['ui']['sections']};S['buro']['groups'].append(S['secrets']['groups'][0]);json.dump(d,open('build.json','w'))\""
 mutant pages "Pay Cards is relabelled in Money (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));S={s['id']:s for s in d['ui']['sections']};S['money']['pages'][0]['label']='Cards';json.dump(d,open('build.json','w'))\""
 mutant pages "the moved Personal DD ledger names the wrong store (#2050)" "sed -i 's/\"store\": \"buro_user\"/\"store\": \"llc_user\"/' data/ui/id/due-diligence/personal-dd.json"
