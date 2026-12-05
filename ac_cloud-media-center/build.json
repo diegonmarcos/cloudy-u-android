@@ -47,11 +47,12 @@
         "proguard-wry.pro"
       ]
     },
-    "_doc_build_scripts": "The only *.gradle.kts files allowed: the template's three, plus app/tauri.build.gradle.kts, which tauri-build writes at build time (gitignored by the template).",
+    "_doc_build_scripts": "The only *.gradle.kts files allowed: the template's three, plus app/tauri.build.gradle.kts, which tauri-build writes at build time (gitignored by the template), plus buildSrc/settings.gradle.kts (#2050: buildSrc resolves kotlin-dsl through Google's Maven Central mirror instead of the Plugin Portal alone, whose Central redirects hit HTTP 429 in Ship 47441379502).",
     "build_scripts": [
       "src-tauri/gen/android/build.gradle.kts",
       "src-tauri/gen/android/app/build.gradle.kts",
       "src-tauri/gen/android/buildSrc/build.gradle.kts",
+      "src-tauri/gen/android/buildSrc/settings.gradle.kts",
       "src-tauri/gen/android/app/tauri.build.gradle.kts"
     ]
   },
