@@ -161,7 +161,7 @@ class WeatherFirstBlock2046Test : KitPageHarness() {
         assertEquals(emptyList<String>(), violations(src, panels))
         val mutations = mapOf(
             "own renderer" to (src.replace("com.diegonmarcos.superapp.launcher.BoardBadgeBody(WeatherBadgeService.BADGE_ID)", "Text(\"18°\")") to panels),
-            "card moved below the forecast" to (src.replace("{ persistentCard() }", "{ }") to panels),
+            "card moved below the forecast" to (src.replace("                persistentCard()\n", "\n").also { check(it != src) } to panels),   // #2053 the call sits under the Summary title
             "BoardBadgeBody stops drawing BadgeCard" to (src to panels.replace("BadgeCard(data)", "Text(data.headline)")),
         )
         for ((name, m) in mutations) assertTrue("mutation '$name' was not caught", violations(m.first, m.second).isNotEmpty())
