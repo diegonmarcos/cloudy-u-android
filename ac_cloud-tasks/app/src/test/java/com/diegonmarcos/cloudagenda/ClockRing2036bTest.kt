@@ -187,6 +187,21 @@ class ClockRing2036bTest {
         assertEquals("the session is released once nothing rings", null, s.volumeSession)
     }
 
+    @Test fun `the screen is turned on while it rings, again when it is switched off, and let go when it stops`() {
+        val s = ring()
+        val first = s.screenWakeLock
+        assertNotNull(first)
+        assertEquals(ClockService.SCREEN_WAKE_TAG, shadowOf(first).tag)
+        assertTrue("the screen wake lock is held while it rings", first!!.isHeld)
+        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        main.idle()
+        val again = s.screenWakeLock!!
+        assertTrue("switched off while ringing, the screen is turned on again", again !== first && again.isHeld && shadowOf(again).tag == ClockService.SCREEN_WAKE_TAG)
+        ClockEngine.dismiss(app, key)
+        main.idle()
+        assertFalse("let go once nothing rings", again.isHeld)
+    }
+
     @Test fun `a Stop is recorded on the ring that ends, never on an older ring of the same alarm left open`() {
         ring()
         // the same alarm a day later, its first ring never answered (a phone that lost the process mid-ring)

@@ -3,8 +3,8 @@
 # had the lock screen disabled; this one rings the same 07:05 daily alarm of Cloud Tasks with a PIN lock set:
 #   1  full-screen access DENIED (appops USE_FULL_SCREEN_INTENT deny, uid and package modes: -g leaves the uid mode allow), screen off and locked: the card on the lock screen,
 #      the card expanded with Stop / Snooze / +5 / +10 / Dismiss, then KEYCODE_VOLUME_DOWN on the lock screen stops it
-#   2  full-screen access ALLOWED, screen off and locked: the ring screen over the lock screen, then the screen off again and
-#      KEYCODE_VOLUME_DOWN with the screen off stops it
+#   2  full-screen access ALLOWED, screen off and locked: the ring screen over the lock screen, then the screen switched off
+#      (KEYCODE_SLEEP): the ring turns it on again, and KEYCODE_VOLUME_DOWN stops it
 #   3  notifications REVOKED (pm revoke POST_NOTIFICATIONS): the ring has no card; KEYCODE_VOLUME_DOWN stops it; the Alarms
 #      page's ring report names the failed step
 #   4  the app in front, unlocked: the ring screen opens directly; KEYCODE_VOLUME_DOWN on it stops the ring
@@ -120,7 +120,11 @@ adb shell input keyevent KEYCODE_WAKEUP; sleep 3
 shot 1a-lock-screen-card-fsi-denied; keep_ui lock-card
 adb shell cmd statusbar expand-notifications; sleep 3
 dump; ex=$(find_xy "Expand"); [ -z "$ex" ] && ex=$(find_xy "Expand button")
-[ -n "$ex" ] && adb shell input tap $ex && sleep 2
+# uiautomator cannot dump a secure lock screen: the card's chevron is tapped where the lock-screen shot shows it (pixel_5,
+# 1080 x 2340: the first card's right edge), and a downward swipe on the card expands it if the tap did not
+if [ -n "$ex" ]; then adb shell input tap $ex; else adb shell input tap 958 729; fi; sleep 2
+shot card-expanded-fsi-denied-tap
+adb shell input swipe 540 700 540 1300 400; sleep 2
 shot card-expanded-fsi-denied; keep_ui card-expanded
 evidence 1-ringing
 adb shell input keyevent KEYCODE_VOLUME_DOWN; sleep 4
