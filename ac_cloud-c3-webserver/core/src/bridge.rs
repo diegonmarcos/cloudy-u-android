@@ -27,8 +27,14 @@ pub fn note_service(env: &mut JNIEnv, service: Option<&JObject>) {
         let _ = VM.set(vm);
     }
     let h = service.and_then(|svc| env.new_global_ref(svc).ok());
+    let started = h.is_some();
     if let Ok(mut g) = SERVICE.lock() {
         *g = h;
+    }
+    // #2051 a process the keep-alive service started (boot, or the window never opened) also serves the mesh listener: give it the
+    // log bridge and the token read now, on the service Context, or every mesh path answered 503 "no log bridge in this process".
+    if started {
+        install_mesh_hooks();
     }
     c3_webserver::door::set_sender(Box::new(send_door));
 }
@@ -59,9 +65,8 @@ pub fn install(env: &mut JNIEnv, activity: &JObject) {
     HOOKS.call_once(|| {
         c3_webserver::diag::set_source(Box::new(read_bridge));
         // #1490 the mesh listener's two reads: an app's log export (any fleet authority the server crate names)
-        // and the fleet bearer token this app owns (#1835).
-        c3_webserver::meshlogs::set_log_source(Box::new(call_provider));
-        c3_webserver::meshlogs::set_token_source(Box::new(read_token));
+        // and the fleet bearer token this app owns (#1835). #2051 also installed by the keep-alive service (note_service).
+        install_mesh_hooks();
         c3_webserver::diag::set_opener(Box::new(open_in_browser));
         // Pages > Start app: launch a terminal app whose own my-webserver serves its page.
         c3_webserver::served::set_launcher(Box::new(launch_app));
@@ -76,13 +81,26 @@ pub fn install(env: &mut JNIEnv, activity: &JObject) {
     });
 }
 
+/// #1490/#2051 the mesh listener's log bridge and token read, once per process, from whichever Context came first (the window or
+/// the keep-alive service). Both only need a Context (getContentResolver, getPackageName), so the service's serves as well.
+static MESH_HOOKS: Once = Once::new();
+fn install_mesh_hooks() {
+    MESH_HOOKS.call_once(|| {
+        c3_webserver::meshlogs::set_log_source(Box::new(call_provider));
+        c3_webserver::meshlogs::set_token_source(Box::new(read_token));
+    });
+}
+
 fn current(slot: &Mutex<Option<GlobalRef>>) -> Option<GlobalRef> {
     slot.lock().ok().and_then(|g| g.clone())
 }
 
 /// Run `f` on this thread attached to the VM; a pending Java exception becomes the Err text.
 fn with_env<T>(f: impl FnOnce(&mut JNIEnv, &JObject) -> jni::errors::Result<T>) -> Result<T, String> {
-    let ctx = current(&ACTIVITY).ok_or_else(|| "the Android bridge is not installed yet (the app's window is not open)".to_string())?;
+    // #2051 the window's Context, else the keep-alive service's: the mesh listener runs in a service-started process too
+    let ctx = current(&ACTIVITY)
+        .or_else(|| current(&SERVICE))
+        .ok_or_else(|| "the Android bridge is not installed yet (neither the app's window nor the keep-alive service is up)".to_string())?;
     run_on(&ctx, f)
 }
 
