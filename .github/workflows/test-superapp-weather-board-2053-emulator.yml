@@ -4,6 +4,8 @@
 # (the real yr.no weather map pinned on 59.914,10.752 in the board's web view), the link's hand-off to the browser and the trimmed
 # badge part. Evidence: the `weather-board-2053-evidence` artifact (PNG + uiautomator XML per step, logcat). Runs on a push of the
 # script or this file, or by hand.
+# GPU: the yr.no map is WebGL in a web view; under -gpu swiftshader_indirect the emulator process died ~4 s after the map's
+# renderer started (runs 47556799517, 47563562484), so attempt 1 renders in the guest and attempt 2 uses swangle_indirect.
 name: "Test -> SuperApp Weather board Summary, yr.no map and X-Ray Device row (emulator, #2053)"
 
 on:
@@ -65,7 +67,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: true
           script: bash aa_cloud-superapp/test/emulator-weather-board-2053.sh apk/superapp.apk out
 
@@ -78,7 +80,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: true
           script: bash aa_cloud-superapp/test/emulator-weather-board-2053.sh apk/superapp.apk out
 
