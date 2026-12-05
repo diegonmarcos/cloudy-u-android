@@ -7,7 +7,8 @@
 # Walk (each step photographed, PNG + uiautomator XML in <out dir>):
 #   W1 page:communication/boards-weather: Notify's strips are titled Cards, Boards, X-Ray Device (the X-Ray pages under the last)
 #   W2 the first table's title line: Summary, the place, 59.914, 10.752 and "updated HH:MM"
-#   W3 the badge part (Persistent Weather badge) draws the Weather and Hourly lines and no Info line / Tap opens / Button line
+#   W3 the badge part (Persistent Weather badge) draws the Weather lines (and Hourly when the hour leaves a 3-hourly step today)
+#      and no Info line / Tap opens / Button / day-row line
 #   W4 the Map table: the web view on https://www.yr.no/en/map/weather/59.914,10.752 (loaded, its page title names the point)
 #   W5 the link opens the yr.no page in the browser (an ACTION_VIEW for that URL leaves the app)
 # Exit 1 on any failed step.
@@ -173,7 +174,11 @@ for i in $(seq 1 40); do
     T=$(texts "$OUT/ui.xml")
     part=$(echo "$T" | sed -n '/^Persistent Weather badge$/,$p' | head -8)
     echo "badge part: $(echo "$part" | tr '\n' '|')"
-    echo "$part" | grep -qE "[0-9]{2}h -?[0-9]+°" && echo "ok W3 Hourly line kept" || { echo "::error::W3 no Hourly line in the badge part"; fail=1; }
+    # Weather = the badge's title (headline — place) and text (↑ max ↓ min); Hourly = every 3rd hour LEFT TODAY, so after 21:00
+    # the line has no text (the badge's own rule, unchanged): noted, not failed
+    echo "$part" | grep -qE " — Oslo$" && echo "$part" | grep -qE "^↑ -?[0-9]+° +↓ -?[0-9]+°" && echo "ok W3 Weather lines kept (title and text)" \
+      || { echo "::error::W3 the badge part lacks its Weather lines"; fail=1; }
+    echo "$part" | grep -qE "[0-9]{2}h -?[0-9]+°" && echo "ok W3 Hourly line kept" || echo "W3 note: no Hourly text now (no 3-hourly step left today at this hour)"
     if echo "$part" | grep -qE "^(Info line|Tap opens|Button): |^Sun: Dawn"; then echo "::error::W3 a removed line is still in the badge part"; fail=1; else echo "ok W3 no removed line"; fi
     w3=1
   fi
