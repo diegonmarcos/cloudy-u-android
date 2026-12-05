@@ -98,6 +98,7 @@ class JmapClient internal constructor(
         withContext(Dispatchers.IO) {
             var url = sessionUrl
             var retried = false
+            var servedBy: HttpUrl? = null
             while (true) {
                 val request = Request.Builder()
                     .url(url)
@@ -111,6 +112,7 @@ class JmapClient internal constructor(
                             // re-authenticated. The trigger is the MECHANICAL fact that dropped the
                             // header, never the answer: Stalwart answers 200 with an empty session (#137).
                     val landedAt = response.request.url
+                    servedBy = landedAt
                     if (!retried && response.priorResponse != null &&
                         redirectDroppedAuthorization(request.url, landedAt)
                     ) {
@@ -130,7 +132,9 @@ class JmapClient internal constructor(
                     runCatching { json.decodeFromString<JmapSession>(body) }
                         .getOrElse { throw JmapException("Could not parse JMAP session", it) }
                 }
-                if (session != null) return@withContext upgradeSessionUrls(session, url)
+                if (session != null) return@withContext rebaseSessionOntoMesh(upgradeSessionUrls(session, url), servedBy).also { r ->
+                    if (r !== session && servedBy != null && isMeshHost(servedBy!!.host)) log("session served by the mesh (${servedBy!!.host}): its URLs stay on the mesh", null)
+                }
             }
             @Suppress("UNREACHABLE_CODE")
             throw IllegalStateException("unreachable")
@@ -2786,6 +2790,31 @@ class JmapClient internal constructor(
                 uploadUrl = upgradeScheme(session.uploadUrl),
                 eventSourceUrl = upgradeScheme(session.eventSourceUrl),
             )
+        }
+
+        /** #2051 the fleet's mesh namespace: a host here is reached over WireGuard, never through the public edge. */
+        internal const val MESH_SUFFIX = ".mesh.diegonmarcos.com"
+        internal fun isMeshHost(host: String): Boolean = host.lowercase().let { it.endsWith(MESH_SUFFIX) && it.length > MESH_SUFFIX.length }
+
+        /**
+         * #2051 A session served over the MESH keeps every later call on the mesh. Stalwart advertises its configured public
+         * origin (https://jmap.diegonmarcos.com) in apiUrl, downloadUrl, uploadUrl and eventSourceUrl even when the session
+         * was fetched at http://stalwart.mesh.diegonmarcos.com:2080, and that public host is behind the Authelia gate a
+         * JMAP client cannot pass, so sync failed with the gate's 401/302 while the VPN was up. When [servedBy] (the URL
+         * that actually answered, after the endpoint router's rebase) is a mesh host, each advertised URL on another origin
+         * is moved onto the mesh origin (scheme, host, port); its path, query and URI-template variables stay. A session
+         * served by a public host, or URLs already on the mesh origin, are returned unchanged.
+         */
+        internal fun rebaseSessionOntoMesh(session: JmapSession, servedBy: HttpUrl?): JmapSession {
+            if (servedBy == null || !isMeshHost(servedBy.host)) return session
+            val origin = servedBy.scheme + "://" + servedBy.host + (if (servedBy.port == HttpUrl.defaultPort(servedBy.scheme)) "" else ":" + servedBy.port)
+            fun move(u: String?): String? {
+                if (u == null) return null
+                val m = Regex("^(https?)://([^/?#]+)(.*)$", RegexOption.IGNORE_CASE).find(u) ?: return u
+                return if (m.groupValues[1].lowercase() + "://" + m.groupValues[2].lowercase() == origin) u else origin + m.groupValues[3]
+            }
+            val moved = session.copy(apiUrl = move(session.apiUrl)!!, downloadUrl = move(session.downloadUrl), uploadUrl = move(session.uploadUrl), eventSourceUrl = move(session.eventSourceUrl))
+            return if (moved == session) session else moved
         }
 
         /** Rewrite a leading `http://` to `https://`; leave null and already-https URLs untouched. */
