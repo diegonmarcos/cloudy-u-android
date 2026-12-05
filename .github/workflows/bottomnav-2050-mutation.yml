@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [baseline, no-wrap, no-wrap-draw, long-way, names-ignored, cap-eight, no-expand, tap-stays-open, expand-without-names, no-subtitle, me-no-names, me-no-wrap, me-remembered-wins]
+        name: [baseline, no-wrap, no-wrap-draw, long-way, names-ignored, cap-eight, no-expand, tap-stays-open, expand-without-names, no-subtitle, me-no-names, me-no-wrap, me-remembered-wins, no-handle, handle-everywhere, handle-tap-dead]
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
@@ -70,6 +70,12 @@ jobs:
             me-no-wrap)    sed -i 's/wrap = Sections.bottomPagesWrap(),/wrap = false,/' $N ;;
             # Cloud Me's bar opens on the remembered page whatever is selected (a deep link to another page leaves the lit item off screen)
             me-remembered-wins) sed -i 's/if (!prefs.contains(key) || prefs.getString(key + SEL, null) != selected()) null/if (!prefs.contains(key)) null/' $N ;;
+            # the named bar draws no swipe-up handle
+            no-handle)     sed -i 's/        if (expandable) handle(Modifier.align(Alignment.TopCenter))//' $B ;;
+            # every paged bar draws the handle (bars without names no longer look as before)
+            handle-everywhere) sed -i 's/if (expandable) handle(Modifier.align(Alignment.TopCenter))/handle(Modifier.align(Alignment.TopCenter))/' $B ;;
+            # a tap on the handle does nothing
+            handle-tap-dead) sed -i 's/role = Role.Button) { expanded = !expanded }/role = Role.Button) { }/' $B ;;
             *) echo "unknown mutation"; exit 2 ;;
           esac
           git diff --stat
@@ -77,7 +83,7 @@ jobs:
           case "$M" in
             baseline)                                                   T=":libs:bottomnav:testDebugUnitTest :libs:ui-nav-bars:testDebugUnitTest :app:testDebugUnitTest" ;;
             no-wrap|no-wrap-draw|long-way|names-ignored|cap-eight)      T=":libs:bottomnav:testDebugUnitTest" ;;
-            no-expand|tap-stays-open|expand-without-names|no-subtitle)  T=":libs:ui-nav-bars:testDebugUnitTest" ;;
+            no-expand|tap-stays-open|expand-without-names|no-subtitle|no-handle|handle-everywhere|handle-tap-dead)  T=":libs:ui-nav-bars:testDebugUnitTest" ;;
             me-no-names|me-no-wrap|me-remembered-wins)                                     T=":app:testDebugUnitTest" ;;
           esac
           echo "TASKS=$T" >> "$GITHUB_ENV"
@@ -144,6 +150,9 @@ jobs:
               "no-subtitle":   ("NavBarBottom2050Test", "with names a swipe up shows every page in a named row, a tap selects and folds, a swipe down folds"),
               "me-no-names":   ("MeBottomNav2050Test", "the bar is four named pages that wrap"),
               "me-no-wrap":    ("MeBottomNav2050Test", "a swipe right on page 1 shows the last page, and swiping on from the last page comes back to page 1"),
+              "no-handle":     ("NavBarBottom2050Test", "with names the bar shows a grabber handle at its top, and a tap on it expands and folds the bar"),
+              "handle-everywhere": ("NavBarBottom2050Test", "without names a swipe up changes nothing and the bar draws its 2043 pixels"),
+              "handle-tap-dead": ("NavBarBottom2050Test", "with names the bar shows a grabber handle at its top, and a tap on it expands and folds the bar"),
               "me-remembered-wins": ("MeBottomNav2050Test", "a cold start on a section of another page opens the bar on that page, the remembered page is not used for another selection"),
           }
           def cases(cls):
