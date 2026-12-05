@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -149,6 +150,14 @@ public object BottomSpec {
     public val EXPANDED_NAME: TextUnit = 11.sp
     public val EXPANDED_NAME_ROOM: Dp = 16.dp
     public val EXPANDED_PAD: Dp = 8.dp
+    /** #2050 the swipe-up cue of a bar with page names: a grabber (the bottom-sheet handle) centred at the top of the bar, inside it. */
+    public val HANDLE_ROOM: Dp = 10.dp
+    public val HANDLE_WIDTH: Dp = 32.dp
+    public val HANDLE_HEIGHT: Dp = 4.dp
+    /** #2050 the grabber's touch target (a tap also expands or folds the bar). */
+    public val HANDLE_TOUCH_WIDTH: Dp = 64.dp
+    /** #2050 the grabber's ink: the idle ink at 60%, visible on the glass bar without competing with the icons. */
+    public fun handleInk(dark: Boolean): Color = idleInk(dark).copy(alpha = 0.6f)
     /** #2050 a page's subtitle ink in the expanded bar: the idle ink, the page holding the selection in the accent. */
     public fun nameInk(dark: Boolean, current: Boolean): Color = if (current) selectedInk(dark) else idleInk(dark)
     /** #2043 a page dot's ink: the current page's bright, the others faint (the mockup's #ffffffc0 / #ffffff38 on the dark bar). */
@@ -182,6 +191,8 @@ public object BottomTags {
     public const val EXPANDED: String = "bottomnav_expanded"
     /** #2050 page [index]'s row in the expanded bar. */
     public fun expandedPage(index: Int): String = "bottomnav_expanded_page_$index"
+    /** #2050 the swipe-up cue (grabber handle) of a bar with page names; absent on every other bar. */
+    public const val HANDLE: String = "bottomnav_handle"
     /** #2050 page [index]'s name (subtitle) in the expanded bar. */
     public fun pageName(index: Int): String = "bottomnav_page_name_$index"
 }
@@ -409,6 +420,19 @@ private fun PagedBar(
     val vdragState = rememberDraggableState { delta -> vdrag += delta }
     val showAll = stringResource(R.string.navbar_bottom_show_pages)
     val showOne = stringResource(R.string.navbar_bottom_show_one_page)
+    // #2050 the swipe-up cue: a grabber centred at the top of a bar with page names (the bottom-sheet handle); a tap toggles the bar too.
+    // TalkBack reads it as a button "Show all pages" / "Show one page" (values, values-es). Bars without names draw none (same pixels).
+    val handleRoom = if (expandable) BottomSpec.HANDLE_ROOM else 0.dp
+    val handle: @Composable (Modifier) -> Unit = { m ->
+        Box(
+            m.size(BottomSpec.HANDLE_TOUCH_WIDTH, BottomSpec.HANDLE_ROOM).testTag(BottomTags.HANDLE)
+                .clickable(onClickLabel = if (expanded) showOne else showAll, role = Role.Button) { expanded = !expanded }
+                .semantics { contentDescription = if (expanded) showOne else showAll },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(BottomSpec.HANDLE_WIDTH, BottomSpec.HANDLE_HEIGHT).clip(CircleShape).background(BottomSpec.handleInk(dark)))
+        }
+    }
     Box(
         Modifier.fillMaxWidth().animateContentSize().testTag(BottomTags.BAR)
             .clip(shape).background(BottomSpec.fill(dark)).border(1.dp, BottomSpec.border(dark), shape)
@@ -448,7 +472,8 @@ private fun PagedBar(
         val shownAt = groups.flatten().withIndex().associate { (at, i) -> i to at }
         if (expanded) {
             // #2050 every page, one row each, its name as a subtitle above its icons; a tap selects and folds the bar back
-            Column(Modifier.fillMaxWidth().padding(vertical = BottomSpec.EXPANDED_PAD).testTag(BottomTags.EXPANDED).semantics { barExpanded = true }) {
+            Column(Modifier.fillMaxWidth().padding(bottom = BottomSpec.EXPANDED_PAD).testTag(BottomTags.EXPANDED).semantics { barExpanded = true }) {
+                handle(Modifier.align(Alignment.CenterHorizontally))
                 groups.forEachIndexed { p, g ->
                     val current = selectedId != null && selectedId in pages[p]
                     Text(
@@ -469,10 +494,11 @@ private fun PagedBar(
             }
             return@Box
         }
-        Box(Modifier.fillMaxWidth().height(barHeight + BottomSpec.PAGER_ROOM)) {
+        Box(Modifier.fillMaxWidth().height(handleRoom + barHeight + BottomSpec.PAGER_ROOM)) {
+        if (expandable) handle(Modifier.align(Alignment.TopCenter))
         groups.forEachIndexed { p, g ->
             Row(
-                Modifier.fillMaxWidth().height(barHeight).align(Alignment.TopStart)
+                Modifier.align(Alignment.TopStart).padding(top = handleRoom).fillMaxWidth().height(barHeight)
                     // physical, not mirrored: the finger's travel and the row's are the same direction in any layout direction;
                     // #2050 on a wrapping bar each page is drawn the short way round (the last page left of the first)
                     .absoluteOffset {

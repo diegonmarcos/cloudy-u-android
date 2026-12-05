@@ -144,6 +144,15 @@ class MeBottomNav2050Test {
         assertTrue("the remembered Buro page is shown", pages[1].all { displayed(it) })
     }
 
+    @Test fun `the bar shows the swipe-up handle and a tap on it shows every page`() {
+        show("lnktree")
+        assertTrue("the grabber is drawn on Cloud Me's named bar", exists(BottomTags.HANDLE))
+        compose.onNodeWithTag(BottomTags.HANDLE).performClick()
+        compose.waitForIdle()
+        assertTrue("a tap on the handle expands the bar", exists(BottomTags.EXPANDED))
+        assertTrue(screenshot("handle-expanded.png").length() > 0)
+    }
+
     @Test fun `a swipe up shows every page by name, a tap opens a section and folds the bar, a swipe down folds it`() {
         show("lnktree")
         assertFalse("the bar starts folded", exists(BottomTags.EXPANDED))

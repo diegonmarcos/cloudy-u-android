@@ -52,7 +52,8 @@ if "fun barIds(): List<String>" not in d or "public fun bottomSections(): List<N
 n = R(L + "ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt")
 for need in ("pageNames: List<String> = emptyList(),", "wrap: Boolean = false,", "val expandable = names.any { it.isNotBlank() }",
              "NavBarPages.expandSettle(", "NavBarPages.rowOffset(p, shownPos, count, wrap)", "testTag(BottomTags.EXPANDED)", "testTag(BottomTags.pageName(p))",
-             "R.string.navbar_bottom_show_pages", "R.string.navbar_bottom_page_n"):
+             "R.string.navbar_bottom_show_pages", "R.string.navbar_bottom_page_n",
+             "if (expandable) handle(Modifier.align(Alignment.TopCenter))", "testTag(BottomTags.HANDLE)", "role = Role.Button) { expanded = !expanded }"):
     if need not in n: E("Q4", "NavBarBottom lost %r" % need)
 for lang in ("values", "values-es"):
     x = R(L + "ui-nav-bars/src/main/res/%s/strings.xml" % lang)
@@ -68,7 +69,7 @@ for f, names in tests.items():
     for nm in names:
         if nm not in t: E("Q5", "%s lost %r" % (f, nm))
 w = R(".github/workflows/bottomnav-2050-mutation.yml")
-for leg in ("no-wrap", "no-wrap-draw", "long-way", "names-ignored", "cap-eight", "no-expand", "tap-stays-open", "expand-without-names", "no-subtitle", "me-no-names", "me-no-wrap"):
+for leg in ("no-handle", "handle-everywhere", "handle-tap-dead", "no-wrap", "no-wrap-draw", "long-way", "names-ignored", "cap-eight", "no-expand", "tap-stays-open", "expand-without-names", "no-subtitle", "me-no-names", "me-no-wrap"):
     if leg + ")" not in w: E("Q5", "the mutation workflow has no leg %s" % leg)
 PY
 }
@@ -104,6 +105,7 @@ mut "the bar is drawn without wrap" Q3 "$(printf "$ED" app/src/main/java/com/die
 mut "a swipe past the last page stops" Q4 "$(printf "$ED" $LB/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt)s=s.replace('if (wrap) return ((current + step) % count + count) % count','')$WS"
 mut "a wrapping bar gets the rubber band back" Q4 "$(printf "$ED" $LB/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt)s=s.replace('val pastEnd = !wrap &&','val pastEnd =')$WS"
 mut "a paged bar is cut to eight again" Q4 "$(printf "$ED" $LB/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt)s=s.replace('public fun bottomSections(): List<NavSection> = barIds()','public fun bottomSections(): List<NavSection> = bottomNav.take(MAX_BOTTOM).mapNotNull { index[it] }')$WS"
+mut "the swipe-up handle is gone" Q4 "$(printf "$ED" $LB/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt)s=s.replace('if (expandable) handle(Modifier.align(Alignment.TopCenter))','')$WS"
 mut "a bar without names expands" Q4 "$(printf "$ED" $LB/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt)s=s.replace('val expandable = names.any { it.isNotBlank() }','val expandable = true')$WS"
 mut "the Spanish string is missing" Q4 "$(printf "$ED" $LB/ui-nav-bars/src/main/res/values-es/strings.xml)s=s.replace('navbar_bottom_page_n','x')$WS"
 mut "a measured test is dropped" Q5 "$(printf "$ED" $LB/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom2050Test.kt)s=s.replace('without names a swipe up changes nothing','x')$WS"
