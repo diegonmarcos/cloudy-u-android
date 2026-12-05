@@ -53,8 +53,10 @@ echo "seeded weather_last_fix.xml: ${n:-0} bytes (local $(wc -c < "$OUT/weather_
 
 read -r SW SH < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
 echo "screen ${SW}x${SH}"
-dump() { local i; for i in 1 2 3; do adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -q '<node' "$OUT/ui.xml" && return 0; sleep 2; done; }
+# uiautomator's dump throws (NPE in its NAF check) while a web view is still building its accessibility tree (run 47560096955):
+# retry for up to ~40 s, the map page settles
+dump() { local i; for i in 1 2 3 4 5 6 7 8; do adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -q '<node' "$OUT/ui.xml" && return 0; sleep 5; done; echo "dump failed 8 times"; }
 cap() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/$1.png" >/dev/null; dump; cp "$OUT/ui.xml" "$OUT/$1.xml"; }
 # centre of the first node whose text or content-desc starts with $1 (empty when absent)
 centre() { python3 - "$OUT/ui.xml" "$1" <<'PY'
@@ -87,6 +89,19 @@ adb logcat -c || true
 wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 15
 adb get-state >/dev/null 2>&1 || { echo "::error::the emulator was lost after the app started (see logcat-live.txt)"; tail -60 "$OUT/logcat-live.txt"; exit 1; }
 for i in 1 2 3; do dump; xy=$(centre "Skip"); [ -z "$xy" ] && break; cp "$OUT/ui.xml" "$OUT/w0-prompt-$i.xml"; adb shell input tap $xy; sleep 2; done
+# a skipped first-run prompt left the app in run 47560096955 (the launcher was on top): open the board again and check it has focus
+focus() { adb shell dumpsys window | grep -m1 -E "mCurrentFocus|mFocusedApp" | tr -s ' '; }
+for i in 1 2 3; do
+  f=$(focus); echo "focus: $f"; echo "$f" | grep -q "$PKG" && break
+  wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 10
+  dump; xy=$(centre "Skip"); [ -n "$xy" ] && { cp "$OUT/ui.xml" "$OUT/w0-reprompt-$i.xml"; adb shell input tap $xy; sleep 3; }
+done
+focus | grep -q "$PKG" || { cap 2053-w0-not-in-app; echo "::error::SuperApp is not in front"; exit 1; }
+sleep 20   # the map's web view loads before any dump
+# evidence first, whatever the dumps do: the board from the top, one shot per scroll step
+for i in 1 2 3 4 5 6 7 8; do adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-board-0$i.png" >/dev/null; scroll 80 35; sleep 3; done
+adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 4
+for i in 1 2 3 4 5 6 7 8 9 10; do scroll 30 85; done; sleep 2
 
 # W1 Notify's three subsections
 cap 2053-w1-notify-rows
