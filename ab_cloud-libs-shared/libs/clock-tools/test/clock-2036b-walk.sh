@@ -3,8 +3,8 @@
 # had the lock screen disabled; this one rings the same 07:05 daily alarm of Cloud Tasks with a PIN lock set:
 #   1  full-screen access DENIED (appops USE_FULL_SCREEN_INTENT deny, uid and package modes: -g leaves the uid mode allow), screen off and locked: the card on the lock screen,
 #      the card expanded with Stop / Snooze / +5 / +10 / Dismiss, then KEYCODE_VOLUME_DOWN on the lock screen stops it
-#   2  full-screen access ALLOWED, screen off and locked: the ring screen over the lock screen, then the screen off again and
-#      KEYCODE_VOLUME_DOWN with the screen off stops it
+#   2  full-screen access ALLOWED, screen off and locked: the ring screen over the lock screen, then the screen switched off
+#      (KEYCODE_SLEEP): the ring turns it on again, and KEYCODE_VOLUME_DOWN stops it
 #   3  notifications REVOKED (pm revoke POST_NOTIFICATIONS): the ring has no card; KEYCODE_VOLUME_DOWN stops it; the Alarms
 #      page's ring report names the failed step
 #   4  the app in front, unlocked: the ring screen opens directly; KEYCODE_VOLUME_DOWN on it stops the ring

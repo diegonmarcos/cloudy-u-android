@@ -98,6 +98,10 @@ def t4_fallbacks(f):
     if 'const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"' not in s: bad.append("the volume broadcast is not the system's")
     bad += need("ClockService.volumeChanged", body(s, "volumeChanged"), ["RingReport.isVolumeDown(volumes[s]", "if (down == null) { volumes = now; return }",
         "am.setStreamVolume(down, volumes.getValue(down), 0)", "volumeKey(-1)"], "a part")
+    if "screenOn()" not in body(s, "ring"): bad.append("the screen is not turned on while it rings (a key with the screen off reaches only music)")
+    if "screenOff()" not in body(s, "quiet"): bad.append("the screen wake lock outlives the ring")
+    bad += need("ClockService.screenOn", body(s, "screenOn"), ["PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP",
+        "IntentFilter(Intent.ACTION_SCREEN_OFF)", "if (playing != null) screenOn()"], "a part")
     if "AudioManager.STREAM_ALARM" not in s or "AudioManager.STREAM_MUSIC" not in s: bad.append("the watched streams lack alarm or music")
     if "if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && ClockEngine.volumeDown(this)) return true" not in body(ring, "onKeyDown"):
         bad.append("the ring screen does not take Volume Down")
@@ -135,7 +139,7 @@ def t6_proofs(f):
     bad += need("ClockRing2036bTest", f["robo"], ["@RunWith(RobolectricTestRunner::class)", "ClockAlerts.canFullScreen = { false }",
         'listOf("Stop", "Snooze · 07:15", "+5 min", "+10 min", "Dismiss")', "RingReport.Step.FULL_SCREEN_DENIED", "RingReport.Step.NOTIFICATIONS_OFF",
         "am.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_LOWER, 0)", "assertTrue(\"the session is active\", session!!.isActive)",
-        "the older ring's report is untouched", "KeyEvent.KEYCODE_VOLUME_DOWN",
+        "the older ring's report is untouched", "switched off while ringing, the screen is turned on again", "KeyEvent.KEYCODE_VOLUME_DOWN",
         "app.sendBroadcast(Intent(ClockService.VOLUME_CHANGED))", "assertEquals(app.packageName, r.host)", "assertEquals(info.versionName.orEmpty(), r.version)",
         "ShadowLog.getLogsForTag(ClockRingReports.TAG)", "ClockTags.RING_REPORT).assertExists()"], "a Robolectric check")
     bad += need("RingReportTest", f["jvm"], ["RingReport.Step.NOTIFICATIONS_OFF", "RingReport.startDirectly(", "RingReport.volumeDownKey(", "RingReport.isVolumeDown(",
@@ -164,6 +168,9 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m13-session-leaks", "t3_volume_session", "service", "        if (playing == null) return\n        volumeOff()\n", "        if (playing == null) return\n"),
     ("m14-no-stream-watch", "t4_volume_fallbacks", "service", "IntentFilter(VOLUME_CHANGED)", "IntentFilter()"),
     ("m15-step-not-undone", "t4_volume_fallbacks", "service", "        runCatching { am.setStreamVolume(down, volumes.getValue(down), 0) }\n", ""),
+    ("m16b-dark-phone-while-ringing", "t4_volume_fallbacks", "service", "        volumeOn()\n        screenOn()\n", "        volumeOn()\n"),
+    ("m16c-screen-off-stays-off", "t4_volume_fallbacks", "service", "if (playing != null) screenOn()", "Unit"),
+    ("m16d-no-wakeup", "t4_volume_fallbacks", "service", "PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP", "PowerManager.PARTIAL_WAKE_LOCK"),
     ("m16-ring-screen-ignores-key", "t4_volume_fallbacks", "ring", "if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && ClockEngine.volumeDown(this)) return true", "Unit"),
     ("m17-volume-down-not-recorded", "t5_engine_and_page", "engine", "        runCatching { ClockRingReports.stopped(ctx, key, RingReport.BY_VOLUME_DOWN) }\n", ""),
     ("m18-stops-the-oldest", "t5_engine_and_page", "report", "fun volumeDownKey(d: ClockData): String? = d.ringing.lastOrNull()?.key",

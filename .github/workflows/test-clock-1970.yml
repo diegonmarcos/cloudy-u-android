@@ -130,7 +130,7 @@ jobs:
           muts = [c for c in cases if c.get("classname") == "mutations"]
           red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
           for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
-          if len(tests) != 6 or len(muts) != 24: red.append("expected 6 tests and 24 mutations, got %d and %d" % (len(tests), len(muts)))
+          if len(tests) != 6 or len(muts) != 27: red.append("expected 6 tests and 27 mutations, got %d and %d" % (len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
       - name: "#2034 world map and globe: tests and their mutations (writes JUnit XML)"

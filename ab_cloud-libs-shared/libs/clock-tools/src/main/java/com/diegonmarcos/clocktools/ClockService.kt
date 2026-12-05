@@ -56,6 +56,15 @@ class ClockService : Service() {
     /** The ring's media session while something rings (the Robolectric suites read it). */
     val volumeSession: MediaSession? get() = session
     private var volumes: MutableMap<Int, Int> = mutableMapOf()
+    /**
+     * #2036 (reopened) the screen is on while something rings, as an alarm clock's is: a ring whose card cannot open the ring
+     * screen (full-screen access refused, notifications off) would otherwise sound on a dark phone, and a volume key pressed
+     * with the screen off reaches only music that plays (the emulator walk 47476371140: no volume event at all), so Volume
+     * Down could not stop it. A screen wake lock that turns the screen on is held for the ring and taken again when the
+     * screen is switched off while it still rings ([screenWatch]).
+     */
+    private var screenWake: PowerManager.WakeLock? = null
+    private var screenWatch: BroadcastReceiver? = null
     private var volumeWatch: BroadcastReceiver? = null
     private val main = Handler(Looper.getMainLooper())
 
@@ -76,6 +85,7 @@ class ClockService : Service() {
         live = null
         quiet()
         volumeOff()
+        screenOff()
         super.onDestroy()
     }
 
@@ -139,6 +149,30 @@ class ClockService : Service() {
         }
     }
 
+    @Suppress("DEPRECATION")
+    fun screenOn() {
+        screenWake?.let { w -> runCatching { if (w.isHeld) w.release() } }
+        screenWake = runCatching {
+            getSystemService(PowerManager::class.java)?.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE, SCREEN_WAKE_TAG,
+            )?.apply { acquire(ClockTools.config(this@ClockService).ringMs + ClockLogic.MINUTE_MS) }
+        }.getOrNull()
+        if (screenWatch == null) runCatching {
+            val r = object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) { if (playing != null) screenOn() }
+            }
+            ContextCompat.registerReceiver(this, r, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+            screenWatch = r
+        }
+    }
+
+    private fun screenOff() {
+        screenWake?.let { w -> runCatching { if (w.isHeld) w.release() } }
+        screenWake = null
+        screenWatch?.let { r -> runCatching { unregisterReceiver(r) } }
+        screenWatch = null
+    }
+
     private fun volumeOff() {
         session?.let { s -> runCatching { s.isActive = false; s.release() } }
         session = null
@@ -172,6 +206,7 @@ class ClockService : Service() {
         quiet()
         playing = top.key
         volumeOn()
+        screenOn()
         val alarm = d.alarms.firstOrNull { ClockLogic.alarmKey(it.id) == top.key }
         // Bounded: a ring the user never answers is silenced by the SILENCE wakeup at ringMs.
         wake = getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "clocktools:ring")
@@ -201,6 +236,7 @@ class ClockService : Service() {
     private fun quiet() {
         if (playing == null) return
         volumeOff()
+        screenOff()
         player?.let { p -> runCatching { p.stop() }; p.release() }
         player = null
         vibrator(this)?.cancel()
@@ -214,6 +250,9 @@ class ClockService : Service() {
 
         /** The system's volume-changed broadcast (AudioManager.VOLUME_CHANGED_ACTION, not in the public API). */
         const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+
+        /** The wake lock that keeps the screen on while something rings. */
+        const val SCREEN_WAKE_TAG = "clocktools:ring-screen"
 
         /** The streams a volume key may move while an alarm rings. */
         val STREAMS = listOf(AudioManager.STREAM_ALARM, AudioManager.STREAM_MUSIC, AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION,
