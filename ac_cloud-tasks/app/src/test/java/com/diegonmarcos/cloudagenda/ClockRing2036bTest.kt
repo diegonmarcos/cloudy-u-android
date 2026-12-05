@@ -73,6 +73,7 @@ class ClockRing2036bTest {
     // 2026-12-02 07:00:00 UTC
     private val seven = 1_796_194_800_000L
     private val key = "alarm:1"
+    private val DAY = 24 * 60 * ClockLogic.MINUTE_MS
     private val realFullScreen = ClockAlerts.canFullScreen
     private var service: ServiceController<ClockService>? = null
 
@@ -164,19 +165,39 @@ class ClockRing2036bTest {
         assertEquals(AlarmAlert.Shows.NOTHING, r.shows())
     }
 
-    @Test fun `Volume Down through the ring's media session stops the alarm and Volume Up does not`() {
+    @Test fun `the ring's media session takes the volume keys on the alarm stream, Volume Down stops the alarm and Volume Up does not`() {
+        val am = app.getSystemService(AudioManager::class.java)
+        am.setStreamVolume(AudioManager.STREAM_ALARM, 4, 0)
         val s = ring()
-        val vp = s.volumeProvider
-        assertNotNull("a ringing alarm holds a media session with a remote volume", vp)
-        vp!!.onAdjustVolume(AudioManager.ADJUST_RAISE)
+        val session = s.volumeSession
+        assertNotNull("a ringing alarm holds a media session (the system's default volume session)", session)
+        assertTrue("the session is active", session!!.isActive)
+        // what the system does with a volume key routed to that session: it steps the session's (alarm) stream
+        am.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_RAISE, 0)
+        app.sendBroadcast(Intent(ClockService.VOLUME_CHANGED))
         main.idle()
         assertEquals("Volume Up leaves it ringing", listOf(key), stored().ringing.map { it.key })
-        vp.onAdjustVolume(AudioManager.ADJUST_LOWER)
+        am.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_LOWER, 0)
+        app.sendBroadcast(Intent(ClockService.VOLUME_CHANGED))
         main.idle()
         assertTrue("Volume Down stopped it", stored().ringing.isEmpty())
         assertTrue("its card is gone", card() == null)
         assertEquals(RingReport.BY_VOLUME_DOWN, report().stoppedBy)
-        assertEquals("the session is released once nothing rings", null, s.volumeProvider)
+        assertEquals("the step is undone", 5, am.getStreamVolume(AudioManager.STREAM_ALARM))
+        assertEquals("the session is released once nothing rings", null, s.volumeSession)
+    }
+
+    @Test fun `a Stop is recorded on the ring that ends, never on an older ring of the same alarm left open`() {
+        ring()
+        // the same alarm a day later, its first ring never answered (a phone that lost the process mid-ring)
+        service?.destroy(); service = null
+        ClockEngine.now = { seven + DAY }
+        ClockEngine.update(app) { d -> d.copy(ringing = listOf(Ring(key, "Wake up", seven + DAY))) }
+        val s = Robolectric.buildService(ClockService::class.java).create(); service = s; s.startCommand(0, 0); main.idle()
+        ClockEngine.dismiss(app, key)
+        val all = ClockRingReports.all(app)
+        assertEquals(RingReport.BY_STOP, all.single { it.at == seven + DAY }.stoppedBy)
+        assertEquals("the older ring's report is untouched", "", all.single { it.at == seven }.stoppedBy)
     }
 
     @Test fun `a stream lowered by the volume key while ringing stops the alarm and the step is undone`() {
@@ -230,7 +251,7 @@ class ClockRing2036bTest {
         c.destroy()
         // a lowered channel is read again at the check
         nm.getNotificationChannel(AlarmAlert.CHANNEL).importance = NotificationManager.IMPORTANCE_LOW
-        ClockRingReports.check(app, key)
+        ClockRingReports.check(app, key, seven)
         assertEquals(NotificationManager.IMPORTANCE_LOW, report().channelImportance)
         assertEquals(RingReport.Step.CHANNEL_LOW, report().step())
         nm.deleteNotificationChannel(AlarmAlert.CHANNEL)

@@ -35,10 +35,16 @@ object ClockRingReports {
         return r
     }
 
-    private fun update(ctx: Context, key: String, f: (RingReport) -> RingReport): RingReport? {
-        val r = RingReport.open(all(ctx), key) ?: return null
+    /**
+     * The open report of the ring [key] that started at [since] (when known: the ring in the store, else the newest open one
+     * for [key]), changed by [f]. A report of an older ring of the same alarm that never ended is never the one changed.
+     */
+    private fun update(ctx: Context, key: String, since: Long? = sinceOf(ctx, key), f: (RingReport) -> RingReport): RingReport? {
+        val r = RingReport.open(all(ctx), key, since) ?: return null
         return write(ctx, f(r))
     }
+
+    private fun sinceOf(ctx: Context, key: String): Long? = runCatching { ClockEngine.load(ctx).ringing.firstOrNull { it.key == key }?.since }.getOrNull()
 
     /** The ring [ring] started and its card was handed to the system ([fullScreenAttached]: it carries the full-screen intent). */
     fun begin(ctx: Context, ring: Ring, fullScreenAttached: Boolean): RingReport {
@@ -73,10 +79,10 @@ object ClockRingReports {
     }
 
     /** A few seconds into the ring: the card looked for, and the grants read again. */
-    fun check(ctx: Context, key: String): RingReport? {
+    fun check(ctx: Context, key: String, since: Long? = sinceOf(ctx, key)): RingReport? {
         val s = ClockAlerts.state(ctx)
         val shown = posted(ctx, key)
-        return update(ctx, key) { it.copy(checked = true, posted = shown, notificationsEnabled = s.notifications,
+        return update(ctx, key, since) { it.copy(checked = true, posted = shown, notificationsEnabled = s.notifications,
             channelImportance = s.channelImportance, canFullScreen = s.fullScreenAllowed) }
     }
 
@@ -84,7 +90,7 @@ object ClockRingReports {
 
     /** The ring screen opened: every ring it shows is marked. */
     fun launched(ctx: Context, d: ClockData) {
-        d.ringing.forEach { r -> update(ctx, r.key) { it.copy(activityLaunched = true) } }
+        d.ringing.forEach { r -> update(ctx, r.key, r.since) { it.copy(activityLaunched = true) } }
     }
 
     /** The ring [key] ended [by] Stop, Snooze or Volume Down (the first answer wins). */

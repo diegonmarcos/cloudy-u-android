@@ -1,7 +1,7 @@
 #!/bin/bash
 # #2036 reopened 2026-12-05 emulator walk (test-clock-2036b-walk.yml, API 34 pixel_5). The #1986 walk held every grant and
 # had the lock screen disabled; this one rings the same 07:05 daily alarm of Cloud Tasks with a PIN lock set:
-#   1  full-screen access DENIED (appops USE_FULL_SCREEN_INTENT deny), screen off and locked: the card on the lock screen,
+#   1  full-screen access DENIED (appops USE_FULL_SCREEN_INTENT deny, uid and package modes: -g leaves the uid mode allow), screen off and locked: the card on the lock screen,
 #      the card expanded with Stop / Snooze / +5 / +10 / Dismiss, then KEYCODE_VOLUME_DOWN on the lock screen stops it
 #   2  full-screen access ALLOWED, screen off and locked: the ring screen over the lock screen, then the screen off again and
 #      KEYCODE_VOLUME_DOWN with the screen off stops it
@@ -106,6 +106,7 @@ adb shell input swipe 540 2000 540 1300 500; sleep 2; shot tasks-08-alarm-editor
 tap Save; sleep 2; shot tasks-09-alarms-saved
 
 # ── 1: full-screen access DENIED, screen off and locked ──
+adb shell appops set --uid $PKG USE_FULL_SCREEN_INTENT deny || true
 adb shell appops set $PKG USE_FULL_SCREEN_INTENT deny || true
 adb shell appops get $PKG USE_FULL_SCREEN_INTENT | tee -a walk-out/summary.txt
 adb shell input keyevent KEYCODE_HOME; sleep 2
@@ -125,6 +126,7 @@ evidence 1-after-volume-down
 adb shell cmd statusbar collapse; sleep 1
 
 # ── 2: full-screen access ALLOWED, screen off and locked: the ring screen over the lock screen; Volume Down, screen off ──
+adb shell appops set --uid $PKG USE_FULL_SCREEN_INTENT allow || true
 adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow || true
 adb shell appops get $PKG USE_FULL_SCREEN_INTENT | tee -a walk-out/summary.txt
 ring_on_day 1

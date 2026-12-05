@@ -31,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       mutant:
-        description: "all | wheel-wrap | wheel-centre | wheel-hms | preset-seconds | preset-edits-ignored | preset-text | pomodoro-long-late | pomodoro-skip-counts | pomodoro-no-auto | pomodoro-today-sticky | pomodoro-long-keeps-cycle | calendar-always-insert | calendar-no-delete | calendar-rrule | calendar-disabled-kept | look-bg | look-accent | ring-no-dismiss | ring-no-snooze | timer-no-plus | calc-keeps-alarms | chrome-light | alert-old-channel | alert-no-fixed-snoozes | alert-fixed-after-dismiss | alert-own-snooze-twice | alert-snooze-uncounted | alert-snooze-own-minutes | alert-snoozed-out-still-snoozes | alert-unsnooze-keeps-one-off-on | alert-ring-now-silent | alert-refused-not-posted | alert-no-full-screen-banner | alert-quiet-channel-unseen | alert-full-screen-forced | alert-snoozed-lists-ringing | alert-full-screen-not-stored | sun-no-eot | sun-decl-cos | sun-lon-east | twilight-hard | mask-inverted | pick-no-radius | pick-pin-always | pick-no-already | map-no-dateline | toggle-twice | globe-unproject | globe-day-night-swapped | rows-no-zone-table | rows-table-over-host | report-notifications-ignored | report-channel-low-ok | report-unposted-ok | report-fsi-denied-ok | report-unlocked-fails | report-seen-ignores-post | report-keeps-oldest | report-dup-entries | report-field-lost | report-direct-ignores-front | report-volume-oldest | report-volume-up-counts | report-open-ignores-ended"
+        description: "all | wheel-wrap | wheel-centre | wheel-hms | preset-seconds | preset-edits-ignored | preset-text | pomodoro-long-late | pomodoro-skip-counts | pomodoro-no-auto | pomodoro-today-sticky | pomodoro-long-keeps-cycle | calendar-always-insert | calendar-no-delete | calendar-rrule | calendar-disabled-kept | look-bg | look-accent | ring-no-dismiss | ring-no-snooze | timer-no-plus | calc-keeps-alarms | chrome-light | alert-old-channel | alert-no-fixed-snoozes | alert-fixed-after-dismiss | alert-own-snooze-twice | alert-snooze-uncounted | alert-snooze-own-minutes | alert-snoozed-out-still-snoozes | alert-unsnooze-keeps-one-off-on | alert-ring-now-silent | alert-refused-not-posted | alert-no-full-screen-banner | alert-quiet-channel-unseen | alert-full-screen-forced | alert-snoozed-lists-ringing | alert-full-screen-not-stored | sun-no-eot | sun-decl-cos | sun-lon-east | twilight-hard | mask-inverted | pick-no-radius | pick-pin-always | pick-no-already | map-no-dateline | toggle-twice | globe-unproject | globe-day-night-swapped | rows-no-zone-table | rows-table-over-host | report-notifications-ignored | report-channel-low-ok | report-unposted-ok | report-fsi-denied-ok | report-unlocked-fails | report-seen-ignores-post | report-keeps-oldest | report-dup-entries | report-field-lost | report-direct-ignores-front | report-volume-oldest | report-volume-up-counts | report-open-ignores-ended | report-open-any-ring"
         required: false
         type: string
         default: "all"
@@ -130,7 +130,7 @@ jobs:
           muts = [c for c in cases if c.get("classname") == "mutations"]
           red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
           for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
-          if len(tests) != 6 or len(muts) != 23: red.append("expected 6 tests and 23 mutations, got %d and %d" % (len(tests), len(muts)))
+          if len(tests) != 6 or len(muts) != 24: red.append("expected 6 tests and 24 mutations, got %d and %d" % (len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
       - name: "#2034 world map and globe: tests and their mutations (writes JUnit XML)"
@@ -170,7 +170,7 @@ jobs:
       - name: Check the dispatch input (allow-list)
         run: |
           case "$MUTANT" in
-            all|wheel-wrap|wheel-centre|wheel-hms|preset-seconds|preset-edits-ignored|preset-text|pomodoro-long-late|pomodoro-skip-counts|pomodoro-no-auto|pomodoro-today-sticky|pomodoro-long-keeps-cycle|calendar-always-insert|calendar-no-delete|calendar-rrule|calendar-disabled-kept|look-bg|look-accent|ring-no-dismiss|ring-no-snooze|timer-no-plus|calc-keeps-alarms|chrome-light|alert-old-channel|alert-no-fixed-snoozes|alert-fixed-after-dismiss|alert-own-snooze-twice|alert-snooze-uncounted|alert-snooze-own-minutes|alert-snoozed-out-still-snoozes|alert-unsnooze-keeps-one-off-on|alert-ring-now-silent|alert-refused-not-posted|alert-no-full-screen-banner|alert-quiet-channel-unseen|alert-full-screen-forced|alert-snoozed-lists-ringing|alert-full-screen-not-stored|sun-no-eot|sun-decl-cos|sun-lon-east|twilight-hard|mask-inverted|pick-no-radius|pick-pin-always|pick-no-already|map-no-dateline|toggle-twice|globe-unproject|globe-day-night-swapped|rows-no-zone-table|rows-table-over-host|report-notifications-ignored|report-channel-low-ok|report-unposted-ok|report-fsi-denied-ok|report-unlocked-fails|report-seen-ignores-post|report-keeps-oldest|report-dup-entries|report-field-lost|report-direct-ignores-front|report-volume-oldest|report-volume-up-counts|report-open-ignores-ended) ;;
+            all|wheel-wrap|wheel-centre|wheel-hms|preset-seconds|preset-edits-ignored|preset-text|pomodoro-long-late|pomodoro-skip-counts|pomodoro-no-auto|pomodoro-today-sticky|pomodoro-long-keeps-cycle|calendar-always-insert|calendar-no-delete|calendar-rrule|calendar-disabled-kept|look-bg|look-accent|ring-no-dismiss|ring-no-snooze|timer-no-plus|calc-keeps-alarms|chrome-light|alert-old-channel|alert-no-fixed-snoozes|alert-fixed-after-dismiss|alert-own-snooze-twice|alert-snooze-uncounted|alert-snooze-own-minutes|alert-snoozed-out-still-snoozes|alert-unsnooze-keeps-one-off-on|alert-ring-now-silent|alert-refused-not-posted|alert-no-full-screen-banner|alert-quiet-channel-unseen|alert-full-screen-forced|alert-snoozed-lists-ringing|alert-full-screen-not-stored|sun-no-eot|sun-decl-cos|sun-lon-east|twilight-hard|mask-inverted|pick-no-radius|pick-pin-always|pick-no-already|map-no-dateline|toggle-twice|globe-unproject|globe-day-night-swapped|rows-no-zone-table|rows-table-over-host|report-notifications-ignored|report-channel-low-ok|report-unposted-ok|report-fsi-denied-ok|report-unlocked-fails|report-seen-ignores-post|report-keeps-oldest|report-dup-entries|report-field-lost|report-direct-ignores-front|report-volume-oldest|report-volume-up-counts|report-open-ignores-ended|report-open-any-ring) ;;
             *) echo "::error::mutant not in the allow-list"; exit 2 ;;
           esac
       - uses: actions/setup-java@v4
@@ -305,6 +305,7 @@ jobs:
           report-volume-oldest@RingReportTest@RingReport.kt@d.ringing.lastOrNull()?.key@d.ringing.firstOrNull()?.key
           report-volume-up-counts@RingReportTest@RingReport.kt@after < before@after != before
           report-open-ignores-ended@RingReportTest@RingReport.kt@it.key == key && it.stoppedBy.isEmpty()@it.key == key
+          report-open-any-ring@RingReportTest@RingReport.kt@ && (since == null || it.at == since)@
           MUTANTS
           git checkout -- "$C"
           printf '%s' "$cases" > "$RUNNER_TEMP/cases.txt"
@@ -326,7 +327,7 @@ jobs:
           tests = [c for c in cases if c.get("classname") == "tests"]; muts = [c for c in cases if c.get("classname") == "mutations"]
           red = [c.get("classname") + "/" + c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
           for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
-          want = 64 if sys.argv[2] == "all" else 1
+          want = 65 if sys.argv[2] == "all" else 1
           if len(tests) != 9 or len(muts) != want: red.append("expected 9 suites and %d mutants, got %d and %d" % (want, len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY

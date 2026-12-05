@@ -242,12 +242,44 @@ object MeshProber {
                 val hs = handshakeOk(p.health)
                 val info = "handshake ${if (p.handshakeAgeS == null) "none" else MeshFormat.age(p.handshakeAgeS) + " ago"} (${p.health.name}) · endpoint ${p.cfg.endpoint.ifBlank { "-" }} · allowed ${p.cfg.allowedIps.ifBlank { "-" }} · keepalive ${p.cfg.keepalive.ifBlank { "-" }}"
                 if (s.port == 443 && s.host.isNotBlank()) {
-                    val (_, ms, err) = step(nowMs) { io.tcpFrom(s.host, 443, timeoutMs, C3MeshProbe.VIA_DIRECT) }
-                    val ep = if (err == null) "endpoint tcp :443 open ($ms ms)" else "endpoint tcp :443: $err"
-                    row(if (hs == null) null else hs && err == null, "direct", "$info · $ep")
+                    val ep = endpointTcp443(s.host, c, io, timeoutMs, nowMs)
+                    row(if (hs == null) null else hs && ep.ok != false, ep.path, "$info · ${ep.detail}")
                 } else row(hs, "udp", "$info · UDP endpoint: no TCP probe, the handshake is the proof")
             }
             else -> row(null, "-", "nothing to probe for ${s.kind}")
+        }
+    }
+
+    /** One endpoint reach measurement: [ok] null = it says nothing about the endpoint (it only crossed the tunnel). */
+    data class EndpointReach(val ok: Boolean?, val path: String, val detail: String)
+
+    /** Said instead of Android's EPERM text, so a row that reached its endpoint another way is never read as a prober failure. */
+    const val BIND_REFUSED = "the bind to the non-VPN network is refused to this app (Android lets only the VPN owner, the engine, bind there)"
+
+    /**
+     * #2052 A peer endpoint's TCP :443 reach. First bound to the non-VPN network ([C3MeshProbe.VIA_DIRECT]). Android refuses that
+     * bind (EPERM) to an app that does not own the VPN, and the engine (com.diegonmarcos.cloudlib.netwg) is a separate app, so
+     * the row was PROBE-ERROR on every run. On that refusal the probe goes by the OS route ([C3MeshProbe.VIA_DEFAULT]), which an
+     * app may always use: every declared profile keeps each peer's endpoint address out of AllowedIPs (or the tunnel could not
+     * reach its own endpoint), so the OS route to it is the underlying network. The source address it left from is checked
+     * against the tunnel's: from the tunnel it proves nothing about the endpoint (null, the handshake stays the verdict), from
+     * outside it is the direct reach. Any other error is the endpoint's own FAIL, as before.
+     */
+    fun endpointTcp443(host: String, c: Ctx, io: C3MeshProbe.Io, timeoutMs: Int, nowMs: () -> Long): EndpointReach {
+        val (_, ms, err) = step(nowMs) { io.tcpFrom(host, 443, timeoutMs, C3MeshProbe.VIA_DIRECT) }
+        if (err == null) return EndpointReach(true, "direct", "endpoint tcp :443 open ($ms ms)")
+        if (!ProbeV2.proberFailed(err)) return EndpointReach(false, "direct", "endpoint tcp :443: $err")
+        val (local, ms2, err2) = step(nowMs) { io.tcpFrom(host, 443, timeoutMs, C3MeshProbe.VIA_DEFAULT) }
+        if (err2 != null) {
+            // a second refusal keeps its own EPERM text (PROBE-ERROR, the prober's); any other error is the endpoint's FAIL
+            return EndpointReach(false, "OS route", "endpoint tcp :443 by the OS route: $err2 ($BIND_REFUSED)")
+        }
+        val from = local.orEmpty()
+        val inTunnel = from.isNotBlank() && c.addresses.any { it.substringBefore('/') == from }
+        return when {
+            inTunnel -> EndpointReach(null, "tunnel (from $from)", "endpoint tcp :443 answered through the tunnel ($ms2 ms), which says nothing about its direct reach: the handshake is the proof ($BIND_REFUSED)")
+            from.isBlank() -> EndpointReach(true, "OS route", "endpoint tcp :443 open by the OS route ($ms2 ms; $BIND_REFUSED)")
+            else -> EndpointReach(true, "OS route (from $from)", "endpoint tcp :443 open by the OS route, outside the tunnel ($ms2 ms; $BIND_REFUSED)")
         }
     }
 
