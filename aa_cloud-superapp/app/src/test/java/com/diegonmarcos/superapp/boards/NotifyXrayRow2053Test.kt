@@ -27,7 +27,8 @@ import java.io.File
  * three subsections: Cards, Boards, X-Ray Device.
  *   X1 field parity with the row as it was (#2033 Boards row B): the same pages in the same order, each with its id, label,
  *      icon, mirror and the | before X-Ray Device; only the row's title changed (and its id, boards_b -> xray_device)
- *   X2 every old link to those pages (page:communication/boards-*, the mirrored page:boards/* and page:config/xray) opens
+ *   X2 every old link to those pages (page:communication/boards-network and the other five, the mirrored page:boards/network
+ *      and its siblings, page:config/xray) opens
  *      the same page, which now sits under X-Ray Device
  *   X3 mutations: the row titled Boards again, a page dropped, the order changed, a page id renamed, the row folded back
  *      into Boards: each is caught by the same check
