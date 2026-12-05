@@ -4,6 +4,7 @@ buildscript {
   }
   repositories {
     google()
+    maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
     gradlePluginPortal()
   }
   def kotlin_version = rootProject.ext.has('kotlinVersion') ? rootProject.ext.get('kotlinVersion') : "1.9.24"

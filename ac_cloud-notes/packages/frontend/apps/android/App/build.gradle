@@ -8,8 +8,8 @@ buildscript {
             }
         }
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
-        mavenCentral()
         gradlePluginPortal()
+        mavenCentral()
     }
     dependencies {
         classpath libs.android.gradle.plugin
@@ -44,7 +44,7 @@ allprojects {
             }
         }
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
-        mavenCentral()
         gradlePluginPortal()
+        mavenCentral()
     }
 }

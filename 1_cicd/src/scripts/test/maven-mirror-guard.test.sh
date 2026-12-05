@@ -144,6 +144,66 @@ else
     fail "  fix moved Central into the conditional or did not report: $(cat "$d/build.gradle.kts")"
 fi
 
+# ── the Gradle Plugin Portal redirects Central-hosted artifacts to repo.maven.apache.org, and serves
+#    plugin markers the mirror does not have: after the mirror, before mavenCentral() ──
+case_ "mirror, portal, then Central is green" green settings.gradle \
+"pluginManagement {
+    repositories {
+        google()
+        maven { url = \"$M\" }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}"
+case_ "portal behind mavenCentral" red settings.gradle \
+"pluginManagement {
+    repositories {
+        google()
+        maven { url = \"$M\" }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}"
+case_ "portal before the mirror (mirror declared later in the block)" red settings.gradle.kts \
+"pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        google()
+        maven { name = \"MavenCentralGoogleMirror\"; url = uri(\"$M\") }
+        mavenCentral()
+    }
+}"
+case_ "portal-only block with no mirror" red build.gradle \
+"buildscript {
+    repositories {
+        google()
+        gradlePluginPortal()
+    }
+}"
+# the moved mirror is not duplicated (a second repository of the same name is a Gradle error)
+d="$WORK/portal-dup"; mkdir -p "$d"
+printf 'pluginManagement {\n    repositories {\n        gradlePluginPortal()\n        maven { name = "MavenCentralGoogleMirror"; url = uri("%s") }\n        mavenCentral()\n    }\n}\n' "$M" > "$d/settings.gradle.kts"
+python3 -I "$GUARD" fix "$d" >/dev/null 2>&1
+[ "$(grep -c MavenCentralGoogleMirror "$d/settings.gradle.kts")" = 1 ] && python3 -I "$GUARD" check "$d" >/dev/null 2>&1 \
+    && ok "  fix moves the declared mirror ahead of the portal without duplicating it" \
+    || fail "  the mirror was duplicated or the block stayed red: $(cat "$d/settings.gradle.kts")"
+
+# ── buildSrc with no settings file resolves its plugins (kotlin-dsl) through the Plugin Portal alone ──
+d="$WORK/buildsrc"; mkdir -p "$d/android/buildSrc"
+printf 'plugins {\n    `kotlin-dsl`\n}\nrepositories {\n    google()\n    maven { url = uri("%s") }\n    mavenCentral()\n}\n' "$M" > "$d/android/buildSrc/build.gradle.kts"
+python3 -I "$GUARD" check "$d" >"$d/out" 2>&1 && fail "buildSrc without settings: expected red" \
+    || { grep -q "buildSrc applies plugins" "$d/out" && ok "buildSrc without a settings file -> red" || fail "buildSrc: wrong finding: $(cat "$d/out")"; }
+python3 -I "$GUARD" fix "$d" >/dev/null 2>&1
+[ -f "$d/android/buildSrc/settings.gradle.kts" ] && python3 -I "$GUARD" check "$d" >/dev/null 2>&1 \
+    && ok "  fix writes buildSrc/settings.gradle.kts with pluginManagement on the mirror -> green" \
+    || fail "  fix did not give buildSrc a mirror pluginManagement"
+printf 'rootProject.name = "buildSrc"\n' > "$d/android/buildSrc/settings.gradle.kts"
+python3 -I "$GUARD" fix "$d" >/dev/null 2>&1
+grep -q '^rootProject.name = "buildSrc"$' "$d/android/buildSrc/settings.gradle.kts" && ! grep -q pluginManagement "$d/android/buildSrc/settings.gradle.kts" \
+    && ! python3 -I "$GUARD" check "$d" >/dev/null 2>&1 \
+    && ok "  an existing buildSrc settings file without the mirror stays red and is never overwritten" \
+    || fail "  fix overwrote or accepted an existing buildSrc settings file: $(cat "$d/android/buildSrc/settings.gradle.kts")"
+
 # ── Robolectric's own android-all fetch (MavenArtifactFetcher) goes to the mirror too ──
 case_ "Robolectric module pointing Robolectric at the mirror is green" green build.gradle \
 "dependencies { testImplementation 'org.robolectric:robolectric:4.14.1' }

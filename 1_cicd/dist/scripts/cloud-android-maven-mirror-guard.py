@@ -20,6 +20,13 @@ its own settings.gradle(.kts) and build.gradle(.kts). This file is the one sourc
 declaration instead: `check` (the guard) and `fix` (inserts the declaration in front of the
 first mavenCentral() of every block that lacks it, in the file's own DSL).
 
+gradlePluginPortal() counts as Central: it redirects every Central-hosted artifact to
+repo.maven.apache.org, so the mirror goes before it too, and it goes before mavenCentral() like
+JitPack (plugin markers are on the portal only). A buildSrc that applies plugins with no settings
+file resolves them through the portal alone (Ship cloud-media-center 47441379502: kotlin-dsl's
+classpath, 429): it needs a settings file whose pluginManagement asks the mirror first (`fix`
+writes one when there is none; an existing settings file is a hand edit).
+
 Robolectric fetches org.robolectric:android-all-instrumented itself at TEST time
 (MavenArtifactFetcher), outside Gradle's repositories, from repo.maven.apache.org unless the test
 JVM sets robolectric.dependency.repo.url: c3-webserver ADB owner verify 47426655236 lost
@@ -45,6 +52,8 @@ DECL_GROOVY = 'maven { name = "%s"; url = "%s" }' % (MIRROR_NAME, MIRROR_URL)
 SKIP_DIRS = {".git", "node_modules", "build", ".gradle", ".idea", ".cxx", ".fleet-private", ".vault"}
 CENTRAL = "mavenCentral()"
 JITPACK = "jitpack.io"
+PORTAL = "gradlePluginPortal()"
+BEHIND = (JITPACK, PORTAL)
 ROBO_USE = re.compile(r"org\.robolectric:robolectric\b|\blibs\.[\w.]*\brobolectric\b")
 ROBO_PROP = "robolectric.dependency.repo.url"
 ROBO_GROOVY = """
@@ -132,33 +141,45 @@ def repo_blocks(code):
         yield m.end(), i - 1
 
 
+def first_central(body):
+    """Offset in body of the first repository that answers from Maven Central: mavenCentral(), or
+    gradlePluginPortal(), which redirects every Central-hosted artifact to repo.maven.apache.org
+    (Ship cloud-media-center 47441379502: buildSrc's kotlin-dsl classpath through the portal, 429)."""
+    offs = [o for o in (body.find(CENTRAL), body.find(PORTAL)) if o >= 0]
+    return min(offs) if offs else -1
+
+
 def findings(text, kind="mirror"):
-    """kind "mirror": offsets of the first mavenCentral() of each block with no mirror before it.
-    kind "jitpack": offsets of each JitPack repository listed AFTER the block's mavenCentral(). A
-    JitPack-only artifact (com.github.<user>) is in neither Google's Maven nor the mirror, so with
-    JitPack behind Central every lookup of it still reaches repo.maven.apache.org, and a 429 there
-    ends the resolution before JitPack is asked (Ship Cloud-C3-WebServer 47426655094:
+    """kind "mirror": offsets of the first mavenCentral()/gradlePluginPortal() of each block with no
+    mirror before it.
+    kind "behind": offsets of each JitPack or gradlePluginPortal() listed AFTER the block's
+    mavenCentral(). Their artifacts (com.github.<user> on JitPack; plugin markers and the
+    kotlin-dsl plugins on the portal) are not in the mirror, so behind Central every lookup of one
+    still reaches repo.maven.apache.org, and a 429 there ends the resolution before the right
+    repository is asked (Ship Cloud-C3-WebServer 47426655094:
     com.github.MuntashirAkon:libadb-android:3.1.1)."""
     code = blank_comments(text)
     found = []
     for s, e in repo_blocks(code):
         body = code[s:e]
+        if kind == "mirror":
+            c = first_central(body)
+            if c >= 0 and MIRROR_URL not in body[:c]:
+                found.append(s + c)
+            continue
         c = body.find(CENTRAL)
         if c < 0:
             continue
-        if kind == "mirror":
-            if MIRROR_URL not in body[:c]:
-                found.append(s + c)
-        else:
-            j = body.find(JITPACK, c)
+        for tok in BEHIND:
+            j = body.find(tok, c)
             while j >= 0:
                 found.append(s + j)
-                j = body.find(JITPACK, j + 1)
+                j = body.find(tok, j + 1)
     return sorted(set(found))
 
 
 def all_findings(text):
-    return ([(o, "mirror") for o in findings(text, "mirror")] + [(o, "jitpack") for o in findings(text, "jitpack")]
+    return ([(o, "mirror") for o in findings(text, "mirror")] + [(o, "behind") for o in findings(text, "behind")]
             + [(o, "robolectric") for o in robo_finding(text)])
 
 
@@ -176,20 +197,54 @@ def line_span(text, off):
     return ls, (len(text) if le < 0 else le)
 
 
+def one_line_stmt(text, off):
+    """(start, end) of the line holding off when that line is one whole statement, else None."""
+    ls, le = line_span(text, off)
+    ln = blank_comments(text[ls:le]).strip()
+    if not ln or ln.count("{") != ln.count("}") or ln.count("(") != ln.count(")"):
+        return None
+    return ls, le
+
+
+def move_line(text, src, after):
+    """Move the line starting at src to just after the line ending at after (both line spans)."""
+    ss, se = src
+    line = text[ss:se + 1] if se < len(text) else text[ss:se] + "\n"
+    a = after[1]
+    if ss > a:
+        return text[:a + 1] + line + text[a + 1:ss] + text[se + 1:]
+    return text[:ss] + text[se + 1:a + 1] + line + text[a + 1:]
+
+
 def fix_text(text, kts):
     decl = DECL_KTS if kts else DECL_GROOVY
-    for off in reversed(findings(text, "mirror")):
+    for _ in range(200):
+        offs = findings(text, "mirror")
+        if not offs:
+            break
+        off = offs[-1]
+        code = blank_comments(text)
+        s, e = next((s, e) for s, e in repo_blocks(code) if s <= off < e)
+        m = code.find(MIRROR_URL, s, e)
         ls, le = line_span(text, off)
         line = text[ls:le]
-        if line.strip() == CENTRAL:
+        tgt = one_line_stmt(text, off)
+        if m >= 0:
+            # the mirror is declared in this block, but after Central/the portal: move its line up
+            src = one_line_stmt(text, m)
+            if src is None or tgt is None or code[tgt[0]:src[0]].count("{") != code[tgt[0]:src[0]].count("}"):
+                break
+            prev = (ls - 1, ls - 1)
+            text = move_line(text, src, prev) if ls > 0 else text[src[0]:src[1] + 1] + text[:src[0]] + text[src[1] + 1:]
+        elif line.strip() in (CENTRAL, PORTAL):
             indent = line[: len(line) - len(line.lstrip())]
             text = text[:ls] + indent + decl + "\n" + text[ls:]
         else:
             text = text[:off] + decl + "; " + text[off:]
-    # JitPack behind Central: move the block's mavenCentral() line to just after the JitPack line,
-    # when both are whole one-line statements; anything else is left for a hand edit (reported).
-    for _ in range(100):
-        js = findings(text, "jitpack")
+    # JitPack / the portal behind Central: move the block's mavenCentral() line to just after that line,
+    # when both are whole one-line statements at the same depth; anything else is left for a hand edit.
+    for _ in range(200):
+        js = findings(text, "behind")
         if not js:
             break
         j = js[0]
@@ -197,19 +252,56 @@ def fix_text(text, kts):
         block = next((s, e) for s, e in repo_blocks(code) if s <= j < e and CENTRAL in code[s:j])
         c = block[0] + code[block[0]:j].find(CENTRAL)
         cs, ce = line_span(text, c)
-        js_, je = line_span(text, j)
-        jl = blank_comments(text[js_:je]).strip()
-        between = code[ce:js_]
-        if text[cs:ce].strip() != CENTRAL or not jl.startswith("maven") \
-                or jl.count("{") != jl.count("}") or jl.count("(") != jl.count(")") \
-                or between.count("{") != between.count("}"):
+        tgt = one_line_stmt(text, j)
+        if text[cs:ce].strip() != CENTRAL or tgt is None \
+                or not blank_comments(text[tgt[0]:tgt[1]]).strip().startswith(("maven", "gradlePluginPortal")) \
+                or code[ce:tgt[0]].count("{") != code[ce:tgt[0]].count("}"):
             break  # e.g. JitPack inside an `if`: moving Central there would make it conditional
-        central_line = text[cs:ce + 1]
-        text = text[:je + 1] + central_line + text[je + 1:]
-        text = text[:cs] + text[ce + 1:]
+        text = move_line(text, (cs, ce), tgt)
     if robo_finding(text):
         text = text.rstrip("\n") + "\n" + (ROBO_KTS if kts else ROBO_GROOVY)
     return text
+
+
+BUILDSRC_KTS = """// #2050 buildSrc resolves its own plugins (kotlin-dsl) and their classpath. With no settings file Gradle asks only
+// the Plugin Portal, which redirects every Central-hosted artifact to repo.maven.apache.org: a Maven Central 429
+// failed Ship cloud-media-center 47441379502 there. Same order as the fleet (cloud-android-maven-mirror-guard.py).
+pluginManagement {
+    repositories {
+        google()
+        %s
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+""" % DECL_KTS
+BUILDSRC_GROOVY = BUILDSRC_KTS.replace(DECL_KTS, DECL_GROOVY)
+
+
+def buildsrc_findings(root):
+    """buildSrc directories whose build applies plugins but which have no settings file pointing pluginManagement at
+    the mirror: (dir, kts)."""
+    out = []
+    for d, dirs, files in os.walk(root):
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
+        if os.path.basename(d) != "buildSrc":
+            continue
+        build = next((f for f in ("build.gradle.kts", "build.gradle") if f in files), None)
+        if build is None:
+            continue
+        with open(os.path.join(d, build), encoding="utf-8") as fh:
+            if not re.search(r"\bplugins\s*\{", blank_comments(fh.read())):
+                continue
+        sett = next((f for f in ("settings.gradle.kts", "settings.gradle") if f in files), None)
+        if sett:
+            with open(os.path.join(d, sett), encoding="utf-8") as fh:
+                code = blank_comments(fh.read())
+            if "pluginManagement" in code and MIRROR_URL in code:
+                continue
+            out.append((d, None))  # a settings file exists: a hand edit, never overwritten
+        else:
+            out.append((d, build.endswith(".kts")))
+    return out
 
 
 def build_logic_findings(root):
@@ -261,14 +353,25 @@ def main(argv):
         else:
             for o, kind in sorted(offs):
                 if kind == "mirror":
-                    bad.append("%s:%d: mavenCentral() with no %s before it in this repositories block"
+                    bad.append("%s:%d: mavenCentral()/gradlePluginPortal() with no %s before it in this repositories block"
                                % (rel, text.count("\n", 0, o) + 1, MIRROR_URL))
-                elif kind == "jitpack":
-                    bad.append("%s:%d: JitPack listed after mavenCentral(): its artifacts are looked up on Maven Central first"
-                               % (rel, text.count("\n", 0, o) + 1))
+                elif kind == "behind":
+                    what = "JitPack" if text.startswith(JITPACK, o) else "gradlePluginPortal()"
+                    bad.append("%s:%d: %s listed after mavenCentral(): its artifacts are looked up on Maven Central first"
+                               % (rel, text.count("\n", 0, o) + 1, what))
                 else:
                     bad.append("%s:%d: Robolectric dependency, but %s is not set to %s: android-all comes from Maven Central"
                                % (rel, text.count("\n", 0, o) + 1, ROBO_PROP, MIRROR_URL))
+    for d, kts in buildsrc_findings(root):
+        rel = os.path.relpath(d, root)
+        if mode == "fix" and kts is not None:
+            name = "settings.gradle.kts" if kts else "settings.gradle"
+            with open(os.path.join(d, name), "w", encoding="utf-8") as fh:
+                fh.write(BUILDSRC_KTS if kts else BUILDSRC_GROOVY)
+            fixed.append("%s/%s (buildSrc pluginManagement)" % (rel, name))
+        else:
+            bad.append("%s: buildSrc applies plugins without a settings file whose pluginManagement asks %s first "
+                       "(Gradle falls back to the Plugin Portal, which redirects to Maven Central)" % (rel, MIRROR_URL))
     for p, o, code in build_logic_findings(root):
         bad.append("%s:%d: build logic adds Robolectric, but no source of its tree sets %s to %s (hand edit: unitTests.all)"
                    % (os.path.relpath(p, root), code.count("\n", 0, o) + 1, ROBO_PROP, MIRROR_URL))

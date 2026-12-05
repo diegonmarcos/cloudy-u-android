@@ -9,9 +9,9 @@
 pluginManagement {
     repositories {
         includeBuild("plugins")
+        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         gradlePluginPortal()
         google()
-        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
     }
 }
