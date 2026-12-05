@@ -27,6 +27,9 @@ class ErrorLog(
     @Volatile var profiler: (host: String, port: Int, https: Boolean, vpn: String) -> RouteProfile? =
         { h, p, s, v -> RouteProfiler.profile(h, p, s, v) },
 ) {
+    /** #2051 how a URL's host is routed (mesh up, mesh down and why, not a fleet endpoint); set by FleetTransport. */
+    @Volatile var meshRouteOf: (String) -> String = { "" }
+
     private val ring = ArrayDeque<String>()
     private val recent = ArrayDeque<ErrorReport>()
 
@@ -148,6 +151,7 @@ class ErrorLog(
             kv("tls", if (p.tlsMs != null) "${p.tlsMs} ms, certificate ${p.certName.ifBlank { "-" }}" else p.tlsError.ifBlank { "not attempted" })
             kv("total", "${p.totalMs} ms"); kv("vpn", p.vpn)
         }
+        kv("mesh route", runCatching { meshRouteOf(r.url) }.getOrDefault(""))
     }.trimEnd()
 
     /** THE content of See log / Copy all / Export: the report (null = none yet) and the recent log ring. */

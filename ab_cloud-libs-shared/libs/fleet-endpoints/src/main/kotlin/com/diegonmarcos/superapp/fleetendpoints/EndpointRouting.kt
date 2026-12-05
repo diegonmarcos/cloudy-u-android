@@ -54,21 +54,33 @@ enum class EndpointState { MESH, PUBLIC, OFFLINE, UNKNOWN }
 /** The mesh reachability check; a seam so the order of tries is testable without a network. */
 fun interface MeshProbe {
     fun reachable(host: String, port: Int, timeoutMs: Int): Boolean
+
+    /** #2051 null when the mesh endpoint answers, else WHY it does not (shown in the error report, never silent). */
+    fun why(host: String, port: Int, timeoutMs: Int): String? =
+        if (reachable(host, port, timeoutMs)) null else "no TCP connection to $host:$port within $timeoutMs ms"
 }
 
 /** Production probe: can a TCP connection to the mesh endpoint be opened within the timeout. */
 object TcpMeshProbe : MeshProbe {
-    override fun reachable(host: String, port: Int, timeoutMs: Int): Boolean = try {
-        Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs); true }
-    } catch (_: IOException) {
-        false
-    } catch (_: SecurityException) {
-        false
+    override fun reachable(host: String, port: Int, timeoutMs: Int): Boolean = why(host, port, timeoutMs) == null
+
+    /** #2051 the connect error itself (ENETUNREACH, refused, timeout, DNS), so the report says what failed. */
+    override fun why(host: String, port: Int, timeoutMs: Int): String? = try {
+        Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }
+        null
+    } catch (e: IOException) {
+        "TCP $host:$port: ${e.javaClass.simpleName}: ${e.message.orEmpty()}"
+    } catch (e: SecurityException) {
+        "TCP $host:$port: ${e.javaClass.simpleName}: ${e.message.orEmpty()}"
     }
 }
 
 /** What is known about one endpoint right now. No secret. */
-data class RouteStatus(val route: EndpointRoute?, val meshUp: Boolean?, val failed: Boolean) {
+data class RouteStatus(
+    val route: EndpointRoute?, val meshUp: Boolean?, val failed: Boolean,
+    /** #2051 why the mesh endpoint was last found unreachable (null = up, or not probed yet). */
+    val meshWhy: String? = null,
+) {
     fun state(): EndpointState = when {
         failed -> EndpointState.OFFLINE
         route == EndpointRoute.MESH -> EndpointState.MESH
@@ -84,6 +96,8 @@ class EndpointRouter(
     val recheckAfterMs: Long = 10 * 60_000L,
     /** The public URL carries the bearer, so production only accepts https there; a JVM test uses a plain MockWebServer. */
     private val requireHttpsPublic: Boolean = true,
+    /** #2051 where a route decision that leaves the mesh is written (the Mail log ring by default): never a silent fallback. */
+    private val log: (String) -> Unit = { com.diegonmarcos.superapp.fleetendpoints.errors.ErrorLog.shared.log("ROUTE", it) },
 ) {
     /**
      * One endpoint pair. [mesh] and [public] are origins, optionally with a base path: the public one may be a PATH under
@@ -97,6 +111,8 @@ class EndpointRouter(
         @Volatile var meshUp: Boolean? = null
         @Volatile var epoch: Int = -1
         @Volatile var checkedAt: Long = 0L
+        /** #2051 the probe's reason when the mesh was last found down. */
+        @Volatile var meshWhy: String? = null
         @Volatile var last: EndpointRoute? = null
         @Volatile var failed: Boolean = false
     }
@@ -193,6 +209,33 @@ class EndpointRouter(
     }
 
     /** A request could not use [route]. A mesh failure is cached so the next request goes straight to public. */
+    /** #2051 a mesh attempt that failed before the server saw it: the reason is kept and logged, then the next route is tried. */
+    internal fun failed(h: Handle, route: EndpointRoute, lastRoute: Boolean, cause: Throwable) {
+        val e = h.entry as Entry
+        if (route == EndpointRoute.MESH) {
+            e.meshWhy = "${cause.javaClass.simpleName}: ${cause.message.orEmpty()}"
+            log("${e.key}: the mesh ${e.mesh.host}:${e.mesh.port} failed (${e.meshWhy})" + if (lastRoute) "" else "; trying the public route")
+        }
+        failed(h, route, lastRoute)
+    }
+
+    /**
+     * #2051 One line for the error report: how a request to [url] is routed and, when it does not go over the mesh, why.
+     * "not a fleet endpoint" means no mesh/public pair covers the host (the app did not receive Cloud Account's endpoints).
+     */
+    fun meshNote(url: HttpUrl): String {
+        val e = entryFor(url) ?: return "not a fleet endpoint: no mesh pair is registered for ${url.host} (Cloud Account's fleet endpoints not delivered to this app)"
+        val m = "${e.mesh.host}:${e.mesh.port}"
+        return when {
+            e.policy == EndpointPolicy.PUBLIC_ONLY -> "policy public_only: the mesh $m is not used"
+            e.meshUp == null -> "mesh $m not probed yet (policy ${e.policy.wire})"
+            e.meshUp == true -> "mesh $m up (policy ${e.policy.wire})"
+            else -> "mesh $m DOWN: ${e.meshWhy ?: "unreachable"} (policy ${e.policy.wire}, checked ${(clock() - e.checkedAt) / 1000} s ago)"
+        }
+    }
+
+    fun meshNote(url: String): String = url.toHttpUrlOrNull()?.let { meshNote(it) } ?: "-"
+
     internal fun failed(h: Handle, route: EndpointRoute, lastRoute: Boolean) {
         val e = h.entry as Entry
         if (route == EndpointRoute.MESH) { e.meshUp = false; e.epoch = epoch; e.checkedAt = clock() }
@@ -217,14 +260,17 @@ class EndpointRouter(
     private fun meshAnswers(e: Entry): Boolean = synchronized(e) {
         val fresh = e.meshUp != null && e.epoch == epoch && clock() - e.checkedAt < recheckAfterMs
         if (fresh) return e.meshUp == true
-        val up = probe.reachable(e.mesh.host, e.mesh.port, probeTimeoutMs)
-        e.meshUp = up; e.epoch = epoch; e.checkedAt = clock()
+        val why = probe.why(e.mesh.host, e.mesh.port, probeTimeoutMs)
+        val up = why == null
+        e.meshUp = up; e.meshWhy = why; e.epoch = epoch; e.checkedAt = clock()
+        // #2051 once per verdict (not per request): the requests that follow go to the public route, and the log says why
+        if (!up) log("${e.key}: public route, the mesh ${e.mesh.host}:${e.mesh.port} is down ($why)")
         publish()
         up
     }
 
     private fun publish() {
-        _status.value = entries.associate { e -> e.key to RouteStatus(e.last, e.meshUp, e.failed) }
+        _status.value = entries.associate { e -> e.key to RouteStatus(e.last, e.meshUp, e.failed, e.meshWhy) }
     }
 
     private fun origin(url: String): HttpUrl? {
@@ -281,6 +327,11 @@ class FleetBearers {
 object FleetTransport {
     val router = EndpointRouter()
     val bearers = FleetBearers()
+
+    init {
+        // #2051 every error report says how its host was routed and, off the mesh, why
+        com.diegonmarcos.superapp.fleetendpoints.errors.ErrorLog.shared.meshRouteOf = { router.meshNote(it) }
+    }
 }
 
 /**
@@ -301,7 +352,7 @@ class EndpointRouteInterceptor(private val router: EndpointRouter) : Interceptor
                 router.succeeded(handle, route)
                 return resp
             } catch (e: IOException) {
-                router.failed(handle, route, last)
+                router.failed(handle, route, last, e)
                 if (chain.call().isCanceled() || !EndpointRouter.neverReached(e)) throw e
                 error = e
             }
