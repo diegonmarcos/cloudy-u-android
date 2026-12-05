@@ -8,6 +8,7 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); echo "  PASS: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 D=app/src/main/java/com/diegonmarcos/superapp
+TD=app/src/test/java/com/diegonmarcos/superapp/daytimelines
 check() { python3 - "$1" <<'PY'
 import os, re, sys
 app = sys.argv[1]; D = "app/src/main/java/com/diegonmarcos/superapp"
@@ -32,6 +33,13 @@ svc = rd("notificationcenter/WeatherBadgeService.kt")
 # #2033 the badge's lines are assembled in WeatherBadgeLines (the list the Weather board draws too); the service posts them.
 bl = rd("notificationcenter/WeatherBadgeLines.kt")
 if "WeatherBadgeLines.of(" not in svc or "WeatherRows.notificationText(" not in bl or "WeatherRows.rows(" not in bl: print("W7 the notification's expanded text is not built from WeatherRows")
+# W9 the layout test reads the card only after both snapshot loads landed, never idling inside a waitUntil condition
+# (a load landing during the reads' idling threw "performMeasureAndLayout called during measure layout", Ship SuperApp 47469028093)
+tt = open(os.path.join(app, "app/src/test/java/com/diegonmarcos/superapp/daytimelines/WeatherRowsTest.kt")).read()
+lay = tt[tt.find("fun `nothing is drawn between the title"):].split("@Test fun")[0]
+if "compose.waitUntil(10_000) { landed.get() >= 2 }\n        compose.waitForIdle()" not in lay or "finally { landed.incrementAndGet() }" not in lay:
+    print("W9 the layout test reads the card before both snapshot loads landed")
+if re.search(r"waitUntil\([^)]*\)\s*\{[^}]*waitForIdle", tt): print("W9 a waitUntil condition calls waitForIdle (nested measure during a pending layout)")
 det = card[card.find("private fun WeatherDetail"):].split("\n/**")[0]
 for need in ("d.headline", "d.sub", "d.subText", "d.progress", "d.lines"):
     if need not in det: print("W4 the detail view dropped %s" % need)
@@ -41,7 +49,8 @@ out=$(check "$APP"); if [ -z "$out" ]; then ok "W1-W8 rows, labels, order, empty
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/app"; mkdir -p "$T/app/$D/daytimelines" "$T/app/$D/launcher" "$T/app/$D/notificationcenter"
   for f in daytimelines/WeatherRows.kt daytimelines/DayTimelinesCard.kt launcher/BadgeCards.kt notificationcenter/WeatherBadgeService.kt notificationcenter/WeatherBadgeLines.kt; do cp "$APP/$D/$f" "$T/app/$D/$f"; done
-  python3 -c "$3" "$T/app/$D/$2"; r=$(check "$T/app"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
+  mkdir -p "$T/app/$TD"; cp "$APP/$TD/WeatherRowsTest.kt" "$T/app/$TD/"
+  case "$2" in /*) python3 -c "$3" "$T/app$2" ;; *) python3 -c "$3" "$T/app/$D/$2" ;; esac; r=$(check "$T/app"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
 R=daytimelines/WeatherRows.kt; B=launcher/BadgeCards.kt; C=daytimelines/DayTimelinesCard.kt
 rep() { echo "import sys;p=sys.argv[1];s=open(p).read();assert '$1' in s;open(p,'w').write(s.replace('$1','$2',1))"; }
 mut "a label renamed" $R "$(rep 'Temp: min / max' 'Temperature')"
@@ -60,4 +69,7 @@ mut "headline drawn between title and graphic again" $B "$(rep 'if (!weather) {'
 mut "rows drawn before the graphic" $C "$(rep 'footer?.invoke(snap)' '')"
 mut "the footer drawn from a second call site while loading (#2026)" $C "$(rep 'modifier = Modifier.testTag(DayTimelinesTags.STATUS))' 'modifier = Modifier.testTag(DayTimelinesTags.STATUS)); footer?.invoke(null)')"
 mut "the detail view loses the hourly lines" $B "$(rep 'for (l in d.lines) Row(Modifier.fillMaxWidth().padding(top = 4.dp))' 'for (l in emptyList<BadgeCardData.Line>()) Row(Modifier.fillMaxWidth().padding(top = 4.dp))')"
+WT=/$TD/WeatherRowsTest.kt
+mut "the layout test reads before the loads landed (W9)" $WT "$(rep 'compose.waitUntil(10_000) { landed.get() >= 2 }' 'Unit')"
+mut "waitForIdle back inside the wait condition (W9)" $WT "$(rep '{ landed.get() >= 2 }' '{ compose.waitForIdle(); landed.get() >= 2 }')"
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

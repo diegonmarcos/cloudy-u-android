@@ -141,7 +141,14 @@ class WeatherRowsTest : KitPageHarness() {
     private fun bottom(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.bottom
 
     @Test fun `nothing is drawn between the title and the graphic and the rows sit below it in order`() {
+        // The card loads its snapshot twice on Dispatchers.IO (without, then with a request): each landing recomposes and
+        // re-measures it. Read before both have landed and a landing races the reads' own idling ("performMeasureAndLayout
+        // called during measure layout", x86_64 of Ship SuperApp 47469028093). The test waits until both landed, with no
+        // waitForIdle inside the condition (the ClockWorld2034Test fix, 9d259991a), then idles once outside it.
+        val landed = java.util.concurrent.atomic.AtomicInteger()
+        DayTimelinesSource.load = { c, fetch -> try { DayTimelinesSource.DEFAULT(c, fetch) } finally { landed.incrementAndGet() } }
         showKit { Column { BadgeCard(cardData()) } }
+        compose.waitUntil(10_000) { landed.get() >= 2 }
         compose.waitForIdle()
         val titleBottom = bottom(BadgeCardTags.title(id)); val graphicTop = top(DayTimelinesTags.CARD)
         assertTrue("graphic below the title", graphicTop >= titleBottom)
