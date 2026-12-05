@@ -76,13 +76,19 @@ adb install -r -g tasks.apk || echo "::error::tasks install failed"
 adb shell setprop persist.sys.timezone UTC || true
 adb shell cmd alarm set-timezone UTC >/dev/null 2>&1 || true
 # no soft keyboard: typed text goes to the focused field as key events and never covers the editor's Save pill
-for i in $(adb shell ime list -s 2>/dev/null | tr -d '\r'); do adb shell ime disable "$i" >/dev/null 2>&1 || true; done
+adb shell settings put secure show_ime_with_hard_keyboard 0 || true
+for i in $( (adb shell ime list -s; adb shell cmd input_method list -s) 2>/dev/null | tr -d '\r' | sort -u); do adb shell ime disable "$i" >/dev/null 2>&1 || true; done
+# types $1 into the focused field; a soft keyboard still up is hidden (Back hides an IME first, it never reaches the editor)
+type_text() {
+  adb shell input text "$1"; sleep 1
+  if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent KEYCODE_BACK; sleep 1; echo "keyboard hidden after typing $1" >> walk-out/summary.txt; fi
+}
 at_time() { # the clock set to day +$1 at $2 (HH:MM:SS, UTC)
   ts=$(date -u -d "$(date -u -d "+$1 day" +%Y-%m-%d) $2" +%s)
   adb shell cmd alarm set-time "$((ts * 1000))" >/dev/null 2>&1 || adb shell date -u "$(date -u -d @"$ts" +%m%d%H%M%Y.%S)"
   adb shell date | tee -a walk-out/summary.txt
 }
-open_alarms() { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8; tap Clock; tap Alarms; sleep 2; }
+open_alarms() { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8; dump; grep -q 'text="Alarms"' walk-out/ui.xml || tap Clock; tap Alarms; sleep 2; }
 
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
 tap Clock; sleep 2
@@ -102,7 +108,7 @@ tap Alarms; sleep 2
 
 # ── the Hybrid alarm "Gym" at 07:00 (one-off), chosen in the Ring mode picker ──
 adb shell input swipe 540 1900 540 500 400; sleep 1; tap "Add alarm"; sleep 2
-tap "Alarm name"; adb shell input text "Gym"; sleep 1
+tap "Alarm name"; type_text "Gym"
 tap "Ring mode"; sleep 1
 shot 2054-mode-picker; keep_ui mode-picker
 tap "Hybrid: 1 min vibration, then sound"; sleep 1
@@ -114,16 +120,18 @@ tap Save; sleep 2
 # ── a second titled alarm "Pills" at 08:00, Vibration only ──
 adb shell input swipe 540 1900 540 500 400; sleep 1; tap "Add alarm"; sleep 2
 TAP_WAIT=1; tap "08"; TAP_WAIT=3
-tap "Alarm name"; adb shell input text "Pills"; sleep 1
+tap "Alarm name"; type_text "Pills"
 tap "Ring mode"; tap "Vibration only"; tap OK
 tap Save; sleep 2
 
 # ── the DND entry "Focus": on at 22:00 every day ──
 adb shell cmd notification allow_dnd $PKG || true
 adb shell input swipe 540 1900 540 500 400; sleep 1; tap "Add DND entry"; sleep 2
-tap "Alarm name"; adb shell input text "Focus"; sleep 1
+tap "Alarm name"; type_text "Focus"
 shot 2054-dnd-editor; keep_ui dnd-editor
 tap Save; sleep 2
+dump; grep -q "Focus" walk-out/ui.xml && echo "DND entry saved" >> walk-out/summary.txt || echo "DND entry NOT saved" >> walk-out/summary.txt
+adb shell input swipe 540 1200 540 1900 400; sleep 1
 shot 2054-titled-alarms; keep_ui titled-alarms
 
 # ── the DND entry fires at 22:00 of day +1 ──
