@@ -325,7 +325,8 @@
       "repo": "cloud-me-pvt-vault",
       "file": "Shared/Providers/D_TOOLS-DEVICES/d2-android/fleet-token.secrets.yaml",
       "key": "SUPERAPP_FLEET_TOKEN",
-      "delivered_copies": ["Linux-Containers/infra-api_cloud-infra-mcp/src/secrets.fleet.yaml"],
+      "delivered_copies": ["Linux-Containers/infra-api_cloud-infra-mcp/src/secrets.fleet.yaml",
+      "Linux-Containers/infra-api_cloud-superapp-mcp/src/secrets.yaml"],
       "format": "sops (age); never decrypted by this repo's tooling"
     },
     "delivery": {
