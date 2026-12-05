@@ -46,7 +46,7 @@
     "private_dns": "jev-sidecar-go:3143",
     "port": 3143,
     "protocol": "http",
-    "category": "ai",
+    "category": "tools",
     "db_engine": null
   },
   {
