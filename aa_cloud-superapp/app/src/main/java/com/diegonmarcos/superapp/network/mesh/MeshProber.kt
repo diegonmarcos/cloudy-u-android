@@ -94,6 +94,8 @@ object MeshProber {
         val meshes: List<C3MeshProbe.Target> = emptyList(),
         val reachHosts: List<String> = emptyList(),
         val reachLabels: Map<String, String> = emptyMap(),
+        /** #2051 host -> its declared probe URL (MeshDecl.Decl.reachUrls); absent = https://<host>/. */
+        val reachUrls: Map<String, String> = emptyMap(),
     )
 
     fun ctxOf(s: MeshSnapshot?, cfg: ConfigView?, t: TransportView?, d: MeshDecl.Decl): Ctx {
@@ -102,7 +104,7 @@ object MeshProber {
             engine = s?.engineInstalled ?: true, up = s?.up == true, tunnelName = c?.tunnelName.orEmpty(),
             addresses = C3MeshProbe.cidrs(c?.address.orEmpty()), dns = MeshStore.ipLiterals(c?.dnsInEffect.orEmpty()),
             peers = s?.peers.orEmpty(), path = t?.path.orEmpty(), pathDetail = t?.detail.orEmpty(), mode = t?.mode.orEmpty(),
-            meshes = d.meshes, reachHosts = d.reachHosts, reachLabels = d.reachLabels,
+            meshes = d.meshes, reachHosts = d.reachHosts, reachLabels = d.reachLabels, reachUrls = d.reachUrls,
         )
     }
 
@@ -130,7 +132,7 @@ object MeshProber {
             out += Spec("private", uid, label, "name", host, portOf(url), url, C3MeshProbe.VIA_TUNNEL)
         }
         for (n in d.privateNames) priv(n.id, n.label, n.host, n.url.ifBlank { "https://${n.host}/" })
-        for (h in c.reachHosts) priv(h.substringBefore('.'), c.reachLabels[h] ?: h, h, "https://$h/")
+        for (h in c.reachHosts) priv(h.substringBefore('.'), c.reachLabels[h] ?: h, h, c.reachUrls[h]?.takeIf { it.isNotBlank() } ?: "https://$h/")
         for (m in c.meshes) if (m.serviceUrl.isNotBlank()) priv("svc-${m.id}", "${m.label} service", hostOf(m.serviceUrl), m.serviceUrl)
         for (n in d.publicUrls) out += Spec("public", n.id, n.label, "name", hostOf(n.url), portOf(n.url), n.url, C3MeshProbe.VIA_DEFAULT)
         for (p in c.peers) out += Spec("peers", p.cfg.name.ifBlank { MeshFormat.shortKey(p.cfg.publicKey) }, p.cfg.name.ifBlank { MeshFormat.shortKey(p.cfg.publicKey) },
