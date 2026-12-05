@@ -34,11 +34,14 @@ svc = rd("notificationcenter/WeatherBadgeService.kt")
 bl = rd("notificationcenter/WeatherBadgeLines.kt")
 if "WeatherBadgeLines.of(" not in svc or "WeatherRows.notificationText(" not in bl or "WeatherRows.rows(" not in bl: print("W7 the notification's expanded text is not built from WeatherRows")
 # W9 the layout test reads the card only after both snapshot loads landed, never idling inside a waitUntil condition
-# (a load landing during the reads' idling threw "performMeasureAndLayout called during measure layout", Ship SuperApp 47469028093)
+# (a load landing during the reads' idling threw "performMeasureAndLayout called during measure layout", Ship SuperApp 47469028093;
+# #2053: still raced inside showKit's idle, Ship SuperApp 47554805715, so the loads are now handed over on the main thread without
+# dispatching, both landed and on the main thread asserted right after the first idle)
 tt = open(os.path.join(app, "app/src/test/java/com/diegonmarcos/superapp/daytimelines/WeatherRowsTest.kt")).read()
 lay = tt[tt.find("fun `nothing is drawn between the title"):].split("@Test fun")[0]
-if "compose.waitUntil(10_000) { landed.get() >= 2 }\n        compose.waitForIdle()" not in lay or "finally { landed.incrementAndGet() }" not in lay:
-    print("W9 the layout test reads the card before both snapshot loads landed")
+if "DayTimelinesSource.load = loads.load(dispatch = false)" not in lay or 'assertEquals("both loads landed before the first idle ended", 2, loads.landed.get())' not in lay \
+        or "loads.threads.all { it == mainThread }" not in lay:
+    print("W9 the layout test reads the card before both snapshot loads landed (or lets them land off the main thread)")
 if re.search(r"waitUntil\([^)]*\)\s*\{[^}]*waitForIdle", tt): print("W9 a waitUntil condition calls waitForIdle (nested measure during a pending layout)")
 det = card[card.find("private fun WeatherDetail"):].split("\n/**")[0]
 for need in ("d.headline", "d.sub", "d.subText", "d.progress", "d.lines"):
@@ -70,6 +73,7 @@ mut "rows drawn before the graphic" $C "$(rep 'footer?.invoke(snap)' '')"
 mut "the footer drawn from a second call site while loading (#2026)" $C "$(rep 'modifier = Modifier.testTag(DayTimelinesTags.STATUS))' 'modifier = Modifier.testTag(DayTimelinesTags.STATUS)); footer?.invoke(null)')"
 mut "the detail view loses the hourly lines" $B "$(rep 'for (l in d.lines) Row(Modifier.fillMaxWidth().padding(top = 4.dp))' 'for (l in emptyList<BadgeCardData.Line>()) Row(Modifier.fillMaxWidth().padding(top = 4.dp))')"
 WT=/$TD/WeatherRowsTest.kt
-mut "the layout test reads before the loads landed (W9)" $WT "$(rep 'compose.waitUntil(10_000) { landed.get() >= 2 }' 'Unit')"
-mut "waitForIdle back inside the wait condition (W9)" $WT "$(rep '{ landed.get() >= 2 }' '{ compose.waitForIdle(); landed.get() >= 2 }')"
+mut "the layout test dispatches its loads to IO again (W9)" $WT "$(rep 'loads.load(dispatch = false)' 'loads.load(dispatch = true)')"
+mut "the layout test no longer checks both loads landed (W9)" $WT "$(rep 'assertEquals(\"both loads landed before the first idle ended\", 2, loads.landed.get())' 'Unit')"
+mut "waitForIdle inside a wait condition (W9)" $WT "$(rep '        compose.waitForIdle()\n        assertEquals(' '        compose.waitUntil(10_000) { compose.waitForIdle(); true }\n        assertEquals(')"
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

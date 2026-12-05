@@ -145,11 +145,16 @@ class WeatherRowsTest : KitPageHarness() {
         // re-measures it. Read before both have landed and a landing races the reads' own idling ("performMeasureAndLayout
         // called during measure layout", x86_64 of Ship SuperApp 47469028093). The test waits until both landed, with no
         // waitForIdle inside the condition (the ClockWorld2034Test fix, 9d259991a), then idles once outside it.
-        val landed = java.util.concurrent.atomic.AtomicInteger()
-        DayTimelinesSource.load = { c, fetch -> try { DayTimelinesSource.DEFAULT(c, fetch) } finally { landed.incrementAndGet() } }
+        // #2053 that wait still raced (x86_64 of Ship SuperApp 47554805715, inside showKit's own idle): a landing from the IO thread
+        // can arrive at any point of the first frames. The snapshot is now read HERE, on the test thread, before anything is
+        // drawn, and the seam hands it over without dispatching: both loads complete on the main thread inside the first
+        // composition's effects, so no landing can arrive during a measure. Pinned below (and its mutation in the next test).
+        val loads = SyncLoads(DayRepo.snapshot(org.robolectric.RuntimeEnvironment.getApplication(), allowFetch = false))
+        DayTimelinesSource.load = loads.load(dispatch = false)
         showKit { Column { BadgeCard(cardData()) } }
-        compose.waitUntil(10_000) { landed.get() >= 2 }
         compose.waitForIdle()
+        assertEquals("both loads landed before the first idle ended", 2, loads.landed.get())
+        assertTrue("every load ran on the main thread: ${loads.threads}", loads.threads.all { it == mainThread })
         val titleBottom = bottom(BadgeCardTags.title(id)); val graphicTop = top(DayTimelinesTags.CARD)
         assertTrue("graphic below the title", graphicTop >= titleBottom)
         // No node (text, bar, progress) whose box lies between the title row and the graphic.
@@ -187,6 +192,31 @@ class WeatherRowsTest : KitPageHarness() {
     // ---- #2026 the footer's state across the load
 
     @After fun restoreTheSnapshotSource() { DayTimelinesSource.load = DayTimelinesSource.DEFAULT }
+
+    private val mainThread: Thread get() = android.os.Looper.getMainLooper().thread
+
+    /**
+     * #2053 a snapshot source the test controls: the first load (no request) answers [snap], the second (with a request) answers
+     * null, so the card keeps the first one exactly as it keeps DEFAULT's answer when the request fails. [dispatch] = the
+     * mutation: the same answer handed over from the IO dispatcher, as DEFAULT does.
+     */
+    private class SyncLoads(val snap: DayRepo.Snapshot?) {
+        val landed = java.util.concurrent.atomic.AtomicInteger()
+        val threads: MutableList<Thread> = java.util.Collections.synchronizedList(ArrayList())
+        fun load(dispatch: Boolean): suspend (android.content.Context, Boolean) -> DayRepo.Snapshot? = { _, fetch ->
+            val answer: suspend () -> DayRepo.Snapshot? = { threads += Thread.currentThread(); landed.incrementAndGet(); if (fetch) null else snap }
+            if (dispatch) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { answer() } else answer()
+        }
+    }
+
+    @Test fun `mutation - a snapshot handed over from the IO dispatcher is caught by the main-thread check`() {
+        // run on the test (main) thread, nothing drawn: the seam itself, as the card's effect calls it, twice
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val sync = SyncLoads(null).also { l -> kotlinx.coroutines.runBlocking { l.load(false)(app, false); l.load(false)(app, true) } }
+        assertTrue("the synchronous seam stays on the main thread", sync.threads.size == 2 && sync.threads.all { it == mainThread })
+        val io = SyncLoads(null).also { l -> kotlinx.coroutines.runBlocking { l.load(true)(app, false); l.load(true)(app, true) } }
+        assertTrue("the IO hand-over is seen off the main thread: ${io.threads}", io.threads.size == 2 && io.threads.none { it == mainThread })
+    }
 
     private fun detailCount() = compose.onAllNodesWithTag(BadgeCardTags.weatherDetail(id), useUnmergedTree = true).fetchSemanticsNodes().size
     private fun headerCount() = compose.onAllNodesWithTag(DayTimelinesTags.HEADER, useUnmergedTree = true).fetchSemanticsNodes().size

@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# #2053 Notify > Boards > Weather and Notify's subsections on a REAL emulator: the shipped x86_64 APK, the real yr.no map in the
+# board's web view and the real browser hand-off. The AVD has no Cloud Nav (the location owner), so the weather store is seeded
+# the way the badge leaves it after a fetch: a position fix (Oslo, 59.9139, 10.7522) and a live MET Norway locationforecast
+# answer fetched here, written to the app's own SharedPreferences (the APK is debuggable: run-as) before the first start.
+#   bash aa_cloud-superapp/test/emulator-weather-board-2053.sh <superapp.apk> <out dir>
+# Walk (each step photographed, PNG + uiautomator XML in <out dir>):
+#   W1 page:communication/boards-weather: Notify's strips are titled Cards, Boards, X-Ray Device (the X-Ray pages under the last)
+#   W2 the first table's title line: Summary, the place, 59.914, 10.752 and "updated HH:MM"
+#   W3 the badge part (Persistent Weather badge) draws the Weather and Hourly lines and no Info line / Tap opens / Button line
+#   W4 the Map table: the web view on https://www.yr.no/en/map/weather/59.914,10.752 (loaded, its page title names the point)
+#   W5 the link opens the yr.no page in the browser (an ACTION_VIEW for that URL leaves the app)
+# Exit 1 on any failed step.
+set -u
+APK=$1; OUT=$2; PKG=com.diegonmarcos.superapp
+LAT=59.9139; LON=10.7522; URL="https://www.yr.no/en/map/weather/59.914,10.752"
+mkdir -p "$OUT"
+fail=0
+adb wait-for-device
+wake() { adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; }
+adb shell svc power stayon true || true
+adb shell settings put system screen_off_timeout 2147483647 || true
+adb shell locksettings set-disabled true >/dev/null 2>&1 || true
+wake
+adb install -r -g "$APK" || { echo "::error::install failed"; exit 2; }
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny || true
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow || true
+
+# seed the weather store (WeatherFixStore, prefs weather_last_fix) with a fix and a live MET answer, before the first start
+NOW=$(( $(date +%s) * 1000 ))
+curl -sf --max-time 60 -A "cloudy-u-android-ci/2053 github.com/diegonmarcos/cloudy-u-android" \
+  "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=$LAT&lon=$LON" -o "$OUT/met.json" \
+  || { echo "::error::MET Norway answered nothing"; exit 2; }
+python3 - "$OUT/met.json" "$OUT/weather_last_fix.xml" "$LAT" "$LON" "$NOW" <<'PY'
+import struct, sys
+from xml.sax.saxutils import escape, quoteattr
+body, out, lat, lon, now = open(sys.argv[1]).read(), sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5])
+bits = lambda d: struct.unpack('<q', struct.pack('<d', d))[0]
+rows = [('long', 'lat', bits(lat)), ('long', 'lon', bits(lon)), ('float', 'acc', 25.0), ('long', 'time', now - 300_000),
+        ('long', 'f_lat', bits(lat)), ('long', 'f_lon', bits(lon)), ('long', 'body_ms', now - 600_000)]
+x = ["<?xml version='1.0' encoding='utf-8' standalone='yes' ?>", "<map>"]
+x += ['    <%s name="%s" value="%s" />' % r for r in rows]
+x += ['    <string name="src">network</string>', '    <string name="place">Oslo</string>', '    <string name="body">%s</string>' % escape(body), "</map>"]
+open(out, "w").write("\n".join(x) + "\n")
+PY
+adb shell am force-stop "$PKG"
+adb shell "run-as $PKG mkdir -p shared_prefs"
+adb shell "run-as $PKG sh -c 'cat > shared_prefs/weather_last_fix.xml'" < "$OUT/weather_last_fix.xml"
+n=$(adb shell "run-as $PKG sh -c 'wc -c < shared_prefs/weather_last_fix.xml'" | tr -dc 0-9)
+echo "seeded weather_last_fix.xml: ${n:-0} bytes (local $(wc -c < "$OUT/weather_last_fix.xml"))"
+[ "${n:-0}" -gt 1000 ] || { echo "::error::could not seed the weather store"; exit 2; }
+
+read -r SW SH < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+echo "screen ${SW}x${SH}"
+dump() { local i; for i in 1 2 3; do adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -q '<node' "$OUT/ui.xml" && return 0; sleep 2; done; }
+cap() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/$1.png" >/dev/null; dump; cp "$OUT/ui.xml" "$OUT/$1.xml"; }
+# centre of the first node whose text or content-desc starts with $1 (empty when absent)
+centre() { python3 - "$OUT/ui.xml" "$1" <<'PY'
+import re, sys, html
+xml, want = open(sys.argv[1], encoding="utf-8", errors="ignore").read(), sys.argv[2]
+for m in re.finditer(r'<node [^>]*>', xml):
+    n = m.group(0)
+    t = re.search(r' text="([^"]*)"', n); d = re.search(r' content-desc="([^"]*)"', n)
+    vals = [html.unescape(x.group(1)) for x in (t, d) if x]
+    if any(v.startswith(want) for v in vals if v):
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            if y2 > y1: print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+}
+texts() { python3 - "$1" <<'PY'
+import re, sys, html
+for m in re.finditer(r' (?:text|content-desc)="([^"]+)"', open(sys.argv[1], encoding="utf-8", errors="ignore").read()): print(html.unescape(m.group(1)))
+PY
+}
+scroll() { adb shell input swipe $((SW / 2)) $((SH * $1 / 100)) $((SW / 2)) $((SH * $2 / 100)) 500; }
+# scroll down until a node starting with $1 sits in the upper part of the screen; prints its centre
+find_text() { local i xy; for i in $(seq 1 14); do dump; xy=$(centre "$1"); if [ -n "$xy" ]; then set -- $xy; [ "$2" -lt $((SH * 70 / 100)) ] && { echo "$1 $2"; return 0; }; fi; scroll 75 40; sleep 1.2; done; return 1; }
+
+wake; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 10
+wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 8
+for i in 1 2 3; do dump; xy=$(centre "Skip"); [ -z "$xy" ] && break; cp "$OUT/ui.xml" "$OUT/w0-prompt-$i.xml"; adb shell input tap $xy; sleep 2; done
+
+# W1 Notify's three subsections
+cap 2053-w1-notify-rows
+T=$(texts "$OUT/2053-w1-notify-rows.xml")
+if echo "$T" | grep -qx "Cards" && echo "$T" | grep -qx "Boards" && echo "$T" | grep -qx "X-Ray Device" && echo "$T" | grep -qx "Battery"; then
+  echo "ok W1 Notify rows Cards, Boards, X-Ray Device"
+else echo "::error::W1 Notify's row titles are not Cards / Boards / X-Ray Device"; fail=1; fi
+
+# W2 the Summary title line
+if find_text "Summary" >/dev/null; then
+  cap 2053-w2-summary
+  T=$(texts "$OUT/2053-w2-summary.xml")
+  echo "$T" | grep -q "59.914, 10.752" && echo "$T" | grep -q "updated [0-9][0-9]:[0-9][0-9]" \
+    && echo "ok W2 Summary: $(echo "$T" | grep -A3 -x Summary | tr '\n' ' ')" || { echo "::error::W2 the Summary line lacks the coordinates or the update time"; fail=1; }
+else cap 2053-w2-no-summary; echo "::error::W2 no Summary title on the board"; fail=1; fi
+
+# W4 the map (the third table), then the link (W5); the badge part (W3) is below the map
+if find_text "Open yr.no weather map" >/dev/null; then
+  scroll 55 75; sleep 20   # the map box fully on screen; yr.no loads its map
+  cap 2053-w4-map
+  T=$(texts "$OUT/2053-w4-map.xml")
+  echo "$T" | grep -qF "$URL" && echo "ok W4 map URL $URL" || { echo "::error::W4 the map URL is not $URL"; fail=1; }
+  grep -q 'class="android.webkit.WebView"' "$OUT/2053-w4-map.xml" && echo "ok W4 web view on screen" || { echo "::error::W4 no web view on screen"; fail=1; }
+  echo "$T" | grep -qiE "59\.914|yr|map" && echo "ok W4 the page reports: $(echo "$T" | grep -iE '59\.914|weather map' | head -3 | tr '\n' ' ')" || echo "W4 note: the web view exposes no readable text"
+  xy=$(find_text "Open yr.no weather map") || xy=""
+  if [ -n "$xy" ]; then
+    adb logcat -c || true
+    adb shell input tap $xy; sleep 12
+    cap 2053-w5-link
+    adb logcat -d > "$OUT/logcat-link.txt" 2>/dev/null || true
+    top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | tr -s ' ')
+    echo "top after the link: $top"
+    if grep -q "act=android.intent.action.VIEW dat=https://www.yr.no/" "$OUT/logcat-link.txt" || ! echo "$top" | grep -q "$PKG"; then
+      echo "ok W5 the link opened yr.no outside the app ($top)"
+    else echo "::error::W5 the link did not leave the app"; fail=1; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 3
+    adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 6
+  else echo "::error::W5 no link"; fail=1; fi
+else cap 2053-w4-no-map; echo "::error::W4 no Map table"; fail=1; fi
+
+# W3 the badge part
+if xy=$(find_text "Persistent Weather badge"); then
+  scroll 50 62; sleep 1
+  cap 2053-w3-badge-part
+  T=$(texts "$OUT/2053-w3-badge-part.xml")
+  part=$(echo "$T" | sed -n '/^Persistent Weather badge$/,$p' | head -8)
+  echo "badge part: $(echo "$part" | tr '\n' '|')"
+  echo "$part" | grep -qE "[0-9]{2}h -?[0-9]+°" && echo "ok W3 Hourly line kept" || { echo "::error::W3 no Hourly line in the badge part"; fail=1; }
+  if echo "$part" | grep -qE "^(Info line|Tap opens|Button): "; then echo "::error::W3 a removed line is still in the badge part"; fail=1; else echo "ok W3 no removed line"; fi
+else cap 2053-w3-no-badge-part; echo "::error::W3 no badge part"; fail=1; fi
+
+adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
+exit $fail
