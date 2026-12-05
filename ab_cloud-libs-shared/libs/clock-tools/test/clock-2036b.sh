@@ -58,13 +58,15 @@ def t1_report(f):
     bad = need("ClockService.refresh", body(s, "refresh"), ["val newRing = ringNow != null && ringNow != shownRing",
         "if (newRing) d.ringing.lastOrNull()?.let { reportRing(it, card.fullScreenIntent != null) }"], "the report of a new ring")
     bad += need("ClockService.reportRing", body(s, "reportRing"), ["ClockRingReports.begin(this, ring, fullScreenAttached)",
-        "main.postDelayed({ runCatching { ClockRingReports.check(this, ring.key) } }, ClockRingReports.CHECK_AFTER_MS)"], "a step")
+        "main.postDelayed({ runCatching { ClockRingReports.check(this, ring.key, ring.since) } }, ClockRingReports.CHECK_AFTER_MS)"], "a step")
     bad += need("ClockRingReports.begin", body(rp, "begin"), ["host = ctx.packageName", "version = info?.versionName.orEmpty()",
         "PackageInfoCompat.getLongVersionCode(it)", "notificationsEnabled = s.notifications", "channelImportance = s.channelImportance",
         "canFullScreen = s.fullScreenAllowed", "fullScreenAttached = fullScreenAttached", "pm?.isInteractive", "isKeyguardLocked"], "a field")
     bad += need("ClockRingReports.posted", body(rp, "posted"), ["if (!s.notifications || s.channelImportance <= AlarmAlert.IMPORTANCE_NONE) return false",
         "it.id == ClockNotifications.ONGOING_ID && it.notification.extras.getString(AlarmAlert.MARK) == key"], "the posted check")
     bad += need("ClockRingReports.check", body(rp, "check"), ["checked = true, posted = shown"], "the check")
+    bad += need("ClockRingReports.update", body(rp, "update"), ["RingReport.open(all(ctx), key, since)"], "the ring's own report")
+    if "it.key == key && it.stoppedBy.isEmpty() && (since == null || it.at == since)" not in code(f["report"]): bad.append("an older open ring of the same alarm can take the record")
     bad += need("ClockRingReports.write", body(rp, "write"), ["Log.i(TAG, r.toJson().toString())", "RingReport.encode(RingReport.put(all(ctx), r))"], "the log line or the store")
     return bad
 
@@ -81,13 +83,13 @@ def t2_direct(f):
 
 def t3_session(f):
     s = code(f["service"])
-    bad = need("ClockService.volumeOn", body(s, "volumeOn"), ["VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 1, 1)",
-        "override fun onAdjustVolume(direction: Int) { volumeKey(direction) }", "setPlaybackToRemote(vp)", "PlaybackState.STATE_PLAYING", "isActive = true",
-        "volumeProvider = vp"], "a session part")
+    bad = need("ClockService.volumeOn", body(s, "volumeOn"), ["MediaSession(this, \"clocktools-ring\")", "setPlaybackToLocal(ClockEngine.alarmAudio)",
+        "PlaybackState.STATE_PLAYING", "isActive = true"], "a session part")
+    if "setPlaybackToRemote" in body(s, "volumeOn"): bad.append("a remote session gets no volume keys without a routing session (Android 12+)")
     if "if (direction < 0) main.post { ClockEngine.volumeDown(this) }" not in body(s, "volumeKey"): bad.append("a volume key does not stop the ring on a step down only")
     if "volumeOn()" not in body(s, "ring"): bad.append("a ring does not take the volume keys")
     if "volumeOff()" not in body(s, "quiet"): bad.append("the session outlives the ring")
-    bad += need("ClockService.volumeOff", body(s, "volumeOff"), ["s.release()", "volumeProvider = null", "unregisterReceiver(r)"], "a release")
+    bad += need("ClockService.volumeOff", body(s, "volumeOff"), ["s.release()", "session = null", "unregisterReceiver(r)"], "a release")
     return bad
 
 def t4_fallbacks(f):
@@ -132,7 +134,8 @@ def t6_proofs(f):
     if same: bad.append("not translated in values-es: %s" % ", ".join(same))
     bad += need("ClockRing2036bTest", f["robo"], ["@RunWith(RobolectricTestRunner::class)", "ClockAlerts.canFullScreen = { false }",
         'listOf("Stop", "Snooze · 07:15", "+5 min", "+10 min", "Dismiss")', "RingReport.Step.FULL_SCREEN_DENIED", "RingReport.Step.NOTIFICATIONS_OFF",
-        "vp.onAdjustVolume(AudioManager.ADJUST_LOWER)", "vp!!.onAdjustVolume(AudioManager.ADJUST_RAISE)", "KeyEvent.KEYCODE_VOLUME_DOWN",
+        "am.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_LOWER, 0)", "assertTrue(\"the session is active\", session!!.isActive)",
+        "the older ring's report is untouched", "KeyEvent.KEYCODE_VOLUME_DOWN",
         "app.sendBroadcast(Intent(ClockService.VOLUME_CHANGED))", "assertEquals(app.packageName, r.host)", "assertEquals(info.versionName.orEmpty(), r.version)",
         "ShadowLog.getLogsForTag(ClockRingReports.TAG)", "ClockTags.RING_REPORT).assertExists()"], "a Robolectric check")
     bad += need("RingReportTest", f["jvm"], ["RingReport.Step.NOTIFICATIONS_OFF", "RingReport.startDirectly(", "RingReport.volumeDownKey(", "RingReport.isVolumeDown(",
@@ -146,15 +149,16 @@ TESTS = [("t1_ring_report", t1_report), ("t2_direct_start", t2_direct), ("t3_vol
 
 MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m1-no-report-on-ring", "t1_ring_report", "service", "        if (newRing) d.ringing.lastOrNull()?.let { reportRing(it, card.fullScreenIntent != null) }\n", ""),
-    ("m2-card-never-checked", "t1_ring_report", "service", "        main.postDelayed({ runCatching { ClockRingReports.check(this, ring.key) } }, ClockRingReports.CHECK_AFTER_MS)\n", ""),
+    ("m2-card-never-checked", "t1_ring_report", "service", "        main.postDelayed({ runCatching { ClockRingReports.check(this, ring.key, ring.since) } }, ClockRingReports.CHECK_AFTER_MS)\n", ""),
     ("m3-host-not-recorded", "t1_ring_report", "reports", "host = ctx.packageName, ", ""),
     ("m4-posted-ignores-grants", "t1_ring_report", "reports", "        if (!s.notifications || s.channelImportance <= AlarmAlert.IMPORTANCE_NONE) return false\n", ""),
+    ("m5b-older-ring-takes-the-stop", "t1_ring_report", "reports", "RingReport.open(all(ctx), key, since)", "RingReport.open(all(ctx), key)"),
     ("m5-not-logged", "t1_ring_report", "reports", "        runCatching { Log.i(TAG, r.toJson().toString()) }\n", ""),
     ("m6-no-direct-start", "t2_direct_start", "service", 'if (ring.key.startsWith("alarm:") && RingReport.startDirectly(r, inFront = false))', "if (false)"),
     ("m7-launch-not-marked", "t2_direct_start", "ring", "        runCatching { ClockRingReports.launched(this, ClockEngine.load(this)) }\n", ""),
     ("m8-direct-start-ignores-denied-fsi", "t2_direct_start", "report", " || !r.canFullScreen)", ")"),
     ("m9-no-media-session", "t3_volume_session", "service", "        volumeOn()\n", ""),
-    ("m10-local-volume", "t3_volume_session", "service", "                setPlaybackToRemote(vp)\n", ""),
+    ("m10-session-on-media-stream", "t3_volume_session", "service", "                setPlaybackToLocal(ClockEngine.alarmAudio)\n", ""),
     ("m11-session-inactive", "t3_volume_session", "service", "                isActive = true\n", ""),
     ("m12-volume-up-stops", "t3_volume_session", "service", "if (direction < 0) main.post", "if (direction != 0) main.post"),
     ("m13-session-leaks", "t3_volume_session", "service", "        if (playing == null) return\n        volumeOff()\n", "        if (playing == null) return\n"),

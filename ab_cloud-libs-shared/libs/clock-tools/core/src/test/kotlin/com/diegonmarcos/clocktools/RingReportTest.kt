@@ -79,6 +79,10 @@ class RingReportTest {
         assertEquals(b, RingReport.open(listOf(b, a), "alarm:1"))
         assertNull(RingReport.open(listOf(a), "alarm:1"))
         assertNull(RingReport.open(listOf(b), "alarm:2"))
+        // an older ring of the same alarm left open is not the ring that ends now
+        val older = ok.copy(at = 1)
+        assertEquals(older, RingReport.open(listOf(b, older), "alarm:1", since = 1))
+        assertNull(RingReport.open(listOf(b, older), "alarm:1", since = 3))
     }
 
     @Test fun `the ring screen is started directly when the card cannot open it or the app is in front`() {
