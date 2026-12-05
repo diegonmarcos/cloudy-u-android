@@ -55,8 +55,8 @@ read -r SW SH < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x 
 echo "screen ${SW}x${SH}"
 # uiautomator's dump throws (NPE in its NAF check) while a web view is still building its accessibility tree (run 47560096955):
 # retry for up to ~40 s, the map page settles
-dump() { local i; for i in 1 2 3 4 5 6 7 8; do adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -q '<node' "$OUT/ui.xml" && return 0; sleep 5; done; echo "dump failed 8 times"; }
+dump() { local i; for i in $(seq 1 ${DUMP_TRIES:-8}); do adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -q '<node' "$OUT/ui.xml" && return 0; sleep 5; done; echo "dump failed"; }
 cap() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/$1.png" >/dev/null; dump; cp "$OUT/ui.xml" "$OUT/$1.xml"; }
 # centre of the first node whose text or content-desc starts with $1 (empty when absent)
 centre() { python3 - "$OUT/ui.xml" "$1" <<'PY'
@@ -108,55 +108,65 @@ for i in 1 2 3 4 5 6 7 8; do adb shell screencap -p /sdcard/s.png; adb pull /sdc
 adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 4
 for i in 1 2 3 4 5 6 7 8 9 10; do scroll 30 85; done; sleep 2
 
-# W1 Notify's three subsections
-cap 2053-w1-notify-rows
-T=$(texts "$OUT/2053-w1-notify-rows.xml")
-if echo "$T" | grep -qx "Cards" && echo "$T" | grep -qx "Boards" && echo "$T" | grep -qx "X-Ray Device" && echo "$T" | grep -qx "Battery"; then
-  echo "ok W1 Notify rows Cards, Boards, X-Ray Device"
-else echo "::error::W1 Notify's row titles are not Cards / Boards / X-Ray Device"; fail=1; fi
+# uiautomator's dump throws while the map's web view is on screen (runs 47560096955, 47565136968): the map is photographed when
+# the dumps start failing, the badge part is read once the map has scrolled out again, and the link (between the map and the
+# badge part) is found by scrolling back up in small steps until it shows while the map is still above the viewport.
+DUMP_TRIES=2
 
-# W2 the Summary title line
+# W2 the Summary title line (and W1 from the same dump: the three strips stay on screen at every scroll position)
 if find_text "Summary" >/dev/null; then
   cap 2053-w2-summary
   T=$(texts "$OUT/2053-w2-summary.xml")
   echo "$T" | grep -q "59.914, 10.752" && echo "$T" | grep -q "updated [0-9][0-9]:[0-9][0-9]" \
     && echo "ok W2 Summary: $(echo "$T" | grep -A3 -x Summary | tr '\n' ' ')" || { echo "::error::W2 the Summary line lacks the coordinates or the update time"; fail=1; }
+  cp "$OUT/2053-w2-summary.png" "$OUT/2053-w1-notify-rows.png"
+  if echo "$T" | grep -qx "Cards" && echo "$T" | grep -qx "Boards" && echo "$T" | grep -qx "X-Ray Device" && echo "$T" | grep -qx "BATTERY\|Battery"; then
+    echo "ok W1 Notify rows Cards, Boards, X-Ray Device"
+  else echo "::error::W1 Notify's row titles are not Cards / Boards / X-Ray Device: $(echo "$T" | head -30 | tr '\n' '|')"; fail=1; fi
 else cap 2053-w2-no-summary; echo "::error::W2 no Summary title on the board"; fail=1; fi
 
-# W4 the map (the third table), then the link (W5); the badge part (W3) is below the map
-if find_text "Open yr.no weather map" >/dev/null; then
-  scroll 55 75; sleep 20   # the map box fully on screen; yr.no loads its map
-  cap 2053-w4-map
-  T=$(texts "$OUT/2053-w4-map.xml")
-  echo "$T" | grep -qF "$URL" && echo "ok W4 map URL $URL" || { echo "::error::W4 the map URL is not $URL"; fail=1; }
-  grep -q 'class="android.webkit.WebView"' "$OUT/2053-w4-map.xml" && echo "ok W4 web view on screen" || { echo "::error::W4 no web view on screen"; fail=1; }
-  echo "$T" | grep -qiE "59\.914|yr|map" && echo "ok W4 the page reports: $(echo "$T" | grep -iE '59\.914|weather map' | head -3 | tr '\n' ' ')" || echo "W4 note: the web view exposes no readable text"
-  xy=$(find_text "Open yr.no weather map") || xy=""
-  if [ -n "$xy" ]; then
-    adb logcat -c || true
-    adb shell input tap $xy; sleep 12
-    cap 2053-w5-link
-    adb logcat -d > "$OUT/logcat-link.txt" 2>/dev/null || true
-    top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | tr -s ' ')
-    echo "top after the link: $top"
-    if grep -q "act=android.intent.action.VIEW dat=https://www.yr.no/" "$OUT/logcat-link.txt" || ! echo "$top" | grep -q "$PKG"; then
-      echo "ok W5 the link opened yr.no outside the app ($top)"
-    else echo "::error::W5 the link did not leave the app"; fail=1; fi
-    adb shell input keyevent KEYCODE_BACK; sleep 3
-    adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 6
-  else echo "::error::W5 no link"; fail=1; fi
-else cap 2053-w4-no-map; echo "::error::W4 no Map table"; fail=1; fi
+# W4 the map: scroll in small steps until the dump fails (the web view is on screen), let the page load, photograph it
+seen=0
+for i in $(seq 1 30); do
+  scroll 75 55; sleep 1; dump
+  if ! grep -q '<node' "$OUT/ui.xml"; then seen=1; break; fi
+done
+if [ "$seen" = 1 ]; then
+  scroll 70 50; sleep 25
+  adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-w4-map.png" >/dev/null
+  grep -q "sandboxed_process.*com.diegonmarcos.superapp" "$OUT/logcat-live.txt" && echo "ok W4 the map's web view renders (see 2053-w4-map.png)" \
+    || { echo "::error::W4 no web view renderer started"; fail=1; }
+else echo "::error::W4 the map never came on screen"; fail=1; fi
 
-# W3 the badge part
+# W3 the badge part, below the map
 if xy=$(find_text "Persistent Weather badge"); then
-  scroll 50 62; sleep 1
   cap 2053-w3-badge-part
   T=$(texts "$OUT/2053-w3-badge-part.xml")
   part=$(echo "$T" | sed -n '/^Persistent Weather badge$/,$p' | head -8)
   echo "badge part: $(echo "$part" | tr '\n' '|')"
   echo "$part" | grep -qE "[0-9]{2}h -?[0-9]+°" && echo "ok W3 Hourly line kept" || { echo "::error::W3 no Hourly line in the badge part"; fail=1; }
-  if echo "$part" | grep -qE "^(Info line|Tap opens|Button): "; then echo "::error::W3 a removed line is still in the badge part"; fail=1; else echo "ok W3 no removed line"; fi
+  if echo "$part" | grep -qE "^(Info line|Tap opens|Button): |^Sun: Dawn"; then echo "::error::W3 a removed line is still in the badge part"; fail=1; else echo "ok W3 no removed line"; fi
 else cap 2053-w3-no-badge-part; echo "::error::W3 no badge part"; fail=1; fi
+
+# W5 the link: back up in small steps until it shows (the map still above the viewport), tap, the browser gets yr.no
+xy=""
+for i in $(seq 1 20); do
+  adb shell input swipe $((SW / 2)) $((SH * 50 / 100)) $((SW / 2)) $((SH * 57 / 100)) 600; sleep 1; dump
+  grep -q '<node' "$OUT/ui.xml" || break
+  xy=$(centre "Open yr.no weather map"); [ -n "$xy" ] && break
+done
+if [ -n "$xy" ]; then
+  cp "$OUT/ui.xml" "$OUT/2053-w5-before.xml"; adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-w5-before.png" >/dev/null
+  adb logcat -c || true
+  adb shell input tap $xy; sleep 12
+  adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-w5-link.png" >/dev/null
+  adb logcat -d > "$OUT/logcat-link.txt" 2>/dev/null || true
+  top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | tr -s ' ')
+  echo "top after the link: $top"
+  if grep -q "act=android.intent.action.VIEW dat=https://www.yr.no/" "$OUT/logcat-link.txt" || ! echo "$top" | grep -q "$PKG"; then
+    echo "ok W5 the link opened yr.no outside the app ($top)"
+  else echo "::error::W5 the link did not leave the app"; fail=1; fi
+else echo "::error::W5 the link never showed in a readable screen"; fail=1; fi
 
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 exit $fail
