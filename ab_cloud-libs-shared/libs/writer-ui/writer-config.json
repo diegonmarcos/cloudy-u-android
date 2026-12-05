@@ -157,7 +157,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "z-ai/glm-5.3-flash",
-        "pricing_as_of": "2026-12-04",
+        "pricing_as_of": "2026-12-05",
         "models": [
           {
             "id": "meta-llama/llama-3.1-8b-instruct",
@@ -203,8 +203,8 @@
               "roleplay",
               "translation"
             ],
-            "prompt": 0.09,
-            "completion": 0.3,
+            "prompt": 0.0675,
+            "completion": 0.225,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
@@ -275,8 +275,8 @@
             "trained_for": [
               "roleplay"
             ],
-            "prompt": 0.26,
-            "completion": 0.8,
+            "prompt": 0.28,
+            "completion": 0.42,
             "note": "Translation and roleplay ranked; mid-price open weights."
           },
           {
@@ -300,7 +300,8 @@
               "roleplay",
               "science",
               "technology",
-              "translation"
+              "translation",
+              "trivia"
             ],
             "prompt": 0.0458,
             "completion": 0.27,
