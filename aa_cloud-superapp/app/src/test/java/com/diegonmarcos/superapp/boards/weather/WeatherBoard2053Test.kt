@@ -109,17 +109,23 @@ class WeatherBoard2053Test : KitPageHarness() {
         mapUrls.clear()
         showKit {
             Column(Modifier.fillMaxWidth().background(Color(0xFF101013)).padding(8.dp).verticalScroll(rememberScrollState()).testTag("board")) {
-                val map: @androidx.compose.runtime.Composable (String) -> Unit = if (realMap) { u -> WeatherMap.View(u) } else { u ->
-                    mapUrls += u
-                    Box(Modifier.fillMaxWidth().height(WeatherMap.HEIGHT_DP.dp).background(Color(0xFF2A3B4C)).testTag(WeatherBoardTags.MAP_VIEW)) {
-                        Text("yr.no map: $u", color = Color.White)
-                    }
+                when {
+                    realMap -> WeatherBoard.Content(m, graphic = false)                       // the app's own map view
+                    badgeLine == null -> WeatherBoard.Content(m, graphic = false, mapView = { u -> FakeMap(u) })
+                    else -> WeatherBoard.Content(m, graphic = false, badgeLine = badgeLine, mapView = { u -> FakeMap(u) })
                 }
-                if (badgeLine == null) WeatherBoard.Content(m, graphic = false, mapView = map)
-                else WeatherBoard.Content(m, graphic = false, badgeLine = badgeLine, mapView = map)
             }
         }
         compose.waitForIdle()
+    }
+
+    /** The map seam in the JVM: records the URL the board asks for and draws a box where the web view goes. */
+    @androidx.compose.runtime.Composable
+    private fun FakeMap(u: String) {
+        mapUrls += u
+        Box(Modifier.fillMaxWidth().height(WeatherMap.HEIGHT_DP.dp).background(Color(0xFF2A3B4C)).testTag(WeatherBoardTags.MAP_VIEW)) {
+            Text("yr.no map: $u", color = Color.White)
+        }
     }
 
     private fun tagsUnder(root: String): List<String> =

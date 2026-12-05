@@ -96,11 +96,11 @@ class NotifyXrayRow2053Test : KitPageHarness() {
         val rows = notify.rowGroups
         val pages = notify.allPages
         val x = rows.last()
-        fun with(r: Sections.RowGroup) = rows.dropLast(1) + r
-        assertTrue(defects(with(x.copy(label = "Boards")), pages).isNotEmpty())
-        assertTrue(defects(with(x.copy(pageIds = x.pageIds - "boards-battery")), pages).isNotEmpty())
-        assertTrue(defects(with(x.copy(pageIds = x.pageIds.reversed())), pages).isNotEmpty())
-        assertTrue(defects(with(x.copy(id = "boards_b")), pages).isNotEmpty())
+        fun swap(r: Sections.RowGroup) = rows.dropLast(1) + r
+        assertTrue(defects(swap(x.copy(label = "Boards")), pages).isNotEmpty())
+        assertTrue(defects(swap(x.copy(pageIds = x.pageIds - "boards-battery")), pages).isNotEmpty())
+        assertTrue(defects(swap(x.copy(pageIds = x.pageIds.reversed())), pages).isNotEmpty())
+        assertTrue(defects(swap(x.copy(id = "boards_b")), pages).isNotEmpty())
         assertTrue(defects(rows, pages.map { if (it.id == "boards-mesh") it.copy(id = "xray-mesh") else it }).isNotEmpty())
         assertTrue(defects(rows, pages.map { if (it.id == "boards-xray") it.copy(label = "X-Ray") else it }).isNotEmpty())
         val folded = rows.dropLast(1).mapIndexed { i, r -> if (i == 1) r.copy(pageIds = r.pageIds + x.pageIds) else r }
