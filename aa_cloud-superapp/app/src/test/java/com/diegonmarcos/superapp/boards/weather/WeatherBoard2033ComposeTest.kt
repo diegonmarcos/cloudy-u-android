@@ -33,9 +33,11 @@ import java.time.ZoneId
 /**
  * #2033 point 5 and amendment 2: Notify > Boards > Weather is the FULL data view, a superset of the persistent badge.
  *
- *   T1 badge-to-board parity: every line id the badge emits for a fake State is drawn on the board, with its text
- *   T2 mutation: a board that drops one badge line (the hourly line) is caught by the same check
- *   T3 the badge with a button (no position): the button line is drawn too
+ *   T1 badge-to-board parity: every line id the badge emits for a fake State that the board keeps (#2053 owner order: the
+ *      Weather and Hourly lines, WeatherBoard.BADGE_KEPT) is drawn on the board, with its text; the badge still emits all
+ *   T2 mutation: a board that drops one kept badge line (the hourly line) is caught by the same check
+ *   T3 the badge with a button (no position): the badge still emits the button; #2053 the board's badge part keeps only
+ *      Weather (title and text) and draws no button line (the persistent card above has it)
  *   T4 full source data: every instant key now, every block key now, every hourly column, every day, every unit,
  *      and the fields the source does not publish read "not provided by MET Norway" (recorded fixture = fake source)
  */
@@ -84,10 +86,10 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
         compose.waitForIdle()
     }
 
-    /** The badge lines the board does not draw (by id, then by text). Empty = the board is a superset of the badge. */
+    /** The kept badge lines the board does not draw (by id, then by text). Empty = every kept line is on the board. */
     private fun missingBadgeLines(b: WeatherBadgeLines.Badge): List<String> {
         val t = tags()
-        return b.lines.filter { l ->
+        return b.lines.filter { WeatherBoard.keptBadgeLine(it.id) }.filter { l ->
             WeatherBoardTags.badge(l.id) !in t ||
                 compose.onAllNodesWithText(l.text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
         }.map { it.id }
@@ -99,6 +101,7 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
         assertEquals(7, m.badge.lines.count { it.id.startsWith(WeatherBadgeLines.ROW) })
         show(m)
         assertEquals(emptyList<String>(), missingBadgeLines(m.badge))
+        assertEquals(listOf("title", "text", "hourly"), m.badge.lines.map { it.id }.filter { WeatherBoard.keptBadgeLine(it) })
     }
 
     @Test fun `T2 mutation - a board that drops the hourly line goes red`() {
@@ -107,11 +110,12 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
         assertEquals(listOf(WeatherBadgeLines.HOURLY), missingBadgeLines(m.badge))
     }
 
-    @Test fun `T3 the badge's button is on the board`() {
+    @Test fun `T3 the badge keeps its button, the board's badge part keeps Weather only (2053)`() {
         val m = model(WeatherFace.State.NoLocation(WeatherLocation.Reason.LOCATION_OFF), withBody = false)
         assertTrue(m.badge.lines.any { it.id == WeatherBadgeLines.ACTION })
         show(m)
         assertEquals(emptyList<String>(), missingBadgeLines(m.badge))
+        assertTrue(WeatherBoardTags.badge(WeatherBadgeLines.ACTION) !in tags())
         assertTrue(WeatherBoardTags.NO_DATA in tags())
     }
 

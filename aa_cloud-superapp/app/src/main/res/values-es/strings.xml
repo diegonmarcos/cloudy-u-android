@@ -700,6 +700,14 @@
     <string name="wxboard_src_no_error">ninguno registrado</string>
     <string name="wxboard_src_steps">Pasos de tiempo en la respuesta</string>
     <string name="wxboard_units">Unidades que declara la fuente</string>
+    <string name="wxboard_summary">Resumen</string>
+    <string name="wxboard_sum_unknown">desconocido</string>
+    <string name="wxboard_sum_updated">actualizado %1$s (%2$s)</string>
+    <string name="wxboard_sum_never">aún sin actualizar</string>
+    <string name="wxboard_map">Mapa</string>
+    <string name="wxboard_map_none">Aún sin posición: el mapa se abre en la posición del panel cuando la insignia tenga una.</string>
+    <string name="wxboard_map_open">Abrir el mapa del tiempo de yr.no en el navegador</string>
+    <string name="wxboard_map_note">Mapa del tiempo de Yr (NRK y MET Noruega), www.yr.no, con la posición del panel marcada. La página solo se carga mientras el panel está abierto.</string>
     <!-- #2033 Notify > Boards > Markets: the full market data page -->
     <string name="mkboard_loading">Leyendo datos de mercado…</string>
     <string name="mkboard_badge">Insignia persistente de Mercados</string>

@@ -84,7 +84,7 @@ class Boards2017Test {
     private val rowB = listOf("boards-network", "boards-mesh", "boards-data", "boards-device", "boards-battery", "boards-xray")   // #2033 the order
 
     @Test fun `three strips with every visible page in exactly one`() {
-        assertEquals(listOf("cards", "boards_a", "boards_b"), comm.rowGroups.map { it.id })
+        assertEquals(listOf("cards", "boards_a", "xray_device"), comm.rowGroups.map { it.id })   // #2053 row B is the X-Ray Device subsection
         assertEquals(rowA, comm.rowGroups[1].pageIds)
         assertEquals(rowB, comm.rowGroups[2].pageIds)
         val named = comm.rowGroups.flatMap { it.pageIds }

@@ -223,7 +223,7 @@ class Boards2033ComposeTest : KitPageHarness() {
     }
 
     @Test fun `T4 the first chip of every strip is on one vertical line`() {
-        assertEquals(listOf("cards", "boards_a", "boards_b"), notify.rowGroups.map { it.id })
+        assertEquals(listOf("cards", "boards_a", "xray_device"), notify.rowGroups.map { it.id })   // #2053 row B is the X-Ray Device subsection
         showStrips(align = true)
         for (g in notify.rowGroups) compose.onNodeWithTag(SectionRowTags.strip(g.id)).assertExists()
         val lefts = firstChipLefts()

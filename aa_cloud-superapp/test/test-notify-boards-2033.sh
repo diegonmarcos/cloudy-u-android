@@ -133,7 +133,7 @@ for c in ('network', 'sensors', 'battery', 'storage', 'data'):
 
 # B5 order and alignment wiring
 rg = {g['id']: g['pages'] for g in comm.get('row_groups', [])}
-if rg.get('boards_b') != ['boards-network', 'boards-mesh', 'boards-data', 'boards-device', 'boards-battery', 'boards-xray']: probs.append(f"B5 Boards row B is {rg.get('boards_b')}")
+if rg.get('xray_device') != ['boards-network', 'boards-mesh', 'boards-data', 'boards-device', 'boards-battery', 'boards-xray']: probs.append(f"B5 row B (#2053 the X-Ray Device subsection) is {rg.get('xray_device')}")
 order = [p['id'] for p in bd['pages'] if not p.get('hidden')]
 want = ['network', 'mesh', 'data', 'device', 'battery']
 idx = [order.index(p) for p in want if p in order]
