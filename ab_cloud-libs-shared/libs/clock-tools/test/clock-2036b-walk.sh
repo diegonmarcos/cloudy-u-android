@@ -120,7 +120,11 @@ adb shell input keyevent KEYCODE_WAKEUP; sleep 3
 shot 1a-lock-screen-card-fsi-denied; keep_ui lock-card
 adb shell cmd statusbar expand-notifications; sleep 3
 dump; ex=$(find_xy "Expand"); [ -z "$ex" ] && ex=$(find_xy "Expand button")
-[ -n "$ex" ] && adb shell input tap $ex && sleep 2
+# uiautomator cannot dump a secure lock screen: the card's chevron is tapped where the lock-screen shot shows it (pixel_5,
+# 1080 x 2340: the first card's right edge), and a downward swipe on the card expands it if the tap did not
+if [ -n "$ex" ]; then adb shell input tap $ex; else adb shell input tap 958 729; fi; sleep 2
+shot card-expanded-fsi-denied-tap
+adb shell input swipe 540 700 540 1300 400; sleep 2
 shot card-expanded-fsi-denied; keep_ui card-expanded
 evidence 1-ringing
 adb shell input keyevent KEYCODE_VOLUME_DOWN; sleep 4
