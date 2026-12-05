@@ -170,14 +170,14 @@ class WeatherBoard2053Test : KitPageHarness() {
 
     @Test fun `P1 mutation - a board that still draws every badge line goes red`() {
         val m = model()
-        show(m) { true }
+        show(m, badgeLine = { true })
         val d = parityDefects(m.badge)
         assertTrue(d.toString(), d.contains("removed row:sun_moon still drawn") && d.contains("removed tap still drawn") && d.contains("removed position still drawn"))
     }
 
     @Test fun `P1 mutation - a board that drops Hourly goes red`() {
         val m = model()
-        show(m) { WeatherBoard.keptBadgeLine(it.id) && it.id != WeatherBadgeLines.HOURLY }
+        show(m, badgeLine = { WeatherBoard.keptBadgeLine(it.id) && it.id != WeatherBadgeLines.HOURLY })
         assertEquals(listOf("kept hourly missing"), parityDefects(m.badge))
     }
 
