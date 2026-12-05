@@ -27,7 +27,7 @@ def R(p):
     except OSError: return ""
 ui = json.load(open(os.path.join(app, "build.json"), encoding="utf-8"))["ui"]
 pg = ui.get("bottom_nav_paging") or {}
-want = [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["configs"]]
+want = [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["declarative"]]
 if pg.get("pages") != want: E("Q1", "the pages are %r, the owner's are %r" % (pg.get("pages"), want))
 if pg.get("names") != ["Lnktree", "Buro", "Vault", "Configs"]: E("Q1", "the page names are %r" % pg.get("names"))
 if pg.get("wrap", True) is not True: E("Q1", "the pages do not wrap")

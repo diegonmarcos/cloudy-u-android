@@ -47,10 +47,10 @@ def sub(section, *chain):
     return cur
 
 # ---- N1 the declared tree
-if ui.get("bottom_nav") != ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "configs"] or \
+if ui.get("bottom_nav") != ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"] or \
    [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"]:
     bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Lnktree | Pers | Inventory | Buro | LLC | ID | Secrets | Money | Configs (#2048; #2050)")
-if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["configs"]] or \
+if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["declarative"]] or \
    (ui.get("bottom_nav_paging") or {}).get("names") != ["Lnktree", "Buro", "Vault", "Configs"] or (ui.get("bottom_nav_paging") or {}).get("wrap", True) is not True:
     bad("tree", "#2050 the bar pages are not Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money) | Configs (Configs), wrapping")
 # #2050 the Vault page: ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money moved out of Buro; Buro keeps its other rows; Configs stays behind the gear too
@@ -59,8 +59,12 @@ if [p["id"] for p in secs.get("id", {}).get("pages", [])] != ["ids", "due-dilige
    [(g["id"], g["pages"]) for g in secs.get("secrets", {}).get("groups", [])] != [("sec-web", ["logins", "totp", "passkeys"]), ("sec-cli", ["ssh", "apitokens", "jwt", "certs"])] or \
    secs.get("secrets", {}).get("nav_mode") != "horizontal_two_rows" or [p["id"] for p in secs.get("money", {}).get("pages", [])] != ["paycards"]:
     bad("tree", "#2050 ID is not IDs | DD (Dossier, Personal DD) | Autocomplete | Wallet | Account, Secrets not the rows Web and CLI, or Money not Pay Cards")
-if [g["id"] for g in secs.get("buro", {}).get("groups", [])] != ["cfg", "financial", "portfolio", "events"]:
-    bad("tree", "#2050 Buro does not keep exactly its rows Configs, Financial, Portfolio and Events")
+if [g["id"] for g in secs.get("buro", {}).get("groups", [])] != ["financial", "portfolio", "events"]:
+    bad("tree", "#2050 Buro does not keep exactly its rows Financial, Portfolio and Events")
+# #2050 correction (owner): bottom-nav page 4 is Buro's former Configs row (the declarative files), section declarative labelled Configs; the
+# app's Configs screen is NOT on the bar (only behind the gear)
+if [p["id"] for p in secs.get("declarative", {}).get("pages", [])] != ["repos", "android", "desktop", "c3", "backup"] or secs.get("declarative", {}).get("label") != "Configs" or "configs" in ui.get("bottom_nav", []):
+    bad("tree", "#2050 page 4 is not Buro's Configs row (Repos, Android, Desktop, C3, Import / Export), or the app Configs screen is on the bar")
 if "configs" not in ui.get("settings", []): bad("tree", "#2050 Configs is no longer behind the gear (it joined the bar, it did not leave the top bar)")
 if not {"id", "secrets", "money"} <= set((ui.get("lnktree_cache") or {}).get("sections", [])): bad("tree", "#2050 the page cache does not cover ID, Secrets and Money")
 if "proj" in secs or ren.get("sections", {}).get("proj") != "lnktree": bad("renamed", "#2048 Proj is a section again, or page:proj/<id> does not resolve to lnktree/<id>")
@@ -242,31 +246,35 @@ for key, blk in sorted(_b48.items()):
 # ui.renamed to a declared page (a page that heads a container now: its first leaf) whose file is byte-identical, with the same label and launch
 # action; every container resolves to a declared page; every section stays declared and every bar section stays on the bar
 import hashlib
-try: _n50 = json.load(open(os.path.join(app, "test/fixtures/nav-before-2050.json"), encoding="utf-8"))
-except (OSError, ValueError): _n50 = {}; bad("parity", "test/fixtures/nav-before-2050.json is missing")
-if len(_n50.get("pages", {})) != 165 or len(_n50.get("containers", [])) != 12: bad("parity", f"#2050 the before-tree holds {len(_n50.get('pages', {}))} pages and {len(_n50.get('containers', []))} containers, wanted 165 and 12")
 def _node(sec, chain):
     ps, node = secs.get(sec, {}).get("pages"), None
     for c in chain:
         node = next((p for p in ps or [] if p["id"] == c), None); ps = (node or {}).get("pages")
     return node or {}
-for key in _n50.get("containers", []):
-    ns, np = resolve(*key.split("/", 1))
-    if not _path(ns, np): bad("parity", f"#2050 the container {key} resolves to {ns}/{np}, which is not declared")
-for key, b in sorted(_n50.get("pages", {}).items()):
-    ns, np = resolve(*key.split("/", 1))
-    chain = _path(ns, np) if np else None
-    if not chain: bad("parity", f"#2050 {key} resolves to {ns}/{np}, which is not a declared page"); continue
-    if _node(ns, chain).get("label") != b["label"]: bad("parity", f"#2050 {key} -> {ns}/{np}: the label {b['label']!r} became {_node(ns, chain).get('label')!r}")
-    lc = _leaf_chain(ns, chain)
-    if _node(ns, lc).get("action", None) != b.get("action", None): bad("parity", f"#2050 {key} -> {ns}/{np}: the launch action changed")
-    f = os.path.join(app, "data/ui", ns, *lc) + ".json"
-    sha = hashlib.sha1(open(f, "rb").read()).hexdigest() if os.path.exists(f) else None
-    if sha != b["sha1"]: bad("parity", f"#2050 {key} -> {ns}/{'/'.join(lc)}: the page file is {'missing' if sha is None else 'not the same content'}")
-for _s in _n50.get("sections", {}):
-    if _s not in secs: bad("parity", f"#2050 the section {_s} is gone")
-for _i in _n50.get("bottom_nav", []):
-    if _i not in ui.get("bottom_nav", []): bad("parity", f"#2050 the bar section {_i} left the bar")
+# #2050b the second fixture: the tree as #2050 first shipped it (nav-before-2050b.json); its page 4 held the app's Configs screen, which the
+# owner took off the bar again (OWNER_OFF_BAR_2050B), and Buro's Configs row moved to page 4
+OWNER_OFF_BAR_2050B = {"configs"}
+for _fx, _tag, _np, _nc, _offbar in (("nav-before-2050.json", "#2050", 165, 12, set()), ("nav-before-2050b.json", "#2050b", 165, 13, OWNER_OFF_BAR_2050B)):
+    try: _n50 = json.load(open(os.path.join(app, "test/fixtures", _fx), encoding="utf-8"))
+    except (OSError, ValueError): _n50 = {}; bad("parity", f"test/fixtures/{_fx} is missing")
+    if len(_n50.get("pages", {})) != _np or len(_n50.get("containers", [])) != _nc: bad("parity", f"{_tag} the before-tree holds {len(_n50.get('pages', {}))} pages and {len(_n50.get('containers', []))} containers, wanted {_np} and {_nc}")
+    for key in _n50.get("containers", []):
+        ns, np = resolve(*key.split("/", 1))
+        if not _path(ns, np): bad("parity", f"{_tag} the container {key} resolves to {ns}/{np}, which is not declared")
+    for key, b in sorted(_n50.get("pages", {}).items()):
+        ns, np = resolve(*key.split("/", 1))
+        chain = _path(ns, np) if np else None
+        if not chain: bad("parity", f"{_tag} {key} resolves to {ns}/{np}, which is not a declared page"); continue
+        if _node(ns, chain).get("label") != b["label"]: bad("parity", f"{_tag} {key} -> {ns}/{np}: the label {b['label']!r} became {_node(ns, chain).get('label')!r}")
+        lc = _leaf_chain(ns, chain)
+        if _node(ns, lc).get("action", None) != b.get("action", None): bad("parity", f"{_tag} {key} -> {ns}/{np}: the launch action changed")
+        f = os.path.join(app, "data/ui", ns, *lc) + ".json"
+        sha = hashlib.sha1(open(f, "rb").read()).hexdigest() if os.path.exists(f) else None
+        if sha != b["sha1"]: bad("parity", f"{_tag} {key} -> {ns}/{'/'.join(lc)}: the page file is {'missing' if sha is None else 'not the same content'}")
+    for _s in _n50.get("sections", {}):
+        if _s not in secs: bad("parity", f"{_tag} the section {_s} is gone")
+    for _i in _n50.get("bottom_nav", []):
+        if _i not in ui.get("bottom_nav", []) and _i not in _offbar: bad("parity", f"{_tag} the bar section {_i} left the bar")
 # every section's own data (Health's metric taxonomy, the Achieves migration ...) is still declared, on the section that took it over
 allextras = {x for s in now["sections"] for x in s["extras"]}
 for s in base["sections"]:
@@ -280,7 +288,7 @@ if os.path.isdir(os.path.join(app, "data/ui/prof/prof-profiles")): bad("parity",
 for i in base["bottom_nav"]:
     if resolve(i, None)[0] not in ui.get("bottom_nav", []): bad("parity", f"the old bar section {i} resolves to {resolve(i, None)[0]}, which is not on the bar")
 # #2005 field parity: the bar only reordered (same seven entries, nothing dropped), and Pers Profiles gained ONLY personal-hub + social
-_oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc", "id", "secrets", "money", "configs"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 ID, Secrets, Money, Configs joined; nothing else may
+_oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"]   # #2050 correction: page 4 is Buro's Configs row, the app Configs screen left the bar   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 ID, Secrets, Money, Configs joined; nothing else may
 if sorted(ui.get("bottom_nav", [])) != sorted(_oldbar): bad("parity", f"the bar entries changed, not only their order: {ui.get('bottom_nav')}")
 if resolve("proj", "pj-home") != ("lnktree", "pj-home") or "pj-home" not in ids(secs.get("lnktree", {}).get("pages")): bad("parity", "#2048 page:proj/pj-home does not land on Lnktree > Projects > Home")
 _pp = [p["id"] for p in secs["pers"]["pages"]]
@@ -449,6 +457,9 @@ mutant tree "the Vault page is not named (#2050)" "$J \"$BJ;U['bottom_nav_paging
 mutant tree "the pages do not wrap (#2050)" "$J \"$BJ;U['bottom_nav_paging']['wrap']=False;$W_\""
 mutant tree "Secrets goes back into Buro (#2050)" "$J \"$BJ;S['buro']['groups'].insert(0,S['secrets']['groups'][0]);$W_\""
 mutant tree "Configs leaves the gear (#2050)" "$J \"$BJ;U['settings'].remove('configs');$W_\""
+mutant tree "the app Configs screen is back on the bar (#2050)" "$J \"$BJ;U['bottom_nav'].append('configs');U['bottom_nav_paging']['pages'][3].append('configs');$W_\""
+mutant tree "Repos goes back into Buro (#2050)" "$J \"$BJ;S['buro']['pages'].append(S['declarative']['pages'].pop(0));$W_\""
+mutant parity "the old buro/backup link loses its alias (#2050)" "$J \"$BJ;U['renamed']['pages'].pop('buro/backup');$W_\""
 mutant parity "a moved Secrets page has no alias (#2050)" "$J \"$BJ;U['renamed']['pages'].pop('buro/totp');$W_\""
 mutant parity "the bar loses Money (#2050)" "$J \"$BJ;U['bottom_nav'].remove('money');U['bottom_nav_paging']['pages'][2].remove('money');$W_\""
 mutant parity "a ledger field is dropped from a moved Personal Archives tab" "$J \"import json;f='data/ui/pers/by40.json';d=json.load(open(f));l=d[0]['ledgers'][0];l['fields']=l['fields'][1:];json.dump(d,open(f,'w'))\""

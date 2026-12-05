@@ -186,7 +186,7 @@ TARGETS = {
     "myexperiences": "extapp:cloud-me#page:prof/prof-professional",   # #1903 Me-Prof
     "myroadmap":   "extapp:cloud-me#page:lnktree/pj-home",      # #2048 Proj Home is Lnktree > Projects; #1931 Me-Prj lands on Cloud Me Proj Home (was the stale proj/lnktree-site)
     "myduties":    "extapp:cloud-me#page:tasks/backlogs",
-    "myburo":      "extapp:cloud-me#page:buro/repos",   # #2050 IDs moved to Cloud Me's ID section (Vault page); Buro opens on Configs > Repos
+    "myburo":      "extapp:cloud-me#page:buro/accounts",   # #2050 IDs and the Configs row left Buro (Vault page, page 4); Buro opens on Financial > Accounts
     "myllc":       "extapp:cloud-me#page:llc/employed",
 }
 

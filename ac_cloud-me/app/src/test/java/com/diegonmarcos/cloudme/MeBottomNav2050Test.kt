@@ -70,7 +70,7 @@ class MeBottomNav2050Test {
         }
     }).around(compose)
 
-    private val pages = listOf(listOf("prof", "lnktree", "pers"), listOf("inventory", "buro", "llc"), listOf("id", "secrets", "money"), listOf("configs"))
+    private val pages = listOf(listOf("prof", "lnktree", "pers"), listOf("inventory", "buro", "llc"), listOf("id", "secrets", "money"), listOf("declarative"))
     private val names = listOf("Lnktree", "Buro", "Vault", "Configs")
     private var selected by mutableStateOf<String?>("lnktree")
     private lateinit var hostView: View
@@ -114,7 +114,7 @@ class MeBottomNav2050Test {
         assertTrue("page 1 is shown", pages[0].all { displayed(it) })
         bar().performTouchInput { swipeRight() }
         compose.waitForIdle()
-        assertTrue("a swipe right on page 1 shows Configs, the last page", displayed("configs"))
+        assertTrue("a swipe right on page 1 shows Configs (the declarative files), the last page", displayed("declarative"))
         assertTrue("page 1 is gone", pages[0].none { displayed(it) })
         assertTrue(screenshot("wrap-to-last.png").length() > 0)
         bar().performTouchInput { swipeLeft() }

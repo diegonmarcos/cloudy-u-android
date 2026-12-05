@@ -41,7 +41,7 @@ class BuroLlcDeclTest {
     @Test fun `the bar is Pers Prof Proj Inventory Buro LLC and House, Work, RoadMap, Duties and the Lnktree section are gone`() {
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val bar = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "configs"), bar)   // #2050
+        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"), bar)   // #2050
         assertFalse("#2048 Proj left the bar", "proj" in sections)
         assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"), bar.map { sections.getValue(it).getString("label") })
         assertFalse("house" in sections); assertFalse("work" in sections); assertFalse("roadmap" in sections); assertFalse("duties" in sections)
@@ -69,7 +69,6 @@ class BuroLlcDeclTest {
         assertEquals("horizontal_two_rows", sections.getValue("buro").getString("nav_mode"))
         assertEquals(mapOf(
             // #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money moved to their own bar sections on the Vault page
-            "cfg" to listOf("repos", "android", "desktop", "c3", "backup"),
             "financial" to listOf("accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"),
             "portfolio" to listOf("assets", "liabilities", "nav-value", "performance"),
             "events" to listOf("events-list", "calendar"),
@@ -82,7 +81,9 @@ class BuroLlcDeclTest {
         assertEquals(listOf("ids", "due-diligence", "autocomplete", "wallet", "account"), ids(sections.getValue("id").getJSONArray("pages")))
         assertEquals(mapOf("sec-web" to listOf("logins", "totp", "passkeys"), "sec-cli" to listOf("ssh", "apitokens", "jwt", "certs")), groups("secrets"))
         assertEquals(listOf("paycards"), ids(sections.getValue("money").getJSONArray("pages")))
-        for (gone in listOf("ids", "paycards", "logins", "certs", "account")) assertFalse("$gone left Buro (#2050)", gone in flat)
+        // #2050 correction: Buro's Configs row (the declarative files) is bottom-nav page 4, the app's Configs screen is off the bar
+        assertEquals(listOf("repos", "android", "desktop", "c3", "backup"), ids(sections.getValue("declarative").getJSONArray("pages")))
+        for (gone in listOf("ids", "paycards", "logins", "certs", "account", "repos", "backup")) assertFalse("$gone left Buro (#2050)", gone in flat)
     }
 
     @Test fun `the removed Docs route still lands on a kept page`() {
