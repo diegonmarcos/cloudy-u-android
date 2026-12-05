@@ -69,5 +69,6 @@ jobs:
             walk-out/notifications-*.txt
             walk-out/ring-report-*.txt
             walk-out/media-session-*.txt
+            walk-out/audio-*.txt
             walk-out/logcat-*.txt
           if-no-files-found: warn

@@ -63,6 +63,8 @@ evidence() {
   adb logcat -d -s ClockRingReport:I > "walk-out/ring-report-$1.txt" 2>&1 || true
   tail -1 "walk-out/ring-report-$1.txt" | tee -a walk-out/summary.txt
   adb shell dumpsys media_session > "walk-out/media-session-$1.txt" 2>&1 || true
+  adb shell dumpsys audio > "walk-out/audio-$1.txt" 2>&1 || true
+  grep -E "STREAM_ALARM|adjustSuggestedStreamVolume|adjustStreamVolume" "walk-out/audio-$1.txt" | tail -8 >> walk-out/summary.txt
 }
 unlock() {
   adb shell input keyevent KEYCODE_WAKEUP; sleep 1
@@ -97,7 +99,8 @@ PY
 )
   [ -n "$xy" ] && adb shell input tap $xy && sleep 1
 done
-dump; sy=$(find_xy Sound); [ -n "$sy" ] && adb shell input tap 985 "${sy#* }" && sleep 1
+# the alarm keeps its sound (the system alarm sound): a phone's ring plays on the alarm stream, and a volume key with the
+# screen off only reaches a stream that is really playing
 TAP_WAIT=2
 tap Snooze; tap "5 min"; tap OK
 TAP_WAIT=3
