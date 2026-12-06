@@ -250,13 +250,13 @@ class ClockModes2054Test {
         ClockEngine.update(app) { ClockData(alarms = listOf(alarm(AlarmMode.SOUND, label = "Gym")), seq = 1) }
         compose.setContent { AlarmsScreen() }
         compose.waitForIdle()
-        compose.onNodeWithTag(ClockTags.alarmDetail(1), useUnmergedTree = true).assertTextContains("Gym", substring = true).assertTextContains("Sound", substring = true)
+        // #2056 the title is the row's own line, the mode stays in its detail line
+        compose.onNodeWithTag(ClockTags.alarmTitle(1), useUnmergedTree = true).assertTextContains("Gym", substring = true)
+        compose.onNodeWithTag(ClockTags.alarmDetail(1), useUnmergedTree = true).assertTextContains("Sound", substring = true)
         compose.onNodeWithTag(ClockTags.alarmRow(1)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag(ClockTags.ROW_MODE).performScrollTo().performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag(ClockTags.mode(AlarmMode.HYBRID.id)).performClick()
-        compose.onNodeWithText("OK").performClick()
+        // #2056 the mode is a switch row (Sound, Vibration, Hybrid, exactly one on)
+        compose.onNodeWithTag(ClockTags.modeRow(AlarmMode.HYBRID.id)).performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(ClockTags.SAVE).performClick()
         compose.waitForIdle()
@@ -320,7 +320,8 @@ class ClockModes2054Test {
         // the row's detail is merged into its clickable card, the access card's line is a child of the card: read unmerged
         compose.onNodeWithTag(ClockTags.DND_ACCESS).assertExists()
         compose.onNodeWithText("Do Not Disturb access: not granted", substring = true, useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag(ClockTags.DND_ALLOW).assertExists()
+        // #2056 the access is granted in Configs > Perms: the card links there
+        compose.onNodeWithTag(ClockTags.DND_PERMS_LINK).assertExists()
         compose.onNodeWithTag(ClockTags.alarmDetail(2), useUnmergedTree = true).assertTextContains("needs Do Not Disturb access", substring = true)
     }
 }

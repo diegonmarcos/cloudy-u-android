@@ -227,4 +227,30 @@
     <string name="clock_skip_next">Skip next</string>
     <string name="clock_open_alarms">Open alarms</string>
     <string name="clock_skipped_until">next skipped (%1$s)</string>
+    <!-- #2056 Configs > Perms links, required titles, the mode switch rows, the DND range editor, the ring card's first look -->
+    <string name="clock_dnd_short">DND</string>
+    <string name="clock_dnd_range">DND %1$s to %2$s</string>
+    <string name="clock_dnd_running_until">on until %1$s</string>
+    <string name="clock_open_perms">Open Configs &gt; Perms</string>
+    <string name="clock_open_channel">Open the alarm channel</string>
+    <string name="clock_turn_screen_on_off">Turn screen on: not allowed: a ring cannot wake the screen</string>
+    <string name="clock_title_required">A title is required</string>
+    <string name="clock_sound_choice_row">Alarm sound</string>
+    <string name="clock_vibration_pattern_row">Vibration pattern</string>
+    <string name="clock_mode_row_hybrid">Hybrid</string>
+    <string name="clock_mode_row_sound_doc">Sound at once, fading in</string>
+    <string name="clock_mode_row_vibration_doc">Vibration only, no sound</string>
+    <string name="clock_mode_row_hybrid_doc">1 min vibration, then sound</string>
+    <string name="clock_dnd_entry_default">Do Not Disturb</string>
+    <string name="clock_dnd_editor_title">Do Not Disturb range</string>
+    <string name="clock_dnd_start">Start</string>
+    <string name="clock_dnd_end">End</string>
+    <string name="clock_dnd_range_summary">%1$s to %2$s · %3$d h %4$d min</string>
+    <string name="clock_dnd_name">Title</string>
+    <string name="clock_dnd_enabled_row">On</string>
+    <string name="clock_step_card_reposted">the card handed to the system was missing: it was posted again and the ring screen started</string>
+    <string name="clock_ring_report_first_look">Card at the first look: %1$s · posted again: %2$s · service in the foreground: %3$s</string>
+    <string name="clock_ring_report_screen_on">Turn screen on allowed: %1$s · screen on at the look: %2$s · Do Not Disturb filter: %3$d</string>
+    <string name="clock_ring_report_listed">App notifications at the first look: %1$s</string>
+    <string name="clock_ring_service_text">Ringing: the alarm card has the buttons</string>
 </resources>

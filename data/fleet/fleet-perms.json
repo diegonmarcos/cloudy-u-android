@@ -46,7 +46,9 @@
     "body_sensors",
     "exact_alarm",
     "send_sms",
-    "keep_unused"
+    "keep_unused",
+    "full_screen_intent",
+    "turn_screen_on"
    ],
    "helpers": []
   },
@@ -155,7 +157,9 @@
     "exact_alarm",
     "calendar_read",
     "calendar_write",
-    "dnd_access"
+    "dnd_access",
+    "full_screen_intent",
+    "turn_screen_on"
    ],
    "helpers": []
   },
@@ -435,7 +439,9 @@
     "exact_alarm",
     "calendar_read",
     "calendar_write",
-    "dnd_access"
+    "dnd_access",
+    "full_screen_intent",
+    "turn_screen_on"
    ],
    "helpers": []
   },

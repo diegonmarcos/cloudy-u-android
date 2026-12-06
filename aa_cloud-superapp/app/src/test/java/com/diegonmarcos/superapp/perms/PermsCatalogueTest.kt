@@ -23,6 +23,28 @@ class PermsCatalogueTest {
 
     // ---- catalogue ----
 
+    /**
+     * #2056 the clock's ring needs two grants Configs > Perms shows with their real state: full-screen notifications (the ring
+     * screen over the lock screen) and Turn screen on (the ring's screen wake on Android 14+), both app-ops read by the generic
+     * appop check; no manifest permission field, so the perms guard does not ask them of other apps declaring the permission.
+     */
+    @Test fun `full-screen notifications and Turn screen on are app-op rows for the clock`() {
+        for ((id, op) in listOf("full_screen_intent" to "android:use_full_screen_intent", "turn_screen_on" to "android:turn_screen_on")) {
+            val x = e(id)
+            assertEquals(PermKind.APPOPS, x.kind)
+            assertEquals("appop", x.check)
+            assertEquals(op, x.appop)
+            assertEquals(34, x.minSdk)
+            assertTrue("$id: the clock needs it", "clock" in x.features)
+            assertTrue("$id: a page grants it", x.settings != null)
+            assertTrue("$id: no manifest permission (the guard would ask it of every app declaring it)", x.permission.isEmpty())
+        }
+        assertEquals("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", e("full_screen_intent").settings!!.action)
+        assertTrue(e("full_screen_intent").settings!!.packageUri)
+        assertEquals("the DND access stays the special-access row", PermKind.SPECIAL, e("dnd_access").kind)
+        assertEquals("dnd", e("dnd_access").check)
+    }
+
     @Test fun `the catalogue is data, every section is populated and every entry is actionable`() {
         assertTrue(cat.entries.size >= 30)
         for (s in PermSection.values()) assertTrue("section $s empty", cat.entries.any { it.section == s })

@@ -14378,7 +14378,9 @@
       "body_sensors",
       "exact_alarm",
       "send_sms",
-      "keep_unused"
+      "keep_unused",
+      "full_screen_intent",
+      "turn_screen_on"
     ],
     "helpers": [],
     "first_run": "own:FirstRunPerms.kt"

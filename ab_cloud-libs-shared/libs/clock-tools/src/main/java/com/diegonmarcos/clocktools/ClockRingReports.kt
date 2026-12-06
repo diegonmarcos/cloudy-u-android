@@ -55,7 +55,8 @@ object ClockRingReports {
         // #2054 the alarm's mode and maximum for this ring (a timer has none)
         val alarm = runCatching { ClockEngine.load(ctx).alarms.firstOrNull { ClockLogic.alarmKey(it.id) == ring.key } }.getOrNull()
         return write(ctx, RingReport(
-            at = ring.since, key = ring.key, label = ring.label,
+            // #2056 the alarm's title ("Alarm 07:30" for one stored without)
+            at = ring.since, key = ring.key, label = alarm?.let { AlarmTitle.of(it, ctx.getString(R.string.clock_alarm)) } ?: ring.label,
             host = ctx.packageName, version = info?.versionName.orEmpty(), versionCode = info?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0L,
             sdk = Build.VERSION.SDK_INT, device = listOfNotNull(Build.MANUFACTURER, Build.MODEL).joinToString(" "),
             notificationsEnabled = s.notifications, channelImportance = s.channelImportance, canFullScreen = s.fullScreenAllowed,
@@ -68,25 +69,64 @@ object ClockRingReports {
             activityTried = (existing?.activityTried ?: false) || RingActivity.showing,
             activityLaunched = (existing?.activityLaunched ?: false) || RingActivity.showing,
             mode = alarm?.mode?.id.orEmpty(), volumeMax = alarm?.volume ?: 0, soundAt = existing?.soundAt ?: 0L,
+            // #2056 Do Not Disturb as it is when the ring starts, and whether the app may turn the screen on
+            zen = runCatching { ctx.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter }.getOrNull() ?: 0,
+            turnScreenOn = ClockAlerts.canTurnScreenOn(ctx),
+            firstPosted = existing?.firstPosted ?: true, reposted = existing?.reposted ?: false, listed = existing?.listed.orEmpty(),
         ))
     }
 
-    /** Whether this app's ring card for [key] is a notification the phone shows now. */
+    /**
+     * Whether this app's ring card for [key] is a notification the phone shows now. #2056 any of the app's notifications that
+     * carries the ring's mark counts: the service's own (ONGOING_ID) or the card posted again on its own (RING_TAG); only one
+     * of them ever carries it (ClockNotifications.ringFallback keeps the service's minimal then).
+     */
     fun posted(ctx: Context, key: String): Boolean {
         val s = ClockAlerts.state(ctx)
         if (!s.notifications || s.channelImportance <= AlarmAlert.IMPORTANCE_NONE) return false
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return false
         return runCatching {
-            nm.activeNotifications.any { it.id == ClockNotifications.ONGOING_ID && it.notification.extras.getString(AlarmAlert.MARK) == key }
+            nm.activeNotifications.any { it.notification.extras.getString(AlarmAlert.MARK) == key }
         }.getOrDefault(false)
     }
+
+    /** #2056 the app's notifications as the report keeps them: "id/tag/channel/flags" each (fgs, ongoing, fsi, ring). */
+    fun listed(ctx: Context): String = runCatching {
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return "?"
+        nm.activeNotifications.joinToString("; ") { sb ->
+            val n = sb.notification
+            val flags = listOfNotNull(
+                "fgs".takeIf { n.flags and android.app.Notification.FLAG_FOREGROUND_SERVICE != 0 },
+                "ongoing".takeIf { n.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0 },
+                "fsi".takeIf { n.fullScreenIntent != null },
+                "ring".takeIf { n.extras.getString(AlarmAlert.MARK) != null },
+            ).joinToString("+")
+            "${sb.id}/${sb.tag ?: "-"}/${n.channelId}/$flags"
+        }.ifEmpty { "none" }
+    }.getOrDefault("?")
+
+    /**
+     * #2056 the first look, [RingReport.CHECK_FIRST_MS] into the ring: whether the card handed to the system is there, what
+     * the app's notifications are, whether the service runs in the foreground and whether the screen is on. Returns the look.
+     */
+    fun firstLook(ctx: Context, key: String, since: Long?, foreground: Boolean): Boolean {
+        val shown = posted(ctx, key)
+        val woke = runCatching { ctx.getSystemService(PowerManager::class.java)?.isInteractive }.getOrNull() ?: false
+        update(ctx, key, since) { it.copy(firstPosted = shown, listed = listed(ctx), foreground = foreground, screenWoke = woke) }
+        return shown
+    }
+
+    /** #2056 the card was posted again on its own after the first look missed it. */
+    fun reposted(ctx: Context, key: String, since: Long?): RingReport? = update(ctx, key, since) { it.copy(reposted = true) }
 
     /** A few seconds into the ring: the card looked for, and the grants read again. */
     fun check(ctx: Context, key: String, since: Long? = sinceOf(ctx, key)): RingReport? {
         val s = ClockAlerts.state(ctx)
         val shown = posted(ctx, key)
+        val woke = runCatching { ctx.getSystemService(PowerManager::class.java)?.isInteractive }.getOrNull() ?: false
         return update(ctx, key, since) { it.copy(checked = true, posted = shown, notificationsEnabled = s.notifications,
-            channelImportance = s.channelImportance, canFullScreen = s.fullScreenAllowed) }
+            channelImportance = s.channelImportance, canFullScreen = s.fullScreenAllowed, screenWoke = it.screenWoke || woke,
+            turnScreenOn = ClockAlerts.canTurnScreenOn(ctx)) }
     }
 
     /** #2054 the ring [key] that started at [since] began its sound at [at] (Sound: at once; Hybrid: after its minute of vibration). */

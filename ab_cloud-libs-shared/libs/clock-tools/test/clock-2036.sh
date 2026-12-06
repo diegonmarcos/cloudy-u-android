@@ -10,7 +10,7 @@
 #   t3_snoozed_card        "Snoozed until" card with Dismiss / Ring now, posted from every Clock write, cancelled after
 #   t4_full_screen_default full screen for every alarm unless that alarm switched it off; a new ring is a NEW post (an
 #                          update neither pops up nor goes full screen); the ring screen opens directly with the app in front
-#   t5_permission_path     the phone's real state (notifications, channel importance, full-screen access) drives banners
+#   t5_permission_path     the phone's real state (notifications, channel importance, full-screen access) drives banners; #2056 they link to Configs > Perms, nothing asks here
 #                          that stay; a saved alarm asks; the card is posted whatever the grants are
 #   t6_proofs_wired        strings in values and values-es, the Robolectric suite, the emulator walk's new scenes
 # Usage: clock-2036.sh   JUNIT_OUT=<file> also writes a JUnit XML (the CI verdict reads it, never this script's exit code)
@@ -129,17 +129,19 @@ def t5_permission(f):
                                          "val fullScreen = canFullScreen(ctx)", "AlarmAlert.State(on, importance, fullScreen)"], "a live read")
     bad += need("ClockAlerts.canFullScreen", al, ["Build.VERSION.SDK_INT < 34 || runCatching { ctx.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true }.getOrDefault(true)"], "the full-screen read")
     pb = body(scr, "PermissionBanners")
-    bad += need("PermissionBanners", pb, ["val resumes = rememberPermsResumes()", "remember(resumes, asked) { AlarmAlert.plan(ClockAlerts.state(ctx)) }",
-        "AlarmAlert.Banner.NOTIFICATIONS_OFF -> Banner(stringResource(R.string.clock_notifications_off), ClockTags.BANNER_NOTIFICATIONS)",
-        "AlarmAlert.Banner.CHANNEL_OFF -> Banner(stringResource(R.string.clock_channel_off), ClockTags.BANNER_CHANNEL)",
-        "AlarmAlert.Banner.CHANNEL_QUIET -> Banner(stringResource(R.string.clock_channel_quiet), ClockTags.BANNER_CHANNEL)",
-        "AlarmAlert.Banner.FULL_SCREEN_OFF -> Banner(stringResource(R.string.clock_full_screen_off), ClockTags.BANNER_FULL_SCREEN)",
-        "ClockAlerts.fullScreenSettings(ctx)", "ClockTags.ALERT_STATUS", "R.string.clock_alert_nothing", "R.string.clock_alert_heads_up"], "a banner part")
+    # #2056 every grant is asked and given in Configs > Perms only: the banners keep the real state and link there (the channel's
+    # importance, not a grant, keeps its own page); the page and the editor never ask (the #2036 ask after a save is gone)
+    bad += need("PermissionBanners", pb, ["val resumes = rememberPermsResumes()", "remember(resumes) { AlarmAlert.plan(ClockAlerts.state(ctx)) }",
+        "AlarmAlert.Banner.NOTIFICATIONS_OFF -> Banner(stringResource(R.string.clock_notifications_off), ClockTags.BANNER_NOTIFICATIONS) { perms() }",
+        "AlarmAlert.Banner.CHANNEL_OFF -> Banner(stringResource(R.string.clock_channel_off), ClockTags.BANNER_CHANNEL",
+        "AlarmAlert.Banner.CHANNEL_QUIET -> Banner(stringResource(R.string.clock_channel_quiet), ClockTags.BANNER_CHANNEL",
+        "AlarmAlert.Banner.FULL_SCREEN_OFF -> Banner(stringResource(R.string.clock_full_screen_off), ClockTags.BANNER_FULL_SCREEN) { perms() }",
+        'PermsLink.open(ctx, "clock", ClockAlerts.RING_PERMS)', "ClockTags.ALERT_STATUS", "R.string.clock_alert_nothing", "R.string.clock_alert_heads_up"], "a banner part")
     asc = body(scr, "AlarmsScreen")
-    bad += need("AlarmsScreen", asc, ["PermissionBanners()", "onSaved = { askAlerts() }", 'val missing = PermsChip.missing(ctx, listOf("notifications"))',
-        "if (missing.isNotEmpty()) askNotifications(missing) else fullScreenOnce()", "ClockAlerts.firstFullScreenAsk(ctx)", "ClockTags.FULL_SCREEN_ASK",
-        "R.string.clock_full_screen_ask_text"], "the ask after a save")
-    if "onDone()\n                    onSaved()" not in body(scr, "AlarmEditor"): bad.append("saving an alarm does not ask for the ring's grants")
+    bad += need("AlarmsScreen", asc, ["PermissionBanners()"], "the grants' state")
+    for fn in ("AlarmsScreen", "AlarmEditor", "PermissionBanners", "Banner"):
+        bad += ["%s asks for a grant itself (only Configs > Perms may): %s" % (fn, t) for t in
+                ("rememberPermsAsk", "rememberRawPermAsk", "askNotifications(", "fullScreenSettings(", "firstFullScreenAsk(") if t in body(scr, fn)]
     pl = body(a, "plan")
     bad += need("AlarmAlert.plan", pl, ["Plan(post = true, fullScreen = alarmFullScreen", "!s.notifications -> add(Banner.NOTIFICATIONS_OFF)",
                                         "if (!s.fullScreenAllowed) add(Banner.FULL_SCREEN_OFF)", "s.channelImportance < IMPORTANCE_HIGH -> add(Banner.CHANNEL_QUIET)"], "a rule")
@@ -191,8 +193,8 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m18-notifications-assumed-on", "t5_permission_path", "alerts", "runCatching { NotificationManagerCompat.from(ctx).areNotificationsEnabled() }.getOrDefault(true)", "true"),
     ("m25-full-screen-assumed-allowed", "t5_permission_path", "alerts", "        val fullScreen = canFullScreen(ctx)\n", "        val fullScreen = true\n"),
     ("m19-no-notifications-banner", "t5_permission_path", "screens", "AlarmAlert.Banner.NOTIFICATIONS_OFF -> Banner(stringResource(R.string.clock_notifications_off), ClockTags.BANNER_NOTIFICATIONS)", "AlarmAlert.Banner.NOTIFICATIONS_OFF -> run"),
-    ("m20-banner-state-remembered-forever", "t5_permission_path", "screens", "remember(resumes, asked) { AlarmAlert.plan(ClockAlerts.state(ctx)) }", "remember { AlarmAlert.plan(ClockAlerts.state(ctx)) }"),
-    ("m21-save-does-not-ask", "t5_permission_path", "screens", "                    onDone()\n                    onSaved()\n", "                    onDone()\n"),
+    ("m20-banner-state-remembered-forever", "t5_permission_path", "screens", "remember(resumes) { AlarmAlert.plan(ClockAlerts.state(ctx)) }", "remember { AlarmAlert.plan(ClockAlerts.state(ctx)) }"),
+    ("m21-page-asks-itself", "t5_permission_path", "screens", 'val askDnd = { PermsLink.open(ctx, "clock", listOf(ClockDnd.PERM)) }', "val askDnd = rememberPermsAsk { }"),
     ("m22-card-not-posted-when-refused", "t5_permission_path", "alert", "Plan(post = true, fullScreen = alarmFullScreen", "Plan(post = s.notifications, fullScreen = alarmFullScreen"),
     ("m23-spanish-string-missing", "t6_proofs_wired", "strings_es", '    <string name="clock_ring_now">Sonar ahora</string>\n', ""),
     ("m24-walk-skips-refused-grants", "t6_proofs_wired", "walk", "shot tasks-20-alarms-banners-grants-refused", "true"),

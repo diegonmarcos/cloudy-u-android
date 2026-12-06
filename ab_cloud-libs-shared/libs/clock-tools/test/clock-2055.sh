@@ -111,7 +111,7 @@ def t6_proofs(f):
     bad += need("ClockNext2055Test", f["robo"], ["switched off: the card goes", "a DND entry alone keeps the card", "Skip next moves the card",
         "IMPORTANCE_LOW", "next skipped"], "a case")
     bad += need("NextCardTest", f["jvm"], ["shows while an alarm is on and hides", "Skip next on a repeating alarm", "the skip survives the store"], "a case")
-    bad += need("test-clock-1970.yml", f["jvm_job"], ["NextCardTest; do", "next-counts-disabled@NextCardTest", "skip-not-stored@NextCardTest"], "the JVM suite and its mutants")
+    bad += need("test-clock-1970.yml", f["jvm_job"], ["DndEntryTest NextCardTest", "next-counts-disabled@NextCardTest", "skip-not-stored@NextCardTest"], "the JVM suite and its mutants")
     bad += need("clock-2055-walk.sh", f["walk"], ["shade 2055-card-shown", "shot 2055-card-skipped", "shade 2055-card-gone"], "a scene")
     return bad
 

@@ -53,6 +53,10 @@ data class Alarm(
     val dnd: DndAction = DndAction.NONE,
     /** #2055 Skip next: the occurrence skipped (epoch ms); it and every occurrence before it do not ring. 0 is none. */
     val skipUntil: Long = 0,
+    /** #2056 a Do Not Disturb range's end (minute of day; [DndRange]); -1 is a #2054 single-time entry or an ordinary alarm. */
+    val dndEnd: Int = -1,
+    /** #2056 when the running range's Do Not Disturb turns off (epoch ms, set when its start fires); 0 is none pending. */
+    val dndOffAt: Long = 0,
 ) {
     /** #2054 an alarm that rings (not the bedtime reminder, not a Do Not Disturb entry). */
     val rings: Boolean get() = !quiet && dnd == DndAction.NONE
@@ -123,6 +127,7 @@ object ClockCodec {
                 .put("vibration", a.vibration).put("group", a.group).put("background", a.background).put("date", a.date)
                 .put("calendar", a.calendar).put("calendar_event", a.calendarEventId).put("full_screen", a.fullScreen)
                 .put("mode", a.mode.id).put("volume", a.volume).put("dnd", a.dnd.id).put("skip_until", a.skipUntil)
+                .put("dnd_end", a.dndEnd).put("dnd_off_at", a.dndOffAt)
         }))
         .put("timers", JSONArray(d.timers.map { t ->
             JSONObject().put("id", t.id).put("label", t.label).put("duration", t.durationMs).put("state", t.state.name)
@@ -160,8 +165,10 @@ object ClockCodec {
                     DndAction.of(a.optString("dnd")),
                     // #2055 an alarm stored before Skip next skips nothing
                     a.optLong("skip_until"),
+                    // #2056 a range's end and its pending off; an entry stored before #2056 has neither (migrated below)
+                    a.optInt("dnd_end", -1), a.optLong("dnd_off_at"),
                 )
-            },
+            }.let(DndRange::migrate),
             timers = o.optJSONArray("timers").objects().map { t ->
                 Timer(
                     t.getLong("id"), t.optString("label"), t.getLong("duration"),

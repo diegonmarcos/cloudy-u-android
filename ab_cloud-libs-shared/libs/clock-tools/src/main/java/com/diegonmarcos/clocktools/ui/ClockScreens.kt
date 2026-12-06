@@ -4,6 +4,9 @@
 package com.diegonmarcos.clocktools.ui
 
 import com.diegonmarcos.superapp.perms.PermsFixChip
+import com.diegonmarcos.superapp.perms.PermsLink
+import com.diegonmarcos.clocktools.AlarmTitle
+import com.diegonmarcos.clocktools.DndRange
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -195,7 +198,8 @@ internal fun RingingBar(d: ClockData) {
         Card(Modifier.fillMaxWidth().padding(bottom = ClockMetrics.gap)) {
             Row(Modifier.fillMaxWidth().padding(ClockMetrics.gutter), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    r.label.ifBlank { stringResource(if (r.key.startsWith("alarm:")) R.string.clock_alarm else R.string.clock_times_up) },
+                    d.alarms.firstOrNull { ClockLogic.alarmKey(it.id) == r.key }?.let { AlarmTitle.of(it, stringResource(R.string.clock_alarm)) }
+                        ?: r.label.ifBlank { stringResource(if (r.key.startsWith("alarm:")) R.string.clock_alarm else R.string.clock_times_up) },
                     Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                 )
                 if (r.key.startsWith("alarm:")) TextButton(onClick = { ClockEngine.snooze(ctx, r.key) }) { Text(stringResource(R.string.clock_snooze)) }
@@ -213,35 +217,17 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
     val d = rememberClock()
     val now = rememberNow(ClockLogic.MINUTE_MS)
     var editing by remember { mutableStateOf<Alarm?>(null) }
-    // #2036 a saved alarm asks for what its ring needs: the notification grant (through libs:perms), then, once, the
-    // full-screen access. Each one refused stays a banner on this page; the ring is posted as a card either way.
-    var askFullScreen by remember { mutableStateOf(false) }
-    fun fullScreenOnce() { if (!ClockAlerts.state(ctx).fullScreenAllowed && ClockAlerts.firstFullScreenAsk(ctx)) askFullScreen = true }
-    val askNotifications = rememberPermsAsk { fullScreenOnce() }
-    val askAlerts = {
-        val missing = PermsChip.missing(ctx, listOf("notifications"))
-        if (missing.isNotEmpty()) askNotifications(missing) else fullScreenOnce()
-    }
-    // #2036 (reopened) an alarm that is on cannot show anything without the notification grant: the page asks for it as it
-    // opens (once per app run; the system dialog while Android still shows it, else the app's notification settings).
-    LaunchedEffect(Unit) {
-        if (!askedThisRun && d.alarms.any { it.enabled && !it.quiet }) {
-            val missing = PermsChip.missing(ctx, listOf("notifications"))
-            if (missing.isNotEmpty()) { askedThisRun = true; runCatching { askNotifications(missing) } }
-        }
-    }
-    // #2054 (6) the Do Not Disturb access and state, read again on every resume (the user comes back from the system list)
+    // #2056 a Do Not Disturb entry is a time range with its own editor (start, end, days, title, on/off), never the alarm editor
+    var editingDnd by remember { mutableStateOf<Alarm?>(null) }
+    // #2056 every permission is asked and granted in Configs > Perms only (libs:perms, the fleet's one page): this page shows
+    // each one's real state, read again on every return, and links there; it never asks or opens a grant page itself.
+    // #2054 (6) the Do Not Disturb access and state, read again on every resume (the user comes back from Configs > Perms)
     val resumes = rememberPermsResumes()
-    var dndAsked by remember { mutableIntStateOf(0) }
-    val dndGranted = remember(resumes, dndAsked, d) { ClockDnd.granted(ctx) }
-    val dndFilter = remember(resumes, dndAsked, d) { ClockDnd.filter(ctx) }
-    val askDndPerms = rememberPermsAsk { dndAsked++ }
+    val dndGranted = remember(resumes, d) { ClockDnd.granted(ctx) }
+    val dndFilter = remember(resumes, d) { ClockDnd.filter(ctx) }
     // #2055 the next-alarm card is posted again on every return here (a notification grant given meanwhile shows it now)
     LaunchedEffect(resumes, d) { runCatching { ClockNotifications.nextCard(ctx, d, ClockEngine.now()) } }
-    val askDnd = {
-        val missing = PermsChip.missing(ctx, listOf(ClockDnd.PERM))
-        if (missing.isNotEmpty()) askDndPerms(missing) else com.diegonmarcos.superapp.perms.PermsLink.open(ctx, "clock", listOf(ClockDnd.PERM))
-    }
+    val askDnd = { PermsLink.open(ctx, "clock", listOf(ClockDnd.PERM)) }
     // #1986 the reference's dark page: each alarm a dark card, the lilac switch, Add alarm a lilac pill
     ClockFrame(modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ClockMetrics.gutter).testTag(ClockTags.ALARMS)) {
@@ -264,13 +250,20 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
         if (grouped) Text(g.ifBlank { stringResource(R.string.clock_unassigned) }, style = MaterialTheme.typography.titleSmall,
             color = look(ClockLook.ACCENT), modifier = Modifier.padding(top = ClockMetrics.gutter, bottom = ClockMetrics.small).testTag(ClockTags.group(g)))
         list.sortedBy { it.minuteOfDay }.forEach { a ->
-            Row(Modifier.fillMaxWidth().padding(bottom = ClockMetrics.gap).clockCard().clickable { editing = a }.padding(horizontal = 18.dp, vertical = 14.dp)
-                .testTag(ClockTags.alarmRow(a.id)),
+            // #2056 a Do Not Disturb entry opens its own range editor
+            Row(Modifier.fillMaxWidth().padding(bottom = ClockMetrics.gap).clockCard().clickable { if (a.dnd == DndAction.NONE) editing = a else editingDnd = a }
+                .padding(horizontal = 18.dp, vertical = 14.dp).testTag(ClockTags.alarmRow(a.id)),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(ClockLogic.timeText(a.minuteOfDay), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (a.enabled) look(ClockLook.TITLE) else look(ClockLook.HINT))
-                    Text(listOf(a.label, ClockLogic.daysText(a.days, firstDay(), ::shortDay)).filter { it.isNotBlank() }.joinToString("  ·  ") +
+                    // #2056 every row shows its title ("Alarm 07:30" for one stored without); a DND row its range, "DND 22:00 to 07:00"
+                    Text(AlarmTitle.of(a, stringResource(if (a.dnd == DndAction.NONE) R.string.clock_alarm else R.string.clock_dnd_short)),
+                        style = MaterialTheme.typography.titleSmall, color = if (a.enabled) look(ClockLook.TITLE) else look(ClockLook.HINT),
+                        maxLines = 1, modifier = Modifier.testTag(ClockTags.alarmTitle(a.id)))
+                    Text(if (DndRange.isRange(a)) stringResource(R.string.clock_dnd_range, ClockLogic.timeText(a.minuteOfDay), ClockLogic.timeText(a.dndEnd))
+                        else ClockLogic.timeText(a.minuteOfDay),
+                        style = (if (a.dnd == DndAction.NONE) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall).copy(fontWeight = FontWeight.SemiBold),
+                        color = if (a.enabled) look(ClockLook.TITLE) else look(ClockLook.HINT), modifier = Modifier.testTag(ClockTags.alarmTime(a.id)))
+                    Text(listOf(ClockLogic.daysText(a.days, firstDay(), ::shortDay)).filter { it.isNotBlank() }.joinToString("  ·  ") +
                         (if (a.calendar) "  ·  " + stringResource(R.string.clock_add_to_calendar) else "") +
                         (if (a.snoozedUntil > now) "  ·  " + stringResource(R.string.clock_snoozed_until, HHMM.format(Instant.ofEpochMilli(a.snoozedUntil).atZone(ClockEngine.zone()))) else "") +
                         // #2055 Skip next from the card: which ring is skipped (an edit or a switch drops it)
@@ -281,7 +274,8 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
                             DndAction.NONE -> ClockNotifications.modeText(ctx, a)
                             DndAction.ON -> stringResource(R.string.clock_dnd_on_short)
                             DndAction.OFF -> stringResource(R.string.clock_dnd_off_short)
-                        }) + (if (a.dnd != DndAction.NONE && !dndGranted) "  ·  " + stringResource(R.string.clock_dnd_needs_access) else ""),
+                        }) + (if (a.dndOffAt > now) "  ·  " + stringResource(R.string.clock_dnd_running_until, HHMM.format(Instant.ofEpochMilli(a.dndOffAt).atZone(ClockEngine.zone()))) else "") +
+                        (if (a.dnd != DndAction.NONE && !dndGranted) "  ·  " + stringResource(R.string.clock_dnd_needs_access) else ""),
                         style = MaterialTheme.typography.bodySmall, color = look(ClockLook.DETAIL), modifier = Modifier.testTag(ClockTags.alarmDetail(a.id)))
                 }
                 ClockSwitch(checked = a.enabled, onCheckedChange = { on -> ClockEngine.saveAlarm(ctx, a.copy(enabled = on)) })
@@ -295,23 +289,13 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
         }, Modifier.padding(top = ClockMetrics.gutter).align(Alignment.CenterHorizontally).testTag(ClockTags.ADD_ALARM),
             colors = ButtonDefaults.buttonColors(containerColor = look(ClockLook.ACCENT), contentColor = look(ClockLook.ON_DAY))) { Text(stringResource(R.string.clock_add_alarm)) }
         // #2054 (6) a Do Not Disturb entry: at 22:00 every day, turning it on (the editor picks on or off, the time and the days)
-        TextButton(onClick = { editing = Alarm(0, 22 * 60, days = ClockLogic.ALL_DAYS, vibrate = false, dnd = DndAction.ON) },
+        TextButton(onClick = { editingDnd = Alarm(0, DndRange.NEW_START, days = ClockLogic.ALL_DAYS, vibrate = false, dnd = DndAction.ON, dndEnd = DndRange.NEW_END) },
             Modifier.align(Alignment.CenterHorizontally).testTag(ClockTags.ADD_DND)) { Text(stringResource(R.string.clock_add_dnd), color = look(ClockLook.ACCENT)) }
     }
     }
-    // #2054 (6) a saved Do Not Disturb entry also asks for the Do Not Disturb access when the phone has not given it
-    editing?.let { a -> AlarmEditor(a, onDone = { editing = null }, onSaved = { askAlerts() }, onSavedAlarm = { saved -> if (saved.dnd != DndAction.NONE && !ClockDnd.granted(ctx)) askDnd() }) }
-    if (askFullScreen) AlertDialog(
-        onDismissRequest = { askFullScreen = false },
-        confirmButton = {
-            TextButton(onClick = { askFullScreen = false; runCatching { ctx.startActivity(ClockAlerts.fullScreenSettings(ctx)) } },
-                Modifier.testTag(ClockTags.FULL_SCREEN_ALLOW)) { Text(stringResource(R.string.clock_allow)) }
-        },
-        dismissButton = { TextButton(onClick = { askFullScreen = false }) { Text(stringResource(R.string.clock_not_now)) } },
-        title = { Text(stringResource(R.string.clock_full_screen_ask_title)) },
-        text = { Text(stringResource(R.string.clock_full_screen_ask_text)) },
-        modifier = Modifier.testTag(ClockTags.FULL_SCREEN_ASK),
-    )
+    editing?.let { a -> AlarmEditor(a, onDone = { editing = null }) }
+    // #2056 a Do Not Disturb entry's own editor; its access is shown there with a link to Configs > Perms
+    editingDnd?.let { a -> DndEditor(a, dndGranted, onDone = { editingDnd = null }) }
 }
 
 /**
@@ -326,7 +310,8 @@ private fun DndAccessCard(granted: Boolean, filter: Int, onAllow: () -> Unit) {
                 stringResource(if (granted) R.string.clock_dnd_access_granted else R.string.clock_dnd_access_missing),
                 stringResource(if (filter == 0 || filter == DndRule.FILTER_ALL) R.string.clock_dnd_state_off else R.string.clock_dnd_state_on)),
                 style = MaterialTheme.typography.bodySmall, color = if (granted) look(ClockLook.TITLE) else MaterialTheme.colorScheme.error)
-            if (!granted) TextButton(onClick = onAllow, Modifier.testTag(ClockTags.DND_ALLOW)) { Text(stringResource(R.string.clock_allow)) }
+            // #2056 granted in Configs > Perms only: a link there, never the system list from here
+            if (!granted) TextButton(onClick = onAllow, Modifier.testTag(ClockTags.DND_PERMS_LINK)) { Text(stringResource(R.string.clock_open_perms)) }
         }
     }
 }
@@ -334,8 +319,6 @@ private fun DndAccessCard(granted: Boolean, filter: Int, onAllow: () -> Unit) {
 /** #2055 the skipped ring on an alarm row: "Sat 07:00". */
 private val SKIPPED: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE HH:mm", Locale.getDefault())
 
-/** #2036 (reopened) the Alarms page asks for the notification grant once per app run. */
-@Volatile private var askedThisRun = false
 
 /**
  * #2036 (reopened) the last ring's report ([com.diegonmarcos.clocktools.RingReport]): which app and build rang, the grants as
@@ -366,6 +349,7 @@ internal fun RingReportCard() {
                     com.diegonmarcos.clocktools.RingReport.Step.NOT_POSTED -> R.string.clock_step_not_posted
                     com.diegonmarcos.clocktools.RingReport.Step.FULL_SCREEN_DENIED -> R.string.clock_step_full_screen_denied
                     com.diegonmarcos.clocktools.RingReport.Step.RING_SCREEN_NOT_OPENED -> R.string.clock_step_ring_screen
+                    com.diegonmarcos.clocktools.RingReport.Step.CARD_REPOSTED -> R.string.clock_step_card_reposted
                 })
                 val seen = stringResource(when (r.shows()) {
                     AlarmAlert.Shows.FULL_SCREEN -> R.string.clock_alert_full_screen
@@ -395,6 +379,10 @@ internal fun RingReportCard() {
                         if (r.soundAt > 0) HHMMSS.format(Instant.ofEpochMilli(r.soundAt).atZone(ClockEngine.zone())) else stringResource(R.string.clock_report_no_sound),
                         r.volumeMax),
                     stringResource(R.string.clock_ring_report_seen, seen),
+                    // #2056 the first look at the card, what was posted again, Do Not Disturb, the service, the screen
+                    stringResource(R.string.clock_ring_report_first_look, yn(r.firstPosted), yn(r.reposted), yn(r.foreground)),
+                    stringResource(R.string.clock_ring_report_screen_on, yn(r.turnScreenOn), yn(r.screenWoke), r.zen),
+                    stringResource(R.string.clock_ring_report_listed, r.listed.ifBlank { "-" }),
                 )
                 Text(stringResource(R.string.clock_ring_report_step, stepText),
                     color = if (step == com.diegonmarcos.clocktools.RingReport.Step.OK) look(ClockLook.TITLE) else MaterialTheme.colorScheme.error,
@@ -430,26 +418,25 @@ private fun PermissionBanners() {
     // #1515 notifications and exact alarms are asked and granted in Configs > Perms only; this is the chip that points there.
     PermsFixChip(listOf("notifications", "exact_alarm"), "clock", Modifier.padding(bottom = ClockMetrics.gap))
     val resumes = rememberPermsResumes()
-    var asked by remember { mutableIntStateOf(0) }
-    val plan = remember(resumes, asked) { AlarmAlert.plan(ClockAlerts.state(ctx)) }
-    val askNotifications = rememberPermsAsk { asked++ }
+    val plan = remember(resumes) { AlarmAlert.plan(ClockAlerts.state(ctx)) }
+    // #2056 the Turn screen on access (Android 14+), which the ring's screen wake needs
+    val screenOn = remember(resumes) { ClockAlerts.canTurnScreenOn(ctx) }
+    // #2056 a missing grant is a status line (its real state) with a link to Configs > Perms, where it is granted; the
+    // channel's importance is not a grant: its own system page stays one tap away
+    val perms = { PermsLink.open(ctx, "clock", ClockAlerts.RING_PERMS) }
     plan.banners.forEach { banner ->
         when (banner) {
-            AlarmAlert.Banner.NOTIFICATIONS_OFF -> Banner(stringResource(R.string.clock_notifications_off), ClockTags.BANNER_NOTIFICATIONS) {
-                val missing = PermsChip.missing(ctx, listOf("notifications"))
-                if (missing.isNotEmpty()) askNotifications(missing) else ctx.startActivity(ClockAlerts.notificationSettings(ctx, channel = false))
-            }
-            AlarmAlert.Banner.CHANNEL_OFF -> Banner(stringResource(R.string.clock_channel_off), ClockTags.BANNER_CHANNEL) {
+            AlarmAlert.Banner.NOTIFICATIONS_OFF -> Banner(stringResource(R.string.clock_notifications_off), ClockTags.BANNER_NOTIFICATIONS) { perms() }
+            AlarmAlert.Banner.CHANNEL_OFF -> Banner(stringResource(R.string.clock_channel_off), ClockTags.BANNER_CHANNEL, stringResource(R.string.clock_open_channel)) {
                 ctx.startActivity(ClockAlerts.notificationSettings(ctx, channel = true))
             }
-            AlarmAlert.Banner.CHANNEL_QUIET -> Banner(stringResource(R.string.clock_channel_quiet), ClockTags.BANNER_CHANNEL) {
+            AlarmAlert.Banner.CHANNEL_QUIET -> Banner(stringResource(R.string.clock_channel_quiet), ClockTags.BANNER_CHANNEL, stringResource(R.string.clock_open_channel)) {
                 ctx.startActivity(ClockAlerts.notificationSettings(ctx, channel = true))
             }
-            AlarmAlert.Banner.FULL_SCREEN_OFF -> Banner(stringResource(R.string.clock_full_screen_off), ClockTags.BANNER_FULL_SCREEN) {
-                ctx.startActivity(ClockAlerts.fullScreenSettings(ctx).setAction(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT))
-            }
+            AlarmAlert.Banner.FULL_SCREEN_OFF -> Banner(stringResource(R.string.clock_full_screen_off), ClockTags.BANNER_FULL_SCREEN) { perms() }
         }
     }
+    if (!screenOn) Banner(stringResource(R.string.clock_turn_screen_on_off), ClockTags.BANNER_TURN_SCREEN_ON) { perms() }
     Text(
         stringResource(R.string.clock_alert_status, stringResource(when (plan.shows) {
             AlarmAlert.Shows.FULL_SCREEN -> R.string.clock_alert_full_screen
@@ -462,12 +449,13 @@ private fun PermissionBanners() {
     )
 }
 
+/** #2056 a missing grant's real state, and a link: to Configs > Perms (where every grant is given), or the page [action] names. */
 @Composable
-private fun Banner(text: String, tag: String = "", onFix: () -> Unit) {
+private fun Banner(text: String, tag: String = "", action: String = stringResource(R.string.clock_open_perms), onFix: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(bottom = ClockMetrics.gap).then(if (tag.isEmpty()) Modifier else Modifier.testTag(tag))) {
         Column(Modifier.padding(ClockMetrics.gutter)) {
             Text(text, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { runCatching(onFix) }) { Text(stringResource(R.string.clock_allow)) }
+            TextButton(onClick = { runCatching(onFix) }, Modifier.then(if (tag.isEmpty()) Modifier else Modifier.testTag(tag + ":link"))) { Text(action) }
         }
     }
 }
@@ -478,12 +466,21 @@ private fun Banner(text: String, tag: String = "", onFix: () -> Unit) {
  * floating Cancel | Save pill. Positions are the reference's, measured from the window's top and bottom.
  */
 @Composable
-private fun AlarmEditor(initial: Alarm, onDone: () -> Unit, onSaved: () -> Unit = {}, onSavedAlarm: (Alarm) -> Unit = {}) {
+private fun AlarmEditor(initial: Alarm, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val d = rememberClock()
     var hour by remember { mutableIntStateOf(initial.minuteOfDay / 60) }
     var minute by remember { mutableIntStateOf(initial.minuteOfDay % 60) }
-    var label by remember { mutableStateOf(initial.label) }
+    // #2056 the title is required: it starts as "Alarm 07:30" (the owner can change it) and, while it is still that default,
+    // follows the time wheels; a blank title cannot be saved
+    val alarmWord = stringResource(R.string.clock_alarm)
+    var label by remember { mutableStateOf(initial.label.ifBlank { AlarmTitle.default(alarmWord, initial.minuteOfDay) }) }
+    var titleFor by remember { mutableIntStateOf(initial.minuteOfDay) }
+    LaunchedEffect(hour, minute) {
+        val m = Wheel.minuteOfDay(hour, minute)
+        if (m != titleFor) { label = AlarmTitle.follow(label, alarmWord, titleFor, m); titleFor = m }
+    }
+    val titleOk = AlarmTitle.valid(label)
     var days by remember { mutableIntStateOf(initial.days) }
     var date by remember { mutableLongStateOf(initial.date) }
     var vibrate by remember { mutableStateOf(initial.vibrate) }
@@ -498,15 +495,13 @@ private fun AlarmEditor(initial: Alarm, onDone: () -> Unit, onSaved: () -> Unit 
     var background by remember { mutableStateOf(initial.background) }
     var calendar by remember { mutableStateOf(initial.calendar) }
     var fullScreen by remember { mutableStateOf(initial.fullScreen) }
-    // #2054 the ring mode, the fade-in's maximum, and (6) a Do Not Disturb entry's action
+    // #2054 the ring mode and the fade-in's maximum (a Do Not Disturb entry has its own editor since #2056: DndEditor)
     var mode by remember { mutableStateOf(initial.mode) }
     var volume by remember { mutableIntStateOf(initial.volume) }
-    var dnd by remember { mutableStateOf(initial.dnd) }
     var detail by remember { mutableStateOf<String?>(null) }
-    var granted by remember { mutableStateOf(ClockCalendarProvider.granted(ctx)) }
-    // WRITE_CALENDAR is asked only when "Add to calendar" is switched on, through libs:perms (the one place that asks).
-    val askPerms = rememberPermsAsk { granted = ClockCalendarProvider.granted(ctx) }
-    val askRaw = rememberRawPermAsk { granted = ClockCalendarProvider.granted(ctx) }
+    // #2056 the calendar grant's real state, read again on every return (it is granted in Configs > Perms only)
+    val resumes = rememberPermsResumes()
+    val granted = remember(resumes) { ClockCalendarProvider.granted(ctx) }
     // The system's own ringtone picker: offline, every sound on the device, "None" included.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) {
@@ -525,10 +520,8 @@ private fun AlarmEditor(initial: Alarm, onDone: () -> Unit, onSaved: () -> Unit 
     }
     fun setCalendar(on: Boolean) {
         calendar = on
-        if (on && !ClockCalendarProvider.granted(ctx)) {
-            val missing = PermsChip.missing(ctx, ClockCalendarProvider.PERMS)
-            if (missing.isNotEmpty()) askPerms(missing) else askRaw(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
-        }
+        // #2056 the calendar grant is given in Configs > Perms (the link opens it at that grant), never asked from here
+        if (on && !ClockCalendarProvider.granted(ctx)) PermsLink.open(ctx, "clock", ClockCalendarProvider.PERMS)
     }
     val big = MaterialTheme.typography.displayLarge.copy(fontSize = ClockLook.ALARM_DIGITS_SP.sp, fontWeight = FontWeight.Bold)
     val title = MaterialTheme.typography.titleMedium.copy(fontSize = ClockLook.ROW_TITLE_SP.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal)
@@ -573,18 +566,26 @@ private fun AlarmEditor(initial: Alarm, onDone: () -> Unit, onSaved: () -> Unit 
                             field()
                         }
                     })
+                if (!titleOk) Text(stringResource(R.string.clock_title_required), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = ClockLook.SHEET_INSET.dp, vertical = 4.dp).testTag(ClockTags.ALARM_NAME_ERROR))
                 Box(Modifier.height(19.dp))
-                // #2054 how it rings: Sound, Vibration only, Hybrid (a minute of vibration, then sound)
-                SheetRow(stringResource(R.string.clock_mode_row), modeName(mode.id), null, null, ClockTags.ROW_MODE) { detail = "mode" }
+                // #2056 how it rings: three switch rows like the other options, exactly one on (AlarmMode.toggled)
+                AlarmMode.entries.forEach { m ->
+                    SheetRow(stringResource(when (m) {
+                        AlarmMode.SOUND -> R.string.clock_sound_row
+                        AlarmMode.VIBRATION -> R.string.clock_vibration
+                        AlarmMode.HYBRID -> R.string.clock_mode_row_hybrid
+                    }), modeRowDetail(m), mode == m, { on -> mode = AlarmMode.toggled(mode, m, on) }, ClockTags.modeRow(m.id)) {
+                        mode = AlarmMode.toggled(mode, m, true)
+                    }
+                }
                 // #2054 (3b) the sound fades in to this maximum
                 SheetRow(stringResource(R.string.clock_volume_row), stringResource(R.string.clock_volume_value, volume, (RingPlan.RAMP_MS / 1000).toInt()),
                     null, null, ClockTags.ROW_VOLUME) { detail = "volume" }
-                // #2054 (6) a Do Not Disturb entry turns it on or off at this time instead of ringing
-                SheetRow(stringResource(R.string.clock_dnd_row), dndName(dnd), dnd != DndAction.NONE,
-                    { on -> dnd = if (on) DndAction.ON else DndAction.NONE }, ClockTags.ROW_DND) { detail = "dnd" }
-                SheetRow(stringResource(R.string.clock_sound_row), if (sound == Alarm.SILENT) stringResource(R.string.clock_off) else soundTitle(ctx, sound),
+                // #2056 the sound choice and the vibration pattern stay here (the mode rows above say which of them plays)
+                SheetRow(stringResource(R.string.clock_sound_choice_row), if (sound == Alarm.SILENT) stringResource(R.string.clock_off) else soundTitle(ctx, sound),
                     sound != Alarm.SILENT, { on -> sound = if (on) lastSound else Alarm.SILENT }, ClockTags.ROW_SOUND) { pickSound() }
-                SheetRow(stringResource(R.string.clock_vibration), if (vibrate) ClockDesign.vibrationLabel(vibration) else stringResource(R.string.clock_off),
+                SheetRow(stringResource(R.string.clock_vibration_pattern_row), if (vibrate) ClockDesign.vibrationLabel(vibration) else stringResource(R.string.clock_off),
                     vibrate, { vibrate = it }, ClockTags.ROW_VIBRATION) { detail = "vibration" }
                 SheetRow(stringResource(R.string.clock_snooze_minutes), if (snoozeOn) ClockDesign.snoozeText(snooze, snoozeTimes) else stringResource(R.string.clock_off),
                     snoozeOn, { snoozeOn = it }, ClockTags.ROW_SNOOZE) { detail = "snooze" }
@@ -619,53 +620,26 @@ private fun AlarmEditor(initial: Alarm, onDone: () -> Unit, onSaved: () -> Unit 
                     Text(stringResource(R.string.clock_cancel), style = bar, color = look(ClockLook.BAR_TEXT))
                 }
                 VerticalDivider(Modifier.height(13.dp), thickness = 1.dp, color = look(ClockLook.BAR_DIVIDER))
-                Box(Modifier.weight(1f).fillMaxHeight().clickable {
-                    var saved = initial
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(enabled = titleOk) {
                     ClockEngine.saveAlarm(ctx, initial.copy(
                         minuteOfDay = Wheel.minuteOfDay(hour, minute), label = label.trim(), days = days,
                         vibrate = vibrate, sound = sound, snoozeMinutes = snooze, enabled = true,
                         snoozeOn = snoozeOn, snoozeTimes = snoozeTimes, snoozeCount = 0, vibration = vibration, group = group.trim(),
                         background = background, date = if (days == 0) date else -1, calendar = calendar, fullScreen = fullScreen,
-                        mode = mode, volume = RingPlan.volumeOf(volume), dnd = dnd,
-                    ).also { saved = it })
+                        mode = mode, volume = RingPlan.volumeOf(volume),
+                    ))
                     onDone()
-                    onSaved()
-                    onSavedAlarm(saved)
                 }.testTag(ClockTags.SAVE), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.clock_save), style = bar, color = look(ClockLook.BAR_TEXT))
+                    Text(stringResource(R.string.clock_save), style = bar, color = look(if (titleOk) ClockLook.BAR_TEXT else ClockLook.HINT))
                 }
             }
         }
     }
     when (detail) {
-        // #2054 the mode picker: each mode with what it does
-        "mode" -> ChoiceDialog(stringResource(R.string.clock_mode_row), { detail = null }) {
-            AlarmMode.entries.forEach { m ->
-                Row(Modifier.fillMaxWidth().clickable { mode = m }.testTag(ClockTags.mode(m.id)), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = m == mode, onClick = { mode = m })
-                    Column {
-                        Text(modeName(m.id))
-                        Text(stringResource(when (m) {
-                            AlarmMode.SOUND -> R.string.clock_mode_sound_doc
-                            AlarmMode.VIBRATION -> R.string.clock_mode_vibration_doc
-                            AlarmMode.HYBRID -> R.string.clock_mode_hybrid_doc
-                        }), style = MaterialTheme.typography.bodySmall, color = look(ClockLook.DETAIL))
-                    }
-                }
-            }
-        }
         "volume" -> ChoiceDialog(stringResource(R.string.clock_volume_row), { detail = null }) {
             Text(stringResource(R.string.clock_volume_value, volume, (RingPlan.RAMP_MS / 1000).toInt()))
             androidx.compose.material3.Slider(volume.toFloat(), { volume = RingPlan.volumeOf(it.toInt()) },
                 valueRange = RingPlan.VOLUME_MIN.toFloat()..RingPlan.VOLUME_MAX.toFloat(), modifier = Modifier.testTag(ClockTags.VOLUME_SLIDER))
-        }
-        "dnd" -> ChoiceDialog(stringResource(R.string.clock_dnd_row), { detail = null }) {
-            DndAction.entries.forEach { a ->
-                Row(Modifier.fillMaxWidth().clickable { dnd = a }.testTag(ClockTags.dnd(a.id.ifEmpty { "none" })), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = a == dnd, onClick = { dnd = a })
-                    Text(dndName(a))
-                }
-            }
         }
         "vibration" -> ChoiceDialog(stringResource(R.string.clock_vibration), { detail = null }) {
             ClockDesign.VIBRATIONS.forEach { (id, v) ->
@@ -719,6 +693,118 @@ private fun AlarmEditor(initial: Alarm, onDone: () -> Unit, onSaved: () -> Unit 
     }
 }
 
+/**
+ * #2056 a Do Not Disturb entry's own editor: it is not an alarm (no ring, sound, vibration or snooze). A time RANGE picked on
+ * two pairs of wheels (Start and End; an end earlier than the start runs over midnight, the line under them says how long),
+ * the days, a required title and the entry's switch. At the start Do Not Disturb turns on, at the end off ([DndRange]). The
+ * access is shown as the phone holds it, with a link to Configs > Perms where it is granted. A #2054 OFF entry opened here
+ * becomes a range ending at its time.
+ */
+@Composable
+private fun DndEditor(initial: Alarm, granted: Boolean, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val legacyOff = initial.dnd == DndAction.OFF
+    val start0 = if (legacyOff) DndRange.NEW_START else initial.minuteOfDay
+    val end0 = when { legacyOff -> initial.minuteOfDay; initial.dndEnd >= 0 -> initial.dndEnd; else -> DndRange.DEFAULT_END }
+    var startH by remember { mutableIntStateOf(start0 / 60) }
+    var startM by remember { mutableIntStateOf(start0 % 60) }
+    var endH by remember { mutableIntStateOf(end0 / 60) }
+    var endM by remember { mutableIntStateOf(end0 % 60) }
+    var days by remember { mutableIntStateOf(initial.days) }
+    var enabled by remember { mutableStateOf(initial.enabled) }
+    val dndWord = stringResource(R.string.clock_dnd_entry_default)
+    var label by remember { mutableStateOf(initial.label.ifBlank { dndWord }) }
+    val titleOk = AlarmTitle.valid(label)
+    val start = Wheel.minuteOfDay(startH, startM)
+    val end = Wheel.minuteOfDay(endH, endM)
+    val mins = DndRange.minutes(start, end)
+    val wheel = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold)
+    val title = MaterialTheme.typography.titleMedium.copy(fontSize = ClockLook.ROW_TITLE_SP.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal)
+    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        ClockFrame(Modifier.fillMaxSize().testTag(ClockTags.DND_EDITOR), glow = false) {
+            Column(Modifier.fillMaxSize().padding(start = ClockLook.SHEET_MARGIN.dp, end = ClockLook.SHEET_MARGIN.dp, top = 40.dp, bottom = 63.dp)
+                .verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.clock_dnd_editor_title), style = MaterialTheme.typography.titleLarge, color = look(ClockLook.TITLE),
+                    modifier = Modifier.padding(start = ClockLook.SHEET_INSET.dp, bottom = 12.dp))
+                // the range: Start and End, each hour : minute wheels
+                Row(Modifier.fillMaxWidth().testTag(ClockTags.DND_RANGE), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    listOf(true, false).forEach { isStart ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(if (isStart) R.string.clock_dnd_start else R.string.clock_dnd_end), style = MaterialTheme.typography.labelLarge,
+                                color = look(ClockLook.LABEL))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                WheelPicker(if (isStart) startH else endH, 0, 23, { if (isStart) startH = it else endH = it }, Modifier.width(64.dp),
+                                    rowHeight = 52.dp, style = wheel, tag = if (isStart) ClockTags.DND_START_HOUR else ClockTags.DND_END_HOUR,
+                                    color = look(ClockLook.DIGITS_WHITE), dim = ClockLook.WHEEL_DIM)
+                                WheelColon(wheel, look(ClockLook.DIGITS_WHITE))
+                                WheelPicker(if (isStart) startM else endM, 0, 59, { if (isStart) startM = it else endM = it }, Modifier.width(64.dp),
+                                    rowHeight = 52.dp, style = wheel, tag = if (isStart) ClockTags.DND_START_MINUTE else ClockTags.DND_END_MINUTE,
+                                    color = look(ClockLook.DIGITS_WHITE), dim = ClockLook.WHEEL_DIM)
+                            }
+                        }
+                    }
+                }
+                Text(stringResource(R.string.clock_dnd_range_summary, ClockLogic.timeText(start), ClockLogic.timeText(end), mins / 60, mins % 60),
+                    style = MaterialTheme.typography.bodyMedium, color = look(ClockLook.TITLE),
+                    modifier = Modifier.padding(start = ClockLook.SHEET_INSET.dp, top = 8.dp, bottom = 12.dp).testTag(ClockTags.DND_RANGE_SUMMARY))
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(ClockLook.SHEET_RADIUS.dp)).background(look(ClockLook.SHEET))) {
+                    Text(ClockLogic.daysText(days, firstDay(), ::shortDay), Modifier.padding(start = ClockLook.SHEET_INSET.dp, top = 12.dp),
+                        style = title.copy(fontSize = ClockLook.HEADER_SP.sp), color = look(ClockLook.TITLE))
+                    Row(Modifier.fillMaxWidth().height(37.dp).padding(horizontal = 8.5.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        ClockLogic.week(firstDay()).forEach { day ->
+                            val bit = ClockLogic.dayBit(day)
+                            DayChip(shortDay(day).take(1), days and bit != 0, Modifier.testTag(ClockTags.dndDay(day.name))) { days = days xor bit }
+                        }
+                    }
+                    BasicTextField(label, { label = it }, Modifier.fillMaxWidth().height(45.dp).padding(horizontal = ClockLook.SHEET_INSET.dp).testTag(ClockTags.DND_NAME),
+                        singleLine = true, textStyle = title.copy(fontSize = ClockLook.NAME_SP.sp, color = look(ClockLook.TITLE)),
+                        cursorBrush = SolidColor(look(ClockLook.ACCENT)),
+                        decorationBox = { field ->
+                            Box(Modifier.fillMaxSize().drawBehind {
+                                drawLine(look(ClockLook.UNDERLINE), Offset(0f, size.height - 0.5.dp.toPx()), Offset(size.width, size.height - 0.5.dp.toPx()), 1.dp.toPx())
+                            }.padding(bottom = 8.dp), contentAlignment = Alignment.BottomStart) {
+                                if (label.isEmpty()) Text(stringResource(R.string.clock_dnd_name), style = title.copy(fontSize = ClockLook.NAME_SP.sp), color = look(ClockLook.HINT))
+                                field()
+                            }
+                        })
+                    if (!titleOk) Text(stringResource(R.string.clock_title_required), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = ClockLook.SHEET_INSET.dp, vertical = 4.dp).testTag(ClockTags.DND_NAME_ERROR))
+                    Box(Modifier.height(12.dp))
+                    SheetRow(stringResource(R.string.clock_dnd_enabled_row), stringResource(R.string.clock_dnd_range, ClockLogic.timeText(start), ClockLogic.timeText(end)),
+                        enabled, { enabled = it }, ClockTags.DND_ENABLED) { enabled = !enabled }
+                    // the access as the phone holds it; granted in Configs > Perms only
+                    Text(stringResource(R.string.clock_dnd_access, stringResource(if (granted) R.string.clock_dnd_access_granted else R.string.clock_dnd_access_missing),
+                        stringResource(if (ClockDnd.filter(ctx).let { it == 0 || it == DndRule.FILTER_ALL }) R.string.clock_dnd_state_off else R.string.clock_dnd_state_on)),
+                        style = MaterialTheme.typography.bodySmall, color = if (granted) look(ClockLook.DETAIL) else MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = ClockLook.SHEET_INSET.dp, vertical = 8.dp))
+                    if (!granted) TextButton(onClick = { PermsLink.open(ctx, "clock", listOf(ClockDnd.PERM)) }, Modifier.padding(start = 4.dp).testTag(ClockTags.DND_EDITOR_PERMS)) {
+                        Text(stringResource(R.string.clock_open_perms))
+                    }
+                    if (initial.id != 0L) TextButton(onClick = { ClockEngine.deleteAlarm(ctx, initial.id); onDone() }, Modifier.padding(start = 4.dp).testTag(ClockTags.DND_DELETE)) {
+                        Text(stringResource(R.string.clock_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                    Box(Modifier.height(24.dp))
+                }
+            }
+            ClockBar(Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp)) {
+                val bar = MaterialTheme.typography.titleMedium.copy(fontSize = ClockLook.BAR_SP.sp, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onDone).testTag(ClockTags.DND_CANCEL), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.clock_cancel), style = bar, color = look(ClockLook.BAR_TEXT))
+                }
+                VerticalDivider(Modifier.height(13.dp), thickness = 1.dp, color = look(ClockLook.BAR_DIVIDER))
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(enabled = titleOk) {
+                    ClockEngine.saveAlarm(ctx, initial.copy(minuteOfDay = start, dndEnd = end, days = days, enabled = enabled, label = label.trim(),
+                        dnd = DndAction.ON, vibrate = false, quiet = false))
+                    onDone()
+                }.testTag(ClockTags.DND_SAVE), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.clock_save), style = bar, color = look(if (titleOk) ClockLook.BAR_TEXT else ClockLook.HINT))
+                }
+            }
+        }
+    }
+}
+
 /** #2054 a mode's name by its stored id ("" for a report from before #2054 or a timer: Sound). */
 @Composable
 private fun modeName(id: String): String = stringResource(when (AlarmMode.of(id)) {
@@ -727,11 +813,12 @@ private fun modeName(id: String): String = stringResource(when (AlarmMode.of(id)
     AlarmMode.HYBRID -> R.string.clock_mode_hybrid
 })
 
+/** #2056 the mode switch rows' subtitles (Hybrid: "1 min vibration, then sound"). */
 @Composable
-private fun dndName(a: DndAction): String = stringResource(when (a) {
-    DndAction.NONE -> R.string.clock_dnd_none
-    DndAction.ON -> R.string.clock_dnd_on
-    DndAction.OFF -> R.string.clock_dnd_off
+private fun modeRowDetail(m: AlarmMode): String = stringResource(when (m) {
+    AlarmMode.SOUND -> R.string.clock_mode_row_sound_doc
+    AlarmMode.VIBRATION -> R.string.clock_mode_row_vibration_doc
+    AlarmMode.HYBRID -> R.string.clock_mode_row_hybrid_doc
 })
 
 /** "Every day", "Weekdays", "Mon Wed", or the picked date of a one-off ("Fri 27 Nov"). */
@@ -1225,6 +1312,28 @@ object ClockTags {
     const val VOLUME_SLIDER = "clock_volume_slider"
     const val DND_ACCESS = "clock_dnd_access"
     const val DND_ALLOW = "clock_dnd_allow"
+    // #2056 the links to Configs > Perms, the Turn screen on status, the required title, the mode switch rows, the DND range editor
+    const val DND_PERMS_LINK = "clock_dnd_perms_link"
+    const val BANNER_TURN_SCREEN_ON = "clock_banner_turn_screen_on"
+    const val ALARM_NAME_ERROR = "clock_alarm_name_error"
+    fun modeRow(id: String) = "clock_mode_row:$id"
+    fun alarmTitle(id: Long) = "clock_alarm_title:$id"
+    fun alarmTime(id: Long) = "clock_alarm_time:$id"
+    const val DND_EDITOR = "clock_dnd_editor"
+    const val DND_RANGE = "clock_dnd_range"
+    const val DND_RANGE_SUMMARY = "clock_dnd_range_summary"
+    const val DND_START_HOUR = "clock_dnd_start_hour"
+    const val DND_START_MINUTE = "clock_dnd_start_minute"
+    const val DND_END_HOUR = "clock_dnd_end_hour"
+    const val DND_END_MINUTE = "clock_dnd_end_minute"
+    const val DND_NAME = "clock_dnd_name"
+    const val DND_NAME_ERROR = "clock_dnd_name_error"
+    const val DND_ENABLED = "clock_dnd_enabled"
+    const val DND_EDITOR_PERMS = "clock_dnd_editor_perms"
+    const val DND_DELETE = "clock_dnd_delete"
+    const val DND_SAVE = "clock_dnd_save"
+    const val DND_CANCEL = "clock_dnd_cancel"
+    fun dndDay(name: String) = "clock_dnd_day:$name"
     const val ADD_DND = "clock_add_dnd"
     fun mode(id: String) = "clock_mode:$id"
     fun dnd(id: String) = "clock_dnd:$id"

@@ -28,6 +28,10 @@ name: "Test -> Clock #1970 / #1986 / #1987 (rule-16 parity, reference look, ring
 #   2055     clock-tools/test/clock-2055.sh (#2055): the persistent next-alarm card (own silent low channel, follows every write,
 #            removed when nothing is on, Skip next / Open alarms); 6 tests, 24 mutations. NextCardTest (jvm job) holds the rules
 #            with 12 planted mutants; Cloud Tasks' ClockNext2055Test runs the card on Android (Robolectric) in every Ship Cloud Tasks.
+#   2056     clock-tools/test/clock-2056.sh (#2056): the ring card's first look (missing -> posted again on its own, the ring
+#            screen started; one visible ring card), every grant in Configs > Perms only, required titles, the mode switch rows,
+#            the DND range editor; 7 tests, 29 mutations. Clock2056Test (jvm job) holds the rules with 23 planted mutants; Cloud
+#            Tasks' ClockCard2056Test reproduces the phone's missing card on Android (Robolectric) in every Ship Cloud Tasks.
 # Dispatch inputs reach the scripts through env only, behind allow-lists (mutant names; run ids digits).
 
 on:
@@ -65,6 +69,7 @@ on:
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockWorld2034Test.kt"
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockModes2054Test.kt"
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockNext2055Test.kt"
+      - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockCard2056Test.kt"
       - "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/Nav.kt"
 
 permissions:
@@ -171,6 +176,22 @@ jobs:
           if len(tests) != 6 or len(muts) != 24: red.append("expected 6 tests and 24 mutations, got %d and %d" % (len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
+      - name: "#2056 the ring card's first look and its repost, Configs > Perms only, titles, mode rows, DND ranges: tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-2056.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2056.sh || true
+      - name: "#2056 verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-2056.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 7 or len(muts) != 29: red.append("expected 7 tests and 29 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
       - name: "#2034 world map and globe: tests and their mutations (writes JUnit XML)"
         if: always()
         run: JUNIT_OUT="$RUNNER_TEMP/clock-2034.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2034.sh || true
@@ -199,6 +220,7 @@ jobs:
             ${{ runner.temp }}/clock-2034.xml
             ${{ runner.temp }}/clock-2054.xml
             ${{ runner.temp }}/clock-2055.xml
+            ${{ runner.temp }}/clock-2056.xml
 
   jvm:
     runs-on: ubuntu-latest
@@ -210,7 +232,7 @@ jobs:
       - name: Check the dispatch input (allow-list)
         run: |
           case "$MUTANT" in
-            all|wheel-wrap|wheel-centre|wheel-hms|preset-seconds|preset-edits-ignored|preset-text|pomodoro-long-late|pomodoro-skip-counts|pomodoro-no-auto|pomodoro-today-sticky|pomodoro-long-keeps-cycle|calendar-always-insert|calendar-no-delete|calendar-rrule|calendar-disabled-kept|look-bg|look-accent|ring-no-dismiss|ring-no-snooze|timer-no-plus|calc-keeps-alarms|chrome-light|alert-old-channel|alert-no-fixed-snoozes|alert-fixed-after-dismiss|alert-own-snooze-twice|alert-snooze-uncounted|alert-snooze-own-minutes|alert-snoozed-out-still-snoozes|alert-unsnooze-keeps-one-off-on|alert-ring-now-silent|alert-refused-not-posted|alert-no-full-screen-banner|alert-quiet-channel-unseen|alert-full-screen-forced|alert-snoozed-lists-ringing|alert-full-screen-not-stored|sun-no-eot|sun-decl-cos|sun-lon-east|twilight-hard|mask-inverted|pick-no-radius|pick-pin-always|pick-no-already|map-no-dateline|toggle-twice|globe-unproject|globe-day-night-swapped|rows-no-zone-table|rows-table-over-host|report-notifications-ignored|report-channel-low-ok|report-unposted-ok|report-fsi-denied-ok|report-unlocked-fails|report-seen-ignores-post|report-keeps-oldest|report-dup-entries|report-field-lost|report-direct-ignores-front|report-volume-oldest|report-volume-up-counts|report-open-ignores-ended|report-open-any-ring|mode-old-not-sound|mode-not-stored|mode-default-hybrid|mode-vibration-sounds|mode-hybrid-at-once|mode-hybrid-late|mode-hybrid-no-vibration|mode-stop-ignored|mode-sound-early|ramp-starts-full|ramp-overshoots|ramp-ignores-max|ramp-stops-early|ramp-volume-unclamped|report-mode-lost|bar-island-order|bar-drops-page|bar-old-clock-dead|bar-old-index-dead|dnd-entry-rings|dnd-on-off-swapped|dnd-next-alarm|dnd-not-stored|dnd-filter-none|dnd-alarms-blocked|dnd-acts-without-access|title-not-rung|next-counts-disabled|next-no-dnd|next-shown-any|next-latest|next-tie-higher-id|next-kind-swapped|next-ring-channel|next-day-offset|skip-ignored|skip-one-off-stays|skip-keeps-snooze|skip-not-stored) ;;
+            all|wheel-wrap|wheel-centre|wheel-hms|preset-seconds|preset-edits-ignored|preset-text|pomodoro-long-late|pomodoro-skip-counts|pomodoro-no-auto|pomodoro-today-sticky|pomodoro-long-keeps-cycle|calendar-always-insert|calendar-no-delete|calendar-rrule|calendar-disabled-kept|look-bg|look-accent|ring-no-dismiss|ring-no-snooze|timer-no-plus|calc-keeps-alarms|chrome-light|alert-old-channel|alert-no-fixed-snoozes|alert-fixed-after-dismiss|alert-own-snooze-twice|alert-snooze-uncounted|alert-snooze-own-minutes|alert-snoozed-out-still-snoozes|alert-unsnooze-keeps-one-off-on|alert-ring-now-silent|alert-refused-not-posted|alert-no-full-screen-banner|alert-quiet-channel-unseen|alert-full-screen-forced|alert-snoozed-lists-ringing|alert-full-screen-not-stored|sun-no-eot|sun-decl-cos|sun-lon-east|twilight-hard|mask-inverted|pick-no-radius|pick-pin-always|pick-no-already|map-no-dateline|toggle-twice|globe-unproject|globe-day-night-swapped|rows-no-zone-table|rows-table-over-host|report-notifications-ignored|report-channel-low-ok|report-unposted-ok|report-fsi-denied-ok|report-unlocked-fails|report-seen-ignores-post|report-keeps-oldest|report-dup-entries|report-field-lost|report-direct-ignores-front|report-volume-oldest|report-volume-up-counts|report-open-ignores-ended|report-open-any-ring|mode-old-not-sound|mode-not-stored|mode-default-hybrid|mode-vibration-sounds|mode-hybrid-at-once|mode-hybrid-late|mode-hybrid-no-vibration|mode-stop-ignored|mode-sound-early|ramp-starts-full|ramp-overshoots|ramp-ignores-max|ramp-stops-early|ramp-volume-unclamped|report-mode-lost|bar-island-order|bar-drops-page|bar-old-clock-dead|bar-old-index-dead|dnd-entry-rings|dnd-on-off-swapped|dnd-next-alarm|dnd-not-stored|dnd-filter-none|dnd-alarms-blocked|dnd-acts-without-access|title-not-rung|next-counts-disabled|next-no-dnd|next-shown-any|next-latest|next-tie-higher-id|next-kind-swapped|next-ring-channel|next-day-offset|skip-ignored|skip-one-off-stays|skip-keeps-snooze|skip-not-stored|range-no-midnight|range-equal-zero|range-wall-clock|range-end-not-kept|range-end-unplanned|range-end-early|range-end-not-cleared|range-end-turns-on|range-not-stored|migrate-not-run|migrate-off-kept|migrate-same-days-ignored|migrate-default-end|next-range-end-ignored|next-range-end-kind|title-default-bare|title-blank-valid|title-follow-typed|toggle-off-switches|look-repost-unseen|look-repost-always|look-start-twice|look-field-lost) ;;
             *) echo "::error::mutant not in the allow-list"; exit 2 ;;
           esac
       - uses: actions/setup-java@v4
@@ -267,7 +289,7 @@ jobs:
           cases=""
           add() { cases="$cases$1|$2|$3"$'\n'; }
           suite ""
-          for cls in WheelPresetsTest PomodoroTest ClockCalendarTest ClockLogicTest WorldClockTest ClockLookTest AlarmAlertTest EarthSunTest RingReportTest AlarmModeTest DndEntryTest NextCardTest; do
+          for cls in WheelPresetsTest PomodoroTest ClockCalendarTest ClockLogicTest WorldClockTest ClockLookTest AlarmAlertTest EarthSunTest RingReportTest AlarmModeTest DndEntryTest NextCardTest Clock2056Test; do
             v=$(verdict $cls) || { tail -60 "$RUNNER_TEMP/suite.log"; add tests "$cls" "no XML or no test ran"; continue; }
             echo "real tree $cls: $v"
             [ "${v#* }" = 0 ] && add tests "$cls" "" || add tests "$cls" "real tree RED: $v"
@@ -385,6 +407,29 @@ jobs:
           skip-one-off-stays@NextCardTest@NextCard.kt@a.days and ClockLogic.ALL_DAYS == 0 -> a.copy(enabled = false, skipUntil = 0)@false -> a.copy(enabled = false, skipUntil = 0)
           skip-keeps-snooze@NextCardTest@NextCard.kt@a.snoozedUntil > now -> a.copy(snoozedUntil = 0, snoozeCount = 0)@false -> a.copy(snoozedUntil = 0, snoozeCount = 0)
           skip-not-stored@NextCardTest@ClockModel.kt@.put("skip_until", a.skipUntil)@.put("skip_until", 0L)
+          range-no-midnight@Clock2056Test@DndRange.kt@Math.floorMod(end - start, DAY_MIN)@(end - start)
+          range-equal-zero@Clock2056Test@DndRange.kt@if (it == 0) DAY_MIN else it@it
+          range-wall-clock@Clock2056Test@DndRange.kt@.atZone(zone).plusMinutes(@.atZone(java.time.ZoneOffset.UTC).plusMinutes(
+          range-end-not-kept@Clock2056Test@ClockLogic.kt@dndOffAt = if (DndRange.isRange(a)) DndRange.endAt(a, at, zone) else a.dndOffAt)@dndOffAt = a.dndOffAt)
+          range-end-unplanned@Clock2056Test@ClockLogic.kt@d.alarms.filter { it.dndOffAt > 0 }.forEach { a -> add(Wakeup(DndRange.key(a.id), a.dndOffAt, clock = false)) }@Unit
+          range-end-early@Clock2056Test@ClockLogic.kt@if (a.dndOffAt > due) return Fired(d, Effect.NONE)@if (false) return Fired(d, Effect.NONE)
+          range-end-not-cleared@Clock2056Test@ClockLogic.kt@if (it.id == a.id) it.copy(dndOffAt = 0) else it@it
+          range-end-turns-on@Clock2056Test@ClockLogic.kt@else it }), Effect.DND_OFF, a.label)@else it }), Effect.DND_ON, a.label)
+          range-not-stored@Clock2056Test@ClockModel.kt@.put("dnd_end", a.dndEnd)@.put("dnd_end", -1)
+          migrate-not-run@Clock2056Test@ClockModel.kt@}.let(DndRange::migrate),@},
+          migrate-off-kept@Clock2056Test@DndRange.kt@offs.remove(off); pairs[on.id] = off@offs.remove(off)
+          migrate-same-days-ignored@Clock2056Test@DndRange.kt@for (sameDays in listOf(true, false))@for (sameDays in listOf(false))
+          migrate-default-end@Clock2056Test@DndRange.kt@const val DEFAULT_END = 7 * 60@const val DEFAULT_END = 8 * 60
+          next-range-end-ignored@Clock2056Test@NextCard.kt@val end = a.dndOffAt.takeIf { it > now }@val end: Long? = null
+          next-range-end-kind@Clock2056Test@NextCard.kt@if (a.dndOffAt > 0 && at == a.dndOffAt) KIND_DND_OFF else kind(a)@kind(a)
+          title-default-bare@Clock2056Test@DndRange.kt@prefix + " " + ClockLogic.timeText(minuteOfDay)@prefix
+          title-blank-valid@Clock2056Test@DndRange.kt@typed.isNotBlank()@true
+          title-follow-typed@Clock2056Test@DndRange.kt@if (typed.isBlank() || typed == default(prefix, oldMinute))@if (true)
+          toggle-off-switches@Clock2056Test@AlarmMode.kt@if (on) row else current@if (on) row else AlarmMode.SOUND
+          look-repost-unseen@Clock2056Test@RingReport.kt@reposted -> Step.CARD_REPOSTED@false -> Step.CARD_REPOSTED
+          look-repost-always@Clock2056Test@RingReport.kt@!firstLook && notificationsEnabled && channelImportance > AlarmAlert.IMPORTANCE_NONE@!firstLook
+          look-start-twice@Clock2056Test@RingReport.kt@fullScreenAttached && !firstLook && !launched@fullScreenAttached && !launched
+          look-field-lost@Clock2056Test@RingReport.kt@.put("reposted", reposted)@.put("reposted", false)
           MUTANTS
           git checkout -- "$C"
           printf '%s' "$cases" > "$RUNNER_TEMP/cases.txt"
@@ -406,8 +451,8 @@ jobs:
           tests = [c for c in cases if c.get("classname") == "tests"]; muts = [c for c in cases if c.get("classname") == "mutations"]
           red = [c.get("classname") + "/" + c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
           for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
-          want = 104 if sys.argv[2] == "all" else 1
-          if len(tests) != 12 or len(muts) != want: red.append("expected 12 suites and %d mutants, got %d and %d" % (want, len(tests), len(muts)))
+          want = 127 if sys.argv[2] == "all" else 1
+          if len(tests) != 13 or len(muts) != want: red.append("expected 13 suites and %d mutants, got %d and %d" % (want, len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
       - uses: actions/upload-artifact@v4

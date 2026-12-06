@@ -107,7 +107,9 @@ fun RingScreen(onDone: () -> Unit) {
             val alarm = d.alarms.firstOrNull { ClockLogic.alarmKey(it.id) == r.key }
             val card = RingCard.of(r.key, alarm?.let(ClockLogic::canSnooze) != false, RingCard.snoozeAt(now.hour * 60 + now.minute, alarm?.snoozeMinutes ?: 0))
             Text(
-                r.label.ifBlank { stringResource(if (r.key.startsWith("alarm:")) R.string.clock_alarm else R.string.clock_times_up) },
+                // #2056 the alarm's title ("Alarm 07:30" for one stored without)
+                alarm?.let { AlarmTitle.of(it, stringResource(R.string.clock_alarm)) }
+                    ?: r.label.ifBlank { stringResource(if (r.key.startsWith("alarm:")) R.string.clock_alarm else R.string.clock_times_up) },
                 style = MaterialTheme.typography.headlineSmall, color = Color(ClockLook.TITLE),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 36.dp).testTag(RING_TITLE_TAG),

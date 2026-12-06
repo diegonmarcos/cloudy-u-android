@@ -63,7 +63,8 @@ def t1_report(f):
         "PackageInfoCompat.getLongVersionCode(it)", "notificationsEnabled = s.notifications", "channelImportance = s.channelImportance",
         "canFullScreen = s.fullScreenAllowed", "fullScreenAttached = fullScreenAttached", "pm?.isInteractive", "isKeyguardLocked"], "a field")
     bad += need("ClockRingReports.posted", body(rp, "posted"), ["if (!s.notifications || s.channelImportance <= AlarmAlert.IMPORTANCE_NONE) return false",
-        "it.id == ClockNotifications.ONGOING_ID && it.notification.extras.getString(AlarmAlert.MARK) == key"], "the posted check")
+        # #2056 the ring's mark on any of the app's notifications (the service's card or the one posted again on its own)
+        "nm.activeNotifications.any { it.notification.extras.getString(AlarmAlert.MARK) == key }"], "the posted check")
     bad += need("ClockRingReports.check", body(rp, "check"), ["checked = true, posted = shown"], "the check")
     bad += need("ClockRingReports.update", body(rp, "update"), ["RingReport.open(all(ctx), key, since)"], "the ring's own report")
     if "it.key == key && it.stoppedBy.isEmpty() && (since == null || it.at == since)" not in code(f["report"]): bad.append("an older open ring of the same alarm can take the record")
@@ -114,8 +115,9 @@ def t5_engine_page(f):
     if "ClockRingReports.stopped(ctx, key, RingReport.BY_STOP)" not in body(e, "dismiss"): bad.append("a Stop is not recorded")
     if "ClockRingReports.stopped(ctx, key, RingReport.BY_SNOOZE)" not in body(e, "snooze"): bad.append("a Snooze is not recorded")
     if "fun volumeDownKey(d: ClockData): String? = d.ringing.lastOrNull()?.key" not in rp: bad.append("Volume Down does not stop the newest ring")
-    bad += need("AlarmsScreen", body(scr, "AlarmsScreen"), ["RingReportCard()", "if (!askedThisRun && d.alarms.any { it.enabled && !it.quiet })",
-        "if (missing.isNotEmpty()) { askedThisRun = true; runCatching { askNotifications(missing) } }"], "a part")
+    # #2056 the page no longer asks for notifications as it opens: it is granted in Configs > Perms, the banner links there
+    bad += need("AlarmsScreen", body(scr, "AlarmsScreen"), ["RingReportCard()", "PermissionBanners()"], "a part")
+    if "askNotifications(" in body(scr, "AlarmsScreen"): bad.append("the Alarms page asks for notifications itself (only Configs > Perms may)")
     bad += need("RingReportCard", body(scr, "RingReportCard"), ["ClockRingReports.last(ctx)", "ClockTags.RING_REPORT", "ClockTags.RING_REPORT_STEP", "r.step()",
         "r.shows()", "R.string.clock_ring_report_app, r.host, r.version, r.versionCode", "R.string.clock_ring_report_notifications, yn(r.notificationsEnabled)",
         "R.string.clock_ring_report_channel, r.channelImportance", "R.string.clock_ring_report_full_screen, yn(r.canFullScreen)",
@@ -176,7 +178,7 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m18-stops-the-oldest", "t5_engine_and_page", "report", "fun volumeDownKey(d: ClockData): String? = d.ringing.lastOrNull()?.key",
      "fun volumeDownKey(d: ClockData): String? = d.ringing.firstOrNull()?.key"),
     ("m19-no-report-card", "t5_engine_and_page", "screens", "        RingReportCard()\n", ""),
-    ("m20-no-notification-ask", "t5_engine_and_page", "screens", "if (missing.isNotEmpty()) { askedThisRun = true; runCatching { askNotifications(missing) } }", "Unit"),
+    ("m20-page-asks-notifications", "t5_engine_and_page", "screens", "        PermissionBanners()\n", "        askNotifications(listOf())\n"),
     ("m21-report-hides-full-screen", "t5_engine_and_page", "screens", "R.string.clock_ring_report_full_screen, yn(r.canFullScreen)", "R.string.clock_ring_report_full_screen, yes"),
     ("m22-spanish-string-missing", "t6_proofs_wired", "strings_es", '    <string name="clock_report_volume_down">Bajar volumen</string>\n', ""),
     ("m23-walk-keeps-fsi", "t6_proofs_wired", "walk", "appops set $PKG USE_FULL_SCREEN_INTENT deny", "appops set $PKG USE_FULL_SCREEN_INTENT allow"),

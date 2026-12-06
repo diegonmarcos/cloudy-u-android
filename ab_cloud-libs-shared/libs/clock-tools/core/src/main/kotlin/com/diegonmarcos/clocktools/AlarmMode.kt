@@ -13,6 +13,12 @@ enum class AlarmMode(val id: String) {
     companion object {
         val DEFAULT = SOUND
         fun of(id: String?): AlarmMode = entries.firstOrNull { it.id == id } ?: DEFAULT
+
+        /**
+         * #2056 the editor's three switch rows (Sound, Vibration, Hybrid), exactly one on: switching a row on picks its mode,
+         * switching the one that is on off leaves it on (one must be).
+         */
+        fun toggled(current: AlarmMode, row: AlarmMode, on: Boolean): AlarmMode = if (on) row else current
     }
 }
 

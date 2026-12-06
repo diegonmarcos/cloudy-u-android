@@ -28,6 +28,24 @@ object ClockAlerts {
         Build.VERSION.SDK_INT < 34 || runCatching { ctx.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true }.getOrDefault(true)
     }
 
+    /**
+     * #2056 whether the app may turn the screen on (Android 14+: the app-op behind Special access > Turn screen on, which a
+     * wake lock's ACQUIRE_CAUSES_WAKEUP needs for an app targeting 34+; always before). Unreadable counts as allowed.
+     * Replaceable for the Robolectric suites.
+     */
+    @Volatile var canTurnScreenOn: (Context) -> Boolean = { ctx ->
+        Build.VERSION.SDK_INT < 34 || runCatching {
+            val ao = ctx.getSystemService(android.app.AppOpsManager::class.java)
+            ao == null || ao.unsafeCheckOpNoThrow(TURN_SCREEN_ON_OP, android.os.Process.myUid(), ctx.packageName) == android.app.AppOpsManager.MODE_ALLOWED
+        }.getOrDefault(true)
+    }
+
+    /** The app-op behind the Turn screen on access (AppOpsManager.OPSTR_TURN_SCREEN_ON). */
+    const val TURN_SCREEN_ON_OP = "android:turn_screen_on"
+
+    /** #2056 the Configs > Perms ids of what a ring needs (libs:perms catalogue): granted there, and only there. */
+    val RING_PERMS: List<String> = listOf("notifications", "exact_alarm", "full_screen_intent", "turn_screen_on")
+
     /** The grants as they are now. A phone that cannot be read counts as allowed: a banner must never lie about a denial. */
     fun state(ctx: Context): AlarmAlert.State {
         val nm = ctx.getSystemService(NotificationManager::class.java)

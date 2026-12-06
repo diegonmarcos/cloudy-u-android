@@ -87,8 +87,10 @@ def t2_fade(f):
 def t3_mode(f):
     scr, s, ring, rp, m = code(f["screens"]), code(f["service"]), code(f["ring"]), code(f["reports"]), code(f["model"])
     ed = body(scr, "AlarmEditor")
-    bad = need("AlarmEditor", ed, ["ClockTags.ROW_MODE", "ClockTags.ROW_VOLUME", "ClockTags.ROW_DND", "AlarmMode.entries.forEach",
-        "mode = mode, volume = RingPlan.volumeOf(volume), dnd = dnd", '"mode" -> ChoiceDialog(', '"volume" -> ChoiceDialog(', '"dnd" -> ChoiceDialog('], "a part")
+    # #2056 the mode is three switch rows (exactly one on) instead of a picker row; a DND entry has its own editor (DndEditor)
+    bad = need("AlarmEditor", ed, ["ClockTags.modeRow(m.id)", "ClockTags.ROW_VOLUME", "AlarmMode.entries.forEach", "AlarmMode.toggled(mode, m, on)",
+        "mode = mode, volume = RingPlan.volumeOf(volume),", '"volume" -> ChoiceDialog('], "a part")
+    bad += need("DndEditor", body(scr, "DndEditor"), ["dnd = DndAction.ON", "ClockTags.DND_SAVE"], "a part")
     bad += need("AlarmsScreen row", body(scr, "AlarmsScreen"), ["DndAction.NONE -> ClockNotifications.modeText(ctx, a)", "ClockTags.alarmDetail(a.id)"], "the mode on the row")
     bad += need("ClockNotifications.ringText", body(s, "ringText"), ["parts += modeText(ctx, alarm, since)"], "the mode on the card")
     bad += need("RingScreen", body(ring, "RingScreen"), ["ClockNotifications.modeText(ctx, alarm, r.since)", "RING_MODE_TAG"], "the mode on the ring screen")
@@ -101,10 +103,11 @@ def t3_mode(f):
 def t4_titles(f):
     scr, s, ring, rp, m = code(f["screens"]), code(f["service"]), code(f["ring"]), code(f["reports"]), code(f["model"])
     bad = need("AlarmEditor", body(scr, "AlarmEditor"), ["BasicTextField(label, { label = it }", "label = label.trim()"], "the title field")
-    bad += need("AlarmsScreen row", body(scr, "AlarmsScreen"), ["listOf(a.label, ClockLogic.daysText("], "the title on the row")
-    bad += need("ClockNotifications.ongoing", body(s, "ongoing"), [".setContentTitle(top.label.ifBlank {"], "the title on the card")
+    # #2056 the title is its own line on the row, and "Alarm 07:30" for an alarm stored without one (AlarmTitle)
+    bad += need("AlarmsScreen row", body(scr, "AlarmsScreen"), ["AlarmTitle.of(a, stringResource(", "ClockTags.alarmTitle(a.id)"], "the title on the row")
+    bad += need("ClockNotifications.ongoing", body(s, "ongoing"), [".setContentTitle(alarm?.let { AlarmTitle.of(it, ctx.getString(R.string.clock_alarm)) }"], "the title on the card")
     bad += need("RingScreen", body(ring, "RingScreen"), ["r.label.ifBlank {", "testTag(RING_TITLE_TAG)"], "the title on the ring screen")
-    bad += need("ClockRingReports.begin", body(rp, "begin"), ["label = ring.label"], "the title in the report")
+    bad += need("ClockRingReports.begin", body(rp, "begin"), ["label = alarm?.let { AlarmTitle.of(it, ctx.getString(R.string.clock_alarm)) } ?: ring.label"], "the title in the report")
     bad += need("RingReportCard", body(scr, "RingReportCard"), ["R.string.clock_ring_report_when, r.label.ifBlank {"], "the title on the report card")
     bad += need("ClockCodec", m, ['.put("label", a.label)', 'a.optString("label")'], "the stored title")
     return bad
@@ -119,7 +122,7 @@ def t5_dnd(f):
     bad += need("ClockNotifications.dndNote", body(s, "dndNote"), ["R.string.clock_dnd_no_access", "notify(DND_TAG, id.toInt(), n)"], "the note")
     a = body(scr, "AlarmsScreen")
     bad += need("AlarmsScreen", a, ["DndAccessCard(dndGranted, dndFilter)", "ClockDnd.granted(ctx)", "rememberPermsResumes()",
-        "PermsChip.missing(ctx, listOf(ClockDnd.PERM))", "ClockTags.ADD_DND", "R.string.clock_dnd_needs_access"], "the access")
+        'PermsLink.open(ctx, "clock", listOf(ClockDnd.PERM))', "ClockTags.ADD_DND", "R.string.clock_dnd_needs_access"], "the access")
     if "ACCESS_NOTIFICATION_POLICY" not in man: bad.append("the manifest does not ask for ACCESS_NOTIFICATION_POLICY")
     for k in ("tasks_json", "calc_json"):
         if "dnd_access" not in json.loads(f[k]).get("perms", {}).get("needs", []): bad.append("%s does not declare dnd_access" % FILES[k])
@@ -187,12 +190,12 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m6-ramp-on-the-stream", "t2_fade_in_no_stream", "service", "player?.let { p -> runCatching { p.setVolume(o.level, o.level) } }",
      "runCatching { getSystemService(AudioManager::class.java)?.setStreamVolume(AudioManager.STREAM_ALARM, (o.level * 7).toInt(), 0) }"),
     ("m7-no-ramp", "t2_fade_in_no_stream", "service", "player?.let { p -> runCatching { p.setVolume(o.level, o.level) } }", "Unit"),
-    ("m8-editor-no-mode", "t3_mode_everywhere", "screens", "mode = mode, volume = RingPlan.volumeOf(volume), dnd = dnd", "volume = RingPlan.volumeOf(volume), dnd = dnd"),
+    ("m8-editor-no-mode", "t3_mode_everywhere", "screens", "mode = mode, volume = RingPlan.volumeOf(volume),", "volume = RingPlan.volumeOf(volume),"),
     ("m9-card-no-mode", "t3_mode_everywhere", "service", "            parts += modeText(ctx, alarm, since)\n", ""),
     ("m10-report-no-mode", "t3_mode_everywhere", "reports", "mode = alarm?.mode?.id.orEmpty(), ", ""),
     ("m11-sound-start-unrecorded", "t3_mode_everywhere", "service", "ClockRingReports.soundStarted(this, key, r.since, r.soundAt)", "Unit"),
     ("m12-ring-screen-no-title", "t4_titles", "ring", ".testTag(RING_TITLE_TAG)", ""),
-    ("m13-card-untitled", "t4_titles", "service", ".setContentTitle(top.label.ifBlank {", ".setContentTitle(\"\".ifBlank {"),
+    ("m13-card-untitled", "t4_titles", "service", ".setContentTitle(alarm?.let { AlarmTitle.of(it, ctx.getString(R.string.clock_alarm)) }", ".setContentTitle(alarm?.let { it.label }"),
     ("m14-title-not-stored", "t4_titles", "model", '.put("label", a.label)', '.put("label", "")'),
     ("m15-dnd-not-fired", "t5_dnd_entries", "engine", "ClockLogic.Effect.DND_ON, ClockLogic.Effect.DND_OFF -> ClockDnd.fire(", "ClockLogic.Effect.DND_ON, ClockLogic.Effect.DND_OFF -> listOf("),
     ("m16-acts-without-access", "t5_dnd_entries", "dnd", "if (outcome == DndRule.Outcome.APPLIED)", "if (true)"),

@@ -146,6 +146,8 @@ object ClockLogic {
      */
     fun plan(d: ClockData, now: Long, zone: ZoneId, ringMs: Long): List<Wakeup> = buildList {
         d.alarms.forEach { a -> alarmAt(a, now, zone)?.let { add(Wakeup(alarmKey(a.id), it, clock = a.rings)) } }
+        // #2056 a running Do Not Disturb range ends at its own moment (also once a one-off range switched itself off)
+        d.alarms.filter { it.dndOffAt > 0 }.forEach { a -> add(Wakeup(DndRange.key(a.id), a.dndOffAt, clock = false)) }
         d.timers.filter { it.state == TimerState.RUNNING }.forEach { add(Wakeup(timerKey(it.id), it.endsAt, clock = false)) }
         // A session already over is finished by an immediate wakeup.
         d.interval?.let { i -> add(Wakeup(INTERVAL, phaseAt(i, now)?.endsAt ?: now, clock = false)) }
@@ -190,11 +192,19 @@ object ClockLogic {
                 // an occurrence later than now means the wakeup is early or stale.
                 val at = alarmAt(a, now - ringMs, zone) ?: return Fired(d, Effect.NONE)
                 if (at > due) return Fired(d, Effect.NONE)
-                val after = a.copy(snoozedUntil = 0, enabled = a.days and ALL_DAYS != 0)
+                val after = a.copy(snoozedUntil = 0, enabled = a.days and ALL_DAYS != 0,
+                    // #2056 a range's start: its end is kept and planned (DndRange.KEY)
+                    dndOffAt = if (DndRange.isRange(a)) DndRange.endAt(a, at, zone) else a.dndOffAt)
                 val alarms = d.alarms.map { if (it.id == a.id) after else it }
                 if (a.dnd != DndAction.NONE) return Fired(d.copy(alarms = alarms), if (a.dnd == DndAction.ON) Effect.DND_ON else Effect.DND_OFF, a.label)
                 return if (a.quiet) Fired(d.copy(alarms = alarms), Effect.NOTIFY, a.label)
                 else Fired(d.copy(alarms = alarms, ringing = d.ringing.filter { it.key != key } + Ring(key, a.label, now)), Effect.RING, a.label)
+            }
+            // #2056 a Do Not Disturb range's end: Do Not Disturb off, once (a stale or early wakeup changes nothing)
+            key.startsWith(DndRange.KEY) -> {
+                val a = d.alarms.firstOrNull { DndRange.key(it.id) == key && it.dndOffAt > 0 } ?: return Fired(d, Effect.NONE)
+                if (a.dndOffAt > due) return Fired(d, Effect.NONE)
+                return Fired(d.copy(alarms = d.alarms.map { if (it.id == a.id) it.copy(dndOffAt = 0) else it }), Effect.DND_OFF, a.label)
             }
             key.startsWith("timer:") -> {
                 val t = d.timers.firstOrNull { timerKey(it.id) == key && it.state == TimerState.RUNNING } ?: return Fired(d, Effect.NONE)

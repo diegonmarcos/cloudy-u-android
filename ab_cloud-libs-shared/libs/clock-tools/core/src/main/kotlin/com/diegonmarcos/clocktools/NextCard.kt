@@ -23,7 +23,7 @@ object NextCard {
     fun counts(a: Alarm): Boolean = a.enabled && (a.rings || a.dnd != DndAction.NONE)
 
     /** Whether the card is shown at all. */
-    fun shown(d: ClockData): Boolean = d.alarms.any { counts(it) }
+    fun shown(d: ClockData): Boolean = d.alarms.any { counts(it) } || d.alarms.any { it.dndOffAt > 0 }
 
     /** What the card says. [kind] is the alarm's mode id, or "dnd_on" / "dnd_off" for a Do Not Disturb entry. */
     data class Next(
@@ -45,14 +45,24 @@ object NextCard {
         DndAction.NONE -> a.mode.id
     }
 
+    /** #2056 when [a] next acts: its next start, or the end of its running Do Not Disturb range when that comes first. */
+    fun moment(a: Alarm, now: Long, zone: ZoneId): Long? {
+        val start = if (counts(a)) ClockLogic.alarmAt(a, now, zone) else null
+        val end = a.dndOffAt.takeIf { it > now }
+        return listOfNotNull(start, end).minOrNull()
+    }
+
+    /** #2056 what [a] does at [at]: a running range's end turns Do Not Disturb off; else [kind]. */
+    fun kindAt(a: Alarm, at: Long): String = if (a.dndOffAt > 0 && at == a.dndOffAt) KIND_DND_OFF else kind(a)
+
     /** The soonest counted entry at [now] (ties: the lower id), or null when none is on. */
     fun of(d: ClockData, now: Long, zone: ZoneId): Next? =
-        d.alarms.filter { counts(it) }
-            .mapNotNull { a -> ClockLogic.alarmAt(a, now, zone)?.let { a to it } }
+        d.alarms.filter { counts(it) || it.dndOffAt > now }
+            .mapNotNull { a -> moment(a, now, zone)?.let { a to it } }
             .minWithOrNull(compareBy<Pair<Alarm, Long>>({ it.second }, { it.first.id }))
             ?.let { (a, at) ->
                 val z = Instant.ofEpochMilli(at).atZone(zone)
-                Next(a.id, a.label, at, z.hour * 60 + z.minute, z.toLocalDate().toEpochDay(), kind(a), (at - now).coerceAtLeast(0))
+                Next(a.id, a.label, at, z.hour * 60 + z.minute, z.toLocalDate().toEpochDay(), kindAt(a, at), (at - now).coerceAtLeast(0))
             }
 
     /** How far [n]'s day is from today at [now]: 0 today, 1 tomorrow, more a later day (the card writes its weekday and date). */

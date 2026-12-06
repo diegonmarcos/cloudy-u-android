@@ -17,6 +17,9 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- #2056 a ring turns the screen on (the ring service's screen wake lock): for an app targeting Android 14+ the system
+         honours ACQUIRE_CAUSES_WAKEUP only with this app-op permission (Special access > Turn screen on), granted in Configs > Perms. -->
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
     <!-- #2054 (6) Do Not Disturb entries turn DND on / off: special access, given in the system list through libs:perms (dnd_access) -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- #1970 an alarm's "Add to calendar": the event is written to the device calendar (CalendarContract). Asked at run time

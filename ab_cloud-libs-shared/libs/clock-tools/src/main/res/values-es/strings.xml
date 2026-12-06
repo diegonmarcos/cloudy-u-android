@@ -103,4 +103,30 @@
     <string name="clock_skip_next">Omitir la próxima</string>
     <string name="clock_open_alarms">Abrir alarmas</string>
     <string name="clock_skipped_until">próxima omitida (%1$s)</string>
+    <!-- #2056 Configs > Perms links, required titles, the mode switch rows, the DND range editor, the ring card's first look -->
+    <string name="clock_dnd_short">DND</string>
+    <string name="clock_dnd_range">DND %1$s a %2$s</string>
+    <string name="clock_dnd_running_until">activo hasta las %1$s</string>
+    <string name="clock_open_perms">Abrir Configs &gt; Permisos</string>
+    <string name="clock_open_channel">Abrir el canal de alarmas</string>
+    <string name="clock_turn_screen_on_off">Encender la pantalla: no permitido: una alarma no puede encender la pantalla</string>
+    <string name="clock_title_required">El título es obligatorio</string>
+    <string name="clock_sound_choice_row">Sonido de la alarma</string>
+    <string name="clock_vibration_pattern_row">Patrón de vibración</string>
+    <string name="clock_mode_row_hybrid">Híbrido</string>
+    <string name="clock_mode_row_sound_doc">Sonido desde el inicio, subiendo poco a poco</string>
+    <string name="clock_mode_row_vibration_doc">Solo vibración, sin sonido</string>
+    <string name="clock_mode_row_hybrid_doc">1 min de vibración y luego sonido</string>
+    <string name="clock_dnd_entry_default">No molestar</string>
+    <string name="clock_dnd_editor_title">Franja de No molestar</string>
+    <string name="clock_dnd_start">Inicio</string>
+    <string name="clock_dnd_end">Fin</string>
+    <string name="clock_dnd_range_summary">%1$s a %2$s · %3$d h %4$d min</string>
+    <string name="clock_dnd_name">Título</string>
+    <string name="clock_dnd_enabled_row">Activado</string>
+    <string name="clock_step_card_reposted">la tarjeta entregada al sistema faltaba: se publicó de nuevo y se abrió la pantalla de alarma</string>
+    <string name="clock_ring_report_first_look">Tarjeta en la primera comprobación: %1$s · publicada de nuevo: %2$s · servicio en primer plano: %3$s</string>
+    <string name="clock_ring_report_screen_on">Encender la pantalla permitido: %1$s · pantalla encendida en la comprobación: %2$s · filtro de No molestar: %3$d</string>
+    <string name="clock_ring_report_listed">Notificaciones de la app en la primera comprobación: %1$s</string>
+    <string name="clock_ring_service_text">Sonando: la tarjeta de la alarma tiene los botones</string>
 </resources>

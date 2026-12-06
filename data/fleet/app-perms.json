@@ -51,7 +51,9 @@
     "exact_alarm",
     "calendar_read",
     "calendar_write",
-    "dnd_access"
+    "dnd_access",
+    "full_screen_intent",
+    "turn_screen_on"
    ],
    "first_run": "libs:perms",
    "helpers": []
@@ -96,7 +98,9 @@
     "exact_alarm",
     "calendar_read",
     "calendar_write",
-    "dnd_access"
+    "dnd_access",
+    "full_screen_intent",
+    "turn_screen_on"
    ],
    "first_run": "libs:perms",
    "helpers": []
@@ -477,7 +481,9 @@
     "body_sensors",
     "exact_alarm",
     "send_sms",
-    "keep_unused"
+    "keep_unused",
+    "full_screen_intent",
+    "turn_screen_on"
    ],
    "first_run": "own:FirstRunPerms.kt",
    "helpers": []

@@ -1,0 +1,69 @@
+name: "Test -> Clock #2056 emulator walk (ring card in the shade and ring screen with the screen off and locked; Configs > Perms; DND range editor; titled rows; mode toggles)"
+
+# #2056 clock-tools/test/clock-2056-walk.sh installs the x86_64 debug APK of a Ship Cloud Tasks run on an API-34 emulator:
+# Configs > Perms reached from the Alarms page's link (full-screen, Turn screen on, DND with their real state), the editor's
+# prefilled title and Sound / Vibration / Hybrid switch rows, the DND range editor, the titled rows, then the alarm rings with the
+# screen off and a PIN lock and full-screen access granted: the ring screen over the lock screen and the ring card in the shade
+# (dumpsys notification and the ClockRingReport lines kept). Dispatch inputs reach the script through env only, digits only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tasks_run:
+        description: "Ship Cloud Tasks run whose x86_64 debug APK is walked (digits)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TASKS_RUN: ${{ inputs.tasks_run }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the APK of the Ship run (run id allow-listed to digits)
+        run: |
+          set -eu
+          case "$TASKS_RUN" in ''|*[!0-9]*) echo "::error::tasks_run must be digits"; exit 1;; esac
+          gh run download "$TASKS_RUN" --repo "$GITHUB_REPOSITORY" --pattern 'Cloud-Tasks-x86_64-debug-*' --dir apk-tasks
+          cp "$(find apk-tasks -name '*.apk' | sort | head -1)" tasks.apk
+          ls -la tasks.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: The scene script
+        run: cp ab_cloud-libs-shared/libs/clock-tools/test/clock-2056-walk.sh walk.sh && chmod +x walk.sh
+      - name: Boot emulator + scenes
+        timeout-minutes: 45
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: ./walk.sh
+      - name: Upload the PNGs and the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clock-2056-walk
+          path: |
+            walk-out/shots/*.png
+            walk-out/summary.txt
+            walk-out/ui-*.xml
+            walk-out/notifications-*.txt
+            walk-out/logcat-*.txt
+            walk-out/ring-report-*.txt
+          if-no-files-found: warn

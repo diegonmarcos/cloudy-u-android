@@ -44,6 +44,15 @@ class ClockService : Service() {
     private var shownRing: String? = null
     private var foregrounded = false
     /**
+     * #2056 the ring whose card the app posted again on its own ([ClockNotifications.RING_TAG]) because the card handed to
+     * the system with startForeground was not among the notifications at the first look (the Samsung A37 report: every grant
+     * given, the card never there, the ring screen never opened). While it is set, that card is the one visible ring card and
+     * the service's own notification is minimal (no ring mark, no full screen), so the two never show as duplicates.
+     */
+    private var fallbackRing: String? = null
+    /** The ring posted again on its own, for the Robolectric suites. */
+    val fallbackKey: String? get() = fallbackRing
+    /**
      * #2036 (reopened) Volume Down stops the ring, screen on, off or locked. While something rings this service holds an
      * active, playing media session whose playback is LOCAL on the alarm stream: MediaSessionService then hands the volume
      * keys to it wherever they are pressed (its default volume session, also with the screen off, where a key otherwise only
@@ -102,6 +111,7 @@ class ClockService : Service() {
 
     override fun onDestroy() {
         live = null
+        if (fallbackRing != null) { ClockNotifications.cancelRingFallback(this); fallbackRing = null }
         quiet()
         volumeOff()
         screenOff()
@@ -118,9 +128,14 @@ class ClockService : Service() {
         // taken down first, so every new ring is posted as a new card.
         val ringNow = d.ringing.lastOrNull()?.key
         if (foregrounded && ringNow != null && ringNow != shownRing) ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        // #2056 a card posted again on its own lasts as long as its ring
+        if (fallbackRing != null && fallbackRing != ringNow) { ClockNotifications.cancelRingFallback(this); fallbackRing = null }
         val card = ClockNotifications.ongoing(this, d, now)
-        ServiceCompat.startForeground(this, ClockNotifications.ONGOING_ID, card, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        val fallback = fallbackRing != null
+        ServiceCompat.startForeground(this, ClockNotifications.ONGOING_ID, if (fallback) ClockNotifications.ringService(this, d) else card,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         foregrounded = true
+        if (fallback) ClockNotifications.ringFallback(this, card)
         val newRing = ringNow != null && ringNow != shownRing
         shownRing = ringNow
         if (newRing) d.ringing.lastOrNull()?.let { reportRing(it, card.fullScreenIntent != null) }
@@ -146,7 +161,33 @@ class ClockService : Service() {
                 ClockRingReports.tried(this, ring.key)
             }
         }
+        main.postDelayed({ runCatching { firstLook(ring) } }, RingReport.CHECK_FIRST_MS)
         main.postDelayed({ runCatching { ClockRingReports.check(this, ring.key, ring.since) } }, ClockRingReports.CHECK_AFTER_MS)
+    }
+
+    /**
+     * #2056 the first look at the card ([RingReport.CHECK_FIRST_MS] into the ring). The phone's report showed a card handed to
+     * the system by startForeground that was never among the notifications, with every grant given, so nothing else (the
+     * full-screen intent rides on that card) could show the ring. When the look misses it and the app may post, the card is
+     * posted again on its own ([ClockNotifications.ringFallback], the ordinary notify path, which the system does not handle as
+     * a service's notification) and the ring screen is started directly; the report keeps the look either way.
+     */
+    private fun firstLook(ring: Ring) {
+        if (ClockEngine.load(this).ringing.none { it.key == ring.key }) return
+        @Suppress("NewApi")
+        val fg = android.os.Build.VERSION.SDK_INT < 29 || runCatching { foregroundServiceType != 0 }.getOrDefault(true)
+        val shown = ClockRingReports.firstLook(this, ring.key, ring.since, fg)
+        val s = ClockAlerts.state(this)
+        if (RingReport.repostNeeded(shown, s.notifications, s.channelImportance)) {
+            fallbackRing = ring.key
+            refresh()
+            ClockRingReports.reposted(this, ring.key, ring.since)
+        }
+        val attached = ClockRingReports.all(this).firstOrNull { it.key == ring.key && it.at == ring.since }?.fullScreenAttached ?: true
+        if (ring.key.startsWith("alarm:") && RingReport.startAfterLook(shown, attached, RingActivity.showing)) runCatching {
+            startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
+            ClockRingReports.tried(this, ring.key)
+        }
     }
 
     /** #2036 (reopened) the volume keys stop the ring while it sounds (see [session]). */
@@ -436,7 +477,9 @@ object ClockNotifications {
             val since = top.since.takeIf { it > 0 } ?: now
             val text = ringText(ctx, alarm, card.alarm, since, snoozeAt)
             val b = base(ctx, CH_RING, if (top.key.startsWith("timer:")) "timers" else "alarms")
-                .setContentTitle(top.label.ifBlank { ctx.getString(if (card.alarm) R.string.clock_alarm else R.string.clock_times_up) })
+                // #2056 every alarm's card carries its title ("Alarm 07:30" for one stored without)
+                .setContentTitle(alarm?.let { AlarmTitle.of(it, ctx.getString(R.string.clock_alarm)) }
+                    ?: top.label.ifBlank { ctx.getString(if (card.alarm) R.string.clock_alarm else R.string.clock_times_up) })
                 .setContentText(text)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -566,6 +609,35 @@ object ClockNotifications {
             }
         }
 
+    /** #2056 the ring card posted again on its own (tag + the service's id). */
+    const val RING_TAG = "clock_ring_card"
+
+    /**
+     * #2056 the ring card on the ordinary notify path: posted when the one handed to the system with startForeground was not
+     * among the notifications at the first look. Same card, same channel, same full-screen intent and mark.
+     */
+    fun ringFallback(ctx: Context, card: Notification) {
+        runCatching { ctx.getSystemService(NotificationManager::class.java)?.notify(RING_TAG, ONGOING_ID, card) }
+    }
+
+    fun cancelRingFallback(ctx: Context) {
+        runCatching { ctx.getSystemService(NotificationManager::class.java)?.cancel(RING_TAG, ONGOING_ID) }
+    }
+
+    /**
+     * #2056 the service's own notification while [ringFallback]'s card is up: minimal (quiet running channel, no ring mark, no
+     * full-screen intent, no buttons), so the ring is one card in the shade, never two.
+     */
+    fun ringService(ctx: Context, d: ClockData): Notification {
+        val top = d.ringing.lastOrNull()
+        return base(ctx, CH_RUNNING, "alarms")
+            .setContentTitle(d.alarms.firstOrNull { ClockLogic.alarmKey(it.id) == top?.key }?.let { AlarmTitle.of(it, ctx.getString(R.string.clock_alarm)) }
+                ?: top?.label?.ifBlank { null } ?: ctx.getString(R.string.clock_alarm))
+            .setContentText(ctx.getString(R.string.clock_ring_service_text))
+            .setOngoing(true).setSilent(true)
+            .build()
+    }
+
     @Volatile private var snoozedShown = true
 
     /**
@@ -585,7 +657,7 @@ object ClockNotifications {
             val key = ClockLogic.alarmKey(a.id)
             val until = ClockLogic.timeText(Instant.ofEpochMilli(a.snoozedUntil).atZone(ClockEngine.zone()).let { it.hour * 60 + it.minute })
             val b = base(ctx, CH_SNOOZED, "alarms")
-                .setContentTitle(a.label.ifBlank { ctx.getString(R.string.clock_alarm) })
+                .setContentTitle(AlarmTitle.of(a, ctx.getString(R.string.clock_alarm)))
                 .setContentText(ctx.getString(R.string.clock_snoozed_card, until) + " · " + snoozesLeftText(ctx, a))
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -623,7 +695,7 @@ object ClockNotifications {
         channels(ctx)
         val alarm = d.alarms.first { it.id == next.id }
         val n = base(ctx, CH_NEXT, "alarms")
-            .setContentTitle(next.title.ifBlank { ctx.getString(if (alarm.dnd == DndAction.NONE) R.string.clock_alarm else R.string.clock_dnd_entry) })
+            .setContentTitle(next.title.ifBlank { AlarmTitle.default(ctx.getString(if (alarm.dnd == DndAction.NONE) R.string.clock_alarm else R.string.clock_dnd_short), alarm.minuteOfDay) })
             .setContentText(nextText(ctx, alarm, next, now))
             .setSubText(ctx.getString(R.string.clock_next_card_sub))
             .setCategory(NotificationCompat.CATEGORY_STATUS)

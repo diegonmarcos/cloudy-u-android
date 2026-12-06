@@ -50,7 +50,7 @@ OLD = {
                     "label = label.trim()", "days = days", "vibrate = vibrate", "sound = sound", "snoozeMinutes = snooze", "enabled = true",
                     "ClockLogic.dayBit(day)", "days xor bit", "RingtoneManager.ACTION_RINGTONE_PICKER", "EXTRA_RINGTONE_SHOW_SILENT",
                     "EXTRA_RINGTONE_SHOW_DEFAULT", "EXTRA_RINGTONE_EXISTING_URI", "Alarm.SILENT", "snoozeChoices", "soundTitle(ctx, sound)"],
-    "PermissionBanners": ["PermsFixChip(listOf(\"notifications\", \"exact_alarm\")", "ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT", "R.string.clock_full_screen_off"],
+    "PermissionBanners": ["PermsFixChip(listOf(\"notifications\", \"exact_alarm\")", "PermsLink.open(ctx, \"clock\", ClockAlerts.RING_PERMS)", "R.string.clock_full_screen_off"],  # #2056 the full-screen grant moved to Configs > Perms (catalogue full_screen_intent): the banner links there
     "TimersScreen": ["RingingBar(d)", "PermsFixChip(listOf(\"notifications\")", "ClockTools.config(ctx).timerPresets", "durationWords(sec)",
                      "ClockEngine.addTimer(ctx, label.trim(), total, start = true)", "enabled = total > 0", "ClockTags.START_TIMER", "R.string.clock_label",
                      "ClockEngine.timer(ctx, t.id, \"pause\")", "ClockEngine.timer(ctx, t.id, \"start\")", "ClockEngine.timer(ctx, t.id, \"add\")",

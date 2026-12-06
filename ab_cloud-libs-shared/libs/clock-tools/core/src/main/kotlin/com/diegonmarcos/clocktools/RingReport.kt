@@ -49,9 +49,24 @@ data class RingReport(
     val soundAt: Long = 0,
     /** #2054 (3b) the maximum the sound fades in to, percent of the alarm stream's level. */
     val volumeMax: Int = 0,
+    /**
+     * #2056 the phone (Samsung A37, API 37) rang with every grant given and the card was never among the notifications: the
+     * first look ([CHECK_FIRST_MS]) says whether the card handed to the system was there ([firstPosted]); when it was not, the
+     * card was posted again on its own ([reposted]) and the ring screen started directly. [listed] is what the app's
+     * notifications were at that first look ("id/tag/channel/flags"), [zen] the interruption filter at the ring (0 unknown),
+     * [foreground] whether the ring's service really ran in the foreground, [turnScreenOn] whether the app may turn the screen
+     * on (Android 14+: the Turn screen on access), [screenWoke] whether the screen was on at the look.
+     */
+    val firstPosted: Boolean = true,
+    val reposted: Boolean = false,
+    val listed: String = "",
+    val zen: Int = 0,
+    val foreground: Boolean = true,
+    val turnScreenOn: Boolean = true,
+    val screenWoke: Boolean = false,
 ) {
     /** The first step of the ring's path that failed, in the order the phone takes them. */
-    enum class Step { OK, NOTIFICATIONS_OFF, CHANNEL_OFF, CHANNEL_LOW, NOT_POSTED, FULL_SCREEN_DENIED, RING_SCREEN_NOT_OPENED, PENDING }
+    enum class Step { OK, NOTIFICATIONS_OFF, CHANNEL_OFF, CHANNEL_LOW, NOT_POSTED, FULL_SCREEN_DENIED, RING_SCREEN_NOT_OPENED, PENDING, CARD_REPOSTED }
 
     fun step(): Step = when {
         !notificationsEnabled -> Step.NOTIFICATIONS_OFF
@@ -62,6 +77,8 @@ data class RingReport(
         fullScreenAttached && !canFullScreen -> Step.FULL_SCREEN_DENIED
         // the system opens a full-screen intent by itself only with the screen off or locked; unlocked it is a heads-up card
         fullScreenAttached && (!screenOn || locked || activityTried) && !activityLaunched -> Step.RING_SCREEN_NOT_OPENED
+        // #2056 it worked only because the card was posted again: the system had dropped the one handed to it
+        reposted -> Step.CARD_REPOSTED
         else -> Step.OK
     }
 
@@ -79,6 +96,8 @@ data class RingReport(
         .put("activity_tried", activityTried).put("activity_launched", activityLaunched).put("screen_on", screenOn).put("locked", locked)
         .put("exact_alarms", exactAlarms).put("battery_unrestricted", batteryUnrestricted).put("stopped_by", stoppedBy).put("stopped_at", stoppedAt)
         .put("mode", mode).put("sound_at", soundAt).put("volume_max", volumeMax)
+        .put("first_posted", firstPosted).put("reposted", reposted).put("listed", listed).put("zen", zen).put("foreground", foreground)
+        .put("turn_screen_on", turnScreenOn).put("screen_woke", screenWoke)
         .put("step", step().name).put("shows", shows().name)
 
     companion object {
@@ -100,6 +119,9 @@ data class RingReport(
             exactAlarms = o.optBoolean("exact_alarms", true), batteryUnrestricted = o.optBoolean("battery_unrestricted", true),
             stoppedBy = o.optString("stopped_by"), stoppedAt = o.optLong("stopped_at"),
             mode = o.optString("mode"), soundAt = o.optLong("sound_at"), volumeMax = o.optInt("volume_max"),
+            firstPosted = o.optBoolean("first_posted", true), reposted = o.optBoolean("reposted"), listed = o.optString("listed"),
+            zen = o.optInt("zen"), foreground = o.optBoolean("foreground", true), turnScreenOn = o.optBoolean("turn_screen_on", true),
+            screenWoke = o.optBoolean("screen_woke"),
         )
 
         fun encode(list: List<RingReport>): String = JSONArray().apply { list.take(KEEP).forEach { put(it.toJson()) } }.toString()
@@ -124,6 +146,20 @@ data class RingReport(
          */
         fun startDirectly(r: RingReport, inFront: Boolean): Boolean =
             r.fullScreenAttached && (inFront || !r.notificationsEnabled || r.channelImportance < AlarmAlert.IMPORTANCE_HIGH || !r.canFullScreen)
+
+        /** #2056 the first look for the card, this long after the ring started; the report's last look is CHECK_AFTER_MS. */
+        const val CHECK_FIRST_MS = 1_500L
+
+        /**
+         * #2056 the card was not among the notifications at the first look although the app may post on a channel that shows
+         * it: it is posted again, on its own (not as the service's notification, which the system handles apart).
+         */
+        fun repostNeeded(firstLook: Boolean, notificationsEnabled: Boolean, channelImportance: Int): Boolean =
+            !firstLook && notificationsEnabled && channelImportance > AlarmAlert.IMPORTANCE_NONE
+
+        /** #2056 the ring screen is started directly when the card was missing at the first look and it has not opened yet. */
+        fun startAfterLook(firstLook: Boolean, fullScreenAttached: Boolean, launched: Boolean): Boolean =
+            fullScreenAttached && !firstLook && !launched
 
         /** The ring a Volume Down stops: the newest one (the one the card and the ring screen show on top). */
         fun volumeDownKey(d: ClockData): String? = d.ringing.lastOrNull()?.key
