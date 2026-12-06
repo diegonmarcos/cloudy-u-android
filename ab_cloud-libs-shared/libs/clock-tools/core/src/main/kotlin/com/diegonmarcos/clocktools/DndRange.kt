@@ -32,7 +32,7 @@ object DndRange {
 
     /** The moment a range that started at [startAt] ends (wall-clock minutes in [zone], so a DST change keeps the end's time). */
     fun endAt(a: Alarm, startAt: Long, zone: ZoneId): Long =
-        Instant.ofEpochMilli(startAt).atZone(zone).plusMinutes(minutes(a.minuteOfDay, a.dndEnd).toLong()).toInstant().toEpochMilli()
+        Instant.ofEpochMilli(startAt).atZone(zone).toLocalDateTime().plusMinutes(minutes(a.minuteOfDay, a.dndEnd).toLong()).atZone(zone).toInstant().toEpochMilli()
 
     /**
      * #2054 entries to ranges. Each ON entry without an end takes an OFF entry as its end: one on the same days first, else

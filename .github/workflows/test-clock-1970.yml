@@ -409,7 +409,7 @@ jobs:
           skip-not-stored@NextCardTest@ClockModel.kt@.put("skip_until", a.skipUntil)@.put("skip_until", 0L)
           range-no-midnight@Clock2056Test@DndRange.kt@Math.floorMod(end - start, DAY_MIN)@(end - start)
           range-equal-zero@Clock2056Test@DndRange.kt@if (it == 0) DAY_MIN else it@it
-          range-wall-clock@Clock2056Test@DndRange.kt@.atZone(zone).plusMinutes(@.atZone(java.time.ZoneOffset.UTC).plusMinutes(
+          range-wall-clock@Clock2056Test@DndRange.kt@.atZone(zone).toLocalDateTime().plusMinutes(@.atZone(java.time.ZoneOffset.UTC).toLocalDateTime().plusMinutes(
           range-end-not-kept@Clock2056Test@ClockLogic.kt@dndOffAt = if (DndRange.isRange(a)) DndRange.endAt(a, at, zone) else a.dndOffAt)@dndOffAt = a.dndOffAt)
           range-end-unplanned@Clock2056Test@ClockLogic.kt@d.alarms.filter { it.dndOffAt > 0 }.forEach { a -> add(Wakeup(DndRange.key(a.id), a.dndOffAt, clock = false)) }@Unit
           range-end-early@Clock2056Test@ClockLogic.kt@if (a.dndOffAt > due) return Fired(d, Effect.NONE)@if (false) return Fired(d, Effect.NONE)

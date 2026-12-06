@@ -28,11 +28,16 @@ class DevVerifierRowTest {
         "wifi_scan_throttle", "read_logs", "write_secure_settings", "dump", "package_usage_stats_grant", "shizuku", "termux_run_command",
         "send_sms", "keep_unused")
 
+    /** #2056 the clock's two app-op rows, added after dnd_access (add-only). */
+    private val added2056 = listOf("full_screen_intent", "turn_screen_on")
+
     @Test fun `every previous Perms row is still there in order and the new row is the only addition`() {
         val now = cat.entries.map { it.id }
-        assertEquals(before, now.filter { it != "developer_verifier" })
-        assertEquals(before.size + 1, now.size)
+        assertEquals(before, now.filter { it != "developer_verifier" && it !in added2056 })
+        assertEquals(before.size + 1 + added2056.size, now.size)
         assertEquals(1, now.count { it == "developer_verifier" })
+        // #2056 rows sit right after the DND access row, nothing in between
+        assertEquals(added2056, now.subList(now.indexOf("dnd_access") + 1, now.indexOf("dnd_access") + 1 + added2056.size))
     }
 
     @Test fun `the row has label, group, icon and a page to open`() {
