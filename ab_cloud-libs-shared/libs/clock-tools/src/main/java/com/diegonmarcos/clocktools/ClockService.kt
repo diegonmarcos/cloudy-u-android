@@ -370,6 +370,8 @@ object ClockNotifications {
     const val SNOOZED_TAG = "clock_snoozed"
     const val CH_RUNNING = "clock_running"
     const val CH_REMINDER = "clock_reminder"
+    /** #2055 the persistent next-alarm card ([NextCard]). */
+    const val CH_NEXT = NextCard.CHANNEL
 
     fun channels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
@@ -387,6 +389,13 @@ object ClockNotifications {
         nm.createNotificationChannel(NotificationChannel(CH_SNOOZED, ctx.getString(R.string.clock_channel_snoozed), NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_RUNNING, ctx.getString(R.string.clock_channel_running), NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_REMINDER, ctx.getString(R.string.clock_channel_reminder), NotificationManager.IMPORTANCE_DEFAULT))
+        // #2055 the next-alarm card's own channel: low importance, silent (no sound, no vibration, no badge), never the ring's
+        nm.createNotificationChannel(NotificationChannel(CH_NEXT, ctx.getString(R.string.clock_channel_next), NotificationManager.IMPORTANCE_LOW).apply {
+            setSound(null, null)
+            enableVibration(false)
+            setShowBadge(false)
+            description = ctx.getString(R.string.clock_channel_next_doc)
+        })
     }
 
     private fun control(ctx: Context, op: String, key: String): PendingIntent = PendingIntent.getBroadcast(
@@ -591,6 +600,61 @@ object ClockNotifications {
             // Without the notification grant this is refused: the Alarms page says so (its banner), the snooze itself is set.
             runCatching { nm.notify(SNOOZED_TAG, a.id.toInt(), b.build()) }
         }
+    }
+
+    @Volatile private var nextShown = true
+
+    /**
+     * #2055 the persistent next-alarm card: while any alarm or Do Not Disturb entry is on, the soonest one (title, day and
+     * time, mode or DND action) with the time left counting down in its header, and Skip next / Open alarms. Posted with
+     * plain notify from every Clock write (save, toggle, delete, skip, a ring or DND entry firing, boot, time change), so it
+     * follows the alarms; removed when none is on. Its own silent low channel ([CH_NEXT]): it never pops up or sounds, and it
+     * is not the ring's card (no AlarmAlert.MARK), so the ring report (#2036) never counts it. Without the notification grant
+     * the post is refused and nothing else changes. Returns what it showed (null: removed).
+     */
+    fun nextCard(ctx: Context, d: ClockData, now: Long): NextCard.Next? {
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return null
+        val next = if (NextCard.shown(d)) NextCard.of(d, now, ClockEngine.zone()) else null
+        if (next == null) {
+            if (nextShown) runCatching { nm.cancel(NextCard.TAG, NextCard.ID) }
+            nextShown = false
+            return null
+        }
+        channels(ctx)
+        val alarm = d.alarms.first { it.id == next.id }
+        val n = base(ctx, CH_NEXT, "alarms")
+            .setContentTitle(next.title.ifBlank { ctx.getString(if (alarm.dnd == DndAction.NONE) R.string.clock_alarm else R.string.clock_dnd_entry) })
+            .setContentText(nextText(ctx, alarm, next, now))
+            .setSubText(ctx.getString(R.string.clock_next_card_sub))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setSilent(true)
+            .setOngoing(true)
+            .setShowWhen(true).setWhen(next.at).setUsesChronometer(true).setChronometerCountDown(true)
+            .addExtras(android.os.Bundle().apply { putLong(NextCard.TAG, next.id) })
+            .addAction(0, ctx.getString(R.string.clock_skip_next), control(ctx, NextCard.OP_SKIP, ClockLogic.alarmKey(next.id)))
+            .addAction(0, ctx.getString(R.string.clock_open_alarms), ClockEngine.openIntent(ctx, ClockTools.host(ctx).modeId("alarms")))
+            .build()
+        nextShown = true
+        runCatching { nm.notify(NextCard.TAG, NextCard.ID, n) }
+        return next
+    }
+
+    /** #2055 the card's line: "Tomorrow 07:00 · Hybrid: 1 min vibration, then sound", "Today 22:00 · DND on", "Tue 8 Dec 07:00 · Sound". */
+    fun nextText(ctx: Context, alarm: Alarm, next: NextCard.Next, now: Long): String {
+        val day = when (NextCard.dayOffset(next, now, ClockEngine.zone())) {
+            0L -> ctx.getString(R.string.clock_today)
+            1L -> ctx.getString(R.string.clock_tomorrow)
+            else -> java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.getDefault())
+                .format(java.time.LocalDate.ofEpochDay(next.epochDay))
+        }
+        val what = when (next.kind) {
+            NextCard.KIND_DND_ON -> ctx.getString(R.string.clock_dnd_on_short)
+            NextCard.KIND_DND_OFF -> ctx.getString(R.string.clock_dnd_off_short)
+            else -> modeText(ctx, alarm)
+        }
+        return ctx.getString(R.string.clock_next_card_text, day, ClockLogic.timeText(next.minuteOfDay), what)
     }
 
     /** One notification per running or paused timer, with its own controls; the rest are removed. */

@@ -218,4 +218,13 @@
     <string name="clock_ring_report_mode">Mode: %1$s · sound started: %2$s · maximum volume %3$d%%</string>
     <string name="clock_report_no_sound">not (yet)</string>
     <string name="clock_alarm_title">Title</string>
+    <!-- #2055 the persistent next-alarm card -->
+    <string name="clock_channel_next">Next alarm</string>
+    <string name="clock_channel_next_doc">A quiet card with the next alarm while any alarm or Do Not Disturb entry is on. It never sounds or pops up.</string>
+    <string name="clock_next_card_sub">Next alarm · time left</string>
+    <string name="clock_next_card_text">%1$s %2$s · %3$s</string>
+    <string name="clock_today">Today</string>
+    <string name="clock_skip_next">Skip next</string>
+    <string name="clock_open_alarms">Open alarms</string>
+    <string name="clock_skipped_until">next skipped (%1$s)</string>
 </resources>

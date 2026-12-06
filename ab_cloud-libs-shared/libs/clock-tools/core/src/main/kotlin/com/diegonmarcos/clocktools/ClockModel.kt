@@ -51,6 +51,8 @@ data class Alarm(
     val volume: Int = RingPlan.VOLUME_DEFAULT,
     /** #2054 (6) a Do Not Disturb entry: it turns Do Not Disturb on or off at its time and never rings; NONE is an ordinary alarm. */
     val dnd: DndAction = DndAction.NONE,
+    /** #2055 Skip next: the occurrence skipped (epoch ms); it and every occurrence before it do not ring. 0 is none. */
+    val skipUntil: Long = 0,
 ) {
     /** #2054 an alarm that rings (not the bedtime reminder, not a Do Not Disturb entry). */
     val rings: Boolean get() = !quiet && dnd == DndAction.NONE
@@ -120,7 +122,7 @@ object ClockCodec {
                 .put("snooze_on", a.snoozeOn).put("snooze_times", a.snoozeTimes).put("snooze_count", a.snoozeCount)
                 .put("vibration", a.vibration).put("group", a.group).put("background", a.background).put("date", a.date)
                 .put("calendar", a.calendar).put("calendar_event", a.calendarEventId).put("full_screen", a.fullScreen)
-                .put("mode", a.mode.id).put("volume", a.volume).put("dnd", a.dnd.id)
+                .put("mode", a.mode.id).put("volume", a.volume).put("dnd", a.dnd.id).put("skip_until", a.skipUntil)
         }))
         .put("timers", JSONArray(d.timers.map { t ->
             JSONObject().put("id", t.id).put("label", t.label).put("duration", t.durationMs).put("state", t.state.name)
@@ -156,6 +158,8 @@ object ClockCodec {
                     // #2054 an alarm stored before the modes rings as it did: Sound, at the full alarm level
                     AlarmMode.of(a.optString("mode", AlarmMode.DEFAULT.id)), RingPlan.volumeOf(a.optInt("volume", RingPlan.VOLUME_DEFAULT)),
                     DndAction.of(a.optString("dnd")),
+                    // #2055 an alarm stored before Skip next skips nothing
+                    a.optLong("skip_until"),
                 )
             },
             timers = o.optJSONArray("timers").objects().map { t ->

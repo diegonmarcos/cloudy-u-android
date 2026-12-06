@@ -55,7 +55,8 @@ object ClockLogic {
     /** When [a] rings next — its snooze if that is sooner — or null when it is switched off. */
     fun alarmAt(a: Alarm, now: Long, zone: ZoneId): Long? {
         if (!a.enabled) return null
-        val next = nextOccurrence(a, now, zone)
+        // #2055 Skip next: the skipped occurrence (and anything before it) is passed over, the one after it rings
+        val next = nextOccurrence(a, if (a.skipUntil > now) a.skipUntil else now, zone)
         return if (a.snoozedUntil > now) minOf(a.snoozedUntil, next) else next
     }
 

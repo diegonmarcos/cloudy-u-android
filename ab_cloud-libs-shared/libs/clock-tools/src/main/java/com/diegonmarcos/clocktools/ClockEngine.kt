@@ -71,6 +71,8 @@ object ClockEngine {
         ClockService.sync(ctx, d)
         // #2036 the snoozed cards follow every write (posted on Snooze, gone when it rings again or is dismissed)
         runCatching { ClockNotifications.alarmCards(ctx, d, now()) }
+        // #2055 the persistent next-alarm card follows every write (shown while any alarm or DND entry is on, else removed)
+        runCatching { ClockNotifications.nextCard(ctx, d, now()) }
         changes.value = changes.value + 1
     }
 
@@ -87,7 +89,8 @@ object ClockEngine {
                 id = d.seq + 1
                 d.copy(seq = id, alarms = d.alarms + a.copy(id = id))
             } else {
-                d.copy(alarms = d.alarms.map { if (it.id == a.id) a.copy(snoozedUntil = 0) else it })
+                // #2055 an edit or a switch on / off starts again from the alarm's own next time (a Skip next is dropped)
+                d.copy(alarms = d.alarms.map { if (it.id == a.id) a.copy(snoozedUntil = 0, skipUntil = 0) else it })
             }
         }
         return id
@@ -219,6 +222,9 @@ object ClockEngine {
         return true
     }
 
+    /** #2055 the next-alarm card's Skip next: entry [id]'s next ring (or DND action) is skipped ([NextCard.skip]). */
+    fun skipNext(ctx: Context, id: Long) = update(ctx) { NextCard.skip(it, id, now(), zone()) }
+
     /** #2036 the snoozed card's Dismiss: the snooze is dropped. */
     fun unsnooze(ctx: Context, key: String) = update(ctx) { AlarmAlert.unsnooze(it, key) }
 
@@ -236,6 +242,7 @@ object ClockEngine {
         if (fixed != null) { snoozeFor(ctx, key, fixed); return }
         when (op) {
             AlarmAlert.OP_UNSNOOZE -> unsnooze(ctx, key)
+            NextCard.OP_SKIP -> skipNext(ctx, id)
             AlarmAlert.OP_RING_NOW -> ringNow(ctx, key)
             // the ring card was swiped away while it still rings: the service posts it again
             AlarmAlert.OP_RESHOW -> ClockService.sync(ctx, load(ctx))

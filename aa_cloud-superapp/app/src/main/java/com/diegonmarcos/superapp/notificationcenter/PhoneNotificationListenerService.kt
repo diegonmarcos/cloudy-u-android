@@ -115,6 +115,19 @@ class PhoneNotificationListenerService : NotificationListenerService() {
                 }
             }.getOrNull()
         }
+        /**
+         * #2055 other apps' background cards in the shade now (ongoing, or a foreground service's), read from the live
+         * listener for Notify > Cards > Background ([BackgroundSection]). Null = the listener is not connected.
+         */
+        fun background(): List<StatusBarNotification>? {
+            val c = connected ?: return null
+            return runCatching {
+                c.activeNotifications.orEmpty().filter { sbn ->
+                    val n = sbn.notification
+                    n != null && sbn.packageName != c.packageName && (sbn.isOngoing || n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0)
+                }
+            }.getOrNull()
+        }
         fun unbindSelf(): Boolean = runCatching {
             val c = connected ?: return@runCatching false
             if (android.os.Build.VERSION.SDK_INT >= 24) { c.requestUnbind(); true } else false

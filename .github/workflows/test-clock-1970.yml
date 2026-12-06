@@ -25,13 +25,16 @@ name: "Test -> Clock #1970 / #1986 / #1987 (rule-16 parity, reference look, ring
 #            sun, twilight, hit-testing and globe rules with 12 planted mutants, WorldClockTest 2 more (a row's sun from the
 #            zone table, the host's place first); Cloud Tasks' ClockWorld2034Test runs the map, the globe and the rows'
 #            real sunrise / sunset on Android (Robolectric) in every Ship Cloud Tasks.
+#   2055     clock-tools/test/clock-2055.sh (#2055): the persistent next-alarm card (own silent low channel, follows every write,
+#            removed when nothing is on, Skip next / Open alarms); 6 tests, 24 mutations. NextCardTest (jvm job) holds the rules
+#            with 12 planted mutants; Cloud Tasks' ClockNext2055Test runs the card on Android (Robolectric) in every Ship Cloud Tasks.
 # Dispatch inputs reach the scripts through env only, behind allow-lists (mutant names; run ids digits).
 
 on:
   workflow_dispatch:
     inputs:
       mutant:
-        description: "all | wheel-wrap | wheel-centre | wheel-hms | preset-seconds | preset-edits-ignored | preset-text | pomodoro-long-late | pomodoro-skip-counts | pomodoro-no-auto | pomodoro-today-sticky | pomodoro-long-keeps-cycle | calendar-always-insert | calendar-no-delete | calendar-rrule | calendar-disabled-kept | look-bg | look-accent | ring-no-dismiss | ring-no-snooze | timer-no-plus | calc-keeps-alarms | chrome-light | alert-old-channel | alert-no-fixed-snoozes | alert-fixed-after-dismiss | alert-own-snooze-twice | alert-snooze-uncounted | alert-snooze-own-minutes | alert-snoozed-out-still-snoozes | alert-unsnooze-keeps-one-off-on | alert-ring-now-silent | alert-refused-not-posted | alert-no-full-screen-banner | alert-quiet-channel-unseen | alert-full-screen-forced | alert-snoozed-lists-ringing | alert-full-screen-not-stored | sun-no-eot | sun-decl-cos | sun-lon-east | twilight-hard | mask-inverted | pick-no-radius | pick-pin-always | pick-no-already | map-no-dateline | toggle-twice | globe-unproject | globe-day-night-swapped | rows-no-zone-table | rows-table-over-host | report-notifications-ignored | report-channel-low-ok | report-unposted-ok | report-fsi-denied-ok | report-unlocked-fails | report-seen-ignores-post | report-keeps-oldest | report-dup-entries | report-field-lost | report-direct-ignores-front | report-volume-oldest | report-volume-up-counts | report-open-ignores-ended | report-open-any-ring | mode-old-not-sound | mode-not-stored | mode-default-hybrid | mode-vibration-sounds | mode-hybrid-at-once | mode-hybrid-late | mode-hybrid-no-vibration | mode-stop-ignored | mode-sound-early | ramp-starts-full | ramp-overshoots | ramp-ignores-max | ramp-stops-early | ramp-volume-unclamped | report-mode-lost | bar-island-order | bar-drops-page | bar-old-clock-dead | bar-old-index-dead | dnd-entry-rings | dnd-on-off-swapped | dnd-next-alarm | dnd-not-stored | dnd-filter-none | dnd-alarms-blocked | dnd-acts-without-access | title-not-rung"
+        description: "all | wheel-wrap | wheel-centre | wheel-hms | preset-seconds | preset-edits-ignored | preset-text | pomodoro-long-late | pomodoro-skip-counts | pomodoro-no-auto | pomodoro-today-sticky | pomodoro-long-keeps-cycle | calendar-always-insert | calendar-no-delete | calendar-rrule | calendar-disabled-kept | look-bg | look-accent | ring-no-dismiss | ring-no-snooze | timer-no-plus | calc-keeps-alarms | chrome-light | alert-old-channel | alert-no-fixed-snoozes | alert-fixed-after-dismiss | alert-own-snooze-twice | alert-snooze-uncounted | alert-snooze-own-minutes | alert-snoozed-out-still-snoozes | alert-unsnooze-keeps-one-off-on | alert-ring-now-silent | alert-refused-not-posted | alert-no-full-screen-banner | alert-quiet-channel-unseen | alert-full-screen-forced | alert-snoozed-lists-ringing | alert-full-screen-not-stored | sun-no-eot | sun-decl-cos | sun-lon-east | twilight-hard | mask-inverted | pick-no-radius | pick-pin-always | pick-no-already | map-no-dateline | toggle-twice | globe-unproject | globe-day-night-swapped | rows-no-zone-table | rows-table-over-host | report-notifications-ignored | report-channel-low-ok | report-unposted-ok | report-fsi-denied-ok | report-unlocked-fails | report-seen-ignores-post | report-keeps-oldest | report-dup-entries | report-field-lost | report-direct-ignores-front | report-volume-oldest | report-volume-up-counts | report-open-ignores-ended | report-open-any-ring | mode-old-not-sound | mode-not-stored | mode-default-hybrid | mode-vibration-sounds | mode-hybrid-at-once | mode-hybrid-late | mode-hybrid-no-vibration | mode-stop-ignored | mode-sound-early | ramp-starts-full | ramp-overshoots | ramp-ignores-max | ramp-stops-early | ramp-volume-unclamped | report-mode-lost | bar-island-order | bar-drops-page | bar-old-clock-dead | bar-old-index-dead | dnd-entry-rings | dnd-on-off-swapped | dnd-next-alarm | dnd-not-stored | dnd-filter-none | dnd-alarms-blocked | dnd-acts-without-access | title-not-rung | next-counts-disabled | next-no-dnd | next-shown-any | next-latest | next-tie-higher-id | next-kind-swapped | next-ring-channel | next-day-offset | skip-ignored | skip-one-off-stays | skip-keeps-snooze | skip-not-stored"
         required: false
         type: string
         default: "all"
@@ -61,6 +64,7 @@ on:
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockRing2036bTest.kt"
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockWorld2034Test.kt"
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockModes2054Test.kt"
+      - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockNext2055Test.kt"
       - "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/Nav.kt"
 
 permissions:
@@ -151,6 +155,22 @@ jobs:
           if len(tests) != 7 or len(muts) != 26: red.append("expected 7 tests and 26 mutations, got %d and %d" % (len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
+      - name: "#2055 the persistent next-alarm card: tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-2055.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2055.sh || true
+      - name: "#2055 verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-2055.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 6 or len(muts) != 24: red.append("expected 6 tests and 24 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
       - name: "#2034 world map and globe: tests and their mutations (writes JUnit XML)"
         if: always()
         run: JUNIT_OUT="$RUNNER_TEMP/clock-2034.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2034.sh || true
@@ -178,6 +198,7 @@ jobs:
             ${{ runner.temp }}/clock-2036b.xml
             ${{ runner.temp }}/clock-2034.xml
             ${{ runner.temp }}/clock-2054.xml
+            ${{ runner.temp }}/clock-2055.xml
 
   jvm:
     runs-on: ubuntu-latest
@@ -189,7 +210,7 @@ jobs:
       - name: Check the dispatch input (allow-list)
         run: |
           case "$MUTANT" in
-            all|wheel-wrap|wheel-centre|wheel-hms|preset-seconds|preset-edits-ignored|preset-text|pomodoro-long-late|pomodoro-skip-counts|pomodoro-no-auto|pomodoro-today-sticky|pomodoro-long-keeps-cycle|calendar-always-insert|calendar-no-delete|calendar-rrule|calendar-disabled-kept|look-bg|look-accent|ring-no-dismiss|ring-no-snooze|timer-no-plus|calc-keeps-alarms|chrome-light|alert-old-channel|alert-no-fixed-snoozes|alert-fixed-after-dismiss|alert-own-snooze-twice|alert-snooze-uncounted|alert-snooze-own-minutes|alert-snoozed-out-still-snoozes|alert-unsnooze-keeps-one-off-on|alert-ring-now-silent|alert-refused-not-posted|alert-no-full-screen-banner|alert-quiet-channel-unseen|alert-full-screen-forced|alert-snoozed-lists-ringing|alert-full-screen-not-stored|sun-no-eot|sun-decl-cos|sun-lon-east|twilight-hard|mask-inverted|pick-no-radius|pick-pin-always|pick-no-already|map-no-dateline|toggle-twice|globe-unproject|globe-day-night-swapped|rows-no-zone-table|rows-table-over-host|report-notifications-ignored|report-channel-low-ok|report-unposted-ok|report-fsi-denied-ok|report-unlocked-fails|report-seen-ignores-post|report-keeps-oldest|report-dup-entries|report-field-lost|report-direct-ignores-front|report-volume-oldest|report-volume-up-counts|report-open-ignores-ended|report-open-any-ring|mode-old-not-sound|mode-not-stored|mode-default-hybrid|mode-vibration-sounds|mode-hybrid-at-once|mode-hybrid-late|mode-hybrid-no-vibration|mode-stop-ignored|mode-sound-early|ramp-starts-full|ramp-overshoots|ramp-ignores-max|ramp-stops-early|ramp-volume-unclamped|report-mode-lost|bar-island-order|bar-drops-page|bar-old-clock-dead|bar-old-index-dead|dnd-entry-rings|dnd-on-off-swapped|dnd-next-alarm|dnd-not-stored|dnd-filter-none|dnd-alarms-blocked|dnd-acts-without-access|title-not-rung) ;;
+            all|wheel-wrap|wheel-centre|wheel-hms|preset-seconds|preset-edits-ignored|preset-text|pomodoro-long-late|pomodoro-skip-counts|pomodoro-no-auto|pomodoro-today-sticky|pomodoro-long-keeps-cycle|calendar-always-insert|calendar-no-delete|calendar-rrule|calendar-disabled-kept|look-bg|look-accent|ring-no-dismiss|ring-no-snooze|timer-no-plus|calc-keeps-alarms|chrome-light|alert-old-channel|alert-no-fixed-snoozes|alert-fixed-after-dismiss|alert-own-snooze-twice|alert-snooze-uncounted|alert-snooze-own-minutes|alert-snoozed-out-still-snoozes|alert-unsnooze-keeps-one-off-on|alert-ring-now-silent|alert-refused-not-posted|alert-no-full-screen-banner|alert-quiet-channel-unseen|alert-full-screen-forced|alert-snoozed-lists-ringing|alert-full-screen-not-stored|sun-no-eot|sun-decl-cos|sun-lon-east|twilight-hard|mask-inverted|pick-no-radius|pick-pin-always|pick-no-already|map-no-dateline|toggle-twice|globe-unproject|globe-day-night-swapped|rows-no-zone-table|rows-table-over-host|report-notifications-ignored|report-channel-low-ok|report-unposted-ok|report-fsi-denied-ok|report-unlocked-fails|report-seen-ignores-post|report-keeps-oldest|report-dup-entries|report-field-lost|report-direct-ignores-front|report-volume-oldest|report-volume-up-counts|report-open-ignores-ended|report-open-any-ring|mode-old-not-sound|mode-not-stored|mode-default-hybrid|mode-vibration-sounds|mode-hybrid-at-once|mode-hybrid-late|mode-hybrid-no-vibration|mode-stop-ignored|mode-sound-early|ramp-starts-full|ramp-overshoots|ramp-ignores-max|ramp-stops-early|ramp-volume-unclamped|report-mode-lost|bar-island-order|bar-drops-page|bar-old-clock-dead|bar-old-index-dead|dnd-entry-rings|dnd-on-off-swapped|dnd-next-alarm|dnd-not-stored|dnd-filter-none|dnd-alarms-blocked|dnd-acts-without-access|title-not-rung|next-counts-disabled|next-no-dnd|next-shown-any|next-latest|next-tie-higher-id|next-kind-swapped|next-ring-channel|next-day-offset|skip-ignored|skip-one-off-stays|skip-keeps-snooze|skip-not-stored) ;;
             *) echo "::error::mutant not in the allow-list"; exit 2 ;;
           esac
       - uses: actions/setup-java@v4
@@ -246,7 +267,7 @@ jobs:
           cases=""
           add() { cases="$cases$1|$2|$3"$'\n'; }
           suite ""
-          for cls in WheelPresetsTest PomodoroTest ClockCalendarTest ClockLogicTest WorldClockTest ClockLookTest AlarmAlertTest EarthSunTest RingReportTest AlarmModeTest DndEntryTest; do
+          for cls in WheelPresetsTest PomodoroTest ClockCalendarTest ClockLogicTest WorldClockTest ClockLookTest AlarmAlertTest EarthSunTest RingReportTest AlarmModeTest DndEntryTest NextCardTest; do
             v=$(verdict $cls) || { tail -60 "$RUNNER_TEMP/suite.log"; add tests "$cls" "no XML or no test ran"; continue; }
             echo "real tree $cls: $v"
             [ "${v#* }" = 0 ] && add tests "$cls" "" || add tests "$cls" "real tree RED: $v"
@@ -352,6 +373,18 @@ jobs:
           dnd-alarms-blocked@DndEntryTest@Dnd.kt@if (a == DndAction.ON) categories or CATEGORY_ALARMS else categories@categories
           dnd-acts-without-access@DndEntryTest@Dnd.kt@!granted -> Outcome.NO_ACCESS@false -> Outcome.NO_ACCESS
           title-not-rung@DndEntryTest@ClockLogic.kt@+ Ring(key, a.label, now)), Effect.RING, a.label)@+ Ring(key, "", now)), Effect.RING, a.label)
+          next-counts-disabled@NextCardTest@NextCard.kt@fun counts(a: Alarm): Boolean = a.enabled && (a.rings || a.dnd != DndAction.NONE)@fun counts(a: Alarm): Boolean = (a.rings || a.dnd != DndAction.NONE)
+          next-no-dnd@NextCardTest@NextCard.kt@fun counts(a: Alarm): Boolean = a.enabled && (a.rings || a.dnd != DndAction.NONE)@fun counts(a: Alarm): Boolean = a.enabled && a.rings
+          next-shown-any@NextCardTest@NextCard.kt@fun shown(d: ClockData): Boolean = d.alarms.any { counts(it) }@fun shown(d: ClockData): Boolean = d.alarms.isNotEmpty()
+          next-latest@NextCardTest@NextCard.kt@compareBy<Pair<Alarm, Long>>({ it.second }, { it.first.id })@compareBy<Pair<Alarm, Long>>({ -it.second }, { it.first.id })
+          next-tie-higher-id@NextCardTest@NextCard.kt@compareBy<Pair<Alarm, Long>>({ it.second }, { it.first.id })@compareBy<Pair<Alarm, Long>>({ it.second }, { -it.first.id })
+          next-kind-swapped@NextCardTest@NextCard.kt@DndAction.ON -> KIND_DND_ON@DndAction.ON -> KIND_DND_OFF
+          next-ring-channel@NextCardTest@NextCard.kt@const val CHANNEL = "clock_next"@const val CHANNEL = "clock_alarm_v2"
+          next-day-offset@NextCardTest@NextCard.kt@n.epochDay - Instant.ofEpochMilli(now)@n.epochDay + 1 - Instant.ofEpochMilli(now)
+          skip-ignored@NextCardTest@ClockLogic.kt@if (a.skipUntil > now) a.skipUntil else now@now
+          skip-one-off-stays@NextCardTest@NextCard.kt@a.days and ClockLogic.ALL_DAYS == 0 -> a.copy(enabled = false, skipUntil = 0)@false -> a.copy(enabled = false, skipUntil = 0)
+          skip-keeps-snooze@NextCardTest@NextCard.kt@a.snoozedUntil > now -> a.copy(snoozedUntil = 0, snoozeCount = 0)@false -> a.copy(snoozedUntil = 0, snoozeCount = 0)
+          skip-not-stored@NextCardTest@ClockModel.kt@.put("skip_until", a.skipUntil)@.put("skip_until", 0L)
           MUTANTS
           git checkout -- "$C"
           printf '%s' "$cases" > "$RUNNER_TEMP/cases.txt"
@@ -373,8 +406,8 @@ jobs:
           tests = [c for c in cases if c.get("classname") == "tests"]; muts = [c for c in cases if c.get("classname") == "mutations"]
           red = [c.get("classname") + "/" + c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
           for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
-          want = 92 if sys.argv[2] == "all" else 1
-          if len(tests) != 11 or len(muts) != want: red.append("expected 11 suites and %d mutants, got %d and %d" % (want, len(tests), len(muts)))
+          want = 104 if sys.argv[2] == "all" else 1
+          if len(tests) != 12 or len(muts) != want: red.append("expected 12 suites and %d mutants, got %d and %d" % (want, len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
       - uses: actions/upload-artifact@v4

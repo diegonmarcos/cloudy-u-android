@@ -1765,6 +1765,14 @@
             "separator_before": true
           },
           {
+            "_doc": "#2055 Notify > Cards > Background: every fleet app that posts notification-centre cards because it runs in the background (foreground services, persistent work), one row per app with its live cards, what it is doing and its controls. The apps are DECLARED in each app's own build.json::background_cards (baked by app/build.gradle into BACKGROUND_APPS_B64); the live cards are the notifications the SuperApp already reads (its notification listener, its own shade, the Background Apps hub cards of #1965). A fleet app posting a persistent card it did not declare still shows, marked not declared.",
+            "id": "notify-background",
+            "label": "Background",
+            "icon": "ic_p_sol_tools",
+            "facet": true,
+            "separator_before": true
+          },
+          {
             "id": "notify-cloudy",
             "label": "Cloudy Apps",
             "icon": "ic_p_sol_cloud",
@@ -1918,16 +1926,17 @@
         "_doc_row_groups_1848": "#1848 the sub-pages in TWO rows (SectionTabsFragment draws one strip per group, both over the one pane): row 1 `Cards` = All | Persistents, Cloudy Apps, Phone Apps, Configs; row 2 `Boards` = Inboxes, Me, Tasks | Resources, X-Ray Device. `separator_before` on a page draws the | before it. Every visible page is named by exactly one group (guard: test-notify-two-rows-1848.sh). The hidden rss-* pages stay out of the rows.",
         "_doc_row_groups_2017": "#2017 (amendments 1 and 2) THREE strips: Cards, then Boards row A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI, then Boards row B = Mesh, Data, Battery, Network, Device | X-Ray Device. Both Boards rows carry the label Boards so their tabs line up; there is no bar between AI and Mesh because that is the row break.",
         "_doc_row_groups_2053": "#2053 point 4 (owner order): the last row, the X-Ray pages (Network, Mesh, Data, Device, Battery | X-Ray Device; the order of #2033), is no longer a second Boards row: it is its own Notify subsection titled X-Ray Device (row group id xray_device, was boards_b), so Notify has three subsections, Cards, Boards and X-Ray Device. Every page keeps its id, label, icon, mirror and content, so every old link (page:communication/boards-network ... boards-xray, page:boards/network ... page:config/xray) opens the same page, now under X-Ray Device. Guarded by NotifyXrayRow2053Test (with mutations).",
+        "_doc_row_groups_2055": "#2055 (owner order) the Cards strip is All | Persistents | Background | then the others in their order (Cloudy Apps, Phone Apps, Configs). Background is a new page; every page before it keeps its id, label, icon and content (guard: NotifyBackground2055Test, test-notify-page-1672.sh T1).",
         "_doc_row_groups_2033": "#2033 Boards row B order is exactly Network, Mesh, Data, Device, Battery | X-Ray Device (row A unchanged). The three strips are left-aligned on one vertical line: every row label takes the widest label's width and each strip starts at its left edge, so the first chip of Cards, Boards A and Boards B starts at the same x (launcher/SectionRowStrips.kt).",
         "row_groups": [
-          {"id": "cards", "label": "Cards", "pages": ["my-rss", "notify-badges", "notify-cloudy", "notify-phone", "notify-configs"]},
+          {"id": "cards", "label": "Cards", "pages": ["my-rss", "notify-badges", "notify-background", "notify-cloudy", "notify-phone", "notify-configs"]},
           {"id": "boards_a", "label": "Boards", "pages": ["boards-me", "boards-msgs", "boards-tasks", "boards-markets", "boards-weather", "boards-mobility", "boards-ai"]},
           {"id": "xray_device", "label": "X-Ray Device", "pages": ["boards-network", "boards-mesh", "boards-data", "boards-device", "boards-battery", "boards-xray"]}
         ],
         "_doc_pages_1672": "#1672 (owner 2026-11-12, supersedes the six presets): Notify is FIVE top-nav sub-pages, in this order: All | Persistent Badges | Cloudy Apps | Phone Apps | Configs. All = the Android-style notification centre (every notification, cloudy and phone together, one expandable box per app, newest first, actions, swipe to dismiss / archive, the persistent badges summarised on top as ongoing one-liners). Persistent Badges = the Media, Me Infos, Device Infos, Actions cards, each collapsible. Cloudy Apps / Phone Apps = the real notifications of that side with a View switch By Categories (one section per app category, sections A-Z, items by time) or By Time (one timeline). Configs = the whole notify configuration on ONE level (Filters, the badge list, the app lists, notification access). Archived is an entry at the bottom of All and of both app pages. `state_pages` maps every sub-page to ONE state key (my-rss), so the Filters set on Configs, read marks and the Archive are the same on every sub-page. The five old presets (rss-inboxes ... rss-sys) are kept as hidden pages so their links still resolve. Removed, and only these: the C3 Ntfy table and the Channels block.",
         "_doc_page_aliases_2017": "#2017 the Resources board is removed: its Notify mirror id boards-resources opens Device (where its cards landed).",
         "page_aliases": {"boards-resources": "boards-device"},
-        "state_pages": {"my-rss": "my-rss", "notify-badges": "my-rss", "notify-cloudy": "my-rss", "notify-phone": "my-rss", "notify-configs": "my-rss"},
+        "state_pages": {"my-rss": "my-rss", "notify-badges": "my-rss", "notify-background": "my-rss", "notify-cloudy": "my-rss", "notify-phone": "my-rss", "notify-configs": "my-rss"},
         "_doc_pages": "Notify — one Apps RSS stack, six PRESETS of it. Every tab renders the SAME three panels (Cloud publishers, Phone apps, C3 Ntfy) and differs only in the `default` of its taxonomy rows, so a preset is data, not a second implementation: All shows everything, and the other five open pre-narrowed to one phone-taxonomy section. C3 Ntfy stopped being its own tab and became the third panel plus a Source option, because it was never a different KIND of page — only a different origin, which Source already models. Filter choices are remembered per PAGE ID, so narrowing one preset never disturbs another. Msgs moved out to Projects (page id kept, relabelled Inboxes): it is a mail/chat console, not a notification stack, and it never belonged on a page whose every sibling reads a notification store.",
         "_doc_stack_my-rss": "Apps RSS is a NOTIFICATION CENTRE divided per app, not a stack of feeds. It declares one card per STREAM and each card renders one group per PUBLISHER. Phone stream: the group key is the notification's own `packageName`, labelled with its `appLabel` — carried by the notification itself, so an app installed tomorrow groups correctly with no edit here and no package list to rot. Cloud stream: the group key is the ntfy TOPIC (and the `source` field for the in-app feed), because a cloud message has no package and the address it was published to is the closest thing it carries to one — a topic has exactly one publisher the way a package has exactly one app. Grouping by SCOPE was the alternative and is wrong: advisory/user/cloud is a routing category shared by many publishers, so it would collapse every unrelated channel into one bucket, which is the undivided list this page replaced. Scope still selects WHICH topics the cloud card carries, via `scopes` below, over the same ui.ntfy catalog Infra RSS browses — there is still no second topic list anywhere. The old rss / notifications / phone_notifications / news_feeds panels are gone: three of the four were child fragments embedded through the fixed host-id pool, which is exactly what cannot survive a card that re-renders on every toggle tap. EVERY panel here must declare \"stream\": \"phone\", \"cloud\" or \"channels\" — a panel that declares none renders a bare `no stream declared` line and logs the panel title to logcat, because the grammar for fixing it is addressed to whoever opens THIS file and is useless to the person holding the phone. THE TWO BADGE PANELS (#580) belong to THIS page only (stack_my-rss, the All tab — the other five do not declare them) and are not notification streams: `notification_badges` is the persistent-badge boxes (BadgePanes.badges, live state from BadgeServices) and carries `above_filters: true`, which draws it ABOVE the Filters row instead of below it; `notification_badge_configs` is the customization menus that used to be the Push tab (BadgePanes.configs), declared `collapsed` so it starts folded under the Filters. Both are VIEWS onto the badges that already live in the one notification centre and read ui.notification_center — neither posts, clears or stores anything, so the #497/#515 single-centre guards (test-notification-centre-is-singular T2/T4-T7) are untouched. Configs ▸ Launcher ▸ Notify mirrors this page, so it shows them too; they carry no `origin`, so the Source filter never hides them.",
         "_doc_filters_my-rss": "The five toggles above the Apps RSS stack. Declared here, not in Kotlin: the OPTION SET and the LABELS are data, only the five filter IDS (sort|source|tools|services|show) are a contract the fragment implements. `default` is what a phone shows before the user has ever touched the row; the choice is then remembered per page in SharedPreferences (committed, not applied — this app is the launcher and Android restarts it many times an hour, so a queued write is a setting that silently reverts), and a stored id this file no longer declares falls back to the default rather than stranding the row on an invisible choice. SORT now chooses the ORDER OF THE APP GROUPS — App = alphabetical, Time = most recently active app first — never whether grouping happens, because the division per app IS this page; inside a group the order is always newest-first, so flipping Sort can never bury something fresh. TIME IS THE DEFAULT ON ALL SIX TABS and it is declared HERE, never in Kotlin, so what a phone shows before anyone has touched the row is a build.json edit; test/test-notify-sort-default.sh asserts every generated tab carries the same one, because a default fixed on the tab you happened to open and missing from the other five is exactly the failure this page is shaped to produce. Sort reaches the ntfy CHANNEL boxes too: those were ordered alphabetically under BOTH modes, which made them the one construction site where Time did nothing, and since every tab draws its channels through that same code the page read as name-ordered on all six while this file said time on all six. A channel is ordered on its LAST MEASUREMENT, and one that has never been polled — or whose poll failed — sorts last rather than claiming a freshness nobody measured; the order is fixed at draw time so a poll landing can never reshuffle boxes under the reader's thumb. SOURCE works off each panel's `origin` below rather than any package list: a stream is Phone or Cloud by WHERE IT COMES FROM, which cannot go stale. SHOW is All vs Unread and NOT All vs Dismissed: neither NotificationStore nor PhoneNotificationStore records a dismissed flag — PhoneNotificationStore deliberately keeps entries the system already dismissed, and opening the cloud card calls cancelAll(), which destroys dismissal state rather than recording it, so a Dismissed filter would read a field nothing writes and render an eternally empty list. Unread needs no new field at all: it is `ts > last visit`, read before the watermark is advanced so toggling within one visit keeps answering the same question, and both stores already carry ts. TOOLS and SERVICES filter by the PHONE-APPS TAXONOMY: each option id IS the section prefix character declared in ui.phone_sections, so a section added there becomes filterable with no Kotlin change, and PhoneTaxonomy resolves a package to its prefix through the same PhoneAppClassifier + phone_folders the launcher uses. They are ONE choice spread over two rows — an app is a Tool or a Service, never both, so narrowing one row returns the other to All rather than AND-ing to a permanently empty page. They prune the phone groups before rendering, not after, so an empty result still lands on the filtered-away note. AN OPTION ID IS A SET OF PREFIXES, not one prefix: \"-+\" (Services) matches both Services · Buro (-) and Services · Others (+), and \"=>*\" (Tools) matches Primary (=), Media (>) and Health (*). AggregatorStackFragment.taxonomyKeeps tests membership, so single-character ids keep working unchanged and every phone_sections prefix stays reachable from some tab. THE SIX NOTIFY TABS are one page cloned six times: they all share stack_* (cloud + phone + C3-ntfy) and differ only in their filters_<pageid> defaults — my-rss all/all, rss-inboxes @, rss-data ., rss-tools =>*, rss-services -+, rss-sys _. Selections persist per PAGE ID, so a tab the user retunes keeps its own bucket and the others stay on their preset.",
@@ -2070,6 +2079,13 @@
             "title": "Persistents",
             "title_res": "notify_badges_title",
             "above_filters": true
+          }
+        ],
+        "stack_notify-background": [
+          {
+            "kind": "background_apps",
+            "title": "Background",
+            "title_res": "notify_background_title"
           }
         ],
         "stack_notify-cloudy": [
@@ -14366,5 +14382,136 @@
     ],
     "helpers": [],
     "first_run": "own:FirstRunPerms.kt"
+  },
+  "_doc_background_cards": "#2055 This app's background notification cards (foreground services, persistent work), listed in the SuperApp's Notify > Cards > Background: one row per app with its live cards, what each is doing and its controls. aa_cloud-superapp/app/build.gradle gathers every app's block into BACKGROUND_APPS_B64; a live card is matched to its declared card by channel id. package = the installed id (the row is named by display_name); each card: id, label, channel (the notification channel it posts on), what (what it is doing), controls (its buttons).",
+  "background_cards": {
+    "package": "com.diegonmarcos.superapp",
+    "cards": [
+      {
+        "id": "next-alarm",
+        "label": "Next alarm",
+        "channel": "clock_next",
+        "what": "While any alarm or Do Not Disturb entry is on: the next one (title, day and time, mode or DND action) with the time left counting down; silent, low importance.",
+        "controls": [
+          "Skip next",
+          "Open alarms"
+        ]
+      },
+      {
+        "id": "clock-running",
+        "label": "Clock running",
+        "channel": "clock_running",
+        "what": "The Clock's foreground service while a timer, the stopwatch, an interval session, a Pomodoro phase or the sleep timer runs.",
+        "controls": [
+          "Pause / Resume",
+          "+1 min",
+          "Reset",
+          "Lap",
+          "Skip",
+          "Stop",
+          "Cancel"
+        ]
+      },
+      {
+        "id": "ringing",
+        "label": "Alarm ringing",
+        "channel": "clock_alarm_v2",
+        "what": "An alarm or timer ringing now (full screen over the lock screen).",
+        "controls": [
+          "Stop",
+          "Snooze",
+          "+5 min",
+          "+10 min",
+          "Dismiss"
+        ]
+      },
+      {
+        "id": "snoozed",
+        "label": "Snoozed alarm",
+        "channel": "clock_snoozed",
+        "what": "An alarm waiting on its snooze.",
+        "controls": [
+          "Dismiss",
+          "Ring now"
+        ]
+      },
+      {
+        "id": "mesh-vpn",
+        "label": "Cloud Mesh VPN",
+        "channel": "network_mesh",
+        "what": "The mesh VPN's foreground service: tunnel state, peers, handshakes and uptime (the Mesh badge).",
+        "controls": []
+      },
+      {
+        "id": "firewall",
+        "label": "Firewall",
+        "channel": "firewall",
+        "what": "The firewall's VPN tunnel while it filters traffic.",
+        "controls": []
+      },
+      {
+        "id": "background-apps",
+        "label": "Background Apps hub",
+        "channel": "fleet_background_apps",
+        "what": "The one Background Apps group: a card per fleet app running in the background, with its buttons (#1965).",
+        "controls": []
+      },
+      {
+        "id": "updater",
+        "label": "Store updater",
+        "channel": "store_batch",
+        "what": "A batch of fleet updates downloading and installing.",
+        "controls": []
+      },
+      {
+        "id": "kde-status",
+        "label": "KDE Connect status",
+        "channel": "kde_status",
+        "what": "KDE Connect's link to the paired devices.",
+        "controls": []
+      },
+      {
+        "id": "floating-nav",
+        "label": "Floating nav",
+        "channel": "floating_nav",
+        "what": "The floating navigation bubble's service.",
+        "controls": []
+      },
+      {
+        "id": "screensaver",
+        "label": "Screensaver",
+        "channel": "screensaver",
+        "what": "The screensaver's service while it is on.",
+        "controls": []
+      },
+      {
+        "id": "light",
+        "label": "Light",
+        "channel": "light",
+        "what": "The torch / screen light while it is on.",
+        "controls": []
+      },
+      {
+        "id": "adb-keeper",
+        "label": "Wireless debugging keeper",
+        "channel": "wd_keeper_channel",
+        "what": "Keeps Wireless debugging on for the embedded ADB.",
+        "controls": []
+      },
+      {
+        "id": "adb-pairing",
+        "label": "ADB pairing",
+        "channel": "adb_pairing",
+        "what": "Pairing the embedded ADB with the phone (enter the code).",
+        "controls": []
+      },
+      {
+        "id": "gh-login",
+        "label": "GitHub sign-in",
+        "channel": "gh-login",
+        "what": "A GitHub device sign-in waiting for its code.",
+        "controls": []
+      }
+    ]
   }
 }

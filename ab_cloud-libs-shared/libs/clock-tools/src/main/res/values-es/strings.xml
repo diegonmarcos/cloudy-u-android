@@ -94,4 +94,13 @@
     <string name="clock_ring_report_mode">Modo: %1$s · sonido iniciado: %2$s · volumen máximo %3$d%%</string>
     <string name="clock_report_no_sound">no (aún)</string>
     <string name="clock_alarm_title">Título</string>
+    <!-- #2055 la tarjeta persistente de la próxima alarma -->
+    <string name="clock_channel_next">Próxima alarma</string>
+    <string name="clock_channel_next_doc">Una tarjeta silenciosa con la próxima alarma mientras haya alguna alarma o entrada de No molestar activada. Nunca suena ni aparece emergente.</string>
+    <string name="clock_next_card_sub">Próxima alarma · tiempo restante</string>
+    <string name="clock_next_card_text">%1$s %2$s · %3$s</string>
+    <string name="clock_today">Hoy</string>
+    <string name="clock_skip_next">Omitir la próxima</string>
+    <string name="clock_open_alarms">Abrir alarmas</string>
+    <string name="clock_skipped_until">próxima omitida (%1$s)</string>
 </resources>

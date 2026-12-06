@@ -159,6 +159,13 @@ internal fun PagePanel(
         }
         return
     }
+    if (panel.kind == "background_apps") {
+        // #2055 Notify > Cards > Background: one row per fleet app with background cards, straight on the shade like the badges
+        Column(Modifier.fillMaxWidth().anchorTarget(anchors, panel.anchor).testTag(AggTags.panel(index))) {
+            androidx.compose.runtime.key(state.badgeEpoch) { BackgroundAppsBody() }
+        }
+        return
+    }
     val open = state.isOpen(index, panel)
     val turn by animateFloatAsState(if (open) 90f else 0f, tween(180), label = "panel-chevron")
     // A panel whose body is a child fragment stays COMPOSED while folded (zero-size): leaving the composition would
@@ -261,6 +268,7 @@ private fun PanelBody(state: AggregatorState, index: Int, panel: Sections.StackP
         // The two halves of the retired Push tab (#580): views into the one notification centre, drawn by BadgePanes
         // from ui.notification_center — no second producer.
         "notification_badges" -> BadgeCards()
+        "background_apps" -> BackgroundAppsBody()
         "notification_badge_configs" -> BadgePane(state) { redraw -> BadgePanes.badges(redraw) }
         "feed" -> FeedBody(panel, onOpen)
         "stats" -> { StatsBody(panel); InboxNotifications(state, panel, onOpen) }

@@ -1332,8 +1332,8 @@ for k, v in stacks.items():
     if k != 'stack_notify-configs' and any(p.get('kind') == 'notification_badge_configs' for p in v):
         bad.append('%s also declares the badge Configs' % k)
 order = [p['id'] for p in comm['pages'] if not p.get('hidden')]
-# #1848 the Cards row is the first five; the Boards row (mirrors of the Boards pages, X-Ray Device) follows
-if order[:5] != ['my-rss', 'notify-badges', 'notify-cloudy', 'notify-phone', 'notify-configs'] or order[5:] != ['boards-me', 'boards-msgs', 'boards-tasks', 'boards-markets', 'boards-weather', 'boards-mobility', 'boards-ai', 'boards-network', 'boards-mesh', 'boards-data', 'boards-device', 'boards-battery', 'boards-xray']:   # 2033 row B order
+# #1848 the Cards row is the first six (#2055: Background third); the Boards row (mirrors of the Boards pages, X-Ray Device) follows
+if order[:6] != ['my-rss', 'notify-badges', 'notify-background', 'notify-cloudy', 'notify-phone', 'notify-configs'] or order[6:] != ['boards-me', 'boards-msgs', 'boards-tasks', 'boards-markets', 'boards-weather', 'boards-mobility', 'boards-ai', 'boards-network', 'boards-mesh', 'boards-data', 'boards-device', 'boards-battery', 'boards-xray']:   # 2033 row B order
     bad.append('Notify sub-pages are %s' % order)
 for p in (badges, configs):
     if p and not p.get('title_res'): bad.append('%s has no title_res' % p['kind'])

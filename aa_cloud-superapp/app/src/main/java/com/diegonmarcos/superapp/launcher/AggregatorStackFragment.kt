@@ -146,7 +146,7 @@ class AggregatorStackFragment : KitComposeFragment(),
 
         // A page that carries notification containers sits on One UI's dark, blurred panel shade.
         val shade = remember(panels) { panels.any { it.kind == "notification_center" || it.kind == "class_inbox" ||
-            it.kind == "notification_badges" || it.kind == "notification_badge_configs" } }
+            it.kind == "notification_badges" || it.kind == "notification_badge_configs" || it.kind == "background_apps" } }
         val page: @Composable () -> Unit = {
             Column(
                 Modifier.fillMaxSize()

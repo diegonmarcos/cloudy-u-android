@@ -236,6 +236,8 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
     val dndGranted = remember(resumes, dndAsked, d) { ClockDnd.granted(ctx) }
     val dndFilter = remember(resumes, dndAsked, d) { ClockDnd.filter(ctx) }
     val askDndPerms = rememberPermsAsk { dndAsked++ }
+    // #2055 the next-alarm card is posted again on every return here (a notification grant given meanwhile shows it now)
+    LaunchedEffect(resumes, d) { runCatching { ClockNotifications.nextCard(ctx, d, ClockEngine.now()) } }
     val askDnd = {
         val missing = PermsChip.missing(ctx, listOf(ClockDnd.PERM))
         if (missing.isNotEmpty()) askDndPerms(missing) else com.diegonmarcos.superapp.perms.PermsLink.open(ctx, "clock", listOf(ClockDnd.PERM))
@@ -271,6 +273,9 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
                     Text(listOf(a.label, ClockLogic.daysText(a.days, firstDay(), ::shortDay)).filter { it.isNotBlank() }.joinToString("  ·  ") +
                         (if (a.calendar) "  ·  " + stringResource(R.string.clock_add_to_calendar) else "") +
                         (if (a.snoozedUntil > now) "  ·  " + stringResource(R.string.clock_snoozed_until, HHMM.format(Instant.ofEpochMilli(a.snoozedUntil).atZone(ClockEngine.zone()))) else "") +
+                        // #2055 Skip next from the card: which ring is skipped (an edit or a switch drops it)
+                        (if (a.enabled && a.skipUntil > now) "  ·  " + stringResource(R.string.clock_skipped_until,
+                            SKIPPED.format(Instant.ofEpochMilli(a.skipUntil).atZone(ClockEngine.zone()))) else "") +
                         // #2054 how it rings (or, a Do Not Disturb entry: what it does, and why it cannot act without the access)
                         "  ·  " + (when (a.dnd) {
                             DndAction.NONE -> ClockNotifications.modeText(ctx, a)
@@ -325,6 +330,9 @@ private fun DndAccessCard(granted: Boolean, filter: Int, onAllow: () -> Unit) {
         }
     }
 }
+
+/** #2055 the skipped ring on an alarm row: "Sat 07:00". */
+private val SKIPPED: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE HH:mm", Locale.getDefault())
 
 /** #2036 (reopened) the Alarms page asks for the notification grant once per app run. */
 @Volatile private var askedThisRun = false

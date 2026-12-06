@@ -23,15 +23,16 @@ gl = {g['id']: g['label'] for g in nc['groups']}
 labels = [gl.get(i, '?' + i) for i in nc['page_order']]
 comm = next(s for s in ui['sections'] if s['id'] == 'communication')
 pages = [(p['id'], p['label']) for p in comm['pages'] if not p.get('hidden')]
-want = [('my-rss', 'All'), ('notify-badges', 'Persistents'), ('notify-cloudy', 'Cloudy Apps'),
+want = [('my-rss', 'All'), ('notify-badges', 'Persistents'), ('notify-background', 'Background'), ('notify-cloudy', 'Cloudy Apps'),
         ('notify-phone', 'Phone Apps'), ('notify-configs', 'Configs')]
-# #1848 the Cards row is these five; the Boards row (mirrors of the Boards pages) follows them, checked by test-notify-two-rows-1848.sh
-if pages[:5] != want: print('sub-pages %s' % pages)
+# #1848 the Cards row is these six (#2055: Background third, owner order); the Boards row (mirrors of the Boards pages) follows them,
+# checked by test-notify-two-rows-1848.sh
+if pages[:6] != want: print('sub-pages %s' % pages)
 elif labels != ['Media', 'Me Infos', 'Device Infos', 'Actions']: print('badge sections %s' % labels)
 elif any(comm.get('state_pages', {}).get(p) != 'my-rss' for p, _ in want): print('sub-pages do not share one state')
 else: print('OK')
 PY
-)" "T1 Cards row All | Persistents | Cloudy Apps | Phone Apps | Configs (#1848 renamed, Boards row follows); badge sections Media, Me Infos, Device Infos, Actions; one shared state"
+)" "T1 Cards row All | Persistents | Background | Cloudy Apps | Phone Apps | Configs (#1848 renamed, #2055 Background, Boards row follows); badge sections Media, Me Infos, Device Infos, Actions; one shared state"
 
 check "$(python3 - "$APP/build.json" <<'PY'
 import json, sys

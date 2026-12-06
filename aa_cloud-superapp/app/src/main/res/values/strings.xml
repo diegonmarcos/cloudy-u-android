@@ -940,4 +940,24 @@
     <string name="board_mobility_map_none">No pin yet.</string>
     <string name="board_mobility_map_source">Map: OpenStreetMap Standard tiles drawn by MapLibre (the map engine and style of Cloud Nav). Place names: the phone\'s geocoder. The trip is sent only to the trip site, on its button.</string>
     <string name="board_mobility_map_done">Done</string>
+    <!-- #2055 Notify > Cards > Background -->
+    <string name="notify_background_title">Background</string>
+    <string name="bg_summary">%1$d apps · %2$d running · %3$d live cards</string>
+    <string name="bg_listener_off">Notification access is off: only this app\'s own cards can be read, other apps show as idle.</string>
+    <string name="bg_listener_grant">Allow</string>
+    <string name="bg_none">No fleet app declares background cards and none is posting one.</string>
+    <string name="bg_state_running">Running · live cards: %1$d</string>
+    <string name="bg_state_idle">Idle: nothing in the background now</string>
+    <string name="bg_state_not_installed">Not installed</string>
+    <string name="bg_not_declared">not declared in its build.json</string>
+    <string name="bg_flag_foreground">foreground service</string>
+    <string name="bg_flag_ongoing">persistent</string>
+    <string name="bg_flag_hub">Background Apps hub card</string>
+    <string name="bg_posted_at">posted %1$s</string>
+    <string name="bg_card_meta">%1$s · channel %2$s</string>
+    <string name="bg_card_undeclared">Undeclared card</string>
+    <string name="bg_card_not_posted">Not posted now (channel %1$s)</string>
+    <string name="bg_controls_declared">Controls when shown: %1$s</string>
+    <string name="bg_open">Open</string>
+    <string name="bg_notifications">Notifications</string>
 </resources>

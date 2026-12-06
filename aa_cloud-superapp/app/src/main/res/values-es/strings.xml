@@ -828,4 +828,24 @@
     <string name="board_mobility_map_none">Aún no hay pin.</string>
     <string name="board_mobility_map_source">Mapa: teselas OpenStreetMap estándar dibujadas con MapLibre (el motor y el estilo de mapa de Cloud Nav). Nombres: el geocodificador del teléfono. El viaje solo se envía a la web de viajes, con su botón.</string>
     <string name="board_mobility_map_done">Hecho</string>
+    <!-- #2055 Notificar > Tarjetas > Segundo plano -->
+    <string name="notify_background_title">Segundo plano</string>
+    <string name="bg_summary">%1$d apps · %2$d en marcha · %3$d tarjetas activas</string>
+    <string name="bg_listener_off">El acceso a las notificaciones está desactivado: solo se leen las tarjetas de esta app, las demás aparecen inactivas.</string>
+    <string name="bg_listener_grant">Permitir</string>
+    <string name="bg_none">Ninguna app de la flota declara tarjetas en segundo plano ni publica ninguna.</string>
+    <string name="bg_state_running">En marcha · tarjetas activas: %1$d</string>
+    <string name="bg_state_idle">Inactiva: nada en segundo plano ahora</string>
+    <string name="bg_state_not_installed">No instalada</string>
+    <string name="bg_not_declared">no declarada en su build.json</string>
+    <string name="bg_flag_foreground">servicio en primer plano</string>
+    <string name="bg_flag_ongoing">persistente</string>
+    <string name="bg_flag_hub">tarjeta del concentrador Apps en segundo plano</string>
+    <string name="bg_posted_at">publicada %1$s</string>
+    <string name="bg_card_meta">%1$s · canal %2$s</string>
+    <string name="bg_card_undeclared">Tarjeta no declarada</string>
+    <string name="bg_card_not_posted">No publicada ahora (canal %1$s)</string>
+    <string name="bg_controls_declared">Controles cuando aparece: %1$s</string>
+    <string name="bg_open">Abrir</string>
+    <string name="bg_notifications">Notificaciones</string>
 </resources>

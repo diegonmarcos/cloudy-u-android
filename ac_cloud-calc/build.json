@@ -5704,5 +5704,59 @@
     ],
     "helpers": [],
     "first_run": "libs:perms"
+  },
+  "_doc_background_cards": "#2055 This app's background notification cards (foreground services, persistent work), listed in the SuperApp's Notify > Cards > Background: one row per app with its live cards, what each is doing and its controls. aa_cloud-superapp/app/build.gradle gathers every app's block into BACKGROUND_APPS_B64; a live card is matched to its declared card by channel id. package = the installed id (the row is named by display_name); each card: id, label, channel (the notification channel it posts on), what (what it is doing), controls (its buttons).",
+  "background_cards": {
+    "package": "com.diegonmarcos.cloudcalc",
+    "cards": [
+      {
+        "id": "next-alarm",
+        "label": "Next alarm",
+        "channel": "clock_next",
+        "what": "While any alarm or Do Not Disturb entry is on: the next one (title, day and time, mode or DND action) with the time left counting down; silent, low importance.",
+        "controls": [
+          "Skip next",
+          "Open alarms"
+        ]
+      },
+      {
+        "id": "clock-running",
+        "label": "Clock running",
+        "channel": "clock_running",
+        "what": "The Clock's foreground service while a timer, the stopwatch, an interval session, a Pomodoro phase or the sleep timer runs.",
+        "controls": [
+          "Pause / Resume",
+          "+1 min",
+          "Reset",
+          "Lap",
+          "Skip",
+          "Stop",
+          "Cancel"
+        ]
+      },
+      {
+        "id": "ringing",
+        "label": "Alarm ringing",
+        "channel": "clock_alarm_v2",
+        "what": "An alarm or timer ringing now (full screen over the lock screen).",
+        "controls": [
+          "Stop",
+          "Snooze",
+          "+5 min",
+          "+10 min",
+          "Dismiss"
+        ]
+      },
+      {
+        "id": "snoozed",
+        "label": "Snoozed alarm",
+        "channel": "clock_snoozed",
+        "what": "An alarm waiting on its snooze.",
+        "controls": [
+          "Dismiss",
+          "Ring now"
+        ]
+      }
+    ]
   }
 }
