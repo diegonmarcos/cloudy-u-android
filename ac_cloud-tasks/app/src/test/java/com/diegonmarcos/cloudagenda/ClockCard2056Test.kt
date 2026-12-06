@@ -271,6 +271,8 @@ class ClockCard2056Test {
     @Test fun `a #2054 ON and OFF pair is one range on the page, and the range turns Do Not Disturb on and then off`() {
         shadowOf(nm).setNotificationPolicyAccessGranted(true)
         nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+        // a phone always holds a policy (ClockDnd.fire adds alarms to it); Robolectric starts with none
+        nm.notificationPolicy = NotificationManager.Policy(0, 0, 0, 0)
         ClockEngine.update(app) { ClockData(alarms = listOf(
             Alarm(1, 22 * 60, days = ClockLogic.ALL_DAYS, label = "Night", dnd = DndAction.ON),
             Alarm(2, 7 * 60, days = ClockLogic.ALL_DAYS, dnd = DndAction.OFF)), seq = 2) }
