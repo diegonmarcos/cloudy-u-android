@@ -155,7 +155,7 @@ class ClockCard2056Test {
         assertEquals(RingReport.Step.CARD_REPOSTED, r.step())
     }
 
-    @Test fun `there is one visible ring card: the service's is minimal while the card posted again is up, and both leave with the ring`() {
+    @Test fun `there is one visible ring card, the service's is minimal while the card posted again is up, and both leave with the ring`() {
         val s = ring()
         main.idleFor(Duration.ofMillis(RingReport.CHECK_FIRST_MS + 100))
         assertNull("the service's card was there: nothing posted again", s.fallbackKey)
