@@ -77,7 +77,8 @@ internal fun BackgroundAppsList(s: BackgroundSection.Snapshot) {
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.bg_listener_off), color = NotifCard.body, fontSize = NotifCard.bodySp, modifier = Modifier.weight(1f))
                 BgPill(stringResource(R.string.bg_listener_grant), "bg:listener-grant") {
-                    runCatching { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    // #2056 (perms guard P7) the notification access is granted in Configs > Perms only: the pill opens it at that row
+                    runCatching { com.diegonmarcos.superapp.perms.PermsLink.open(ctx, "notifications", listOf("notification_listener")) }
                 }
             }
         }
