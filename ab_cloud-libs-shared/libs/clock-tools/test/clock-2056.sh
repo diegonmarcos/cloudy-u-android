@@ -67,7 +67,8 @@ def t1_fallback(f):
     s = code(f["service"])
     bad = need("ClockService.reportRing", body(s, "reportRing"), ["main.postDelayed({ runCatching { firstLook(ring) } }, RingReport.CHECK_FIRST_MS)"], "the first look")
     fl = body(s, "firstLook")
-    bad += need("ClockService.firstLook", fl, ["val shown = ClockRingReports.firstLook(this, ring.key, ring.since, fg)",
+    bad += need("ClockService.firstLook", fl, ["if (ClockEngine.load(this).ringing.lastOrNull()?.key != ring.key) return",
+        "val shown = ClockRingReports.firstLook(this, ring.key, ring.since, fg)",
         "if (RingReport.repostNeeded(shown, s.notifications, s.channelImportance))", "fallbackRing = ring.key", "refresh()",
         "ClockRingReports.reposted(this, ring.key, ring.since)", "RingReport.startAfterLook(shown, attached, RingActivity.showing)",
         "startActivity(Intent(this, RingActivity::class.java)", "ClockRingReports.tried(this, ring.key)"], "a step")
@@ -214,6 +215,7 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m26-spanish-missing", "t7_proofs_wired", "strings_es", '<string name="clock_dnd_range">', '<string name="x_clock_dnd_range">'),
     ("m27-robo-no-repro", "t7_proofs_wired", "robo", "a ring card the system never lists is posted again on its own", "a ring card"),
     ("m28-jvm-mutants-unlisted", "t7_proofs_wired", "jvm_job", "range-end-unplanned@Clock2056Test", "range-end-unplanned@NextCardTest"),
+    ("m30-lower-ring-looks", "t1_card_fallback", "service", "if (ClockEngine.load(this).ringing.lastOrNull()?.key != ring.key) return", "if (ClockEngine.load(this).ringing.none { it.key == ring.key }) return"),
     ("m29-walk-no-lock-screen", "t7_proofs_wired", "walk", "shot 2056-lock-screen-card", "shot 2056-unlocked-card"),
 ]
 

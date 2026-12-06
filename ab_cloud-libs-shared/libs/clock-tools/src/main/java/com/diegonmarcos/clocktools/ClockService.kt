@@ -173,7 +173,9 @@ class ClockService : Service() {
      * a service's notification) and the ring screen is started directly; the report keeps the look either way.
      */
     private fun firstLook(ring: Ring) {
-        if (ClockEngine.load(this).ringing.none { it.key == ring.key }) return
+        // only the ring on top has the card (two alarms at one minute: the card is the newest's; the walk 47635536360 saw the
+        // lower one's look miss its own mark and post again); a lower ring is looked at again when it comes on top
+        if (ClockEngine.load(this).ringing.lastOrNull()?.key != ring.key) return
         @Suppress("NewApi")
         val fg = android.os.Build.VERSION.SDK_INT < 29 || runCatching { foregroundServiceType != 0 }.getOrDefault(true)
         val shown = ClockRingReports.firstLook(this, ring.key, ring.since, fg)

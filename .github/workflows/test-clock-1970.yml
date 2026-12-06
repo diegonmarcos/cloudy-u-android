@@ -30,7 +30,7 @@ name: "Test -> Clock #1970 / #1986 / #1987 (rule-16 parity, reference look, ring
 #            with 12 planted mutants; Cloud Tasks' ClockNext2055Test runs the card on Android (Robolectric) in every Ship Cloud Tasks.
 #   2056     clock-tools/test/clock-2056.sh (#2056): the ring card's first look (missing -> posted again on its own, the ring
 #            screen started; one visible ring card), every grant in Configs > Perms only, required titles, the mode switch rows,
-#            the DND range editor; 7 tests, 29 mutations. Clock2056Test (jvm job) holds the rules with 23 planted mutants; Cloud
+#            the DND range editor; 7 tests, 30 mutations. Clock2056Test (jvm job) holds the rules with 23 planted mutants; Cloud
 #            Tasks' ClockCard2056Test reproduces the phone's missing card on Android (Robolectric) in every Ship Cloud Tasks.
 # Dispatch inputs reach the scripts through env only, behind allow-lists (mutant names; run ids digits).
 
@@ -189,7 +189,7 @@ jobs:
           muts = [c for c in cases if c.get("classname") == "mutations"]
           red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
           for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
-          if len(tests) != 7 or len(muts) != 29: red.append("expected 7 tests and 29 mutations, got %d and %d" % (len(tests), len(muts)))
+          if len(tests) != 7 or len(muts) != 30: red.append("expected 7 tests and 30 mutations, got %d and %d" % (len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
       - name: "#2034 world map and globe: tests and their mutations (writes JUnit XML)"
