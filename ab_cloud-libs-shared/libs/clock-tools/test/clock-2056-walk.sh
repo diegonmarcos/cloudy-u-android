@@ -72,8 +72,21 @@ unlock() {
   adb shell wm dismiss-keyguard || true; sleep 2
 }
 
+# the Perms page's datasets (seed-*.json, materialised by the workflow) as the app's last-known-good copies, as Cloud Store
+# would have served them: files/fleetdata-lkg/<path with / as __>.json, owned by the app
+seed() {
+  d=/data/data/$1/files/fleetdata-lkg
+  adb shell mkdir -p $d
+  adb push seed-perms-catalogue.json $d/shared__fleet__perms-catalogue.json >/dev/null
+  adb push seed-app-perms.json $d/shared__app-perms.json >/dev/null
+  adb push seed-fleet-perms.json $d/shared__fleet-perms.json >/dev/null
+  u=$(adb shell stat -c %u /data/data/$1 | tr -d '\r')
+  adb shell chown -R $u:$u /data/data/$1/files; adb shell restorecon -R /data/data/$1/files >/dev/null 2>&1 || true
+  adb shell ls -l $d | tee -a walk-out/summary.txt
+}
 PKG=com.diegonmarcos.cloudagenda
 adb install -r -g tasks.apk || echo "::error::tasks install failed"
+seed $PKG
 adb shell setprop persist.sys.timezone UTC || true
 adb shell cmd alarm set-timezone UTC >/dev/null 2>&1 || true
 adb shell settings put secure show_ime_with_hard_keyboard 0 || true
@@ -143,4 +156,14 @@ open_alarms
 shot 2056-ring-report; keep_ui ring-report
 adb logcat -d -s ClockRingReport:I > walk-out/ring-report-all.txt 2>&1 || true
 timeout 30 adb logcat -d -v threadtime "*:E" > walk-out/logcat-errors.txt || true
+# ── (SuperApp) its Configs > Perms with the notification access row (the Notify > Cards > Background pill opens it) ──
+if [ -f superapp.apk ]; then
+  SPKG=com.diegonmarcos.superapp
+  adb install -r -g superapp.apk || echo "::error::superapp install failed"
+  seed $SPKG
+  adb shell am start -n $SPKG/com.diegonmarcos.superapp.perms.PermsActivity >/dev/null 2>&1; sleep 8
+  shot 2056-perms-superapp; keep_ui perms-superapp
+  for i in 1 2 3 4 5 6; do adb shell input swipe 540 1800 540 600 400; sleep 1; dump; grep -q 'Notification access\|notification access\|Notification listener' walk-out/ui.xml && break; done
+  shot 2056-perms-superapp-listener; keep_ui perms-superapp-listener
+fi
 echo "walk done" | tee -a walk-out/summary.txt
