@@ -7,8 +7,8 @@
 #   t2_quiet_channel    its own channel: low importance, no sound, no vibration, no badge; the card is silent and ongoing, never
 #                       on the ringing channel and never marked as the ring's card (the ring report never counts it)
 #   t3_hidden_when_none with no alarm or DND entry on, the card is cancelled; shown only through NextCard.shown / NextCard.of
-#   t4_card_content     title (or Alarm / DND entry), Today / Tomorrow / date and time, mode or DND action, the header counting
-#                       down to the ring, Skip next and Open alarms
+#   t4_card_content     title (or Alarm / DND entry), Today / Tomorrow / date and time, mode or DND action, the header's time = the ring
+#                       (relative, kept current by the system), Skip next and Open alarms
 #   t5_skip_wired       the card's Skip next reaches NextCard.skip through ClockEngine.control; an edit or a switch drops a
 #                       skip; the Alarms row shows the skipped ring
 #   t6_proofs_wired     strings in values and values-es, the Robolectric suite, the JVM suite and its mutants, the walk's scenes
@@ -84,7 +84,7 @@ def t3_hidden(f):
 def t4_content(f):
     s = code(f["service"]); nc = body(s, "nextCard"); nt = body(s, "nextText")
     bad = need("nextCard", nc, [".setContentTitle(next.title.ifBlank {", ".setContentText(nextText(ctx, alarm, next, now))",
-        ".setWhen(next.at).setUsesChronometer(true).setChronometerCountDown(true)",
+        ".setShowWhen(true).setWhen(next.at).setUsesChronometer(false)",
         "control(ctx, NextCard.OP_SKIP, ClockLogic.alarmKey(next.id))", "R.string.clock_skip_next", "R.string.clock_open_alarms",
         "ClockEngine.openIntent(ctx, ClockTools.host(ctx).modeId(\"alarms\"))"], "the card's content")
     bad += need("nextText", nt, ["R.string.clock_today", "R.string.clock_tomorrow", "ClockLogic.timeText(next.minuteOfDay)",
@@ -124,13 +124,13 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m3-loud-channel", "t2_quiet_channel", "service", "NotificationChannel(CH_NEXT, ctx.getString(R.string.clock_channel_next), NotificationManager.IMPORTANCE_LOW)", "NotificationChannel(CH_NEXT, ctx.getString(R.string.clock_channel_next), NotificationManager.IMPORTANCE_HIGH)"),
     ("m4-channel-sound", "t2_quiet_channel", "service", "            setSound(null, null)\n            enableVibration(false)\n            setShowBadge(false)", "            enableVibration(false)\n            setShowBadge(false)"),
     ("m5-on-ring-channel", "t2_quiet_channel", "service", 'base(ctx, CH_NEXT, "alarms")', 'base(ctx, CH_RING, "alarms")'),
-    ("m6-not-silent", "t2_quiet_channel", "service", "            .setSilent(true)\n            .setOngoing(true)\n            .setShowWhen(true)", "            .setOngoing(true)\n            .setShowWhen(true)"),
+    ("m6-not-silent", "t2_quiet_channel", "service", "            .setSilent(true)\n            .setOngoing(true)\n", "            .setOngoing(true)\n"),
     ("m7-swipeable", "t2_quiet_channel", "service", "            .setSilent(true)\n            .setOngoing(true)\n", "            .setSilent(true)\n"),
     ("m8-marked-as-ring", "t2_quiet_channel", "service", "putLong(NextCard.TAG, next.id)", "putString(AlarmAlert.MARK, \"\")"),
     ("m9-never-cancelled", "t3_hidden_when_none", "service", "            if (nextShown) runCatching { nm.cancel(NextCard.TAG, NextCard.ID) }\n", ""),
     ("m10-shown-unchecked", "t3_hidden_when_none", "service", "if (NextCard.shown(d)) NextCard.of(d, now, ClockEngine.zone()) else null", "NextCard.of(d, now, ClockEngine.zone())"),
     ("m11-untitled", "t4_card_content", "service", ".setContentTitle(next.title.ifBlank {", ".setContentTitle(\"\".ifBlank {"),
-    ("m12-no-time-left", "t4_card_content", "service", ".setWhen(next.at).setUsesChronometer(true).setChronometerCountDown(true)", ".setWhen(now)"),
+    ("m12-no-time-left", "t4_card_content", "service", ".setShowWhen(true).setWhen(next.at).setUsesChronometer(false)", ".setWhen(now)"),
     ("m13-no-skip-button", "t4_card_content", "service", "            .addAction(0, ctx.getString(R.string.clock_skip_next), control(ctx, NextCard.OP_SKIP, ClockLogic.alarmKey(next.id)))\n", ""),
     ("m14-no-open-button", "t4_card_content", "service", "            .addAction(0, ctx.getString(R.string.clock_open_alarms), ClockEngine.openIntent(ctx, ClockTools.host(ctx).modeId(\"alarms\")))\n", ""),
     ("m15-dnd-as-mode", "t4_card_content", "service", "            NextCard.KIND_DND_ON -> ctx.getString(R.string.clock_dnd_on_short)\n", ""),

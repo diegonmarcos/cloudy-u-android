@@ -606,7 +606,7 @@ object ClockNotifications {
 
     /**
      * #2055 the persistent next-alarm card: while any alarm or Do Not Disturb entry is on, the soonest one (title, day and
-     * time, mode or DND action) with the time left counting down in its header, and Skip next / Open alarms. Posted with
+     * time, mode or DND action) with the time left in its header (relative to the ring, kept current by the system), and Skip next / Open alarms. Posted with
      * plain notify from every Clock write (save, toggle, delete, skip, a ring or DND entry firing, boot, time change), so it
      * follows the alarms; removed when none is on. Its own silent low channel ([CH_NEXT]): it never pops up or sounds, and it
      * is not the ring's card (no AlarmAlert.MARK), so the ring report (#2036) never counts it. Without the notification grant
@@ -631,7 +631,9 @@ object ClockNotifications {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setSilent(true)
             .setOngoing(true)
-            .setShowWhen(true).setWhen(next.at).setUsesChronometer(true).setChronometerCountDown(true)
+            // the time left: the header's time is the ring's moment, which the system draws relative and keeps current ("in 7h",
+            // "in 58m"); a per-second chronometer would redraw the shade every second for a card that only needs minutes
+            .setShowWhen(true).setWhen(next.at).setUsesChronometer(false)
             .addExtras(android.os.Bundle().apply { putLong(NextCard.TAG, next.id) })
             .addAction(0, ctx.getString(R.string.clock_skip_next), control(ctx, NextCard.OP_SKIP, ClockLogic.alarmKey(next.id)))
             .addAction(0, ctx.getString(R.string.clock_open_alarms), ClockEngine.openIntent(ctx, ClockTools.host(ctx).modeId("alarms")))

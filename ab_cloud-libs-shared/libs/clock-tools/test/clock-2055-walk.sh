@@ -91,10 +91,32 @@ adb shell input swipe 540 1200 540 1900 400; sleep 1
 shot 2055-alarms-page; keep_ui alarms-page
 shade 2055-card-shown
 
+# the card's buttons show once it is expanded: a swipe down on its title (another notification may sit above it), else the
+# last Expand button of the shade (the card is the newest silent one)
+expand_card() {
+  dump; xy=$(find_xy "$1")
+  if [ -n "$xy" ]; then set -- $xy; adb shell input swipe $1 $2 $1 $(($2 + 400)) 300; sleep 2; fi
+  dump; grep -q 'text="Skip next"' walk-out/ui.xml && return 0
+  xy=$(python3 -I - walk-out/ui.xml <<'PY'
+import re, sys
+x = open(sys.argv[1], encoding="utf-8").read(); last = ""
+for m in re.finditer(r'<node\b[^>]*>', x):
+    n = m.group(0)
+    if 'content-desc="Expand' in n:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n); a, bb, c, d = map(int, b.groups()); last = "%d %d" % ((a + c) // 2, (bb + d) // 2)
+print(last)
+PY
+)
+  echo "expand '$1' -> '${xy:-NOT FOUND}'" >> walk-out/summary.txt
+  [ -n "$xy" ] && adb shell input tap $xy; sleep 2
+}
 # ── Skip next from the card (Gym is a one-off: it switches off; the card moves to Focus) ──
+expand_card Gym
+shot 2055-card-expanded; keep_ui card-expanded
 tap "Skip next"; sleep 3
-dump; grep -q 'text="Skip next"' walk-out/ui.xml || { adb shell cmd statusbar expand-notifications; sleep 3; }
+adb shell cmd statusbar expand-notifications; sleep 3
 shot 2055-card-skipped; keep_ui card-skipped; card 2055-card-skipped
+expand_card Focus
 tap "Skip next"; sleep 3
 adb shell cmd statusbar expand-notifications; sleep 3
 shot 2055-card-skipped-again; keep_ui card-skipped-again; card 2055-card-skipped-again

@@ -87,10 +87,10 @@ class ClockNext2055Test {
         assertEquals("Gym", title(n))
         assertTrue(text(n), text(n).startsWith("Today 08:00"))
         assertTrue(text(n), text(n).contains("Hybrid"))
-        // the time left: the header counts down to the ring
+        // the time left: the header shows the ring's moment, relative ("in 1h")
         assertEquals(seven + hour, n.`when`)
-        assertTrue(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
-        assertTrue(n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        assertTrue(n.extras.getBoolean(Notification.EXTRA_SHOW_WHEN))
+        assertFalse("no per-second chronometer", n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
         assertEquals(listOf("Skip next", "Open alarms"), n.actions.map { it.title.toString() })
         assertTrue("persistent", n.flags and Notification.FLAG_ONGOING_EVENT != 0)
         // its own quiet channel, never the ring's, and never read as the ring's card
