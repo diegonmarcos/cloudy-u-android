@@ -58,7 +58,7 @@ except Exception:
     jobs = []
 ids = [j.get("id") for j in jobs if isinstance(j, dict)]
 ok(sorted(ids) == sorted(consts.values()), "B2 build.json declares exactly the code's jobs: %s" % ids)
-ok(all(j.get("metered") == "allowed" and str(j.get("why", "")).strip() for j in jobs if isinstance(j, dict)) and jobs, "B2 each job is allowed and says why")
+ok(all(j.get("metered") == ("budget" if j.get("id") == "offline-fill" else "allowed") and str(j.get("why", "")).strip() for j in jobs if isinstance(j, dict)) and jobs, "B2 each job is allowed (offline-fill: budget, #2064) and says why")
 # B3
 for f in COUNTED:
     s = strip(rd(K + "/" + f))

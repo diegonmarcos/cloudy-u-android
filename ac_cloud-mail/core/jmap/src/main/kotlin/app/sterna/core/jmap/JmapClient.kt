@@ -2261,6 +2261,79 @@ class JmapClient internal constructor(
         }
     }
 
+    /** #2064 step 7: the blob is gone on the server (404): its message changed; retrying cannot help. */
+    class BlobGoneException(message: String) : IOException(message)
+
+    /** #2064 step 7: how one resumable download ended. [resumed] = the server answered a Range request with 206. */
+    data class BlobFetch(val bytes: Long, val resumed: Boolean, val restarted: Boolean)
+
+    /**
+     * #2064 step 7 (design B.5.6): download a blob into [dest] so a dropped connection costs only what it did not
+     * deliver. Bytes go to `dest.part`, flushed every 64 KB; a later call with a non-empty `.part` asks
+     * `Range: bytes=<have>-`: a 206 appends, a 200 restarts the file from byte 0 (the server ignored the range: never
+     * appended, so never corrupt), a 404 throws [BlobGoneException] (permanent). Complete = the stream ended (and, when
+     * [expectedSize] is known, the length matches): then the `.part` is renamed atomically. A JMAP blobId is immutable
+     * content, so no validator is needed. [onProgress] gets the bytes held after each flush (the ledger's haveBytes).
+     */
+    fun downloadBlobToFile(
+        session: JmapSession,
+        accountId: String,
+        blobId: String,
+        type: String?,
+        name: String?,
+        auth: JmapAuth,
+        dest: java.io.File,
+        expectedSize: Long? = null,
+        maxBytes: Long = DownloadLimits.ATTACHMENT_MAX_BYTES,
+        onProgress: (Long) -> Unit = {},
+    ): BlobFetch {
+        val template = session.downloadUrl ?: throw JmapException("Server has no downloadUrl")
+        val url = template
+            .replace("{accountId}", accountId)
+            .replace("{blobId}", blobId)
+            .replace("{type}", encodePathSegment(type ?: "application/octet-stream"))
+            .replace("{name}", encodePathSegment(name ?: "attachment"))
+        dest.parentFile?.mkdirs()
+        val part = java.io.File(dest.path + ".part")
+        val have = if (part.isFile) part.length() else 0L
+        val builder = Request.Builder().url(url).header("Authorization", auth.authorizationHeader())
+        if (have > 0) builder.header("Range", "bytes=$have-")
+        httpClient.newCall(builder.build()).execute().use { response ->
+            if (response.code == 404) {
+                part.delete()
+                throw BlobGoneException("Blob gone on the server (HTTP 404)")
+            }
+            if (response.code == 416 && expectedSize != null && have == expectedSize) {
+                // Everything had arrived already; only the rename was missing.
+                if (!part.renameTo(dest)) throw IOException("rename failed")
+                return BlobFetch(have, resumed = true, restarted = false)
+            }
+            if (!response.isSuccessful) throw JmapException("Download failed: HTTP ${response.code} ${response.message}", httpCode = response.code)
+            val resumed = response.code == 206 && have > 0
+            val restarted = have > 0 && !resumed
+            val start = if (resumed) have else 0L
+            val body = response.body ?: throw IOException("no body")
+            var total = start
+            java.io.FileOutputStream(part, resumed).use { out ->
+                val buf = ByteArray(64 * 1024)
+                val input = body.byteStream()
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    total += n
+                    if (total > maxBytes) throw ContentTooLargeException("Download is over the $maxBytes limit.", bytes = total, maxBytes = maxBytes)
+                    out.flush()
+                    onProgress(total)
+                }
+            }
+            if (expectedSize != null && total != expectedSize) throw IOException("short blob: $total of $expectedSize")
+            if (dest.exists()) dest.delete()
+            if (!part.renameTo(dest)) throw IOException("rename failed")
+            return BlobFetch(total, resumed, restarted)
+        }
+    }
+
     /** Read [stream] fully, or refuse as soon as it goes past [maxBytes]. */
     private fun readAtMost(stream: java.io.InputStream, maxBytes: Long): ByteArray {
         val out = java.io.ByteArrayOutputStream()
@@ -2981,6 +3054,8 @@ class JmapClient internal constructor(
             .addInterceptor(EndpointRouteInterceptor(FleetTransport.router))
             .addNetworkInterceptor(FleetBearerInterceptor(FleetTransport.router, FleetTransport.bearers))
             .addNetworkInterceptor(GatewayCookieInterceptor())
+            // #2064 step 7: the bytes of a counted background run (BackgroundNet), the core's included.
+            .addNetworkInterceptor(ByteCount.Interceptor2064())
             .build()
     }
 }

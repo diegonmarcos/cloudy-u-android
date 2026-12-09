@@ -7304,11 +7304,24 @@ class MailRepository(
             val part = downloadableParts(email).firstOrNull { (it.blobId ?: it.partId) == job.partKey } ?: return
             val file = offlineAttachmentFile(credentials.id, job.emailId, part) ?: return
             if (file.isFile) return
-            val bytes = downloadAttachment(credentials, part, job.emailId, limit.bytes)
-            file.parentFile?.mkdirs()
-            val tmp = java.io.File(file.path + ".part")
-            tmp.writeBytes(bytes)
-            if (!tmp.renameTo(file)) tmp.delete()
+            val blobId = part.blobId
+            if (credentials.protocol != MailProtocol.IMAP && blobId != null) {
+                // #2064 step 7 (design B.5.6): resumable. The bytes go to `<file>.part`; a dropped link keeps them and the
+                // next run asks the rest with Range (a server that ignores it restarts the file, never corrupts it).
+                val ctx = connect(credentials)
+                withContext(Dispatchers.IO) {
+                    client.downloadBlobToFile(
+                        ctx.session, ctx.accountId, blobId, part.type, part.name, ctx.auth, file,
+                        expectedSize = part.size.takeIf { it > 0 }, maxBytes = limit.bytes,
+                    )
+                }
+            } else {
+                val bytes = downloadAttachment(credentials, part, job.emailId, limit.bytes)
+                file.parentFile?.mkdirs()
+                val tmp = java.io.File(file.path + ".part")
+                tmp.writeBytes(bytes)
+                if (!tmp.renameTo(file)) tmp.delete()
+            }
             // #2064 step 5: the file enters the content ledger right after its rename.
             if (file.isFile) contentLedger?.let { ledger ->
                 val sortKey = emailDao.sortKeyOf(credentials.id, job.emailId) ?: System.currentTimeMillis()

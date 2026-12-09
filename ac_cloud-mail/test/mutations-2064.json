@@ -307,6 +307,41 @@
       "from": "MIGRATION_38_39,",
       "to": "",
       "suite": "2064"
+    },
+    "blob-resume-from-zero": {
+      "file": "ac_cloud-mail/core/jmap/src/main/kotlin/app/sterna/core/jmap/JmapClient.kt",
+      "from": "        if (have > 0) builder.header(\"Range\", \"bytes=$have-\")\n",
+      "to": "",
+      "suite": "2064",
+      "task": ":core:jmap:test"
+    },
+    "blob-append-after-200": {
+      "file": "ac_cloud-mail/core/jmap/src/main/kotlin/app/sterna/core/jmap/JmapClient.kt",
+      "from": "val resumed = response.code == 206 && have > 0",
+      "to": "val resumed = have > 0",
+      "suite": "2064",
+      "task": ":core:jmap:test"
+    },
+    "bytes-not-counted": {
+      "file": "ac_cloud-mail/core/jmap/src/main/kotlin/app/sterna/core/jmap/JmapClient.kt",
+      "from": "            .addNetworkInterceptor(ByteCount.Interceptor2064())\n",
+      "to": "",
+      "suite": "2064",
+      "task": ":core:jmap:test"
+    },
+    "budget-ignored": {
+      "file": "ac_cloud-mail/core/jmap/src/main/kotlin/app/sterna/core/jmap/ByteCount.kt",
+      "from": "            if (!sink.admit()) throw Refused(\"background budget: request not sent\")\n",
+      "to": "",
+      "suite": "2064",
+      "task": ":core:jmap:test"
+    },
+    "offline-fill-allowed": {
+      "file": "ac_cloud-mail/build.json",
+      "from": "\"metered\": \"budget\", \"metered_budget_mb_per_day\": 50",
+      "to": "\"metered\": \"allowed\", \"metered_budget_mb_per_day\": 50",
+      "suite": "2039",
+      "task": ":app:testReleaseUnitTest"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."

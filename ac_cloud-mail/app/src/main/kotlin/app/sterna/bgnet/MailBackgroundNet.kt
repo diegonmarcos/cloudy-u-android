@@ -1,5 +1,7 @@
 package app.sterna.bgnet
 
+import kotlinx.coroutines.asContextElement
+
 import android.content.Context
 import androidx.work.NetworkType
 import com.diegonmarcos.superapp.core.BackgroundNet
@@ -42,7 +44,15 @@ object MailBackgroundNet {
         val s = BackgroundNet.open(ctx, jobId, userInitiated = false)
         var err: Throwable? = null
         try {
-            return block()
+            // #2064 step 7: every JMAP byte of this run (the Rust core's too, it uses the same client) counts toward its
+            // ledger row and the metered day budget; the element follows the run across threads.
+            return kotlinx.coroutines.withContext(
+                app.sterna.core.jmap.ByteCount.current.asContextElement(object : app.sterna.core.jmap.ByteCount.Sink {
+                    override fun count(downBytes: Long, upBytes: Long) = s.count(downBytes, upBytes)
+                    // A `budget` job (offline-fill) stops at its metered day budget, request by request.
+                    override fun admit(): Boolean = s.mayRead(0)
+                }),
+            ) { block() }
         } catch (t: Throwable) {
             err = t
             throw t
