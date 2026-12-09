@@ -66,9 +66,11 @@ import kotlinx.coroutines.withContext
  * a kind) through [prefs], then [onOpenPage] switches the Manage strip to that page.
  */
 @Composable
-internal fun StorageMapSection(local: List<VolumeUsage>?, prefs: DrivePrefs?, onOpenPage: (String) -> Unit) {
+internal fun StorageMapSection(local: List<VolumeUsage>?, prefs: DrivePrefs?, onOpenPage: (String) -> Unit, pageScope: kotlinx.coroutines.CoroutineScope? = null) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    // The scan runs in the PAGE's scope: a LazyColumn item's own scope is cancelled when the item scrolls off screen.
+    val itemScope = rememberCoroutineScope()
+    val scope = pageScope ?: itemScope
     val source = remember { Declarations.manage.local.firstOrNull { it.kind == VolumeOverview.KIND_EMULATED } }
     val volume = local?.firstOrNull { it.id == source?.id }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { LocalAppsApi.aggregate(ctx) } }
@@ -85,8 +87,9 @@ internal fun StorageMapSection(local: List<VolumeUsage>?, prefs: DrivePrefs?, on
             if (roots.isNotEmpty()) controller.scan(scope, volumeRoots = roots, key = source.id)
         }
     }
-    // The Local Data page scans on open; so does the map, once, when nothing has been scanned in this process yet.
-    LaunchedEffect(hasAccess, source) { if (hasAccess && !scan.running && scan.scannedAt == 0L && scan.key.isEmpty()) startScan() }
+    // The Local Data page scans on open; so does the map while this volume has no finished scan in this process (the
+    // controller ignores a second call while its job for the same volume is alive, and restarts one that was cancelled).
+    LaunchedEffect(hasAccess, source) { if (hasAccess && scan.scannedAt == 0L && (scan.key.isEmpty() || mine)) startScan() }
     val model = remember(volume, apps, items) { StorageMap.build(volume, apps, items) }
     Column(Modifier.fillMaxWidth().testTag(DriveTags.OVERVIEW_MAP)) {
         StorageMapView(model, onOpen = { page, filter -> if (filter != null) prefs?.setDataFilter(filter.encode()); onOpenPage(page) }) {

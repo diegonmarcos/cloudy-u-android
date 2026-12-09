@@ -221,7 +221,7 @@ class StorageMap2062Test {
         val err = ArrayList<String>()
         val body = overview.substringAfter("LazyColumn(Modifier.fillMaxSize().testTag(DriveTags.OVERVIEW))", "")
         val lastItem = Regex("""\bitems?\s*\(""").findAll(body).lastOrNull()?.let { body.substring(it.range.first) }.orEmpty()
-        if (!lastItem.startsWith("item(key = \"storage_map\") { StorageMapSection(local, prefs, onOpenPage) }")) err += "the map is not the last item of Overview, or does not get the LOCAL list"
+        if (!lastItem.startsWith("item(key = \"storage_map\") { StorageMapSection(local, prefs, onOpenPage, pageScope) }")) err += "the map is not the last item of Overview, or does not get the LOCAL list"
         if ("LocalAppsApi.state.collectAsState()" !in view) err += "the map does not read the Local Apps aggregate"
         if ("DataScanController.get(ctx)" !in view || "scan.items" !in view) err += "the map does not read the Local Data scan"
         if ("StorageMap.build(volume, apps, items)" !in view) err += "the map builds from something else"
@@ -234,7 +234,7 @@ class StorageMap2062Test {
         val o = src("manage/OverviewPage.kt"); val v = src("manage/StorageMapView.kt"); val m = src("manage/ManageScreen.kt")
         assertEquals(emptyList<String>(), wiringErrors(o, v, m))
         val mutants = listOf(
-            Triple("moved above DATA", o.replace("        item { SectionHeader(stringResource(R.string.manage_overview_map)) }\n        item(key = \"storage_map\") { StorageMapSection(local, prefs, onOpenPage) }\n", "").replace("        if (decl.dataStrips.isNotEmpty()) {", "        item(key = \"storage_map\") { StorageMapSection(local, prefs, onOpenPage) }\n        if (decl.dataStrips.isNotEmpty()) {"), v),
+            Triple("moved above DATA", o.replace("        item { SectionHeader(stringResource(R.string.manage_overview_map)) }\n        item(key = \"storage_map\") { StorageMapSection(local, prefs, onOpenPage, pageScope) }\n", "").replace("        if (decl.dataStrips.isNotEmpty()) {", "        item(key = \"storage_map\") { StorageMapSection(local, prefs, onOpenPage, pageScope) }\n        if (decl.dataStrips.isNotEmpty()) {"), v),
             Triple("own volume list", o.replace("StorageMapSection(local, prefs", "StorageMapSection(null, prefs"), v),
             Triple("apps from elsewhere", o, v.replace("LocalAppsApi.state.collectAsState()", "remember { mutableStateOf(null) }")),
             Triple("filter not carried", o, v.replace("prefs?.setDataFilter(filter.encode())", "Unit")),

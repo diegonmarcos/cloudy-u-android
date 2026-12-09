@@ -53,6 +53,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun OverviewPage(storage: StorageCoordinator, prefs: com.diegonmarcos.clouddrive.DrivePrefs? = null, onOpenPage: (String) -> Unit = {}) {
     val ctx = LocalContext.current
+    val pageScope = androidx.compose.runtime.rememberCoroutineScope()
     val probe = remember { AndroidVolumeProbe(ctx) }
     val decl = Declarations.manage
     var local by remember { mutableStateOf<List<VolumeUsage>?>(null) }
@@ -87,7 +88,7 @@ fun OverviewPage(storage: StorageCoordinator, prefs: com.diegonmarcos.clouddrive
         }
         // #2062 the storage map, at the very bottom: the same LOCAL list, APPS aggregate and Local Data scan as the tables above.
         item { SectionHeader(stringResource(R.string.manage_overview_map)) }
-        item(key = "storage_map") { StorageMapSection(local, prefs, onOpenPage) }
+        item(key = "storage_map") { StorageMapSection(local, prefs, onOpenPage, pageScope) }
     }
 }
 

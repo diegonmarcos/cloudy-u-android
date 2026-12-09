@@ -64,8 +64,8 @@ sleep 6
 
 # 2. the map at the very bottom
 scroll_to 'id:manage_map_legend_free' || fail "the map's legend never showed: $(texts)"
-sleep 25   # the Local Data scan of Emulated (started by the map) fills in
-scroll_to 'id:manage_map_legend_free'
+# the Local Data scan of Emulated (started by the map) fills in: up to ~3 minutes on an emulator
+for i in $(seq 1 18); do scroll_to 'id:manage_map_legend_free'; has 'id:manage_map_cell_data' && break; sleep 10; done
 shot map-bottom
 has 'id:manage_map_cell_apps' && ok "Local Apps block" || fail "no Local Apps block"
 has 'id:manage_map_cell_data' && ok "Local Data block" || fail "no Local Data block (scan not done?): $(texts)"
