@@ -1,5 +1,6 @@
 package app.sterna.core.jmap
 
+import app.sterna.core.jmap.model.JmapSession
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
