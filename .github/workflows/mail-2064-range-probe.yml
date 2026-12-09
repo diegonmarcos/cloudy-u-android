@@ -1,0 +1,71 @@
+name: mail-2064-range-probe
+# #2064 step 7 (design B.5.6 / B.13): does the fleet JMAP server honour `Range` on its blob download URL? The client
+# resumes a cut attachment download with `Range: bytes=<have>-` and restarts cleanly when the server ignores it; this
+# probe settles which of the two the phone will meet. It joins the mesh, opens the JMAP session of a TEST account on
+# the mesh endpoint (no Authelia there), uploads a 64 KB blob, then downloads it twice: whole, and from byte 40000 with
+# a Range header. Verdict: 206 with exactly the tail = Range honoured; 200 with the whole blob = Range ignored.
+#
+# Needs two Actions secrets (absent: the job fails at once and says which):
+#   MAIL_RANGE_PROBE_JMAP_AUTH   "user:password" of a TEST mail account on the fleet server (never a real mailbox)
+#   MESH_TAILSCALE_AUTHKEY       an ephemeral, pre-authorised mesh key for a CI runner
+on:
+  workflow_dispatch:
+    inputs:
+      endpoint:
+        description: "JMAP session URL on the mesh"
+        required: false
+        default: "http://stalwart.mesh.diegonmarcos.com:2080/.well-known/jmap"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Secrets present
+        env:
+          AUTH: ${{ secrets.MAIL_RANGE_PROBE_JMAP_AUTH }}
+          TSKEY: ${{ secrets.MESH_TAILSCALE_AUTHKEY }}
+        run: |
+          missing=""
+          [ -n "$AUTH" ] || missing="$missing MAIL_RANGE_PROBE_JMAP_AUTH"
+          [ -n "$TSKEY" ] || missing="$missing MESH_TAILSCALE_AUTHKEY"
+          [ -z "$missing" ] || { echo "::error::missing Actions secret(s):$missing"; exit 1; }
+      - name: Join the mesh
+        env:
+          TSKEY: ${{ secrets.MESH_TAILSCALE_AUTHKEY }}
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          # The key goes through a file, never the command line (owner rule 2).
+          umask 077; printf '%s' "$TSKEY" > "$RUNNER_TEMP/tskey"
+          sudo tailscale up --auth-key="file:$RUNNER_TEMP/tskey" --hostname="ci-mail-range-probe-${{ github.run_id }}" --accept-dns=true
+      - name: Probe Range on the blob download
+        env:
+          AUTH: ${{ secrets.MAIL_RANGE_PROBE_JMAP_AUTH }}
+          SESSION_URL: ${{ inputs.endpoint }}
+        run: |
+          set -eu
+          # Credentials through a netrc file, never on the command line (owner rule 2).
+          host=$(echo "$SESSION_URL" | sed -E 's#^[a-z]+://([^/:]+).*#\1#')
+          umask 077; printf 'machine %s login %s password %s\n' "$host" "${AUTH%%:*}" "${AUTH#*:}" > "$RUNNER_TEMP/netrc"
+          C="curl --netrc-file $RUNNER_TEMP/netrc"
+          session=$($C -fsS "$SESSION_URL")
+          acc=$(echo "$session" | jq -r '.primaryAccounts["urn:ietf:params:jmap:mail"]')
+          up=$(echo "$session" | jq -r '.uploadUrl' | sed "s/{accountId}/$acc/")
+          down=$(echo "$session" | jq -r '.downloadUrl')
+          head -c 65536 /dev/urandom > blob.bin
+          blob=$($C -fsS -H 'Content-Type: application/octet-stream' --data-binary @blob.bin "$up" | jq -r .blobId)
+          url=$(echo "$down" | sed -e "s/{accountId}/$acc/" -e "s/{blobId}/$blob/" -e "s/{name}/probe.bin/" -e "s#{type}#application%2Foctet-stream#")
+          $C -fsS -o whole.bin "$url"
+          cmp blob.bin whole.bin
+          code=$($C -sS -H 'Range: bytes=40000-' -o tail.bin -w '%{http_code}' "$url")
+          echo "Range request answered HTTP $code, $(stat -c %s tail.bin) bytes"
+          if [ "$code" = 206 ]; then
+            tail -c +40001 blob.bin | cmp - tail.bin
+            echo "VERDICT: Range honoured (206 with exactly the tail): a cut download resumes"
+          elif [ "$code" = 200 ]; then
+            cmp blob.bin tail.bin
+            echo "VERDICT: Range ignored (200, whole blob): the client restarts a cut download from byte 0"
+          else
+            echo "::error::unexpected HTTP $code on a Range request"; exit 1
+          fi
