@@ -15,6 +15,13 @@ permissions:
 
 jobs:
   mail-core-offline:
+    # #2064 the same scene twice: on the emulator's full-speed network, and throttled to EDGE (-netspeed/-netdelay edge),
+    # the low-bandwidth link the ticket is about. Each run's evidence is its own artifact.
+    name: "offline walk (${{ matrix.net }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        net: [full, edge]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -100,7 +107,7 @@ jobs:
           profile: pixel_5
           ram-size: 4096M
           cores: 4
-          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -netspeed ${{ matrix.net }} -netdelay ${{ matrix.net == 'edge' && 'edge' || 'none' }}
           disable-animations: true
           script: bash ac_cloud-mail/test/walk-mail-core-offline.sh
 
@@ -108,6 +115,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mail-core-offline-evidence
+          name: mail-core-offline-evidence-${{ matrix.net }}
           path: walk-out-core
           if-no-files-found: warn
