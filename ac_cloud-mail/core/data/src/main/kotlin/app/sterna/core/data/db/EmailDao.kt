@@ -380,6 +380,10 @@ interface EmailDao {
         deleteRowsByIds(accountId, ids)
     }
 
+    /** #2064 step 8: the account's starred messages, newest first (the offline Starred view). */
+    @Query("SELECT * FROM emails WHERE accountId = :accountId AND flagged = 1 ORDER BY sortKey DESC LIMIT :limit")
+    suspend fun flaggedRows(accountId: String, limit: Int): List<EmailEntity>
+
     @Query("UPDATE emails SET seen = :seen WHERE accountId = :accountId AND id = :id")
     suspend fun setSeen(accountId: String, id: String, seen: Boolean)
 

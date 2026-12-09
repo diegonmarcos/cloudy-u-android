@@ -1006,6 +1006,8 @@ class MailRepository(
     private val linkStatsStore: LinkStatsStore? = null,
     /** #2064 step 5: the one ledger of content bytes across every store (null in tests: the body-only eviction of #1763). */
     val contentLedger: ContentLedger? = null,
+    /** #2064 step 8: the stored bodies' text, searchable offline (null in tests). */
+    private val bodyIndex: BodyIndex? = null,
     /** #2064 step 3: the observed side of `pending_ops` (the Outbox screen's failed and waiting actions). */
     private val pendingOpDao: app.sterna.core.data.db.PendingOpDao? = null,
 ) {
@@ -2134,6 +2136,27 @@ class MailRepository(
             coreIds = { acc -> core.searchIds(acc, query, limit) },
             load = { acc, chunk -> emailDao.emailsByIds(acc, chunk).map { it.toEmail() } },
         )
+    }
+
+    /**
+     * #2064 step 8: [query] answered from the phone only: the header index (subject, sender) and the body index, merged
+     * by id (header hits first, newest first within each), the starred filter from the flag column; a starred-only
+     * query is the flagged rows. Trash and Junk are left out as the server search leaves them out.
+     */
+    suspend fun localSearch(accountId: String, query: SearchQuery, limit: Int = LOCAL_SEARCH_LIMIT): List<Email> {
+        val words = listOf(query.text, query.from, query.subject, query.recipient).filter { it.isNotBlank() }.joinToString(" ")
+        val match = ftsMatch(words)
+        val found: List<Email> = if (match == null) {
+            if (!query.flagged) return emptyList()
+            emailDao.flaggedRows(accountId, limit).map { it.toEmail() }
+        } else {
+            val header = emailFtsDao.search(match, NOT_SEARCHED_ROLES, listOf(accountId), 1, limit).map { it.toEmail() }
+            val bodyIds = bodyIndex?.let { index -> withContext(Dispatchers.IO) { runCatching { index.search(match, listOf(accountId), limit) }.getOrNull() } }
+                .orEmpty().map { it.second }.filter { id -> header.none { it.id == id } }
+            header + byIdsChunked(bodyIds) { chunk -> emailDao.emailsByIds(accountId, chunk) }
+                .sortedByDescending { it.sortKey }.map { it.toEmail() }
+        }
+        return found.filter { !query.flagged || it.isFlagged }.take(limit)
     }
 
     private fun ftsMatch(query: String): String? {
@@ -3374,6 +3397,10 @@ class MailRepository(
                 runCatching { ledger.record(accountId, emailId, ContentLedger.Kind.BODY, "", bytes, sortKey, ContentLedger.STORE_ROOM) }
             }
         }
+        // #2064 step 8: the body's text becomes searchable on the phone (subject and sender already are).
+        bodyIndex?.let { index ->
+            withContext(Dispatchers.IO) { runCatching { index.put(accountId, emailId, BodyIndex.plainText(email.textContent(), email.htmlContent())) } }
+        }
         true
     }.getOrDefault(false)
 
@@ -3760,6 +3787,10 @@ class MailRepository(
         )
         if (plan.isEmpty()) return@withContext 0
         val applied = ledger.apply(accountId, plan)
+        // #2064 step 8: an evicted body's text leaves the search index; its header columns stay searchable.
+        bodyIndex?.let { index ->
+            plan.filter { it.row.kind == ContentLedger.Kind.BODY }.forEach { runCatching { index.remove(accountId, it.row.emailId) } }
+        }
         applied.files.forEach { path ->
             val f = java.io.File(path)
             f.delete()
@@ -5295,12 +5326,22 @@ class MailRepository(
                 complete = imapSearchComplete(known, hits.complete, hits.messages.size, limit),
             )
         }
-        val ctx = connect(credentials)
+        // #2064 step 8 (design B.7.5): no link, no server search: the phone answers from what it holds (subject, sender and
+        // the stored bodies' text; starred from the flag), and says the answer is local (complete = false).
+        val ctx = try {
+            connect(credentials)
+        } catch (e: java.io.IOException) {
+            return MailSearchResult(localSearch(credentials.id, query, limit), complete = false)
+        }
         // Exclude Trash/Junk server-side too, so JMAP matches the IMAP walk. The raw folder list is kept:
         // an empty cache excludes NOTHING, and that answer must not come back wearing a total.
         val cachedFolders = mailboxDao.searchOrder(credentials.id)
         val excluded = excludedSearchFolderIds(cachedFolders)
-        val hits = client.searchEmails(ctx.session, ctx.accountId, query, limit, ctx.auth, excluded)
+        val hits = try {
+            client.searchEmails(ctx.session, ctx.accountId, query, limit, ctx.auth, excluded)
+        } catch (e: java.io.IOException) {
+            return MailSearchResult(localSearch(credentials.id, query, limit), complete = false)
+        }
         // A hit can live in several mailboxes: resolve its folder like [fetchThreadMembers], never the
         // server map's arbitrary first key, which could feed a search-row action a Trash/Junk folder.
         val cachedMailbox = byIdsChunked(hits.emails.map { it.id }) { chunk ->

@@ -342,6 +342,24 @@
       "to": "\"metered\": \"allowed\", \"metered_budget_mb_per_day\": 50",
       "suite": "2039",
       "task": ":app:testReleaseUnitTest"
+    },
+    "body-index-rowid-only": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/BodyIndex.kt",
+      "from": "JOIN emails e ON e.rowid = f.docid \" +\n                \"AND e.id = f.emailId AND e.accountId = f.accountId \" +",
+      "to": "JOIN emails e ON e.rowid = f.docid \" +",
+      "suite": "2064"
+    },
+    "body-index-kept-on-evict": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/BodyIndex.kt",
+      "from": "        if (rowid != null) sql.exec(\"DELETE FROM email_body_fts WHERE docid = ?\", rowid.toLong())\n",
+      "to": "",
+      "suite": "2064"
+    },
+    "search-no-local-fallback": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt",
+      "from": "        } catch (e: java.io.IOException) {\n            return MailSearchResult(localSearch(credentials.id, query, limit), complete = false)\n        }\n        // Exclude",
+      "to": "        } catch (e: java.io.IOException) {\n            throw e\n        }\n        // Exclude",
+      "suite": "2064"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."

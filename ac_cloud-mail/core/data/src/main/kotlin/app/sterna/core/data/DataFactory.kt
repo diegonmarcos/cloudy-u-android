@@ -85,6 +85,8 @@ object DataFactory {
                 linkStatsStore = app.sterna.core.data.db.SqlLinkStatsStore(app.sterna.core.data.db.RoomOpsSql(database)),
                 // #2064 step 5: one ledger of content bytes across every store (the 90-day / 3 GB rule).
                 contentLedger = app.sterna.core.data.mail.ContentLedger(app.sterna.core.data.db.RoomOpsSql(database)),
+                // #2064 step 8: the stored bodies' text, searchable offline.
+                bodyIndex = app.sterna.core.data.mail.BodyIndex(app.sterna.core.data.db.RoomOpsSql(database)),
             ),
             storageRepository = StorageRepository(
                 appContext, database.emailDao(), database.emailFtsDao(), database.emailBodyDao(),
