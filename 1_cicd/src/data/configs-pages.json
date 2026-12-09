@@ -75,6 +75,9 @@
     "libs:analytics": "libs:analytics: opt-in usage events to the fleet's self-hosted Umami and Matomo; off until consent is given, and a refusal drops the queue."
   },
   "perm_why": {
+    "dnd_access": "Turn Do Not Disturb on and off at the times of the Do Not Disturb windows you set in the alarm clock.",
+    "full_screen_intent": "Show a ringing alarm full screen over the lock screen, so it can be stopped or snoozed at once.",
+    "turn_screen_on": "Wake the screen when an alarm rings, so the ringing alarm is visible.",
     "_doc": "The default reason each libs:perms catalogue grant is used, shown in About ▸ Permissions; an app overrides one in configs_pages.about.perms_why.",
     "notifications": "Show alerts, progress and the status of background work.",
     "fine_location": "Know the precise position for maps, tracking or location-tagged results.",
