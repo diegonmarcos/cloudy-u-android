@@ -63,10 +63,18 @@ class StorageMap2062Test {
     private fun sumErrors(build: (VolumeUsage?, Map<AppGroup, AppTotals>?, List<DataScanner.Item>?) -> StorageMapModel): List<String> {
         val err = ArrayList<String>()
         val m = build(volume, apps, items)
-        fun walk(n: MapNode) { if (n.children.isNotEmpty() && n.children.sumOf { it.bytes } != n.bytes) err += "${n.id}: ${n.bytes} != sum of children ${n.children.sumOf { it.bytes }}"; n.children.forEach(::walk) }
+        fun walk(n: MapNode) {
+            if (n.children.isNotEmpty() && n.children.sumOf { it.bytes } != n.bytes) err += "${n.id}: ${n.bytes} != sum of children ${n.children.sumOf { it.bytes }}"
+            n.children.forEach { walk(it) }
+        }
         walk(m.root)
         if (m.root.bytes != volume.total) err += "root ${m.root.bytes} != volume total ${volume.total}"
-        fun node(id: String): MapNode? { fun f(n: MapNode): MapNode? = if (n.id == id) n else n.children.firstNotNullOfOrNull(::f); return f(m.root) }
+        fun find(n: MapNode, id: String): MapNode? {
+            if (n.id == id) return n
+            for (c in n.children) find(c, id)?.let { return it }
+            return null
+        }
+        fun node(id: String): MapNode? = find(m.root, id)
         val t = LocalAppsApi.totals(rows)
         if (node("apps")?.bytes != t.totalBytes) err += "apps ${node("apps")?.bytes} != Local Apps Total ${t.totalBytes}"
         if (node("apps.APP")?.bytes != t.appBytes) err += "apps.APP != Local Apps App column"
@@ -178,7 +186,7 @@ class StorageMap2062Test {
 
     @Test fun sumMutantsAreCaught() {
         val mutants = mapOf<String, (VolumeUsage?, Map<AppGroup, AppTotals>?, List<DataScanner.Item>?) -> StorageMapModel>(
-            "free dropped" to { v, a, d -> StorageMap.build(v?.copy(free = 0, used = v.total), a, d) },
+            "free dropped" to { v, a, d -> StorageMap.build(v!!.copy(free = 0L, used = v.total), a, d) },
             "cache counted as part of data twice" to { v, a, d -> StorageMap.build(v, a?.mapValues { (_, t) -> t.copy(dataBytes = t.dataBytes + t.cacheBytes) }, d) },
             "one data kind missed" to { v, a, d -> StorageMap.build(v, a, d?.filter { it.kind != DataKind.PDF }) },
             "Cloud Apps left out" to { v, a, d -> StorageMap.build(v, a?.filterKeys { it != AppGroup.CLOUD }, d) },
