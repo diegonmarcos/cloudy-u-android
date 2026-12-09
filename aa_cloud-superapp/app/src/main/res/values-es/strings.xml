@@ -433,6 +433,10 @@
     <string name="mesh_profiles_io">Importar y exportar</string>
     <string name="mesh_profiles_none">Esta versión no incluye perfiles.</string>
     <string name="mesh_p_active">ACTIVO</string>
+    <string name="mesh_p_active_cfg">en ejecución como %1$s</string>
+    <string name="mesh_active_match">Activo: %1$s</string>
+    <string name="mesh_active_unlisted">Activo: %1$s (no está en esta lista)</string>
+    <string name="mesh_active_down">No hay ningún túnel en ejecución.</string>
     <string name="mesh_p_stored">guardado</string>
     <string name="mesh_p_template">plantilla</string>
     <string name="mesh_need_key">Este dispositivo aún no tiene clave privada: genérala o pégala en Controles.</string>

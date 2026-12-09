@@ -35,5 +35,11 @@ import json, sys
 ids = [p["id"] for p in json.load(open(sys.argv[1]))["ui"]["wireguard_external_profiles"]["profiles"]]
 sys.exit(0 if {"cloudflare-warp", "cloudflare-one", "proton-vpn"} <= set(ids) else 1)
 PY
+# 5. every string of the page is in values/ and values-es/ (2026-12-09: the four active-row strings had no Spanish).
+R="$HERE/../app/src/main/res"
+for k in mesh_p_active mesh_p_active_cfg mesh_active_match mesh_active_unlisted mesh_active_down; do
+  for v in values values-es; do check "$v has $k" "$R/$v/strings.xml" "<string name=\"$k\">"; done
+done
+mut   "a Spanish active string dropped" "$R/values-es/strings.xml" '<string name="mesh_active_unlisted">' 's/<string name="mesh_active_unlisted">/<string name="mesh_active_unlistedX">/'
 echo "== RESULT: $PASS passed, $FAIL failed =="
 [ "$FAIL" -eq 0 ]
