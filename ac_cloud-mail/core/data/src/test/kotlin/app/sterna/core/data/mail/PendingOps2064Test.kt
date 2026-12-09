@@ -345,4 +345,29 @@ class PendingOps2064Test {
             assertTrue("$fn: the local step must come before any request", net < 0 || at < net)
         }
     }
+
+    // ---- bulk and undo -------------------------------------------------------------------------------------------------
+
+    @Test fun `T3 a bulk move and its undo leave nothing to send and every row where it was`() {
+        email("e3", "work")
+        for ((id, src) in listOf("e1" to "inbox", "e3" to "work")) ops.patchMailboxes("a", id, add = setOf("archive"), remove = setOf(src), undoGroup = "g")
+        assertEquals(2, opCount())
+        // The undo is the inverse patch per message (restoreAll): queued forward moves cancel.
+        for ((id, src) in listOf("e1" to "inbox", "e3" to "work")) ops.patchMailboxes("a", id, add = setOf(src), remove = setOf("archive"))
+        assertEquals(0, opCount())
+        assertEquals("inbox", col("e1", "mailboxId"))
+        assertEquals("work", col("e3", "mailboxId"))
+    }
+
+    @Test fun `T2 bulk moves and their undo are local first when the phone holds the rows`() {
+        val repo = File("src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt").readText()
+        val bulk = repo.substringAfter("private suspend fun jmapMoveAll(").substringBefore("private suspend fun jmapDestroyAll(")
+        val local = bulk.indexOf("if (ops != null && rows.map { it.id }.toSet().containsAll(emailIds)) {")
+        assertTrue("the bulk move's local branch is gone", local > 0)
+        assertTrue(bulk.indexOf("ops.patchMailboxes(localAccountId, it.id, add = setOf(target), remove = setOf(it.mailboxId), undoGroup = group)") > local)
+        assertTrue("the local branch comes before the request", local < bulk.indexOf("client.move("))
+        val undo = repo.substringAfter("suspend fun restoreAll(").substringBefore("val ctx = connect(credentials)")
+        assertTrue("the undo's local branch is gone",
+            undo.contains("ops.patchMailboxes(credentials.id, it.emailId, add = setOf(it.sourceMailboxId), remove = setOf(it.destMailboxId!!))"))
+    }
 }

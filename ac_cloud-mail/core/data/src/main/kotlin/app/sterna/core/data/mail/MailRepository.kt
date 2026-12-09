@@ -4514,6 +4514,23 @@ class MailRepository(
         // unified inbox does exactly that), and one shared source would clear a membership the
         // other messages never had while leaving theirs in place.
         val sources = rows.associate { it.id to it.mailboxId }
+        // #2064 step 3: local first when the phone holds every row of the selection: one MAILBOX_PATCH per message (its own
+        // source, the shared target) in the durable log, one undo group for the gesture; the replay sends them as one
+        // Email/set. A selection with a row the phone does not hold keeps the network path below.
+        val ops = pendingOps
+        if (ops != null && rows.map { it.id }.toSet().containsAll(emailIds)) {
+            val alreadyThere = rows.filter { it.mailboxId == target }.map { it.id }
+            val moving = rows.filter { it.mailboxId != target }
+            val group = "bulk-${System.nanoTime()}"
+            withContext(Dispatchers.IO) {
+                moving.forEach { ops.patchMailboxes(localAccountId, it.id, add = setOf(target), remove = setOf(it.mailboxId), undoGroup = group) }
+            }
+            moving.forEach { recentLocalMoves.mark(localAccountId, it.id) }
+            evictAlreadyThere(localAccountId, target, alreadyThere)
+            adjustCountsForRemoval(moving, target)
+            armPendingOps(localAccountId)
+            return BulkResult(emailIds.toSet(), emptySet(), dest = target)
+        }
         return runCatching { client.move(ctx.session, ctx.accountId, emailIds, target, ctx.auth, sources) }
             .map { result ->
                 val moved = emailIds.filter { it in result.done }.toSet()
@@ -5061,6 +5078,20 @@ class MailRepository(
             restored.forEach { lastImapMove.remove(it) }
             restoreCounts(credentials.id, targets.filter { it.emailId in restored })
             return targets.map { it.emailId }.toSet() - restored
+        }
+        // #2064 step 3: local first. Each move back is the inverse patch: a forward move still queued cancels with it (nothing
+        // goes out), one already sent gets its inverse queued. Destroys (no destination) keep the network path below.
+        pendingOps?.let { ops ->
+            val local = targets.filter { it.destMailboxId != null && emailDao.mailboxOf(credentials.id, it.emailId) != null }
+            if (local.size == targets.size) {
+                withContext(Dispatchers.IO) {
+                    local.forEach { ops.patchMailboxes(credentials.id, it.emailId, add = setOf(it.sourceMailboxId), remove = setOf(it.destMailboxId!!)) }
+                }
+                local.forEach { recentLocalMoves.mark(credentials.id, it.emailId) }
+                restoreCounts(credentials.id, local)
+                armPendingOps(credentials.id)
+                return emptySet()
+            }
         }
         // JMAP: ids are stable across moves, so one Email/set per source folder, then a re-fetch.
         val ctx = connect(credentials)

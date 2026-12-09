@@ -378,6 +378,12 @@
       "from": "                ledger.recomputeUsage(account)\n",
       "to": "",
       "suite": "2064"
+    },
+    "bulk-network-first": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt",
+      "from": "if (ops != null && rows.map { it.id }.toSet().containsAll(emailIds)) {",
+      "to": "if (false && ops != null && rows.map { it.id }.toSet().containsAll(emailIds)) {",
+      "suite": "2064"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."
