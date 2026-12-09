@@ -52,6 +52,11 @@ tap_text "Table" repos-1973-list && shot repos-1973-table 8 || rc=1
 $T adb shell input swipe 900 1200 200 1200 400; shot repos-1973-table-right 3
 dump repos-1973-table; tap_text "Canvas" repos-1973-table && shot repos-1973-canvas 8 || rc=1
 dump repos-1973-canvas; tap_text "List" repos-1973-canvas && shot repos-1973-list-again 5 || rc=1
+# #2041 the consolidated commit heatmap sits at the BOTTOM of the List view (Lnktree > Projects > Repos since #2048)
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do $T adb shell input swipe 540 1700 540 500 250; sleep 0.4; done
+sleep 2; dump repos-2041-bottom; shot repos-2041-heatmap 3
+grep -q 'Commit activity, all repos' "$OUT/repos-2041-bottom.xml" && echo "PASS 2041 heatmap 'Commit activity, all repos' at the bottom of the List" | tee -a "$OUT/verdict.txt" \
+  || { echo "FAIL 2041 heatmap section not found at the bottom of the List" | tee -a "$OUT/verdict.txt"; rc=1; }
 $T adb logcat -d > "$OUT/logcat.txt"
 echo "rc=$rc" | tee -a "$OUT/verdict.txt"
 exit $rc
