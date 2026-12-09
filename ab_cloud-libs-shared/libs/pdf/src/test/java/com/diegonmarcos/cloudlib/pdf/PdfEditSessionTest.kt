@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudlib.pdf
 
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
@@ -8,6 +11,7 @@ import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -125,5 +129,47 @@ class PdfEditSessionTest {
             assertEquals(emptyList<PdfFormField>(), s.formFields())
             assertEquals(emptyList<String>(), s.fillForm(mapOf("a" to "b")))
         }
+    }
+
+    // ── #2059 text markup ───────────────────────────────────────────────────
+
+    private val twoLines = listOf(PdfLineBox(20f, 250f, 120f, 262f, "first line"), PdfLineBox(20f, 230f, 90f, 242f, "second"))
+
+    @Test fun `a highlight is saved with its quads, colour, text and a multiply appearance`() {
+        val out = roundTrip(fixture()) { assertTrue(it.addMarkup(0, PdfMarkupKind.Highlight, twoLines)) }
+        PdfEditSession.open(out).use { s ->
+            assertEquals(listOf(PdfAnnotationInfo("Highlight", "first line\nsecond")), s.annotations(0))
+            assertEquals(listOf(PdfMarkup.quadPoints(twoLines).toList()), s.annotationQuads(0))
+            assertEquals("the other pages are untouched", emptyList<PdfAnnotationInfo>(), s.annotations(1))
+        }
+        PDDocument.load(out).use { d ->
+            val a = d.getPage(0).annotations.single()
+            assertEquals(listOf(1f, 0xEB / 255f, 0x3B / 255f), (a.cosObject.getDictionaryObject(COSName.C) as COSArray).toFloatArray().toList())
+            val rect = a.rectangle
+            assertEquals(listOf(19f, 229f, 121f, 263f), listOf(rect.lowerLeftX, rect.lowerLeftY, rect.upperRightX, rect.upperRightY))
+            val ap = a.appearance.normalAppearance.appearanceStream
+            val gs = ap.resources.cosObject.getDictionaryObject(COSName.getPDFName("ExtGState")) as COSDictionary
+            assertEquals("Multiply", (gs.getDictionaryObject(COSName.getPDFName("GS0")) as COSDictionary).getNameAsString(COSName.getPDFName("BM")))
+            val drawn = ap.contentStream.createInputStream().use { it.readBytes().toString(Charsets.ISO_8859_1) }
+            assertEquals(PdfMarkup.appearance(PdfMarkupKind.Highlight, twoLines), drawn)
+        }
+    }
+
+    @Test fun `underline and strikeout are their own subtypes with no blend`() {
+        val out = roundTrip(fixture()) {
+            it.addMarkup(2, PdfMarkupKind.Underline, twoLines.take(1))
+            it.addMarkup(2, PdfMarkupKind.StrikeOut, twoLines.drop(1), rgb = 0x00FF00)
+        }
+        PdfEditSession.open(out).use { s -> assertEquals(listOf("Underline", "StrikeOut"), s.annotations(2).map { it.subtype }) }
+        PDDocument.load(out).use { d ->
+            val (u, k) = d.getPage(2).annotations
+            assertNull(u.appearance.normalAppearance.appearanceStream.resources.cosObject.getDictionaryObject(COSName.getPDFName("ExtGState")))
+            assertEquals(listOf(0f, 1f, 0f), (k.cosObject.getDictionaryObject(COSName.C) as COSArray).toFloatArray().toList())
+        }
+    }
+
+    @Test fun `marking nothing adds nothing`() {
+        val out = roundTrip(fixture()) { assertEquals(false, it.addMarkup(0, PdfMarkupKind.Highlight, emptyList())) }
+        PdfEditSession.open(out).use { s -> assertEquals(emptyList<PdfAnnotationInfo>(), s.annotations(0)) }
     }
 }

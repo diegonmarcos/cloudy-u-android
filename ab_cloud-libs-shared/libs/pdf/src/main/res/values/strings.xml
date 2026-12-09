@@ -57,4 +57,39 @@
     <string name="pdf_form">Fill form</string>
     <string name="pdf_page_of">Page %1$d of %2$d</string>
     <string name="pdf_no_form">This PDF has no form fields</string>
+    <!-- #2059 text markup -->
+    <string name="pdf_tool_highlight">Highlight</string>
+    <string name="pdf_tool_underline">Underline</string>
+    <string name="pdf_tool_strike">Strikethrough</string>
+    <string name="pdf_mark_none">No text there: drag across the words to mark</string>
+    <string name="pdf_mark_failed">Cannot mark this text</string>
+    <!-- #2059 form screen -->
+    <string name="pdf_form_required">Fill the required fields: %1$s</string>
+    <string name="pdf_form_filled">Fields filled: %1$d</string>
+    <string name="pdf_form_unchanged">Nothing changed</string>
+    <string name="pdf_choose">Choose…</string>
+    <!-- #2059 merge, split and extract -->
+    <string name="pdf_merge">Merge…</string>
+    <string name="pdf_split">Split or extract…</string>
+    <string name="pdf_split_title">Pages to take</string>
+    <string name="pdf_split_hint">Pages 1 to %1$d, for example 1-3, 5, 8-</string>
+    <string name="pdf_split_one">One file</string>
+    <string name="pdf_split_each">One file per range</string>
+    <string name="pdf_split_every">Every page on its own</string>
+    <string name="pdf_ranges_bad">Use page numbers from 1 to %1$d, like 1-3, 5</string>
+    <string name="pdf_merged">Pages added: %1$d</string>
+    <string name="pdf_merge_failed">Cannot merge: %1$s</string>
+    <string name="pdf_split_saved">Files saved: %1$d</string>
+    <string name="pdf_split_failed">Cannot save the pages: %1$s</string>
+    <string name="pdf_cancelled">Cancelled</string>
+    <string name="pdf_unreadable">the file cannot be read</string>
+    <string name="pdf_unwritable">the place cannot be written</string>
+    <!-- #2059 drawn signature -->
+    <string name="pdf_sign">Sign…</string>
+    <string name="pdf_sign_title">Draw your signature</string>
+    <string name="pdf_sign_clear">Clear</string>
+    <string name="pdf_sign_place">Tap where the signature goes</string>
+    <string name="pdf_sign_empty">Draw your signature first</string>
+    <string name="pdf_signed">Signature added</string>
+    <string name="pdf_sign_failed">Cannot sign: %1$s</string>
 </resources>

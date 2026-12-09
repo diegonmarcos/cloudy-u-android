@@ -1,4 +1,4 @@
-# #2059 libs:pdf mutation proof (step 1 strings) (the PDF reader and editor Notes, Drive and Camera share). The libs:pdf JVM suite runs once on the
+# #2059 libs:pdf mutation proof (step 1 strings, step 2 text markup, step 3 forms, step 4 merge/split/extract, step 5 drawn signature) (the PDF reader and editor Notes, Drive and Camera share). The libs:pdf JVM suite runs once on the
 # real tree (GREEN expected, PdfStringsTest must be in the results), then once per planted mutant (RED expected, one break each).
 # Every mutant compiles, so a red run is a test catching it, never a build error. Fails if the real tree is red or any mutant stays
 # green. Manual only. Mutant lines: name@file@anchor@replacement (the anchor must occur, the first one is replaced).
@@ -66,7 +66,7 @@ jobs:
           # Drive's build.sh runs `gradle test` (every module); a shim first on PATH narrows it to the libs:pdf suite under proof.
           real=$(command -v gradle)
           mkdir -p "$RUNNER_TEMP/pdf-shim"
-          printf '#!/bin/sh\nif [ "$1" = test ]; then shift; exec "%s" :libs:pdf:testDebugUnitTest "$@"; fi\nexec "%s" "$@"\n' "$real" "$real" > "$RUNNER_TEMP/pdf-shim/gradle"
+          printf '#!/bin/sh\nif [ "$1" = test ]; then shift; exec "%s" :libs:pdf:testDebugUnitTest --rerun "$@"; fi\nexec "%s" "$@"\n' "$real" "$real" > "$RUNNER_TEMP/pdf-shim/gradle"
           chmod +x "$RUNNER_TEMP/pdf-shim/gradle"
           export PATH="$RUNNER_TEMP/pdf-shim:$PATH"
           L=ab_cloud-libs-shared/libs/pdf
@@ -75,7 +75,7 @@ jobs:
           suite() { rm -rf "$RESULTS"; sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" > /tmp/suite.log 2>&1; }
           sub() { python3 -c 'import sys; p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, "anchor missing: " + a; open(p, "w").write(s.replace(a, b, 1))' "$@"; }
           suite || { tail -80 /tmp/suite.log; echo "::error::the real tree is RED"; exit 1; }
-          for t in PdfStringsTest PdfEditSessionTest; do
+          for t in PdfStringsTest PdfMarkupTest PdfEditSessionTest PdfFormsTest PdfPageToolsTest PdfSignatureTest; do
             grep -rlq --include='TEST-*.xml' "$t" "$L/build" ac_cloud-drive 2>/dev/null || { echo "::error::$t did not run"; exit 1; }
           done
           echo "real tree: GREEN"
@@ -99,6 +99,51 @@ jobs:
           label-default@$K/PdfViewer.kt@val rotate: String = "Rotate",@val rotate: String = "Turn",
           viewer-default@$K/PdfViewer.kt@labels: PdfLabels = rememberPdfLabels()) {@labels: PdfLabels = PdfLabels()) {
           label-unmapped@$K/PdfViewer.kt@delete = stringResource(R.string.pdf_tool_delete),@delete = "Delete page",
+          markup-select-corners@$K/PdfMarkup.kt@val left = minOf(a.x, b.x); val right = maxOf(a.x, b.x)@val left = a.x; val right = b.x
+          markup-select-blank@$K/PdfMarkup.kt@it.text.isNotBlank() && @
+          markup-word-gap@$K/PdfMarkup.kt@> h / 4@> h * 4
+          markup-line-order@$K/PdfMarkup.kt@}.sortedByDescending { it.y1 }@}.sortedBy { it.y1 }
+          markup-quad-order@$K/PdfMarkup.kt@listOf(it.x0, it.y1, it.x1, it.y1, it.x0, it.y0, it.x1, it.y0)@listOf(it.x0, it.y0, it.x1, it.y0, it.x0, it.y1, it.x1, it.y1)
+          markup-bounds-pad@$K/PdfMarkup.kt@lines.minOf { it.x0 } - pad,@lines.minOf { it.x0 },
+          markup-underline-y@$K/PdfMarkup.kt@l.y0 + h * 0.08f@l.y0 + h * 0.5f
+          markup-blend@$K/PdfEditSession.kt@gs.setName(COSName.getPDFName("BM"), "Multiply")@gs.setName(COSName.getPDFName("BM"), "Normal")
+          markup-blend-all@$K/PdfEditSession.kt@multiply = kind == PdfMarkupKind.Highlight)@multiply = true)
+          markup-no-quads@$K/PdfEditSession.kt@floats(*PdfMarkup.quadPoints(lines))@floats()
+          markup-empty-adds@$K/PdfEditSession.kt@val rect = PdfMarkup.bounds(lines) ?: return false@val rect = PdfMarkup.bounds(lines) ?: floatArrayOf(0f, 0f, 1f, 1f)
+          markup-no-contents@$K/PdfEditSession.kt@d.setString(COSName.CONTENTS, PdfMarkup.text(lines))@d.setString(COSName.CONTENTS, "")
+          markup-label@$K/PdfViewer.kt@strikeOut = stringResource(R.string.pdf_tool_strike),@strikeOut = "Strikethrough",
+          form-radio-kind@$K/PdfEditSession.kt@f is PDRadioButton -> PdfFormField.Kind.Radio@f is PDRadioButton -> PdfFormField.Kind.Checkbox
+          form-push-kind@$K/PdfEditSession.kt@f is PDPushButton -> PdfFormField.Kind.Other@f is PDPushButton -> PdfFormField.Kind.Checkbox
+          form-label@$K/PdfEditSession.kt@label = f.alternateFieldName.orEmpty()@label = ""
+          form-readonly@$K/PdfEditSession.kt@readOnly = f.isReadOnly@readOnly = false
+          form-required@$K/PdfEditSession.kt@required = f.isRequired,@required = false,
+          form-multiline@$K/PdfEditSession.kt@multiline = (f as? PDTextField)?.isMultiline == true@multiline = false
+          form-choice-options@$K/PdfEditSession.kt@is PDChoice -> runCatching { f.optionsDisplayValues.orEmpty() }@is PDChoice -> runCatching { emptyList<String>() }
+          form-choice-plain@$K/PdfEditSession.kt@if (f is PDChoice) f.value.orEmpty().joinToString(", ") else @
+          form-radio-unknown@$K/PdfEditSession.kt@if (value != "Off" && value !in states) continue@
+          form-radio-as@$K/PdfEditSession.kt@if (value in widgetOnStates(w)) value else "Off"@value
+          form-choice-strict@$K/PdfEditSession.kt@if (value !in allowed && !editable && value.isNotEmpty()) continue@
+          forms-editable-readonly@$K/PdfForms.kt@!f.readOnly && @
+          forms-changes-all@$K/PdfForms.kt@values[f.name]?.takeIf { it != f.value }@values[f.name]
+          forms-required-kind@$K/PdfForms.kt@PdfFormField.Kind.Checkbox, PdfFormField.Kind.Radio -> isOn(value)@PdfFormField.Kind.Radio -> isOn(value)
+          forms-checkbox@$K/PdfForms.kt@if (on) ON else OFF@if (on) "On" else OFF
+          form-label-res@$K/PdfViewer.kt@choose = stringResource(R.string.pdf_choose),@choose = "Choose…",
+          pages-merge-none@$K/PdfEditSession.kt@com.tom_roush.pdfbox.multipdf.PDFMergerUtility().appendDocument(doc, src)@src.numberOfPages
+          pages-extract-order@$K/PdfEditSession.kt@for (i in pages) if (i in 0 until pageCount)@for (i in pages.sorted()) if (i in 0 until pageCount)
+          pages-extract-empty@$K/PdfEditSession.kt@require(out.numberOfPages > 0) { "no page to extract" }@
+          pages-split-first@$K/PdfEditSession.kt@ranges.map { extract(it.toList()) }@ranges.map { extract(listOf(it.first)) }
+          ranges-open-end@$K/PdfRanges.kt@bits[1].ifEmpty { pageCount.toString() }@bits[1].ifEmpty { "1" }
+          ranges-bound@$K/PdfRanges.kt@range.last > pageCount || @
+          ranges-zero-based@$K/PdfRanges.kt@out += (range.first - 1)..(range.last - 1)@out += range
+          ranges-part-name@$K/PdfRanges.kt@"$stem-part${index + 1}-$pages.pdf"@"$stem-part$index-$pages.pdf"
+          pages-label@$K/PdfViewer.kt@merge = stringResource(R.string.pdf_merge),@merge = "Merge…",
+          sig-scale@$K/PdfSignature.kt@else -> minOf(w / iw, h / ih)@else -> maxOf(w / iw, h / ih)
+          sig-flip@$K/PdfSignature.kt@oy + (b[3] - p.y) * scale@oy + (p.y - b[1]) * scale
+          sig-centre@$K/PdfSignature.kt@val oy = y + (h - ih * scale) / 2@val oy = y
+          sig-placement@$K/PdfSignature.kt@val w = pageW * 0.3f@val w = pageW * 0.5f
+          sig-empty@$K/PdfEditSession.kt@if (fitted.isEmpty()) return false@
+          sig-name@$K/PdfEditSession.kt@d.setName(COSName.NAME, SIGNATURE_NAME)@
+          sig-label@$K/PdfViewer.kt@signPlace = stringResource(R.string.pdf_sign_place),@signPlace = "Tap where the signature goes",
           MUTANTS
           git checkout -- "$L"
           [ "$stayed" -eq 0 ] || { echo "::error::$stayed mutant(s) stayed green"; exit 1; }

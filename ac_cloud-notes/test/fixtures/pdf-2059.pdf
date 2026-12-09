@@ -1,0 +1,68 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm 6 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> /Annots [7 0 R 8 0 R 9 0 R] >>
+endobj
+4 0 obj
+<< /Length 249 >>
+stream
+BT /F1 24 Tf 72 700 Td (Cloud Notes PDF tools) Tj ET
+BT /F1 14 Tf 72 660 Td (Highlight this line of text for ticket 2059) Tj ET
+BT /F1 12 Tf 72 556 Td (Your name:) Tj ET
+BT /F1 12 Tf 72 506 Td (I agree:) Tj ET
+BT /F1 12 Tf 72 456 Td (Colour:) Tj ET
+
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Fields [7 0 R 8 0 R 9 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >>
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /TU (Your name) /Ff 2 /F 4 /P 3 0 R /Rect [150 550 400 575] /DA (/Helv 12 Tf 0 g) /MK << /BG [0.9 0.9 0.9] >> >>
+endobj
+8 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Btn /T (agree) /F 4 /P 3 0 R /Rect [150 500 170 520] /V /Off /AS /Off /MK << /BG [0.9 0.9 0.9] >> /AP << /N << /Yes 10 0 R /Off 11 0 R >> >> >>
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (colour) /Opt [(Red) (Green) (Blue)] /F 4 /P 3 0 R /Rect [150 450 300 470] /DA (/Helv 12 Tf 0 g) /MK << /BG [0.9 0.9 0.9] >> >>
+endobj
+10 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 18 >>
+stream
+0 g 3 3 14 14 re f
+endstream
+endobj
+11 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 0 >>
+stream
+
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000015 00000 n 
+0000000080 00000 n 
+0000000137 00000 n 
+0000000291 00000 n 
+0000000591 00000 n 
+0000000688 00000 n 
+0000000792 00000 n 
+0000000971 00000 n 
+0000001168 00000 n 
+0000001366 00000 n 
+0000001483 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R >>
+startxref
+1581
+%%EOF

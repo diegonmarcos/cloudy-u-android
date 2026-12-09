@@ -53,6 +53,10 @@ android {
                     events 'failed'
                     exceptionFormat 'full'
                 }
+                // #2059 PdfStringsTest reads src/main/res and src/main/java as files: declared as inputs, a strings-only change
+                // re-runs the suite instead of being taken as up to date.
+                inputs.dir('src/main/res').withPropertyName('pdfStrings')
+                inputs.dir('src/main/java').withPropertyName('pdfSources')
             }
         }
     }

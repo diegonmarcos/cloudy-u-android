@@ -11,15 +11,34 @@ import com.tom_roush.pdfbox.pdmodel.fixup.PDDocumentFixup
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDChoice
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDPushButton
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDRadioButton
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import java.io.ByteArrayOutputStream
 import java.io.File
 
 /** What an annotation on a page looks like to the caller. */
 data class PdfAnnotationInfo(val subtype: String, val contents: String)
 
-/** A fillable field: its full [name], the [kind] and the current [value]. */
-data class PdfFormField(val name: String, val kind: Kind, val value: String) {
-    enum class Kind { Text, Checkbox, Choice, Other }
+/**
+ * A fillable field: its full [name], the [kind] and the current [value]. #2059 adds what a form screen needs: the [label] the
+ * author gave (/TU, empty when none), the [options] of a choice or radio group, and the read-only, required and multi-line flags.
+ */
+data class PdfFormField(
+    val name: String,
+    val kind: Kind,
+    val value: String,
+    val label: String = "",
+    val options: List<String> = emptyList(),
+    val readOnly: Boolean = false,
+    val required: Boolean = false,
+    val multiline: Boolean = false,
+) {
+    enum class Kind { Text, Checkbox, Choice, Other, Radio }
+
+    /** What a form screen shows: the author's label, else the field's name. */
+    val title: String get() = label.ifBlank { name }
 }
 
 /**
@@ -94,19 +113,112 @@ class PdfEditSession private constructor(private val doc: PDDocument) : AutoClos
         page.annotations = list
     }
 
+    // ── text markup (#2059) ─────────────────────────────────────────────────
+
+    /**
+     * The page's text as glyph boxes in PDF user space, from PdfBox's text stripper (needs PDFBoxResourceLoader.init on Android for
+     * the standard fonts' metrics). A box spans the font size: 22% below the baseline to 78% above it.
+     */
+    fun glyphs(index: Int): List<PdfGlyph> {
+        val out = ArrayList<PdfGlyph>()
+        val stripper = object : com.tom_roush.pdfbox.text.PDFTextStripper() {
+            override fun writeString(text: String?, positions: MutableList<com.tom_roush.pdfbox.text.TextPosition>?) {
+                for (t in positions.orEmpty()) {
+                    val m = t.textMatrix
+                    val size = t.fontSizeInPt.takeIf { it > 0f } ?: t.heightDir
+                    val x = m.translateX; val y = m.translateY
+                    out.add(PdfGlyph(t.unicode.orEmpty(), x, y - size * 0.22f, x + t.widthDirAdj, y + size * 0.78f))
+                }
+            }
+        }
+        stripper.sortByPosition = true
+        stripper.startPage = index + 1
+        stripper.endPage = index + 1
+        stripper.getText(doc)
+        return out
+    }
+
+    /**
+     * Marks [lines] on page [index] as a [kind] annotation (Highlight, Underline or StrikeOut) with QuadPoints, colour, the covered
+     * text as /Contents and its own appearance. Returns false, adding nothing, when there is no line.
+     */
+    fun addMarkup(index: Int, kind: PdfMarkupKind, lines: List<PdfLineBox>, rgb: Int = kind.defaultRgb): Boolean {
+        val rect = PdfMarkup.bounds(lines) ?: return false
+        val box = PDRectangle(rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1])
+        val (r, g, b) = rgbFloats(rgb)
+        val d = annotationDict(kind.subtype, box)
+        d.setItem(COSName.getPDFName("QuadPoints"), floats(*PdfMarkup.quadPoints(lines)))
+        d.setItem(COSName.C, floats(r, g, b))
+        d.setString(COSName.CONTENTS, PdfMarkup.text(lines))
+        attach(index, d, box, PdfMarkup.appearance(kind, lines, rgb), withFont = false, multiply = kind == PdfMarkupKind.Highlight)
+        return true
+    }
+
+    /** Marks the text inside the rectangle from [a] to [b] (PDF space). Returns the marked text, or null when no text is there. */
+    fun markSelection(index: Int, kind: PdfMarkupKind, a: PdfPoint, b: PdfPoint, rgb: Int = kind.defaultRgb): String? {
+        val lines = PdfMarkup.lines(PdfMarkup.select(glyphs(index), a, b))
+        return if (addMarkup(index, kind, lines, rgb)) PdfMarkup.text(lines) else null
+    }
+
+    /** The QuadPoints of each annotation on page [index] (empty for one without), in page order. */
+    fun annotationQuads(index: Int): List<List<Float>> = doc.getPage(index).annotations.map { a ->
+        (a.cosObject.getDictionaryObject(COSName.getPDFName("QuadPoints")) as? COSArray)?.toFloatArray()?.toList().orEmpty()
+    }
+
+    // ── signature (#2059) ───────────────────────────────────────────────────
+
+    /**
+     * A drawn signature: pad [strokes] fitted into the page box ([x], [y], [w], [h]) and saved as a Stamp annotation (/Name
+     * /CloudSignature, printable, its own appearance), so every viewer shows and prints it. Returns false when nothing was drawn.
+     */
+    fun addSignature(index: Int, strokes: List<List<PdfPoint>>, x: Float, y: Float, w: Float, h: Float, rgb: Int = PdfSignature.DEFAULT_RGB, width: Float = 1.5f): Boolean {
+        val fitted = PdfSignature.fit(strokes, x, y, w, h)
+        if (fitted.isEmpty()) return false
+        val box = PDRectangle(x, y, w, h)
+        val (r, g, b) = rgbFloats(rgb)
+        val content = StringBuilder("${n(r)} ${n(g)} ${n(b)} RG ${n(width)} w 1 J 1 j\n")
+        for (st in fitted) {
+            st.forEachIndexed { i, pt -> content.append(n(pt.x)).append(' ').append(n(pt.y)).append(if (i == 0) " m\n" else " l\n") }
+            if (st.size == 1) content.append(n(st[0].x)).append(' ').append(n(st[0].y)).append(" l\n")
+            content.append("S\n")
+        }
+        val d = annotationDict("Stamp", box)
+        d.setName(COSName.NAME, SIGNATURE_NAME)
+        d.setString(COSName.CONTENTS, "Signature")
+        d.setItem(COSName.C, floats(r, g, b))
+        attach(index, d, box, content.toString(), withFont = false)
+        return true
+    }
+
+    /** How many drawn signatures page [index] carries. */
+    fun signatureCount(index: Int): Int = doc.getPage(index).annotations.count { it.subtype == "Stamp" && it.cosObject.getNameAsString(COSName.NAME) == SIGNATURE_NAME }
+
     // ── forms ───────────────────────────────────────────────────────────────
 
     fun formFields(): List<PdfFormField> {
         val form = acroForm() ?: return emptyList()
         return form.fieldTree.mapNotNull { f ->
             val type = f.fieldType ?: return@mapNotNull null
-            val kind = when (type) {
-                "Tx" -> PdfFormField.Kind.Text
-                "Btn" -> PdfFormField.Kind.Checkbox
-                "Ch" -> PdfFormField.Kind.Choice
+            val kind = when {
+                type == "Tx" -> PdfFormField.Kind.Text
+                f is PDRadioButton -> PdfFormField.Kind.Radio
+                f is PDPushButton -> PdfFormField.Kind.Other
+                type == "Btn" -> PdfFormField.Kind.Checkbox
+                type == "Ch" -> PdfFormField.Kind.Choice
                 else -> PdfFormField.Kind.Other
             }
-            PdfFormField(f.fullyQualifiedName.orEmpty(), kind, runCatching { f.valueAsString.orEmpty() }.getOrDefault(""))
+            val options = when (f) {
+                is PDChoice -> runCatching { f.optionsDisplayValues.orEmpty() }.getOrDefault(emptyList())
+                is PDRadioButton -> onStates(f.widgets)
+                else -> emptyList()
+            }
+            PdfFormField(
+                f.fullyQualifiedName.orEmpty(), kind,
+                // a choice's valueAsString is a bracketed list; its selected values read plainly.
+                runCatching { if (f is PDChoice) f.value.orEmpty().joinToString(", ") else f.valueAsString.orEmpty() }.getOrDefault(""),
+                label = f.alternateFieldName.orEmpty(), options = options, readOnly = f.isReadOnly, required = f.isRequired,
+                multiline = (f as? PDTextField)?.isMultiline == true,
+            )
         }
     }
 
@@ -131,17 +243,49 @@ class PdfEditSession private constructor(private val doc: PDDocument) : AutoClos
                     }
                     done += name
                 }
-                "Btn" -> {
+                "Btn" -> if (field is PDRadioButton) {
+                    // #2059 a radio group: the chosen widget shows its on state, the others Off; an unknown option sets nothing.
+                    val states = onStates(field.widgets)
+                    if (value != "Off" && value !in states) continue
+                    field.cosObject.setName(COSName.V, value)
+                    for (w in field.widgets) w.cosObject.setName(COSName.AS, if (value in widgetOnStates(w)) value else "Off")
+                    done += name
+                } else if (field !is PDPushButton) {
                     val on = value.equals("Yes", true) || value.equals("true", true) || value == "1"
                     val state = if (on) checkedState(field.widgets.firstOrNull()) else "Off"
                     field.cosObject.setName(COSName.V, state)
                     for (w in field.widgets) w.cosObject.setName(COSName.AS, state)
                     done += name
                 }
+                "Ch" -> {
+                    // #2059 a combo or list box takes one of its options (a combo that allows editing takes any text).
+                    val choice = field as? PDChoice ?: continue
+                    val allowed = runCatching { choice.optionsDisplayValues.orEmpty() + choice.optionsExportValues.orEmpty() }.getOrDefault(emptyList())
+                    val editable = (choice as? com.tom_roush.pdfbox.pdmodel.interactive.form.PDComboBox)?.isEdit == true
+                    if (value !in allowed && !editable && value.isNotEmpty()) continue
+                    choice.cosObject.setString(COSName.V, value)
+                    for (w in field.widgets) {
+                        val rect = w.rectangle ?: continue
+                        val size = (rect.height * 0.6f).coerceIn(6f, 14f)
+                        val content = "/Tx BMC\nq\nBT\n/Helv ${n(size)} Tf\n0 g\n2 ${n((rect.height - size) / 2 + size * 0.2f)} Td\n(${pdfString(latin1(value))}) Tj\nET\nQ\nEMC\n"
+                        w.appearance = appearance(PDRectangle(rect.width, rect.height), content, withFont = true)
+                    }
+                    done += name
+                }
             }
         }
         if (done.isNotEmpty()) form.cosObject.setBoolean(COSName.getPDFName("NeedAppearances"), false)
         return done
+    }
+
+    /** The on-state names of a button's widgets (every /AP /N key but Off), in widget order, without repeats. */
+    private fun onStates(widgets: List<com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget>): List<String> =
+        widgets.flatMap { widgetOnStates(it) }.distinct()
+
+    private fun widgetOnStates(w: com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget): List<String> {
+        val ap = w.cosObject.getDictionaryObject(COSName.AP) as? COSDictionary
+        val normal = ap?.getDictionaryObject(COSName.N) as? COSDictionary ?: return emptyList()
+        return normal.keySet().map { it.name }.filter { it != "Off" }
     }
 
     /** The form without the catalog's default fixup, which loads the standard fonts (needs the Android resource loader). */
@@ -168,13 +312,45 @@ class PdfEditSession private constructor(private val doc: PDDocument) : AutoClos
         p.rotation = (((p.rotation + degrees) % 360) + 360) % 360
     }
 
+    /**
+     * #2059 merge: appends every page of [other] (with its form fields and outline) after the last page. The source stays open until
+     * this session closes, because the copied pages still read its streams when the merged file is saved. Returns the pages added.
+     */
+    fun append(other: ByteArray, password: String = ""): Int {
+        val src = PDDocument.load(other, password)
+        merged += src
+        val before = pageCount
+        com.tom_roush.pdfbox.multipdf.PDFMergerUtility().appendDocument(doc, src)
+        return pageCount - before
+    }
+
+    /** #2059 split and extract: a new PDF holding the pages at [pages] (0-based, in that order; out-of-range indexes are skipped). */
+    fun extract(pages: List<Int>): ByteArray {
+        val out = PDDocument()
+        try {
+            for (i in pages) if (i in 0 until pageCount) out.importPage(doc.getPage(i))
+            require(out.numberOfPages > 0) { "no page to extract" }
+            return ByteArrayOutputStream().also { out.save(it) }.toByteArray()
+        } finally {
+            out.close()
+        }
+    }
+
+    /** One new PDF per range of [ranges] (0-based, inclusive), in order. */
+    fun split(ranges: List<IntRange>): List<ByteArray> = ranges.map { extract(it.toList()) }
+
     fun save(): ByteArray {
         val out = ByteArrayOutputStream()
         doc.save(out)
         return out.toByteArray()
     }
 
-    override fun close() = doc.close()
+    private val merged = ArrayList<PDDocument>()
+
+    override fun close() {
+        doc.close()
+        merged.forEach { runCatching { it.close() } }
+    }
 
     // ── internals ───────────────────────────────────────────────────────────
 
@@ -188,16 +364,16 @@ class PdfEditSession private constructor(private val doc: PDDocument) : AutoClos
     }
 
     /** [local]: the appearance is drawn from its own origin (text); otherwise in page space (ink). */
-    private fun attach(index: Int, d: COSDictionary, box: PDRectangle, content: String, withFont: Boolean, local: Boolean = false) {
+    private fun attach(index: Int, d: COSDictionary, box: PDRectangle, content: String, withFont: Boolean, local: Boolean = false, multiply: Boolean = false) {
         val annotation = PDAnnotation.createAnnotation(d)
-        annotation.appearance = appearance(if (local) PDRectangle(box.width, box.height) else box, content, withFont)
+        annotation.appearance = appearance(if (local) PDRectangle(box.width, box.height) else box, content, withFont, multiply)
         val page = doc.getPage(index)
         val list = page.annotations
         list.add(annotation)
         page.annotations = list
     }
 
-    private fun appearance(box: PDRectangle, content: String, withFont: Boolean): PDAppearanceDictionary {
+    private fun appearance(box: PDRectangle, content: String, withFont: Boolean, multiply: Boolean = false): PDAppearanceDictionary {
         val form = PDAppearanceStream(doc)
         form.bBox = box
         val resources = PDResources()
@@ -211,6 +387,15 @@ class PdfEditSession private constructor(private val doc: PDDocument) : AutoClos
             fonts.setItem(COSName.getPDFName("Helv"), font)
             fonts.setItem(COSName.getPDFName("Tx"), font)
             resources.cosObject.setItem(COSName.FONT, fonts)
+        }
+        if (multiply) {
+            // #2059 a highlight multiplies onto the page, so the text under it stays black.
+            val gs = COSDictionary()
+            gs.setItem(COSName.TYPE, COSName.getPDFName("ExtGState"))
+            gs.setName(COSName.getPDFName("BM"), "Multiply")
+            val states = COSDictionary()
+            states.setItem(COSName.getPDFName("GS0"), gs)
+            resources.cosObject.setItem(COSName.getPDFName("ExtGState"), states)
         }
         form.resources = resources
         form.contentStream.createOutputStream().use { it.write(content.toByteArray(Charsets.ISO_8859_1)) }
@@ -228,6 +413,7 @@ class PdfEditSession private constructor(private val doc: PDDocument) : AutoClos
     companion object {
         const val DEFAULT_INK = 0xD32F2F
         const val DEFAULT_TEXT = 0x000000
+        const val SIGNATURE_NAME = "CloudSignature"
         private const val PRINT_FLAG = 4
         private const val NOTE_SIZE = 20f
 
