@@ -187,7 +187,9 @@
       "personas",
       "pages",
       "mcp",
-      "plugins"
+      "plugins",
+      "agents",
+      "api-accounts"
     ],
     "com.diegonmarcos.cloudsearch": [
       "composer"

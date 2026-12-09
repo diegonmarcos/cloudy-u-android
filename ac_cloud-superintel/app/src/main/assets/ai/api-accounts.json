@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "_doc": "#1939 The API accounts of Cloud SuperIntel, declared in app data (public: names and references only). Models > API lists these first, then the private rows of apis.json (fleet-private, the sample rows while it is not served). NEVER a key, token or secret value here: `key_ref` names WHERE the secret lives (gateway environment name, vault or Secret Manager name), never the secret itself (test-superintel-agents.sh refuses a secret-shaped value). `status_key` is the gateway's /health.agents key the live status reads; absent = the account is not behind the gateway (status: not deployed). `cost` true = the row links to the Cost window.",
   "accounts": [
     {

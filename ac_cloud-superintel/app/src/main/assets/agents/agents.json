@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "_doc": "#1939 THE agent list of Cloud SuperIntel, declared in app data: the composer's Agent picker (libs:ai AiAgents.load reads assets/agents/agents.json, this app's copy shadows the shared descriptor of libs:model-catalogue) and Models > Agents read this ONE file, so they cannot drift (test-superintel-agents.sh holds every agent of the shared descriptor here). The descriptor fields are the shared ones (id is the gateway's X-Agent-Mode value, health_key its /health.agents key); the page fields are icon, what, where, models and `gateway` (false = not a mode of the gateway: listed on the page, not offered in the composer). Live status is layered on top from the gateway's /health and never decides what is listed, so the list is never empty while the gateway is down.",
   "gateway": {
     "service": "cloud-agi-goose",

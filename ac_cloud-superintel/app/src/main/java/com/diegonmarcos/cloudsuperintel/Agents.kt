@@ -26,6 +26,8 @@ data class AgentLive(val state: AgentState, val model: String = "")
  */
 object Agents {
     const val ASSET = "agents/agents.json"
+    /** #1477 the served dataset (app/com.diegonmarcos.cloudsuperintel/agents); [ASSET] is its cold-start seed. */
+    const val DATASET = "agents"
 
     fun parse(text: String): List<AgentDecl> {
         val a = JSONObject(text).getJSONArray("agents")
@@ -37,7 +39,7 @@ object Agents {
         }
     }
 
-    fun declared(ctx: Context): List<AgentDecl> = runCatching { parse(ctx.assets.open(ASSET).bufferedReader().use { it.readText() }) }.getOrDefault(emptyList())
+    fun declared(ctx: Context): List<AgentDecl> = runCatching { parse(AiData.asset(ctx, ASSET)) }.getOrDefault(emptyList())   // served, else the seed
 
     /** Every declared agent, then every agent the composer offers that the declaration does not name (the design's extra gateway modes), so none is dropped. */
     fun rows(declared: List<AgentDecl>, offered: List<AiAgent>): List<AgentDecl> =
@@ -84,6 +86,8 @@ data class ApiAccount(
 
 object ApiAccounts {
     const val ASSET = "ai/api-accounts.json"
+    /** #1477 the served dataset (app/com.diegonmarcos.cloudsuperintel/api-accounts); [ASSET] is its cold-start seed. */
+    const val DATASET = "api-accounts"
 
     fun parse(text: String): List<ApiAccount> {
         val a = JSONObject(text).getJSONArray("accounts")
@@ -92,7 +96,7 @@ object ApiAccounts {
         }
     }
 
-    fun declared(ctx: Context): List<ApiAccount> = runCatching { parse(ctx.assets.open(ASSET).bufferedReader().use { it.readText() }) }.getOrDefault(emptyList())
+    fun declared(ctx: Context): List<ApiAccount> = runCatching { parse(AiData.asset(ctx, ASSET)) }.getOrDefault(emptyList())   // served, else the seed
 
     /** Live status of an account: behind the gateway it follows the gateway's /health key; with no key it is not deployed. */
     fun state(a: ApiAccount, health: JSONObject?): AgentLive =

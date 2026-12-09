@@ -13,6 +13,19 @@ class ColdStartSeedTest {
         for (n in listOf("pages", "mcp", "plugins")) assertEquals(n, Data.asset("$n.json"), seed(n))
     }
 
+    /** #1477 the agent list and the API accounts are served too; their seeds stay at the asset paths libs:ai and the pages always read. */
+    @Test fun agentsAndAccountsSeedsAreByteCopiesOfTheServedDatasets() {
+        assertEquals(Agents.ASSET, AiData.seedPath(Agents.DATASET))
+        assertEquals(ApiAccounts.ASSET, AiData.seedPath(ApiAccounts.DATASET))
+        for (ds in listOf(Agents.DATASET, ApiAccounts.DATASET)) {
+            val seed = File("src/main/assets/${AiData.seedPath(ds)}").readText()
+            assertEquals(ds, Data.asset("$ds.json"), seed)
+            assertTrue("$ds carries schemaVersion (the served copy is validated before it is used)", org.json.JSONObject(seed).optInt("schemaVersion") >= 1)
+        }
+        assertTrue(Agents.parse(Data.asset("${Agents.DATASET}.json")).isNotEmpty())
+        assertTrue(ApiAccounts.parse(Data.asset("${ApiAccounts.DATASET}.json")).isNotEmpty())
+    }
+
     @Test fun seedPagesParseAndEveryRowsPageHasGroups() {
         val pages = AiData.pages(seed("pages"))
         assertTrue(pages.isNotEmpty())

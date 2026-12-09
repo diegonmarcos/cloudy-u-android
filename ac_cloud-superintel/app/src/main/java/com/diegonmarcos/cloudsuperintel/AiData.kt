@@ -27,7 +27,12 @@ data class AiPageSpec(val kind: String, val asset: String, val sources: List<AiS
 object AiData {
     /** #1562 the page declaration and the two derived row assets are served datasets of Cloud Store (own = true), never APK assets. */
     const val PAGES = "pages"
-    private val SERVED = mapOf("ai/mcp.json" to "mcp", "ai/plugins.json" to "plugins")
+    private val SERVED = mapOf("ai/mcp.json" to "mcp", "ai/plugins.json" to "plugins", Agents.ASSET to Agents.DATASET, ApiAccounts.ASSET to ApiAccounts.DATASET)
+    /**
+     * #1477 (runtime-data guard D1) the agent list and the API accounts (#1939) are served tier-3 datasets too; their cold-start seeds stay
+     * at the asset paths they always had (libs:ai AiAgents.load reads agents/agents.json directly), byte copies pinned by ColdStartSeedTest.
+     */
+    private val SEED_AT = mapOf(Agents.DATASET to Agents.ASSET, ApiAccounts.DATASET to ApiAccounts.ASSET)
     /** #1566 the APIs and Cost declarations name the private store and the usage endpoints: fleet-private (tier 2) datasets served by Cloud Account's private route, never APK assets. */
     private val PRIVATE = mapOf("ai/apis.json" to "fleet/superintel-apis", "ai/cost.json" to "fleet/superintel-cost")
     const val KIND_ROWS = "rows"
@@ -75,7 +80,8 @@ object AiData {
      * data/fleet so it cannot drift.
      */
     const val SEED_DIR = "si/seed/"
-    fun seed(ctx: Context, dataset: String): String = runCatching { ctx.assets.open("$SEED_DIR$dataset.json").bufferedReader().use { it.readText() } }.getOrDefault("")
+    fun seedPath(dataset: String): String = SEED_AT[dataset] ?: "$SEED_DIR$dataset.json"
+    fun seed(ctx: Context, dataset: String): String = runCatching { ctx.assets.open(seedPath(dataset)).bufferedReader().use { it.readText() } }.getOrDefault("")
 
     /** An APK asset (dotfiles), the served dataset of a moved one (the cold-start seed until Cloud Store serves it), or for the two private ones the last-known-good copy of Cloud Account's route; "" = not served yet (the page says so, never a crash). */
     fun asset(ctx: Context, name: String): String =
