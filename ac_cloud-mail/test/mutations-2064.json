@@ -382,7 +382,7 @@
     "bulk-network-first": {
       "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt",
       "from": "if (ops != null && rows.map { it.id }.toSet().containsAll(emailIds)) {",
-      "to": "if (false && ops != null && rows.map { it.id }.toSet().containsAll(emailIds)) {",
+      "to": "if (ops != null && emailIds.isEmpty() && rows.map { it.id }.toSet().containsAll(emailIds)) {",
       "suite": "2064"
     },
     "probe-found-requeued": {
