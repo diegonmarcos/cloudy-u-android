@@ -90,8 +90,9 @@ if has 'id:manage_map_cell_data.MEDIA'; then
     grep -q 'seed-2062.mp4' "$OUT/2062-local-data-videos.xml" && ok "Local-Data lists the seeded video" || echo "note: the video row not in the first screen"
 else fail "Local Data shows no Media block: $(texts)"; fi
 
-# 5. Local Apps: drill, then Open
-tap 'id:bottomnav_item_manage'; sleep 2; tap '^Overview$' || fail "no Overview page"
+# 5. Local Apps: drill, then Open (a scrolled page hides the chrome: a downward swipe brings the strip back)
+back_to_overview() { local i; for i in 1 2 3 4; do $T adb shell input swipe 540 700 540 1500 250; sleep 1; tap '^Overview$' && return 0; tap 'id:bottomnav_item_manage'; sleep 2; done; return 1; }
+back_to_overview || fail "no Overview page: $(texts)"
 sleep 6; scroll_to 'id:manage_map_legend_free'
 tap 'id:manage_map_cell_apps' || fail "cannot tap Local Apps"
 sleep 2; shot apps
