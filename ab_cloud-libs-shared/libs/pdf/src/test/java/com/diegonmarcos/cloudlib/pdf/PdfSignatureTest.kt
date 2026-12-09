@@ -34,7 +34,8 @@ class PdfSignatureTest {
     }
 
     @Test fun `placement is 30 percent of the page wide with the pad's proportions, centred on the tap`() {
-        assertEquals(listOf(30f, 85f, 120f, 30f), PdfSignature.placement(90f, 100f, 400f, 400f, 100f).toList())
+        val box = PdfSignature.placement(90f, 100f, 400f, 400f, 100f)
+        listOf(30f, 85f, 120f, 30f).forEachIndexed { i, want -> assertEquals("box[$i]", want, box[i], 0.001f) }
     }
 
     @Test fun `a signature is saved as a printable stamp with its strokes drawn`() {

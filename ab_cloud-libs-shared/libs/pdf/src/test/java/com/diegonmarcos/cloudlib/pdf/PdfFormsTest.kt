@@ -95,7 +95,7 @@ class PdfFormsTest {
         assertEquals("Green", f.getValue("colour").value)
         assertEquals("Yes", f.getValue("agree").value)
         PDDocument.load(out).use { d ->
-            val radio = d.documentCatalog.acroForm.getField("size") as PDRadioButton
+            val radio = d.documentCatalog.getAcroForm(null as com.tom_roush.pdfbox.pdmodel.fixup.PDDocumentFixup?).getField("size") as PDRadioButton  // no fixup: it loads fonts
             assertEquals(listOf("Off", "L"), radio.widgets.map { it.cosObject.getNameAsString(COSName.AS) })
         }
     }
