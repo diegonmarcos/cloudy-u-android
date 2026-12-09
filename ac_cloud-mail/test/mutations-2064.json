@@ -222,9 +222,89 @@
       "suite": "2064",
       "task": ":core:jmap:test"
     },
+    "chunk-fixed": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/LinkMeter.kt",
+      "from": "size = (cur / 2).coerceAtLeast(1)",
+      "to": "size = cur",
+      "suite": "2064"
+    },
+    "chunk-past-server-max": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/LinkMeter.kt",
+      "from": "private fun cap(c: LinkClass) = c.bodyChunkMax.coerceAtMost(serverMax.coerceAtLeast(1))",
+      "to": "private fun cap(c: LinkClass) = c.bodyChunkMax",
+      "suite": "2064"
+    },
+    "unknown-link-fast": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/LinkMeter.kt",
+      "from": "bytesPerSec == null -> SLOW",
+      "to": "bytesPerSec == null -> FAST",
+      "suite": "2064"
+    },
+    "cut-keeps-nothing": {
+      "file": "ac_cloud-mail/core/jmap/src/main/kotlin/app/sterna/core/jmap/JmapClient.kt",
+      "from": "PartialJmapList.completeObjects(text)\n",
+      "to": "emptyList<String>()\n",
+      "suite": "2064",
+      "task": ":core:jmap:test"
+    },
+    "headers-second-request": {
+      "file": "ac_cloud-mail/core/jmap/src/main/kotlin/app/sterna/core/jmap/JmapClient.kt",
+      "from": "                                    EMAIL_BODY_PROPERTIES.forEach { add(it) }\n                                    add(\"headers\")\n",
+      "to": "                                    EMAIL_BODY_PROPERTIES.forEach { add(it) }\n",
+      "suite": "2064",
+      "task": ":core:jmap:test"
+    },
     "migration-37-unregistered": {
       "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt",
       "from": "MIGRATION_36_37,",
+      "to": "",
+      "suite": "2064"
+    },
+    "ledger-core-left-out": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/ContentLedger.kt",
+      "from": "Kind.CORE.sumOf { by[it] ?: 0L }, now(),",
+      "to": "0L, now(),",
+      "suite": "2064"
+    },
+    "evict-newest-first": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/ContentLedger.kt",
+      "from": ".thenBy { if (it.kind == ContentLedger.Kind.ATTACHMENT) it.receivedSortKey / DAY_MS else it.receivedSortKey }",
+      "to": ".thenByDescending { if (it.kind == ContentLedger.Kind.ATTACHMENT) it.receivedSortKey / DAY_MS else it.receivedSortKey }",
+      "suite": "2064"
+    },
+    "evict-pinned": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/ContentLedger.kt",
+      "from": "rows.filter { !it.pinned && it.emailId !in protectedIds",
+      "to": "rows.filter { it.emailId !in protectedIds",
+      "suite": "2064"
+    },
+    "usage-not-decremented": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/ContentLedger.kt",
+      "from": "            adjustUsage(accountId, r.kind, -r.bytes)\n",
+      "to": "",
+      "suite": "2064"
+    },
+    "evict-past-95": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/ContentLedger.kt",
+      "from": "            if (total <= target) break\n",
+      "to": "            if (total <= 0) break\n",
+      "suite": "2064"
+    },
+    "fill-ignores-cap-log": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/ContentLedger.kt",
+      "from": "        return { it !in skip }",
+      "to": "        return { true }",
+      "suite": "2064"
+    },
+    "chars-not-bytes": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/EmailBodyEntity.kt",
+      "from": "utf8Length(bodyJson) + utf8Length(inlineImagesJson)",
+      "to": "bodyJson.length.toLong() + inlineImagesJson.length",
+      "suite": "2064"
+    },
+    "migration-38-unregistered": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt",
+      "from": "MIGRATION_38_39,",
       "to": "",
       "suite": "2064"
     }

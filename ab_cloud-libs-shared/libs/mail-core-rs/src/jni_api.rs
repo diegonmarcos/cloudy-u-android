@@ -117,6 +117,24 @@ pub fn do_query(db: &str, q: &str) -> Result<String, String> {
         "body" => with_store(db, false, |st| query::body(&st.conn, s(&q, "account")?, s(&q, "id")?))?,
         "stats" => with_store(db, false, |st| query::stats(&st.conn))?,
         "accounts" => with_store(db, false, |st| query::accounts(&st.conn))?,
+        // #2064 step 5: the content ledger's view of this store, and its evictions.
+        "contentRows" => with_store(db, false, |st| store::content_rows(&st.conn, s(&q, "account")?))?,
+        "evictContent" => {
+            let items: Vec<(String, Vec<String>)> = q
+                .get("items")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|it| {
+                            let id = it.get("id")?.as_str()?.to_string();
+                            let kinds = it.get("kinds")?.as_array()?.iter().filter_map(|k| k.as_str().map(String::from)).collect();
+                            Some((id, kinds))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            with_store(db, true, |st| store::evict_content(&st.conn, s(&q, "account")?, &items))?
+        }
         "dropAccount" => with_store(db, true, |st| {
             store::drop_account(&st.conn, s(&q, "account")?)?;
             Ok(serde_json::json!({ "dropped": true }))

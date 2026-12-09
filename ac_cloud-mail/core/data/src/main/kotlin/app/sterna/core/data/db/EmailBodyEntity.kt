@@ -32,7 +32,27 @@ data class EmailBodyEntity(
 
 /** The size a body row counts against the body cap: what `LENGTH(...)` read before v34, plus the fragment. */
 fun storedBodyBytes(bodyJson: String, inlineImagesJson: String, fragment: String?): Long =
-    bodyJson.length.toLong() + inlineImagesJson.length + (fragment?.length ?: 0)
+    // #2064 step 5 (T20): real stored bytes (UTF-8, as SQLite keeps the text), not UTF-16 code units: a body of 1000
+    // three-byte characters is 3000 bytes against the 3 GB cap.
+    utf8Length(bodyJson) + utf8Length(inlineImagesJson) + (fragment?.let(::utf8Length) ?: 0L)
+
+/** The UTF-8 size of [s] without encoding it (a surrogate pair is one 4-byte code point; a lone surrogate is encoded as '?'). */
+fun utf8Length(s: String): Long {
+    var n = 0L
+    var i = 0
+    while (i < s.length) {
+        val c = s[i]
+        n += when {
+            c.code < 0x80 -> 1
+            c.code < 0x800 -> 2
+            Character.isHighSurrogate(c) && i + 1 < s.length && Character.isLowSurrogate(s[i + 1]) -> { i++; 4 }
+            Character.isSurrogate(c) -> 1
+            else -> 3
+        }
+        i++
+    }
+    return n
+}
 
 /**
  * #1869: where a message's inline (`cid:`) images stand. [UNKNOWN] is every row stored before v34; it is classified

@@ -117,7 +117,11 @@ $UI has "$OUT/07-offline-receipts.xml" "Label only: Warranty card" "Receipt 1001
 # #1837: offline, the list ends quietly (no "Couldn't load more" / Retry footer), and the top bar's path names the open folder
 # the list is two rows long, so its footer (if any) is on screen in 07 and 07b
 for d in 07-offline-receipts 07b-offline-receipts-later; do
-  $UI lacks "$OUT/$d.xml" "load more" "Retry" || fail "offline Receipts ($d) shows the load-more error footer"
+  $UI lacks "$OUT/$d.xml" "load more" || fail "offline Receipts ($d) shows the load-more error footer"
+  # #2064: the offline cache banner (design B.7.2: reason, last sync, Retry) carries ONE Retry of its own; any other Retry on
+  # this two-row list is a footer's, so the Retry count may not exceed the banners shown.
+  banners=$($UI count "$OUT/$d.xml" "You're offline"); retries=$($UI count "$OUT/$d.xml" "Retry")
+  [ "${retries:-9}" -le "${banners:-0}" ] || fail "offline Receipts ($d) shows a Retry beyond the offline banner's own ($retries Retry, $banners banner)"
 done
 $UI has "$OUT/07-offline-receipts.xml" "Receipts" || fail "the top bar's breadcrumb does not name the open Receipts label (07)"
 go_folder "Inbox" 5

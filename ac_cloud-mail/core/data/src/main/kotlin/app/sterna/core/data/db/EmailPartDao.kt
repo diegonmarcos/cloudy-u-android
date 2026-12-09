@@ -11,6 +11,10 @@ const val EMAIL_PARTS_ORPHAN_SWEEP_SQL: String =
 /** #1869 v34: the `email_parts` index (attachment metadata, inline image files). */
 @Dao
 interface EmailPartDao {
+    /** #2064 step 5: the stored inline image files of [accountId] (the content ledger's INLINE kind). */
+    @androidx.room.Query("SELECT file FROM email_parts WHERE accountId = :accountId AND inline = 1 AND file IS NOT NULL")
+    suspend fun inlineFiles(accountId: String): List<String>
+
     @Upsert
     suspend fun upsertAll(parts: List<EmailPartEntity>)
 

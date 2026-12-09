@@ -1002,6 +1002,10 @@ class MailRepository(
      * every action then keeps its earlier network-first path, unchanged.
      */
     val pendingOps: PendingOps? = null,
+    /** #2064 step 4: where the link meter keeps its measurements (null in tests: memory only). */
+    private val linkStatsStore: LinkStatsStore? = null,
+    /** #2064 step 5: the one ledger of content bytes across every store (null in tests: the body-only eviction of #1763). */
+    val contentLedger: ContentLedger? = null,
     /** #2064 step 3: the observed side of `pending_ops` (the Outbox screen's failed and waiting actions). */
     private val pendingOpDao: app.sterna.core.data.db.PendingOpDao? = null,
 ) {
@@ -1201,7 +1205,9 @@ class MailRepository(
         val fetched = plan.chunked(JMAP_BACKLOG_CHUNK).flatMap { client.getEmailsByIds(session, accountId, it, auth) }
         if (fetched.isNotEmpty()) {
             checkAccountStillConfigured(localAccountId, accountStore.accounts().map { it.id })
-            emailDao.upsertAll(fetched.map { it.toEntity(localAccountId, mailboxId) })
+            // #2064 walk: filed by the core's rule, never under the folder paged: a message also in the Inbox paged in a
+            // label was re-filed under the label, which cleared its label memberships (upsertAll) for good.
+            emailDao.upsertAll(windowEntities(localAccountId, mailboxId, fetched))
         }
         android.util.Log.i(
             "MailSync",
@@ -1309,6 +1315,7 @@ class MailRepository(
             // #2064 step 3: the account left the app: its projection cursors and its unsent actions go with it.
             runCatching { emailDao.dropProjectionCursors(it) }
             runCatching { withContext(Dispatchers.IO) { pendingOps?.dropAccount(it) } }
+            runCatching { withContext(Dispatchers.IO) { contentLedger?.dropAccount(it) } }
         }
         checkAccountStillConfigured(credentials.id, known)
         val auth = jmapAuth(credentials)
@@ -1909,7 +1916,8 @@ class MailRepository(
                             )
                         }
                         if (page.emails.isNotEmpty()) {
-                            emailDao.upsertAll(page.emails.map { it.toEntity(credentials.id, mailboxId) })
+                            // #2064 walk: filed by the core's rule (windowEntities), see the backlog page above.
+                            emailDao.upsertAll(windowEntities(credentials.id, mailboxId, page.emails))
                         }
                         // The collapsed list's rows are threads: keep fetching at the window edge
                         // until enough NEW rows land, bounded.
@@ -1935,7 +1943,8 @@ class MailRepository(
                                 anchorOffset = 1,
                             )
                             if (page.emails.isNotEmpty()) {
-                                emailDao.upsertAll(page.emails.map { it.toEntity(credentials.id, mailboxId) })
+                                // #2064 walk: filed by the core's rule (windowEntities), see the backlog page above.
+                            emailDao.upsertAll(windowEntities(credentials.id, mailboxId, page.emails))
                             }
                             fetches++
                         }
@@ -2901,6 +2910,8 @@ class MailRepository(
         lazyInlineImages: Boolean = false,
     ): MessageBody {
         val openStart = System.nanoTime()
+        // #2064 step 5: the opened message's content is protected from eviction for a while and evicted last on ties.
+        contentLedger?.let { ledger -> bgScope.launch { runCatching { ledger.touch(credentials.id, emailId) } } }
         // A message decrypted earlier this process renders instantly (memory only, never persisted).
         decryptedCache.get(cryptoKey(credentials.id, emailId))?.let { entry ->
             // Read the row BEFORE the marking below is launched: this open reports the read state as
@@ -3355,6 +3366,14 @@ class MailRepository(
                 inlineState = InlineImageFiles.stateOf(email.inlineImageParts().mapNotNull { it.cid?.trim()?.trim('<', '>')?.takeIf(String::isNotEmpty) }, inlineImages),
             ),
         )
+        // #2064 step 5: the body enters the content ledger with its real bytes, right after its row.
+        contentLedger?.let { ledger ->
+            val sortKey = emailDao.sortKeyOf(accountId, emailId) ?: System.currentTimeMillis()
+            val bytes = app.sterna.core.data.db.storedBodyBytes(bodyJson, inlineJson, fragment)
+            withContext(Dispatchers.IO) {
+                runCatching { ledger.record(accountId, emailId, ContentLedger.Kind.BODY, "", bytes, sortKey, ContentLedger.STORE_ROOM) }
+            }
+        }
         true
     }.getOrDefault(false)
 
@@ -3452,6 +3471,23 @@ class MailRepository(
     @Volatile
     var prefetchConditions: () -> PrefetchConditions = { PrefetchConditions.UNRESTRICTED }
 
+    /** #2064 step 4: the measured capacity of the link (design B.5.5), persisted in sterna.db `link_stats`. */
+    val linkMeter = LinkMeter(linkStatsStore)
+
+    /** The meter's key for the current network: its cost class only (no network name is stored). */
+    private fun linkKey(): String = if (prefetchConditions().unmetered) "unmetered" else "metered"
+
+    /** #2064 step 4: a prefetch pass sized by the link (the JMAP body path); the raw-source path keeps fixed batches. */
+    private fun prefetcherFor(port: BodyPrefetchPort, raw: Boolean): BodyPrefetcher {
+        if (raw) return BodyPrefetcher(port, prefetchConditions, prefetchGate)
+        val key = linkKey()
+        return BodyPrefetcher(
+            port, prefetchConditions, prefetchGate,
+            chunk = linkMeter.bodyChunk(key, PREFETCH_BATCH),
+            linkConcurrency = { linkMeter.classOf(key).concurrency },
+        )
+    }
+
     private val prefetchGate = kotlinx.coroutines.sync.Semaphore(PREFETCH_MAX_CONCURRENCY)
     private val prefetchRunning = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
     private val prefetchAgain = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -3503,7 +3539,7 @@ class MailRepository(
         // announced key to OpenKeychain, and an unopened Junk/Trash/Archive message must never plant one.
         if (mailboxDao.roleForId(credentials.id, mailboxId) != "inbox") return
         val t0 = System.nanoTime()
-        val result = BodyPrefetcher(bodyPrefetchPort(credentials, mailboxId), prefetchConditions, prefetchGate)
+        val result = prefetcherFor(bodyPrefetchPort(credentials, mailboxId), raw = false)
             .run(PrefetchTrigger.LIST_SYNC)
         android.util.Log.i(
             "MailPrefetch",
@@ -3533,7 +3569,7 @@ class MailRepository(
                 val ids = newer.zip(older).flatMap { listOf(it.first, it.second) } +
                     newer.drop(older.size) + older.drop(newer.size)
                 val t0 = System.nanoTime()
-                val result = BodyPrefetcher(bodyPrefetchPort(credentials, mailboxId, raw), prefetchConditions, prefetchGate)
+                val result = prefetcherFor(bodyPrefetchPort(credentials, mailboxId, raw), raw = raw)
                     .run(PrefetchTrigger.NEIGHBOUR, ids)
                 android.util.Log.i(
                     "MailPrefetch",
@@ -3602,7 +3638,7 @@ class MailRepository(
                     val t0 = System.nanoTime()
                     for ((group, isRaw) in listOf(inbox to false, raw to true)) {
                         if (group.isEmpty()) continue
-                        val result = BodyPrefetcher(bodyPrefetchPort(credentials, "", isRaw), prefetchConditions, prefetchGate)
+                        val result = prefetcherFor(bodyPrefetchPort(credentials, "", isRaw), raw = isRaw)
                             .run(trigger, group)
                         android.util.Log.i(
                             "MailPrefetch",
@@ -3623,10 +3659,15 @@ class MailRepository(
 
     private fun bodyPrefetchPort(credentials: AccountCredentials, mailboxId: String, raw: Boolean = false): BodyPrefetchPort {
         return object : BodyPrefetchPort {
-            override suspend fun missingNewest(limit: Int): List<String> =
-                emailDao.newestWithoutBody(
+            override suspend fun missingNewest(limit: Int): List<String> {
+                val ids = emailDao.newestWithoutBody(
                     credentials.id, mailboxId, offlineWindow.cutoffMillis(System.currentTimeMillis()) ?: Long.MIN_VALUE, limit,
                 )
+                // #2064 step 5 (T18): what the cap just evicted is not fetched again while usage is above the fill ceiling.
+                val ledger = contentLedger ?: return ids
+                val may = withContext(Dispatchers.IO) { runCatching { ledger.mayRefill(credentials.id, bodyCacheLimit.bytes) }.getOrNull() } ?: return ids
+                return ids.filter(may)
+            }
 
             override suspend fun missingAmong(ids: List<String>): List<String> {
                 val have = ids.chunked(500).flatMap { emailBodyDao.cachedIds(credentials.id, it) }.toSet()
@@ -3641,6 +3682,25 @@ class MailRepository(
     /** One batched Email/get for [ids] and every body written to the cache (the prefetch's only fetch). */
     private suspend fun fetchAndStoreBodies(credentials: AccountCredentials, ids: List<String>) {
         val ctx = connect(credentials)
+        // #2064 step 4 (design B.5.5): ONE Email/get per chunk carrying the bodies and every header (origin, Autocrypt),
+        // with its own deadline; each message stored as it is read, a cut response keeps the objects that arrived whole.
+        // The production wiring (the #2064 stores present); a repository built without them keeps the two-request path below.
+        if (pendingOps != null) {
+            val key = linkKey()
+            for (slice in ids.chunked(ctx.session.getBatchSize().coerceAtLeast(1))) {
+                val chunk = try {
+                    client.getEmailsWithBodyChunk(ctx.session, ctx.accountId, slice, ctx.auth)
+                } catch (e: java.io.IOException) {
+                    linkMeter.failure(key)
+                    throw e
+                }
+                MailTiming.log(slice.first(), "prefetch-email-chunk(${slice.size})", chunk.elapsedMs)
+                if (chunk.cut == null) linkMeter.success(key, chunk.bytes, chunk.elapsedMs) else linkMeter.failure(key, chunk.bytes, chunk.elapsedMs)
+                storeChunkBodies(credentials.id, chunk.emails)
+                chunk.cut?.let { throw it }
+            }
+            return
+        }
         val t0 = System.nanoTime()
         val emails = client.getEmailsWithBody(ctx.session, ctx.accountId, ids, ctx.auth)
         MailTiming.log(ids.first(), "prefetch-email-get(${ids.size})", (System.nanoTime() - t0) / 1_000_000)
@@ -3655,9 +3715,22 @@ class MailRepository(
         }
     }
 
+    /** #2064 step 4 (T14): each message of a chunk stored on its own (its own transaction), the origin header and the
+     *  Autocrypt key read from the headers that came in the same object. Ciphertext is never cached (openMessage's rule). */
+    internal suspend fun storeChunkBodies(accountId: String, emails: List<Email>) {
+        for (email in emails) {
+            val headers = email.headers.map { it.name to it.value }
+            runCatching { importAutocryptKey(headers, email.from.firstOrNull()?.email, { email.receivedAt }) }
+            val withOrigin = email.copy(originalSender = originalSenderHeaderOf(headers), headers = emptyList())
+            if (cryptoKindOf(withOrigin) != null) continue
+            persistBody(accountId, email.id, withOrigin, emptyMap())
+        }
+    }
+
     /** Drop the bodies outside the cache window and, past the per-account byte cap, the oldest ones (#1763).
      *  Headers stay (#1752). Offline attachments of the dropped messages go with them. */
     suspend fun evictBodies(accountId: String): Int = runCatching {
+        contentLedger?.let { return@runCatching evictContent(accountId, it) }
         val cutoff = offlineWindow.cutoffMillis(System.currentTimeMillis())
         val drop = planBodyEviction(emailBodyDao.bodyRows(accountId), cutoff, bodyCacheLimit.bytes)
         drop.chunked(500).forEach { emailBodyDao.deleteIds(accountId, it) }
@@ -3666,6 +3739,56 @@ class MailRepository(
         runCatching { emailPartDao?.deleteOrphans() }
         drop.size
     }.getOrDefault(0)
+
+    /**
+     * #2064 step 5 (design B.6): the 90-day / 3 GB rule over EVERY store, from the content ledger. The ledger is first
+     * brought to what the stores really hold (Room bodies, the files under the offline tree, the core's mail.db), then
+     * [ContentEvictor] plans the age pass and, over the cap, the cap pass; the Room part is one transaction, files are
+     * unlinked and core content deleted after it. Never on the main thread.
+     */
+    private suspend fun evictContent(accountId: String, ledger: ContentLedger): Int = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        runCatching { ledger.reconcileRoomBodies(accountId) }
+        runCatching { ledger.reconcileFiles(accountId, contentFilesOf(accountId)) { id -> runBlockingSortKey(accountId, id) } }
+        mailCore?.takeIf { it.unavailableReason() == null }?.let { core ->
+            core.contentRows(accountId)?.let { rows -> runCatching { ledger.reconcileCore(accountId, rows) } }
+        }
+        // Content an unacknowledged user action refers to stays (the open message is protected through its lastOpenedMs).
+        val protectedIds = pendingProtectedIds(accountId)
+        val plan = ContentEvictor.plan(
+            ledger.storedRows(accountId), offlineWindow.cutoffMillis(now), bodyCacheLimit.bytes, protectedIds, now,
+        )
+        if (plan.isEmpty()) return@withContext 0
+        val applied = ledger.apply(accountId, plan)
+        applied.files.forEach { path ->
+            val f = java.io.File(path)
+            f.delete()
+            f.parentFile?.takeIf { it.isDirectory && (it.list()?.isEmpty() == true) }?.delete()
+        }
+        if (applied.coreIds.isNotEmpty()) mailCore?.evictContent(accountId, applied.coreIds)
+        runCatching { emailPartDao?.deleteOrphans() }
+        android.util.Log.i("MailCache", "$accountId: evicted ${plan.size} (${plan.count { it.reason == ContentLedger.Reason.AGE }} age, " +
+            "${plan.count { it.reason == ContentLedger.Reason.CAP }} cap), usage ${ledger.usage(accountId)} of ${bodyCacheLimit.bytes}")
+        plan.count { it.row.kind == ContentLedger.Kind.BODY }
+    }
+
+    private fun runBlockingSortKey(accountId: String, emailId: String): Long? =
+        kotlinx.coroutines.runBlocking { runCatching { emailDao.sortKeyOf(accountId, emailId) }.getOrNull() }
+
+    /** The files of [accountId]'s offline tree (attachments and inline images), with their kind from `email_parts`. */
+    private suspend fun contentFilesOf(accountId: String): List<ContentLedger.FileContent> {
+        val dir = attachmentAccountDir(accountId) ?: return emptyList()
+        val inline = runCatching { emailPartDao?.inlineFiles(accountId) }.getOrNull().orEmpty().toHashSet()
+        return (dir.listFiles() ?: return emptyList()).filter { it.isDirectory }.flatMap { emailDir ->
+            (emailDir.listFiles() ?: emptyArray()).filter { it.isFile && !it.name.endsWith(".part") }.map { f ->
+                ContentLedger.FileContent(
+                    emailId = emailDir.name,
+                    kind = if (f.path in inline || f.name in inline) ContentLedger.Kind.INLINE else ContentLedger.Kind.ATTACHMENT,
+                    partKey = f.name, bytes = f.length(), path = f.path,
+                )
+            }
+        }
+    }
 
     /** #1869 step 11: the offline read-state queue ([ReadStateQueue]), next to the app's files (memory only in tests). */
     private val readQueue = ReadStateQueue(offlineAttachmentsDir?.parentFile?.let { java.io.File(it, "pending-read-state.tsv") })
@@ -7022,7 +7145,8 @@ class MailRepository(
             }
             if (page.emails.isNotEmpty()) {
                 checkAccountStillConfigured(credentials.id, accountStore.accounts().map { it.id })
-                emailDao.upsertAll(page.emails.map { it.toEntity(credentials.id, folder.id) })
+                // #2064 walk: filed by the core's rule (windowEntities), see the backlog page.
+                emailDao.upsertAll(windowEntities(credentials.id, folder.id, page.emails))
             }
             val newOldest = emailDao.oldestSortKey(credentials.id, folder.id)
             val count = emailDao.countForMailbox(credentials.id, folder.id)
@@ -7187,6 +7311,15 @@ class MailRepository(
             val tmp = java.io.File(file.path + ".part")
             tmp.writeBytes(bytes)
             if (!tmp.renameTo(file)) tmp.delete()
+            // #2064 step 5: the file enters the content ledger right after its rename.
+            if (file.isFile) contentLedger?.let { ledger ->
+                val sortKey = emailDao.sortKeyOf(credentials.id, job.emailId) ?: System.currentTimeMillis()
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        ledger.record(credentials.id, job.emailId, ContentLedger.Kind.ATTACHMENT, file.name, file.length(), sortKey, ContentLedger.STORE_FILE, file.path)
+                    }
+                }
+            }
         }
 
         override suspend fun bodyBytes(): Long = emailBodyDao.bytesForAccount(credentials.id)

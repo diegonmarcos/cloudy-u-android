@@ -651,3 +651,103 @@ fn a_message_in_the_inbox_and_a_label_is_filed_once_and_a_move_refiles_it() {
     assert!(gone["moved"].as_array().unwrap().iter().all(|m| m["id"] != "e00001"));
     assert!(gone["primary"].get("e00001").is_none());
 }
+
+// ── #2064 step 5: the core's migration ladder (T22) and its content for the app's ledger (T19) ──────────────────────────
+
+fn tmp_db(name: &str) -> String {
+    let dir = std::env::temp_dir().join(format!("mail-core-2064-{}-{}", name, std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir.join("mail.db").to_string_lossy().into_owned()
+}
+
+/// T22: a v1 file (the schema before the ladder, `user_version` 1, a sync_state row) opens as v2 with the new columns
+/// and its data. Planted defect that turns it red: the version written before the step.
+#[test]
+fn a_v1_store_opens_as_v2_with_its_data_and_the_new_columns() {
+    let path = tmp_db("v1");
+    {
+        let c = rusqlite::Connection::open(&path).unwrap();
+        c.execute_batch(
+            "CREATE TABLE sync_state(account TEXT NOT NULL, mailbox_id TEXT NOT NULL, query_state TEXT, server_total INTEGER, \
+             local_count INTEGER, complete INTEGER NOT NULL DEFAULT 0, gaps_found INTEGER NOT NULL DEFAULT 0, \
+             refresh_pending INTEGER NOT NULL DEFAULT 0, last_walk_ms INTEGER, last_sync_ms INTEGER, PRIMARY KEY(account, mailbox_id)); \
+             INSERT INTO sync_state(account, mailbox_id, query_state, complete) VALUES ('a', 'inbox', 'q7', 1); \
+             PRAGMA user_version=1;",
+        )
+        .unwrap();
+    }
+    let st = Store::open(&path).unwrap();
+    let v: i64 = st.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+    assert_eq!(v, store::SCHEMA_VERSION);
+    assert_eq!(v, 2);
+    let (q, walk): (String, Option<i64>) = st
+        .conn
+        .query_row("SELECT query_state, walk_position FROM sync_state WHERE account = 'a'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap();
+    assert_eq!(q, "q7");
+    assert_eq!(walk, None);
+    st.conn.execute("UPDATE sync_state SET walk_query_state = 'q7', verified_ms = 5 WHERE account = 'a'", []).unwrap();
+    drop(st);
+    // Opening again is a no-op (no duplicate column), the data stays.
+    let st = Store::open(&path).unwrap();
+    let vq: String = st.conn.query_row("SELECT walk_query_state FROM sync_state", [], |r| r.get(0)).unwrap();
+    assert_eq!(vq, "q7");
+}
+
+#[test]
+fn a_failed_step_leaves_the_version_where_it_was() {
+    let c = rusqlite::Connection::open_in_memory().unwrap();
+    c.execute_batch("CREATE TABLE t(a INTEGER); PRAGMA user_version=1;").unwrap();
+    let steps: &[(i64, &[&str])] = &[(2, &["ALTER TABLE t ADD COLUMN b INTEGER", "ALTER TABLE missing ADD COLUMN x INTEGER"])];
+    assert!(store::migrate(&c, 1, steps).is_err());
+    let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+    assert_eq!(v, 1, "the version moved past a step that did not commit");
+    let cols: i64 = c.query_row("SELECT COUNT(*) FROM pragma_table_info('t') WHERE name = 'b'", [], |r| r.get(0)).unwrap();
+    assert_eq!(cols, 0, "half a step committed");
+}
+
+/// T19: the core's content is reported per message in real bytes, and an eviction removes it and shrinks the file.
+#[test]
+fn content_rows_count_real_bytes_and_eviction_shrinks_the_store() {
+    let path = tmp_db("content");
+    let st = Store::open(&path).unwrap();
+    let auto: i64 = st.conn.query_row("PRAGMA auto_vacuum", [], |r| r.get(0)).unwrap();
+    assert_eq!(auto, 2, "a new store takes incremental auto-vacuum");
+    for i in 0..6 {
+        let id = format!("m{i}");
+        st.conn
+            .execute(
+                "INSERT INTO messages(account, id, received_ms, json, seq) VALUES ('a', ?1, ?2, '{}', ?2)",
+                params![id, 1_000 + i as i64],
+            )
+            .unwrap();
+        st.conn
+            .execute(
+                "INSERT INTO raw_messages(account, email_id, raw, size, fetched_at) VALUES ('a', ?1, ?2, ?3, 1)",
+                params![id, vec![7u8; 400_000], 400_000],
+            )
+            .unwrap();
+        st.conn
+            .execute("INSERT INTO bodies(account, email_id, text_body, fetched) VALUES ('a', ?1, ?2, 1)", params![id, "é".repeat(1000)])
+            .unwrap();
+    }
+    let rows = store::content_rows(&st.conn, "a").unwrap();
+    let rows = rows["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 6);
+    let m0 = rows.iter().find(|r| r["id"] == "m0").unwrap();
+    assert_eq!(m0["raw"], 400_000);
+    assert_eq!(m0["body"], 2000, "UTF-8 bytes, not characters");
+    assert_eq!(m0["receivedMs"], 1000);
+    st.conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);").unwrap();
+    let before: i64 = st.conn.query_row("PRAGMA page_count", [], |r| r.get(0)).unwrap();
+    let items: Vec<(String, Vec<String>)> = (0..5).map(|i| (format!("m{i}"), vec!["CORE_RAW".to_string(), "CORE_BODY".to_string()])).collect();
+    let out = store::evict_content(&st.conn, "a", &items).unwrap();
+    assert_eq!(out["deleted"], 10);
+    let after: i64 = st.conn.query_row("PRAGMA page_count", [], |r| r.get(0)).unwrap();
+    assert!(after < before / 2, "the freed pages went back: {before} -> {after}");
+    let left = store::content_rows(&st.conn, "a").unwrap();
+    assert_eq!(left["rows"].as_array().unwrap().len(), 1);
+    let headers: i64 = st.conn.query_row("SELECT COUNT(*) FROM messages", [], |r| r.get(0)).unwrap();
+    assert_eq!(headers, 6, "headers are never evicted");
+}

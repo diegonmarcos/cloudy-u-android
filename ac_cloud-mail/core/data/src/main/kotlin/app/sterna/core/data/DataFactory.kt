@@ -81,6 +81,10 @@ object DataFactory {
                 // #2064 step 3: user actions local first, replayed from the durable log.
                 pendingOps = app.sterna.core.data.mail.PendingOps(app.sterna.core.data.db.RoomOpsSql(database)),
                 pendingOpDao = database.pendingOpDao(),
+                // #2064 step 4: the link meter's measurements.
+                linkStatsStore = app.sterna.core.data.db.SqlLinkStatsStore(app.sterna.core.data.db.RoomOpsSql(database)),
+                // #2064 step 5: one ledger of content bytes across every store (the 90-day / 3 GB rule).
+                contentLedger = app.sterna.core.data.mail.ContentLedger(app.sterna.core.data.db.RoomOpsSql(database)),
             ),
             storageRepository = StorageRepository(
                 appContext, database.emailDao(), database.emailFtsDao(), database.emailBodyDao(),

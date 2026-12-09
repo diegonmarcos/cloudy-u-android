@@ -189,6 +189,48 @@ class RustMailEngine(
         }.onFailure { log("search $localAccountId: core failed, Room index only: ${it.message}") }.getOrNull()
     }
 
+    /**
+     * #2064 step 5: the content this store holds per message (real bytes per table), for the content ledger. Null when the
+     * core cannot answer (an older core without the op, or no core): the ledger then counts what it can see.
+     */
+    suspend fun contentRows(localAccountId: String): List<ContentLedger.CoreContent>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val o = JSON.parseToJsonElement(
+                MailCore.query(dbPath, buildJsonObject { put("op", "contentRows"); put("account", localAccountId) }.toString()).getOrThrow(),
+            ).jsonObject
+            o["rows"]!!.jsonArray.map { r ->
+                val x = r.jsonObject
+                ContentLedger.CoreContent(
+                    emailId = x["id"]!!.jsonPrimitive.content,
+                    receivedMs = x["receivedMs"]!!.jsonPrimitive.long,
+                    bodyBytes = x["body"]!!.jsonPrimitive.long,
+                    rawBytes = x["raw"]!!.jsonPrimitive.long,
+                    docBytes = x["doc"]!!.jsonPrimitive.long,
+                )
+            }
+        }.onFailure { log("contentRows $localAccountId: ${it.message}") }.getOrNull()
+    }
+
+    /** #2064 step 5: delete what the content ledger evicted ([kinds] per id: CORE_BODY, CORE_RAW, CORE_DOC). Headers stay. */
+    suspend fun evictContent(localAccountId: String, kinds: Map<String, Set<String>>) = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                MailCore.query(
+                    dbPath,
+                    buildJsonObject {
+                        put("op", "evictContent"); put("account", localAccountId)
+                        put("items", kotlinx.serialization.json.JsonArray(kinds.map { (id, k) ->
+                            buildJsonObject {
+                                put("id", id)
+                                put("kinds", kotlinx.serialization.json.JsonArray(k.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                            }
+                        }))
+                    }.toString(),
+                ).getOrThrow()
+            }.onFailure { log("evictContent $localAccountId: ${it.message}") }
+        }
+    }
+
     /** Every row of an account that left the app. */
     suspend fun dropAccount(localAccountId: String) = mutex.withLock {
         withContext(Dispatchers.IO) {

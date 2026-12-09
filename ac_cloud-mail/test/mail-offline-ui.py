@@ -3,6 +3,7 @@
 
   mail-offline-ui.py has  DUMP.xml TEXT...       exit 1 naming every TEXT no node shows (text or content-desc, substring match)
   mail-offline-ui.py lacks DUMP.xml TEXT...      exit 1 naming every TEXT that a node DOES show (the opposite of has)
+  mail-offline-ui.py count DUMP.xml TEXT         prints how many nodes show exactly TEXT (text or content-desc)
   mail-offline-ui.py tap  DUMP.xml TEXT [exact]  print "x y", the centre of the first node whose text / content-desc starts with TEXT
   mail-offline-ui.py texts DUMP.xml              every visible text, one per line (non-ASCII kept: the XML is parsed, not grepped)
   mail-offline-ui.py selftest
@@ -22,6 +23,11 @@ def nodes(path):
 
 def values(n):
     return [v for v in (n.get("text", ""), n.get("content-desc", "")) if v]
+
+
+def count(path, want):
+    """#2064: nodes whose text or content-desc is exactly [want] (one node counts once)."""
+    return sum(1 for n in nodes(path) if want in values(n))
 
 
 def centre(n):
@@ -46,6 +52,7 @@ def main(argv):
             assert main(["x", "has", p, "Nope"]) == 1
             assert main(["x", "lacks", p, "Nope"]) == 0
             assert main(["x", "lacks", p, "Archive"]) == 1
+            assert count(p, "Archive") == 1 and count(p, "Arch") == 0 and count(p, "Nope") == 0
         print("mail-offline-ui selftest ok")
         return 0
     if cmd == "has":
@@ -60,6 +67,9 @@ def main(argv):
         for w in shown:
             print("shown: %s" % w)
         return 1 if shown else 0
+    if cmd == "count":
+        print(count(argv[2], argv[3]))
+        return 0
     if cmd == "tap":
         want, exact = argv[3], len(argv) > 4 and argv[4] == "exact"
         for n in nodes(argv[2]):

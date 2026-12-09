@@ -524,3 +524,18 @@ val MIGRATION_36_37 = object : Migration(36, 37) {
         PENDING_OPS_CREATE_SQL.forEach { db.execSQL(it) }
     }
 }
+
+/** #2064 step 4, additive 37→38: the link meter's measurements ([LinkStatsEntity]). */
+val MIGRATION_37_38 = object : Migration(37, 38) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(LINK_STATS_CREATE_SQL)
+    }
+}
+
+/** #2064 step 5, additive 38→39: one ledger of content bytes across every store, the usage totals and the eviction log
+ *  ([ContentLedgerEntity], [AccountUsageEntity], [EvictionLogEntity]). Filled afterwards by the eviction runs (no scan here). */
+val MIGRATION_38_39 = object : Migration(38, 39) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        CONTENT_LEDGER_CREATE_SQL.forEach { db.execSQL(it) }
+    }
+}

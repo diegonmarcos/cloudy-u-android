@@ -19,7 +19,20 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::Value;
 
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
+
+/// #2064 step 5 (design B.4.6): the ladder. Each step runs in its own transaction and the version is written only after
+/// its step committed; every statement is idempotent (a column add is skipped when the column exists), so a crash between
+/// the commit and the version write replays the step harmlessly. Before this, `user_version` was written unconditionally
+/// and a new column on an existing table silently never reached an installed phone.
+pub const MIGRATIONS: &[(i64, &[&str])] = &[
+    // v2: resumable mailbox walks and the queryChanges verifier (design B.3 core sync_state).
+    (2, &[
+        "ALTER TABLE sync_state ADD COLUMN walk_position INTEGER",
+        "ALTER TABLE sync_state ADD COLUMN walk_query_state TEXT",
+        "ALTER TABLE sync_state ADD COLUMN verified_ms INTEGER",
+    ]),
+];
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value INTEGER NOT NULL);
@@ -154,13 +167,116 @@ impl Store {
             Connection::open(path).map_err(err)?
         };
         conn.busy_timeout(std::time::Duration::from_secs(10)).map_err(err)?;
+        let found: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(err)?;
+        if found == 0 {
+            // #2064 step 5: a new file: freed pages go back to the file system after an eviction (incremental_vacuum); only a
+            // file with no table yet can take this mode without a full VACUUM, so it is set before anything else.
+            let _ = conn.execute_batch("PRAGMA auto_vacuum=INCREMENTAL;");
+        }
         // WAL: the UI's reads never wait for a sync's writes (a reader connection, jni_api), and a crash loses no commit.
         let _: String = conn.query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0)).unwrap_or_default();
         conn.execute_batch("PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;").map_err(err)?;
         conn.execute_batch(SCHEMA).map_err(err)?;
-        conn.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION};")).map_err(err)?;
+        // The v1 tables exist now (created above, or there already): a new or unversioned file is v1, then the ladder.
+        if found == 0 {
+            conn.execute_batch("PRAGMA user_version=1;").map_err(err)?;
+        }
+        migrate(&conn, found.max(1), MIGRATIONS)?;
         Ok(Store { conn })
     }
+}
+
+/// Apply every step of [steps] above [from], in order (see [MIGRATIONS]).
+pub fn migrate(conn: &Connection, from: i64, steps: &[(i64, &[&str])]) -> Result<i64, String> {
+    let mut at = from;
+    for (v, stmts) in steps {
+        if *v <= at {
+            continue;
+        }
+        let tx = conn.unchecked_transaction().map_err(err)?;
+        for sql in stmts.iter() {
+            if let Some((table, column)) = added_column(sql) {
+                if has_column(&tx, table, column)? {
+                    continue;
+                }
+            }
+            tx.execute_batch(sql).map_err(|e| format!("migration v{v}: {e}"))?;
+        }
+        tx.commit().map_err(err)?;
+        conn.execute_batch(&format!("PRAGMA user_version={v};")).map_err(err)?;
+        at = *v;
+    }
+    Ok(at)
+}
+
+/// `ALTER TABLE t ADD COLUMN c ...` -> (t, c).
+fn added_column(sql: &str) -> Option<(&str, &str)> {
+    let w: Vec<&str> = sql.split_whitespace().collect();
+    if w.len() >= 6 && w[0].eq_ignore_ascii_case("ALTER") && w[3].eq_ignore_ascii_case("ADD") && w[4].eq_ignore_ascii_case("COLUMN") {
+        Some((w[2], w[5]))
+    } else {
+        None
+    }
+}
+
+fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool, String> {
+    let mut st = conn.prepare(&format!("PRAGMA table_info({table})")).map_err(err)?;
+    let names: Vec<String> = st.query_map([], |r| r.get::<_, String>(1)).map_err(err)?.filter_map(Result::ok).collect();
+    Ok(names.iter().any(|n| n == column))
+}
+
+// ── #2064 step 5: content for the app's ledger ─────────────────────────────────────────────────────────────────────────
+
+/// Every message of [account] that has content stored here, with its real bytes per table (text as UTF-8): the app's
+/// content ledger counts them against the 3 GB rule (design B.6: before this the core's content was in no total).
+pub fn content_rows(conn: &Connection, account: &str) -> Result<Value, String> {
+    let mut st = conn
+        .prepare(
+            "WITH ids AS (SELECT email_id FROM bodies WHERE account = ?1 UNION SELECT email_id FROM raw_messages WHERE account = ?1 \
+             UNION SELECT email_id FROM reader_docs WHERE account = ?1) \
+             SELECT i.email_id, \
+               COALESCE((SELECT m.received_ms FROM messages m WHERE m.account = ?1 AND m.id = i.email_id), 0), \
+               COALESCE((SELECT COALESCE(length(CAST(b.text_body AS BLOB)), 0) + COALESCE(length(CAST(b.html_body AS BLOB)), 0) \
+                 + COALESCE(length(CAST(b.raw_json AS BLOB)), 0) FROM bodies b WHERE b.account = ?1 AND b.email_id = i.email_id), 0), \
+               COALESCE((SELECT SUM(length(r.raw)) FROM raw_messages r WHERE r.account = ?1 AND r.email_id = i.email_id), 0), \
+               COALESCE((SELECT SUM(length(CAST(d.fragment AS BLOB)) + COALESCE(length(CAST(d.text_body AS BLOB)), 0)) \
+                 FROM reader_docs d WHERE d.account = ?1 AND d.email_id = i.email_id), 0) \
+             FROM ids i",
+        )
+        .map_err(err)?;
+    let rows: Vec<Value> = st
+        .query_map(params![account], |r| {
+            Ok(serde_json::json!({
+                "id": r.get::<_, String>(0)?, "receivedMs": r.get::<_, i64>(1)?,
+                "body": r.get::<_, i64>(2)?, "raw": r.get::<_, i64>(3)?, "doc": r.get::<_, i64>(4)?,
+            }))
+        })
+        .map_err(err)?
+        .filter_map(Result::ok)
+        .collect();
+    Ok(serde_json::json!({ "rows": rows }))
+}
+
+/// Delete the content the app's ledger evicted: per id, the kinds named (CORE_BODY -> bodies, CORE_RAW -> raw_messages,
+/// CORE_DOC -> reader_docs), in one transaction; headers, membership and state are never touched. Then up to 2000 free
+/// pages go back to the file system (a no-op on a file without incremental auto-vacuum).
+pub fn evict_content(conn: &Connection, account: &str, items: &[(String, Vec<String>)]) -> Result<Value, String> {
+    let tx = conn.unchecked_transaction().map_err(err)?;
+    let mut n = 0usize;
+    for (id, kinds) in items {
+        for k in kinds {
+            let table = match k.as_str() {
+                "CORE_BODY" => "bodies",
+                "CORE_RAW" => "raw_messages",
+                "CORE_DOC" => "reader_docs",
+                _ => continue,
+            };
+            n += tx.execute(&format!("DELETE FROM {table} WHERE account = ?1 AND email_id = ?2"), params![account, id]).map_err(err)?;
+        }
+    }
+    tx.commit().map_err(err)?;
+    let _ = conn.execute_batch("PRAGMA incremental_vacuum(2000);");
+    Ok(serde_json::json!({ "deleted": n }))
 }
 
 /// The next write batch's sequence number (store-wide, monotonic).
