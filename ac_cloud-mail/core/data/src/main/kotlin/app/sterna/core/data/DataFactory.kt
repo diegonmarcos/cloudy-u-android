@@ -87,6 +87,8 @@ object DataFactory {
                 contentLedger = app.sterna.core.data.mail.ContentLedger(app.sterna.core.data.db.RoomOpsSql(database)),
                 // #2064 step 8: the stored bodies' text, searchable offline.
                 bodyIndex = app.sterna.core.data.mail.BodyIndex(app.sterna.core.data.db.RoomOpsSql(database)),
+                // #2064 step 11: the weekly integrity check.
+                integrity = app.sterna.core.data.mail.MailIntegrity(app.sterna.core.data.db.RoomOpsSql(database)),
             ),
             storageRepository = StorageRepository(
                 appContext, database.emailDao(), database.emailFtsDao(), database.emailBodyDao(),

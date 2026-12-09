@@ -1008,6 +1008,8 @@ class MailRepository(
     val contentLedger: ContentLedger? = null,
     /** #2064 step 8: the stored bodies' text, searchable offline (null in tests). */
     private val bodyIndex: BodyIndex? = null,
+    /** #2064 step 11: the weekly integrity check of sterna.db (null in tests). */
+    private val integrity: MailIntegrity? = null,
     /** #2064 step 3: the observed side of `pending_ops` (the Outbox screen's failed and waiting actions). */
     private val pendingOpDao: app.sterna.core.data.db.PendingOpDao? = null,
 ) {
@@ -3801,6 +3803,29 @@ class MailRepository(
         android.util.Log.i("MailCache", "$accountId: evicted ${plan.size} (${plan.count { it.reason == ContentLedger.Reason.AGE }} age, " +
             "${plan.count { it.reason == ContentLedger.Reason.CAP }} cap), usage ${ledger.usage(accountId)} of ${bodyCacheLimit.bytes}")
         plan.count { it.row.kind == ContentLedger.Kind.BODY }
+    }
+
+    /**
+     * #2064 step 11 (design B.4.7): the weekly check, run by the `mail-verify` job. Every account's content ledger is
+     * reconciled with the stores before its usage is compared. Returns the report line (counts only), or null without
+     * the check wired.
+     */
+    suspend fun runIntegrityCheck(): MailIntegrity.Report? {
+        val check = integrity ?: return null
+        val accounts = accountStore.accounts().map { it.id }
+        return withContext(Dispatchers.IO) {
+            check.run(
+                contentLedger, accounts,
+                reseedFts = { kotlinx.coroutines.runBlocking { emailFtsDao.seedFromEmails(NOT_SEARCHED_ROLES) } },
+                reconcile = { account ->
+                    contentLedger?.let { ledger ->
+                        ledger.reconcileRoomBodies(account)
+                        val files = kotlinx.coroutines.runBlocking { contentFilesOf(account) }
+                        ledger.reconcileFiles(account, files) { id -> runBlockingSortKey(account, id) }
+                    }
+                },
+            ).also { android.util.Log.i("MailDbHealth", "weekly ${it.line()}") }
+        }
     }
 
     private fun runBlockingSortKey(accountId: String, emailId: String): Long? =

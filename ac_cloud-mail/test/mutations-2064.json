@@ -360,6 +360,24 @@
       "from": "        } catch (e: java.io.IOException) {\n            return MailSearchResult(localSearch(credentials.id, query, limit), complete = false)\n        }\n        // Exclude",
       "to": "        } catch (e: java.io.IOException) {\n            throw e\n        }\n        // Exclude",
       "suite": "2064"
+    },
+    "integrity-orphans-kept": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailIntegrity.kt",
+      "from": "            if (n > 0) sql.exec(\"DELETE FROM email_mailboxes WHERE NOT EXISTS",
+      "to": "            if (false) sql.exec(\"DELETE FROM email_mailboxes WHERE NOT EXISTS",
+      "suite": "2064"
+    },
+    "integrity-cycle-kept": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailIntegrity.kt",
+      "from": "                        sql.exec(\"UPDATE mailboxes SET parentId = NULL WHERE accountId = ? AND id = ?\", account, at)\n",
+      "to": "",
+      "suite": "2064"
+    },
+    "integrity-usage-not-recomputed": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailIntegrity.kt",
+      "from": "                ledger.recomputeUsage(account)\n",
+      "to": "",
+      "suite": "2064"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."

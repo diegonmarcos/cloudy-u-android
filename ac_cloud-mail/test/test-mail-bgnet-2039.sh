@@ -16,7 +16,7 @@ K="ac_cloud-mail/app/src/main/kotlin/app/sterna"
 H="$K/bgnet/MailBackgroundNet.kt"
 BJ="ac_cloud-mail/build.json"
 GJ="1_cicd/src/data/bgnet-guard.json"
-SITES="mail/MailCoreSyncWorker.kt mail/OfflineSyncWorker.kt push/MailFetchWorker.kt push/PushFetchWorker.kt send/Outbox.kt send/ScheduledSends.kt drafts/LocalDraftUploads.kt folders/FolderDeleteWorker.kt mail/MessageDestroyWorker.kt mail/PendingOpsWorker.kt"
+SITES="mail/MailCoreSyncWorker.kt mail/OfflineSyncWorker.kt push/MailFetchWorker.kt push/PushFetchWorker.kt send/Outbox.kt send/ScheduledSends.kt drafts/LocalDraftUploads.kt folders/FolderDeleteWorker.kt mail/MessageDestroyWorker.kt mail/PendingOpsWorker.kt mail/MailVerifyWorker.kt"
 FILES="$H $BJ $GJ"
 for s in $SITES; do FILES="$FILES $K/$s"; done
 
@@ -39,7 +39,7 @@ SITES = {"mail/MailCoreSyncWorker.kt": "JOB_MAIL_CORE_SYNC", "mail/OfflineSyncWo
          "push/MailFetchWorker.kt": "JOB_MAIL_FETCH", "push/PushFetchWorker.kt": "JOB_PUSH_FETCH", "send/Outbox.kt": "JOB_OUTBOX",
          "send/ScheduledSends.kt": "JOB_SCHEDULED_SEND", "drafts/LocalDraftUploads.kt": "JOB_DRAFT_UPLOAD",
          "folders/FolderDeleteWorker.kt": "JOB_FOLDER_DELETE", "mail/MessageDestroyWorker.kt": "JOB_MESSAGE_DESTROY",
-         "mail/PendingOpsWorker.kt": "JOB_PENDING_OPS"}
+         "mail/PendingOpsWorker.kt": "JOB_PENDING_OPS", "mail/MailVerifyWorker.kt": "JOB_MAIL_VERIFY"}
 COUNTED = ["mail/MailCoreSyncWorker.kt", "mail/OfflineSyncWorker.kt", "push/PushFetchWorker.kt", "folders/FolderDeleteWorker.kt"]  # the other five keep doWork bodies older wiring tests pin
 h = strip(rd(H))
 consts = dict(re.findall(r'const val (JOB_[A-Z_]+) = "([a-z0-9-]+)"', h))
@@ -51,14 +51,14 @@ for f, j in SITES.items():
     ok(not re.search(r'NetworkType\.(CONNECTED|UNMETERED|METERED|NOT_ROAMING)', s), "B1 %s: no literal NetworkType" % f)
 ok("NetworkType.valueOf(BackgroundNet.workNetworkType(jobId, userInitiated))" in h, "B1 the constraint is BackgroundNet's")
 # B2
-ok(len(consts) == 10 and set(SITES.values()) <= set(consts), "B2 ten job ids named, pending-ops of #2064 included (%d)" % len(consts))
+ok(len(consts) == 11 and set(SITES.values()) <= set(consts), "B2 eleven job ids named, pending-ops and mail-verify of #2064 included (%d)" % len(consts))
 try:
     jobs = json.loads(rd(BJ))["background_network"]["jobs"]
 except Exception:
     jobs = []
 ids = [j.get("id") for j in jobs if isinstance(j, dict)]
 ok(sorted(ids) == sorted(consts.values()), "B2 build.json declares exactly the code's jobs: %s" % ids)
-ok(all(j.get("metered") == ("budget" if j.get("id") == "offline-fill" else "allowed") and str(j.get("why", "")).strip() for j in jobs if isinstance(j, dict)) and jobs, "B2 each job is allowed (offline-fill: budget, #2064) and says why")
+ok(all(j.get("metered") == {"offline-fill": "budget", "mail-verify": "never"}.get(j.get("id"), "allowed") and str(j.get("why", "")).strip() for j in jobs if isinstance(j, dict)) and jobs, "B2 each job is allowed (offline-fill: budget, #2064) and says why")
 # B3
 for f in COUNTED:
     s = strip(rd(K + "/" + f))

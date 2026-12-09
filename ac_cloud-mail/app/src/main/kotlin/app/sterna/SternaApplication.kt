@@ -178,6 +178,8 @@ class AppContainer(context: Context) {
         mailRepository.outboxScheduler = OutboxScheduler { id, delay -> Outbox.enqueue(appContext, id, delay) }
         // #2064 step 3: a user action queued in pending_ops arms its account's replay job.
         mailRepository.pendingOpsScheduler = { accountId, delay -> app.sterna.mail.PendingOpsWorker.enqueue(appContext, accountId, delay) }
+        // #2064 step 11: the weekly integrity check of the mail database (charging, idle, unmetered).
+        runCatching { app.sterna.mail.MailVerifyWorker.schedule(appContext) }
         // The same for a draft the server could not be given (#95): the save books the deferred
         // upload itself. Without this the only bookings were the startup re-arm and the worker's.
         mailRepository.localDraftScheduler = LocalDraftScheduler { accountId, id, delay ->

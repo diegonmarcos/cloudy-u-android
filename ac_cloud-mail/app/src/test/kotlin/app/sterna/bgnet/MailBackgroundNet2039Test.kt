@@ -30,17 +30,21 @@ class MailBackgroundNet2039Test {
         "drafts/LocalDraftUploads.kt" to "JOB_DRAFT_UPLOAD",
         "folders/FolderDeleteWorker.kt" to "JOB_FOLDER_DELETE",
         "mail/MessageDestroyWorker.kt" to "JOB_MESSAGE_DESTROY",
+        "mail/PendingOpsWorker.kt" to "JOB_PENDING_OPS",
+        "mail/MailVerifyWorker.kt" to "JOB_MAIL_VERIFY",
     )
 
     @Test fun everyJobIsDeclaredAllowedAndKeepsTheConnectedConstraint() {
-        assertEquals(10, MailBackgroundNet.JOBS.toSet().size) // #2064 step 3 added pending-ops
+        assertEquals(11, MailBackgroundNet.JOBS.toSet().size) // #2064 added pending-ops (step 3) and mail-verify (step 11)
         for (id in MailBackgroundNet.JOBS) {
             val job = BackgroundNet.job(id)
             assertNotNull("$id missing from BG_NET_JOBS (build.json::background_network.jobs)", job)
             // #2064 step 7 (design B.9): offline-fill moves bodies and attachments, so it is `budget` on metered links.
-            assertEquals(id, if (id == MailBackgroundNet.JOB_OFFLINE_FILL) BackgroundNet.Metered.BUDGET else BackgroundNet.Metered.ALLOWED, job!!.metered)
-            assertEquals(id, NetworkType.CONNECTED, MailBackgroundNet.network(id))
-            assertFalse(id, BackgroundNet.unmeteredOnly(id))
+            assertEquals(id, when (id) { MailBackgroundNet.JOB_OFFLINE_FILL -> BackgroundNet.Metered.BUDGET; MailBackgroundNet.JOB_MAIL_VERIFY -> BackgroundNet.Metered.NEVER; else -> BackgroundNet.Metered.ALLOWED }, job!!.metered)
+            // mail-verify (#2064 step 11) is the one job that waits for unmetered Wi-Fi.
+            val verify = id == MailBackgroundNet.JOB_MAIL_VERIFY
+            assertEquals(id, if (verify) NetworkType.UNMETERED else NetworkType.CONNECTED, MailBackgroundNet.network(id))
+            assertEquals(id, verify, BackgroundNet.unmeteredOnly(id))
         }
     }
 
