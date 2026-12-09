@@ -8,10 +8,16 @@ name: "Test -> Cloud Mail core offline (emulator: fake JMAP server synced throug
 # Evidence: the artifact mail-core-offline-evidence (screenshots, dumps, logs). Dispatch only; nothing is published.
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      tasks_run_id:
+        description: "#2064 a green Cloud Tasks ship run whose x86_64 debug APK is installed beside Mail (empty: Tasks absent, the fallback is walked)"
+        required: false
+        default: "48228300439"
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   mail-core-offline:
@@ -89,6 +95,19 @@ jobs:
           unzip -l "$GITHUB_WORKSPACE/app-under-test.apk" | grep -E 'lib/x86_64/libmail_core\.so' || { echo "::error::the APK carries no libmail_core.so"; exit 1; }
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           echo "PKG=$("$AAPT" dump packagename "$GITHUB_WORKSPACE/app-under-test.apk")" >> "$GITHUB_ENV"
+
+      - name: "#2064 Cloud Tasks beside Mail (x86_64 debug APK of a green Tasks ship run)"
+        if: ${{ inputs.tasks_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p tasks-in
+          gh run download "${{ inputs.tasks_run_id }}" --repo "$GITHUB_REPOSITORY" --pattern 'Cloud-Tasks-x86_64-debug-*' --dir tasks-in
+          apk=$(find tasks-in -name '*.apk' | sort | head -1)
+          [ -n "$apk" ] || { echo "::error::no Cloud Tasks x86_64 APK in run ${{ inputs.tasks_run_id }}"; exit 1; }
+          cp "$apk" "$GITHUB_WORKSPACE/tasks-under-test.apk"
+          echo "TASKS_APK=$GITHUB_WORKSPACE/tasks-under-test.apk" >> "$GITHUB_ENV"
 
       - name: Enable KVM
         run: |

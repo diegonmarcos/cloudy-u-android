@@ -21,6 +21,13 @@ curl -s -m 5 "http://127.0.0.1:$PORT/__stats" > "$OUT/stats-00-start.json" || { 
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true
 sleep 45 # let the launcher settle after boot
 adb install -r -g app-under-test.apk || { echo "::error::adb install failed"; exit 2; }
+# #2064 the full walk: Cloud Tasks installed beside Mail when the workflow fetched it (TASKS_APK), else the fallback is walked.
+TASKS_PKG=com.diegonmarcos.cloudagenda
+TASKS=0
+if [ -n "${TASKS_APK:-}" ] && [ -f "$TASKS_APK" ]; then
+  adb install -r -g "$TASKS_APK" || { echo "::error::Cloud Tasks install failed"; exit 2; }
+  TASKS=1
+fi
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb logcat -c
 adb logcat -v threadtime "*:W" MailCore:I MailSync:I NavWalkSeed:I MailOpen:I MailPrefetch:I > "$OUT/logcat-online.txt" 2>&1 &
@@ -143,7 +150,35 @@ if tapt "España: reunión"; then
       adb shell input swipe 800 1500 800 700 300; sleep 1
     done
     shot 10-offline-reader-menu
-    if [ "$found" = 1 ]; then
+    if [ "$found" = 1 ] && [ "$TASKS" = 1 ]; then
+      note "#2064 the reader menu offers Add to a Task and Add to Event offline (Cloud Tasks installed)"
+      # Add to a Task: Cloud Tasks comes to the front with its New task sheet prefilled with the subject; nothing saved yet.
+      tapt "Add to a Task" exact; sleep 4
+      dump 11-offline-add-to-task; shot 11-offline-add-to-task
+      adb shell dumpsys activity activities 2>/dev/null | grep -m1 "mResumedActivity\|topResumedActivity" | grep -q "$TASKS_PKG" \
+        || fail "#2064 Add to a Task did not open Cloud Tasks"
+      $UI has "$OUT/11-offline-add-to-task.xml" "España" || fail "#2064 Cloud Tasks' New task sheet is not prefilled with the subject"
+      adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+      adb shell am start -W -n "$PKG/$(adb shell cmd package resolve-activity --brief "$PKG" | tail -1 | cut -d/ -f2)" >/dev/null 2>&1 || true
+      sleep 3
+      # Add to Event: the reader is still there (or reopened); the menu again, then Cloud Tasks' event sheet with the title.
+      if tapt "More" exact; then
+        sleep 2
+        for i in 1 2 3 4 5; do
+          dump 12-offline-reader-menu-again
+          $UI has "$OUT/12-offline-reader-menu-again.xml" "Add to Event" >/dev/null 2>&1 && break
+          adb shell input swipe 800 1500 800 700 300; sleep 1
+        done
+        tapt "Add to Event" exact; sleep 4
+        dump 13-offline-add-to-event; shot 13-offline-add-to-event
+        adb shell dumpsys activity activities 2>/dev/null | grep -m1 "mResumedActivity\|topResumedActivity" | grep -q "$TASKS_PKG" \
+          || fail "#2064 Add to Event did not open Cloud Tasks"
+        $UI has "$OUT/13-offline-add-to-event.xml" "España" || fail "#2064 Cloud Tasks' event sheet is not prefilled with the subject"
+        adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+      else
+        note "#2064 the reader was not in front after Cloud Tasks; Add to Event not walked this run (see 12)"
+      fi
+    elif [ "$found" = 1 ]; then
       note "#2064 the reader menu offers Add to a Task and Add to Event offline"
       tapt "Add to a Task" exact; sleep 3
       dump 11-offline-add-to-task; shot 11-offline-add-to-task

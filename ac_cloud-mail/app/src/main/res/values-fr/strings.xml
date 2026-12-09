@@ -886,6 +886,19 @@
     <string name="outbox_state_kept_as_draft">Enregistré comme brouillon sur cet appareil, non envoyé</string>
     <string name="outbox_state_interrupted">Interrompu, peut-être déjà envoyé</string>
     <string name="outbox_retry">Réessayer</string>
+    <!-- #2064 step 3 -->
+    <plurals name="outbox_actions_waiting">
+        <item quantity="one">%d action attend une connexion</item>
+        <item quantity="many">%d d’actions attendent une connexion</item>
+        <item quantity="other">%d actions attendent une connexion</item>
+    </plurals>
+    <string name="outbox_action_refused">Le serveur l’a refusée : %1$s</string>
+    <string name="outbox_action_discard">Abandonner</string>
+    <string name="outbox_action_read">Marquer comme lu ou non lu</string>
+    <string name="outbox_action_star">Suivre ou ne plus suivre</string>
+    <string name="outbox_action_keyword">Modifier un mot-clé</string>
+    <string name="outbox_action_move">Déplacer, étiqueter, archiver ou supprimer</string>
+    <string name="outbox_action_other">Changement de dossier</string>
     <string name="outbox_edit">Modifier</string>
     <string name="outbox_delete">Supprimer</string>
     <string name="outbox_delete_title">Supprimer ce message ?</string>

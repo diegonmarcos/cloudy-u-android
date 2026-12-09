@@ -141,7 +141,7 @@ fun OutboxScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { viewModel.retryAction(op.accountId, op.id) }) {
                             Text(stringResource(R.string.outbox_retry))
                         }

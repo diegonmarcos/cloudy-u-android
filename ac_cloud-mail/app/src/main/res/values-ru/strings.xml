@@ -894,6 +894,20 @@
     <string name="outbox_state_kept_as_draft">Сохранено как черновик на этом устройстве, не отправлено</string>
     <string name="outbox_state_interrupted">Прервано, возможно, уже отправлено</string>
     <string name="outbox_retry">Повторить</string>
+    <!-- #2064 step 3 -->
+    <plurals name="outbox_actions_waiting">
+        <item quantity="one">%d действие ждёт подключения</item>
+        <item quantity="few">%d действия ждут подключения</item>
+        <item quantity="many">%d действий ждут подключения</item>
+        <item quantity="other">%d действия ждут подключения</item>
+    </plurals>
+    <string name="outbox_action_refused">Сервер отклонил её: %1$s</string>
+    <string name="outbox_action_discard">Отменить</string>
+    <string name="outbox_action_read">Отметить как прочитанное или непрочитанное</string>
+    <string name="outbox_action_star">Отметить звёздочкой или снять</string>
+    <string name="outbox_action_keyword">Изменить метку</string>
+    <string name="outbox_action_move">Переместить, пометить, архивировать или удалить</string>
+    <string name="outbox_action_other">Изменение папки</string>
     <string name="outbox_edit">Изменить</string>
     <string name="outbox_delete">Удалить</string>
     <string name="outbox_delete_title">Удалить это сообщение?</string>

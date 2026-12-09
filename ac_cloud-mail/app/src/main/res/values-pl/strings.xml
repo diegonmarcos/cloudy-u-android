@@ -892,6 +892,20 @@
     <string name="outbox_state_kept_as_draft">Zapisano jako wersję roboczą na tym urządzeniu, nie wysłano</string>
     <string name="outbox_state_interrupted">Przerwano, wiadomość mogła już zostać wysłana</string>
     <string name="outbox_retry">Ponów</string>
+    <!-- #2064 step 3 -->
+    <plurals name="outbox_actions_waiting">
+        <item quantity="one">%d działanie czeka na połączenie</item>
+        <item quantity="few">%d działania czekają na połączenie</item>
+        <item quantity="many">%d działań czeka na połączenie</item>
+        <item quantity="other">%d działania czeka na połączenie</item>
+    </plurals>
+    <string name="outbox_action_refused">Serwer to odrzucił: %1$s</string>
+    <string name="outbox_action_discard">Odrzuć</string>
+    <string name="outbox_action_read">Oznacz jako przeczytane lub nieprzeczytane</string>
+    <string name="outbox_action_star">Oznacz gwiazdką lub usuń gwiazdkę</string>
+    <string name="outbox_action_keyword">Zmień etykietę</string>
+    <string name="outbox_action_move">Przenieś, oznacz etykietą, zarchiwizuj lub usuń</string>
+    <string name="outbox_action_other">Zmiana folderu</string>
     <string name="outbox_edit">Edytuj</string>
     <string name="outbox_delete">Usuń</string>
     <string name="outbox_delete_title">Usunąć tę wiadomość?</string>

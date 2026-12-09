@@ -880,6 +880,18 @@
     <string name="outbox_state_kept_as_draft">Als Entwurf auf diesem Gerät gespeichert, nicht gesendet</string>
     <string name="outbox_state_interrupted">Unterbrochen, möglicherweise bereits gesendet</string>
     <string name="outbox_retry">Wiederholen</string>
+    <!-- #2064 step 3 -->
+    <plurals name="outbox_actions_waiting">
+        <item quantity="one">%d Aktion wartet auf eine Verbindung</item>
+        <item quantity="other">%d Aktionen warten auf eine Verbindung</item>
+    </plurals>
+    <string name="outbox_action_refused">Der Server hat sie abgelehnt: %1$s</string>
+    <string name="outbox_action_discard">Verwerfen</string>
+    <string name="outbox_action_read">Als gelesen oder ungelesen markieren</string>
+    <string name="outbox_action_star">Markieren oder Markierung entfernen</string>
+    <string name="outbox_action_keyword">Ein Schlagwort ändern</string>
+    <string name="outbox_action_move">Verschieben, labeln, archivieren oder löschen</string>
+    <string name="outbox_action_other">Ordneränderung</string>
     <string name="outbox_edit">Bearbeiten</string>
     <string name="outbox_delete">Löschen</string>
     <string name="outbox_delete_title">Diese Nachricht löschen?</string>
