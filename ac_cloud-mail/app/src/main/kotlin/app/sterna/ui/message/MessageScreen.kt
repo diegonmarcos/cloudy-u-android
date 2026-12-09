@@ -1203,6 +1203,7 @@ private fun MessageActions(
             // #2064 Add to a Task / Add to Event: hand this message to Cloud Tasks, prefilled, with a link back
             // (cloudmail://message/...). Local only: works with the network off. Not installed: the Assign dialog above
             // for a task, any calendar app for an event.
+            val leaveOnce = rememberLeaveOnce()
             val noSubject = stringResource(R.string.reader_no_subject)
             val tasksMissing = stringResource(R.string.reader_tasks_not_installed)
             val noCalendar = stringResource(R.string.reader_no_calendar_app)
@@ -1220,10 +1221,13 @@ private fun MessageActions(
                 modifier = Modifier.testTag("reader_add_to_task"),
                 onClick = {
                     menuOpen = false
-                    val sent = runCatching { context.startActivity(TaskIntents.toIntent(TaskIntents.newTask(facts, BuildConfig.TASKS_APP_PACKAGE, noSubject))) }.isSuccess
-                    if (!sent) {
-                        Toast.makeText(context, tasksMissing, Toast.LENGTH_LONG).show()
-                        assignOpen = true
+                    leaveOnce {
+                        val sent = handOffToTasks(context, TaskIntents.newTask(facts, BuildConfig.TASKS_APP_PACKAGE, noSubject))
+                        if (!sent) {
+                            Toast.makeText(context, tasksMissing, Toast.LENGTH_LONG).show()
+                            assignOpen = true
+                        }
+                        sent
                     }
                 },
             )
@@ -1235,11 +1239,13 @@ private fun MessageActions(
                     menuOpen = false
                     val now = System.currentTimeMillis()
                     val zone = java.time.ZoneId.systemDefault()
-                    val sent = runCatching { context.startActivity(TaskIntents.toIntent(TaskIntents.newEvent(facts, BuildConfig.TASKS_APP_PACKAGE, now, zone, noSubject))) }.isSuccess
-                    if (!sent) {
-                        Toast.makeText(context, tasksMissing, Toast.LENGTH_LONG).show()
-                        val any = runCatching { context.startActivity(TaskIntents.toIntent(TaskIntents.newEvent(facts, null, now, zone, noSubject))) }.isSuccess
-                        if (!any) Toast.makeText(context, noCalendar, Toast.LENGTH_LONG).show()
+                    leaveOnce {
+                        val sent = handOffToTasks(context, TaskIntents.newEvent(facts, BuildConfig.TASKS_APP_PACKAGE, now, zone, noSubject))
+                        if (!sent) Toast.makeText(context, tasksMissing, Toast.LENGTH_LONG).show()
+                        // Cloud Tasks absent: any calendar app, the link back still in the description.
+                        val left = sent || handOffToTasks(context, TaskIntents.newEvent(facts, null, now, zone, noSubject))
+                        if (!left) Toast.makeText(context, noCalendar, Toast.LENGTH_LONG).show()
+                        left
                     }
                 },
             )
@@ -3387,6 +3393,14 @@ private fun ParticipantRow(
             },
         )
     }
+}
+
+/** #2064 start a Cloud Tasks hand-off ([TaskIntents]); false when no app answers it (Cloud Tasks not installed). */
+private fun handOffToTasks(context: Context, spec: TaskIntents.Spec): Boolean = try {
+    context.startActivity(TaskIntents.toIntent(spec))
+    true
+} catch (e: Exception) {
+    false
 }
 
 /** Fire an ACTION_INSERT contacts intent prefilled with [addr]; false if no app can handle it. */

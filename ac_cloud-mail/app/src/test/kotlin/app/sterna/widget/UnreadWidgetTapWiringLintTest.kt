@@ -66,7 +66,8 @@ class UnreadWidgetTapWiringLintTest {
             listOf(
                 "if (savedInstanceState == null) {",
                 "pendingMailto.value = parseMailto(intent) ?: parseShare(intent)",
-                "pendingEmailOpen.value = parseEmailOpen(intent)",
+                // #2064 the cloudmail://message link back from Cloud Tasks is the same one-shot open.
+                "pendingEmailOpen.value = parseEmailOpen(intent) ?: parseCloudMailLink(intent)",
                 "pendingUnifiedOpen.value = parseUnifiedOpen(intent)",
                 "consumeOAuthRedirect()",
                 // The composer's resume slots, swept here for the same reason the three parses sit
@@ -120,7 +121,7 @@ class UnreadWidgetTapWiringLintTest {
                 "super.onNewIntent(intent)",
                 "setIntent(intent)",
                 "(parseMailto(intent) ?: parseShare(intent))?.let { pendingMailto.value = it }",
-                "parseEmailOpen(intent)?.let { pendingEmailOpen.value = it }",
+                "(parseEmailOpen(intent) ?: parseCloudMailLink(intent))?.let { pendingEmailOpen.value = it }",
                 "if (parseUnifiedOpen(intent)) pendingUnifiedOpen.value = true",
                 "consumeOAuthRedirect()",
             ),
