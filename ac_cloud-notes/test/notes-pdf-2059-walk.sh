@@ -23,10 +23,23 @@ for n in ET.parse(sys.argv[1]).iter("node"):
 sys.exit(1)
 PY
 }
+# pixels of a colour family in a screenshot: the editor must SHOW what it saved (pdfium draws the annotations)
+pixels() { # file kind(yellow|blue) minimum
+  python3 - "$@" <<'PY'
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB"); kind, need = sys.argv[2], int(sys.argv[3])
+im = im.crop((0, im.size[1] // 4, im.size[0], im.size[1]))  # the page area: no status bar, no toolbars
+test = (lambda r, g, b: r > 200 and g > 190 and b < 140) if kind == "yellow" else (lambda r, g, b: b > 120 and r < 70 and g < 110)
+n = sum(1 for px in im.getdata() if test(*px))
+print(kind, "pixels:", n); sys.exit(0 if n >= need else 1)
+PY
+}
 tap() { local xy; xy=$(find "$1") || { fail "no '$1' on screen"; return 1; }; adb shell input tap $xy; sleep "${2:-2}"; }
 
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true
 adb shell settings put global hide_error_dialogs 1 || true
+python3 -m pip install -q pillow
 adb install -r app-under-test.apk || { echo "::error::adb install failed"; exit 2; }
 adb push "$FIX" /sdcard/Download/pdf-2059.pdf
 adb shell content call --uri content://media/ --method scan_file --arg /sdcard/Download/pdf-2059.pdf >/dev/null 2>&1 || true
@@ -56,6 +69,7 @@ if tap "Highlight" 2; then
   PH=$(( W * 792 / 612 )); Y1=$(( TOP + 8 + PH * 110 / 792 )); Y2=$(( TOP + 8 + PH * 145 / 792 ))
   adb shell input swipe $(( W * 60 / 612 )) $Y1 $(( W * 400 / 612 )) $Y2 900; sleep 5
   shot highlight
+  pixels "$OUT/2059-highlight.png" yellow 800 || fail "the highlight is not shown on the page"
 else fail "no Highlight tool"; fi
 # FORM: the labelled text field, the checkbox, OK.
 if tap "Fill form" 4; then
@@ -75,6 +89,7 @@ if tap "Sign…" 3; then
   read -r _ _ _ TOP2 <<<"$(find "Highlight" bounds)"
   adb shell input tap $(( W / 2 )) $(( TOP2 + PH * 2 / 3 )); sleep 5
   shot signed
+  pixels "$OUT/2059-signed.png" blue 150 || fail "the signature is not shown on the page"
 else fail "no Sign action"; fi
 tap "Save" 6; shot saved
 adb pull /sdcard/Download/pdf-2059-edited.pdf "$OUT/edited.pdf" >/dev/null 2>&1 || fail "no saved copy in Downloads"

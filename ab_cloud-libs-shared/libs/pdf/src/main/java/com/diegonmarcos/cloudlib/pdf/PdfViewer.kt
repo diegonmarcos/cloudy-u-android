@@ -218,7 +218,7 @@ private enum class Tap { None, Note, Text }
 fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, labels: PdfLabels = rememberPdfLabels()) {
     val context = LocalContext.current
     var revision by remember(file) { mutableIntStateOf(0) }
-    val pages = remember(file, revision) { runCatching { PdfPages(file) }.getOrNull() }
+    val pages = remember(file, revision) { runCatching { PdfPages(file, context.applicationContext) }.getOrNull() }  // #2059 pdfium: annotations show
     DisposableEffect(pages) { onDispose { pages?.close() } }
     LaunchedEffect(Unit) { runCatching { PDFBoxResourceLoader.init(context.applicationContext) } }
     var formOpen by remember(file) { mutableStateOf(false) }
@@ -634,7 +634,7 @@ private fun FormFieldRow(f: PdfFormField, value: String, labels: PdfLabels, onCh
     val title = if (f.required) f.title + " *" else f.title
     Column(Modifier.fillMaxWidth().testTag(PdfViewerTags.field(f.name))) {
         when (f.kind) {
-            PdfFormField.Kind.Checkbox -> Row(verticalAlignment = Alignment.CenterVertically) {
+            PdfFormField.Kind.Checkbox -> Row(Modifier.fillMaxWidth().clickable { onChange(PdfForms.checkbox(!PdfForms.isOn(value))) }, verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(PdfForms.isOn(value), { onChange(PdfForms.checkbox(it)) })
                 Text(title, fontSize = KitDensity.body)
             }
