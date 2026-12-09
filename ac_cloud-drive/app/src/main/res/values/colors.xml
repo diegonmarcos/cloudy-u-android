@@ -37,4 +37,19 @@
     <color name="drive_diff_hunk">#FF64B5F6</color>
     <color name="drive_diff_meta">#FFB0BEC5</color>
     <color name="drive_diff_bg">#FF101418</color>
+    <!-- #2062 the Manage > Overview storage map: every block is a palette colour above (the fleet's), named by its role.
+         Top level: Local Apps = accent, Local Data = diff_hunk, System and other = diff_meta, Free = surface_raised.
+         Local Data's groups reuse the status and diff colours; a block's own children are its colour in lighter steps. -->
+    <color name="map_apps">@color/drive_accent</color>
+    <color name="map_data">@color/drive_diff_hunk</color>
+    <color name="map_system">@color/drive_diff_meta</color>
+    <color name="map_free">@color/drive_surface_raised</color>
+    <color name="map_media">@color/drive_diff_add</color>
+    <color name="map_office">@color/drive_diff_warn</color>
+    <color name="map_structure">@color/drive_accent_on_card</color>
+    <color name="map_bins">@color/drive_diff_del</color>
+    <color name="map_tmp">@color/status_light_unknown</color>
+    <color name="map_bin">@color/status_light_off</color>
+    <color name="map_others">@color/status_light_on</color>
+    <color name="map_ink">@color/drive_on_accent</color>
 </resources>

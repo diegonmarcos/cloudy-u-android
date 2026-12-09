@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2062 Manage > Overview > MAPA DE ALMACENAMIENTO: the Spanish of values/strings_treemap.xml, same keys and specifiers. -->
+<resources>
+    <string name="manage_overview_map">MAPA DE ALMACENAMIENTO</string>
+    <string name="manage_map_all">Todo el almacenamiento</string>
+    <string name="manage_map_apps">Apps locales</string>
+    <string name="manage_map_data">Datos locales</string>
+    <string name="manage_map_system">Sistema y otros</string>
+    <string name="manage_map_free">Libre</string>
+    <string name="manage_map_part_app">App (binarios)</string>
+    <string name="manage_map_part_data">Datos de apps</string>
+    <string name="manage_map_part_cache">Caché</string>
+    <string name="manage_map_cloud">Apps Cloud</string>
+    <string name="manage_map_phone">Apps del teléfono</string>
+    <string name="manage_map_size_pct">%1$s · %2$s</string>
+    <string name="manage_map_label_line">%1$s · %2$s · %3$s</string>
+    <string name="manage_map_up">Subir</string>
+    <string name="manage_map_open">Abrir %1$s</string>
+    <string name="manage_map_volume">%1$s: %2$s usados de %3$s · %4$s libres</string>
+    <string name="manage_map_volume_na">Tamaño del volumen desconocido (%1$s): el mapa muestra solo lo que cuentan Apps locales y Datos locales.</string>
+    <string name="manage_map_apps_unread">Apps locales aún no ha leído la lista de apps: su parte está dentro de Sistema y otros hasta entonces.</string>
+    <string name="manage_map_data_unscanned">Datos locales aún no ha escaneado %1$s: su parte está dentro de Sistema y otros hasta entonces.</string>
+    <string name="manage_map_data_no_access">Datos locales necesita acceso a todos los archivos para escanear: su parte está dentro de Sistema y otros.</string>
+    <string name="manage_map_scanning">Escaneando Datos locales…</string>
+    <string name="manage_map_scan">Escanear</string>
+    <string name="manage_map_overlap">Apps locales y Datos locales suman %1$s más que el espacio usado (archivos contados por ambos); el total del mapa es %2$s.</string>
+    <string name="manage_map_hint">Toca un bloque para entrar; un bloque sin nada dentro, Abrir o una pulsación larga abre su página.</string>
+    <string name="manage_map_legend">LEYENDA</string>
+    <string name="manage_map_block">%1$s, %2$s, %3$s</string>
+</resources>

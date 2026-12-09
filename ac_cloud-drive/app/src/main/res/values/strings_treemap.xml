@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2062 Manage > Overview > STORAGE MAP (manage/StorageMapView.kt). Spanish: values-es/strings_treemap.xml, same keys. -->
+<resources>
+    <string name="manage_overview_map">STORAGE MAP</string>
+    <string name="manage_map_all">All storage</string>
+    <string name="manage_map_apps">Local Apps</string>
+    <string name="manage_map_data">Local Data</string>
+    <string name="manage_map_system">System and other</string>
+    <string name="manage_map_free">Free</string>
+    <string name="manage_map_part_app">App (bin)</string>
+    <string name="manage_map_part_data">App data</string>
+    <string name="manage_map_part_cache">Cache</string>
+    <string name="manage_map_cloud">Cloud Apps</string>
+    <string name="manage_map_phone">Phone Apps</string>
+    <string name="manage_map_size_pct">%1$s · %2$s</string>
+    <string name="manage_map_label_line">%1$s · %2$s · %3$s</string>
+    <string name="manage_map_up">Up</string>
+    <string name="manage_map_open">Open %1$s</string>
+    <string name="manage_map_volume">%1$s: %2$s used of %3$s · %4$s free</string>
+    <string name="manage_map_volume_na">Volume size unknown (%1$s): the map shows only what Local Apps and Local Data count.</string>
+    <string name="manage_map_apps_unread">Local Apps has not read the app list yet: its share is inside System and other until it does.</string>
+    <string name="manage_map_data_unscanned">Local Data has not scanned %1$s yet: its share is inside System and other until it does.</string>
+    <string name="manage_map_data_no_access">Local Data needs All files access to scan: its share is inside System and other.</string>
+    <string name="manage_map_scanning">Scanning Local Data…</string>
+    <string name="manage_map_scan">Scan</string>
+    <string name="manage_map_overlap">Local Apps and Local Data add up to %1$s more than the used space (files counted by both); the map total is %2$s.</string>
+    <string name="manage_map_hint">Tap a block to go into it; a block with nothing inside, Open or a long press opens its page.</string>
+    <string name="manage_map_legend">LEGEND</string>
+    <string name="manage_map_block">%1$s, %2$s, %3$s</string>
+</resources>

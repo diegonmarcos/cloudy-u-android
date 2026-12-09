@@ -51,7 +51,7 @@ import kotlinx.coroutines.withContext
  * A volume that cannot be read shows n/a and why. One dense KitStoreRow line per volume.
  */
 @Composable
-fun OverviewPage(storage: StorageCoordinator) {
+fun OverviewPage(storage: StorageCoordinator, prefs: com.diegonmarcos.clouddrive.DrivePrefs? = null, onOpenPage: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val probe = remember { AndroidVolumeProbe(ctx) }
     val decl = Declarations.manage
@@ -85,6 +85,9 @@ fun OverviewPage(storage: StorageCoordinator) {
             item { SectionHeader(stringResource(R.string.manage_overview_data), count = decl.dataStrips.size) }
             items(decl.dataStrips, key = { "data_" + it.id }) { DataStrip(it) }
         }
+        // #2062 the storage map, at the very bottom: the same LOCAL list, APPS aggregate and Local Data scan as the tables above.
+        item { SectionHeader(stringResource(R.string.manage_overview_map)) }
+        item(key = "storage_map") { StorageMapSection(local, prefs, onOpenPage) }
     }
 }
 

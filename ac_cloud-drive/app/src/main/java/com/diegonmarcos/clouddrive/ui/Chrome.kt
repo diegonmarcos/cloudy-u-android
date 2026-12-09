@@ -109,6 +109,13 @@ object DriveMetrics {
     val fadeEdge = 32.dp
     /** #1356 a compact chip (the quick filter rail). */
     val chipHeight = 28.dp
+    /** #2062 the storage map: its height, a nested block's header strip and border, the smallest block that holds a label, the legend swatch. */
+    val treemapHeight = 260.dp
+    val treemapHeader = 16.dp
+    val treemapInset = 3.dp
+    val treemapLabelW = 52.dp
+    val treemapLabelH = 26.dp
+    val treemapSwatch = 12.dp
     val textScale = 0.85f
     /** The two glyph sizes drawn as TEXT (the Apps tile emoji and its status dot) — declared here for the same reason. */
     val tileGlyphText = 20.sp
@@ -338,6 +345,15 @@ object DriveTags {
     fun dataItem(id: String, i: Int) = "manage_overview_data_${id}_$i"
     fun terminalLink(id: String) = "manage_terminal_link_$id"
     fun terminalGet(id: String) = "manage_terminal_get_$id"
+    /** #2062 the storage map at the bottom of Manage > Overview: the section, a block per node id, a legend row, the crumbs, Up, Open, the status lines, Scan. */
+    const val OVERVIEW_MAP = "manage_overview_map"
+    fun mapCell(id: String) = "manage_map_cell_$id"
+    fun mapLegend(id: String) = "manage_map_legend_$id"
+    fun mapCrumb(i: Int) = "manage_map_crumb_$i"
+    const val MAP_UP = "manage_map_up"
+    const val MAP_OPEN = "manage_map_open"
+    const val MAP_STATUS = "manage_map_status"
+    const val MAP_SCAN = "manage_map_scan"
     const val XRAY_ROW = "manage_xray_row"
     const val XRAY_GENERATE = "manage_xray_generate"
     const val XRAY_SAVE = "manage_xray_save"

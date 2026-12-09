@@ -102,7 +102,7 @@ fun ManageScreen(
         NavBarTopSecondRow(pages = pages, selectedId = current, onSelect = { current = it.id }, modifier = Modifier.fillMaxWidth().padding(horizontal = DriveMetrics.gap).testTag(DriveTags.MANAGE_STRIP), underTopChrome = false)
         Box(Modifier.weight(1f).consumeWindowInsets(topIslandInsets()).testTag(DriveTags.managePage(current))) {
             when (current) {
-                Declarations.PAGE_OVERVIEW -> OverviewPage(storage)
+                Declarations.PAGE_OVERVIEW -> OverviewPage(storage, prefs) { current = it }
                 Declarations.PAGE_LOCAL_APPS -> LocalAppsPage(actions, prefs, onRoute)
                 Declarations.PAGE_LOCAL_DATA -> DataPage(actions, prefs, onShowInExplorer)
                 else -> EmptyState(IconCatalog.vectorOrDefault(Declarations.iconDefault), stringResource(R.string.chrome_unknown_tab), "")
@@ -298,7 +298,7 @@ private fun Num(text: String, c: AppColumn, bold: Boolean = false) =
 // ── Data ─────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun groupLabel(g: DataGroup): String = stringResource(when (g) {
+internal fun groupLabel(g: DataGroup): String = stringResource(when (g) {
     DataGroup.MEDIA -> R.string.manage_group_media
     DataGroup.OFFICE -> R.string.manage_group_office
     DataGroup.STRUCTURE -> R.string.manage_group_structure
@@ -309,7 +309,7 @@ private fun groupLabel(g: DataGroup): String = stringResource(when (g) {
 })
 
 @Composable
-private fun kindLabel(k: DataKind): String = stringResource(when (k) {
+internal fun kindLabel(k: DataKind): String = stringResource(when (k) {
     DataKind.VIDEOS -> R.string.manage_kind_videos
     DataKind.PICTURES -> R.string.manage_kind_pictures
     DataKind.MUSIC -> R.string.manage_kind_music
