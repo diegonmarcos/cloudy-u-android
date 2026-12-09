@@ -47,6 +47,7 @@ import com.diegonmarcos.mediacenter.core.ml.ModelGroup
 import com.diegonmarcos.mediacenter.core.ml.ModelStatus
 import com.diegonmarcos.mediacenter.core.presentation.components.SetupButton
 import com.diegonmarcos.mediacenter.feature_node.presentation.settings.subsettings.SmartFeaturesViewModel
+import com.diegonmarcos.mediacenter.feature_node.presentation.settings.subsettings.ModelMeteredDialog
 import com.diegonmarcos.mediacenter.feature_node.presentation.setup.components.SetupSectionCard
 import com.diegonmarcos.mediacenter.feature_node.presentation.setup.components.SetupWizardScaffold
 
@@ -59,6 +60,7 @@ fun SetupAiModelsPage(
     onSkip: () -> Unit,
     viewModel: SmartFeaturesViewModel = hiltViewModel()
 ) {
+    ModelMeteredDialog(viewModel)   // #2029 asked before a large download on a metered network
     val modelStatus by viewModel.modelStatus(ModelGroup.SEARCH).collectAsStateWithLifecycle()
     val downloadProgress by viewModel.downloadProgress(ModelGroup.SEARCH).collectAsStateWithLifecycle()
     val cutoutStatus by viewModel.modelStatus(ModelGroup.CUTOUT).collectAsStateWithLifecycle()

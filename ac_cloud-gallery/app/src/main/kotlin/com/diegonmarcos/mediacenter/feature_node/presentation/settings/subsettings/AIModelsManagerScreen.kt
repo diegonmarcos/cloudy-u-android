@@ -83,6 +83,7 @@ import com.diegonmarcos.mediacenter.core.presentation.components.NavigationBackB
 fun AIModelsManagerScreen(
     viewModel: SmartFeaturesViewModel = hiltViewModel()
 ) {
+    ModelMeteredDialog(viewModel)   // #2029 asked before a large download on a metered network
     val scrollBehavior =
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 

@@ -1992,5 +1992,11 @@
     <!-- #2039 the "Available offline" download waits for unmetered Wi-Fi -->
     <string name="offline_waiting_wifi_line">Waiting for unmetered Wi-Fi (Cache on Wi-Fi only is on): nothing is downloaded on mobile data</string>
     <string name="offline_waiting_wifi_button">Waiting for Wi-Fi…</string>
+    <!-- #2029 asked before an on-device model download on a metered network -->
+    <string name="model_metered_title">Download over mobile data?</string>
+    <string name="model_metered_text">On-device models are large downloads (tens of MB). This phone is on mobile data or a metered network.</string>
+    <string name="model_metered_now">Download now</string>
+    <string name="model_metered_wifi">Wait for Wi-Fi</string>
+    <string name="model_metered_cancel">Cancel</string>
 </resources>
 

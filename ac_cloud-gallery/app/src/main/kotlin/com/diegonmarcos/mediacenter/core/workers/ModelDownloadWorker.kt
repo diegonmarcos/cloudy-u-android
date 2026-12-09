@@ -331,9 +331,11 @@ class ModelDownloadWorker @AssistedInject constructor(
 /**
  * Extension function to start a model download for a single feature [group].
  */
-fun WorkManager.downloadModels(group: ModelGroup) {
+fun WorkManager.downloadModels(group: ModelGroup, waitForWifi: Boolean = false) {
     val constraints = Constraints.Builder()
-        .setRequiredNetworkType(GalleryBackgroundNet.network(GalleryBackgroundNet.JOB_MODEL_DOWNLOAD, userChoseMetered = true))   // the user's tap
+        // the user's tap: any network, unless the user answered the metered prompt with Wait for Wi-Fi (#2029, ModelMeteredAsk)
+        .setRequiredNetworkType(if (waitForWifi) androidx.work.NetworkType.UNMETERED
+            else GalleryBackgroundNet.network(GalleryBackgroundNet.JOB_MODEL_DOWNLOAD, userChoseMetered = true))
         .setRequiresStorageNotLow(true)
         .build()
 

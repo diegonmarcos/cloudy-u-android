@@ -29,8 +29,22 @@ import javax.inject.Inject
 @HiltViewModel
 class SmartFeaturesViewModel @Inject constructor(
     private val modelManager: ModelManager,
-    private val workManager: WorkManager
+    private val workManager: WorkManager,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
 ) : ViewModel() {
+
+    /** #2029 the group whose download waits for the user's answer to the metered prompt (null = no prompt). */
+    private val _meteredAsk = kotlinx.coroutines.flow.MutableStateFlow<ModelGroup?>(null)
+    val meteredAsk: StateFlow<ModelGroup?> = _meteredAsk
+
+    /** The answer: [onMobileData] true = download now on this network, false = wait for unmetered Wi-Fi; nothing when no prompt. */
+    fun answerMetered(onMobileData: Boolean) {
+        val group = _meteredAsk.value ?: return
+        _meteredAsk.value = null
+        workManager.downloadModels(group, waitForWifi = !onMobileData)
+    }
+
+    fun dismissMetered() { _meteredAsk.value = null }
 
     // Per-group observable state. UI screens pass the relevant [ModelGroup] (SEARCH for smart
     // search + categories, CUTOUT for subject cutout) so each feature is managed independently.
@@ -69,7 +83,9 @@ class SmartFeaturesViewModel @Inject constructor(
 
     fun downloadModels(group: ModelGroup) {
         if (!modelManager.hasInternetPermission) return
-        workManager.downloadModels(group)
+        // #2029 an on-device model is a large download: on a metered (or unknown) network the user is asked first
+        if (ModelMeteredAsk.mustAsk(com.diegonmarcos.superapp.core.BackgroundNet.network(appContext))) _meteredAsk.value = group
+        else workManager.downloadModels(group)
     }
 
     fun cancelDownload(group: ModelGroup) {
