@@ -1361,6 +1361,7 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
         bodyQueueJob = null
         _bodyNotDownloaded.value = false
         _bodyCut.value = false
+        _fullBodyLoading.value = false
         // The per-sender rule, all three halves. The status belongs to the message we are leaving, and
         // the script is worse than stale: the pager crosses ACCOUNTS, so the previous account's rules
         // would decide whether THIS account's sender is already ruled. The addresses are taken here
@@ -1560,9 +1561,9 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
     /** #2064 step 8: Retry on "Not downloaded yet" (and the queue's own arrival): the page opens this message again. */
     fun retryBody() {
         val id = loadedId ?: return
-        val acc = accountId
-        loadedId = null
-        load(id, acc, settled = true)
+        // The page holds no body: it counts as a failed open, so `load` opens it again (only `load` writes `loadedId`).
+        _state.value = MessageState.Error(getApplication<Application>().getString(R.string.reader_body_not_downloaded))
+        load(id, accountId, settled = true)
     }
 
     /**
@@ -1577,6 +1578,7 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val credentials = credentials() ?: return@launch
                 repo.reloadFullBody(credentials, id)
+                _fullBodyLoading.value = false
                 retryBody()
             } catch (c: CancellationException) {
                 throw c
