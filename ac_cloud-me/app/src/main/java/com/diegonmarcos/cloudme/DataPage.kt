@@ -126,7 +126,7 @@ object DataRead {
         val authority = "$pkg.${s.authority}"
         if (ctx.packageManager.resolveContentProvider(authority, 0) == null) return DataResult.Reason(ctx.getString(R.string.data_reason_no_provider, label, authority), route)
         val uri = Uri.parse("content://$authority/${s.op}").buildUpon().apply { s.query.forEach { (k, v) -> appendQueryParameter(k, v) } }.build()
-        val arr = ctx.contentResolver.query(uri, null, null, null, null)?.use(::cursorJson)
+        val arr = ctx.contentResolver.query(uri, null, null, null, null)?.use { cursorJson(it) }
             ?: return DataResult.Reason(ctx.getString(R.string.data_reason_no_provider, label, authority), route)
         return DataResult.Rows(DataRows.fromArray(arr, s), route)
     }
@@ -317,7 +317,7 @@ fun DataPageScreen(block: JSONObject, modifier: Modifier = Modifier) {
             item(key = "head-$i") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).testTag("me:data:source:$i")) {
                     Text(s.label + (shown?.let { "  " + ctx.getString(R.string.data_rows, it.size) } ?: ""), color = text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.data_route, r?.route ?: DataRead.route(s, DataRead.pkgOf(s.app.ifBlank { page.app })))), color = dim, fontSize = 11.sp)
+                    Text(stringResource(R.string.data_route, r?.route ?: DataRead.route(s, DataRead.pkgOf(s.app.ifBlank { page.app }))), color = dim, fontSize = 11.sp)
                     when (r) {
                         null -> Text(stringResource(R.string.data_loading), color = dim, fontSize = 13.sp)
                         is DataResult.Reason -> {
@@ -328,8 +328,10 @@ fun DataPageScreen(block: JSONObject, modifier: Modifier = Modifier) {
                                 DataAction.NONE -> {}
                             }
                         }
-                        is DataResult.Rows -> if (r.rows.isEmpty()) Text(stringResource(R.string.data_empty), color = dim, fontSize = 13.sp, modifier = Modifier.testTag("me:data:empty:$i"))
+                        is DataResult.Rows -> {
+                            if (r.rows.isEmpty()) Text(stringResource(R.string.data_empty), color = dim, fontSize = 13.sp, modifier = Modifier.testTag("me:data:empty:$i"))
                             else if (s.via == "drive_tree") TextButton(onClick = { runCatching { pick.launch(DataRead.driveInitial()) } }) { Text(stringResource(R.string.data_change_drive), color = primary, fontSize = 12.sp) }
+                        }
                     }
                 }
             }

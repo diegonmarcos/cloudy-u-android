@@ -216,7 +216,7 @@
         {"id": "body_sensors", "icon": "monitor_heart", "why": "Heart rate from a connected wearable."},
         {"id": "install_unknown", "icon": "download", "why": "Installs new Cloud Me builds from GHCR."},
         {"id": "exact_alarm", "icon": "schedule", "why": "Agenda and Duties reminders, once they exist.", "used": false},
-        {"id": "all_files", "icon": "folder_open", "why": "Data > Media and Bin read the gallery and the installers in Downloads."},
+        {"id": "all_files", "icon": "folder_open", "why": "Data page: the gallery and installers in Downloads."},
         {"id": "usage_access", "icon": "insights", "why": "Screen time for Circadian and Sleep, once they read it.", "used": false},
         {"id": "notification_listener", "icon": "sms", "why": "Reading notifications, once a listener ships.", "used": false},
         {"id": "overlay", "icon": "layers", "why": "Drawing over other apps, once a screen needs it.", "used": false},
