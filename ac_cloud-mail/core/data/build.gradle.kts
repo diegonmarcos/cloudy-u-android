@@ -23,6 +23,11 @@ android {
     }
 }
 
+// #2064 step 1: Room writes the schema of each version here; the files are committed and read by MigrationLadder2064Test.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     api(project(":core:jmap"))
     api(project(":core:imap"))
@@ -34,6 +39,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.paging)
     ksp(libs.androidx.room.compiler)
+    // #2064 step 1: the framework open helper, wrapped by SalvagingOpenHelperFactory (same version Room 2.6.1 uses).
+    implementation("androidx.sqlite:sqlite-framework:2.4.0")
 
     api(libs.androidx.paging.runtime)
 

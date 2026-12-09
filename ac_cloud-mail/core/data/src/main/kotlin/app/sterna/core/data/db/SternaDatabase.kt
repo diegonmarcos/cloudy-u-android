@@ -7,8 +7,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 
-/** Schema version Room opens, named since `@Database` isn't readable at runtime. Bumping
- *  without a step in [ALL_MIGRATIONS] drops every table. */
+/** Schema version Room opens, named since `@Database` isn't readable at runtime. Bumping without a step in
+ *  [ALL_MIGRATIONS] no longer drops every table (#2064): the open salvages the intent rows into a fresh file
+ *  ([DbHealth.guardBeforeOpen]); `MigrationLadder2064Test` keeps the ladder complete so that never happens. */
 internal const val SCHEMA_VERSION = 35
 
 @Database(
@@ -19,7 +20,8 @@ internal const val SCHEMA_VERSION = 35
         EmailMailboxEntity::class, EmailPartEntity::class,
     ],
     version = SCHEMA_VERSION,
-    exportSchema = false,
+    // #2064 step 1: the schema of every version is exported to core/data/schemas/ and committed; the ladder test reads it.
+    exportSchema = true,
 )
 abstract class SternaDatabase : RoomDatabase() {
     abstract fun emailDao(): EmailDao
@@ -65,8 +67,15 @@ abstract class SternaDatabase : RoomDatabase() {
                         runCatching { android.util.Log.i("MailMigration", "open optimize ms=${(System.nanoTime() - started) / 1_000_000}") }
                     }
                 })
-                // Disposable mirror of the server: a missing migration rebuilds the cache.
-                .fallbackToDestructiveMigration()
+                // #2064 step 1: this file is NOT a disposable mirror only: it holds outbox, local_drafts, snoozed,
+                // scheduled_sends and purge_snapshot, which no server can give back. So no destructive fallback is
+                // configured; a file no migration chain reaches, a downgrade or a damaged file goes through the salvage
+                // (intent rows exported, file quarantined, fresh file, rows imported), see SalvagingOpenHelperFactory.
+                .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                .openHelperFactory(SalvagingOpenHelperFactory(SCHEMA_VERSION, migrationSteps()))
                 .build()
+
+        /** The registered steps as (start, end), for [DbOpenPlanner]. */
+        internal fun migrationSteps(): List<Pair<Int, Int>> = ALL_MIGRATIONS.map { it.startVersion to it.endVersion }
     }
 }

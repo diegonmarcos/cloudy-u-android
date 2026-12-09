@@ -1,0 +1,14 @@
+{
+  "_doc": "#2064 planted defects. Each entry is applied alone by .github/workflows/mail-2064-mutation.yml; the JVM suites named in 'suite' (a TEST-*<suite>*.xml glob) must go red. test/test-mail-2064-mutations.sh checks that every target is present exactly once, so a mutation can never silently stop applying.",
+  "mutations": {
+    "destructive-fallback": {"file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt", "from": ".setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)", "to": ".fallbackToDestructiveMigration().setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)", "suite": "2064"},
+    "step-unregistered": {"file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt", "from": "MIGRATION_26_27, ", "to": "", "suite": "2064"},
+    "column-without-migration": {"file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/Migrations.kt", "from": "ALTER TABLE emails ADD COLUMN messageId TEXT", "to": "ALTER TABLE emails ADD COLUMN messageIdX TEXT", "suite": "2064"},
+    "schema-not-exported": {"file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt", "from": "exportSchema = true,", "to": "exportSchema = false,", "suite": "2064"},
+    "downgrade-opened": {"file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/DbOpenPlan.kt", "from": "fileVersion > head -> DbOpenPlan.SALVAGE", "to": "fileVersion > head -> DbOpenPlan.OPEN", "suite": "2064"},
+    "delete-before-salvage": {"file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SalvagingOpenHelper.kt", "from": "            val path = runCatching { db.path }.getOrNull()", "to": "            inner.onCorruption(db)\n            val path = runCatching { db.path }.getOrNull()", "suite": "2064"},
+    "salvage-table-in-one-read": {"file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/IntentSalvage.kt", "from": "val r = runCatching { port.row(table, id) }.getOrNull()", "to": "val r = port.row(table, id)", "suite": "2064"},
+    "import-duplicates": {"file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/IntentSalvage.kt", "from": "\"INSERT OR IGNORE INTO", "to": "\"INSERT INTO", "suite": "2064"},
+    "outbox-not-salvaged": {"file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/IntentSalvage.kt", "from": "\"outbox\", \"local_drafts\", \"scheduled_sends\"", "to": "\"local_drafts\", \"scheduled_sends\"", "suite": "2064"}
+  }
+}
