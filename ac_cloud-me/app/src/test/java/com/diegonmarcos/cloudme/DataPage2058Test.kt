@@ -94,7 +94,9 @@ class DataPage2058Test {
     }
     @Test fun `Media Gallery asks for all files access`() {
         check("media", "data-gallery")
-        assertEquals(1, compose.onAllNodesWithText(RuntimeEnvironment.getApplication().getString(R.string.data_grant_all_files)).fetchSemanticsNodes().size)
+        // without the grant the page offers it; with it (the environment's own state) MediaStore was read: rows or the empty line, checked above
+        val grant = compose.onAllNodesWithText(RuntimeEnvironment.getApplication().getString(R.string.data_grant_all_files)).fetchSemanticsNodes().size
+        assertEquals("the grant button is offered exactly when all files access is off", if (DataRead.allFiles()) 0 else 1, grant)
     }
     @Test fun `Bin Drive asks for the Drive folder`() {
         check("bin", "data-drive")
