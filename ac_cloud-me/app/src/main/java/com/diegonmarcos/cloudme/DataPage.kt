@@ -156,7 +156,7 @@ object DataRead {
     }
 
     /** All files access, the one storage grant this app declares (ui.permissions all_files). */
-    fun allFiles(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
+    fun allFiles(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)   // an unreadable state is "not granted"
 
     private fun media(ctx: Context, s: DataDecl.Source, route: String): DataResult {
         if (!allFiles()) return DataResult.Reason(ctx.getString(R.string.data_reason_all_files), route, DataAction.ALL_FILES)
