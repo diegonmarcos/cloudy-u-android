@@ -536,7 +536,7 @@
     "staged-file-sent-blobless": {
       "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/OutboxUploads.kt",
       "from": "if (a.blobId == null && path != null) {",
-      "to": "if (false && path != null) {",
+      "to": "if (a.blobId == \"#never-staged#\" && path != null) {",
       "suite": "2064"
     },
     "trickle-uploads-at-attach": {
