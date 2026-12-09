@@ -902,6 +902,96 @@ class JmapClient internal constructor(
         }
     }
 
+    /** #2064 step 4: what one body chunk brought. [emails] holds every object that arrived whole; [cut] is the failure
+     *  that stopped the response (null: it arrived whole); [bytes] and [elapsedMs] feed the link meter. */
+    data class BodyChunk(val emails: List<Email>, val cut: IOException?, val bytes: Long, val elapsedMs: Long)
+
+    /**
+     * #2064 step 4 (design B.5.5): ONE `Email/get` for a body chunk that the caller sized to the link, carrying the body,
+     * the list properties AND every header (`headers`: the origin header and the Autocrypt key are read from it), so a
+     * chunk is one round trip where it was two, and a failed second request can no longer void the first. The call has
+     * its own deadline ([callTimeoutMs], design: body chunk 90 s); a response cut mid-stream still returns the objects of
+     * `list[]` that arrived whole ([PartialJmapList]) with the failure in [BodyChunk.cut], so the caller stores them.
+     * A failure before any byte arrived is thrown.
+     */
+    suspend fun getEmailsWithBodyChunk(
+        session: JmapSession,
+        accountId: String,
+        ids: List<String>,
+        auth: JmapAuth,
+        callTimeoutMs: Long = BODY_CHUNK_CALL_TIMEOUT_MS,
+    ): BodyChunk = withContext(Dispatchers.IO) {
+        withReceiptHeaderFallback(session) { withReceiptHeader ->
+            withUnsubscribeHeaderFallback(session) { withUnsubscribeHeaders ->
+                val payload = buildJsonObject {
+                    putJsonArray("using") {
+                        add(Jmap.CORE_CAPABILITY)
+                        add(Jmap.MAIL_CAPABILITY)
+                    }
+                    putJsonArray("methodCalls") {
+                        addJsonArray {
+                            add("Email/get")
+                            addJsonObject {
+                                put("accountId", accountId)
+                                putJsonArray("ids") { ids.forEach { add(it) } }
+                                putJsonArray("properties") {
+                                    EMAIL_BODY_PROPERTIES.forEach { add(it) }
+                                    add("headers")
+                                    if (withUnsubscribeHeaders) UNSUBSCRIBE_PROPERTIES.forEach { add(it) }
+                                    if (withReceiptHeader) add(RECEIPT_HEADER_PROPERTY)
+                                }
+                                put("fetchHTMLBodyValues", true)
+                                put("fetchTextBodyValues", true)
+                            }
+                            add("g0")
+                        }
+                    }
+                }
+                val t0 = System.nanoTime()
+                val (text, cut) = postTolerant(session.apiUrl, auth.authorizationHeader(), payload, callTimeoutMs)
+                val elapsedMs = (System.nanoTime() - t0) / 1_000_000
+                val emails = if (cut == null) {
+                    decodeList(text, "Email/get", Email.serializer())
+                } else {
+                    if (text.isEmpty()) throw cut
+                    PartialJmapList.completeObjects(text)
+                        .mapNotNull { runCatching { json.decodeFromString(Email.serializer(), it) }.getOrNull() }
+                }
+                BodyChunk(emails, cut, text.length.toLong(), elapsedMs)
+            }
+        }
+    }
+
+    /** POST that keeps what arrived: the text read so far and the failure that cut it (null when whole). Its own call
+     *  deadline ([callTimeoutMs]); a non-2xx answer throws like [postWithRetry]. */
+    private fun postTolerant(url: String, authHeader: String, payload: JsonObject, callTimeoutMs: Long): Pair<String, IOException?> {
+        val request = Request.Builder()
+            .url(url)
+            .header("Authorization", authHeader)
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+        val call = httpClient.newBuilder().callTimeout(callTimeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+        call.newCall(request).execute().use { r ->
+            if (r.code !in 200..299) {
+                val body = runCatching { r.body?.string() }.getOrNull().orEmpty()
+                throw JmapException(
+                    "JMAP request failed: HTTP ${r.code} ${r.message}",
+                    httpCode = r.code,
+                    errorType = JMAP_ERROR_LIMIT.takeIf { r.code == 400 && body.contains(it) },
+                )
+            }
+            val source = r.body?.source() ?: return "" to null
+            val buf = okio.Buffer()
+            return try {
+                while (source.read(buf, 64L * 1024) != -1L) { /* keep reading */ }
+                buf.readUtf8() to null
+            } catch (e: IOException) {
+                buf.readUtf8() to e
+            }
+        }
+    }
+
             /**
              * Asks for the two `header:List-Unsubscribe*` properties and, if the server rejects them, runs
              */
@@ -2795,6 +2885,8 @@ class JmapClient internal constructor(
 
         /** RFC 8620 §3.6.1 request-level limit error (e.g. Stalwart's maxConcurrentRequests). */
         private const val JMAP_ERROR_LIMIT = "urn:ietf:params:jmap:error:limit"
+        /** #2064 step 4 (design B.5.1): the deadline of one body chunk request. */
+        const val BODY_CHUNK_CALL_TIMEOUT_MS = 90_000L
 
                 /**
                  * RFC 8620 §3.6.1's `error:limit` or a plain 429 — the ONE failure

@@ -6,6 +6,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Body prefetch (#1763): opening a mail must read the body from disk. After every list sync chunk the
@@ -110,6 +111,12 @@ class BodyPrefetcher(
     private val port: BodyPrefetchPort,
     private val conditions: () -> PrefetchConditions,
     private val gate: Semaphore = Semaphore(PREFETCH_MAX_CONCURRENCY),
+    /** #2064 step 4: the link's chunk controller; null keeps the fixed batches of #1763. */
+    private val chunk: AdaptiveChunk? = null,
+    /** #2064 step 4: concurrent requests the link class allows (TRICKLE / SLOW 1, NORMAL / FAST 2). */
+    private val linkConcurrency: () -> Int = { PREFETCH_MAX_CONCURRENCY },
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val pause: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
 ) {
     /** [ids] null = the newest missing bodies of the window; otherwise exactly those (the neighbours). */
     suspend fun run(trigger: PrefetchTrigger, ids: List<String>? = null): PrefetchResult {
@@ -117,6 +124,7 @@ class BodyPrefetcher(
         if (!budget.allowed) return PrefetchResult(0, 0, skipped = "conditions")
         val wanted = (if (ids == null) port.missingNewest(budget.maxIds) else port.missingAmong(ids)).take(budget.maxIds)
         if (wanted.isEmpty()) return PrefetchResult(0, 0, skipped = null)
+        chunk?.let { return adaptiveRun(trigger, wanted, it, budget) }
         val batches = wanted.chunked(budget.batchSize)
         val width = Semaphore(budget.concurrency)
         var done = 0
@@ -145,8 +153,56 @@ class BodyPrefetcher(
         return PrefetchResult(wanted.size, done, skipped = if (done < batches.size) "incomplete" else null)
     }
 
+    /**
+     * #2064 step 4 (design B.5.5, T13): requests sized by the link, one after the other per worker, so each one finishes:
+     * a timeout halves the next request and backs off, a quick one grows it. What a failed request did not store goes
+     * back to the front of the queue (re-read: the bodies that did arrive are not asked again). A backoff longer than
+     * [MAX_IN_RUN_WAIT_MS] ends the run; the next pass resumes from the bodies still missing.
+     */
+    private suspend fun adaptiveRun(trigger: PrefetchTrigger, wanted: List<String>, c: AdaptiveChunk, budget: PrefetchBudget): PrefetchResult {
+        val queue = ArrayDeque(wanted)
+        val lock = kotlinx.coroutines.sync.Mutex()
+        var done = 0
+        suspend fun take(): List<String>? = lock.withLock {
+            if (queue.isEmpty()) null else List(c.size().coerceAtMost(queue.size)) { queue.removeFirst() }
+        }
+        suspend fun putBack(ids: List<String>) = lock.withLock { ids.asReversed().forEach { queue.addFirst(it) } }
+        val workers = linkConcurrency().coerceIn(1, budget.concurrency.coerceAtLeast(1))
+        coroutineScope {
+            repeat(workers) {
+                launch {
+                    while (true) {
+                        if (!prefetchBudget(conditions(), trigger).allowed) break
+                        val wait = c.waitMs()
+                        if (wait > MAX_IN_RUN_WAIT_MS) break
+                        if (wait > 0) pause(wait)
+                        val batch = take() ?: break
+                        val t0 = clock()
+                        try {
+                            gate.withPermit {
+                                UiLoad.yieldToUi()
+                                port.fetchAndStore(batch)
+                            }
+                            c.onSuccess(clock() - t0)
+                            lock.withLock { done++ }
+                        } catch (ce: CancellationException) {
+                            throw ce
+                        } catch (t: Throwable) {
+                            c.onFailure()
+                            putBack(runCatching { port.missingAmong(batch) }.getOrDefault(batch))
+                            runCatching { Log.w(TAG, "adaptive prefetch of ${batch.size} failed, next ${c.current()}: ${t.message}") }
+                        }
+                    }
+                }
+            }
+        }
+        return PrefetchResult(wanted.size, done, skipped = if (queue.isNotEmpty()) "incomplete" else null)
+    }
+
     private companion object {
         const val TAG = "MailPrefetch"
+        /** A backoff longer than this ends the run instead of holding the worker. */
+        const val MAX_IN_RUN_WAIT_MS = 60_000L
     }
 }
 
