@@ -106,7 +106,13 @@ jobs:
           gh run download "${{ inputs.tasks_run_id }}" --repo "$GITHUB_REPOSITORY" --pattern 'Cloud-Tasks-x86_64-debug-*' --dir tasks-in
           apk=$(find tasks-in -name '*.apk' | sort | head -1)
           [ -n "$apk" ] || { echo "::error::no Cloud Tasks x86_64 APK in run ${{ inputs.tasks_run_id }}"; exit 1; }
-          cp "$apk" "$GITHUB_WORKSPACE/tasks-under-test.apk"
+          # Both apps declare the fleet's signature permission (CONSTELLATION_DATA): Android installs the second only when
+          # it has the same signer. Mail was just built with this runner's standard debug key; Tasks is re-signed with it.
+          ks="$HOME/.android/debug.keystore"
+          [ -f "$ks" ] || { echo "::error::no debug keystore after the Mail build"; exit 1; }
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          KS_PASS=android "$signer" sign --ks "$ks" --ks-pass env:KS_PASS --key-pass env:KS_PASS --ks-key-alias androiddebugkey \
+            --out "$GITHUB_WORKSPACE/tasks-under-test.apk" "$apk"
           echo "TASKS_APK=$GITHUB_WORKSPACE/tasks-under-test.apk" >> "$GITHUB_ENV"
 
       - name: Enable KVM
