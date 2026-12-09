@@ -57,7 +57,15 @@ object AiRouter {
     )
     class Provider(val id: String, val label: String, val url: String, val needsToken: Boolean,
                    val defaultModel: String, val models: List<Model>,
-                   val catalogUrl: String?, val pricingAsOf: String?)
+                   val catalogUrl: String?, val pricingAsOf: String?,
+                   val retired: Map<String, String> = emptyMap()) {
+        /**
+         * #1477 an id this table shipped and the provider stopped serving resolves to its declared successor
+         * (build.json providers.<id>.retired: old id -> {successor, why}), so a phone that stored it keeps a
+         * working model the registry chose, instead of sending a dead id.
+         */
+        fun resolve(id: String): String = retired[id] ?: id
+    }
     /**
      * One named prompt out of the registry. [bullets] marks a prompt that asked the model for a
      * list, and it is the flag [enforceBullets] keys off; it is registry data rather than something
@@ -90,7 +98,8 @@ object AiRouter {
                 )
             }
             Provider(id, p.getString("label"), p.getString("url"), p.optBoolean("needs_token", true),
-                p.getString("default_model"), models, p.optString("catalog_url").ifEmpty { null }, p.optString("pricing_as_of").ifEmpty { null })
+                p.getString("default_model"), models, p.optString("catalog_url").ifEmpty { null }, p.optString("pricing_as_of").ifEmpty { null },
+                p.optJSONObject("retired")?.let { r -> r.keys().asSequence().associateWith { r.getJSONObject(it).getString("successor") } } ?: emptyMap())
         }.toList()
     }
     val styles: List<Style> by lazy { promptSet("styles") }
@@ -220,7 +229,7 @@ object AiRouter {
         return providers.firstOrNull { it.id == id } ?: providers.first { it.id == defaultProvider }
     }
     fun model(context: Context, p: Provider = provider(context)): String =
-        context.prefs().getString(Settings.PREF_AI_MODEL_PREFIX + p.id, p.defaultModel)?.takeIf { it.isNotBlank() } ?: p.defaultModel
+        p.resolve(context.prefs().getString(Settings.PREF_AI_MODEL_PREFIX + p.id, p.defaultModel)?.takeIf { it.isNotBlank() } ?: p.defaultModel)
     /**
      * #1801 the OPTIONAL gateway token of a provider that needs no key (the mesh bridge, when reached through an
      * authenticated gateway): still this keyboard's setting. A provider that NEEDS a key (OpenRouter) has none here: its

@@ -102,7 +102,15 @@ object WriterRegistry {
         val pricingAsOf: String? = null,
         val catalogUrl: String? = null,
         val toolModels: Map<String, String> = emptyMap(),
-    )
+        val retired: Map<String, String> = emptyMap(),
+    ) {
+        /**
+         * #1477 an id this table shipped and the provider stopped serving resolves to its declared successor
+         * (writer_ai providers.<id>.retired: old id -> {successor, why}): a stored pick keeps a working model the
+         * registry chose rather than falling back to a default the owner never picked.
+         */
+        fun resolve(id: String): String = retired[id] ?: id
+    }
 
     internal val registry: JSONObject by lazy {
         JSONObject(String(Base64.decode(BuildConfig.WRITER_AI_ROUTING_B64, Base64.DEFAULT), Charsets.UTF_8))
@@ -142,6 +150,9 @@ object WriterRegistry {
                 catalogUrl = p.optString("catalog_url").ifEmpty { null },
                 toolModels = registry.optJSONObject("tool_models")?.optJSONObject(id)
                     ?.let { t -> t.keys().asSequence().associateWith { k -> t.getString(k) } }
+                    .orEmpty(),
+                retired = p.optJSONObject("retired")
+                    ?.let { r -> r.keys().asSequence().associateWith { k -> r.getJSONObject(k).getString("successor") } }
                     .orEmpty(),
             )
         }.toList()

@@ -301,7 +301,8 @@ assert all(m.get("note", "").strip() for m in orm), "a model has an empty observ
 # Routing resolves a stored id. These are the values a fresh install lands on; sorting the table
 # is presentation and must not move either of them.
 assert d["default_provider"] == "openrouter", "default_provider moved — routing changed"
-assert d["providers"]["openrouter"]["default_model"] == "google/gemini-2.5-flash", "openrouter default_model moved — routing changed"
+# #1477 (2026-12-09) gemini-2.5-flash left OpenRouter; the default moved to its declared successor (providers.openrouter.retired).
+assert d["providers"]["openrouter"]["default_model"] == "google/gemini-3.5-flash-lite", "openrouter default_model moved — routing changed"
 assert d["providers"]["cloud"]["default_model"] == "claude-sonnet-4-6", "cloud default_model moved — routing changed"
 # An id that shipped before is an id some phone has stored in its prefs. Dropping one silently
 # falls that user back to the default model with no warning.
@@ -309,7 +310,15 @@ for old in ["google/gemini-2.5-flash", "anthropic/claude-haiku-4.5", "openai/gpt
             "deepseek/deepseek-v4-flash-0731", "meta-llama/llama-3.3-70b-instruct",
             "qwen/qwen3-235b-a22b-2507", "mistralai/mistral-small-3.2-24b-instruct",
             "google/gemma-3-27b-it", "z-ai/glm-5.3-flash", "moonshotai/kimi-k2-0905"]:
-    assert old in [m["id"] for m in orm], f"{old} was removed — every phone that had it selected silently re-routes"
+    # #1477 an id the provider stopped serving may leave the table only through providers.openrouter.retired, naming a
+    # successor that IS a row: AiRouter.Provider.resolve sends a stored pick there (declared, not a silent default).
+    retired = d["providers"]["openrouter"].get("retired", {})
+    ids = [m["id"] for m in orm]
+    assert old in ids or (old in retired and retired[old]["successor"] in ids and retired[old].get("why", "").strip()), \
+        f"{old} was removed — every phone that had it selected silently re-routes"
+for old, r in d["providers"]["openrouter"].get("retired", {}).items():
+    assert old not in [m["id"] for m in orm], f"{old} is retired and still a row"
+    assert r["successor"] in [m["id"] for m in orm], f"{old}: successor {r['successor']} is not a row"
 EOF
 then ok "T8 table data: unique slugs, #.#### dollars per million, numeric sort, unknown markers reachable, routing pinned"; else bad "T8 table data"; fi
 

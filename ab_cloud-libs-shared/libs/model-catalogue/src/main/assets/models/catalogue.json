@@ -123,11 +123,11 @@
       },
       {
        "provider": "StepFun",
-       "id": "stepfun/step-5-preview",
-       "name": "Step 5 Preview",
+       "id": "stepfun/step-5",
+       "name": "Step 5",
        "params": "MoE 600B / 27B",
        "params_est": false,
-       "license": "Proprietary preview (no open weights yet)",
+       "license": "Open weights (stepfun-ai/Step-5), licence unverified",
        "license_est": true,
        "snapshot": {
         "unit": "tokens",
@@ -745,34 +745,34 @@
       },
       {
        "provider": "Qwen",
-       "id": "qwen/qwen3-235b-a22b-thinking-2507",
-       "name": "Qwen3 235B A22B Thinking 2507",
-       "params": "MoE 235B / 22B",
+       "id": "qwen/qwen3.5-397b-a17b",
+       "name": "Qwen3.5 397B A17B",
+       "params": "MoE 397B / 17B",
        "params_est": false,
        "license": "Apache-2.0",
-       "license_est": false,
+       "license_est": true,
        "snapshot": {
         "unit": "tokens",
-        "in": 0.45,
-        "out": 3.5,
-        "floor_in": 0.45,
-        "floor_out": 3.5
+        "in": 0.5,
+        "out": 3.6,
+        "floor_in": 0.5,
+        "floor_out": 3.6
        }
       },
       {
        "provider": "Moonshot",
-       "id": "moonshotai/kimi-k2-thinking",
-       "name": "Kimi K2 Thinking",
-       "params": "MoE 1T / 32B",
+       "id": "moonshotai/kimi-k3.1-pro",
+       "name": "Kimi K3.1 Pro",
+       "params": "MoE, undisclosed",
        "params_est": true,
        "license": "Modified MIT",
-       "license_est": false,
+       "license_est": true,
        "snapshot": {
         "unit": "tokens",
-        "in": 0.6,
-        "out": 2.5,
-        "floor_in": 0.6,
-        "floor_out": 2.5
+        "in": 0.253,
+        "out": 8.1,
+        "floor_in": 0.253,
+        "floor_out": 8.1
        }
       },
       {

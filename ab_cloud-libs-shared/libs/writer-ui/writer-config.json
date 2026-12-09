@@ -158,6 +158,11 @@
         "needs_token": true,
         "default_model": "z-ai/glm-5.3-flash",
         "pricing_as_of": "2026-12-08",
+        "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
+        "retired": {
+          "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
+          "google/gemini-2.5-flash": {"successor": "google/gemini-3.5-flash-lite", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Gemini 3.5 Flash Lite is Google's current flash tier at the same price (0.30/2.50)"}
+        },
         "models": [
           {
             "id": "meta-llama/llama-3.1-8b-instruct",
@@ -351,13 +356,13 @@
             "note": "The provider default: ranked in all twelve categories, and the cheapest all-rounder after DeepSeek."
           },
           {
-            "id": "moonshotai/kimi-k2-0905",
-            "name": "Kimi K2 0905",
+            "id": "moonshotai/kimi-k2.5",
+            "name": "Kimi K2.5",
             "open": true,
-            "quant": [],
-            "prompt": 0.6,
+            "quant": ["int4"],
+            "prompt": 0.5,
             "completion": 2.5,
-            "note": "Priciest open row; a single fp8 endpoint, aimed at long-context rewriting."
+            "note": "Open-weight int4 row for long-context rewriting; succeeds Kimi K2 0905."
           },
           {
             "id": "anthropic/claude-haiku-4.5",
@@ -376,12 +381,12 @@
             "note": "Translation-ranked and closed-weight; steady, conservative English grammar fixes."
           },
           {
-            "id": "google/gemini-2.5-flash",
-            "name": "Gemini 2.5 Flash",
+            "id": "google/gemini-3.5-flash-lite",
+            "name": "Gemini 3.5 Flash Lite",
             "trained_for": [],
             "prompt": 0.3,
             "completion": 2.5,
-            "note": "Translation-ranked plus eight more categories, and cheap. Selectable, but no longer any tool's default — see _doc_tool_models."
+            "note": "Succeeds 2.5 Flash at its price. Selectable, but no longer any tool's default — see _doc_tool_models."
           }
         ]
       }

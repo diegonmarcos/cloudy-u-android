@@ -212,9 +212,9 @@ object WriterPrefs {
     /** The provider-wide model — what a tool with no override of its own uses. */
     fun modelId(context: Context, providerId: String = providerId(context)): String {
         val provider = WriterRegistry.provider(providerId)
-        return prefs(context).getString(KEY_MODEL_PREFIX + provider.id, null)
+        return provider.resolve(prefs(context).getString(KEY_MODEL_PREFIX + provider.id, null)
             ?.takeIf { it.isNotBlank() }
-            ?: provider.defaultModel
+            ?: provider.defaultModel)
     }
 
     /**
@@ -236,7 +236,7 @@ object WriterPrefs {
      */
     fun modelFor(context: Context, tool: WriterTool, providerId: String = providerId(context)): String {
         val provider = WriterRegistry.provider(providerId)
-        fun known(id: String?): String? = id?.takeIf { candidate -> provider.models.any { it.id == candidate } }
+        fun known(id: String?): String? = id?.let(provider::resolve)?.takeIf { candidate -> provider.models.any { it.id == candidate } }
         val chosen = known(prefs(context).getString(KEY_TOOL_MODEL_PREFIX + tool.id + "_" + provider.id, null))
         return chosen ?: known(provider.toolModels[tool.id]) ?: modelId(context, provider.id)
     }
