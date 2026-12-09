@@ -51,14 +51,15 @@ scroll_to() { local i; for i in $(seq 1 14); do has "$1" && return 0; $T adb she
 act=$($T adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" | tr -d '\r' | tail -1)
 launch() { $T adb shell input keyevent KEYCODE_WAKEUP; $T adb shell wm dismiss-keyguard >/dev/null 2>&1; $T adb shell am start -W -n "$act" >/dev/null; sleep 8
     for i in 1 2 3; do tap '^Continue with local files$' && break; sleep 2; done; sleep 2; }
-to_manage() { local i; for i in 1 2 3; do tap '^Manage$' && return 0; $T adb shell input swipe 900 2300 200 2300 250; sleep 2; done; return 1; }
+# the bottom-nav item by its id: Git's own group tabs also carry a "Manage" label
+to_manage() { local i; for i in 1 2 3; do tap 'id:bottomnav_item_manage' && sleep 3 && has '^Local Apps$' && return 0; sleep 2; done; return 1; }
 
 launch
 to_manage || fail "no Manage tab: $(texts)"
 sleep 2
 # 1. Local Apps once (it writes the aggregate the APPS table and the map read)
 tap '^Local Apps$' && sleep 20 && shot local-apps-seed || fail "no Local Apps page: $(texts)"
-tap '^Overview$' || fail "no Overview page"
+tap 'id:bottomnav_item_manage'; sleep 2; tap '^Overview$' || fail "no Overview page"
 sleep 6
 
 # 2. the map at the very bottom
@@ -90,7 +91,7 @@ if has 'id:manage_map_cell_data.MEDIA'; then
 else fail "Local Data shows no Media block: $(texts)"; fi
 
 # 5. Local Apps: drill, then Open
-tap '^Overview$' || fail "no Overview page"
+tap 'id:bottomnav_item_manage'; sleep 2; tap '^Overview$' || fail "no Overview page"
 sleep 6; scroll_to 'id:manage_map_legend_free'; $T adb shell input swipe 540 800 540 1500 250; sleep 1
 tap 'id:manage_map_cell_apps' || fail "cannot tap Local Apps"
 sleep 2; shot apps
