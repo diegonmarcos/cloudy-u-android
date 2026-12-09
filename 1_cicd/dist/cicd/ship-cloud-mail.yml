@@ -278,6 +278,21 @@ jobs:
           BYPASS_NIX: "1"
         run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
 
+      # #2064 step 1: Room exports the sterna.db schema of each version (exportSchema = true). The files are committed under
+      # ac_cloud-mail/core/data/schemas/; a version bump without its committed file shows up here as a new file to commit.
+      - name: "Room schemas: list any not yet committed (#2064)"
+        if: ${{ always() && steps.gate.outputs.skip != 'true' }}
+        run: |
+          git status --porcelain -- ac_cloud-mail/core/data/schemas | sed 's/^/schema not committed: /' || true
+      - name: Upload Room schemas
+        if: ${{ always() && steps.gate.outputs.skip != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mail-room-schemas-${{ matrix.combo.abi }}-${{ github.sha }}
+          path: ac_cloud-mail/core/data/schemas
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Build fork APK (fork's own gradle wrapper + constellation signing)
         if: steps.gate.outputs.skip != 'true'
         working-directory: ${{ env.WORK_DIR }}
