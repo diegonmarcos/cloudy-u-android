@@ -384,6 +384,37 @@
       "from": "if (ops != null && rows.map { it.id }.toSet().containsAll(emailIds)) {",
       "to": "if (false && ops != null && rows.map { it.id }.toSet().containsAll(emailIds)) {",
       "suite": "2064"
+    },
+    "probe-found-requeued": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/OutboxProbe.kt",
+      "from": "        if (found) {",
+      "to": "        if (false) {",
+      "suite": "2064"
+    },
+    "retry-without-probe": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt",
+      "from": "        if (item.state == OutboxState.INTERRUPTED && probeInterrupted(item) == SendProbe.FOUND) return\n",
+      "to": "",
+      "suite": "2064"
+    },
+    "message-id-not-sent": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt",
+      "from": "                messageId = item.messageId,\n",
+      "to": "                messageId = null,\n",
+      "suite": "2064"
+    },
+    "probe-no-header": {
+      "file": "ac_cloud-mail/core/jmap/src/main/kotlin/app/sterna/core/jmap/JmapClient.kt",
+      "from": "putJsonObject(\"filter\") { putJsonArray(\"header\") { add(\"Message-ID\"); add(\"<$bare>\") } }",
+      "to": "putJsonObject(\"filter\") { }",
+      "suite": "2064",
+      "task": ":core:jmap:test"
+    },
+    "migration-39-unregistered": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt",
+      "from": "MIGRATION_39_40,",
+      "to": "",
+      "suite": "2064"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."

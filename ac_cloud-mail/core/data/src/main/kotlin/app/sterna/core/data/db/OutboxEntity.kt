@@ -66,4 +66,7 @@ data class OutboxEntity(
     /** Asks for a read receipt (RFC 8098); `DEFAULT 0` ([MIGRATION_21_22]) — pre-v22 rows read back as "not asked for".
      *  */
     val requestReceipt: Boolean = false,
+    /** #2064 step 9 (v40): the Message-ID minted at enqueue and sent with the message (JMAP path), so an interrupted send
+     *  can be asked about ("did it go out?") instead of parked for a guess. Null on rows queued before v40. */
+    val messageId: String? = null,
 )

@@ -539,3 +539,10 @@ val MIGRATION_38_39 = object : Migration(38, 39) {
         CONTENT_LEDGER_CREATE_SQL.forEach { db.execSQL(it) }
     }
 }
+
+/** #2064 step 9, additive 39→40: the outbox row's own Message-ID ([OutboxEntity.messageId]). */
+val MIGRATION_39_40 = object : Migration(39, 40) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE outbox ADD COLUMN messageId TEXT")
+    }
+}

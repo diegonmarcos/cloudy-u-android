@@ -3877,6 +3877,8 @@ class MailRepository(
      *  #2064 step 3: also moves the #1869 file into `pending_ops` (once) and replays the account's ops, so every sync pass
      *  sends the user's actions before its delta. */
     suspend fun flushReadQueue(credentials: AccountCredentials): Int {
+        // #2064 step 9: every sync pass first settles the account's interrupted sends (a link is up now).
+        runCatching { probeInterruptedSends(credentials) }
         var sent = 0
         if (pendingOps != null) {
             importReadQueueOnce()
@@ -3885,6 +3887,35 @@ class MailRepository(
         sent += readQueue.flush(credentials.id) { entry -> setRead(credentials, entry.emailId, entry.seen) }
         return sent
     }
+
+    /** #2064 step 9: what the server says about an interrupted send. */
+    enum class SendProbe { FOUND, NOT_FOUND, NO_ANSWER }
+
+    /**
+     * #2064 step 9 (design B.8 "Send"): an INTERRUPTED row (the process died mid-delivery) is asked about by its own
+     * Message-ID: found on the server = it went out, the row is done (no resend); not found = it is queued again; no
+     * answer (offline, a row without a Message-ID, IMAP, PGP) = it stays INTERRUPTED for the user, as before.
+     */
+    suspend fun probeInterrupted(item: app.sterna.core.data.db.OutboxEntity): SendProbe {
+        val messageId = item.messageId ?: return SendProbe.NO_ANSWER
+        if (item.pgpMode != null) return SendProbe.NO_ANSWER
+        val credentials = accountStore.credentials(item.accountId) ?: return SendProbe.NO_ANSWER
+        if (credentials.protocol == MailProtocol.IMAP) return SendProbe.NO_ANSWER
+        val found = runCatching {
+            val ctx = connect(credentials)
+            client.emailExistsByMessageId(ctx.session, ctx.accountId, messageId, ctx.auth)
+        }.getOrNull() ?: return SendProbe.NO_ANSWER
+        return OutboxProbe.settle(found, { deleteOutbox(item.id) }, {
+            val now = System.currentTimeMillis()
+            outboxDao.update(item.copy(state = OutboxState.QUEUED, attemptCount = 0, lastError = null, notBeforeMillis = now))
+            outboxScheduler?.schedule(item.id, 0)
+        })
+    }
+
+    /** #2064 step 9: [probeInterrupted] for every interrupted send of [credentials]. Returns how many were settled. */
+    suspend fun probeInterruptedSends(credentials: AccountCredentials): Int =
+        outboxDao.all().filter { it.accountId == credentials.id && it.state == OutboxState.INTERRUPTED }
+            .count { probeInterrupted(it) != SendProbe.NO_ANSWER }
 
     private val readQueueImported = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -6397,6 +6428,8 @@ class MailRepository(
                 notBeforeMillis = now + holdMs,
                 state = if (held) OutboxState.HELD else OutboxState.QUEUED,
                 pgpMode = outboxPgpModeName(pgpMode),
+                // #2064 step 9: minted once, here; every attempt sends the same Message-ID, so the probe can find it.
+                messageId = newMessageId(credentials.username),
                 draftEmailId = replaceableDraftId,
                 draftUidValidity = draftUidValidity,
                 requestReceipt = requestReceipt,
@@ -6479,6 +6512,8 @@ class MailRepository(
     /** Re-queue for an immediate retry; `notBeforeMillis` is also the anchor the badge counts from. */
     suspend fun retryOutbox(id: Long) {
         val item = outboxDao.byId(id) ?: return
+        // #2064 step 9: an interrupted send is first asked about: already on the server = done, never sent twice.
+        if (item.state == OutboxState.INTERRUPTED && probeInterrupted(item) == SendProbe.FOUND) return
         val now = System.currentTimeMillis()
         outboxDao.update(item.copy(state = OutboxState.QUEUED, attemptCount = 0, lastError = null, notBeforeMillis = now))
         outboxScheduler?.schedule(id, 0)
@@ -6729,6 +6764,7 @@ class MailRepository(
                 requestReceipt = item.requestReceipt,
                 autocryptHeader = autocryptHeaderValue(sendingAccount, from.email),
                 envelope = envelope,
+                messageId = item.messageId,
             )
         }
 

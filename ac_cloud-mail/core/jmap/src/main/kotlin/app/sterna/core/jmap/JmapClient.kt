@@ -1208,6 +1208,30 @@ class JmapClient internal constructor(
         return emailSetResult(args)
     }
 
+    /**
+     * #2064 step 9: is a message with this Message-ID on the server? One `Email/query` with a header filter (RFC 8621
+     * §4.4.1), limit 1. Used to settle an interrupted send without sending it twice. Throws on a transport failure.
+     */
+    suspend fun emailExistsByMessageId(session: JmapSession, accountId: String, messageId: String, auth: JmapAuth): Boolean {
+        val bare = messageId.trim().removePrefix("<").removeSuffix(">")
+        val payload = buildJsonObject {
+            putJsonArray("using") { add(Jmap.CORE_CAPABILITY); add(Jmap.MAIL_CAPABILITY) }
+            putJsonArray("methodCalls") {
+                addJsonArray {
+                    add("Email/query")
+                    addJsonObject {
+                        put("accountId", accountId)
+                        putJsonObject("filter") { putJsonArray("header") { add("Message-ID"); add("<$bare>") } }
+                        put("limit", 1)
+                    }
+                    add("q0")
+                }
+            }
+        }
+        val ids = methodResponseArgs(postJmap(session, auth, payload), "Email/query")["ids"]?.jsonArray
+        return ids != null && ids.isNotEmpty()
+    }
+
     /** Convenience for the \$seen keyword. Returns the new `Email/set` state. */
     suspend fun setSeen(session: JmapSession, accountId: String, emailId: String, seen: Boolean, auth: JmapAuth): String? =
         setKeyword(session, accountId, emailId, "\$seen", seen, auth)
@@ -1780,6 +1804,8 @@ class JmapClient internal constructor(
                  *  folding here would put literal CRLFs inside a JSON string. Whether an account may
                  *  announce its key at all is decided in core/data, never here. */
         autocryptHeader: String? = null,
+        /** #2064 step 9: the Message-ID the outbox minted (with or without angle brackets); null = the server mints one. */
+        messageId: String? = null,
     ): String? = withContext(Dispatchers.IO) {
         withAutocryptHeaderFallback(session, autocryptHeader != null) { withAutocryptHeader, point ->
             val payload = buildJsonObject {
@@ -1795,6 +1821,7 @@ class JmapClient internal constructor(
                             put("accountId", accountId)
                             putJsonObject("create") {
                                 putJsonObject("draft") {
+                                    messageId?.let { id -> putJsonArray("messageId") { add(id.trim().removePrefix("<").removeSuffix(">")) } }
                                     putJsonArray("from") { addJsonObject { addAddress(from) } }
                                     putJsonArray("to") { to.forEach { addJsonObject { addAddress(it) } } }
                                     if (cc.isNotEmpty()) {
