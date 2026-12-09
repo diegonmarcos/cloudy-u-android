@@ -22,6 +22,9 @@ const COUNT = `(() => { const im = [...document.images]; return JSON.stringify({
 const SCROLL = `(async () => { const sc = () => [...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowY));
   const h = () => Math.max(document.body.scrollHeight, ...sc().map(e => e.scrollHeight));
   for (let y = 0; y < Math.min(h(), 120000); y += 400) { window.scrollTo(0, y); sc().forEach(e => { e.scrollTop = y; }); await new Promise(r => setTimeout(r, 120)); }
+  /* #1980 (2026-12-09) horizontal rows (story strips, carousels) too: a lazy image off to the side loads only when its row is swiped */
+  const hx = () => [...document.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowX));
+  for (const e of hx()) { e.scrollIntoView({ block: 'center' }); for (let x = 0; x < Math.min(e.scrollWidth, 60000); x += 300) { e.scrollLeft = x; await new Promise(r => setTimeout(r, 80)); } }
   await new Promise(r => setTimeout(r, 4000)); return 'scrolled'; })()`;
 (async () => {
   const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
