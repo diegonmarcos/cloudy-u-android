@@ -290,7 +290,7 @@ class BoundedFolderReadsSqlTest {
         // limit taken from the budget; the bound is still the statement's (a LIMIT), never a Kotlin `take` on a folder read.
         assertTrue(
             "the prefetch read must still be handed its limit",
-            bodyLines("bodyPrefetchPort").any { it.startsWith("emailDao.newestWithoutBody(") },
+            bodyLines("bodyPrefetchPort").any { it.startsWith("emailDao.newestWithoutBody(") || it.startsWith("val ids = emailDao.newestWithoutBody(") },
         )
         assertTrue("the statement carries the LIMIT", "LIMIT :limit" in DaoQuerySource.emailDaoQuery("newestWithoutBody"))
         assertNoUnboundedRead("bodyPrefetchPort")

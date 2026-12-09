@@ -130,7 +130,9 @@ class JmapSearchScopeTest {
         val source = locate("core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt").readText()
         val start = source.indexOf("suspend fun search(credentials: AccountCredentials")
         check(start >= 0) { "MailRepository no longer declares search(credentials, query, limit)" }
-        val jmap = source.indexOf("val ctx = connect(credentials)", start)
+        // #2064 step 8: the connect is guarded (no link: the phone answers), so the branch opens at `val ctx = try {`.
+        val jmap = source.indexOf("val ctx = try {\n            connect(credentials)", start).takeIf { it >= 0 }
+            ?: source.indexOf("val ctx = connect(credentials)", start)
         check(jmap > start) { "MailRepository.search no longer connects before its JMAP branch" }
         val end = source.indexOf("suspend fun search(accounts:", jmap)
         check(end > jmap) { "MailRepository no longer declares the unified search(accounts, …) after it" }

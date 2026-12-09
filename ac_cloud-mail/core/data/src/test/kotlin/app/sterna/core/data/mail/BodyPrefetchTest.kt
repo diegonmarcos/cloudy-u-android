@@ -220,7 +220,7 @@ class BodyPrefetchTest {
             "a raw port stores raw, the Inbox port keeps the pinned path",
             "if (raw) fetchAndStoreRawBodies(credentials, ids) else fetchAndStoreBodies(credentials, ids)" in port,
         )
-        assertTrue("the list prefetch keeps the default (Inbox) port", "bodyPrefetchPort(credentials, mailboxId), prefetchConditions" in bodyOf("prefetchFolderBodies"))
+        assertTrue("the list prefetch keeps the default (Inbox) port", "prefetcherFor(bodyPrefetchPort(credentials, mailboxId), raw = false)" in bodyOf("prefetchFolderBodies")) // #2064 step 4: sized by the link
         val raw = bodyOf("fetchAndStoreRawBodies")
         assertFalse("the raw store never imports a key", "importAutocryptKey" in raw || "originalSendersOf(" in raw || "pgpEngine" in raw)
     }

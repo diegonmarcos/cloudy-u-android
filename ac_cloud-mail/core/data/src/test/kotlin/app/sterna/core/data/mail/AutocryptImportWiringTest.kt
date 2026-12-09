@@ -35,7 +35,7 @@ class AutocryptImportWiringTest {
         return out
     }
 
-    @Test fun `the three call sites, and their arguments`() {
+    @Test fun `the four call sites, and their arguments`() {
         assertEquals(
             "a call site changed what it hands over. Each must pass THAT message's own headers, " +
                 "the address ITS From names (never the account's, or every key is filed under the " +
@@ -49,6 +49,9 @@ class AutocryptImportWiringTest {
                 // anyway, and the date off the SERVER (INTERNALDATE) — never `envelope.receivedAt`,
                 // which here is the message's own `Date:` header and is the sender's to choose.
                 "headers, envelope.from.firstOrNull()?.email, { autocryptInternalDate(credentials, mailboxId, uid, headers) }",
+                // #2064 step 4, JMAP, the inbox prefetch in one Email/get per chunk: the headers ride in each message's
+                // own object, the address its own From names, the date the server's receivedAt.
+                "headers, email.from.firstOrNull()?.email, { email.receivedAt }",
             ),
             callArguments(),
         )
