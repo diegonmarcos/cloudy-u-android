@@ -76,6 +76,8 @@ object DataFactory {
                 // #1837 the Rust mail core (JMAP accounts; IMAP keeps the old path in phase 1).
                 mailCore = app.sterna.core.data.mail.RustMailEngine.create(appContext),
                 emailPartDao = database.emailPartDao(),
+                // #2064 step 2: the persisted session per account.
+                jmapSessionDao = database.jmapSessionDao(),
             ),
             storageRepository = StorageRepository(
                 appContext, database.emailDao(), database.emailFtsDao(), database.emailBodyDao(),

@@ -41,7 +41,8 @@ jobs:
           s = open(x["file"]).read()
           assert s.count(x["from"]) == 1, "mutation target missing or not unique"
           open(x["file"], "w").write(s.replace(x["from"], x["to"], 1))
-          open(os.environ["GITHUB_ENV"], "a").write("SUITE=%s\n" % x["suite"])
+          open(os.environ["GITHUB_ENV"], "a").write("SUITE=%s\nMDIR=%s\nMTASK=%s\n" % (
+              x["suite"], x.get("dir", "ac_cloud-mail"), x.get("task", ":core:data:testReleaseUnitTest")))
           PY
           git diff --stat
           test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
@@ -81,15 +82,15 @@ jobs:
       - name: The #2064 JVM suites (must fail on a test, not on the compiler)
         id: unit
         continue-on-error: true
-        working-directory: ac_cloud-mail
         env:
           BYPASS_NIX: "1"
           VAULT_DIR: ${{ github.workspace }}/.vault
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon :core:data:testReleaseUnitTest --tests "*2064*" --continue
+          cd "$MDIR"
+          if [ -f gradlew ]; then chmod +x gradlew; G=./gradlew; else G=gradle; fi
+          $G --no-daemon "$MTASK" --tests "*2064*" --continue
       - name: The mutation was caught by a test
         env:
           OUTCOME: ${{ steps.unit.outcome }}

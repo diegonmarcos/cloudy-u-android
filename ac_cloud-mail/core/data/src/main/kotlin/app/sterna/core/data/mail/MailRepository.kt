@@ -995,6 +995,8 @@ class MailRepository(
     private val mailCore: RustMailEngine? = null,
     /** #1869 v34: the `email_parts` index of stored inline image files (null in tests: files kept, not indexed). */
     private val emailPartDao: EmailPartDao? = null,
+    /** #2064 step 2: the persisted JMAP session per account (null in tests: every connect fetches, as before). */
+    private val jmapSessionDao: app.sterna.core.data.db.JmapSessionDao? = null,
 ) {
     /**
      * Schedules the WorkManager job that delivers an outbox item. Set by the app layer at startup: the data
@@ -1026,8 +1028,15 @@ class MailRepository(
         val mailboxes: List<Mailbox> = emptyList(),
     )
 
+    /**
+     * #2064 step 2: one live context PER ACCOUNT (it was one slot, so the unified inbox walking two accounts paid the
+     * four start-up round trips at every alternation).
+     */
+    private val contexts = java.util.concurrent.ConcurrentHashMap<String, Context>()
+
+    /** #2064 step 2: set by any 401 invalidation; from then on this process fetches sessions instead of reusing stored ones. */
     @Volatile
-    private var context: Context? = null
+    private var storedSessionsBlocked = false
 
     /**
      * App-layer teardown for a folder the server has renumbered (#99). Without it the next push pass diffs
@@ -5126,7 +5135,7 @@ class MailRepository(
     /** Drop in-memory sync bookkeeping; call after clearing the cache, or sync reads stale state. */
     fun resetSyncState() {
         syncStates.clear()
-        context = null
+        contexts.clear()
     }
 
     /** Drop ONE account's sync cursors; the full-query branch sizes itself on the ACCOUNT. */
@@ -5196,8 +5205,8 @@ class MailRepository(
     suspend fun reconcileLinkedAccountsAfterAdd(id: String) {
         runCatching {
             val credentials = accountStore.credentials(id) ?: return
-            val cached = context
-                ?.takeIf { it.credentials.server == credentials.server && it.credentials.username == credentials.username }
+            val cached = contexts.values
+                .firstOrNull { it.credentials.server == credentials.server && it.credentials.username == credentials.username }
                 ?: return
             // The cached context's own auth, so the #129 probe costs no token work of its own.
             reconcileLinkedAccounts(credentials, cached.session, cached.auth)
@@ -6600,28 +6609,68 @@ class MailRepository(
         NoNetwork.check("connect")
         ColdStart.awaitRows() // #1952 cold start: the cached rows are painted before the first server call
         ColdStart.network("connect")
-        context?.let { if (it.credentials == credentials && !tokenRefresher.isExpiring(credentials)) return it }
+        contexts[credentials.id]?.let { if (it.credentials == credentials && !tokenRefresher.isExpiring(credentials)) return it }
         // A 401 (expired/revoked bearer, or the edge gate refusing it) refreshes the token and the
         // session ONCE; a second refusal surfaces as SignInRequiredException, never a raw HTTP code.
         var auth = jmapAuth(credentials)
+        var mayReuse = true
         return AuthRetry.withRefreshOn401(
             refresh = {
-                context = null
+                contexts.remove(credentials.id)
+                mayReuse = false
+                storedSessionsBlocked = true
                 auth = jmapAuth(accountStore.credentials(credentials.id) ?: credentials, force = true)
             },
         ) {
-            val session = client.fetchSession(Jmap.sessionUrlFor(credentials.server), auth)
-            val accountId = jmapAccountIdFor(credentials, session)
-            reconcileLinkedAccounts(credentials, session, auth)
-            refreshServerIdentities(session, accountId, credentials.id, auth)
-            val mailboxes = client.getMailboxes(session, accountId, auth)
-            val roles = mailboxes.mapNotNull { mb -> mb.role?.let { it to mb.id } }.toMap()
-            Context(credentials, session, accountId, auth, roles, mailboxes).also { context = it }
+            // #2064 step 2: the stored session first (no round trip), the network only when it may not stand in.
+            (if (mayReuse) storedContext(credentials, auth) else null) ?: run {
+                val sessionUrl = Jmap.sessionUrlFor(credentials.server)
+                val session = client.fetchSession(sessionUrl, auth)
+                val accountId = jmapAccountIdFor(credentials, session)
+                reconcileLinkedAccounts(credentials, session, auth)
+                refreshServerIdentities(session, accountId, credentials.id, auth)
+                val mailboxes = client.getMailboxes(session, accountId, auth)
+                val roles = mailboxes.mapNotNull { mb -> mb.role?.let { it to mb.id } }.toMap()
+                storeSession(credentials.id, sessionUrl, accountId, session)
+                Context(credentials, session, accountId, auth, roles, mailboxes)
+            }.also { contexts[credentials.id] = it }
         }
     }
 
-    /** Drop the cached session so the next call reconnects (used after a 401 on a method call). */
-    private fun invalidateSession() { context = null }
+    private val sessionJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
+    /** #2064 step 2: a context from the stored session and the stored folder tree, or null ([SessionReuse]). */
+    private suspend fun storedContext(credentials: AccountCredentials, auth: JmapAuth): Context? {
+        val dao = jmapSessionDao ?: return null
+        return runCatching {
+            val row = dao.get(credentials.id)
+            val folders = if (row == null) emptyList() else mailboxDao.allForAccount(credentials.id)
+            val verdict = SessionReuse.verdict(
+                row?.sessionUrl, row?.fetchedAt ?: 0L, Jmap.sessionUrlFor(credentials.server),
+                System.currentTimeMillis(), folders.size, storedSessionsBlocked,
+            )
+            runCatching { android.util.Log.i("MailSession", "account session verdict=${verdict.name}") }
+            if (verdict != SessionReuse.Verdict.REUSE || row == null) return@runCatching null
+            val session = sessionJson.decodeFromString(app.sterna.core.jmap.model.JmapSession.serializer(), row.sessionJson)
+            val mailboxes = folders.map { it.toMailbox() }
+            val roles = mailboxes.mapNotNull { mb -> mb.role?.let { it to mb.id } }.toMap()
+            Context(credentials, session, jmapAccountIdFor(credentials, session), auth, roles, mailboxes)
+        }.rethrowIfCancelled().getOrNull()
+    }
+
+    private suspend fun storeSession(localAccountId: String, sessionUrl: String, jmapAccountId: String, session: app.sterna.core.jmap.model.JmapSession) {
+        val dao = jmapSessionDao ?: return
+        runCatching {
+            dao.upsert(app.sterna.core.data.db.JmapSessionEntity(
+                accountId = localAccountId, sessionUrl = sessionUrl, jmapAccountId = jmapAccountId, apiUrl = session.apiUrl,
+                sessionState = session.state, sessionJson = sessionJson.encodeToString(app.sterna.core.jmap.model.JmapSession.serializer(), session),
+                fetchedAt = System.currentTimeMillis(),
+            ))
+        }.rethrowIfCancelled()
+    }
+
+    /** Drop the cached sessions so the next call reconnects (used after a 401 on a method call); stored ones are no longer reused. */
+    private fun invalidateSession() { contexts.clear(); storedSessionsBlocked = true }
 
     /** Best-effort (#32). [accountId] is the JMAP account, [localAccountId] the record. */
     private suspend fun refreshServerIdentities(

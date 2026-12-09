@@ -509,3 +509,10 @@ val MIGRATION_34_35 = object : Migration(34, 35) {
         try { android.util.Log.i("MailMigration", "v35 covering index build end ms=${(System.nanoTime() - started) / 1_000_000}") } catch (_: RuntimeException) {}
     }
 }
+
+/** #2064 step 2, additive 35→36: the persisted JMAP session per account ([JmapSessionEntity]). */
+val MIGRATION_35_36 = object : Migration(35, 36) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(JMAP_SESSION_CREATE_SQL)
+    }
+}
