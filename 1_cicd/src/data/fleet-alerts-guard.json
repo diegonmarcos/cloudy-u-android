@@ -83,8 +83,8 @@
     {
       "path": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/floatingnav/MediaProxy.kt",
       "kind": "media",
-      "notify_calls": 2,
-      "why": "G3 Media Player badge: the transport mirroring the active media session (playing + idle faces)."
+      "notify_calls": 1,
+      "why": "G3 Media Player badge: the transport mirroring the active media session (playing + idle faces). Since #1923 (1b3ad42f26) the playing and idle faces share one NotifyGate.postKept of the child; the group summary follows it from the summary helper, so the file holds one post (2026-12-09, #1477)."
     },
     {
       "path": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/system/BankingWatcher.kt",
@@ -123,16 +123,10 @@
       "why": "Same as the updater lib: the confirm-install prompt wraps the system confirm Intent. Results go through FleetAlerts."
     },
     {
-      "path": "ab_cloud-libs-shared/libs/maps/src/main/java/com/diegonmarcos/cloudnav/maps/LocationTrackerService.kt",
-      "kind": "foreground_service",
-      "notify_calls": 1,
-      "why": "GPS tracking foreground service updating its own ongoing status line."
-    },
-    {
       "path": "ab_cloud-libs-shared/libs/clock-tools/src/main/java/com/diegonmarcos/clocktools/ClockService.kt",
       "kind": "ongoing_controls",
-      "notify_calls": 3,
-      "why": "#1668 libs:clock-tools (Cloud Calc, Cloud Tasks, the SuperApp): running timers with pause/+1 min/reset controls, the bedtime reminder the user set, and (#2036) the snoozed alarm's card with Dismiss / Ring now — the clock's own product, like a ringing alarm, not a fleet alert."
+      "notify_calls": 6,
+      "why": "#1668 libs:clock-tools (Cloud Calc, Cloud Tasks, the SuperApp): running timers with pause/+1 min/reset controls, the bedtime reminder the user set, and (#2036) the snoozed alarm's card with Dismiss / Ring now — the clock's own product, like a ringing alarm, not a fleet alert. Since #2054/#2055/#2056/#2060 the file also posts the Do Not Disturb entry's result note (a DND entry the user set), the persistent next-alarm card with Skip / Open alarms, and the ring card again when the system dropped the one handed to startForeground: six posts, all the clock's own cards for things the user set, none an alert about the fleet (2026-12-09, #1477)."
     },
     {
       "path": "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/cloud/sync/CloudIndexProgressManager.kt",
@@ -249,6 +243,12 @@
       "why": "The shared builder of the fleet's two persistent notification kinds: FleetNotify.post is the one notify() behind a keep-alive badge refresh (the foreground-service notification of an app that is kept alive) and behind the data-widget cards (Weather, MyHealth, Battery: ongoing info posted without a foreground service). Standing status the owner re-posts, never an alert about the fleet."
     },
     {
+      "path": "ab_cloud-libs-shared/libs/fleet-notify/src/main/java/com/diegonmarcos/superapp/core/BackgroundApps.kt",
+      "kind": "group_summary",
+      "notify_calls": 2,
+      "why": "#1965 the cross-app 'Background Apps' group in the hub: hubPost re-posts, under the hub's package, the copy of one app's keep-alive card (the foreground-service card that app already holds), and refreshSummary posts the group's summary (one line per live child, 'N running', cancelled with the last child). Standing status mirrored from the apps' own foreground services, never an alert about the fleet. (LocationTrackerService left the list on 2026-12-09: since #1965 it posts only through FleetNotify.post and startForeground, so its exemption was stale, #1477.)"
+    },
+    {
       "path": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/notificationcenter/NotifyGate.kt",
       "kind": "notify_gate",
       "notify_calls": 1,
@@ -308,7 +308,17 @@
       "notify_calls": 1,
       "why": "The torrent download foreground service (type dataSync, active-download-scoped): after startForeground it updates its own ongoing silent line (N downloading, %, rate, peers; Pause all / Stop) on each tick and stops when nothing is downloading. The ongoing line a foreground service must hold, not an alert about the fleet."
     },
-    {"path": "ac_cloud-keyboard/app/src/main/java/com/diegonmarcos/cloudkeyboard/grabber/GrabberAuto.kt", "kind": "user_action", "notify_calls": 1, "why": "#1825 Grabber on selection: when Android refuses a background activity start, the selection opens the Grabber through a one-tap notification (PendingIntent to the Grabber with the selected text; auto-cancel, 60 s timeout). A prompt the user acts on, not an alert about the fleet."},
-    {"path": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/system/DevVerifierNotifier.kt", "kind": "user_action", "notify_calls": 1, "why": "#1822 the Apps from unverified developers flow: each step's notification opens the Perms page on that row (PendingIntent to ShellActivity with the row highlighted) so the user acts on it. A prompt wrapping an action, not an alert about the fleet."}
+    {
+      "path": "ac_cloud-keyboard/app/src/main/java/com/diegonmarcos/cloudkeyboard/grabber/GrabberAuto.kt",
+      "kind": "user_action",
+      "notify_calls": 1,
+      "why": "#1825 Grabber on selection: when Android refuses a background activity start, the selection opens the Grabber through a one-tap notification (PendingIntent to the Grabber with the selected text; auto-cancel, 60 s timeout). A prompt the user acts on, not an alert about the fleet."
+    },
+    {
+      "path": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/system/DevVerifierNotifier.kt",
+      "kind": "user_action",
+      "notify_calls": 1,
+      "why": "#1822 the Apps from unverified developers flow: each step's notification opens the Perms page on that row (PendingIntent to ShellActivity with the row highlighted) so the user acts on it. A prompt wrapping an action, not an alert about the fleet."
+    }
   ]
 }

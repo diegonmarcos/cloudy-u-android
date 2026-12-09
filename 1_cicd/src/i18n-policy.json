@@ -223,6 +223,9 @@
     },
     "ab_cloud-libs-shared/libs/mounts": {
       "base_language": "host"
+    },
+    "ab_cloud-libs-shared/libs/scanner": {
+      "base_language": "host"
     }
   }
 }

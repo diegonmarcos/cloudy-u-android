@@ -32,11 +32,12 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 
 MODEL=ab_cloud-libs-shared/libs/fleetconfig-model
 fixture() {   # fixture <dir>
-  local T="$1"; rm -rf "$T"; mkdir -p "$T/$MODEL/src/main/assets" "$T/$MODEL/src/main/java/x" "$T/ab_cloud-libs-shared/libs/core" "$T/ac_cloud-a" "$T/ac_cloud-b" "$T/ac_cloud-c"
+  local T="$1"; rm -rf "$T"; mkdir -p "$T/fleet-private-data" "$T/$MODEL/src/main/assets" "$T/$MODEL/src/main/java/x" "$T/ab_cloud-libs-shared/libs/core" "$T/ac_cloud-a" "$T/ac_cloud-b" "$T/ac_cloud-c"
   cp "$ROOT/$MODEL/src/main/AndroidManifest.xml" "$T/$MODEL/src/main/AndroidManifest.xml"
   cp "$ROOT/$MODEL/src/main/java/com/diegonmarcos/superapp/fleetconfig/SetupProvider.kt" "$T/$MODEL/src/main/java/x/SetupProvider.kt"
   printf "dependencies {\n    api project(':libs:devtools')\n    api project(':libs:fleetconfig-model')\n}\n" > "$T/ab_cloud-libs-shared/libs/core/build.gradle"
-  cat > "$T/$MODEL/src/main/assets/fleet-config.json" <<'JSON'
+  # the manifest is the fleet-private dataset since 8c9c6c76b (#1566), where the policy reads it (fleet-private-data/fleet-config.json)
+  cat > "$T/fleet-private-data/fleet-config.json" <<'JSON'
 {"migrate":["config","secret"],
  "bundle":{"mail.password":[{"store":"mail_prefs","key":"password"}]},
  "apps":{"a":{"package":"p.a","module":"ac_cloud-a","libs":["lib-core"],"items":[]},
@@ -113,23 +114,23 @@ red "$T" "S1 ac_cloud-a.*by hand and not libs:fleetconfig-model" "" "M5 a hand-w
 printf "include ':libs:core', ':libs:fleetconfig-model'\n" > "$T/ac_cloud-a/settings.gradle"; printf '{"name":"a"}\n' > "$T/ac_cloud-a/build.json"
 green "$T" "" "control: a hand-written settings file that includes both links the provider"
 # M8
-fixture "$T"; python3 - "$T/$MODEL/src/main/assets/fleet-config.json" <<'PY'
+fixture "$T"; python3 - "$T/fleet-private-data/fleet-config.json" <<'PY'
 import json, sys
 p = sys.argv[1]; m = json.load(open(p)); m["bundle"]["x.y"] = [{"store": "nope", "key": "k"}]; json.dump(m, open(p, "w"))
 PY
 red "$T" "S4 bundle route x.y -> nope: the store is not declared" "" "M8a a bundle route to an undeclared store fails"
-fixture "$T"; python3 - "$T/$MODEL/src/main/assets/fleet-config.json" <<'PY'
+fixture "$T"; python3 - "$T/fleet-private-data/fleet-config.json" <<'PY'
 import json, sys
 p = sys.argv[1]; m = json.load(open(p)); m["bundle"]["x.y"] = [{"store": "mail_prefs", "key": "seen"}]; json.dump(m, open(p, "w"))
 PY
 red "$T" "S4 bundle route x.y -> mail_prefs.seen: a device key never migrates" "" "M8b a bundle route to a device key fails"
 # M8c
-fixture "$T"; python3 - "$T/$MODEL/src/main/assets/fleet-config.json" <<'PY'
+fixture "$T"; python3 - "$T/fleet-private-data/fleet-config.json" <<'PY'
 import json, sys
 p = sys.argv[1]; m = json.load(open(p)); m["bundle"]["x.y"] = [{"store": "mail_prefs", "key": "password", "pull": "ac_cloud-zzz"}]; json.dump(m, open(p, "w"))
 PY
 red "$T" "S4 bundle route x.y -> mail_prefs: .pull. names ac_cloud-zzz" "" "M8c a pull from an app that is not in the manifest fails"
-fixture "$T"; python3 - "$T/$MODEL/src/main/assets/fleet-config.json" <<'PY'
+fixture "$T"; python3 - "$T/fleet-private-data/fleet-config.json" <<'PY'
 import json, sys
 p = sys.argv[1]; m = json.load(open(p)); m["bundle"]["x.y"] = [{"store": "mail_prefs", "key": "password", "pull": "b"}]; json.dump(m, open(p, "w"))
 PY

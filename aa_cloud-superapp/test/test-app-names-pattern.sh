@@ -158,6 +158,19 @@ for directory in build_files:
         # #1477 a project's label is "<category>_<name>" (Unix_Cloud-me) since the Projects table; its tab shows the name alone (Cloud-me)
         project_tabs[directory] = {(p["id"], p["label"]) for p in projects} | {
             (p["id"], p["label"][len(p["category"]) + 1:]) for p in projects if p.get("category") and p["label"].startswith(p["category"] + "_")}
+# #1477 (2026-12-09) a GENERATED copy of another app's project tabs is the same project tab: Cloud C3 > Projects (#2047) is
+# expanded by data/gen_projects_nav.py from Cloud Me's Lnktree Projects row (ui.projects_nav.source), with Cloud Me's pj-* ids
+# renamed by ui.projects_nav.id_prefix (pj- -> prj-). Exact as above: the mapped id AND the very label the source app declares
+# in its own data/container_projects.json; any other caption on those pages still has to clear the sweep.
+for directory, data in sorted(build_files.items()):
+    nav = (data.get("ui") or {}).get("projects_nav") or {}
+    src = (nav.get("source") or {}).get("build_json")
+    frm, to = (nav.get("id_prefix") or {}).get("from"), (nav.get("id_prefix") or {}).get("to")
+    if not (src and frm and to):
+        continue
+    src_dir = os.path.relpath(os.path.dirname(os.path.normpath(os.path.join(root, directory, src))), root)
+    project_tabs.setdefault(directory, set()).update(
+        (to + pid[len(frm):], label) for pid, label in project_tabs.get(src_dir, ()) if pid.startswith(frm))
 for directory, data in sorted(build_files.items()):
     for path, node in walk(data):
         for key in ("label", "title", "name", "--with-app-name"):
