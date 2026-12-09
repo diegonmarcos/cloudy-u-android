@@ -195,6 +195,8 @@ private fun PageContent(section: Section, page: Page, modifier: Modifier) {
             "proj_home" -> ProjHomeScreen(modifier)
             // #2028 Configs > Cache & Data: the page cache manager (declared sizes, on-device sizes, ledger, actions).
             "cache_manager" -> CacheManagerScreen(modifier)
+            // #2058 Data > Text | Media | Bin: one source app's records read through its own route (DataPage.kt).
+            DataDecl.FRAGMENT -> DataPageScreen(single, modifier)
             "web" -> {
                 // #1932 a repo entry of Proj declares `views` (#1961 order: README.html | GH Repo Page | README.canvas | README.md [| Site]); GH Repo Page is the entry's own WebPage, unchanged
                 val repo = RepoViewerDecl.of(single)

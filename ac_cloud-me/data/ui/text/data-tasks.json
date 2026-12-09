@@ -1,0 +1,45 @@
+[
+  {
+    "kind": "fragment",
+    "id": "fleet_data",
+    "title": "Tasks",
+    "app": "cloud-tasks",
+    "sources": [
+      {
+        "label": "Projects",
+        "via": "ipc",
+        "op": "projects/list",
+        "items": "projects",
+        "title": [
+          "name",
+          "id"
+        ],
+        "subtitle": [
+          "open",
+          "done",
+          "next_due_name",
+          "next_due"
+        ],
+        "open": "app"
+      },
+      {
+        "label": "Tasks (calendar engine)",
+        "via": "engine",
+        "op": "cal/todos",
+        "title": [
+          "summary"
+        ],
+        "subtitle": [
+          "status",
+          "due",
+          "description"
+        ],
+        "time": "due",
+        "open": "app"
+      }
+    ],
+    "missing": [
+      "data_missing_tasks_items"
+    ]
+  }
+]

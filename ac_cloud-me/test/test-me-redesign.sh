@@ -47,8 +47,8 @@ def strings(o):
         for v in o: yield from strings(v)
 
 # ---- N1 nav order
-want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 the Vault page ID, Secrets, Money and the Configs page
-want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"]
+want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 the Vault page ID, Secrets, Money and the Configs page
+want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Configs"]
 if ui.get("bottom_nav") != want_ids:
     bad("nav-order", f"ui.bottom_nav is {ui.get('bottom_nav')}, wanted {want_ids}")
 if [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != want_labels:
@@ -498,7 +498,7 @@ only() { # <check id>: nothing but that id is red in the real tree
   local r; r="$(check_tree "$APP" "$APP/../ab_cloud-libs-shared/libs" | cut -f1 | sort -u | grep -x "$1" || true)"
   [ -z "$r" ]
 }
-for t in "nav-order|the bar reads Prof, Lnktree, Pers, Inventory, Buro, LLC, ID, Secrets, Money, Configs (#2050)" \
+for t in "nav-order|the bar reads Prof, Lnktree, Pers, Inventory, Buro, LLC, ID, Secrets, Money, Text, Media, Bin, Configs (#2050, #2058)" \
          "tab-style|page tabs show every name at rest and only the selected name when scrolled down (#1159)" \
          "settings|the top bar is the fleet AppTopBar: hamburger, AI, Profile, Configs, no dropdown" \
          "achieves|Experiences is Work, Study, Personal Achieves; Personal Achieves is Geo first then Endurance, Personal Growth, Community, By 30/40/50, keeping the owner's text (B1, B2, B3, region table with its link)" \

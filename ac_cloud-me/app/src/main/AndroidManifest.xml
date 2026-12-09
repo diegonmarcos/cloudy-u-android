@@ -80,6 +80,14 @@
         <package android:name="com.diegonmarcos.cloudmediacenter" />
         <package android:name="com.diegonmarcos.cloudnav" />
         <package android:name="com.diegonmarcos.superapp" />
+        <!-- #2058 the Data page's source apps (ui.external_apps): their fleet IPC door (<pkg>.fleet), Cloud Mail's agentmail
+             provider and Cloud Drive's documents provider are invisible on API 30+ without these lines. -->
+        <package android:name="com.diegonmarcos.cloudbrowser" />
+        <package android:name="com.diegonmarcos.comms.mail" />
+        <package android:name="com.diegonmarcos.cloudnotes" />
+        <package android:name="com.diegonmarcos.mediacenter" />
+        <package android:name="com.diegonmarcos.clouddrive" />
+        <package android:name="com.diegonmarcos.cloudstore" />
         <!-- The cal ENGINE (Cloud-Lib-Cal.apk, build.json::engines.cal): Agenda binds its
              service instead of compiling libs:cal. Without this line the engine is invisible
              on API 30+ and Agenda would say "install it" with it installed. -->

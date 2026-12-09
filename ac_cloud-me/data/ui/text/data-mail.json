@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "fragment",
+    "id": "fleet_data",
+    "title": "Mail",
+    "app": "cloud-mail",
+    "sources": [
+      {
+        "label": "Messages",
+        "via": "provider",
+        "authority": "agentmail",
+        "op": "messages",
+        "query": {
+          "limit": "200"
+        },
+        "title": [
+          "subject"
+        ],
+        "subtitle": [
+          "from_name",
+          "from_email"
+        ],
+        "time": "received_at",
+        "open": "app"
+      }
+    ]
+  }
+]

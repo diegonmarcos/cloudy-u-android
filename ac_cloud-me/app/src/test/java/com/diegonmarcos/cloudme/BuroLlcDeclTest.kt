@@ -41,9 +41,9 @@ class BuroLlcDeclTest {
     @Test fun `the bar is Pers Prof Proj Inventory Buro LLC and House, Work, RoadMap, Duties and the Lnktree section are gone`() {
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val bar = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"), bar)   // #2050
+        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative"), bar)   // #2050; #2058 Data (Text, Media, Bin)
         assertFalse("#2048 Proj left the bar", "proj" in sections)
-        assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"), bar.map { sections.getValue(it).getString("label") })
+        assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Configs"), bar.map { sections.getValue(it).getString("label") })
         assertFalse("house" in sections); assertFalse("work" in sections); assertFalse("roadmap" in sections); assertFalse("duties" in sections)
         for (gone in listOf("health", "experiences", "socials")) assertFalse("$gone is a section of the layout before #1901", gone in sections)
         assertEquals("lnktree", ui.getString("default_section"))   // #1901 correction: the app opens on the restored Lnktree entry

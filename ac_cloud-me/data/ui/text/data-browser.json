@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "fragment",
+    "id": "fleet_data",
+    "title": "Browser",
+    "app": "cloud-browser",
+    "sources": [
+      {
+        "label": "History",
+        "via": "ipc",
+        "op": "browser/history",
+        "query": {
+          "n": "500"
+        },
+        "title": [
+          "title",
+          "url"
+        ],
+        "subtitle": [
+          "url"
+        ],
+        "time": "ts",
+        "link": "url",
+        "open": "url"
+      },
+      {
+        "label": "Bookmarks",
+        "via": "ipc",
+        "op": "browser/bookmarks",
+        "title": [
+          "title",
+          "url"
+        ],
+        "subtitle": [
+          "folder",
+          "url"
+        ],
+        "time": "ts",
+        "link": "url",
+        "open": "url"
+      },
+      {
+        "label": "Downloads",
+        "via": "ipc",
+        "op": "browser/downloads",
+        "title": [
+          "fileName",
+          "file",
+          "url"
+        ],
+        "subtitle": [
+          "status",
+          "state",
+          "url"
+        ],
+        "time": "ts",
+        "link": "url",
+        "open": "app"
+      }
+    ]
+  }
+]

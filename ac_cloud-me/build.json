@@ -216,7 +216,7 @@
         {"id": "body_sensors", "icon": "monitor_heart", "why": "Heart rate from a connected wearable."},
         {"id": "install_unknown", "icon": "download", "why": "Installs new Cloud Me builds from GHCR."},
         {"id": "exact_alarm", "icon": "schedule", "why": "Agenda and Duties reminders, once they exist.", "used": false},
-        {"id": "all_files", "icon": "folder_open", "why": "Documents in shared storage, once a page needs it.", "used": false},
+        {"id": "all_files", "icon": "folder_open", "why": "Data > Media and Bin read the gallery and the installers in Downloads."},
         {"id": "usage_access", "icon": "insights", "why": "Screen time for Circadian and Sleep, once they read it.", "used": false},
         {"id": "notification_listener", "icon": "sms", "why": "Reading notifications, once a listener ships.", "used": false},
         {"id": "overlay", "icon": "layers", "why": "Drawing over other apps, once a screen needs it.", "used": false},
@@ -336,6 +336,37 @@
       {
         "id": "cloud-account",
         "package": "com.diegonmarcos.cloudaccount"
+      },
+      {
+        "_doc": "#2058 the Data page's source apps (packages from aa_cloud-superapp/data/constellation-fleet.json): each Data subpage reads its app through that app's own route and opens rows in it.",
+        "id": "cloud-browser",
+        "package": "com.diegonmarcos.cloudbrowser",
+        "label": "Cloud Browser"
+      },
+      {
+        "id": "cloud-mail",
+        "package": "com.diegonmarcos.comms.mail",
+        "label": "Cloud Mail"
+      },
+      {
+        "id": "cloud-notes",
+        "package": "com.diegonmarcos.cloudnotes",
+        "label": "Cloud Notes"
+      },
+      {
+        "id": "cloud-gallery",
+        "package": "com.diegonmarcos.mediacenter",
+        "label": "Cloud Gallery"
+      },
+      {
+        "id": "cloud-drive",
+        "package": "com.diegonmarcos.clouddrive",
+        "label": "Cloud Drive"
+      },
+      {
+        "id": "cloud-store",
+        "package": "com.diegonmarcos.cloudstore",
+        "label": "Cloud Store"
       }
     ],
     "external_links": {
@@ -361,18 +392,22 @@
       "id",
       "secrets",
       "money",
+      "text",
+      "media",
+      "bin",
       "declarative"
     ],
     "default_section": "lnktree",
-    "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order. #2050: the bar is FOUR pages, Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money: moved out of Buro) | Configs (the Configs section, also still behind the gear). `names` names each page: a swipe UP on the bar expands it to every page, one row per page with its name as a subtitle (a swipe down or a tap folds it back); the pages wrap around (`wrap`, default true): a swipe left on the first page shows the last. A paged bar holds at most 8 ids per page (libs:bottomnav NavDecl.barIds); the name of page 4 is an assumption until the owner names it. #2050 correction (owner, 2026-12-05): page 4 holds Buro's former Configs row (the declarative files: Repos, Android, Desktop, C3, Import / Export) as the section `declarative`, labelled Configs; the app's Configs screen left the bar and is again only behind the gear.",
+    "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order. #2050: the bar is FOUR pages, Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money: moved out of Buro) | Configs (the Configs section, also still behind the gear). `names` names each page: a swipe UP on the bar expands it to every page, one row per page with its name as a subtitle (a swipe down or a tap folds it back); the pages wrap around (`wrap`, default true): a swipe left on the first page shows the last. A paged bar holds at most 8 ids per page (libs:bottomnav NavDecl.barIds); the name of page 4 is an assumption until the owner names it. #2050 correction (owner, 2026-12-05): page 4 holds Buro's former Configs row (the declarative files: Repos, Android, Desktop, C3, Import / Export) as the section `declarative`, labelled Configs; the app's Configs screen left the bar and is again only behind the gear. #2058 (owner, 2026-12-06): a fifth page Data, placed before Configs: Text (the fleet apps' text records: Cloud Browser history, bookmarks and downloads, Cloud Nav timeline, places and trips, Cloud Tasks projects and the calendar engine's tasks, Cloud Mail, Cloud Notes), Media (Cloud Gallery's media) and Bin (Cloud Drive files and installers: APKs in Cloud Drive, Downloads and the Cloud Store cache). Every Data subpage reads the app's own route read-only (fleet IPC, a provider, the cal engine, MediaStore, the system picker) and names a missing route on the page; the pages are Lnktree | Buro | Vault | Data | Configs.",
     "bottom_nav_paging": {
       "pages": [
         ["prof", "lnktree", "pers"],
         ["inventory", "buro", "llc"],
         ["id", "secrets", "money"],
+        ["text", "media", "bin"],
         ["declarative"]
       ],
-      "names": ["Lnktree", "Buro", "Vault", "Configs"]
+      "names": ["Lnktree", "Buro", "Vault", "Data", "Configs"]
     },
     "renamed": {
       "_doc": "#1901 the old section and page ids of the Cloud Me layout before Health became Pers, Experiences Prof and Socials Proj (and the Lnktree section was spread over Pers, Prof and Proj). LegacyRoutes reads it after its own table, so a deep link (page:<old section>/<old page>, e.g. the SuperApp's Me row), a shortcut or a saved state written against the old ids still lands on the page that now holds that content. `pages` maps \"<old section>/<old page>\" to \"<section>/<page>\" (the page is a leaf or a container; every page of the old tree is listed, test-nav-reorg.sh proves it against test/fixtures/nav-baseline-1901.json); `sections` maps an old section id alone (or one whose page is not listed) to the section that took its place. Professional and Personal were two copies of the same LinkedIn and Instagram pages (Lnktree and Socials): both ids point at the one page that now holds them. #2050 the pages that moved out of Buro to the Vault sections ID, Secrets and Money (buro/<id> -> id|secrets|money/<id>, every id at any depth) and Pers > DD (pers/dd -> id/due-diligence). #2050 correction: buro/<id> of the Configs row (repos, android, desktop, c3, backup) -> declarative/<id>.",
@@ -1786,6 +1821,38 @@
             "label": "Pay Cards",
             "icon": "payments"
           }
+        ]
+      },
+      {
+        "_doc": "#2058 Data > Text (bottom-nav page Data): the owner's text records gathered from the fleet apps, one subpage per app, each a `fleet_data` page (DataPage.kt) that reads the app's OWN data through its existing route, read-only (no copy), and opens a row in that app. Browser: fleet IPC browser/history, browser/bookmarks, browser/downloads. Nav: fleet IPC tracker/timeline, tracker/places, tracker/trips. Tasks: fleet IPC projects/list and the cal engine's tasks (the task mirror Cloud Tasks shares). Mail: Cloud Mail's agentmail provider (messages). Notes: no route yet (said on the page).",
+        "id": "text",
+        "label": "Text",
+        "icon": "description",
+        "pages": [
+          {"id": "data-browser", "label": "Browser", "icon": "browser"},
+          {"id": "data-nav", "label": "Nav", "icon": "route"},
+          {"id": "data-tasks", "label": "Tasks", "icon": "tasks"},
+          {"id": "data-mail", "label": "Mail", "icon": "mail"},
+          {"id": "data-notes", "label": "Notes", "icon": "edit_note"}
+        ]
+      },
+      {
+        "_doc": "#2058 Data > Media: Cloud Gallery's media. Cloud Gallery has no fleet IPC route of its own; its media are the phone's MediaStore, read here (images and videos, newest first) and opened in Cloud Gallery.",
+        "id": "media",
+        "label": "Media",
+        "icon": "play_circle",
+        "pages": [
+          {"id": "data-gallery", "label": "Gallery", "icon": "camera"}
+        ]
+      },
+      {
+        "_doc": "#2058 Data > Bin: other Drive files and installation files. Drive: Cloud Drive's documents provider, granted once through the system picker (Drive has no file-listing IPC route). Installers: APKs and other installers in Cloud Drive (the same grant), Downloads (all files access) and the Cloud Store cache (fleet IPC store/cache).",
+        "id": "bin",
+        "label": "Bin",
+        "icon": "inventory_2",
+        "pages": [
+          {"id": "data-drive", "label": "Drive", "icon": "folder_open"},
+          {"id": "data-installers", "label": "Installers", "icon": "android"}
         ]
       },
       {

@@ -190,7 +190,7 @@ bar = [by_id[i] for i in bar_ids if i in by_id]
 # Mirror NavDecl.bottomSections() — the order is the declared order. Diego's
 # Owner order (#1367): Health, Experiences, Socials, Lnktree, Inventory, Buro, LLC, left to right.
 bar_order = [s.get("label") for s in bar]
-EXPECTED_BAR_ORDER = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"]  # #1901; #2048 Proj left the bar (Lnktree > Projects); #2050 Vault (ID, Secrets, Money) and Configs
+EXPECTED_BAR_ORDER = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Configs"]  # #1901; #2048 Proj left the bar (Lnktree > Projects); #2050 Vault (ID, Secrets, Money) and Configs; #2058 Data (Text, Media, Bin)
 if bar_order != EXPECTED_BAR_ORDER:
     bad.append(f"bottom bar order is {bar_order}, expected {EXPECTED_BAR_ORDER}")
 

@@ -84,4 +84,36 @@
     <string name="cache_row_cleared">%1$s vaciada</string>
     <string name="cache_row_opening">Abriendo %1$s</string>
     <string name="cache_row_last">Última acción</string>
+    <!-- #2058 the Data page (DataPage.kt): reasons, actions and the missing routes named by data/ui/{text,media,bin}/*.json -->
+    <string name="data_read_only">Solo lectura, desde %1$s por su propia ruta</string>
+    <string name="data_open_in_app">Abrir en %1$s</string>
+    <string name="data_refresh">Actualizar</string>
+    <string name="data_filter">Filtrar</string>
+    <string name="data_rows">%1$d registros</string>
+    <string name="data_route">Ruta: %1$s</string>
+    <string name="data_loading">Leyendo…</string>
+    <string name="data_empty">La ruta respondió sin registros.</string>
+    <string name="data_more">%1$d registros más: acótalos con el filtro</string>
+    <string name="data_missing_title">Rutas que faltan</string>
+    <string name="data_open_failed">No se pudo abrir: %1$s</string>
+    <string name="data_grant_all_files">Conceder acceso a todos los archivos</string>
+    <string name="data_pick_drive">Elegir la carpeta de Cloud Drive</string>
+    <string name="data_change_drive">Elegir otra carpeta</string>
+    <string name="data_reason_unknown_via">Esta página lee por \'%1$s\', que esta versión no conoce.</string>
+    <string name="data_reason_refused">%1$s rechazó la lectura: %2$s</string>
+    <string name="data_reason_failed">%1$s falló: %2$s</string>
+    <string name="data_reason_undeclared">%1$s no está declarada en esta versión (ui.external_apps).</string>
+    <string name="data_reason_not_installed">%1$s no está instalada en este teléfono.</string>
+    <string name="data_reason_no_door">%1$s no tiene puerta IPC de la flota: es anterior a la capa IPC. Actualízala desde Cloud Store.</string>
+    <string name="data_reason_status">%1$s respondió %2$s con %3$d: %4$s</string>
+    <string name="data_reason_no_provider">%1$s no publica %2$s: instálala o actualízala.</string>
+    <string name="data_reason_engine_missing">El motor de calendario (%1$s) no está instalado: instala Cloud Lib Cal desde Cloud Store.</string>
+    <string name="data_reason_engine_old">El motor de calendario (%1$s) responde el contrato %2$d, esta página necesita %3$d: actualízalo desde Cloud Store.</string>
+    <string name="data_reason_all_files">El acceso a todos los archivos está desactivado: no se pueden leer la galería ni Descargas.</string>
+    <string name="data_reason_drive_pick">Cloud Drive solo lista sus archivos por su proveedor de documentos, que abre el selector del sistema: elige su carpeta una vez y el permiso se conserva.</string>
+    <string name="data_missing_tasks_items">Cloud Tasks: su ruta IPC projects/list solo responde resúmenes de proyectos; ninguna ruta lista las tareas. Las tareas de abajo vienen del motor de calendario, la copia de tareas que comparte Cloud Tasks.</string>
+    <string name="data_missing_notes">Cloud Notes: sin ruta IPC de la flota ni proveedor exportado; otra app aún no puede leer sus notas (ruta necesaria: notes/list).</string>
+    <string name="data_missing_gallery">Cloud Gallery: sin ruta IPC propia (ni álbumes, favoritos u ocultos); sus medios se leen del MediaStore que ella misma lee (ruta necesaria: gallery/media).</string>
+    <string name="data_missing_drive">Cloud Drive: ninguna ruta IPC lista sus archivos (sus rutas de depuración son git, disk y log); se leen por su proveedor de documentos tras una elección en el selector del sistema (ruta necesaria: drive/files).</string>
+    <string name="data_missing_store_files">Cloud Store: store/cache lista los APK en caché, pero los archivos quedan en su almacenamiento privado; una fila abre Cloud Store, no el archivo.</string>
 </resources>

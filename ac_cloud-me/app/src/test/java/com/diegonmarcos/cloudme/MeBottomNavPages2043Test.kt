@@ -71,6 +71,7 @@ class MeBottomNavPages2043Test {
     private val page1 = listOf("prof", "lnktree", "pers")   // #2048 Proj left the bar (Lnktree > Projects)
     private val page2 = listOf("inventory", "buro", "llc")
     private val page3 = listOf("id", "secrets", "money")   // #2050 the Vault page
+    private val pageData = listOf("text", "media", "bin")   // #2058 the Data page, before Configs
     private val page4 = listOf("declarative")   // #2050 correction: Buro's Configs row (the declarative files)
     private var selected by mutableStateOf<String?>("lnktree")
     private lateinit var hostView: View
@@ -103,11 +104,11 @@ class MeBottomNavPages2043Test {
     }
 
     @Test fun `Cloud Me declares Prof Lnktree Pers Proj then Inventory Buro LLC, every bar section exactly once`() {
-        assertEquals(listOf(page1, page2, page3, page4), Sections.bottomPages())   // #2050 four pages
+        assertEquals(listOf(page1, page2, page3, pageData, page4), Sections.bottomPages())   // #2050 four pages; #2058 five (Data before Configs)
         assertEquals(emptyList<String>(), Sections.pagingProblems())
         val bar = Sections.bottom().map { it.id }
         assertEquals("every bar section is on exactly one page", bar.sorted(), Sections.bottomPages().flatten().sorted())
-        assertEquals("the bar's membership is unchanged (rule 16)", listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"), bar)   // #2050 ID, Secrets, Money, Configs joined
+        assertEquals("the bar's membership is unchanged (rule 16)", listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative"), bar)   // #2050 ID, Secrets, Money, Configs joined; #2058 Text, Media, Bin
         // the declaration itself, as build.json writes it, passes the shared rule
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val problems = NavBarPages.problems(NavPaging.parse(ui.getJSONObject("bottom_nav_paging").toString()), bar)

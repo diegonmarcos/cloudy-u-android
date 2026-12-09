@@ -1,0 +1,65 @@
+[
+  {
+    "kind": "fragment",
+    "id": "fleet_data",
+    "title": "Nav",
+    "app": "cloud-nav",
+    "sources": [
+      {
+        "label": "Timeline (72 h)",
+        "via": "ipc",
+        "op": "tracker/timeline",
+        "query": {
+          "hours": "72"
+        },
+        "items": "segments",
+        "title": [
+          "place",
+          "kind"
+        ],
+        "subtitle": [
+          "kind",
+          "distance_m",
+          "steps"
+        ],
+        "time": "start",
+        "open": "app"
+      },
+      {
+        "label": "Places (31 days)",
+        "via": "ipc",
+        "op": "tracker/places",
+        "query": {
+          "days": "31"
+        },
+        "items": "days",
+        "title": [
+          "date"
+        ],
+        "subtitle": [
+          "visits"
+        ],
+        "open": "app"
+      },
+      {
+        "label": "Trips (365 days)",
+        "via": "ipc",
+        "op": "tracker/trips",
+        "query": {
+          "days": "365"
+        },
+        "items": "trips",
+        "title": [
+          "cities",
+          "start"
+        ],
+        "subtitle": [
+          "start",
+          "end",
+          "nights"
+        ],
+        "open": "app"
+      }
+    ]
+  }
+]

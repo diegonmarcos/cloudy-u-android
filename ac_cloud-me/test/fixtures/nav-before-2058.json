@@ -1,0 +1,859 @@
+{
+ "_doc": "#2058 Cloud Me's navigation on main before the Data page (commit b60a88b6c9): the bar membership, its four named pages and every section with its page tree. test/test-data-page-2058.sh proves against it that nothing left the bar and every page id is still declared in the same section.",
+ "bottom_nav": [
+  "prof",
+  "lnktree",
+  "pers",
+  "inventory",
+  "buro",
+  "llc",
+  "id",
+  "secrets",
+  "money",
+  "declarative"
+ ],
+ "pages": [
+  [
+   "prof",
+   "lnktree",
+   "pers"
+  ],
+  [
+   "inventory",
+   "buro",
+   "llc"
+  ],
+  [
+   "id",
+   "secrets",
+   "money"
+  ],
+  [
+   "declarative"
+  ]
+ ],
+ "names": [
+  "Lnktree",
+  "Buro",
+  "Vault",
+  "Configs"
+ ],
+ "sections": [
+  {
+   "id": "pers",
+   "label": "Pers",
+   "pages": [
+    {
+     "id": "personal-hub",
+     "label": "Personal"
+    },
+    {
+     "id": "dms-top",
+     "label": "DMs"
+    },
+    {
+     "id": "pers-profiles",
+     "label": "Media",
+     "pages": [
+      {
+       "id": "personal",
+       "label": "Personal"
+      },
+      {
+       "id": "story",
+       "label": "Story"
+      },
+      {
+       "id": "ig0",
+       "label": "ig0"
+      },
+      {
+       "id": "ig1",
+       "label": "ig1"
+      },
+      {
+       "id": "ig2",
+       "label": "ig2"
+      },
+      {
+       "id": "face0",
+       "label": "face0"
+      },
+      {
+       "id": "pinterest",
+       "label": "Pinterest"
+      },
+      {
+       "id": "youtube",
+       "label": "YouTube"
+      },
+      {
+       "id": "tidal",
+       "label": "Tidal"
+      },
+      {
+       "id": "linkedin",
+       "label": "LinkedIn"
+      },
+      {
+       "id": "orkut",
+       "label": "Orkut"
+      },
+      {
+       "id": "icq",
+       "label": "ICQ"
+      },
+      {
+       "id": "dms",
+       "label": "DMs"
+      }
+     ]
+    },
+    {
+     "id": "social",
+     "label": "Social"
+    },
+    {
+     "id": "health",
+     "label": "Health",
+     "pages": [
+      {
+       "id": "trackers",
+       "label": "Trackers",
+       "pages": [
+        {
+         "id": "tracked",
+         "label": "Tracked"
+        },
+        {
+         "id": "activities",
+         "label": "Activities"
+        },
+        {
+         "id": "bodycomp",
+         "label": "Body comp"
+        },
+        {
+         "id": "hr",
+         "label": "HR & HRV"
+        },
+        {
+         "id": "sleep",
+         "label": "Sleep"
+        }
+       ]
+      },
+      {
+       "id": "plan",
+       "label": "Plan",
+       "pages": [
+        {
+         "id": "home",
+         "label": "Index"
+        },
+        {
+         "id": "bio",
+         "label": "Anthropometrics"
+        },
+        {
+         "id": "circadian",
+         "label": "Circadian"
+        },
+        {
+         "id": "biomarkers",
+         "label": "Biomarkers"
+        },
+        {
+         "id": "timeline",
+         "label": "Timeline"
+        },
+        {
+         "id": "objectives",
+         "label": "Objectives"
+        },
+        {
+         "id": "matrix",
+         "label": "Matrix"
+        },
+        {
+         "id": "culinary",
+         "label": "Culinary"
+        },
+        {
+         "id": "clash",
+         "label": "Absorption clash"
+        },
+        {
+         "id": "thermal",
+         "label": "Thermal"
+        },
+        {
+         "id": "hemo",
+         "label": "Hemodynamics"
+        },
+        {
+         "id": "shop",
+         "label": "Supermarket"
+        },
+        {
+         "id": "dossier",
+         "label": "Dossier"
+        },
+        {
+         "id": "workout",
+         "label": "Workout plan"
+        }
+       ]
+      },
+      {
+       "id": "health-profile",
+       "label": "Record"
+      }
+     ]
+    },
+    {
+     "id": "astro",
+     "label": "Astro"
+    },
+    {
+     "id": "geo",
+     "label": "Geo",
+     "pages": [
+      {
+       "id": "geo-summary",
+       "label": "Summary"
+      },
+      {
+       "id": "geo-globe",
+       "label": "Globe"
+      },
+      {
+       "id": "geo-atlas",
+       "label": "Atlas"
+      },
+      {
+       "id": "geo-collections",
+       "label": "Collections"
+      },
+      {
+       "id": "geo-stats",
+       "label": "Stats"
+      },
+      {
+       "id": "geo-timeline",
+       "label": "Timeline"
+      }
+     ]
+    },
+    {
+     "id": "endurance",
+     "label": "Endurance"
+    },
+    {
+     "id": "growth",
+     "label": "Personal Growth"
+    },
+    {
+     "id": "community",
+     "label": "Community"
+    },
+    {
+     "id": "by30",
+     "label": "By 30"
+    },
+    {
+     "id": "by40",
+     "label": "By 40"
+    },
+    {
+     "id": "by50",
+     "label": "By 50"
+    },
+    {
+     "id": "shelf",
+     "label": "Shelf"
+    },
+    {
+     "id": "vinyl",
+     "label": "Vinyl"
+    },
+    {
+     "id": "bar",
+     "label": "Bar"
+    },
+    {
+     "id": "menu",
+     "label": "Menu"
+    },
+    {
+     "id": "theater",
+     "label": "Theater"
+    },
+    {
+     "id": "articles",
+     "label": "Articles"
+    },
+    {
+     "id": "pers-vcard-personal",
+     "label": "VCard Personal"
+    },
+    {
+     "id": "pers-websites",
+     "label": "Websites"
+    },
+    {
+     "id": "pers-qrcode",
+     "label": "QR Codes"
+    }
+   ]
+  },
+  {
+   "id": "prof",
+   "label": "Prof",
+   "pages": [
+    {
+     "id": "prof-professional",
+     "label": "Professional"
+    },
+    {
+     "id": "prof-linkedin",
+     "label": "LinkedIn"
+    },
+    {
+     "id": "prof-portfolio",
+     "label": "Portfolio"
+    },
+    {
+     "id": "prof-developer",
+     "label": "Developer"
+    },
+    {
+     "id": "prof-cv",
+     "label": "CV"
+    },
+    {
+     "id": "leafy",
+     "label": "Leaf.y"
+    },
+    {
+     "id": "nexus",
+     "label": "Nexus.z"
+    },
+    {
+     "id": "stark",
+     "label": "Stark.x"
+    },
+    {
+     "id": "contact-vcard-professional",
+     "label": "VCard Professional"
+    },
+    {
+     "id": "contact-websites",
+     "label": "Websites"
+    }
+   ]
+  },
+  {
+   "id": "tasks",
+   "label": "Tasks",
+   "pages": [
+    {
+     "id": "roadmaps",
+     "label": "Tree"
+    },
+    {
+     "id": "backlogs",
+     "label": "Due"
+    }
+   ]
+  },
+  {
+   "id": "lnktree",
+   "label": "Lnktree",
+   "pages": [
+    {
+     "id": "lt-lnktree-site",
+     "label": "Lnktree"
+    },
+    {
+     "id": "pj-home",
+     "label": "🏠 Home"
+    },
+    {
+     "id": "pj-repos",
+     "label": "📦 Repos"
+    },
+    {
+     "id": "pj-unix",
+     "label": "🐧 Unix",
+     "pages": [
+      {
+       "id": "pj-unix-superapp",
+       "label": "📱 SuperApp"
+      },
+      {
+       "id": "pj-unix-cloudme",
+       "label": "🙋 Cloud-me"
+      },
+      {
+       "id": "pj-unix-cloudy",
+       "label": "☁️ Cloudy"
+      }
+     ]
+    },
+    {
+     "id": "pj-cg",
+     "label": "🎮 CG",
+     "pages": [
+      {
+       "id": "pj-cg-omniverse",
+       "label": "🌌 Omniverse"
+      },
+      {
+       "id": "pj-cg-zirkusverse",
+       "label": "🎪 Zirkusverse"
+      }
+     ]
+    },
+    {
+     "id": "pj-capital",
+     "label": "💹 Capital",
+     "pages": [
+      {
+       "id": "pj-capital-cb",
+       "label": "📈 CB"
+      },
+      {
+       "id": "pj-capital-pm",
+       "label": "🏢 PM"
+      },
+      {
+       "id": "pj-capital-finterm",
+       "label": "📰 FinTerm"
+      }
+     ]
+    },
+    {
+     "id": "pj-hardtech",
+     "label": "🔬 Hardtech",
+     "pages": [
+      {
+       "id": "pj-hardtech-biomed",
+       "label": "💊 BioMed"
+      },
+      {
+       "id": "pj-hardtech-cad",
+       "label": "📐 CAD"
+      },
+      {
+       "id": "pj-hardtech-deepxtech",
+       "label": "🧬 DeepXTech"
+      }
+     ]
+    },
+    {
+     "id": "pj-wiki",
+     "label": "📖 Wiki",
+     "pages": [
+      {
+       "id": "pj-wiki-modernsc",
+       "label": "🔭 ModernSc"
+      },
+      {
+       "id": "pj-wiki-arcanum",
+       "label": "🔮 Arcanum"
+      },
+      {
+       "id": "pj-wiki-projects",
+       "label": "🗂️ Projects"
+      }
+     ]
+    },
+    {
+     "id": "pj-projects",
+     "label": "🎨 Projects",
+     "pages": [
+      {
+       "id": "pj-projects-endeavours",
+       "label": "🚀 Endeavours"
+      },
+      {
+       "id": "pj-projects-duckpeng",
+       "label": "🦆 DuckPeng"
+      }
+     ]
+    },
+    {
+     "id": "pj-lecole42",
+     "label": "🎓 42",
+     "pages": [
+      {
+       "id": "pj-lecole42-algo",
+       "label": "🧮 Algo"
+      },
+      {
+       "id": "pj-lecole42-graphic",
+       "label": "🖼️ Graphic"
+      },
+      {
+       "id": "pj-lecole42-system",
+       "label": "⚙️ System"
+      },
+      {
+       "id": "pj-lecole42-mylibs",
+       "label": "📚 Mylibs"
+      },
+      {
+       "id": "pj-lecole42-curriculum",
+       "label": "🗂️ Curriculum"
+      },
+      {
+       "id": "pj-lecole42-agentic",
+       "label": "🤖 Agentic"
+      },
+      {
+       "id": "pj-lecole42-datascience",
+       "label": "📊 DataScience"
+      },
+      {
+       "id": "pj-lecole42-machinelearning",
+       "label": "🧠 MachineLearning"
+      },
+      {
+       "id": "pj-lecole42-cyberwarfare",
+       "label": "🛡️ Cyberwarfare"
+      },
+      {
+       "id": "pj-lecole42-dev",
+       "label": "💻 Dev"
+      }
+     ]
+    },
+    {
+     "id": "lt-area-unix",
+     "label": ""
+    },
+    {
+     "id": "lt-area-cg",
+     "label": ""
+    },
+    {
+     "id": "lt-area-capital",
+     "label": ""
+    },
+    {
+     "id": "lt-area-hardtech",
+     "label": ""
+    },
+    {
+     "id": "lt-area-lecole42",
+     "label": ""
+    },
+    {
+     "id": "lt-area-front",
+     "label": ""
+    }
+   ]
+  },
+  {
+   "id": "inventory",
+   "label": "Inventory",
+   "pages": [
+    {
+     "id": "housing",
+     "label": "Housing"
+    },
+    {
+     "id": "household",
+     "label": "Household"
+    },
+    {
+     "id": "transport",
+     "label": "Transport"
+    },
+    {
+     "id": "parking",
+     "label": "Parking"
+    },
+    {
+     "id": "utilities",
+     "label": "Utilities"
+    },
+    {
+     "id": "taxes",
+     "label": "Taxes"
+    },
+    {
+     "id": "insurance",
+     "label": "Insurance"
+    },
+    {
+     "id": "contracts",
+     "label": "Contracts"
+    },
+    {
+     "id": "banking",
+     "label": "Banking"
+    },
+    {
+     "id": "subscriptions",
+     "label": "Subscriptions"
+    },
+    {
+     "id": "leisure",
+     "label": "Leisure"
+    },
+    {
+     "id": "food",
+     "label": "Food"
+    },
+    {
+     "id": "care",
+     "label": "Care"
+    },
+    {
+     "id": "clothing",
+     "label": "Clothing"
+    },
+    {
+     "id": "electronics",
+     "label": "Electronics"
+    },
+    {
+     "id": "education",
+     "label": "Education"
+    }
+   ]
+  },
+  {
+   "id": "buro",
+   "label": "Buro",
+   "pages": [
+    {
+     "id": "accounts",
+     "label": "Accounts"
+    },
+    {
+     "id": "cards",
+     "label": "Cards"
+    },
+    {
+     "id": "statements",
+     "label": "Statements"
+    },
+    {
+     "id": "ir",
+     "label": "IR"
+    },
+    {
+     "id": "cashflow",
+     "label": "Accounts vs Cashflow"
+    },
+    {
+     "id": "budgeting",
+     "label": "Budgeting"
+    },
+    {
+     "id": "services",
+     "label": "Services"
+    },
+    {
+     "id": "assets",
+     "label": "Assets"
+    },
+    {
+     "id": "liabilities",
+     "label": "Liabilities & Taxes"
+    },
+    {
+     "id": "nav-value",
+     "label": "NaV"
+    },
+    {
+     "id": "performance",
+     "label": "Performance"
+    },
+    {
+     "id": "events-list",
+     "label": "List"
+    },
+    {
+     "id": "calendar",
+     "label": "Calendar"
+    }
+   ]
+  },
+  {
+   "id": "id",
+   "label": "ID",
+   "pages": [
+    {
+     "id": "ids",
+     "label": "IDs"
+    },
+    {
+     "id": "due-diligence",
+     "label": "DD",
+     "pages": [
+      {
+       "id": "dd-shareholder",
+       "label": "Dossier"
+      },
+      {
+       "id": "personal-dd",
+       "label": "Personal DD"
+      }
+     ]
+    },
+    {
+     "id": "autocomplete",
+     "label": "Autocomplete"
+    },
+    {
+     "id": "wallet",
+     "label": "Wallet"
+    },
+    {
+     "id": "account",
+     "label": "Account"
+    }
+   ]
+  },
+  {
+   "id": "secrets",
+   "label": "Secrets",
+   "pages": [
+    {
+     "id": "logins",
+     "label": "Logins"
+    },
+    {
+     "id": "totp",
+     "label": "TOTP"
+    },
+    {
+     "id": "passkeys",
+     "label": "Passkeys"
+    },
+    {
+     "id": "ssh",
+     "label": "SSH"
+    },
+    {
+     "id": "apitokens",
+     "label": "API Tokens"
+    },
+    {
+     "id": "jwt",
+     "label": "JWT"
+    },
+    {
+     "id": "certs",
+     "label": "Certificates"
+    }
+   ]
+  },
+  {
+   "id": "money",
+   "label": "Money",
+   "pages": [
+    {
+     "id": "paycards",
+     "label": "Pay Cards"
+    }
+   ]
+  },
+  {
+   "id": "declarative",
+   "label": "Configs",
+   "pages": [
+    {
+     "id": "repos",
+     "label": "Repos"
+    },
+    {
+     "id": "android",
+     "label": "Android"
+    },
+    {
+     "id": "desktop",
+     "label": "Desktop"
+    },
+    {
+     "id": "c3",
+     "label": "C3"
+    },
+    {
+     "id": "backup",
+     "label": "Import / Export"
+    }
+   ]
+  },
+  {
+   "id": "llc",
+   "label": "LLC",
+   "pages": [
+    {
+     "id": "employed",
+     "label": "Employed"
+    },
+    {
+     "id": "side-hustles",
+     "label": "Side hustles"
+    },
+    {
+     "id": "company-assets",
+     "label": "Assets"
+    },
+    {
+     "id": "portfolio",
+     "label": "Portfolio"
+    },
+    {
+     "id": "llc-calendar",
+     "label": "Calendar"
+    }
+   ]
+  },
+  {
+   "id": "profile",
+   "label": "Profile",
+   "pages": [
+    {
+     "id": "profile",
+     "label": "Profile"
+    }
+   ]
+  },
+  {
+   "id": "configs",
+   "label": "Configs",
+   "pages": [
+    {
+     "id": "nav",
+     "label": "Navigation"
+    },
+    {
+     "id": "apps",
+     "label": "Apps"
+    },
+    {
+     "id": "cache",
+     "label": "Cache & Data"
+    },
+    {
+     "id": "general",
+     "label": "General"
+    },
+    {
+     "id": "perms",
+     "label": "Perms"
+    },
+    {
+     "id": "about",
+     "label": "About"
+    }
+   ]
+  }
+ ]
+}

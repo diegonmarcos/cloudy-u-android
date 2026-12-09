@@ -152,7 +152,7 @@ class AchievesTest {
 
     @Test fun `the bar is Pers Prof Proj Inventory then the rest, Pers holds Personal Archives and Prof holds Profiles (LinkedIn, CV) and the three company sites`() {
         val bar = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"), bar)   // #2050 the Vault page (ID, Secrets, Money) and Configs
+        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative"), bar)   // #2050 the Vault page (ID, Secrets, Money) and Configs
         assertTrue(sections.none { it.getString("id") in setOf("study", "achieves", "experiences", "health", "socials") })
         assertEquals(listOf("personal-hub", "dms-top", "pers-profiles", "social", "health", "astro") + tabs + listOf("shelf", "vinyl", "bar", "menu", "theater", "articles") + listOf("pers-vcard-personal", "pers-websites", "pers-qrcode"), sub(experiences).map { it.getString("id") })   // #1976 two rows: Profiles | Media Health Astro, Achieves | the tabs (#2050 DD moved to Buro > ID & DD)
         assertEquals(listOf("Personal", "DMs", "Media", "Social", "Health", "Astro", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "Websites", "QR Codes")   /* #2048 the Connect pages */, sub(experiences).map { it.getString("label") })

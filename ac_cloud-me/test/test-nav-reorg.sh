@@ -47,11 +47,11 @@ def sub(section, *chain):
     return cur
 
 # ---- N1 the declared tree
-if ui.get("bottom_nav") != ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"] or \
-   [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Configs"]:
-    bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Lnktree | Pers | Inventory | Buro | LLC | ID | Secrets | Money | Configs (#2048; #2050)")
-if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["declarative"]] or \
-   (ui.get("bottom_nav_paging") or {}).get("names") != ["Lnktree", "Buro", "Vault", "Configs"] or (ui.get("bottom_nav_paging") or {}).get("wrap", True) is not True:
+if ui.get("bottom_nav") != ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative"] or \
+   [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Configs"]:
+    bad("tree", f"the bar is {ui.get('bottom_nav')}, wanted Prof | Lnktree | Pers | Inventory | Buro | LLC | ID | Secrets | Money | Text | Media | Bin | Configs (#2048; #2050; #2058)")
+if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["text", "media", "bin"], ["declarative"]] or \
+   (ui.get("bottom_nav_paging") or {}).get("names") != ["Lnktree", "Buro", "Vault", "Data", "Configs"] or (ui.get("bottom_nav_paging") or {}).get("wrap", True) is not True:
     bad("tree", "#2050 the bar pages are not Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money) | Configs (Configs), wrapping")
 # #2050 the Vault page: ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money moved out of Buro; Buro keeps its other rows; Configs stays behind the gear too
 if [p["id"] for p in secs.get("id", {}).get("pages", [])] != ["ids", "due-diligence", "autocomplete", "wallet", "account"] or \
@@ -288,7 +288,7 @@ if os.path.isdir(os.path.join(app, "data/ui/prof/prof-profiles")): bad("parity",
 for i in base["bottom_nav"]:
     if resolve(i, None)[0] not in ui.get("bottom_nav", []): bad("parity", f"the old bar section {i} resolves to {resolve(i, None)[0]}, which is not on the bar")
 # #2005 field parity: the bar only reordered (same seven entries, nothing dropped), and Pers Profiles gained ONLY personal-hub + social
-_oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"]   # #2050 correction: page 4 is Buro's Configs row, the app Configs screen left the bar   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 ID, Secrets, Money, Configs joined; nothing else may
+_oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative"]   # #2058 Text, Media, Bin joined (the Data page)   # #2050 correction: page 4 is Buro's Configs row, the app Configs screen left the bar   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 ID, Secrets, Money, Configs joined; nothing else may
 if sorted(ui.get("bottom_nav", [])) != sorted(_oldbar): bad("parity", f"the bar entries changed, not only their order: {ui.get('bottom_nav')}")
 if resolve("proj", "pj-home") != ("lnktree", "pj-home") or "pj-home" not in ids(secs.get("lnktree", {}).get("pages")): bad("parity", "#2048 page:proj/pj-home does not land on Lnktree > Projects > Home")
 _pp = [p["id"] for p in secs["pers"]["pages"]]

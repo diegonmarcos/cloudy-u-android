@@ -70,8 +70,8 @@ class MeBottomNav2050Test {
         }
     }).around(compose)
 
-    private val pages = listOf(listOf("prof", "lnktree", "pers"), listOf("inventory", "buro", "llc"), listOf("id", "secrets", "money"), listOf("declarative"))
-    private val names = listOf("Lnktree", "Buro", "Vault", "Configs")
+    private val pages = listOf(listOf("prof", "lnktree", "pers"), listOf("inventory", "buro", "llc"), listOf("id", "secrets", "money"), listOf("text", "media", "bin"), listOf("declarative"))   // #2058 the Data page before Configs
+    private val names = listOf("Lnktree", "Buro", "Vault", "Data", "Configs")
     private var selected by mutableStateOf<String?>("lnktree")
     private lateinit var hostView: View
 
@@ -101,12 +101,12 @@ class MeBottomNav2050Test {
         return File(dir, name).also { f -> f.outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
 
-    @Test fun `the bar is four named pages that wrap`() {
+    @Test fun `the bar is five named pages that wrap`() {
         assertEquals(pages, Sections.bottomPages())
         assertEquals(names, Sections.bottomPageNames())
         assertTrue("the pages wrap (ui.bottom_nav_paging.wrap absent = true)", Sections.bottomPagesWrap())
         assertEquals(emptyList<String>(), Sections.pagingProblems())
-        assertEquals("ten sections on the bar, eight at most per page", 10, Sections.bottom().size)
+        assertEquals("thirteen sections on the bar, eight at most per page", 13, Sections.bottom().size)   // #2058 Text, Media, Bin
     }
 
     @Test fun `a swipe right on page 1 shows the last page, and swiping on from the last page comes back to page 1`() {
@@ -120,8 +120,8 @@ class MeBottomNav2050Test {
         bar().performTouchInput { swipeLeft() }
         compose.waitForIdle()
         assertTrue("a swipe left on the last page shows page 1", pages[0].all { displayed(it) })
-        repeat(4) { bar().performTouchInput { swipeLeft() }; compose.waitForIdle() }
-        assertTrue("four swipes left go once round the four pages", pages[0].all { displayed(it) })
+        repeat(5) { bar().performTouchInput { swipeLeft() }; compose.waitForIdle() }
+        assertTrue("five swipes left go once round the five pages", pages[0].all { displayed(it) })
     }
 
     private fun storePage(page: Int, selectedThen: String) {

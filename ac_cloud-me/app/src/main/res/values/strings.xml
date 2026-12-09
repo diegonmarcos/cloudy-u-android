@@ -95,4 +95,36 @@
     <string name="cache_row_cleared">%1$s cleared</string>
     <string name="cache_row_opening">Opening %1$s</string>
     <string name="cache_row_last">Last action</string>
+    <!-- #2058 the Data page (DataPage.kt): reasons, actions and the missing routes named by data/ui/{text,media,bin}/*.json -->
+    <string name="data_read_only">Read only, from %1$s through its own route</string>
+    <string name="data_open_in_app">Open in %1$s</string>
+    <string name="data_refresh">Refresh</string>
+    <string name="data_filter">Filter</string>
+    <string name="data_rows">%1$d records</string>
+    <string name="data_route">Route: %1$s</string>
+    <string name="data_loading">Reading…</string>
+    <string name="data_empty">The route answered with no records.</string>
+    <string name="data_more">%1$d more records: narrow them with the filter</string>
+    <string name="data_missing_title">Missing routes</string>
+    <string name="data_open_failed">Could not open it: %1$s</string>
+    <string name="data_grant_all_files">Grant all files access</string>
+    <string name="data_pick_drive">Choose the Cloud Drive folder</string>
+    <string name="data_change_drive">Choose another folder</string>
+    <string name="data_reason_unknown_via">This page reads through \'%1$s\', which this build does not know.</string>
+    <string name="data_reason_refused">%1$s refused the read: %2$s</string>
+    <string name="data_reason_failed">%1$s failed: %2$s</string>
+    <string name="data_reason_undeclared">%1$s is not declared in this build (ui.external_apps).</string>
+    <string name="data_reason_not_installed">%1$s is not installed on this phone.</string>
+    <string name="data_reason_no_door">%1$s has no fleet IPC door: it was built before the fleet IPC layer. Update it from Cloud Store.</string>
+    <string name="data_reason_status">%1$s answered %2$s with %3$d: %4$s</string>
+    <string name="data_reason_no_provider">%1$s does not publish %2$s: install or update it.</string>
+    <string name="data_reason_engine_missing">The calendar engine (%1$s) is not installed: install Cloud Lib Cal from Cloud Store.</string>
+    <string name="data_reason_engine_old">The calendar engine (%1$s) answers contract %2$d, this page needs %3$d: update it from Cloud Store.</string>
+    <string name="data_reason_all_files">All files access is off, so the gallery and Downloads cannot be read.</string>
+    <string name="data_reason_drive_pick">Cloud Drive lists its files only through its documents provider, which the system picker opens: choose its folder once and the grant is kept.</string>
+    <string name="data_missing_tasks_items">Cloud Tasks: its fleet IPC route projects/list answers project summaries only; no route lists the tasks themselves. The tasks below come from the calendar engine, the task mirror Cloud Tasks shares.</string>
+    <string name="data_missing_notes">Cloud Notes: no fleet IPC route and no exported provider; its notes cannot be read by another app yet (route needed: notes/list).</string>
+    <string name="data_missing_gallery">Cloud Gallery: no fleet IPC route of its own (no albums, favourites or hidden items); its media are read from the MediaStore it reads itself (route needed: gallery/media).</string>
+    <string name="data_missing_drive">Cloud Drive: no fleet IPC route lists its files (its debug routes are git, disk and log); the files are read through its documents provider after one choice in the system picker (route needed: drive/files).</string>
+    <string name="data_missing_store_files">Cloud Store: store/cache lists the cached APKs, but the files stay in its private storage; a row opens Cloud Store, not the file.</string>
 </resources>

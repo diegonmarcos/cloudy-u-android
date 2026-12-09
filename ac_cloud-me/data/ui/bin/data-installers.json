@@ -1,0 +1,100 @@
+[
+  {
+    "kind": "fragment",
+    "id": "fleet_data",
+    "title": "Installers",
+    "app": "cloud-drive",
+    "sources": [
+      {
+        "label": "Cloud Drive",
+        "via": "drive_tree",
+        "op": "files",
+        "query": {
+          "limit": "1000",
+          "depth": "6"
+        },
+        "ext": [
+          "apk",
+          "apks",
+          "xapk",
+          "apkm",
+          "aab",
+          "msi",
+          "exe",
+          "dmg",
+          "deb",
+          "rpm",
+          "appimage",
+          "pkg",
+          "flatpak",
+          "snap"
+        ],
+        "title": [
+          "name"
+        ],
+        "subtitle": [
+          "path",
+          "size"
+        ],
+        "time": "time",
+        "link": "uri",
+        "open": "content"
+      },
+      {
+        "label": "Downloads",
+        "via": "downloads",
+        "op": "files",
+        "query": {
+          "limit": "1000",
+          "depth": "4"
+        },
+        "ext": [
+          "apk",
+          "apks",
+          "xapk",
+          "apkm",
+          "aab",
+          "msi",
+          "exe",
+          "dmg",
+          "deb",
+          "rpm",
+          "appimage",
+          "pkg",
+          "flatpak",
+          "snap"
+        ],
+        "title": [
+          "name"
+        ],
+        "subtitle": [
+          "path",
+          "size"
+        ],
+        "time": "time",
+        "open": "downloads"
+      },
+      {
+        "label": "Cloud Store cache",
+        "via": "ipc",
+        "app": "cloud-store",
+        "op": "store/cache",
+        "items": "entries",
+        "title": [
+          "file"
+        ],
+        "subtitle": [
+          "pkg",
+          "versionCode",
+          "bytes",
+          "shaState"
+        ],
+        "time": "modifiedAt",
+        "open": "app"
+      }
+    ],
+    "missing": [
+      "data_missing_store_files"
+    ]
+  }
+]

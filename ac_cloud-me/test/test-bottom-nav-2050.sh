@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tester (#2050): the bottom nav pages WRAP and EXPAND, and Cloud Me's bar is four named pages.
 #   Q1 declared  build.json::ui.bottom_nav_paging is Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money) |
-#                Configs (Configs), `names` one per page ["Lnktree", "Buro", "Vault", "Configs"], wrap not declared off
+#                Data (Text, Media, Bin; #2058) | Configs (Configs), `names` one per page ["Lnktree", "Buro", "Vault", "Data", "Configs"], wrap not declared off
 #   Q2 baked     app/build.gradle refuses a page of more than 8 ids, names that are not one string per page, and a wrap that is no boolean
 #   Q3 wired     Sections reads the names and the wrap through NavDecl; MeBottomBar hands both to NavBarBottom
 #   Q4 the lib   libs:bottomnav: NavPaging reads names/wrap, NavBarPages wraps (settle modulo, rowOffset the short way, nearest, no rubber
@@ -27,9 +27,9 @@ def R(p):
     except OSError: return ""
 ui = json.load(open(os.path.join(app, "build.json"), encoding="utf-8"))["ui"]
 pg = ui.get("bottom_nav_paging") or {}
-want = [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["declarative"]]
+want = [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["text", "media", "bin"], ["declarative"]]
 if pg.get("pages") != want: E("Q1", "the pages are %r, the owner's are %r" % (pg.get("pages"), want))
-if pg.get("names") != ["Lnktree", "Buro", "Vault", "Configs"]: E("Q1", "the page names are %r" % pg.get("names"))
+if pg.get("names") != ["Lnktree", "Buro", "Vault", "Data", "Configs"]: E("Q1", "the page names are %r" % pg.get("names"))
 if pg.get("wrap", True) is not True: E("Q1", "the pages do not wrap")
 if any(len(p) > 8 for p in pg.get("pages") or []): E("Q1", "a page holds more than 8 ids")
 g = T("app/build.gradle")
@@ -62,7 +62,7 @@ for lang in ("values", "values-es"):
 tests = {
     L + "bottomnav/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages2050Test.kt": ["on a wrapping bar a swipe past the last page shows the first and back, one page per swipe", "a paged bar holds more than eight sections, at most eight per page"],
     L + "ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom2050Test.kt": ["with names a swipe up shows every page in a named row, a tap selects and folds, a swipe down folds", "without names a swipe up changes nothing and the bar draws its 2043 pixels"],
-    "ac_cloud-me/app/src/test/java/com/diegonmarcos/cloudme/MeBottomNav2050Test.kt": ["wrap-to-last.png", "expanded.png", "the bar is four named pages that wrap"],
+    "ac_cloud-me/app/src/test/java/com/diegonmarcos/cloudme/MeBottomNav2050Test.kt": ["wrap-to-last.png", "expanded.png", "the bar is five named pages that wrap"],
 }
 for f, names in tests.items():
     t = R(f)

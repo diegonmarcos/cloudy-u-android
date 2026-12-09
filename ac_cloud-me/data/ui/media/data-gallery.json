@@ -1,0 +1,31 @@
+[
+  {
+    "kind": "fragment",
+    "id": "fleet_data",
+    "title": "Gallery",
+    "app": "cloud-gallery",
+    "sources": [
+      {
+        "label": "Images and videos",
+        "via": "mediastore",
+        "op": "media",
+        "query": {
+          "limit": "500"
+        },
+        "title": [
+          "name"
+        ],
+        "subtitle": [
+          "mime",
+          "size"
+        ],
+        "time": "time",
+        "link": "uri",
+        "open": "content"
+      }
+    ],
+    "missing": [
+      "data_missing_gallery"
+    ]
+  }
+]

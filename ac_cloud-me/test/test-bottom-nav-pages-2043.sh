@@ -42,8 +42,8 @@ def problems(paging, bar):
     return out
 b = json.load(open(os.path.join(app, "build.json"), encoding="utf-8")); ui = b["ui"]
 bar = ui.get("bottom_nav") or []
-want = [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["declarative"]]   # #2048, #2050 owner order (pages Lnktree | Buro | Vault | Configs)
-if bar != ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "declarative"]: E("P1", "ui.bottom_nav (the bar's membership) changed: %r" % bar)   # #2048 Proj left the bar; #2050 ID, Secrets, Money and Configs joined it
+want = [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["text", "media", "bin"], ["declarative"]]   # #2048, #2050 owner order (pages Lnktree | Buro | Vault | Configs)
+if bar != ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative"]: E("P1", "ui.bottom_nav (the bar's membership) changed: %r" % bar)   # #2048 Proj left the bar; #2050 ID, Secrets, Money and Configs joined it
 pg = ui.get("bottom_nav_paging")
 p = problems(pg, bar) if pg is not None else ["ui.bottom_nav_paging is not declared"]
 if p: E("P1", "ui.bottom_nav_paging: %s" % "; ".join(p))

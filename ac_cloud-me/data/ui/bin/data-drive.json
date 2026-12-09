@@ -1,0 +1,32 @@
+[
+  {
+    "kind": "fragment",
+    "id": "fleet_data",
+    "title": "Drive",
+    "app": "cloud-drive",
+    "sources": [
+      {
+        "label": "Files",
+        "via": "drive_tree",
+        "op": "files",
+        "query": {
+          "limit": "1000",
+          "depth": "4"
+        },
+        "title": [
+          "name"
+        ],
+        "subtitle": [
+          "path",
+          "size"
+        ],
+        "time": "time",
+        "link": "uri",
+        "open": "content"
+      }
+    ],
+    "missing": [
+      "data_missing_drive"
+    ]
+  }
+]
