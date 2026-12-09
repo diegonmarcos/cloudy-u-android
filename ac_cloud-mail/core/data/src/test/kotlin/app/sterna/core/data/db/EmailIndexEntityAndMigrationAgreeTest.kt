@@ -53,8 +53,10 @@ class EmailIndexEntityAndMigrationAgreeTest {
                 "removing the composite index brings back the blank list on a folder switch with " +
                 "the conversation view on.",
             // #1952: a third index (v35, MIGRATION_34_35, ListQueryPlan1952bTest) covers the domain-grouped list; the two before it are unchanged.
+            // #2064 step 8: a fourth (v41, MIGRATION_40_41, LocalReads2064Test) reads a conversation in order; the three before it are unchanged.
             "indices = [Index(\"mailboxId\"), Index(value = [\"accountId\", \"mailboxId\", \"sortKey\"]), " +
-                "Index(value = [\"accountId\", \"mailboxId\", \"fromDomain\", \"sortKey\", \"seen\", \"id\"])],",
+                "Index(value = [\"accountId\", \"mailboxId\", \"fromDomain\", \"sortKey\", \"seen\", \"id\"]), " +
+                "Index(value = [\"accountId\", \"threadId\", \"sortKey\"])],",
             indicesLine(),
         )
     }

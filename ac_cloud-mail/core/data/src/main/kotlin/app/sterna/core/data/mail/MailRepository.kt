@@ -1234,7 +1234,8 @@ class MailRepository(
         val held = interactive && runCatching { mailCore?.storedAccounts().orEmpty().contains(localAccountId) }.getOrDefault(false)
         return SyncScheduler.plan(
             conditions = prefetchConditions(),
-            link = linkMeter.classOf(linkKey()),
+            // Null until measured: an unknown link keeps the raw prefetch (the walk of 2026-12-09 found none without it).
+            link = linkMeter.stats(linkKey())?.ewmaBytesPerSec?.let { LinkClass.of(it) },
             interactive = interactive,
             accountHeld = held,
             serverBatch = session.getBatchSize(),
@@ -3877,7 +3878,8 @@ class MailRepository(
                 val chunk = try {
                     client.getEmailsWithBodyChunk(
                         ctx.session, ctx.accountId, slice, ctx.auth,
-                        maxBodyValueBytes = SyncScheduler.bodyValueCap(linkMeter.classOf(key)),
+                        // Only a MEASURED weak link cuts bodies; an unknown one fetches them whole, as before.
+                        maxBodyValueBytes = linkMeter.stats(key)?.ewmaBytesPerSec?.let { SyncScheduler.bodyValueCap(LinkClass.of(it)) },
                     )
                 } catch (e: java.io.IOException) {
                     linkMeter.failure(key)

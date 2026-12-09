@@ -9,11 +9,10 @@ import androidx.room.Index
 @Entity(
     tableName = "emails",
     primaryKeys = ["accountId", "id"],
-    // #1952: the last index COVERS the three aggregates of the domain-grouped list (the default view), so they read the
+    // #1952: the third index COVERS the three aggregates of the domain-grouped list (the default view), so they read the
     // narrow index and never the wide message rows; `id` is in it because the grouping key falls back to it.
-    indices = [Index("mailboxId"), Index(value = ["accountId", "mailboxId", "sortKey"]), Index(value = ["accountId", "mailboxId", "fromDomain", "sortKey", "seen", "id"]),
-        // #2064 step 8 (v41): the whole conversation from the phone, in order (design B.3 `threads`).
-        Index(value = ["accountId", "threadId", "sortKey"])],
+    // #2064 step 8 (v41, MIGRATION_40_41): the fourth is the whole conversation from the phone, in order (design B.3 `threads`).
+    indices = [Index("mailboxId"), Index(value = ["accountId", "mailboxId", "sortKey"]), Index(value = ["accountId", "mailboxId", "fromDomain", "sortKey", "seen", "id"]), Index(value = ["accountId", "threadId", "sortKey"])],
 )
 data class EmailEntity(
     val id: String,

@@ -532,6 +532,12 @@
       "to": "fun isCut(email: Email): Boolean = false",
       "suite": "2064",
       "task": ":app:testReleaseUnitTest"
+    },
+    "unmeasured-link-no-raw": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/SyncScheduler.kt",
+      "from": "        val weak = link == LinkClass.TRICKLE || link == LinkClass.SLOW\n",
+      "to": "        val weak = link == null || link == LinkClass.TRICKLE || link == LinkClass.SLOW\n",
+      "suite": "2064"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."

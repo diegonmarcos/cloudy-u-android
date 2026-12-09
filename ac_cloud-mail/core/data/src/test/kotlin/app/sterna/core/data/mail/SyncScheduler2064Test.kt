@@ -30,6 +30,17 @@ class SyncScheduler2064Test {
         assertEquals(SyncScheduler.WEEK_MS, metered.verifyAfterMs)
     }
 
+    @Test fun `a link never measured starts small but keeps the raw prefetch and the verifier`() {
+        val p = SyncScheduler.plan(wifi, link = null, interactive = true, accountHeld = true, serverBatch = 500)
+        assertEquals("a fresh install still stores raw messages for the offline reader", SyncScheduler.PREFETCH_BODIES, p.prefetchRaw)
+        assertTrue(p.verify)
+        assertEquals(SyncScheduler.MODE_FULL, p.mode)
+        assertEquals(LinkClass.SLOW.headerChunkMax, p.getChunk)
+        assertEquals(LinkClass.SLOW.bodyChunkMax, p.bodyChunk)
+        assertEquals(256 * 1024, p.maxBodyBytes)
+        assertEquals(0, SyncScheduler.plan(mobile, link = null, interactive = false, accountHeld = true, serverBatch = 500).prefetchRaw)
+    }
+
     @Test fun `battery saver stops the body fill, a weak link stops the raw fill`() {
         val s = SyncScheduler.plan(saver, LinkClass.FAST, interactive = false, accountHeld = true, serverBatch = 500)
         assertEquals(0, s.prefetchBodies)

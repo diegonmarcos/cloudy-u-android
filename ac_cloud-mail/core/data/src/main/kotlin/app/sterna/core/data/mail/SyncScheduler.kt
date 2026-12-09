@@ -50,16 +50,19 @@ object SyncScheduler {
     /**
      * The pass for [link] under [conditions]. [interactive]: a refresh the user is waiting on. [accountHeld]: the core
      * already has this account's baseline (a delta can answer). [serverBatch]: the session's maxObjectsInGet.
+     * [link] null: never measured. Its requests start small (the SLOW sizes, design B.5.5), but nothing is taken away
+     * for it: raw messages and the verifier stay as before #2064 until a measurement says the link is weak.
      */
     fun plan(
         conditions: PrefetchConditions,
-        link: LinkClass,
+        link: LinkClass?,
         interactive: Boolean,
         accountHeld: Boolean,
         serverBatch: Int,
     ): CorePassPlan {
         val batch = serverBatch.coerceIn(1, 200)
         val weak = link == LinkClass.TRICKLE || link == LinkClass.SLOW
+        val sizes = link ?: LinkClass.SLOW
         val metered = !conditions.unmetered
         val saver = conditions.batterySaver
         val bodies = when {
@@ -75,14 +78,14 @@ object SyncScheduler {
                 LinkClass.SLOW -> 256
                 else -> serverBatch.coerceIn(256, 1000)
             },
-            getChunk = link.headerChunkMax.coerceAtMost(batch),
+            getChunk = sizes.headerChunkMax.coerceAtMost(batch),
             headNewest = if (link == LinkClass.TRICKLE) 20 else 50,
             headBodies = when {
                 bodies == 0 -> 0
                 link == LinkClass.TRICKLE -> 10
                 else -> 25
             },
-            bodyChunk = link.bodyChunkMax.coerceAtMost(batch),
+            bodyChunk = sizes.bodyChunkMax.coerceAtMost(batch),
             prefetchBodies = bodies,
             // Raw messages (up to 8 MB each) only on an unmetered, capable link with no battery saver.
             prefetchRaw = if (metered || saver || weak) 0 else PREFETCH_BODIES,
@@ -91,6 +94,7 @@ object SyncScheduler {
                 LinkClass.SLOW -> 128 * 1024
                 LinkClass.NORMAL -> 256 * 1024
                 LinkClass.FAST -> 1024 * 1024
+                null -> 256 * 1024
             },
             verify = link != LinkClass.TRICKLE,
             verifyAfterMs = if (metered) WEEK_MS else DAY_MS,
