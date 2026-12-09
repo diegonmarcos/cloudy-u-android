@@ -129,6 +129,30 @@ if tapt "España: reunión"; then
   $UI has "$OUT/08-offline-reader-espana.xml" "Bienvenidos a España" >/dev/null 2>&1 \
     && note "the reader body text itself is in the dump: Bienvenidos a España" \
     || echo "::warning::the body paragraph is not in the dump (a WebView body may not be exposed); the screenshot 08 shows it"
+  # #2064 the reader menu with the network off: Add to a Task / Add to Event are there (local hand-offs). Cloud Tasks is
+  # not installed on this emulator, so Add to a Task falls back to the Assign dialog: the app stays up, no network.
+  if tapt "More" exact; then
+    sleep 2; found=0
+    for i in 1 2 3 4 5; do
+      dump 10-offline-reader-menu
+      if $UI has "$OUT/10-offline-reader-menu.xml" "Add to a Task" "Add to Event" >/dev/null 2>&1; then found=1; break; fi
+      adb shell input swipe 800 1500 800 700 300; sleep 1
+    done
+    shot 10-offline-reader-menu
+    if [ "$found" = 1 ]; then
+      note "#2064 the reader menu offers Add to a Task and Add to Event offline"
+      tapt "Add to a Task" exact; sleep 3
+      dump 11-offline-add-to-task; shot 11-offline-add-to-task
+      adb shell dumpsys activity activities 2>/dev/null | grep -m1 "mResumedActivity\|topResumedActivity" | grep -q "$PKG" \
+        || fail "#2064 after Add to a Task (Cloud Tasks absent) the app is no longer in front"
+      adb shell input keyevent KEYCODE_BACK; sleep 1
+    else
+      fail "#2064 the reader menu does not offer Add to a Task / Add to Event (see 10-offline-reader-menu)"
+      adb shell input keyevent KEYCODE_BACK; sleep 1
+    fi
+  else
+    fail "#2064 no More button on the offline reader"
+  fi
   adb shell input keyevent KEYCODE_BACK; sleep 2
 else
   fail "the España message is not on screen to open offline"
@@ -144,5 +168,11 @@ kill "$LP" 2>/dev/null
 grep -h "MailCore" "$OUT/logcat-online.txt" "$OUT/logcat-offline.txt" | sort -u | head -60 > "$OUT/mailcore-log.txt" || true
 grep -q "MailCore.*sync " "$OUT/logcat-online.txt" || fail "no Rust core sync line in the app's log: the core did not run (libmail_core.so missing?)"
 if grep -q "core pass failed" "$OUT/logcat-online.txt"; then echo "::warning::a core pass failed in the online run (see mailcore-log.txt)"; fi
+# #2064 step 1: the database open recorded what the platform kept (PRAGMA synchronous read back on the write connection)
+grep -h "MailDbHealth" "$OUT/logcat-offline-full.txt" | sort -u | head -20 > "$OUT/db-health.txt" || true
+grep -q "MailDbHealth.*open synchronous=2 journal_mode=wal" "$OUT/logcat-offline-full.txt" \
+  || fail "#2064 the database did not open with synchronous=FULL (2) and WAL (see db-health.txt)"
+grep -q "MailDbHealth.*quick_check result=ok" "$OUT/logcat-offline-full.txt" \
+  || fail "#2064 no quick_check result=ok line after the open (see db-health.txt)"
 note "done: failures=$FAIL"
 exit $FAIL

@@ -180,6 +180,9 @@ class MailboxEvictionsTest {
             upsertCalls += mailboxes.map { it.id }
         }
 
+        // #2064 step 2: the persisted session's one-shot folder read; not on the eviction path.
+        override suspend fun allForAccount(accountId: String): List<app.sterna.core.data.db.MailboxEntity> = emptyList()
+
         override suspend fun idsForAccount(accountId: String): List<String> {
             order += "idsForAccount"
             idsForAccountCalls += accountId
