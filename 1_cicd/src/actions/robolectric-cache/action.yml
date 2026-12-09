@@ -19,7 +19,12 @@ description: >-
 # versions the app and the shared libs declare (gradle files and version
 # catalogs) and the SDK levels their tests name (@Config(sdk = [..]) and
 # robolectric.properties), per application (WORK_DIR), because two apps on the
-# same Robolectric can need different android-all jars. A change of either gives
+# same Robolectric can need different android-all jars. The key hashes the SET of
+# distinct versions and the SET of distinct SDK levels (numbers and VERSION_CODES
+# names), so adding or removing a test file that names an already-declared level
+# keeps the key: until 2026-12-09 the pipeline also deleted the newlines before
+# `sort -u`, so the key counted the files and rotated on every new test (Drive run
+# 48249173770 missed its own key and saved one more full entry). A change of either gives
 # a new key; restore-keys then restores the app's previous entry (and, failing
 # that, any app's) so only the new artifact is fetched, and the new set is saved.
 #
@@ -39,11 +44,12 @@ runs:
         # shellcheck disable=SC2086
         versions="$( { grep -rhoE 'org\.robolectric:robolectric:[0-9][0-9A-Za-z.+-]*' --include='*.gradle' --include='*.kts' --include='*.toml' $dirs || true
                        grep -rhoE '^[[:space:]]*robolectric[[:space:]]*=[[:space:]]*"[^"]+"' --include='*.toml' $dirs || true
-                     } 2>/dev/null | tr -d '[:space:]' | sort -u | tr '\n' ' ')"
+                     } 2>/dev/null | sed 's/[[:space:]]//g' | sort -u | tr '\n' ' ')"
         # shellcheck disable=SC2086
-        sdks="$( { grep -rhoE 'sdk[[:space:]]*=[[:space:]]*\[[0-9, ]+\]' --include='*.kt' --include='*.java' $dirs || true
+        sdks="$( { grep -rhoE 'sdk[[:space:]]*=[[:space:]]*(\[[^]]*\]|\{[^}]*\})' --include='*.kt' --include='*.java' $dirs || true
                    grep -rhoE '^sdk[[:space:]]*=.*' --include='robolectric.properties' $dirs || true
-                 } 2>/dev/null | tr -d '[:space:]' | sort -u | tr '\n' ' ')"
+                 } 2>/dev/null | sed -E 's/^sdk[[:space:]]*=[[:space:]]*//; s/[][{}[:space:]]//g; s/(android\.os\.)?Build\.VERSION_CODES\.//g' \
+                   | tr ',' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')"
         hash="$(printf '%s|%s' "$versions" "$sdks" | sha256sum | cut -c1-16)"
         scope="$(printf '%s' "$app" | tr -c 'A-Za-z0-9._-' '_')"
         echo "robolectric-cache: app=$app versions=[$versions] sdks=[$sdks] key=robolectric-android-all-$scope-$hash"

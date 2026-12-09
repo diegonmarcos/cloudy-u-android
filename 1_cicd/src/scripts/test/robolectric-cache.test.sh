@@ -81,6 +81,29 @@ A="$T/a"; mkdir -p "$A/app/src/test"; echo "testImplementation 'org.robolectric:
 k1="$(keyof "$A")"; sed -i 's/4.16.1/4.17/' "$A/app/build.gradle"; k2="$(keyof "$A")"; echo '@Config(sdk = [35])' > "$A/app/src/test/U.kt"; k3="$(keyof "$A")"
 [ -n "$k1" ] && [ "$k1" != "$k2" ] && [ "$k2" != "$k3" ] && ok "the key changes with the Robolectric version and with an SDK level ($k1)" || bad "the key did not move: '$k1' '$k2' '$k3'"
 [ "$(keyof "$A")" = "$k3" ] && ok "the key is stable for the same declarations" || bad "the key is not stable"
+# The key hashes the SET of levels and versions, not the number of files naming them (2026-12-09: the
+# old pipeline deleted the newlines before sort -u, so every new test file rotated the key).
+mkdir -p "$A/app/src/test/more"; printf '@Config(sdk = [34], application = Application::class)\n' > "$A/app/src/test/more/V.kt"
+printf "testImplementation 'org.robolectric:robolectric:4.17'\n" > "$A/app/more.gradle.kts"
+[ "$(keyof "$A")" = "$k3" ] && ok "one more file naming an already-declared level and version keeps the key" || bad "the key counts files instead of distinct declarations"
+printf '@Config(sdk = [35, 34])\nclass W\n@Config(sdk = [ 34 ,35 ])\nclass X\n' > "$A/app/src/test/more/W.kt"
+[ "$(keyof "$A")" = "$k3" ] && ok "order and spacing inside a level list do not move the key" || bad "order or spacing moved the key"
+printf '@Config(sdk = [Build.VERSION_CODES.TIRAMISU])\n' > "$A/app/src/test/more/Y.kt"; k4="$(keyof "$A")"
+[ "$k4" != "$k3" ] && ok "a level named by VERSION_CODES moves the key" || bad "a VERSION_CODES level is invisible to the key"
+printf '@Config(sdk = {33, 34})\n' > "$A/app/src/test/more/Z.java"; k5="$(keyof "$A")"
+[ "$k5" != "$k4" ] && ok "a Java brace level list moves the key" || bad "a Java level list is invisible to the key"
+# mutation: the pre-2026-12-09 pipeline (tr -d of all whitespace before sort -u) counts files
+MUT="$T/mut.yml"; sed "s/| sed 's\/\[\[:space:\]\]\/\/g' | sort -u/| tr -d '[:space:]' | sort -u/" "$ACT" > "$MUT"
+grep -qF "tr -d '[:space:]' | sort -u" "$MUT" && ok "mutation built: whitespace and newlines deleted before sort -u" || bad "mutation not built"
+mutkey() { ( cd "$1" && WORK_DIR=app GITHUB_OUTPUT=/dev/null bash -c "$(python3 - "$MUT" <<'PY'
+import sys, re
+t = open(sys.argv[1]).read()
+m = re.search(r"id: key\n      shell: bash\n      run: \|\n((?:        .*\n|\n)+)", t)
+print("\n".join(x[8:] for x in m.group(1).split("\n")))
+PY
+)" | sed -n 's/.*key=//p' ); }
+m1="$(mutkey "$A")"; printf "testImplementation 'org.robolectric:robolectric:4.17'\n" > "$A/app/again.gradle.kts"; m2="$(mutkey "$A")"; k6="$(keyof "$A")"
+[ "$m1" != "$m2" ] && [ "$k6" = "$k5" ] && ok "mutation red: the old pipeline rotates the key on a repeated version, the fixed one does not" || bad "mutation not told apart: old '$m1' '$m2', fixed '$k5' '$k6'"
 # The report step can never fail a ship: run its script the way the runner does (bash -e -o pipefail) on a
 # cache MISS, where the directory does not exist (that is what killed run 46836680131 on both ABIs).
 REPORT="$T/report.sh"
