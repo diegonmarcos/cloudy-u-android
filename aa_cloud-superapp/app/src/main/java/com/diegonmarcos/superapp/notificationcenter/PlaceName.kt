@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.notificationcenter
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.location.Address
 import android.location.Geocoder
 import android.os.Build
@@ -55,12 +56,24 @@ object PlaceName {
     }
 
     fun country(ctx: Context, lat: Double, lon: Double): String? =
-        country(lat, lon, CountrySource(ctx), PrefsCache(ctx, "weather_country_cache"))
+        country(lat, lon, CountrySource(ctx), PrefsCache.country(ctx))
 
-    class PrefsCache(ctx: Context, name: String = "weather_place_cache") : Cache {
-        private val p = ctx.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
+    /**
+     * The two caches are two declared stores (fleet-config.json): each is opened by its own named constant, so the fleet config
+     * guard reads which store a call keeps (#1477: a default parameter carried the name, and the guard could not see it).
+     */
+    class PrefsCache(private val p: SharedPreferences) : Cache {
+        constructor(ctx: Context) : this(ctx.applicationContext.getSharedPreferences(PLACE_PREFS, Context.MODE_PRIVATE))
         override fun get(cell: String): String? = p.getString(cell, null)
         override fun put(cell: String, city: String) { p.edit().putString(cell, city).apply() }
+
+        companion object {
+            const val PLACE_PREFS = "weather_place_cache"
+            const val COUNTRY_PREFS = "weather_country_cache"
+
+            /** #2053 the country names, beside the place names, in their own store. */
+            fun country(ctx: Context): PrefsCache = PrefsCache(ctx.applicationContext.getSharedPreferences(COUNTRY_PREFS, Context.MODE_PRIVATE))
+        }
     }
 
     /** #2053 the geocoder's country name for a position (same request as [AndroidSource], another field of the answer). */
