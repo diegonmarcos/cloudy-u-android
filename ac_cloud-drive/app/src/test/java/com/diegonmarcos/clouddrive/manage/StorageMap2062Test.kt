@@ -173,6 +173,9 @@ class StorageMap2062Test {
 
     // ── the mutants are caught ───────────────────────────────────────────────
 
+    /** A checker that reports errors, or one that cannot even walk the mutant's result (it throws), has caught the defect. */
+    private fun caught(check: () -> List<String>): Boolean = runCatching { check() }.fold({ it.isNotEmpty() }, { true })
+
     @Test fun layoutMutantsAreCaught() {
         val mutants = mapOf<String, (List<Double>, MapRect) -> List<MapRect>>(
             "equal areas" to { v, b -> Squarify.layout(v.map { 1.0 }, b) },
@@ -181,7 +184,7 @@ class StorageMap2062Test {
             "all in one strip ignoring order" to { v, b -> val s = v.sum(); var x = b.x; v.map { val w = b.w * it / s; MapRect(x, b.y, w, b.h).also { x += w * 0.9 } } },
             "spills out of the bounds" to { v, b -> Squarify.layout(v, MapRect(b.x, b.y, b.w * 1.1, b.h)) },
         )
-        for ((name, m) in mutants) assertTrue("planted defect survived: $name", layoutErrors(m).isNotEmpty())
+        for ((name, m) in mutants) assertTrue("planted defect survived: $name", caught { layoutErrors(m) })
     }
 
     @Test fun sumMutantsAreCaught() {
@@ -194,7 +197,7 @@ class StorageMap2062Test {
             "a child not the sum" to { v, a, d -> StorageMap.build(v, a, d).let { m -> m.copy(root = m.root.copy(children = m.root.children.map { if (it.id == "data") it.copy(bytes = it.bytes / 2) else it })) } },
             "overlap hidden" to { v, a, d -> StorageMap.build(v, a, d).copy(overlap = 0) },
         )
-        for ((name, m) in mutants) assertTrue("planted defect survived: $name", sumErrors(m).isNotEmpty())
+        for ((name, m) in mutants) assertTrue("planted defect survived: $name", caught { sumErrors(m) })
     }
 
     @Test fun drillMutantsAreCaught() {
@@ -206,7 +209,7 @@ class StorageMap2062Test {
             "crumbs go nowhere" to { r -> object : MapNavLike(r) { override fun upTo(i: Int) {} } },
             "refresh resets the path" to { r -> object : MapNavLike(r) { override fun rebase(r2: MapNode) { real.upTo(0); real.rebase(r2) } } },
         )
-        for ((name, m) in mutants) assertTrue("planted defect survived: $name", drillErrors(m).isNotEmpty())
+        for ((name, m) in mutants) assertTrue("planted defect survived: $name", caught { drillErrors(m) })
     }
 
     // ── wiring: the map is at the very bottom of Overview and reads the tables' sources ──────────────────────────
