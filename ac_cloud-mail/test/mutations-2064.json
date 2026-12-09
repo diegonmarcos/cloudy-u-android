@@ -156,7 +156,7 @@
     },
     "migration-36-unregistered": {
       "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt",
-      "from": "            MIGRATION_35_36,\n",
+      "from": "MIGRATION_35_36, ",
       "to": "",
       "suite": "2064"
     },
@@ -221,6 +221,12 @@
       "to": "            put(\"accountId\", accountId)\n            put(\"ifInState\", \"x\")\n            putJsonObject(\"update\") {\n                patches.forEach",
       "suite": "2064",
       "task": ":core:jmap:test"
+    },
+    "migration-37-unregistered": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt",
+      "from": "MIGRATION_36_37, ",
+      "to": "",
+      "suite": "2064"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."

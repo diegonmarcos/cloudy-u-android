@@ -257,7 +257,7 @@ has "$DB/EmailDao.kt" 'JOIN emails e ON e.accountId = m.accountId AND e.id = m.e
 has "$R" 'memberPairs: Set<Int> = emptySet()' "the folder scope takes the membership term only for the folders that need it (legacy plan kept)"
 has "$R" 'extraScopes().flatMapLatest' "the pagers follow the folders that list extra messages"
 has "$R" 'coalesceMs = RustMailEngine.COALESCE_MS' "the per-folder core syncs of one refresh are coalesced"
-has "$E" 'emailDao.applyProjection(' "the projection writes every fed message's mailbox set"
+has "$E" 'emailDao.applyProjectionAt(' "the projection writes every fed message's mailbox set (#2064: with its cursor, in one transaction)"
 has "$E" 'coalesceMs: Long = 0L' "the core sync can answer a folder sync from a pass that just completed"
 has "$APP/core/data/src/test/kotlin/app/sterna/core/data/db/FolderMembershipMigrationSqlTest.kt" 'the table has the columns, NOT NULL and primary key order Room generates' "the migration test exists"
 has "$APP/core/data/src/test/kotlin/app/sterna/core/data/mail/FolderMembershipListSqlTest.kt" 'with the membership term the label lists the message that is also in the Inbox' "the list SQL test exists"
