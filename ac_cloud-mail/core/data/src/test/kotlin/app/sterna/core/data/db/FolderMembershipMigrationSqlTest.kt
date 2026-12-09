@@ -97,6 +97,8 @@ class FolderMembershipMigrationSqlTest {
         assertTrue(dao.contains("clearMemberships(account, it)"))
         assertTrue(dao.contains("suspend fun applyProjection("))
         val core = SourceText.read("core/data/src/main/kotlin/app/sterna/core/data/mail/RustMailCore.kt")
-        assertTrue(core.contains("emailDao.applyProjection("))
+        // #2064 step 3: the feed writes through applyProjectionAt, which is applyProjection plus the page's cursor in one transaction.
+        assertTrue(core.contains("emailDao.applyProjectionAt("))
+        assertTrue(dao.contains("applyProjection(accountId, deleteIds, upserts, memberships)\n        saveProjectionCursor(accountId, mailboxId, seq, lastId)"))
     }
 }

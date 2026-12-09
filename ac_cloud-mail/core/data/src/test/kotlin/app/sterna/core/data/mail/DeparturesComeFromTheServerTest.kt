@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.sterna.core.data.filter.SourceText
 
 /**
  * Codeberg #134: a message deleted from another client (Thunderbird, a webmail) left Sterna's
@@ -180,9 +181,14 @@ class DeparturesComeFromTheServerTest {
         // their own (`{ false }`, `{ it == "M1" }`), so replacing the shipped one with a constant
         val body = DaoQuerySource.mailFunctionBody("MailRepository", "syncMailboxWindow")
         assertEquals(
-            "the spare must be the recently-mutated window itself, asked per account (#31/#92)",
-            listOf("protectionVerdict.getOrPut(id) { isRecentlyMutated(localAccountId, id) }"),
-            codeLinesNaming(body, "isRecentlyMutated("),
+            "the spare must be the recently-mutated window itself (or, #2064 step 3, a queued user action), asked per account (#31/#92)",
+            listOf("val protectionRule = protectionOf(localAccountId)", "protectionVerdict.getOrPut(id) { protectionRule(id) }"),
+            codeLinesNaming(body, "protectionRule"),
+        )
+        val repo = SourceText.read("core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt")
+        assertTrue(
+            "protectionOf must still ask the recently-mutated window, per account",
+            repo.contains("return PendingProtection.rule(pending) { isRecentlyMutated(accountId, it) }"),
         )
         assertEquals(
             "and that ONE memoised predicate is what both the eviction and its log line get, or " +

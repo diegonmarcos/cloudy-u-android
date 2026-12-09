@@ -5490,8 +5490,6 @@ class MailRepository(
     fun dropSyncCursors(accountId: String) {
         if (accountId.isBlank()) return
         syncStates.dropAccount(accountId, accountStore.accounts().map { it.id })
-        // #2064 step 3: the in-database projection cursors of the account start over too (the rows were cleared).
-        bgScope.launch { runCatching { emailDao.dropProjectionCursors(accountId) } }
     }
 
     suspend fun disconnectImap(accountId: String) = imap.disconnect(accountId)
