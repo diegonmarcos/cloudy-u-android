@@ -15,6 +15,14 @@ import java.io.File
 object DbHealth {
     const val TAG = "MailDbHealth"
     const val PREFS = "mail_db_health"
+
+    /** #2064 step 11: the weekly integrity check's report line (counts only), next to the open-time checks. */
+    fun recordWeekly(context: android.content.Context, line: String) {
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
+            .putString("weekly_check", line)
+            .putLong("weekly_check_at", System.currentTimeMillis())
+            .apply()
+    }
     const val DB_NAME = "sterna.db"
     const val SALVAGE_PREFIX = "intent-salvage-"
     const val QUARANTINE_DIR = "quarantine"

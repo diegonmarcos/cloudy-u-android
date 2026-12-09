@@ -187,7 +187,9 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
                 NavBarTopSecondRow(
                     pages = pages, selectedId = page, onSelect = { pageOf[section] = it.id },
                     underTopChrome = false,
-                    surface = if (clockStripDark) com.diegonmarcos.superapp.bottomnav.TabSurface.Dark else nav.stripSurface(section, dark, page),
+                    // The Clock section is declared `theme` (build.json): a dark Clock page asks the declaration for its dark
+                    // surface (nav-shape N9: the surface comes from the declaration, never named in code).
+                    surface = nav.stripSurface(section, clockStripDark || dark, page),
                 )
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {

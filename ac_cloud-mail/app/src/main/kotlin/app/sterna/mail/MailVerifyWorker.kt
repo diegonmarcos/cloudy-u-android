@@ -23,10 +23,7 @@ class MailVerifyWorker(context: Context, params: WorkerParameters) : CoroutineWo
     private suspend fun work(): Result {
         val container = (applicationContext as android.app.Application).container
         val report = runCatching { container.mailRepository.runIntegrityCheck() }.getOrNull() ?: return Result.success()
-        applicationContext.getSharedPreferences(app.sterna.core.data.db.DbHealth.PREFS, Context.MODE_PRIVATE).edit()
-            .putString("weekly_check", report.line())
-            .putLong("weekly_check_at", System.currentTimeMillis())
-            .apply()
+        app.sterna.core.data.db.DbHealth.recordWeekly(applicationContext, report.line())
         return Result.success()
     }
 

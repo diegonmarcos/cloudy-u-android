@@ -432,8 +432,13 @@
         "url": "https://openrouter.ai/api/v1/chat/completions",
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
-        "default_model": "google/gemini-2.5-flash",
-        "pricing_as_of": "2026-12-08",
+        "default_model": "google/gemini-3.5-flash-lite",
+        "pricing_as_of": "2026-12-09",
+        "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to, so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
+        "retired": {
+          "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.6", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Kimi K2.6 is Moonshot's current open-weight K2 (live on OpenRouter 2026-12-09)"},
+          "google/gemini-2.5-flash": {"successor": "google/gemini-3.5-flash-lite", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Gemini 3.5 Flash Lite is Google's current flash tier at the same price (0.30/2.50)"}
+        },
         "models": [
           {
             "id": "meta-llama/llama-3.1-8b-instruct",
@@ -627,13 +632,13 @@
             "note": "Ranked in all twelve categories; the cheapest all-rounder after DeepSeek."
           },
           {
-            "id": "moonshotai/kimi-k2-0905",
-            "name": "Kimi K2 0905",
+            "id": "moonshotai/kimi-k2.6",
+            "name": "Kimi K2.6",
             "open": true,
-            "quant": [],
-            "prompt": 0.6,
-            "completion": 2.5,
-            "note": "Priciest open row; a single fp8 endpoint, aimed at long-context rewriting."
+            "quant": ["bf16", "fp4", "fp8", "int4"],
+            "prompt": 0.95,
+            "completion": 4.0,
+            "note": "Priciest open row, aimed at long-context rewriting; #1477 successor of Kimi K2 0905, which OpenRouter no longer serves."
           },
           {
             "id": "anthropic/claude-haiku-4.5",
@@ -652,12 +657,12 @@
             "note": "Translation-ranked and closed-weight; steady, conservative English grammar fixes."
           },
           {
-            "id": "google/gemini-2.5-flash",
-            "name": "Gemini 2.5 Flash",
+            "id": "google/gemini-3.5-flash-lite",
+            "name": "Gemini 3.5 Flash Lite",
             "trained_for": [],
             "prompt": 0.3,
             "completion": 2.5,
-            "note": "The default: translation-ranked plus eight more categories, and still cheap."
+            "note": "The default, and cheap; #1477 successor of Gemini 2.5 Flash (OpenRouter stopped listing it) at the same price."
           }
         ]
       }
