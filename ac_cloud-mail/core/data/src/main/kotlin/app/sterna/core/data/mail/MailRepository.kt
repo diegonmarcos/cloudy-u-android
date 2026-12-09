@@ -2500,7 +2500,7 @@ class MailRepository(
         val accountId = jmapAccountIdFor(credentials, session)
 
         val mailboxes = client.getMailboxes(session, accountId, auth)
-        context = Context(
+        contexts[credentials.id] = Context(
             credentials = credentials,
             session = session,
             accountId = accountId,
@@ -4586,7 +4586,7 @@ class MailRepository(
         // THIS account's own folders by name, not the global mailbox cache — otherwise archiving a
         // non-current account's message would target the current account's Archive id, a silent no-op.
         val byName = archiveFolderByName(ctx.mailboxes) ?: return null
-        context = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, ctx.rolesToMailboxId + ("archive" to byName), ctx.mailboxes)
+        contexts[ctx.credentials.id] = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, ctx.rolesToMailboxId + ("archive" to byName), ctx.mailboxes)
         return byName
     }
 
@@ -4602,7 +4602,7 @@ class MailRepository(
                 ?: archiveFolderByName(mbs)
                 ?: throw err
         }
-        context = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, ctx.rolesToMailboxId + ("archive" to id), ctx.mailboxes)
+        contexts[ctx.credentials.id] = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, ctx.rolesToMailboxId + ("archive" to id), ctx.mailboxes)
         return id
     }
 
@@ -4612,7 +4612,7 @@ class MailRepository(
         ctx.rolesToMailboxId["trash"]?.let { return it }
         // THIS account's own folders, not the global mailbox cache — see [archiveMailboxId].
         val byName = trashFolderByName(ctx.mailboxes) ?: return null
-        context = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, ctx.rolesToMailboxId + ("trash" to byName), ctx.mailboxes)
+        contexts[ctx.credentials.id] = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, ctx.rolesToMailboxId + ("trash" to byName), ctx.mailboxes)
         return byName
     }
 
@@ -4628,7 +4628,7 @@ class MailRepository(
                 ?: trashFolderByName(mbs)
                 ?: throw err
         }
-        context = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, ctx.rolesToMailboxId + ("trash" to id), ctx.mailboxes)
+        contexts[ctx.credentials.id] = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, ctx.rolesToMailboxId + ("trash" to id), ctx.mailboxes)
         return id
     }
 
