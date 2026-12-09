@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
-import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -251,9 +250,11 @@ object DataRead {
         }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    fun allFilesSettings(ctx: Context): Intent =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}"))
-        else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+    /**
+     * #1477 (perms guard P7, #1515 one place): the all files grant is a row of Configs > Perms (catalogue id all_files, declared
+     * in build.json ui.permissions), so the Data page's Grant button opens that page instead of the system settings itself.
+     */
+    const val ALL_FILES_PERMS_TARGET = "page:configs/perms"
 }
 
 /**
@@ -264,6 +265,7 @@ object DataRead {
 @Composable
 fun DataPageScreen(block: JSONObject, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
+    val onTarget = LocalMeTarget.current
     val page = remember(block) { DataDecl.parse(block) }
     var reload by remember { mutableIntStateOf(0) }
     var results by remember(page) { mutableStateOf<List<DataResult?>>(page.sources.map { null }) }
@@ -323,7 +325,7 @@ fun DataPageScreen(block: JSONObject, modifier: Modifier = Modifier) {
                         is DataResult.Reason -> {
                             Text(r.text, color = text, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp).testTag("me:data:reason:$i"))
                             when (r.action) {
-                                DataAction.ALL_FILES -> TextButton(onClick = { start(DataRead.allFilesSettings(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Text(stringResource(R.string.data_grant_all_files), color = primary) }
+                                DataAction.ALL_FILES -> TextButton(onClick = { onTarget(DataRead.ALL_FILES_PERMS_TARGET) }) { Text(stringResource(R.string.data_grant_all_files), color = primary) }
                                 DataAction.PICK_DRIVE -> TextButton(onClick = { runCatching { pick.launch(DataRead.driveInitial()) } }) { Text(stringResource(R.string.data_pick_drive), color = primary) }
                                 DataAction.NONE -> {}
                             }

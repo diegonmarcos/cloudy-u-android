@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -97,6 +98,28 @@ class DataPage2058Test {
         // without the grant the page offers it; with it (the environment's own state) MediaStore was read: rows or the empty line, checked above
         val grant = compose.onAllNodesWithText(RuntimeEnvironment.getApplication().getString(R.string.data_grant_all_files)).fetchSemanticsNodes().size
         assertEquals("the grant button is offered exactly when all files access is off", if (DataRead.allFiles()) 0 else 1, grant)
+    }
+    /** #1477 (perms guard P7): the grant lives in Configs > Perms; the Data page's button opens that page, never the settings itself. */
+    @Test fun `Media Gallery grant opens the declared all files row in Configs Perms`() {
+        val ui = org.json.JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
+        val (sec, pid) = DataRead.ALL_FILES_PERMS_TARGET.removePrefix("page:").split("/")
+        val configs = (0 until ui.getJSONArray("sections").length()).map { ui.getJSONArray("sections").getJSONObject(it) }.first { it.getString("id") == sec }
+        assertTrue("the target names a declared Configs page", (0 until configs.getJSONArray("pages").length()).any { configs.getJSONArray("pages").getJSONObject(it).getString("id") == pid })
+        val entries = ui.getJSONObject("permissions").getJSONArray("entries")
+        assertTrue("that page lists the all files row", (0 until entries.length()).any { entries.getJSONObject(it).getString("id") == "all_files" })
+        if (DataRead.allFiles()) return   // granted in this environment: no button to tap
+        val asked = mutableListOf<String>()
+        val block = JSONArray(BuroLlcTestData.text("data/ui/media/data-gallery.json")).getJSONObject(0)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalMeTarget provides { asked += it }) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF0D1020))) { DataPageScreen(block, Modifier.fillMaxSize()) }
+            }
+        }
+        val label = RuntimeEnvironment.getApplication().getString(R.string.data_grant_all_files)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText(label)[0].performClick()
+        compose.waitForIdle()
+        assertEquals("the button routes to Configs > Perms", listOf(DataRead.ALL_FILES_PERMS_TARGET), asked)
     }
     @Test fun `Bin Drive asks for the Drive folder`() {
         check("bin", "data-drive")
