@@ -275,7 +275,12 @@ pub fn evict_content(conn: &Connection, account: &str, items: &[(String, Vec<Str
         }
     }
     tx.commit().map_err(err)?;
-    let _ = conn.execute_batch("PRAGMA incremental_vacuum(2000);");
+    // incremental_vacuum frees one page per step: it is stepped to the end (a single step frees one page).
+    if let Ok(mut st) = conn.prepare("PRAGMA incremental_vacuum(2000)") {
+        if let Ok(mut rows) = st.query([]) {
+            while let Ok(Some(_)) = rows.next() {}
+        }
+    }
     Ok(serde_json::json!({ "deleted": n }))
 }
 
