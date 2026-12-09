@@ -115,7 +115,7 @@ class ContentLedger2064Test {
         assertEquals("bodies untouched before the other kinds are spent", 10L, (sql.rows("SELECT COUNT(*) AS n FROM email_bodies").first()["n"] as Number).toLong())
     }
 
-    @Test fun `T17 pinned, protected and just-opened content is never evicted; a body eviction deletes its row`() {
+    @Test fun `T17 pinned, protected and just-opened content is never evicted, and a body eviction deletes its row`() {
         body("pin", 301, "p".repeat(998))
         body("act", 302, "q".repeat(998))
         body("open", 303, "r".repeat(998))
