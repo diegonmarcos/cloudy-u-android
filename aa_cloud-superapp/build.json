@@ -3456,10 +3456,10 @@
                 "target": "extapp:cloud-me#page:secrets/logins"
               },
               {
-                "_doc": "#2058 Me-Data — Cloud Me's Data bar page (Text, Media, Bin), entered at Data > Text > Browser. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses.",
+                "_doc": "#2058 Me-Data (icon ic_p_vault_db, a database: ic_database is the Data & ML labs tile) — Cloud Me's Data bar page (Text, Media, Bin), entered at Data > Text > Browser. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses.",
                 "id": "mydata",
                 "label": "Me-Data",
-                "icon": "ic_database",
+                "icon": "ic_p_vault_db",
                 "target": "extapp:cloud-me#page:text/data-browser"
               },
               {

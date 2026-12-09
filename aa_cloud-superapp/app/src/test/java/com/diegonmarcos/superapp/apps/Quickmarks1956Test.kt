@@ -16,6 +16,7 @@ import java.io.File
 class Quickmarks1956Test {
     private val app = File(System.getProperty("user.dir"), "..")
     private val bj = JSONObject(File(app, "build.json").readText())
+    private val me2058 = JSONObject(File(app, "test/data/me-row-before-2058.json").readText())
     private val sections: JSONArray = bj.getJSONObject("ui").getJSONArray("sections")
     private fun objs(a: JSONArray?) = (0 until (a?.length() ?: 0)).map { a!!.getJSONObject(it) }
     private val phone = objs(objs(sections).first { it.has("phone_app_groups") }.getJSONArray("phone_app_groups"))
@@ -84,7 +85,9 @@ class Quickmarks1956Test {
         for (g in phone) for (f in objs(g.optJSONArray("folders"))) {
             val cg = cloud.firstOrNull { it.getString("title") == g.getString("title") } ?: continue
             val label = f.getString("label")
-            val tile = objs(cg.getJSONArray("tiles")).firstOrNull { it.optString("label") == (rename[label] ?: label) }
+            // #2058 the Cloud Me row became the five bar-page tiles; the phone Me folders keep the faces of the pre-#2058 row
+            val tiles = if (g.getString("title") == "Me") me2058.getJSONArray("tiles") else cg.getJSONArray("tiles")
+            val tile = objs(tiles).firstOrNull { it.optString("label") == (rename[label] ?: label) }
             if (tile == null) { diffs += "${g.getString("title")}/$label has no Cloud tile"; continue }
             n++
             if (f.optString("icon_res") != tile.optString("icon")) diffs += "${g.getString("title")}/$label ${f.optString("icon_res")} != ${tile.optString("icon")}"
