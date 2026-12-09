@@ -213,6 +213,13 @@ class PendingOps(private val sql: Sql, private val now: () -> Long = System::cur
 
         /** Largest number of updates in one request (the session's maxObjectsInSet). */
         val maxObjectsInSet: Int
+
+        /**
+         * #2064 folder ops: ONE `Mailbox/set` creating [create] (creation id -> name, parent id or `#creationId`) and
+         * renaming [rename] (id -> name). A server without folder ops answers nothing done (the ops wait).
+         */
+        suspend fun setMailboxes(create: Map<String, Pair<String, String?>>, rename: Map<String, String>): app.sterna.core.jmap.MailboxSetOutcome =
+            app.sterna.core.jmap.MailboxSetOutcome()
     }
 
     /** What the repository does with an outcome: prune a row the server destroyed, advance the Email state. */
@@ -241,6 +248,8 @@ class PendingOps(private val sql: Sql, private val now: () -> Long = System::cur
                 "AND kind IN ('SET_KEYWORD', 'MAILBOX_PATCH') ORDER BY id LIMIT ?",
             accountId, t, limit,
         ).map(::op)
+            // A move into a folder created on the phone waits until that folder exists on the server ([replayMailboxes]).
+            .filter { op -> (op.add + op.remove).none { isLocalMailbox(it) } }
         if (due.isEmpty()) return ReplayReport(0, 0, 0, 0)
         sql.tx { due.forEach { sql.exec("UPDATE pending_ops SET state = 'SENDING' WHERE id = ?", it.id) } }
         var sent = 0; var superseded = 0; var failed = 0; var retry = 0
@@ -326,6 +335,158 @@ class PendingOps(private val sql: Sql, private val now: () -> Long = System::cur
         return ReplayReport(sent, superseded, failed, retry)
     }
 
+    // ---- folders (#2064, design B.8: "Mailbox ops go first ... with a creation id") ----------------------------------
+
+    /**
+     * A folder created on the phone: its row under a local id ([newLocalMailboxId], also its JMAP creation id) and the
+     * `MAILBOX_CREATE` op, in ONE transaction. Mail can be moved into it at once (the moves wait for the create).
+     */
+    fun createMailbox(accountId: String, localId: String, name: String, parentId: String?) = sql.tx {
+        sql.exec(
+            "INSERT OR REPLACE INTO mailboxes (accountId, id, name, role, parentId, sortOrder, totalEmails, unreadEmails, isSubscribed) " +
+                "VALUES (?, ?, ?, NULL, ?, ?, 0, 0, 1)",
+            accountId, localId, name, parentId, LOCAL_MAILBOX_SORT_ORDER,
+        )
+        insert(accountId, Kind.MAILBOX_CREATE, null, localId, buildJsonObject { put("name", name); if (parentId != null) put("parentId", parentId) }, null, null)
+    }
+
+    /**
+     * Rename a folder on the phone: the row's name and the op in ONE transaction. A folder still waiting for its create
+     * takes the new name into the create; a later rename replaces a queued one; renaming back to the name the server
+     * holds leaves nothing to send.
+     */
+    fun renameMailbox(accountId: String, mailboxId: String, name: String): Enqueued = sql.tx {
+        val before = sql.rows("SELECT name FROM mailboxes WHERE accountId = ? AND id = ?", accountId, mailboxId).firstOrNull()?.get("name") as String?
+        sql.exec("UPDATE mailboxes SET name = ? WHERE accountId = ? AND id = ?", name, accountId, mailboxId)
+        val queued = mailboxOps(accountId, mailboxId)
+        val create = queued.firstOrNull { it.kind == Kind.MAILBOX_CREATE && it.state == State.QUEUED }
+        if (create != null) {
+            val args = buildJsonObject {
+                put("name", name)
+                create.args["parentId"]?.jsonPrimitive?.contentOrNull?.let { put("parentId", it) }
+            }
+            sql.exec("UPDATE pending_ops SET argsJson = ? WHERE id = ?", args.toString(), create.id)
+            return@tx Enqueued.MERGED
+        }
+        val same = queued.filter { it.kind == Kind.MAILBOX_RENAME && it.state == State.QUEUED }
+        val base = same.firstOrNull()?.base?.get("name")?.jsonPrimitive?.contentOrNull ?: before
+        same.forEach { delete(it.id) }
+        if (same.isNotEmpty() && base == name) return@tx Enqueued.CANCELLED
+        insert(accountId, Kind.MAILBOX_RENAME, null, mailboxId, buildJsonObject { put("name", name) }, base?.let { b -> buildJsonObject { put("name", b) } }, null)
+        if (same.isEmpty()) Enqueued.QUEUED else Enqueued.MERGED
+    }
+
+    /**
+     * A folder deleted on the phone before its create reached the server: nothing is sent. Its ops go, the moves into it
+     * go back to where the messages were, its row goes. False when the folder is on the server: the caller deletes it
+     * there (FolderDeleteWorker, after the undo window and with its confirmation rules).
+     */
+    fun dropLocalMailbox(accountId: String, mailboxId: String): Boolean = sql.tx {
+        if (!isLocalMailbox(mailboxId)) return@tx false
+        mailboxOps(accountId, mailboxId).forEach { delete(it.id) }
+        sql.rows("SELECT * FROM pending_ops WHERE accountId = ? AND kind = 'MAILBOX_PATCH' AND state IN ('QUEUED', 'SENDING', 'FAILED')", accountId)
+            .map(::op).filter { mailboxId in it.add || mailboxId in it.remove }
+            .forEach { revert(it); delete(it.id) }
+        sql.exec("DELETE FROM email_mailboxes WHERE accountId = ? AND mailboxId = ?", accountId, mailboxId)
+        sql.exec("DELETE FROM mailboxes WHERE accountId = ? AND id = ?", accountId, mailboxId)
+        true
+    }
+
+    /**
+     * Send [accountId]'s queued folder ops in ONE `Mailbox/set` BEFORE the message ops ([replay]): each create under its
+     * creation id (a parent created in the same request by `#reference`), each rename. A created folder takes its server
+     * id everywhere it is named on the phone (its row, the messages filed in it, their memberships, the queued moves), in
+     * one transaction with the op's removal, so the moves into it go out next. Refused: FAILED and surfaced (a rename
+     * takes its old name back); not found: superseded; transport or a retryable answer: queued again with backoff.
+     */
+    suspend fun replayMailboxes(accountId: String, server: Server): ReplayReport {
+        val due = sql.rows(
+            "SELECT * FROM pending_ops WHERE accountId = ? AND state = 'QUEUED' AND notBeforeMs <= ? AND kind IN ('MAILBOX_CREATE', 'MAILBOX_RENAME') ORDER BY id",
+            accountId, now(),
+        ).map(::op)
+        if (due.isEmpty()) return ReplayReport(0, 0, 0, 0)
+        val creates = due.filter { it.kind == Kind.MAILBOX_CREATE && it.mailboxId != null }
+        val createIds = creates.mapNotNull { it.mailboxId }.toSet()
+        val create = LinkedHashMap<String, Pair<String, String?>>()
+        val sending = mutableListOf<Op>()
+        for (op in creates) {
+            val parent = op.args["parentId"]?.jsonPrimitive?.contentOrNull
+            val parentRef = when {
+                parent == null -> null
+                !isLocalMailbox(parent) -> parent
+                parent in createIds -> "#$parent"
+                else -> continue // its parent is not created yet (refused earlier): it waits
+            }
+            create[op.mailboxId!!] = (op.args["name"]?.jsonPrimitive?.contentOrNull ?: continue) to parentRef
+            sending += op
+        }
+        val rename = LinkedHashMap<String, String>()
+        for (op in due.filter { it.kind == Kind.MAILBOX_RENAME && it.mailboxId != null && !isLocalMailbox(it.mailboxId) }) {
+            rename[op.mailboxId!!] = op.args["name"]?.jsonPrimitive?.contentOrNull ?: continue
+            sending += op
+        }
+        if (sending.isEmpty()) return ReplayReport(0, 0, 0, 0)
+        sql.tx { sending.forEach { sql.exec("UPDATE pending_ops SET state = 'SENDING' WHERE id = ?", it.id) } }
+        val result = try {
+            server.setMailboxes(create, rename)
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            sending.forEach { requeueIfSending(it, "cancelled", countAttempt = false) }
+            throw c
+        } catch (e: JmapException) {
+            sending.forEach { requeueIfSending(it, e.errorType ?: e.message ?: "error", countAttempt = e.httpCode != 401) }
+            if (e.httpCode == 401) throw e
+            return ReplayReport(0, 0, 0, sending.size)
+        } catch (e: java.io.IOException) {
+            sending.forEach { requeueIfSending(it, "transport: ${e.javaClass.simpleName}", countAttempt = true) }
+            return ReplayReport(0, 0, 0, sending.size)
+        }
+        var sent = 0; var superseded = 0; var failed = 0; var retry = 0
+        for (op in sending) {
+            val id = op.mailboxId!!
+            if (op.kind == Kind.MAILBOX_CREATE) {
+                val serverId = result.created[id]
+                val err = result.notCreated[id]
+                when {
+                    serverId != null -> { sql.tx { rewriteMailboxId(accountId, id, serverId); delete(op.id) }; sent++ }
+                    err == null || RETRYABLE.contains(err) -> { requeue(op, err ?: "no answer"); retry++ }
+                    else -> { sql.tx { sql.exec("UPDATE pending_ops SET state = 'FAILED', lastError = ? WHERE id = ?", err, op.id) }; failed++ }
+                }
+            } else {
+                val err = result.notUpdated[id]
+                when {
+                    id in result.updated -> { sql.tx { delete(op.id) }; sent++ }
+                    err == SET_ERROR_NOT_FOUND -> { supersede(op, SET_ERROR_NOT_FOUND); superseded++ }
+                    err == null || RETRYABLE.contains(err) -> { requeue(op, err ?: "no answer"); retry++ }
+                    else -> { fail(op, err ?: "refused"); failed++ }
+                }
+            }
+        }
+        sql.tx { sql.exec("UPDATE pending_ops SET state = 'QUEUED' WHERE accountId = ? AND state = 'SENDING' AND kind IN ('MAILBOX_CREATE', 'MAILBOX_RENAME')", accountId) }
+        return ReplayReport(sent, superseded, failed, retry)
+    }
+
+    /** A created folder's server id replaces its local id everywhere the phone names it (caller's transaction). */
+    private fun rewriteMailboxId(accountId: String, localId: String, serverId: String) {
+        sql.exec("UPDATE OR REPLACE mailboxes SET id = ? WHERE accountId = ? AND id = ?", serverId, accountId, localId)
+        sql.exec("UPDATE mailboxes SET parentId = ? WHERE accountId = ? AND parentId = ?", serverId, accountId, localId)
+        sql.exec("UPDATE emails SET mailboxId = ? WHERE accountId = ? AND mailboxId = ?", serverId, accountId, localId)
+        sql.exec("UPDATE OR REPLACE email_mailboxes SET mailboxId = ? WHERE accountId = ? AND mailboxId = ?", serverId, accountId, localId)
+        val quoted = JsonPrimitive(localId).toString()
+        val replacement = JsonPrimitive(serverId).toString()
+        sql.exec(
+            "UPDATE pending_ops SET mailboxId = CASE WHEN mailboxId = ? THEN ? ELSE mailboxId END, " +
+                "argsJson = REPLACE(argsJson, ?, ?), baseJson = REPLACE(baseJson, ?, ?) WHERE accountId = ?",
+            localId, serverId, quoted, replacement, quoted, replacement, accountId,
+        )
+    }
+
+    private fun mailboxOps(accountId: String, mailboxId: String): List<Op> =
+        sql.rows(
+            "SELECT * FROM pending_ops WHERE accountId = ? AND mailboxId = ? AND kind IN ('MAILBOX_CREATE', 'MAILBOX_RENAME') " +
+                "AND state IN ('QUEUED', 'SENDING', 'FAILED') ORDER BY id",
+            accountId, mailboxId,
+        ).map(::op)
+
     private fun stillSending(id: Long): Boolean =
         sql.rows("SELECT state FROM pending_ops WHERE id = ?", id).firstOrNull()?.get("state") == State.SENDING
 
@@ -373,6 +534,11 @@ class PendingOps(private val sql: Sql, private val now: () -> Long = System::cur
     }
 
     private fun revert(op: Op) {
+        if (op.kind == Kind.MAILBOX_RENAME) {
+            val name = op.base?.get("name")?.jsonPrimitive?.contentOrNull ?: return
+            sql.exec("UPDATE mailboxes SET name = ? WHERE accountId = ? AND id = ?", name, op.accountId, op.mailboxId)
+            return
+        }
         val email = op.emailId ?: return
         val base = op.base ?: return
         when (op.kind) {
@@ -493,6 +659,13 @@ class PendingOps(private val sql: Sql, private val now: () -> Long = System::cur
         /** The keywords that are columns of `emails` (the list's covering index needs them there). */
         val KEYWORD_COLUMNS = mapOf(SEEN to "seen", FLAGGED to "flagged")
         const val MAX_SET = 50
+
+        /** #2064 folder ops: the id of a folder created on the phone and not yet on the server (also its creation id). */
+        const val LOCAL_MAILBOX_PREFIX = "local-"
+        /** Where a folder created on the phone sorts until the server lists it (after the server's own folders). */
+        const val LOCAL_MAILBOX_SORT_ORDER = 1_000_000
+        fun newLocalMailboxId(): String = LOCAL_MAILBOX_PREFIX + java.util.UUID.randomUUID().toString().replace("-", "")
+        fun isLocalMailbox(id: String?): Boolean = id != null && id.startsWith(LOCAL_MAILBOX_PREFIX) && id.length == LOCAL_MAILBOX_PREFIX.length + 32
         const val SET_ERROR_NOT_FOUND = "notFound"
         /** Per-object or method answers that mean "later", not "never". */
         val RETRYABLE = setOf("rateLimit", "serverUnavailable", "serverFail", app.sterna.core.jmap.Jmap.SET_ERROR_TRANSPORT)

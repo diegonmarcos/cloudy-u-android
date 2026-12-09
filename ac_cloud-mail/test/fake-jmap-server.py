@@ -234,6 +234,25 @@ def handle(name, a):
         page = all_ids[position:position + limit]
         return {"accountId": ACCOUNT, "queryState": "q1", "canCalculateChanges": False, "position": position,
                 "ids": page, "total": len(all_ids)}
+    if name == "Mailbox/set":
+        # #2064 folder ops replayed from the phone: creates (a parent by `#creationId`) and renames, recorded in STATS.
+        created, updated = {}, {}
+        for cid, spec in (a.get("create") or {}).items():
+            new_id = "mb-new-%d" % (len(MAILBOXES) + 1)
+            parent = spec.get("parentId")
+            if isinstance(parent, str) and parent.startswith("#"):
+                parent = (created.get(parent[1:]) or {}).get("id")
+            MAILBOXES.append((new_id, spec.get("name", ""), None, 20 + len(MAILBOXES)))
+            created[cid] = {"id": new_id}
+            STATS.setdefault("mailbox_created", []).append(spec.get("name", ""))
+        for mid, patch in (a.get("update") or {}).items():
+            for i, b in enumerate(MAILBOXES):
+                if b[0] == mid and "name" in patch:
+                    MAILBOXES[i] = (b[0], patch["name"], b[2], b[3])
+                    updated[mid] = None
+                    STATS.setdefault("mailbox_renamed", []).append(patch["name"])
+        return {"accountId": ACCOUNT, "oldState": STATE, "newState": STATE, "created": created, "updated": updated,
+                "notCreated": {}, "notUpdated": {m: {"type": "notFound"} for m in (a.get("update") or {}) if m not in updated}}
     if name == "Email/queryChanges":
         # #2064 step 6: the verifier. The seeded lists never change, so from the one query state there is nothing to report.
         if a.get("sinceQueryState") != "q1":
@@ -370,6 +389,13 @@ def selftest():
                        "properties": ["id", "mailboxIds", "keywords"]}, "c2"],
         ["Email/queryChanges", {"accountId": ACCOUNT, "filter": {"inMailbox": "mb-inbox"}, "sinceQueryState": "q1"}, "c3"],
     ]}), "h")["methodResponses"]
+    m = api(json.dumps({"methodCalls": [["Mailbox/set", {"accountId": ACCOUNT, "create": {
+        "local-a": {"name": "Trips"}, "local-b": {"name": "2026", "parentId": "#local-a"}},
+        "update": {"mb-archive": {"name": "Old"}}}, "s"]]}), "h")["methodResponses"][0][1]
+    assert set(m["created"]) == {"local-a", "local-b"} and "mb-archive" in m["updated"], m
+    assert STATS["mailbox_created"] == ["Trips", "2026"] and STATS["mailbox_renamed"] == ["Old"], STATS
+    del MAILBOXES[-2:]
+    MAILBOXES[3] = ("mb-archive", "Archive", "archive", 3)
     assert STATS.get("delta_one_trip") == 1 and d[2][1]["list"] == [] and d[3][1]["total"] == 6, (STATS, d)
     assert query_ids("mb-receipts") == ["m-receipt", "m-warranty"], query_ids("mb-receipts")
     raw = raw_message(BY_ID["m-espana"])

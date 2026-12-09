@@ -4115,6 +4115,12 @@ class MailRepository(
                     }
                     jmapOpsServer(ctx)
                 }
+                // #2064 folder ops first (design B.8): a folder created on the phone exists on the server, under its
+                // server id everywhere, before the moves into it are sent.
+                val folders = if (credentials.protocol == MailProtocol.IMAP) PendingOps.ReplayReport(0, 0, 0, 0) else ops.replayMailboxes(credentials.id, server)
+                if (folders.sent + folders.failed + folders.superseded + folders.retry > 0) {
+                    android.util.Log.i("PendingOps", "${credentials.id} folders: sent=${folders.sent} superseded=${folders.superseded} failed=${folders.failed} retry=${folders.retry}")
+                }
                 val report = ops.replay(credentials.id, server, object : PendingOps.Effects {
                     override suspend fun serverGone(emailIds: List<String>) = pruneServerGone(credentials.id, emailIds)
                     override suspend fun acknowledged(newState: String?, emailIds: List<String>) {
@@ -4161,6 +4167,8 @@ class MailRepository(
             client.emailSetPatches(ctx.session, ctx.accountId, patches, ctx.auth)
         override val trashId: String? = ctx.rolesToMailboxId["trash"]
         override val maxObjectsInSet: Int = ctx.session.setBatchSize()
+        override suspend fun setMailboxes(create: Map<String, Pair<String, String?>>, rename: Map<String, String>) =
+            client.setMailboxes(ctx.session, ctx.accountId, ctx.auth, create, rename)
     }
 
     /** IMAP: the keyword ops only (flags are per message there); each one STORE on the message's folder. */
@@ -5082,6 +5090,14 @@ class MailRepository(
     /** Create a folder, then refresh the cache. [name] and [parentId] are both Unicode — an IMAP folder
      *  id is its path DECODED from modified UTF-7 (#101) — so the encoding happens at the socket. */
     suspend fun createFolder(credentials: AccountCredentials, name: String, parentId: String? = null) {
+        // #2064 folder ops local first (JMAP): the folder is on the phone at once under a local id, the create is queued and
+        // replayed first (Mailbox/set with its creation id); mail moved into it meanwhile follows once it exists.
+        val ops = pendingOps
+        if (ops != null && credentials.protocol != MailProtocol.IMAP) {
+            withContext(Dispatchers.IO) { ops.createMailbox(credentials.id, PendingOps.newLocalMailboxId(), name.trim(), parentId) }
+            armPendingOps(credentials.id)
+            return
+        }
         if (credentials.protocol == MailProtocol.IMAP) {
             // IMAP nests by path; the parent's id is its full path.
             val path = if (parentId.isNullOrEmpty()) {
@@ -5112,6 +5128,12 @@ class MailRepository(
             refreshMailboxes(credentials)
             return newPath
         }
+        // #2064 folder ops local first (JMAP): the new name shows at once, the rename is queued and replayed.
+        pendingOps?.let { ops ->
+            withContext(Dispatchers.IO) { ops.renameMailbox(credentials.id, mailboxId, newName.trim()) }
+            armPendingOps(credentials.id)
+            return mailboxId
+        }
         val ctx = connect(credentials)
         client.renameMailbox(ctx.session, ctx.accountId, mailboxId, newName.trim(), ctx.auth)
         refreshMailboxes(credentials)
@@ -5121,6 +5143,11 @@ class MailRepository(
     /** Delete a folder AND its subfolders, deepest first (servers refuse to destroy a parent that still
      *  has children), plus their cached messages and watch flags. Children match on Unicode paths (#101). */
     suspend fun deleteFolder(credentials: AccountCredentials, mailboxId: String): List<String> {
+        // #2064: a folder created on the phone whose create never reached the server is deleted on the phone only.
+        if (pendingOps?.let { ops -> withContext(Dispatchers.IO) { ops.dropLocalMailbox(credentials.id, mailboxId) } } == true) {
+            accountStore.setFolderWatched(credentials.id, mailboxId, watched = false)
+            return listOf(mailboxId)
+        }
         val targets: List<String>
         if (credentials.protocol == MailProtocol.IMAP) {
             val folders = imap.listImapFolders(credentials)

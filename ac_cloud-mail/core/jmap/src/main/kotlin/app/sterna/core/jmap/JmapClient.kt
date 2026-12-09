@@ -1444,6 +1444,56 @@ class JmapClient internal constructor(
         throw JmapException("Couldn't create the '$name' folder" + (type?.let { " ($it)" } ?: ""))
     }
 
+    /**
+     * #2064 (design B.8 "Replay": mailbox ops go first): ONE `Mailbox/set` for the folder changes queued on the phone.
+     * [create] maps each folder's creation id (its local id) to its name and parent; a parent created in the same request
+     * is named by reference (`#<creationId>`, RFC 8620 §5.3). [rename] maps a server id to its new name. Per-object
+     * answers come back, never an exception for one refused folder; a transport failure throws.
+     */
+    suspend fun setMailboxes(
+        session: JmapSession,
+        accountId: String,
+        auth: JmapAuth,
+        create: Map<String, Pair<String, String?>>,
+        rename: Map<String, String>,
+    ): MailboxSetOutcome = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject {
+            putJsonArray("using") {
+                add(Jmap.CORE_CAPABILITY)
+                add(Jmap.MAIL_CAPABILITY)
+            }
+            putJsonArray("methodCalls") {
+                addJsonArray {
+                    add("Mailbox/set")
+                    addJsonObject {
+                        put("accountId", accountId)
+                        if (create.isNotEmpty()) putJsonObject("create") {
+                            for ((cid, spec) in create) putJsonObject(cid) {
+                                put("name", spec.first)
+                                put("isSubscribed", true)
+                                if (spec.second != null) put("parentId", spec.second)
+                            }
+                        }
+                        if (rename.isNotEmpty()) putJsonObject("update") {
+                            for ((id, name) in rename) putJsonObject(id) { put("name", name) }
+                        }
+                    }
+                    add("m0")
+                }
+            }
+        }
+        val args = methodResponseArgs(postJmap(session, auth, payload), "Mailbox/set")
+        fun errors(key: String): Map<String, String> = args[key]?.let { it as? JsonObject }.orEmpty()
+            .mapValues { (it.value as? JsonObject)?.get("type")?.jsonPrimitive?.contentOrNull ?: "refused" }
+        MailboxSetOutcome(
+            created = args["created"]?.let { it as? JsonObject }.orEmpty()
+                .mapNotNull { (cid, v) -> (v as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull?.let { cid to it } }.toMap(),
+            notCreated = errors("notCreated"),
+            updated = args["updated"]?.let { it as? JsonObject }?.keys.orEmpty(),
+            notUpdated = errors("notUpdated"),
+        )
+    }
+
             /**
              * `Identity/set`, RFC 8621 §6.4. Sterna only ever read identities, so an alias added in
              */
@@ -3255,3 +3305,11 @@ internal fun walkReachedBefore(page: List<Email>, beforeMillis: Long): Boolean {
     val ms = runCatching { java.time.Instant.parse(oldest).toEpochMilli() }.getOrNull() ?: return false
     return ms < beforeMillis
 }
+
+/** #2064: what one `Mailbox/set` of queued folder ops answered: creation id -> server id, and the refusals by type. */
+data class MailboxSetOutcome(
+    val created: Map<String, String> = emptyMap(),
+    val notCreated: Map<String, String> = emptyMap(),
+    val updated: Set<String> = emptySet(),
+    val notUpdated: Map<String, String> = emptyMap(),
+)

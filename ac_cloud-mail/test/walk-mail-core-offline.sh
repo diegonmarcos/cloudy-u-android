@@ -233,6 +233,31 @@ if tapt "Weekly Digest 42"; then
 else
   fail "the newsletter is not on screen to open offline"
 fi
+# #2064 folder ops local first: offline, a new folder is on the phone at once (a queued Mailbox/set create).
+FOLDER=Trips2064
+created_offline=0
+if tapt "Menu" exact; then sleep 2; fi
+for i in 1 2 3 4 5; do
+  dump 16-offline-drawer
+  $UI has "$OUT/16-offline-drawer.xml" "New folder" >/dev/null 2>&1 && break
+  adb shell input swipe 300 1500 300 600 300; sleep 1
+done
+if tapt "New folder" exact; then
+  sleep 2; adb shell input text "$FOLDER"; sleep 1
+  tapt "Create" exact || adb shell input keyevent KEYCODE_ENTER
+  sleep 3; shot 17-offline-folder-created
+  if tapt "Menu" exact; then sleep 2; fi
+  for i in 1 2 3 4 5; do
+    dump 17-offline-folder-created
+    if $UI has "$OUT/17-offline-folder-created.xml" "$FOLDER" >/dev/null 2>&1; then created_offline=1; break; fi
+    adb shell input swipe 300 1500 300 600 300; sleep 1
+  done
+  [ "$created_offline" = 1 ] && note "#2064 a folder created offline is on the phone at once ($FOLDER)" \
+    || fail "#2064 folder ops: the folder created offline is not listed on the phone (see 17)"
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+else
+  fail "#2064 folder ops: no New folder entry in the drawer offline (see 16)"
+fi
 timeout 60 adb logcat -d -v threadtime > "$OUT/logcat-offline-full.txt" || true
 kill "$LP" 2>/dev/null
 grep -h "MailCore" "$OUT/logcat-online.txt" "$OUT/logcat-offline.txt" | sort -u | head -60 > "$OUT/mailcore-log.txt" || true
@@ -244,5 +269,24 @@ grep -q "MailDbHealth.*open synchronous=2 journal_mode=wal" "$OUT/logcat-offline
   || fail "#2064 the database did not open with synchronous=FULL (2) and WAL (see db-health.txt)"
 grep -q "MailDbHealth.*quick_check result=ok" "$OUT/logcat-offline-full.txt" \
   || fail "#2064 no quick_check result=ok line after the open (see db-health.txt)"
+# #2064 back online: the queued folder create replays (Mailbox/set with its creation id) against a fresh server.
+if [ "$created_offline" = 1 ]; then
+  FAKE_JMAP_HELD=1 python3 -I ac_cloud-mail/test/fake-jmap-server.py --port $PORT > "$OUT/fake-jmap-2.log" 2>&1 &
+  SRV=$!
+  sleep 2
+  adb shell cmd connectivity airplane-mode disable || true
+  adb shell svc wifi enable || true
+  adb shell svc data enable || true
+  replayed=0
+  for i in $(seq 1 30); do
+    curl -s -m 5 "http://127.0.0.1:$PORT/__stats" > "$OUT/stats-02-back-online.json" || true
+    if grep -q "\"$FOLDER\"" "$OUT/stats-02-back-online.json" 2>/dev/null; then replayed=1; break; fi
+    sleep 6
+  done
+  note "fake JMAP server back online: $(cat "$OUT/stats-02-back-online.json" 2>/dev/null)"
+  [ "$replayed" = 1 ] && note "#2064 back online, the folder created offline reached the server (Mailbox/set create)" \
+    || fail "#2064 folder ops: back online, the queued create never reached the server (see stats-02-back-online.json)"
+  kill "$SRV" 2>/dev/null
+fi
 note "done: failures=$FAIL"
 exit $FAIL

@@ -88,7 +88,9 @@ interface MailboxDao {
     suspend fun replaceAll(accountId: String, mailboxes: List<MailboxEntity>) {
         upsertAll(mailboxes)
         val keepIds = mailboxes.mapTo(HashSet()) { it.id }
-        for (batch in mailboxEvictions(idsForAccount(accountId), keepIds)) {
+        // #2064: a folder created on the phone is not on the server's list until its queued create is sent; it stays.
+        val existing = idsForAccount(accountId).filterNot { app.sterna.core.data.mail.PendingOps.isLocalMailbox(it) }
+        for (batch in mailboxEvictions(existing, keepIds)) {
             deleteByIds(accountId, batch)
         }
     }

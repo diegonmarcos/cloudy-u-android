@@ -551,6 +551,24 @@
       "to": "throw t",
       "suite": "2064"
     },
+    "move-before-create": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "            .filter { op -> (op.add + op.remove).none { isLocalMailbox(it) } }",
+      "to": "            .filter { op -> op.id >= 0 }",
+      "suite": "2064"
+    },
+    "created-id-not-rewritten": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "serverId != null -> { sql.tx { rewriteMailboxId(accountId, id, serverId); delete(op.id) }; sent++ }",
+      "to": "serverId != null -> { sql.tx { delete(op.id) }; sent++ }",
+      "suite": "2064"
+    },
+    "rename-back-sent": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "        if (same.isNotEmpty() && base == name) return@tx Enqueued.CANCELLED\n",
+      "to": "",
+      "suite": "2064"
+    },
     "unmeasured-link-no-raw": {
       "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/SyncScheduler.kt",
       "from": "        val weak = link == LinkClass.TRICKLE || link == LinkClass.SLOW\n",
