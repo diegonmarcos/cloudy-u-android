@@ -141,6 +141,17 @@ val calEnginePackage: String = (((groovy.json.JsonSlurper()
     .parse(rootDir.resolve("../aa_cloud-superapp/data/constellation-fleet.json")) as Map<String, Any>)["apps"] as List<Map<String, Any>>)
     .firstOrNull { it["id"] == mailCalEngine["fleet"] }?.get("package") as String?)
     ?: error("build.json::engines.cal.fleet '${mailCalEngine["fleet"]}' is not in the constellation fleet manifest.")
+// #2064 the app the reader's Add to a Task / Add to Event open (build.json::fleet_targets.tasks), its package from the same
+// constellation fleet manifest. An unknown id fails the build.
+@Suppress("UNCHECKED_CAST")
+val tasksAppPackage: String = run {
+    val target = (((groovy.json.JsonSlurper().parse(rootProject.file("build.json")) as Map<String, Any>)["fleet_targets"] as Map<String, Any>?)
+        ?.get("tasks") as Map<String, Any>?)?.get("fleet") as String?
+        ?: error("build.json::fleet_targets.tasks.fleet is missing: the app Add to a Task opens.")
+    (((groovy.json.JsonSlurper().parse(rootDir.resolve("../aa_cloud-superapp/data/constellation-fleet.json")) as Map<String, Any>)["apps"] as List<Map<String, Any>>)
+        .firstOrNull { it["id"] == target }?.get("package") as String?)
+        ?: error("build.json::fleet_targets.tasks.fleet '$target' is not in the constellation fleet manifest.")
+}
 /** The manifest placeholder <queries> names the engine by. */
 fun calEnginePlaceholder(calEnginePackage: String): Map<String, Any> = mapOf("calEnginePackage" to calEnginePackage)
 val mailCalEngineAction: String = (mailCalEngine["action"] as String).replace("{package}", calEnginePackage)
@@ -261,6 +272,7 @@ android {
         buildConfigField("String", "LIST_DEFAULT_FILTER", "\"${mailListDefaults["filter"]}\"")
         buildConfigField("String", "INBOX_SPLIT_B64", "\"$mailInboxSplitB64\"")
         buildConfigField("String", "CAL_ENGINE_PACKAGE", "\"$calEnginePackage\"")
+        buildConfigField("String", "TASKS_APP_PACKAGE", "\"$tasksAppPackage\"")
         buildConfigField("String", "CAL_ENGINE_ACTION", "\"$mailCalEngineAction\"")
         buildConfigField("int", "CAL_ENGINE_MIN_CONTRACT", "${mailCalEngine["min_contract"]}")
         manifestPlaceholders.putAll(calEnginePlaceholder(calEnginePackage = calEnginePackage))

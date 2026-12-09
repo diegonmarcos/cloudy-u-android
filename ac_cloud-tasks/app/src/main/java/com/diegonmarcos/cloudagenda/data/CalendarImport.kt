@@ -26,14 +26,22 @@ data class ImportedEvent(
     val attendees: List<String> = emptyList(),
     val rrule: String = "",
     val alarms: List<String> = emptyList(),
+    /** #2064 the mail this event was made from (Cloud Mail's Add to Event): `mail:<account>/<id>`, attached as MAIL. */
+    val mailRef: String = "",
+    val mailLabel: String = "",
 ) {
     /** The calendar views read dates only (Task.dateTarget / dateDeadline); the time of day and the rest go in the details. */
     fun toTask(id: String, listId: String, old: Task? = null): Task = Task(
         id = id, listId = listId, name = title.ifBlank { "(no title)" }, details = detailsText(),
         dateTarget = start.toLocalDate().toString(), dateDeadline = lastDay().toString(), location = location,
         parentId = old?.parentId, status = old?.status ?: TaskStatus.ACTION, position = old?.position ?: 0,
-        tagIds = old?.tagIds ?: emptySet(), attachments = old?.attachments ?: emptyList(),
+        tagIds = old?.tagIds ?: emptySet(), attachments = withMail(old?.attachments ?: emptyList()),
     )
+
+    /** #2064 the mail reference joins the attachments once (an update of the same event does not add it twice). */
+    private fun withMail(existing: List<Attachment>): List<Attachment> =
+        if (mailRef.isBlank() || existing.any { it.kind == AttachmentKind.MAIL && it.uri == mailRef }) existing
+        else existing + Attachment(TasksRepository.newId(), AttachmentKind.MAIL, mailRef, mailLabel.ifBlank { title.ifBlank { "Mail" } })
 
     fun lastDay(): LocalDate = end.toLocalDate().let { if (it.isBefore(start.toLocalDate())) start.toLocalDate() else it }
 
@@ -89,6 +97,8 @@ object EventIntents {
             title = title, start = start, end = end, zone = if (allDay) "" else zone.id, allDay = allDay,
             location = ex?.getString(EXTRA_LOCATION).orEmpty(), description = ex?.getString(EXTRA_DESCRIPTION).orEmpty(),
             organizer = ex?.getString(EXTRA_ORGANIZER).orEmpty(), attendees = guests, rrule = ex?.getString(EXTRA_RRULE).orEmpty(),
+            mailRef = MailIntents.mailRefOf(ex?.getString(MailIntents.EXTRA_MAIL_REF)).orEmpty(),
+            mailLabel = MailIntents.mailLabel(ex?.getString(MailIntents.EXTRA_MAIL_SUBJECT) ?: title, ex?.getString(MailIntents.EXTRA_MAIL_SENDER)),
         )
     }
 }

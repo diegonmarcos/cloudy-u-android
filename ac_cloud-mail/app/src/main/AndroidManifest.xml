@@ -79,6 +79,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mailto" />
             </intent-filter>
+            <!-- #2064 cloudmail://message/<account>/<id>: Cloud Tasks' link back to the mail a task or an event was made
+                 from. VIEW + DEFAULT only, never BROWSABLE, so a web page cannot fire it; MainActivity validates the
+                 account and the id (CloudMailLink) and opens the message from the local store. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="cloudmail" android:host="message" />
+            </intent-filter>
             <!-- The OAuth authorization-code return (#55): the browser sends the answer back to
                  <applicationId>://oauth, which re-enters this singleTask activity through
                  onNewIntent.

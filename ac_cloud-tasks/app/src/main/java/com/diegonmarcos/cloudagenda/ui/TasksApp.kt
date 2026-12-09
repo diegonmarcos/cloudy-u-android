@@ -254,6 +254,7 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
 
     // #1766 events handed over by another app: the New event sheet, then the saved events on the Calendar.
     ImportSheet(env.controller)
+    NewTaskSheet(env.controller) // #2064 Add to a Task from Cloud Mail
     val importNote = env.controller.lastImport
     val ctx = LocalContext.current
     LaunchedEffect(importNote) {

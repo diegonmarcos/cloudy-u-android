@@ -53,6 +53,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- #2064 Cloud Mail's Add to a Task: a new task prefilled (title, details, the mail as a MAIL attachment). Not BROWSABLE. -->
+            <intent-filter>
+                <action android:name="com.diegonmarcos.cloud.action.NEW_TASK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- #1766 a calendar app: the launcher's APP_CALENDAR slot. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -1603,4 +1603,10 @@
     <string name="settings_tree_configs">Конфигурация</string>
     <string name="banner_last_sync">Последняя синхронизация: %1$s</string>
     <string name="banner_never_synced">Синхронизации ещё не было</string>
+    <string name="reader_add_to_task">Добавить в задачу</string>
+    <string name="reader_add_to_event">Добавить в событие</string>
+    <string name="reader_tasks_not_installed">Cloud Tasks не установлен</string>
+    <string name="reader_no_calendar_app">Нет приложения календаря, которое может добавить это событие</string>
+    <string name="reader_no_subject">(без темы)</string>
+    <string name="cloudmail_link_unknown">Не удалось открыть эту ссылку на письмо</string>
 </resources>

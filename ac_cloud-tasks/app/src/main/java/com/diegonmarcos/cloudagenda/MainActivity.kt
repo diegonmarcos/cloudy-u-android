@@ -9,6 +9,7 @@ import android.net.Uri
 import com.diegonmarcos.cloudagenda.data.AttachmentKind
 import com.diegonmarcos.cloudagenda.data.EventIntents
 import com.diegonmarcos.cloudagenda.data.Ics
+import com.diegonmarcos.cloudagenda.data.MailIntents
 import com.diegonmarcos.cloudagenda.data.ProjectSummaries
 import com.diegonmarcos.cloudagenda.data.TasksDb
 import com.diegonmarcos.cloudagenda.data.TasksPrefs
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
             documentPicker.launch(if (kind == AttachmentKind.IMAGE) arrayOf("image/*") else arrayOf("*/*"))
         }
         offerImport(intent)
+        offerTask(intent)
         setContent { TasksApp(env) }
         Updater.start(this)
     }
@@ -50,7 +52,7 @@ class MainActivity : ComponentActivity() {
         // A project deep link while the app is open: select it, then rebuild so the page reads the new selection.
         setIntent(intent)
         com.diegonmarcos.clocktools.ClockLink.offer(intent)
-        val offered = ::env.isInitialized && offerImport(intent)
+        val offered = ::env.isInitialized && (offerImport(intent) || offerTask(intent))
         if (openProject(intent) && !offered) recreate()
     }
 
@@ -80,6 +82,17 @@ class MainActivity : ComponentActivity() {
         }.getOrDefault(emptyList())
         if (events.isEmpty()) return false
         env.controller.offerImport(events); intent.action = Intent.ACTION_MAIN
+        return true
+    }
+
+    /**
+     * #2064 Cloud Mail's "Add to a Task" (com.diegonmarcos.cloud.action.NEW_TASK): the New task sheet opens prefilled with
+     * the mail attached; nothing is saved until the user confirms. The action is reset so a rotation does not offer it twice.
+     */
+    private fun offerTask(intent: Intent?): Boolean {
+        if (intent == null) return false
+        val t = runCatching { MailIntents.fromIntent(intent) }.getOrNull() ?: return false
+        env.controller.offerTask(t); intent.action = Intent.ACTION_MAIN
         return true
     }
 

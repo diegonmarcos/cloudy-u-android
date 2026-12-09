@@ -1634,4 +1634,10 @@
     <string name="settings_tree_configs">Configuración</string>
     <string name="banner_last_sync">Última sincronización: %1$s</string>
     <string name="banner_never_synced">Nunca sincronizado</string>
+    <string name="reader_add_to_task">Añadir a una tarea</string>
+    <string name="reader_add_to_event">Añadir a un evento</string>
+    <string name="reader_tasks_not_installed">Cloud Tasks no está instalado</string>
+    <string name="reader_no_calendar_app">Ninguna app de calendario puede añadir este evento</string>
+    <string name="reader_no_subject">(sin asunto)</string>
+    <string name="cloudmail_link_unknown">No se ha podido abrir este enlace de correo</string>
 </resources>

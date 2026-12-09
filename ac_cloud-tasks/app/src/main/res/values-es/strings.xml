@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- #2064 the New task sheet (Add to a Task from Cloud Mail) -->
+    <string name="new_task_title">Nueva tarea</string>
+    <string name="new_task_add">Añadir</string>
+    <string name="new_task_cancel">Cancelar</string>
+    <string name="new_task_field_title">Título</string>
+    <string name="new_task_field_details">Detalles</string>
+    <string name="new_task_mail">Correo adjunto: %1$s</string>
+    <string name="new_task_due">Vence: %1$s</string>
+    <string name="new_task_list">Lista: %1$s</string>
+    <string name="new_task_inbox">Bandeja de entrada</string>
+</resources>

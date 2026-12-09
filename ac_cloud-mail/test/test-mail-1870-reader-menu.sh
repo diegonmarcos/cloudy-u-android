@@ -33,7 +33,8 @@ t = open(os.path.join(app, "app/src/main/kotlin/app/sterna/ui/message/MessageScr
 EXPECTED = [
     ("menu_section_reply", ["message_reply", "message_reply_all", "message_forward", "message_forward_attachment"]),
     ("menu_section_triage", ["message_archive", "inbox_delete_forever/message_delete", "message_unflag/message_flag",
-                             "message_mark_unread", "message_snooze", "inbox_move_to_folder", "message_labels", "task_assign"]),
+                             "message_mark_unread", "message_snooze", "inbox_move_to_folder", "message_labels", "task_assign",
+                             "reader_add_to_task", "reader_add_to_event"]),
     ("menu_section_text_tools", ["TextTool.RESUME", "message_copy_code", "TextTool.others",
                                  "message_show_original/message_show_translated"]),
     ("menu_section_sender", ["message_images_stop_sender/message_images_always_sender", "message_show_images",
@@ -50,6 +51,8 @@ PREVIOUS = sorted([
     "message_show_original/message_show_translated", "message_view_headers", "message_export", "message_export_eml",
     "message_print",
 ])
+# #2064 entries added after #1870 (Add to a Task / Add to Event, to Cloud Tasks): each exactly once, on top of PREVIOUS.
+ADDED = sorted(["reader_add_to_task", "reader_add_to_event"])
 # guard line -> the entry it must sit right above (S4)
 GUARDS = [
     ("if (folders.isNotEmpty() && messageMailboxIds.isNotEmpty()) {", "message_labels"),
@@ -126,6 +129,10 @@ elif which == "S2":
         if got.get(s) != want:
             bad.append("%s holds %s, expected %s" % (s, got.get(s), want))
 elif which == "S3":
+    later = [e for e in entries if e in ADDED]
+    if sorted(later) != ADDED:
+        bad.append("the #2064 entries are %s, expected each of %s exactly once" % (sorted(later), ADDED))
+    entries = [e for e in entries if e not in ADDED]
     if sorted(entries) != PREVIOUS:
         lost = sorted(set(PREVIOUS) - set(entries)); extra = sorted(set(entries) - set(PREVIOUS))
         dup = sorted({e for e in entries if entries.count(e) > 1})
@@ -193,6 +200,8 @@ PY
 }
 mutate S3 't.replace("ExportMenuItem { menuOpen = false; exportFor = active.emailId; exportSheet = true }\n", "", 1)' "Export... dropped"
 mutate S3 't.replace("text = { Text(stringResource(R.string.message_view_headers)) },", "text = { Text(stringResource(R.string.message_view_headers)) }, enabled = false,", 1).replace("R.string.message_print)", "R.string.message_view_headers)", 1)' "Print replaced by a second View headers"
+mutate S3 't.replace("text = { Text(stringResource(R.string.reader_add_to_task)) },", "text = { Text(stringResource(R.string.task_assign)) },", 1)' "#2064 Add to a Task replaced by a second Assign"
+mutate S3 't.replace("text = { Text(stringResource(R.string.task_assign)) },", "text = { Text(stringResource(R.string.reader_add_to_event)) },", 1)' "#2064 the Assign entry dropped for a second Add to Event"
 mutate S2 't.replace("            MenuSectionTitle(R.string.menu_section_more)\n", "", 1).replace("            MenuSectionTitle(R.string.menu_section_sender)\n", "            MenuSectionTitle(R.string.menu_section_sender)\n            MenuSectionTitle(R.string.menu_section_more)\n", 1)' "MORE's entries moved under SENDER"
 mutate S2 '(lambda a, b: t.replace(a, "\x00").replace(b, a).replace("\x00", b))("text = { Text(stringResource(R.string.message_reply)) },", "text = { Text(stringResource(R.string.message_forward)) },")' "Reply and Forward swapped"
 mutate S1 't.replace("MenuSectionTitle(R.string.menu_section_triage)", "MenuSectionTitle(R.string.menu_section_more)", 1)' "a section title renamed"

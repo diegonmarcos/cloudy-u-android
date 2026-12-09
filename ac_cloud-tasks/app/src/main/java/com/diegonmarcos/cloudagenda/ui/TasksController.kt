@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudagenda.data.AgentConfig
 import com.diegonmarcos.cloudagenda.data.DuplicateChoice
 import com.diegonmarcos.cloudagenda.data.ImportedEvent
+import com.diegonmarcos.cloudagenda.data.MailIntents
 import com.diegonmarcos.cloudagenda.data.Proposal
 import com.diegonmarcos.cloudagenda.data.SampleProject
 import com.diegonmarcos.cloudagenda.data.Snapshot
@@ -50,6 +51,10 @@ class TasksController(
     var incoming by mutableStateOf<List<ImportedEvent>>(emptyList())
         private set
     var lastImport by mutableStateOf<String?>(null)
+        private set
+
+    /** #2064 a task Cloud Mail handed over (Add to a Task), waiting in the New task sheet; null = no sheet. Not saved yet. */
+    var incomingTask by mutableStateOf<MailIntents.IncomingTask?>(null)
         private set
 
     /** First run seeds (idempotent), then everything is read. Safe to call again. */
@@ -105,6 +110,24 @@ class TasksController(
     // ── #1766 calendar import ───────────────────────────────────────────────────────────────────────────
 
     fun offerImport(events: List<ImportedEvent>) { if (events.isNotEmpty()) incoming = events }
+
+    // ── #2064 Add to a Task (from Cloud Mail) ───────────────────────────────────────────────────────────
+
+    fun offerTask(t: MailIntents.IncomingTask) { incomingTask = t }
+    fun dismissTask() { incomingTask = null }
+
+    /** Saves the offered task into [listId] (the selected list; blank = Inbox) only now, on the user's confirm. */
+    fun saveIncomingTask(listId: String, title: String, details: String) {
+        val t = incomingTask ?: return
+        incomingTask = null
+        scope.launch {
+            withContext(io) {
+                val target = listId.takeIf { it.isNotBlank() && repo.snapshot().list(it) != null } ?: repo.inboxListId()
+                repo.saveTask(MailIntents.toTask(t, TasksRepository.newId(), target, title, details, TasksRepository.newId()))
+            }
+            reload()
+        }
+    }
     fun dismissImport() { incoming = emptyList() }
     fun clearImportNote() { lastImport = null }
 

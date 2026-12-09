@@ -1581,4 +1581,10 @@
     <string name="settings_tree_configs">Configuratie</string>
     <string name="banner_last_sync">Laatste synchronisatie: %1$s</string>
     <string name="banner_never_synced">Nooit gesynchroniseerd</string>
+    <string name="reader_add_to_task">Toevoegen aan een taak</string>
+    <string name="reader_add_to_event">Toevoegen aan afspraak</string>
+    <string name="reader_tasks_not_installed">Cloud Tasks is niet geïnstalleerd</string>
+    <string name="reader_no_calendar_app">Geen agenda-app kan deze afspraak toevoegen</string>
+    <string name="reader_no_subject">(geen onderwerp)</string>
+    <string name="cloudmail_link_unknown">Deze maillink kon niet worden geopend</string>
 </resources>

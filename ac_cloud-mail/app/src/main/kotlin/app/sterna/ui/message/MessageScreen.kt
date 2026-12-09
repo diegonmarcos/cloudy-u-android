@@ -178,6 +178,7 @@ import android.widget.Toast
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -225,6 +226,7 @@ import app.sterna.ui.assigned.AssignTaskDialog
 import app.sterna.ui.assigned.MailTasks
 import app.sterna.core.data.tasks.tasksOfMail
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.AddTask
 import app.sterna.core.data.settings.AppStyle
 import app.sterna.util.LinkCleaner
 import app.sterna.util.MailDates
@@ -1197,6 +1199,49 @@ private fun MessageActions(
                 text = { Text(stringResource(R.string.task_assign)) },
                 leadingIcon = { Icon(Icons.Filled.AssignmentTurnedIn, contentDescription = null) },
                 onClick = { menuOpen = false; assignOpen = true },
+            )
+            // #2064 Add to a Task / Add to Event: hand this message to Cloud Tasks, prefilled, with a link back
+            // (cloudmail://message/...). Local only: works with the network off. Not installed: the Assign dialog above
+            // for a task, any calendar app for an event.
+            val noSubject = stringResource(R.string.reader_no_subject)
+            val tasksMissing = stringResource(R.string.reader_tasks_not_installed)
+            val noCalendar = stringResource(R.string.reader_no_calendar_app)
+            val facts = TaskIntents.MailFacts(
+                accountId = accountId ?: loaded.email.accountId.orEmpty(),
+                emailId = loaded.email.id,
+                subject = loaded.email.subject.orEmpty(),
+                senderName = loaded.email.from.firstOrNull()?.name,
+                senderAddress = loaded.email.from.firstOrNull()?.email,
+                preview = loaded.email.preview,
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.reader_add_to_task)) },
+                leadingIcon = { Icon(Icons.Filled.AddTask, contentDescription = null) },
+                modifier = Modifier.testTag("reader_add_to_task"),
+                onClick = {
+                    menuOpen = false
+                    val sent = runCatching { context.startActivity(TaskIntents.toIntent(TaskIntents.newTask(facts, BuildConfig.TASKS_APP_PACKAGE, noSubject))) }.isSuccess
+                    if (!sent) {
+                        Toast.makeText(context, tasksMissing, Toast.LENGTH_LONG).show()
+                        assignOpen = true
+                    }
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.reader_add_to_event)) },
+                leadingIcon = { Icon(Icons.Filled.Event, contentDescription = null) },
+                modifier = Modifier.testTag("reader_add_to_event"),
+                onClick = {
+                    menuOpen = false
+                    val now = System.currentTimeMillis()
+                    val zone = java.time.ZoneId.systemDefault()
+                    val sent = runCatching { context.startActivity(TaskIntents.toIntent(TaskIntents.newEvent(facts, BuildConfig.TASKS_APP_PACKAGE, now, zone, noSubject))) }.isSuccess
+                    if (!sent) {
+                        Toast.makeText(context, tasksMissing, Toast.LENGTH_LONG).show()
+                        val any = runCatching { context.startActivity(TaskIntents.toIntent(TaskIntents.newEvent(facts, null, now, zone, noSubject))) }.isSuccess
+                        if (!any) Toast.makeText(context, noCalendar, Toast.LENGTH_LONG).show()
+                    }
+                },
             )
             MenuSectionTitle(R.string.menu_section_text_tools)
             // EVERY function is a NAMED entry in this menu (#293) — the owner's "right menu should
