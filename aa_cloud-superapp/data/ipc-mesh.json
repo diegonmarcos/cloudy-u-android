@@ -2631,9 +2631,12 @@
      "name": "MainActivity",
      "actions": [],
      "uris": [
+      "cloudmail://message",
       "com.diegonmarcos.comms.mail://oauth"
      ],
-     "callers": []
+     "callers": [
+      "tasks"
+     ]
     }
    ]
   },
@@ -3307,6 +3310,22 @@
      "source": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ipc/ProjectsDebugApiProvider.kt",
      "callers": [
       "aa_cloud-superapp"
+     ]
+    },
+    {
+     "permission": null,
+     "level": "none",
+     "source": "ac_cloud-tasks/app/src/main/AndroidManifest.xml",
+     "component": ".MainActivity",
+     "id": "intent:.MainActivity",
+     "kind": "intent",
+     "name": "MainActivity",
+     "actions": [
+      "com.diegonmarcos.cloud.action.NEW_TASK"
+     ],
+     "uris": [],
+     "callers": [
+      "mail"
      ]
     }
    ]
