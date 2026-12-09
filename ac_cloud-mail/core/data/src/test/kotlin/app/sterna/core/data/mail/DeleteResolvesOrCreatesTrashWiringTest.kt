@@ -100,19 +100,19 @@ class DeleteResolvesOrCreatesTrashWiringTest {
                 "re-runs the whole resolution. Whole line: the map must gain `trash`, and the " +
                 "account's own mailboxes must survive the rebuild",
             listOf(
-                "context = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, " +
+                "contexts[ctx.credentials.id] = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, " +
                     """ctx.rolesToMailboxId + ("trash" to byName), ctx.mailboxes)""",
             ),
-            codeLinesNaming(bodyOf("trashMailboxId"), "context = Context("),
+            codeLinesNaming(bodyOf("trashMailboxId"), "contexts[ctx.credentials.id] = Context("),
         )
         assertEquals(
             "⛔ and a CREATED folder above all: without this line every message of a bulk delete " +
                 "tries to create its own Trash and the account fills up with them",
             listOf(
-                "context = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, " +
+                "contexts[ctx.credentials.id] = Context(ctx.credentials, ctx.session, ctx.accountId, ctx.auth, " +
                     """ctx.rolesToMailboxId + ("trash" to id), ctx.mailboxes)""",
             ),
-            codeLinesNaming(bodyOf("createTrashFolder"), "context = Context("),
+            codeLinesNaming(bodyOf("createTrashFolder"), "contexts[ctx.credentials.id] = Context("),
         )
     }
 

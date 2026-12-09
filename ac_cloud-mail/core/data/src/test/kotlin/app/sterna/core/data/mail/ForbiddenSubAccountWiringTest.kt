@@ -96,8 +96,8 @@ class ForbiddenSubAccountWiringTest {
             {
             runCatching {
             val credentials = accountStore.credentials(id) ?: return
-            val cached = context
-            ?.takeIf { it.credentials.server == credentials.server && it.credentials.username == credentials.username }
+            val cached = contexts.values
+            .firstOrNull { it.credentials.server == credentials.server && it.credentials.username == credentials.username }
             ?: return
             // The cached context's own auth, so the #129 probe costs no token work of its own.
             reconcileLinkedAccounts(credentials, cached.session, cached.auth)
@@ -160,6 +160,9 @@ class ForbiddenSubAccountWiringTest {
                 ".rethrowIfCancelled()",
                 "runCatching { note(unarmedNote(failure)) }.rethrowIfCancelled()",
                 "runCatching { client.getMailboxes(session, candidate.jmapAccountId, auth) }.rethrowIfCancelled()",
+                "}.rethrowIfCancelled()",
+                // #2064 step 2: the stored-session read and write (storedContext, storeSession).
+                "}.rethrowIfCancelled().getOrNull()",
                 "}.rethrowIfCancelled()",
             ),
             guarded,
