@@ -33,7 +33,7 @@ class MailBackgroundNet2039Test {
     )
 
     @Test fun everyJobIsDeclaredAllowedAndKeepsTheConnectedConstraint() {
-        assertEquals(9, MailBackgroundNet.JOBS.toSet().size)
+        assertEquals(10, MailBackgroundNet.JOBS.toSet().size) // #2064 step 3 added pending-ops
         for (id in MailBackgroundNet.JOBS) {
             val job = BackgroundNet.job(id)
             assertNotNull("$id missing from BG_NET_JOBS (build.json::background_network.jobs)", job)

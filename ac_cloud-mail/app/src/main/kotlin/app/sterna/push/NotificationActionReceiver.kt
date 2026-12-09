@@ -57,7 +57,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 var mayDismiss = true
                 if (credentials != null) {
                     when (action) {
-                        ACTION_MARK_READ -> container.mailRepository.setRead(credentials, emailId, true)
+                        ACTION_MARK_READ -> container.mailRepository.markReadQueued(credentials, emailId, true)
                         ACTION_DELETE -> mayDismiss = deleteFromBanner(
                             container.mailRepository, credentials, accountId, emailId,
                         )

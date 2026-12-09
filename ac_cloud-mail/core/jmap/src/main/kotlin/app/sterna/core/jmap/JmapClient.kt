@@ -1081,6 +1081,43 @@ class JmapClient internal constructor(
         return result.newState
     }
 
+    /**
+     * #2064 step 3: ONE `Email/set` carrying many updates, each a set of patch paths (`keywords/<k>`, `mailboxIds/<id>`)
+     * set to true or null (RFC 8621 §4.6 patch objects). No `ifInState`: patches commute with other clients' changes, and
+     * a state guard would fail every replay after any unrelated change. The inbox guard of [move] applies: removing the
+     * Inbox is sent only when the same update adds a mailbox the Inbox may be left for. A transport failure THROWS (the
+     * caller keeps its ops queued); per-id refusals come back in [EmailSetResult.failed].
+     */
+    suspend fun emailSetPatches(
+        session: JmapSession,
+        accountId: String,
+        patches: Map<String, Map<String, Boolean?>>,
+        auth: JmapAuth,
+    ): EmailSetResult {
+        if (patches.isEmpty()) return EmailSetResult(null, emptySet(), emptyMap())
+        val guard = inboxGuards[accountId]
+        val args = emailSet(session, auth) {
+            put("accountId", accountId)
+            putJsonObject("update") {
+                patches.forEach { (id, paths) ->
+                    putJsonObject(id) {
+                        val added = paths.filterValues { it == true }.keys.filter { it.startsWith("mailboxIds/") }.map { it.removePrefix("mailboxIds/") }
+                        paths.forEach { (path, value) ->
+                            if (value == null && path.startsWith("mailboxIds/")) {
+                                val box = path.removePrefix("mailboxIds/")
+                                val kept = added.any { inboxSafeRemove(guard, it, box) != null } ||
+                                    (added.isEmpty() && inboxSafeRemove(guard, null, box) != null)
+                                if (!kept) return@forEach
+                            }
+                            if (value == true) put(path, true) else put(path, JsonNull)
+                        }
+                    }
+                }
+            }
+        }
+        return emailSetResult(args)
+    }
+
     /** Convenience for the \$seen keyword. Returns the new `Email/set` state. */
     suspend fun setSeen(session: JmapSession, accountId: String, emailId: String, seen: Boolean, auth: JmapAuth): String? =
         setKeyword(session, accountId, emailId, "\$seen", seen, auth)

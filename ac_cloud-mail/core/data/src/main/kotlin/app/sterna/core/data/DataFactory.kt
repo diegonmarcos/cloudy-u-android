@@ -78,6 +78,9 @@ object DataFactory {
                 emailPartDao = database.emailPartDao(),
                 // #2064 step 2: the persisted session per account.
                 jmapSessionDao = database.jmapSessionDao(),
+                // #2064 step 3: user actions local first, replayed from the durable log.
+                pendingOps = app.sterna.core.data.mail.PendingOps(app.sterna.core.data.db.RoomOpsSql(database)),
+                pendingOpDao = database.pendingOpDao(),
             ),
             storageRepository = StorageRepository(
                 appContext, database.emailDao(), database.emailFtsDao(), database.emailBodyDao(),

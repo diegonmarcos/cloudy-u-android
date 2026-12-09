@@ -259,7 +259,8 @@ class RustMailEngine(
         val upserted = ArrayList<String>()
         val removed = ArrayList<String>()
         var rounds = 0
-        var (seq, id) = cursors.load(localAccountId, mailboxId) ?: (0L to "")
+        // #2064 step 3: the cursor in sterna.db (written with the rows) first; the older SharedPreferences cursor once, as a fallback.
+        var (seq, id) = roomCursor(emailDao, localAccountId, mailboxId) ?: cursors.load(localAccountId, mailboxId) ?: (0L to "")
         var complete = false
         while (true) {
             rounds++
@@ -272,9 +273,10 @@ class RustMailEngine(
                     beforeWrite()
                     // #1837: beside the row (filed under its primary mailbox) the message's whole set of server mailboxes, so a label lists it too.
                     val memberships = plan.rows.filter { it.first.mailboxIds.isNotEmpty() }.associate { it.first.id to it.first.mailboxIds.keys }
-                    emailDao.applyProjection(
-                        localAccountId, plan.gone,
+                    emailDao.applyProjectionAt(
+                        localAccountId, mailboxId, plan.gone,
                         plan.rows.map { (e, filedUnder) -> e.toEntity(localAccountId, filedUnder) }, memberships,
+                        page.nextSeq, page.nextId,
                     )
                     plan.rows.forEach { (e, filedUnder) -> if (filedUnder == mailboxId && e.id !in inRoom) upserted += e.id }
                     removed += plan.gone
@@ -284,6 +286,7 @@ class RustMailEngine(
                 if (!page.more) break
             }
             cursors.save(localAccountId, mailboxId, seq, id)
+            runCatching { emailDao.saveProjectionCursor(localAccountId, mailboxId, seq, id) }
             val count = counts(localAccountId)[mailboxId]
             complete = count?.complete == true
             val roomIds = emailDao.idsForMailbox(localAccountId, mailboxId).toHashSet()
@@ -314,6 +317,11 @@ class RustMailEngine(
             }
         }
     }
+
+    private suspend fun roomCursor(emailDao: EmailDao, account: String, mailbox: String): Pair<Long, String>? = runCatching {
+        val seq = emailDao.projectionCursorSeq(account, mailbox) ?: return@runCatching null
+        seq to (emailDao.projectionCursorLastId(account, mailbox) ?: "")
+    }.getOrNull()
 
     /** Every member id of the mailbox, and the ones of them the filing rule ([FolderFiling]) files under it. */
     private suspend fun members(localAccountId: String, mailboxId: String): Pair<Set<String>, Set<String>> {

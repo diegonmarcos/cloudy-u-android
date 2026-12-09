@@ -16,7 +16,7 @@ K="ac_cloud-mail/app/src/main/kotlin/app/sterna"
 H="$K/bgnet/MailBackgroundNet.kt"
 BJ="ac_cloud-mail/build.json"
 GJ="1_cicd/src/data/bgnet-guard.json"
-SITES="mail/MailCoreSyncWorker.kt mail/OfflineSyncWorker.kt push/MailFetchWorker.kt push/PushFetchWorker.kt send/Outbox.kt send/ScheduledSends.kt drafts/LocalDraftUploads.kt folders/FolderDeleteWorker.kt mail/MessageDestroyWorker.kt"
+SITES="mail/MailCoreSyncWorker.kt mail/OfflineSyncWorker.kt push/MailFetchWorker.kt push/PushFetchWorker.kt send/Outbox.kt send/ScheduledSends.kt drafts/LocalDraftUploads.kt folders/FolderDeleteWorker.kt mail/MessageDestroyWorker.kt mail/PendingOpsWorker.kt"
 FILES="$H $BJ $GJ"
 for s in $SITES; do FILES="$FILES $K/$s"; done
 
@@ -38,7 +38,8 @@ def ok(c, msg):
 SITES = {"mail/MailCoreSyncWorker.kt": "JOB_MAIL_CORE_SYNC", "mail/OfflineSyncWorker.kt": "JOB_OFFLINE_FILL",
          "push/MailFetchWorker.kt": "JOB_MAIL_FETCH", "push/PushFetchWorker.kt": "JOB_PUSH_FETCH", "send/Outbox.kt": "JOB_OUTBOX",
          "send/ScheduledSends.kt": "JOB_SCHEDULED_SEND", "drafts/LocalDraftUploads.kt": "JOB_DRAFT_UPLOAD",
-         "folders/FolderDeleteWorker.kt": "JOB_FOLDER_DELETE", "mail/MessageDestroyWorker.kt": "JOB_MESSAGE_DESTROY"}
+         "folders/FolderDeleteWorker.kt": "JOB_FOLDER_DELETE", "mail/MessageDestroyWorker.kt": "JOB_MESSAGE_DESTROY",
+         "mail/PendingOpsWorker.kt": "JOB_PENDING_OPS"}
 COUNTED = ["mail/MailCoreSyncWorker.kt", "mail/OfflineSyncWorker.kt", "push/PushFetchWorker.kt", "folders/FolderDeleteWorker.kt"]  # the other five keep doWork bodies older wiring tests pin
 h = strip(rd(H))
 consts = dict(re.findall(r'const val (JOB_[A-Z_]+) = "([a-z0-9-]+)"', h))
@@ -50,7 +51,7 @@ for f, j in SITES.items():
     ok(not re.search(r'NetworkType\.(CONNECTED|UNMETERED|METERED|NOT_ROAMING)', s), "B1 %s: no literal NetworkType" % f)
 ok("NetworkType.valueOf(BackgroundNet.workNetworkType(jobId, userInitiated))" in h, "B1 the constraint is BackgroundNet's")
 # B2
-ok(len(consts) == 9 and set(SITES.values()) <= set(consts), "B2 nine job ids named (%d)" % len(consts))
+ok(len(consts) == 10 and set(SITES.values()) <= set(consts), "B2 ten job ids named, pending-ops of #2064 included (%d)" % len(consts))
 try:
     jobs = json.loads(rd(BJ))["background_network"]["jobs"]
 except Exception:

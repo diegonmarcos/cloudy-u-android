@@ -1049,7 +1049,8 @@
       {"id": "scheduled-send", "metered": "allowed", "why": "Sends a message the user scheduled, at its time (ScheduledSendWorker): user mail, so any network."},
       {"id": "draft-upload", "metered": "allowed", "why": "Uploads a draft the user saved offline (LocalDraftUploadWorker): KB, any network."},
       {"id": "folder-delete", "metered": "allowed", "why": "Deletes a folder on the server after the user's confirmed delete and its undo window (FolderDeleteWorker)."},
-      {"id": "message-destroy", "metered": "allowed", "why": "Destroys messages on the server after the user's delete / Empty trash and its undo window (MessageDestroyWorker)."}
+      {"id": "message-destroy", "metered": "allowed", "why": "Destroys messages on the server after the user's delete / Empty trash and its undo window (MessageDestroyWorker)."},
+      {"id": "pending-ops", "metered": "allowed", "why": "Replays the user's own actions taken on the phone (PendingOpsWorker, #2064): star, read, labels, move, archive, delete; KB of JSON, the user's intent, so any network, battery saver included."}
     ],
     "stores": [
       {

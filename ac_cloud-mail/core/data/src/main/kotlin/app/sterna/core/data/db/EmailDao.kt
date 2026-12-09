@@ -299,6 +299,37 @@ interface EmailDao {
         if (rows.isNotEmpty()) upsertMemberships(rows)
     }
 
+    /** #2064 step 3: the projection cursor of ([accountId], [mailboxId]) (design B.3 `projection_cursor`). */
+    @Query("SELECT seq FROM projection_cursor WHERE accountId = :accountId AND mailboxId = :mailboxId")
+    suspend fun projectionCursorSeq(accountId: String, mailboxId: String): Long?
+
+    @Query("SELECT lastId FROM projection_cursor WHERE accountId = :accountId AND mailboxId = :mailboxId")
+    suspend fun projectionCursorLastId(accountId: String, mailboxId: String): String?
+
+    @Query("INSERT OR REPLACE INTO projection_cursor (accountId, mailboxId, seq, lastId) VALUES (:accountId, :mailboxId, :seq, :lastId)")
+    suspend fun saveProjectionCursor(accountId: String, mailboxId: String, seq: Long, lastId: String)
+
+    @Query("DELETE FROM projection_cursor WHERE accountId = :accountId")
+    suspend fun dropProjectionCursors(accountId: String)
+
+    /**
+     * #2064 step 3: [applyProjection] AND the cursor the page ends at, in ONE transaction, so the cursor can never be
+     * ahead of the rows (a crash between the two used to be survivable only because the feed is idempotent).
+     */
+    @Transaction
+    suspend fun applyProjectionAt(
+        accountId: String,
+        mailboxId: String,
+        deleteIds: List<String>,
+        upserts: List<EmailEntity>,
+        memberships: Map<String, Set<String>>,
+        seq: Long,
+        lastId: String,
+    ) {
+        applyProjection(accountId, deleteIds, upserts, memberships)
+        saveProjectionCursor(accountId, mailboxId, seq, lastId)
+    }
+
     /** The core's projection of one feed page as ONE transaction: [applyDelta] plus the memberships of the rows it wrote. */
     @Transaction
     suspend fun applyProjection(accountId: String, deleteIds: List<String>, upserts: List<EmailEntity>, memberships: Map<String, Set<String>>) {

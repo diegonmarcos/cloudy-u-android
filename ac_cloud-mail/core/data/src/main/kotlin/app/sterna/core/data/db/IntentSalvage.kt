@@ -31,6 +31,8 @@ object IntentSalvage {
     /** The intent tables, in import order. The server mirror (emails, bodies, mailboxes, FTS) is re-projected instead. */
     val INTENT_TABLES: List<String> = listOf(
         "outbox", "local_drafts", "scheduled_sends", "snoozed", "purge_snapshot", "mailbox_uidvalidity", "recent_contacts",
+        // #2064 step 3: user actions not yet on the server are intent too.
+        "pending_ops",
     )
 
     /** The plain SQLite access salvage needs; the app binds it to the platform API, the JVM tests to JDBC. */

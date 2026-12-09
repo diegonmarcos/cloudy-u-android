@@ -516,3 +516,11 @@ val MIGRATION_35_36 = object : Migration(35, 36) {
         db.execSQL(JMAP_SESSION_CREATE_SQL)
     }
 }
+
+/** #2064 step 3, additive 36→37: the durable pending-operations log and the in-database projection cursor
+ *  ([PendingOpEntity], [ProjectionCursorEntity]). No existing row is touched. */
+val MIGRATION_36_37 = object : Migration(36, 37) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        PENDING_OPS_CREATE_SQL.forEach { db.execSQL(it) }
+    }
+}

@@ -166,6 +166,61 @@
       "to": "                    .header(\"Accept\", \"application/json\")\n                    .header(\"Accept-Encoding\", \"identity\")\n                    .get()\n                    .build()\n                val session = httpClient",
       "suite": "2064",
       "task": ":core:jmap:test"
+    },
+    "pending-op-outside-tx": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "sql.tx { setKeywordLocal(accountId, emailId, keyword, value, undoGroup) }",
+      "to": "setKeywordLocal(accountId, emailId, keyword, value, undoGroup)",
+      "suite": "2064"
+    },
+    "coalesce-no-restore": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "if (same.isNotEmpty() && base != null && base == value) return Enqueued.CANCELLED",
+      "to": "if (false) return Enqueued.CANCELLED",
+      "suite": "2064"
+    },
+    "superseded-move-applied": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "} else if (op.remove.isNotEmpty() && op.remove.none { it in have }) {",
+      "to": "} else if (false) {",
+      "suite": "2064"
+    },
+    "revert-whole-row": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "val restored = (now - op.add) + op.remove",
+      "to": "val restored = base[\"set\"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()",
+      "suite": "2064"
+    },
+    "transport-as-refusal": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "err == null || err in RETRYABLE -> {",
+      "to": "err == null -> {",
+      "suite": "2064"
+    },
+    "read-queue-500-cap": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "val entries = ReadStateQueue(file).all()",
+      "to": "val entries = ReadStateQueue(file).all().takeLast(500)",
+      "suite": "2064"
+    },
+    "protection-memory-only": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingProtection.kt",
+      "from": "{ id -> id in pending || recent(id) }",
+      "to": "{ id -> recent(id) }",
+      "suite": "2064"
+    },
+    "flag-network-first": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt",
+      "from": "        pendingOps?.let { ops ->\n            withContext(Dispatchers.IO) { ops.setKeyword(credentials.id, emailId, \"\\$flagged\", flagged) }",
+      "to": "        pendingOps?.let { ops ->\n            connect(credentials)\n            withContext(Dispatchers.IO) { ops.setKeyword(credentials.id, emailId, \"\\$flagged\", flagged) }",
+      "suite": "2064"
+    },
+    "patch-if-in-state": {
+      "file": "ac_cloud-mail/core/jmap/src/main/kotlin/app/sterna/core/jmap/JmapClient.kt",
+      "from": "            put(\"accountId\", accountId)\n            putJsonObject(\"update\") {\n                patches.forEach",
+      "to": "            put(\"accountId\", accountId)\n            put(\"ifInState\", \"x\")\n            putJsonObject(\"update\") {\n                patches.forEach",
+      "suite": "2064",
+      "task": ":core:jmap:test"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."

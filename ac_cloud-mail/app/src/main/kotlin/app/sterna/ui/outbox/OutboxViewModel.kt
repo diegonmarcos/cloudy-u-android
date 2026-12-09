@@ -66,4 +66,26 @@ class OutboxViewModel(application: Application) : AndroidViewModel(application) 
     fun consumeEdit() {
         _readyToEdit.value = null
     }
+
+    /** #2064 step 3: actions taken on the phone that the server refused for good (Retry / Discard). */
+    val failedActions = repo.failedActionsFlow().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList<app.sterna.core.data.db.PendingOpEntity>(),
+    )
+
+    /** #2064 step 3: actions waiting for a connection (queued or in flight). */
+    val waitingActions = repo.waitingActionsFlow().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = 0,
+    )
+
+    fun retryAction(accountId: String, id: Long) {
+        viewModelScope.launch { repo.retryFailedAction(accountId, id) }
+    }
+
+    fun discardAction(id: Long) {
+        viewModelScope.launch { repo.discardFailedAction(id) }
+    }
 }

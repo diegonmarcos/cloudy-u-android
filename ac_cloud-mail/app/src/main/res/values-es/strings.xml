@@ -882,6 +882,19 @@
     <string name="outbox_state_kept_as_draft">Guardado como borrador en este dispositivo, sin enviar</string>
     <string name="outbox_state_interrupted">Interrumpido, puede que ya se haya enviado</string>
     <string name="outbox_retry">Reintentar</string>
+    <!-- #2064 step 3: acciones del usuario en cola en el teléfono (pending_ops) -->
+    <plurals name="outbox_actions_waiting">
+        <item quantity="one">%d acción espera una conexión</item>
+        <item quantity="many">%d acciones esperan una conexión</item>
+        <item quantity="other">%d acciones esperan una conexión</item>
+    </plurals>
+    <string name="outbox_action_refused">El servidor la rechazó: %1$s</string>
+    <string name="outbox_action_discard">Descartar</string>
+    <string name="outbox_action_read">Marcar como leído o no leído</string>
+    <string name="outbox_action_star">Destacar o quitar destacado</string>
+    <string name="outbox_action_keyword">Cambiar una etiqueta</string>
+    <string name="outbox_action_move">Mover, etiquetar, archivar o eliminar</string>
+    <string name="outbox_action_other">Cambio de carpeta</string>
     <string name="outbox_edit">Editar</string>
     <string name="outbox_delete">Eliminar</string>
     <string name="outbox_delete_title">¿Eliminar este mensaje?</string>

@@ -56,6 +56,9 @@ class ReadStateQueue(private val file: File?, private val max: Int = 500) {
         save(map)
     }
 
+    /** #2064 step 3: every queued change of every account, oldest first, as read from the file (no cap applied). */
+    fun all(): List<Entry> = synchronized(lock) { loaded().values.toList() }
+
     /** The account's queued changes, oldest first. */
     fun pending(accountId: String): List<Entry> = synchronized(lock) { loaded().values.filter { it.accountId == accountId } }
 

@@ -27,9 +27,9 @@ class QuickReplyWiringTest {
             codeLinesNaming(body, "ACTION_REPLY"),
         )
         assertEquals(
-            "Mark as read does not change: its work is on the server's copy and is retryable " +
-                "from the list, so nothing is lost by dismissing on it",
-            listOf("ACTION_MARK_READ -> container.mailRepository.setRead(credentials, emailId, true)"),
+            "Mark as read goes through the durable queue (#2064 step 3: the row at once, the server when a link " +
+                "allows), so nothing is lost by dismissing on it, offline included",
+            listOf("ACTION_MARK_READ -> container.mailRepository.markReadQueued(credentials, emailId, true)"),
             codeLinesNaming(body, "ACTION_MARK_READ"),
         )
         assertEquals(
@@ -58,7 +58,7 @@ class QuickReplyWiringTest {
                 "beside them, which is exactly the line this change removes",
             listOf(
                 "appContext, container.mailRepository, container.settingsRepository,",
-                "ACTION_MARK_READ -> container.mailRepository.setRead(credentials, emailId, true)",
+                "ACTION_MARK_READ -> container.mailRepository.markReadQueued(credentials, emailId, true)",
                 "container.mailRepository, credentials, accountId, emailId,",
             ),
             codeLinesNaming(body, "container.mailRepository"),
@@ -83,7 +83,7 @@ class QuickReplyWiringTest {
                 "happens to match: an extraction that grabbed the wrong braces would pass the pin " +
                 "above while the dismissal sat outside all the same",
             listOf(
-                "ACTION_MARK_READ -> container.mailRepository.setRead(credentials, emailId, true)",
+                "ACTION_MARK_READ -> container.mailRepository.markReadQueued(credentials, emailId, true)",
                 "ACTION_DELETE -> mayDismiss = deleteFromBanner(",
             ),
             codeLinesNaming(block, "ACTION_"),

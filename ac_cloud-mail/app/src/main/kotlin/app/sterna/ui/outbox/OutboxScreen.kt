@@ -38,6 +38,7 @@ import app.sterna.core.data.db.OutboxLogic
 import app.sterna.ui.components.EmptyArt
 import app.sterna.ui.components.EmptyState
 import app.sterna.ui.theme.MailMetrics
+import androidx.compose.ui.res.pluralStringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +50,10 @@ fun OutboxScreen(
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val readyToEdit by viewModel.readyToEdit.collectAsStateWithLifecycle()
+    // #2064 step 3: the user's actions (star, move, delete...) are queued on the phone too; this screen shows the ones
+    // waiting for a connection and the ones the server refused, beside the unsent mail.
+    val failedActions by viewModel.failedActions.collectAsStateWithLifecycle()
+    val waitingActions by viewModel.waitingActions.collectAsStateWithLifecycle()
 
     // Id of the item whose Delete button was tapped, awaiting confirmation. A queued message has
     // never reached the server, so deleting it destroys the only copy along with its attachments —
@@ -103,7 +108,7 @@ fun OutboxScreen(
             )
         },
     ) { padding ->
-        if (items.isEmpty()) {
+        if (items.isEmpty() && failedActions.isEmpty() && waitingActions == 0) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 EmptyState(
                     art = EmptyArt.OFFLINE,
@@ -114,6 +119,39 @@ fun OutboxScreen(
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            if (waitingActions > 0) {
+                item(key = "actions-waiting") {
+                    Text(
+                        pluralStringResource(R.plurals.outbox_actions_waiting, waitingActions, waitingActions),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = MailMetrics.s16, vertical = MailMetrics.s12),
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
+            items(failedActions, key = { "action-${it.id}" }) { op ->
+                Column(Modifier.fillMaxWidth().padding(horizontal = MailMetrics.s16, vertical = MailMetrics.s12)) {
+                    Text(
+                        stringResource(pendingActionLabel(op.kind, op.argsJson)),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        stringResource(R.string.outbox_action_refused, op.lastError.orEmpty()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { viewModel.retryAction(op.accountId, op.id) }) {
+                            Text(stringResource(R.string.outbox_retry))
+                        }
+                        TextButton(onClick = { viewModel.discardAction(op.id) }) {
+                            Text(stringResource(R.string.outbox_action_discard), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
             items(items, key = { it.id }) { item ->
                 Column(Modifier.fillMaxWidth().padding(horizontal = MailMetrics.s16, vertical = MailMetrics.s12)) {
                     Text(
@@ -192,4 +230,15 @@ fun OutboxScreen(
             }
         }
     }
+}
+
+/** #2064 step 3: the line naming a queued action, from its kind (and keyword, for a keyword op). */
+internal fun pendingActionLabel(kind: String, argsJson: String): Int = when (kind) {
+    "SET_KEYWORD" -> when {
+        "\"\$seen\"" in argsJson -> R.string.outbox_action_read
+        "\"\$flagged\"" in argsJson -> R.string.outbox_action_star
+        else -> R.string.outbox_action_keyword
+    }
+    "MAILBOX_PATCH" -> R.string.outbox_action_move
+    else -> R.string.outbox_action_other
 }

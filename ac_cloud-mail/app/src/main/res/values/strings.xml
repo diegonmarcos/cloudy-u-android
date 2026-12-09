@@ -194,6 +194,18 @@
     <string name="outbox_state_kept_as_draft">Saved as a draft on this device, not sent</string>
     <string name="outbox_state_interrupted">Interrupted, it may already have been sent</string>
     <string name="outbox_retry">Retry</string>
+    <!-- #2064 step 3: user actions queued on the phone (pending_ops) -->
+    <plurals name="outbox_actions_waiting">
+        <item quantity="one">%d action waits for a connection</item>
+        <item quantity="other">%d actions wait for a connection</item>
+    </plurals>
+    <string name="outbox_action_refused">The server refused it: %1$s</string>
+    <string name="outbox_action_discard">Discard</string>
+    <string name="outbox_action_read">Mark read or unread</string>
+    <string name="outbox_action_star">Star or unstar</string>
+    <string name="outbox_action_keyword">Change a tag</string>
+    <string name="outbox_action_move">Move, label, archive or delete</string>
+    <string name="outbox_action_other">Folder change</string>
     <string name="outbox_edit">Edit</string>
     <string name="outbox_delete">Delete</string>
     <string name="outbox_delete_title">Delete this message?</string>
