@@ -20,9 +20,9 @@ $T adb shell settings put global window_animation_scale 0
 $T adb shell locksettings set-disabled true; $T adb shell settings put system screen_off_timeout 1800000
 $T adb shell cmd uimode night yes; $T adb shell wm size 1080x2400; $T adb shell wm density 420
 $T adb shell settings put global hide_error_dialogs 1
-# seed: sizes chosen so each block is visible (video 60 MB, pictures 30 MB, PDF 8 MB, archive 12 MB)
+# seed: sizes chosen so Local Data is a visible block of the ~8 GB volume (video 500 MB, pictures 200 MB, PDF 80 MB, archive 120 MB)
 $T adb shell "mkdir -p /sdcard/Movies /sdcard/Pictures /sdcard/Download /sdcard/Documents"
-$T adb shell "dd if=/dev/zero of=/sdcard/Movies/seed-2062.mp4 bs=1048576 count=60 2>/dev/null; dd if=/dev/zero of=/sdcard/Pictures/seed-2062-a.jpg bs=1048576 count=18 2>/dev/null; dd if=/dev/zero of=/sdcard/Pictures/seed-2062-b.png bs=1048576 count=12 2>/dev/null; dd if=/dev/zero of=/sdcard/Documents/seed-2062.pdf bs=1048576 count=8 2>/dev/null; dd if=/dev/zero of=/sdcard/Download/seed-2062.zip bs=1048576 count=12 2>/dev/null"
+$T adb shell "dd if=/dev/zero of=/sdcard/Movies/seed-2062.mp4 bs=1048576 count=500 2>/dev/null; dd if=/dev/zero of=/sdcard/Pictures/seed-2062-a.jpg bs=1048576 count=120 2>/dev/null; dd if=/dev/zero of=/sdcard/Pictures/seed-2062-b.png bs=1048576 count=80 2>/dev/null; dd if=/dev/zero of=/sdcard/Documents/seed-2062.pdf bs=1048576 count=80 2>/dev/null; dd if=/dev/zero of=/sdcard/Download/seed-2062.zip bs=1048576 count=120 2>/dev/null"
 
 dump() { local i; for i in 1 2 3 4; do $T adb shell rm -f /sdcard/ui.xml; $T adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     $T adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; [ -s "$OUT/ui.xml" ] && grep -q '<hierarchy' "$OUT/ui.xml" && return 0; sleep 3; done; return 1; }
@@ -73,8 +73,8 @@ has 'id:manage_map_cell_free' && ok "Free block" || fail "no Free block"
 has '^STORAGE MAP$' || { $T adb shell input swipe 540 900 540 1500 250; sleep 1; }
 grep -qE 'text="LEGEND"' "$OUT/2062-map-bottom.xml" && ok "legend" || fail "no LEGEND heading"
 grep -qE 'text="[0-9]+\.[0-9]%"' "$OUT/2062-map-bottom.xml" && ok "percent labels" || fail "no percent label"
-# the map above the legend, for the full picture
-$T adb shell input swipe 540 800 540 1500 250; sleep 1; shot map
+# at the legend's first row the whole map is on screen above it
+shot map
 
 # 3. drill into Local Data, then Media
 tap 'id:manage_map_cell_data' || fail "cannot tap Local Data"
@@ -92,7 +92,7 @@ else fail "Local Data shows no Media block: $(texts)"; fi
 
 # 5. Local Apps: drill, then Open
 tap 'id:bottomnav_item_manage'; sleep 2; tap '^Overview$' || fail "no Overview page"
-sleep 6; scroll_to 'id:manage_map_legend_free'; $T adb shell input swipe 540 800 540 1500 250; sleep 1
+sleep 6; scroll_to 'id:manage_map_legend_free'
 tap 'id:manage_map_cell_apps' || fail "cannot tap Local Apps"
 sleep 2; shot apps
 tap '^Open Local Apps$' || fail "no Open Local Apps: $(texts)"
