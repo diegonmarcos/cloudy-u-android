@@ -341,32 +341,32 @@
         "_doc": "#2058 the Data page's source apps (packages from aa_cloud-superapp/data/constellation-fleet.json): each Data subpage reads its app through that app's own route and opens rows in it.",
         "id": "cloud-browser",
         "package": "com.diegonmarcos.cloudbrowser",
-        "label": "Cloud Browser"
+        "label": "cloud-browser"
       },
       {
         "id": "cloud-mail",
         "package": "com.diegonmarcos.comms.mail",
-        "label": "Cloud Mail"
+        "label": "cloud-mail"
       },
       {
         "id": "cloud-notes",
         "package": "com.diegonmarcos.cloudnotes",
-        "label": "Cloud Notes"
+        "label": "cloud-notes"
       },
       {
         "id": "cloud-gallery",
         "package": "com.diegonmarcos.mediacenter",
-        "label": "Cloud Gallery"
+        "label": "cloud-gallery"
       },
       {
         "id": "cloud-drive",
         "package": "com.diegonmarcos.clouddrive",
-        "label": "Cloud Drive"
+        "label": "cloud-drive"
       },
       {
         "id": "cloud-store",
         "package": "com.diegonmarcos.cloudstore",
-        "label": "Cloud Store"
+        "label": "cloud-store"
       }
     ],
     "external_links": {
