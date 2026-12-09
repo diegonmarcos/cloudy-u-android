@@ -6652,9 +6652,9 @@ class MailRepository(
             runCatching { android.util.Log.i("MailSession", "account session verdict=${verdict.name}") }
             if (verdict != SessionReuse.Verdict.REUSE || row == null) return@runCatching null
             val session = sessionJson.decodeFromString(app.sterna.core.jmap.model.JmapSession.serializer(), row.sessionJson)
-            // The stored rows through the one mapper; a folder that lost its role election (#lost claim) claims no role here.
+            // The stored rows through the one mapper: a folder that lost its role election maps to role = null (unmarkedRole).
             val mailboxes = folders.map { row -> row.toMailbox() }
-            val roles = mailboxes.filterNot { it.lostRoleClaim }.mapNotNull { mb -> mb.role?.let { it to mb.id } }.toMap()
+            val roles = mailboxes.mapNotNull { mb -> mb.role?.let { it to mb.id } }.toMap()
             Context(credentials, session, jmapAccountIdFor(credentials, session), auth, roles, mailboxes)
         }.rethrowIfCancelled().getOrNull()
     }

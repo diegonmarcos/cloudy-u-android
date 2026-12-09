@@ -41,8 +41,8 @@ jobs:
           s = open(x["file"]).read()
           assert s.count(x["from"]) == 1, "mutation target missing or not unique"
           open(x["file"], "w").write(s.replace(x["from"], x["to"], 1))
-          open(os.environ["GITHUB_ENV"], "a").write("SUITE=%s\nMDIR=%s\nMTASK=%s\n" % (
-              x["suite"], x.get("dir", "ac_cloud-mail"), x.get("task", ":core:data:testReleaseUnitTest")))
+          open(os.environ["GITHUB_ENV"], "a").write("SUITE=%s\nMDIR=%s\nMTASK=%s\nMCMD=%s\n" % (
+              x["suite"], x.get("dir", "ac_cloud-mail"), x.get("task", ":core:data:testReleaseUnitTest"), x.get("cmd", "")))
           PY
           git diff --stat
           test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
@@ -89,6 +89,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd "$MDIR"
+          if [ -n "$MCMD" ]; then chmod +x build.sh 2>/dev/null || true; sh -c "$MCMD"; exit $?; fi
           if [ -f gradlew ]; then chmod +x gradlew; G=./gradlew; else G=gradle; fi
           $G --no-daemon "$MTASK" --tests "*2064*" --continue
       - name: The mutation was caught by a test

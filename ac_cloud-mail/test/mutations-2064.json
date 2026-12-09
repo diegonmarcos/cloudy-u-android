@@ -96,7 +96,7 @@
       "to": "fun offerTask(t: MailIntents.IncomingTask) { incomingTask = t; saveIncomingTask(selectedListId, t.title, t.details) }",
       "suite": "2064",
       "dir": "ac_cloud-tasks",
-      "task": ":app:testDebugUnitTest"
+      "cmd": "./build.sh test"
     },
     "tasks-action-not-reset": {
       "file": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/MainActivity.kt",
@@ -104,7 +104,7 @@
       "to": "env.controller.offerTask(t)",
       "suite": "2064",
       "dir": "ac_cloud-tasks",
-      "task": ":app:testDebugUnitTest"
+      "cmd": "./build.sh test"
     },
     "tasks-event-ref-dropped": {
       "file": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/data/CalendarImport.kt",
@@ -112,7 +112,7 @@
       "to": "mailRef = \"\",",
       "suite": "2064",
       "dir": "ac_cloud-tasks",
-      "task": ":app:testDebugUnitTest"
+      "cmd": "./build.sh test"
     },
     "tasks-mail-attached-twice": {
       "file": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/data/CalendarImport.kt",
@@ -120,7 +120,7 @@
       "to": "if (mailRef.isBlank()) existing",
       "suite": "2064",
       "dir": "ac_cloud-tasks",
-      "task": ":app:testDebugUnitTest"
+      "cmd": "./build.sh test"
     },
     "tasks-any-ref": {
       "file": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/data/MailIntents.kt",
@@ -128,7 +128,7 @@
       "to": "return r",
       "suite": "2064",
       "dir": "ac_cloud-tasks",
-      "task": ":app:testDebugUnitTest"
+      "cmd": "./build.sh test"
     },
     "session-reused-after-401": {
       "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt",
@@ -168,5 +168,5 @@
       "task": ":core:jmap:test"
     }
   },
-  "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'."
+  "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."
 }

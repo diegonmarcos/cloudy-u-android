@@ -83,8 +83,8 @@ class LostRoleClaimBordersTest {
             // Matched on `.toMailbox()` rather than `it.toMailbox()`: the receiver is now a named
             // `row`, and a needle carrying the old implicit `it` would match nothing and pass this
             // rule over a repository that had stopped calling the mapper at all.
-            // #2064 step 2: the persisted session's role map reads the stored folders through the same mapper (and skips a
-            // lost claim); it feeds no screen.
+            // #2064 step 2: the persisted session's role map reads the stored folders through the same mapper (a lost claim
+            // maps to no role there); it feeds no screen.
             listOf("val mailbox = row.toMailbox()", "val mailboxes = folders.map { row -> row.toMailbox() }"),
             codeLines(MAIL_REPOSITORY).filter { ".toMailbox()" in it },
         )
