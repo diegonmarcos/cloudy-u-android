@@ -157,7 +157,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "z-ai/glm-5.3-flash",
-        "pricing_as_of": "2026-12-08",
+        "pricing_as_of": "2026-12-09",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -208,8 +208,8 @@
               "roleplay",
               "translation"
             ],
-            "prompt": 0.09,
-            "completion": 0.27,
+            "prompt": 0.0445,
+            "completion": 0.1633,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
@@ -265,8 +265,8 @@
             "quant": [
               "fp8"
             ],
-            "prompt": 0.14,
-            "completion": 0.8,
+            "prompt": 0.09,
+            "completion": 0.55,
             "note": "Largest parameter count here; served only at fp8."
           },
           {
@@ -307,8 +307,8 @@
               "translation",
               "trivia"
             ],
-            "prompt": 0.0458,
-            "completion": 0.27,
+            "prompt": 0.06,
+            "completion": 0.18,
             "note": "Ranked in all twelve categories at the second-lowest price here."
           },
           {
@@ -321,6 +321,7 @@
             ],
             "trained_for": [
               "academia",
+              "legal",
               "programming",
               "roleplay"
             ],
@@ -351,8 +352,8 @@
               "translation",
               "trivia"
             ],
-            "prompt": 0.105,
-            "completion": 0.34,
+            "prompt": 0.042,
+            "completion": 0.184,
             "note": "The provider default: ranked in all twelve categories, and the cheapest all-rounder after DeepSeek."
           },
           {
