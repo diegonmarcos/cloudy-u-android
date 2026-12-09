@@ -24,6 +24,7 @@ launcher() { $T adb shell cmd package resolve-activity --brief -c android.intent
 open_route() { wake; $T adb shell am start -W -n "$(launcher "$ME")" -f 0x14000000 --es shortcut_action "$1" >/dev/null; sleep 8; }
 for op in MANAGE_EXTERNAL_STORAGE SYSTEM_ALERT_WINDOW; do $T adb shell appops set "$ME" "$op" allow; done
 $T adb shell appops set "$SA" SYSTEM_ALERT_WINDOW deny
+$T adb shell appops set "$SA" REQUEST_INSTALL_PACKAGES allow   # the SuperApp asks for it once on Cloud > Apps (a dialog over the tiles)
 # seed: an installer in Download/ and an image in Pictures/, scanned into MediaStore
 printf 'PK\003\004seed' > "$OUT/seed.apk"; $T adb push "$OUT/seed.apk" /sdcard/Download/Cloud-Seed-2058.apk >/dev/null
 $T adb exec-out screencap -p > "$OUT/seed.png"; $T adb push "$OUT/seed.png" /sdcard/Pictures/seed-2058.png >/dev/null
@@ -59,7 +60,8 @@ PY
 # 1. the bar with Data (page 4 of 5) and the expanded bar with the Data row
 open_route "page:configs/general"; sleep 3
 open_route "page:text/data-browser"; shot bar-data
-s=" $(shown bar-data) "; case "$s" in *" text "*" media "*" bin "*) ok "bar: the Data page shows Text, Media, Bin";; *) fail "bar: Data page shows$s";; esac
+s=" $(shown bar-data) "; miss=""; for i in text media bin; do case "$s" in *" $i "*) ;; *) miss="$miss $i";; esac; done
+[ -z "$miss" ] && ok "bar: the Data page shows Text, Media, Bin" || fail "bar: Data page lacks$miss (shown:$s)"
 B=$(python3 -c "import re,sys;m=re.search(r'bottomnav_island\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',open(sys.argv[1],errors='replace').read());print(' '.join(m.groups()) if m else '')" "$OUT/bar-data.xml")
 read -r L Tp R Bt <<<"$B"
 if [ -n "${L:-}" ]; then x=$(( (L + R) / 2 )); $T adb shell input swipe "$x" $((Bt - 20)) "$x" $((Tp - 400)) 200; sleep 3; shot bar-expanded
@@ -78,7 +80,8 @@ has bin-installers 'Cloud-Seed-2058.apk' && ok "Installers lists the APK in Down
 has media-gallery 'seed-2058.png' && ok "Gallery lists the seeded image" || fail "Gallery does not list the seeded image"
 
 # 3. the SuperApp's Cloud > Apps > Me row and each tile landing on its Cloud Me page
-sa() { wake; $T adb shell am start -n "$SA/.MainActivity" --es shortcut_action "section:cloud" >/dev/null; sleep 10; }
+sa() { wake; $T adb shell am start -n "$SA/.MainActivity" --es shortcut_action "section:cloud" >/dev/null; sleep 10
+    dump sa-open; if has sa-open "text=\"Skip\""; then xy=$(centre sa-open "Skip"); [ -n "$xy" ] && $T adb shell input tap $xy; sleep 2; fi; }
 find_tile() { local k; for k in 1 2 3 4 5 6 7 8; do dump find; if has find "text=\"$1\""; then return 0; fi
     read -r W H < <($T adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' '); $T adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*35/100)) 400; sleep 2; done; return 1; }
 sa; if find_tile "Me-Lnktree"; then shot me-tiles
