@@ -1,5 +1,7 @@
 package app.sterna.ui.compose
 
+import app.sterna.core.data.mail.OutboxUploads
+import app.sterna.ui.message.ReaderBodyState
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
@@ -2353,7 +2355,7 @@ class ComposeViewModel(application: Application) : AndroidViewModel(application)
         // #2064 step 9 T25: on a measured trickle JMAP stages too, and with no link at all the upload fails and the file is
         // staged then: the queued send uploads it right before Email/set (OutboxUploads), so attaching works offline.
         val imap = credentials.protocol == MailProtocol.IMAP
-        if (app.sterna.core.data.mail.OutboxUploads.stageLocally(imap, _pgpMode.value != PgpMode.OFF, repo.measuredLinkClass())) {
+        if (OutboxUploads.stageLocally(imap, _pgpMode.value != PgpMode.OFF, repo.measuredLinkClass())) {
             return stageOnPhone()
         }
         return try {
@@ -2361,7 +2363,7 @@ class ComposeViewModel(application: Application) : AndroidViewModel(application)
         } catch (c: kotlinx.coroutines.CancellationException) {
             throw c
         } catch (t: Throwable) {
-            if (app.sterna.ui.message.ReaderBodyState.waitsForLink(t)) stageOnPhone() else throw t
+            if (ReaderBodyState.waitsForLink(t)) stageOnPhone() else throw t
         }
     }
 

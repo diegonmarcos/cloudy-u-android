@@ -76,6 +76,6 @@ class OutboxUploads2064Test {
         assertTrue("the JMAP parts come from OutboxUploads", delivery.contains("val attachments = OutboxUploads.jmapParts("))
         val compose = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { File(it, "app/src/main/kotlin/app/sterna/ui/compose/ComposeViewModel.kt") }.first { it.isFile }.readText()
-        assertTrue("no link at attach time stages the file", compose.contains("if (app.sterna.ui.message.ReaderBodyState.waitsForLink(t)) stageOnPhone() else throw t"))
+        assertTrue("no link at attach time stages the file", compose.contains("if (ReaderBodyState.waitsForLink(t)) stageOnPhone() else throw t"))
     }
 }

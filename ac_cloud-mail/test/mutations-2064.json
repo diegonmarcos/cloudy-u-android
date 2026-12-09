@@ -547,7 +547,7 @@
     },
     "upload-at-attach-time": {
       "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/compose/ComposeViewModel.kt",
-      "from": "if (app.sterna.ui.message.ReaderBodyState.waitsForLink(t)) stageOnPhone() else throw t",
+      "from": "if (ReaderBodyState.waitsForLink(t)) stageOnPhone() else throw t",
       "to": "throw t",
       "suite": "2064"
     },
