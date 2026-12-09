@@ -190,39 +190,9 @@
     "db_engine": null
   },
   {
-    "name": "postlite-npm",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "postlite-npm",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
-    "name": "postlite-vaultwarden",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "postlite-vaultwarden",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
-    "name": "postlite-ntfy",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "postlite-ntfy",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
     "name": "redis",
     "service": "redis",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "redis.mesh.diegonmarcos.com:6379",
     "port": 6379,
     "protocol": "tcp",
@@ -622,9 +592,9 @@
   {
     "name": "mcp-oauth",
     "service": "mcp-oauth",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "mcp-oauth.mesh.diegonmarcos.com:4183",
-    "port": 4183,
+    "vm": "oci-A1-f_0",
+    "private_dns": "mcp-oauth.mesh.diegonmarcos.com:4191",
+    "port": 4191,
     "protocol": "http",
     "category": "sec",
     "db_engine": null
