@@ -93,11 +93,14 @@ fn initial_sync_mirrors_every_mailbox_whole_newest_first() {
     assert!(r.complete);
     assert_mirrors(&st, &f);
     let inbox = r.walks.iter().find(|w| w.mailbox == "inbox").expect("the inbox was walked");
-    assert_eq!(inbox.local_before, 0);
     assert_eq!(inbox.local_after, inbox.server_total);
-    // #2064 step 6: the newest 50 came first (breadth-first head fill, one round trip per mailbox), the walk filled the rest.
+    // #2064 step 6: the newest headers of every folder came first (breadth-first head fill, one round trip per mailbox): the
+    // Inbox's newest 50, plus the label's newest (also Inbox members). The walk fetched exactly what was still missing.
     assert_eq!(r.heads, 4);
-    assert_eq!(inbox.gap_ranges, vec![(50, inbox.server_total as usize - 1)]);
+    assert!(inbox.local_before >= 50, "{}", inbox.local_before);
+    assert_eq!(inbox.missing as i64, inbox.server_total - inbox.local_before);
+    assert_eq!(inbox.gap_ranges.first().map(|g| g.0), Some(50));
+    assert_eq!(inbox.gap_ranges.last().map(|g| g.1), Some(inbox.server_total as usize - 1));
     // The label's members came with the Inbox walk (mailboxIds carries both): nothing fetched twice.
     let lbl = r.walks.iter().find(|w| w.mailbox == "lbl").unwrap();
     assert_eq!(lbl.missing, 0);
