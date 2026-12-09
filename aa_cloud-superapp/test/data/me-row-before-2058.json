@@ -1,0 +1,57 @@
+{
+ "_doc": "#2058 the Cloud > Apps > Me row on main before the five Me tiles (commit b60a88b6c9): every tile (separators included) with its label, icon and target. test/test-me-tiles-2058.sh proves against it that every old target is still reachable.",
+ "tiles": [
+  {
+   "id": "me",
+   "label": "Lnktree",
+   "icon": "ic_tree",
+   "target": "extapp:cloud-me"
+  },
+  {
+   "id": "me-sep-1",
+   "label": "|",
+   "separator": true
+  },
+  {
+   "id": "myhealth",
+   "label": "Me-Pers",
+   "icon": "ic_heart",
+   "target": "extapp:cloud-me#page:pers/pers-profiles"
+  },
+  {
+   "id": "myexperiences",
+   "label": "Me-Prof",
+   "icon": "ic_file_stack",
+   "target": "extapp:cloud-me#page:prof/prof-professional"
+  },
+  {
+   "id": "myroadmap",
+   "label": "Me-Prj",
+   "icon": "ic_vcard",
+   "target": "extapp:cloud-me#page:lnktree/pj-home"
+  },
+  {
+   "id": "me-sep-2",
+   "label": "|",
+   "separator": true
+  },
+  {
+   "id": "myduties",
+   "label": "Me-Invent.",
+   "icon": "ic_check_all",
+   "target": "extapp:cloud-me#page:tasks/backlogs"
+  },
+  {
+   "id": "myburo",
+   "label": "Me-Buro",
+   "icon": "ic_p_folder",
+   "target": "extapp:cloud-me#page:buro/accounts"
+  },
+  {
+   "id": "myllc",
+   "label": "Me-LLC",
+   "icon": "ic_p_llc",
+   "target": "extapp:cloud-me#page:llc/employed"
+  }
+ ]
+}

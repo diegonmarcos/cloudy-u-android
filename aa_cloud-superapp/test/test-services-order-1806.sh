@@ -107,9 +107,10 @@ def run(bj, ds, fav):
     allc = {t['id']: t for g in S['cloud']['tile_groups'] for t in g['tiles']}
     for gt, tl in PREV['cloud_tile_groups'].items():
         # #1903 renames, never removals: the Profile tile moved to Setup (configs-profile) and its rule (a layout item) went with it; the three Cloud Me page tiles keep id and icon, their targets are the new pages
-        ME_MOVED = {'tools-account': 'configs-profile', 'me-sep-3': None}
-        ME_RETARGET = {'myhealth': 'extapp:cloud-me#page:pers/pers-profiles', 'myexperiences': 'extapp:cloud-me#page:prof/prof-professional', 'myroadmap': 'extapp:cloud-me#page:lnktree/pj-home', 'myburo': 'extapp:cloud-me#page:buro/accounts'}   # #2050
-        gone = [t['id'] for t in tl if t['id'] not in allc and not (t['id'] in ME_MOVED and (ME_MOVED[t['id']] is None or ME_MOVED[t['id']] in allc))]
+        ME_MOVED = {'tools-account': 'configs-profile', 'me-sep-3': None, 'me-sep-2': None}   # #2058 the Me row has one rule (a layout item)
+        ALIASED = {a: t['id'] for t in allc.values() for a in t.get('aliases', [])}   # #2058 Me-Pers, Me-Prof, Me-Prj -> Me-Lnktree, Me-LLC -> Me-Buro (test-me-tiles-2058.sh proves their pages are on the bar page the alias opens)
+        ME_RETARGET = {'myhealth': 'extapp:cloud-me#page:pers/pers-profiles', 'myexperiences': 'extapp:cloud-me#page:prof/prof-professional', 'myroadmap': 'extapp:cloud-me#page:lnktree/pj-home', 'myburo': 'extapp:cloud-me#page:buro/accounts', 'me': 'extapp:cloud-me#page:lnktree/lt-lnktree-site'}   # #2050; #2058 Me-Lnktree opens the Lnktree bar page
+        gone = [t['id'] for t in tl if t['id'] not in allc and ALIASED.get(t['id']) not in allc and not (t['id'] in ME_MOVED and (ME_MOVED[t['id']] is None or ME_MOVED[t['id']] in allc))]
         check(not gone, 'every Cloud %s tile is still there (%d)%s' % (gt, len(tl), ' GONE %s' % gone if gone else ''))
         moved = [t['id'] for t in tl if t['id'] in allc and (allc[t['id']].get('icon') != {'me': 'ic_tree', 'myroadmap': 'ic_vcard'}.get(t['id'], t['icon']) or   # #1931 Lnktree and Me-Prj swapped icons
                   allc[t['id']].get('target') != ME_RETARGET.get(t['id'], t['target']))]

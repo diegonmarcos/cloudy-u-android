@@ -2,7 +2,7 @@
 # Tester (#1930): the Cloud top strip reads App | WebApps | Setup. Linktree left the strip (explicit owner order) and Configs is renamed Setup (label only).
 #   S1  ui.sections[cloud].pages visible tabs: ids apps, webapps, configs; labels App, WebApps, Setup; no page lnktree.
 #   S2  nothing dangles: the old id lnktree is a page alias of apps (a page that exists), no target anywhere is page:cloud/lnktree, the Home Labs
-#       entries open extapp:cloud-me (a declared external app) and the Me-row Lnktree tile still opens the same destination; the swipe walk has no lnktree stop.
+#       entries open extapp:cloud-me (a declared external app) and the Me-row Lnktree tile (Me-Lnktree since #2058) still opens Cloud Me's Lnktree; the swipe walk has no lnktree stop.
 #   S3  untouched: the Lnktree tile row (stack_lnktree + the group), the page id configs (mirror_section config) and the Phone section's own Configs page.
 # Each is then mutated and must turn red. Static, no device.
 set -u
@@ -36,8 +36,8 @@ def check(n, bj):
         if 'cloud-me' not in ext: f.append('extapp:cloud-me is not a declared external app')
         labs = [t for t in targets(ui['home_groups']) if t == 'extapp:cloud-me']
         if len(labs) < 1: f.append('no Home Labs entry opens extapp:cloud-me')
-        me = [t for g in c['tile_groups'] if g['title'] == 'Me' for t in g['tiles'] if t['label'] == 'Lnktree']
-        if not me or me[0].get('target') != 'extapp:cloud-me': f.append('the Me-row Lnktree tile does not open extapp:cloud-me')
+        me = [t for g in c['tile_groups'] if g['title'] == 'Me' for t in g['tiles'] if t.get('id') == 'me']   # #2058 the Lnktree tile is Me-Lnktree, opening Cloud Me's Lnktree page
+        if not me or me[0].get('target') not in ('extapp:cloud-me', 'extapp:cloud-me#page:lnktree/lt-lnktree-site'): f.append('the Me-row Lnktree tile does not open Cloud Me on Lnktree')
         if any(s.get('id') == 'lnktree' or s.get('page') == 'lnktree' for s in ui['swipe_walk']): f.append('the swipe walk still stops on lnktree')
     elif n == 'S3':
         if not c.get('stack_lnktree'): f.append('stack_lnktree is gone')

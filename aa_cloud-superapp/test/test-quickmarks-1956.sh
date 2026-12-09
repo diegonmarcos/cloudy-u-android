@@ -18,6 +18,7 @@ def view(d):
 def fo(ph, g, l): return [f for x in ph if x['title'] == g for f in x['folders'] if f['label'] == l][0]
 def mem(ph, g, l): return [pk(p) for p in fo(ph, g, l)['packages']]
 def lk(ph, g, l): return fo(ph, g, l).get('links', [])
+ME2058 = json.load(open(A + 'test/data/me-row-before-2058.json'))
 def checks(d):
     ph, cl = view(d); r = {}
     allp = {pk(p) for g in ph for p in g.get('packages', [])} | {pk(p) for g in ph for f in g.get('folders', []) for p in f['packages']}
@@ -34,6 +35,7 @@ def checks(d):
     ren = {'Nav': 'Navigation', 'Agenda': 'Tasks'}; ok = True; n = 0
     for g in ph:
         cg = [c for c in cl if c['title'] == g['title']]
+        if g['title'] == 'Me': cg = [ME2058]   # #2058 the phone Me folders keep the faces of the pre-#2058 Cloud Me row (the Cloud row became the five bar-page tiles)
         for f in g.get('folders', []):
             if not cg: continue
             t = [t for t in cg[0]['tiles'] if t.get('label') == ren.get(f['label'], f['label'])]

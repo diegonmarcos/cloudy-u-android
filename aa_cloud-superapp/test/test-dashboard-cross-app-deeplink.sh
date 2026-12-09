@@ -57,7 +57,8 @@ d = json.load(open(sys.argv[1]))
 cloud = next(s for s in d["ui"]["sections"] if s["id"] == "cloud")
 group = next(g for g in cloud["tile_groups"] if g["title"] == "Me")
 tiles = {t.get("id"): t for t in group["tiles"]}
-want = {"myhealth": "extapp:cloud-me#page:pers/pers-profiles"}   # #1903 Me-Pers (was Me-Health, page:health/home: still resolves through ui.renamed)
+want = {"me": "extapp:cloud-me#page:lnktree/lt-lnktree-site"}   # #2058 Me-Lnktree; the MyHealth icon (myhealth, Me-Pers) is its alias: Pers is a section of the Lnktree bar page
+assert "myhealth" in tiles["me"].get("aliases", []), "the MyHealth tile is neither a tile nor an alias of Me-Lnktree"
 for tid, target in want.items():
     assert tid in tiles, f"Me tile {tid} is gone — the icon must remain"
     assert tiles[tid]["target"] == target, (tid, tiles[tid]["target"], "!=", target)
@@ -154,7 +155,8 @@ ROWS = {
     # reachable inside the Me app); the old rules projects-me-sep-0/1/2 went with the old layout.
     # Owner order (Cloud Me restructure): Lnktree | Me-Health Experiences Socials | Me-Inventory Me-Buro Me-LLC | Profile.
     # #1903 the Me row reads Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC: Profile left it (tile configs-profile stays in Setup), tile ids unchanged.
-    "Me": ["me", "me-sep-1", "myhealth", "myexperiences", "myroadmap", "me-sep-2", "myduties", "myburo", "myllc"],
+    # #2058 one tile per Cloud Me bar page, then the kept Me-Invent. behind a rule; myhealth, myexperiences, myroadmap are aliases of me, myllc of myburo.
+    "Me": ["me", "myburo", "myvault", "mydata", "myconfigs", "me-sep-1", "myduties"],
     # (#1331: the row is now Lnktree; before it held seven named boards (#1212), and task 311 had removed PM Boards, PM C3 and the
     # "|" between them. The rule had marked the board LIST off from the named
     # boards; with the list gone there are no longer two kinds of destination in
@@ -173,7 +175,7 @@ ROWS_SOON = {"circusverse"}   # #1778 the coming_soon placeholders of the rows p
 TARGETS = {
     # The Me app itself: launches Cloud-Me at its front door (no #page fragment). #1092 dropped the Agenda
     # tile from this row, so its deep link is no longer pinned here.
-    "me":        "extapp:cloud-me",
+    "me":        "extapp:cloud-me#page:lnktree/lt-lnktree-site",   # #2058 Me-Lnktree (was the bare app launch)
     # #1335: the Lnktree row's tiles LAUNCH the Lnktree family apps (test-lnktree-row.sh pins the row, ad_*/test/test-lnktree-app.sh the pages).
     # owner 2026-10-30: SuperApp leads Lnktree (moved from Configs); #1153 app:// own-task launch, T7 pins the mechanics.
     "cloud-superapp": "app://com.diegonmarcos.superapp",
@@ -182,12 +184,11 @@ TARGETS = {
     "finterm": "extapp:capital-stack-finterminal",
     "cad": "extapp:hardtech-cad",
     "biomed": "extapp:hardtech-biomed",
-    "myhealth":    "extapp:cloud-me#page:pers/pers-profiles",   # #1903 Me-Pers
-    "myexperiences": "extapp:cloud-me#page:prof/prof-professional",   # #1903 Me-Prof
-    "myroadmap":   "extapp:cloud-me#page:lnktree/pj-home",      # #2048 Proj Home is Lnktree > Projects; #1931 Me-Prj lands on Cloud Me Proj Home (was the stale proj/lnktree-site)
+    "myvault":     "extapp:cloud-me#page:secrets/logins",   # #2058 Me-Vault opens Vault > Secrets
+    "mydata":      "extapp:cloud-me#page:text/data-browser",   # #2058 Me-Data
+    "myconfigs":   "extapp:cloud-me#page:declarative/repos",   # #2058 Me-Configs
     "myduties":    "extapp:cloud-me#page:tasks/backlogs",
     "myburo":      "extapp:cloud-me#page:buro/accounts",   # #2050 IDs and the Configs row left Buro (Vault page, page 4); Buro opens on Financial > Accounts
-    "myllc":       "extapp:cloud-me#page:llc/employed",
 }
 
 def kind(tile):
@@ -289,7 +290,7 @@ titles = [g["title"] for g in cloud["tile_groups"]]
 want = [c["label"] for c in json.load(open(sys.argv[2]))["app_categories"] if c["id"] != "other"]
 assert titles == want, (titles, "!=", want, "regen: data/regen.sh --constellation-only")
 g = {x["title"]: [t.get("label") for t in x["tiles"]] for x in cloud["tile_groups"]}
-assert g["Me"] == ["Lnktree", "|", "Me-Pers", "Me-Prof", "Me-Prj", "|", "Me-Invent.", "Me-Buro", "Me-LLC"], g["Me"]  # #1903
+assert g["Me"] == ["Me-Lnktree", "Me-Buro", "Me-Vault", "Me-Data", "Me-Configs", "|", "Me-Invent."], g["Me"]  # #2058 (was Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC, #1903)
 assert g["Setup"][-2:] == ["Profile", "About"], g["Setup"]  # #1903 the Profile tile left Me and is still reachable in Setup (Profile | About)
 # #1627 renamed 'Tools Primary'->'Primary' and 'Data Apps'->'Data'; Drive moved Data->Primary, Vault moved Primary->Data,
 # and a second Me tile (data-me) was added to Data. Primary now ends Writer, '||', Wallet; Account stays out of Primary.

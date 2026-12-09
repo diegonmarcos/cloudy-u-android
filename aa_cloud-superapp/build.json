@@ -1769,14 +1769,14 @@
             "id": "notify-background",
             "label": "Background",
             "icon": "ic_p_sol_tools",
-            "facet": true,
-            "separator_before": true
+            "facet": true
           },
           {
             "id": "notify-cloudy",
             "label": "Cloudy Apps",
             "icon": "ic_p_sol_cloud",
-            "facet": true
+            "facet": true,
+            "separator_before": true
           },
           {
             "id": "notify-phone",
@@ -1927,6 +1927,7 @@
         "_doc_row_groups_2017": "#2017 (amendments 1 and 2) THREE strips: Cards, then Boards row A = Me, Inboxes, Tasks | Markets, Weather, Mobility | AI, then Boards row B = Mesh, Data, Battery, Network, Device | X-Ray Device. Both Boards rows carry the label Boards so their tabs line up; there is no bar between AI and Mesh because that is the row break.",
         "_doc_row_groups_2053": "#2053 point 4 (owner order): the last row, the X-Ray pages (Network, Mesh, Data, Device, Battery | X-Ray Device; the order of #2033), is no longer a second Boards row: it is its own Notify subsection titled X-Ray Device (row group id xray_device, was boards_b), so Notify has three subsections, Cards, Boards and X-Ray Device. Every page keeps its id, label, icon, mirror and content, so every old link (page:communication/boards-network ... boards-xray, page:boards/network ... page:config/xray) opens the same page, now under X-Ray Device. Guarded by NotifyXrayRow2053Test (with mutations).",
         "_doc_row_groups_2055": "#2055 (owner order) the Cards strip is All | Persistents | Background | then the others in their order (Cloudy Apps, Phone Apps, Configs). Background is a new page; every page before it keeps its id, label, icon and content (guard: NotifyBackground2055Test, test-notify-page-1672.sh T1).",
+        "_doc_row_groups_2060": "#2060 (owner order) Persistents and Background are ONE group of the Cards strip: All | Persistents Background | Cloudy Apps, Phone Apps, Configs. The bar before Background moved to before Cloudy Apps; every page keeps its id, label, icon, panels and shared state. All, Persistents and Background draw every card through the one notification-centre card (launcher/ShadeCard.kt; guard: NotifyShadeCard2060Test, test-notify-shade-card-2060.sh).",
         "_doc_row_groups_2033": "#2033 Boards row B order is exactly Network, Mesh, Data, Device, Battery | X-Ray Device (row A unchanged). The three strips are left-aligned on one vertical line: every row label takes the widest label's width and each strip starts at its left edge, so the first chip of Cards, Boards A and Boards B starts at the same x (launcher/SectionRowStrips.kt).",
         "row_groups": [
           {"id": "cards", "label": "Cards", "pages": ["my-rss", "notify-badges", "notify-background", "notify-cloudy", "notify-phone", "notify-configs"]},
@@ -3421,69 +3422,65 @@
             ]
           },
           {
-            "_doc": "#1903 Me row, reading exactly Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC (Me-Health became Me-Pers and opens Cloud Me Pers, Experienc. became Me-Prof and opens Prof, Socials became Me-Prj and opens Proj; tile ids unchanged; the Profile tile left the row and stays in Setup, tile configs-profile). Earlier: Me — the personal-administration row, in the owner's order: Me | Me-Health Experiences Tasks | Me-Inventory Me-Buro Me-LLC | Profile ('|' = group separators, like the AGI row). Account moved to the end behind a third rule (#1362, was first since #1167); the Me app leads; each Me-* tile deep-links into the matching Cloud-Me section. MySocials and MyTrips left the row; Me-Study and Me-Achieves became Experiences and RoadMap. Pinned by test-me-account-tile.sh.",
+            "_doc": "#2058 Me row, reading exactly Me-Lnktree Me-Buro Me-Vault Me-Data Me-Configs | Me-Invent.: one tile per Cloud Me bottom-nav page (Lnktree | Buro | Vault | Data | Configs), each with its own icon, each opening that page inside the Cloud Me APK (extapp:cloud-me#page:<section>/<page>); Me-Vault opens Vault > Secrets. REPLACED (owner order 2026-12-06), every old target still reachable: the Lnktree tile (id me) is Me-Lnktree; Me-Pers (myhealth, pers/pers-profiles), Me-Prof (myexperiences, prof/prof-professional) and Me-Prj (myroadmap, lnktree/pj-home) are sections of the Lnktree page Me-Lnktree opens, so their ids are `aliases` of me; Me-LLC (myllc, llc/employed) is a section of the Buro page, an alias of myburo. Me-Invent. (myduties, tasks/backlogs) stays as an extra tile after the rule: Cloud Me's Tasks section is on no bar page. Proven against test/data/me-row-before-2058.json by test/test-me-tiles-2058.sh. Earlier: #1903 Me row, reading exactly Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC (Me-Health became Me-Pers and opens Cloud Me Pers, Experienc. became Me-Prof and opens Prof, Socials became Me-Prj and opens Proj; tile ids unchanged; the Profile tile left the row and stays in Setup, tile configs-profile). Earlier: Me — the personal-administration row, in the owner's order: Me | Me-Health Experiences Tasks | Me-Inventory Me-Buro Me-LLC | Profile ('|' = group separators, like the AGI row). Account moved to the end behind a third rule (#1362, was first since #1167); the Me app leads; each Me-* tile deep-links into the matching Cloud-Me section. MySocials and MyTrips left the row; Me-Study and Me-Achieves became Experiences and RoadMap. Pinned by test-me-account-tile.sh.",
             "title": "Me",
             "glyph": "△",
             "tiles": [
               {
+                "_doc": "#2058 Me-Lnktree (was the Lnktree tile, which opened Cloud Me on its default section) — Cloud Me's Lnktree bar page (Prof, Lnktree, Pers), entered at Lnktree > Lnktree. Aliases: the replaced Me-Pers, Me-Prof and Me-Prj tiles, whose pages are sections of this bar page. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses.",
                 "id": "me",
-                "label": "Lnktree",
+                "label": "Me-Lnktree",
                 "icon": "ic_tree",
-                "target": "extapp:cloud-me"
+                "target": "extapp:cloud-me#page:lnktree/lt-lnktree-site",
+                "aliases": [
+                  "myhealth",
+                  "myexperiences",
+                  "myroadmap"
+                ]
               },
               {
-                "_doc": "Rule between the Me app and its sub-entries (Me | Me-Health Experiences Tasks | Me-Inventory Me-Buro Me-LLC | Profile). NOT a tile: declares no target; GroupedTilesFragment draws it as a bare non-clickable '|' (same separator item as Data Apps and Configs).",
+                "_doc": "#2058 Me-Buro — Cloud Me's Buro bar page (Inventory, Buro, LLC), entered at Buro > Financial > Accounts (unchanged target). Alias: the replaced Me-LLC tile, whose LLC section is on this bar page. Me-Buro — Cloud-Me's Buro section, entered at IDs & DD (the MyBuro tile, renamed; Buro has four row groups: IDs & DD, Docs, Financial Reports, Calendar). #2050: ID & DD, the Secrets rows and Money left Buro for Cloud Me's Vault bar page (sections id, secrets, money; page:buro/ids still resolves to id/ids through Cloud Me's ui.renamed), so the tile enters Buro at its first page; since the #2050 correction (Buro's Configs row moved to bottom-nav page 4) that is Financial > Accounts. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
+                "id": "myburo",
+                "label": "Me-Buro",
+                "icon": "ic_p_folder",
+                "target": "extapp:cloud-me#page:buro/accounts",
+                "aliases": [
+                  "myllc"
+                ]
+              },
+              {
+                "_doc": "#2058 Me-Vault — Cloud Me's Vault bar page (ID, Secrets, Money), entered at Vault > Secrets > Logins. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses.",
+                "id": "myvault",
+                "label": "Me-Vault",
+                "icon": "ic_p_vault_pw",
+                "target": "extapp:cloud-me#page:secrets/logins"
+              },
+              {
+                "_doc": "#2058 Me-Data — Cloud Me's Data bar page (Text, Media, Bin), entered at Data > Text > Browser. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses.",
+                "id": "mydata",
+                "label": "Me-Data",
+                "icon": "ic_database",
+                "target": "extapp:cloud-me#page:text/data-browser"
+              },
+              {
+                "_doc": "#2058 Me-Configs — Cloud Me's Configs bar page (the declarative files: Repos, Android, Desktop, C3, Import / Export), entered at Repos. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses.",
+                "id": "myconfigs",
+                "label": "Me-Configs",
+                "icon": "ic_settings",
+                "target": "extapp:cloud-me#page:declarative/repos"
+              },
+              {
+                "_doc": "#2058 rule between the five bar-page tiles and the kept extra tile. NOT a tile: declares no target; GroupedTilesFragment draws it as a bare non-clickable '|'.",
                 "id": "me-sep-1",
                 "label": "|",
                 "separator": true
               },
               {
-                "_doc": "Me-Health — Cloud-Me's Health section, entered at its Index page (the MyHealth tile, renamed). Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
-                "id": "myhealth",
-                "label": "Me-Pers",
-                "icon": "ic_heart",
-                "target": "extapp:cloud-me#page:pers/pers-profiles"
-              },
-              {
-                "_doc": "Experiences — Cloud-Me's top-level Experiences page (Work, Study, Personal Achieves), entered at its first tab Work; replaced the Me-Study and Me-Achieves tiles once Experiences and Tasks became top-level Cloud-Me pages. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
-                "id": "myexperiences",
-                "label": "Me-Prof",
-                "icon": "ic_file_stack",
-                "target": "extapp:cloud-me#page:prof/prof-professional"
-              },
-              {
-                "_doc": "Socials (#1771, was Tasks, before that RoadMap) — Cloud-Me's Socials tab, entered at Professional (Professional | Personal, the mysocials pages); Cloud-Me's Tasks section (Tree, Due, vault rows) left the bar and stays reachable from the title dropdown. #2048 the Proj pages moved to Cloud Me Lnktree > Projects (page ids unchanged), so Me-Prj opens lnktree/pj-home. The tile id stays myroadmap: it is the tile's identity, pinned by the cross-app deep-link tester. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
-                "id": "myroadmap",
-                "label": "Me-Prj",
-                "icon": "ic_vcard",
-                "target": "extapp:cloud-me#page:lnktree/pj-home"
-              },
-              {
-                "_doc": "Second rule of the Me row, between Me-Health Experiences Tasks and Me-Inventory Me-Buro Me-LLC, like the AGI row. NOT a tile: declares no target; GroupedTilesFragment draws it as a bare non-clickable '|'. test-me-account-tile.sh pins the row.",
-                "id": "me-sep-2",
-                "label": "|",
-                "separator": true
-              },
-              {
-                "_doc": "Me-Inventory (was Me-Duties) — Cloud-Me's Tasks > Backlogs subpage (Day, Subject and Calendar views over the calendar engine; #1367 the former Duties section). Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
+                "_doc": "#2058 kept as an extra tile (rule 16): its target, Cloud Me Tasks > Due, is on no bar page. Me-Inventory (was Me-Duties) — Cloud-Me's Tasks > Backlogs subpage (Day, Subject and Calendar views over the calendar engine; #1367 the former Duties section). Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
                 "id": "myduties",
                 "label": "Me-Invent.",
                 "icon": "ic_check_all",
                 "target": "extapp:cloud-me#page:tasks/backlogs"
-              },
-              {
-                "_doc": "Me-Buro — Cloud-Me's Buro section, entered at IDs & DD (the MyBuro tile, renamed; Buro has four row groups: IDs & DD, Docs, Financial Reports, Calendar). #2050: ID & DD, the Secrets rows and Money left Buro for Cloud Me's Vault bar page (sections id, secrets, money; page:buro/ids still resolves to id/ids through Cloud Me's ui.renamed), so the tile enters Buro at its first page; since the #2050 correction (Buro's Configs row moved to bottom-nav page 4) that is Financial > Accounts. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
-                "id": "myburo",
-                "label": "Me-Buro",
-                "icon": "ic_p_folder",
-                "target": "extapp:cloud-me#page:buro/accounts"
-              },
-              {
-                "_doc": "Me-LLC — Cloud-Me's LLC section, the former Work, entered at Employed. Same `extapp:<appId>#<target>` hand-off as the tiles beside it: launchExternalApp opens Cloud-Me and passes everything after the '#' as the `shortcut_action` extra, which Cloud-Me's MainActivity resolves through the `page:<section>/<page>` grammar; not installed, the same download-and-install path every other extapp tile uses. The fragment names declared section/page ids of ac_cloud-me/build.json (test-dashboard-cross-app-deeplink.sh T3 proves they resolve).",
-                "id": "myllc",
-                "label": "Me-LLC",
-                "icon": "ic_p_llc",
-                "target": "extapp:cloud-me#page:llc/employed"
               }
             ]
           },

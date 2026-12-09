@@ -26,10 +26,19 @@ BJ = json.load(open(A + 'build.json'))
 PH = json.load(open(root + '/data/fleet/launcher-folders/phone.json'))
 CL = json.load(open(root + '/data/fleet/launcher-folders/cloud.json'))
 SNAP = json.load(open(A + 'test/data/launcher-surfaces-before-1902.json'))
+SNAP_ME2058 = {t['id']: t for t in json.load(open(A + 'test/data/me-row-before-2058.json'))['tiles']}   # #2058 the targets the replaced tiles had just before
 pk = lambda x: x if isinstance(x, str) else x['pkg']
 # #1903 the Me row renames (old -> new), never removals: the three page tiles keep id and icon (label and target are the new Cloud Me pages), the Profile tile and
 # its rule moved to Setup (configs-profile), the three phone Me folders carry the same new names.
-ME_TILE = {'myhealth': ('Me-Pers', 'extapp:cloud-me#page:pers/pers-profiles'), 'myexperiences': ('Me-Prof', 'extapp:cloud-me#page:prof/prof-professional'), 'myroadmap': ('Me-Prj', 'extapp:cloud-me#page:lnktree/pj-home'), 'myburo': ('Me-Buro', 'extapp:cloud-me#page:buro/accounts')}   # #2050 Buro's IDs moved to Cloud Me's ID section
+ME_TILE = {'myhealth': ('Me-Pers', 'extapp:cloud-me#page:pers/pers-profiles'), 'myexperiences': ('Me-Prof', 'extapp:cloud-me#page:prof/prof-professional'), 'myroadmap': ('Me-Prj', 'extapp:cloud-me#page:lnktree/pj-home'), 'myburo': ('Me-Buro', 'extapp:cloud-me#page:buro/accounts'), 'me': ('Me-Lnktree', 'extapp:cloud-me#page:lnktree/lt-lnktree-site')}   # #2050 Buro's IDs moved to Cloud Me's ID section; #2058 Me-Lnktree opens the Lnktree bar page
+# #2058 the Me row became one tile per Cloud Me bar page: a replaced Me tile is an alias of the tile whose bar page holds its old page's section
+ME_BJ = json.load(open(root + '/ac_cloud-me/build.json'))['ui']
+def bar_page(target):
+    import re as _re
+    m = _re.match(r'extapp:cloud-me#page:([\w-]+)/', target or '')
+    sec = m.group(1) if m else None
+    sec = ME_BJ.get('renamed', {}).get('sections', {}).get(sec, sec)
+    return next((i for i, p in enumerate(ME_BJ['bottom_nav_paging']['pages']) if sec in p), None)
 ICON_SWAP = {'me': 'ic_tree', 'myroadmap': 'ic_vcard'}   # #1931 the Lnktree and Me-Prj tiles swapped icons (a move)
 ME_MOVED = {'tools-account': 'configs-profile'}
 ME_FOLDER = {'Me-Health': 'Me-Pers', 'Experiences': 'Me-Prof', 'Socials': 'Me-Prj'}
@@ -69,6 +78,10 @@ def surface(name, bj, ph, cl):
                 if n is None:
                     # #1929 a tile merged into another keeps its id as an alias of the merged tile, whose target opens the group that holds the old target's page
                     h = [t for t in now.values() if old['id'] in t.get('aliases', [])]
+                    if h and gt == 'Me':
+                        cur = SNAP_ME2058.get(old['id'], old)
+                        if bar_page(h[0].get('target')) is None or bar_page(h[0].get('target')) != bar_page(cur.get('target')): f.append('Cloud Me tile %s is an alias of %s, but its page %s is not on the bar page %s opens' % (old['id'], h[0]['id'], cur.get('target'), h[0]['id']))
+                        continue
                     if h:
                         launcher = {'page:config/' + p['id'] for p in S['config']['pages'] if p.get('group') == 'Launcher'}
                         if h[0].get('target') != 'page:config/launcher-hub' or old['target'] not in launcher: f.append('Cloud tile %s merged into %s but its page %s is not reachable from the Launcher group' % (old['id'], h[0]['id'], old['target']))
@@ -108,7 +121,7 @@ def surface(name, bj, ph, cl):
             if n['label'] != old['label'] or n['icon'] != old['icon']: f.append('Cloud smart folder %s changed (%r/%r -> %r/%r)' % (old['id'], old['label'], old['icon'], n['label'], n['icon']))
     elif name == 'N':
         mg = [g for g in S['cloud']['tile_groups'] if g['title'] == 'Me'][0]['tiles']
-        if [t['label'] for t in mg] != ['Lnktree', '|', 'Me-Pers', 'Me-Prof', 'Me-Prj', '|', 'Me-Invent.', 'Me-Buro', 'Me-LLC']: f.append('the Me row does not read Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC: %s' % [t['label'] for t in mg])
+        if [t['label'] for t in mg] != ['Me-Lnktree', 'Me-Buro', 'Me-Vault', 'Me-Data', 'Me-Configs', '|', 'Me-Invent.']: f.append('the Me row does not read Me-Lnktree Me-Buro Me-Vault Me-Data Me-Configs | Me-Invent. (#2058): %s' % [t['label'] for t in mg])
         if [fo['label'] for g in S['phone']['phone_app_groups'] if g['title'] == 'Me' for fo in g['folders']] != ['Lnktree', 'Me-Pers', 'Me-Prof', 'Me-Prj', 'Me-Buro']: f.append('the Phone quickmarks Me group is not Lnktree, Me-Pers, Me-Prof, Me-Prj, Me-Buro')
         su = [g for g in S['cloud']['tile_groups'] if g['title'] == 'Setup'][0]['tiles']
         if [t['label'] for t in su[-2:]] != ['Profile', 'About']: f.append('Setup does not end Profile | About (the Profile tile left the Me row)')
@@ -161,8 +174,9 @@ mut('an All Apps metadata rule dropped', 'S1', lambda bj, ph, cl: [x['match_meta
 mut('a folder leaves the Configs phone dataset', 'S1', lambda bj, ph, cl: ph['folders'].pop(0))
 mut('a folder loses its section prefix', 'S1', lambda bj, ph, cl: [x.__setitem__('label', x['label'][1:]) for x in bj['ui']['phone_folders'] if x['id'] == 'svc_search'])
 mut('the Profile tile is removed from Setup as well as from Me (#1903)', 'S2', lambda bj, ph, cl: [g['tiles'].remove(t) for g in sec(bj, 'cloud')['tile_groups'] for t in list(g['tiles']) if t['id'] == 'configs-profile'])
-mut('Me-Pers goes back to Me-Health (#1903)', 'N', lambda bj, ph, cl: [t.__setitem__('label', 'Me-Health') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'myhealth'])
-mut('Me-Prof retargeted away from Cloud Me Prof (#1903)', 'S2', lambda bj, ph, cl: [t.__setitem__('target', 'extapp:cloud-me#page:experiences/work') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'myexperiences'])
+mut('Me-Lnktree goes back to Lnktree (#2058)', 'N', lambda bj, ph, cl: [t.__setitem__('label', 'Lnktree') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'me'])
+mut('Me-Lnktree retargeted to the Vault page, away from its aliases Pers, Prof and Lnktree (#2058)', 'S2', lambda bj, ph, cl: [t.__setitem__('target', 'extapp:cloud-me#page:secrets/logins') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'me'])
+mut('Me-LLC alias moved to Me-Vault, whose bar page does not hold LLC (#2058)', 'S2', lambda bj, ph, cl: [(t.__setitem__('aliases', []) if t['id'] == 'myburo' else t.__setitem__('aliases', ['myllc']) if t['id'] == 'myvault' else None) for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles']])
 mut('the Profile tile returns to the Me row (#1903)', 'N', lambda bj, ph, cl: [g['tiles'].append({'id': 'tools-account', 'label': 'Profile', 'icon': 'ic_p_identities', 'target': 'extapp:cloud-me#page:profile/profile'}) for g in sec(bj, 'cloud')['tile_groups'] if g['title'] == 'Me'])
 mut('a phone Me folder is dropped (#1903)', 'S3', lambda bj, ph, cl: [g['folders'].pop(1) for g in sec(bj, 'phone')['phone_app_groups'] if g['title'] == 'Me'])
 mut('a phone Me folder keeps the old name (#1903)', 'N', lambda bj, ph, cl: [fo.__setitem__('label', 'Socials') for g in sec(bj, 'phone')['phone_app_groups'] if g['title'] == 'Me' for fo in g['folders'] if fo['label'] == 'Me-Prj'])
