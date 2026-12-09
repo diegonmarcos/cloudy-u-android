@@ -1847,6 +1847,10 @@ private fun MessageContent(
     // #1837 the core's reader document of the open message (null = the old document).
     val coreDoc by viewModel.coreDoc.collectAsStateWithLifecycle()
     val attachmentStatus by viewModel.attachmentStatus.collectAsStateWithLifecycle()
+    // #2064 step 8: "Not downloaded yet" (header on the phone, body queued) and "Load full message" (a cut body).
+    val bodyNotDownloaded by viewModel.bodyNotDownloaded.collectAsStateWithLifecycle()
+    val bodyCut by viewModel.bodyCut.collectAsStateWithLifecycle()
+    val fullBodyLoading by viewModel.fullBodyLoading.collectAsStateWithLifecycle()
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
     val ownMessage by viewModel.ownMessage.collectAsStateWithLifecycle()
     val deliveredTo by viewModel.deliveredTo.collectAsStateWithLifecycle()
@@ -2168,7 +2172,7 @@ private fun MessageContent(
                     Text(stringResource(R.string.message_retry))
                 }
             }
-            is MessageState.Loaded -> ConversationBody(
+            is MessageState.Loaded -> { ConversationBody(
                 messages = messages,
                 blockRemote = !showRemote,
                 // Not the same question as `blockRemote`: this one says whether the reader ever had
@@ -2227,6 +2231,16 @@ private fun MessageContent(
                 deliveryTimeline = deliveryTimeline,
                 coreDoc = coreDoc,
             )
+                ReaderBodyFetchRow(
+                    notDownloaded = bodyNotDownloaded,
+                    preview = s.email.preview,
+                    cut = bodyCut,
+                    loadingFull = fullBodyLoading,
+                    onRetry = viewModel::retryBody,
+                    onLoadFull = viewModel::loadFullMessage,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
         }
     }
     }

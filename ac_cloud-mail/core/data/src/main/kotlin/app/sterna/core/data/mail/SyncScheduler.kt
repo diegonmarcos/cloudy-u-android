@@ -97,6 +97,13 @@ object SyncScheduler {
         )
     }
 
+    /** #2064 step 8: the body value cap of the app's own body fetch on a weak link (null on NORMAL / FAST: whole bodies). */
+    fun bodyValueCap(link: LinkClass): Int? = when (link) {
+        LinkClass.TRICKLE -> 32 * 1024
+        LinkClass.SLOW -> 128 * 1024
+        else -> null
+    }
+
     /** The core's SyncConfig JSON (mail-core-rs sync.rs, camelCase field names) for [plan]. */
     fun coreConfig(
         plan: CorePassPlan,

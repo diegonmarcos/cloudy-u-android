@@ -86,6 +86,8 @@ internal fun Email.toEntity(accountId: String, mailboxId: String): EmailEntity {
         fromDomain = SenderDomain.indexed(sender?.email),
         // Schema v32 (#1802): the Message-ID, the fleet mail API's key for a sent message's delivery stages.
         messageId = messageId.firstOrNull()?.takeIf { it.isNotBlank() },
+        // Schema v41 (#2064 step 8): $answered, $forwarded, the user's tags: shown and filtered from the phone.
+        keywords = app.sterna.core.data.db.EmailKeywords.encode(keywords),
     )
 }
 
@@ -122,6 +124,8 @@ internal fun EmailEntity.toEmail(): Email = Email(
         if (seen) put("\$seen", true)
         if (flagged) put("\$flagged", true)
         if (draftKey(accountId, id) in recentDrafts) put("\$draft", true)
+        // #2064 step 8: every other keyword the row holds (v41), so the reader's tags and answered state show offline.
+        app.sterna.core.data.db.EmailKeywords.decode(keywords).forEach { put(it, true) }
     },
 )
 

@@ -488,6 +488,50 @@
       "to": "        if reason == Some(\"verify\") && false {",
       "suite": "2064",
       "cmd": "sh test/cargo-mutant-2064.sh"
+    },
+    "threads-stale-on-read": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/LocalReads.kt",
+      "from": "AFTER UPDATE OF threadId, seen, flagged, sortKey, hasAttachment, fromEmail ON emails",
+      "to": "AFTER UPDATE OF threadId, sortKey ON emails",
+      "suite": "2064"
+    },
+    "keywords-outlive-message": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/LocalReads.kt",
+      "from": "\" DELETE FROM email_keywords WHERE accountId = old.accountId AND emailId = old.id; END\",",
+      "to": "\" END\",",
+      "suite": "2064"
+    },
+    "keyword-columns-duplicated": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/LocalReads.kt",
+      "from": "it.value && it.key !in COLUMNS && ",
+      "to": "it.value && ",
+      "suite": "2064"
+    },
+    "weak-link-body-uncapped": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/SyncScheduler.kt",
+      "from": "fun bodyValueCap(link: LinkClass): Int? = when (link) {\n        LinkClass.TRICKLE -> 32 * 1024",
+      "to": "fun bodyValueCap(link: LinkClass): Int? = when (link) {\n        LinkClass.TRICKLE -> null",
+      "suite": "2064"
+    },
+    "user-tag-not-local": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/PendingOps.kt",
+      "from": "            } else {\n                setLocalKeyword(accountId, emailId, keyword, value)\n            }",
+      "to": "            }",
+      "suite": "2064"
+    },
+    "miss-is-error": {
+      "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/ReaderBodyState.kt",
+      "from": "            if (c is java.io.IOException) return true",
+      "to": "            if (c is java.io.IOException) return false",
+      "suite": "2064",
+      "task": ":app:testReleaseUnitTest"
+    },
+    "cut-never-offered": {
+      "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/ReaderBodyState.kt",
+      "from": "fun isCut(email: Email): Boolean = email.bodyValues.values.any { it.isTruncated }",
+      "to": "fun isCut(email: Email): Boolean = false",
+      "suite": "2064",
+      "task": ":app:testReleaseUnitTest"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."

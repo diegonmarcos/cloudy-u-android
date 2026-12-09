@@ -28,6 +28,9 @@ class PendingOpsWorker(context: Context, params: WorkerParameters) : CoroutineWo
         return MailBackgroundNet.counted(applicationContext, MailBackgroundNet.JOB_PENDING_OPS) {
             val report = runCatching { container.mailRepository.replayPendingOps(credentials) }
             if (report.isFailure && report.exceptionOrNull() is kotlinx.coroutines.CancellationException) throw report.exceptionOrNull()!!
+            // #2064 step 8: then what the user asked for with no link (a message body, an attachment), the same intent.
+            val fetched = runCatching { container.mailRepository.drainFetchQueue(credentials) }
+            if (fetched.exceptionOrNull() is kotlinx.coroutines.CancellationException) throw fetched.exceptionOrNull()!!
             // A failure here (401, no session) is retried by WorkManager's backoff; per-op backoff lives in the rows.
             if (report.isFailure) Result.retry() else Result.success()
         }

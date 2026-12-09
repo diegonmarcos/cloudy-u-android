@@ -89,8 +89,12 @@ class PendingOps(private val sql: Sql, private val now: () -> Long = System::cur
             val before: Boolean? = column?.let { col ->
                 sql.rows("SELECT $col AS v FROM emails WHERE accountId = ? AND id = ?", accountId, emailId)
                     .firstOrNull()?.get("v")?.let { asLong(it) != 0L }
+            } ?: localKeyword(accountId, emailId, keyword)
+            if (column != null) {
+                sql.exec("UPDATE emails SET $column = ? WHERE accountId = ? AND id = ?", if (value) 1 else 0, accountId, emailId)
+            } else {
+                setLocalKeyword(accountId, emailId, keyword, value)
             }
-            if (column != null) sql.exec("UPDATE emails SET $column = ? WHERE accountId = ? AND id = ?", if (value) 1 else 0, accountId, emailId)
             val queued = queuedFor(accountId, emailId)
             if (queued.any { it.kind == Kind.DESTROY }) return Enqueued.REFUSED
             val same = queued.filter { it.kind == Kind.SET_KEYWORD && it.keyword == keyword && it.state == State.QUEUED }
@@ -351,13 +355,34 @@ class PendingOps(private val sql: Sql, private val now: () -> Long = System::cur
         revert(op)
     }
 
+    /** #2064 step 8: a keyword other than $seen / $flagged as the phone holds it (`emails.keywords`, v41); null = not known. */
+    private fun localKeyword(accountId: String, emailId: String, keyword: String): Boolean? =
+        (sql.rows("SELECT keywords AS k FROM emails WHERE accountId = ? AND id = ?", accountId, emailId).firstOrNull()?.get("k") as String?)
+            ?.let { app.sterna.core.data.db.EmailKeywords.decode(it).contains(keyword) }
+
+    /** #2064 step 8: the row's keyword text and the `email_keywords` index changed together, in the caller's transaction. */
+    private fun setLocalKeyword(accountId: String, emailId: String, keyword: String, value: Boolean) {
+        val current = sql.rows("SELECT keywords AS k FROM emails WHERE accountId = ? AND id = ?", accountId, emailId).firstOrNull() ?: return
+        val next = app.sterna.core.data.db.EmailKeywords.with(current["k"] as String?, keyword, value)
+        sql.exec("UPDATE emails SET keywords = ? WHERE accountId = ? AND id = ?", next, accountId, emailId)
+        if (value) {
+            sql.exec("INSERT OR IGNORE INTO email_keywords (accountId, emailId, keyword) VALUES (?, ?, ?)", accountId, emailId, keyword)
+        } else {
+            sql.exec("DELETE FROM email_keywords WHERE accountId = ? AND emailId = ? AND keyword = ?", accountId, emailId, keyword)
+        }
+    }
+
     private fun revert(op: Op) {
         val email = op.emailId ?: return
         val base = op.base ?: return
         when (op.kind) {
             Kind.SET_KEYWORD -> {
-                val col = KEYWORD_COLUMNS[op.keyword] ?: return
                 val v = base["value"]?.jsonPrimitive?.booleanOrNull ?: return
+                val col = KEYWORD_COLUMNS[op.keyword]
+                if (col == null) {
+                    op.keyword?.let { setLocalKeyword(op.accountId, email, it, v) }
+                    return
+                }
                 sql.exec("UPDATE emails SET $col = ? WHERE accountId = ? AND id = ?", if (v) 1 else 0, op.accountId, email)
             }
             Kind.MAILBOX_PATCH -> {

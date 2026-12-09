@@ -65,7 +65,8 @@ class PendingOps2064Test {
     @Before fun setUp() {
         Class.forName("org.sqlite.JDBC")
         db = DriverManager.getConnection("jdbc:sqlite::memory:")
-        exec("CREATE TABLE emails (id TEXT NOT NULL, accountId TEXT NOT NULL, mailboxId TEXT NOT NULL, seen INTEGER NOT NULL, flagged INTEGER NOT NULL, PRIMARY KEY(accountId, id))")
+        exec("CREATE TABLE emails (id TEXT NOT NULL, accountId TEXT NOT NULL, mailboxId TEXT NOT NULL, seen INTEGER NOT NULL, flagged INTEGER NOT NULL, keywords TEXT, PRIMARY KEY(accountId, id))")
+        exec("CREATE TABLE email_keywords (accountId TEXT NOT NULL, emailId TEXT NOT NULL, keyword TEXT NOT NULL, PRIMARY KEY(accountId, emailId, keyword))")
         exec("CREATE TABLE email_mailboxes (accountId TEXT NOT NULL, emailId TEXT NOT NULL, mailboxId TEXT NOT NULL, PRIMARY KEY(accountId, emailId, mailboxId))")
         PENDING_OPS_CREATE_SQL.forEach { exec(it) }
         sql = JdbcSql()
@@ -78,7 +79,7 @@ class PendingOps2064Test {
 
     private fun exec(s: String) = db.createStatement().use { it.executeUpdate(s) }
     private fun email(id: String, box: String, seen: Boolean = false, flagged: Boolean = false) {
-        exec("INSERT INTO emails VALUES ('$id', 'a', '$box', ${if (seen) 1 else 0}, ${if (flagged) 1 else 0})")
+        exec("INSERT INTO emails (id, accountId, mailboxId, seen, flagged) VALUES ('$id', 'a', '$box', ${if (seen) 1 else 0}, ${if (flagged) 1 else 0})")
         exec("INSERT INTO email_mailboxes VALUES ('a', '$id', '$box')")
     }
     private fun col(id: String, c: String): Any? = sql.rows("SELECT $c AS v FROM emails WHERE accountId = 'a' AND id = ?", id).first()["v"]
@@ -130,6 +131,18 @@ class PendingOps2064Test {
         ops.setKeyword("a", "e1", "work", false)
         // No base known for a user keyword (no column yet): the later value is kept, never two ops.
         assertEquals(1, ops.all("a").count { it.keyword == "work" })
+    }
+
+    @Test fun `T2 a user tag changes the row's keyword text and its index at once (v41), and a refusal takes only it back`() {
+        exec("UPDATE emails SET keywords = ' \$answered ' WHERE accountId = 'a' AND id = 'e1'")
+        ops.setKeyword("a", "e1", "work", true)
+        assertEquals(" \$answered work ", col("e1", "keywords"))
+        assertEquals(listOf("work"), sql.rows("SELECT keyword FROM email_keywords WHERE accountId = 'a' AND emailId = 'e1'").map { it["keyword"] })
+        assertEquals(1, ops.all("a").count { it.keyword == "work" })
+        ops.setKeyword("a", "e1", "work", false)
+        assertEquals("unsetting it before the replay leaves nothing to send", 0, ops.all("a").count { it.keyword == "work" })
+        assertEquals(" \$answered ", col("e1", "keywords"))
+        assertEquals(0, sql.rows("SELECT keyword FROM email_keywords WHERE accountId = 'a' AND emailId = 'e1'").size)
     }
 
     @Test fun `T3 A to B to C is one patch, A to B to A is none`() {

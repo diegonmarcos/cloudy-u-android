@@ -13,7 +13,7 @@ mkdir -p "$OUT"
 fail() { echo "::error::$1"; echo "FAIL: $1" >> "$OUT/summary.txt"; FAIL=1; }
 note() { echo "$1" | tee -a "$OUT/summary.txt"; }
 
-python3 -I ac_cloud-mail/test/fake-jmap-server.py --port $PORT > "$OUT/fake-jmap.log" 2>&1 &
+FAKE_JMAP_HELD=1 python3 -I ac_cloud-mail/test/fake-jmap-server.py --port $PORT > "$OUT/fake-jmap.log" 2>&1 &
 SRV=$!
 sleep 2
 curl -s -m 5 "http://127.0.0.1:$PORT/__stats" > "$OUT/stats-00-start.json" || { fail "the fake JMAP server did not start"; exit 1; }
@@ -210,6 +210,22 @@ if tapt "España: reunión"; then
   adb shell input keyevent KEYCODE_BACK; sleep 2
 else
   fail "the España message is not on screen to open offline"
+fi
+# #2064 step 8: a message whose header is on the phone and whose body never came (the server held it): offline, the reader
+# shows its header and "Not downloaded yet" with a Retry and queues the body, never the error page.
+if go_folder "Spa" 6; then
+  dump 14-offline-spam; shot 14-offline-spam
+  if tapt "Spam: body held"; then
+    sleep 6; dump 15-offline-not-downloaded; shot 15-offline-not-downloaded
+    $UI has "$OUT/15-offline-not-downloaded.xml" "Not downloaded yet" "Retry" \
+      || fail "#2064 step 8: a message with no stored body does not show 'Not downloaded yet' with a Retry offline (see 15)"
+    $UI lacks "$OUT/15-offline-not-downloaded.xml" "Could not load message" \
+      || fail "#2064 step 8: the not-downloaded message shows the error page"
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  else
+    fail "#2064 step 8: the held Spam message is not listed offline (see 14)"
+  fi
+  go_folder "Inbox" 5
 fi
 if tapt "Weekly Digest 42"; then
   sleep 6; dump 09-offline-reader-newsletter; shot 09-offline-reader-newsletter

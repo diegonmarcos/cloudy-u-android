@@ -887,6 +887,12 @@
     </plurals>
     <string name="outbox_action_refused">De server heeft het geweigerd: %1$s</string>
     <string name="outbox_action_discard">Verwerpen</string>
+    <!-- #2064 step 8: the reader's "not downloaded yet" state, a body cut on a weak link, an attachment queued for later -->
+    <string name="reader_body_not_downloaded">Nog niet gedownload. Wordt gedownload zodra er verbinding is.</string>
+    <string name="reader_load_full_message">Volledig bericht laden</string>
+    <string name="reader_body_cut">Dit bericht is ingekort om data te besparen.</string>
+    <string name="reader_full_message_failed">Het volledige bericht kon niet worden geladen. Controleer de verbinding.</string>
+    <string name="reader_attachment_queued">%1$s staat in de wachtrij: wordt gedownload zodra er verbinding is.</string>
     <string name="outbox_action_read">Markeren als gelezen of ongelezen</string>
     <string name="outbox_action_star">Ster toevoegen of verwijderen</string>
     <string name="outbox_action_keyword">Een tag wijzigen</string>

@@ -420,6 +420,24 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
     private val _attachmentStatus = MutableStateFlow<String?>(null)
     val attachmentStatus = _attachmentStatus.asStateFlow()
 
+    /**
+     * #2064 step 8 (design B.7.4): the opened message has its header on the phone but no body, and the link could not
+     * bring it. The page shows the header and the preview with "Not downloaded yet" and a Retry; the body is queued
+     * (`fetch_queue`) and the page re-opens by itself when the queue brought it. [MessageState.Error] stays for real
+     * errors (sign-in, the message gone from the server).
+     */
+    private val _bodyNotDownloaded = MutableStateFlow(false)
+    val bodyNotDownloaded = _bodyNotDownloaded.asStateFlow()
+
+    /** #2064 step 8: the shown body was cut to the link's value cap (isTruncated): the page offers "Load full message". */
+    private val _bodyCut = MutableStateFlow(false)
+    val bodyCut = _bodyCut.asStateFlow()
+
+    private val _fullBodyLoading = MutableStateFlow(false)
+    val fullBodyLoading = _fullBodyLoading.asStateFlow()
+
+    private var bodyQueueJob: kotlinx.coroutines.Job? = null
+
     /** The opened message's calendar invite (if any): download/parse state for the event card. */
     private val _calendar = MutableStateFlow<CalendarInvite?>(null)
     val calendar = _calendar.asStateFlow()
@@ -1338,6 +1356,11 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
         attachedMessageJob = null
         _attachedMessage.value = null
         _attachmentStatus.value = null
+        // #2064 step 8: the previous message's "not downloaded yet" and "shortened" belong to it.
+        bodyQueueJob?.cancel()
+        bodyQueueJob = null
+        _bodyNotDownloaded.value = false
+        _bodyCut.value = false
         // The per-sender rule, all three halves. The status belongs to the message we are leaving, and
         // the script is worse than stale: the pager crosses ACCOUNTS, so the previous account's rules
         // would decide whether THIS account's sender is already ruled. The addresses are taken here
@@ -1397,6 +1420,8 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                 // actions route by it.
                 val anchor = opened.email.copy(accountId = opened.email.accountId ?: accountId)
                 _state.value = MessageState.Loaded(anchorDisplay(anchor))
+                _bodyNotDownloaded.value = false
+                _bodyCut.value = ReaderBodyState.isCut(anchor)
                 // Show the opened message IMMEDIATELY. The thread fetch below is a separate network
                 // round-trip and must not gate the body the user came to read.
                 val anchorBody = anchorDisplay(anchor)
@@ -1495,10 +1520,70 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                     app.sterna.core.data.mail.RustMailEngine.log("reader $emailId: opened from the store after the old path failed (${t.javaClass.simpleName})")
                     return@launch
                 }
+                // #2064 step 8: the header is on the phone and only the link failed: show it, queue the body, never an error page.
+                if (listEmail != null && ReaderBodyState.waitsForLink(t)) {
+                    val acc = listEmail.accountId ?: accountId ?: localAccount
+                    val shown = anchorDisplay(listEmail.copy(accountId = acc))
+                    _state.value = MessageState.Loaded(shown)
+                    _messages.value = listOf(ThreadMessage(id = shown.id, header = shown))
+                    _bodyNotDownloaded.value = true
+                    if (acc != null) {
+                        runCatching { repo.queueBodyFetch(acc, emailId) }
+                        watchQueuedBody(acc, emailId)
+                    }
+                    return@launch
+                }
                 _state.value = MessageState.Error(
                     readFailureText(t),
                     signIn = app.sterna.core.data.mail.AuthRetry.isAuthFailure(t),
                 )
+            }
+        }
+    }
+
+    /** #2064 step 8: the queued body arrived (its queue row is gone): the page opens again, now from the phone. */
+    private fun watchQueuedBody(accountId: String, emailId: String) {
+        bodyQueueJob?.cancel()
+        bodyQueueJob = viewModelScope.launch {
+            var seen = false
+            repo.observeFetchQueue(accountId, emailId).collect { rows ->
+                val queued = rows.any { it.kind == app.sterna.core.data.db.FetchQueueEntity.KIND_BODY }
+                if (queued) seen = true
+                if (seen && !queued && _bodyNotDownloaded.value && loadedId == emailId) {
+                    retryBody()
+                    return@collect
+                }
+            }
+        }
+    }
+
+    /** #2064 step 8: Retry on "Not downloaded yet" (and the queue's own arrival): the page opens this message again. */
+    fun retryBody() {
+        val id = loadedId ?: return
+        val acc = accountId
+        loadedId = null
+        load(id, acc, settled = true)
+    }
+
+    /**
+     * #2064 step 8: "Load full message" under a body cut to the link's cap: the whole body is read again (a user tap,
+     * so any link), and the page re-opens from it. Without a link the cut copy stays and the status line says so.
+     */
+    fun loadFullMessage() {
+        val id = loadedId ?: return
+        if (_fullBodyLoading.value) return
+        _fullBodyLoading.value = true
+        viewModelScope.launch {
+            try {
+                val credentials = credentials() ?: return@launch
+                repo.reloadFullBody(credentials, id)
+                retryBody()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                _actionStatus.value = getApplication<Application>().getString(R.string.reader_full_message_failed)
+            } finally {
+                _fullBodyLoading.value = false
             }
         }
     }
@@ -1682,8 +1767,16 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                 // Our own refusal, not a failure: say it plainly instead of showing byte counts.
                 _attachmentStatus.value = app.getString(R.string.status_attachment_too_large)
             } catch (t: Throwable) {
-                _attachmentStatus.value =
+                // #2064 step 8: no link for the file: it is queued and downloads when a connection allows (the next tap
+                // opens it from the phone); only a real failure is reported as one.
+                val owner = credentials()?.id
+                val queued = owner != null && ReaderBodyState.waitsForLink(t) &&
+                    runCatching { repo.queueAttachmentFetch(owner, emailId, part) }.getOrDefault(false)
+                _attachmentStatus.value = if (queued) {
+                    app.getString(R.string.reader_attachment_queued, part.name ?: part.type.orEmpty())
+                } else {
                     app.getString(R.string.status_open_attachment_failed, t.message ?: "error")
+                }
             } finally {
                 // Released as soon as the chooser is up, not when the user comes back: the file is
                 // theirs to open again as often as they like.

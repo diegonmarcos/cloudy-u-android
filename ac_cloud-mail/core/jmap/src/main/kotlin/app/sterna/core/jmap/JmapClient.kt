@@ -920,6 +920,9 @@ class JmapClient internal constructor(
         ids: List<String>,
         auth: JmapAuth,
         callTimeoutMs: Long = BODY_CHUNK_CALL_TIMEOUT_MS,
+        // #2064 step 8 (design B.5.5): the body value cap of a weak link; a cut value comes back with isTruncated and the
+        // reader offers "Load full message". Null = no cap (as before).
+        maxBodyValueBytes: Int? = null,
     ): BodyChunk = withContext(Dispatchers.IO) {
         withReceiptHeaderFallback(session) { withReceiptHeader ->
             withUnsubscribeHeaderFallback(session) { withUnsubscribeHeaders ->
@@ -942,6 +945,7 @@ class JmapClient internal constructor(
                                 }
                                 put("fetchHTMLBodyValues", true)
                                 put("fetchTextBodyValues", true)
+                                if (maxBodyValueBytes != null) put("maxBodyValueBytes", maxBodyValueBytes)
                             }
                             add("g0")
                         }

@@ -3,6 +3,11 @@ name: mail-2064-mutation
 # #2064 JVM suite red (a compile error proves nothing). test/test-mail-2064-mutations.sh keeps the targets present.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Comma-separated mutation names to run (empty: every one). A step's own planted defects, without the whole matrix."
+        required: false
+        default: ""
 permissions:
   contents: read
 env:
@@ -15,7 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: n
-        run: echo "names=$(jq -c '.mutations | keys' ac_cloud-mail/test/mutations-2064.json)" >> "$GITHUB_OUTPUT"
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          names="$(jq -c '(env.ONLY // "") as $o | .mutations | keys | if $o == "" then . else [.[] | select(. as $k | ($o | split(",") | map(gsub("^ +| +$"; "")) | index($k)))] end' ac_cloud-mail/test/mutations-2064.json)"
+          [ "$names" != "[]" ] || { echo "::error::no mutation matches: $ONLY"; exit 1; }
+          echo "names=$names" >> "$GITHUB_OUTPUT"
   mutate:
     needs: list
     runs-on: ubuntu-latest

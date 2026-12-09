@@ -89,6 +89,8 @@ object DataFactory {
                 bodyIndex = app.sterna.core.data.mail.BodyIndex(app.sterna.core.data.db.RoomOpsSql(database)),
                 // #2064 step 11: the weekly integrity check.
                 integrity = app.sterna.core.data.mail.MailIntegrity(app.sterna.core.data.db.RoomOpsSql(database)),
+                // #2064 step 8: keywords, conversations and the fetch queue from the phone.
+                localReads = database.localReadsDao(),
             ),
             storageRepository = StorageRepository(
                 appContext, database.emailDao(), database.emailFtsDao(), database.emailBodyDao(),

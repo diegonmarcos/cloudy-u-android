@@ -887,6 +887,12 @@
     </plurals>
     <string name="outbox_action_refused">Der Server hat sie abgelehnt: %1$s</string>
     <string name="outbox_action_discard">Verwerfen</string>
+    <!-- #2064 step 8: the reader's "not downloaded yet" state, a body cut on a weak link, an attachment queued for later -->
+    <string name="reader_body_not_downloaded">Noch nicht heruntergeladen. Wird geladen, sobald eine Verbindung besteht.</string>
+    <string name="reader_load_full_message">Ganze Nachricht laden</string>
+    <string name="reader_body_cut">Diese Nachricht wurde gekürzt, um Daten zu sparen.</string>
+    <string name="reader_full_message_failed">Die ganze Nachricht konnte nicht geladen werden. Prüfe die Verbindung.</string>
+    <string name="reader_attachment_queued">%1$s ist vorgemerkt: wird geladen, sobald eine Verbindung besteht.</string>
     <string name="outbox_action_read">Als gelesen oder ungelesen markieren</string>
     <string name="outbox_action_star">Markieren oder Markierung entfernen</string>
     <string name="outbox_action_keyword">Ein Schlagwort ändern</string>

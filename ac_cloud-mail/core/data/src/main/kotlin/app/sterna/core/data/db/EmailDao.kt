@@ -262,7 +262,19 @@ interface EmailDao {
                 .chunked(500).forEach { clearMemberships(account, it) }
         }
         upsertRows(emails)
+        // #2064 step 8: the keyword index follows every row written with a known keyword set, in this transaction.
+        emails.filter { it.keywords != null }.groupBy { it.accountId }.forEach { (account, rows) ->
+            rows.map { it.id }.chunked(500).forEach { clearKeywords(account, it) }
+            val keywords = rows.flatMap { r -> EmailKeywords.decode(r.keywords).map { EmailKeywordEntity(account, r.id, it) } }
+            if (keywords.isNotEmpty()) insertKeywords(keywords)
+        }
     }
+
+    @Query("DELETE FROM email_keywords WHERE accountId = :accountId AND emailId IN (:ids)")
+    suspend fun clearKeywords(accountId: String, ids: List<String>)
+
+    @Upsert
+    suspend fun insertKeywords(rows: List<EmailKeywordEntity>)
 
     @Query("SELECT id, mailboxId FROM emails WHERE accountId = :accountId AND id IN (:ids)")
     suspend fun mailboxesOf(accountId: String, ids: List<String>): List<EmailFiledRow>

@@ -154,6 +154,10 @@ private const val RECENT_MUTATION_MS = 45_000L
 
 private const val PAGE_SIZE = 50
 
+/** #2064 step 8: queued bodies and attachments brought per pending-ops run, and the attempts before one is dropped. */
+private const val FETCH_QUEUE_BATCH = 50
+private const val FETCH_QUEUE_MAX_ATTEMPTS = 20
+
 /** Messages per header page of the background full sync's backfill (#1768). */
 private const val FULL_SYNC_PAGE = 100
 
@@ -1012,6 +1016,8 @@ class MailRepository(
     private val integrity: MailIntegrity? = null,
     /** #2064 step 3: the observed side of `pending_ops` (the Outbox screen's failed and waiting actions). */
     private val pendingOpDao: app.sterna.core.data.db.PendingOpDao? = null,
+    /** #2064 step 8: keywords, conversations and the fetch queue from the phone (`email_keywords`, `threads`, `fetch_queue`; null in tests). */
+    private val localReads: app.sterna.core.data.db.LocalReadsDao? = null,
 ) {
     /**
      * #2064 step 3: arms the app's `pending-ops` job (unique per account, CONNECTED, expedited) after an action was
@@ -1338,6 +1344,7 @@ class MailRepository(
             runCatching { emailDao.dropProjectionCursors(it) }
             runCatching { withContext(Dispatchers.IO) { pendingOps?.dropAccount(it) } }
             runCatching { withContext(Dispatchers.IO) { contentLedger?.dropAccount(it) } }
+            runCatching { withContext(Dispatchers.IO) { localReads?.dropAccount(it) } }
         }
         checkAccountStillConfigured(credentials.id, known)
         val auth = jmapAuth(credentials)
@@ -3321,6 +3328,135 @@ class MailRepository(
 
     /** #1869 a message the core store lacks is fetched into it in the BACKGROUND (never awaited by the reader): the next
      *  open finds its document stored. Fire and forget. */
+    // ── #2064 step 8: what the user asked for while the link could not bring it (design B.7.4) ──────────────────────
+
+    /**
+     * The reader's Miss with a header on the phone: the body is queued (`fetch_queue`) and the pending-ops job (any network,
+     * the user's own request) downloads it when a link is back, into the body store the next open reads first. Idempotent.
+     */
+    suspend fun queueBodyFetch(accountId: String, emailId: String) {
+        val dao = localReads ?: return
+        withContext(Dispatchers.IO) {
+            dao.enqueueFetch(
+                app.sterna.core.data.db.FetchQueueEntity(
+                    accountId, emailId, partKey = "", kind = app.sterna.core.data.db.FetchQueueEntity.KIND_BODY,
+                    blobId = null, partId = null, name = null, type = null, size = 0, createdMs = System.currentTimeMillis(),
+                    attempts = 0, lastError = null,
+                ),
+            )
+        }
+        armPendingOps(accountId)
+    }
+
+    /** An attachment tapped with no link: queued, downloaded by the pending-ops job into the file the next open reads first. */
+    suspend fun queueAttachmentFetch(accountId: String, emailId: String, part: EmailBodyPart): Boolean {
+        val dao = localReads ?: return false
+        val key = part.blobId ?: part.partId ?: return false
+        withContext(Dispatchers.IO) {
+            dao.enqueueFetch(
+                app.sterna.core.data.db.FetchQueueEntity(
+                    accountId, emailId, partKey = key, kind = app.sterna.core.data.db.FetchQueueEntity.KIND_ATTACHMENT,
+                    blobId = part.blobId, partId = part.partId, name = part.name, type = part.type, size = part.size,
+                    createdMs = System.currentTimeMillis(), attempts = 0, lastError = null,
+                ),
+            )
+        }
+        armPendingOps(accountId)
+        return true
+    }
+
+    /** What of ([accountId], [emailId]) waits in the fetch queue (the reader's "Downloading when a connection allows"). */
+    fun observeFetchQueue(accountId: String, emailId: String): Flow<List<app.sterna.core.data.db.FetchQueueEntity>> =
+        localReads?.observeQueued(accountId, emailId) ?: kotlinx.coroutines.flow.flowOf(emptyList())
+
+    /**
+     * The pending-ops job's second half: every queued body is fetched and stored, every queued attachment lands in the
+     * offline attachment file (resumable on JMAP) and the content ledger. A failure keeps its row with the attempt counted;
+     * a message the server no longer has leaves the queue. Answers how many were brought.
+     */
+    suspend fun drainFetchQueue(credentials: AccountCredentials): Int {
+        val dao = localReads ?: return 0
+        var done = 0
+        val rows = withContext(Dispatchers.IO) { dao.queuedFetches(FETCH_QUEUE_BATCH) }.filter { it.accountId == credentials.id }
+        for (row in rows) {
+            try {
+                when (row.kind) {
+                    app.sterna.core.data.db.FetchQueueEntity.KIND_BODY ->
+                        openMessage(credentials, row.emailId, markRead = false, lazyInlineImages = true)
+                    else -> storeQueuedAttachment(
+                        credentials, row.emailId,
+                        EmailBodyPart(partId = row.partId, blobId = row.blobId, size = row.size, type = row.type, name = row.name),
+                    )
+                }
+                withContext(Dispatchers.IO) { dao.fetched(row.accountId, row.emailId, row.partKey) }
+                done++
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                val gone = t is MessageUnavailableException
+                withContext(Dispatchers.IO) {
+                    if (gone || row.attempts + 1 >= FETCH_QUEUE_MAX_ATTEMPTS) dao.fetched(row.accountId, row.emailId, row.partKey)
+                    else dao.fetchFailed(row.accountId, row.emailId, row.partKey, t.message ?: t.javaClass.simpleName)
+                }
+                if (t is java.io.IOException) break // the link went again: the rest waits for the next run
+            }
+        }
+        if (done > 0) android.util.Log.i("MailFetchQueue", "${credentials.id}: brought $done queued item(s)")
+        return done
+    }
+
+    private suspend fun storeQueuedAttachment(credentials: AccountCredentials, emailId: String, part: EmailBodyPart) {
+        val file = offlineAttachmentFile(credentials.id, emailId, part) ?: error("no offline attachment store")
+        if (file.isFile) return
+        val blobId = part.blobId
+        if (credentials.protocol != MailProtocol.IMAP && blobId != null) {
+            val ctx = connect(credentials)
+            withContext(Dispatchers.IO) {
+                client.downloadBlobToFile(
+                    ctx.session, ctx.accountId, blobId, part.type, part.name, ctx.auth, file,
+                    expectedSize = part.size.takeIf { it > 0 }, maxBytes = DownloadLimits.ATTACHMENT_MAX_BYTES,
+                )
+            }
+        } else {
+            val bytes = downloadAttachment(credentials, part, emailId)
+            withContext(Dispatchers.IO) {
+                file.parentFile?.mkdirs()
+                val tmp = java.io.File(file.path + ".part")
+                tmp.writeBytes(bytes)
+                if (!tmp.renameTo(file)) tmp.delete()
+            }
+        }
+        if (file.isFile) contentLedger?.let { ledger ->
+            val sortKey = emailDao.sortKeyOf(credentials.id, emailId) ?: System.currentTimeMillis()
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    ledger.record(credentials.id, emailId, ContentLedger.Kind.ATTACHMENT, file.name, file.length(), sortKey, ContentLedger.STORE_FILE, file.path)
+                }
+            }
+        }
+    }
+
+    /**
+     * "Load full message" (design B.5.5: a body cut to the link's value cap): the stored copy is dropped and the message
+     * read whole again. Only on a user tap; the reader keeps what it shows until the new body is in hand.
+     */
+    suspend fun reloadFullBody(credentials: AccountCredentials, emailId: String): MessageBody {
+        NoNetwork.check("reloadFullBody")
+        val stored = withContext(Dispatchers.IO) { emailBodyDao.byId(credentials.id, emailId) }
+        withContext(Dispatchers.IO) { emailBodyDao.deleteById(credentials.id, emailId) }
+        return try {
+            openMessage(credentials, emailId, markRead = false, lazyInlineImages = true)
+        } catch (t: Throwable) {
+            // No link after all: the cut copy goes back, the reader keeps what it showed.
+            if (stored != null) withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { runCatching { emailBodyDao.upsert(stored) } }
+            throw t
+        }
+    }
+
+    /** The whole conversation from the phone, oldest first (`emails` by thread, no Thread/get); empty without a v41 store. */
+    suspend fun localThreadMembers(accountId: String, threadId: String): List<Email> =
+        localReads?.let { dao -> withContext(Dispatchers.IO) { dao.threadMembers(accountId, threadId) }.map { it.toEmail() } }.orEmpty()
+
     fun queueCoreFetch(credentials: AccountCredentials, emailId: String) {
         if (credentials.protocol == MailProtocol.IMAP) return
         bgScope.launch { runCatching { coreReaderFetched(credentials, emailId) } }
@@ -3739,7 +3875,10 @@ class MailRepository(
             val key = linkKey()
             for (slice in ids.chunked(ctx.session.getBatchSize().coerceAtLeast(1))) {
                 val chunk = try {
-                    client.getEmailsWithBodyChunk(ctx.session, ctx.accountId, slice, ctx.auth)
+                    client.getEmailsWithBodyChunk(
+                        ctx.session, ctx.accountId, slice, ctx.auth,
+                        maxBodyValueBytes = SyncScheduler.bodyValueCap(linkMeter.classOf(key)),
+                    )
                 } catch (e: java.io.IOException) {
                     linkMeter.failure(key)
                     throw e
