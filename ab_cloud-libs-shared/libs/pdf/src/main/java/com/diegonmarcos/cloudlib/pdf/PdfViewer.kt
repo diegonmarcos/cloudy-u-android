@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntSize
 import com.diegonmarcos.superapp.uikit.KitDensity
@@ -92,6 +93,25 @@ data class PdfLabels(
     val noForm: String = "This PDF has no form fields",
 )
 
+/** #2059 the viewer's words from libs:pdf's own resources (values/ and values-es/), so a host gets them translated without passing any. */
+@Composable
+fun rememberPdfLabels(): PdfLabels = PdfLabels(
+    cannotOpen = stringResource(R.string.pdf_cannot_open),
+    ink = stringResource(R.string.pdf_tool_ink),
+    inkDone = stringResource(R.string.pdf_tool_ink_done),
+    note = stringResource(R.string.pdf_tool_note),
+    text = stringResource(R.string.pdf_tool_text),
+    delete = stringResource(R.string.pdf_tool_delete),
+    up = stringResource(R.string.pdf_tool_up),
+    down = stringResource(R.string.pdf_tool_down),
+    rotate = stringResource(R.string.pdf_tool_rotate),
+    form = stringResource(R.string.pdf_form),
+    ok = stringResource(R.string.pdf_ok),
+    cancel = stringResource(R.string.pdf_cancel),
+    pageOf = stringResource(R.string.pdf_page_of),
+    noForm = stringResource(R.string.pdf_no_form),
+)
+
 private enum class Tap { None, Note, Text }
 
 /**
@@ -100,7 +120,7 @@ private enum class Tap { None, Note, Text }
  * PdfBox-Android and the pages are reloaded, so what is on screen is what is on disk.
  */
 @Composable
-fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, labels: PdfLabels = PdfLabels()) {
+fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, labels: PdfLabels = rememberPdfLabels()) {
     val context = LocalContext.current
     var revision by remember(file) { mutableIntStateOf(0) }
     val pages = remember(file, revision) { runCatching { PdfPages(file) }.getOrNull() }

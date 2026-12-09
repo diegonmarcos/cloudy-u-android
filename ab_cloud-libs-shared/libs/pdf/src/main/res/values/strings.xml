@@ -27,4 +27,34 @@
     <string name="pdf_convert_no_folder">A document handed in from another app has no folder to save next to — copy it into Files first.</string>
     <string name="pdf_edit">Edit</string>
     <string name="pdf_save">Save</string>
+    <!-- #2059 every reader message and editor label as a resource (values-es carries the Spanish). -->
+    <string name="pdf_place_refused">That location cannot be opened here.</string>
+    <string name="pdf_opening">Opening…</string>
+    <string name="pdf_cannot_open_reason">Cannot open this PDF: %1$s</string>
+    <string name="pdf_no_pages">This PDF has no pages.</string>
+    <string name="pdf_copied">Copied “%1$s”</string>
+    <string name="pdf_no_link_app">Nothing on this phone can open that link.</string>
+    <string name="pdf_no_outline">This PDF has no outline.</string>
+    <string name="pdf_cannot_share">Cannot share this PDF: %1$s</string>
+    <string name="pdf_converting">Converting…</string>
+    <string name="pdf_converted">Saved as %1$s next to the original.</string>
+    <string name="pdf_convert_failed">conversion failed</string>
+    <string name="pdf_cannot_edit">Cannot edit this PDF: %1$s</string>
+    <string name="pdf_saved_original">Saved to the original file.</string>
+    <string name="pdf_saved_copy">Saved a copy: %1$s</string>
+    <string name="pdf_cannot_save">Cannot save (%1$s).</string>
+    <string name="pdf_no_matches">No matches</string>
+    <string name="pdf_error_unknown">unknown error</string>
+    <string name="pdf_cannot_open">Cannot open this PDF</string>
+    <string name="pdf_tool_ink">Draw</string>
+    <string name="pdf_tool_ink_done">Done</string>
+    <string name="pdf_tool_note">Note</string>
+    <string name="pdf_tool_text">Text</string>
+    <string name="pdf_tool_delete">Delete page</string>
+    <string name="pdf_tool_up">Move up</string>
+    <string name="pdf_tool_down">Move down</string>
+    <string name="pdf_tool_rotate">Rotate</string>
+    <string name="pdf_form">Fill form</string>
+    <string name="pdf_page_of">Page %1$d of %2$d</string>
+    <string name="pdf_no_form">This PDF has no form fields</string>
 </resources>

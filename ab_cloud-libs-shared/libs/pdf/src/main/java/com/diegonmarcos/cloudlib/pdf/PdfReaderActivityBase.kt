@@ -175,7 +175,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
         }
         val file = if (data.scheme == "file") File(data.path ?: "") else null
         if (file != null && !isReadablePlace(file)) {
-            Toast.makeText(this, "That location cannot be opened here.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.pdf_place_refused), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -215,7 +215,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
     // ── opening ──────────────────────────────────────────────────────────────────────────────
 
     private fun openDocument(password: String?) {
-        showStatus("Opening…")
+        showStatus(getString(R.string.pdf_opening))
         io.execute {
             try {
                 val opened = PdfEngine.open(applicationContext, source, password)
@@ -228,7 +228,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
             } catch (error: Throwable) {
                 // Throwable, not Exception: a missing native library is an Error, and a blank
                 // screen with no reason is the failure this reader exists to stop having.
-                runOnUiThread { showStatus("Cannot open this PDF: " + (error.message ?: error.javaClass.simpleName)) }
+                runOnUiThread { showStatus(getString(R.string.pdf_cannot_open_reason, error.message ?: error.javaClass.simpleName)) }
             }
         }
     }
@@ -236,7 +236,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
     private fun onOpened(opened: PdfEngine, first: FloatArray?) {
         if (opened.pageCount == 0 || first == null) {
             opened.close()
-            showStatus("This PDF has no pages.")
+            showStatus(getString(R.string.pdf_no_pages))
             return
         }
         engine = opened
@@ -266,7 +266,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
     override fun onWordSelected(text: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("PDF text", text))
-        Toast.makeText(this, "Copied “$text”", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.pdf_copied, text), Toast.LENGTH_SHORT).show()
     }
 
     override fun onOpenLink(uri: String) {
@@ -277,7 +277,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, parsed))
         } catch (error: ActivityNotFoundException) {
-            Toast.makeText(this, "Nothing on this phone can open that link.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.pdf_no_link_app), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -304,7 +304,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 if (items.isEmpty()) {
-                    Toast.makeText(this, "This PDF has no outline.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.pdf_no_outline), Toast.LENGTH_SHORT).show()
                     return@runOnUiThread
                 }
                 dialog = ReaderDialog.Outline(items)
@@ -327,7 +327,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 runOnUiThread { startActivity(Intent.createChooser(send, null)) }
             } catch (error: Exception) {
-                runOnUiThread { toast("Cannot share this PDF: " + (error.message ?: "unknown error")) }
+                runOnUiThread { toast(getString(R.string.pdf_cannot_share, error.message ?: getString(R.string.pdf_error_unknown))) }
             }
         }
     }
@@ -398,14 +398,14 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
 
     private fun convert(target: String) {
         val path = sourceFile?.absolutePath ?: return
-        toast("Converting…")
+        toast(getString(R.string.pdf_converting))
         io.execute {
             // #579 the ONE conversion path, shared with the Files tab's row action.
             val outcome = runConversion(File(path), target)
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                outcome.onSuccess { toast("Saved as " + it.name + " next to the original.") }
-                    .onFailure { dialog = ReaderDialog.Message(it.message ?: "conversion failed") }
+                outcome.onSuccess { toast(getString(R.string.pdf_converted, it.name)) }
+                    .onFailure { dialog = ReaderDialog.Message(it.message ?: getString(R.string.pdf_convert_failed)) }
             }
         }
     }
@@ -424,7 +424,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
                 val copy = editFile ?: PdfEngine.spool(this, source)
                 runOnUiThread { if (!isDestroyed) { editFile = copy; editing = true } }
             } catch (error: Exception) {
-                runOnUiThread { toast("Cannot edit this PDF: " + (error.message ?: "unreadable")) }
+                runOnUiThread { toast(getString(R.string.pdf_cannot_edit, error.message ?: getString(R.string.pdf_error_unknown))) }
             }
         }
     }
@@ -439,10 +439,10 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
                     else contentResolver.openOutputStream(source, "wt")?.use { o -> f.inputStream().use { i -> i.copyTo(o) }; true } ?: false
                 } catch (_: Exception) { false }
                 if (wrote) savedOriginal = true
-                val message = if (wrote) "Saved to the original file." else "Saved a copy: " + saveCopy(f)
+                val message = if (wrote) getString(R.string.pdf_saved_original) else getString(R.string.pdf_saved_copy, saveCopy(f))
                 runOnUiThread { toast(message) }
             } catch (error: Exception) {
-                runOnUiThread { toast("Cannot save (" + (error.message ?: "error") + ").") }
+                runOnUiThread { toast(getString(R.string.pdf_cannot_save, error.message ?: getString(R.string.pdf_error_unknown))) }
             }
         }
     }
@@ -519,7 +519,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
         reader.setHits(id, ArrayList(hits), currentHit)
         if (first) reader.showHit(0)
         searchCountText = when {
-            hits.isEmpty() -> if (done) "No matches" else "…"
+            hits.isEmpty() -> if (done) getString(R.string.pdf_no_matches) else "…"
             else -> "${currentHit + 1} / ${hits.size}" + if (done) "" else "+"
         }
     }
@@ -546,7 +546,7 @@ open class PdfReaderActivityBase : ComponentActivity(), PdfReaderView.Host {
                 ReaderBar()
                 if (searchOpen) SearchBar()
                 val ef = editFile
-                if (editing && ef != null) PdfViewer(ef, editing = true, modifier = Modifier.fillMaxWidth().weight(1f))
+                if (editing && ef != null) PdfViewer(ef, editing = true, modifier = Modifier.fillMaxWidth().weight(1f), labels = rememberPdfLabels())
                 else AndroidView(factory = { reader }, modifier = Modifier.fillMaxWidth().weight(1f))
             }
             pageLabel?.let { label ->
