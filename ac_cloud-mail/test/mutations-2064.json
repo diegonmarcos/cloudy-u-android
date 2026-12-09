@@ -224,7 +224,7 @@
     },
     "migration-37-unregistered": {
       "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt",
-      "from": "MIGRATION_36_37, ",
+      "from": "MIGRATION_36_37,",
       "to": "",
       "suite": "2064"
     }
