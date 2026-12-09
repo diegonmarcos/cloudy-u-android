@@ -1,24 +1,42 @@
 #!/bin/bash
-# relay-inbox.sh (#1795): mesh path, non-mesh (cloud) path, no token, relay down, lease winner, reply routing,
-# token never in argv/output, exit 0 and under 5 s. curl is stubbed on PATH (no server is started).
+# relay-inbox.sh (#1795, #2065): mesh path, non-mesh (cloud) path, no token, relay down, lease winner, reply routing,
+# token never in argv/output, exit 0 and under 5 s; #2065 watch (Monitor) mode: public route with the read token in its
+# own header, one loop per session (lock), fallback to the send_later check, route probe. curl is stubbed on PATH (no
+# server is started).
 H="$(cd "$(dirname "$0")/.." && pwd)"; fail=0; n=0
 W="$(mktemp -d)"; mkdir -p "$W/bin"
-cat > "$W/bin/curl" <<'EOF'
+cat > "$W/bin/curl" <<'EOF2'
 #!/bin/bash
-printf '%s\n' "$*" >> "$FAKE_LOG"; cat > /dev/null
-for a in "$@"; do u="$a"; done
+# stub: argv -> FAKE_LOG, the -K - config (headers) -> FAKE_CFG; -o FILE and -w CODE honoured; poll answers can be a
+# sequence (FAKE_SEQ dir with files 1, 2, ...; after the last one the relay "goes away": exit 7 / code 000)
+printf '%s\n' "$*" >> "$FAKE_LOG"; cat >> "${FAKE_CFG:-/dev/null}"
+o=""; w=""; prev=""; for a in "$@"; do case "$prev" in -o) o="$a";; -w) w="$a";; esac; prev="$a"; u="$a"; done
+emit() { local code="$1" body="$2"; if [ -n "$o" ] && [ "$o" != /dev/null ]; then printf '%s' "$body" > "$o"; else printf '%s' "$body"; fi
+  [ -n "$w" ] && printf '%s' "$code"; [ "$code" = 200 ] || { [ -z "$w" ] && exit 22; }; exit 0; }
+down() { [ -n "$w" ] && printf '000'; exit 7; }
 case "$u" in
+  http://pub.test/*/health) [ "${FAKE_PUB:-down}" = up ] && emit 200 '{"ok":true,"transports":["ws","sse","poll"]}'; down;;
   */c3bot-relay/health) [ "${FAKE_HEALTH:-up}" = up ] && exit 0; [ "$FAKE_HEALTH" = slow ] && sleep 10; exit 7;;
-  */c3bot-relay/claim) printf '%s' "${FAKE_CLAIM:-}";;
-  */c3bot-relay/poll*) printf '%s' "${FAKE_POLL:-}";;
+  */claim) emit 200 "${FAKE_CLAIM:-}";;
+  */poll*)
+    if [ -n "${FAKE_SEQ:-}" ]; then i=$(( $(cat "$FAKE_SEQ/n" 2>/dev/null || echo 0) + 1 )); echo "$i" > "$FAKE_SEQ/n"
+      [ -f "$FAKE_SEQ/$i" ] || down; emit "${FAKE_CODE:-200}" "$(cat "$FAKE_SEQ/$i")"; fi
+    emit "${FAKE_CODE:-200}" "${FAKE_POLL:-}";;
 esac
-EOF
+EOF2
 chmod +x "$W/bin/curl"
 TOKV="tok-$(date +%s%N)-secret"
-run() { # dir tag [VAR=value...] ; prints hook stdout (token and cloud flag unset unless given)
-  local d="$1" tag="$2"; shift 2
-  env -u C3BOT_RELAY_TOKEN -u CLAUDE_CODE_REMOTE PATH="$W/bin:$PATH" FAKE_LOG="$W/argv.log" C3BOT_RELAY_DIR="$d" C3BOT_SESSION_TAG="$tag" C3BOT_RELAY_URL=http://relay.test "$@" \
-    bash "$H/relay-inbox.sh" < /dev/null; }
+run() { # dir tag [VAR=value...] [subcommand] ; prints hook stdout (token and cloud flag unset unless given)
+  local d="$1" tag="$2" ev=() av=(); shift 2
+  for x in "$@"; do case "$x" in *=*) ev+=("$x");; *) av+=("$x");; esac; done; set -- "${ev[@]}"
+  env -u C3BOT_RELAY_TOKEN -u C3BOT_RELAY_READ_TOKEN -u FLEET_BEARER -u AUTHELIA_BEARER_TOKEN -u CLAUDE_CODE_REMOTE PATH="$W/bin:$PATH" FAKE_LOG="$W/argv.log" FAKE_CFG="$W/cfg.log" \
+    C3BOT_RELAY_DIR="$d" C3BOT_SESSION_TAG="$tag" C3BOT_RELAY_URL=http://relay.test C3BOT_RELAY_PUBLIC_URL=http://pub.test/c3bot-relay C3BOT_RELAY_WATCH=0 "$@" \
+    bash "$H/relay-inbox.sh" "${av[@]}" < /dev/null; }
+# watch mode (no 4.5 s wrapper): same env, a hard 30 s cap so a broken loop fails the test instead of hanging it
+runw() { local d="$1" tag="$2"; shift 2
+  env -u C3BOT_RELAY_TOKEN -u C3BOT_RELAY_READ_TOKEN -u FLEET_BEARER -u AUTHELIA_BEARER_TOKEN -u CLAUDE_CODE_REMOTE PATH="$W/bin:$PATH" FAKE_LOG="$W/argv.log" FAKE_CFG="$W/cfg.log" \
+    C3BOT_RELAY_DIR="$d" C3BOT_SESSION_TAG="$tag" C3BOT_RELAY_URL=http://relay.test C3BOT_RELAY_PUBLIC_URL=http://pub.test/c3bot-relay C3BOT_WATCH_DOWN_S=0 "$@" \
+    timeout 30 bash "$H/relay-inbox.sh" watch < /dev/null; }
 sent() { env C3BOT_RELAY_DIR="$1" C3BOT_SESSION_TAG="$2" bash "$H/relay-inbox.sh" sent "$3"; }
 ck() { n=$((n+1)); if eval "$2"; then :; else echo "FAIL relay-inbox: $1"; fail=$((fail+1)); fi; }
 P='{"messages":[{"id":11,"message_id":501,"text":"plain one"},{"id":12,"message_id":502,"text":"reply to A","reply_to_message":{"message_id":900,"text":"[c3:AAAAAA] done"}},{"id":13,"message_id":503,"text":"reply to B by log","reply_to_message":{"message_id":777,"text":"status"}},{"id":14,"message_id":504,"text":"reply to B by tag","reply_to_message":{"message_id":778,"text":"[c3:BBBBBB] x"}}],"cursor":14}'
@@ -104,5 +122,76 @@ o="$(run "$D" c3:CCCCCC C3BOT_RELAY=0 C3BOT_RELAY_TOKEN="$TOKV" FAKE_POLL="$P")"
 # 8 session tag from the SessionStart JSON
 o="$(echo '{"session_id":"session_01NDsNpzm1"}' | env C3BOT_RELAY_DIR="$W/t" bash -c '_C3_RELAY_INNER=1 _C3_RELAY_IN="$(cat)" bash "$0" tag' "$H/relay-inbox.sh")"
 ck "tag from session_id" '[ "$o" = c3:01NDsN ]'
+# ---- #2065 instant push: Monitor watcher, public route, one loop, fallback
+READV="read-$(date +%s%N)-scoped"; FLEETV="fleet-$(date +%s%N)-bearer"
+NOWMS=$(( $(date +%s) * 1000 ))
+# 9 SessionStart on a cloud container: read token + fleet bearer + public route up -> ONE Monitor instruction, no send_later
+D="$W/w9"; mkdir -p "$D"; : > "$W/argv.log"; : > "$W/cfg.log"
+o="$(run "$D" c3:WWWWWW FAKE_HEALTH=down CLAUDE_CODE_REMOTE=true C3BOT_RELAY_WATCH=1 C3BOT_RELAY_READ_TOKEN="$READV" AUTHELIA_BEARER_TOKEN="$FLEETV" FAKE_PUB=up)"; rc=$?
+ck "cloud+token: exit 0" '[ $rc = 0 ]'
+ck "cloud+token: Monitor instruction with the watch command and tag" 'printf "%s" "$o" | grep -q "Arm exactly ONE Monitor" && printf "%s" "$o" | grep -q "C3BOT_SESSION_TAG=c3:WWWWWW bash" && printf "%s" "$o" | grep -q "relay-inbox.sh\\\\\" watch"'
+ck "cloud+token: public route named" 'printf "%s" "$o" | grep -q "public route"'
+ck "cloud+token: no send_later loop armed beside it" '! printf "%s" "$o" | grep -q "delay_minutes"'
+ck "cloud+token: valid JSON" 'printf "%s" "$o" | node -e "let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>JSON.parse(s))"'
+ck "cloud+token: public health asked with both headers" 'grep -q "X-Relay-Authorization: Bearer $READV" "$W/cfg.log" && grep -q "Authorization: Bearer $FLEETV" "$W/cfg.log"'
+ck "cloud+token: tokens never in argv" '! grep -q "$READV" "$W/argv.log" && ! grep -q "$FLEETV" "$W/argv.log"'
+ck "cloud+token: tokens never printed" '! printf "%s" "$o" | grep -q "$READV" && ! printf "%s" "$o" | grep -q "$FLEETV"'
+# 10 fallback: no read token -> the send_later check (reason given); token but route down -> send_later; never the Monitor
+o="$(run "$D" c3:WWWWWW FAKE_HEALTH=down CLAUDE_CODE_REMOTE=true C3BOT_RELAY_WATCH=1 AUTHELIA_BEARER_TOKEN="$FLEETV" FAKE_PUB=up)"
+ck "no read token: send_later fallback" 'printf "%s" "$o" | grep -q "delay_minutes 10" && printf "%s" "$o" | grep -q "C3BOT_RELAY_READ_TOKEN" && ! printf "%s" "$o" | grep -q "Arm exactly ONE Monitor"'
+o="$(run "$D" c3:WWWWWW FAKE_HEALTH=down CLAUDE_CODE_REMOTE=true C3BOT_RELAY_WATCH=1 C3BOT_RELAY_READ_TOKEN="$READV" AUTHELIA_BEARER_TOKEN="$FLEETV" FAKE_PUB=down)"
+ck "route down: send_later fallback" 'printf "%s" "$o" | grep -q "delay_minutes 10" && printf "%s" "$o" | grep -q "neither the mesh nor the public" && ! printf "%s" "$o" | grep -q "Arm exactly ONE Monitor"'
+ck "fallback re-arms the Monitor when the route is back (one loop)" 'printf "%s" "$o" | grep -q "route ; if it prints mesh or public" && printf "%s" "$o" | grep -q "do NOT arm the next send_later"'
+# 11 route probe
+o="$(run "$D" c3:WWWWWW FAKE_HEALTH=down C3BOT_RELAY_READ_TOKEN="$READV" FLEET_BEARER="$FLEETV" FAKE_PUB=up route)"; ck "route: public" '[ "$o" = public ]'
+o="$(run "$D" c3:WWWWWW FAKE_HEALTH=down C3BOT_RELAY_READ_TOKEN="$READV" FAKE_PUB=up route)"; ck "route: none without the fleet bearer" '[ "$o" = none ]'
+o="$(run "$D" c3:WWWWWW C3BOT_RELAY_TOKEN="$TOKV" route)"; ck "route: mesh first" '[ "$o" = mesh ]'
+# 12 mesh SessionStart: the same Monitor on the mesh URL (nothing new still names it)
+o="$(run "$D" c3:WWWWWW C3BOT_RELAY_WATCH=1 C3BOT_RELAY_TOKEN="$TOKV" FAKE_CLAIM='{"granted":true,"holder":"c3:WWWWWW"}' FAKE_POLL='{"ok":true,"cursor":0,"events":[]}')"
+ck "mesh: Monitor instruction on the mesh route" 'printf "%s" "$o" | grep -q "mesh route" && printf "%s" "$o" | grep -q "Arm exactly ONE Monitor"'
+# 13 watch on the public route: lines per routed message, backfill window, routing, cursor, headers, no token leak
+D="$W/w13"; mkdir -p "$D" "$W/seq13"; : > "$W/argv.log"; : > "$W/cfg.log"
+echo '{"ok":true,"head":40,"cursor":40,"events":[]}' > "$W/seq13/1"
+printf '{"ok":true,"head":42,"cursor":42,"events":[{"seq":39,"ts":1,"type":"telegram.message","message_id":790,"text":"too old"},{"seq":41,"ts":%s,"type":"telegram.message","message_id":801,"text":"hello\\nnow"},{"seq":42,"ts":%s,"type":"telegram.message","message_id":802,"text":"for B","reply_to":{"message_id":9,"text":"[c3:BBBBBB] q"}}]}' "$NOWMS" "$NOWMS" > "$W/seq13/2"
+printf '{"ok":true,"head":43,"cursor":43,"events":[{"seq":43,"ts":%s,"type":"telegram.message","message_id":803,"text":"reply to me","reply_to":{"message_id":10,"text":"[c3:WWWWWW] done?"}}]}' "$NOWMS" > "$W/seq13/3"
+s0=$(date +%s%N)
+o="$(runw "$D" c3:WWWWWW CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=up C3BOT_RELAY_READ_TOKEN="$READV" AUTHELIA_BEARER_TOKEN="$FLEETV" FAKE_SEQ="$W/seq13" FAKE_CLAIM='{"ok":true,"granted":true,"holder":"c3:WWWWWW"}')"; rc=$?
+e=$(( ($(date +%s%N)-s0)/1000000 ))
+ck "watch: exits 0 when the route goes away (${e} ms)" '[ $rc = 0 ]'
+ck "watch: armed on the public route" 'printf "%s" "$o" | grep -q "armed on the public route (long-poll 25s)"'
+ck "watch: one line for the plain message, newlines folded" 'printf "%s\n" "$o" | grep -qx "C3BOT \[c3:WWWWWW\] owner message id 801: hello / now"'
+ck "watch: reply to this session delivered" 'printf "%s" "$o" | grep -q "owner message id 803 (reply to 10): reply to me"'
+ck "watch: reply for another session not delivered" '! printf "%s" "$o" | grep -q "for B"'
+ck "watch: backfill skips messages older than 15 minutes" '! printf "%s" "$o" | grep -q "too old"'
+ck "watch: per-session cursor saved" '[ "$(cat "$D/c3bot-relay-cursor.watch.c3_WWWWWW")" = 43 ]'
+ck "watch: shared cursor untouched" '[ ! -e "$D/c3bot-relay-cursor" ]'
+ck "watch: long-polls the public URL with wait=25" 'grep -q "http://pub.test/c3bot-relay/poll?after=42&wait=25" "$W/argv.log"'
+ck "watch: claims the lease on the public route" 'grep -q "http://pub.test/c3bot-relay/claim" "$W/argv.log"'
+ck "watch: read token in X-Relay-Authorization, fleet bearer in Authorization" 'grep -q "X-Relay-Authorization: Bearer $READV" "$W/cfg.log" && grep -q "^header = \"Authorization: Bearer $FLEETV\"" "$W/cfg.log"'
+ck "watch: tokens never in argv" '! grep -q "$READV" "$W/argv.log" && ! grep -q "$FLEETV" "$W/argv.log" && ! grep -q "token=" "$W/argv.log"'
+ck "watch: tokens never printed" '! printf "%s" "$o" | grep -q "$READV" && ! printf "%s" "$o" | grep -q "$FLEETV"'
+ck "watch: hands over to the send_later fallback when the route stays down" 'printf "%s" "$o" | tail -1 | grep -q "FALLBACK" && printf "%s" "$o" | tail -1 | grep -q "send_later"'
+ck "watch: lock released after exit" 'flock -n "$D/c3bot-relay-watch.c3_WWWWWW.lock" true'
+# 14 one loop: a second watcher for the same session refuses to start while the first holds the lock
+o="$( ( exec 9>"$D/c3bot-relay-watch.c3_WWWWWW.lock"; flock 9; runw "$D" c3:WWWWWW CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=up C3BOT_RELAY_READ_TOKEN="$READV" AUTHELIA_BEARER_TOKEN="$FLEETV" ) )"
+ck "one loop: second watcher exits at once" 'printf "%s" "$o" | grep -q "already runs for this session" && ! printf "%s" "$o" | grep -q "armed"'
+o="$( ( exec 9>"$D/c3bot-relay-watch.c3_WWWWWW.lock"; flock 9; mkdir -p "$W/seq14"; runw "$D" c3:OTHER1 CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=up C3BOT_RELAY_READ_TOKEN="$READV" AUTHELIA_BEARER_TOKEN="$FLEETV" FAKE_SEQ="$W/seq14" ) )"
+ck "one loop per session: another session still starts" 'printf "%s" "$o" | grep -q "armed on the public route"'
+# 15 watch fallback: no route -> FALLBACK line, exit at once; refused credentials -> FALLBACK
+o="$(runw "$W/w15" c3:WWWWWW CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=down)"; rc=$?
+ck "watch without token: FALLBACK and exit 0" '[ $rc = 0 ] && printf "%s" "$o" | grep -q "FALLBACK: no relay token" && ! printf "%s" "$o" | grep -q armed'
+o="$(runw "$W/w15" c3:WWWWWW CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=down C3BOT_RELAY_READ_TOKEN="$READV" FLEET_BEARER="$FLEETV")"
+ck "watch with token, route down: FALLBACK" 'printf "%s" "$o" | grep -q "FALLBACK: the relay route does not answer"'
+mkdir -p "$W/seq15"; echo '{"ok":true,"head":5,"cursor":5,"events":[]}' > "$W/seq15/1"; echo '{"ok":false}' > "$W/seq15/2"
+o="$(runw "$W/w15" c3:WWWWWW FAKE_PUB=up FAKE_HEALTH=down C3BOT_RELAY_READ_TOKEN="$READV" FLEET_BEARER="$FLEETV" FAKE_SEQ="$W/seq15" FAKE_CODE=401)"
+ck "watch: refused credentials -> FALLBACK" 'printf "%s" "$o" | grep -q "refused the credentials (HTTP 401)"'
+# 16 watch on the mesh: relay token as the only header, wait=50, starts from the shared cursor
+D="$W/w16"; mkdir -p "$D" "$W/seq16"; echo 7 > "$D/c3bot-relay-cursor"; : > "$W/argv.log"; : > "$W/cfg.log"
+printf '{"ok":true,"head":8,"cursor":8,"events":[{"seq":8,"ts":%s,"type":"telegram.message","message_id":901,"text":"mesh hi"}]}' "$NOWMS" > "$W/seq16/1"
+o="$(runw "$D" c3:MMMMMM C3BOT_RELAY_TOKEN="$TOKV" FAKE_SEQ="$W/seq16" FAKE_CLAIM='{"ok":true,"granted":true,"holder":"c3:MMMMMM"}')"
+ck "watch mesh: armed, message line" 'printf "%s" "$o" | grep -q "armed on the mesh route (long-poll 50s)" && printf "%s" "$o" | grep -q "owner message id 901: mesh hi"'
+ck "watch mesh: polls after the shared cursor on the mesh URL" 'grep -q "http://relay.test/c3bot-relay/poll?after=7&wait=50" "$W/argv.log"'
+ck "watch mesh: one Authorization header, no X-Relay header" '! grep -q X-Relay "$W/cfg.log" && grep -q "Authorization: Bearer $TOKV" "$W/cfg.log"'
+ck "watch mesh: token never in argv or output" '! grep -q "$TOKV" "$W/argv.log" && ! printf "%s" "$o" | grep -q "$TOKV"'
 rm -rf "$W"
 echo "relay-inbox tests: $n cases, $fail failed"; [ "$fail" = 0 ]
