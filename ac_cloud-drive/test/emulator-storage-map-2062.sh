@@ -47,7 +47,7 @@ else: sys.exit(1)' "$OUT/ui.xml" "$1"; }
 tap() { dump; local xy; xy=$(where "$1") || return 1; set -- $xy; $T adb shell input tap "$1" "$2"; }
 has() { dump; where "$1" >/dev/null; }
 # scroll the page body up until $1 is on screen (or give up)
-scroll_to() { local i; for i in $(seq 1 14); do has "$1" && return 0; $T adb shell input swipe 540 1700 540 700 250; sleep 1; done; has "$1"; }
+scroll_to() { local i; for i in $(seq 1 14); do has "$1" && return 0; $T adb shell input swipe 540 1350 540 450 250; sleep 1; done; has "$1"; }
 act=$($T adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" | tr -d '\r' | tail -1)
 launch() { $T adb shell input keyevent KEYCODE_WAKEUP; $T adb shell wm dismiss-keyguard >/dev/null 2>&1; $T adb shell am start -W -n "$act" >/dev/null; sleep 8
     for i in 1 2 3; do tap '^Continue with local files$' && break; sleep 2; done; sleep 2; }
