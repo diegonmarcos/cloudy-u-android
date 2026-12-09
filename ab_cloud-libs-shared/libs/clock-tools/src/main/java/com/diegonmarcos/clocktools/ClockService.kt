@@ -711,11 +711,19 @@ object ClockNotifications {
             .addExtras(android.os.Bundle().apply { putLong(NextCard.TAG, next.id) })
             .addAction(0, ctx.getString(R.string.clock_skip_next), control(ctx, NextCard.OP_SKIP, ClockLogic.alarmKey(next.id)))
             .addAction(0, ctx.getString(R.string.clock_open_alarms), ClockEngine.openIntent(ctx, ClockTools.host(ctx).modeId("alarms")))
+            // #2060 Android 14+ lets a swipe remove an ongoing card (FLAG_ONGOING_EVENT is dismissible on every app, a foreground
+            // service's card too): the swipe sends this and the card is posted again (ClockEngine.restoreNext)
+            .setDeleteIntent(control(ctx, NextCard.OP_REPOST, ClockLogic.alarmKey(next.id)))
             .build()
         nextShown = true
         runCatching { nm.notify(NextCard.TAG, NextCard.ID, n) }
         return next
     }
+
+    /** #2060 whether the next-alarm card is among this app's active notifications right now (the real state, never a flag). */
+    fun nextListed(ctx: Context): Boolean = runCatching {
+        ctx.getSystemService(NotificationManager::class.java)?.activeNotifications?.any { it.tag == NextCard.TAG && it.id == NextCard.ID } == true
+    }.getOrDefault(false)
 
     /** #2055 the card's line: "Tomorrow 07:00 · Hybrid: 1 min vibration, then sound", "Today 22:00 · DND on", "Tue 8 Dec 07:00 · Sound". */
     fun nextText(ctx: Context, alarm: Alarm, next: NextCard.Next, now: Long): String {

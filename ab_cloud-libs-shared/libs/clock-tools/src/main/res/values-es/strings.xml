@@ -129,4 +129,12 @@
     <string name="clock_ring_report_screen_on">Encender la pantalla permitido: %1$s · pantalla encendida en la comprobación: %2$s · filtro de No molestar: %3$d</string>
     <string name="clock_ring_report_listed">Notificaciones de la app en la primera comprobación: %1$s</string>
     <string name="clock_ring_service_text">Sonando: la tarjeta de la alarma tiene los botones</string>
+    <!-- #2060 la tarjeta de la próxima alarma: su estado y cuántas veces se repuso -->
+    <string name="clock_next_guard">Tarjeta de la próxima alarma: %1$s · repuesta %2$d× tras deslizarla, %3$d× tras detener o actualizar la app · última: %4$s</string>
+    <string name="clock_next_guard_listed">en el centro de notificaciones</string>
+    <string name="clock_next_guard_missing">falta en el centro de notificaciones</string>
+    <string name="clock_next_guard_none">ninguna (sin alarmas activas)</string>
+    <string name="clock_next_guard_never">nunca</string>
+    <string name="clock_next_guard_reason_dismissed">deslizada</string>
+    <string name="clock_next_guard_reason_restart">app reiniciada</string>
 </resources>

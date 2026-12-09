@@ -61,6 +61,13 @@
             android:name="com.diegonmarcos.clocktools.ClockReceiver"
             android:exported="false" />
 
+        <!-- #2060 every process start of the carrying app plans the wakeups again and puts the next-alarm card back when it
+             is missing (a force-stop or an app update cancels both); not exported, answers nothing. -->
+        <provider
+            android:name="com.diegonmarcos.clocktools.ClockStartup"
+            android:authorities="${applicationId}.clocktools.startup"
+            android:exported="false" />
+
         <!-- Everything that clears or shifts AlarmManager alarms re-plans them from the store. -->
         <receiver
             android:name="com.diegonmarcos.clocktools.ClockBootReceiver"

@@ -178,7 +178,7 @@ def t7_proofs(f):
         "systemDropsTheServiceCard()", "RingReport.Step.CARD_REPOSTED"], "a case")
     bad += need("Clock2056Test", f["jvm"], ["over midnight", "a one-off range switches off at its start and still ends", "across a DST change",
         "is folded in", "migrated when read", "the card shows its end", "exactly one on", "posted again only when the look missed it"], "a case")
-    bad += need("test-clock-1970.yml", f["jvm_job"], ["NextCardTest Clock2056Test; do", "range-end-unplanned@Clock2056Test", "look-repost-always@Clock2056Test"], "the JVM suite and its mutants")
+    bad += need("test-clock-1970.yml", f["jvm_job"], ["NextCardTest Clock2056Test", "range-end-unplanned@Clock2056Test", "look-repost-always@Clock2056Test"], "the JVM suite and its mutants")
     bad += need("clock-2056-walk.sh", f["walk"], ["shot 2056-perms", "shot 2056-dnd-range-editor", "shot 2056-titled-rows", "shot 2056-mode-toggles",
         "shot 2056-lock-screen-card", "shot 2056-ring-screen", "dumpsys notification"], "a scene")
     return bad

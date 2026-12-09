@@ -63,6 +63,39 @@ object ClockEngine {
         return d
     }
 
+    private const val KEY_NEXT_GUARD = "next_guard"
+
+    /** #2060 the next-alarm card's persistence record ([NextCard.Guard]): how often it was found gone and put back. */
+    fun nextGuard(ctx: Context): NextCard.Guard = NextCard.Guard.decode(runCatching { prefs(ctx).getString(KEY_NEXT_GUARD, null) }.getOrNull())
+
+    /**
+     * #2060 the next-alarm card put back without a Clock write: after a swipe ([NextCard.Restore.DISMISSED], its delete
+     * intent) or when a new process finds it missing ([NextCard.Restore.PROCESS_START]: a force-stop, an app update or a system
+     * kill cancels an app's notifications). Shown again only while [NextCard.restores] holds; each put-back is recorded.
+     * Returns true when the card was put back.
+     */
+    fun restoreNext(ctx: Context, reason: NextCard.Restore): Boolean {
+        val d = load(ctx)
+        val t = now()
+        if (!NextCard.restores(d, t, zone())) return false
+        if (reason == NextCard.Restore.PROCESS_START && ClockNotifications.nextListed(ctx)) return false
+        synchronized(lock) { prefs(ctx).edit().putString(KEY_NEXT_GUARD, nextGuard(ctx).after(reason, t).encode()).commit() }
+        runCatching { ClockNotifications.nextCard(ctx, d, t) }
+        changes.value = changes.value + 1
+        return true
+    }
+
+    /**
+     * #2060 a new process of any app that carries the lib (ClockStartup): the wakeups are planned again (a force-stop clears
+     * an app's AlarmManager alarms, and only a write or a boot planned them before) and the next-alarm card is put back when
+     * it is missing. The ring service is left to its own starts (a foreground service may not start from here).
+     */
+    fun restore(ctx: Context) {
+        val d = load(ctx)
+        runCatching { schedule(ctx, ClockLogic.plan(d, now(), zone(), config(ctx).ringMs)) }
+        restoreNext(ctx, NextCard.Restore.PROCESS_START)
+    }
+
     /** Re-plan from the store alone: boot, app update, time or zone change, exact-alarm grant. */
     fun reschedule(ctx: Context) = settle(ctx, load(ctx))
 
@@ -243,6 +276,8 @@ object ClockEngine {
         when (op) {
             AlarmAlert.OP_UNSNOOZE -> unsnooze(ctx, key)
             NextCard.OP_SKIP -> skipNext(ctx, id)
+            // #2060 the card was swiped away (Android 14+ allows it on an ongoing card): it is posted again
+            NextCard.OP_REPOST -> restoreNext(ctx, NextCard.Restore.DISMISSED)
             AlarmAlert.OP_RING_NOW -> ringNow(ctx, key)
             // the ring card was swiped away while it still rings: the service posts it again
             AlarmAlert.OP_RESHOW -> ClockService.sync(ctx, load(ctx))

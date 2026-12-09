@@ -253,4 +253,12 @@
     <string name="clock_ring_report_screen_on">Turn screen on allowed: %1$s · screen on at the look: %2$s · Do Not Disturb filter: %3$d</string>
     <string name="clock_ring_report_listed">App notifications at the first look: %1$s</string>
     <string name="clock_ring_service_text">Ringing: the alarm card has the buttons</string>
+    <!-- #2060 the next-alarm card's state and its put-back record on the Alarms page -->
+    <string name="clock_next_guard">Next-alarm card: %1$s · put back %2$d× after a swipe, %3$d× after the app was stopped or updated · last: %4$s</string>
+    <string name="clock_next_guard_listed">in the notification centre</string>
+    <string name="clock_next_guard_missing">missing from the notification centre</string>
+    <string name="clock_next_guard_none">none (no alarm on)</string>
+    <string name="clock_next_guard_never">never</string>
+    <string name="clock_next_guard_reason_dismissed">swiped away</string>
+    <string name="clock_next_guard_reason_restart">app restarted</string>
 </resources>

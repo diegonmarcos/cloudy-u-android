@@ -18,6 +18,46 @@ object NextCard {
     const val ID = 770
     /** The card's Skip next button (ClockEngine.control). */
     const val OP_SKIP = "skip_next"
+    /**
+     * #2060 the card's delete intent (ClockEngine.control). Since Android 14 an ongoing card (setOngoing, FLAG_ONGOING_EVENT)
+     * can be swiped away by the user on every app, a foreground service's card included (only a locked screen and Clear all
+     * keep it); a swipe sends this, and the card is posted again while [restores] holds.
+     */
+    const val OP_REPOST = "next_repost"
+
+    /** #2060 why the card was put back without a Clock write. */
+    enum class Restore(val id: String) {
+        /** swiped away (its delete intent) */
+        DISMISSED("dismissed"),
+        /** a new process found it missing: a force-stop, an app update or a system kill removed it */
+        PROCESS_START("process_start");
+
+        companion object { fun of(id: String): Restore? = values().firstOrNull { it.id == id } }
+    }
+
+    /** #2060 a put-back shows the card only while a Clock write would ([shown] and [of]); with nothing on it stays gone. */
+    fun restores(d: ClockData, now: Long, zone: ZoneId): Boolean = shown(d) && of(d, now, zone) != null
+
+    /**
+     * #2060 the card's persistence record, kept in the Clock's store and shown on the Alarms page: how often a swipe
+     * ([dismissed]) and a new process ([restarts]) found it gone and put it back, and the last time and reason.
+     */
+    data class Guard(val dismissed: Int = 0, val restarts: Int = 0, val lastAt: Long = 0, val lastReason: String = "") {
+        fun after(r: Restore, now: Long): Guard = when (r) {
+            Restore.DISMISSED -> copy(dismissed = dismissed + 1, lastAt = now, lastReason = r.id)
+            Restore.PROCESS_START -> copy(restarts = restarts + 1, lastAt = now, lastReason = r.id)
+        }
+
+        fun encode(): String = org.json.JSONObject().put("dismissed", dismissed).put("restarts", restarts)
+            .put("last_at", lastAt).put("last_reason", lastReason).toString()
+
+        companion object {
+            fun decode(s: String?): Guard = runCatching {
+                val o = org.json.JSONObject(s ?: return Guard())
+                Guard(o.optInt("dismissed"), o.optInt("restarts"), o.optLong("last_at"), o.optString("last_reason"))
+            }.getOrDefault(Guard())
+        }
+    }
 
     /** An entry the card counts: switched on, and an alarm that rings or a Do Not Disturb entry. */
     fun counts(a: Alarm): Boolean = a.enabled && (a.rings || a.dnd != DndAction.NONE)

@@ -125,6 +125,7 @@ import com.diegonmarcos.clocktools.ClockData
 import com.diegonmarcos.clocktools.ClockEngine
 import com.diegonmarcos.clocktools.ClockLogic
 import com.diegonmarcos.clocktools.ClockNotifications
+import com.diegonmarcos.clocktools.NextCard
 import com.diegonmarcos.clocktools.ClockTools
 import com.diegonmarcos.clocktools.R
 import com.diegonmarcos.clocktools.Stopwatch
@@ -235,6 +236,8 @@ fun AlarmsScreen(modifier: Modifier = Modifier) {
         PermissionBanners()
         // #2036 (reopened) what the last ring did on this phone, step by step (also in the app's log route)
         RingReportCard()
+        // #2060 the next-alarm card as the phone holds it now (listed or not) and how often it was found gone and put back
+        NextCardGuardLine(d, resumes)
         // #2054 (6) Do Not Disturb entries: the access as the phone holds it now (re-read on every return), asked through libs:perms
         DndAccessCard(dndGranted, dndFilter) { askDnd() }
         val next = ClockLogic.nextAlarm(d, now, ClockEngine.zone())
@@ -392,6 +395,33 @@ internal fun RingReportCard() {
             Text(stringResource(R.string.clock_volume_down_stops), style = MaterialTheme.typography.bodySmall, color = look(ClockLook.DETAIL))
         }
     }
+}
+
+/**
+ * #2060 the next-alarm card's real state on this phone: whether it is among the active notifications now (read again on
+ * every return and every Clock change), else why not (no alarm on), and its persistence record ([NextCard.Guard]): how
+ * often a swipe or a new process found it gone and put it back, and the last time and reason.
+ */
+@Composable
+internal fun NextCardGuardLine(d: ClockData, resumes: Int) {
+    val ctx = LocalContext.current
+    val version by ClockEngine.changes.collectAsState()
+    val listed = remember(resumes, d, version) { ClockNotifications.nextListed(ctx) }
+    val g = remember(resumes, version) { ClockEngine.nextGuard(ctx) }
+    val state = stringResource(when {
+        !NextCard.shown(d) -> R.string.clock_next_guard_none
+        listed -> R.string.clock_next_guard_listed
+        else -> R.string.clock_next_guard_missing
+    })
+    val last = if (g.lastAt <= 0) stringResource(R.string.clock_next_guard_never) else
+        HHMMSS.format(Instant.ofEpochMilli(g.lastAt).atZone(ClockEngine.zone())) + " · " + stringResource(
+            if (g.lastReason == NextCard.Restore.DISMISSED.id) R.string.clock_next_guard_reason_dismissed else R.string.clock_next_guard_reason_restart)
+    Text(
+        stringResource(R.string.clock_next_guard, state, g.dismissed, g.restarts, last),
+        style = MaterialTheme.typography.bodySmall,
+        color = if (NextCard.shown(d) && !listed) MaterialTheme.colorScheme.error else look(ClockLook.DETAIL),
+        modifier = Modifier.padding(bottom = ClockMetrics.gap).testTag(ClockTags.NEXT_GUARD),
+    )
 }
 
 /** "7 h 12 min" until a moment [ms] away. */
@@ -1300,6 +1330,8 @@ object ClockTags {
     const val ALERT_STATUS = "clock_alert_status"
     /** #2036 (reopened) the last ring's report on the Alarms page, and its failed-step line. */
     const val RING_REPORT = "clock_ring_report"
+    /** #2060 the next-alarm card's state and put-back record on the Alarms page. */
+    const val NEXT_GUARD = "clock_next_guard"
     const val RING_REPORT_STEP = "clock_ring_report_step"
     const val FULL_SCREEN_ASK = "clock_full_screen_ask"
     const val FULL_SCREEN_ALLOW = "clock_full_screen_allow"
