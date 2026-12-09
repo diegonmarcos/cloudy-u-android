@@ -23,7 +23,7 @@ Each rule: statement, Why, Guard.
 ## Decisions and deployment (owner order 2026-11-25)
 - Every product and backend decision is the agent's by default. Decide, deploy, verify; the owner reviews after deployment.
 - An undeployed task costs more than a bad decision that can be reverted through git.
-- Report every decision to the owner through the C3 infra bot (`infra_devops telegram_send`): one line per decision with the ticket id, the decision and the reason. Never wait for a reply.
+- Record every decision in the ticket STATUS line and the session report (ticket id, decision, reason). Never wait for a reply. The C3 infra bot (`infra_devops telegram_send`) is for important owner questions (short) and for reports the owner asked for only; no decision logs or progress updates there. Why: owner order 2026-12-09. Guard: none.
 - No questions to the owner (AskUserQuestion is auto-answered by the owner-auto-answer hook). If the permission system refuses an action, report it once through the bot and continue with other work.
 
 ## When an action is stopped (owner order 2026-11-25)
