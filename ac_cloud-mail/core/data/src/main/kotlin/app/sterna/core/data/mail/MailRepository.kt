@@ -6835,12 +6835,13 @@ class MailRepository(
             )
             return
         }
-        val attachments = stored.map { a ->
-            EmailBodyPart(
-                blobId = a.blobId, type = a.type, size = a.size, name = a.name,
-                disposition = a.disposition ?: "attachment", cid = a.cid,
-            )
-        }
+        // #2064 step 9 T25: a file staged on the phone (attached with no link) is uploaded now, right before Email/set; a
+        // failed upload throws and keeps the row and its file for the next attempt.
+        val attachments = OutboxUploads.jmapParts(
+            stored,
+            read = { path -> runCatching { java.io.File(path).readBytes() }.getOrNull() },
+            upload = { bytes, a -> uploadAttachment(credentials, bytes, a.type, a.name, a.disposition ?: "attachment", a.cid) },
+        )
         val ctx = connect(credentials)
         val recipients = to.map { EmailAddress(email = it) }
         require(recipients.isNotEmpty()) { "Add at least one recipient." }
@@ -7095,6 +7096,9 @@ class MailRepository(
             ctx.session, ctx.accountId, blobId, part.type, part.name, ctx.auth, maxBytes,
         )
     }
+
+    /** #2064 step 9 T25: the measured class of the current link (null = never measured), for the composer's staging choice. */
+    fun measuredLinkClass(): LinkClass? = linkMeter.stats(linkKey())?.ewmaBytesPerSec?.let { LinkClass.of(it) }
 
     suspend fun uploadAttachment(
         credentials: AccountCredentials,

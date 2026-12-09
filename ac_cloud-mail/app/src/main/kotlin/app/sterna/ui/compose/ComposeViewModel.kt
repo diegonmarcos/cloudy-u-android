@@ -2332,16 +2332,14 @@ class ComposeViewModel(application: Application) : AndroidViewModel(application)
         cid: String?,
     ): EmailBodyPart {
         val app = getApplication<Application>()
-        // IMAP has no blob store; and with PGP on, JMAP also stages locally — the attachment travels
-        // INSIDE the signed/encrypted entity, so uploading a plaintext blob would leak it for nothing.
-        return if (credentials.protocol == MailProtocol.IMAP || _pgpMode.value != PgpMode.OFF) {
+        suspend fun stageOnPhone(): EmailBodyPart {
             val safe = (name ?: "attachment").replace(Regex("[^A-Za-z0-9._-]"), "_")
             val file = withContext(Dispatchers.IO) {
                 File(app.cacheDir, "outgoing").apply { mkdirs() }
                     .let { File(it, "${System.nanoTime()}-$safe") }
                     .apply { writeBytes(bytes) }
             }
-            EmailBodyPart(
+            return EmailBodyPart(
                 partId = file.absolutePath,
                 type = type,
                 size = bytes.size.toLong(),
@@ -2349,8 +2347,21 @@ class ComposeViewModel(application: Application) : AndroidViewModel(application)
                 disposition = disposition,
                 cid = cid,
             )
-        } else {
+        }
+        // IMAP has no blob store; and with PGP on, JMAP also stages locally — the attachment travels
+        // INSIDE the signed/encrypted entity, so uploading a plaintext blob would leak it for nothing.
+        // #2064 step 9 T25: on a measured trickle JMAP stages too, and with no link at all the upload fails and the file is
+        // staged then: the queued send uploads it right before Email/set (OutboxUploads), so attaching works offline.
+        val imap = credentials.protocol == MailProtocol.IMAP
+        if (app.sterna.core.data.mail.OutboxUploads.stageLocally(imap, _pgpMode.value != PgpMode.OFF, repo.measuredLinkClass())) {
+            return stageOnPhone()
+        }
+        return try {
             repo.uploadAttachment(credentials, bytes, type, name, disposition, cid)
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            if (app.sterna.ui.message.ReaderBodyState.waitsForLink(t)) stageOnPhone() else throw t
         }
     }
 
