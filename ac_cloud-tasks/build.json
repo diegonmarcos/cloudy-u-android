@@ -777,7 +777,7 @@
     "helpers": [],
     "first_run": "libs:perms"
   },
-  "_doc_background_cards": "#2055 This app's background notification cards (foreground services, persistent work), listed in the SuperApp's Notify > Cards > Background: one row per app with its live cards, what each is doing and its controls. aa_cloud-superapp/app/build.gradle gathers every app's block into BACKGROUND_APPS_B64; a live card is matched to its declared card by channel id. package = the installed id (the row is named by display_name); each card: id, label, channel (the notification channel it posts on), what (what it is doing), controls (its buttons).",
+  "_doc_background_cards": "#2055 This app's background notification cards (foreground services, persistent work), listed in the SuperApp's Notify > Cards > Background: one row per app with its live cards, what each is doing and its controls. aa_cloud-superapp/app/build.aa_cloud-superapp/data/gen-background-apps.py gathers every app's block into the served dataset data/fleet/background-apps.json (#1477; run it after editing this block); a live card is matched to its declared card by channel id. package = the installed id (the row is named by display_name); each card: id, label, channel (the notification channel it posts on), what (what it is doing), controls (its buttons).",
   "background_cards": {
     "package": "com.diegonmarcos.cloudagenda",
     "cards": [

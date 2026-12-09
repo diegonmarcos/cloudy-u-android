@@ -108,7 +108,8 @@ object BackgroundSection {
     // ── the declarations ─────────────────────────────────────────────────────────────────────────────────────────────
 
     fun parse(json: String): List<Decl> = runCatching {
-        val a = JSONArray(json)
+        // #1477 the served dataset is {"schemaVersion", "apps": [...]}; the former BuildConfig bake was the bare array
+        val a = json.trim().let { if (it.startsWith("[")) JSONArray(it) else org.json.JSONObject(it).getJSONArray("apps") }
         (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
             val cs = o.optJSONArray("cards") ?: JSONArray()
@@ -120,8 +121,17 @@ object BackgroundSection {
         }
     }.getOrDefault(emptyList())
 
-    val declared: List<Decl> by lazy {
-        parse(String(android.util.Base64.decode(com.diegonmarcos.superapp.BuildConfig.BACKGROUND_APPS_B64, android.util.Base64.DEFAULT), Charsets.UTF_8))
+    /**
+     * #1477 (runtime-data guard D3) the declarations are the shared tier-3 dataset background-apps (data/fleet, generated from
+     * every app's build.json::background_cards by aa_cloud-superapp/data/gen-background-apps.py), served by Cloud Store; until it
+     * is served, the byte-identical cold-start seed [SEED]. No longer a BuildConfig field.
+     */
+    const val DATASET = "background-apps"
+    const val SEED = "seed/background-apps.json"
+    fun declared(ctx: Context): List<Decl> {
+        val app = ctx.applicationContext
+        return runCatching { com.diegonmarcos.superapp.fleetdata.FleetData.get(app, DATASET) { parse(it) } }.getOrNull()?.takeIf { it.isNotEmpty() }
+            ?: parse(runCatching { app.assets.open(SEED).bufferedReader().use { it.readText() } }.getOrDefault("[]"))
     }
 
     // ── the live cards ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -156,6 +166,6 @@ object BackgroundSection {
         val own = runCatching { ctx.getSystemService(NotificationManager::class.java)?.activeNotifications.orEmpty().toList() }.getOrDefault(emptyList())
         val live = (others.orEmpty() + own).distinctBy { it.key }.mapNotNull { runCatching { fromNotification(it, label) }.getOrNull() }
         val installed: (String) -> Boolean = { p -> runCatching { pm.getApplicationInfo(p, 0); true }.getOrDefault(false) }
-        return Snapshot(group(declared, live, installed), others != null)
+        return Snapshot(group(declared(ctx), live, installed), others != null)
     }
 }

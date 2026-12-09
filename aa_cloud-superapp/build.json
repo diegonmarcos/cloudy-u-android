@@ -1765,7 +1765,7 @@
             "separator_before": true
           },
           {
-            "_doc": "#2055 Notify > Cards > Background: every fleet app that posts notification-centre cards because it runs in the background (foreground services, persistent work), one row per app with its live cards, what it is doing and its controls. The apps are DECLARED in each app's own build.json::background_cards (baked by app/build.gradle into BACKGROUND_APPS_B64); the live cards are the notifications the SuperApp already reads (its notification listener, its own shade, the Background Apps hub cards of #1965). A fleet app posting a persistent card it did not declare still shows, marked not declared.",
+            "_doc": "#2055 Notify > Cards > Background: every fleet app that posts notification-centre cards because it runs in the background (foreground services, persistent work), one row per app with its live cards, what it is doing and its controls. The apps are DECLARED in each app's own build.json::background_cards (baked by app/build.aa_cloud-superapp/data/gen-background-apps.py into the served dataset data/fleet/background-apps.json, #1477); the live cards are the notifications the SuperApp already reads (its notification listener, its own shade, the Background Apps hub cards of #1965). A fleet app posting a persistent card it did not declare still shows, marked not declared.",
             "id": "notify-background",
             "label": "Background",
             "icon": "ic_p_sol_tools",
@@ -14382,7 +14382,7 @@
     "helpers": [],
     "first_run": "own:FirstRunPerms.kt"
   },
-  "_doc_background_cards": "#2055 This app's background notification cards (foreground services, persistent work), listed in the SuperApp's Notify > Cards > Background: one row per app with its live cards, what each is doing and its controls. aa_cloud-superapp/app/build.gradle gathers every app's block into BACKGROUND_APPS_B64; a live card is matched to its declared card by channel id. package = the installed id (the row is named by display_name); each card: id, label, channel (the notification channel it posts on), what (what it is doing), controls (its buttons).",
+  "_doc_background_cards": "#2055 This app's background notification cards (foreground services, persistent work), listed in the SuperApp's Notify > Cards > Background: one row per app with its live cards, what each is doing and its controls. aa_cloud-superapp/app/build.aa_cloud-superapp/data/gen-background-apps.py gathers every app's block into the served dataset data/fleet/background-apps.json (#1477; run it after editing this block); a live card is matched to its declared card by channel id. package = the installed id (the row is named by display_name); each card: id, label, channel (the notification channel it posts on), what (what it is doing), controls (its buttons).",
   "background_cards": {
     "package": "com.diegonmarcos.superapp",
     "cards": [

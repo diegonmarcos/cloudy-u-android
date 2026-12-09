@@ -228,27 +228,9 @@ def localDoorsResolved = {
 // The resolved doors travel inside the status bar's own declaration: they ARE that declaration's references, resolved.
 if (buildJson.home_status_bar?.local_doors instanceof Map) buildJson.home_status_bar.local_doors.resolved = localDoorsResolved
 def statusBarB64     = declaredB64('home_status_bar')
-// #2055 Notify > Cards > Background: every fleet app's build.json::background_cards (its background / persistent notification
-// cards: package, label, and per card its id, label, channel, what it does and its controls), gathered from the monorepo in
-// directory order. A declaration without a package or with a card without a channel fails the build: a row the page could not
-// match to a live card would read as idle forever.
-def backgroundAppsB64 = {
-    def monorepo = rootDir.parentFile
-    def slurp = new groovy.json.JsonSlurper()
-    def out = []
-    (monorepo.listFiles() ?: []).findAll { it.isDirectory() && new File(it, 'build.json').isFile() }.sort { it.name }.each { dir ->
-        def bj = slurp.parse(new File(dir, 'build.json'))
-        def bc = (bj instanceof Map) ? bj.background_cards : null
-        if (bc == null) return
-        if (!(bc['package'] instanceof String) || !bc['package']) throw new GradleException("#2055 ${dir.name}/build.json::background_cards.package is not declared")
-        def cards = (bc.cards ?: []).collect { c ->
-            if (!(c.channel instanceof String) || !c.channel) throw new GradleException("#2055 ${dir.name}/build.json::background_cards.cards[${c.id}] has no channel")
-            [id: c.id, label: c.label ?: c.id, channel: c.channel, what: c.what ?: '', controls: c.controls ?: []]
-        }
-        out << [dir: dir.name, 'package': bc['package'], label: bj.display_name ?: dir.name, cards: cards]
-    }
-    groovy.json.JsonOutput.toJson(out).bytes.encodeBase64().toString()
-}()
+// #2055 Notify > Cards > Background: the declarations are no longer baked here (#1477, runtime-data guard D3). They are the shared
+// dataset data/fleet/background-apps.json (seed: assets/seed/background-apps.json), both generated from every app's
+// build.json::background_cards by aa_cloud-superapp/data/gen-background-apps.py, read by BackgroundSection.declared(ctx).
 // Keyboard subtypes enabled on first run (App.initVendoredKeyboard). CSV of
 // BCP-47 language tags from build.json::keyboard_dicts.default_languages.
 def keyboardDefaultLangs = (buildJson.keyboard_dicts?.default_languages ?: []).join(',')
@@ -933,7 +915,6 @@ android {
         buildConfigField "String", "UI_HOME_GROUPS_B64",    "\"${uiGroupsB64}\""
         buildConfigField "String", "STATUS_PETS_B64",        "\"${statusPetsB64}\""
         buildConfigField "String", "STATUS_BAR_B64",         "\"${statusBarB64}\""
-        buildConfigField "String", "BACKGROUND_APPS_B64",    "\"${backgroundAppsB64}\""
         buildConfigField "String", "TASKS_POPUP_B64",        "\"${tasksPopupB64}\""
         buildConfigField "String", "ONEHAND_PAGE_B64",       "\"${onehandPageB64}\""
         buildConfigField "String", "KEYBOARD_DEFAULT_LANGS", "\"${keyboardDefaultLangs}\""

@@ -26,6 +26,8 @@ FILES = {
     "listener": D + "notificationcenter/PhoneNotificationListenerService.kt",
     "strings": A + "app/src/main/res/values/strings.xml", "strings_es": A + "app/src/main/res/values-es/strings.xml",
     "robo": A + "app/src/test/java/com/diegonmarcos/superapp/launcher/NotifyBackground2055Test.kt",
+    "dataset": "data/fleet/background-apps.json", "seed": A + "app/src/main/assets/seed/background-apps.json",
+    "manifest": "data/fleet/manifest.json",
     "clock": "ab_cloud-libs-shared/libs/clock-tools/src/main/java/com/diegonmarcos/clocktools/ClockService.kt",
     "next": "ab_cloud-libs-shared/libs/clock-tools/core/src/main/kotlin/com/diegonmarcos/clocktools/NextCard.kt",
     "alert": "ab_cloud-libs-shared/libs/clock-tools/core/src/main/kotlin/com/diegonmarcos/clocktools/AlarmAlert.kt",
@@ -97,10 +99,30 @@ def b2(f):
     if 'const val CHANNEL = "clock_next"' not in f["next"] or 'CH_RUNNING = "clock_running"' not in f["clock"] or 'const val CHANNEL = "clock_alarm_v2"' not in f["alert"] \
             or 'const val CHANNEL_SNOOZED = "clock_snoozed"' not in f["alert"]:
         bad.append("the clock lib's channel ids moved: the declared channels would never match")
-    g = f["gradle"]
-    bad += need("app/build.gradle", g, ["def backgroundAppsB64 = {", "bj.background_cards", "new File(it, 'build.json').isFile()",
-        "throw new GradleException(\"#2055 ${dir.name}/build.json::background_cards.package is not declared\")",
-        'buildConfigField "String", "BACKGROUND_APPS_B64",    "\\"${backgroundAppsB64}\\""'])
+    # #1477 the declarations are the shared dataset data/fleet/background-apps.json (gen-background-apps.py), its seed a byte copy,
+    # listed in the manifest for the SuperApp, read served-first by BackgroundSection.declared(ctx); no BuildConfig bake any more.
+    want = []
+    for k in sorted(k for k in f if k.startswith("decl:")):
+        try: d = json.loads(f[k])
+        except Exception: continue
+        bc = d["background_cards"]
+        want.append({"dir": k[5:].split("/")[0], "package": bc.get("package"), "label": d.get("display_name") or k[5:].split("/")[0],
+                     "cards": [{"id": c.get("id"), "label": c.get("label") or c.get("id"), "channel": c.get("channel"), "what": c.get("what") or "",
+                                "controls": c.get("controls") or []} for c in bc.get("cards") or []]})
+    try:
+        ds = json.loads(f["dataset"])
+        if ds.get("schemaVersion") != 1: bad.append("background-apps.json has no schemaVersion 1")
+        if ds.get("apps") != want: bad.append("data/fleet/background-apps.json is not what the build.json files declare (run gen-background-apps.py gen)")
+    except Exception as e: bad.append("background-apps.json unreadable: %s" % e)
+    if f["seed"] != f["dataset"]: bad.append("the seed is not a byte copy of the served dataset")
+    try:
+        sh = json.loads(f["manifest"])["shared"].get("background-apps") or {}
+        if "com.diegonmarcos.superapp" not in sh.get("consumers", []): bad.append("manifest does not serve background-apps to the SuperApp")
+    except Exception as e: bad.append("manifest unreadable: %s" % e)
+    s = code(f["section"])
+    bad += need("BackgroundSection", s, ['const val DATASET = "background-apps"', 'const val SEED = "seed/background-apps.json"',
+        "FleetData.get(app, DATASET) { parse(it) }", "app.assets.open(SEED)", "group(declared(ctx), live, installed)"])
+    if "BACKGROUND_APPS_B64" in code(f["gradle"]) or "BACKGROUND_APPS_B64" in s: bad.append("the declarations are baked into BuildConfig again")
     return bad
 
 def b3(f):
@@ -125,7 +147,7 @@ def b4(f):
     bad += need("listener.background", blk, ["val c = connected ?: return null", "c.activeNotifications", "sbn.packageName != c.packageName",
         "sbn.isOngoing || n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0"])
     bad += need("BackgroundSection.snapshot", s, ["PhoneNotificationListenerService.background()", "NotificationManager::class.java)?.activeNotifications",
-        "Snapshot(group(declared, live, installed), others != null)", "val pkg = if (hub) source!! else sbn.packageName",
+        "Snapshot(group(declared(ctx), live, installed), others != null)", "val pkg = if (hub) source!! else sbn.packageName",
         "BackgroundApps.X_SOURCE_PKG", "if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null"])
     if "PhoneNotificationStore" in s: bad.append("the section reads the history store, not the live shade")
     return bad
@@ -163,7 +185,9 @@ MUT = [
     ("Tasks declares no next-alarm card", "B2 declared", "decl:ac_cloud-tasks/build.json", '"channel": "clock_next"', '"channel": "clock_nxt"'),
     ("Calc's package wrong", "B2 declared", "decl:ac_cloud-calc/build.json", '"package": "com.diegonmarcos.cloudcalc"', '"package": "com.diegonmarcos.calc"'),
     ("a SuperApp card without what", "B2 declared", "decl:aa_cloud-superapp/build.json", '"what": "The mesh VPN', '"what_": "The mesh VPN'),
-    ("the gradle bake not wired", "B2 declared", "gradle", 'buildConfigField "String", "BACKGROUND_APPS_B64",    "\\"${backgroundAppsB64}\\""', ''),
+    ("the served dataset not read", "B2 declared", "section", "FleetData.get(app, DATASET) { parse(it) }", "null"),
+    ("the seed drifted from the dataset", "B2 declared", "seed", '"channel": "clock_next"', '"channel": "clock_nxt"'),
+    ("the dataset not regenerated after a declaration change", "B2 declared", "dataset", '"label": "Cloud Tasks"', '"label": "Cloud Agenda"'),
     ("non-fleet apps let in", "B3 grouping", "section", "val bg = live.filter { fleet(it.pkg) && background(it) }", "val bg = live.filter { background(it) }"),
     ("any card counts as background", "B3 grouping", "section", "fun background(l: Live): Boolean = l.ongoing || l.foreground || l.hub", "fun background(l: Live): Boolean = true"),
     ("the silent channel unmatched", "B3 grouping", "section", "channelOf(l.channel) == c.channel ||", "l.channel == c.channel ||"),

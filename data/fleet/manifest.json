@@ -9,6 +9,12 @@
       ],
       "source": "aa_cloud-superapp/data/constellation-fleet.json"
     },
+    "background-apps": {
+      "tier": 3,
+      "consumers": [
+        "com.diegonmarcos.superapp"
+      ]
+    },
     "app-perms": {
       "tier": 3,
       "consumers": [

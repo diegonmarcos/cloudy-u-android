@@ -69,7 +69,7 @@ class NotifyBackground2055Test : KitPageHarness() {
     }
 
     @Test fun `B2 the declarations come from each app's build json`() {
-        val d = BackgroundSection.declared.associateBy { it.pkg }
+        val d = BackgroundSection.declared(org.robolectric.RuntimeEnvironment.getApplication()).associateBy { it.pkg }   // #1477 the seed (not served in a test)
         for (pkg in listOf("com.diegonmarcos.cloudagenda", "com.diegonmarcos.cloudcalc", "com.diegonmarcos.superapp")) {
             val decl = assertNotNullV(d[pkg], pkg)
             assertTrue(pkg, decl.cards.any { it.channel == "clock_next" && it.controls == listOf("Skip next", "Open alarms") })
