@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.sterna.R
+import app.sterna.ui.theme.MailMetrics
 
 /**
  * #2064 step 8 (design B.7.4): the reader's two "not whole" states, drawn over the bottom of the page and never in place
@@ -32,11 +32,11 @@ fun ReaderBodyFetchRow(
 ) {
     if (!notDownloaded && !cut) return
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 96.dp).testTag(READER_BODY_FETCH_ROW_TAG),
-        tonalElevation = 3.dp,
+        modifier = modifier.fillMaxWidth().padding(horizontal = MailMetrics.s12, vertical = MailMetrics.s120).testTag(READER_BODY_FETCH_ROW_TAG),
+        tonalElevation = MailMetrics.s4,
         shape = MaterialTheme.shapes.medium,
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(MailMetrics.s16), verticalArrangement = Arrangement.spacedBy(MailMetrics.s8)) {
             if (notDownloaded) {
                 if (!preview.isNullOrBlank()) Text(preview, style = MaterialTheme.typography.bodyMedium, maxLines = 6)
                 Text(stringResource(R.string.reader_body_not_downloaded), style = MaterialTheme.typography.bodySmall)
