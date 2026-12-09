@@ -101,7 +101,7 @@ elif which == "S6":
     need("InlineImageFiles.present(offlineAttachmentsDir, decoded.inlineImages)" in cm, "an evicted file still reads as present")
     up = body(r, "private fun upgradeInlineImagesLater(")
     need("bgScope.launch {" in up and "if (cryptoKindOf(email) != null) return@runCatching" in up, "the upgrade runs on the caller or opens ciphertext")
-    need(r.count("runCatching { emailPartDao?.deleteOrphans() }") >= 2, "an eviction path leaves the parts index behind")
+    need(r.count("runCatching { emailPartDao?.deleteOrphans() }") >= 3, "an eviction path leaves the parts index behind (#2064: the content-ledger eviction is the third)")
     f = code(read(os.path.join(D, "mail/InlineImageFiles.kt")))
     need("if (!file.path.startsWith(base.path + File.separator)) return null" in f, "a ref can leave the offline-attachments root")
     need('"${safe(accountId)}/${safe(emailId)}/$FILE_PREFIX${safe(partKey)}"' in f, "inline files are not in the message's directory (attachments cap, eviction)")
