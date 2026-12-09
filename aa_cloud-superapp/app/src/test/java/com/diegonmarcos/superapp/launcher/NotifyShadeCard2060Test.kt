@@ -141,13 +141,14 @@ class NotifyShadeCard2060Test : KitPageHarness() {
             }
             compose.waitForIdle()
             val all = node(AggTags.groupHeader("pkg.b")); val per = node(BadgeCardTags.title(badge.id)); val bg = node(BackgroundTags.header("com.diegonmarcos.cloudagenda"))
-            val h = listOf(all, per, bg).map { it.boundsInRoot.height }
-            assertTrue("one app-row height on the three views: $h", h.all { abs(it - h[0]) < 1.5f })
-            val starts = listOf(all, per, bg).map { it.boundsInRoot.left }
+            // the laid-out size and position, not the clipped bounds (a row below the viewport has empty clipped bounds)
+            val h = listOf(all, per, bg).map { it.size.height.toFloat() }
+            assertTrue("one app-row height on the three views: $h", h.all { abs(it - h[0]) < 1.5f } && h[0] > 0f)
+            val starts = listOf(all, per, bg).map { it.positionInRoot.x }
             assertTrue("one start: $starts", starts.all { abs(it - starts[0]) < 1.5f })
             // the one-line form: All's summary line of the folded badge and the folded Persistents card (the card is its header alone)
-            val line = node(BadgeCardTags.summary(folded)).boundsInRoot.height
-            val fold = compose.onAllNodesWithTag(BadgeCardTags.card(folded), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.height }
+            val line = node(BadgeCardTags.summary(folded)).size.height.toFloat()
+            val fold = compose.onAllNodesWithTag(BadgeCardTags.card(folded), useUnmergedTree = true).fetchSemanticsNodes().map { it.size.height.toFloat() }
             assertEquals("one folded card on Persistents", 1, fold.size)
             assertTrue("the one-line form is one height on All and folded on Persistents: $line vs $fold", abs(fold[0] - line) < 1.5f)
         } finally { BadgeCollapse.set(ctx, folded, false) }
