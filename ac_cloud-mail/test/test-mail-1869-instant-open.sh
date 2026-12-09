@@ -17,7 +17,7 @@
 #   I5  no spinner over cached rows: the tern reads ternShowing (pull gesture or empty list), a hairline otherwise
 #   I6  the start runs of both sync workers are expedited on Android 12+, network-only constraints
 #   I7  the body window stays a declared setting whose default is the one build.json::mail_cache declares
-#       (bodies.default_window_days; 0 = every message, #1952 fully cached) and the 90-day choice is still offered;
+#       (bodies.default_window_days; #2064: 90 days, it was 0 = every message under #1952) and the 90-day choice is still offered;
 #       the per-account list window default stays SyncWindow.DAYS_90
 #   P   rule 16 parity against test/mail-1869-parity-freeze.json (frozen from the tree before #1869): every Configs
 #       row, screen, offline window, attachment limit, sync window and attachment policy is still there
@@ -238,8 +238,8 @@ mutate I5 "$SCR" 'isRefreshing = ternShowing,' 'isRefreshing = ui.showRefreshInd
 mutate I5 "$SCR" 'if (syncLineShowing) {' 'if (false) {' "the hairline never drawn"
 mutate I6 "$OW" 'builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)' 'Unit' "offline sync start not expedited"
 mutate I6 "$CW" 'if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {' 'if (true) {' "core sync expedited below Android 12"
-mutate I7 "$OC" 'val DEFAULT = ALL' 'val DEFAULT = ONE' "the window default cut to 30 days"
-mutate I7 "$OC" 'val DEFAULT = ALL' 'val DEFAULT = THREE' "the window default back to 90 days against the declaration"
+mutate I7 "$OC" 'val DEFAULT = THREE' 'val DEFAULT = ONE' "the window default cut to 30 days"
+mutate I7 "$OC" 'val DEFAULT = THREE' 'val DEFAULT = ALL' "the window default back to all against the #2064 declaration (90 days)"
 mutate P "$OC" 'TWELVE(12, 365), ' '' "a keep-offline choice removed"
 mutate P "$SET" 'R.string.settings_offline_attach_policy_title' 'R.string.app_name' "the Download attachments row removed"
 

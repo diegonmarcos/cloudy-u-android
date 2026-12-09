@@ -6,7 +6,8 @@ import kotlinx.coroutines.CancellationException
 /**
  * How far back every message body is kept readable offline ("Keep mail offline for"): 30, 90, 180, 365 days or
  * all. [months] is the persisted-name scale (ONE..TWELVE keep their names), [days] the real span. The default is
- * [DEFAULT], every message (#1952: fully cached; build.json::mail_cache.bodies.default_window_days = 0).
+ * [DEFAULT], the last 90 days (#2064; it was every message under #1952; build.json::mail_cache.bodies.default_window_days
+ * = 90). An install that stored a choice keeps it; ALL and every other choice stay selectable.
  */
 enum class OfflineWindow(val months: Int, val days: Int) {
     ONE(1, 30), THREE(3, 90), SIX(6, 180), TWELVE(12, 365), ALL(0, 0);
@@ -16,7 +17,7 @@ enum class OfflineWindow(val months: Int, val days: Int) {
         if (days == 0) null else nowMillis - days * DAY_MILLIS
 
     companion object {
-        val DEFAULT = ALL
+        val DEFAULT = THREE
         private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
         fun from(stored: String?): OfflineWindow =

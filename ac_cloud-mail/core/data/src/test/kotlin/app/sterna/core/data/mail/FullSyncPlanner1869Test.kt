@@ -78,7 +78,7 @@ class FullSyncPlanner1869Test {
     // -- the 90-day window --------------------------------------------------------------------------------------
 
     @Test fun `the declared window defaults to every message and the 90-day choice stops the walk at exactly 90 days back`() = runTest {
-        assertEquals("#1952 fully cached", OfflineWindow.ALL, OfflineWindow.DEFAULT)
+        assertEquals("#2064 the last 90 days by default (#1952 had every message)", OfflineWindow.THREE, OfflineWindow.DEFAULT)
         assertEquals(90, OfflineWindow.THREE.days)
         assertEquals("an unknown or missing stored value reads as the default, never less", OfflineWindow.DEFAULT, OfflineWindow.from(null))
         assertEquals(OfflineWindow.DEFAULT, OfflineWindow.from("NOT_A_WINDOW"))

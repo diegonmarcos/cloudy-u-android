@@ -22,6 +22,10 @@ class MailCacheDeclaration1952Test {
         val window = engine("mail/OfflineCache.kt")
         val default = Regex("val DEFAULT = ([A-Z]+)").find(window)!!.groupValues[1]
         assertTrue("the default window is ${declared("default_window_days")} days", Regex("$default\\(\\d+, ${declared("default_window_days")}\\)").containsMatchIn(window))
+        // #2064 T31: 90 days or 3 GB, declared and run together.
+        assertEquals("90", declared("default_window_days"))
+        assertEquals("THREE", default)
+        assertEquals(declared("cap_mb").toLong() * 1024 * 1024, app.sterna.core.data.mail.BodyCacheLimit.DEFAULT.bytes)
     }
 
     @Test

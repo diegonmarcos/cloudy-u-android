@@ -76,9 +76,10 @@ class OfflineCacheTest {
 
     @Test
     fun `the offline window defaults to all and offers 30 90 180 365 and all`() {
-        assertEquals("#1952 fully cached", OfflineWindow.ALL, OfflineWindow.DEFAULT)
-        assertEquals(OfflineWindow.ALL, OfflineWindow.from(null))
-        assertEquals(OfflineWindow.ALL, OfflineWindow.from("garbage"))
+        assertEquals("#2064 the last 90 days by default (#1952 had every message)", OfflineWindow.THREE, OfflineWindow.DEFAULT)
+        assertEquals(OfflineWindow.THREE, OfflineWindow.from(null))
+        assertEquals(OfflineWindow.THREE, OfflineWindow.from("garbage"))
+        assertEquals("a stored All is kept", OfflineWindow.ALL, OfflineWindow.from("ALL"))
         assertEquals(90, OfflineWindow.THREE.days)
         assertEquals(listOf(1, 3, 6, 12, 0), OfflineWindow.entries.map { it.months })
         assertEquals(listOf(30, 90, 180, 365, 0), OfflineWindow.entries.map { it.days })
