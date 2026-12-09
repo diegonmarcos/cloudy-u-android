@@ -49,29 +49,16 @@ internal fun LiveAlarmCards() {
     if (cards.isEmpty()) return
     Column(Modifier.fillMaxWidth().testTag(LiveAlarmTags.LIST)) {
         for (c in cards) {
-            Column(
-                Modifier.fillMaxWidth().padding(bottom = NotifCard.gap).clip(NotifCard.shape).background(NotifCard.surface)
-                    .padding(NotifCard.pad).testTag(LiveAlarmTags.card(c.id)),
-            ) {
-                Text(
-                    c.app + " · " + stringResource(if (c.snoozed) R.string.notify_live_alarm_snoozed else R.string.notify_live_alarm_ringing),
-                    color = NotifCard.meta, fontSize = NotifCard.nameSp, maxLines = 1,
+            // #2060 the one notification-centre card (ShadeCard.kt): the app's glyph and name, ringing / snoozed, the alarm's
+            // title and text, the ring's own buttons as action pills
+            ShadeCardBox(ShadeCard.ALL, outer = Modifier.padding(bottom = NotifCard.gap), modifier = Modifier.padding(bottom = NotifCard.pad).testTag(LiveAlarmTags.card(c.id))) {
+                ShadeCardHeader(
+                    glyph = { AppGlyph(c.pkg, c.app, appTint(c.pkg, c.app)) },
+                    appName = c.app,
+                    time = stringResource(if (c.snoozed) R.string.notify_live_alarm_snoozed else R.string.notify_live_alarm_ringing),
                 )
-                Text(c.title, color = NotifCard.title, fontSize = NotifCard.titleSp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                if (c.text.isNotBlank()) Text(c.text, color = NotifCard.body, fontSize = NotifCard.bodySp, maxLines = 2)
-                Row(
-                    Modifier.fillMaxWidth().padding(top = NotifCard.gap).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(NotifCard.gap),
-                ) {
-                    c.buttons.forEachIndexed { i, b ->
-                        Box(
-                            Modifier.height(NotifCard.actionHeight).clip(NotifCard.actionShape).background(NotifCard.pill)
-                                .clickable { runCatching { b.intent.send() } }
-                                .padding(horizontal = NotifCard.pad).testTag(LiveAlarmTags.button(c.id, i)),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(b.label, color = NotifCard.title, fontSize = NotifCard.actionSp, maxLines = 1) }
-                    }
-                }
+                ShadeCardEntry(title = c.title, text = c.text, textMaxLines = 2)
+                ShadeCardActions(c.buttons.mapIndexed { i, b -> ShadeAction(b.label, LiveAlarmTags.button(c.id, i)) { runCatching { b.intent.send() } } })
             }
         }
     }

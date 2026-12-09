@@ -98,13 +98,13 @@ tap Save; sleep 2
 shade 2060-card-shown
 
 # ── swiped sideways in the shade ──
-dump; xy=$(find_xy Gym)
+dump; xy=$(find_xy "Today 07:00" 1 prefix)
 echo "swipe card at '${xy:-NOT FOUND}'" >> walk-out/summary.txt
 if [ -n "$xy" ]; then set -- $xy; adb shell input swipe $1 $2 $(($1 + 900)) $2 250; fi
 sleep 4
 shot 2060-card-after-swipe; keep_ui after-swipe; card 2060-card-after-swipe
 # a second swipe: back again
-dump; xy=$(find_xy Gym); if [ -n "$xy" ]; then set -- $xy; adb shell input swipe $1 $2 $(($1 + 900)) $2 250; fi
+dump; xy=$(find_xy "Today 07:00" 1 prefix); if [ -n "$xy" ]; then set -- $xy; adb shell input swipe $1 $2 $(($1 + 900)) $2 250; fi
 sleep 4; card 2060-card-after-swipe-2
 collapse
 adb logcat -d -v threadtime | grep -iE "clock_next|next_repost|ClockReceiver" | tail -40 > walk-out/logcat-swipe.txt || true
@@ -116,14 +116,20 @@ shot 2060-alarms-guard; keep_ui alarms-guard
 python3 -I - walk-out/ui.xml <<'PY2' | tee -a walk-out/summary.txt
 import re, sys, html
 x = open(sys.argv[1], encoding="utf-8").read()
-print("guard line:", [html.unescape(m.group(1)) for m in re.finditer(r' text="(Next-alarm card:[^"]*)"', x)])
+g = [html.unescape(m.group(1)) for m in re.finditer(r' text="(Next-alarm card:[^"]*)"', x)]
+print("guard line:", g)
+m = re.search(r"put back (\d+)\u00d7 after a swipe", g[0]) if g else None
+open("walk-out/card-counts.txt", "a").write("2060-guard-swipes %s\n" % (m.group(1) if m else 0))
 PY2
 
-# ── Clear all ──
+# ── Clear all (a clearable notification first: the shade shows Clear all only when something can be cleared) ──
+adb shell cmd notification post -t "Walk 2060" walk2060 "a clearable notification" >/dev/null 2>&1 || true
+sleep 2
 adb shell cmd statusbar expand-notifications; sleep 3
 tap "Clear all"; sleep 3
 adb shell cmd statusbar expand-notifications; sleep 2
 shot 2060-card-after-clear-all; keep_ui after-clear-all; card 2060-card-after-clear-all
+echo "2060-clearable-left $(grep -c "tag=walk2060" walk-out/notifications-2060-card-after-clear-all.txt || true)" >> walk-out/card-counts.txt
 collapse
 
 # ── force-stop, then the app started again (its launcher page, not the Alarms page) ──

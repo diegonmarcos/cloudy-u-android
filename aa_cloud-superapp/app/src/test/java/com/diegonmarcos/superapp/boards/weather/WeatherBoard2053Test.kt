@@ -67,6 +67,9 @@ import java.time.ZoneId
  *   M2 WeatherMap.url / point (pure): rounding, signs, the fix fallback, invalid positions; PlaceName.country cache
  *   M3 the real map view (CloudWeb BROWSER) is built in the board
  *   W  screenshot: app/build/board-shots/board-2053-weather.png
+ * #2061 (owner order, owner-named removal, parity fixture removed_2061): the whole badge part went with everything after the
+ * map, so P1 now proves that part is absent (every item of the 2053 record, kept ones included) while the fixture still names
+ * every line the badge emits; M1's order ends at the map (WeatherBoard2061Test holds the rest).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w412dp-h3000dp-xhdpi")
@@ -105,15 +108,12 @@ class WeatherBoard2053Test : KitPageHarness() {
 
     private val mapUrls = ArrayList<String>()
 
-    private fun show(m: WeatherBoard.Model, badgeLine: ((WeatherBadgeLines.Line) -> Boolean)? = null, realMap: Boolean = false) {
+    private fun show(m: WeatherBoard.Model, realMap: Boolean = false, afterMap: @androidx.compose.runtime.Composable () -> Unit = {}) {
         mapUrls.clear()
         showKit {
             Column(Modifier.fillMaxWidth().background(Color(0xFF101013)).padding(8.dp).verticalScroll(rememberScrollState()).testTag("board")) {
-                when {
-                    realMap -> WeatherBoard.Content(m, graphic = false)                       // the app's own map view
-                    badgeLine == null -> WeatherBoard.Content(m, graphic = false, mapView = { u -> FakeMap(u) })
-                    else -> WeatherBoard.Content(m, graphic = false, badgeLine = badgeLine, mapView = { u -> FakeMap(u) })
-                }
+                if (realMap) WeatherBoard.Content(m, afterMap = afterMap)                   // the app's own map view
+                else WeatherBoard.Content(m, mapView = { u -> FakeMap(u) }, afterMap = afterMap)
             }
         }
         compose.waitForIdle()
@@ -143,24 +143,14 @@ class WeatherBoard2053Test : KitPageHarness() {
         return (0 until a.length()).map { a.getJSONObject(it) }.map { Item(it.getString("id"), it.getString("status") == "kept") }
     }
 
-    /** Parity defects of the drawn badge part against the fixture: a kept line missing (or without its text), a removed one drawn. */
-    private fun parityDefects(b: WeatherBadgeLines.Badge): List<String> {
+    /** #2061 parity defects of the board against the fixture: any item of the 2053 badge part still drawn (the part is gone). */
+    private fun parityDefects(): List<String> {
         val t = tagsUnder("board").toSet()
-        val byId = b.lines.associateBy { it.id }
-        val out = ArrayList<String>()
-        for (i in items()) {
-            val drawn = WeatherBoardTags.badge(i.id) in t
-            val line = byId[i.id]
-            if (i.kept && line != null) {
-                if (!drawn) out += "kept ${i.id} missing"
-                else if (compose.onAllNodesWithText(line.text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) out += "kept ${i.id} lost its text"
-            }
-            if (!i.kept && drawn) out += "removed ${i.id} still drawn"
-        }
-        return out
+        val out = items().filter { WeatherBoardTags.badge(it.id) in t }.map { "${it.id} still drawn" }
+        return if (WeatherBoardTags.card("badge") in t) out + "the badge part still drawn" else out
     }
 
-    @Test fun `P1 the badge part keeps Weather and Hourly only, as the parity fixture records`() {
+    @Test fun `P1 the badge part is gone (2061), the fixture still names every line the badge emits`() {
         val m = model()
         // the fixture names every line the badge emits (forecast with rows, and the button of the no-position badge)
         val emitted = m.badge.lines.map { it.id } + WeatherBadgeLines.ACTION
@@ -168,23 +158,24 @@ class WeatherBoard2053Test : KitPageHarness() {
         assertEquals(WeatherBoard.BADGE_KEPT, items().filter { it.kept }.map { it.id })
         assertEquals(listOf("title", "text", "hourly"), WeatherBoard.BADGE_KEPT)
         assertEquals(11, items().count { !it.kept })   // 7 day rows, position, button, info line, tap
+        // #2061 the whole part is recorded as removed after the map
+        val removed = parity.getJSONObject("removed_2061").getJSONArray("items")
+        assertTrue((0 until removed.length()).any { removed.getJSONObject(it).getString("tag") == parity.getString("part") })
         show(m)
-        assertEquals(emptyList<String>(), parityDefects(m.badge))
+        assertEquals(emptyList<String>(), parityDefects())
         // the badge itself still emits every line (the removal is the board's, not the badge's)
         assertEquals(7, m.badge.lines.count { it.id.startsWith(WeatherBadgeLines.ROW) })
     }
 
-    @Test fun `P1 mutation - a board that still draws every badge line goes red`() {
+    @Test fun `P1 mutation - a board that still draws a badge line goes red`() {
         val m = model()
-        show(m, badgeLine = { true })
-        val d = parityDefects(m.badge)
-        assertTrue(d.toString(), d.contains("removed row:sun_moon still drawn") && d.contains("removed tap still drawn") && d.contains("removed position still drawn"))
+        show(m) { Text("x", Modifier.testTag(WeatherBoardTags.badge(WeatherBadgeLines.HOURLY))) }
+        assertEquals(listOf("hourly still drawn"), parityDefects())
     }
 
-    @Test fun `P1 mutation - a board that drops Hourly goes red`() {
-        val m = model()
-        show(m, badgeLine = { WeatherBoard.keptBadgeLine(it.id) && it.id != WeatherBadgeLines.HOURLY })
-        assertEquals(listOf("kept hourly missing"), parityDefects(m.badge))
+    @Test fun `P1 mutation - a board that still draws the badge part goes red`() {
+        show(model()) { Box(Modifier.testTag(WeatherBoardTags.card("badge"))) }
+        assertEquals(listOf("the badge part still drawn"), parityDefects())
     }
 
     /** What the Summary title must read for [m]; empty = the drawn title line is right. */
@@ -229,8 +220,10 @@ class WeatherBoard2053Test : KitPageHarness() {
         show(model())
         val order = tagsUnder("board")
         val iP = order.indexOf(WeatherBoardTags.PERSISTENT); val iF = order.indexOf(WeatherBoardTags.FORECAST)
-        val iM = order.indexOf(WeatherBoardTags.MAP); val iB = order.indexOf(WeatherBoardTags.card("badge"))
-        assertTrue("order $iP $iF $iM $iB", iP in 0 until iF && iF < iM && iM < iB)
+        val iM = order.indexOf(WeatherBoardTags.MAP)
+        // #2061 the map is the last table: nothing but its own parts after it
+        val after = order.drop(iM + 1).filter { it !in setOf(WeatherBoardTags.MAP_VIEW, WeatherBoardTags.MAP_URL, WeatherBoardTags.MAP_LINK) }
+        assertTrue("order $iP $iF $iM, after the map: $after", iP in 0 until iF && iF < iM && after.isEmpty())
         val want = "https://www.yr.no/en/map/weather/59.914,10.752"
         assertEquals(listOf(want), mapUrls.distinct())
         assertTrue(WeatherBoardTags.MAP_VIEW in order)

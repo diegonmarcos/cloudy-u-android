@@ -120,6 +120,10 @@ object WeatherBoardTags {
  * #2053 (owner order) the first table carries the title Summary with the city and country, the coordinates and the last
  * update; the third table is the Yr weather map pinned on the position ([WeatherMap]); of the badge part only the badge's
  * Weather and Hourly lines stay ([BADGE_KEPT], an owner-named removal; the card in the first table still shows every line).
+ *
+ * #2061 (owner order) the map is twice as high (520 dp, full width) and it is the board's LAST part: everything that came after
+ * it is removed ([REMOVED_2061], an owner-named removal recorded in the field-parity fixture). The board is now the Summary
+ * title and the persistent Weather card, Hourly / Daily in the reference layout, and the Yr map.
  */
 object WeatherBoard {
 
@@ -181,8 +185,6 @@ object WeatherBoard {
     fun updatedMs(m: Model): Long? = m.cached?.savedMs?.takeIf { it > 0L }
 
     private val HM = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
-    private val DHM = DateTimeFormatter.ofPattern("EEE dd.MM HH:mm", Locale.US)
-    private val FULL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US)
 
     private fun at(ms: Long?, zone: ZoneId, f: DateTimeFormatter = HM): String =
         ms?.let { Instant.ofEpochMilli(it).atZone(zone).format(f) } ?: "—"
@@ -199,19 +201,21 @@ object WeatherBoard {
     }
 
     /**
-     * The board's body. [badgeLine] filters the badge lines drawn: in the app the #2053 owner-ordered set ([keptBadgeLine]:
-     * Weather and Hourly); the parity tests' mutations pass a filter that drops a kept line or draws a removed one and prove
-     * the tests go red. [mapView] draws the map for a URL (the app: [WeatherMap.View]; JVM tests: a recorder).
+     * The board's body, top to bottom: the Summary title over the persistent Weather card (first table), Hourly / Daily in the
+     * reference layout (second table), the Yr map (third table). #2061 (owner order, an owner-named removal) NOTHING is drawn
+     * after the map: the badge part, the day timelines graphic, the no-data card, Now, "not provided by MET Norway", the hourly
+     * and daily tables and the source table are gone from the board ([REMOVED_2061], recorded in the field-parity fixture
+     * parity/weather-board-parity.json); the Weather badge itself still posts every line and the persistent card on top still
+     * shows them. [mapView] draws the map for a URL (the app: [WeatherMap.View]; JVM tests: a recorder). [afterMap] is the
+     * tests' mutation seam (a part drawn after the map must turn them red); the app passes nothing there.
      */
     @Composable
     fun Content(
         m: Model,
-        graphic: Boolean = true,
-        badgeLine: (WeatherBadgeLines.Line) -> Boolean = { keptBadgeLine(it.id) },
         persistentCard: @Composable () -> Unit = { PersistentCard() },
         mapView: @Composable (String) -> Unit = { WeatherMap.View(it) },
+        afterMap: @Composable () -> Unit = {},
     ) {
-        val ctx = LocalContext.current
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NotifCard.gap)) {
             // #2046 0. FIRST: Notify > Persistent cards > Weather itself, the one card both Notify pages draw (BadgeCard over
             // BadgeCardData, through the board-badge body the Markets / AI boards use). Not a copy: same look, values, actions.
@@ -222,51 +226,21 @@ object WeatherBoard {
             }
             // #2046 then Hourly (next 24 h) and Daily (next 7 days) in the reference layout, from the same MET body
             m.full?.let { Forecast(it, m.nowMs, m.zone) }
-            // #2053 the third table: the Yr weather map, pinned on the board's position, and a link to the site
+            // #2053 the third table: the Yr weather map, pinned on the board's position, and a link to the site; #2061 twice as
+            // high (WeatherMap.HEIGHT_DP), full width, and the last part of the board
             MapCard(m, mapView)
-            // 1. the persistent badge: its Weather and Hourly lines (#2053 owner order; the other lines are on the card above)
-            Card(WeatherBoardTags.card("badge"), stringResource(R.string.wxboard_badge)) {
-                for (l in m.badge.lines) if (badgeLine(l)) {
-                    val tap: (() -> Unit)? = when (l.id) {
-                        WeatherBadgeLines.ACTION -> m.badge.action?.let { a -> { act(ctx, a) } }
-                        WeatherBadgeLines.TAP -> { { open(ctx, l.text) } }
-                        else -> null
-                    }
-                    val label = when (l.id) {
-                        WeatherBadgeLines.ACTION -> stringResource(R.string.wxboard_action) + ": "
-                        WeatherBadgeLines.TAP -> stringResource(R.string.wxboard_tap) + ": "
-                        WeatherBadgeLines.SUB_TEXT -> stringResource(R.string.wxboard_subtext) + ": "
-                        else -> ""
-                    }
-                    Text(label + l.text, color = if (l.id == WeatherBadgeLines.TITLE) NotifCard.title else NotifCard.body,
-                        fontSize = if (l.id == WeatherBadgeLines.TITLE) NotifCard.titleSp else NotifCard.bodySp,
-                        fontWeight = if (l.id == WeatherBadgeLines.TITLE || tap != null) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.fillMaxWidth().padding(top = 3.dp)
-                            .then(if (tap != null) Modifier.clickable { tap() } else Modifier)
-                            .testTag(WeatherBoardTags.badge(l.id)))
-                }
-            }
-            // 2. the day timelines graphic (the #2017 board's content, kept)
-            if (graphic) Column(Modifier.fillMaxWidth().testTag(WeatherBoardTags.GRAPHIC)) {
-                com.diegonmarcos.superapp.daytimelines.DayTimelinesCard(Modifier, NotifCard.title, NotifCard.meta)
-            }
-            val f = m.full
-            if (f == null) {
-                Card(WeatherBoardTags.NO_DATA, stringResource(R.string.wxboard_full)) {
-                    Cap(stringResource(if (m.cached == null) R.string.wxboard_no_forecast else R.string.wxboard_unparsed, WeatherFull.SOURCE))
-                }
-            } else {
-                Now(f)
-                Card(WeatherBoardTags.card("missing"), stringResource(R.string.wxboard_missing_title, WeatherFull.SOURCE)) {
-                    if (f.missing.isEmpty()) Cap(stringResource(R.string.wxboard_missing_none))
-                    for ((concept, key) in f.missing) KV(concept, stringResource(R.string.wxboard_not_provided, WeatherFull.SOURCE), WeatherBoardTags.missing(key))
-                }
-                Hourly(f, m.zone)
-                Daily(f, m.zone)
-            }
-            Source(m)
+            afterMap()
         }
     }
+
+    /**
+     * #2061 the parts the board drew after the map, by test tag, removed on the owner's order (listed in the ticket before the
+     * removal and recorded in parity/weather-board-parity.json `removed_2061`): the badge part, the day timelines graphic, the
+     * no-data card, Now, the fields MET Norway does not publish, the hourly table, the daily table and the source table.
+     */
+    val REMOVED_2061: List<String> = listOf(WeatherBoardTags.card("badge"), WeatherBoardTags.GRAPHIC, WeatherBoardTags.NO_DATA,
+        WeatherBoardTags.card("now"), WeatherBoardTags.card("missing"), WeatherBoardTags.card("hourly"), WeatherBoardTags.card("daily"),
+        WeatherBoardTags.card("source"))
 
     /**
      * #2046 The persistent Weather card exactly as Notify > Persistent cards draws it: [com.diegonmarcos.superapp.launcher.BoardBadgeBody]
@@ -508,21 +482,6 @@ object WeatherBoard {
         }
     }
 
-    @Composable
-    private fun Now(f: WeatherFull.Full) {
-        val s = f.now ?: return
-        Card(WeatherBoardTags.card("now"), stringResource(R.string.wxboard_now)) {
-            for (k in WeatherFull.ordered(s.instant.keys)) KV(WeatherFull.words(k), WeatherFull.value(k, s.instant.getValue(k), f.units), WeatherBoardTags.now(k))
-            for (b in WeatherFull.BLOCKS) {
-                val blk = s.blocks[b] ?: continue
-                Text(WeatherFull.words(b), color = NotifCard.meta, fontSize = NotifCard.metaSp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(top = 8.dp))
-                for ((k, v) in blk.summary) KV(WeatherFull.words(k), v, WeatherBoardTags.nowBlock(b, k))
-                for ((k, v) in blk.details) KV(WeatherFull.words(k), WeatherFull.value(k, v, f.units), WeatherBoardTags.nowBlock(b, k))
-            }
-        }
-    }
-
     /** The hourly table: one column per key the hourly steps carry (instant keys, then each block's summary and details). */
     fun hourlyColumns(f: WeatherFull.Full): List<String> {
         val inst = WeatherFull.ordered(f.hourly.flatMap { it.instant.keys }.toSet())
@@ -540,23 +499,6 @@ object WeatherBoard {
         val b = step.blocks[col.substring(0, dot)] ?: return "—"
         val k = col.substring(dot + 1)
         return b.summary[k] ?: b.details[k]?.let { WeatherFull.value(k, it, units) } ?: "—"
-    }
-
-    @Composable
-    private fun Hourly(f: WeatherFull.Full, zone: ZoneId) {
-        val cols = hourlyColumns(f)
-        Card(WeatherBoardTags.card("hourly"), stringResource(R.string.wxboard_hourly, WeatherFull.HOURLY_H, f.hourly.size)) {
-            Column(Modifier.horizontalScroll(rememberScrollState())) {
-                Row {
-                    Head(stringResource(R.string.wxboard_time), 92)
-                    for (c in cols) Head(WeatherFull.words(c.substringAfter('.')).let { if ('.' in c) WeatherFull.words(c.substringBefore('.')).removePrefix("Next ") + " · " + it else it }, 110, WeatherBoardTags.hourlyColumn(c))
-                }
-                for ((i, s) in f.hourly.withIndex()) Row(Modifier.testTag(WeatherBoardTags.hourlyRow(i))) {
-                    Cell(at(s.epochMs, zone, DHM), 92)
-                    for (c in cols) Cell(cell(s, c, f.units), 110)
-                }
-            }
-        }
     }
 
     /** The daily table's columns, in order: from the source, then the phone's own sun and moon computation. */
@@ -584,57 +526,6 @@ object WeatherBoard {
         )
     }
 
-    @Composable
-    private fun Daily(f: WeatherFull.Full, zone: ZoneId) {
-        Card(WeatherBoardTags.card("daily"), stringResource(R.string.wxboard_daily, f.daily.size)) {
-            Cap(stringResource(R.string.wxboard_daily_note))
-            Column(Modifier.horizontalScroll(rememberScrollState())) {
-                Row { for (c in DAILY_COLUMNS) Head(WeatherFull.words(c), if (c == "symbols") 220 else 96, WeatherBoardTags.dailyColumn(c)) }
-                for (d in f.daily) {
-                    val cells = dailyCells(d, f, zone)
-                    Row(Modifier.testTag(WeatherBoardTags.dailyRow(d.date.toString()))) {
-                        for (c in DAILY_COLUMNS) Cell(cells.getValue(c), if (c == "symbols") 220 else 96)
-                    }
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun Source(m: Model) {
-        val f = m.full
-        val c = m.cached
-        Card(WeatherBoardTags.card("source"), stringResource(R.string.wxboard_source)) {
-            KV(stringResource(R.string.wxboard_src_name), WeatherFull.SOURCE + " (api.met.no)", WeatherBoardTags.source("name"))
-            KV(stringResource(R.string.wxboard_src_product), WeatherFull.PRODUCT, WeatherBoardTags.source("product"))
-            KV(stringResource(R.string.wxboard_src_request), c?.let { WeatherFull.endpoint(it.lat, it.lon) } ?: "—", WeatherBoardTags.source("request"))
-            KV(stringResource(R.string.wxboard_src_place), c?.place?.ifBlank { null } ?: "—", WeatherBoardTags.source("place"))
-            KV(stringResource(R.string.wxboard_src_coords), f?.let { String.format(Locale.US, "%.4f, %.4f%s", it.lat ?: Double.NaN, it.lon ?: Double.NaN,
-                it.altitudeM?.let { a -> String.format(Locale.US, " · %.0f m", a) }.orEmpty()) } ?: "—", WeatherBoardTags.source("coords"))
-            KV(stringResource(R.string.wxboard_src_fix), m.fix?.let { x ->
-                String.format(Locale.US, "%s · ±%.0f m · %s (%s)", x.source.ifBlank { "—" }, x.accuracyM, at(x.timeMs, m.zone, FULL), age(m.nowMs, x.timeMs))
-            } ?: "—", WeatherBoardTags.source("fix"))
-            KV(stringResource(R.string.wxboard_src_fetched), c?.let { "${at(it.savedMs, m.zone, FULL)} (${age(m.nowMs, it.savedMs)})" } ?: "—", WeatherBoardTags.source("fetched"))
-            KV(stringResource(R.string.wxboard_src_updated), f?.updatedAt ?: "—", WeatherBoardTags.source("updated"))
-            KV(stringResource(R.string.wxboard_src_error), m.error?.let { "${it.message} · ${at(it.atMs, m.zone, FULL)} (${age(m.nowMs, it.atMs)})" }
-                ?: stringResource(R.string.wxboard_src_no_error), WeatherBoardTags.source("error"))
-            KV(stringResource(R.string.wxboard_src_steps), f?.let { "${it.steps.size}" } ?: "—", WeatherBoardTags.source("steps"))
-            if (f != null && f.units.isNotEmpty()) {
-                Text(stringResource(R.string.wxboard_units), color = NotifCard.meta, fontSize = NotifCard.metaSp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(top = 8.dp))
-                for ((k, u) in f.units.toSortedMap()) KV(WeatherFull.words(k), u, WeatherBoardTags.unit(k))
-            }
-        }
-    }
-
-    private fun act(ctx: Context, a: WeatherFace.Action) {
-        val i = WeatherFace.intentFor(ctx, a)
-        runCatching {
-            if (i.component?.className == WeatherBadgeService::class.java.name) ctx.startService(i)
-            else ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-    }
-
     private fun open(ctx: Context, url: String) {
         runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
@@ -649,23 +540,6 @@ object WeatherBoard {
     }
 
     @Composable
-    private fun KV(label: String, value: String, tag: String) {
-        Row(Modifier.fillMaxWidth().padding(top = 3.dp).testTag(tag)) {
-            Text(label, color = NotifCard.meta, fontSize = NotifCard.metaSp, modifier = Modifier.weight(0.45f).padding(end = 8.dp))
-            Text(value, color = NotifCard.body, fontSize = NotifCard.metaSp, modifier = Modifier.weight(0.55f))
-        }
-    }
-
-    @Composable
     private fun Cap(text: String) = Text(text, color = NotifCard.meta, fontSize = NotifCard.metaSp, modifier = Modifier.padding(top = 4.dp))
 
-    @Composable
-    private fun Head(text: String, w: Int, tag: String? = null) = Text(text, color = NotifCard.meta, fontSize = NotifCard.metaSp,
-        fontWeight = FontWeight.Medium, maxLines = 2,
-        modifier = Modifier.width(w.dp).padding(end = 6.dp, bottom = 4.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier))
-
-    @Composable
-    private fun Cell(text: String, w: Int) = Text(text, color = NotifCard.body, fontSize = NotifCard.metaSp, fontFamily = FontFamily.Monospace,
-        maxLines = 2, modifier = Modifier.width(w.dp).padding(end = 6.dp, top = 2.dp)
-            .clip(RoundedCornerShape(2.dp)))
 }

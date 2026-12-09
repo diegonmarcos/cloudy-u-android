@@ -61,7 +61,9 @@ def b1(f):
         p = pages.get(k)
         if p is None or (p.get("label"), p.get("icon")) != v: bad.append("page %s changed: %r" % (k, p))
     b = pages.get("notify-background") or {}
-    if b.get("label") != "Background" or not b.get("separator_before") or not b.get("facet"): bad.append("Background page %r" % b)
+    # #2060 Persistents and Background are one group: no bar before Background, the bar moved before Cloudy Apps
+    if b.get("label") != "Background" or b.get("separator_before") or not b.get("facet"): bad.append("Background page %r" % b)
+    if not (pages.get("notify-cloudy") or {}).get("separator_before"): bad.append("no bar after the Persistents Background group")
     if c.get("state_pages", {}).get("notify-background") != "my-rss": bad.append("Background does not share the one state")
     if [p.get("kind") for p in c.get("stack_notify-background", [])] != ["background_apps"]: bad.append("stack_notify-background %r" % c.get("stack_notify-background"))
     for k in ("stack_my-rss", "stack_notify-badges", "stack_notify-cloudy", "stack_notify-phone", "stack_notify-configs"):
@@ -132,8 +134,8 @@ def b5(f):
     p = code(f["panel"]); ps = code(f["panels"]); st = code(f["stack"])
     bad = need("AggregatorPanels", ps, ['if (panel.kind == "background_apps") {', '"background_apps" -> BackgroundAppsBody()'])
     bad += need("AggregatorStackFragment", st, ['it.kind == "background_apps"'])
-    bad += need("BackgroundAppsPanel", p, ["s.rows.forEach { BackgroundRow(it) }", "BackgroundTags.state(r.pkg)", "r.cards.forEachIndexed { i, c -> BackgroundCardLine(r.pkg, i, c) }",
-        "l.actions.forEach { a -> BgPill(a.label, BackgroundTags.action(pkg, a.label)) { runCatching { a.intent?.send() } } }",
+    bad += need("BackgroundAppsPanel", p, ["s.rows.forEach { BackgroundRow(it) }", "BackgroundTags.state(r.pkg)", "BackgroundCardLine(r.pkg, i, r.cards[i])",   # #2060 every card of the row, through the one notification-centre card
+        "ShadeCardActions(l.actions.map { a -> ShadeAction(a.label, BackgroundTags.action(pkg, a.label)) { runCatching { a.intent?.send() } } })",
         "getLaunchIntentForPackage(r.pkg)", "Settings.ACTION_APP_NOTIFICATION_SETTINGS", "if (!s.listenerConnected)",
         "R.string.bg_not_declared", "R.string.bg_card_not_posted", "snap = runCatching { BackgroundSection.snapshot(ctx) }"])
     return bad

@@ -58,7 +58,10 @@ class NotifyBackground2055Test : KitPageHarness() {
         val before = linkedMapOf("my-rss" to ("All" to "ic_p_sol_personal"), "notify-badges" to ("Persistents" to "ic_rss"),
             "notify-cloudy" to ("Cloudy Apps" to "ic_p_sol_cloud"), "notify-phone" to ("Phone Apps" to "ic_p_inbox"), "notify-configs" to ("Configs" to "ic_settings"))
         before.forEach { (id, f) -> assertEquals(id, f, pages[id]!!.label to pages[id]!!.iconName) }
-        assertTrue(pages["notify-background"]!!.separatorBefore)
+        // #2060 Persistents and Background are one group: no bar between them, the bar after Background (before Cloudy Apps)
+        assertTrue(pages["notify-badges"]!!.separatorBefore)
+        assertFalse(pages["notify-background"]!!.separatorBefore)
+        assertTrue(pages["notify-cloudy"]!!.separatorBefore)
         val panels = Sections.aggregatorStackFor(notify, "notify-background")
         assertEquals(listOf("background_apps"), panels.map { it.kind })
         // the old sub-pages keep their panels

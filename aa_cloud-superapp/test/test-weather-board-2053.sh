@@ -25,15 +25,17 @@ kept = [i["id"] for i in fx["items"] if i["status"] == "kept"]
 if kept != ["title", "text", "hourly"]: print("C1 the fixture keeps %r" % kept)
 if "val BADGE_KEPT: List<String> = listOf(WeatherBadgeLines.TITLE, WeatherBadgeLines.TEXT, WeatherBadgeLines.HOURLY)" not in board:
     print("C1 the board's kept set is not Weather (title, text) and Hourly")
-if "badgeLine: (WeatherBadgeLines.Line) -> Boolean = { keptBadgeLine(it.id) }" not in board or "for (l in m.badge.lines) if (badgeLine(l))" not in board:
-    print("C1 the badge part does not filter by the kept set")
+# #2061 the badge part went with everything after the map (owner-named removal, fixture removed_2061)
+if "for (l in m.badge.lines)" in board: print("C1 the badge part is drawn again")
+if not any(i["tag"] == fx["part"] for i in fx.get("removed_2061", {}).get("items", [])): print("C1 the fixture does not record the badge part as removed (2061)")
 body = board[board.index("fun Content("):board.index("fun PersistentCard()")]
 m = re.search(r"testTag\(WeatherBoardTags\.PERSISTENT\)\) \{\s*SummaryTitle\(m\)\s*persistentCard\(\)", body)
 if not m: print("C2 the first block does not open with the Summary title above the card")
 for k in ("city(m)", "m.country", "coords(m)", "updatedMs(m)", "R.string.wxboard_summary"):
     if k not in board: print("C2 the Summary title lacks %s" % k)
-i_f, i_m, i_b = body.find("Forecast(it, m.nowMs, m.zone)"), body.find("MapCard(m, mapView)"), body.find('WeatherBoardTags.card("badge")')
-if not (0 <= i_f < i_m < i_b): print("C3 the Map is not the third table (%d %d %d)" % (i_f, i_m, i_b))
+i_f, i_m = body.find("Forecast(it, m.nowMs, m.zone)"), body.find("MapCard(m, mapView)")
+after = re.sub(r"\s+", "", body[i_m:].split("val REMOVED_2061")[0]) if i_m >= 0 else ""
+if not (0 <= i_f < i_m) or not after.startswith("MapCard(m,mapView)afterMap()}}"): print("C3 the Map is not the third and last table (%d %d)" % (i_f, i_m))
 if 'const val SITE = "https://www.yr.no/en/map/weather"' not in wmap or '"%s/%.3f,%.3f", SITE, lat, lon' not in wmap:
     print("C3 the map URL is not yr.no's weather map on <lat>,<lon>")
 if "CloudWeb.create(ctx, WebProfile.BROWSER)" not in wmap: print("C3 the map is not the fleet web view (BROWSER)")
@@ -64,12 +66,13 @@ mut() { rm -rf "$T/w"; mkdir -p "$T/w/app/app/src/main/res/values" "$T/w/app/app
   cp "$ROOT/1_cicd/src/data/webview-guard.json" "$T/w/1_cicd/src/data/"
   python3 -c "$3" "$T/w/$2"; r=$(check "$T/w/app"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
 rep() { echo "import sys;p=sys.argv[1];s=open(p).read();assert '$1' in s, 'anchor';open(p,'w').write(s.replace('$1','$2',1))"; }
-mut "the board draws every badge line again" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '= { keptBadgeLine(it.id) }' '= { true }')"
+mut "the board draws the badge lines again" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '            afterMap()' '            for (l in m.badge.lines) Unit\n            afterMap()')"
 mut "the kept set loses Hourly" "app/$D/boards/weather/WeatherBoard.kt" "$(rep ', WeatherBadgeLines.HOURLY)' ')')"
 mut "the fixture keeps a day row" "app/app/src/test/resources/parity/weather-board-parity.json" "import sys,json;p=sys.argv[1];d=json.load(open(p));d['items'][2]['status']='kept';json.dump(d,open(p,'w'))"
 mut "the Summary title dropped" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '                SummaryTitle(m)' '')"
 mut "the Summary title loses the country" "app/$D/boards/weather/WeatherBoard.kt" "$(rep 'm.country?.trim()' 'null?.trim()')"
-mut "the map moved below the badge part" "app/$D/boards/weather/WeatherBoard.kt" "import sys;p=sys.argv[1];s=open(p).read();a='            MapCard(m, mapView)\n';assert a in s;s=s.replace(a,'',1);b='            // 2. the day timelines graphic';assert b in s;s=s.replace(b,a+b,1);open(p,'w').write(s)"
+mut "the map moved above the forecast" "app/$D/boards/weather/WeatherBoard.kt" "import sys;p=sys.argv[1];s=open(p).read();a='            MapCard(m, mapView)\n';assert a in s;s=s.replace(a,'',1);b='            m.full?.let { Forecast(it, m.nowMs, m.zone) }\n';assert b in s;s=s.replace(b,a+b,1);open(p,'w').write(s)"
+mut "a part drawn after the map" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '            afterMap()' '            afterMap()\n            Cap(\"x\")')"
 mut "the map ignores our coordinates" "app/$D/boards/weather/WeatherMap.kt" "$(rep '\"%s/%.3f,%.3f\", SITE, lat, lon' '\"%s\", SITE')"
 mut "the map is a hand-built WebView" "app/$D/boards/weather/WeatherMap.kt" "$(rep 'CloudWeb.create(ctx, WebProfile.BROWSER)' 'android.webkit.WebView(ctx)')"
 mut "the map has no link" "app/$D/boards/weather/WeatherBoard.kt" "$(rep 'open(ctx, url ?: WeatherMap.SITE)' 'Unit')"

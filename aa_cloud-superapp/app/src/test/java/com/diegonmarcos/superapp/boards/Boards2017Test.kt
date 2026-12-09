@@ -98,7 +98,7 @@ class Boards2017Test {
 
     @Test fun `separators sit where the bars are`() {
         val sep = comm.allPages.filter { it.separatorBefore }.map { it.id }
-        assertEquals(listOf("notify-badges", "notify-background", "boards-markets", "boards-ai", "boards-xray"), sep) // #2055 All | Persistents | Background | ...
+        assertEquals(listOf("notify-badges", "notify-cloudy", "boards-markets", "boards-ai", "boards-xray"), sep) // #2060 All | Persistents Background | Cloudy Apps ...
         assertFalse("no bar inside Markets, Weather, Mobility", comm.allPages.first { it.id == "boards-mobility" }.separatorBefore)
         assertFalse("the row break is the separator between AI and Network", comm.allPages.first { it.id == "boards-network" }.separatorBefore)
     }

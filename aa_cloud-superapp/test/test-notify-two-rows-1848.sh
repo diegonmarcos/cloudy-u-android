@@ -80,7 +80,7 @@ if lab(rg[1]) != ['Me', 'Inboxes', 'Tasks', 'Markets', 'Weather', 'Mobility', 'A
 if lab(rg[2]) != ['Network', 'Mesh', 'Data', 'Device', 'Battery', 'X-Ray Device']: probs.append('X-Ray Device row %r' % lab(rg[2]))   # 2033 the order; #2053 its own subsection
 if [p['id'] for p in sec['pages'] if not p.get('hidden')] != [i for g in rg for i in g['pages']]: probs.append('the declared page order is not the row order')
 seps = [i for g in rg for i in g['pages'] if pages[i].get('separator_before')]
-if seps != ['notify-badges', 'notify-background', 'boards-markets', 'boards-ai', 'boards-xray']: probs.append('separators %r' % seps)
+if seps != ['notify-badges', 'notify-cloudy', 'boards-markets', 'boards-ai', 'boards-xray']: probs.append('separators %r' % seps)   # #2060 All | Persistents Background | Cloudy Apps ...
 visible = [p['id'] for p in sec['pages'] if not p.get('hidden')]
 named = [i for g in rg for i in g['pages']]
 if sorted(visible) != sorted(named) or len(named) != len(set(named)): probs.append('visible pages and row pages differ: %r vs %r' % (visible, named))

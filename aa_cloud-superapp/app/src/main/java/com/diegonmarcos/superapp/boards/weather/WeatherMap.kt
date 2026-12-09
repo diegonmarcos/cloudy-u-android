@@ -26,7 +26,10 @@ import java.util.Locale
 object WeatherMap {
     const val SITE = "https://www.yr.no/en/map/weather"
     const val HOST = "www.yr.no"
-    const val HEIGHT_DP = 260
+    /** #2061 (owner order) twice the #2053 height (260 dp), full width. */
+    const val HEIGHT_DP = 520
+    /** #2053 the height before #2061, kept for the record (the tests check the map is twice it). */
+    const val HEIGHT_DP_2053 = 260
 
     /** The pinned map for a position: three decimals (about 100 m), the precision Yr's own coordinate locations use. */
     fun url(lat: Double, lon: Double): String = String.format(Locale.US, "%s/%.3f,%.3f", SITE, lat, lon)

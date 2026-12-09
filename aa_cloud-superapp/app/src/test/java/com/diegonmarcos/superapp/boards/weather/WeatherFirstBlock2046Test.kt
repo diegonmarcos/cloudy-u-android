@@ -105,9 +105,9 @@ class WeatherFirstBlock2046Test : KitPageHarness() {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Column(Modifier.testTag("persistents")) { BadgeCards(summary = false) }
                 Column(Modifier.testTag("board")) {
-                    if (!mutate) WeatherBoard.Content(m, graphic = false)
+                    if (!mutate) WeatherBoard.Content(m)
                     // what a copy looks like: same tag, the headline only
-                    else WeatherBoard.Content(m, graphic = false, persistentCard = {
+                    else WeatherBoard.Content(m, persistentCard = {
                         Column(Modifier.testTag(BadgeCardTags.card(WeatherBadgeService.BADGE_ID))) { Text("18° · 💧20%") }
                     })
                 }
@@ -137,7 +137,9 @@ class WeatherFirstBlock2046Test : KitPageHarness() {
         val order = tagsUnder("board")
         assertEquals(WeatherBoardTags.PERSISTENT, order.first())
         assertTrue(order.indexOf(WeatherBoardTags.FORECAST) > order.indexOf(BadgeCardTags.card(id)))
-        assertTrue(order.indexOf(WeatherBoardTags.card("badge")) > order.indexOf(WeatherBoardTags.FORECAST))
+        // #2061 nothing after the map: the badge part is gone, the map follows the forecast
+        assertTrue(WeatherBoardTags.card("badge") !in order)
+        assertTrue(order.indexOf(WeatherBoardTags.MAP) > order.indexOf(WeatherBoardTags.FORECAST))
     }
 
     @Test fun `W1 mutation - a re-implemented card is caught`() {
@@ -170,7 +172,7 @@ class WeatherFirstBlock2046Test : KitPageHarness() {
     private fun showBoard(m: WeatherBoard.Model) {
         showKit {
             Column(Modifier.fillMaxWidth().background(Color(0xFF101013)).padding(8.dp).verticalScroll(rememberScrollState()).testTag("board")) {
-                WeatherBoard.Content(m, graphic = false)
+                WeatherBoard.Content(m)
             }
         }
         compose.waitForIdle()
@@ -189,9 +191,9 @@ class WeatherFirstBlock2046Test : KitPageHarness() {
         }
         assertEquals(7, t.count { it.startsWith("wxboard:fc:day:") || it.startsWith("wxboard:fc:day-selected:") })
         assertTrue(WeatherBoardTags.chipSelected(0) in t)
-        // #2033 content kept below (rule 16)
+        // #2061 (owner-named removal, parity fixture removed_2061): the #2033 content that sat after the map is gone
         for (x in listOf(WeatherBoardTags.card("badge"), WeatherBoardTags.card("now"), WeatherBoardTags.card("hourly"),
-                WeatherBoardTags.card("daily"), WeatherBoardTags.card("source"))) assertTrue("$x dropped", x in t)
+                WeatherBoardTags.card("daily"), WeatherBoardTags.card("source"))) assertTrue("$x still drawn", x !in t)
         // a chip switches the strip and the sections to that day (Dec 7: four 6-hourly steps)
         compose.onNodeWithTag(WeatherBoardTags.chip(5), useUnmergedTree = true).performScrollTo().performClick()
         compose.waitForIdle()

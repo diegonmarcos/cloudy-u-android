@@ -242,24 +242,21 @@ internal fun Timeline(
         .map { g -> g.copy(rows = g.rows.filterNot { state.isRowArchived(it) }) }
     val items = AggregatorModel.timeline(shown)
     if (items.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(bottom = NotifCard.gap).clip(NotifCard.shape).background(NotifCard.surface)
-        .testTag(AggTags.timeline(feed))) {
+    // #2060 the timeline is one notification-centre card too (ShadeCard.kt)
+    ShadeCardBox(ShadeCard.ALL, outer = Modifier.padding(bottom = NotifCard.gap), modifier = Modifier.testTag(AggTags.timeline(feed))) {
         for ((i, pair) in items.withIndex()) {
             val (g, r) = pair
             val rid = r.id.ifBlank { "${g.key}/${r.ts}/${r.title}" }
             androidx.compose.runtime.key(rid) {
-                if (i > 0) Box(Modifier.padding(horizontal = NotifCard.pad).fillMaxWidth().height(0.7.dp).background(NotifCard.divider))
+                if (i > 0) ShadeCardDivider()
                 val tint = appTint(g.key, g.label)
                 Column(Modifier.fillMaxWidth().testTag(AggTags.timelineRow(rid))) {
-                    Row(Modifier.fillMaxWidth().padding(start = NotifCard.pad, end = 12.dp, top = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        GroupGlyph(g, tint)
-                        Text(g.label, color = NotifCard.title, fontSize = NotifCard.nameSp, fontWeight = FontWeight.Medium,
-                            fontFamily = NotifCard.font, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 8.dp).widthIn(max = 200.dp))
-                        Text(" • " + AggregatorModel.shortAgo(System.currentTimeMillis() - r.ts), color = NotifCard.meta,
-                            fontSize = NotifCard.metaSp, fontFamily = NotifCard.font, maxLines = 1)
-                        Box(Modifier.weight(1f))
+                    ShadeCardHeader(
+                        glyph = { GroupGlyph(g, tint) },
+                        appName = g.label,
+                        time = AggregatorModel.shortAgo(System.currentTimeMillis() - r.ts),
+                        padding = androidx.compose.foundation.layout.PaddingValues(start = NotifCard.pad, end = 12.dp, top = 10.dp),
+                    ) {
                         if (inArchive) Text(AggregatorModel.ARCHIVE_RESTORE_LABEL, color = NotifCard.title, fontSize = 12.sp,
                             fontFamily = NotifCard.font,
                             modifier = Modifier.clip(NotifCard.pillShape).background(NotifCard.pill)
@@ -436,7 +433,6 @@ internal fun GroupBlock(
     val stacked = rows.size > 1
     // Absent = One UI's default (folded); false = the user opened it; true = the user folded it again.
     val open = state.collapsedGroups[g.key] == false
-    val turn by animateFloatAsState(if (open) 180f else 0f, tween(160), label = "chevron")
     // #1935 on the shade-style All page opening a card reads it, as expanding does in the Android shade.
     val toggle: () -> Unit = { if (shade && !archived && !open) state.markGroupRead(g); state.collapsedGroups[g.key] = open }
     var menu by remember { mutableStateOf(false) }
@@ -451,24 +447,19 @@ internal fun GroupBlock(
         else -> null
     }
     Box(Modifier.fillMaxWidth().padding(bottom = NotifCard.gap).testTag(AggTags.group(g.key))) {
-        Column(Modifier.fillMaxWidth().clip(NotifCard.shape).background(NotifCard.surface)) {
-            Row(
-                Modifier.fillMaxWidth()
+        // #2060 the one notification-centre card (ShadeCard.kt): All, Persistents and Background draw the same container and header
+        ShadeCardBox(if (shade) ShadeCard.ALL else ShadeCard.OTHER) {
+            ShadeCardHeader(
+                glyph = { GroupGlyph(g, tint) },
+                appName = g.label,
+                time = if (g.newest > 0L) AggregatorModel.shortAgo(System.currentTimeMillis() - g.newest) else null,
+                modifier = Modifier
                     .combinedClickable(
                         onClick = { Haptics.tap(hostView); toggle() },
                         onLongClick = { Haptics.tap(hostView); menu = true },
                     )
-                    .padding(start = NotifCard.pad, end = 12.dp, top = 12.dp, bottom = 2.dp)
                     .testTag(AggTags.groupHeader(g.key)),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                GroupGlyph(g, tint)
-                Text(g.label, color = NotifCard.title, fontSize = NotifCard.nameSp, fontWeight = FontWeight.Medium,
-                    fontFamily = NotifCard.font, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 8.dp).widthIn(max = 200.dp))
-                if (g.newest > 0L) Text(" • " + AggregatorModel.shortAgo(System.currentTimeMillis() - g.newest),
-                    color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = NotifCard.font, maxLines = 1)
-                Box(Modifier.weight(1f))
                 // Only a verdict that is NOT a plain count is drawn (an ntfy channel's "silent 7d" or poll failure):
                 // the count is what the "+N" pill says.
                 if (view.chip.tone != Tone.OK) Text(view.chip.text, color = toneColor(p, view.chip.tone),
@@ -479,18 +470,12 @@ internal fun GroupBlock(
                     modifier = Modifier.padding(end = 6.dp).clip(NotifCard.pillShape).background(NotifCard.pill)
                         .clickable { Haptics.tap(hostView); toggle() }
                         .padding(horizontal = 8.dp, vertical = 2.dp).testTag(AggTags.groupMore(g.key)))
-                Box(
-                    Modifier.size(24.dp).clip(CircleShape).background(NotifCard.pill).testTag(AggTags.groupChevron(g.key)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(painterResource(R.drawable.ic_chevron_right), null, tint = NotifCard.title,
-                        modifier = Modifier.size(14.dp).rotate(90f + turn))
-                }
+                // the header itself is the control (tap folds / opens, long-press the menu), so the chevron only shows the state
+                ShadeCardChevron(expanded = open || !stacked, tag = AggTags.groupChevron(g.key))
             }
             val shown = if (open || !stacked) rows else listOfNotNull(rows.maxByOrNull { it.ts })
             for ((i, r) in shown.withIndex()) androidx.compose.runtime.key(r.id.ifBlank { "${r.ts}/${r.title}" }) {
-                if (i > 0) Box(Modifier.padding(horizontal = NotifCard.pad).fillMaxWidth().height(0.7.dp)
-                    .background(NotifCard.divider))
+                if (i > 0) ShadeCardDivider()
                 NotifRowItem(state, r, g.launchPackage, tint, expanded = open, ownTime = open && stacked,
                     inArchive = archived, shade = shade)
             }
@@ -612,9 +597,12 @@ private val MONOGRAM_HUES = longArrayOf(0xFF6D5AE6, 0xFF1F8A70, 0xFFB5556D, 0xFF
  * ONE background load swaps the icon in.
  */
 @Composable
-private fun GroupGlyph(g: NotifGroup, tint: Color) {
+private fun GroupGlyph(g: NotifGroup, tint: Color) = AppGlyph(g.launchPackage, g.label, tint)
+
+/** #2060 the app glyph of every Notify card header (ShadeCardHeader): the app's icon as a tinted silhouette, else its initial. */
+@Composable
+internal fun AppGlyph(pkg: String, label: String, tint: Color) {
     val ctx = LocalContext.current
-    val pkg = g.launchPackage
     var icon by remember(pkg) { mutableStateOf(if (pkg.isBlank()) null else AppIconCache.cached(pkg)) }
     if (icon == null && pkg.isNotBlank() && !AppIconCache.knownMissing(pkg)) {
         LaunchedEffect(pkg) { icon = withContext(Dispatchers.IO) { AppIconCache.load(ctx, pkg) } }
@@ -622,7 +610,7 @@ private fun GroupGlyph(g: NotifGroup, tint: Color) {
     val bmp = remember(icon) { icon?.let { runCatching { monochromeGlyph(it).asImageBitmap() }.getOrNull() } }
     if (bmp != null) Image(bmp, null, colorFilter = ColorFilter.tint(tint), modifier = Modifier.size(NotifCard.headerIcon))
     else Box(Modifier.size(NotifCard.headerIcon), contentAlignment = Alignment.Center) {
-        Text(g.label.trim().take(1).uppercase(), color = tint, fontSize = 13.sp, fontWeight = FontWeight.Black,
+        Text(label.trim().take(1).uppercase(), color = tint, fontSize = 13.sp, fontWeight = FontWeight.Black,
             fontFamily = NotifCard.font, lineHeight = 14.sp)
     }
 }

@@ -76,7 +76,9 @@ jobs:
           rows = dict(l.split() for l in open(sys.argv[1]).read().splitlines() if len(l.split()) == 2)
           must = ["2060-card-shown", "2060-card-after-swipe", "2060-card-after-swipe-2", "2060-card-after-clear-all",
                   "2060-card-after-force-stop-restart", "2060-card-after-update", "2060-card-after-reboot"]
+          must.append("2060-guard-swipes")   # the Alarms page counted the swipe the walk made: the card was really removed and put back
           red = [m for m in must if int(rows.get(m, "0")) < 1]
           for m in must + ["2060-card-after-force-stop"]: print(m, rows.get(m, "missing"))
+          if int(rows.get("2060-clearable-left", "1")) != 0: red.append("Clear all did not run (the clearable notification is still there)")
           if red: print("card missing after:", red); sys.exit(1)
           PY

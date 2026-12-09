@@ -17,5 +17,69 @@
     {"id": "action", "before": "Button: the badge's action (Allow location / Location settings / Retry / Open Cloud Nav)", "status": "removed"},
     {"id": "subtext", "before": "Info line: Cloud SA - Weather", "status": "removed"},
     {"id": "tap", "before": "Tap opens: the forecast page the badge opens on a tap", "status": "removed"}
-  ]
+  ],
+  "removed_2061": {
+    "_doc": "#2061 (owner order 2026-12-09, owner-named removal): everything Notify > Boards > Weather drew AFTER the Map table is removed; the map is twice as high (260 dp -> 520 dp, full width) and is the board's last part. Listed in ticket #2061 before the removal. Each entry is a part the board drew before (main 67fb58be, 2026-12-09) with its test tag; status `removed` = absent from the board. The Weather badge still posts every line and the persistent card on top still shows them; the parsed MET body still carries every field (WeatherFull). Read by WeatherBoard2061Test (the list equals WeatherBoard.REMOVED_2061). Entries are only ever added.",
+    "after": "wxboard:map",
+    "map_height_dp": {
+      "before": 260,
+      "after": 520
+    },
+    "kept": [
+      {
+        "tag": "wxboard:persistent",
+        "what": "first table: the Summary title and the persistent Weather card"
+      },
+      {
+        "tag": "wxboard:forecast",
+        "what": "second table: Hourly / Daily in the reference layout"
+      },
+      {
+        "tag": "wxboard:map",
+        "what": "third table: the yr.no map, its URL line, the open link and the note"
+      }
+    ],
+    "items": [
+      {
+        "tag": "wxboard:section:badge",
+        "before": "Persistent Weather badge part: the badge's Weather title and text lines and its Hourly line (#2053 kept set)",
+        "status": "removed"
+      },
+      {
+        "tag": "wxboard:graphic",
+        "before": "the day timelines graphic (the #2017 board's content)",
+        "status": "removed"
+      },
+      {
+        "tag": "wxboard:no-data",
+        "before": "Full forecast card shown with no stored forecast (no forecast / could not read the answer)",
+        "status": "removed"
+      },
+      {
+        "tag": "wxboard:section:now",
+        "before": "Now: every instant key and the 1/6/12 h blocks' summary and details",
+        "status": "removed"
+      },
+      {
+        "tag": "wxboard:section:missing",
+        "before": "Not provided by MET Norway: the fields the source does not publish",
+        "status": "removed"
+      },
+      {
+        "tag": "wxboard:section:hourly",
+        "before": "Hourly table, next 48 h: every key of every step",
+        "status": "removed"
+      },
+      {
+        "tag": "wxboard:section:daily",
+        "before": "Daily table: symbols, min / max, precipitation, thunder, wind, gust, steps, sunrise / sunset, dawn / dusk, moonrise / moonset, moon phase",
+        "status": "removed"
+      },
+      {
+        "tag": "wxboard:section:source",
+        "before": "Source table: name, product, request, place, coordinates, position fix, fetched, updated, last error, steps, units",
+        "status": "removed"
+      }
+    ]
+  }
 }

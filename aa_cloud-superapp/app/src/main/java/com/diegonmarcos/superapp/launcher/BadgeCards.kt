@@ -166,9 +166,10 @@ internal fun BadgeCards(summary: Boolean = false) {
             Column(Modifier.fillMaxWidth().testTag(BadgeCardTags.SUMMARY), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((s, cards) in sections) androidx.compose.runtime.key(s.id) {
                     if (s.title.isNotBlank()) SectionHeader(s.title, BadgeCardTags.summarySection(s.id))
-                    Column(Modifier.fillMaxWidth().clip(NotifCard.shape).background(NotifCard.surface)) {
+                    // #2060 the one notification-centre card (ShadeCard.kt)
+                    ShadeCardBox(ShadeCard.ALL) {
                         for ((i, d) in cards.withIndex()) androidx.compose.runtime.key(d.badge.id) {
-                            if (i > 0) Box(Modifier.padding(horizontal = NotifCard.pad).fillMaxWidth().height(0.7.dp).background(NotifCard.divider))
+                            if (i > 0) ShadeCardDivider()
                             SummaryBadgeLine(d)
                         }
                     }
@@ -212,8 +213,7 @@ internal fun AppSectionBlock(sec: NotifySections.AppSection) {
             listOf(Triple(sec.filter, null, if (sec.filter == AppSplit.CLOUDY) cloudy else phone))
         else sec.subs.map { Triple(it.id, it.label, if (it.id == AppSplit.CLOUDY) cloudy else phone) }
     for ((subId, subLabel, rows) in blocks) {
-        Column(Modifier.fillMaxWidth().clip(NotifCard.shape).background(NotifCard.surface)
-            .padding(horizontal = NotifCard.pad, vertical = 10.dp).testTag(BadgeCardTags.sub(sec.id, subId))) {
+        ShadeCardBox(ShadeCard.OTHER, modifier = Modifier.padding(horizontal = NotifCard.pad, vertical = 10.dp).testTag(BadgeCardTags.sub(sec.id, subId))) {
             if (subLabel != null) Text(subLabel, color = NotifCard.meta, fontSize = NotifCard.nameSp, fontWeight = FontWeight.Medium, fontFamily = NotifCard.font)
             if (rows.isEmpty()) Text("No apps yet", color = NotifCard.body, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font,
                 modifier = Modifier.padding(top = 4.dp))
@@ -266,32 +266,34 @@ internal fun BadgeCardBody(d: BadgeCardData.Data, onChevron: () -> Unit) {
     // readable. Only for the media kind, and only when the posted notification carried art — otherwise a plain surface.
     val weather = d.badge.id == com.diegonmarcos.superapp.notificationcenter.WeatherBadgeService.BADGE_ID
     val art = if (d.badge.card.kind == "media") d.albumArt?.asImageBitmap() else null
-    Box(
-        Modifier.fillMaxWidth().clip(NotifCard.shape).background(if (art != null) Color(0xFF15151A) else NotifCard.surface)
-            .then(if (tap != null) Modifier.clickable {
+    // #2060 the one notification-centre card (ShadeCard.kt): the same container and app row as All and Background
+    ShadeCardBox(
+        ShadeCard.PERSISTENT,
+        modifier = Modifier.then(if (tap != null) Modifier.clickable {
                 Haptics.tap(hostView); runCatching { tap.send() }
             } else Modifier)
             .testTag(BadgeCardTags.card(d.badge.id)),
+        surface = if (art != null) Color(0xFF15151A) else NotifCard.surface,
+        backdrop = {
+            if (art != null) {
+                androidx.compose.foundation.Image(art, null, Modifier.matchParentSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.45f)
+                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.38f)))
+            }
+        },
     ) {
-        if (art != null) {
-            androidx.compose.foundation.Image(art, null, Modifier.matchParentSize(),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.45f)
-            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.38f)))
+        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).testTag(BadgeCardTags.expanded(d.badge.id))) {
+        // The app-name row of a One UI notification: small tinted icon, name, state, the live dot and the fold control.
+        ShadeCardHeader(
+            glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
+            appName = d.appName,
+            time = if (d.live) "live" else "not posted",
+            modifier = Modifier.testTag(BadgeCardTags.title(d.badge.id)),
+        ) {
+            ShadeCardDot(d.live, accent)
+            ShadeCardChevron(expanded = true, tag = BadgeCardTags.toggle(d.badge.id), onClick = onChevron)
         }
-        Column(Modifier.fillMaxWidth().padding(start = NotifCard.pad, end = NotifCard.pad, top = 12.dp, bottom = 14.dp)
-            .testTag(BadgeCardTags.expanded(d.badge.id))) {
-        // The app-name row of a One UI notification: small tinted icon, name, state, no controls.
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag(BadgeCardTags.title(d.badge.id))) {
-            Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon))
-            Text(d.appName, color = NotifCard.title, fontSize = NotifCard.nameSp, fontWeight = FontWeight.Medium,
-                fontFamily = NotifCard.font, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 8.dp))
-            Text(" • " + (if (d.live) "live" else "not posted"), color = NotifCard.meta, fontSize = NotifCard.metaSp,
-                fontFamily = NotifCard.font, maxLines = 1)
-            Box(Modifier.weight(1f))
-            Box(Modifier.size(8.dp).clip(CircleShape).background(if (d.live) accent else NotifCard.pill))
-            CollapseChevron(d.badge.id, expanded = true, onClick = onChevron)
-        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = NotifCard.pad)) {
         // #1907 the Weather card draws NOTHING between its title and the graphic: the value, the sub line, the hourly lines
         // and the progress live in its detail view ([WeatherDetail]) under the rows.
         if (!weather) {
@@ -346,6 +348,7 @@ internal fun BadgeCardBody(d: BadgeCardData.Data, onChevron: () -> Unit) {
                 WeatherDetail(d)
             }
         ActionRow(d, accent, hostView)
+        }
         }
     }
 }
@@ -433,18 +436,16 @@ private fun SummaryBadgeLine(d: BadgeCardData.Data) {
             }
             .testTag(BadgeCardTags.summaryBox(d.badge.id)),
     ) {
-        Row(
-            Modifier.fillMaxWidth().then(if (tap != null) Modifier.clickable { Haptics.tap(hostView); runCatching { tap.send() } } else Modifier)
-                .padding(start = NotifCard.pad, end = 10.dp, top = 9.dp, bottom = 9.dp).testTag(BadgeCardTags.summary(d.badge.id)),
-            verticalAlignment = Alignment.CenterVertically,
+        // #2060 the one-line form of the one notification-centre card header (ShadeCard.kt)
+        ShadeCardHeader(
+            glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
+            appName = d.appName,
+            title = d.headline.ifBlank { if (d.live) "live" else "not posted" },
+            titleWeight = FontWeight.Medium,
+            modifier = Modifier.then(if (tap != null) Modifier.clickable { Haptics.tap(hostView); runCatching { tap.send() } } else Modifier)
+                .testTag(BadgeCardTags.summary(d.badge.id)),
         ) {
-            Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon))
-            Text(d.appName, color = NotifCard.meta, fontSize = NotifCard.nameSp, fontFamily = NotifCard.font, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).widthIn(max = 120.dp))
-            Text(d.headline.ifBlank { if (d.live) "live" else "not posted" }, color = NotifCard.title, fontSize = NotifCard.bodySp,
-                fontWeight = FontWeight.Medium, fontFamily = NotifCard.font, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = 10.dp))
-            Box(Modifier.padding(start = 6.dp).size(8.dp).clip(CircleShape).background(if (d.live) accent else NotifCard.pill))
+            ShadeCardDot(d.live, accent)
             StageArrow(d.badge.id, stage, step)
         }
         when (stage) {
@@ -548,20 +549,6 @@ private fun IdleMediaRow(id: String, m: com.diegonmarcos.superapp.media.IdleMedi
     }
 }
 
-/** #1672 the fold control at the end of a card's header: a chevron in a circle, like the notification groups'. */
-@Composable
-private fun CollapseChevron(id: String, expanded: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.padding(start = 8.dp).size(28.dp).clip(CircleShape).background(NotifCard.pill)
-            .semantics { role = Role.Button; contentDescription = if (expanded) "Collapse" else "Expand" }
-            .clickable(onClick = onClick).testTag(BadgeCardTags.toggle(id)),
-        contentAlignment = Alignment.Center,
-    ) {
-        // A text glyph: this file draws no drawable of its own (NotifyCardGuardTest).
-        Text(if (expanded) "▴" else "▾", color = NotifCard.title, fontSize = 14.sp, fontFamily = NotifCard.font)
-    }
-}
-
 /**
  * #1672 the COLLAPSED card: one compact line - the badge's tinted icon, its name, its key value (the headline), the live
  * dot and the expand chevron. A tap anywhere on the line expands it; nothing the expanded card shows is lost, it is
@@ -569,21 +556,17 @@ private fun CollapseChevron(id: String, expanded: Boolean, onClick: () -> Unit) 
  */
 @Composable
 private fun CollapsedBadgeCard(d: BadgeCardData.Data, accent: Color, icon: Int, flip: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(NotifCard.shape).background(NotifCard.surface).clickable(onClick = flip)
-            .padding(start = NotifCard.pad, end = 12.dp, top = 10.dp, bottom = 10.dp)
-            .testTag(BadgeCardTags.card(d.badge.id)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon))
-        Text(d.appName, color = NotifCard.meta, fontSize = NotifCard.nameSp, fontWeight = FontWeight.Medium,
-            fontFamily = NotifCard.font, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 8.dp).widthIn(max = 120.dp))
-        Text(d.headline.ifBlank { if (d.live) "live" else "not posted" }, color = NotifCard.title, fontSize = NotifCard.bodySp,
-            fontWeight = FontWeight.SemiBold, fontFamily = NotifCard.font, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 10.dp).testTag(BadgeCardTags.collapsed(d.badge.id)))
-        Box(Modifier.padding(start = 6.dp).size(8.dp).clip(CircleShape).background(if (d.live) accent else NotifCard.pill))
-        CollapseChevron(d.badge.id, expanded = false, onClick = flip)
+    // #2060 the one notification-centre card (ShadeCard.kt), folded: its header in the one-line form
+    ShadeCardBox(ShadeCard.PERSISTENT, modifier = Modifier.clickable(onClick = flip).testTag(BadgeCardTags.card(d.badge.id))) {
+        ShadeCardHeader(
+            glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
+            appName = d.appName,
+            title = d.headline.ifBlank { if (d.live) "live" else "not posted" },
+            titleTag = BadgeCardTags.collapsed(d.badge.id),
+        ) {
+            ShadeCardDot(d.live, accent)
+            ShadeCardChevron(expanded = false, tag = BadgeCardTags.toggle(d.badge.id), onClick = flip)
+        }
     }
 }
 

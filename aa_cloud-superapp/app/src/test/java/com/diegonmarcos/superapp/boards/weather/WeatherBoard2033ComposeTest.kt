@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasAnyAncestor
@@ -40,6 +42,11 @@ import java.time.ZoneId
  *      Weather (title and text) and draws no button line (the persistent card above has it)
  *   T4 full source data: every instant key now, every block key now, every hourly column, every day, every unit,
  *      and the fields the source does not publish read "not provided by MET Norway" (recorded fixture = fake source)
+ * #2061 (owner order, owner-named removal recorded in parity/weather-board-parity.json removed_2061): the board draws nothing
+ * after the map, so the badge part and the full source tables are gone from it. T1-T4 now hold that removal from the 2033
+ * side: the badge still emits every line and the parsed body still carries every field (no data lost at the source), while
+ * the board draws none of those parts; T2 is the mutation (a part drawn after the map is caught). WeatherBoard2061Test holds
+ * the rest (map height, order, fixture).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -77,49 +84,45 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
         compose.onAllNodes(hasAnyAncestor(hasTestTag("root")), useUnmergedTree = true).fetchSemanticsNodes()
             .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.toSet()
 
-    private fun show(m: WeatherBoard.Model, badgeLine: (WeatherBadgeLines.Line) -> Boolean = { WeatherBoard.keptBadgeLine(it.id) }) {   // #2053 the app's own filter
+    private fun show(m: WeatherBoard.Model, afterMap: @androidx.compose.runtime.Composable () -> Unit = {}) {
         showKit {
             Column(Modifier.verticalScroll(rememberScrollState()).testTag("root")) {
-                WeatherBoard.Content(m, graphic = false, badgeLine = badgeLine)
+                WeatherBoard.Content(m, mapView = { Box(Modifier.testTag(WeatherBoardTags.MAP_VIEW)) }, afterMap = afterMap)
             }
         }
         compose.waitForIdle()
     }
 
-    /** The kept badge lines the board does not draw (by id, then by text). Empty = every kept line is on the board. */
-    private fun missingBadgeLines(b: WeatherBadgeLines.Badge): List<String> {
+    /** #2061 the badge lines the board still draws (by id). Empty = the badge part is gone, as ordered. */
+    private fun drawnBadgeLines(b: WeatherBadgeLines.Badge): List<String> {
         val t = tags()
-        return b.lines.filter { WeatherBoard.keptBadgeLine(it.id) }.filter { l ->
-            WeatherBoardTags.badge(l.id) !in t ||
-                compose.onAllNodesWithText(l.text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
-        }.map { it.id }
+        return b.lines.filter { WeatherBoardTags.badge(it.id) in t }.map { it.id }
     }
 
-    @Test fun `T1 every line the badge emits is on the board`() {
+    @Test fun `T1 the badge emits every line, the board draws none of them (2061)`() {
         val m = model(forecastState())
         assertTrue(m.badge.lines.map { it.id }.containsAll(listOf("title", "text", "hourly", "position", "subtext", "tap")))
         assertEquals(7, m.badge.lines.count { it.id.startsWith(WeatherBadgeLines.ROW) })
         show(m)
-        assertEquals(emptyList<String>(), missingBadgeLines(m.badge))
-        assertEquals(listOf("title", "text", "hourly"), m.badge.lines.map { it.id }.filter { WeatherBoard.keptBadgeLine(it) })
+        assertEquals(emptyList<String>(), drawnBadgeLines(m.badge))
+        assertTrue(WeatherBoardTags.card("badge") !in tags())
     }
 
-    @Test fun `T2 mutation - a board that drops the hourly line goes red`() {
+    @Test fun `T2 mutation - a badge line drawn after the map goes red`() {
         val m = model(forecastState())
-        show(m) { it.id != WeatherBadgeLines.HOURLY }
-        assertEquals(listOf(WeatherBadgeLines.HOURLY), missingBadgeLines(m.badge))
+        show(m) { Text("x", Modifier.testTag(WeatherBoardTags.badge(WeatherBadgeLines.HOURLY))) }
+        assertEquals(listOf(WeatherBadgeLines.HOURLY), drawnBadgeLines(m.badge))
     }
 
-    @Test fun `T3 the badge keeps its button, the board's badge part keeps Weather only (2053)`() {
+    @Test fun `T3 the badge keeps its button, the board draws neither it nor the no-data card (2061)`() {
         val m = model(WeatherFace.State.NoLocation(WeatherLocation.Reason.LOCATION_OFF), withBody = false)
         assertTrue(m.badge.lines.any { it.id == WeatherBadgeLines.ACTION })
         show(m)
-        assertEquals(emptyList<String>(), missingBadgeLines(m.badge))
-        assertTrue(WeatherBoardTags.badge(WeatherBadgeLines.ACTION) !in tags())
-        assertTrue(WeatherBoardTags.NO_DATA in tags())
+        assertEquals(emptyList<String>(), drawnBadgeLines(m.badge))
+        assertTrue(WeatherBoardTags.NO_DATA !in tags())
     }
 
-    @Test fun `T4 every field of the source is on the board`() {
+    @Test fun `T4 the source still carries every field, the board draws none of the source tables (2061)`() {
         val m = model(forecastState())
         val f = m.full!!
         show(m)
@@ -135,11 +138,15 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
         want += f.units.keys.map { WeatherBoardTags.unit(it) }
         want += listOf("name", "product", "request", "place", "coords", "fix", "fetched", "updated", "error", "steps").map { WeatherBoardTags.source(it) }
         want += listOf("visibility", "air_quality_index").map { WeatherBoardTags.missing(it) }
-        assertEquals(emptyList<String>(), want.filter { it !in t })
-        // every key any hourly step carries is a column (instant and block)
+        // the parsed body still carries every field (nothing lost at the source) ...
+        assertTrue(want.size > 40)
         val hourlyKeys = f.hourly.flatMap { s -> s.instant.keys + s.blocks.flatMap { (b, x) -> (x.details.keys + x.summary.keys).map { "$b.$it" } } }.toSet()
         assertEquals(hourlyKeys, WeatherBoard.hourlyColumns(f).toSet())
-        assertTrue(compose.onAllNodesWithText("not provided by MET Norway", useUnmergedTree = true).fetchSemanticsNodes().size >= 2)
-        assertTrue(compose.onAllNodesWithText("HTTP 503 from api.met.no", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(WeatherFull.ordered(nowStep.instant.keys).isNotEmpty() && f.units.isNotEmpty())
+        // ... and the board draws none of the removed tables nor any of their fields (#2061)
+        assertEquals(emptyList<String>(), want.filter { it in t })
+        for (x in listOf("now", "missing", "hourly", "daily", "source")) assertTrue("$x drawn", WeatherBoardTags.card(x) !in t)
+        assertTrue(compose.onAllNodesWithText("not provided by MET Norway", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("HTTP 503 from api.met.no", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 }
