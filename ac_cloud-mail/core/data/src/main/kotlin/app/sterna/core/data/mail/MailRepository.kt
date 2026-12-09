@@ -1220,6 +1220,21 @@ class MailRepository(
         return window.copy(fetchedIds = window.fetchedIds + fetched.map { it.id })
     }
 
+    /**
+     * #2064 step 6: the core pass sized by the measured link and its declared cost ([SyncScheduler.plan]): no raw prefetch
+     * on a metered link, a delta only for a refresh on a weak link of an account the core already holds.
+     */
+    private suspend fun corePassPlan(session: JmapSession, localAccountId: String, interactive: Boolean): CorePassPlan {
+        val held = interactive && runCatching { mailCore?.storedAccounts().orEmpty().contains(localAccountId) }.getOrDefault(false)
+        return SyncScheduler.plan(
+            conditions = prefetchConditions(),
+            link = linkMeter.classOf(linkKey()),
+            interactive = interactive,
+            accountHeld = held,
+            serverBatch = session.getBatchSize(),
+        ).also { android.util.Log.i("MailCore", "pass plan $localAccountId: $it") }
+    }
+
     /** One core pass of a mailbox: what landed and left, and whether the store has walked the whole mailbox ([RustMailEngine.Projection.complete]). */
     private class CoreMailboxPass(val sync: MailboxSync, val complete: Boolean)
 
@@ -1242,7 +1257,10 @@ class MailRepository(
         // Outside the try: a signed-out account's refusal must reach the caller, never become "fall back to Kotlin".
         checkAccountStillConfigured(localAccountId, accountStore.accounts().map { it.id })
         return try {
-            core.sync(client, session, accountId, auth, localAccountId, budgetMs, coalesceMs = RustMailEngine.COALESCE_MS)
+            core.sync(
+                client, session, accountId, auth, localAccountId, budgetMs, coalesceMs = RustMailEngine.COALESCE_MS,
+                plan = corePassPlan(session, localAccountId, interactive = true),
+            )
             // Any mailbox (not only the Inbox): the filing rule ([FolderFiling]) keeps a message in two mailboxes in one place.
             val p = core.projectMailbox(
                 localAccountId, mailboxId, emailDao,
@@ -1327,7 +1345,10 @@ class MailRepository(
         val accountId = jmapAccountIdFor(credentials, session)
         val mailboxes = client.getMailboxes(session, accountId, auth)
         val inbox = mailboxes.firstOrNull { it.role == "inbox" } ?: return null
-        val report = core.sync(client, session, accountId, auth, credentials.id, budgetMs)
+        val report = core.sync(
+            client, session, accountId, auth, credentials.id, budgetMs,
+            plan = corePassPlan(session, credentials.id, interactive = false),
+        )
         // Every folder's list rows are brought to the store (Inbox first), each within the same never-blank rules.
         var added = 0
         var removed = 0

@@ -415,6 +415,79 @@
       "from": "MIGRATION_39_40,",
       "to": "",
       "suite": "2064"
+    },
+    "metered-raw-prefetch": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/SyncScheduler.kt",
+      "from": "prefetchRaw = if (metered || saver || weak) 0 else PREFETCH_BODIES,",
+      "to": "prefetchRaw = if (saver || weak) 0 else PREFETCH_BODIES,",
+      "suite": "2064"
+    },
+    "refresh-always-full": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/SyncScheduler.kt",
+      "from": "mode = if (interactive && accountHeld && weak) MODE_DELTA else MODE_FULL,",
+      "to": "mode = MODE_FULL,",
+      "suite": "2064"
+    },
+    "verify-on-trickle": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/SyncScheduler.kt",
+      "from": "verify = link != LinkClass.TRICKLE,",
+      "to": "verify = true,",
+      "suite": "2064"
+    },
+    "worker-pass-unplanned": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt",
+      "from": "plan = corePassPlan(session, credentials.id, interactive = false),",
+      "to": "plan = null,",
+      "suite": "2064"
+    },
+    "delta-updated-whole": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/sync.rs",
+      "from": "reference(&tag, \"Email/changes\", \"/updated\"), \"properties\": MUTABLE_PROPERTIES }),",
+      "to": "reference(&tag, \"Email/changes\", \"/updated\"), \"properties\": x.props }),",
+      "suite": "2064",
+      "cmd": "sh test/cargo-mutant-2064.sh"
+    },
+    "delta-token-first": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/sync.rs",
+      "from": "    let tx = x.c.unchecked_transaction().map_err(err)?;\n    let seq = store::next_seq(&tx)?;\n    for v in &created.list {",
+      "to": "    store::set_email_state(x.c, x.acct(), Some(ch.new_state.as_str()))?;\n    let tx = x.c.unchecked_transaction().map_err(err)?;\n    let seq = store::next_seq(&tx)?;\n    for v in &created.list {",
+      "suite": "2064",
+      "cmd": "sh test/cargo-mutant-2064.sh"
+    },
+    "fill-depth-first": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/sync.rs",
+      "from": "    head_fill(x, &boxes, rep)?;",
+      "to": "    if false { head_fill(x, &boxes, rep)?; }",
+      "suite": "2064",
+      "cmd": "sh test/cargo-mutant-2064.sh"
+    },
+    "fill-bodies-after-headers": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/sync.rs",
+      "from": "            rep.bodies += bodies_of(x, &mb.id, x.cfg.head_bodies)?;",
+      "to": "            let _ = x.cfg.head_bodies;",
+      "suite": "2064",
+      "cmd": "sh test/cargo-mutant-2064.sh"
+    },
+    "walk-resume-ignores-query-state": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/sync.rs",
+      "from": "        if q.query_state == state {",
+      "to": "        if !state.is_empty() {",
+      "suite": "2064",
+      "cmd": "sh test/cargo-mutant-2064.sh"
+    },
+    "walk-never-resumes": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/sync.rs",
+      "from": "    if let Some((at, state)) = store::walk_position(x.c, acct, &mb.id)? {",
+      "to": "    if let Some((at, state)) = None::<(usize, String)> {",
+      "suite": "2064",
+      "cmd": "sh test/cargo-mutant-2064.sh"
+    },
+    "verify-always-walks": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/sync.rs",
+      "from": "        if reason == Some(\"verify\") && verify_mailbox(x, mb, rep)? {",
+      "to": "        if reason == Some(\"verify\") && false {",
+      "suite": "2064",
+      "cmd": "sh test/cargo-mutant-2064.sh"
     }
   },
   "_doc_run": "Each entry may name 'dir' (the gradle project, default ac_cloud-mail) and 'task' (default ':core:data:testReleaseUnitTest'); the workflow runs that task with --tests '*2064*'. An entry with 'cmd' runs that command in 'dir' instead (Cloud Tasks: ./build.sh test, which sets up its signing key)."

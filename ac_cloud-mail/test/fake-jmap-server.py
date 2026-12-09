@@ -223,13 +223,28 @@ def handle(name, a):
         return {"accountId": ACCOUNT, "queryState": "q1", "canCalculateChanges": False, "position": position,
                 "ids": page, "total": len(all_ids)}
     if name == "Email/queryChanges":
-        raise KeyError("cannotCalculateChanges")
+        # #2064 step 6: the verifier. The seeded lists never change, so from the one query state there is nothing to report.
+        if a.get("sinceQueryState") != "q1":
+            raise KeyError("cannotCalculateChanges")
+        flt = a.get("filter") or {}
+        return {"accountId": ACCOUNT, "oldQueryState": "q1", "newQueryState": "q1",
+                "total": len(query_ids(flt.get("inMailbox"))), "removed": [], "added": []}
     raise KeyError("unknownMethod")
 
 
 def api(body, host):
     req = json.loads(body)
     results = []
+    calls = req.get("methodCalls", [])
+    names = [c[0] for c in calls]
+    # #2064 step 6: the core's one-round-trip delta (Mailbox and Email changes with the updated ids read by reference, only
+    # their two mutable properties) and its one-round-trip head fill (Email/query + Email/get of its ids).
+    if "Mailbox/changes" in names and "Email/changes" in names and any(
+            c[0] == "Email/get" and (c[1].get("#ids") or {}).get("path") == "/updated"
+            and set(c[1].get("properties") or []) == {"id", "mailboxIds", "keywords"} for c in calls):
+        STATS["delta_one_trip"] = STATS.get("delta_one_trip", 0) + 1
+    if names[:2] == ["Email/query", "Email/get"] and (calls[1][1].get("#ids") or {}).get("path") == "/ids":
+        STATS["head_one_trip"] = STATS.get("head_one_trip", 0) + 1
     for call in req.get("methodCalls", []):
         name, args, tag = call[0], call[1], call[2]
         try:
@@ -333,6 +348,15 @@ def selftest():
     assert [e["id"] for e in r[1][1]["list"]] == r[0][1]["ids"], r[1]
     assert len(r[2][1]["list"]) == len(MAILBOXES)
     assert r[3][1]["created"] == [] and r[4][0] == "error"
+    assert STATS.get("head_one_trip") == 1, STATS
+    d = api(json.dumps({"methodCalls": [
+        ["Mailbox/changes", {"accountId": ACCOUNT, "sinceState": STATE}, "c0"],
+        ["Email/changes", {"accountId": ACCOUNT, "sinceState": STATE}, "c1"],
+        ["Email/get", {"accountId": ACCOUNT, "#ids": {"resultOf": "c1", "name": "Email/changes", "path": "/updated"},
+                       "properties": ["id", "mailboxIds", "keywords"]}, "c2"],
+        ["Email/queryChanges", {"accountId": ACCOUNT, "filter": {"inMailbox": "mb-inbox"}, "sinceQueryState": "q1"}, "c3"],
+    ]}), "h")["methodResponses"]
+    assert STATS.get("delta_one_trip") == 1 and d[2][1]["list"] == [] and d[3][1]["total"] == 6, (STATS, d)
     assert query_ids("mb-receipts") == ["m-receipt", "m-warranty"], query_ids("mb-receipts")
     raw = raw_message(BY_ID["m-espana"])
     assert "Bienvenidos a Espa\xf1a".encode("iso-8859-1") in raw and b"charset=iso-8859-1" in raw

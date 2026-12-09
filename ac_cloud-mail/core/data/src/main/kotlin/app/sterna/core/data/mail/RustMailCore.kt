@@ -73,6 +73,8 @@ class RustMailEngine(
         // One refresh syncs many folders and each asks for a core pass: a COMPLETE pass of this account that finished less than
         // this long ago answers the later ones (the folder projections still run), so a refresh costs one incremental sync, not one per folder.
         coalesceMs: Long = 0L,
+        // #2064 step 6: the pass sized by the link and its cost ([SyncScheduler.plan]); null = the fixed pre-#2064 sizes.
+        plan: CorePassPlan? = null,
     ): CoreSyncReport = mutex.withLock {
         val last = lastComplete[localAccountId]
         if (coalesceMs > 0 && last != null && System.currentTimeMillis() - last.first < coalesceMs) {
@@ -84,7 +86,9 @@ class RustMailEngine(
         withContext(Dispatchers.IO) {
             val transport = transportFor(client, session, jmapAccountId, auth)
             val batch = session.getBatchSize()
-            val config = buildJsonObject {
+            val config = if (plan != null) {
+                SyncScheduler.coreConfig(plan, localAccountId, jmapAccountId, client.emailListProperties(), budgetMs)
+            } else buildJsonObject {
                 put("account", localAccountId)
                 put("jmapAccountId", jmapAccountId)
                 putJsonArray("properties") { client.emailListProperties().forEach { add(it) } }
@@ -504,10 +508,13 @@ data class CoreSyncReport(
     val ms: Long,
     val complete: Boolean,
     val raw: JsonObject,
+    /** #2064 step 6: never-walked mailboxes whose newest headers came first; mailboxes the queryChanges verifier confirmed. */
+    val heads: Int = 0,
+    val verified: Int = 0,
 ) {
     val summary: String
         get() = "mode=$mode fetched=$fetched removed=$removed walks=$walks gaps=$gaps bodies=$bodies requests=$requests " +
-            "${ms}ms complete=$complete"
+            "${ms}ms complete=$complete heads=$heads verified=$verified"
 
     companion object {
         private val JSON = Json { ignoreUnknownKeys = true }
@@ -527,6 +534,8 @@ data class CoreSyncReport(
                 ms = o["ms"]?.jsonPrimitive?.long ?: 0L,
                 complete = o["complete"]?.jsonPrimitive?.boolean ?: false,
                 raw = o,
+                heads = i("heads"),
+                verified = i("verified"),
             )
         }
     }

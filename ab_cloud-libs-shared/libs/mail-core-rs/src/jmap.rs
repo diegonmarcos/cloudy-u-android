@@ -87,6 +87,48 @@ fn strs(v: &Value) -> Vec<String> {
     v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default()
 }
 
+/// A JMAP result reference (RFC 8620 §3.7): the value at [path] of the answer of the call tagged [tag] named [name].
+pub fn reference(tag: &str, name: &str, path: &str) -> Value {
+    json!({ "resultOf": tag, "name": name, "path": path })
+}
+
+pub fn get_result(a: &Value) -> GetResult {
+    GetResult {
+        state: a.get("state").and_then(Value::as_str).unwrap_or("").to_string(),
+        list: a.get("list").and_then(Value::as_array).cloned().unwrap_or_default(),
+        not_found: strs(a.get("notFound").unwrap_or(&Value::Null)),
+    }
+}
+
+pub fn changes_result(a: &Value) -> Changes {
+    Changes {
+        old_state: a.get("oldState").and_then(Value::as_str).unwrap_or("").to_string(),
+        new_state: a.get("newState").and_then(Value::as_str).unwrap_or("").to_string(),
+        has_more: a.get("hasMoreChanges").and_then(Value::as_bool).unwrap_or(false),
+        created: strs(a.get("created").unwrap_or(&Value::Null)),
+        updated: strs(a.get("updated").unwrap_or(&Value::Null)),
+        destroyed: strs(a.get("destroyed").unwrap_or(&Value::Null)),
+    }
+}
+
+pub fn query_result(a: &Value, position: usize) -> QueryResult {
+    QueryResult {
+        query_state: a.get("queryState").and_then(Value::as_str).unwrap_or("").to_string(),
+        ids: strs(a.get("ids").unwrap_or(&Value::Null)),
+        position: a.get("position").and_then(Value::as_u64).unwrap_or(position as u64) as usize,
+        total: a.get("total").and_then(Value::as_u64).map(|t| t as usize),
+    }
+}
+
+/// What an `Email/queryChanges` answered (design B.5.3).
+#[derive(Debug, Default, Clone)]
+pub struct QueryChanges {
+    pub new_query_state: String,
+    pub total: Option<usize>,
+    pub removed: Vec<String>,
+    pub added: Vec<String>,
+}
+
 impl<'a> Jmap<'a> {
     pub fn new(transport: &'a dyn Transport, account_id: &str) -> Self {
         Jmap { transport, account_id: account_id.to_string(), requests: std::cell::Cell::new(0) }
@@ -115,6 +157,102 @@ impl<'a> Jmap<'a> {
             return Err(JmapError::Protocol(format!("asked {method}, answered {name}")));
         }
         Ok(args)
+    }
+
+    /// #2064 step 6 (design B.5.1): ONE request carrying every call of [calls] (method, arguments), tagged `c0`, `c1`, ...
+    /// so a later call can name an earlier one's result (`"#ids": reference("c0", "Email/changes", "/created")`). One HTTP
+    /// round trip per step instead of one per method. Answers each call's own outcome, in order: a method error of one call
+    /// (and the `invalidResultReference` of the calls that named it) never hides the answers of the others.
+    pub fn call_many(&self, calls: &[(&str, Value)]) -> JResult<Vec<JResult<Value>>> {
+        let method_calls: Vec<Value> =
+            calls.iter().enumerate().map(|(i, (m, a))| json!([m, a, format!("c{i}")])).collect();
+        let req = json!({ "using": USING, "methodCalls": method_calls });
+        self.requests.set(self.requests.get() + 1);
+        let body = self.transport.post(&req.to_string()).map_err(JmapError::Transport)?;
+        let root: Value = serde_json::from_str(&body).map_err(|e| JmapError::Protocol(format!("not JSON: {e}")))?;
+        let responses = root
+            .get("methodResponses")
+            .and_then(Value::as_array)
+            .ok_or_else(|| JmapError::Protocol("no methodResponses".into()))?;
+        let mut out: Vec<JResult<Value>> =
+            calls.iter().map(|(m, _)| Err(JmapError::Protocol(format!("no answer to {m}")))).collect();
+        for r in responses {
+            let Some(r) = r.as_array() else { continue };
+            let name = r.first().and_then(Value::as_str).unwrap_or("");
+            let args = r.get(1).cloned().unwrap_or(Value::Null);
+            let Some(i) = r.get(2).and_then(Value::as_str).and_then(|t| t.strip_prefix('c')).and_then(|n| n.parse::<usize>().ok())
+            else {
+                continue;
+            };
+            if i >= out.len() {
+                continue;
+            }
+            out[i] = if name == "error" {
+                Err(JmapError::Method {
+                    kind: args.get("type").and_then(Value::as_str).unwrap_or("unknown").to_string(),
+                    description: args.get("description").and_then(Value::as_str).unwrap_or("").to_string(),
+                })
+            } else if name != calls[i].0 {
+                Err(JmapError::Protocol(format!("asked {}, answered {name}", calls[i].0)))
+            } else {
+                Ok(args)
+            };
+        }
+        Ok(out)
+    }
+
+    /// The query and the Email/get of its ids in ONE round trip (design B.5.4 HEAD_NEWEST): the newest [limit] of a mailbox.
+    pub fn email_head(&self, mailbox_id: &str, limit: usize, properties: &[String]) -> JResult<(QueryResult, GetResult)> {
+        let calls = [
+            ("Email/query", self.query_args(mailbox_id, 0, limit)),
+            (
+                "Email/get",
+                json!({ "accountId": self.account_id, "#ids": reference("c0", "Email/query", "/ids"), "properties": properties }),
+            ),
+        ];
+        let mut out = self.call_many(&calls)?.into_iter();
+        let q = out.next().unwrap_or_else(|| Err(JmapError::Protocol("no query answer".into())))?;
+        let g = out.next().unwrap_or_else(|| Err(JmapError::Protocol("no get answer".into())))?;
+        Ok((query_result(&q, 0), get_result(&g)))
+    }
+
+    /// #2064 step 6 (design B.5.3): the verifier. What changed in [mailbox_id]'s list since [since_query_state]; an error
+    /// `cannotCalculateChanges` (or a server without queryChanges) sends the caller to an id walk of that mailbox.
+    pub fn email_query_changes(&self, mailbox_id: &str, since_query_state: &str, max: usize) -> JResult<QueryChanges> {
+        let a = self.call(
+            "Email/queryChanges",
+            json!({
+                "accountId": self.account_id,
+                "filter": { "inMailbox": mailbox_id },
+                "sort": [{ "property": "receivedAt", "isAscending": false }],
+                "collapseThreads": false,
+                "sinceQueryState": since_query_state,
+                "maxChanges": max,
+                "calculateTotal": true,
+            }),
+        )?;
+        Ok(QueryChanges {
+            new_query_state: a.get("newQueryState").and_then(Value::as_str).unwrap_or("").to_string(),
+            total: a.get("total").and_then(Value::as_u64).map(|t| t as usize),
+            removed: strs(a.get("removed").unwrap_or(&Value::Null)),
+            added: a
+                .get("added")
+                .and_then(Value::as_array)
+                .map(|v| v.iter().filter_map(|x| x.get("id").and_then(Value::as_str).map(str::to_string)).collect())
+                .unwrap_or_default(),
+        })
+    }
+
+    pub fn query_args(&self, mailbox_id: &str, position: usize, limit: usize) -> Value {
+        json!({
+            "accountId": self.account_id,
+            "filter": { "inMailbox": mailbox_id },
+            "sort": [{ "property": "receivedAt", "isAscending": false }],
+            "collapseThreads": false,
+            "position": position,
+            "limit": limit,
+            "calculateTotal": true,
+        })
     }
 
     fn get(&self, method: &str, ids: Option<&[String]>, properties: Option<&[String]>, extra: Option<Value>) -> JResult<GetResult> {

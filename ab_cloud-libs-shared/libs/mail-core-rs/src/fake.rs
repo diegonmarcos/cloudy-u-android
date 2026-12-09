@@ -57,6 +57,14 @@ pub struct Fake {
     pub raw: BTreeMap<String, Vec<u8>>,
     /// Blob downloads served.
     pub downloads: usize,
+    /// #2064 step 6: HTTP requests (one POST, however many method calls it carries); [requests] counts method calls.
+    pub posts: usize,
+    /// #2064 step 6: every Email/query answer kept by (mailbox, queryState), so Email/queryChanges can answer from it.
+    query_snapshots: BTreeMap<(String, String), Vec<String>>,
+    /// When true, Email/queryChanges answers `cannotCalculateChanges` (a server that keeps no query history).
+    pub no_query_changes: bool,
+    /// Every method call answered with its arguments (references resolved), in order: the tests read what a pass asked.
+    pub calls: Vec<(String, Value)>,
 }
 
 pub struct FakeJmap {
@@ -295,6 +303,7 @@ impl Fake {
 
     fn handle(&mut self, method: &str, a: &Value) -> Result<Value, Value> {
         self.requests += 1;
+        self.calls.push((method.to_string(), a.clone()));
         let ids: Option<Vec<String>> =
             a.get("ids").and_then(Value::as_array).map(|v| v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect());
         match method {
@@ -340,13 +349,88 @@ impl Fake {
                 let limit = (a.get("limit").and_then(Value::as_u64).unwrap_or(256) as usize).min(self.max_query);
                 let all = self.query_ids(mb);
                 let page: Vec<String> = all.iter().skip(position).take(limit).cloned().collect();
+                self.query_snapshots.insert((mb.to_string(), format!("q{}", self.state)), all.clone());
                 Ok(json!({
-                    "accountId": "u1", "queryState": format!("q{}", self.state), "canCalculateChanges": false,
+                    "accountId": "u1", "queryState": format!("q{}", self.state), "canCalculateChanges": !self.no_query_changes,
                     "position": position, "ids": page, "total": all.len(),
+                }))
+            }
+            "Email/queryChanges" => {
+                let mb = a.pointer("/filter/inMailbox").and_then(Value::as_str).unwrap_or("").to_string();
+                let since = a.get("sinceQueryState").and_then(Value::as_str).unwrap_or("").to_string();
+                let old = match self.query_snapshots.get(&(mb.clone(), since.clone())) {
+                    Some(o) if !self.no_query_changes => o.clone(),
+                    _ => return Err(json!({"type": "cannotCalculateChanges", "description": "no history for that query state"})),
+                };
+                let now = self.query_ids(&mb);
+                let new_state = format!("q{}", self.state);
+                self.query_snapshots.insert((mb, new_state.clone()), now.clone());
+                let old_set: BTreeSet<&String> = old.iter().collect();
+                let now_set: BTreeSet<&String> = now.iter().collect();
+                let removed: Vec<&String> = old.iter().filter(|i| !now_set.contains(i)).collect();
+                let added: Vec<Value> = now
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, i)| !old_set.contains(i))
+                    .map(|(n, i)| json!({ "id": i, "index": n }))
+                    .collect();
+                Ok(json!({
+                    "accountId": "u1", "oldQueryState": since, "newQueryState": new_state, "total": now.len(),
+                    "removed": removed, "added": added,
                 }))
             }
             _ => Err(json!({"type": "unknownMethod"})),
         }
+    }
+}
+
+/// Replace every `"#name": {resultOf, name, path}` of [args] with the value it points at in [answered] (a JSON pointer;
+/// a `*` segment maps over an array). An unknown tag, an error answer or another method name: `invalidResultReference`.
+fn resolve_references(args: &Value, answered: &[Value]) -> Result<Value, Value> {
+    let Some(m) = args.as_object() else { return Ok(args.clone()) };
+    let mut out = serde_json::Map::new();
+    for (k, v) in m {
+        let Some(name) = k.strip_prefix('#') else {
+            out.insert(k.clone(), v.clone());
+            continue;
+        };
+        let bad = || json!({"type": "invalidResultReference", "description": format!("#{name}")});
+        let tag = v.get("resultOf").and_then(Value::as_str).ok_or_else(bad)?;
+        let want = v.get("name").and_then(Value::as_str).ok_or_else(bad)?;
+        let path = v.get("path").and_then(Value::as_str).ok_or_else(bad)?;
+        let r = answered.iter().find(|r| r.get(2).and_then(Value::as_str) == Some(tag)).ok_or_else(bad)?;
+        if r.get(0).and_then(Value::as_str) != Some(want) {
+            return Err(bad());
+        }
+        let got = pointer(r.get(1).unwrap_or(&Value::Null), path).ok_or_else(bad)?;
+        out.insert(name.to_string(), got);
+    }
+    Ok(Value::Object(out))
+}
+
+fn pointer(v: &Value, path: &str) -> Option<Value> {
+    let mut parts = path.trim_start_matches('/').splitn(2, '/');
+    let head = parts.next().unwrap_or("");
+    let rest = parts.next();
+    if head.is_empty() {
+        return Some(v.clone());
+    }
+    if head == "*" {
+        let a = v.as_array()?;
+        let mut out = vec![];
+        for x in a {
+            match pointer(x, rest.unwrap_or("")) {
+                Some(Value::Array(inner)) => out.extend(inner),
+                Some(y) => out.push(y),
+                None => return None,
+            }
+        }
+        return Some(Value::Array(out));
+    }
+    let next = v.get(head)?;
+    match rest {
+        Some(r) => pointer(next, r),
+        None => Some(next.clone()),
     }
 }
 
@@ -366,11 +450,20 @@ impl Transport for FakeJmap {
     fn post(&self, body: &str) -> Result<String, String> {
         let req: Value = serde_json::from_str(body).map_err(|e| format!("fake: bad request {e}"))?;
         let mut f = self.inner.borrow_mut();
-        let mut out = vec![];
+        f.posts += 1;
+        let mut out: Vec<Value> = vec![];
         for call in req.get("methodCalls").and_then(Value::as_array).ok_or("fake: no methodCalls")? {
             let name = call.get(0).and_then(Value::as_str).unwrap_or("");
             let args = call.get(1).cloned().unwrap_or(Value::Null);
             let tag = call.get(2).cloned().unwrap_or(json!("c0"));
+            // RFC 8620 §3.7: an argument named "#x" is the value at a path of an earlier answer of this request.
+            let args = match resolve_references(&args, &out) {
+                Ok(a) => a,
+                Err(e) => {
+                    out.push(json!(["error", e, tag]));
+                    continue;
+                }
+            };
             match f.handle(name, &args) {
                 Ok(v) => out.push(json!([name, v, tag])),
                 Err(e) => out.push(json!(["error", e, tag])),

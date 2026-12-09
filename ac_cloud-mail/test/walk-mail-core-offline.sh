@@ -93,6 +93,21 @@ import json, sys
 s = json.load(open(sys.argv[1]))
 sys.exit(0 if s["api"] > 0 and s["download"] > 0 else 1)
 PY
+# #2064 step 6 on the device: the core's first pass is breadth-first (the newest headers of every folder before any walk,
+# each one query + get round trip), later passes are one-round-trip deltas (the updated ids read by reference with only
+# their two mutable properties), and each pass is sized by the scheduler from the link (the plan is logged).
+grep -h "MailCore" "$OUT/logcat-online.txt" | grep -E "sync .*mode=|pass plan" | head -20 > "$OUT/step6-passes.txt" || true
+note "#2064 step 6 core passes: $(tr '\n' '|' < "$OUT/step6-passes.txt" | cut -c1-600)"
+grep -Eq "MailCore.*sync .*mode=initial.* heads=[1-9]" "$OUT/logcat-online.txt" \
+  || fail "#2064 step 6: the core's first pass did not fill the newest headers first (no 'mode=initial ... heads=N' line)"
+grep -q "MailCore.*pass plan .*CorePassPlan(mode=" "$OUT/logcat-online.txt" \
+  || fail "#2064 step 6: no core pass ran with a scheduler plan"
+python3 -I - "$OUT/stats-01-online.json" <<'PY' || fail "#2064 step 6: the fake server saw no one-round-trip head fill or delta from the core"
+import json, sys
+s = json.load(open(sys.argv[1]))
+print("head_one_trip=%s delta_one_trip=%s" % (s.get("head_one_trip", 0), s.get("delta_one_trip", 0)))
+sys.exit(0 if s.get("head_one_trip", 0) > 0 and s.get("delta_one_trip", 0) > 0 else 1)
+PY
 
 # ---- cut the network, relaunch --------------------------------------------------------------------------------------------------
 kill "$SRV" 2>/dev/null; wait "$SRV" 2>/dev/null

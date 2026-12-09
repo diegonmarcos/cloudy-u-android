@@ -557,6 +557,53 @@ pub fn upsert_email(conn: &Connection, account: &str, v: &Value, seq: i64) -> Re
     Ok(())
 }
 
+/// #2064 step 6 (design B.5.2): an `updated` message re-read with only its two mutable properties (`mailboxIds`,
+/// `keywords`): they are merged into the stored object (every other field kept), the flag columns and the memberships
+/// follow, the row carries [seq]. Answers false when the message is not stored (the caller fetches it whole).
+pub fn patch_email(conn: &Connection, account: &str, v: &Value, seq: i64) -> Result<bool, String> {
+    let id = v.get("id").and_then(Value::as_str).ok_or("email without id")?;
+    let stored: Option<(String, i64)> = conn
+        .query_row(
+            "SELECT json, received_ms FROM messages WHERE account = ?1 AND id = ?2",
+            params![account, id],
+            |r| Ok((r.get::<_, Option<String>>(0)?.unwrap_or_else(|| "{}".into()), r.get(1)?)),
+        )
+        .optional()
+        .map_err(err)?;
+    let Some((json, received_ms)) = stored else { return Ok(false) };
+    let mut obj: Value = serde_json::from_str(&json).unwrap_or_else(|_| serde_json::json!({ "id": id }));
+    for k in ["keywords", "mailboxIds"] {
+        if let Some(x) = v.get(k) {
+            obj[k] = x.clone();
+        }
+    }
+    conn.execute(
+        "UPDATE messages SET seen = ?3, flagged = ?4, draft = ?5, keywords = ?6, json = ?7, seq = ?8 WHERE account = ?1 AND id = ?2",
+        params![
+            account,
+            id,
+            kw(&obj, "$seen"),
+            kw(&obj, "$flagged"),
+            kw(&obj, "$draft"),
+            obj.get("keywords").filter(|x| !x.is_null()).map(|x| x.to_string()),
+            obj.to_string(),
+            seq
+        ],
+    )
+    .map_err(err)?;
+    if let Some(now) = mailbox_ids_of(v) {
+        set_membership(conn, account, id, &now, received_ms, seq)?;
+    }
+    Ok(true)
+}
+
+pub fn has_message(conn: &Connection, account: &str, id: &str) -> Result<bool, String> {
+    conn.query_row("SELECT 1 FROM messages WHERE account = ?1 AND id = ?2", params![account, id], |_| Ok(()))
+        .optional()
+        .map(|o| o.is_some())
+        .map_err(err)
+}
+
 /// Make [email]'s memberships exactly [now]: the ones it left become tombstones at [seq], the ones it joined lose theirs.
 pub fn set_membership(conn: &Connection, account: &str, email: &str, now: &[String], received_ms: i64, seq: i64) -> Result<(), String> {
     let before = memberships_of(conn, account, email)?;
@@ -849,6 +896,56 @@ pub fn unraw_newest(conn: &Connection, account: &str, mailbox: &str, n: usize, m
     rows.collect::<Result<Vec<_>, _>>().map_err(err)
 }
 
+/// #2064 step 6 (design B.5.6): where an unfinished walk of [mailbox] stopped, and the query state it was walking. Valid
+/// only while the server's query state is the same (the caller compares); None = start at 0.
+pub fn walk_position(conn: &Connection, account: &str, mailbox: &str) -> Result<Option<(usize, String)>, String> {
+    let r: Option<(Option<i64>, Option<String>)> = conn
+        .query_row(
+            "SELECT walk_position, walk_query_state FROM sync_state WHERE account = ?1 AND mailbox_id = ?2",
+            params![account, mailbox],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(err)?;
+    Ok(match r {
+        Some((Some(p), Some(q))) if p > 0 && !q.is_empty() => Some((p as usize, q)),
+        _ => None,
+    })
+}
+
+/// Written after every committed page of a walk (so a kill resumes there); [position] None clears it (the walk ended).
+pub fn set_walk_position(conn: &Connection, account: &str, mailbox: &str, position: Option<(usize, &str)>) -> Result<(), String> {
+    conn.execute(
+        "INSERT INTO sync_state(account, mailbox_id, walk_position, walk_query_state) VALUES(?1, ?2, ?3, ?4)
+         ON CONFLICT(account, mailbox_id) DO UPDATE SET walk_position = excluded.walk_position, walk_query_state = excluded.walk_query_state",
+        params![account, mailbox, position.map(|p| p.0 as i64), position.map(|p| p.1)],
+    )
+    .map_err(err)
+    .map(|_| ())
+}
+
+/// When the verifier last confirmed [mailbox] (design B.5.3), and the query state it confirmed.
+pub fn verified_ms(conn: &Connection, account: &str, mailbox: &str) -> Result<Option<i64>, String> {
+    conn.query_row(
+        "SELECT verified_ms FROM sync_state WHERE account = ?1 AND mailbox_id = ?2",
+        params![account, mailbox],
+        |r| r.get::<_, Option<i64>>(0),
+    )
+    .optional()
+    .map(|o| o.flatten())
+    .map_err(err)
+}
+
+pub fn set_verified(conn: &Connection, account: &str, mailbox: &str, query_state: &str, local: i64, now_ms: i64) -> Result<(), String> {
+    conn.execute(
+        "UPDATE sync_state SET verified_ms = ?3, query_state = ?4, local_count = ?5, server_total = ?5, last_sync_ms = ?3
+         WHERE account = ?1 AND mailbox_id = ?2",
+        params![account, mailbox, now_ms, query_state, local],
+    )
+    .map_err(err)
+    .map(|_| ())
+}
+
 /// Every mailbox of [account] must be re-read whole (the Email state was lost): set before the walks, cleared by each walk.
 pub fn mark_refresh_all(conn: &Connection, account: &str, now_ms: i64) -> Result<(), String> {
     for id in mailbox_ids(conn, account)? {
@@ -856,6 +953,8 @@ pub fn mark_refresh_all(conn: &Connection, account: &str, now_ms: i64) -> Result
         s.refresh_pending = true;
         s.complete = false;
         put_sync_state(conn, account, &id, &s, false, now_ms)?;
+        // #2064 step 6: a walk stopped before the state was lost must not resume past pages it never re-read.
+        set_walk_position(conn, account, &id, None)?;
     }
     Ok(())
 }
