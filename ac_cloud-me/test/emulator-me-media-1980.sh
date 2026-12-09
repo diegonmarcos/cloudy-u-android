@@ -47,6 +47,10 @@ walk_tab() {  # ID URLREGEX STATE ; the app is (re)started by the caller
     local total broken pending ph vid url
     total=$(echo "$res" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log([d.total,d.broken,d.pending,d.placeholders,d.videoAsImg,d.url].join("|"))')
     IFS='|' read -r total broken pending ph vid url <<<"$total"
+    # #1980 (2026-12-09) a pending image that is RENDERED after the full scroll is a blank the user sees: it fails like a broken one
+    local pvis; pvis=$(echo "$res" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log(d.pendingVisible ?? "unknown")')
+    [ "$pvis" = 0 ] && ok "$id $state: 0 rendered images left unloaded ($pending pending sit in hidden views)" \
+        || fail "$id $state: $pvis rendered images never loaded after the full scroll: $(echo "$res" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log((d.pendingVisibleSample||[]).join(" ; "))')"
     echo "| $id | $state | $total | $broken | $pending | $ph | $vid | $url |" >> "$OUT/media-1980.md"
     [ "$broken" = 0 ] && ok "$id $state: 0 broken of $total images" || fail "$id $state: $broken broken images of $total"
     [ "$ph" = 0 ] && [ "$vid" = 0 ] || fail "$id $state: $ph placeholder swaps, $vid <img> on video files"
