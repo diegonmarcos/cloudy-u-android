@@ -537,7 +537,11 @@ class StoreCloudFragment : KitComposeFragment() {
         // #1744 Adopt all: make Cloud Store the installer of record of every fleet package installed elsewhere (pm set-installer
         // through the ADB owner), so they stop prompting. Never crashes with ADB down: the reason lands in each detail view.
         // (the button itself is on the Play Protect row of the bar above.) The last run's per-package refusals, never truncated:
-        remember(adoptTick) { StoreAdopt.lastReport }.forEach { StoreCaption("Adopt refused - $it", tag = "store-adopt-failure") }
+        val adoptReport = remember(adoptTick) { StoreAdopt.lastReport }
+        adoptReport.forEach { StoreCaption("Adopt refused - $it", tag = "store-adopt-failure") }
+        // #2073 the refusal list is dismissable: Clear empties the last run's report (each package's detail line is untouched).
+        if (adoptReport.isNotEmpty()) StoreBar.Button("Clear", Ink.GREY_FILL, { StoreAdopt.lastReport = emptyList(); adoptTick++ },
+            tag = "store-adopt-clear", description = "Clear the Adopt all refusal list")
         // Feed moved into Cloud: Commits and CI-CD are two buttons with the action buttons, above the status row; each opens its own
         // page (StoreFeedPanels.Page, the Store's declared feeds). The Feed bottom-nav destination is gone.
         StoreFeedPanels.Buttons { feedOpen = it }
