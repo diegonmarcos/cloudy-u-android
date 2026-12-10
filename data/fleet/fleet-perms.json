@@ -134,7 +134,9 @@
     "exact_alarm",
     "send_sms",
     "storage_write",
-    "keep_unused"
+    "keep_unused",
+    "full_screen_intent",
+    "turn_screen_on"
    ],
    "helpers": []
   },
