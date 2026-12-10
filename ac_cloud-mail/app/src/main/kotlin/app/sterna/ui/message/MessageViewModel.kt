@@ -1331,7 +1331,7 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
         readReceiptAnswer = ReadReceiptAnswer.PENDING
         // Re-point the move picker at the account this page's message belongs to, before any
         // of its state is read (the folders come from the cache, so no network is involved).
-        // #2075: the id only, never `credentials()`: that decrypts the account secret with the keystore ON MAIN
+        // #2075: the id only, with no secret read: a credentials lookup decrypts the account secret with the keystore ON MAIN
         // (hundreds of ms on a cold process), and the first frame waited behind it.
         _ownerAccountId.value = ownerId()
         _moveAccountId.value = null
