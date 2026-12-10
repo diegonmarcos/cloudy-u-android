@@ -156,6 +156,12 @@ private const val PAGE_SIZE = 50
 
 /** #2064 step 8: queued bodies and attachments brought per pending-ops run, and the attempts before one is dropped. */
 private const val FETCH_QUEUE_BATCH = 50
+
+/** #2075: newest inbox messages without a body queued (persisted `fetch_queue`) per list sync chunk: the queue stays bounded. */
+internal const val LISTED_BODY_QUEUE_MAX = 200
+
+/** #2075: raw bodies fetched per folder pass outside the Inbox (newest first, by the offline window). */
+internal const val OTHER_FOLDER_PREFETCH_MAX = 200
 private const val FETCH_QUEUE_MAX_ATTEMPTS = 20
 
 /** Messages per header page of the background full sync's backfill (#1768). */
@@ -3349,6 +3355,12 @@ class MailRepository(
         armPendingOps(accountId)
     }
 
+    /** #2075: the queue row of one listed message's body. */
+    internal fun listedBodyRow(accountId: String, emailId: String, createdMs: Long) = app.sterna.core.data.db.FetchQueueEntity(
+        accountId, emailId, partKey = "", kind = app.sterna.core.data.db.FetchQueueEntity.KIND_BODY,
+        blobId = null, partId = null, name = null, type = null, size = 0, createdMs = createdMs, attempts = 0, lastError = null,
+    )
+
     /** An attachment tapped with no link: queued, downloaded by the pending-ops job into the file the next open reads first. */
     suspend fun queueAttachmentFetch(accountId: String, emailId: String, part: EmailBodyPart): Boolean {
         val dao = localReads ?: return false
@@ -3698,6 +3710,8 @@ class MailRepository(
                     prefetchAgain.remove(key)
                     try {
                         prefetchFolderBodies(credentials, mailboxId)
+                        enqueueListedBodies(credentials, mailboxId)
+                        prefetchOtherFolderBodies(credentials, mailboxId)
                     } catch (c: CancellationException) {
                         throw c
                     } catch (_: Throwable) {
@@ -3735,6 +3749,36 @@ class MailRepository(
         )
         if (result.batches > 0) evictBodies(credentials.id)
     }
+
+    /**
+     * #2075: every Inbox message the list holds without a body is QUEUED (persisted `fetch_queue`, newest first by
+     * `createdMs`, [LISTED_BODY_QUEUE_MAX] per pass): a process death or a lost link resumes from the table, and the
+     * pending-ops job drains it. Inbox only: the drain opens messages (key import), the same rule as [prefetchFolderBodies].
+     */
+    private suspend fun enqueueListedBodies(credentials: AccountCredentials, mailboxId: String) {
+        val dao = localReads ?: return
+        if (mailboxDao.roleForId(credentials.id, mailboxId) != "inbox") return
+        val ids = emailDao.newestWithoutBody(
+            credentials.id, mailboxId, offlineWindow.cutoffMillis(System.currentTimeMillis()) ?: Long.MIN_VALUE, LISTED_BODY_QUEUE_MAX,
+        )
+        val now = System.currentTimeMillis()
+        withContext(Dispatchers.IO) {
+            ids.forEachIndexed { i, id -> dao.enqueueFetch(listedBodyRow(credentials.id, id, now + i)) }
+        }
+    }
+
+    /** #2075: a folder other than the Inbox: its newest bodies stored RAW (no key import), like the neighbours' path. */
+    private suspend fun prefetchOtherFolderBodies(credentials: AccountCredentials, mailboxId: String) {
+        if (credentials.protocol == MailProtocol.IMAP) return
+        if (mailboxDao.roleForId(credentials.id, mailboxId) == "inbox") return
+        val port = bodyPrefetchPort(credentials, mailboxId, raw = true)
+        val ids = port.missingNewest(OTHER_FOLDER_PREFETCH_MAX)
+        if (ids.isEmpty()) return
+        prefetcherFor(port, raw = true).run(PrefetchTrigger.LIST_SYNC, ids)
+    }
+
+    /** #2075: how many fetches wait in the persisted queue (the visible queue state). */
+    fun fetchQueueDepth(): Flow<Int> = localReads?.observeQueueDepth() ?: kotlinx.coroutines.flow.flowOf(0)
 
     /** The reader opened [emailId] (#1763): fetch the bodies of the messages just before and after it in its
      *  folder, so swiping to them opens from disk. Fire-and-forget, throttled, JMAP only. #1869: every folder, not

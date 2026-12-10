@@ -1240,6 +1240,9 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
      */
     private var coverSubject: String? = null
 
+    /** #2075: the next [load] is a user Retry or the queue's arrival: it may use the network path (a plain open never does). */
+    private var bodyRetry = false
+
     /** Credentials for the message's own account (unified inbox), else the current one. */
     private fun credentials(): AccountCredentials? =
         accountId?.let { store.credentials(it) } ?: store.load()
@@ -1328,7 +1331,9 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
         readReceiptAnswer = ReadReceiptAnswer.PENDING
         // Re-point the move picker at the account this page's message belongs to, before any
         // of its state is read (the folders come from the cache, so no network is involved).
-        _ownerAccountId.value = credentials()?.id
+        // #2075: the id only, never `credentials()`: that decrypts the account secret with the keystore ON MAIN
+        // (hundreds of ms on a cold process), and the first frame waited behind it.
+        _ownerAccountId.value = ownerId()
         _moveAccountId.value = null
         anchorMarked = false
         settleMarking = null
@@ -1407,19 +1412,31 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                 coverSubject = cached.subject ?: coverSubject
                 _mailboxId.value = cached.mailboxId
             }
+            // #2075: a body the phone does not hold yet is NEVER awaited from the network on open: header + preview with "Not
+            // downloaded yet" at once, the body queued (fetch_queue, drained by the pending-ops job) and the page re-opens by
+            // itself when it lands. A user Retry ([retryBody]) takes the explicit network path below.
+            val explicitRetry = bodyRetry
+            bodyRetry = false
+            if (localBody == null && !warm && !explicitRetry && localAccount != null) {
+                val shown = anchorDisplay((listEmail ?: Email(id = emailId)).copy(accountId = listEmail?.accountId ?: localAccount))
+                _state.value = MessageState.Loaded(shown)
+                _messages.value = listOf(ThreadMessage(id = shown.id, header = shown))
+                _bodyNotDownloaded.value = true
+                runCatching { repo.queueBodyFetch(localAccount, emailId) }
+                watchQueuedBody(localAccount, emailId)
+                return@launch
+            }
             try {
                 // The tapped message: from the snapshot when it holds the body (no network, no credentials before the
                 // paint); a miss is the one case that fetches. Inline images follow the text either way. Not marked
                 // read here — see [onActiveChanged].
                 val opened = localBody
-                    ?: repo.openMessage(credentials() ?: error(getApplication<Application>().getString(R.string.status_no_saved_account)), emailId, markRead = false, lazyInlineImages = true)
-                // Resolved AFTER the paint inputs are in hand: every use below is a background reconcile.
-                val credentials = credentials() ?: error(getApplication<Application>().getString(R.string.status_no_saved_account))
-                // A message the core store lacks is fetched into it in the background, never awaited (#1869).
-                if (storedDoc == null) repo.queueCoreFetch(credentials, emailId)
+                    ?: repo.openMessage(withContext(Dispatchers.IO) { credentials() } ?: error(getApplication<Application>().getString(R.string.status_no_saved_account)), emailId, markRead = false, lazyInlineImages = true)
                 // Stamp the owning account: the fetched body never carries one, and downstream
                 // actions route by it.
                 val anchor = opened.email.copy(accountId = opened.email.accountId ?: accountId)
+                // #2075: the first frame is painted from the snapshot BEFORE the credentials are resolved (the keystore
+                // decrypt used to sit in front of it).
                 _state.value = MessageState.Loaded(anchorDisplay(anchor))
                 _bodyNotDownloaded.value = false
                 _bodyCut.value = ReaderBodyState.isCut(anchor)
@@ -1434,6 +1451,10 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                         inlineImages = opened.inlineImages,
                     ),
                 )
+                // Resolved AFTER the paint, off Main: every use below is a background reconcile.
+                val credentials = withContext(Dispatchers.IO) { credentials() } ?: error(getApplication<Application>().getString(R.string.status_no_saved_account))
+                // A message the core store lacks is fetched into it in the background, never awaited (#1869).
+                if (storedDoc == null) repo.queueCoreFetch(credentials, emailId)
                 val anchorRole = repo.mailboxRole(anchor.accountId, anchor.mailboxId ?: listEmail?.mailboxId)
                 _mailboxRole.value = anchorRole
                 _ownMessage.value = isOwnMessage(anchor, anchorRole)
@@ -1562,6 +1583,7 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
     fun retryBody() {
         val id = loadedId ?: return
         // The page holds no body: it counts as a failed open, so `load` opens it again (only `load` writes `loadedId`).
+        bodyRetry = true
         _state.value = MessageState.Error(getApplication<Application>().getString(R.string.reader_body_not_downloaded))
         load(id, accountId, settled = true)
     }
@@ -1619,7 +1641,12 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
     /** Every address that IS the user on the message's account: its send-as identities plus the
      *  login it authenticates with. A delegated sub-account needs no special case (#31). */
     private fun ownAddresses(): List<String> =
-        accountAddresses(store.identities(accountId), credentials()?.username)
+        accountAddresses(store.identities(accountId), ownerAccount()?.username)
+
+    /** #2075: the message's account id with no keystore decrypt (the first frame must not wait on one). */
+    private fun ownerId(): String? = ownerAccount()?.id
+
+    private fun ownerAccount() = accountId?.let { store.account(it) } ?: store.currentAccount()
 
     /** Whether the reader shows this message by its recipients instead of its sender — the SAME decision
      *  the list row makes ([showsRecipients]), so the header cannot contradict the line the user just

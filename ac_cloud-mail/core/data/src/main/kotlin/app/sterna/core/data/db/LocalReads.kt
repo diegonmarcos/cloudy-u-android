@@ -165,6 +165,9 @@ interface LocalReadsDao {
     @Query("SELECT * FROM fetch_queue WHERE accountId = :accountId AND emailId = :emailId")
     fun observeQueued(accountId: String, emailId: String): Flow<List<FetchQueueEntity>>
 
+    @Query("SELECT COUNT(*) FROM fetch_queue")
+    fun observeQueueDepth(): Flow<Int>
+
     @Query("DELETE FROM fetch_queue WHERE accountId = :accountId AND emailId = :emailId AND partKey = :partKey")
     suspend fun fetched(accountId: String, emailId: String, partKey: String)
 
