@@ -123,6 +123,7 @@
     <string name="inbox_delete_folder_recursive_body">"%1$s" contiene sottocartelle. Verranno eliminate tutte insieme ai loro messaggi.</string>
     <string name="inbox_folder_deleted">Eliminazione della cartella "%1$s"…</string>
     <string name="inbox_settings">Impostazioni</string>
+    <string name="inbox_sync">Sincronizzazione</string>
     <string name="home_workflows">Workflows</string>
     <string name="home_webmail">Webmail</string>
     <string name="home_ai">AI</string>

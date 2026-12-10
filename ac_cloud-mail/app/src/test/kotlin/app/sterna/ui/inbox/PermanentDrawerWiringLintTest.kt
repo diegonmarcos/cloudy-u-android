@@ -140,6 +140,7 @@ class PermanentDrawerWiringLintTest {
             "onSwitchAccount = onSwitchAccount,",
             "onOpenAccountSettings = onOpenAccountSettings,",
             "onOpenSettings = onOpenSettings,",
+            "onOpenSync = onOpenSync,", // #2077 the Sync monitor entry, handed to both envelopes like every other
             "onOpenHome = onOpenHome,",
             "onOpenStarred = onOpenStarred,",
             "onOpenAssigned = onOpenAssigned,",

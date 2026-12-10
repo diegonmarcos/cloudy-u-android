@@ -123,6 +123,7 @@
     <string name="inbox_delete_folder_recursive_body">"%1$s" bevat submappen. Ze worden allemaal verwijderd, samen met hun berichten.</string>
     <string name="inbox_folder_deleted">Map "%1$s" verwijderen…</string>
     <string name="inbox_settings">Instellingen</string>
+    <string name="inbox_sync">Synchronisatie</string>
     <string name="home_workflows">Workflows</string>
     <string name="home_webmail">Webmail</string>
     <string name="home_ai">AI</string>

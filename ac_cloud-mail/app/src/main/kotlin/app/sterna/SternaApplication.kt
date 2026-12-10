@@ -378,6 +378,9 @@ class SternaApplication : Application() {
         app.sterna.core.data.mail.ColdStart.early("offline-sync-worker")
         // #1837 the Rust mail core's background sync of every JMAP account (periodic; MainActivity.onStart runs it on open).
         app.sterna.mail.MailCoreSyncWorker.ensureScheduled(this)
+        // #2077 owner decision: the check for new mail runs EVERY SECOND, always (foreground and background, any network), and the
+        // persisted download queue drains beside it. The JMAP EventSource of PushService stays as the instant path on top.
+        MailCheckLoop.start(this, container)
         app.sterna.core.data.mail.ColdStart.early("core-sync-worker")
         // Start the WebView provider once, when the main thread is idle, so the first mail opens without it.
         // #1952 not before the first rows are painted: the idle handler ran its 159 ms main-thread WebView creation between Application.onCreate

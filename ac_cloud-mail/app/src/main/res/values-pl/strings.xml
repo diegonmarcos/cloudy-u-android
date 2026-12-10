@@ -123,6 +123,7 @@
     <string name="inbox_delete_folder_recursive_body">„%1$s” zawiera podfoldery. Wszystkie zostaną usunięte razem z wiadomościami.</string>
     <string name="inbox_folder_deleted">Usuwanie folderu „%1$s”…</string>
     <string name="inbox_settings">Ustawienia</string>
+    <string name="inbox_sync">Synchronizacja</string>
     <string name="home_workflows">Workflows</string>
     <string name="home_webmail">Webmail</string>
     <string name="home_ai">AI</string>

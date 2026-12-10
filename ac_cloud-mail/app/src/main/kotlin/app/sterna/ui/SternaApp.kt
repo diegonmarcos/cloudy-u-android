@@ -411,6 +411,7 @@ private fun MainNavHost(
                     }
                 },
                 onOpenSettings = { entry.navigateOnce { nav.navigate("settings") } },
+                onOpenSync = { entry.navigateOnce { nav.navigate("sync") } },
                 onOpenHome = { entry.navigateOnce { nav.navigate("home") } },
                 // The words already typed in the search bar travel with the navigation.
                 onOpenSearch = { q -> entry.navigateOnce { nav.navigate("search?q=${Uri.encode(q)}") } },
@@ -712,6 +713,9 @@ private fun MainNavHost(
         }
         composable("scheduled") { entry ->
             ScheduledSendsScreen(onBack = { entry.navigateOnce { nav.popBackStack() } })
+        }
+        composable("sync") { entry ->
+            app.sterna.ui.sync.SyncScreen(onBack = { entry.navigateOnce { nav.popBackStack() } })
         }
         composable("snoozed") { entry ->
             SnoozedScreen(onBack = { entry.navigateOnce { nav.popBackStack() } })

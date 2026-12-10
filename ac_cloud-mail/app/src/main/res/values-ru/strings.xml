@@ -123,6 +123,7 @@
     <string name="inbox_delete_folder_recursive_body">«%1$s» содержит вложенные папки. Все они будут удалены вместе с письмами.</string>
     <string name="inbox_folder_deleted">Удаление папки «%1$s»…</string>
     <string name="inbox_settings">Настройки</string>
+    <string name="inbox_sync">Синхронизация</string>
     <string name="home_workflows">Workflows</string>
     <string name="home_webmail">Webmail</string>
     <string name="home_ai">AI</string>

@@ -615,6 +615,8 @@ class InboxViewModel(
      * window are written into the cache and the observed query picks them up.
      */
     private suspend fun expandThread(rep: Email, key: ThreadKey) {
+        // #2077 the conversation opens from the phone first: its folders are brought from the store (no network) before any server call.
+        rep.accountId?.let { acc -> runCatching { repo.projectLocal(acc, listScope.value.folders(acc)) } }
         if (key in completedThreads) return
         val threadId = rep.threadId ?: return
         val credentials = credentialsFor(rep) ?: return
@@ -624,6 +626,26 @@ class InboxViewModel(
             .getOrDefault(emptyList())
         if (fetched.isEmpty()) return // offline/failed — not completed, so a later expand retries
         completedThreads += key
+    }
+
+    /** #2077 what the list's status strip draws: the sync monitor's state (last check, queue, progress, offline). */
+    val syncState = repo.monitor.state
+
+    /**
+     * #2077 the list never waits on a fetch: the phone's stores are re-read into the list rows once at the start (folders
+     * included, [MailRepository.projectLocalAll]) and then every [LocalViewRefresh.INTERVAL_MS], with no network. The paged list,
+     * the drawer and the unfolded rows observe those rows and redraw by themselves.
+     */
+    private fun observeLocalStore() {
+        viewModelScope.launch(Dispatchers.IO) {
+            currentAccountId.value?.let { runCatching { repo.projectLocalAll(it) } }
+            while (true) {
+                for (t in LocalViewRefresh.targets(store.accountsFlow.value.map { it.id }, listScope.value)) {
+                    runCatching { repo.projectLocal(t.accountId, t.mailboxIds) }
+                }
+                delay(LocalViewRefresh.INTERVAL_MS)
+            }
+        }
     }
 
     /** Keep [_threadMembers] equal to what the cache says the unfolded conversations hold — live, on
@@ -1458,6 +1480,7 @@ class InboxViewModel(
         refreshUnlessFresh()
         connectivity.start()
         observeThreadMembers()
+        observeLocalStore()
         // Recompute the read/unread toggle state whenever the selection set changes.
         viewModelScope.launch {
             _selectedKeys.collect { refreshSelectionReadState(it) }

@@ -80,6 +80,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Warning
@@ -270,6 +271,8 @@ fun InboxScreen(
     /** Open a saved draft in compose for editing (#63) — tapping a row in the Drafts folder. */
     onEditDraft: (emailId: String, accountId: String?) -> Unit,
     onOpenSettings: () -> Unit,
+    /** #2077 the Sync monitor page: the drawer's Sync entry and the status strip at the top of the list open it. */
+    onOpenSync: () -> Unit = {},
     /** The Home page: this phone's mail statistics, per account. Reached from the drawer only. */
     onOpenHome: () -> Unit,
     /** Advanced search, carrying whatever is already typed in the search bar so it isn't retyped. */
@@ -1558,6 +1561,8 @@ fun InboxScreen(
             // showing through, so it must be the palette's pane — never a scheme surface, which is
             // close enough to the card in the dark scheme to erase the separation.
             Column(Modifier.fillMaxSize().padding(padding).background(LocalMailListPalette.current.pane)) {
+            // #2077 the compact status strip: last check, queue depth, progress, offline state; a tap opens the Sync page.
+            app.sterna.ui.sync.SyncStatusStrip(viewModel.syncState.collectAsStateWithLifecycle().value, onOpenSync)
             // Offline, failed, or neither — never "offline" for a failure the device did not
             // confirm. See [refreshNotice]: the VPN-killswitch case (#65) still reads offline; what
             // no longer does is a server that answered and refused.
@@ -1881,6 +1886,7 @@ fun InboxScreen(
                             onSwitchAccount = onSwitchAccount,
                             onOpenAccountSettings = onOpenAccountSettings,
                             onOpenSettings = onOpenSettings,
+                            onOpenSync = onOpenSync,
                             onOpenHome = onOpenHome,
                             onOpenStarred = onOpenStarred,
                             onOpenAssigned = onOpenAssigned,
@@ -1913,6 +1919,7 @@ fun InboxScreen(
                             onSwitchAccount = onSwitchAccount,
                             onOpenAccountSettings = onOpenAccountSettings,
                             onOpenSettings = onOpenSettings,
+                            onOpenSync = onOpenSync,
                             onOpenHome = onOpenHome,
                             onOpenStarred = onOpenStarred,
                             onOpenAssigned = onOpenAssigned,
@@ -1962,6 +1969,7 @@ private fun DrawerContent(
     onSwitchAccount: (String) -> Unit,
     onOpenAccountSettings: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSync: () -> Unit = {},
     onOpenHome: () -> Unit,
     onOpenStarred: () -> Unit,
     /** The pane's Assigned view: the mails that have a task. */
@@ -2331,6 +2339,17 @@ private fun DrawerContent(
                     selected = false,
                     onClick = {
                         onOpenSettings()
+                        scope.launch { drawerState.close() }
+                    },
+                    modifier = drawerRowModifier,
+                )
+                // #2077 the Sync monitor, beside Settings.
+                NavigationDrawerItem(
+                    icon = { Icon(Icons.Filled.Sync, contentDescription = null) },
+                    label = { DrawerLabel(stringResource(R.string.inbox_sync)) },
+                    selected = false,
+                    onClick = {
+                        onOpenSync()
                         scope.launch { drawerState.close() }
                     },
                     modifier = drawerRowModifier,
