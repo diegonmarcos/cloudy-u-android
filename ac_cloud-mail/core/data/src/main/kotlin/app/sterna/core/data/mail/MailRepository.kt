@@ -3431,7 +3431,7 @@ class MailRepository(
                 var bytes = row.size
                 when (row.kind) {
                     app.sterna.core.data.db.FetchQueueEntity.KIND_BODY ->
-                        bytes = openMessage(credentials, row.emailId, markRead = false, lazyInlineImages = true).email.size.takeIf { it > 0 } ?: bytes
+                        bytes = openMessage(credentials, row.emailId, markRead = false, lazyInlineImages = true).email.bodyValues.values.sumOf { it.value.length.toLong() }.takeIf { it > 0 } ?: bytes
                     else -> storeQueuedAttachment(
                         credentials, row.emailId,
                         EmailBodyPart(partId = row.partId, blobId = row.blobId, size = row.size, type = row.type, name = row.name),
