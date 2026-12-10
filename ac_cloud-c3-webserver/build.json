@@ -1331,7 +1331,9 @@
       "exact_alarm",
       "send_sms",
       "storage_write",
-      "keep_unused"
+      "keep_unused",
+      "full_screen_intent",
+      "turn_screen_on"
     ],
     "_doc_parity": "PERMISSIONS PARITY with aa_cloud-superapp (owner decision): needs is the SuperApp's perms.needs plus this app's own storage_read. Not carried, because each is bound to a Kotlin service class the SuperApp owns and this app does not carry (#1682 made it native Kotlin; adding such a service is its own decision): notification_listener, accessibility, device_admin, vpn. write_secure_settings supersedes #1515, which kept it on the SuperApp alone; it is pm-granted per app, and the SuperApp keeps its grant. test/test-c3-webserver-perms-parity.sh holds the manifest and this list to the SuperApp's.",
     "parity": {
