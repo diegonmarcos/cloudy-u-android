@@ -53,7 +53,7 @@ class LocalFirst2077Test {
 
     private fun fieldsShown(s: SyncMonitorState): Boolean =
         s.lastCheckMs == 1_000L && s.lastCheckOk == true && s.queueDepth == 7 && s.current?.doneBytes == 2_500L &&
-            s.current?.totalBytes == 10_000L && s.errors.single().message == "timeout" && s.paused && s.checks == 1L && s.online
+            s.current?.totalBytes == 10_000L && s.errors.singleOrNull()?.message == "timeout" && s.paused && s.checks == 1L && s.online
 
     @Test fun `the monitor state carries last check, queue depth, current progress, errors and the pause flag`() {
         val hub = filledHub { 1_000L }
