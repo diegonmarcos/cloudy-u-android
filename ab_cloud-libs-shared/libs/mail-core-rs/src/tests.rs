@@ -957,3 +957,19 @@ fn t2064_verifier_walks_when_the_server_cannot_calculate_changes() {
     let r = sync(&st, &f, &c).unwrap();
     assert!(r.walks.is_empty() && r.verified == 0);
 }
+
+/// #2077 the Sync monitor's per-folder body counts: only messages with a downloaded body count, per mailbox.
+#[test]
+fn t2077_body_counts_count_downloaded_bodies_per_mailbox() {
+    let f = seeded(200);
+    let st = Store::open(":memory:").unwrap();
+    sync(&st, &f, &cfg()).unwrap();
+    let bc = query::body_counts(&st.conn, ACC).unwrap();
+    let total: i64 = bc.as_object().unwrap().values().map(|v| v.as_i64().unwrap()).sum();
+    assert!(total > 0, "the prefetch stored bodies: {bc}");
+    st.conn.execute("DELETE FROM bodies", []).unwrap();
+    st.conn.execute("DELETE FROM raw_messages", []).unwrap();
+    st.conn.execute("DELETE FROM reader_docs", []).unwrap();
+    let none = query::body_counts(&st.conn, ACC).unwrap();
+    assert!(none.as_object().unwrap().is_empty(), "no body, no count: {none}");
+}

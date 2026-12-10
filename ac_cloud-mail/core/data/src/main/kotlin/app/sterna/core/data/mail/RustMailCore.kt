@@ -280,6 +280,13 @@ class RustMailEngine(
         }
     }
 
+    /** #2077 per mailbox: how many messages have a downloaded body on the phone (the Sync page). Local, no network. */
+    suspend fun bodyCounts(localAccountId: String): Map<String, Int> = withContext(Dispatchers.IO) {
+        JSON.parseToJsonElement(
+            MailCore.query(dbPath, buildJsonObject { put("op", "bodyCounts"); put("account", localAccountId) }.toString()).getOrThrow(),
+        ).jsonObject.mapValues { it.value.jsonPrimitive.int }
+    }
+
     /** A list query of the store, answered as the core's JSON (flat / thread / sender / domain, server order). */
     suspend fun list(localAccountId: String, mailboxId: String, group: String, offset: Int, limit: Int, unreadOnly: Boolean): String =
         withContext(Dispatchers.IO) {

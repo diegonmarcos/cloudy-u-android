@@ -180,6 +180,27 @@ pub fn counts(c: &Connection, account: &str) -> Result<Value, String> {
     Ok(Value::Object(out))
 }
 
+/// #2077 per mailbox of [account]: how many of its messages have a downloaded body on the phone (a fetched body, the raw message or
+/// the parsed reader document): `{mailboxId: n}`. Read by the Sync monitor only (kept out of [counts], which every projection reads).
+pub fn body_counts(c: &Connection, account: &str) -> Result<Value, String> {
+    let mut st = c
+        .prepare(
+            "SELECT b.mailbox_id, COUNT(*) FROM membership b WHERE b.account = ?1 AND (
+               EXISTS (SELECT 1 FROM bodies d WHERE d.account = b.account AND d.email_id = b.email_id AND d.fetched <> 0)
+               OR EXISTS (SELECT 1 FROM raw_messages r WHERE r.account = b.account AND r.email_id = b.email_id)
+               OR EXISTS (SELECT 1 FROM reader_docs q WHERE q.account = b.account AND q.email_id = b.email_id))
+             GROUP BY b.mailbox_id",
+        )
+        .map_err(err)?;
+    let mut out = serde_json::Map::new();
+    let rows = st.query_map(params![account], |r| Ok((g_s(r, 0)?, g_i(r, 1)?))).map_err(err)?;
+    for row in rows {
+        let (k, n) = row.map_err(err)?;
+        out.insert(k, json!(n));
+    }
+    Ok(Value::Object(out))
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChangesArgs {

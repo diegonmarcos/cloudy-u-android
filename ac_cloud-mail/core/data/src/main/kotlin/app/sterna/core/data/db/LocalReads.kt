@@ -168,6 +168,10 @@ interface LocalReadsDao {
     @Query("SELECT COUNT(*) FROM fetch_queue")
     fun observeQueueDepth(): Flow<Int>
 
+    /** #2077 the whole persisted queue, oldest first, for the Sync page (capped: the page lists the head, the depth counts all). */
+    @Query("SELECT * FROM fetch_queue ORDER BY createdMs ASC LIMIT :limit")
+    fun observeQueue(limit: Int = 200): Flow<List<FetchQueueEntity>>
+
     @Query("DELETE FROM fetch_queue WHERE accountId = :accountId AND emailId = :emailId AND partKey = :partKey")
     suspend fun fetched(accountId: String, emailId: String, partKey: String)
 

@@ -93,6 +93,7 @@ pub fn do_query(db: &str, q: &str) -> Result<String, String> {
             with_store(db, false, |st| query::changes_since(&st.conn, &a))?
         }
         "counts" => with_store(db, false, |st| query::counts(&st.conn, s(&q, "account")?))?,
+        "bodyCounts" => with_store(db, false, |st| query::body_counts(&st.conn, s(&q, "account")?))?,
         "primaries" => {
             let ids: Vec<String> = q.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
             with_store(db, false, |st| {
