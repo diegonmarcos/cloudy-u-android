@@ -1274,6 +1274,7 @@ class MailRepository(
                 client, session, accountId, auth, localAccountId, budgetMs, coalesceMs = RustMailEngine.COALESCE_MS,
                 plan = corePassPlan(session, localAccountId, interactive = true),
             )
+            seedMailboxesFromStore(localAccountId) // #2076 the core stored the folders: Room gets them even if the rest of the refresh never ends
             // Any mailbox (not only the Inbox): the filing rule ([FolderFiling]) keeps a message in two mailboxes in one place.
             val p = core.projectMailbox(
                 localAccountId, mailboxId, emailDao,
@@ -1359,6 +1360,10 @@ class MailRepository(
         val accountId = jmapAccountIdFor(credentials, session)
         val mailboxes = client.getMailboxes(session, accountId, auth)
         val inbox = mailboxes.firstOrNull { it.role == "inbox" } ?: return null
+        // #2076 the folder list is stored the moment it is known, before the long pass: a slow link that never finishes the pass
+        // used to leave Room without a folder, and the drawer empty although the store held every message.
+        checkAccountStillConfigured(credentials.id, accountStore.accounts().map { it.id })
+        mailboxDao.replaceAll(credentials.id, mailboxes.map { it.toEntity(credentials.id) })
         val report = core.sync(
             client, session, accountId, auth, credentials.id, budgetMs,
             plan = corePassPlan(session, credentials.id, interactive = false),
@@ -1774,6 +1779,28 @@ class MailRepository(
     }
 
     /**
+     * #2076 the drawer's folder list from the offline store, no network: when Room holds no folder of [accountId], the rows are
+     * rebuilt from the Rust core's store (names and roles, [RustMailEngine.counts]) and, for any mailbox id the cached emails
+     * name that the core does not know, from those ids ([FolderListFallback]). Written by upsert and only into an empty list, so
+     * a real server list is never overwritten or purged; the next sync's list replaces these rows.
+     */
+    suspend fun seedMailboxesFromStore(accountId: String) {
+        try {
+            if (mailboxDao.idsForAccount(accountId).isNotEmpty()) return
+            if (accountStore.account(accountId) == null) return // #121: no folder rows for an id no account owns
+            val core = mailCore?.takeIf { it.unavailableReason() == null }?.let { runCatching { it.counts(accountId) }.getOrNull() }.orEmpty()
+            val rows = FolderListFallback.rows(accountId, core, emailDao.distinctMailboxIds(accountId))
+            if (rows.isEmpty()) return
+            if (mailboxDao.idsForAccount(accountId).isNotEmpty()) return // a real list landed meanwhile
+            mailboxDao.upsertAll(rows)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            android.util.Log.w("MailCore", "folder list from the store, $accountId: ${t.message}")
+        }
+    }
+
+    /**
      * Cached mailboxes of [accountId], updated reactively. JMAP folders carry a live local
      */
     fun observeMailboxes(accountId: String): Flow<List<Mailbox>> =
@@ -1806,6 +1833,9 @@ class MailRepository(
                 unread[row.id]?.let { mailbox.copy(unreadForList = it) } ?: mailbox
             }
         }
+            // #2076 offline-first: a Room folder list that is empty while the offline store knows the folders is filled from the
+            // store before the first emission, with zero network.
+            .onStart { seedMailboxesFromStore(accountId) }
 
     /**
      * Paged list of cached emails for [scopes] — the unified inbox's (account id, inbox id) pairs. PAIRS, not

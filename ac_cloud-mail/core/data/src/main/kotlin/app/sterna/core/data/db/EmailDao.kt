@@ -175,6 +175,10 @@ interface EmailDao {
     )
     suspend fun unreadKeys(accountId: String, mailboxId: String, limit: Int): List<EmailKeyRow>
 
+    /** #2076 every mailbox id the account's cached rows sit in: the last-resort source of a folder list that Room lost. */
+    @Query("SELECT DISTINCT mailboxId FROM emails WHERE accountId = :accountId")
+    suspend fun distinctMailboxIds(accountId: String): List<String>
+
     /**
      * A folder's rows received at or after [since], newest first, at most [limit] — the candidates
      */

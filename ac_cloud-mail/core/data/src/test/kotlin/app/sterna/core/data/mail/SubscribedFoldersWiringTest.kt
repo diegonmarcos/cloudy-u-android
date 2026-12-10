@@ -131,6 +131,8 @@ class SubscribedFoldersWiringTest {
                 "dropping any of them at this layer deletes cached folders the drawer merely had " +
                 "to stop drawing. Lines found:",
             listOf(
+                // #2076 the core's background pass stores the server's whole list before its long walk
+                "mailboxDao.replaceAll(credentials.id, mailboxes.map { it.toEntity(credentials.id) })",
                 "mailboxDao.replaceAll(credentials.id, load.mailboxes)",
                 "mailboxDao.replaceAll(credentials.id, resolved.mailboxes.map { it.toEntity(credentials.id) })",
                 // #1952 the first sync's early write of the same unfiltered list, before its messages

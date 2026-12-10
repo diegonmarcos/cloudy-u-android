@@ -19,7 +19,9 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -271,6 +273,9 @@ class RustMailEngine(
                 serverTotal = m["serverTotal"]!!.jsonPrimitive.int,
                 complete = m["complete"]!!.jsonPrimitive.boolean,
                 gapsFound = m["gapsFound"]!!.jsonPrimitive.int,
+                name = m["name"]?.jsonPrimitive?.contentOrNull,
+                role = m["role"]?.jsonPrimitive?.contentOrNull,
+                serverUnread = m["serverUnread"]?.jsonPrimitive?.intOrNull ?: 0,
             )
         }
     }
@@ -494,7 +499,18 @@ class RustMailEngine(
 }
 
 /** One mailbox's line of the store's counts. */
-data class CoreMailboxCount(val local: Int, val primaryLocal: Int, val unread: Int, val serverTotal: Int, val complete: Boolean, val gapsFound: Int)
+data class CoreMailboxCount(
+    val local: Int,
+    val primaryLocal: Int,
+    val unread: Int,
+    val serverTotal: Int,
+    val complete: Boolean,
+    val gapsFound: Int,
+    /** #2076 the folder's name and role as the core's store holds them, and the server's unread count: what rebuilds a lost folder list. */
+    val name: String? = null,
+    val role: String? = null,
+    val serverUnread: Int = 0,
+)
 
 /** What one core sync pass did (the core's JSON report, the fields the app logs and shows). */
 data class CoreSyncReport(
