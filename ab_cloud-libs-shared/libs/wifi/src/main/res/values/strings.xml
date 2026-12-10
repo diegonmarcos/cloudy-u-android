@@ -175,4 +175,14 @@
     <string name="wifi_audit_weak" formatted="true">Weak: %1$d</string>
     <string name="wifi_audit_wps" formatted="true">WPS: %1$d</string>
     <string name="wifi_audit_nopmf" formatted="true">No PMF: %1$d</string>
+    <string name="wifi_share_title">Share this network</string>
+    <string name="wifi_share_qr_note">Scan with another phone to join the current network. The code carries the name only when no password is available.</string>
+    <string name="wifi_share_pwd">Password</string>
+    <string name="wifi_share_reading">reading...</string>
+    <string name="wifi_share_na" formatted="true">not available: %1$s</string>
+    <string name="wifi_share_file" formatted="true">File it once in Cloud Account &gt; App credentials &gt; %1$s</string>
+    <string name="wifi_share_source" formatted="true">source: %1$s</string>
+    <string name="wifi_share_no_host">this app does not read saved Wi-Fi passwords (Android keeps them from apps)</string>
+    <string name="wifi_share_no_ssid">The network name is not readable (it needs the Location permission): no QR.</string>
+    <string name="wifi_share_not_connected">Join a Wi-Fi network to share it.</string>
 </resources>

@@ -175,4 +175,14 @@
     <string name="wifi_audit_weak" formatted="true">Debiles: %1$d</string>
     <string name="wifi_audit_wps" formatted="true">WPS: %1$d</string>
     <string name="wifi_audit_nopmf" formatted="true">Sin PMF: %1$d</string>
+    <string name="wifi_share_title">Compartir esta red</string>
+    <string name="wifi_share_qr_note">Escanea con otro teléfono para unirte a la red actual. El código lleva solo el nombre cuando no hay contraseña disponible.</string>
+    <string name="wifi_share_pwd">Contraseña</string>
+    <string name="wifi_share_reading">leyendo...</string>
+    <string name="wifi_share_na" formatted="true">no disponible: %1$s</string>
+    <string name="wifi_share_file" formatted="true">Guárdala una vez en Cloud Account &gt; App credentials &gt; %1$s</string>
+    <string name="wifi_share_source" formatted="true">origen: %1$s</string>
+    <string name="wifi_share_no_host">esta app no lee las contraseñas Wi-Fi guardadas (Android las oculta a las apps)</string>
+    <string name="wifi_share_no_ssid">El nombre de la red no es legible (requiere el permiso de Ubicación): sin QR.</string>
+    <string name="wifi_share_not_connected">Únete a una red Wi-Fi para compartirla.</string>
 </resources>

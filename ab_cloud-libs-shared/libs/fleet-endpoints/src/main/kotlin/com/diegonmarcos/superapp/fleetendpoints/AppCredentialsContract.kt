@@ -73,6 +73,8 @@ object AppCredentialsContract {
         Entry("music.deezer.client_id", "Deezer app id", "the app id (developers.deezer.com; redirect http://127.0.0.1:8765/callback)", listOf(PKG_BROWSER), secret = false),
         Entry("music.deezer.access", "Deezer access token", "filed by the Deezer sign-in in Cloud Account", listOf(PKG_BROWSER)),
         Entry("music.deezer.expires", "Deezer token expiry", "epoch milliseconds, 0 = never", listOf(PKG_BROWSER), secret = false),
+        // #2074 the SuperApp's Wi-Fi > Network > Link share block: a normal app cannot read a saved Wi-Fi passphrase, so the owner files it once per network.
+        Entry("wifi.psk.", "Wi-Fi passphrase", "one per network: id wifi.psk.<ssid> (letters, digits, _ and - only: other characters in the SSID become _); the passphrase the SuperApp shows and puts in the join QR", listOf(PKG_SUPERAPP)),
     )
 
     /** The name part of a prefixed id made safe: letters, digits, `_` and `-` only, at most 60. */

@@ -47,4 +47,6 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'   // #1666 the page's scans stop on ON_STOP (LocalLifecycleOwner)
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
     implementation 'androidx.core:core-ktx:1.13.1'
+    // #2074 the Link page's join QR: the same encoder the Account and Wallet libs and the SuperApp's Mesh page draw with.
+    implementation 'com.google.zxing:core:3.5.3'
 }

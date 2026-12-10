@@ -117,6 +117,7 @@ object WifiParity {
     val added: List<Cell> = listOf(
         Cell("new", "wifi:tool:heat-target", WifiTab.Providers, "tools"), Cell("new", "wifi:tool:audit", WifiTab.Providers, "tools"),
         Cell("new", "wifi:tools:auth", WifiTab.Network, "tools"), Cell("new", "wifi:tool:probe", WifiTab.Network, "tools"),
+        Cell("new", "wifi:link:share", WifiTab.Network, "link"),   // #2074 join QR + password, bottom of Link
     )
 }
 

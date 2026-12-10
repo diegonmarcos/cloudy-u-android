@@ -149,6 +149,8 @@ internal fun LazyListScope.linkTab(c: WifiController, s: WifiState, now: Long, l
     items(s.roams.reversed(), key = { "roam" + it.t + it.toBssid }) { r ->
         WMuted("${clock(r.t)} ${r.kind} ${r.ssid}: ${r.fromBssid.ifEmpty { "-" }} (${r.fromRssi}) -> ${r.toBssid.ifEmpty { "-" }} (${r.toRssi}) ${r.fromFreq}->${r.toFreq} MHz", mono = true)
     }
+    // #2074 always open, at the very bottom: the join QR of the current network and its password
+    item("share") { WifiShareCard(l) }
 }
 
 // ---- Tools ----

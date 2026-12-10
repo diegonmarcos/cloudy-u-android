@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import com.diegonmarcos.superapp.BuildConfig
 import com.diegonmarcos.superapp.ShellActivity
 import com.diegonmarcos.superapp.ui.LauncherPalette
+import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
+import com.diegonmarcos.superapp.wifi.WifiShare
 import com.diegonmarcos.superapp.wifi.WifiHostConfig
 import com.diegonmarcos.superapp.wifi.WifiHub
 import com.diegonmarcos.superapp.wifi.WifiPanel
@@ -40,6 +42,9 @@ class WifiFragment : KitComposeFragment() {
 
     @Composable
     override fun Content() {
+        val app = requireContext().applicationContext
+        // #2074 Link > share block: Android keeps a saved Wi-Fi passphrase from apps, so it comes from Cloud Account (blocking call, made off the main thread).
+        WifiShare.pskReader = { ssid -> WifiPskSource.of(ssid, AccountClient.credential(app, WifiPskSource.id(ssid), "Wi-Fi password for $ssid")) }
         val controller = WifiHub.controller(requireContext().applicationContext, hostConfig())
         WifiPanel(controller, tab, onOpenTab = { next -> (activity as? ShellActivity)?.dispatchTarget("page:config/" + pageId(next)) })
     }
