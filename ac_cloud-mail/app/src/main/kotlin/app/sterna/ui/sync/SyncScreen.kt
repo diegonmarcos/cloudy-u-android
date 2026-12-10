@@ -22,11 +22,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.sterna.ui.components.Icon
 import app.sterna.ui.components.IconButton
+import app.sterna.ui.theme.MailMetrics
 
 /**
  * #2077 the Sync monitor: the local database (file sizes, per account and folder the messages, unread and bodies), the last
@@ -48,9 +48,9 @@ fun SyncScreen(onBack: () -> Unit, viewModel: SyncViewModel = viewModel()) {
             )
         },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = MailMetrics.s16), verticalArrangement = Arrangement.spacedBy(MailMetrics.s4)) {
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MailMetrics.s8)) {
                     Button(onClick = viewModel::startFetch) { Text("Start fetch") }
                     OutlinedButton(onClick = viewModel::checkNow) { Text("Check now") }
                     if (st.paused) OutlinedButton(onClick = viewModel::resume) { Text("Resume") }
@@ -105,7 +105,7 @@ fun SyncScreen(onBack: () -> Unit, viewModel: SyncViewModel = viewModel()) {
 
 @Composable
 private fun Section(title: String) {
-    Column(Modifier.padding(top = 12.dp)) {
+    Column(Modifier.padding(top = MailMetrics.s12)) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         HorizontalDivider()
     }
@@ -113,7 +113,7 @@ private fun Section(title: String) {
 
 @Composable
 private fun Line(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth().padding(vertical = MailMetrics.s2), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1.4f))
     }

@@ -10,13 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.sterna.core.data.mail.SyncMonitorState
+import app.sterna.ui.theme.MailMetrics
 
 /** #2077 the compact strip at the top of the message list: offline state, last check, queue depth, progress. A tap opens the Sync page. */
 @Composable
 fun SyncStatusStrip(state: SyncMonitorState, onOpen: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 2.dp)) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = MailMetrics.s16, vertical = MailMetrics.s2)) {
         Text(
             SyncFormat.strip(state, System.currentTimeMillis()),
             style = MaterialTheme.typography.labelSmall,
