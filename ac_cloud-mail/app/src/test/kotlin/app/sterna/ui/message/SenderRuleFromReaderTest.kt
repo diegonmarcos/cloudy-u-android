@@ -296,11 +296,13 @@ class SenderRuleFromReaderTest {
         )
         assertTrue(
             "…and the whole expression, not its opening: 'accountAddresses(store.identities(" +
-                "accountId), credentials()?.username)'. What each identity CONTRIBUTES is " +
+                "accountId), ownerAccount()?.username)'. What each identity CONTRIBUTES is " +
                 "accountAddresses' business and AccountAddressesTest runs it; what this pins is " +
                 "that the identities asked for are THIS message's account's, and that the login " +
                 "goes in with them",
-            "accountAddresses(store.identities(accountId), credentials()?.username)" in vm,
+            // #2075: the login's name comes from the account RECORD (ownerAccount()), not credentials(): the latter
+            // decrypts the secret with the keystore on Main before the first frame. Same address, no decrypt.
+            "accountAddresses(store.identities(accountId), ownerAccount()?.username)" in vm,
         )
     }
 

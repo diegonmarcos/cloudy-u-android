@@ -12,8 +12,8 @@ import java.io.File
  * was removed (every state and every action of the page is still declared and wired).
  */
 class ReaderFirstFrame2075Test {
-    private val vm = src("ui/message/MessageViewModel.kt")
-    private val load = vm.substringAfter("fun load(emailId: String, accountId: String?, settled: Boolean) {").substringBefore("private fun watchQueuedBody(")
+    private val vm by lazy { src("ui/message/MessageViewModel.kt") }
+    private val load by lazy { vm.substringAfter("fun load(emailId: String, accountId: String?, settled: Boolean) {").substringBefore("private fun watchQueuedBody(") }
 
     @Test fun `no keystore decrypt on Main before the first frame`() {
         val prologue = load.substringBefore("viewModelScope.launch {")
