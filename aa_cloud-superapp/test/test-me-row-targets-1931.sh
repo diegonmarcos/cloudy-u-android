@@ -16,7 +16,7 @@ import json, sys, copy, re
 root = sys.argv[1]
 bj0 = json.load(open(root + '/aa_cloud-superapp/build.json'))
 me0 = json.load(open(root + '/ac_cloud-me/build.json'))
-WANT = {'me': 'lnktree', 'myburo': 'buro', 'myvault': 'secrets', 'mydata': 'text', 'myconfigs': 'declarative', 'myduties': 'tasks'}   # #2058
+WANT = {'me': 'lnktree', 'myburo': 'buro', 'myvault': 'secrets', 'mydata': 'text', 'myconfigs': 'declarative'}   # #2058; #2086 owner order removed Me-Invent. (myduties, tasks)
 
 def ids(node):
     out = set()
@@ -47,7 +47,7 @@ def check(n, bj, me):
         if tiles['me']['icon'] != 'ic_tree': f.append('icon me=%s' % tiles['me']['icon'])
         icons = [t['icon'] for t in tiles.values()]
         if len(set(icons)) != len(icons): f.append('two Me tiles share an icon: %s' % icons)
-        if list(tiles) != ['me', 'myburo', 'myvault', 'mydata', 'myconfigs', 'myduties']: f.append('tile ids %s' % list(tiles))
+        if list(tiles) != ['me', 'myburo', 'myvault', 'mydata', 'myconfigs']: f.append('tile ids %s' % list(tiles))
     return f
 
 fails = 0

@@ -16,7 +16,8 @@ bj0 = json.load(open(A + 'build.json'))
 me0 = json.load(open(root + '/ac_cloud-me/build.json'))
 OLD = [t for t in json.load(open(A + 'test/data/me-row-before-2058.json'))['tiles'] if not t.get('separator')]
 DRAW = {f[:-4] for f in os.listdir(A + 'app/src/main/res/drawable') if f.endswith('.xml')}
-WANT = {'Me-Lnktree': 'Lnktree', 'Me-Buro': 'Buro', 'Me-Vault': 'Vault', 'Me-Data': 'Data', 'Me-Configs': 'Configs'}
+WANT = {'Me - Lnktree': 'Lnktree', 'Me - Buro': 'Buro', 'Me - Vault': 'Vault', 'Me - Data': 'Data', 'Me - Configs': 'Configs'}   # #2086 labels spaced around the dash
+OWNER_REMOVED = {'myduties': '#2086 owner order: the Me-Invent. tile and its rule left the Me row'}
 
 def ids(n):
     out = []
@@ -42,7 +43,7 @@ def check(n, bj, me):
     def page_of(sec): return next((names[i] for i, p in enumerate(pages) if sec in p), None)
     if n == 'M1':
         got = ['|' if t.get('separator') else t.get('label') for t in row]
-        if got != ['Me-Lnktree', 'Me-Buro', 'Me-Vault', 'Me-Data', 'Me-Configs', '|', 'Me-Invent.']: f.append('the row reads %s' % got)
+        if got != ['Me - Lnktree', 'Me - Buro', 'Me - Vault', 'Me - Data', 'Me - Configs']: f.append('the row reads %s' % got)
         icons = [t.get('icon') for t in tiles]
         if len(set(icons)) != len(icons): f.append('two tiles share an icon: %s' % icons)
         f += ['icon %s has no drawable' % i for i in icons if i not in DRAW]
@@ -54,12 +55,13 @@ def check(n, bj, me):
             s, p = m.groups()
             if s not in secs or p not in ids(secs[s]): f.append('%s opens %s/%s, which Cloud Me does not declare' % (t['label'], s, p)); continue
             if page_of(s) != WANT[t['label']]: f.append('%s lands on the bar page %s, not %s' % (t['label'], page_of(s), WANT[t['label']]))
-        v = [t for t in tiles if t.get('label') == 'Me-Vault']
+        v = [t for t in tiles if t.get('label') == 'Me - Vault']
         if not v or not v[0].get('target', '').startswith('extapp:cloud-me#page:secrets/'): f.append('Me-Vault does not open Vault > Secrets')
     elif n == 'M3':
         now = {t['id']: t for t in tiles}
         alias = {a: t for t in tiles for a in t.get('aliases', [])}
         for o in OLD:
+            if o['id'] in OWNER_REMOVED: continue
             s, p = target(o['target'])
             if s not in secs: f.append('%s: the old section %s is gone from Cloud Me' % (o['id'], s)); continue
             if p and p not in ids(secs[s]): f.append('%s: the old page %s/%s is no longer declared' % (o['id'], s, p))
@@ -88,7 +90,7 @@ mut('Me-Data opens a page Cloud Me does not declare', 'M2', lambda b, m: tile(b,
 mut('Cloud Me moves Data after Configs under another name', 'M2', lambda b, m: m['ui']['bottom_nav_paging']['names'].__setitem__(3, 'Files'))
 mut('Me-Lnktree loses the Me-Pers alias', 'M3', lambda b, m: tile(b, 'me').__setitem__('aliases', ['myexperiences', 'myroadmap']))
 mut('Me-LLC becomes an alias of Me-Vault', 'M3', lambda b, m: (tile(b, 'myburo').__setitem__('aliases', []), tile(b, 'myvault').__setitem__('aliases', ['myllc'])))
-mut('the kept Me-Invent. tile is dropped', 'M3', lambda b, m: row(b).remove(tile(b, 'myduties')))
+mut('the removed rule comes back (#2086)', 'M1', lambda b, m: row(b).append({'id': 'me-sep-1', 'label': '|', 'separator': True}))
 mut('Cloud Me drops Prof > Professional (an old target)', 'M3', lambda b, m: [s['pages'].remove(p) for s in m['ui']['sections'] if s['id'] == 'prof' for p in list(s['pages']) if p['id'] == 'prof-professional'])
 print('== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)

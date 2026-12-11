@@ -30,7 +30,9 @@ SNAP_ME2058 = {t['id']: t for t in json.load(open(A + 'test/data/me-row-before-2
 pk = lambda x: x if isinstance(x, str) else x['pkg']
 # #1903 the Me row renames (old -> new), never removals: the three page tiles keep id and icon (label and target are the new Cloud Me pages), the Profile tile and
 # its rule moved to Setup (configs-profile), the three phone Me folders carry the same new names.
-ME_TILE = {'myhealth': ('Me-Pers', 'extapp:cloud-me#page:pers/pers-profiles'), 'myexperiences': ('Me-Prof', 'extapp:cloud-me#page:prof/prof-professional'), 'myroadmap': ('Me-Prj', 'extapp:cloud-me#page:lnktree/pj-home'), 'myburo': ('Me-Buro', 'extapp:cloud-me#page:buro/accounts'), 'me': ('Me-Lnktree', 'extapp:cloud-me#page:lnktree/lt-lnktree-site')}   # #2050 Buro's IDs moved to Cloud Me's ID section; #2058 Me-Lnktree opens the Lnktree bar page
+ME_TILE = {'myhealth': ('Me-Pers', 'extapp:cloud-me#page:pers/pers-profiles'), 'myexperiences': ('Me-Prof', 'extapp:cloud-me#page:prof/prof-professional'), 'myroadmap': ('Me-Prj', 'extapp:cloud-me#page:lnktree/pj-home'), 'myburo': ('Me - Buro', 'extapp:cloud-me#page:buro/accounts'), 'me': ('Me - Lnktree', 'extapp:cloud-me#page:lnktree/lt-lnktree-site')}   # #2086 labels spaced around the dash
+ME_OWNER_REMOVED = {'myduties'}
+OWNER_RENAMED = {'element': ('Messenger', 'Messagr')}   # #2086 owner order: Messenger reads Messagr   # #2086 owner order: Me-Invent. (Cloud Me Tasks > Backlogs) and its rule left the Me row   # #2050 Buro's IDs moved to Cloud Me's ID section; #2058 Me-Lnktree opens the Lnktree bar page
 # #2058 the Me row became one tile per Cloud Me bar page: a replaced Me tile is an alias of the tile whose bar page holds its old page's section
 ME_BJ = json.load(open(root + '/ac_cloud-me/build.json'))['ui']
 def bar_page(target):
@@ -72,6 +74,7 @@ def surface(name, bj, ph, cl):
         for gt, tl in SNAP['cloud_quickmarks'].items():
             for old in tl:
                 n = now.get(old['id'])
+                if n is None and old['id'] in ME_OWNER_REMOVED: continue
                 if n is None and old['id'] in ME_MOVED:
                     if ME_MOVED[old['id']] not in now or where.get(ME_MOVED[old['id']]) != 'Setup': f.append('Cloud Me tile %s left the Me row but is not in Setup as %s' % (old['id'], ME_MOVED[old['id']]))
                     continue
@@ -95,6 +98,7 @@ def surface(name, bj, ph, cl):
                             if n.get(k) != (ICON_SWAP.get(old['id'], old[k]) if k == 'icon' else old[k]): f.append('Cloud Me tile %s changed %s: %r -> %r' % (old['id'], k, old[k], n.get(k)))
                     continue
                 for k in ('label', 'icon', 'target', 'coming_soon'):
+                    if k == 'label' and OWNER_RENAMED.get(old['id']) == (old[k], n.get(k)): continue
                     if n.get(k) != old[k]: f.append('Cloud tile %s changed %s: %r -> %r' % (old['id'], k, old[k], n.get(k)))
     elif name == 'S3':
         pg = {g['title']: g for g in S['phone']['phone_app_groups']}
@@ -121,7 +125,7 @@ def surface(name, bj, ph, cl):
             if n['label'] != old['label'] or n['icon'] != old['icon']: f.append('Cloud smart folder %s changed (%r/%r -> %r/%r)' % (old['id'], old['label'], old['icon'], n['label'], n['icon']))
     elif name == 'N':
         mg = [g for g in S['cloud']['tile_groups'] if g['title'] == 'Me'][0]['tiles']
-        if [t['label'] for t in mg] != ['Me-Lnktree', 'Me-Buro', 'Me-Vault', 'Me-Data', 'Me-Configs', '|', 'Me-Invent.']: f.append('the Me row does not read Me-Lnktree Me-Buro Me-Vault Me-Data Me-Configs | Me-Invent. (#2058): %s' % [t['label'] for t in mg])
+        if [t['label'] for t in mg] != ['Me - Lnktree', 'Me - Buro', 'Me - Vault', 'Me - Data', 'Me - Configs']: f.append('the Me row does not read Me - Lnktree, Me - Buro, Me - Vault, Me - Data, Me - Configs (#2086): %s' % [t['label'] for t in mg])
         if [fo['label'] for g in S['phone']['phone_app_groups'] if g['title'] == 'Me' for fo in g['folders']] != ['Lnktree', 'Me-Pers', 'Me-Prof', 'Me-Prj', 'Me-Buro']: f.append('the Phone quickmarks Me group is not Lnktree, Me-Pers, Me-Prof, Me-Prj, Me-Buro')
         su = [g for g in S['cloud']['tile_groups'] if g['title'] == 'Setup'][0]['tiles']
         if [t['label'] for t in su[-2:]] != ['Profile', 'About']: f.append('Setup does not end Profile | About (the Profile tile left the Me row)')

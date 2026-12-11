@@ -143,7 +143,8 @@ WANT_FOLDERS = {
 }
 _me_labels = [t.get('label') for g_ in cloud if g_['title'] == 'Me' for t in g_['tiles']]
 # #1769 the Cloud Me row's second tile is Experienc. today and Socials once renamed; both folders follow that tile.
-CLOUD_LABEL = {'Lnktree': 'Lnktree', 'Nav': 'Navigation', 'Agenda': 'Tasks', 'Tasks': 'Tasks', 'Me-Pers': 'Me-Pers', 'Me-Prof': 'Me-Prof', 'Me-Prj': 'Me-Prj', 'Me-Buro': 'Me-Buro'}   # #1903 the phone folders carry the Cloud tile names
+CLOUD_LABEL = {'Messenger': 'Messagr',  # #2086 owner order: the Cloud tile reads Messagr
+  'Lnktree': 'Lnktree', 'Nav': 'Navigation', 'Agenda': 'Tasks', 'Tasks': 'Tasks', 'Me-Pers': 'Me-Pers', 'Me-Prof': 'Me-Prof', 'Me-Prj': 'Me-Prj', 'Me-Buro': 'Me-Buro'}   # #1903 the phone folders carry the Cloud tile names
 fleet_pkgs = set()
 for e in bj['external_apps']:
     for p_ in [e.get('hub_package'), e.get('alt_package'), e.get('install_package')] + list((e.get('forks') or {}).values()):
@@ -217,12 +218,14 @@ now = {t['id']: t.get('icon') for g in cloud for t in g['tiles'] if not t.get('s
 ICON_SWAP = {'me': 'ic_tree', 'myroadmap': 'ic_vcard'}   # #1931 Lnktree and Me-Prj swapped icons
 MOVED = {'tools-account': 'configs-profile', 'configs-controls': 'configs-launcher', 'configs-ui': 'configs-launcher'}   # #1929 Quick Actions and UI merged into Launcher;   # #1903 the Profile tile left the Me row; it is reachable in Setup (Profile | About), a rename of its place, not a removal
 aliased = {a: t['id'] for g in cloud for t in g['tiles'] for a in t.get('aliases', [])}   # #2058 Me-Pers, Me-Prof, Me-Prj are aliases of Me-Lnktree, Me-LLC of Me-Buro
+OWNER_REMOVED = {'myduties'}   # #2086 owner order: Me-Invent. left the Cloud Me row
 for tid, o in snap.items():
+    if tid in OWNER_REMOVED: continue
     if tid not in now and MOVED.get(tid) in now: continue
     if tid not in now and aliased.get(tid) in now: continue
     if tid not in now: check(False, 'Cloud tile %s is gone' % tid)
     elif now[tid] != ICON_SWAP.get(tid, o['icon']): check(False, 'Cloud tile %s icon changed %s -> %s' % (tid, o['icon'], now[tid]))
-check(all(now.get(tid) == ICON_SWAP.get(tid, o['icon']) for tid, o in snap.items() if tid not in MOVED and tid not in aliased), 'all %d Cloud tile icons are identical to origin/main (the #2058 aliases excepted: their tiles were replaced)' % len(snap))
+check(all(now.get(tid) == ICON_SWAP.get(tid, o['icon']) for tid, o in snap.items() if tid not in MOVED and tid not in aliased and tid not in OWNER_REMOVED), 'all %d Cloud tile icons are identical to origin/main (the #2058 aliases excepted: their tiles were replaced)' % len(snap))
 # #1778 the Projects row reads Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse: Wiki and Circusverse are new, Circusverse is a greyed-out
 # coming_soon tile (no target, no fleet app), and every tile that was there keeps its icon (checked above).
 proj = [g for g in cloud if g['title'] == 'Projects'][0]['tiles']
@@ -237,7 +240,7 @@ check(circ.get('coming_soon') is True and not circ.get('target') and not circ.ge
 check(not [e for e in bj['external_apps'] if 'circus' in e['id']], 'Circusverse has no external app entry (#1778)')
 # #1771 the Cloud Me row renames (Me -> Lnktree, Tasks -> Socials) change labels only: the snapshot pins both.
 lab = {t['id']: t.get('label') for g in cloud for t in g['tiles'] if not t.get('separator')}
-check(snap['me']['label'] == 'Lnktree' and snap['myroadmap']['label'] == 'Socials' and lab.get('me') == 'Me-Lnktree' and all(aliased.get(i) == 'me' for i in ('myhealth', 'myexperiences', 'myroadmap')), 'Cloud Me row tile me reads Me-Lnktree and the replaced myhealth, myexperiences and myroadmap are its aliases (#2058; #1903 renamed them from Me-Health, Experienc., Socials)')
+check(snap['me']['label'] == 'Lnktree' and snap['myroadmap']['label'] == 'Socials' and lab.get('me') == 'Me - Lnktree' and all(aliased.get(i) == 'me' for i in ('myhealth', 'myexperiences', 'myroadmap')), 'Cloud Me row tile me reads Me-Lnktree and the replaced myhealth, myexperiences and myroadmap are its aliases (#2058; #1903 renamed them from Me-Health, Experienc., Socials)')
 
 print('== X: All Apps subtypes mirror the Cloud apps ==')
 sub = {f['id']: f['label'][1:] for f in folders}

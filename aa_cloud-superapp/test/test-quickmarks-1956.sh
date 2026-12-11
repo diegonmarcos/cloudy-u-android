@@ -32,7 +32,7 @@ def checks(d):
     r['gemini'] = 'com.google.android.apps.bard' in mem(ph, 'AGI', 'AI')
     r['github'] = 'com.github.android' in mem(ph, 'Data', 'Drive') and 'com.github.android' not in mem(ph, 'AGI', 'Code')
     r['jobs'] = mem(ph, 'Services · City', 'Jobs & Business') == ['com.indeed.android.jobsearch', 'com.linkedin.android'] and 'com.linkedin.android' in mem(ph, 'Me', 'Me-Pers')
-    ren = {'Nav': 'Navigation', 'Agenda': 'Tasks'}; ok = True; n = 0
+    ren = {'Nav': 'Navigation', 'Agenda': 'Tasks', 'Messenger': 'Messagr'}; ok = True; n = 0   # #2086 the Cloud Communication tile reads Messagr
     for g in ph:
         cg = [c for c in cl if c['title'] == g['title']]
         if g['title'] == 'Me': cg = [ME2058]   # #2058 the phone Me folders keep the faces of the pre-#2058 Cloud Me row (the Cloud row became the five bar-page tiles)
