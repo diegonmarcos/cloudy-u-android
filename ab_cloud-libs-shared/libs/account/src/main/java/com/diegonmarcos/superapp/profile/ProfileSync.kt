@@ -92,14 +92,14 @@ object ProfileSync {
             val incoming = profile.optString(key).trim()
             if (current.isBlank() && incoming.isNotBlank()) { set(incoming); applied = true }
         }
-        fill("name", prefs.name) { prefs.name = it }
-        fill("email", prefs.email) { prefs.email = it }
-        fill("phone", prefs.phone) { prefs.phone = it }
-        fill("birth", prefs.birth) { prefs.birth = it }
-        fill("location", prefs.location) { prefs.location = it }
-        fill("company", prefs.company) { prefs.company = it }
-        fill("website", prefs.website) { prefs.website = it }
-        fill("titles", prefs.titles) { prefs.titles = it }
+        fill("name", prefs.name, set = { prefs.name = it })
+        fill("email", prefs.email, set = { prefs.email = it })
+        fill("phone", prefs.phone, set = { prefs.phone = it })
+        fill("birth", prefs.birth, set = { prefs.birth = it })
+        fill("location", prefs.location, set = { prefs.location = it })
+        fill("company", prefs.company, set = { prefs.company = it })
+        fill("website", prefs.website, set = { prefs.website = it })
+        fill("titles", prefs.titles, set = { prefs.titles = it })
         // `city_from` / `social_media_links` may still arrive from a server
         // record written by an older client. They no longer exist on this
         // device, so they are ignored rather than resurrected into a store the

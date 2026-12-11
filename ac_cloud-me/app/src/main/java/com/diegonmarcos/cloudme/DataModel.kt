@@ -45,7 +45,8 @@ object DataDecl {
         fun depth(default: Int = 4): Int = query["depth"]?.toIntOrNull()?.coerceIn(0, 12) ?: default
     }
 
-    data class Page(val title: String, val app: String, val sources: List<Source>, val missing: List<String>) {
+    data class Page(val title: String, val app: String, val sources: List<Source>, val missing: List<String>)
+    {   // brace on its own line: the lambda-position scanner (test-kotlin-lambda-arg-position) reads a same-line `) {` as a call of appstore's Page()
         /** A page with no source and no missing route would be an empty page: never declared (DataModel2058Test, test-data-page-2058.sh). */
         val empty: Boolean get() = sources.isEmpty() && missing.isEmpty()
     }

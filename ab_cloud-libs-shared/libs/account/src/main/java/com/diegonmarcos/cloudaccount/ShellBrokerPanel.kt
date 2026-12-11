@@ -22,8 +22,8 @@ import com.diegonmarcos.superapp.shellclient.ShellStatus
 /** #1512 The lines the shell panel shows for the broker's state (pure, unit-tested). */
 object ShellBrokerLines {
     fun of(s: ShellStatus?): List<String> = when {
-        s == null -> listOf("Checking the SuperApp's shell broker...")
-        !s.brokerInstalled -> listOf("Broker: not installed.", "Install Cloud SuperApp: it owns the one privileged shell.")
+        s == null -> listOf("Checking the shell broker...")
+        !s.brokerInstalled -> listOf("Broker: not installed.", "Install Cloud C3 Webserver: it owns the one privileged shell.")
         else -> listOf(s.line())
     }
 }
@@ -54,7 +54,7 @@ fun ShellBrokerPanel(onChange: () -> Unit = {}) {
             Button(onClick = { ShellBrokerPanelActions.openOwnerAdbPage(ctx); tick++ }, content = { Text("Open ADB Shell") })
             Button(onClick = { tick++ }, modifier = Modifier.padding(start = 8.dp), content = { Text("Re-check") })
         }
-        Text("Installs of Cloud Store and the setup runbook's grants run through the SuperApp's shell broker, under this app's own allowlist entry.",
+        Text("Installs of Cloud Store and the setup runbook's grants run through the shell broker, under this app's own allowlist entry.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
