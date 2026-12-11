@@ -54,7 +54,7 @@ class NotifyShadeCard2060Test : KitPageHarness() {
         NotifGroup(key = key, label = "App $key", sub = key, rows = rows.toList(), launchPackage = key), GroupChip("${rows.size}", Tone.OK))
 
     // #2088 Background: one card per declared app (build.json::ui.notify_background), from the live shade and the Media session
-    private val decls get() = NotifyBackground.declared { id ->
+    private val decls get() = NotifyBackground.declared(ctx) { id ->
         Sections.externalApp(id)?.let { listOf(it.hubPackage, it.installPackage, it.altPackage).filter(String::isNotBlank) }.orEmpty()
     }
     private val live get() = listOf(

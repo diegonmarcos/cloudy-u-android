@@ -64,7 +64,7 @@ class NotifyCardOneTest : KitPageHarness() {
     }
 
     // #2088 Background: one card per declared app; the webserver and the store do not run (gray), Tasks has no daemon card
-    private val decls get() = NotifyBackground.declared { id ->
+    private val decls get() = NotifyBackground.declared(ctx) { id ->
         Sections.externalApp(id)?.let { listOf(it.hubPackage, it.installPackage, it.altPackage).filter(String::isNotBlank) }.orEmpty()
     }
     private fun live(lines: Int = 1) = listOf(

@@ -1,13 +1,11 @@
 package com.diegonmarcos.superapp.boards
 
-import android.util.Base64
-import com.diegonmarcos.superapp.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * #2090 (owner order 2026-12-11) Notify > Boards > Me: exactly FOUR dense dashboard tables, in the declared order (build.json::
- * ui.me_board, baked into [BuildConfig.UI_ME_BOARD_B64]): Nav, Health, Money, Media. Each is fed from Cloud Me > Pers > Trackers
+ * ui.me_board, served as the dataset me-board): Nav, Health, Money, Media. Each is fed from Cloud Me > Pers > Trackers
  * (#2089): Cloud Me publishes every Trackers dataset on its fleet IPC door as `trackers/<id>` = {id, title, page, mock, data}. The
  * SuperApp reads and draws it; it stores nothing.
  *  - nav: the published descriptor names Cloud Nav's ops; the table follows the first one (tracker/timeline) for the live rows.
@@ -65,7 +63,18 @@ object MeBoard {
             } })
     }.getOrDefault(Board(Source("", "", ""), emptyList()))
 
-    fun declared(): Board = parse(String(Base64.decode(BuildConfig.UI_ME_BOARD_B64, Base64.NO_WRAP)))
+    /**
+     * #1477 (runtime-data guard D3) the declaration is the shared tier-3 dataset me-board (data/fleet, generated from
+     * build.json::ui.me_board by aa_cloud-superapp/data/gen-ui-datasets.py), served by Cloud Store; until it is served, the
+     * byte-identical cold-start seed. No longer a BuildConfig field.
+     */
+    const val DATASET = "me-board"
+    const val SEED = "seed/me-board.json"
+    fun declared(ctx: android.content.Context): Board {
+        val app = ctx.applicationContext
+        return runCatching { com.diegonmarcos.superapp.fleetdata.FleetData.get(app, DATASET) { parse(it) } }.getOrNull()?.takeIf { it.tables.isNotEmpty() }
+            ?: parse(runCatching { app.assets.open(SEED).bufferedReader().use { it.readText() } }.getOrDefault("{}"))
+    }
 
     /**
      * The tables, one per declared table in the declared order. [ask] asks a fleet app's door: (package, app, op, query) -> the

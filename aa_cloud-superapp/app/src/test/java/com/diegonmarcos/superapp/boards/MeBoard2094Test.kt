@@ -143,7 +143,7 @@ class MeBoard2094Test : KitPageHarness() {
 
     // ── G1 ──
     @Test fun `G1 a board fed only goals shows no value and says so`() {
-        val tables = MeBoard.tables(MeBoard.declared(), ask(false))
+        val tables = MeBoard.tables(MeBoard.declared(org.robolectric.RuntimeEnvironment.getApplication()), ask(false))
         val h = tables.first { it.decl.id == "health" }
         assertNull("no dashboard from goals", h.dash)
         assertTrue(h.note.contains("no live values"))
@@ -197,7 +197,7 @@ class MeBoard2094Test : KitPageHarness() {
     }
 
     @Test fun `G3 Nav without Cloud Nav data says why and from which source`() {
-        val tables = MeBoard.tables(MeBoard.declared()) { _, _, op, _ ->
+        val tables = MeBoard.tables(MeBoard.declared(org.robolectric.RuntimeEnvironment.getApplication())) { _, _, op, _ ->
             Read.Ok(answer("nav", JSONObject().put("live", JSONObject().put("status", "no_data").put("why", "Cloud Nav did not answer (404)")))).takeIf { op == "trackers/nav" }
                 ?: Read.Unavailable(Why.NOT_INSTALLED, "x") }
         val nav = tables.first { it.decl.id == "nav" }

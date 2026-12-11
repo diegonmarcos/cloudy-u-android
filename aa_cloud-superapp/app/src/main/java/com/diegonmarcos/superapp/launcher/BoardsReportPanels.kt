@@ -233,7 +233,8 @@ internal object MeBoardTags {
  */
 @Composable
 internal fun BoardMeTrackersBody(state: AggregatorState, onOpen: (String) -> Unit) {
-    val tables = rememberBoardRead(state.epoch, "me-trackers") { s -> MeBoard.tables(MeBoard.declared(), s::fleetJson) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val tables = rememberBoardRead(state.epoch, "me-trackers") { s -> MeBoard.tables(MeBoard.declared(ctx), s::fleetJson) }
     Column(Modifier.fillMaxWidth().testTag(MeBoardTags.BOARD)) {
         if (tables == null) { BoardLoading(); return@Column }
         MeTrackersView(tables, onOpen)

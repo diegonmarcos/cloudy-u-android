@@ -5,7 +5,7 @@
 #   D1 declared   build.json::ui.notify_background is Cloud Mail, Cloud C3 Webserver, Cloud Tasks, Cloud Store, SuperApp Media in
 #                 that order; each names a known source (shade | media_hub), a running rule (posted | media_playing), an idle
 #                 text (not_running | no_daemon; Tasks no_daemon), an ext_id ui.external_apps declares (Media: Spotify, Tidal)
-#   D2 baked      app/build.gradle bakes the list into UI_NOTIFY_BACKGROUND_B64 and NotifyBackground reads it (no list in Kotlin)
+#   D2 baked      the list is the served dataset notify-background (gen-ui-datasets.py, #1477; no BuildConfig bake) read by NotifyBackground (no list in Kotlin)
 #   D3 sources    the shade source is the apps' own posted notifications (BackgroundSection.liveCards, background cards only);
 #                 the media source is MediaHub's target, running only while a declared player plays
 #   D4 render     one NotifyCard per declared card, in order; enabled = running (gray otherwise), titled by the idle text
@@ -19,7 +19,8 @@ import json, os, re, sys
 ROOT = os.environ["ROOT"]; M = "app/src/main/java/com/diegonmarcos/superapp/"
 FILES = {"bj": "build.json", "gradle": "app/build.gradle", "model": M + "notificationcenter/NotifyBackground.kt",
          "section": M + "notificationcenter/BackgroundSection.kt", "panel": M + "launcher/BackgroundAppsPanel.kt",
-         "rec": "test/data/notify-background-removed-2088.json", "en": "app/src/main/res/values/strings.xml",
+         "rec": "test/data/notify-background-removed-2088.json",
+         "dataset": "../data/fleet/notify-background.json", "seed": "app/src/main/assets/seed/notify-background.json", "manifest": "../data/fleet/manifest.json", "en": "app/src/main/res/values/strings.xml",
          "es": "app/src/main/res/values-es/strings.xml",
          "robo": "app/src/test/java/com/diegonmarcos/superapp/launcher/NotifyBackground2088Test.kt"}
 def load(): return {k: open(os.path.join(ROOT, p), encoding="utf-8").read() for k, p in FILES.items()}
@@ -47,8 +48,18 @@ def d1(f):
 
 def d2(f):
     g = f["gradle"]; m = code(f["model"])
-    bad = need("app/build.gradle", g, ["buildJson.ui.notify_background", 'buildConfigField "String", "UI_NOTIFY_BACKGROUND_B64"'])
-    bad += need("NotifyBackground", m, ["BuildConfig.UI_NOTIFY_BACKGROUND_B64"])
+    bad = []
+    if "UI_NOTIFY_BACKGROUND_B64" in g or "UI_NOTIFY_BACKGROUND_B64" in m: bad.append("the list is baked into BuildConfig again")
+    bad += need("NotifyBackground", m, ['const val DATASET = "notify-background"', 'const val SEED = "seed/notify-background.json"',
+        "FleetData.get(app, DATASET) { parse(it) }", "app.assets.open(SEED)"])
+    try:
+        want = json.loads(f["bj"])["ui"]["notify_background"]
+        if json.loads(f["dataset"]).get("cards") != want: bad.append("data/fleet/notify-background.json is not build.json::ui.notify_background (run gen-ui-datasets.py gen)")
+    except Exception as e: bad.append("notify-background dataset: %r" % e)
+    if f["seed"] != f["dataset"]: bad.append("the seed is not a byte copy of the served dataset")
+    try:
+        if "com.diegonmarcos.superapp" not in json.loads(f["manifest"])["shared"]["notify-background"]["consumers"]: bad.append("manifest does not serve notify-background to the SuperApp")
+    except Exception as e: bad.append("manifest: %r" % e)
     for label in ("Cloud C3 Webserver", "SuperApp Media", "com.spotify.music"):
         if label in m: bad.append("NotifyBackground carries the list in Kotlin: %s" % label)
     return bad
@@ -95,7 +106,9 @@ MUT = [
     ("a sixth card", "D1 declared", "bj", '      { "id": "superapp-media"', '      { "id": "cloud-nav", "label": "Cloud Nav", "ext_id": "cloud-nav", "source": "shade", "running": "posted", "idle": "not_running" },\n      { "id": "superapp-media"'),
     ("Tasks says App not running", "D1 declared", "bj", '"ext_id": "cloud-tasks", "source": "shade", "running": "posted", "idle": "no_daemon"', '"ext_id": "cloud-tasks", "source": "shade", "running": "posted", "idle": "not_running"'),
     ("an invented source", "D1 declared", "bj", '"ext_id": "cloud-store", "source": "shade"', '"ext_id": "cloud-store", "source": "store_api"'),
-    ("the list not baked", "D2 baked", "gradle", 'buildConfigField "String", "UI_NOTIFY_BACKGROUND_B64"', 'buildConfigField "String", "UI_NOTIFY_BACKGROUNDX"'),
+    ("the served dataset not read", "D2 baked", "model", "FleetData.get(app, DATASET) { parse(it) }", "null"),
+    ("the seed drifted from the dataset", "D2 baked", "seed", '"id": "cloud-mail"', '"id": "cloud-mailx"'),
+    ("the dataset not regenerated", "D2 baked", "dataset", '"label": "Cloud Store"', '"label": "Cloud Shop"'),
     ("the list written in Kotlin", "D2 baked", "model", "    const val SOURCE_SHADE", '    val LIST = listOf("Cloud C3 Webserver")\n    const val SOURCE_SHADE'),
     ("any posted card lights an app", "D3 sources", "model", "live.filter { it.pkg in d.packages && BackgroundSection.background(it) }", "live.filter { it.pkg in d.packages }"),
     ("Media runs while paused", "D3 sources", "model", "media != null && media.playing && media.pkg in d.packages", "media != null && media.pkg in d.packages"),

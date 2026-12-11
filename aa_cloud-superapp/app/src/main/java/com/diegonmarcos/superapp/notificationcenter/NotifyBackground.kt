@@ -1,12 +1,11 @@
 package com.diegonmarcos.superapp.notificationcenter
 
-import android.util.Base64
 import com.diegonmarcos.superapp.BuildConfig
 import org.json.JSONArray
 
 /**
  * #2088 (owner order 2026-12-11) Notify > Cards > Background: exactly ONE card per declared background app, in the declared
- * order (build.json::ui.notify_background, baked into [BuildConfig.UI_NOTIFY_BACKGROUND_B64]): Cloud Mail, Cloud C3 Webserver,
+ * order (build.json::ui.notify_background, served as the dataset notify-background): Cloud Mail, Cloud C3 Webserver,
  * Cloud Tasks (the alarm and the tasks, one card), Cloud Store, SuperApp Media.
  *
  * Every card reads its app's EXISTING published status, never a new one:
@@ -32,7 +31,8 @@ object NotifyBackground {
                     val packages: List<String>)
 
     fun parse(json: String): List<Decl> = runCatching {
-        val a = JSONArray(json)
+        // #1477 the served dataset is {"schemaVersion", "_doc", "cards": [...]}; the former BuildConfig bake was the bare array
+        val a = json.trim().let { if (it.startsWith("[")) JSONArray(it) else org.json.JSONObject(it).getJSONArray("cards") }
         (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
             val ps = o.optJSONArray("packages") ?: JSONArray()
@@ -42,10 +42,23 @@ object NotifyBackground {
     }.getOrDefault(emptyList())
 
     /** The declaration; [packagesOf] resolves an `ext_id` to its packages (ui.external_apps: hub, install, alt). */
-    fun declared(packagesOf: (String) -> List<String>): List<Decl> =
-        parse(String(Base64.decode(BuildConfig.UI_NOTIFY_BACKGROUND_B64, Base64.NO_WRAP))).map { d ->
+    fun declared(ctx: android.content.Context, packagesOf: (String) -> List<String>): List<Decl> =
+        declaredRaw(ctx).map { d ->
             if (d.source == SOURCE_SHADE && d.extId.isNotBlank()) d.copy(packages = (d.packages + packagesOf(d.extId)).distinct()) else d
         }
+
+    /**
+     * #1477 (runtime-data guard D3) the declaration is the shared tier-3 dataset notify-background (data/fleet, generated from
+     * build.json::ui.notify_background by aa_cloud-superapp/data/gen-ui-datasets.py), served by Cloud Store; until it is served,
+     * the byte-identical cold-start seed. No longer a BuildConfig field.
+     */
+    const val DATASET = "notify-background"
+    const val SEED = "seed/notify-background.json"
+    private fun declaredRaw(ctx: android.content.Context): List<Decl> {
+        val app = ctx.applicationContext
+        return runCatching { com.diegonmarcos.superapp.fleetdata.FleetData.get(app, DATASET) { parse(it) } }.getOrNull()?.takeIf { it.isNotEmpty() }
+            ?: parse(runCatching { app.assets.open(SEED).bufferedReader().use { it.readText() } }.getOrDefault("[]"))
+    }
 
     /** A button of a card: its label and what it does. */
     class Button(val label: String, val run: () -> Unit)

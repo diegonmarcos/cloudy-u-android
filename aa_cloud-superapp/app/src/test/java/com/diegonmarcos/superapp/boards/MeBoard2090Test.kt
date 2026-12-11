@@ -118,7 +118,7 @@ class MeBoard2090Test : KitPageHarness() {
     }
 
     @Test fun `E1 the four tables in the declared order`() {
-        val b = MeBoard.declared()
+        val b = MeBoard.declared(org.robolectric.RuntimeEnvironment.getApplication())
         assertEquals(four, b.tables.map { it.id to it.label })
         assertEquals("com.diegonmarcos.cloudme", b.source.pkg)
         for (t in b.tables) assertEquals(published.first { it.getString("id") == t.dataset }.getString("page"), t.page)
@@ -156,7 +156,7 @@ class MeBoard2090Test : KitPageHarness() {
     }
 
     @Test fun `E3 planted a stray text on the board is red`() {
-        val tables = MeBoard.tables(MeBoard.declared(), ::ask)
+        val tables = MeBoard.tables(MeBoard.declared(org.robolectric.RuntimeEnvironment.getApplication()), ::ask)
         showKit { Column(Modifier.testTag(MeBoardTags.BOARD)) { MeTrackersView(tables); Text("MyHealth") } }
         compose.waitForIdle()
         assertEquals(1, strayTexts())
@@ -181,16 +181,16 @@ class MeBoard2090Test : KitPageHarness() {
         assertTrue(texts(MeBoardTags.table("money")).contains("MONTH 2026"))
 
         // pure: a published Gallery summary is drawn as its rows; money not mock -> no label
-        val decl = MeBoard.declared().tables.first { it.id == "media" }
+        val decl = MeBoard.declared(org.robolectric.RuntimeEnvironment.getApplication()).tables.first { it.id == "media" }
         val withSummary = MeBoard.media(decl, cloudMe("media").getJSONObject("data").put("summary", JSONObject().put("Photos", 1200).put("Videos", 40)))
         assertEquals(listOf("Photos", "Videos"), withSummary.rows.map { it.label })
-        val notMock = MeBoard.tables(MeBoard.declared()) { p, a, o, q ->
+        val notMock = MeBoard.tables(MeBoard.declared(org.robolectric.RuntimeEnvironment.getApplication())) { p, a, o, q ->
             if (o == "trackers/money") Read.Ok(cloudMe("money") { it.put("mock", false) }.put("mock", false)) else ask(p, a, o, q) }
         val shown = { tables: List<MeBoard.Table> -> tables.filter { it.mock }.map { it.decl.id } }
         assertEquals(emptyList<String>(), labelViolations(notMock, shown(notMock)))
-        assertEquals(emptyList<String>(), labelViolations(MeBoard.tables(MeBoard.declared(), ::ask), listOf("money")))
+        assertEquals(emptyList<String>(), labelViolations(MeBoard.tables(MeBoard.declared(org.robolectric.RuntimeEnvironment.getApplication()), ::ask), listOf("money")))
         // planted: the label shown without mock data, the label missing on mock data
         assertTrue(labelViolations(notMock, listOf("money")).isNotEmpty())
-        assertTrue(labelViolations(MeBoard.tables(MeBoard.declared(), ::ask), emptyList()).isNotEmpty())
+        assertTrue(labelViolations(MeBoard.tables(MeBoard.declared(org.robolectric.RuntimeEnvironment.getApplication()), ::ask), emptyList()).isNotEmpty())
     }
 }

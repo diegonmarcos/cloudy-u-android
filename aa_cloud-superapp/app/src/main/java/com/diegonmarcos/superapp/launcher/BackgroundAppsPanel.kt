@@ -46,7 +46,7 @@ object BackgroundTags {
 internal fun BackgroundAppsBody(refreshMs: Long = 2_000L) {
     val ctx = LocalContext.current
     val decls = remember {
-        NotifyBackground.declared { id ->
+        NotifyBackground.declared(ctx) { id ->
             Sections.externalApp(id)?.let { listOf(it.hubPackage, it.installPackage, it.altPackage).filter(String::isNotBlank) }.orEmpty()
         }
     }

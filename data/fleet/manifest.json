@@ -15,6 +15,18 @@
         "com.diegonmarcos.superapp"
       ]
     },
+    "notify-background": {
+      "tier": 3,
+      "consumers": [
+        "com.diegonmarcos.superapp"
+      ]
+    },
+    "me-board": {
+      "tier": 3,
+      "consumers": [
+        "com.diegonmarcos.superapp"
+      ]
+    },
     "app-perms": {
       "tier": 3,
       "consumers": [

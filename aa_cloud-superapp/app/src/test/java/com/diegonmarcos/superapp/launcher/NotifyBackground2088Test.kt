@@ -42,7 +42,7 @@ class NotifyBackground2088Test : KitPageHarness() {
     private val five = listOf("cloud-mail" to "Cloud Mail", "cloud-c3-webserver" to "Cloud C3 Webserver", "cloud-tasks" to "Cloud Tasks",
         "cloud-store" to "Cloud Store", "superapp-media" to "SuperApp Media")
 
-    private val decls get() = NotifyBackground.declared { id ->
+    private val decls get() = NotifyBackground.declared(ctx) { id ->
         Sections.externalApp(id)?.let { listOf(it.hubPackage, it.installPackage, it.altPackage).filter(String::isNotBlank) }.orEmpty()
     }
     private val mailLive = Live("m1", "com.diegonmarcos.comms.mail", "", "fleet_background_service", "Cloud Mail · syncing", "3 unread",

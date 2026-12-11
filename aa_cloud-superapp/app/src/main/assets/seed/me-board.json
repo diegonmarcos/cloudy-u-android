@@ -1,0 +1,37 @@
+{
+ "schemaVersion": 1,
+ "_doc": "#2090 the declared tables of Notify > Boards > Me and the Cloud Me door that feeds them, generated from build.json::ui.me_board by aa_cloud-superapp/data/gen-ui-datasets.py (never edit by hand). MeBoard.declared reads it: served by Cloud Store, the seed until then.",
+ "source": {
+  "app": "Cloud Me",
+  "package": "com.diegonmarcos.cloudme",
+  "op_prefix": "trackers/"
+ },
+ "tables": [
+  {
+   "id": "nav",
+   "label": "Nav",
+   "dataset": "nav",
+   "page": "pers/trk-nav"
+  },
+  {
+   "id": "health",
+   "label": "Health",
+   "dataset": "health",
+   "page": "pers/trk-health"
+  },
+  {
+   "id": "money",
+   "label": "Money",
+   "dataset": "money",
+   "page": "pers/trk-money",
+   "mock_label": "Mock data"
+  },
+  {
+   "id": "media",
+   "label": "Media",
+   "dataset": "media",
+   "page": "pers/trk-media",
+   "fallback": "extapp:cloud-gallery"
+  }
+ ]
+}

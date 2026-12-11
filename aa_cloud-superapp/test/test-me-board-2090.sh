@@ -8,7 +8,7 @@
 #   B2 removed    boards.stack_my-pm is the one board_me_trackers panel; the three removed panels are recorded in
 #                 test/data/me-board-removed-2090.json; Notify's boards-me still mirrors boards/my-pm
 #   B3 code       MeBoard reads the baked declaration (no list in Kotlin), the header link is extapp:cloud-me#page:<page>, the mock
-#                 label follows the published mock flag, Media falls back to ONE link row; the kind is dispatched; build.gradle bakes it
+#                 label follows the published mock flag, Media falls back to ONE link row; the kind is dispatched; the declaration is the served dataset me-board (gen-ui-datasets.py, #1477), no BuildConfig bake
 #   B4 no_copy    no Trackers data is copied into the SuperApp (its sources and assets carry none of Cloud Me's published rows)
 #   B5 proofs     MeBoard2090Test's cases and planted defects
 set -u
@@ -20,7 +20,8 @@ ROOT = os.environ["ROOT"]; A = "aa_cloud-superapp/"; L = A + "app/src/main/java/
 FILES = {
     "bj": A + "build.json", "me_bj": "ac_cloud-me/build.json", "removed": A + "test/data/me-board-removed-2090.json",
     "model": L + "boards/MeBoard.kt", "view": L + "launcher/BoardsReportPanels.kt", "panels": L + "launcher/AggregatorPanels.kt",
-    "gradle": A + "app/build.gradle", "robo": A + "app/src/test/java/com/diegonmarcos/superapp/boards/MeBoard2090Test.kt",
+    "gradle": A + "app/build.gradle", "dataset": "data/fleet/me-board.json", "seed": A + "app/src/main/assets/seed/me-board.json",
+    "manifest": "data/fleet/manifest.json", "robo": A + "app/src/test/java/com/diegonmarcos/superapp/boards/MeBoard2090Test.kt",
 }
 def load(): return {k: open(os.path.join(ROOT, p), encoding="utf-8").read() for k, p in FILES.items()}
 def code(t): return re.sub(r"(?<![:\"])//[^\n]*|/\*.*?\*/", "", t, flags=re.S)
@@ -58,14 +59,20 @@ def b2(f):
 
 def b3(f):
     m = code(f["model"]); v = code(f["view"])
-    bad = need("MeBoard", m, ['"extapp:cloud-me#page:$page"', "BuildConfig.UI_ME_BOARD_B64", "board.source.opPrefix + d.dataset",
+    bad = need("MeBoard", m, ['"extapp:cloud-me#page:$page"', 'const val DATASET = "me-board"', 'const val SEED = "seed/me-board.json"', "FleetData.get(app, DATASET) { parse(it) }", "board.source.opPrefix + d.dataset",
         'r.value.optBoolean("mock", false) || data.optBoolean("mock", false)', 'Table(d, listOf(Row("Cloud Gallery", "Open", target)))',
         'src.optJSONArray("ops")?.optJSONObject(0)'])
     if re.search(r'"(Nav|Health|Money|Media)"', m): bad.append("MeBoard names a table in Kotlin")
-    bad += need("MeTrackersView", v, ["clickable { onOpen(t.decl.link) }", "if (t.mock) MockBadge(t.decl.mockLabel", "MeBoard.tables(MeBoard.declared(), s::fleetJson)",
+    bad += need("MeTrackersView", v, ["clickable { onOpen(t.decl.link) }", "if (t.mock) MockBadge(t.decl.mockLabel", "MeBoard.tables(MeBoard.declared(ctx), s::fleetJson)",
         "for (t in tables) {"])
     bad += need("AggregatorPanels", code(f["panels"]), ['"board_me_trackers" -> BoardMeTrackersBody(state, onOpen)'])
-    bad += need("build.gradle", f["gradle"], ['buildConfigField "String", "UI_ME_BOARD_B64"', "buildJson.ui.me_board"])
+    if "UI_ME_BOARD_B64" in f["gradle"] or "UI_ME_BOARD_B64" in m: bad.append("the declaration is baked into BuildConfig again")
+    try:
+        mb = json.loads(f["bj"])["ui"]["me_board"]; ds = json.loads(f["dataset"])
+        if ds.get("source") != mb.get("source") or ds.get("tables") != mb.get("tables"): bad.append("data/fleet/me-board.json is not build.json::ui.me_board (run gen-ui-datasets.py gen)")
+        if f["seed"] != f["dataset"]: bad.append("the seed is not a byte copy of the served dataset")
+        if "com.diegonmarcos.superapp" not in json.loads(f["manifest"])["shared"]["me-board"]["consumers"]: bad.append("manifest does not serve me-board to the SuperApp")
+    except Exception as e: bad.append("me-board dataset: %r" % e)
     return bad
 
 def b4(f):
@@ -106,6 +113,9 @@ MUT = [
     ("the mock label always shown", "B3 code", "view", "if (t.mock) MockBadge(t.decl.mockLabel", "if (true) Text(t.decl.mockLabel"),
     ("the kind not dispatched", "B3 code", "panels", '"board_me_trackers" -> BoardMeTrackersBody(state, onOpen)', '"board_me_trackers" -> BoardEmptyBody("")'),
     ("money rows copied into the model", "B4 no_copy", "model", "object MeBoard {", 'object MeBoard {\n    val ROWS = """{"merchant": "Mercado Central"}"""'),
+    ("the served dataset not read", "B3 code", "model", "FleetData.get(app, DATASET) { parse(it) }", "null"),
+    ("the seed drifted from the dataset", "B3 code", "seed", '"id": "money"', '"id": "moneyx"'),
+    ("the dataset not regenerated", "B3 code", "dataset", '"label": "Health"', '"label": "Vitals"'),
     ("the stray-text case dropped", "B5 proofs", "robo", "fun `E3 planted a stray text on the board is red`", "fun `E3x`"),
     ("the planted link dropped", "B5 proofs", "robo", "// planted: a header that opens Cloud Me's home", "// planted"),
 ]

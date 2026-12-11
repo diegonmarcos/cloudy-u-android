@@ -48,6 +48,11 @@ jobs:
       - name: The background-apps dataset and its seed match the build.json declarations
         run: python3 aa_cloud-superapp/data/gen-background-apps.py check .
 
+      # #1477 the Notify Background and Me board declarations (build.json::ui.notify_background, ui.me_board) left BuildConfig for
+      # served datasets and seeds generated from build.json; an edit without a regeneration is red here.
+      - name: The notify-background and me-board datasets and seeds match build.json
+        run: python3 aa_cloud-superapp/data/gen-ui-datasets.py check .
+
       - name: The inventory, for the run log
         if: always()
         run: python3 1_cicd/src/scripts/cloud-android-runtime-data-guard.py . --inventory
