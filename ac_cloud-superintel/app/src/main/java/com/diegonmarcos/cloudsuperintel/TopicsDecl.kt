@@ -15,7 +15,7 @@ data class TopicFolder(val id: String, val label: String)
 data class DefaultGroup(val g: String, val gn: String, val folders: List<String>, val topics: List<TopicMarker>)
 
 /**
- * `build.json::topics` decoded (app/build.gradle bakes it as BuildConfig.TOPICS_B64): the marker grammar, the C3-bot DM, the folder
+ * `build.json::topics` decoded (app/build.gradle adds it to the baked sections blob as the Topics section's `data`): the marker grammar, the C3-bot DM, the folder
  * tabs and the default C3 Bot group. Kotlin names none of them; this is the only decoder.
  */
 data class TopicsDecl(
@@ -43,11 +43,18 @@ data class TopicsDecl(
             TopicsDecl(m.getString("prefix"), m.getInt("v"), m.optString("channel_pattern", "{g}--{t}"), dm.getString("user"), dm.optString("label", dm.getString("user")), dm.optJSONArray("folders").strings(), folders, groups)
         }.getOrDefault(EMPTY)
 
+        /** The Topics section's `data` of the baked ui.sections array (build.json::topics). */
+        fun fromSections(sectionsJson: String): TopicsDecl {
+            val a = JSONArray(sectionsJson)
+            val d = (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("id") == "topics" }?.optJSONObject("data") ?: return EMPTY
+            return parse(d.toString())
+        }
+
         val EMPTY = TopicsDecl("", 0, "{g}--{t}", "", "", emptyList(), emptyList(), emptyList())   // blank prefix: no line is a marker
 
         /** The declaration baked into the APK. */
         val baked: TopicsDecl by lazy {
-            runCatching { parse(String(java.util.Base64.getDecoder().decode(BuildConfig.TOPICS_B64))) }.getOrDefault(EMPTY)
+            runCatching { fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }.getOrDefault(EMPTY)
         }
 
         private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).map { getJSONObject(it) }

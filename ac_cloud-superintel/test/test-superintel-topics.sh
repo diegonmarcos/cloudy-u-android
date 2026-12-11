@@ -31,7 +31,8 @@ kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 if bj["ui"]["bottom_nav"] != ["notebook", "topics", "si", "models", "context"]: bad.append("T1 the bottom nav must be Notebook, Topics, SI, Models, Context")
 sec = [s for s in bj["ui"]["sections"] if s["id"] == "topics"]
 if len(sec) != 1 or [p["id"] for p in sec[0]["pages"]] != ["topics"] or sec[0]["label"] != "Topics": bad.append("T1 Topics is not a declared section with its page")
-if "TOPICS_B64" not in script or "buildJson.topics" not in script: bad.append("T1 app/build.gradle does not bake build.json::topics")
+if "buildJson.topics" not in script or "data: buildJson.topics" not in script: bad.append("T1 app/build.gradle does not bake build.json::topics")
+if len(re.findall(r"buildConfigField[^\n]*B64", script)) != 1: bad.append("T1 app/build.gradle has more than the one base64 BuildConfig field (runtime-data guard D3)")
 
 # T2
 t = bj.get("topics", {})
@@ -93,7 +94,8 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
 }
 PYJ="import json;p='build.json';d=json.load(open(p));"
 mutant "Topics leaves the bar"        "python3 -c \"${PYJ}d['ui']['bottom_nav'].remove('topics');json.dump(d,open(p,'w'))\"" "T1 the bottom nav must be"
-mutant "TOPICS_B64 not baked"         "sed -i 's/TOPICS_B64/NOPE/g' app/build.gradle"                       "T1 app/build.gradle does not bake"
+mutant "topics data not baked"        "sed -i 's/data: buildJson.topics/x: 1/' app/build.gradle"            "T1 app/build.gradle does not bake"
+mutant "a second base64 field creeps in" "echo 'buildConfigField \"String\", \"X_B64\", \"y\"' >> app/build.gradle" "T1 app/build.gradle has more than the one base64"
 mutant "a topic is renamed"           "sed -i 's/\"l\": \"Waiting\"/\"l\": \"Pending\"/' build.json"           "T2 the C3 Bot topics are not"
 mutant "Summary loses its pin"        "sed -i 's/\"o\": 1, \"i\": \"#\", \"pin\": true/\"o\": 1, \"i\": \"#\", \"pin\": false/' build.json" "T2 the C3 Bot topics are not"
 mutant "the order changes"            "sed -i 's/\"o\": 5/\"o\": 9/' build.json"                               "T2 the topics' order"
