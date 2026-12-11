@@ -47,8 +47,10 @@ class BundleSealTest {
         val dir = File(ctx.filesDir, "account_test_seal").also { it.deleteRecursively() }
         AccountVault.storeSource = { AccountStore(dir, AccountStore.PlainIo) }
         AccountModel.sealRefusal = ""
+        // the landing writes S through the model: a plain store in the test, the keystore one is the phone's
+        AccountModel.install(AccountModel(ctx, AccountStore(File(ctx.filesDir, "account_model_seal").also { it.deleteRecursively() }, AccountStore.PlainIo)))
     }
-    @After fun tearDown() { ConfigsPrefs.factory = null }
+    @After fun tearDown() { ConfigsPrefs.factory = null; AccountModel.install(null) }
 
     private fun opened(r: BundleSeal.Result) = (r as BundleSeal.Result.Open).body
 
