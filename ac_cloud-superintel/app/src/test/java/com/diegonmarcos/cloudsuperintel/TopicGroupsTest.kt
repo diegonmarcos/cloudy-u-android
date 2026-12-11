@@ -19,7 +19,7 @@ class TopicGroupsTest {
 cloud-chat-group:{"v":1,"g":"$g","gn":"$gn","t":"$t","l":"$l","o":$o,"i":"$i","pin":$pin,"gen":false,"ca":false}""")
 
     private fun server() = listOf(
-        channel("done", 6), channel("running", 4, "⚡"), channel("summary", 1, "#", pin = true), channel("waiting", 5, "🏔"), channel("questions", 2, "🎙"),
+        channel("done", 6), channel("running", 4, "⚡"), channel("summary", 1, "#", pin = true), channel("waiting", 5, "🏔"), channel("questions", 2, "🎙"), channel("approvals", 3, "🛡"),
     )
 
     @Test fun parsesTheExactLineOfTicket2082() {
@@ -56,8 +56,8 @@ cloud-chat-group:{"v":1,"g":"$g","gn":"$gn","t":"$t","l":"$l","o":$o,"i":"$i","p
         assertEquals("c3-bot", g.g); assertEquals("C3 Bot", g.gn)
         assertEquals(listOf("Summary", "Questions", "Approvals", "Running", "Waiting", "Done"), g.topics.map { it.l })
         assertEquals(listOf("summary", "questions", "approvals", "running", "waiting", "done"), g.topics.map { it.t })
-        assertEquals(listOf("#", "🎙", "🏔", "⚡", ""), g.topics.map { it.i })
-        assertEquals(listOf(true, false, false, false, false), g.topics.map { it.pin })
+        assertEquals(listOf("#", "🎙", "🛡", "⚡", "🏔", ""), g.topics.map { it.i })
+        assertEquals(listOf(true, false, false, false, false, false), g.topics.map { it.pin })
         assertEquals(listOf(1, 2, 3, 4, 5, 6), g.topics.map { it.o })
         assertEquals("c3-bot--running", decl.channelName("c3-bot", "running"))
         assertEquals("c3-bot", decl.dmUser)
@@ -91,7 +91,7 @@ cloud-chat-group:{"v":1,"g":"$g","gn":"$gn","t":"$t","l":"$l","o":$o,"i":"$i","p
         val g = TopicGroups.derive(listOf(channel("running", 4, "⚡"), channel("summary", 1, "#", pin = true)), decl).single()
         assertFalse(g.waiting)
         assertEquals(listOf("summary", "questions", "approvals", "running", "waiting", "done"), g.topics.map { it.marker.t })
-        assertEquals(listOf(true, false, false, true, false), g.topics.map { it.bound })
+        assertEquals(listOf(true, false, false, true, false, false), g.topics.map { it.bound })
     }
 
     @Test fun theServersMarkerWinsOverTheDeclaration() {

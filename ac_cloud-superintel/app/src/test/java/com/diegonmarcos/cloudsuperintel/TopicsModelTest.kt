@@ -43,7 +43,7 @@ class TopicsModelTest {
     @Test fun beforeAnythingTheDeclaredGroupShowsWaiting() {
         val m = model(Fake(emptyList()))
         val g = m.data.groups.single()
-        assertTrue(g.waiting); assertEquals(5, g.topics.size); assertEquals(decl.dmLabel, m.data.dm?.label)
+        assertTrue(g.waiting); assertEquals(6, g.topics.size); assertEquals(decl.dmLabel, m.data.dm?.label)
     }
 
     @Test fun anUnreachableOrUnsignedServerKeepsTheDefaultWithANote() {
@@ -93,7 +93,7 @@ class TopicsModelTest {
 
     @Test fun aNewChannelOnTheServerRefreshesTheGroup() {
         val f = Fake(channels().take(2)); val m = model(f); runBlocking { m.refresh() }; m.start()
-        assertEquals(listOf(true, true, false, false, false), m.data.groups.single().topics.map { it.bound })
+        assertEquals(listOf(true, true, false, false, false, false), m.data.groups.single().topics.map { it.bound })
         f.channels = channels()
         f.onEvent(ChatLive.ChannelsChanged)
         assertTrue(m.data.groups.single().topics.all { it.bound })
