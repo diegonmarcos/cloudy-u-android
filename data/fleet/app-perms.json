@@ -248,7 +248,8 @@
   "com.diegonmarcos.cloudsuperintel": {
    "needs": [
     "camera",
-    "media_images"
+    "media_images",
+    "notifications"
    ],
    "first_run": "libs:perms",
    "helpers": []

@@ -260,12 +260,14 @@ class AccountVault(context: Context) {
             22 to mapOf("com.diegonmarcos.superapp" to listOf("cred.wifi.psk.*")),
             // #2083 Cloud SI's Topics reads the Cloud Chat (Mattermost) channels the c3-bot publications are mirrored into, with the same login and password as the SuperApp's chat.
             23 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf("cred.mattermost.login", "cred.mattermost.password")),
+            // #2092 Cloud SI reads the C3 Bot feed (c3-public-api, mesh then edge) with the fleet bearer, no Mattermost login.
+            24 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf("cred.fleet.bearer")),
         )
         const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
         const val KEYBOARD_PACKAGE = "com.diegonmarcos.cloudkeyboard"
         const val VAULT_PACKAGE = "com.diegonmarcos.cloudvault"
         const val MAIL_PACKAGE = "com.diegonmarcos.comms.mail"
-        const val SEED_VERSION = 23
+        const val SEED_VERSION = 24
         val DEFAULT_GRANTS: Map<String, List<String>> = DEFAULT_GRANTS_BY_VERSION.values
             .fold(emptyMap<String, List<String>>()) { acc, m -> acc + m.mapValues { (k, v) -> acc[k].orEmpty() + v } }
 

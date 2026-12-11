@@ -55,6 +55,8 @@ object AppCredentialsContract {
         Entry("me.buro_backup_passphrase", "Cloud Me Buro backup passphrase", "encrypts and decrypts the Buro backup bundle (Cloud Me > Buro > Import / Export)", listOf(PKG_ME)),
         // #1835 the fleet bearer token the mesh API / MCP and every member authenticate with: owned by Cloud C3 Webserver, filed from the vault (SUPERAPP_FLEET_TOKEN), never typed.
         Entry("fleet.mesh_token", "Fleet mesh token", "the on-device mesh's bearer token (vault key SUPERAPP_FLEET_TOKEN): Cloud C3 Webserver takes it from here", listOf(PKG_WEBSERVER)),
+        // #2092 the fleet bearer the public edge accepts (FLEET_BEARER / AUTHELIA_BEARER_TOKEN): Cloud SI reads the C3 Bot feed (c3-public-api) with it, no Mattermost account.
+        Entry("fleet.bearer", "Fleet bearer token", "the bearer token the fleet's public edge accepts (Cloud SI > Topics reads the C3 Bot feed with it)", listOf(PKG_SUPERINTEL)),
         // The YouTube Music device grant runs in Cloud Account; Cloud Browser's Music page takes the client and the tokens it filed.
         Entry("music.ytmusic.client_id", "YouTube Music client id", "the TVs and Limited Input OAuth client id (Google Cloud console)", listOf(PKG_BROWSER), secret = false),
         Entry("music.ytmusic.client_secret", "YouTube Music client secret", "the secret of that OAuth client", listOf(PKG_BROWSER)),

@@ -1,0 +1,82 @@
+package com.diegonmarcos.cloudsuperintel
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import androidx.core.app.NotificationCompat
+import java.io.File
+
+/** #2092 The offline copy of the Topics data: one JSON file in the app's private storage. */
+class TopicsFileCache(ctx: Context) : TopicsCache {
+    private val f = File(ctx.filesDir, "si-topics-cache.json")
+    override fun read(): String? = runCatching { if (f.exists()) f.readText() else null }.getOrNull()
+    override fun write(json: String) {
+        val tmp = File(f.path + ".tmp")
+        tmp.writeText(json)
+        if (!tmp.renameTo(f)) { f.writeText(json); tmp.delete() }
+    }
+}
+
+/**
+ * #2092 NOTIFICATIONS of a new message that is not on screen. Posts only while the app is not in the foreground and the notification
+ * permission is granted (libs:perms row `notifications`, granted on Configs > Perms; nothing is asked here). One notification per chat,
+ * replaced by its newest message; a tap opens the app.
+ */
+class TopicsNotifier(private val ctx: Context) {
+    fun post(title: String, sender: String, text: String, channelId: String) {
+        if (TopicsForeground.on) return
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        if (!nm.areNotificationsEnabled()) return
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.topics_title), NotificationManager.IMPORTANCE_DEFAULT))
+        val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
+        val pi = open?.let { PendingIntent.getActivity(ctx, channelId.hashCode(), it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
+        val n = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(ctx.applicationInfo.icon).setContentTitle(title.ifEmpty { sender })
+            .setContentText(if (title.isEmpty()) text else "$sender: $text").setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true).setContentIntent(pi).build()
+        nm.notify(channelId.hashCode(), n)
+    }
+
+    companion object { const val CHANNEL = "si_topics" }
+}
+
+/** #2092 true while the app is on screen (the host sets it from the lifecycle): a message that arrives then is drawn, not notified. */
+object TopicsForeground { @Volatile var on = false }
+
+/** #2092 Files: the name and bytes of a picked document, and saving a downloaded attachment to the phone's Downloads. */
+object TopicsFiles {
+    const val MAX_SEND = 20 * 1024 * 1024
+
+    /** The display name and bytes of [uri]; null when it cannot be read or is over [MAX_SEND]. */
+    fun read(ctx: Context, uri: Uri): Pair<String, ByteArray>? = runCatching {
+        val name = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "file"
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        if (bytes.size > MAX_SEND) null else name to bytes
+    }.getOrNull()
+
+    /** Saves [bytes] as [name] in Downloads and returns where it is (a content Uri) to open; null on failure. */
+    fun save(ctx: Context, name: String, mime: String, bytes: ByteArray): Uri? = runCatching {
+        val safe = name.replace(Regex("[^\\w.\\- ]+"), "_").ifEmpty { "file" }
+        if (Build.VERSION.SDK_INT >= 29) {
+            val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, safe); put(MediaStore.Downloads.MIME_TYPE, mime.ifEmpty { "application/octet-stream" }) }
+            val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: return null
+            ctx.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return null
+            uri
+        } else {
+            val dir = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: return null
+            Uri.fromFile(File(dir, safe).also { it.writeBytes(bytes) })
+        }
+    }.getOrNull()
+
+    fun open(ctx: Context, uri: Uri, mime: String) {
+        runCatching {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime.ifEmpty { "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+}

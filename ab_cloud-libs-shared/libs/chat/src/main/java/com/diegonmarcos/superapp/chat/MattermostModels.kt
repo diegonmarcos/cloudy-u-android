@@ -63,7 +63,19 @@ data class MattermostPost(
     val type: String = "",
     /** #2087 the c3-bot poll the post carries (props.c3_poll), null for every other post and for an unknown poll version. */
     val poll: MattermostPoll? = null,
+    /** #2092 the post this one replies to ("" = not a reply). */
+    val rootId: String = "",
+    /** #2092 reactions (metadata.reactions), one entry per user and emoji name. */
+    val reactions: List<MattermostReaction> = emptyList(),
+    /** #2092 attached files (metadata.files). */
+    val files: List<MattermostFile> = emptyList(),
 )
+
+/** #2092 one user's reaction: [emoji] is the server's emoji name (`thumbsup`). */
+data class MattermostReaction(val userId: String, val emoji: String)
+
+/** #2092 an attached file's metadata; the bytes come from GET /api/v4/files/{id}. */
+data class MattermostFile(val id: String, val name: String, val size: Long, val mime: String)
 
 /** #2083 what the websocket tells: a new post, an edited post (#2087: a poll's votes), or "the channel list changed" (created / updated / joined). */
 sealed class MattermostEvent {

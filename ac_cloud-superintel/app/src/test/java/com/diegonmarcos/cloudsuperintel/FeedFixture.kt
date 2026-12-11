@@ -1,0 +1,52 @@
+package com.diegonmarcos.cloudsuperintel
+
+import com.diegonmarcos.superapp.chat.C3BotFeedApi
+import com.diegonmarcos.superapp.chat.FeedException
+import com.diegonmarcos.superapp.chat.FeedFile
+import com.diegonmarcos.superapp.chat.FeedItem
+import com.diegonmarcos.superapp.chat.FeedPage
+import com.diegonmarcos.superapp.chat.FeedPoll
+
+/** #2092 A fake relay feed (what c3-public-api serves) and the in-memory pieces the feed backend needs. */
+class FakeFeed : C3BotFeedApi {
+    val items = mutableListOf<FeedItem>()
+    var head = 0L
+    var down: FeedException? = null
+    val sent = mutableListOf<Triple<String, String?, String?>>()   // text, topic, replyTo
+    val answers = mutableListOf<Pair<String, List<Int>>>()
+    val reacts = mutableListOf<Triple<String, String, Boolean>>()
+    var refuse = false
+    var files = mapOf<String, ByteArray>()
+
+    fun add(i: FeedItem): FeedItem { head++; val n = i.copy(seq = head); items.removeAll { it.id == n.id }; items += n; return n }
+    fun text(id: String, text: String, topic: String? = null, atMs: Long = 100L + head, from: String = "c3-bot") =
+        add(FeedItem(0, id, atMs, 1, "text", if (topic == null) "dm" else "group", "-100", null, topic, topic, from, text))
+    fun poll(id: String, topic: String, chosen: List<Int> = emptyList(), multiple: Boolean = false) =
+        add(FeedItem(0, id, 100L + head, 1, "poll", "group", "-100", 27, topic, topic, "c3-bot", "Deploy?", poll = FeedPoll(id, null, "Deploy?", listOf("Approve", "Deny", "Later"), multiple, chosen)))
+
+    override fun read(after: Long, waitS: Int, limit: Int): FeedPage {
+        down?.let { throw it }
+        val got = items.filter { it.seq > after }.sortedBy { it.seq }.take(limit)
+        if (got.isEmpty() && waitS > 0) Thread.sleep(40)   // a long-poll with nothing new waits
+        return FeedPage(got, got.lastOrNull()?.seq ?: after, head)
+    }
+    override fun answer(pollId: String, optionIds: List<Int>) { if (refuse) throw FeedException(500, "x"); answers += pollId to optionIds }
+    override fun send(text: String, topic: String?, replyTo: String?, id: String): String { if (refuse) throw FeedException(500, "x"); sent += Triple(text, topic, replyTo); return id }
+    override fun file(id: String): ByteArray = files[id] ?: throw FeedException(404, "no file")
+    override fun react(id: String, emoji: String, on: Boolean) { if (refuse) throw FeedException(500, "x"); reacts += Triple(id, emoji, on) }
+}
+
+class MemStore : FeedStore {
+    val map = mutableMapOf<String, Long>()
+    override fun reads(): Map<String, Long> = map
+    override fun setRead(channelId: String, n: Long) { map[channelId] = n }
+    override var baselined: Boolean = false
+}
+
+class MemCache(var json: String? = null) : TopicsCache {
+    override fun read(): String? = json
+    override fun write(json: String) { this.json = json }
+}
+
+fun fileItem(id: String, topic: String?, name: String = "details.md") =
+    FeedItem(0, id, 100L, 1, "file", if (topic == null) "dm" else "group", "-100", null, topic, topic, "c3-bot", "details", file = FeedFile(name, 6, "text/markdown", "details"))

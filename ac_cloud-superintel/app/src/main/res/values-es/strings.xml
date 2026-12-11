@@ -19,6 +19,15 @@
     <string name="topics_pinned">Fijado</string>
     <string name="topics_waiting">Esperando al servidor: los temas aparecen cuando existan sus canales.</string>
     <string name="topics_waiting_short">Esperando al servidor</string>
+    <string name="topics_source_chat">Cloud Chat</string>
+    <string name="topics_source_feed">C3 Bot</string>
+    <string name="topics_offline">Copia sin conexión: se muestra lo último cargado</string>
+    <string name="topics_messages">Mensajes</string>
+    <string name="topics_reply">Responder</string>
+    <string name="topics_reply_to">Respondiendo a %1$s</string>
+    <string name="topics_attach_failed">No se pudo enviar el archivo</string>
+    <string name="topics_download_failed">No se pudo descargar el archivo</string>
+    <string name="topics_copy">Copiar</string>
     <string name="topics_empty">Aún no hay mensajes</string>
     <string name="topics_no_chats">No hay chats en esta carpeta</string>
     <string name="topics_today">Hoy</string>

@@ -22,7 +22,12 @@ data class TopicsDecl(
     val prefix: String, val version: Int, val channelPattern: String,
     val dmUser: String, val dmLabel: String, val dmFolders: List<String>,
     val folders: List<TopicFolder>, val groups: List<DefaultGroup>,
+    /** #2092 the direct C3 Bot feed: [feedPublicBase] (the edge route, mesh first is the build's) and [feedPath] (appended to either base). */
+    val feedPublicBase: String = "", val feedPath: String = "",
 ) {
+    /** #2092 The bot's name as the notes say it (the default group's name, else the direct chat's label): declared, never spelled in Kotlin. */
+    val botName: String get() = groups.firstOrNull()?.gn ?: dmLabel
+
     /** The Mattermost channel name of topic [t] in group [g] (`c3-bot--running`). */
     fun channelName(g: String, t: String): String = channelPattern.replace("{g}", g).replace("{t}", t)
 
@@ -40,7 +45,9 @@ data class TopicsDecl(
                     TopicMarker(id, name, t.getString("t"), t.optString("l", t.getString("t")), t.optInt("o"), t.optString("i"), t.optBoolean("pin"), t.optBoolean("gen"), t.optBoolean("ca"))
                 })
             }
-            TopicsDecl(m.getString("prefix"), m.getInt("v"), m.optString("channel_pattern", "{g}--{t}"), dm.getString("user"), dm.optString("label", dm.getString("user")), dm.optJSONArray("folders").strings(), folders, groups)
+            val feed = o.optJSONObject("feed")
+            TopicsDecl(m.getString("prefix"), m.getInt("v"), m.optString("channel_pattern", "{g}--{t}"), dm.getString("user"), dm.optString("label", dm.getString("user")), dm.optJSONArray("folders").strings(), folders, groups,
+                feed?.optString("public_base").orEmpty(), feed?.optString("path").orEmpty())
         }.getOrDefault(EMPTY)
 
         /** The Topics section's `data` of the baked ui.sections array (build.json::topics). */

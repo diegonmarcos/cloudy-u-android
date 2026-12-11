@@ -20,6 +20,13 @@ object MattermostJson {
         id = o.optString("id"), channelId = o.optString("channel_id"), userId = o.optString("user_id"),
         message = o.optString("message"), createAt = o.optLong("create_at"), type = o.optString("type"),
         poll = MattermostPolls.parse(o.optJSONObject("props")),
+        rootId = o.optString("root_id"),
+        reactions = o.optJSONObject("metadata")?.optJSONArray("reactions")?.let { r ->
+            (0 until r.length()).mapNotNull { r.optJSONObject(it) }.map { MattermostReaction(it.optString("user_id"), it.optString("emoji_name")) }.filter { it.emoji.isNotEmpty() }
+        }.orEmpty(),
+        files = o.optJSONObject("metadata")?.optJSONArray("files")?.let { f ->
+            (0 until f.length()).mapNotNull { f.optJSONObject(it) }.map { MattermostFile(it.optString("id"), it.optString("name"), it.optLong("size"), it.optString("mime_type")) }.filter { it.id.isNotEmpty() }
+        }.orEmpty(),
     )
 
     /** The `{order:[ids], posts:{id:post}}` of a posts listing, oldest first (the server sends newest first). */

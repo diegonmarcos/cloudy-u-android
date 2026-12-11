@@ -9,6 +9,8 @@
          on Configs > Perms; the chat asks for nothing itself and shows "Fix in Perms" while one is missing. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- #2092 a new C3 Bot or Cloud Chat message while the app is not on screen (libs:perms row "notifications", granted on Configs > Perms). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Profile at the top right opens Cloud Account (com.diegonmarcos.cloudaccount.OPEN, libs:bottomnav AccountLaunch). -->

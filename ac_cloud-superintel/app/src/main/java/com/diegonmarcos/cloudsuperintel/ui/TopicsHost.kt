@@ -1,27 +1,81 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import com.diegonmarcos.cloudsuperintel.CompositeBackend
+import com.diegonmarcos.cloudsuperintel.FeedBackend
 import com.diegonmarcos.cloudsuperintel.MattermostBackend
+import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.TopicsDecl
+import com.diegonmarcos.cloudsuperintel.TopicsFileCache
+import com.diegonmarcos.cloudsuperintel.TopicsFiles
+import com.diegonmarcos.cloudsuperintel.TopicsForeground
 import com.diegonmarcos.cloudsuperintel.TopicsModel
+import com.diegonmarcos.cloudsuperintel.TopicsNotifier
 
 /**
- * The Topics section over the live source: the C3-bot direct chat and the C3 Bot group (and any other group the server's markers
- * name), read from Cloud Chat through libs:chat and kept current by its websocket; until then the declared default.
+ * The Topics section over its two independent sources (#2092): the direct C3 Bot feed (fleet bearer from Cloud Account, no Mattermost)
+ * and Cloud Chat through libs:chat (every other conversation, and the C3 Bot mirror only while the feed is down). The last load is kept
+ * as an offline copy; a message that arrives while the app is not on screen is notified.
  */
 @Composable
 fun TopicsHost(modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current.applicationContext
+    val ctx = LocalContext.current
+    val app = ctx.applicationContext
     val scope = rememberCoroutineScope()
-    val model = remember(ctx) { TopicsModel(MattermostBackend(ctx), TopicsDecl.baked, scope) }
+    val model = remember(app) {
+        val decl = TopicsDecl.baked
+        val notifier = TopicsNotifier(app)
+        TopicsModel(
+            CompositeBackend(FeedBackend.create(app, decl), MattermostBackend(app), decl), decl, scope,
+            cache = TopicsFileCache(app), notify = notifier::post,
+        )
+    }
     DisposableEffect(model) { model.start(); onDispose { model.stop() } }
+    val owner = generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<LifecycleOwner>().firstOrNull()
+    DisposableEffect(owner) {
+        if (owner == null) return@DisposableEffect onDispose { }
+        val o = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START) TopicsForeground.on = true else if (e == Lifecycle.Event.ON_STOP) TopicsForeground.on = false }
+        TopicsForeground.on = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        owner.lifecycle.addObserver(o)
+        onDispose { owner.lifecycle.removeObserver(o); TopicsForeground.on = false }
+    }
     // #2093 the fleet unread report (`unread/report`): the Topics unread by name, republished whenever the data changes
-    LaunchedEffect(model.data) { com.diegonmarcos.superapp.devtools.UnreadReport.publish(ctx, com.diegonmarcos.cloudsuperintel.SiUnreadReport.build(model.data, System.currentTimeMillis())) }
-    TopicsScreen(model.data, onSend = model::send, onOpen = model::opened, onVote = model::vote, modifier = modifier)
+    LaunchedEffect(model.data) { com.diegonmarcos.superapp.devtools.UnreadReport.publish(app, com.diegonmarcos.cloudsuperintel.SiUnreadReport.build(model.data, System.currentTimeMillis())) }
+    var pickFor by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val to = pickFor; pickFor = ""
+        if (uri != null && to.isNotEmpty()) {
+            val f = TopicsFiles.read(app, uri)
+            if (f == null) Toast.makeText(app, R.string.topics_attach_failed, Toast.LENGTH_SHORT).show()
+            else model.attach(to, f.first, f.second) { ok -> if (!ok) android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(app, R.string.topics_attach_failed, Toast.LENGTH_SHORT).show() } }
+        }
+    }
+    TopicsScreen(
+        model.data, onSend = { c, t -> model.send(c, t) }, onOpen = model::opened, onVote = model::vote, modifier = modifier,
+        onReply = { c, t, r -> model.send(c, t, r) }, onReact = model::react,
+        onAttach = { c -> pickFor = c; picker.launch("*/*") },
+        onOpenFile = { f ->
+            model.download(f) { bytes ->
+                val uri = bytes?.let { TopicsFiles.save(app, f.name, f.mime, it) }
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    if (uri == null) Toast.makeText(app, R.string.topics_download_failed, Toast.LENGTH_SHORT).show() else TopicsFiles.open(app, uri, f.mime)
+                }
+            }
+        },
+    )
 }

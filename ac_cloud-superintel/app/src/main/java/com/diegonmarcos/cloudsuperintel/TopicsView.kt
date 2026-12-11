@@ -10,7 +10,14 @@ import java.util.Locale
 data class LastPost(val sender: String, val text: String, val atMs: Long)
 
 /** A message of a topic's (or the DM's) thread. */
-data class TopicMessage(val id: String, val channelId: String, val sender: String, val text: String, val atMs: Long, val mine: Boolean, val poll: MattermostPoll? = null)
+data class TopicMessage(
+    val id: String, val channelId: String, val sender: String, val text: String, val atMs: Long, val mine: Boolean, val poll: MattermostPoll? = null,
+    /** #2092 the id of the message this one answers ("" = none), its reactions and its attachments. */
+    val replyTo: String = "", val reactions: List<ChatReaction> = emptyList(), val files: List<ChatFile> = emptyList(),
+)
+
+/** #2092 A conversation of Cloud Chat that is no topic of a group: a direct chat, a group DM, a private or public channel. */
+data class OtherChat(val channelId: String, val title: String, val kind: String, val source: String)
 
 /** The c3-bot direct chat: [channelId] is null until the DM channel exists. */
 data class DmChat(val channelId: String?, val label: String)
@@ -29,6 +36,12 @@ data class TopicsData(
     val note: String = "",
     /** #2087 my username (a poll lists its voters by username; "" until connected). */
     val meName: String = "",
+    /** #2092 every other conversation of Cloud Chat (plain chats in the list). */
+    val others: List<OtherChat> = emptyList(),
+    /** #2092 one line per source that is down, keyed by [Sources]: shown on that source's entries only. */
+    val sourceNotes: Map<String, String> = emptyMap(),
+    /** #2092 true while the data is the saved copy (offline cache) and not yet confirmed by a source. */
+    val offline: Boolean = false,
 )
 
 /** One row of the chat list. [openId] is the group id, or the DM's key. */
@@ -37,7 +50,13 @@ data class ChatRow(
     val topicLine: String, val sender: String, val preview: String, val atMs: Long, val unread: Int, val folders: Set<String>,
     /** A group none of whose topics is bound to a server channel yet. */
     val waiting: Boolean = false,
+    /** #2092 [Sources] of the conversation ("" = the declared default) and its kind: `dm`, `group` (topics), `chat` (a plain Cloud Chat conversation). */
+    val source: String = "",
+    val kind: String = "",
 )
+
+/** #2092 A message found by the list's search: [rowKey] opens its chat, [chat] is that chat's name. */
+data class MessageHit(val rowKey: String, val chat: String, val message: TopicMessage)
 
 /** #2083 Pure: the chat list and its folder tabs (Telegram's), from [TopicsData]. */
 object TopicsView {
@@ -45,6 +64,8 @@ object TopicsView {
     const val FOLDER_UNREAD = "unread"
     const val FOLDER_DM = "dm"
     const val DM_KEY = "direct"
+    /** #2092 the row key of a plain Cloud Chat conversation: this prefix + its channel id. */
+    const val OTHER_PREFIX = "chat:"
 
     /** The rows, newest activity first; a chat with no post yet sorts last. */
     fun rows(d: TopicsData): List<ChatRow> {
@@ -52,23 +73,60 @@ object TopicsView {
         d.dm?.let { dm ->
             val last = dm.channelId?.let { d.last[it] }
             out += ChatRow(DM_KEY, false, dm.label, initial(dm.label), "", last?.sender.orEmpty(), last?.text.orEmpty(), last?.atMs ?: 0L,
-                dm.channelId?.let { d.unread[it] }.orZero(), setOf(FOLDER_DM) + d.decl.dmFolders)
+                dm.channelId?.let { d.unread[it] }.orZero(), setOf(FOLDER_DM) + d.decl.dmFolders, source = dm.channelId?.let { sourceOf(it) }.orEmpty(), kind = "dm")
         }
         for (g in d.groups) {
             val bound = g.topics.filter { it.bound }
             val latest = bound.mapNotNull { t -> d.last[t.channelId]?.let { t to it } }.maxByOrNull { it.second.atMs }
             val declared = d.decl.groups.firstOrNull { it.g == g.g }?.folders.orEmpty()
             out += ChatRow(g.g, true, g.gn, initial(g.gn), latest?.first?.marker?.let { topicTag(it) }.orEmpty(), latest?.second?.sender.orEmpty(), latest?.second?.text.orEmpty(),
-                latest?.second?.atMs ?: 0L, bound.sumOf { t -> d.unread[t.channelId].orZero() }, declared.toSet(), g.waiting)
+                latest?.second?.atMs ?: 0L, bound.sumOf { t -> d.unread[t.channelId].orZero() }, declared.toSet(), g.waiting,
+                source = bound.firstOrNull()?.channelId?.let { sourceOf(it) }.orEmpty(), kind = "group")
+        }
+        for (o in d.others) {
+            val last = d.last[o.channelId]
+            out += ChatRow(OTHER_PREFIX + o.channelId, false, o.title, initial(o.title), "", last?.sender.orEmpty(), last?.text.orEmpty(), last?.atMs ?: 0L,
+                d.unread[o.channelId].orZero(), if (o.kind == "dm") setOf(FOLDER_DM) else emptySet(), source = o.source, kind = if (o.kind == "dm") "dm" else "chat")
         }
         return out.sortedByDescending { it.atMs }
     }
+
+    /** #2092 The source a channel id belongs to: the feed's ids carry its prefix, everything else is Cloud Chat. */
+    fun sourceOf(channelId: String): String = if (channelId.startsWith(FeedBackend.FEED_PREFIX)) Sources.FEED else Sources.CHAT
+
+    /** #2092 The row (chat) a channel's messages are shown in: the DM, the group of a topic, or the plain chat. */
+    fun rowKeyOf(d: TopicsData, channelId: String): String? = when {
+        d.dm?.channelId == channelId -> DM_KEY
+        else -> d.groups.firstOrNull { g -> g.topics.any { it.channelId == channelId } }?.g ?: d.others.firstOrNull { it.channelId == channelId }?.let { OTHER_PREFIX + it.channelId }
+    }
+
+    /**
+     * #2092 Message search: every message whose text (or attachment name) contains [query] (case-insensitive, at least 2 characters), newest first,
+     * with the chat it is in. The chat-name filter of the list stays as it was; this adds the messages.
+     */
+    fun searchMessages(d: TopicsData, query: String, limit: Int = 50): List<MessageHit> {
+        val q = query.trim()
+        if (q.length < 2) return emptyList()
+        val name = { key: String -> if (key == DM_KEY) d.dm?.label.orEmpty() else d.groups.firstOrNull { it.g == key }?.gn ?: d.others.firstOrNull { OTHER_PREFIX + it.channelId == key }?.title.orEmpty() }
+        return d.messages.flatMap { (c, ms) -> val key = rowKeyOf(d, c); if (key == null) emptyList() else ms.filter { m -> m.text.contains(q, true) || m.files.any { it.name.contains(q, true) } }.map { MessageHit(key, name(key), it) } }
+            .sortedByDescending { it.message.atMs }.take(limit)
+    }
+
+    /** #2092 The message [m] answers, if it is loaded (the quoted line above a reply). */
+    fun repliedTo(d: TopicsData, m: TopicMessage): TopicMessage? =
+        if (m.replyTo.isEmpty()) null else d.messages[m.channelId]?.firstOrNull { it.id == m.replyTo }
+
+    /** #2092 The quick emoji of the reaction row, as the server's emoji names with the character they draw. */
+    val QUICK_REACTIONS: List<Pair<String, String>> = listOf("thumbsup" to "\uD83D\uDC4D", "heart" to "\u2764\uFE0F", "joy" to "\uD83D\uDE02", "tada" to "\uD83C\uDF89", "eyes" to "\uD83D\uDC40", "white_check_mark" to "\u2705")
+
+    /** The character of an emoji name (the quick ones; any other name shows as `:name:`). */
+    fun emojiChar(name: String): String = QUICK_REACTIONS.firstOrNull { it.first == name }?.second ?: ":$name:"
 
     /** The rows of one folder: All every chat, Unread the chats with unread posts, DM the direct chats, any other the rows that declare it. */
     fun inFolder(rows: List<ChatRow>, folder: String): List<ChatRow> = when (folder) {
         FOLDER_ALL -> rows
         FOLDER_UNREAD -> rows.filter { it.unread > 0 }
-        FOLDER_DM -> rows.filter { !it.isGroup }
+        FOLDER_DM -> rows.filter { it.kind == "dm" }
         else -> rows.filter { folder in it.folders }
     }
 

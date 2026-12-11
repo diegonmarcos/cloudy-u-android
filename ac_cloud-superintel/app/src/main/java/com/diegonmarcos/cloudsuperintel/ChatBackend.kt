@@ -11,8 +11,26 @@ import com.diegonmarcos.superapp.chat.MattermostPost
 import com.diegonmarcos.superapp.chat.MattermostSession
 import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
 
-data class ChatPost(val id: String, val channelId: String, val userId: String, val message: String, val atMs: Long, val system: Boolean = false, val poll: MattermostPoll? = null)
-data class ChatChannel(val id: String, val name: String, val purpose: String, val total: Long)
+/** #2092 Which source a conversation comes from: the direct C3 Bot feed, or Cloud Chat (Mattermost). */
+object Sources {
+    const val FEED = "feed"
+    const val CHAT = "chat"
+}
+
+/** #2092 One emoji on a post: [emoji] is the server's name (`thumbsup`), [mine] = I reacted. */
+data class ChatReaction(val emoji: String, val count: Int, val mine: Boolean)
+
+/** #2092 An attachment of a post (its bytes come from [ChatBackend.download]). */
+data class ChatFile(val id: String, val name: String, val size: Long, val mime: String)
+
+data class ChatPost(
+    val id: String, val channelId: String, val userId: String, val message: String, val atMs: Long, val system: Boolean = false, val poll: MattermostPoll? = null,
+    /** #2092 the post this one replies to ("" = none). */
+    val replyTo: String = "", val reactions: List<ChatReaction> = emptyList(), val files: List<ChatFile> = emptyList(),
+)
+
+/** [kind] is `channel` (public), `private`, `dm`, `group` (a group DM) or `feed` (the C3 Bot feed's chats); [title] is the name to show ("" = [name]). */
+data class ChatChannel(val id: String, val name: String, val purpose: String, val total: Long, val source: String = Sources.CHAT, val kind: String = "channel", val title: String = "")
 
 sealed interface ChatLive {
     data class Posted(val post: ChatPost) : ChatLive
@@ -31,6 +49,10 @@ interface ChatBackend {
     }
 
     fun connect(): Link
+    /** #2092 One sentence per source that is down (never a credential): shown on that source's entries only, never on another's. */
+    fun notes(): Map<String, String> = emptyMap()
+    /** #2092 Every conversation I am in (public, private, direct, group), for the plain chats of the list. */
+    fun myChannels(): List<ChatChannel> = emptyList()
     fun publicChannels(): List<ChatChannel>
     /** The direct channel with [username] (created when missing), or null when that user does not exist. */
     fun directChannel(username: String): ChatChannel?
@@ -38,11 +60,18 @@ interface ChatBackend {
     fun readCounts(): Map<String, Long>
     fun join(channelId: String)
     fun posts(channelId: String, limit: Int): List<ChatPost>
-    fun send(channelId: String, text: String): ChatPost
+    /** [replyTo] = the id of the post answered ("" = none). */
+    fun send(channelId: String, text: String, replyTo: String = ""): ChatPost
     fun usernames(ids: Set<String>): Map<String, String>
     fun markRead(channelId: String)
     /** #2087 Presses the interactive button [actionId] of [postId] as me (a poll vote). */
     fun vote(postId: String, actionId: String)
+    /** #2092 Puts my reaction [emoji] on the post ([on]) or takes it back. */
+    fun react(postId: String, emoji: String, on: Boolean): Unit = error("Reactions are not available in this chat")
+    /** #2092 Posts [bytes] as the file [name] with [caption] under it. */
+    fun attach(channelId: String, name: String, bytes: ByteArray, caption: String, replyTo: String = ""): ChatPost = error("Attachments cannot be sent to this chat")
+    /** #2092 The bytes of an attachment of a post. */
+    fun download(file: ChatFile): ByteArray = error("This attachment cannot be downloaded")
     fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable
 }
 
@@ -88,10 +117,37 @@ class MattermostBackend(private val ctx: Context) : ChatBackend {
 
     override fun join(channelId: String) { session().let { it.client.joinChannel(channelId, it.user.id) } }
     override fun posts(channelId: String, limit: Int): List<ChatPost> = session().client.channelPosts(channelId, limit).map { post(it) }
-    override fun send(channelId: String, text: String): ChatPost = post(session().client.createPost(channelId, text))
+    override fun send(channelId: String, text: String, replyTo: String): ChatPost = post(session().client.createPost(channelId, text, replyTo))
     override fun usernames(ids: Set<String>): Map<String, String> = session().client.usernames(ids)
     override fun markRead(channelId: String) { session().client.markViewed(channelId) }
     override fun vote(postId: String, actionId: String) { session().client.doPostAction(postId, actionId) }
+
+    override fun react(postId: String, emoji: String, on: Boolean) {
+        val s = session()
+        if (on) s.client.addReaction(s.user.id, postId, emoji) else s.client.removeReaction(s.user.id, postId, emoji)
+    }
+
+    override fun attach(channelId: String, name: String, bytes: ByteArray, caption: String, replyTo: String): ChatPost {
+        val s = session()
+        return post(s.client.createPost(channelId, caption, replyTo, listOf(s.client.uploadFile(channelId, name, bytes))))
+    }
+
+    override fun download(file: ChatFile): ByteArray = session().client.fileBytes(file.id)
+
+    /** Every conversation of mine: a direct chat is titled with the other person's username, others with their display name. */
+    override fun myChannels(): List<ChatChannel> {
+        val s = session()
+        val mine = s.client.listChannels(s.user.id, teamId)
+        val others = mine.filter { it.type == "D" }.mapNotNull { c -> c.name.split("__").firstOrNull { it != s.user.id } }.toSet()
+        val names = if (others.isEmpty()) emptyMap() else runCatching { s.client.usernames(others) }.getOrDefault(emptyMap())
+        return mine.map { c ->
+            val title = when (c.type) {
+                "D" -> c.name.split("__").firstOrNull { it != s.user.id }?.let { names[it] }.orEmpty()
+                else -> c.displayName
+            }
+            ChatChannel(c.id, c.name, c.purpose, c.totalMsgCount, Sources.CHAT, when (c.type) { "D" -> "dm"; "G" -> "group"; "P" -> "private"; else -> "channel" }, title)
+        }
+    }
 
     override fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable {
         val s = session()
@@ -105,5 +161,12 @@ class MattermostBackend(private val ctx: Context) : ChatBackend {
     }
 
     private fun channel(c: MattermostChannel) = ChatChannel(c.id, c.name, c.purpose, c.totalMsgCount)
-    private fun post(p: MattermostPost) = ChatPost(p.id, p.channelId, p.userId, p.message, p.createAt, p.type.startsWith("system_"), p.poll)
+    private fun post(p: MattermostPost): ChatPost {
+        val me = ready?.user?.id.orEmpty()
+        return ChatPost(
+            p.id, p.channelId, p.userId, p.message, p.createAt, p.type.startsWith("system_"), p.poll, p.rootId,
+            p.reactions.groupBy { it.emoji }.map { (e, rs) -> ChatReaction(e, rs.size, rs.any { it.userId == me }) },
+            p.files.map { ChatFile(it.id, it.name, it.size, it.mime) },
+        )
+    }
 }

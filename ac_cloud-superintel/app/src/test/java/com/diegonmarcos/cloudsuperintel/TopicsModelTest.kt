@@ -27,7 +27,7 @@ class TopicsModelTest {
         override fun readCounts() = reads
         override fun join(channelId: String) { joined += channelId }
         override fun posts(channelId: String, limit: Int) = posts[channelId].orEmpty()
-        override fun send(channelId: String, text: String) = ChatPost("sent-${sent.size}", channelId, "me", text, 100L + sent.size).also { sent += channelId to text }
+        override fun send(channelId: String, text: String, replyTo: String) = ChatPost("sent-${sent.size}", channelId, "me", text, 100L + sent.size).also { sent += channelId to text }
         override fun usernames(ids: Set<String>) = ids.associateWith { if (it == "bot") "Cloud_bot" else it }
         override fun markRead(channelId: String) { viewed += channelId }
         override fun vote(postId: String, actionId: String) { if (refuseVotes) error("refused"); votes += postId to actionId }

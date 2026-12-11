@@ -154,8 +154,44 @@ class MattermostClient(private val serverUrl: String, private val token: String)
         MattermostJson.posts(getJson("/api/v4/channels/$channelId/posts?since=$sinceMs"))
 
     /** POST /api/v4/posts. */
-    fun createPost(channelId: String, message: String): MattermostPost =
-        MattermostJson.post(JSONObject(sendJson("POST", "/api/v4/posts", JSONObject().put("channel_id", channelId).put("message", message).toString())))
+    fun createPost(channelId: String, message: String, rootId: String = "", fileIds: List<String> = emptyList()): MattermostPost =
+        MattermostJson.post(JSONObject(sendJson("POST", "/api/v4/posts", JSONObject().put("channel_id", channelId).put("message", message).apply {
+            if (rootId.isNotEmpty()) put("root_id", rootId)   // #2092 a reply
+            if (fileIds.isNotEmpty()) put("file_ids", JSONArray(fileIds))   // #2092 attachments uploaded with [uploadFile]
+        }.toString())))
+
+    /** #2092 POST /api/v4/reactions — react to a post as [userId]. */
+    fun addReaction(userId: String, postId: String, emoji: String) {
+        sendJson("POST", "/api/v4/reactions", JSONObject().put("user_id", userId).put("post_id", postId).put("emoji_name", emoji).toString())
+    }
+
+    /** #2092 DELETE /api/v4/users/{user}/posts/{post}/reactions/{emoji} — take my reaction back. */
+    fun removeReaction(userId: String, postId: String, emoji: String) {
+        sendJson("DELETE", "/api/v4/users/$userId/posts/$postId/reactions/$emoji", "")
+    }
+
+    /** #2092 POST /api/v4/files?channel_id=&filename= (the raw body is the file) — returns the new file's id. */
+    fun uploadFile(channelId: String, filename: String, bytes: ByteArray): String {
+        val q = "channel_id=" + java.net.URLEncoder.encode(channelId, "UTF-8") + "&filename=" + java.net.URLEncoder.encode(filename, "UTF-8")
+        val conn = open("POST", "/api/v4/files?$q", null, includeAuth = true)
+        try {
+            conn.doOutput = true; conn.setRequestProperty("Content-Type", "application/octet-stream")
+            conn.outputStream.use { it.write(bytes) }
+            val code = conn.responseCode
+            if (code !in 200..299) throw IOException("POST /api/v4/files failed: HTTP $code")
+            return JSONObject(conn.inputStream.bufferedReader().readText()).getJSONArray("file_infos").getJSONObject(0).getString("id")
+        } finally { conn.disconnect() }
+    }
+
+    /** #2092 GET /api/v4/files/{id} — an attachment's bytes. */
+    fun fileBytes(fileId: String): ByteArray {
+        val conn = open("GET", "/api/v4/files/$fileId", null, includeAuth = true)
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) throw IOException("GET /api/v4/files failed: HTTP $code")
+            return conn.inputStream.use { it.readBytes() }
+        } finally { conn.disconnect() }
+    }
 
     /** #2087 POST /api/v4/posts/{post_id}/actions/{action_id} — press an interactive button as the signed-in user (a poll vote: one action per option). */
     fun doPostAction(postId: String, actionId: String) {

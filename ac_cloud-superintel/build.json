@@ -586,6 +586,11 @@
       "v": 1,
       "channel_pattern": "{g}--{t}"
     },
+    "feed": {
+      "_doc": "#2092 the C3 Bot's direct delivery (no Mattermost): c3-public-api serves the relay feed behind the fleet bearer. Cloud SI reads path under the mesh address of the fleet's c3-public-api service first (FEED_MESH_URL, from the fleet catalogue), then public_base (the edge route). The bearer is Cloud Account's App credential fleet.bearer. The Cloud Chat (Mattermost) channels stay a separate, optional source: only they ever show the mattermost.login note.",
+      "public_base": "https://api.diegonmarcos.com/pub",
+      "path": "/c3bot/feed"
+    },
     "dm": {
       "user": "c3-bot",
       "label": "C3-bot",
@@ -722,6 +727,15 @@
         "survives_update": true
       },
       {
+        "id": "topics-cache",
+        "label": "Topics offline copy",
+        "path": "files/si-topics-cache.json",
+        "what": "The last loaded chats of Topics (C3 Bot feed and Cloud Chat): the newest messages of every chat, so they open with no network (TopicsFileCache).",
+        "refetch_cost": "One feed read and the chat server's channel loads.",
+        "invalidation": "Replaced at every successful load.",
+        "survives_update": true
+      },
+      {
         "id": "openrouter",
         "label": "OpenRouter catalogue",
         "path": "files/openrouter",
@@ -835,7 +849,8 @@
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [
       "camera",
-      "media_images"
+      "media_images",
+      "notifications"
     ],
     "helpers": [],
     "first_run": "libs:perms"

@@ -1,0 +1,74 @@
+package com.diegonmarcos.cloudsuperintel
+
+/**
+ * #2092 THE TWO SOURCES OF THE TOPICS SCREEN, independent: the direct C3 Bot feed ([feed], no Mattermost) and Cloud Chat ([chat], the
+ * Mattermost server through libs:chat). Each connects on its own and one being down never hides the other: Topics is up while either is,
+ * and each source's one-line note ([notes]) belongs to its own entries only, so the Mattermost login note never shows on the C3 Bot.
+ * The C3 Bot group of Cloud Chat (the mirror channels whose marker names a group the feed serves) is hidden while the feed is up (same
+ * messages, one entry); with the feed down the mirror channels bind to the group as before. Every other Cloud Chat conversation stays.
+ */
+class CompositeBackend(private val feed: FeedBackend, private val chat: ChatBackend, private val decl: TopicsDecl) : ChatBackend {
+    @Volatile private var feedUp = false
+    @Volatile private var chatUp = false
+    private var feedLine = ""
+    private var chatLine = ""
+
+    override fun connect(): ChatBackend.Link {
+        val c = runCatching { chat.connect() }.getOrElse { ChatBackend.Link.Down("The chat server did not answer") }
+        chatUp = c is ChatBackend.Link.Up
+        chatLine = (c as? ChatBackend.Link.Down)?.line.orEmpty()
+        if (c is ChatBackend.Link.Up) { feed.meId = c.meId; feed.meName = c.meName.ifEmpty { feed.meName } }
+        val f = runCatching { feed.connect() }.getOrElse { ChatBackend.Link.Down("The ${decl.botName} feed did not answer") }
+        feedUp = f is ChatBackend.Link.Up
+        feedLine = (f as? ChatBackend.Link.Down)?.line.orEmpty()
+        return when {
+            c is ChatBackend.Link.Up -> c
+            f is ChatBackend.Link.Up -> f
+            else -> ChatBackend.Link.Down(feedLine.ifEmpty { chatLine })
+        }
+    }
+
+    override fun notes(): Map<String, String> = buildMap {
+        if (!feedUp && feedLine.isNotEmpty()) put(Sources.FEED, feedLine)
+        if (!chatUp && chatLine.isNotEmpty()) put(Sources.CHAT, chatLine)
+    }
+
+    private fun isFeed(channelId: String) = channelId.startsWith(FeedBackend.FEED_PREFIX)
+    private fun of(channelId: String): ChatBackend = if (isFeed(channelId)) feed else chat
+
+    /** A Cloud Chat channel whose marker names a group the feed serves: the feed carries it, so it is not listed twice while the feed is up. */
+    private fun mirrored(c: ChatChannel): Boolean {
+        if (!feedUp) return false
+        val m = TopicGroups.parseMarker(c.purpose, decl.prefix, decl.version) ?: return false
+        return decl.groups.any { it.g == m.g }
+    }
+
+    override fun publicChannels(): List<ChatChannel> =
+        (if (feedUp) feed.publicChannels() else emptyList()) + (if (chatUp) chat.publicChannels().filterNot { mirrored(it) } else emptyList())
+
+    override fun myChannels(): List<ChatChannel> = if (chatUp) chat.myChannels().filterNot { mirrored(it) } else emptyList()
+
+    override fun directChannel(username: String): ChatChannel? = (if (feedUp) feed.directChannel(username) else null) ?: if (chatUp) chat.directChannel(username) else null
+
+    override fun readCounts(): Map<String, Long> = (if (feedUp) feed.readCounts() else emptyMap()) + (if (chatUp) runCatching { chat.readCounts() }.getOrDefault(emptyMap()) else emptyMap())
+    override fun join(channelId: String) = of(channelId).join(channelId)
+    override fun posts(channelId: String, limit: Int): List<ChatPost> = of(channelId).posts(channelId, limit)
+    override fun send(channelId: String, text: String, replyTo: String): ChatPost = of(channelId).send(channelId, text, replyTo)
+    override fun usernames(ids: Set<String>): Map<String, String> =
+        (if (chatUp) runCatching { chat.usernames(ids) }.getOrDefault(emptyMap()) else emptyMap()) + (if (feedUp) feed.usernames(ids) else emptyMap())
+    override fun markRead(channelId: String) = of(channelId).markRead(channelId)
+    override fun vote(postId: String, actionId: String) { if (feed.owns(postId)) feed.vote(postId, actionId) else chat.vote(postId, actionId) }
+    override fun react(postId: String, emoji: String, on: Boolean) { if (feed.owns(postId)) feed.react(postId, emoji, on) else chat.react(postId, emoji, on) }
+    override fun attach(channelId: String, name: String, bytes: ByteArray, caption: String, replyTo: String): ChatPost = of(channelId).attach(channelId, name, bytes, caption, replyTo)
+    override fun download(file: ChatFile): ByteArray = if (feed.owns(file.id)) feed.download(file) else chat.download(file)
+
+    /** Both live streams; a source that cannot start does not stop the other; the state is "up" while any is. */
+    override fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable {
+        val up = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+        fun state(k: String, v: Boolean) { up[k] = v; onState(up.values.any { it }) }
+        val open = ArrayList<AutoCloseable>()
+        if (feedUp) runCatching { feed.live(onEvent) { state(Sources.FEED, it) } }.getOrNull()?.let { open += it }
+        if (chatUp) runCatching { chat.live(onEvent) { state(Sources.CHAT, it) } }.getOrNull()?.let { open += it }
+        return AutoCloseable { open.forEach { runCatching { it.close() } } }
+    }
+}

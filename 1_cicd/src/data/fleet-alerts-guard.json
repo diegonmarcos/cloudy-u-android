@@ -171,6 +171,12 @@
       "why": "Upstream Fossify Phone: the ongoing/incoming call notification."
     },
     {
+      "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/TopicsPlatform.kt",
+      "kind": "domain_messages",
+      "notify_calls": 1,
+      "why": "Cloud SI Topics (#2092): a new C3 Bot or Cloud Chat message while the app is off screen - the user's messages, not an alert about the fleet."
+    },
+    {
       "path": "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sms/SmsNotifier.kt",
       "kind": "domain_messages",
       "notify_calls": 1,

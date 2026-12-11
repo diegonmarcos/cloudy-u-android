@@ -98,6 +98,7 @@ android {
         buildConfigField "String", "LOG_SINK_STREAM",    "\"${logSinkStream}\""
         buildConfigField "String", "UI_SECTIONS_B64",    "\"${uiSectionsB64}\""
         buildConfigField "String", "CHAT_MESH_URL",      "\"${fleetMeshUrl('mattermost')}\""   // #2083 the chat's mesh address when the fleet catalogue declares a `mattermost` service (mesh first), else blank: libs:chat's public default
+        buildConfigField "String", "FEED_MESH_URL",      "\"${fleetMeshUrl('c3-public-api')}\""   // #2092 the C3 Bot feed's mesh address (c3-public-api in the fleet catalogue), tried before build.json::topics.feed.public_base
         buildConfigField "String", "UI_BOTTOM_NAV",      "\"${uiBottomNav}\""
         buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
         buildConfigField "String", "AI_GATEWAY_URL",     "\"${aiGatewayUrl}\""
