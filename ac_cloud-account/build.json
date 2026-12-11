@@ -167,7 +167,8 @@
         "libs:ui-kit",
         "libs:auth",
         "libs:bottomnav",
-        "libs:shell-client"
+        "libs:shell-client",
+        "libs:account-ui"
       ]
     },
     "libs:fleetconfigs-agents": {

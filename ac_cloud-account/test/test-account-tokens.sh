@@ -13,12 +13,14 @@ set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 A="ac_cloud-account"
 H="$A/app/src/main/java/com/diegonmarcos/cloudaccount"
+HK="ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount"   # #2091 the hub pages moved into libs:account
 LK="ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount"   # #1439 RevealGate / LocalDeviceAuth live in libs:account-ui
-FILES="$A/build.json $H/MainActivity.kt $H/hub/TokensPage.kt $H/hub/TokensClient.kt $LK/hub/Reveal.kt $A/app/src/main/res/xml/network_security_config.xml"
+FILES="$A/build.json $H/MainActivity.kt $HK/hub/TokensPage.kt $HK/hub/TokensClient.kt $LK/hub/Reveal.kt $A/app/src/main/res/xml/network_security_config.xml"
 
 check() {
 python3 - "$1" "$A" "$H" <<'PY'
 import json, os, re, sys
+HK = "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount"
 R, A, H = sys.argv[1:4]
 fails = 0
 def rd(p): return open(os.path.join(R, p), encoding="utf-8").read()
@@ -41,7 +43,7 @@ main = code(rd(f"{H}/MainActivity.kt"))
 data_branch = main.split('"vault" -> when (page) {')[1].split('"devices" ->')[0] if '"vault" -> when (page) {' in main else ""
 ok('"tokens" -> TokensPage()' in data_branch, "MainActivity mounts TokensPage in the vault branch", "TokensPage is not mounted in the vault branch")
 
-page = code(rd(f"{H}/hub/TokensPage.kt")); client = code(rd(f"{H}/hub/TokensClient.kt")); reveal = code(rd("ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount/hub/Reveal.kt"))
+page = code(rd(f"{HK}/hub/TokensPage.kt")); client = code(rd(f"{HK}/hub/TokensClient.kt")); reveal = code(rd("ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount/hub/Reveal.kt"))
 # every call that returns a value sits in a `read = { ... }` lambda handed to revealOnIo
 calls = [m.start() for m in re.finditer(r"client\.(reveal|generate)\(", page)]
 def inside_read(pos):
@@ -83,7 +85,7 @@ PY
 }
 M=0
 mutate "Tokens page unmounted" "$H/MainActivity.kt" '"tokens" -> TokensPage()' '"tokens" -> AccountPlaceholderPage(section, page, "x")' || M=1
-mutate "a reveal outside the auth gate" "$H/hub/TokensPage.kt" 'read = { (client.reveal(t.id) as? TokensResult.Ok)?.value },
+mutate "a reveal outside the auth gate" "$HK/hub/TokensPage.kt" 'read = { (client.reveal(t.id) as? TokensResult.Ok)?.value },
                 show = { shown[t.id] = it' 'read = { null }, show = { shown[t.id] = (client.reveal(t.id) as? TokensResult.Ok)?.value ?: ""; ""; it' || M=1
 mutate "revealOnIo reads before auth" "$LK/hub/Reveal.kt" 'auth.authenticate(reason) { ok ->
             if (!ok) { denied(); return@authenticate }
@@ -91,9 +93,9 @@ mutate "revealOnIo reads before auth" "$LK/hub/Reveal.kt" 'auth.authenticate(rea
         auth.authenticate(reason) { ok ->
             if (!ok) { denied(); return@authenticate }
             scope.launch {' || M=1
-mutate "the client logs" "$H/hub/TokensClient.kt" 'private fun enc(id: String)' 'private fun dbg(s: String) = android.util.Log.d("t", s)
+mutate "the client logs" "$HK/hub/TokensClient.kt" 'private fun enc(id: String)' 'private fun dbg(s: String) = android.util.Log.d("t", s)
     private fun enc(id: String)' || M=1
-mutate "the bearer is dropped" "$H/hub/TokensClient.kt" '"Authorization" to "Bearer $token"' '"Accept" to "Bearer $token"' || M=1
+mutate "the bearer is dropped" "$HK/hub/TokensClient.kt" '"Authorization" to "Bearer $token"' '"Accept" to "Bearer $token"' || M=1
 mutate "Tokens declared under Configs" "$A/build.json" '"id": "tokens",' '"id": "tokens-x",' || M=1
 mutate "tokens-api loses its cleartext entry" "$A/app/src/main/res/xml/network_security_config.xml" '<domain includeSubdomains="false">tokens-api.mesh.diegonmarcos.com</domain>' '' || M=1
 

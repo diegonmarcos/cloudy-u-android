@@ -23,11 +23,13 @@ set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 A="ac_cloud-account"
 K="$A/app/src/main/java/com/diegonmarcos/cloudaccount"
+HK="ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount"   # #2091 the hub pages moved into libs:account (Cloud Me hosts them too)
 LK="ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount"   # #1439 RevealGate / LocalDeviceAuth live in libs:account-ui
 
 check() {
 python3 - "$1" "$A" "$K" <<'PY'
 import json, os, re, sys
+HK = "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount"
 R, A, K = sys.argv[1:4]
 fails = 0
 def rd(p): return open(os.path.join(R, p), encoding="utf-8").read()
@@ -44,7 +46,7 @@ ok(ui["bottom_nav"] == ["vault", "config", "connect", "devices", "activity"] and
    "bottom nav: Vault, Config, Connect, Devices, Activity; default Vault", f"bottom nav is {ui['bottom_nav']}")
 ok(all(s["id"] != "setup" for s in ui["sections"]), "no Setup island", "a Setup island is declared")
 
-nav = code(rd(f"{K}/hub/HubNav.kt"))
+nav = code(rd(f"{HK}/hub/HubNav.kt"))
 old = {"account": ["", "profile", "connect", "autofill", "sites", "snippets", "import"],
        "profiles": ["", "apps", "autofill", "personal", "sites", "snippets", "phone", "devices", "working", "diff"],
        "setup": ["", "runbook", "apps", "configs", "perms", "adb-shell"],
@@ -75,7 +77,7 @@ ok("requested.value = deepLink(intent)" in ma and "override fun onNewIntent(" in
 ok(ma.count("NavBarTopSecondRow(") >= 2 and ma.count("stripSurface(") >= 2 and "pageId = container.id" in ma and "p.leaf().id" in ma, "MainActivity draws the top strip and the second strip, each on its declared surface, a container pill opening its first leaf", "the second strip or its surface is missing")
 ok("LocalDeviceAuth provides deviceAuth" in ma and "SystemDeviceAuth(this)" in ma, "MainActivity provides the device auth", "no device auth provided")
 
-pg = code(rd(f"{K}/hub/HubPages.kt"))
+pg = code(rd(f"{HK}/hub/HubPages.kt"))
 ok(pg.count("gate.reveal(") >= 3, "reveal and copy go through RevealGate", "a reveal or copy bypasses RevealGate")
 ok(not re.search(r"Text\(\s*HubAndroid\.value", pg) and not re.search(r"SecretClipboard\.copy\(ctx,\s*HubAndroid", pg),
    "no page draws or copies a value without the gate", "a value is drawn or copied without the gate")
@@ -87,10 +89,10 @@ ok(len(gated) >= 2 and all(gated) and rv.index("if (!ok)") < rv.index("val v = r
    "RevealGate reads only after a yes", "RevealGate can read before device auth")
 ok("!km.isDeviceSecure) { finish(false)" in rv, "no screen lock = refused (fail closed)", "a phone without a lock can reveal")
 
-hub = [f for f in os.listdir(os.path.join(R, K, "hub")) if f.endswith(".kt")]
-logs = [f for f in hub if re.search(r"Log\.[a-z]\(|println\(|printStackTrace", code(rd(f"{K}/hub/{f}")))]
+hub = [f for f in os.listdir(os.path.join(R, HK, "hub")) if f.endswith(".kt")]
+logs = [f for f in hub if re.search(r"Log\.[a-z]\(|println\(|printStackTrace", code(rd(f"{HK}/hub/{f}")))]
 ok(not logs, "no hub file logs", f"hub files log: {logs}")
-ai = [f for f in hub if "revealAiKey(" in code(rd(f"{K}/hub/{f}"))]
+ai = [f for f in hub if "revealAiKey(" in code(rd(f"{HK}/hub/{f}"))]
 ok(not ai, "no hub file reads the AI key", f"hub files read the AI key: {ai}")
 
 conn = pg[pg.index("fun ConnectionsPage("):pg.index("fun ImportPage(")]
@@ -125,7 +127,7 @@ check "$ROOT"; REAL=$?
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mutate() {  # mutate <label> <file> <old> <new>
-  rm -rf "$TMP/r"; mkdir -p "$TMP/r/$A"; cp -r "$ROOT/$A/build.json" "$ROOT/$A/app" "$TMP/r/$A/" 2>/dev/null; mkdir -p "$TMP/r/ab_cloud-libs-shared/libs"; cp -r "$ROOT/ab_cloud-libs-shared/libs/account-ui" "$TMP/r/ab_cloud-libs-shared/libs/"
+  rm -rf "$TMP/r"; mkdir -p "$TMP/r/$A"; cp -r "$ROOT/$A/build.json" "$ROOT/$A/app" "$TMP/r/$A/" 2>/dev/null; mkdir -p "$TMP/r/ab_cloud-libs-shared/libs"; cp -r "$ROOT/ab_cloud-libs-shared/libs/account-ui" "$ROOT/ab_cloud-libs-shared/libs/account" "$TMP/r/ab_cloud-libs-shared/libs/"
   rm -rf "$TMP/r/$A/app/build"
   python3 - "$TMP/r/$2" "$3" "$4" <<'PY' || { echo "  MUTATION NOT APPLIED: $1"; return 1; }
 import sys
@@ -138,31 +140,31 @@ PY
 }
 M=0
 mutate "Setup island back" "$A/build.json" '"bottom_nav": ["vault",' '"bottom_nav": ["setup", "vault",' || M=1
-mutate "an old page loses its place" "$K/hub/HubNav.kt" '("setup" to "perms") to ("connect" to "perms"),' '' || M=1
+mutate "an old page loses its place" "$HK/hub/HubNav.kt" '("setup" to "perms") to ("connect" to "perms"),' '' || M=1
 mutate "go() skips the resolver" "$K/MainActivity.kt" 'HubNav.resolve(s, p)' 'Pair(s, p)' || M=1
 mutate "gate reads before auth" "$LK/hub/Reveal.kt" 'if (!ok) { denied(); return@authenticate }' 'read(); if (!ok) { denied(); return@authenticate }' || M=1
 mutate "no lock still reveals" "$LK/hub/Reveal.kt" '!km.isDeviceSecure) { finish(false)' 'false) { finish(false)' || M=1
-mutate "copy without the gate" "$K/hub/HubPages.kt" 'SecretClipboard.copy(ctx, it)' 'SecretClipboard.copy(ctx, HubAndroid.value(ctx, e.path).orEmpty())' || M=1
-mutate "a hub file logs" "$K/hub/TokenImport.kt" 'val t = text.trim()' 'val t = text.trim(); android.util.Log.d("x", t)' || M=1
-mutate "Setup all dropped from Connections" "$K/hub/HubPages.kt" '        SetupAllCard { tick++ }' '' || M=1
-mutate "a 2026-10-13 id loses its place" "$K/hub/HubNav.kt" '("secrets" to "connections") to ("devices" to "bundle"),' '' || M=1
-mutate "a renamed page passes through untranslated" "$K/hub/HubNav.kt" 'val exact = LEGACY[section to page.orEmpty()]
+mutate "copy without the gate" "$HK/hub/HubPages.kt" 'SecretClipboard.copy(ctx, it)' 'SecretClipboard.copy(ctx, HubAndroid.value(ctx, e.path).orEmpty())' || M=1
+mutate "a hub file logs" "$HK/hub/TokenImport.kt" 'val t = text.trim()' 'val t = text.trim(); android.util.Log.d("x", t)' || M=1
+mutate "Setup all dropped from Connections" "$HK/hub/HubPages.kt" '        SetupAllCard { tick++ }' '' || M=1
+mutate "a 2026-10-13 id loses its place" "$HK/hub/HubNav.kt" '("secrets" to "connections") to ("devices" to "bundle"),' '' || M=1
+mutate "a renamed page passes through untranslated" "$HK/hub/HubNav.kt" 'val exact = LEGACY[section to page.orEmpty()]
         if (exact != null) return exact.first to exact.second.ifEmpty { null }
         if (section in KNOWN) return section to page' 'if (section in KNOWN) return section to page
         val exact = LEGACY[section to page.orEmpty()]
         if (exact != null) return exact.first to exact.second.ifEmpty { null }' || M=1
-mutate "LEGACY points at a container" "$K/hub/HubNav.kt" '("setup" to "") to ("config" to "runbook"),' '("setup" to "") to ("config" to "android"),' || M=1
+mutate "LEGACY points at a container" "$HK/hub/HubNav.kt" '("setup" to "") to ("config" to "runbook"),' '("setup" to "") to ("config" to "android"),' || M=1
 mutate "a strip is flattened" "$A/build.json" '"id": "devices",' '"id": "devicesx",' || M=1
 mutate "a section drops its background" "$A/build.json" '"icon": "activity",
         "background": "dark",' '"icon": "activity",' || M=1
 mutate "deep link bypasses the resolver" "$K/MainActivity.kt" 'return HubNav.resolve(s, intent' 'return Pair(s, intent' || M=1
 mutate "second strip drawn on the section's surface" "$K/MainActivity.kt" 'surface = NAV.stripSurface(section.id, darkTheme = true, pageId = container.id),' 'surface = NAV.stripSurface(section.id, darkTheme = true),' || M=1
-mutate "token list drawn on Connections too" "$K/hub/HubPages.kt" '        KitSectionHeader("Setup all", "", eyebrow = true)' '        for (e in groups.values.flatten()) SecretLine(e) { tick++ }
+mutate "token list drawn on Connections too" "$HK/hub/HubPages.kt" '        KitSectionHeader("Setup all", "", eyebrow = true)' '        for (e in groups.values.flatten()) SecretLine(e) { tick++ }
         KitSectionHeader("Setup all", "", eyebrow = true)' || M=1
-mutate "Apps page reads the plan on the main thread" "$K/hub/HubPages.kt" 'withContext(Dispatchers.IO) { HubAndroid.plan(ctx) }' 'HubAndroid.plan(ctx)' || M=1
-mutate "Connections shows every way at once" "$K/hub/HubPages.kt" 'if (open == r.provider.id) {' 'if (true) {' || M=1
-mutate "a provider card loses its status row" "$K/hub/HubPages.kt" 'if (!open) return@KitCard' 'if (false) return@KitCard' || M=1
-mutate "Connections loses its status banner" "$K/hub/HubPages.kt" 'else -> KitStatusBanner("Every provider is connected.", KitState.OK, tag = "home:ok")' 'else -> Unit' || M=1
+mutate "Apps page reads the plan on the main thread" "$HK/hub/HubPages.kt" 'withContext(Dispatchers.IO) { HubAndroid.plan(ctx) }' 'HubAndroid.plan(ctx)' || M=1
+mutate "Connections shows every way at once" "$HK/hub/HubPages.kt" 'if (open == r.provider.id) {' 'if (true) {' || M=1
+mutate "a provider card loses its status row" "$HK/hub/HubPages.kt" 'if (!open) return@KitCard' 'if (false) return@KitCard' || M=1
+mutate "Connections loses its status banner" "$HK/hub/HubPages.kt" 'else -> KitStatusBanner("Every provider is connected.", KitState.OK, tag = "home:ok")' 'else -> Unit' || M=1
 
 echo "== RESULT: real tree $REAL failure(s), $([ "$M" -eq 0 ] && echo "every mutation caught" || echo "a mutation survived") =="
 [ "$REAL" -eq 0 ] && [ "$M" -eq 0 ]

@@ -145,6 +145,7 @@ kotlin {
 }
 
 dependencies {
+    implementation project(':libs:account-ui')       // #2091 the hub pages (Secrets providers, Tokens, Import, Setup, Connections) moved here from Cloud Account use account-ui's AutofillImportBody and RevealGate
     implementation project(':libs:perms')   // #1274 PermsLink: the host's Permissions page asks, not this lib
     implementation project(':libs:core')
     implementation project(':libs:databackend')       // DataBackendClient: the gh engine binding

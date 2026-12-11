@@ -6,7 +6,7 @@
 aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/rss/NtfyCatalog.kt	ntfy topic catalog (data, links); no request is made here
 ab_cloud-libs-shared/libs/wallet/src/main/java/com/diegonmarcos/superapp/wallet/WalletMailConnector.kt	IMAP over TLS to imap.diegonmarcos.com, not an HTTP fleet endpoint
 ac_c3-morpheus/app/src/main/java/com/diegonmarcos/morpheus/MainActivity.kt	WebView page URLs (auth and paca), not an API call
-ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt	provider labels and links shown in the UI; the Gitea calls go through ForgeClient and the fleet transport
+ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt	provider labels and links shown in the UI; the Gitea calls go through ForgeClient and the fleet transport
 ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/NtfyCatalog.kt	ntfy topic catalog (data, links); no request is made here
 ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/home/HomeHandOffs.kt	links the user opens in the browser; no request is made here
 ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/settings/AccountAuthSection.kt	hint text naming the auth host; no request is made here

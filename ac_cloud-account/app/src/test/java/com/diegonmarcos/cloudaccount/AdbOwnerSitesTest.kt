@@ -9,7 +9,7 @@ import org.junit.Test
 /** #1682 Account's three ADB entries open the owner's (Cloud C3 Webserver) ADB Shell page; the broker status panel keeps every line. */
 class AdbOwnerSitesTest {
     private val main = File("src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt").readText()
-    private val panel = File("src/main/java/com/diegonmarcos/cloudaccount/ShellBrokerPanel.kt").readText()
+    private val panel = File("../../ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/ShellBrokerPanel.kt").readText()
     private val perms = File("../../ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/PermsPage.kt").readText()
 
     @Test fun adbShellPageOpensTheOwnerAndKeepsTheStatusPanel() {
