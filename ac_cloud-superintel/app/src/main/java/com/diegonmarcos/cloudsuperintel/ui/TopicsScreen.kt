@@ -5,7 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -446,7 +447,7 @@ private fun Bubble(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.fillMaxWidth(0.92f).clip(RoundedCornerShape(16.dp)).background(if (m.mine) colorUserBubble() else MaterialTheme.colorScheme.surface)
-                .combinedClickable(onClick = {}, onLongClick = { menu = true }).padding(horizontal = 12.dp, vertical = 8.dp).testTag(TopicsTags.bubble(m.id)),
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { menu = true }) }.padding(horizontal = 12.dp, vertical = 8.dp).testTag(TopicsTags.bubble(m.id)),
         ) {
             if (!m.mine) Text(m.sender, color = Color(TopicsView.avatarColor(m.sender)), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             if (topicTag != null) Text(topicTag, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
