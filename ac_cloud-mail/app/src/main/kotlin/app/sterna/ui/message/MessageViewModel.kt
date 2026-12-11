@@ -1611,7 +1611,8 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                     _messages.value = listOf(ThreadMessage(id = shown.id, header = shown, body = shown, inlineImages = hit.body.inlineImages))
                     _bodyCut.value = ReaderBodyState.isCut(anchor)
                     _unsubscribe.value = UnsubscribeHeader.parse(anchor.listUnsubscribe, anchor.listUnsubscribePost) ?: scanBodyForUnsubscribe(anchor)
-                    loadCalendarFor(_messages.value.first())
+                    val landed = _messages.value.first()
+                    loadCalendarFor(landed)
                     bodyQueueJob = null
                     return@collect
                 }

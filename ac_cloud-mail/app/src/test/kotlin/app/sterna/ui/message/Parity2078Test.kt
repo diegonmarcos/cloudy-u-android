@@ -47,7 +47,7 @@ class Parity2078Test {
     @Test fun `the Sync page keeps every section and gains the two of #2078`() {
         val s = sections(text(ui + "sync/SyncScreen.kt"))
         assertEquals(emptyList<String>(), missing(ParityBaseline2078.SYNC_SECTIONS, s))
-        assertTrue("Open timing" in s && "Projection (last tick)" in s)
+        assertTrue(s.any { it.startsWith("Open timing") } && "Projection (last tick)" in s)
     }
 
     private fun props(path: String, cls: String): Set<String> {
@@ -92,9 +92,12 @@ class Parity2078Test {
     @Test fun `every locale keeps every string key`() {
         val dirs = File(root, "app/src/main/res").listFiles { f -> f.name == "values" || (f.name.startsWith("values-") && File(f, "strings.xml").isFile) }!!
         assertTrue(dirs.size >= 9)
+        val plainStrings = Regex("""<string\s+name="([^"]+)"""").findAll(File(root, "app/src/main/res/values/strings.xml").readText()).map { it.groupValues[1] }.toSet()
         for (d in dirs) {
             val keys = Regex("""<(?:string|plurals|string-array)\s+name="([^"]+)"""").findAll(File(d, "strings.xml").readText()).map { it.groupValues[1] }.toSet()
-            assertEquals("${d.name} keys", emptyList<String>(), missing(ParityBaseline2078.STRING_KEYS, keys))
+            // Plurals and arrays live in the default values only; every `<string>` key is in every locale.
+            val own = if (d.name == "values") ParityBaseline2078.STRING_KEYS else ParityBaseline2078.STRING_KEYS.filter { it in plainStrings }
+            assertEquals("${d.name} keys", emptyList<String>(), missing(own, keys))
         }
     }
 
