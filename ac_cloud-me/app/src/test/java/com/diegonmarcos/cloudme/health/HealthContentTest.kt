@@ -20,7 +20,8 @@ class HealthContentTest {
     private fun healthSection(): JSONObject {
         val secs = JSONObject(HealthTestData.text("build.json")).getJSONObject("ui").getJSONArray("sections")
         val pers = (0 until secs.length()).map { secs.getJSONObject(it) }.first { it.getString("id") == "pers" }
-        return pers.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.first { it.getString("id") == "health" }
+        val trackers = pers.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.first { it.getString("id") == "trackers-top" }   // #2089 Health moved under Pers > Trackers
+        return trackers.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.first { it.getString("id") == "trk-health" }
     }
 
     private fun groupPages(): Map<String, List<String>> {

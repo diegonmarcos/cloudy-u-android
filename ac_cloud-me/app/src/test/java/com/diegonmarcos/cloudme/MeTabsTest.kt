@@ -65,7 +65,7 @@ class MeTabsTest {
 
     private val palette = KitPalette(Color.Black, Color.DarkGray, Color.White, Color.LightGray, Color.Magenta, Color.Gray, Color.Black)
     // #1901 the 19 pages of the former Health section: Pers > Health > Trackers (5) and Plan (14)
-    private val health get() = Sections.byId("pers")!!.pages.first { it.id == "health" }.pages.take(2).flatMap { it.pages }
+    private val health get() = Sections.byId("pers")!!.page("trk-health")!!.pages.take(2).flatMap { it.pages }
     private var selected by mutableStateOf<String?>(null)
 
     private fun showTabs(select: String) {
