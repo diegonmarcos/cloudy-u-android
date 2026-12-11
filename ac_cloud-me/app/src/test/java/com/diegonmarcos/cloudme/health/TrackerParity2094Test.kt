@@ -92,7 +92,19 @@ class TrackerParity2094Test {
             }
         }
         compose.waitForIdle()
-        return compose.onNodeWithTag("own").captureToImage().asAndroidBitmap() to compose.onNodeWithTag("board").captureToImage().asAndroidBitmap()
+        return shot("own") to shot("board")
+    }
+
+    /** One node's pixels: the window drawn into a software bitmap (captureToImage waits for a hardware redraw Robolectric never delivers), cropped to the node. */
+    private fun shot(tag: String): android.graphics.Bitmap {
+        var full: android.graphics.Bitmap? = null
+        compose.runOnUiThread {
+            val v = compose.activity.window.decorView
+            full = android.graphics.Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(full!!))
+        }
+        val b = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow
+        return android.graphics.Bitmap.createBitmap(full!!, b.left.toInt(), b.top.toInt(), b.width.toInt(), b.height.toInt())
     }
 
     private fun same(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Boolean {
