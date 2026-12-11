@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class TrackersPublishedTest {
     private val decl = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui").getJSONObject("published_datasets")
-    private fun asset(a: String) = runCatching { BuroLlcTestData.text("data/trackers/$a") }.getOrElse { BuroLlcTestData.text("data/health/$a") }
+    private fun asset(a: String) = runCatching { BuroLlcTestData.text("data/web/$a") }.getOrElse { BuroLlcTestData.text("data/health/$a") }
 
     @Test fun `the four datasets are declared in order on the trackers group`() {
         assertEquals("trackers", TrackersPublished.group(decl))

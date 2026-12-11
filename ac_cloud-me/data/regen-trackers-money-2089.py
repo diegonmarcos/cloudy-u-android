@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """#2089 Pers > Trackers > Money: the MOCK daily expenditure and the two pages drawn from it.
 
-  data/trackers/trackers/money-mock.json   the declared data asset (asset path trackers/money-mock.json): one row per purchase
+  data/web/trackers/money-mock.json   the declared data asset (asset path trackers/money-mock.json): one row per purchase
                                            {date, merchant, category, amount, daily_total}, labelled "Mock data"
   data/ui/pers/trackers-top/trk-money/trk-money-analytics.json   by category, by day, month total
   data/ui/pers/trackers-top/trk-money/trk-money-statements.json  the rows grouped per month, with the daily total
@@ -14,7 +14,7 @@ from collections import OrderedDict
 from datetime import date, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ASSET = os.path.join(HERE, "trackers/trackers/money-mock.json")
+ASSET = os.path.join(HERE, "web/trackers/money-mock.json")
 PAGES = os.path.join(HERE, "ui/pers/trackers-top/trk-money")
 LABEL = "Mock data"
 CURRENCY = "EUR"

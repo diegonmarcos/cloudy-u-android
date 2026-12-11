@@ -6,7 +6,7 @@ on:
   push:
     paths:
       - 'ac_cloud-me/data/ui/pers/**'
-      - 'ac_cloud-me/data/trackers/**'
+      - 'ac_cloud-me/data/web/trackers/**'
       - 'ac_cloud-me/data/regen-trackers-money-2089.py'
       - 'ac_cloud-me/data/regen-geo-1976.py'
       - 'ac_cloud-me/build.json'

@@ -80,7 +80,7 @@ for m in re.finditer(r'"target": "page:pers/([\w-]+)"', open(os.path.join(app, "
     if not resolves("pers", m.group(1)): bad("renamed", f"the Personal portfolio entry page:pers/{m.group(1)} no longer resolves")
 # K5
 try:
-    mk = J(os.path.join(app, "data/trackers/trackers/money-mock.json"))
+    mk = J(os.path.join(app, "data/web/trackers/money-mock.json"))
     if mk.get("label") != "Mock data" or mk.get("mock") is not True: bad("money", "the mock asset does not say Mock data")
     if mk.get("columns") != ["date", "merchant", "category", "amount", "daily_total"] or not mk.get("rows"): bad("money", "the mock asset has no rows or the wrong columns")
     tot = {}
@@ -90,7 +90,7 @@ try:
     for r in mk.get("rows", []):
         if abs(tot[r["date"]] - r["daily_total"]) > 0.005: bad("money", f"{r['date']}: daily_total {r['daily_total']} is not the day's sum {tot[r['date']]:.2f}"); break
 except Exception as e:
-    bad("money", f"data/trackers/trackers/money-mock.json: {e}"); mk = {"rows": []}
+    bad("money", f"data/web/trackers/money-mock.json: {e}"); mk = {"rows": []}
 def page(n):
     try: return J(os.path.join(app, f"data/ui/pers/trackers-top/trk-money/{n}.json"))
     except Exception as e: bad("money", f"{n}.json: {e}"); return []
@@ -128,14 +128,15 @@ for need in ("content://com.diegonmarcos.cloudme.fleet", "fleet.ipc.v1", "tracke
 for d in ds:
     s, p = d.get("page", "/").split("/", 1)
     if p not in allids.get(s, set()): bad("publish", f"dataset {d.get('id')} names page {d.get('page')}, not a page of the tree")
-    af = [os.path.join(app, x, d.get("asset", "?")) for x in ("data/trackers", "data/health")]
+    af = [os.path.join(app, x, d.get("asset", "?")) for x in ("data/web", "data/health")]
     hit = [f for f in af if os.path.exists(f)]
     if not hit: bad("publish", f"dataset {d.get('id')} names asset {d.get('asset')}, which no bundled data folder holds"); continue
     try: J(hit[0])
     except Exception as e: bad("publish", f"dataset {d.get('id')} asset {d.get('asset')} does not parse: {e}")
 gr = open(os.path.join(app, "app/build.gradle"), encoding="utf-8").read()
 if "'trackers-published.json'" not in gr or "published_datasets" not in gr: bad("publish", "app/build.gradle does not write ui.published_datasets to trackers-published.json")
-if "assets.srcDirs += file('../data/trackers')" not in gr: bad("publish", "app/build.gradle does not bundle data/trackers as assets")
+if "assets.srcDirs += file('../data/web')" not in gr: bad("publish", "app/build.gradle does not bundle data/web (the folder of the trackers/ datasets) as assets")
+if "assets.srcDirs += file('../data/trackers')" in gr: bad("publish", "app/build.gradle adds a new assets.srcDirs for the datasets (the runtime-data guard allows no new one: they live in data/web/trackers)")
 mf = open(os.path.join(app, "app/src/main/AndroidManifest.xml"), encoding="utf-8").read()
 if not re.search(r'<provider\s+android:name="\.TrackersDebugApiProvider"[^>]*android:exported="false"', mf): bad("publish", "the manifest does not declare TrackersDebugApiProvider")
 kt = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt"), encoding="utf-8").read()
@@ -159,7 +160,7 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/base/aa_cloud-superapp" "$W/base/ac_cloud-tasks/app/src/main/assets" "$W/base/ac_cloud-calc"
 cp "$REPO/aa_cloud-superapp/build.json" "$W/base/aa_cloud-superapp/"; cp "$REPO/ac_cloud-tasks/app/src/main/assets/trip-roadmap.json" "$W/base/ac_cloud-tasks/app/src/main/assets/"; cp "$REPO/ac_cloud-calc/build.json" "$W/base/ac_cloud-calc/"
 ( cd "$REPO" && tar cf - ac_cloud-me/build.json ac_cloud-me/app/build.gradle ac_cloud-me/app/src/main/AndroidManifest.xml ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt \
-   ac_cloud-me/data/ui ac_cloud-me/data/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
+   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
 mutant() { # id description command-run-in-the-ac_cloud-me-copy
   local id="$1" desc="$2" cmd="$3" d="$W/m"
   rm -rf "$d"; cp -r "$W/base" "$d"
@@ -169,7 +170,7 @@ mutant() { # id description command-run-in-the-ac_cloud-me-copy
 J='python3 -c'
 BJ="import json;d=json.load(open('build.json'));U=d['ui'];S={s['id']:s for s in U['sections']};P=S['pers'];T=[p for p in P['pages'] if p['id']=='trackers-top'][0]"
 W_="json.dump(d,open('build.json','w'),indent=1)"
-MK="data/trackers/trackers/money-mock.json"
+MK="data/web/trackers/money-mock.json"
 # K1 order
 mutant order "Trackers is placed before Achieves" "$J \"$BJ;g=P['groups'];g.insert(1,g.pop(2));$W_\""
 mutant order "Trackers is placed after Refs" "$J \"$BJ;g=P['groups'];g.insert(3,g.pop(2));$W_\""
@@ -216,10 +217,11 @@ mutant publish "the money dataset is not published" "$J \"$BJ;pd=U['published_da
 mutant publish "the datasets are published out of order" "$J \"$BJ;x=U['published_datasets']['datasets'];x.insert(0,x.pop(3));$W_\""
 mutant publish "a dataset names a missing asset" "$J \"$BJ;U['published_datasets']['datasets'][2]['asset']='trackers/money.json';$W_\""
 mutant publish "a dataset names a page that is not in the tree" "$J \"$BJ;U['published_datasets']['datasets'][0]['page']='pers/trk-gone';$W_\""
-mutant publish "a dataset asset does not parse" "echo '{' > data/trackers/trackers/nav.json"
+mutant publish "a dataset asset does not parse" "echo '{' > data/web/trackers/nav.json"
 mutant publish "the access path is not documented" "$J \"$BJ;U['published_datasets']['_doc']='';$W_\""
 mutant publish "gradle stops writing the declaration" "sed -i \"s/'trackers-published.json'/'trackers-x.json'/\" app/build.gradle"
-mutant publish "gradle stops bundling data/trackers" "sed -i \"s#file('../data/trackers')#file('../data/trackers-x')#\" app/build.gradle"
+mutant publish "gradle stops bundling data/web" "sed -i \"s#assets.srcDirs += file('../data/web')#assets.srcDirs += file('../data/web-x')#\" app/build.gradle"
+mutant publish "gradle adds a new assets source dir (runtime-data guard)" "sed -i \"s#^\\( *\\)assets.srcDirs += file('../data/health')#&\\n\\1assets.srcDirs += file('../data/trackers')#\" app/build.gradle"
 mutant publish "the provider leaves the manifest" "sed -i 's/.TrackersDebugApiProvider/.TrackersDebugApiProviderX/' app/src/main/AndroidManifest.xml"
 mutant publish "the provider stops registering the route" "sed -i 's/AppDebugServer.route(TrackersPublished.group(decl)/AppDebugServer.routeX(TrackersPublished.group(decl)/' app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt"
 mutant publish "the provider catalog forgets Health" "sed -i 's/AppDebugServer.Op(\"health\"/AppDebugServer.Op(\"healthx\"/' app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt"
