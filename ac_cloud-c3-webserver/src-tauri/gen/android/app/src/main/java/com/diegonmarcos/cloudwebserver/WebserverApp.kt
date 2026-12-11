@@ -4,7 +4,7 @@ import android.app.Application
 
 /**
  * #2081 the webserver's process start. The ADB owner wiring (the one keep-alive switch behind every implicit ADB trigger) used to run
- * only in MainActivity.onCreate, so a process started by a shell-broker call from another app, a WorkManager keeper tick, the keeper
+ * only in MainActivity.onCreate, so a process started by a shell-broker call from another app, a background keeper tick, the keeper
  * service or boot read the gate's legacy store (which could still say ON) and re-armed Wireless debugging: the Wi-Fi trust prompt with
  * every keep-alive OFF. Installing here covers every process; MainActivity's call stays (idempotent).
  */
