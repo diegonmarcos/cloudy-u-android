@@ -7659,7 +7659,7 @@ class MailRepository(
         val flipped = checkedComplete.put(credentials.id, report.complete) != report.complete
         val changed = report.fetched > 0 || report.removed > 0 || report.mailboxesChanged > 0 || flipped
         if (changed) projectionGate.requestReconcile(credentials.id)
-        if (changed || credentials.id !in checkedMailboxIds) {
+        if (changed || !checkedMailboxIds.containsKey(credentials.id)) {
             seedMailboxesFromStore(credentials.id)
             checkedMailboxIds[credentials.id] = mailboxDao.idsForAccount(credentials.id)
         }

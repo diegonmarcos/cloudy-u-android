@@ -145,8 +145,10 @@ class SyncMonitorHub(private val now: () -> Long = System::currentTimeMillis) {
         return (listOf(e) + rest).take(MAX_ERRORS)
     }
 
-    companion object { const val MAX_ERRORS = 50
-        const val MAX_OPEN_TRACES = 20 }
+    companion object {
+        const val MAX_ERRORS = 50
+        const val MAX_OPEN_TRACES = 20
+    }
 }
 
 /** What one check for new mail found. */
