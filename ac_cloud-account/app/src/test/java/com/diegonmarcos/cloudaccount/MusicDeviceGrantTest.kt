@@ -17,10 +17,15 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
-/** #1693 the music device grant, now Cloud Account's: each step over a fake POST, the tokens filed for Cloud Browser, no value in any log form. */
+/**
+ * #1693 the music device grant, run by the sign-in owner: each step over a fake POST, the tokens filed for Cloud Browser, no value in any log form.
+ * #2091 the owner is Cloud Me, so the suite runs as Cloud Me's package; the door (Cloud Account) refuses to start it (the last test).
+ */
 @RunWith(RobolectricTestRunner::class)
+@Config(packageName = "com.diegonmarcos.cloudme")
 class MusicDeviceGrantTest {
     private lateinit var ctx: Context
     private val spec = MusicDeviceGrant.SPECS.getValue("ytmusic")
@@ -75,5 +80,10 @@ class MusicDeviceGrantTest {
     @Test fun theGrantNeedsTheClientFiledFirst() {
         val out = kotlinx.coroutines.runBlocking { MusicDeviceGrant.run(ctx, spec, onCode = {}) }
         assertTrue(out is MusicDeviceGrant.Outcome.Failed)
+    }
+
+    @Test @Config(packageName = "com.diegonmarcos.cloudaccount") fun theDoorDoesNotStartTheGrant() {
+        val out = kotlinx.coroutines.runBlocking { MusicDeviceGrant.run(ctx, spec, onCode = {}) }
+        assertTrue(out.toString(), out is MusicDeviceGrant.Outcome.Failed && out.toString().contains("Cloud Me"))
     }
 }
