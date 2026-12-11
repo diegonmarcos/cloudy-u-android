@@ -81,7 +81,9 @@ const holder=String(c.holder||c.session||(c.lease&&c.lease.session)||"");
 const iHold=typeof c.granted==="boolean"?(c.granted&&(!holder||holder===tag)):(holder?holder===tag:(c.ok===true||c.won===true));
 // relay shape: {ok, head, cursor, events:[{seq,ts,type,...}]}; only type telegram.message is an owner message
 let all=Array.isArray(p)?p:(p.events||p.messages||p.items||p.updates||p.result||[]);
-const isMsg=e=>(!e.type||e.type==="telegram.message")&&!(minTs&&e.ts&&Number(e.ts)<minTs);
+// #2087 poll answers: telegram.poll_answer and cloudchat.poll_answer ({poll_id, option_ids, options:[texts], from, chat_id, thread_id, poll_message_id, question})
+const isPA=e=>e.type==="telegram.poll_answer"||e.type==="cloudchat.poll_answer";
+const isMsg=e=>(!e.type||e.type==="telegram.message"||isPA(e))&&!(minTs&&e.ts&&Number(e.ts)<minTs);
 let pend=[];if(pendF)try{pend=fs.readFileSync(pendF,"utf8").split("\n").filter(Boolean).map(J).filter(Boolean)}catch(e){}
 const mine=new Set();try{for(const l of fs.readFileSync(sentF,"utf8").split("\n")){const [id,t]=l.split(" ");if(t===tag)mine.add(id)}}catch(e){}
 const others=new Set();try{for(const l of fs.readFileSync(sentF,"utf8").split("\n")){const [id,t]=l.split(" ");if(id&&t&&t!==tag)others.add(id)}}catch(e){}
@@ -92,6 +94,11 @@ for(const e of all)max=Math.max(max,idOf(e));const list=all.filter(isMsg);
 const newSent=[];for(const e of all){if(e.type!=="telegram.sent")continue;const tm=String(e.text||"").match(/^\s*\[(c3:[^\]\s]+)\]/);if(!tm)continue;
  for(const id of (e.message_ids||[])){const k=String(id);if(tm[1]===tag){if(!mine.has(k)){mine.add(k);newSent.push(k+" "+tag)}}else others.add(k)}}
 for(const raw of pend.concat(list)){
+ if(isPA(raw)){// a poll answer goes to the session that sent the poll: its [c3:tag] is in the question, else the poll message id it logged
+  if(!(raw.options||[]).filter(x=>x!=null).length)continue;// a retracted vote (no option) is not an answer
+  const pm=String(raw.poll_message_id==null?"":raw.poll_message_id);const tm=String(raw.question||"").match(/\[(c3:[^\]\s]+)\]/);
+  let to="lease";if((tm&&tm[1]===tag)||(!tm&&pm&&mine.has(pm)))to="me";else if(tm||(pm&&others.has(pm)))to="other";
+  if(to==="me"||(to==="lease"&&iHold))take.push(raw);else keep.push(raw);continue}
  const m=raw.message||raw;// relay telegram.message: the reply target is in the raw update (message or edited_message)
  const up=raw.update||m.update||{};const um=up.message||up.edited_message||{};
  let rt=um.reply_to_message||m.reply_to_message||raw.reply_to_message||m.reply_to||raw.reply_to||null;
@@ -103,10 +110,11 @@ for(const raw of pend.concat(list)){
  if(to==="me"||(to==="lease"&&iHold))take.push(m);else keep.push(raw)}
 keep.splice(0,Math.max(0,keep.length-50));
 const nc=String(Math.max(Number(p.cursor??p.next??p.last_id??0)||0,max));
+const pa=m=>"C3BOT ["+tag+"] owner poll answer"+(m.type==="cloudchat.poll_answer"?" (Cloud Chat)":"")+" to message id "+(m.poll_message_id==null?"?":m.poll_message_id)+" (\""+String(m.question||"").replace(/\s*[\r\n]+\s*/g," / ").slice(0,300)+"\"): "+(m.options||[]).filter(x=>x!=null).map(x=>String(x).replace(/\s*[\r\n]+\s*/g," / ")).join(", ");
 const one=m=>{const uq=((m.update||{}).message||(m.update||{}).edited_message||{}).reply_to_message;const q=uq||m.reply_to_message||m.reply_to;const r=q?" (reply to "+(typeof q==="object"?q.message_id:q)+")":"";
  return {id:String(m.message_id||m.id||"?"),r:r,t:String(m.text||m.caption||"")}};
-const txt=take.map(m=>{const o=one(m);return "- id "+o.id+o.r+": "+o.t.slice(0,2000)}).join("\n");
-const lines=take.map(m=>{const o=one(m);return "C3BOT ["+tag+"] owner message id "+o.id+o.r+": "+o.t.replace(/\s*[\r\n]+\s*/g," / ").slice(0,1500)});
+const txt=take.map(m=>{if(isPA(m))return "- "+pa(m).replace(/^C3BOT \[[^\]]*\] /,"");const o=one(m);return "- id "+o.id+o.r+": "+o.t.slice(0,2000)}).join("\n");
+const lines=take.map(m=>{if(isPA(m))return pa(m);const o=one(m);return "C3BOT ["+tag+"] owner message id "+o.id+o.r+": "+o.t.replace(/\s*[\r\n]+\s*/g," / ").slice(0,1500)});
 if(newSent.length)try{fs.appendFileSync(sentF,newSent.join("\n")+"\n")}catch(e){}
 process.stdout.write(JSON.stringify({cursor:nc,keep:keep,txt:txt,lines:lines,holder:iHold}))'
 route_msgs() { C3_POLL="$1" C3_CLAIM="$2" node -e "$ROUTE_JS" "$TAG" "$3" "$SENT" "$4" "${5:-0}" 2>/dev/null; }
@@ -123,7 +131,7 @@ EOF
 monitor_msg() {
 cat <<EOF
 C3BOT RELAY WATCH (tag [$TAG], $1 route): owner Telegram messages reach this session INSTANTLY through one long-poll watcher. Arm exactly ONE Monitor now (Monitor tool, persistent, description "c3bot relay inbox $TAG") running: C3BOT_SESSION_TAG=$TAG bash "$SELF" watch
-Never arm a second one and never a send_later relay check beside it (the watcher holds a per-session lock and refuses a second loop). Each Monitor line "C3BOT [$TAG] owner message id N: text" is one new owner message routed to this session (lease holder for plain messages, sender for replies). $ANSWER If the Monitor prints "FALLBACK", the route stayed down: arm the 10-minute send_later check it describes (one loop at a time). Rules: skill c3-infra rules/relay-inbox.md.
+Never arm a second one and never a send_later relay check beside it (the watcher holds a per-session lock and refuses a second loop). Each Monitor line "C3BOT [$TAG] owner message id N: text" is one new owner message routed to this session (lease holder for plain messages, sender for replies); a line "C3BOT [$TAG] owner poll answer to message id N (\"question\"): option, option" is the owner's vote on a poll this session sent (the [$TAG] in the question routes it; "(Cloud Chat)" after "poll answer" marks a vote cast in Cloud Chat). $ANSWER If the Monitor prints "FALLBACK", the route stayed down: arm the 10-minute send_later check it describes (one loop at a time). Rules: skill c3-infra rules/relay-inbox.md.
 EOF
 }
 
@@ -186,7 +194,7 @@ if [ "${1:-}" = watch ]; then
         s=$(( fails > 5 ? 60 : 2 ** fails )); sleep "$s"; continue;;
     esac
     poll="$(cat "$TMPB" 2>/dev/null)"
-    if printf '%s' "$poll" | grep -q '"telegram.message"'; then doclaim; fi
+    if printf '%s' "$poll" | grep -qE '"(telegram.message|telegram.poll_answer|cloudchat.poll_answer)"'; then doclaim; fi
     R="$(route_msgs "$poll" "$claim" "$cursor" "" "$minTs")"
     if [ -n "$R" ]; then
       nc="$(printf '%s' "$R" | field cursor)"

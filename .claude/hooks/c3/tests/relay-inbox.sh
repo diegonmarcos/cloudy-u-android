@@ -193,5 +193,25 @@ ck "watch mesh: armed, message line" 'printf "%s" "$o" | grep -q "armed on the m
 ck "watch mesh: polls after the shared cursor on the mesh URL" 'grep -q "http://relay.test/c3bot-relay/poll?after=7&wait=50" "$W/argv.log"'
 ck "watch mesh: one Authorization header, no X-Relay header" '! grep -q X-Relay "$W/cfg.log" && grep -q "Authorization: Bearer $TOKV" "$W/cfg.log"'
 ck "watch mesh: token never in argv or output" '! grep -q "$TOKV" "$W/argv.log" && ! printf "%s" "$o" | grep -q "$TOKV"'
+# 17 #2087 poll answers: routed to the session that sent the poll ([c3:tag] in the question, else the poll message id it logged)
+D="$W/p17"; mkdir -p "$D"; sent "$D" c3:BBBBBB 950 >/dev/null
+PA='{"ok":true,"head":55,"cursor":55,"events":[{"seq":50,"type":"telegram.poll_answer","poll_id":"P1","option_ids":[0],"options":["Approve"],"from":{"id":1},"chat_id":-100,"thread_id":27,"poll_message_id":951,"question":"[c3:AAAAAA] Deploy api to prod?"},{"seq":51,"type":"telegram.poll_answer","poll_id":"P2","option_ids":[1,2],"options":["Deny","Later"],"chat_id":-100,"thread_id":5,"poll_message_id":952,"question":"[c3:BBBBBB] Which\nstack?"},{"seq":52,"type":"telegram.poll_answer","poll_id":"P3","option_ids":[0],"options":["Yes"],"poll_message_id":950,"question":"no tag here"},{"seq":53,"type":"telegram.poll_answer","poll_id":"P4","option_ids":[],"options":[],"poll_message_id":953,"question":"[c3:AAAAAA] retracted"},{"seq":54,"type":"cloudchat.poll_answer","source":"cloud-chat","poll_id":"C1","option_ids":[2],"options":["Later"],"poll_message_id":null,"question":"[c3:AAAAAA] From the phone?"},{"seq":55,"type":"telegram.poll_answer","poll_id":"P5","option_ids":[0],"options":["Ok"],"poll_message_id":999,"question":"untagged unknown"}]}'
+o="$(run "$D" c3:AAAAAA C3BOT_RELAY_TOKEN="$TOKV" FAKE_CLAIM='{"ok":true,"granted":true,"holder":"c3:AAAAAA"}' FAKE_POLL="$PA")"
+ck "poll: A gets its answer (SessionStart text; the exact line is checked in watch mode)" 'printf "%s\n" "$o" | grep -q "owner poll answer to message id 951 (.*\[c3:AAAAAA\] Deploy api to prod?.*): Approve"'
+ck "poll: A gets the Cloud Chat answer marked as such, unknown message id as ?" 'printf "%s\n" "$o" | grep -q "owner poll answer (Cloud Chat) to message id ? (.*From the phone?.*): Later"'
+ck "poll: B poll (tag in question) not shown to A" '! printf "%s" "$o" | grep -q "Which"'
+ck "poll: B poll (id in B sent log) not shown to A" '! printf "%s" "$o" | grep -q "no tag here"'
+ck "poll: retracted vote is not delivered" '! printf "%s" "$o" | grep -q "retracted"'
+ck "poll: an untagged unknown poll goes to the lease holder" 'printf "%s" "$o" | grep -q "untagged unknown"'
+o="$(run "$D" c3:BBBBBB C3BOT_RELAY_TOKEN="$TOKV" FAKE_CLAIM='{"ok":true,"granted":false,"holder":"c3:AAAAAA"}' FAKE_POLL='{"ok":true,"cursor":55,"events":[]}')"
+ck "poll: B gets its tagged answer from pending, several options joined" 'printf "%s\n" "$o" | grep -q "owner poll answer to message id 952 (.*Which / stack?.*): Deny, Later"'
+ck "poll: B gets the answer for the poll id it logged" 'printf "%s" "$o" | grep -q "no tag here"'
+ck "poll: B is not given A's answers" '! printf "%s" "$o" | grep -q "Deploy api" && ! printf "%s" "$o" | grep -q "untagged unknown"'
+# watch mode prints the same line
+D="$W/p17w"; mkdir -p "$D" "$W/seq17"; echo 54 > "$D/c3bot-relay-cursor"
+printf '{"ok":true,"head":60,"cursor":60,"events":[{"seq":60,"ts":%s,"type":"cloudchat.poll_answer","source":"cloud-chat","options":["Approve"],"poll_message_id":null,"question":"[c3:PPPPPP] Delete db?"},{"seq":61,"ts":%s,"type":"telegram.poll_answer","options":["Deny"],"poll_message_id":70,"question":"[c3:QQQQQQ] other"}]}' "$NOWMS" "$NOWMS" > "$W/seq17/1"
+o="$(runw "$D" c3:PPPPPP C3BOT_RELAY_TOKEN="$TOKV" FAKE_SEQ="$W/seq17" FAKE_CLAIM='{"ok":true,"granted":false,"holder":"c3:ZZZZZZ"}')"
+ck "poll watch: line for the tagged session even without the lease" 'printf "%s\n" "$o" | grep -qx "C3BOT \[c3:PPPPPP\] owner poll answer (Cloud Chat) to message id ? (\"\[c3:PPPPPP\] Delete db?\"): Approve"'
+ck "poll watch: another session answer not printed" '! printf "%s" "$o" | grep -q "other"'
 rm -rf "$W"
 echo "relay-inbox tests: $n cases, $fail failed"; [ "$fail" = 0 ]
