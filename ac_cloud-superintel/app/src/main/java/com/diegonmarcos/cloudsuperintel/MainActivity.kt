@@ -28,6 +28,8 @@ class MainActivity : ComponentActivity() {
     private fun opened(i: Intent?) {
         val l = com.diegonmarcos.superapp.notificationcenter.AiUsageModel.SuperIntelLink
         SiOpen.target(i?.action, i?.getStringExtra(l.EXTRA_SECTION), i?.getStringExtra(l.EXTRA_PAGE))?.let { SiOpen.pending = it }
+        // #2093 a row tap of the SuperApp's Inboxes board: the Topics section, then the exact chat / group / topic
+        SiOpen.rowOf(com.diegonmarcos.superapp.devtools.PageLink.consume(i))?.let { SiOpen.pending = SiOpen.Target(Decl.SECTION_TOPICS, Decl.PAGE_TOPICS); SiOpen.row = it }
     }
 
     /** Share > SI of plain text: into the chat box; nothing is sent until the user does. */

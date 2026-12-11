@@ -4171,7 +4171,16 @@ document.addEventListener('DOMContentLoaded', function () {
     renderDemoBanner();
 
     switchTab('feed');
+    // #2093 a row tap of the SuperApp's Inboxes board opens its channel: MainActivity loads news.html#channel=<id>
+    var linked = /[#&]channel=([^&]+)/.exec(location.hash || '');
+    if (linked) openLinkedChannel(decodeURIComponent(linked[1]));
 });
+
+/* #2093 Open the feed on one channel of the active source (a link from another app, or MainActivity.onNewIntent). An id the source does not have only shows the feed. */
+function openLinkedChannel(id) {
+    switchTab('feed');
+    if (id && (State.channels || []).some(function (c) { return c.id === id; })) onSetChannel(id);
+}
 </script>
 </body>
 </html>

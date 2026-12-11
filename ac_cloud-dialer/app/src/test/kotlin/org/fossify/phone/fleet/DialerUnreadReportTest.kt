@@ -24,6 +24,15 @@ class DialerUnreadReportTest {
         assertEquals(260 + 2 + 1 + 1, r.unread)
     }
 
+    @Test fun `a row names the link that opens its own contact and a group opens the call list`() {
+        val r = DialerUnreadReport.build(entries, 9L)
+        val missed = r.groups.first { it.name == "Missed calls" }
+        assertEquals("call/Ana", missed.rows.first { it.name == "Ana" }.target)
+        assertEquals("call/%2B34911222333", missed.rows.first { it.unread == 1 }.target)
+        assertEquals("calls", missed.target)
+        assertEquals("calls", r.groups.first { it.name == "Voicemail" }.target)
+    }
+
     @Test fun `no entries is an empty report, not an invented count`() {
         assertEquals(0, DialerUnreadReport.build(emptyList(), 1L).unread)
         assertTrue(DialerUnreadReport.build(emptyList(), 1L).groups.all { it.rows.isEmpty() })

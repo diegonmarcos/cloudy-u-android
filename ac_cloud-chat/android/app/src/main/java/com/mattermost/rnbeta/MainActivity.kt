@@ -1,6 +1,8 @@
 package com.mattermost.rnbeta
 
+import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.core.view.WindowCompat
@@ -32,7 +34,24 @@ class MainActivity : NavigationActivity() {
                 DefaultReactActivityDelegate(this, mainComponentName, DefaultNewArchitectureEntryPoint.fabricEnabled))
 
 
+    /**
+     * #2093 A row tap of the SuperApp's Notify > Boards > Inboxes (`extapp:cloud-chat#page:channel/<host>/<team>/<name>`, the intent extra shortcut_action)
+     * becomes the mattermost:// link this app already opens (the React Native Linking reads the intent's data): the exact channel, DM or group message.
+     */
+    private fun fleetRowLink(i: Intent?) {
+        val l = com.diegonmarcos.superapp.devtools.PageLink.consume(i) ?: return
+        val link = ChatUnreadRows.deepLink(l.kind, l.seg(0), l.seg(1), l.seg(2)) ?: return
+        i?.action = Intent.ACTION_VIEW
+        i?.data = Uri.parse(link)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        fleetRowLink(intent)
+        super.onNewIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        fleetRowLink(intent)
         super.onCreate(null)
         setContentView(R.layout.launch_screen)
         setHWKeyboardConnected()

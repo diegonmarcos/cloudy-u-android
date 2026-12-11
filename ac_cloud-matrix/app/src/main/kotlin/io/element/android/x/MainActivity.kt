@@ -55,6 +55,7 @@ class MainActivity : NodeActivity() {
         Timber.tag(loggerTag.value).d("onCreate, with savedInstanceState: ${savedInstanceState != null}")
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        fleetRowLink(intent)
         appBindings = bindings()
         setupLockManagement(appBindings.lockScreenService(), appBindings.lockScreenEntryPoint())
         enableEdgeToEdge()
@@ -120,6 +121,13 @@ class MainActivity : NodeActivity() {
         }
     }
 
+    /** #2093 a row tap of the SuperApp's Inboxes board (shortcut_action `page:room/<room>/<session>`) becomes the elementx://open deep link the node already handles. */
+    private fun fleetRowLink(i: Intent?) {
+        val link = FleetRoomLink.toDeepLink(com.diegonmarcos.superapp.devtools.PageLink.consume(i)) ?: return
+        i?.action = Intent.ACTION_VIEW
+        i?.data = android.net.Uri.parse(link)
+    }
+
     private fun setupLockManagement(
         lockScreenService: LockScreenService,
         lockScreenEntryPoint: LockScreenEntryPoint
@@ -146,6 +154,7 @@ class MainActivity : NodeActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Timber.tag(loggerTag.value).d("onNewIntent")
+        fleetRowLink(intent)
         // If the mainNode is not init yet, keep the intent for later.
         // It can happen when the activity is killed by the system. The methods are called in this order :
         // onCreate(savedInstanceState=true) -> onNewIntent -> onResume -> onMainNodeInit

@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
+import com.diegonmarcos.superapp.devtools.PageLink
 import com.diegonmarcos.superapp.devtools.UnreadReport
 
 /**
@@ -13,14 +14,18 @@ object SiUnreadReport {
         d.dm?.let { dm ->
             val id = dm.channelId
             val unread = id?.let { d.unread[it] } ?: 0
-            groups += UnreadReport.Group("Direct", "dm", listOf(UnreadReport.Row(dm.label, unread, id?.let { d.last[it]?.atMs } ?: 0L, "dm", "")), "")
+            groups += UnreadReport.Group("Direct", "dm", listOf(UnreadReport.Row(dm.label, unread, id?.let { d.last[it]?.atMs } ?: 0L, "dm", PageLink.target(SiOpen.DM)), PageLink.target(SiOpen.DM))
         }
         for (g in d.groups) {
             val rows = g.topics.filter { it.bound }.map { t ->
-                UnreadReport.Row(t.marker.l.ifBlank { t.marker.t }, t.channelId?.let { d.unread[it] } ?: 0, t.channelId?.let { d.last[it]?.atMs } ?: 0L, "topic", "")
+                UnreadReport.Row(t.marker.l.ifBlank { t.marker.t }, t.channelId?.let { d.unread[it] } ?: 0, t.channelId?.let { d.last[it]?.atMs } ?: 0L, "topic", PageLink.target(SiOpen.TOPIC, g.g, t.marker.t))
             }.sortedWith(compareByDescending<UnreadReport.Row> { it.unread }.thenBy { it.name })
-            groups += UnreadReport.Group(g.gn, "group", rows, "")
+            groups += UnreadReport.Group(g.gn, "group", rows, PageLink.target(SiOpen.GROUP, g.g))
         }
+        // the other conversations the Topics list shows (Cloud Chat DMs, group messages, channels): each opens its own thread
+        if (d.others.isNotEmpty()) groups += UnreadReport.Group("Other chats", "chat", d.others.map { o ->
+            UnreadReport.Row(o.title, d.unread[o.channelId] ?: 0, d.last[o.channelId]?.atMs ?: 0L, if (o.kind == "dm") "dm" else "chat", PageLink.target(SiOpen.CHAT, o.channelId))
+        }.sortedWith(compareByDescending<UnreadReport.Row> { it.unread }.thenBy { it.name }), PageLink.target(SiOpen.TOPICS))
         return UnreadReport.Report("cloud-superintel", "Cloud SI: the Topics chat list (Cloud Chat server read counters)", now, groups)
     }
 }

@@ -87,6 +87,15 @@ class RecentsFragment(
         }
     }
 
+    /**
+     * #2093 A row tap of the SuperApp's Inboxes board (`page:call/<who>`): the call log narrowed to that contact. The query is kept
+     * when the log is still loading, because [refreshCallLog] answers through the search result whenever a query is set.
+     */
+    fun showContact(who: String) {
+        searchQuery = who
+        if (allRecentCalls.isNotEmpty()) updateSearchResult()
+    }
+
     override fun onSearchClosed() {
         searchQuery = null
         showOrHidePlaceholder(allRecentCalls.isEmpty())

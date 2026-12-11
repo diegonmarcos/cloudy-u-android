@@ -72,6 +72,8 @@ class MainApplication : NavigationApplication(), INotificationsApplication {
         TurboLog.i("ReactNative", "Cleaning temp cache " + tempFolder.absolutePath)
         // #2030 Configs > Cache & Data: the media caches as a section of their own (read only when the page measures)
         runCatching { ChatCacheDetails.register(this) }
+        // #2093 the fleet unread report (`unread/report`): the app's own database read when the door is asked, no React Native needed
+        com.diegonmarcos.superapp.devtools.UnreadReport.producer = { c -> ChatUnreadReport.read(c) }
 
         // Tells React Native to use our RCTOkHttpClientFactory which builds an OKHttpClient
         // with a cookie jar defined in APIClientModule and an interceptor to intercept all

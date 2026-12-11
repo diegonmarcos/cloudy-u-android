@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import com.diegonmarcos.superapp.uikit.KitChatRow
+import com.diegonmarcos.superapp.uikit.KitChatRowColors
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -143,18 +145,12 @@ internal fun InboxesDashView(tables: List<InboxesReport.Table>, now: Long, onOpe
                     val unread = g.rows.filter { it.unread > 0 }
                     if (unread.isEmpty()) Text("no unread", color = NotifCard.meta, fontSize = NotifCard.metaSp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                     for (r in unread) {
-                        Row(Modifier.fillMaxWidth().clickable { onOpen(r.target) }.padding(horizontal = 12.dp, vertical = 8.dp)
-                            .testTag(BoardReportTags.row(t.id, g.name, r.label)), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(26.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                                Text(glyphOf(r.kind), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Column(Modifier.padding(start = 10.dp).weight(1f)) {
-                                Text(r.label, color = NotifCard.title, fontSize = NotifCard.bodySp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (r.newestTs > 0L) Text(unreadAge(r.newestTs, now), color = NotifCard.meta, fontSize = NotifCard.metaSp, maxLines = 1)
-                            }
-                            Text("${r.unread}", color = Color(0xFF0B0B10), fontSize = NotifCard.metaSp, fontWeight = FontWeight.Bold, maxLines = 1,
-                                modifier = Modifier.clip(RoundedCornerShape(50)).background(accent).padding(horizontal = 9.dp, vertical = 2.dp))
-                        }
+                        // the fleet's one chat row (libs:ui-kit KitChatRow, the row Cloud SuperIntel's own Topics list draws), in the app's accent
+                        KitChatRow(
+                            name = r.label, avatar = glyphOf(r.kind), avatarColor = accent.copy(alpha = 0.18f), time = if (r.newestTs > 0L) unreadAge(r.newestTs, now) else "",
+                            line = "", unread = r.unread, onClick = { onOpen(r.target) }, modifier = Modifier.testTag(BoardReportTags.row(t.id, g.name, r.label)),
+                            colors = KitChatRowColors(title = NotifCard.title, meta = NotifCard.meta, badge = accent, onBadge = Color(0xFF0B0B10), avatarText = accent),
+                        )
                     }
                 }
             }

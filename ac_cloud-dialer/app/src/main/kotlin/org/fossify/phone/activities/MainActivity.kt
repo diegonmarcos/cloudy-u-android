@@ -34,6 +34,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.viewpager.widget.ViewPager
+import com.diegonmarcos.superapp.devtools.PageLink
+import org.fossify.phone.fleet.DialerUnreadReport
 import com.diegonmarcos.superapp.bottomnav.BottomNavCollapse
 import com.diegonmarcos.superapp.bottomnav.navEntry
 import com.diegonmarcos.superapp.bottomnav.FleetChrome
@@ -120,6 +122,7 @@ class MainActivity : SimpleActivity() {
         appLaunched(BuildConfig.APPLICATION_ID)
         // #2032 the SuperApp's Data Usage page links Configs > Usage / > SIM: its launch carries the Configs page to open.
         if (savedInstanceState == null) intent?.getStringExtra(DialerConfigsActivity.EXTRA_PAGE)?.takeIf { it in LINKED_PAGES }?.let { openConfigs(it) }
+        if (savedInstanceState == null) openPageLink(PageLink.consume(intent))
         org.fossify.phone.updater.Updater.start(this)
         setupOptionsMenu()
         refreshMenuItems()
@@ -561,6 +564,26 @@ class MainActivity : SimpleActivity() {
      * Cloud Dialer: Home's "see all" and its missed-calls card both land on the
      * call history, which is the page that holds the rows they summarise.
      */
+    /**
+     * #2093 Row taps of the SuperApp's Notify > Boards > Inboxes (`extapp:cloud-dialer#page:...`, the intent extra shortcut_action):
+     * `page:calls` opens the call history, `page:call/<who>` opens it narrowed to that contact. The tab is selected after the
+     * pager's own start-up selection (the same 100 ms the launch uses), so the link wins.
+     */
+    private fun openPageLink(link: PageLink.Link?) {
+        link ?: return
+        if (link.kind != DialerUnreadReport.CALLS_PAGE && link.kind != DialerUnreadReport.CALL_PAGE) return
+        binding.viewPager.postDelayed({
+            openCallHistoryTab()
+            if (link.kind == DialerUnreadReport.CALL_PAGE) getRecentsFragment()?.showContact(link.seg(0))
+        }, 300L)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openPageLink(PageLink.consume(intent))
+    }
+
     fun openCallHistoryTab() {
         val callHistoryIndex = visibleTabs().indexOfFirst { it.visibilityMask == TAB_CALL_HISTORY }
         if (callHistoryIndex >= 0) {

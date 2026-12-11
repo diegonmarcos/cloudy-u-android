@@ -94,10 +94,22 @@ class MainActivity : AppCompatActivity() {
         })
         // the scroll bridge must exist BEFORE the first load (a JavaScript interface added later only reaches later pages); the shell sets its target
         com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(webView, null)
-        webView.loadUrl("file:///android_asset/news.html")
+        // #2093 a row tap of the SuperApp's Inboxes board (`extapp:cloud-news#page:channel/<id>`) opens that channel of the feed: the page reads #channel= once it is ready
+        val linked = com.diegonmarcos.superapp.devtools.PageLink.consume(intent)?.takeIf { it.kind == "channel" }?.seg(0).orEmpty()
+        webView.loadUrl("file:///android_asset/news.html" + if (linked.isNotBlank()) "#channel=" + com.diegonmarcos.superapp.devtools.PageLink.enc(linked) else "")
         setContent { NewsShell() }
         Updater.start(this)
     }
+
+    /** #2093 the page is already up: switch its feed to the channel the tap named. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        val id = com.diegonmarcos.superapp.devtools.PageLink.consume(intent)?.takeIf { it.kind == "channel" }?.seg(0).orEmpty()
+        if (id.isNotBlank()) webView.evaluateJavascript("openLinkedChannel(" + org.json.JSONObject.quote(id) + ")", null)
+    }
+
+    /** #2093 leaving the app starts the clock of the unread report: what arrives after this is new. */
+    override fun onStop() { NewsUnreadReport.markSeen(applicationContext); super.onStop() }
 
     override fun onPause() { mediaPlayer?.onPause(); super.onPause() }
     override fun onResume() { super.onResume(); mediaPlayer?.onResume() }

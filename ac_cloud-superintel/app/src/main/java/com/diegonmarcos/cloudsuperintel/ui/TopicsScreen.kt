@@ -48,6 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.diegonmarcos.cloudsuperintel.SiOpen
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -141,6 +142,10 @@ fun TopicsScreen(
     onOpenFile: (ChatFile) -> Unit = {},
 ) {
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
+    // #2093 a row tap of the SuperApp's Inboxes board: open that chat / group (and its topic) once, then forget the ask
+    var ask by remember { mutableStateOf<SiOpen.Row?>(null) }
+    val asked = SiOpen.row
+    LaunchedEffect(asked) { if (asked != null) { ask = asked; openKey = asked.key.ifBlank { null }; SiOpen.row = null } }
     BackHandler(enabled = openKey != null) { openKey = null }
     val group = data.groups.firstOrNull { it.g == openKey }
     val dm = if (openKey == TopicsView.DM_KEY) data.dm else null
@@ -156,7 +161,7 @@ fun TopicsScreen(
     val acts = ThreadActions(onReply, onReact, onAttach, onOpenFile)
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(TopicsTags.SCREEN)) {
         when {
-            group != null -> GroupScreen(data, group, onSend, onVote, { openKey = null }, nowMs, zone, acts)
+            group != null -> GroupScreen(data, group, onSend, onVote, { openKey = null }, nowMs, zone, acts, startTopic = ask?.takeIf { it.key == group.g }?.topic)
             dm != null -> DirectScreen(data, onSend, onVote, { openKey = null }, nowMs, zone, acts)
             other != null -> OtherScreen(data, other, onSend, onVote, { openKey = null }, nowMs, zone, acts)
             else -> ChatListScreen(data, { openKey = it }, nowMs, zone)
@@ -243,28 +248,18 @@ private fun Badge(n: Int, modifier: Modifier = Modifier, muted: Boolean = false)
     }
 }
 
-/** A chat row: avatar, name and time, the topic line of a group, then "sender: last message" and the unread badge. */
+/** A chat row: avatar, name and time, the topic line of a group, then "sender: last message" and the unread badge. Drawn by the fleet's one chat row (libs:ui-kit KitChatRow, #2093), which the SuperApp's Inboxes board draws too. */
 @Composable
 private fun ChatRowItem(r: ChatRow, nowMs: Long, zone: ZoneId, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp).testTag(TopicsTags.row(r.key)), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(r.avatar, r.name, 54.dp)
-        Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(r.name, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(TopicsView.timeLabel(r.atMs, nowMs, zone), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-            }
-            if (r.topicLine.isNotEmpty()) Text(r.topicLine, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val line = when {
-                    r.preview.isNotEmpty() -> (if (r.sender.isNotEmpty()) r.sender + ": " else "") + r.preview.replace('\n', ' ')
-                    r.waiting -> stringResource(R.string.topics_waiting_short)
-                    else -> ""
-                }
-                Text(line, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (r.unread > 0) Badge(r.unread, Modifier.padding(start = 8.dp).testTag(TopicsTags.rowBadge(r.key)))
-            }
-        }
+    val line = when {
+        r.preview.isNotEmpty() -> (if (r.sender.isNotEmpty()) r.sender + ": " else "") + r.preview.replace('\n', ' ')
+        r.waiting -> stringResource(R.string.topics_waiting_short)
+        else -> ""
     }
+    com.diegonmarcos.superapp.uikit.KitChatRow(
+        name = r.name, avatar = r.avatar, avatarColor = Color(TopicsView.avatarColor(r.name)), time = TopicsView.timeLabel(r.atMs, nowMs, zone), line = line, unread = r.unread,
+        onClick = onClick, modifier = Modifier.testTag(TopicsTags.row(r.key)), topicLine = r.topicLine, badgeModifier = Modifier.testTag(TopicsTags.rowBadge(r.key)),
+    )
 }
 
 /** #2092 A message found by the search: the chat's name and time, then the message. */
@@ -290,8 +285,8 @@ private fun Avatar(text: String, name: String, size: androidx.compose.ui.unit.Dp
 // ───────────────────────────── group: rail + pane ─────────────────────────────
 
 @Composable
-private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId, acts: ThreadActions) {
-    var topic by rememberSaveable(g.g) { mutableStateOf<String?>(null) }   // null = the virtual All
+private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId, acts: ThreadActions, startTopic: String? = null) {
+    var topic by rememberSaveable(g.g, startTopic) { mutableStateOf<String?>(startTopic) }   // null = the virtual All
     var compact by rememberSaveable { mutableStateOf(false) }
     var newTopic by remember { mutableStateOf(false) }
     val current = g.topics.firstOrNull { it.marker.t == topic }

@@ -1,6 +1,8 @@
 package com.diegonmarcos.cloudsuperintel
 
+import com.diegonmarcos.superapp.devtools.PageLink
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,5 +27,21 @@ cloud-chat-group:{"v":1,"g":"c3-bot","gn":"C3 Bot","t":"$t","l":"${t.replaceFirs
 
     @Test fun `nothing connected is the declared default with no invented unread`() {
         assertEquals(0, SiUnreadReport.build(TopicsAssembler.initial(decl), 1L).unread)
+    }
+
+    @Test fun `every row names the link that opens its own chat and the receiver maps it to the Topics list key`() {
+        val d = TopicsAssembler.build(decl, listOf(ch("running", 1200)), ChatChannel("dm", "me__bot", "", 40), emptyMap(), emptyMap(), "me",
+            reads = mapOf("id-running" to 200L), others = listOf(ChatChannel("o1", "ann", "", 5, kind = "dm", title = "Ann")))
+        val r = SiUnreadReport.build(d, 7L)
+        assertEquals("dm", r.groups.first { it.name == "Direct" }.rows.single().target)
+        val running = r.groups.first { it.name == "C3 Bot" }
+        assertEquals("group/c3-bot", running.target)
+        val row = running.rows.first { it.name == "Running" }
+        assertEquals("topic/c3-bot/running", row.target)
+        assertEquals(SiOpen.Row("c3-bot", "running"), SiOpen.rowOf(PageLink.parse("page:" + row.target)))
+        assertEquals(SiOpen.Row(TopicsView.DM_KEY), SiOpen.rowOf(PageLink.parse("page:dm")))
+        assertEquals(SiOpen.Row(TopicsView.OTHER_PREFIX + "o1"), SiOpen.rowOf(PageLink.parse("page:" + r.groups.first { it.name == "Other chats" }.rows.single().target)))
+        assertNull(SiOpen.rowOf(PageLink.parse("page:nonsense/x")))
+        assertNull(SiOpen.rowOf(PageLink.parse("page:topic")))
     }
 }

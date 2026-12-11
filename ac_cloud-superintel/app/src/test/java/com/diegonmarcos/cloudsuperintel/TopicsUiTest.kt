@@ -1,6 +1,12 @@
 package com.diegonmarcos.cloudsuperintel
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -198,5 +204,47 @@ class TopicsUiTest {
         compose.onNodeWithTag(PollTags.option("poll1", 2)).performClick()
         compose.onNodeWithTag(PollTags.vote("poll1")).performClick()
         assertEquals(listOf(listOf(0, 2)), votes)
+    }
+
+    /** One node's pixels (roborazzi renders the NATIVE graphics, so captureToImage works here), also written under build/topics-shots. */
+    private fun shot(tag: String, name: String): android.graphics.Bitmap {
+        val bmp = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        java.io.File("build/topics-shots").apply { mkdirs() }.let { d -> java.io.File(d, "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        return bmp
+    }
+
+    private fun same(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Boolean {
+        if (a.width != b.width || a.height != b.height) return false
+        for (y in 0 until a.height) for (x in 0 until a.width) if (a.getPixel(x, y) != b.getPixel(x, y)) return false
+        return true
+    }
+
+    /**
+     * #2093 The chat row the Topics list draws and the fleet's shared one (libs:ui-kit KitChatRow, which the SuperApp's Inboxes board draws too) are the same
+     * pixels for the same words: the list's own row, then a standalone KitChatRow in the same theme and background. Planted: a standalone row with another unread
+     * count must differ, or the comparison proves nothing.
+     */
+    @Test fun theListRowIsTheSharedChatRowPixelForPixel() {
+        val d = data()
+        val row = TopicsView.rows(d).first { it.key == "c3-bot" }
+        var standalone by androidx.compose.runtime.mutableStateOf(0)
+        compose.setContent {
+            com.diegonmarcos.cloudsuperintel.ui.SiTheme {
+                if (standalone == 0) TopicsScreen(d, { _, _ -> }, nowMs = now, zone = ZoneOffset.UTC)
+                else androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background)) {
+                    com.diegonmarcos.superapp.uikit.KitChatRow(
+                        name = row.name, avatar = row.avatar, avatarColor = androidx.compose.ui.graphics.Color(TopicsView.avatarColor(row.name)),
+                        time = TopicsView.timeLabel(row.atMs, now, ZoneOffset.UTC), line = (if (row.sender.isNotEmpty()) row.sender + ": " else "") + row.preview.replace('\n', ' '),
+                        unread = row.unread + (if (standalone == 2) 1 else 0), onClick = {}, modifier = androidx.compose.ui.Modifier.testTag("std-row"), topicLine = row.topicLine,
+                    )
+                }
+            }
+        }
+        val own = shot(TopicsTags.row("c3-bot"), "topics-row-own")
+        standalone = 1; compose.waitForIdle()
+        val kit = shot("std-row", "topics-row-kit")
+        assertTrue("the Topics list's row differs from KitChatRow for the same words (${own.width}x${own.height} vs ${kit.width}x${kit.height})", same(own, kit))
+        standalone = 2; compose.waitForIdle()
+        assertTrue("planted: a different unread count must not compare equal", !same(own, shot("std-row", "topics-row-planted")))
     }
 }

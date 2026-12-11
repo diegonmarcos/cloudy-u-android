@@ -26,19 +26,24 @@ object MessengerUnreadSnapshot {
     @Volatile var appContext: Context? = null
 
     /** One conversation as the report needs it. */
-    data class Entry(val name: String, val roomId: String, val dm: Boolean, val unread: Long, val marked: Boolean)
+    data class Entry(val name: String, val roomId: String, val dm: Boolean, val unread: Long, val marked: Boolean, val session: String = "")
 
-    fun entries(rooms: List<RoomListRoomSummary>): List<Entry> = rooms.filter { !it.isSpace }.map {
+    fun entries(rooms: List<RoomListRoomSummary>, session: String = ""): List<Entry> = rooms.filter { !it.isSpace }.map {
         Entry(it.name.orEmpty().ifBlank { if (it.isDm) "Direct message" else "Unnamed room" }, it.roomId.value, it.isDm || it.isDirect,
-            it.numberOfUnreadMessages.coerceAtLeast(0L), it.isMarkedUnread)
+            it.numberOfUnreadMessages.coerceAtLeast(0L), it.isMarkedUnread, session)
     }
 
     /** A conversation's unread: the SDK's counter, or 1 when the owner marked it unread by hand. */
     fun unreadOf(e: Entry): Long = if (e.unread > 0) e.unread else if (e.marked) 1L else 0L
 
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+
+    /** The row-tap link (`page:room/<room>/<session>`, the fleet's PageLink grammar): the app's MainActivity turns it into the elementx://open deep link, which needs the session too. */
+    fun target(e: Entry): String = "room/" + enc(e.roomId) + (if (e.session.isBlank()) "" else "/" + enc(e.session))
+
     fun toJson(list: List<Entry>, now: Long): JSONObject {
         fun row(e: Entry) = JSONObject().put("name", e.name).put("unread", unreadOf(e).toInt()).put("newest", 0L).put("kind", if (e.dm) "dm" else "room")
-            .put("target", "room/" + URLEncoder.encode(e.roomId, "UTF-8").replace("+", "%20"))
+            .put("target", target(e))
         fun group(name: String, kind: String, es: List<Entry>): JSONObject {
             val rows = es.filter { unreadOf(it) > 0 }.sortedWith(compareByDescending<Entry> { unreadOf(it) }.thenBy { it.name })
             return JSONObject().put("name", name).put("kind", kind).put("target", "").put("unread", rows.sumOf { unreadOf(it) }.toInt()).put("rows", JSONArray(rows.map(::row)))
@@ -48,7 +53,7 @@ object MessengerUnreadSnapshot {
             .put("note", "").put("total", groups.sumOf { it.getInt("unread") }).put("groups", JSONArray(groups))
     }
 
-    fun write(ctx: Context, rooms: List<RoomListRoomSummary>, now: Long = System.currentTimeMillis()) {
-        File(ctx.cacheDir, "unread-report.json").writeText(toJson(entries(rooms), now).toString())
+    fun write(ctx: Context, rooms: List<RoomListRoomSummary>, session: String = "", now: Long = System.currentTimeMillis()) {
+        File(ctx.cacheDir, "unread-report.json").writeText(toJson(entries(rooms, session), now).toString())
     }
 }
