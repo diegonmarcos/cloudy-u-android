@@ -1239,7 +1239,7 @@ class MailRepository(
      * on a metered link, a delta only for a refresh on a weak link of an account the core already holds.
      */
     private suspend fun corePassPlan(session: JmapSession, localAccountId: String, interactive: Boolean): CorePassPlan {
-        val held = interactive && runCatching { mailCore?.storedAccounts().orEmpty().contains(localAccountId) }.getOrDefault(false)
+        val held = interactive && runCatching { mailCore?.accountHeld(localAccountId) == true }.getOrDefault(false)
         return SyncScheduler.plan(
             conditions = prefetchConditions(),
             // Null until measured: an unknown link keeps the raw prefetch (the walk of 2026-12-09 found none without it).
@@ -1350,6 +1350,8 @@ class MailRepository(
         val known = accountStore.accounts().map { it.id }.toSet()
         core.storedAccounts().filter { it !in known }.forEach {
             core.dropAccount(it)
+            projectionGate.forget(it)
+            checkedMailboxIds.remove(it)
             // #2064 step 3: the account left the app: its projection cursors and its unsent actions go with it.
             runCatching { emailDao.dropProjectionCursors(it) }
             runCatching { withContext(Dispatchers.IO) { pendingOps?.dropAccount(it) } }
@@ -7512,17 +7514,10 @@ class MailRepository(
         if (accountStore.account(accountId) == null) return 0
         return try {
             withContext(Dispatchers.IO + NoNetwork) {
-                var n = 0
-                for (id in mailboxIds.distinct().filter { it.isNotBlank() }) {
-                    val p = projectLock.withLock {
-                        core.projectMailbox(
-                            accountId, id, emailDao,
-                            isProtected = protectionOf(accountId),
-                            beforeWrite = { checkAccountStillConfigured(accountId, accountStore.accounts().map { it.id }) },
-                        )
-                    }
-                    n += p.upserted.size + p.removed.size
-                }
+                // #2078 the gate decides what this tick must project: nothing (one core call) when the store did not change.
+                val t0 = System.nanoTime()
+                val decision = runCatching { projectionGate.decide(accountId, mailboxIds) }.getOrElse { ProjectionGate.full(mailboxIds) }
+                val n = projectDecided(core, accountId, decision, t0)
                 n
             }
         } catch (c: CancellationException) {
@@ -7533,8 +7528,47 @@ class MailRepository(
         }
     }
 
+    /** #2078 the 1 s projection's gate: what changed in the core since each mailbox was last brought to Room ([ProjectionGate]). */
+    internal val projectionGate = ProjectionGate(object : ProjectionGatePort {
+        override suspend fun changeToken(): Long = (mailCore ?: error("no core")).changeToken()
+        override suspend fun dirtyMailboxes(localAccountId: String, sinceSeq: Long) = (mailCore ?: error("no core")).dirtyMailboxes(localAccountId, sinceSeq)
+    })
+
+    init {
+        // "Check now" and "Start fetch" run the reconcile (count compare, member walk) on the next tick, in every mailbox.
+        bgScope.launch { monitor.checkNowRequests.collect { projectionGate.requestReconcileAll() } }
+        bgScope.launch { monitor.fetchRequests.collect { projectionGate.requestReconcileAll() } }
+    }
+
+    /** Project what [decision] names, counts read once for the whole pass, and report the tick to the Sync page. Answers rows written or removed. */
+    private suspend fun projectDecided(core: RustMailEngine, accountId: String, decision: ProjectionGate.Decision, t0: Long, onProjected: (String, RustMailEngine.Projection) -> Unit = { _, _ -> }): Int {
+        var memo: Map<String, CoreMailboxCount>? = null
+        val countsOnce: suspend () -> Map<String, CoreMailboxCount> = { memo ?: core.counts(accountId).also { memo = it } }
+        var n = 0
+        for (id in decision.project) {
+            val p = projectLock.withLock {
+                core.projectMailbox(
+                    accountId, id, emailDao,
+                    isProtected = protectionOf(accountId),
+                    beforeWrite = { checkAccountStillConfigured(accountId, accountStore.accounts().map { it.id }) },
+                    reconcile = id in decision.reconcile,
+                    countsOf = countsOnce,
+                )
+            }
+            projectionGate.projected(accountId, id, decision, p.mismatch)
+            onProjected(id, p)
+            n += p.upserted.size + p.removed.size
+        }
+        monitor.projectionTick(
+            (System.nanoTime() - t0) / 1_000_000, decision.project.size, skipped = decision.skipped,
+            reconciles = decision.reconcile.size, coreWaitMs = core.lastCoreWaitMs,
+        )
+        return n
+    }
+
     /** Every folder of [accountId] brought from the store (the Sync page's "Start fetch" and the list's first local read). */
     suspend fun projectLocalAll(accountId: String): Int {
+        projectionGate.requestReconcile(accountId)
         seedMailboxesFromStore(accountId)
         return projectLocal(accountId, mailboxDao.idsForAccount(accountId))
     }
@@ -7582,26 +7616,27 @@ class MailRepository(
             return
         }
         val ctx = connect(credentials)
-        val held = runCatching { core.storedAccounts().contains(credentials.id) }.getOrDefault(false)
+        val held = runCatching { core.accountHeld(credentials.id) }.getOrDefault(false)
         val base = corePassPlan(ctx.session, credentials.id, interactive = true)
         val plan = if (held) base.copy(mode = SyncScheduler.MODE_DELTA) else base
-        core.sync(client, ctx.session, ctx.accountId, ctx.auth, credentials.id, CHECK_BUDGET_MS, plan = plan)
-        seedMailboxesFromStore(credentials.id)
-        val tick0 = System.nanoTime()
-        var projected = 0
-        for (id in mailboxDao.idsForAccount(credentials.id)) {
-            projected++
-            val p = projectLock.withLock {
-                core.projectMailbox(
-                    credentials.id, id, emailDao,
-                    isProtected = protectionOf(credentials.id),
-                    beforeWrite = { checkAccountStillConfigured(credentials.id, accountStore.accounts().map { it.id }) },
-                )
-            }
-            if (p.upserted.isNotEmpty()) onSyncChunkLanded(credentials.id, id)
+        val t0 = System.nanoTime()
+        val report = core.sync(client, ctx.session, ctx.accountId, ctx.auth, credentials.id, CHECK_BUDGET_MS, plan = plan)
+        // #2078 the pass changed rows, folders or the walk's state: the folder list is re-seeded and every mailbox reconciles once.
+        val flipped = checkedComplete.put(credentials.id, report.complete) != report.complete
+        val changed = report.fetched > 0 || report.removed > 0 || report.mailboxesChanged > 0 || flipped
+        if (changed) projectionGate.requestReconcile(credentials.id)
+        if (changed || credentials.id !in checkedMailboxIds) {
+            seedMailboxesFromStore(credentials.id)
+            checkedMailboxIds[credentials.id] = mailboxDao.idsForAccount(credentials.id)
         }
-        monitor.projectionTick((System.nanoTime() - tick0) / 1_000_000, projected, skipped = false)
+        val decision = runCatching { projectionGate.decide(credentials.id, checkedMailboxIds[credentials.id].orEmpty()) }
+            .getOrElse { ProjectionGate.full(checkedMailboxIds[credentials.id].orEmpty()) }
+        projectDecided(core, credentials.id, decision, t0) { id, p -> if (p.upserted.isNotEmpty()) onSyncChunkLanded(credentials.id, id) }
     }
+
+    /** #2078 per account: the walk's last `complete`, and the mailbox ids the 1 s check projects (refreshed when a pass changed folders). */
+    private val checkedComplete = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    private val checkedMailboxIds = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
 
     private val queueDrain = kotlinx.coroutines.sync.Mutex()
 

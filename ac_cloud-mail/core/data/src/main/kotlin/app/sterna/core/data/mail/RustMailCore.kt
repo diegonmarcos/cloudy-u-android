@@ -10,6 +10,7 @@ import com.diegonmarcos.cloudlib.mailcore.MailCore
 import com.diegonmarcos.cloudlib.mailcore.MailCoreTransport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -49,8 +50,20 @@ import kotlinx.serialization.json.putJsonArray
 class RustMailEngine(
     private val dbPath: String,
     private val cursors: ProjectionCursors = ProjectionCursors.InMemory(),
-) {
+) : ProjectionGatePort {
     private val mutex = Mutex()
+
+    /** #2078 the write-back of a re-parsed reader document, off the open's path. */
+    private val background = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private val storeReaderQueued = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** #2078 the accounts the store is known to hold (an account stays until [dropAccount]), so a tick does not ask twice. */
+    private val heldAccounts = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** #2078 how long the last change-token read waited for the core's connection (the Sync page's "core read wait"). */
+    @Volatile var lastCoreWaitMs: Long = 0
+        private set
+
     private val lastComplete = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, CoreSyncReport>>()
     @Volatile private var loggedUnavailable = false
 
@@ -138,10 +151,14 @@ class RustMailEngine(
             return@withContext null
         }
         val o = JSON.parseToJsonElement(answer).jsonObject
+        OpenTrace.span(emailId, "core.wait", o["waitMs"]?.jsonPrimitive?.long ?: 0L)
+        OpenTrace.span(emailId, "core.query", (System.nanoTime() - started) / 1_000_000)
         if (o["available"]?.jsonPrimitive?.boolean != true) {
             log("reader $localAccountId/$emailId: not in the store, old reader path")
             return@withContext null
         }
+        // #2078 the read never writes: a re-parsed document is stored by the writer connection, in the background.
+        if (o["reparsed"]?.jsonPrimitive?.boolean == true) queueStoreReader(localAccountId, emailId)
         CoreReaderDoc(
             emailId = emailId,
             kind = o["kind"]!!.jsonPrimitive.content,
@@ -153,6 +170,44 @@ class RustMailEngine(
             log("reader $localAccountId/$emailId: ${it.kind} from the store in ${(System.nanoTime() - started) / 1_000_000} ms" +
                 (if (it.encodingProblem) " (encoding problem noted)" else ""))
         }
+    }
+
+    private fun queueStoreReader(localAccountId: String, emailId: String) {
+        if (!storeReaderQueued.add("$localAccountId\u0000$emailId")) return
+        background.launch {
+            try {
+                MailCore.query(dbPath, buildJsonObject { put("op", "storeReader"); put("account", localAccountId); put("id", emailId) }.toString())
+                    .getOrThrow()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                log("storeReader $localAccountId/$emailId: ${t.message}")
+            } finally {
+                storeReaderQueued.remove("$localAccountId\u0000$emailId")
+            }
+        }
+    }
+
+    /** #2078 the store's change counter: equal to the last value seen means nothing was written since. One row, open-path connection. */
+    override suspend fun changeToken(): Long = withContext(Dispatchers.IO) {
+        val o = JSON.parseToJsonElement(MailCore.query(dbPath, """{"op":"changeToken"}""").getOrThrow()).jsonObject
+        lastCoreWaitMs = o["waitMs"]?.jsonPrimitive?.long ?: 0L
+        o["seq"]!!.jsonPrimitive.long
+    }
+
+    /** #2078 the mailboxes of [localAccountId] holding a message or an ended membership newer than [sinceSeq], and the counter read with them. */
+    override suspend fun dirtyMailboxes(localAccountId: String, sinceSeq: Long): Pair<Set<String>, Long> = withContext(Dispatchers.IO) {
+        val q = buildJsonObject { put("op", "dirtyMailboxes"); put("account", localAccountId); put("sinceSeq", sinceSeq) }
+        val o = JSON.parseToJsonElement(MailCore.query(dbPath, q.toString()).getOrThrow()).jsonObject
+        o["mailboxes"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet() to o["seq"]!!.jsonPrimitive.long
+    }
+
+    /** #2078 the message's stored RFC 5322 bytes (the phone builds its own body from them, no network); null when the store lacks them. */
+    suspend fun raw(localAccountId: String, emailId: String): ByteArray? = withContext(Dispatchers.IO) {
+        val q = buildJsonObject { put("op", "raw"); put("account", localAccountId); put("id", emailId) }
+        val o = JSON.parseToJsonElement(MailCore.query(dbPath, q.toString()).getOrThrow()).jsonObject
+        if (o["available"]?.jsonPrimitive?.boolean != true) null
+        else java.util.Base64.getDecoder().decode(o["raw"]!!.jsonPrimitive.content)
     }
 
     /** Download, parse and store the raw message of [emailIds] (a message opened before the prefetch reached it). Answers how many landed. */
@@ -182,8 +237,11 @@ class RustMailEngine(
     /** The account ids the store holds rows for. */
     suspend fun storedAccounts(): List<String> = withContext(Dispatchers.IO) {
         val o = JSON.parseToJsonElement(MailCore.query(dbPath, """{"op":"accounts"}""").getOrThrow()).jsonObject
-        o["ids"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+        o["ids"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty().also { heldAccounts.addAll(it) }
     }
+
+    /** #2078 whether the store holds [localAccountId]: asked once, then remembered until the account is dropped. */
+    suspend fun accountHeld(localAccountId: String): Boolean = localAccountId in heldAccounts || storedAccounts().contains(localAccountId)
 
     /** #1837 phase 3: the ids the core's FTS5 index finds for [text] in one account, newest first; null when the core is off or fails. */
     suspend fun searchIds(localAccountId: String, text: String, limit: Int): List<String>? = withContext(Dispatchers.IO) {
@@ -243,6 +301,7 @@ class RustMailEngine(
             MailCore.query(dbPath, buildJsonObject { put("op", "dropAccount"); put("account", localAccountId) }.toString()).getOrThrow()
             cursors.dropAccount(localAccountId)
             lastComplete.remove(localAccountId)
+            heldAccounts.remove(localAccountId)
         }
     }
 
@@ -313,19 +372,28 @@ class RustMailEngine(
         emailDao: EmailDao,
         isProtected: (String) -> Boolean,
         beforeWrite: suspend () -> Unit,
+        // #2078 false: only the feed is applied (the 1 s tick of an unchanged-but-dirty mailbox); the count compare, the member walk
+        // and the re-feed belong to the reconcile ([ProjectionGate]).
+        reconcile: Boolean = true,
+        // #2078 the account's counts, read ONCE per pass by the caller; null reads them here (one call per mailbox, as before).
+        countsOf: (suspend () -> Map<String, CoreMailboxCount>)? = null,
     ): Projection = withContext(Dispatchers.IO) {
         val upserted = ArrayList<String>()
         val removed = ArrayList<String>()
         var rounds = 0
         // #2064 step 3: the cursor in sterna.db (written with the rows) first; the older SharedPreferences cursor once, as a fallback.
-        var (seq, id) = roomCursor(emailDao, localAccountId, mailboxId) ?: cursors.load(localAccountId, mailboxId) ?: (0L to "")
-        var complete = false
+        val stored = roomCursor(emailDao, localAccountId, mailboxId)
+        var (seq, id) = stored ?: cursors.load(localAccountId, mailboxId) ?: (0L to "")
+        val startCursor = seq to id
+        var complete = true
+        var mismatch = false
         while (true) {
             rounds++
             val start = seq
             while (true) {
                 val page = feed(localAccountId, mailboxId, seq, id)
-                val inRoom = emailDao.idsForMailbox(localAccountId, mailboxId).toHashSet()
+                // #2078 an empty page needs no Room read at all.
+                val inRoom = if (page.emails.isEmpty() && page.moved.isEmpty() && page.removed.isEmpty()) hashSetOf() else emailDao.idsForMailbox(localAccountId, mailboxId).toHashSet()
                 val plan = FolderFiling.plan(mailboxId, page.emails, page.moved, page.removed, page.primary, inRoom, isProtected)
                 if (plan.rows.isNotEmpty() || plan.gone.isNotEmpty()) {
                     beforeWrite()
@@ -343,15 +411,23 @@ class RustMailEngine(
                 id = page.nextId
                 if (!page.more) break
             }
-            cursors.save(localAccountId, mailboxId, seq, id)
-            runCatching { emailDao.saveProjectionCursor(localAccountId, mailboxId, seq, id) }
-            val count = counts(localAccountId)[mailboxId]
+            // #2078 the cursor is written when it moved (or was never stored in Room): an idle tick writes nothing.
+            if ((seq to id) != startCursor || stored == null) {
+                cursors.save(localAccountId, mailboxId, seq, id)
+                runCatching { emailDao.saveProjectionCursor(localAccountId, mailboxId, seq, id) }
+            }
+            if (!reconcile) break
+            val count = (countsOf?.invoke() ?: counts(localAccountId))[mailboxId]
             complete = count?.complete == true
             val roomIds = emailDao.idsForMailbox(localAccountId, mailboxId).toHashSet()
             // The rows this mailbox owns are those the filing rule gives it (a message also in the Inbox is the Inbox's), not all its members.
             // The memberships too: the extra rows this mailbox holds through `email_mailboxes` must be the ones the store lists for it.
             val heldHere = emailDao.membershipIdsForMailbox(localAccountId, mailboxId).filter { it !in roomIds }.toHashSet()
-            if (count == null || (count.primaryLocal == roomIds.size && count.local - count.primaryLocal == heldHere.size)) break
+            if (count == null || (count.primaryLocal == roomIds.size && count.local - count.primaryLocal == heldHere.size)) {
+                mismatch = false
+                break
+            }
+            mismatch = true
             val (inStore, filedHere) = members(localAccountId, mailboxId)
             if (count.complete) {
                 val extra = roomIds.filter { it !in inStore && !isProtected(it) }
@@ -369,7 +445,7 @@ class RustMailEngine(
             seq = 0L
             id = ""
         }
-        Projection(upserted, removed, complete).also {
+        Projection(upserted, removed, complete, mismatch).also {
             if (it.upserted.isNotEmpty() || it.removed.isNotEmpty()) {
                 log("projected $localAccountId/$mailboxId: +${it.upserted.size} -${it.removed.size}")
             }
@@ -419,7 +495,7 @@ class RustMailEngine(
     )
 
     /** [complete]: the store has walked this whole mailbox, so what is projected is the whole folder (false = a partial first sync). */
-    class Projection(val upserted: List<String>, val removed: List<String>, val complete: Boolean = true)
+    class Projection(val upserted: List<String>, val removed: List<String>, val complete: Boolean = true, val mismatch: Boolean = false)
 
     /** Where each mailbox's projection cursor (store seq, last id) is kept. */
     interface ProjectionCursors {
@@ -535,6 +611,9 @@ data class CoreSyncReport(
     val heads: Int = 0,
     val verified: Int = 0,
 ) {
+    /** #2078 mailboxes the pass added, renamed or removed: the folder list in Room must be re-seeded. */
+    val mailboxesChanged: Int get() = (raw["mailboxesChanged"]?.jsonPrimitive?.intOrNull ?: 0) + (raw["mailboxesRemoved"]?.jsonPrimitive?.intOrNull ?: 0)
+
     val summary: String
         get() = "mode=$mode fetched=$fetched removed=$removed walks=$walks gaps=$gaps bodies=$bodies requests=$requests " +
             "${ms}ms complete=$complete heads=$heads verified=$verified"
