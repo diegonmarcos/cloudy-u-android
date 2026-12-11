@@ -19,9 +19,9 @@ want = [("sun_moon", "Sun: Dawn / Sunrise / Sunset / Dusk", "Moon: Rise / Set"),
         ("pressure_dew", "Pressure: min / max", "Dew point: min~max (comfort)"), ("phase_zodiac", "Moon phase", "Sun zodiac / Moon zodiac"), ("update_place", "Last update: time", "Location")]
 got = re.findall(r'Triple\("([a-z_]+)", "([^"]*)", "([^"]*)"\)', rows)
 if got != want: print("W1 rows/labels/order differ from the ticket: %s" % got)
-i = {k: card.find(k) for k in ("testTag(BadgeCardTags.title(", "if (!weather) {", "Text(d.headline", "if (weather)", "WeatherRowsBlock(d.badge.id, snap)", "WeatherDetail(d)")}
+i = {k: card.find(k) for k in ("testTag(BadgeCardTags.title(", "if (!weather) {", "headline = d.headline", "if (weather)", "WeatherRowsBlock(d.badge.id, snap)", "WeatherDetail(d)")}
 if min(i.values()) < 0: print("W2 missing: %s" % [k for k, v in i.items() if v < 0])
-elif not (i["testTag(BadgeCardTags.title("] < i["if (!weather) {"] < i["Text(d.headline"] < i["if (weather)"] < i["WeatherRowsBlock(d.badge.id, snap)"] < i["WeatherDetail(d)"]):
+elif not (i["testTag(BadgeCardTags.title("] < i["if (!weather) {"] < i["headline = d.headline"] < i["if (weather)"] < i["WeatherRowsBlock(d.badge.id, snap)"] < i["WeatherDetail(d)"]):
     print("W2 the title, the guarded headline block, the graphic and the rows are not in that order")
 j = (tl.find("LegendRow(m.legend"), tl.find("footer?.invoke(snap)"), tl.find("val notes ="))
 if min(j) < 0 or not (j[0] < j[1] < j[2]): print("W3 the footer rows are not drawn after the graphic")

@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.diegonmarcos.clocktools.ClockEngine
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.notificationcenter.LiveAlarms
@@ -49,16 +50,23 @@ internal fun LiveAlarmCards() {
     if (cards.isEmpty()) return
     Column(Modifier.fillMaxWidth().testTag(LiveAlarmTags.LIST)) {
         for (c in cards) {
-            // #2060 the one notification-centre card (ShadeCard.kt): the app's glyph and name, ringing / snoozed, the alarm's
-            // title and text, the ring's own buttons as action pills
-            ShadeCardBox(ShadeCard.ALL, outer = Modifier.padding(bottom = NotifCard.gap), modifier = Modifier.padding(bottom = NotifCard.pad).testTag(LiveAlarmTags.card(c.id))) {
-                ShadeCardHeader(
-                    glyph = { AppGlyph(c.pkg, c.app, appTint(c.pkg, c.app)) },
-                    appName = c.app,
-                    time = stringResource(if (c.snoozed) R.string.notify_live_alarm_snoozed else R.string.notify_live_alarm_ringing),
-                )
-                ShadeCardEntry(title = c.title, text = c.text, textMaxLines = 2)
-                ShadeCardActions(c.buttons.mapIndexed { i, b -> ShadeAction(b.label, LiveAlarmTags.button(c.id, i)) { runCatching { b.intent.send() } } })
+            // #2060 THE notification-centre card (NotifyCard, ShadeCard.kt): the app's glyph and name, ringing / snoozed, the
+            // alarm's title and text, the ring's own buttons
+            val tint = appTint(c.pkg, c.app)
+            NotifyCard(
+                ShadeCard.ALL,
+                glyph = { AppGlyph(c.pkg, c.app, tint) },
+                appName = c.app,
+                time = stringResource(if (c.snoozed) R.string.notify_live_alarm_snoozed else R.string.notify_live_alarm_ringing),
+                outer = Modifier.padding(bottom = NotifCard.gap),
+                modifier = Modifier.testTag(LiveAlarmTags.card(c.id)),
+                inner = Modifier.padding(bottom = 14.dp),
+                trailing = { ShadeCardDot(true, tint) },
+            ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = NotifCard.pad)) {
+                    NotifyCardText(headline = c.title, sub = c.text)
+                    NotifyCardButtons(c.buttons.mapIndexed { i, b -> NotifyCardButton(b.label, LiveAlarmTags.button(c.id, i)) { runCatching { b.intent.send() } } }, tint)
+                }
             }
         }
     }

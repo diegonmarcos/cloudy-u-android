@@ -166,13 +166,8 @@ internal fun BadgeCards(summary: Boolean = false) {
             Column(Modifier.fillMaxWidth().testTag(BadgeCardTags.SUMMARY), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((s, cards) in sections) androidx.compose.runtime.key(s.id) {
                     if (s.title.isNotBlank()) SectionHeader(s.title, BadgeCardTags.summarySection(s.id))
-                    // #2060 the one notification-centre card (ShadeCard.kt)
-                    ShadeCardBox(ShadeCard.ALL) {
-                        for ((i, d) in cards.withIndex()) androidx.compose.runtime.key(d.badge.id) {
-                            if (i > 0) ShadeCardDivider()
-                            SummaryBadgeLine(d)
-                        }
-                    }
+                    // #2060 every line is THE notification-centre card (NotifyCard), in its one-line form
+                    for (d in cards) androidx.compose.runtime.key(d.badge.id) { SummaryBadgeLine(d) }
                 }
             }
             Box(Modifier.height(NotifCard.gap))
@@ -213,21 +208,25 @@ internal fun AppSectionBlock(sec: NotifySections.AppSection) {
             listOf(Triple(sec.filter, null, if (sec.filter == AppSplit.CLOUDY) cloudy else phone))
         else sec.subs.map { Triple(it.id, it.label, if (it.id == AppSplit.CLOUDY) cloudy else phone) }
     for ((subId, subLabel, rows) in blocks) {
-        ShadeCardBox(ShadeCard.OTHER, modifier = Modifier.padding(horizontal = NotifCard.pad, vertical = 10.dp).testTag(BadgeCardTags.sub(sec.id, subId))) {
-            if (subLabel != null) Text(subLabel, color = NotifCard.meta, fontSize = NotifCard.nameSp, fontWeight = FontWeight.Medium, fontFamily = NotifCard.font)
-            if (rows.isEmpty()) Text("No apps yet", color = NotifCard.body, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font,
-                modifier = Modifier.padding(top = 4.dp))
-            // Read-only: the app name only. No Switch, no mutable state — the viewer shows WHAT the shade groups, it does not control it.
-            for ((pkg, label) in rows) androidx.compose.runtime.key(pkg) {
-                Text(label, color = NotifCard.title, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        // #2060 THE notification-centre card (NotifyCard): the sub-group's name is its app row
+        NotifyCard(ShadeCard.OTHER, glyph = { Icon(painterResource(Sections.iconResFor(ctx, "ic_settings")), null,
+                tint = NotifCard.meta, modifier = Modifier.size(NotifCard.headerIcon)) },
+            appName = subLabel ?: sec.label, modifier = Modifier.testTag(BadgeCardTags.sub(sec.id, subId))) {
+            Column(Modifier.fillMaxWidth().padding(start = NotifCard.pad, end = NotifCard.pad, bottom = 10.dp)) {
+                if (rows.isEmpty()) Text("No apps yet", color = NotifCard.body, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font,
+                    modifier = Modifier.padding(top = 4.dp))
+                // Read-only: the app name only. No Switch, no mutable state — the viewer shows WHAT the shade groups, it does not control it.
+                for ((pkg, label) in rows) androidx.compose.runtime.key(pkg) {
+                    Text(label, color = NotifCard.title, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                }
             }
         }
     }
 }
 
 /** #1543 the red of a badge line flagged alert (the AI badge's "runs out before reset"). */
-private val BADGE_ALERT = Color(0xFFFF5252)
+private val BADGE_ALERT = NOTIFY_CARD_ALERT
 
 private fun accentOf(d: BadgeCardData.Data): Color =
     runCatching { Color(android.graphics.Color.parseColor(d.badge.card.accent)) }.getOrDefault(Color(0xFF8AB4F8))
@@ -266,13 +265,18 @@ internal fun BadgeCardBody(d: BadgeCardData.Data, onChevron: () -> Unit) {
     // readable. Only for the media kind, and only when the posted notification carried art — otherwise a plain surface.
     val weather = d.badge.id == com.diegonmarcos.superapp.notificationcenter.WeatherBadgeService.BADGE_ID
     val art = if (d.badge.card.kind == "media") d.albumArt?.asImageBitmap() else null
-    // #2060 the one notification-centre card (ShadeCard.kt): the same container and app row as All and Background
-    ShadeCardBox(
+    // #2060 THE notification-centre card (NotifyCard, ShadeCard.kt): the same composable as All and Background
+    NotifyCard(
         ShadeCard.PERSISTENT,
+        glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
+        appName = d.appName,
+        time = if (d.live) "live" else "not posted",
         modifier = Modifier.then(if (tap != null) Modifier.clickable {
                 Haptics.tap(hostView); runCatching { tap.send() }
             } else Modifier)
             .testTag(BadgeCardTags.card(d.badge.id)),
+        inner = Modifier.padding(bottom = 14.dp).testTag(BadgeCardTags.expanded(d.badge.id)),
+        headerModifier = Modifier.testTag(BadgeCardTags.title(d.badge.id)),
         surface = if (art != null) Color(0xFF15151A) else NotifCard.surface,
         backdrop = {
             if (art != null) {
@@ -281,63 +285,25 @@ internal fun BadgeCardBody(d: BadgeCardData.Data, onChevron: () -> Unit) {
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.38f)))
             }
         },
-    ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).testTag(BadgeCardTags.expanded(d.badge.id))) {
-        // The app-name row of a One UI notification: small tinted icon, name, state, the live dot and the fold control.
-        ShadeCardHeader(
-            glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
-            appName = d.appName,
-            time = if (d.live) "live" else "not posted",
-            modifier = Modifier.testTag(BadgeCardTags.title(d.badge.id)),
-        ) {
+        trailing = {
+            // The app-name row of a One UI notification: small tinted icon, name, state, the live dot and the fold control.
             ShadeCardDot(d.live, accent)
             ShadeCardChevron(expanded = true, tag = BadgeCardTags.toggle(d.badge.id), onClick = onChevron)
-        }
+        },
+    ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = NotifCard.pad)) {
         // #1907 the Weather card draws NOTHING between its title and the graphic: the value, the sub line, the hourly lines
         // and the progress live in its detail view ([WeatherDetail]) under the rows.
+        // The live value, large; the supporting line under it; the notification's sub text (a bare "Cloud SA - X" is only
+        // the app name the header already shows); the lines.
         if (!weather) {
-        // The live value, large; the supporting line under it.
-        Text(d.headline, color = NotifCard.title, fontSize = 26.sp, fontWeight = FontWeight.SemiBold,
-            fontFamily = NotifCard.font, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp))
-        val sub = d.sub.ifBlank { d.note }
-        if (sub.isNotBlank()) Text(sub, color = NotifCard.body, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font,
-            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-        d.progress?.let { p ->
-            Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(NotifCard.pill)
-                .testTag(BadgeCardTags.progress(d.badge.id))) {
-                Box(Modifier.fillMaxWidth(p.coerceIn(0.02f, 1f)).height(6.dp).clip(CircleShape).background(accent))
-            }
-        }
-        // The notification's sub text: the info line a badge such as KDE carries under its text. A bare "Cloud SA - X"
-        // is only the app name the header already shows.
-        if (d.subText.isNotBlank() && !d.subText.startsWith("Cloud SA - ")) Text(d.subText, color = NotifCard.meta,
-            fontSize = NotifCard.metaSp, fontFamily = NotifCard.font, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 2.dp).testTag(BadgeCardTags.subText(d.badge.id)))
-        if (d.badge.card.kind == "quotes") {
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (l in d.lines) Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(NotifCard.pill)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                ) {
-                    Text(l.label, color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = NotifCard.font, maxLines = 1)
-                    Text(l.value, color = NotifCard.title, fontSize = NotifCard.bodySp, fontWeight = FontWeight.SemiBold,
-                        fontFamily = NotifCard.font, maxLines = 1)
-                }
-            }
-        } else for (l in d.lines) if (l.mono) {
-            // #1543 a preformatted line (the AI badge's weekly block): monospaced so its columns line up, red when the
-            // week runs out before its reset.
-            Text(l.value, color = if (l.alert) BADGE_ALERT else NotifCard.body, fontSize = NotifCard.metaSp,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 2, softWrap = true,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-        } else Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            if (l.label.isNotBlank()) Text(l.label, color = NotifCard.meta, fontSize = NotifCard.bodySp,
-                fontFamily = NotifCard.font, maxLines = 1, modifier = Modifier.padding(end = 10.dp))
-            Text(l.value, color = if (l.alert) BADGE_ALERT else NotifCard.body, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        }
+        NotifyCardText(
+            headline = d.headline,
+            sub = d.sub.ifBlank { d.note },
+            progress = d.progress, progressTag = BadgeCardTags.progress(d.badge.id), accent = accent,
+            subText = if (!d.subText.startsWith("Cloud SA - ")) d.subText else "", subTextTag = BadgeCardTags.subText(d.badge.id),
+            lines = d.lines, quotes = d.badge.card.kind == "quotes",
+        )
         }
         if (d.badge.card.kind == "media") MediaHubLine(d.badge.id)
         d.idle?.let { IdleMediaRow(d.badge.id, it, hostView) }
@@ -348,7 +314,6 @@ internal fun BadgeCardBody(d: BadgeCardData.Data, onChevron: () -> Unit) {
                 WeatherDetail(d)
             }
         ActionRow(d, accent, hostView)
-        }
         }
     }
 }
@@ -417,8 +382,12 @@ private fun SummaryBadgeLine(d: BadgeCardData.Data) {
         Haptics.tap(hostView); stage = BadgeExpansion.next(stage); BadgeExpansion.set(ctx, d.badge.id, stage)
     }
     val swipePx = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.toPx() }
-    Column(
-        Modifier.fillMaxWidth()
+    // #2060 THE notification-centre card (NotifyCard), its app row in the one-line form
+    NotifyCard(
+        ShadeCard.ALL,
+        glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
+        appName = d.appName,
+        modifier = Modifier
             // A swipe DOWN on the box: watched on the Initial pass and never consumed, so the line's tap and the page's
             // own scroll keep working; only a finished, mostly vertical, long enough downward drag takes the step.
             .pointerInput(d.badge.id) {
@@ -435,19 +404,15 @@ private fun SummaryBadgeLine(d: BadgeCardData.Data) {
                 }
             }
             .testTag(BadgeCardTags.summaryBox(d.badge.id)),
-    ) {
-        // #2060 the one-line form of the one notification-centre card header (ShadeCard.kt)
-        ShadeCardHeader(
-            glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
-            appName = d.appName,
-            title = d.headline.ifBlank { if (d.live) "live" else "not posted" },
-            titleWeight = FontWeight.Medium,
-            modifier = Modifier.then(if (tap != null) Modifier.clickable { Haptics.tap(hostView); runCatching { tap.send() } } else Modifier)
-                .testTag(BadgeCardTags.summary(d.badge.id)),
-        ) {
+        headerModifier = Modifier.then(if (tap != null) Modifier.clickable { Haptics.tap(hostView); runCatching { tap.send() } } else Modifier)
+            .testTag(BadgeCardTags.summary(d.badge.id)),
+        oneLine = d.headline.ifBlank { if (d.live) "live" else "not posted" },
+        oneLineWeight = FontWeight.Medium,
+        trailing = {
             ShadeCardDot(d.live, accent)
             StageArrow(d.badge.id, stage, step)
-        }
+        },
+    ) {
         when (stage) {
             BadgeExpansion.Stage.COLLAPSED -> Unit
             // #1935 the middle state is the badge as the shade shows it expanded; the last is THE Persistents view, drawn by
@@ -556,18 +521,19 @@ private fun IdleMediaRow(id: String, m: com.diegonmarcos.superapp.media.IdleMedi
  */
 @Composable
 private fun CollapsedBadgeCard(d: BadgeCardData.Data, accent: Color, icon: Int, flip: () -> Unit) {
-    // #2060 the one notification-centre card (ShadeCard.kt), folded: its header in the one-line form
-    ShadeCardBox(ShadeCard.PERSISTENT, modifier = Modifier.clickable(onClick = flip).testTag(BadgeCardTags.card(d.badge.id))) {
-        ShadeCardHeader(
-            glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
-            appName = d.appName,
-            title = d.headline.ifBlank { if (d.live) "live" else "not posted" },
-            titleTag = BadgeCardTags.collapsed(d.badge.id),
-        ) {
+    // #2060 THE notification-centre card (NotifyCard), folded: its app row in the one-line form
+    NotifyCard(
+        ShadeCard.PERSISTENT,
+        glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
+        appName = d.appName,
+        modifier = Modifier.clickable(onClick = flip).testTag(BadgeCardTags.card(d.badge.id)),
+        oneLine = d.headline.ifBlank { if (d.live) "live" else "not posted" },
+        oneLineTag = BadgeCardTags.collapsed(d.badge.id),
+        trailing = {
             ShadeCardDot(d.live, accent)
             ShadeCardChevron(expanded = false, tag = BadgeCardTags.toggle(d.badge.id), onClick = flip)
-        }
-    }
+        },
+    )
 }
 
 /**
@@ -576,29 +542,15 @@ private fun CollapsedBadgeCard(d: BadgeCardData.Data, accent: Color, icon: Int, 
  */
 @Composable
 private fun ActionRow(d: BadgeCardData.Data, accent: Color, hostView: android.view.View) {
-    if (d.actions.isEmpty()) return
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp).testTag(BadgeCardTags.actions(d.badge.id)),
-        horizontalArrangement = Arrangement.SpaceEvenly) {
-        for (a in d.actions) Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = a.label }
-                .clickable {
-                    Haptics.tap(hostView)
-                    // #1672 the Media badge drives the SAME session as the Media Island: MediaHub picks the target at tap
-                    // time (#1648 Tidal / Spotify rule) and falls back to a media key; it never throws.
-                    val m = if (d.badge.card.kind == "media") mediaActionOf(a.id) else null
-                    if (m != null) runCatching { com.diegonmarcos.superapp.media.MediaHub.send(hostView.context, m) }
-                    else runCatching { a.intent.send() }
-                }
-                .padding(vertical = 4.dp)
-                .testTag(BadgeCardTags.action(d.badge.id, a.id)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(accent.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-                Icon(painterResource(BadgeActionIcon.resolve(LocalContext.current, a.icon)), null, tint = accent, modifier = Modifier.size(22.dp))
-            }
-            Text(a.label, color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = NotifCard.font,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+    // #2060 the card's buttons are THE card's (NotifyCardButtons, ShadeCard.kt), the same as Background's
+    NotifyCardButtons(d.actions.map { a ->
+        NotifyCardButton(a.label, BadgeCardTags.action(d.badge.id, a.id), icon = a.icon) {
+            Haptics.tap(hostView)
+            // #1672 the Media badge drives the SAME session as the Media Island: MediaHub picks the target at tap
+            // time (#1648 Tidal / Spotify rule) and falls back to a media key; it never throws.
+            val m = if (d.badge.card.kind == "media") mediaActionOf(a.id) else null
+            if (m != null) runCatching { com.diegonmarcos.superapp.media.MediaHub.send(hostView.context, m) }
+            else runCatching { a.intent.send() }
         }
-    }
+    }, accent, Modifier.testTag(BadgeCardTags.actions(d.badge.id)))
 }

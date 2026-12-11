@@ -156,8 +156,8 @@ def b5(f):
     p = code(f["panel"]); ps = code(f["panels"]); st = code(f["stack"])
     bad = need("AggregatorPanels", ps, ['if (panel.kind == "background_apps") {', '"background_apps" -> BackgroundAppsBody()'])
     bad += need("AggregatorStackFragment", st, ['it.kind == "background_apps"'])
-    bad += need("BackgroundAppsPanel", p, ["s.rows.forEach { BackgroundRow(it) }", "BackgroundTags.state(r.pkg)", "BackgroundCardLine(r.pkg, i, r.cards[i])",   # #2060 every card of the row, through the one notification-centre card
-        "ShadeCardActions(l.actions.map { a -> ShadeAction(a.label, BackgroundTags.action(pkg, a.label)) { runCatching { a.intent?.send() } } })",
+    bad += need("BackgroundAppsPanel", p, ["s.rows.forEach { BackgroundRow(it) }", "BackgroundTags.state(r.pkg)", "BackgroundCard(r, i)",   # #2060 every card of the row, through THE notification-centre card (NotifyCard)
+        "l.actions.forEach { a -> buttons += NotifyCardButton(a.label, BackgroundTags.action(pkg, a.label)) { runCatching { a.intent?.send() } } }",
         "getLaunchIntentForPackage(r.pkg)", "Settings.ACTION_APP_NOTIFICATION_SETTINGS", "if (!s.listenerConnected)",
         "R.string.bg_not_declared", "R.string.bg_card_not_posted", "snap = runCatching { BackgroundSection.snapshot(ctx) }"])
     return bad

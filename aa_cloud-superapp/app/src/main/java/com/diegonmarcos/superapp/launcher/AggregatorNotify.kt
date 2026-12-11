@@ -242,21 +242,21 @@ internal fun Timeline(
         .map { g -> g.copy(rows = g.rows.filterNot { state.isRowArchived(it) }) }
     val items = AggregatorModel.timeline(shown)
     if (items.isEmpty()) return
-    // #2060 the timeline is one notification-centre card too (ShadeCard.kt)
-    ShadeCardBox(ShadeCard.ALL, outer = Modifier.padding(bottom = NotifCard.gap), modifier = Modifier.testTag(AggTags.timeline(feed))) {
-        for ((i, pair) in items.withIndex()) {
+    // #2060 every item of the timeline is THE notification-centre card (NotifyCard, ShadeCard.kt), newest first
+    Column(Modifier.fillMaxWidth().padding(bottom = NotifCard.gap).testTag(AggTags.timeline(feed)), verticalArrangement = Arrangement.spacedBy(NotifCard.gap)) {
+        for (pair in items) {
             val (g, r) = pair
             val rid = r.id.ifBlank { "${g.key}/${r.ts}/${r.title}" }
             androidx.compose.runtime.key(rid) {
-                if (i > 0) ShadeCardDivider()
                 val tint = appTint(g.key, g.label)
-                Column(Modifier.fillMaxWidth().testTag(AggTags.timelineRow(rid))) {
-                    ShadeCardHeader(
-                        glyph = { GroupGlyph(g, tint) },
-                        appName = g.label,
-                        time = AggregatorModel.shortAgo(System.currentTimeMillis() - r.ts),
-                        padding = androidx.compose.foundation.layout.PaddingValues(start = NotifCard.pad, end = 12.dp, top = 10.dp),
-                    ) {
+                NotifyCard(
+                    ShadeCard.ALL,
+                    glyph = { GroupGlyph(g, tint) },
+                    appName = g.label,
+                    time = AggregatorModel.shortAgo(System.currentTimeMillis() - r.ts),
+                    inner = Modifier.testTag(AggTags.timelineRow(rid)),
+                    headerPadding = androidx.compose.foundation.layout.PaddingValues(start = NotifCard.pad, end = 12.dp, top = 10.dp),
+                    trailing = {
                         if (inArchive) Text(AggregatorModel.ARCHIVE_RESTORE_LABEL, color = NotifCard.title, fontSize = 12.sp,
                             fontFamily = NotifCard.font,
                             modifier = Modifier.clip(NotifCard.pillShape).background(NotifCard.pill)
@@ -265,7 +265,8 @@ internal fun Timeline(
                                     if (r.id in archivedRowsOnly.orEmpty()) state.archiveRow(r.id, false) else state.setArchived(g.key, false)
                                 }
                                 .padding(horizontal = 10.dp, vertical = 3.dp).testTag(AggTags.timelineRestore(rid)))
-                    }
+                    },
+                ) {
                     NotifRowItem(state, r, g.launchPackage, tint, expanded = false, ownTime = false,
                         inArchive = inArchive && r.id in archivedRowsOnly.orEmpty())
                 }
@@ -447,19 +448,19 @@ internal fun GroupBlock(
         else -> null
     }
     Box(Modifier.fillMaxWidth().padding(bottom = NotifCard.gap).testTag(AggTags.group(g.key))) {
-        // #2060 the one notification-centre card (ShadeCard.kt): All, Persistents and Background draw the same container and header
-        ShadeCardBox(if (shade) ShadeCard.ALL else ShadeCard.OTHER) {
-            ShadeCardHeader(
-                glyph = { GroupGlyph(g, tint) },
-                appName = g.label,
-                time = if (g.newest > 0L) AggregatorModel.shortAgo(System.currentTimeMillis() - g.newest) else null,
-                modifier = Modifier
-                    .combinedClickable(
-                        onClick = { Haptics.tap(hostView); toggle() },
-                        onLongClick = { Haptics.tap(hostView); menu = true },
-                    )
-                    .testTag(AggTags.groupHeader(g.key)),
-            ) {
+        // #2060 THE notification-centre card (NotifyCard, ShadeCard.kt): All, Persistents and Background draw the one composable
+        NotifyCard(
+            if (shade) ShadeCard.ALL else ShadeCard.OTHER,
+            glyph = { GroupGlyph(g, tint) },
+            appName = g.label,
+            time = if (g.newest > 0L) AggregatorModel.shortAgo(System.currentTimeMillis() - g.newest) else null,
+            headerModifier = Modifier
+                .combinedClickable(
+                    onClick = { Haptics.tap(hostView); toggle() },
+                    onLongClick = { Haptics.tap(hostView); menu = true },
+                )
+                .testTag(AggTags.groupHeader(g.key)),
+            trailing = {
                 // Only a verdict that is NOT a plain count is drawn (an ntfy channel's "silent 7d" or poll failure):
                 // the count is what the "+N" pill says.
                 if (view.chip.tone != Tone.OK) Text(view.chip.text, color = toneColor(p, view.chip.tone),
@@ -472,7 +473,8 @@ internal fun GroupBlock(
                         .padding(horizontal = 8.dp, vertical = 2.dp).testTag(AggTags.groupMore(g.key)))
                 // the header itself is the control (tap folds / opens, long-press the menu), so the chevron only shows the state
                 ShadeCardChevron(expanded = open || !stacked, tag = AggTags.groupChevron(g.key))
-            }
+            },
+        ) {
             val shown = if (open || !stacked) rows else listOfNotNull(rows.maxByOrNull { it.ts })
             for ((i, r) in shown.withIndex()) androidx.compose.runtime.key(r.id.ifBlank { "${r.ts}/${r.title}" }) {
                 if (i > 0) ShadeCardDivider()
@@ -599,7 +601,7 @@ private val MONOGRAM_HUES = longArrayOf(0xFF6D5AE6, 0xFF1F8A70, 0xFFB5556D, 0xFF
 @Composable
 private fun GroupGlyph(g: NotifGroup, tint: Color) = AppGlyph(g.launchPackage, g.label, tint)
 
-/** #2060 the app glyph of every Notify card header (ShadeCardHeader): the app's icon as a tinted silhouette, else its initial. */
+/** #2060 the app glyph of every Notify card header (NotifyCard): the app's icon as a tinted silhouette, else its initial. */
 @Composable
 internal fun AppGlyph(pkg: String, label: String, tint: Color) {
     val ctx = LocalContext.current

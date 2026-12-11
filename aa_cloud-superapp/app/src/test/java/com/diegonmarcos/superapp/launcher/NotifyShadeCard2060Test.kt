@@ -31,13 +31,13 @@ import kotlin.math.abs
 /**
  * #2060 Notify > Cards: All, Persistents and Background draw every card through the one notification-centre card
  * (ShadeCard.kt), so the three look exactly alike:
- *   C1 All: the persistent summary box, every app group and the timeline are ShadeCardBox containers (view "all"), each
- *      header a ShadeCardHeader carrying its app name
- *   C2 Persistents: every badge card is a ShadeCardBox (view "persistent") with a ShadeCardHeader, opened or folded
- *   C3 Background: every app row is a ShadeCardBox (view "background") with a ShadeCardHeader; it opens and folds as the
- *      shade does (folded: the newest card and "+N"; opened: every card, nothing lost)
+ *   C1 All: every persistent summary line, every app group and every timeline item is THE card (NotifyCard, view "all"),
+ *      each app row carrying its app name
+ *   C2 Persistents: every badge card is THE card (view "persistent") with its app row, opened or folded
+ *   C3 Background: every background card is THE card (view "background") with its app row; each opens and folds exactly as
+ *      a Persistents badge card (folded: the one-line form; opened: everything, nothing lost), under its app's subtitle
  *   C4 the same look, measured: the full app row is one height on all three views and starts at the card's edge; the
- *      one-line form is one height on All and on a folded Persistents card
+ *      one-line form is one height on All, on a folded Persistents card and on a folded Background card
  * test-notify-shade-card-2060.sh holds the sources to the component with mutations.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -79,10 +79,11 @@ class NotifyShadeCard2060Test : KitPageHarness() {
         for (b in orderedBadges(ctx)) {
             assertEquals("${b.id}: the summary line is the card's header", BadgeCardData.read(ctx, b).appName, header(node(BadgeCardTags.summary(b.id))))
         }
-        assertTrue("the summary boxes are cards", cardsOf(ShadeCard.ALL).size >= 3)
+        assertTrue("every summary line is a card", cardsOf(ShadeCard.ALL).size >= orderedBadges(ctx).size + 2)
         assertEquals("App pkg.a", header(node(AggTags.groupHeader("pkg.a"))))
         assertTrue("the group is the one card", node(AggTags.group("pkg.a")).children.any { view(it) == ShadeCard.ALL })
-        assertEquals(ShadeCard.ALL, view(node(AggTags.timeline("feed-2060"))))
+        assertTrue("every timeline item is the one card", node(AggTags.timeline("feed-2060")).children.isNotEmpty() &&
+            node(AggTags.timeline("feed-2060")).children.all { view(it) == ShadeCard.ALL })
     }
 
     @Test fun `C2 Persistents draws every badge as the one card, opened and folded`() {
@@ -100,35 +101,41 @@ class NotifyShadeCard2060Test : KitPageHarness() {
         } finally { BadgeCollapse.set(ctx, folded, false) }
     }
 
-    @Test fun `C3 Background draws every app as the one card that opens and folds like the shade`() {
+    @Test fun `C3 Background draws every card as the one card that opens and folds like a Persistents card`() {
         val t = "com.diegonmarcos.cloudagenda"
-        BadgeCollapse.set(ctx, BackgroundTags.foldKey(t), false)
+        BadgeCollapse.set(ctx, BackgroundTags.foldKey(t, 0), false)
+        BadgeCollapse.set(ctx, BackgroundTags.foldKey(t, 1), false)
         showKit { Column(Modifier.verticalScroll(rememberScrollState())) { BackgroundAppsList(bgSnap) } }
         compose.waitForIdle()
-        for ((pkg, label) in listOf(t to "Cloud Tasks", "com.diegonmarcos.comms.mail" to "Cloud Mail")) {
-            assertEquals("$pkg: a card", ShadeCard.BACKGROUND, view(node(BackgroundTags.row(pkg))))
-            assertEquals("$pkg: its app row", label, header(node(BackgroundTags.header(pkg))))
+        for ((pkg, label, n) in listOf(Triple(t, "Cloud Tasks", 2), Triple("com.diegonmarcos.comms.mail", "Cloud Mail", 1))) {
+            for (i in 0 until n) {
+                assertEquals("$pkg/$i: a card", ShadeCard.BACKGROUND, view(node(BackgroundTags.card(pkg, i))))
+                assertEquals("$pkg/$i: its app row", label, header(node(BackgroundTags.cardHeader(pkg, i))))
+            }
+            assertTrue("$pkg: the app subtitle is not inside a card",
+                generateSequence(node(BackgroundTags.header(pkg))) { it.parent }.none { view(it) != null })
         }
-        // opened (the default): every card, nothing lost
-        compose.onNodeWithTag(BackgroundTags.card(t, 0), useUnmergedTree = true).assertExists()
+        // opened (the default): both cards
         compose.onNodeWithTag(BackgroundTags.card(t, 1), useUnmergedTree = true).assertExists()
-        // folded: the newest card and "+1", as the shade folds a group; opened again: both back
-        compose.onNodeWithTag(BackgroundTags.toggle(t), useUnmergedTree = true).performScrollTo().performClick()
+        // folded: the one-line form of that card only, as a Persistents card folds; opened again: everything back
+        compose.onNodeWithTag(BackgroundTags.toggle(t, 0), useUnmergedTree = true).performScrollTo().performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag(BackgroundTags.card(t, 0), useUnmergedTree = true).assertExists()
-        assertTrue(compose.onAllNodesWithTag(BackgroundTags.card(t, 1), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithTag(BackgroundTags.more(t), useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag(BackgroundTags.toggle(t), useUnmergedTree = true).performClick()
-        compose.waitForIdle()
+        compose.onNodeWithTag(BackgroundTags.collapsed(t, 0), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(BackgroundTags.card(t, 1), useUnmergedTree = true).assertExists()
-        BadgeCollapse.set(ctx, BackgroundTags.foldKey(t), false)
+        assertTrue(BadgeCollapse.isCollapsed(ctx, BackgroundTags.foldKey(t, 0)))
+        compose.onNodeWithTag(BackgroundTags.toggle(t, 0), useUnmergedTree = true).performClick()
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithTag(BackgroundTags.collapsed(t, 0), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        BadgeCollapse.set(ctx, BackgroundTags.foldKey(t, 0), false)
     }
 
     @Test fun `C4 the app row has one height and one start on All, Persistents and Background`() {
         val st = AggregatorState(ctx, "shade-2060-look", emptyList(), emptyList())
         val badge = orderedBadges(ctx).first { it.id != com.diegonmarcos.superapp.notificationcenter.WeatherBadgeService.BADGE_ID }
         val folded = orderedBadges(ctx).last().id
+        val bgFolded = BackgroundTags.foldKey("com.diegonmarcos.comms.mail", 0)
         BadgeCollapse.set(ctx, folded, true)
+        BadgeCollapse.set(ctx, bgFolded, true)
         try {
             showKit {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -140,7 +147,7 @@ class NotifyShadeCard2060Test : KitPageHarness() {
                 }
             }
             compose.waitForIdle()
-            val all = node(AggTags.groupHeader("pkg.b")); val per = node(BadgeCardTags.title(badge.id)); val bg = node(BackgroundTags.header("com.diegonmarcos.cloudagenda"))
+            val all = node(AggTags.groupHeader("pkg.b")); val per = node(BadgeCardTags.title(badge.id)); val bg = node(BackgroundTags.cardHeader("com.diegonmarcos.cloudagenda", 0))
             // the laid-out size and position, not the clipped bounds (a row below the viewport has empty clipped bounds)
             val h = listOf(all, per, bg).map { it.size.height.toFloat() }
             assertTrue("one app-row height on the three views: $h", h.all { abs(it - h[0]) < 1.5f } && h[0] > 0f)
@@ -151,6 +158,8 @@ class NotifyShadeCard2060Test : KitPageHarness() {
             val fold = compose.onAllNodesWithTag(BadgeCardTags.card(folded), useUnmergedTree = true).fetchSemanticsNodes().map { it.size.height.toFloat() }
             assertEquals("one folded card on Persistents", 1, fold.size)
             assertTrue("the one-line form is one height on All and folded on Persistents: $line vs $fold", abs(fold[0] - line) < 1.5f)
-        } finally { BadgeCollapse.set(ctx, folded, false) }
+            val bgFold = node(BackgroundTags.card("com.diegonmarcos.comms.mail", 0)).size.height.toFloat()
+            assertTrue("the one-line form is one height folded on Background too: $bgFold vs $fold", abs(bgFold - fold[0]) < 1.5f)
+        } finally { BadgeCollapse.set(ctx, folded, false); BadgeCollapse.set(ctx, bgFolded, false) }
     }
 }
