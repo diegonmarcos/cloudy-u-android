@@ -9,8 +9,8 @@
     },
     "directory-aggregate-unshared": {
       "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailboxDirectory.kt",
-      "from": "unreadAll.shareIn(scope, SharingStarted.WhileSubscribed(KEEP_MS, replayExpirationMillis = 0), replay = 1)",
-      "to": "unreadAll",
+      "from": "unreadAll.catch { if (it is kotlinx.coroutines.CancellationException) throw it; emit(emptyMap()) }.shareIn(scope, SharingStarted.WhileSubscribed(KEEP_MS, replayExpirationMillis = 0), replay = 1)",
+      "to": "unreadAll.catch { if (it is kotlinx.coroutines.CancellationException) throw it; emit(emptyMap()) }",
       "suite": "2078"
     },
     "gate-always-changed": {

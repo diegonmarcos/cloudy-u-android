@@ -3,6 +3,7 @@ package app.sterna.core.data.mail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
@@ -29,12 +30,13 @@ class MailboxDirectory<R, M>(
     /** Per account, before the first emission (#2076: the folder list refilled from the offline store). */
     private val seed: suspend (String) -> Unit = {},
 ) {
-    private val unread = unreadAll.shareIn(scope, SharingStarted.WhileSubscribed(KEEP_MS, replayExpirationMillis = 0), replay = 1)
+    private val unread = unreadAll.catch { if (it is kotlinx.coroutines.CancellationException) throw it; emit(emptyMap()) }.shareIn(scope, SharingStarted.WhileSubscribed(KEEP_MS, replayExpirationMillis = 0), replay = 1)
     private val perAccount = ConcurrentHashMap<String, Flow<List<M>>>()
 
     fun observe(accountId: String): Flow<List<M>> = perAccount.getOrPut(accountId) {
         combine(rows(accountId), unread.onStart { emit(emptyMap()) }) { r, all -> merge(r, all[accountId].orEmpty()) }
-            .onStart { seed(accountId) }
+            // The seed reads the offline store; whatever it meets (a network seam failing included) never keeps the list from emitting.
+            .onStart { try { seed(accountId) } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (_: Throwable) {} }
             .shareIn(scope, SharingStarted.WhileSubscribed(KEEP_MS, replayExpirationMillis = 0), replay = 1)
     }
 
