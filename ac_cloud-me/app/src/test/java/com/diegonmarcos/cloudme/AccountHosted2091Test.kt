@@ -24,8 +24,13 @@ class AccountHosted2091Test {
         assertTrue("perms verbs", d.getJSONObject("perms").getJSONObject("shell_verbs").length() >= 6)
     }
 
-    @Test fun noSignInEngineIsBoundHere() {
-        // Cloud Account stays the sign-in owner: a host without engines.gh bakes an empty binding.
-        assertEquals("", BuildConfig.GH_ENGINE_PACKAGE)
+    @Test fun theSignInEngineIsBoundHere() {
+        // #2091 phase 4: Cloud Me is the sign-in owner; build.json::engines.gh is baked into libs:account's BuildConfig (the lib-gh row's package)
+        assertEquals("com.diegonmarcos.cloudlib.gh", BuildConfig.GH_ENGINE_PACKAGE)
+        assertTrue(BuildConfig.GH_ENGINE_ACTION.endsWith(".ENGINE"))
+        assertTrue(BuildConfig.GH_ENGINE_MIN_CONTRACT >= 1)
+        assertTrue(BuildConfig.GH_ENGINE_POLL_MS > 0 && BuildConfig.GH_ENGINE_LOGIN_MAX_MS >= BuildConfig.GH_ENGINE_POLL_MS)
+        assertEquals("github", BuildConfig.GH_ENGINE_RUNG)
+        assertTrue("this app is the owner", com.diegonmarcos.superapp.profile.SignInOwner.isOwner(org.robolectric.RuntimeEnvironment.getApplication()))
     }
 }
