@@ -29,7 +29,8 @@ data class HealthReading(val today: Double?, val week: List<Pair<String, Double?
  * Pure rules (health, nav, money, media) take what was read and return the JSON; the readers below only fetch. Tests: TrackersLiveTest.
  */
 object TrackersLive {
-    const val PREFS = "trackers_live"
+    /** The last live Health answer, kept in cacheDir (a cache Cloud Me refills whenever Health > Tracked is open; never state worth migrating). */
+    const val CACHE_FILE = "trackers-live-health.json"
     const val NAV_PKG = "com.diegonmarcos.cloudnav"
     const val NAV_DAYS = 3
 
@@ -94,7 +95,7 @@ object TrackersLive {
     private fun healthNow(ctx: Context, decl: JSONObject): JSONObject {
         val metrics = Tracked.parse(decl.toString())
         val zone = ZoneId.systemDefault(); val today = LocalDate.now(zone)
-        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val file = java.io.File(ctx.cacheDir, CACHE_FILE)
         val state = runBlocking {
             HealthHc.guarded(ctx, TrackedHc.readPerms(metrics.map { it.id })) { c ->
                 metrics.associate { m ->
@@ -110,16 +111,16 @@ object TrackersLive {
             is HcState.NeedPermission -> "Health Connect has not been allowed to share these metrics with Cloud Me yet."
             else -> ""
         }
-        val cached = prefs.getString("health", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val cached = runCatching { JSONObject(file.readText()) }.getOrNull()
         val out = health(decl, (state as? HcState.Ready<Map<String, HealthReading>>)?.data, why, today, cached, System.currentTimeMillis())
-        if (out.optString("status") == "live") prefs.edit().putString("health", out.toString()).apply()
+        if (out.optString("status") == "live") runCatching { file.writeText(out.toString()) }
         return out
     }
 
     /** Called by Health > Tracked after it read Health Connect in the foreground: the values the door publishes later while Cloud Me is closed. */
     fun cacheHealth(ctx: Context, decl: JSONObject, read: Map<String, HealthReading>) {
         val out = health(decl, read, "", LocalDate.now(), null, System.currentTimeMillis())
-        if (out.optString("status") == "live") ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("health", out.toString()).apply()
+        if (out.optString("status") == "live") runCatching { java.io.File(ctx.cacheDir, CACHE_FILE).writeText(out.toString()) }
     }
 
     // ── money ──
