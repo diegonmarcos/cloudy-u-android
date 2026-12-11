@@ -23,6 +23,8 @@ W = {
   'door': rd(SRC + 'workspace/RepoDoor.kt'),
   'cfg': rd(SRC + 'configs/ConfigsScreen.kt'),
   'card': rd(SRC + 'configs/ConnectLinkCard.kt'),
+  'decls': rd(SRC + 'Declarations.kt'),
+  'gradle': rd(APP + 'app/build.gradle'),
 }
 BJ = json.load(open(APP + 'build.json'))
 FLEET = {json.loads(l.rstrip(',\n')).get('id') for l in open(root + '/aa_cloud-superapp/data/constellation-fleet.json') if l.startswith('{"id"')}
@@ -77,6 +79,13 @@ def check(n, W, BJ, FLEET, REG):
             if not re.search(r'^\s*"%s" ->' % k, W['cfg'], re.M) and not re.search(r'"%s"[^\n]*->' % k, W['cfg']): f.append('ConfigsScreen no longer dispatches %s' % k)
         if 'ConnectLinkCard(id)' not in W['cfg']: f.append('ConfigsScreen does not draw the link card')
         if 'Declarations.connectLink' not in W['card']: f.append('the card does not read the declaration')
+    elif n == 'D6':
+        c = ui.get('connect_link', {}); k = W['decls']
+        me = [json.loads(l.rstrip(',\n')).get('package') for l in open(root + '/aa_cloud-superapp/data/constellation-fleet.json') if l.startswith('{"id":"me"') and '"package"' in l]
+        if '"%s"' % (me[0] if me else 'com.diegonmarcos.cloudme') not in k: f.append('Declarations.connectLink does not name Cloud Me')
+        got = dict(re.findall(r'"(\w+)" to "([^"]+)"', k.split('val connectLink')[1].split('\n    )')[0]))
+        if got != c.get('pages'): f.append('Declarations.connectLink pages differ from build.json::ui.connect_link.pages')
+        if 'UI_CONNECT_LINK_B64' in k or 'UI_CONNECT_LINK_B64' in W['gradle']: f.append('the declaration is baked as BuildConfig base64 again')
     elif n == 'D5':
         h = ui.get('repo_door', {}).get('hold', {})
         names = [r['name'] for r in REG['repos'] if r['name'].startswith(h.get('name_prefix', '\0')) and not r['name'].startswith(h.get('skip_archived_prefix', '\0'))]
@@ -85,7 +94,7 @@ def check(n, W, BJ, FLEET, REG):
         if not h.get('registry', '').endswith('repos.sot.json'): f.append('registry is %s' % h.get('registry'))
     return f
 
-TITLES = {'D1': 'binder v3 appends readFile writeFile commit push; versions are 3', 'D2': 'declared limits and verbs equal the library', 'D3': 'service: confined read/write, commit/push only on a registered clone through Drive\'s job', 'D4': 'Configs Drive|Git|Fsync|Mounts keep their page and link to Cloud Me', 'D5': 'the cloud-me family is what Drive holds'}
+TITLES = {'D1': 'binder v3 appends readFile writeFile commit push; versions are 3', 'D2': 'declared limits and verbs equal the library', 'D3': 'service: confined read/write, commit/push only on a registered clone through Drive\'s job', 'D4': 'Configs Drive|Git|Fsync|Mounts keep their page and link to Cloud Me', 'D5': 'the cloud-me family is what Drive holds', 'D6': 'the Kotlin connect link equals build.json (not baked as base64)'}
 fails = 0
 for n, t in TITLES.items():
     r = check(n, W, BJ, FLEET, REG); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r)))); fails += bool(r)
@@ -108,6 +117,8 @@ mut('a Configs page loses its link target', 'D4', lambda w, b, f, r: b['ui']['co
 mut('the link card is not drawn', 'D4', lambda w, b, f, r: w.__setitem__('cfg', w['cfg'].replace('ConnectLinkCard(id)', '')))
 mut('Configs loses the Fsync dispatch', 'D4', lambda w, b, f, r: w.__setitem__('cfg', w['cfg'].replace('"fsync" ->', '"fsyncx" ->')))
 mut('the vault repo is archived', 'D5', lambda w, b, f, r: [x.__setitem__('name', 'z-archived_' + x['name']) for x in r['repos'] if x['name'] == 'cloud-me-pvt-vault'])
+mut('a Kotlin link target drifts', 'D6', lambda w, b, f, r: w.__setitem__('decls', w['decls'].replace('connect-git', 'connect-gitx')))
+mut('baked as base64 again', 'D6', lambda w, b, f, r: w.__setitem__('gradle', w['gradle'] + ' UI_CONNECT_LINK_B64'))
 mut('wrong prefix', 'D5', lambda w, b, f, r: b['ui']['repo_door']['hold'].__setitem__('name_prefix', 'front-'))
 print('== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)

@@ -352,15 +352,6 @@ def uiDefaultSection = (uiDecl.default_section ?: uiDecl.bottom_nav[0]).toString
 def uiTopBarB64 = uiDecl.top_bar ? b64(uiDecl.top_bar) : ''
 // Configs ▸ Webserver: the package comes from the SAME constellation manifest as the terminal's (one
 // package list for the fleet); a fleet id the manifest lacks is a hard error, not an intent at no package.
-// #2091 P2 Configs > Drive | Git | Fsync | Mounts link to Cloud Me > Profile > Connect: the package comes from the fleet manifest too.
-def connectLinkB64 = ''
-if (uiDecl.connect_link != null) {
-    def clFleet = fleetById[uiDecl.connect_link.fleet]
-    if (clFleet == null) {
-        throw new GradleException("build.json::ui.connect_link.fleet '${uiDecl.connect_link.fleet}' is not in the constellation fleet manifest ($fleetAppsFile)")
-    }
-    connectLinkB64 = b64(['package': clFleet.package.toString(), activity: uiDecl.connect_link.activity, extra: uiDecl.connect_link.extra, caption: uiDecl.connect_link.caption, missing: uiDecl.connect_link.missing, pages: uiDecl.connect_link.pages])
-}
 def webserverB64 = ''
 if (uiDecl.webserver != null) {
     def wsFleet = fleetById[uiDecl.webserver.fleet]
@@ -613,7 +604,6 @@ android {
         buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
         buildConfigField "String", "UI_TOP_BAR_B64",      "\"${uiTopBarB64}\""
         buildConfigField "String", "UI_WEBSERVER_B64",    "\"${webserverB64}\""
-        buildConfigField "String", "UI_CONNECT_LINK_B64", "\"${connectLinkB64}\""
         buildConfigField "String", "MOUNT_KEEPER_B64", "\"${mountKeeperB64}\""
         buildConfigField "String", "UI_SYNC_B64",     "\"${uiSyncB64}\""
         buildConfigField "String", "UI_GIT_SHEET_JSON", "\"${uiGitSheetJson}\""

@@ -485,7 +485,15 @@ object Declarations {
     /** The first row (ui.top_bar): the round Settings button and its Profile / Configs dropdown; null = no bar. */
     val topBar: TopBarDecl? by lazy { TopBarDecl.fromBuildConfig(BuildConfig.UI_TOP_BAR_B64) }
     val webserver: WebserverDecl? by lazy { parseWebserver(decode(BuildConfig.UI_WEBSERVER_B64)) }
-    val connectLink: ConnectLinkDecl? by lazy { parseConnectLink(decode(BuildConfig.UI_CONNECT_LINK_B64)) }
+    /**
+     * #2091 P2 where Configs > Drive | Git | Fsync | Mounts point in Cloud Me. Declared HERE, not baked into BuildConfig (the runtime-data guard bans
+     * new base64 BuildConfig data); build.json::ui.connect_link stays the documented copy and test-drive-repo-door-2091.sh (D6) pins the two equal,
+     * the package to the constellation fleet manifest.
+     */
+    val connectLink: ConnectLinkDecl? = ConnectLinkDecl(
+        "com.diegonmarcos.cloudme", ".MainActivity", "shortcut_action", "Open in Cloud Me > Configs > Profile > Connect", "Cloud Me is not installed",
+        mapOf("drive" to "page:declarative/connect-drive", "git" to "page:declarative/connect-git", "fsync" to "page:declarative/connect-fsync", "mounts" to "page:declarative/connect-rclone"),
+    )
     val configs: ConfigsDecl by lazy { ConfigsDecl(pagesOf(nav, "configs")) }
     /** #1333 Configs > General: the anchor row and the Perms list (ui.general), parsed by configs/GeneralDecl. */
     val general: com.diegonmarcos.clouddrive.configs.GeneralDecl.General by lazy { com.diegonmarcos.clouddrive.configs.GeneralDecl.parse(decode(BuildConfig.UI_GENERAL_B64)) }

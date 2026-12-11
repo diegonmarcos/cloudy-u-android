@@ -2,7 +2,6 @@ package com.diegonmarcos.cloudaccount
 
 import android.content.ComponentName
 import android.content.Intent
-import android.util.Base64
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,11 +14,15 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
 /**
- * #2091 P7 the link to Cloud Me > Configs > Profile > Connect (build.json::ui.connect_link), drawn above every page. Every Account page stays;
+ * #2091 P7 the link to Cloud Me > Configs > Profile > Connect (ui.connect_link), drawn above every page. Every Account page stays;
  * sign-in, repo keys, repos and the drive connections are Cloud Me's now. Package, activity, extra name, target and labels are declared.
  */
 object ConnectLink {
-    val decl: JSONObject? by lazy { runCatching { JSONObject(String(Base64.decode(BuildConfig.UI_CONNECT_LINK_B64, Base64.DEFAULT))).takeIf { it.optString("package").isNotBlank() } }.getOrNull() }
+    /** Declared in source (not baked as BuildConfig base64: the runtime-data guard); build.json::ui.connect_link is the documented copy, test-account-link-2091.sh (L3) pins them equal. */
+    val decl: JSONObject? by lazy {
+        JSONObject().put("package", "com.diegonmarcos.cloudme").put("activity", ".MainActivity").put("extra", "shortcut_action")
+            .put("target", "page:declarative/connect").put("caption", "Open Cloud Me > Configs > Profile > Connect").put("missing", "Cloud Me is not installed")
+    }
 
     fun intent(d: JSONObject): Intent {
         val pkg = d.optString("package"); val act = d.optString("activity")

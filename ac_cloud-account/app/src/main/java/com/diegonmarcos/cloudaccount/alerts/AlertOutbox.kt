@@ -6,7 +6,7 @@ import org.json.JSONObject
 /**
  * #2091 P9 the phone's side of owner alerts: a persisted OUTBOX of reports (one code of the closed set, optionally the device id) that
  * survive the network being down, sent to POST /fleet/alert (cloudy-u-containers infra-api_c3-public-api) with exponential BACKOFF.
- * Every number and name is declared in build.json::ui.fleet_alert (baked as BuildConfig.UI_FLEET_ALERT_B64); the code set is the server's
+ * Every number and name is declared in AlertDecl (mirrors build.json::ui.fleet_alert); the code set is the server's
  * build.json#fleet_alert.codes (pinned by test-fleet-alert-2091.sh). Pure: the clock, the store and the transport are handed in, so the JVM
  * suite (AlertOutboxTest) drives it without a network.
  */

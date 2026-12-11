@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tester (#2091 P7): Cloud Account is a link to Cloud Me > Configs > Profile > Connect plus its own pages (About stays).
 #   L1 declared  ac_cloud-account build.json::ui.connect_link names Cloud Me's package (= the fleet manifest) and a target Cloud Me declares
-#   L2 drawn     MainActivity draws ConnectLinkRow above every page and the row reads the declaration (BuildConfig.UI_CONNECT_LINK_B64), gradle bakes it
+#   L2 drawn     MainActivity draws ConnectLinkRow above every page and the row reads the declaration (declared in Kotlin, pinned equal to build.json; never baked as BuildConfig base64)
 #   L3 about     Account still declares configs/about
 # Mutants must turn each red. Static, python3 only.
 set -u
@@ -30,7 +30,10 @@ def check(n, T):
         if c.get('extra') != 'shortcut_action': f.append('extra is not shortcut_action')
     elif n == 'L2':
         if 'ConnectLinkRow()' not in T['main']: f.append('MainActivity does not draw the link row')
-        if 'UI_CONNECT_LINK_B64' not in T['row'] or 'UI_CONNECT_LINK_B64' not in T['gradle']: f.append('the row does not read the baked declaration')
+        if 'UI_CONNECT_LINK_B64' in T['row'] or 'UI_CONNECT_LINK_B64' in T['gradle']: f.append('the declaration is baked as BuildConfig base64 (runtime-data guard)')
+        kt = dict(re.findall(r'\.put\("(\w+)", "([^"]*)"\)', T['row']))
+        for k in ('package', 'activity', 'extra', 'target', 'caption', 'missing'):
+            if kt.get(k) != c.get(k): f.append('ConnectLinkRow %s differs from build.json::ui.connect_link' % k)
     elif n == 'L3':
         if 'about' not in [p['id'] for s in T['acct']['ui']['sections'] if s['id'] == 'configs' for p in s['pages']]: f.append('Account lost About')
     return f
@@ -44,7 +47,8 @@ def mut(name, n, fn):
 mut('wrong package', 'L1', lambda t: t['acct']['ui']['connect_link'].__setitem__('package', 'com.x'))
 mut('target to a missing page', 'L1', lambda t: t['acct']['ui']['connect_link'].__setitem__('target', 'page:declarative/nope'))
 mut('row not drawn', 'L2', lambda t: t.__setitem__('main', t['main'].replace('ConnectLinkRow()', '')))
-mut('gradle stops baking', 'L2', lambda t: t.__setitem__('gradle', t['gradle'].replace('UI_CONNECT_LINK_B64', 'X')))
+mut('baked as base64 again', 'L2', lambda t: t.__setitem__('gradle', t['gradle'] + ' UI_CONNECT_LINK_B64'))
+mut('the Kotlin target drifts', 'L2', lambda t: t.__setitem__('row', t['row'].replace('declarative/connect"', 'declarative/connectx"')))
 mut('About removed', 'L3', lambda t: [s['pages'].pop() for s in t['acct']['ui']['sections'] if s['id'] == 'configs'])
 print('== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)

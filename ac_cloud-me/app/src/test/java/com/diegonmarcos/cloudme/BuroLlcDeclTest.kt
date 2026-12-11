@@ -78,11 +78,13 @@ class BuroLlcDeclTest {
         assertTrue(listOf("assets", "liabilities").all { it in flat })
         assertTrue("services" in flat)
         // #2050 the Vault page: ID, Secrets (the same two rows) and Money, every page id kept
-        assertEquals(listOf("ids", "due-diligence", "autocomplete", "wallet", "account"), ids(sections.getValue("id").getJSONArray("pages")))
-        assertEquals(mapOf("sec-web" to listOf("logins", "totp", "passkeys"), "sec-cli" to listOf("ssh", "apitokens", "jwt", "certs")), groups("secrets"))
+        assertEquals(listOf("ids", "due-diligence", "autocomplete", "wallet", "acct-ids", "acct-cards", "acct-autocomplete", "account"), ids(sections.getValue("id").getJSONArray("pages")))
+        assertEquals(mapOf("sec-web" to listOf("logins", "totp", "passkeys"), "sec-cli" to listOf("ssh", "apitokens", "jwt", "certs"),
+            // #2091 P6 Cloud Account's vault pages sit beside them
+            "sec-fleet" to listOf("acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import")), groups("secrets"))
         assertEquals(listOf("paycards"), ids(sections.getValue("money").getJSONArray("pages")))
         // #2050 correction: Buro's Configs row (the declarative files) is bottom-nav page 4, the app's Configs screen is off the bar
-        assertEquals(listOf("repos", "android", "desktop", "c3", "backup"), ids(sections.getValue("declarative").getJSONArray("pages")))
+        assertEquals(listOf("repos", "android", "desktop", "c3", "backup", "fleet-configs", "devices", "profile"), ids(sections.getValue("declarative").getJSONArray("pages")))
         for (gone in listOf("ids", "paycards", "logins", "certs", "account", "repos", "backup")) assertFalse("$gone left Buro (#2050)", gone in flat)
     }
 
