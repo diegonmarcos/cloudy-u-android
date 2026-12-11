@@ -2283,7 +2283,7 @@
             ]
           },
           {
-            "id": "profile",
+            "id": "me-profile",
             "label": "Profile",
             "icon": "account_circle",
             "_doc": "#2091 Profile (layout v5.1): Connect (sign-in, repo keys, repos in Cloud Drive, Drive connections) and Sync (drift, sync now, health, activity). Me - Connect opens Connect.",

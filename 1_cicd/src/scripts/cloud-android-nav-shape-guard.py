@@ -449,6 +449,14 @@ def check_app(root, app, ui, spec, bad):
             if m.group(1) not in decl_sections:
                 bad.append(f"N4 {app}: {rel(p)}:{line_of(text, m.start())} names section {m.group(1)!r}, which build.json ui.sections does not declare")
         for m in page_rx.finditer(text):
+            lit = f"page:{m.group(1)}/{m.group(2)}"
+            target = spec.get("external_page_targets", {}).get(app, {}).get(lit)
+            if target:   # #2091 a page of another fleet app: it must be declared THERE
+                tui = (json.load(open(os.path.join(root, target, "build.json"))).get("ui") or {})
+                tsec = {s.get("id"): {i for i in page_ids(s.get("pages"))} for s in tui.get("sections") or [] if isinstance(s, dict)}
+                if m.group(1) not in tsec or m.group(2) not in tsec[m.group(1)]:
+                    bad.append(f"N4 {app}: {rel(p)}:{line_of(text, m.start())} names {lit}, which {target}'s build.json does not declare")
+                continue
             if m.group(1) not in decl_sections or m.group(2) not in decl_pages:
                 bad.append(f"N4 {app}: {rel(p)}:{line_of(text, m.start())} names page:{m.group(1)}/{m.group(2)}, which build.json does not declare")
 

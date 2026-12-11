@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class RepoKeysTest {
     private val pem = "-----" + "BEG" + "IN OPENSSH PRIV" + "ATE KEY-----\nabc\n-----" + "END OPENSSH PRIV" + "ATE KEY-----"
-    private val page = JSONObject(BuroLlcTestData.text("data/ui/declarative/profile/connect/connect-keys.json").let { org.json.JSONArray(it).getJSONObject(0).toString() })
+    private val page = JSONObject(BuroLlcTestData.text("data/ui/declarative/me-profile/connect/connect-keys.json").let { org.json.JSONArray(it).getJSONObject(0).toString() })
 
     @Test fun `the page declares one source per kind and each is a credential Cloud Me may read`() {
         val s = RepoKeys.sources(page)

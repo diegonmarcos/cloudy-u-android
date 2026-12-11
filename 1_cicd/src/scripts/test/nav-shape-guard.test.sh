@@ -178,6 +178,26 @@ mutate "a BottomNavigationView in a layout"      "$FIX/app/src/main/res/layout/m
 mutate "the sections blob is not baked"          "$FIX/app/build.gradle" "s=s.replace('UI_SECTIONS_B64','OTHER')" "N4 $FIX: build.gradle does not bake UI_SECTIONS_B64"
 mutate "a section literal build.json lacks"      "$KT" "s=s.replace('byId(\"a\")','byId(\"zzz\")')" "names section 'zzz'"
 mutate "a page deep link build.json lacks"       "$KT" "s=s.replace('page:a/q1','page:a/zzz')" "names page:a/zzz"
+# #2091 external_page_targets: a page of ANOTHER fleet app is named in source only when the ledger lists it for this app AND the target app declares it
+ext_case() {   # <label> <literal> <ledger-target-or-empty> <expect: green|red> <expected-substring>
+    stage
+    python3 - "$T/$DATA" "$T/$KT" "$FIX" "$2" "$3" <<'PY'
+import json, sys
+p, kt, fix, lit, tgt = sys.argv[1:6]
+d = json.load(open(p))
+if tgt: d["external_page_targets"] = {fix: {lit: tgt}}
+json.dump(d, open(p, "w"))
+open(kt, "a").write('\nfun ext() { open("%s") }\n' % lit)
+PY
+    local out rc; out="$(python3 "$GUARD" "$T")"; rc=$?
+    if [ "$4" = green ]; then
+        if [ "$rc" -eq 0 ]; then ok "$1 passes"; else fail "$1 is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
+    elif [ "$rc" -eq 1 ] && grep -qF -- "$5" <<<"$out"; then ok "$1 goes red ($5)"
+    else fail "$1 stayed green or named the wrong thing (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
+}
+ext_case "an external page the ledger lists and the target declares" "page:a/q1" "$FIX" green ""
+ext_case "an external page the target app does not declare"        "page:a/zzz" "$FIX" red "names page:a/zzz, which $FIX's build.json does not declare"
+ext_case "an external page the ledger does not list"               "page:a/zzz" ""     red "names page:a/zzz, which build.json does not declare"
 mutate "multi-page sections drawn without strips" "$KT" "s=s.replace('PageTabs(pages, null, {});','')" "N5 $FIX:"
 # N7: the look is the lib's alone (the unbroken fixture above passes with a nested `height = 4` inside the onSelect lambda: only top-level arguments count)
 mutate "a colour scheme handed to the island"    "$KT" "s+='\nfun f() { BottomNavIsland(entries, null, {}, colorScheme = scheme) }\n'" "N7 $FIX: $KT:6 passes \`colorScheme\` to BottomNavIsland"

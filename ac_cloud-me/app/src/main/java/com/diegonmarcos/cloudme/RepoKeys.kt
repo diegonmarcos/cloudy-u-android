@@ -6,7 +6,7 @@ import org.json.JSONObject
 /**
  * #2091 P3 REPO KEYS, the pure rules: Cloud Me signs the owner in (Cloud Account's App credentials today), FETCHES the private-repo keys and
  * HANDS them to Cloud Drive over the door (libs:repo-workspace v4 handKeys), which clones every cloud-me repository with them. Which credential
- * feeds which kind is the page file's `fetch` list (data/ui/declarative/profile/connect/connect-keys.json), not code. No value is ever put
+ * feeds which kind is the page file's `fetch` list (data/ui/declarative/me-profile/connect/connect-keys.json), not code. No value is ever put
  * in a sentence, a log or a [Row]: the page shows the kind, whether it is held and where it came from.
  */
 object RepoKeys {

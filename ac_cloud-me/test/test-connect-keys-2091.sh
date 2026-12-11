@@ -12,7 +12,7 @@ import json, re, sys, copy, os
 root = sys.argv[1]; M = root + '/ac_cloud-me/'
 rd = lambda p: open(p, encoding='utf-8').read()
 L = root + '/ab_cloud-libs-shared/libs/'
-T = {'page': json.load(open(M + 'data/ui/declarative/profile/connect/connect-keys.json')),
+T = {'page': json.load(open(M + 'data/ui/declarative/me-profile/connect/connect-keys.json')),
      'cat': rd(L + 'fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AppCredentialsContract.kt'),
      'vault': rd(L + 'account/src/main/java/com/diegonmarcos/superapp/settings/AccountVault.kt'),
      'sec': rd(M + 'app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt'),
