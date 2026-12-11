@@ -116,6 +116,8 @@ def main(argv):
             if rel.startswith(owner) or rel.startswith("ab_cloud-libs-shared/libs/%s/" % lib.split(":")[-1]): continue
             # libs the owner hosts (libs:account is Cloud Account's lib) may link the owner's other libs
             if any(rel.startswith(h) for h in cfg.get("owner_lib_hosts", [])): continue
+            # #2091 apps the owner order lets host the lib for its stores and sync (the sign-in itself stays with the owner): a declared, reasoned allowance
+            if any(rel.startswith(a.get("path", "\0")) and lib in a.get("libs", []) and a.get("why") for a in cfg.get("owner_only_libs_allowed", [])): continue
             code = "\n".join(l for l in text.split("\n") if not l.strip().startswith("//"))
             if needle in code or ('"%s"' % lib) in code:
                 bad.append(f"{rel}: links {lib}, which only {owner} may link (#1693)")

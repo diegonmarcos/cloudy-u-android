@@ -180,5 +180,13 @@
   ],
   "owner_only_libs": [
     "libs:account"
+  ],
+  "_doc_owner_only_libs_allowed": "#2091 the owner order moves the credential stores, the sync engine and the Devices pages from Cloud Account into Cloud Me, so Cloud Me hosts libs:account for them. It binds no engines.gh and starts no sign-in: its sign-in rows still open Cloud Account (SignInOwner.isOwner is false there). Each allowance names the app path, the libs and the reason; an allowance that matches nothing is not checked here, test-account-host-2091.sh pins Cloud Me's side.",
+  "owner_only_libs_allowed": [
+    {
+      "path": "ac_cloud-me/",
+      "libs": ["libs:account"],
+      "why": "Cloud Me owns the credential stores (App credentials, provider tokens, fleet keys, grants), the sync engine and the Devices pages (#2091); sign-in stays in Cloud Account"
+    }
   ]
 }

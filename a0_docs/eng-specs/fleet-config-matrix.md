@@ -36,7 +36,7 @@ DataStore / Room stores and declared files it cannot move yet.
 | cloud-keyboard | `com.diegonmarcos.cloudkeyboard` | 11 | 0 | 100% |
 | cloud-mail | `com.diegonmarcos.comms.mail` | 13 | 2 | 86% |
 | cloud-matrix | `com.diegonmarcos.comms.matrix` | 4 | 9 | 30% |
-| cloud-me | `com.diegonmarcos.cloudme` | 20 | 1 | 95% |
+| cloud-me | `com.diegonmarcos.cloudme` | 31 | 1 | 96% |
 | cloud-gallery | `com.diegonmarcos.mediacenter` | 7 | 1 | 87% |
 | cloud-myterminal | `com.diegonmarcos.ide` | 10 | 0 | 100% |
 | cloud-nav | `com.diegonmarcos.cloudnav` | 15 | 0 | 100% |
@@ -58,7 +58,7 @@ DataStore / Room stores and declared files it cannot move yet.
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 5 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **467** | **58** | **88%** |
+| **fleet** | | **478** | **58** | **89%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -335,6 +335,8 @@ Module `ac_cloud-account`; libs: lib-account, lib-account-ui, lib-appstore, lib-
 | `updater_superseded_sessions` | prefs | device | no | #1551 PackageInstaller session ids this app abandoned because a newer session for the same package replaced them; their delayed INSTALL_FAILED_ABORTED answer is swallowed at the receiver. Device-local, ephemeral session ids; must not migrate to a new phone. |
 | `user_registry` | prefs | config (keys: applied_at→device, peer_id→device) | yes | Registry JSON, identity_email and peer_id: user identity/peer registry applied on this device. |
 | `vault_cockpit` | prefs | device | no | Only holds this phone's device_id used in the vault cockpit. |
+| `vault_migration` | prefs | device | no | #2091 Cloud Me's journal of taking the credential stores over from Cloud Account: done, when, the counts (credentials, grants, grantees) and the digest of the verified manifest, and the one-line outcome of the last pass. Never a value. It records this phone's progress, never configuration. |
+| `vault_owner` | prefs | device | no | #2091 whether Cloud Account reads its credential stores through to Cloud Me (set once the migration was verified and confirmed: a boolean and the manifest digest, never a value). It records this phone's progress, never configuration. |
 
 | file | class | doc |
 |---|---|---|
@@ -479,6 +481,8 @@ Module `ac_cloud-c3-webserver`; libs: lib-account, lib-adb-grants, lib-adb-readi
 | `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
 | `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
 | `vault_cockpit` | prefs | device | no | Only holds this phone's device_id used in the vault cockpit. |
+| `vault_migration` | prefs | device | no | #2091 Cloud Me's journal of taking the credential stores over from Cloud Account: done, when, the counts (credentials, grants, grantees) and the digest of the verified manifest, and the one-line outcome of the last pass. Never a value. It records this phone's progress, never configuration. |
+| `vault_owner` | prefs | device | no | #2091 whether Cloud Account reads its credential stores through to Cloud Me (set once the migration was verified and confirmed: a boolean and the manifest digest, never a value). It records this phone's progress, never configuration. |
 | `wd_keepalive` | prefs | config | yes | Wireless-debugging keepalive switch (`enabled`), the owner's choice in Configs ▸ Controls. |
 | `wd_keepalive_status` | prefs | device | no | Wireless-debugging keepalive worker status (ready, last tick/reconnect/failure times). |
 | `wd_keeper` | prefs | device | no | #1467 Keep wireless debugging on: the shared keeper's armed flag, write-permission flag and leader heartbeat; per-install state the keeper rebuilds from each app's switch, so it never migrates. |
@@ -565,7 +569,7 @@ Coverage: 15 covered, 0 gaps.
 
 ## cloud-calc — `com.diegonmarcos.cloudcalc`
 
-Module `ac_cloud-calc`; libs: lib-ai, lib-bluetooth, lib-bottomnav, lib-clock-tools, lib-core, lib-crash, lib-cymatics, lib-databackend, lib-decisions, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-light, lib-location-client, lib-ml-l-image, lib-ml-l-sound, lib-model-catalogue, lib-nfc, lib-perms, lib-theme-background, lib-tile-grid, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core, lib-wifi.
+Module `ac_cloud-calc`; libs: lib-ai, lib-bluetooth, lib-bottomnav, lib-clock-tools, lib-core, lib-crash, lib-cymatics, lib-databackend, lib-decisions, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-light, lib-location-client, lib-ml-l-image, lib-ml-l-sound, lib-model-catalogue, lib-nfc, lib-perms, lib-theme-background, lib-tile-grid, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core, lib-wifi.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -1032,10 +1036,14 @@ Coverage: 4 covered, 9 gaps — datastore:elementx_featureflag, datastore:elemen
 
 ## cloud-me — `com.diegonmarcos.cloudme`
 
-Module `ac_cloud-me`; libs: lib-account-ui, lib-analytics, lib-autofill, lib-bottomnav, lib-core, lib-crash, lib-databackend, lib-decisions-link, lib-devtools, lib-fin, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-git-core, lib-git-repos, lib-git-sync, lib-git-ui, lib-health, lib-json-canvas, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-web-core.
+Module `ac_cloud-me`; libs: lib-account, lib-account-ui, lib-analytics, lib-appstore, lib-auth, lib-autofill, lib-bottomnav, lib-core, lib-crash, lib-databackend, lib-decisions-link, lib-devtools, lib-fin, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-git-core, lib-git-repos, lib-git-sync, lib-git-ui, lib-health, lib-json-canvas, lib-mail, lib-net, lib-perms, lib-repo-workspace, lib-shared-store, lib-shell-client, lib-text-tools, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-usb-drive, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
+| `account_activity` | prefs | device | no | #1081 Cloud Account's Activity page: a short on-device log (newest last, capped at 200) of what the account did, as sentences naming a thing (revealed github.token, auto-backup ok). It never holds a secret value (ActivityFeed.record drops one that looks like it) and records this phone's history, never configuration. |
+| `account_data_migration` | prefs | device | no | #867 whether this app has already copied the imported configs, profile and S/R/L account files over from the Cloud Account app. It records this phone's progress, never configuration. |
+| `account_migrate` | prefs | device | no | #783 the new-phone migration journal: per app, the hash of the declared copy applied and its outcome, so a re-run resumes. It describes this phone's progress, never configuration. |
+| `apps_mesh` | prefs | config | yes | #793 the Apps Mesh page's chosen chip filter (`filter`): which members the page shows first. A view preference, so it moves with the phone; the probe cache itself is a cacheDir file and never migrates. |
 | `auto_update` | prefs | config (keys: last_check_at→device, last_remote_bytes→device, last_remote_digest→device, unattended_pass→device) | yes | Auto-update toggles (enabled, require_silent/unmetered) are settings; last_check/remote digest/bytes/unattended_pass are state. |
 | `autofill_sot` | prefs | config (keys: next_id→device) | yes | The non-secret autofill Source of Truth Cloud Account owns (a0_docs/eng-specs/autofill-3-tier.md): profiles_json (names, emails, phones, postal addresses), rules_json (per-site form mapping rules), snippets_json (keyboard snippets), next_id. Served to Cloud Browser and Cloud Keyboard by AutofillSotProvider behind AUTOFILL_PROFILE_READ/WRITE. Never a password, code or card: there is no column for one. |
 | `buro_user` | prefs | config | yes | Cloud Me > Buro user data, one JSON string under 'data' (collections of typed records): personal due-diligence items, assets, services, liabilities and taxes, budget lines, accounts and cashflow entries. Your own entries, so they move with the phone; the reports (budget vs cashflow, accounts vs cashflow) are derived from them and never stored. |
@@ -1050,10 +1058,13 @@ Module `ac_cloud-me`; libs: lib-account-ui, lib-analytics, lib-autofill, lib-bot
 | `git-sync-credentials` | encrypted | secret | yes | Encrypted git credentials (tokens/passwords/keys). |
 | `health_store` | prefs | device | no | Health Connect snapshots, history and source last-seen; cache of device data. |
 | `health_user` | prefs | config | yes | #1180 Cloud Me > Health user data, one JSON string under 'data': saved body measurements, lab results, ticked plan events and shopping items, the workout log, chosen activity level, sleep target and dossier choices. Your own entries, so they move with the phone; Health Connect readings are never copied in (the trackers read them live). |
+| `import_configs` | encrypted | secret (keys: app_configs_json→secret, configs_json→secret, data_json→secret, grants_json→device, grants_seeded→device, mail_signatures→device) | yes | EncryptedSharedPreferences, THE Account vault's one keystore-backed file (#874): `configs_json` the Connections (the imported blob incl. auth.authelia_token and email, fleet bearer, mesh, DNS, Dagu, mail), `data_json` the identities, `app_configs_json` the Configs captured from every app; `grants_json` the per-app Secret grants (never migrates: a grant is the owner's decision on THIS phone) and `grants_seeded` its marker. Mostly credentials. `mail_signatures` is the copy of Mail's signatures the vault last held for the bundle (Mail's own store is the source of truth and travels through mail_signatures). |
 | `install_sessions_prompted` | prefs | device | no | #1675 Install sessions the updater already raised a confirm prompt for, so one session asks once: per-device session state, never a setting. |
 | `inventory_user` | prefs | config | yes | #1367 Cloud Me > Inventory user data, one JSON string under 'data' (collections of typed item records per sub-page: housing, household, transport, parking, utilities, taxes, insurance, contracts, banking, subscriptions, leisure, food, care, clothing, electronics, education) plus the `_seeded` marker of the collections whose declared mock seed was already applied once. Your own entries, so they move with the phone and the backup; the summary (count, value, monthly recurring) is derived and never stored. |
 | `llc_user` | prefs | config | yes | Cloud Me > LLC user data (the former Work section), one JSON string under 'data' (collections of typed records): employment contracts, side-hustle income, company assets and portfolio holdings. Your own entries, so they move with the phone; gain, allocation and income totals are derived and never stored. |
 | `location_use_ledger` | prefs | device | no | #1666 libs:perms LocationUse: the last location-class access per call site (API, trigger, time), listed by X-Ray App's Location use section. A record of this install's own accesses; a new phone starts empty, so it never migrates. |
+| `mail_auth_prefs` | encrypted | secret | yes | Cloud Mail's per-account gateway credentials (Authelia in front of the JMAP server): one encrypted JSON blob per account, key auth:<email>, holding the auth mode (none / bearer / authelia), the pasted bearer token and the captured authelia_session cookie. Credentials: shown masked, never logged, replayed only to the account's own domain. |
+| `mail_jmap_prefs` | encrypted | config (keys: password→secret) | yes | JMAP server and email are account links; password is a credential. |
 | `me_perm_walk` | prefs | device | no | Cloud Me Configs > Perms walk: how many times Health Connect was asked (it stops showing its request after two declines) and which special-access settings pages the start-up walk already opened once. Runtime asks live in libs:perms' perm_ask_tracker. The new phone asks afresh, so it never migrates. |
 | `me_repo_views` | prefs | config | yes | #1932 Cloud Me Proj (RepoViewerScreen RepoViewMemory): the last view chosen per repo entry (GH page, README.md, README.html, README.canvas), one key per repo slug. A viewing preference the owner set, so it migrates. |
 | `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
@@ -1065,14 +1076,33 @@ Module `ac_cloud-me`; libs: lib-account-ui, lib-analytics, lib-autofill, lib-bot
 | `personal_info_secure` | encrypted | secret | yes | #1439 Cloud Account / Cloud Me > Personal Info: the owner's IDs, Pay Cards and Others entries (PersonalStore), one JSON array per kind. EncryptedSharedPreferences (key names AES256-SIV, values AES256-GCM) under an Android Keystore master key; the number fields are masked on screen. Personal documents and card numbers: they migrate through the vault, never in the clear. |
 | `profile_dd_user` | prefs | config | yes | Cloud Me > Profile > DD (due diligence) dossier values, one JSON string under 'data' (field id to value, status, expiry), imported from the private store. Special-category data: it stays on the device and in the encrypted backup, never in a public repo; the schema (labels only) is the public asset. |
 | `profile_health_user` | prefs | config | yes | Cloud Me > Profile > Health record values, one JSON string under 'data' (field id to value, status, expiry), imported from the private store. Special-category data: it stays on the device and in the encrypted backup, never in a public repo; the schema (labels only) is the public asset. |
+| `profile_prefs` | prefs | config (keys: banner_uri→device, install_id→device, install_secret→device, picture_uri→device, schema_version→device) | yes | Owner profile card fields (name, email, phone, birth, company, location, website, titles) plus install identity. |
 | `repo_tree` | prefs | config | yes | Cloud Me > Lnktree > Proj (#1298): which nodes of the repository tree are expanded, one string set under 'expanded' (registry node codes such as 1.2 or 1.2.1). A view preference of the owner: it migrates so the tree reopens as it was left. |
 | `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
 | `silent_readiness` | prefs | device | no | #1675 Whether this phone can update fleet apps silently (installer of record, target SDK) and the per-app will-prompt reason last computed: device state, never a setting. |
 | `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
+| `store_activity` | prefs | device | no | #1517 Store activity panel: whether the panel is expanded and the finished list open; per-install UI state, never migrates. |
+| `store_auto` | prefs | device | no | #804 the auto-update chain's persisted state: phase, queue, per-package result, current package, last error. Lets a chain killed mid-download or mid-install resume on THIS phone; a new phone runs its own. |
+| `store_batch` | prefs | device | no | #804 the last Download all / Update all report served at /api/store/batch, kept across the SuperApp restarting itself. |
+| `store_declared_edits` | prefs | config | yes | Cloud Store: the user's edits to the Declared list over the built-in source map — apps declared from Search or Installed (with the rungs they install from) and declared apps removed. The user's app list, so it moves with the phone. |
+| `store_fleet_bearer` | encrypted | secret | yes | #866 Cloud Store's own entry of the fleet bearer for the Commits / CI-CD feeds, used only when SuperApp (which holds the token and serves it over its CONSTELLATION_DATA provider) is not installed; a credential. |
+| `store_fleet_bearer_fallback` | prefs | secret | yes | Plain-prefs fallback of store_fleet_bearer (same key). |
+| `store_integrity_marks` | prefs | config | yes | Cloud Store: packages declared integrity unknown that the user reported 'did not run' after a play-anon install, marked as needing Play Integrity on this phone. A finding about the apps, so it moves with the phone (also exported in the app inventory). |
+| `store_lib_groups` | prefs | device | no | #895 which groups of the Store's Libs tab (Shared libs, Machine-learning libs) the user collapsed; a view preference, not state a new phone needs. |
+| `store_migration` | prefs | device | no | Cloud Store's one-time shared-uid migration records (SharedUidMigration): per package, why the update was refused (cause), the version and build it was refused over, when, whether the backup started and whether it is done. Progress of an uninstall/reinstall on THIS phone; a new phone installs the new uid directly and needs none. |
 | `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
+| `store_phone_view` | prefs | device | no | Store > Phone: how the app list is sorted (shelf, or size largest / smallest first); a view preference of this phone, not state a new phone needs. |
+| `store_play_anon` | prefs | device | no | Cloud Store's cached anonymous Google Play session from the declared dispenser (auth token, gsfId, device tokens, fetch time), reused for token_ttl_minutes. Bound to this device registration and short-lived: never migrated, a new phone asks the dispenser again. |
+| `store_sources` | prefs | config | yes | Cloud Store > Configs > Sources: the ids of the declared feeds the owner switched off (never urls; the declaration stays the only list of feeds); the owner's choice, so it moves with the phone. |
+| `store_ventoy` | prefs | device | no | #1405 Store > Ventoy: the per-path SAF tree URI the user granted for a Ventoy USB drive (key tree:<path>). Persisted URI permissions do not exist on a new phone, so it never migrates. |
+| `unpack_after_install` | prefs | device | no | #1121 What the last explicit unpack of the Termux terminal / Nix-on-Droid said after Cloud Store installed it ('unpacking', 'unpacked', the error): one sentence per package, shown on the row. Never migrates. |
 | `updater_advisory` | prefs | device | no | Update advisory feed, snooze/shown/fail state per app. |
 | `updater_apk_cache_notes` | prefs | device | no | Notes about cached downloaded APKs. |
 | `updater_superseded_sessions` | prefs | device | no | #1551 PackageInstaller session ids this app abandoned because a newer session for the same package replaced them; their delayed INSTALL_FAILED_ABORTED answer is swallowed at the receiver. Device-local, ephemeral session ids; must not migrate to a new phone. |
+| `user_registry` | prefs | config (keys: applied_at→device, peer_id→device) | yes | Registry JSON, identity_email and peer_id: user identity/peer registry applied on this device. |
+| `vault_cockpit` | prefs | device | no | Only holds this phone's device_id used in the vault cockpit. |
+| `vault_migration` | prefs | device | no | #2091 Cloud Me's journal of taking the credential stores over from Cloud Account: done, when, the counts (credentials, grants, grantees) and the digest of the verified manifest, and the one-line outcome of the last pass. Never a value. It records this phone's progress, never configuration. |
+| `vault_owner` | prefs | device | no | #2091 whether Cloud Account reads its credential stores through to Cloud Me (set once the migration was verified and confirmed: a boolean and the manifest digest, never a value). It records this phone's progress, never configuration. |
 
 | file | class | doc |
 |---|---|---|
@@ -1081,7 +1111,7 @@ Module `ac_cloud-me`; libs: lib-account-ui, lib-analytics, lib-autofill, lib-bot
 | `filesDir/git-sync/repos.json` | config | Registered repos to sync |
 | `filesDir/git-sync/known_hosts` | device | Pinned git SSH host keys |
 
-Coverage: 20 covered, 1 gaps — file:filesDir/git-sync/repos.json.
+Coverage: 31 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-gallery — `com.diegonmarcos.mediacenter`
 

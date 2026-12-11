@@ -27,6 +27,7 @@ cat > "$POL" <<'JSON'
   "signin-ui": {"pattern": "(?<!fun )\\bSignInWays\\(", "why": "sign-in surface"},
   "credential-prompt": {"pattern": "PasswordVisualTransformation\\(", "file_context": "\\b(sign[ _-]?in|log[ _-]?in)\\b", "why": "password"}},
  "owner_only_libs": ["libs:account"],
+ "owner_only_libs_allowed": [{"path": "ac_cloud-host/", "libs": ["libs:account"], "why": "stores and sync (#2091)"}],
  "exempt": [{"path": "ac_cloud-fork/", "rules": ["oauth-browser"], "why": "upstream", "until": "permanent"}]}
 JSON
 
@@ -56,6 +57,11 @@ fixture "$F"; echo '{"engines": {"gh": {"login_poll_ms": 1000}}}' > "$F/ac_cloud
 [ "$(run "$F")" = 1 ] && ok "RED: an app declares engines.gh login timings" || fail "engines.gh decl stayed green"
 fixture "$F"; echo "dependencies { implementation project(':libs:account') }" > "$F/ac_cloud-demo/app/build.gradle"
 [ "$(run "$F")" = 1 ] && grep -q 'only ac_cloud-account' "$WORK/out" && ok "RED: an app other than Cloud Account links libs:account" || fail "a second libs:account consumer stayed green"
+fixture "$F"; mkdir -p "$F/ac_cloud-host/app"; echo "dependencies { implementation project(':libs:account') }" > "$F/ac_cloud-host/app/build.gradle"
+[ "$(run "$F")" = 0 ] && ok "an app with a declared, reasoned allowance may host libs:account (#2091)" || { fail "the declared allowance stayed red"; cat "$WORK/out"; }
+fixture "$F"; mkdir -p "$F/ac_cloud-host/app"; echo "dependencies { implementation project(':libs:auth') }" > "$F/ac_cloud-host/app/build.gradle"
+echo "dependencies { implementation project(':libs:account') }" > "$F/ac_cloud-demo/app/build.gradle"
+[ "$(run "$F")" = 1 ] && ok "RED: the allowance names one app; another app still may not" || fail "the allowance opened the lib to every app"
 fixture "$F"; printf "dependencies {\n    // implementation project(':libs:account')\n}\n" > "$F/ac_cloud-demo/app/build.gradle"
 [ "$(run "$F")" = 0 ] && ok "a commented-out link is not a link" || fail "a comment turned the guard red"
 fixture "$F"; echo 'class Auth {}' > "$F/ac_cloud-fork/src/Auth.java"
