@@ -271,13 +271,22 @@ class AccountModel(private val ctx: Context, val store: AccountStore) {
     data class UploadTarget(val repo: String, val path: String, val branch: String)
 
     companion object {
+        /** [landBundle]'s answer when a sealed bundle could not be opened (or a plaintext one is not accepted from that route); [sealRefusal] says why. */
+        const val SEALED_REFUSED = -2
+        @Volatile var sealRefusal: String = ""
+
         /**
          * #802 THE landing of a decrypted vault export, shared by the UI's import/connect
          * ([ConnectWays.land]) and `/api/account/import`: the schema gate, the Imported
          * handle, the owner's peers, then S through [landServer]. Returns the unknown
          * `schema_version` (nothing landed), or null once S holds the file.
          */
-        fun landBundle(ctx: Context?, body: JSONObject, via: String): Int? {
+        fun landBundle(ctx: Context?, raw: JSONObject, via: String): Int? {
+            // #2097 a sealed vault bundle is opened with a credential this phone holds before anything reads it; a refusal lands nothing.
+            val body = when (val o = BundleSeal.open(raw, via, BundleSeal.passphrases(ctx))) {
+                is BundleSeal.Result.Open -> o.body
+                is BundleSeal.Result.Refused -> { sealRefusal = o.why; return SEALED_REFUSED }
+            }
             com.diegonmarcos.cloudlib.auth.VaultConnect.unknownSchemaVersion(body, com.diegonmarcos.cloudlib.auth.VaultConnect.knownSchemaVersions)?.let { return it }
             val imported = com.diegonmarcos.cloudlib.auth.VaultConnect.Imported
             imported.last = com.diegonmarcos.cloudlib.auth.VaultConnect.sections(body)

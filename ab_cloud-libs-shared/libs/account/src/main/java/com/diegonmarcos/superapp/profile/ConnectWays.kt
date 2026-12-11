@@ -104,6 +104,7 @@ object ConnectWays {
     /** ONE landing for every way: the schema gate, Imported, the registry, then S. */
     fun land(ctx: Context, body: JSONObject, via: String): Outcome {
         AccountModel.landBundle(ctx, body, via)?.let { v ->
+            if (v == AccountModel.SEALED_REFUSED) return record(ctx, fail(AccountModel.sealRefusal))
             return record(ctx, fail(ctx.getString(R.string.vault_connect_schema_unknown, v,
                 VaultConnect.knownSchemaVersions.sorted().joinToString(", "))))
         }
