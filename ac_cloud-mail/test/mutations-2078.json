@@ -122,8 +122,8 @@
     },
     "images-unblocked-before-load": {
       "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt",
-      "from": "webView.settings.blockNetworkImage = true",
-      "to": "webView.settings.blockNetworkImage = false",
+      "from": "                CloudWeb.remoteImages(webView, false)\n",
+      "to": "                CloudWeb.remoteImages(webView, true)\n",
       "suite": "2078",
       "task": ":app:testReleaseUnitTest"
     },

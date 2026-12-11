@@ -33,16 +33,16 @@ class RevealOnCommit2078WiringTest {
 
     @Test fun `images are blocked before the load and cleared only in the commit callback, only when remote is allowed`() {
         val update = screen.substringAfter("update = { frame ->").substringBefore("onRelease = { frame ->")
-        val block = update.indexOf("webView.settings.blockNetworkImage = true")
+        val block = update.indexOf("CloudWeb.remoteImages(webView, false)")
         val load = update.indexOf("webView.loadDataWithBaseURL(")
         assertTrue("blocked, then loaded", block in 0 until load)
         assertTrue("the gate is marked", "webView.awaitingCommit = true" in update.substring(0, load))
-        assertEquals("nothing else in the update lifts the block", 0, Regex("blockNetworkImage = false").findAll(update).count())
+        assertEquals("nothing else in the update lifts the block", 0, Regex("CloudWeb\\.remoteImages\\(webView, true\\)").findAll(update).count())
         assertTrue("the update's own remoteImages call waits for the commit", "if (!webView.awaitingCommit) CloudWeb.remoteImages(webView, !blockRemote)" in update)
         val client = screen.substringAfter("private class BlockingWebViewClient")
         val lift = client.substringAfter("private fun liftImageGate(").substringBefore("override fun onPageFinished")
-        assertTrue("cleared only when the user allows remote images", "if (!blockRemote) wv.settings.blockNetworkImage = false" in lift && "wv.awaitingCommit = false" in lift)
-        assertEquals("exactly one place clears it", 1, Regex("blockNetworkImage = false").findAll(client).count())
+        assertTrue("cleared only when the user allows remote images", "if (!blockRemote) CloudWeb.remoteImages(wv, true)" in lift && "wv.awaitingCommit = false" in lift)
+        assertEquals("exactly one place clears it", 1, Regex("CloudWeb\\.remoteImages\\(wv, true\\)").findAll(client).count())
         assertTrue("a page that finishes without a commit does not keep images blocked", "(wv as? BodyWebView)?.let { liftImageGate(it) }" in client)
         assertTrue("a pooled view starts clean", "view.awaitingCommit = false" in screen.substringAfter("fun reset(view: BodyWebView) {"))
     }

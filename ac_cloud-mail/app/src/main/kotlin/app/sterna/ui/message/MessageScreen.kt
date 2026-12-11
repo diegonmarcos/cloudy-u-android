@@ -4905,7 +4905,7 @@ private fun EmailWebView(
                 webView.reportingEnabled = false
                 // #2078 images after the first paint: blocked from here to the commit callback, which opens the gate only when `!blockRemote`.
                 webView.awaitingCommit = true
-                webView.settings.blockNetworkImage = true
+                CloudWeb.remoteImages(webView, false)
                 traceId?.let { app.sterna.core.data.mail.OpenTrace.mark(it, "load-start") }
                 webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
                 // Keep the bar HIDDEN until the body has SETTLED, then evaluate the resting reveal ONCE
@@ -5084,7 +5084,7 @@ private class BlockingWebViewClient : CloudWebClient(WebProfile.UNTRUSTED_HTML) 
     private fun liftImageGate(wv: BodyWebView) {
         if (!wv.awaitingCommit) return
         wv.awaitingCommit = false
-        if (!blockRemote) wv.settings.blockNetworkImage = false
+        if (!blockRemote) CloudWeb.remoteImages(wv, true)
     }
 
     /** #1869 step 6: the offline-attachments root and this page's inline images. Read on the WebView's IO threads,
