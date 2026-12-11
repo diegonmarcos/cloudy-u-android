@@ -11,7 +11,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.activity.ComponentActivity
+import android.content.ComponentName
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runners.model.Statement
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.health.ui.MetricColor
@@ -43,7 +50,19 @@ import com.diegonmarcos.superapp.health.ui.BarsChart as LibBarsChart
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "w412dp-h1200dp-xhdpi")
 class TrackerParity2094Test {
-    @get:Rule val compose = createComposeRule()
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
+    // the app manifest declares no bare ComponentActivity: register it with Robolectric's package manager (as DataPageRepeat2085Test does)
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(TestRule { base, _ ->
+        object : Statement() {
+            override fun evaluate() {
+                val app = RuntimeEnvironment.getApplication()
+                shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+                base.evaluate()
+            }
+        }
+    }).around(compose)
 
     private val week = listOf(3000.0, 5200.0, null, 8000.0, 6100.0, 7400.0, 6432.0)
     private val bg = Color(0xFF0A0A0A)
