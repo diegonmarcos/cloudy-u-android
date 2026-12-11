@@ -14,7 +14,7 @@ object SiUnreadReport {
         d.dm?.let { dm ->
             val id = dm.channelId
             val unread = id?.let { d.unread[it] } ?: 0
-            groups += UnreadReport.Group("Direct", "dm", listOf(UnreadReport.Row(dm.label, unread, id?.let { d.last[it]?.atMs } ?: 0L, "dm", PageLink.target(SiOpen.DM)), PageLink.target(SiOpen.DM))
+            groups += UnreadReport.Group("Direct", "dm", listOf(UnreadReport.Row(dm.label, unread, id?.let { d.last[it]?.atMs } ?: 0L, "dm", PageLink.target(SiOpen.DM))), PageLink.target(SiOpen.DM))
         }
         for (g in d.groups) {
             val rows = g.topics.filter { it.bound }.map { t ->
