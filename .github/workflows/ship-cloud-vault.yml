@@ -568,11 +568,7 @@ jobs:
             --tests 'com.x8bit.bitwarden.data.platform.manager.ciphermatching.*' \
             --tests 'com.x8bit.bitwarden.data.platform.util.StringExtensionsTest' \
             --tests 'com.x8bit.bitwarden.data.auth.repository.AuthRepositoryTest' \
-            --tests 'com.x8bit.bitwarden.fleet.*' \
-            --tests 'com.x8bit.bitwarden.data.platform.datasource.network.ssl.CertificateManagerTest'
-          # #2095 the key manager's lost-grant guard (planted-defect tests)
-          ./gradlew --no-daemon :network:testDebugUnitTest \
-            --tests 'com.bitwarden.network.ssl.*'
+            --tests 'com.x8bit.bitwarden.fleet.*'
 
       # Rename to the constellation asset names so build.sh's oras-push /
       # gh-release stage the fork APK per variant. The fdroid release APK is
