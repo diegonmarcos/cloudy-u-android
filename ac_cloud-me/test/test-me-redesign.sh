@@ -291,7 +291,7 @@ for dead in ("page:home/", "page:house/", "page:work/", "page:me/tasks"):
 icons = open(os.path.join(libs, "ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"), encoding="utf-8").read()
 want_groups = {
     # #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money left Buro for their own bar sections on the Vault page
-    "secrets": {"sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"]},
+    "secrets": {"sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"], "sec-fleet": ["acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import"]},   # #2091 the Account vault pages
     "buro": {"financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"]},
     "llc": {"income": ["employed", "side-hustles"], "manage": ["company-assets", "portfolio"], "calendar": ["llc-calendar"]},
 }
@@ -388,10 +388,10 @@ want_pages = {
     "#health": ["Tracked", "Activities", "Body comp", "HR & HRV", "Sleep", "Index", "Anthropometrics", "Circadian", "Biomarkers", "Timeline", "Objectives", "Matrix", "Culinary", "Absorption clash", "Thermal", "Hemodynamics", "Supermarket", "Dossier", "Workout plan"],
     "llc": ["Employed", "Side hustles", "Assets", "Portfolio", "Calendar"],
     # #2050 the Vault page: ID (IDs, DD, Autocomplete, Wallet, Account), Secrets, Money (Pay Cards), moved out of Buro
-    "id": ["IDs", "DD", "Autocomplete", "Wallet", "Account"],
-    "secrets": ["Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates"],
+    "id": ["IDs", "DD", "Autocomplete", "Wallet", "Account IDs", "PayCards", "Autofill", "Account"],   # #2091 Account IDs, PayCards, Autofill added
+    "secrets": ["Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates", "Provider keys", "Fleet keys", "Tokens", "Grants", "Entries", "Import"],   # #2091
     "money": ["Pay Cards"],
-    "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export"],   # #2050 correction: Buro's Configs row is bottom-nav page 4
+    "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Fleet", "Devices", "Profile"],   # #2091 Fleet, Devices, Profile added   # #2050 correction: Buro's Configs row is bottom-nav page 4
     "buro": ["Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
 }
 for sid, labels in want_pages.items():
