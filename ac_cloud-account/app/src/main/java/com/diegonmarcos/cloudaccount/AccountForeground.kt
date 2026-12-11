@@ -34,6 +34,8 @@ object AccountForeground {
         kotlin.concurrent.thread(name = "account-foreground-sync") {
             runCatching { MeAutocompleteSync.sync(app) }.onFailure { Log.w(TAG, "autocomplete sync failed: ${it.javaClass.simpleName}") }
             backupIfDue(app)
+            // #2091 P9 the owner-alert outbox drains while the app is on screen (mesh first, public + fleet bearer); nothing is scheduled
+            runCatching { com.diegonmarcos.cloudaccount.alerts.AlertDrain.run(app) }.onFailure { Log.w(TAG, "alert drain failed: ${it.javaClass.simpleName}") }
         }
     }
 

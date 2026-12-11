@@ -11,13 +11,13 @@ import org.json.JSONObject
  * suite (AlertOutboxTest) drives it without a network.
  */
 class AlertOutbox(private val decl: Decl, private val store: Store) {
-    /** build.json::ui.fleet_alert: [path] of the route, the closed [codes], [backoffS] ladder, queue bound and age limit. */
-    data class Decl(val path: String, val codes: Set<String>, val backoffS: List<Long>, val maxQueue: Int, val ttlS: Long) {
+    /** build.json::ui.fleet_alert: the fleet [service] (fleet_endpoints id) that serves the route, [path] of the route, the closed [codes], [backoffS] ladder, queue bound and age limit. */
+    data class Decl(val path: String, val codes: Set<String>, val backoffS: List<Long>, val maxQueue: Int, val ttlS: Long, val service: String = "") {
         companion object {
             fun parse(json: String): Decl? = runCatching {
                 val o = JSONObject(json)
                 val c = o.getJSONArray("codes"); val b = o.getJSONArray("backoff_s")
-                Decl(o.getString("path"), (0 until c.length()).map { c.getString(it) }.toSet(), (0 until b.length()).map { b.getLong(it) }, o.getInt("max_queue"), o.getLong("ttl_s"))
+                Decl(o.getString("path"), (0 until c.length()).map { c.getString(it) }.toSet(), (0 until b.length()).map { b.getLong(it) }, o.getInt("max_queue"), o.getLong("ttl_s"), o.optString("service"))
                     .takeIf { it.codes.isNotEmpty() && it.backoffS.isNotEmpty() && it.maxQueue > 0 && it.ttlS > 0 }
             }.getOrNull()
         }
