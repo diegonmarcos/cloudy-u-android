@@ -60,7 +60,7 @@ class FolderListOffline2076Test {
             dir = dir.parentFile
         }
         val directory = file!!.readLines().map { it.trim() }
-        assertEquals(1, directory.count { it == ".onStart { seed(accountId) }" })
+        assertEquals(1, directory.count { it.startsWith(".onStart { try { seed(accountId) }") })
     }
 
     @Test fun `the seed fills only an empty list, by upsert, with no network`() {
