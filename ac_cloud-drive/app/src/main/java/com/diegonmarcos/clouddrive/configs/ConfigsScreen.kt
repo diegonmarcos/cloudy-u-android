@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -80,19 +81,25 @@ fun ConfigsScreen(
         // #868 the strip is libs:bottomnav's PageTabs over ui.sections[configs].pages.
         NavBarTopSecondRow(pages = com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(Declarations.navPages("configs")), selectedId = current, onSelect = { current = it.id }, modifier = Modifier.padding(horizontal = DriveMetrics.gap).testTag(DriveTags.CONFIGS_STRIP), underTopChrome = false)
         AnimatedContent(targetState = current, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "configs_page", modifier = Modifier.weight(1f)) { id ->
-            when (id) {
-                // #1443 General | Perms | About are the fleet's shared pages (libs:ui-nav-bars); Drive is this app's own former General.
-                "general" -> FleetConfigsPageBody(id, onAppConfigs = { current = "drive" })
-                "perms" -> FleetConfigsPageBody(id)
-                "about" -> FleetConfigsPageBody(id)
-                // #1630 the fleet-default tail: {own tabs} | Agents, Perms, Logcat, X-Ray App, About
-                "agents", "cache", "logcat", "xray" -> FleetConfigsPageBody(id)   // #2031 Cache & Data, right before Perms
-                "drive" -> GeneralPage(prefs, actions, hasAccess, rcloneVersion)
-                "webserver" -> WebserverPage(actions)
-                "fsync" -> ConfigsFsyncPage(storage, actions)
-                "mounts" -> ConfigsMountsPage(storage, rclone, prefs)
-                "git" -> GitReposScreen(git, actions, rememberGitNextRun(), view = GitView.ME, prefs = prefs, part = GitPart.SETUP)
-                else -> EmptyState(IconCatalog.vectorOrDefault(Declarations.iconDefault), stringResource(R.string.chrome_unknown_tab), "")
+            // #2091 P2 Drive | Git | Fsync | Mounts keep their whole page and gain one link card to Cloud Me > Profile > Connect (ui.connect_link)
+            Column(Modifier.fillMaxSize()) {
+                ConnectLinkCard(id)
+                Box(Modifier.weight(1f)) {
+                    when (id) {
+                        // #1443 General | Perms | About are the fleet's shared pages (libs:ui-nav-bars); Drive is this app's own former General.
+                        "general" -> FleetConfigsPageBody(id, onAppConfigs = { current = "drive" })
+                        "perms" -> FleetConfigsPageBody(id)
+                        "about" -> FleetConfigsPageBody(id)
+                        // #1630 the fleet-default tail: {own tabs} | Agents, Perms, Logcat, X-Ray App, About
+                        "agents", "cache", "logcat", "xray" -> FleetConfigsPageBody(id)   // #2031 Cache & Data, right before Perms
+                        "drive" -> GeneralPage(prefs, actions, hasAccess, rcloneVersion)
+                        "webserver" -> WebserverPage(actions)
+                        "fsync" -> ConfigsFsyncPage(storage, actions)
+                        "mounts" -> ConfigsMountsPage(storage, rclone, prefs)
+                        "git" -> GitReposScreen(git, actions, rememberGitNextRun(), view = GitView.ME, prefs = prefs, part = GitPart.SETUP)
+                        else -> EmptyState(IconCatalog.vectorOrDefault(Declarations.iconDefault), stringResource(R.string.chrome_unknown_tab), "")
+                    }
+                }
             }
         }
     }

@@ -26,7 +26,14 @@ object RepoWorkspace {
 
     /** The first contract version that has changedFiles / diff / requestCommit / requestPush. */
     const val VERSION_REVIEW = 2
-    const val VERSION = 2
+    const val VERSION = 3
+
+    /** #2091 P2 the first contract version that has the door verbs readFile / writeFile / commit / push. */
+    const val VERSION_DOOR = 3
+
+    /** The most a file crossing the door may hold, either way (text only). Declared in ac_cloud-drive/build.json::ui.repo_door.file_max_bytes; test-drive-repo-door-2091.sh pins the two together. */
+    const val FILE_MAX_BYTES = 1024 * 1024
+    const val COMMIT_MESSAGE_MAX = 500
 
     /** The diff size a caller asks for by default, and the most any server returns whatever is asked. */
     const val DIFF_DEFAULT_BYTES = 64 * 1024
@@ -115,5 +122,43 @@ object RepoWorkspace {
         val r = rel.orEmpty()
         return r.isNotEmpty() && r.length <= 1024 && !r.startsWith("/") && !r.contains('\\') &&
             r.none { it.code < 0x20 } && r.split('/').none { it == ".." || it.isEmpty() }
+    }
+
+    /** #2091 P2 a path the door may touch: a valid relative path that is not inside `.git` (the repository's own state is never written or read as a file). */
+    fun validDoorPath(rel: String?): Boolean = validRelPath(rel) && rel!!.split('/').none { it.equals(".git", ignoreCase = true) }
+
+    /** "" = [content] may be written through the door, else the reason. */
+    fun writeRefusal(rel: String?, content: String?): String = when {
+        !validDoorPath(rel) -> "not a repository file path"
+        content == null -> "no content"
+        content.toByteArray(Charsets.UTF_8).size > FILE_MAX_BYTES -> "file too large"
+        content.contains('\u0000') -> "not a text file"
+        else -> ""
+    }
+
+    /** "" = [message] may be a commit message, else the reason. */
+    fun commitRefusal(message: String?): String {
+        val m = message?.trim().orEmpty()
+        return if (m.isEmpty()) "empty commit message" else if (m.length > COMMIT_MESSAGE_MAX) "commit message too long" else ""
+    }
+
+    /** One door answer as it crosses the binder: `ok<TAB>text` or `no<TAB>reason`. Never null, never an exception. */
+    data class DoorReply(val ok: Boolean, val text: String) {
+        fun encode(): String = (if (ok) "ok" else "no") + "\t" + text
+        companion object {
+            fun ok(text: String = "") = DoorReply(true, text)
+            fun no(reason: String) = DoorReply(false, reason)
+            /** Reads an answer without trusting its shape (it crossed a process); anything unreadable is a refusal. */
+            fun decode(row: String?): DoorReply {
+                val r = row.orEmpty()
+                val tab = r.indexOf('\t')
+                if (tab < 0) return no("unreadable answer")
+                return when (r.substring(0, tab)) {
+                    "ok" -> ok(r.substring(tab + 1))
+                    "no" -> no(r.substring(tab + 1))
+                    else -> no("unreadable answer")
+                }
+            }
+        }
     }
 }

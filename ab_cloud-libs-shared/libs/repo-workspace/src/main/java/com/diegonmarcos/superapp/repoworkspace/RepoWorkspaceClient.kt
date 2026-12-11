@@ -147,6 +147,31 @@ class RepoWorkspaceClient(context: Context) {
         }.getOrElse { "Cloud Drive did not open: ${it.message}" }
     }
 
+    // ---- v3 (#2091 P2): the door. Each answers a DoorReply (never throws); a Drive older than v3 or absent answers a refusal. ----
+
+    private fun door(call: (IRepoWorkspace) -> String): RepoWorkspace.DoorReply {
+        if (resolveServingPackage() == null) return RepoWorkspace.DoorReply.no(RepoWorkspace.NOT_INSTALLED)
+        val w = bound() ?: return RepoWorkspace.DoorReply.no("Cloud Drive is not answering")
+        if (runCatching { w.version() }.getOrDefault(1) < RepoWorkspace.VERSION_DOOR) return RepoWorkspace.DoorReply.no(RepoWorkspace.TOO_OLD)
+        return runCatching { RepoWorkspace.DoorReply.decode(call(w)) }.getOrElse { RepoWorkspace.DoorReply.no("Cloud Drive did not answer") }
+    }
+
+    /** The text of [relpath] in the repository folder [path]. */
+    fun readFile(path: String, relpath: String, maxBytes: Int = RepoWorkspace.FILE_MAX_BYTES): RepoWorkspace.DoorReply =
+        if (!RepoWorkspace.validDoorPath(relpath)) RepoWorkspace.DoorReply.no("not a repository file path")
+        else door { w -> w.readFile(path, relpath, maxBytes.coerceIn(1, RepoWorkspace.FILE_MAX_BYTES)) }
+
+    /** Write [content] to [relpath] in [path]; does not commit. */
+    fun writeFile(path: String, relpath: String, content: String): RepoWorkspace.DoorReply =
+        RepoWorkspace.writeRefusal(relpath, content).let { r -> if (r.isNotEmpty()) RepoWorkspace.DoorReply.no(r) else door { w -> w.writeFile(path, relpath, content) } }
+
+    /** Start Drive's commit job on [path]. */
+    fun commit(path: String, message: String): RepoWorkspace.DoorReply =
+        RepoWorkspace.commitRefusal(message).let { r -> if (r.isNotEmpty()) RepoWorkspace.DoorReply.no(r) else door { w -> w.commit(path, message.trim()) } }
+
+    /** Start Drive's push job on [path]. */
+    fun push(path: String): RepoWorkspace.DoorReply = door { w -> w.push(path) }
+
     companion object {
         private const val TAG = "RepoWorkspaceClient"
         private const val REBIND_MS = 5_000L

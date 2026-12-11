@@ -61,4 +61,20 @@ interface IRepoWorkspace {
 
     /** Validate "open Drive's Push screen for [path]": "" = accepted (the caller then starts RepoWorkspace.ACTION_PUSH), else the reason. */
     String requestPush(in String path);
+
+    // ---- v3 (#2091 P2): the IPC DOOR of the one holder of the repos. Cloud Me and Cloud Account read and write repo files through Drive, never
+    // from their own clone. Replies are DoorReply rows (RepoWorkspace.DoorReply): "ok\t<text>" or "no\t<reason>"; a file never crosses unbounded.
+    // commit and push are ASYNCHRONOUS: "ok" means Drive's own job was started on a registered clone, the caller reads `status` for the outcome. ----
+
+    /** One text file of the repository [path] (a listed repository), at most [maxBytes] (never above RepoWorkspace.FILE_MAX_BYTES). A DoorReply: ok + content, or no + reason. */
+    String readFile(in String path, in String relpath, int maxBytes);
+
+    /** Replace or create the text file [relpath] of the repository [path] with [content] (at most RepoWorkspace.FILE_MAX_BYTES, never under .git). A DoorReply with an empty ok text. Does not commit. */
+    String writeFile(in String path, in String relpath, in String content);
+
+    /** Start Drive's commit job (stage all, commit) on the registered clone [path] with [message]. A DoorReply; the outcome is read through status. */
+    String commit(in String path, in String message);
+
+    /** Start Drive's push job on the registered clone [path]. A DoorReply; the outcome is read through status. */
+    String push(in String path);
 }

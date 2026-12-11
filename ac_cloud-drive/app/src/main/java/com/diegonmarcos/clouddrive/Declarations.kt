@@ -35,6 +35,8 @@ object Declarations {
     data class PageDecl(val id: String, val label: String, val icon: String)
     /** Configs ▸ Webserver (ui.webserver): cloud-c3-webserver's package (resolved from the fleet manifest), its launcher activity and the URL its server answers on. */
     data class WebserverDecl(val packageName: String, val activity: String, val fallbackUrl: String)
+    /** #2091 P2 ui.connect_link: where Configs > Drive | Git | Fsync | Mounts point in Cloud Me (page target per Configs page id). */
+    data class ConnectLinkDecl(val packageName: String, val activity: String, val extra: String, val label: String, val missing: String, val pages: Map<String, String>)
     /** #609 the Configs strip: three sub-pages (Git/Rclone/Mounts moved out to ui.sync.pages). */
     data class ConfigsDecl(val pages: List<PageDecl>)
     /** #609 the Sync strip: Git/Rclone/Mounts, moved back out of Configs, plus the per-repository period choices the Git page offers, plus #608's Git page itself. */
@@ -483,6 +485,7 @@ object Declarations {
     /** The first row (ui.top_bar): the round Settings button and its Profile / Configs dropdown; null = no bar. */
     val topBar: TopBarDecl? by lazy { TopBarDecl.fromBuildConfig(BuildConfig.UI_TOP_BAR_B64) }
     val webserver: WebserverDecl? by lazy { parseWebserver(decode(BuildConfig.UI_WEBSERVER_B64)) }
+    val connectLink: ConnectLinkDecl? by lazy { parseConnectLink(decode(BuildConfig.UI_CONNECT_LINK_B64)) }
     val configs: ConfigsDecl by lazy { ConfigsDecl(pagesOf(nav, "configs")) }
     /** #1333 Configs > General: the anchor row and the Perms list (ui.general), parsed by configs/GeneralDecl. */
     val general: com.diegonmarcos.clouddrive.configs.GeneralDecl.General by lazy { com.diegonmarcos.clouddrive.configs.GeneralDecl.parse(decode(BuildConfig.UI_GENERAL_B64)) }
@@ -546,6 +549,13 @@ object Declarations {
     fun decode(b64: String): String = if (b64.isBlank()) "" else runCatching { String(Base64.getDecoder().decode(b64), Charsets.UTF_8) }.getOrDefault("")
 
     // ── parsers (pure; JVM-tested) ─────────────────────────────────────────
+
+    fun parseConnectLink(text: String): ConnectLinkDecl? {
+        val o = element(text) as? JsonObject ?: return null
+        val pkg = o.str("package")
+        val pages = (o["pages"] as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }?.toMap().orEmpty()
+        return if (pkg.isBlank() || pages.isEmpty()) null else ConnectLinkDecl(pkg, o.str("activity"), o.str("extra"), o.str("label"), o.str("missing"), pages)
+    }
 
     fun parseWebserver(text: String): WebserverDecl? {
         val o = element(text) as? JsonObject ?: return null

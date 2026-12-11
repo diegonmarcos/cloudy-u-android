@@ -5,6 +5,11 @@ import android.content.Intent
 import android.os.IBinder
 import com.diegonmarcos.clouddrive.SharedStore
 import com.diegonmarcos.clouddrive.sync.GitStatusReader
+import com.diegonmarcos.clouddrive.sync.GitSyncCoordinator
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import com.diegonmarcos.superapp.repoworkspace.RepoWorkspace.DoorReply
 import com.diegonmarcos.clouddrive.sync.GitStorage
 import com.diegonmarcos.clouddrive.sync.StatusCache
 import com.diegonmarcos.cloudlib.gitsync.GitEngine
@@ -58,6 +63,28 @@ class RepoWorkspaceService : Service() {
 
         override fun requestCommit(path: String?): String = handOff(path)
         override fun requestPush(path: String?): String = handOff(path)
+
+        // ---- v3 (#2091 P2): the door. Rules are RepoDoor's; commit and push start Drive's own jobs on a registered clone. ----
+        override fun readFile(path: String?, relpath: String?, maxBytes: Int): String = runCatching { RepoDoor.read(rows(), path, relpath, maxBytes) }
+            .getOrElse { DoorReply.no("Cloud Drive could not read the file") }.encode()
+        override fun writeFile(path: String?, relpath: String?, content: String?): String = runCatching { RepoDoor.write(rows(), path, relpath, content) }
+            .getOrElse { DoorReply.no("Cloud Drive could not write the file") }.encode()
+        override fun commit(path: String?, message: String?): String = jobOf(path, GitSyncCoordinator.OP_COMMIT, RepoDoor.commitRefusal(rows(), registered(), path, message), message.orEmpty().trim())
+        override fun push(path: String?): String = jobOf(path, GitSyncCoordinator.OP_PUSH, RepoChanges.handOffRefusal(rows(), registered(), path), "")
+    }
+
+    private val jobScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val coordinator by lazy { GitSyncCoordinator(applicationContext, jobScope) }
+
+    /** Starts Drive's own git job [op] for the registered clone [path] unless [refusal] says no; the outcome is read through status. */
+    private fun jobOf(path: String?, op: String, refusal: String, message: String): String {
+        if (refusal.isNotEmpty()) return DoorReply.no(refusal).encode()
+        return runCatching {
+            val clone = coordinator.repos.value.firstOrNull { it.path.trimEnd('/') == path.orEmpty().trimEnd('/') }
+                ?: return DoorReply.no("not on Cloud Drive's Git page yet: add the repository there first").encode()
+            coordinator.runOp(clone, op, message)
+            DoorReply.ok().encode()
+        }.getOrElse { DoorReply.no("Cloud Drive could not start the job").encode() }
     }
 
     private fun registered(): Set<String> =
