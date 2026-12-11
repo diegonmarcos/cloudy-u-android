@@ -44,7 +44,7 @@ MUT = [
     ("the icon load back on withContext", "R2 callers", "notify", "icon = loadOffMain { AppIconCache.load(ctx, pkg) }", "icon = withContext(Dispatchers.IO) { AppIconCache.load(ctx, pkg) }"),
     ("the avatar load back on withContext", "R3 no_hop", "notify", "img = loadOffMain {", "img = withContext(Dispatchers.IO) {"),
     ("the timelines load back on withContext", "R2 callers", "day", "com.diegonmarcos.superapp.launcher.loadOffMain { runCatching", "withContext(Dispatchers.IO) { runCatching"),
-    ("a background card hops to IO", "R3 no_hop", "bg", "    val tint = appTint(pkg, r.label)\n", "    val tint = appTint(pkg, r.label)\n    LaunchedEffect(pkg) { withContext(Dispatchers.Default) { } }\n"),
+    ("a background card hops to IO", "R3 no_hop", "bg", "    val tint = appTint(pkg, c.decl.label)\n", "    val tint = appTint(pkg, c.decl.label)\n    LaunchedEffect(pkg) { withContext(Dispatchers.Default) { } }\n"),
 ]
 def run(f): return {n: fn(f) for n, fn in TESTS}
 base = load(); fails = 0

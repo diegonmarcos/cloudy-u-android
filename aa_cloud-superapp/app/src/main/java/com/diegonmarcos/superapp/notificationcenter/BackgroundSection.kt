@@ -159,13 +159,24 @@ object BackgroundSection {
     /** What the page shows now, with whether other apps' cards could be read (the listener is connected). */
     data class Snapshot(val rows: List<Row>, val listenerConnected: Boolean)
 
-    fun snapshot(ctx: Context): Snapshot {
+    /**
+     * #2088 the cards in the shade now (other apps' through the listener, this app's own, the hub's under the app they speak
+     * for), with whether other apps' cards could be read (the listener is connected): the source Notify > Cards > Background
+     * ([NotifyBackground]) reads.
+     */
+    fun liveCards(ctx: Context): Pair<List<Live>, Boolean> {
         val pm = ctx.packageManager
         val label: (String) -> String = { p -> runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() }.getOrDefault(p) }
         val others = PhoneNotificationListenerService.background()
         val own = runCatching { ctx.getSystemService(NotificationManager::class.java)?.activeNotifications.orEmpty().toList() }.getOrDefault(emptyList())
         val live = (others.orEmpty() + own).distinctBy { it.key }.mapNotNull { runCatching { fromNotification(it, label) }.getOrNull() }
+        return live to (others != null)
+    }
+
+    fun snapshot(ctx: Context): Snapshot {
+        val pm = ctx.packageManager
+        val (live, connected) = liveCards(ctx)
         val installed: (String) -> Boolean = { p -> runCatching { pm.getApplicationInfo(p, 0); true }.getOrDefault(false) }
-        return Snapshot(group(declared(ctx), live, installed), others != null)
+        return Snapshot(group(declared(ctx), live, installed), connected)
     }
 }

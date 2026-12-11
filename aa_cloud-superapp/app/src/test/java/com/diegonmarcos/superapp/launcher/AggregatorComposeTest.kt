@@ -91,6 +91,10 @@ class AggregatorComposeTest : KitPageHarness() {
         compose.onNodeWithText("title phone:1").assertExists()
         compose.onNodeWithTag(AggTags.groupMore("pkg.a")).assertDoesNotExist()
         assertEquals(false, st.collapsedGroups["pkg.a"])
+        // #2088 the card's three states: EXPANDED_1, then EXPANDED_2 (both rows still shown), then folded again
+        compose.onNodeWithTag(AggTags.groupHeader("pkg.a")).performClick()
+        assertEquals(CardStage.EXPANDED_2, st.groupStage("pkg.a"))
+        compose.onNodeWithText("title phone:1").assertExists()
         compose.onNodeWithTag(AggTags.groupHeader("pkg.a")).performClick()
         compose.onNodeWithText("title phone:1").assertDoesNotExist()
         // The fold lives on the state, so it survives a re-render (a toggle tap rebuilds every body).

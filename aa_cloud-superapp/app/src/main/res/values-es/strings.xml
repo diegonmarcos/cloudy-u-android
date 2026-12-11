@@ -848,4 +848,12 @@
     <string name="bg_controls_declared">Controles cuando aparece: %1$s</string>
     <string name="bg_open">Abrir</string>
     <string name="bg_notifications">Notificaciones</string>
+    <!-- #2088 Notify > Cards > Background: one card per declared app -->
+    <string name="bg2_not_running">La app no está en marcha</string>
+    <string name="bg2_no_daemon">Sin demonio de disparo</string>
+    <string name="bg2_no_access">El acceso a notificaciones está desactivado</string>
+    <string name="bg2_live">en vivo</string>
+    <string name="bg2_prev">Anterior</string>
+    <string name="bg2_play_pause">Reproducir / Pausa</string>
+    <string name="bg2_next">Siguiente</string>
 </resources>

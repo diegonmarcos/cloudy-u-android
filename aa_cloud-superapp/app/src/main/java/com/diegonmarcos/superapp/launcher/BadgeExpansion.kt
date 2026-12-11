@@ -53,4 +53,8 @@ internal object BadgeExpansion {
     fun set(ctx: Context, id: String, s: Stage) {
         runCatching { p(ctx).edit().putString(id, s.name).commit() }
     }
+
+    /** #2088 the row's stage is the card's: COLLAPSED, EXPANDED_1, EXPANDED_2 of [NotifyCard] ([CardStage]). */
+    fun card(s: Stage): CardStage = when (s) { Stage.COLLAPSED -> CardStage.COLLAPSED; Stage.FIRST -> CardStage.EXPANDED_1; Stage.SECOND -> CardStage.EXPANDED_2 }
+    fun of(c: CardStage): Stage = when (c) { CardStage.COLLAPSED -> Stage.COLLAPSED; CardStage.EXPANDED_1 -> Stage.FIRST; CardStage.EXPANDED_2 -> Stage.SECOND }
 }

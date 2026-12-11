@@ -1,0 +1,46 @@
+{
+  "_doc": "#2088 (owner order 2026-12-11, owner-named removal): EVERYTHING Notify > Cards > Background drew before is removed; the page is now exactly one card per declared background app (build.json::ui.notify_background). This records what the page drew (main ef8e4ff504, launcher/BackgroundAppsPanel.kt: BackgroundAppsList, BackgroundRow, BackgroundCard) and the two card forms #2088 replaced on every Cards page. The data behind it is not deleted: BackgroundSection (the declared background_cards of every fleet app, the live grouping) still serves the Background Apps hub and its tests. Read by test-notify-background-2088.sh. Entries are only ever added.",
+  "removed": [
+    {
+      "id": "summary",
+      "tag": "bg:summary",
+      "before": "the page's summary line: N apps, running count, live cards count"
+    },
+    {
+      "id": "listener-off",
+      "tag": "bg:listener-off",
+      "before": "the notification access card when the listener was off, with its Grant button (Configs > Perms)"
+    },
+    {
+      "id": "app-subtitle",
+      "tag": "bg:header:<pkg>",
+      "before": "one subtitle row per fleet app with background cards (declared or not): the app's name, its state (Running · live cards: N / Idle / Not installed), Open (launch the app) and Notifications (the app's notification settings), then its package and the not-declared marker"
+    },
+    {
+      "id": "per-notification-card",
+      "tag": "bg:card:<pkg>:<i>",
+      "before": "one NotifyCard per declared or posted background card of each app: live / not posted, the title large, the text, the meta line (declared card label or not declared, channel, foreground / ongoing / hub flags, posted at), the posted lines, what the declared card does, the declared controls, the card's own buttons; folded to its one-line form, remembered per card"
+    },
+    {
+      "id": "app-set",
+      "before": "every fleet app (com.diegonmarcos.*, cld.*) with a background card in the shade or declared in its build.json background_cards, ordered running, idle, not installed, by label"
+    }
+  ],
+  "replaced_card_forms": [
+    {
+      "id": "one-line-fold",
+      "before": "the folded card's one-line app row (name in grey, headline, controls) on Persistents and the All summary",
+      "now": "COLLAPSED: the same app row, the title and at most 1 row (NotifyCard, every Cards page)"
+    },
+    {
+      "id": "all-first-stage-remoteviews",
+      "before": "the All page summary's FIRST stage drew the badge's posted notification RemoteViews (ShadeState)",
+      "now": "EXPANDED_1: the badge card's rows (at most 13) and buttons, from the same model (BadgeCardData read back from that notification)"
+    },
+    {
+      "id": "two-state-fold",
+      "before": "Persistents, app groups and Background cards folded / opened in two states",
+      "now": "three states COLLAPSED -> EXPANDED_1 -> EXPANDED_2 cycled by the chevron, in NotifyCard itself"
+    }
+  ]
+}

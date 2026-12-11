@@ -346,6 +346,11 @@ def phoneGridColumns   = (buildJson.ui.phone_grid_columns as Number)?.intValue()
 def uiInboxClassesJson = groovy.json.JsonOutput.toJson(buildJson.ui.inbox_classes ?: [])
 def uiInboxClassesB64  = uiInboxClassesJson.bytes.encodeBase64().toString()
 
+// #2088 Notify > Cards > Background: one card per declared background app (build.json::ui.notify_background). Read by
+// NotifyBackground; the list, its order, its sources and how each card knows its app runs are data, never Kotlin.
+def uiNotifyBackgroundJson = groovy.json.JsonOutput.toJson(buildJson.ui.notify_background ?: [])
+def uiNotifyBackgroundB64  = uiNotifyBackgroundJson.bytes.encodeBase64().toString()
+
 // Camera fallbacks for action:open_camera (build.json::ui.camera_apps). Only
 // consulted when the OS resolver answers nothing — the user's default camera
 // always wins.
@@ -943,6 +948,7 @@ android {
         buildConfigField "String", "HOME_SWIPE_DOWN_RIGHT", "\"${homeSwipeDownRight}\""
         buildConfigField "String", "HOME_SHAPE_GESTURES_B64", "\"${homeShapesB64}\""
         buildConfigField "String", "UI_INBOX_CLASSES_B64",   "\"${uiInboxClassesB64}\""
+        buildConfigField "String", "UI_NOTIFY_BACKGROUND_B64", "\"${uiNotifyBackgroundB64}\""
         buildConfigField "String", "UI_CAMERA_APPS_B64",     "\"${uiCameraAppsB64}\""
         buildConfigField "String", "UI_PHONE_SMART_FOLDERS_B64", "\"${uiPhoneSmartFoldersB64}\""
         buildConfigField "String", "UI_SUITE_PHONE_GROUPS_B64", "\"${uiSuitePhoneGroupsB64}\""

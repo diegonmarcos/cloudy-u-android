@@ -59,6 +59,7 @@ class BadgeSingleSource1935Test : KitPageHarness() {
     @Test fun `every badge's super expanded view on All is the Persistents view`() {
         val ids = orderedBadges(ctx).map { it.id }
         for (id in ids) BadgeExpansion.set(ctx, id, BadgeExpansion.Stage.SECOND)   // also proves the stage is remembered
+        for (id in ids) BadgeCollapse.setStage(ctx, id, CardStage.EXPANDED_2)       // #2088 both pages in the fully opened state
         showKit {
             Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
                 BadgeCards(summary = false)
@@ -69,7 +70,10 @@ class BadgeSingleSource1935Test : KitPageHarness() {
         for (id in ids) {
             val nodes = compose.onAllNodesWithTag(BadgeCardTags.expanded(id), useUnmergedTree = true).fetchSemanticsNodes()
             assertEquals("$id: one expanded view on Persistents and one super expanded on All", 2, nodes.size)
-            val persistents = signature(nodes[0]); val all = signature(nodes[1])
+            // #2088 the one card on both pages: only the page's own tags differ (the app row's and the chevron's)
+            val norm: (List<String>) -> List<String> = { l -> l.map { it.replace("tag:" + BadgeCardTags.summary(id), "tag:" + BadgeCardTags.title(id))
+                .replace("tag:" + BadgeCardTags.summaryArrow(id), "tag:" + BadgeCardTags.toggle(id)) } }
+            val persistents = norm(signature(nodes[0])); val all = norm(signature(nodes[1]))
             assertEquals("$id: All's super expanded view differs from Persistents", persistents, all)
             assertTrue("$id: the view carries its title", "tag:${BadgeCardTags.title(id)}" in all)
             // mutation: one field present on one side only is red
@@ -111,7 +115,7 @@ internal object SingleSource {
     private val FIELD_READS = listOf("d.lines", "d.actions", "d.progress", "d.subText", "d.sub", "d.note", "d.idle", "d.albumArt")
 
     fun violations(src: String): List<String> = buildList {
-        val all = slice(src, "private fun SummaryBadgeLine", "/** #1794 the right-side arrow")
+        val all = slice(src, "private fun SummaryBadgeLine", "/** #1672 a Media badge button id")
         val persistents = slice(src, "internal fun BadgeCard(", "internal fun BadgeCardBody")
         if (all.isEmpty() || persistents.isEmpty()) add("could not find the two pages' functions")
         if (!all.contains("BadgeCardBody(d")) add("the All row's super expanded state does not call BadgeCardBody")
@@ -121,11 +125,9 @@ internal object SingleSource {
     }
 
     fun mutations(src: String): Map<String, String> = mapOf(
-        "All stops calling the shared view" to src.replace("BadgeCardBody(d, onChevron = step)", "Unit"),
-        "Persistents stops calling it" to src.replace("    BadgeCardBody(d, flip)\n", ""),
-        "a field read added to the All row only" to src.replace("BadgeCardBody(d, onChevron = step)",
-            "BadgeCardBody(d, onChevron = step); androidx.compose.material3.Text(d.lines.size.toString())"),
-        "an action read added to the All row only" to src.replace("BadgeCardBody(d, onChevron = step)",
-            "BadgeCardBody(d, onChevron = step); for (a in d.actions) Unit"),
+        "All stops calling the shared view" to src.replace("BadgeCardBody(d, BadgeExpansion.card(stage)", "Unit(d, BadgeExpansion.card(stage)"),
+        "Persistents stops calling it" to src.replace("BadgeCardBody(d, stage, ShadeCard.PERSISTENT", "Unit(d, stage, ShadeCard.PERSISTENT"),
+        "a field read added to the All row only" to src.replace("    val swipePx = with(", "    androidx.compose.material3.Text(d.lines.size.toString())\n    val swipePx = with("),
+        "an action read added to the All row only" to src.replace("    val swipePx = with(", "    for (a in d.actions) Unit\n    val swipePx = with("),
     )
 }

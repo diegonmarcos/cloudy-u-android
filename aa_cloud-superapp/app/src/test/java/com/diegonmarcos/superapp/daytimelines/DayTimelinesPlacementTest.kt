@@ -127,8 +127,8 @@ class DayTimelinesPlacementTest : KitPageHarness() {
         assertTrue("after the Agenda table, before the Todo table", popup.indexOf("AgendaTable(decl, events") < popup.indexOf("DayTimelinesCard(") &&
             popup.indexOf("DayTimelinesCard(") < popup.indexOf("TodoTable(decl, todos"))
         for (kept in listOf("Months(decl, today", "AgendaTable(decl, events", "TodoTable(decl, todos", "Stopwatch()")) assertTrue(kept, popup.contains(kept))
-        // #2060 the fold control is the one notification-centre card's chevron (ShadeCardChevron), on every Cards view
-        for (kept in listOf("ActionRow(d, accent, hostView)", "MediaHubLine(d.badge.id)", "ShadeCardChevron(")) assertTrue(kept, badge.contains(kept))
+        // #2060 / #2088 the card is THE notification-centre card (NotifyCard, whose chevron cycles its three states)
+        for (kept in listOf("buttons = actionButtons(d, hostView)", "MediaHubLine(d.badge.id)", "NotifyCard(")) assertTrue(kept, badge.contains(kept))
         val composables = main.walkTopDown().filter { it.isFile && it.extension == "kt" && it.readText().contains("fun DayTimelinesCard(") }.toList()
         assertEquals("exactly one DayTimelinesCard definition", 1, composables.size)
     }

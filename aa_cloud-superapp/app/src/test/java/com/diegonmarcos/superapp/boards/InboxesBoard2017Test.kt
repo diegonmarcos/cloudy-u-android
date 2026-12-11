@@ -124,7 +124,9 @@ class InboxesBoard2017Test : KitPageHarness() {
         showKit {
             Column(Modifier.verticalScroll(rememberScrollState()).testTag("board")) {
                 InboxesReportView(InboxesBoard.tables(items), 10_000L)
-                com.diegonmarcos.superapp.launcher.NotifyCard(ShadeCard.OTHER, glyph = {}, appName = "WhatsApp") { Text("Mamá") }
+                com.diegonmarcos.superapp.launcher.NotifyCard(ShadeCard.OTHER, glyph = {}, appName = "WhatsApp",
+                    stage = com.diegonmarcos.superapp.launcher.CardStage.EXPANDED_1, onStage = {}, chevronTag = "planted:toggle",
+                    rows = listOf(com.diegonmarcos.superapp.launcher.textRow("Mamá")))
             }
         }
         compose.waitForIdle()

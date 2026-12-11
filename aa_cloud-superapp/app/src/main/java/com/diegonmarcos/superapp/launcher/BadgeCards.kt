@@ -105,11 +105,17 @@ internal object BadgeCollapse {
     private const val PREFS = "notify_badge_collapse"
     private fun p(ctx: android.content.Context) =
         ctx.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
-    fun isCollapsed(ctx: android.content.Context, id: String): Boolean =
-        runCatching { p(ctx).getBoolean(id, false) }.getOrDefault(false)
-    fun set(ctx: android.content.Context, id: String, collapsed: Boolean) {
-        runCatching { p(ctx).edit().putBoolean(id, collapsed).commit() }
+    /** #2088 the card's stage ([CardStage]); a card stored only as folded (before #2088) reads COLLAPSED, else [default]. */
+    fun stage(ctx: android.content.Context, id: String, default: CardStage = CardStage.EXPANDED_1): CardStage = runCatching {
+        val raw = p(ctx).getString("stage:$id", null)
+        if (raw != null) CardStage.decode(raw, default) else if (p(ctx).getBoolean(id, false)) CardStage.COLLAPSED else default
+    }.getOrDefault(default)
+    fun setStage(ctx: android.content.Context, id: String, s: CardStage) {
+        runCatching { p(ctx).edit().putString("stage:$id", s.name).putBoolean(id, s == CardStage.COLLAPSED).commit() }
     }
+    fun isCollapsed(ctx: android.content.Context, id: String): Boolean = stage(ctx, id) == CardStage.COLLAPSED
+    fun set(ctx: android.content.Context, id: String, collapsed: Boolean) =
+        setStage(ctx, id, if (collapsed) CardStage.COLLAPSED else CardStage.EXPANDED_1)
 }
 
 /** One section of the Notify page: a shade group (build.json `groups`) and its badges, in the group's member order. */
@@ -208,54 +214,53 @@ internal fun AppSectionBlock(sec: NotifySections.AppSection) {
             listOf(Triple(sec.filter, null, if (sec.filter == AppSplit.CLOUDY) cloudy else phone))
         else sec.subs.map { Triple(it.id, it.label, if (it.id == AppSplit.CLOUDY) cloudy else phone) }
     for ((subId, subLabel, rows) in blocks) {
-        // #2060 THE notification-centre card (NotifyCard): the sub-group's name is its app row
+        // #2060 / #2088 THE notification-centre card (NotifyCard): the sub-group's name is its app row, one row per app
+        var stage by androidx.compose.runtime.remember(sec.id, subId) { androidx.compose.runtime.mutableStateOf(CardStage.EXPANDED_2) }
+        val appRows: List<CardRow> = if (rows.isEmpty()) listOf(textRow("No apps yet"))
+            // Read-only: the app name only. No Switch, no mutable state — the viewer shows WHAT the shade groups, it does not control it.
+            else rows.map { (_, label) -> textRow(label, NotifCard.title, maxLines = 1) }
         NotifyCard(ShadeCard.OTHER, glyph = { Icon(painterResource(Sections.iconResFor(ctx, "ic_settings")), null,
                 tint = NotifCard.meta, modifier = Modifier.size(NotifCard.headerIcon)) },
-            appName = subLabel ?: sec.label, modifier = Modifier.testTag(BadgeCardTags.sub(sec.id, subId))) {
-            Column(Modifier.fillMaxWidth().padding(start = NotifCard.pad, end = NotifCard.pad, bottom = 10.dp)) {
-                if (rows.isEmpty()) Text("No apps yet", color = NotifCard.body, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font,
-                    modifier = Modifier.padding(top = 4.dp))
-                // Read-only: the app name only. No Switch, no mutable state — the viewer shows WHAT the shade groups, it does not control it.
-                for ((pkg, label) in rows) androidx.compose.runtime.key(pkg) {
-                    Text(label, color = NotifCard.title, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                }
-            }
-        }
+            appName = subLabel ?: sec.label, stage = stage, onStage = { stage = it }, chevronTag = BadgeCardTags.sub(sec.id, subId) + ":toggle",
+            modifier = Modifier.testTag(BadgeCardTags.sub(sec.id, subId)), rows = appRows)
     }
 }
 
-/** #1543 the red of a badge line flagged alert (the AI badge's "runs out before reset"). */
-private val BADGE_ALERT = NOTIFY_CARD_ALERT
 
 private fun accentOf(d: BadgeCardData.Data): Color =
     runCatching { Color(android.graphics.Color.parseColor(d.badge.card.accent)) }.getOrDefault(Color(0xFF8AB4F8))
 
+/** #2088 Persistents: the badge's card, in the stage the owner left it (default EXPANDED_1), remembered per badge. */
 @Composable
 internal fun BadgeCard(d: BadgeCardData.Data) {
     val ctx = LocalContext.current
     val hostView = androidx.compose.ui.platform.LocalView.current
-    val accent = accentOf(d)
-    val icon = remember(d.badge.icon) { Sections.iconResFor(ctx, d.badge.icon) }
-    var collapsed by androidx.compose.runtime.remember(d.badge.id) {
-        androidx.compose.runtime.mutableStateOf(BadgeCollapse.isCollapsed(ctx, d.badge.id))
+    var stage by androidx.compose.runtime.remember(d.badge.id) {
+        androidx.compose.runtime.mutableStateOf(BadgeCollapse.stage(ctx, d.badge.id))
     }
-    val flip: () -> Unit = {
-        Haptics.tap(hostView); collapsed = !collapsed; BadgeCollapse.set(ctx, d.badge.id, collapsed)
+    BadgeCardBody(d, stage, ShadeCard.PERSISTENT, BadgeCardTags.card(d.badge.id), BadgeCardTags.title(d.badge.id), BadgeCardTags.toggle(d.badge.id)) { s ->
+        Haptics.tap(hostView); stage = s; BadgeCollapse.setStage(ctx, d.badge.id, s)
     }
-    if (collapsed) { CollapsedBadgeCard(d, accent, icon, flip); return }
-    BadgeCardBody(d, flip)
 }
 
 /**
- * #1935 THE badge view in its most expanded form: the one builder both Notify pages draw. The Persistents page draws it
- * for every badge ([BadgeCard]); the All page draws the very same function for a badge's SUPER EXPANDED state
- * ([SummaryBadgeLine], [BadgeExpansion.Stage.SECOND]), from the same [BadgeCardData.Data]. Nothing about a badge's fields or
- * actions is declared twice: a field added here shows on both pages, and there is no second renderer to forget it.
- * [onChevron] is the header control: Persistents folds the card, All steps the badge's three-state cycle.
+ * #1935 / #2088 THE badge card: the one builder both Notify pages draw, from the same [BadgeCardData.Data] (read back from the
+ * badge's own posted notification, so the card and the Android notification are one model). Persistents draws it for every
+ * badge ([BadgeCard]); the All page draws the very same function for each summary line ([SummaryBadgeLine]). Nothing about a
+ * badge's fields or actions is declared twice. The three states are [NotifyCard]'s: COLLAPSED = the headline and the first
+ * row (Android's collapsed notification), EXPANDED_1 = up to 13 rows and the buttons (Android's expanded), EXPANDED_2 = all.
  */
 @Composable
-internal fun BadgeCardBody(d: BadgeCardData.Data, onChevron: () -> Unit) {
+internal fun BadgeCardBody(
+    d: BadgeCardData.Data,
+    stage: CardStage,
+    view: String,
+    cardTag: String,
+    headerTag: String,
+    chevronTag: String,
+    gesture: Modifier = Modifier,
+    onStage: (CardStage) -> Unit,
+) {
     val ctx = LocalContext.current
     val hostView = androidx.compose.ui.platform.LocalView.current
     val accent = accentOf(d)
@@ -265,18 +270,43 @@ internal fun BadgeCardBody(d: BadgeCardData.Data, onChevron: () -> Unit) {
     // readable. Only for the media kind, and only when the posted notification carried art — otherwise a plain surface.
     val weather = d.badge.id == com.diegonmarcos.superapp.notificationcenter.WeatherBadgeService.BADGE_ID
     val art = if (d.badge.card.kind == "media") d.albumArt?.asImageBitmap() else null
-    // #2060 THE notification-centre card (NotifyCard, ShadeCard.kt): the same composable as All and Background
+    // The rows: the supporting line, the progress, the notification's sub text (a bare "Cloud SA - X" is only the app name
+    // the header already shows), the lines; the Media session line, the idle Media row; the Weather day timelines.
+    // #1907 the Weather card draws NOTHING between its title and the graphic: the value, the sub line, the hourly lines and
+    // the progress live in its detail view ([WeatherDetail]) under the rows.
+    val rows = mutableListOf<CardRow>()
+    if (!weather) rows += textRows(
+        sub = d.sub.ifBlank { d.note },
+        progress = d.progress, progressTag = BadgeCardTags.progress(d.badge.id), accent = accent,
+        subText = if (!d.subText.startsWith("Cloud SA - ")) d.subText else "", subTextTag = BadgeCardTags.subText(d.badge.id),
+        lines = d.lines, quotes = d.badge.card.kind == "quotes",
+    )
+    if (d.badge.card.kind == "media") rows += padded { MediaHubLine(d.badge.id) }
+    d.idle?.let { m -> rows += padded { IdleMediaRow(d.badge.id, m, hostView) } }
+    // #1734 the Weather badge's expanded view also carries the day timelines (the same composable the date dropdown draws).
+    if (weather) rows += padded {
+        com.diegonmarcos.superapp.daytimelines.DayTimelinesCard(Modifier.padding(top = 6.dp), NotifCard.title, NotifCard.meta) { snap ->
+            WeatherRowsBlock(d.badge.id, snap)
+            WeatherDetail(d)
+        }
+    }
+    // #2060 / #2088 THE notification-centre card (NotifyCard, ShadeCard.kt): the same composable as All and Background
     NotifyCard(
-        ShadeCard.PERSISTENT,
+        view,
         glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
         appName = d.appName,
+        stage = stage,
+        onStage = onStage,
+        chevronTag = chevronTag,
         time = if (d.live) "live" else "not posted",
-        modifier = Modifier.then(if (tap != null) Modifier.clickable {
+        title = if (weather && stage != CardStage.COLLAPSED) "" else d.headline.ifBlank { if (d.live) "live" else "not posted" },
+        titleTag = if (stage == CardStage.COLLAPSED) BadgeCardTags.collapsed(d.badge.id) else null,
+        modifier = gesture.then(if (tap != null) Modifier.clickable {
                 Haptics.tap(hostView); runCatching { tap.send() }
             } else Modifier)
-            .testTag(BadgeCardTags.card(d.badge.id)),
-        inner = Modifier.padding(bottom = 14.dp).testTag(BadgeCardTags.expanded(d.badge.id)),
-        headerModifier = Modifier.testTag(BadgeCardTags.title(d.badge.id)),
+            .testTag(cardTag),
+        inner = if (stage != CardStage.COLLAPSED) Modifier.testTag(BadgeCardTags.expanded(d.badge.id)) else Modifier,
+        headerModifier = Modifier.testTag(headerTag),
         surface = if (art != null) Color(0xFF15151A) else NotifCard.surface,
         backdrop = {
             if (art != null) {
@@ -285,38 +315,17 @@ internal fun BadgeCardBody(d: BadgeCardData.Data, onChevron: () -> Unit) {
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.38f)))
             }
         },
-        trailing = {
-            // The app-name row of a One UI notification: small tinted icon, name, state, the live dot and the fold control.
-            ShadeCardDot(d.live, accent)
-            ShadeCardChevron(expanded = true, tag = BadgeCardTags.toggle(d.badge.id), onClick = onChevron)
-        },
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = NotifCard.pad)) {
-        // #1907 the Weather card draws NOTHING between its title and the graphic: the value, the sub line, the hourly lines
-        // and the progress live in its detail view ([WeatherDetail]) under the rows.
-        // The live value, large; the supporting line under it; the notification's sub text (a bare "Cloud SA - X" is only
-        // the app name the header already shows); the lines.
-        if (!weather) {
-        NotifyCardText(
-            headline = d.headline,
-            sub = d.sub.ifBlank { d.note },
-            progress = d.progress, progressTag = BadgeCardTags.progress(d.badge.id), accent = accent,
-            subText = if (!d.subText.startsWith("Cloud SA - ")) d.subText else "", subTextTag = BadgeCardTags.subText(d.badge.id),
-            lines = d.lines, quotes = d.badge.card.kind == "quotes",
-        )
-        }
-        if (d.badge.card.kind == "media") MediaHubLine(d.badge.id)
-        d.idle?.let { IdleMediaRow(d.badge.id, it, hostView) }
-        // #1734 the Weather badge's expanded view also carries the day timelines (the same composable the date dropdown draws).
-        if (weather)
-            com.diegonmarcos.superapp.daytimelines.DayTimelinesCard(Modifier.padding(top = 6.dp), NotifCard.title, NotifCard.meta) { snap ->
-                WeatherRowsBlock(d.badge.id, snap)
-                WeatherDetail(d)
-            }
-        ActionRow(d, accent, hostView)
-        }
-    }
+        // The app-name row of a One UI notification: small tinted icon, name, state, the live dot (then the chevron).
+        trailing = { ShadeCardDot(d.live, accent) },
+        rows = rows,
+        buttons = actionButtons(d, hostView),
+        buttonsTag = BadgeCardTags.actions(d.badge.id),
+        accent = accent,
+    )
 }
+
+/** A row drawn with the card's side padding. */
+private fun padded(content: @Composable () -> Unit): CardRow = { Box(Modifier.fillMaxWidth().padding(horizontal = NotifCard.pad)) { content() } }
 
 /** #1907 the seven Weather rows under the graphic: two columns, the label small over the value. */
 @Composable
@@ -364,17 +373,14 @@ private fun WeatherDetail(d: BadgeCardData.Data) {
 }
 
 /**
- * #1672 one ongoing line: tinted icon, name, key value, live dot. Tapping it does what the badge's notification does.
- * #1794 three states ([BadgeExpansion]): this line alone (COLLAPSED), then the badge's first shade state under it, then
- * its expanded shade state. Only the arrow on the right and a swipe down on the box move it; the line's tap is unchanged.
+ * #1672 / #1794 / #2088 one persistent badge on the All page: THE badge card ([BadgeCardBody]) in the All page's own stage
+ * (default COLLAPSED: the headline and its first row, as Android shows an ongoing card folded). The chevron and a swipe DOWN
+ * on the card take the same step ([BadgeExpansion.next]); the card's tap does what the badge's notification does.
  */
 @Composable
 private fun SummaryBadgeLine(d: BadgeCardData.Data) {
     val ctx = LocalContext.current
     val hostView = androidx.compose.ui.platform.LocalView.current
-    val accent = accentOf(d)
-    val icon = remember(d.badge.icon) { Sections.iconResFor(ctx, d.badge.icon) }
-    val tap = d.open
     var stage by androidx.compose.runtime.remember(d.badge.id) {
         androidx.compose.runtime.mutableStateOf(BadgeExpansion.stage(ctx, d.badge.id))
     }
@@ -382,87 +388,23 @@ private fun SummaryBadgeLine(d: BadgeCardData.Data) {
         Haptics.tap(hostView); stage = BadgeExpansion.next(stage); BadgeExpansion.set(ctx, d.badge.id, stage)
     }
     val swipePx = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.toPx() }
-    // #2060 THE notification-centre card (NotifyCard), its app row in the one-line form
-    NotifyCard(
-        ShadeCard.ALL,
-        glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
-        appName = d.appName,
-        modifier = Modifier
-            // A swipe DOWN on the box: watched on the Initial pass and never consumed, so the line's tap and the page's
-            // own scroll keep working; only a finished, mostly vertical, long enough downward drag takes the step.
-            .pointerInput(d.badge.id) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    var last = down.position
-                    while (true) {
-                        val ev = awaitPointerEvent(PointerEventPass.Initial)
-                        val c = ev.changes.firstOrNull { it.id == down.id } ?: break
-                        last = c.position
-                        if (!c.pressed) break
-                    }
-                    if (BadgeExpansion.isSwipeDown(last.y - down.position.y, last.x - down.position.x, swipePx)) step()
-                }
+    // A swipe DOWN on the box: watched on the Initial pass and never consumed, so the card's tap and the page's own scroll
+    // keep working; only a finished, mostly vertical, long enough downward drag takes the step.
+    val swipe = Modifier.pointerInput(d.badge.id) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var last = down.position
+            while (true) {
+                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                last = c.position
+                if (!c.pressed) break
             }
-            .testTag(BadgeCardTags.summaryBox(d.badge.id)),
-        headerModifier = Modifier.then(if (tap != null) Modifier.clickable { Haptics.tap(hostView); runCatching { tap.send() } } else Modifier)
-            .testTag(BadgeCardTags.summary(d.badge.id)),
-        oneLine = d.headline.ifBlank { if (d.live) "live" else "not posted" },
-        oneLineWeight = FontWeight.Medium,
-        trailing = {
-            ShadeCardDot(d.live, accent)
-            StageArrow(d.badge.id, stage, step)
-        },
-    ) {
-        when (stage) {
-            BadgeExpansion.Stage.COLLAPSED -> Unit
-            // #1935 the middle state is the badge as the shade shows it expanded; the last is THE Persistents view, drawn by
-            // the same function from the same model ([BadgeCardBody]), so it cannot stop short of it.
-            BadgeExpansion.Stage.FIRST -> ShadeState(d, expanded = true, tag = BadgeCardTags.summaryFirst(d.badge.id))
-            BadgeExpansion.Stage.SECOND -> Box(Modifier.fillMaxWidth().testTag(BadgeCardTags.summarySecond(d.badge.id))) {
-                BadgeCardBody(d, onChevron = step)
-            }
+            if (BadgeExpansion.isSwipeDown(last.y - down.position.y, last.x - down.position.x, swipePx)) step()
         }
     }
-}
-
-/** #1794 the right-side arrow of an All-page badge line: one step of [BadgeExpansion.next]. */
-@Composable
-private fun StageArrow(id: String, stage: BadgeExpansion.Stage, onClick: () -> Unit) {
-    Box(
-        Modifier.padding(start = 8.dp).size(28.dp).clip(CircleShape).background(NotifCard.pill)
-            .semantics { role = Role.Button; contentDescription = BadgeExpansion.describe(stage) }
-            .clickable(onClick = onClick).testTag(BadgeCardTags.summaryArrow(id)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(BadgeExpansion.glyph(stage), color = NotifCard.title, fontSize = 14.sp, fontFamily = NotifCard.font)
-    }
-}
-
-/**
- * #1794 the badge AS THE NOTIFICATION CENTRE SHOWS IT: the platform's own template for the badge's posted notification
- * ([BadgeServices.live] → [BadgeServices.view]), its collapsed content view for the first state and its expanded one for
- * the second — the same RemoteViews the shade inflates, so this cannot drift from the shade. A badge with nothing posted
- * has no template to show: its own data lines stand in, under a note saying it is not in the shade.
- */
-@Composable
-private fun ShadeState(d: BadgeCardData.Data, expanded: Boolean, tag: String) {
-    val ctx = LocalContext.current
-    val live = remember(d.badge.id, d.live) { BadgeServices.live(ctx, d.badge) }
-    val rendered = remember(live, expanded) { live?.let { BadgeServices.view(ctx, it, null, expanded) } }
-    Column(Modifier.fillMaxWidth().padding(start = NotifCard.pad, end = NotifCard.pad, bottom = 10.dp).testTag(tag)) {
-        if (rendered != null) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NotifCard.pill)) {
-            androidx.compose.ui.viewinterop.AndroidView(modifier = Modifier.fillMaxWidth(), factory = { rendered })
-        } else {
-            Text(if (d.live) "Posted" else "Not in the shade right now", color = NotifCard.meta, fontSize = NotifCard.metaSp,
-                fontFamily = NotifCard.font, maxLines = 1)
-            val sub = d.sub.ifBlank { d.note }
-            if (sub.isNotBlank()) Text(sub, color = NotifCard.body, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font,
-                maxLines = if (expanded) 4 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-            if (expanded) for (l in d.lines) Text(listOf(l.label, l.value).filter { it.isNotBlank() }.joinToString("  "),
-                color = if (l.alert) BADGE_ALERT else NotifCard.body, fontSize = NotifCard.bodySp, fontFamily = NotifCard.font,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-        }
-    }
+    BadgeCardBody(d, BadgeExpansion.card(stage), ShadeCard.ALL, BadgeCardTags.summaryBox(d.badge.id), BadgeCardTags.summary(d.badge.id),
+        BadgeCardTags.summaryArrow(d.badge.id), gesture = swipe) { step() }
 }
 
 /** #1672 a Media badge button id -> the MediaHub action it is, or null for one MediaHub does not model (left to its intent). */
@@ -515,42 +457,16 @@ private fun IdleMediaRow(id: String, m: com.diegonmarcos.superapp.media.IdleMedi
 }
 
 /**
- * #1672 the COLLAPSED card: one compact line - the badge's tinted icon, its name, its key value (the headline), the live
- * dot and the expand chevron. A tap anywhere on the line expands it; nothing the expanded card shows is lost, it is
- * one tap away.
+ * Every action the badge's notification carries, as a button of THE card (icon, label under it, same PendingIntent). The
+ * list is [BadgeCardData.Data.actions], read from the notification itself: this function has no list of its own.
  */
-@Composable
-private fun CollapsedBadgeCard(d: BadgeCardData.Data, accent: Color, icon: Int, flip: () -> Unit) {
-    // #2060 THE notification-centre card (NotifyCard), folded: its app row in the one-line form
-    NotifyCard(
-        ShadeCard.PERSISTENT,
-        glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },
-        appName = d.appName,
-        modifier = Modifier.clickable(onClick = flip).testTag(BadgeCardTags.card(d.badge.id)),
-        oneLine = d.headline.ifBlank { if (d.live) "live" else "not posted" },
-        oneLineTag = BadgeCardTags.collapsed(d.badge.id),
-        trailing = {
-            ShadeCardDot(d.live, accent)
-            ShadeCardChevron(expanded = false, tag = BadgeCardTags.toggle(d.badge.id), onClick = flip)
-        },
-    )
-}
-
-/**
- * Every action the badge's notification carries, as a tappable icon button (icon, label under it, same PendingIntent).
- * The list is [BadgeCardData.Data.actions], read from the notification itself: this composable has no list of its own.
- */
-@Composable
-private fun ActionRow(d: BadgeCardData.Data, accent: Color, hostView: android.view.View) {
-    // #2060 the card's buttons are THE card's (NotifyCardButtons, ShadeCard.kt), the same as Background's
-    NotifyCardButtons(d.actions.map { a ->
-        NotifyCardButton(a.label, BadgeCardTags.action(d.badge.id, a.id), icon = a.icon) {
-            Haptics.tap(hostView)
-            // #1672 the Media badge drives the SAME session as the Media Island: MediaHub picks the target at tap
-            // time (#1648 Tidal / Spotify rule) and falls back to a media key; it never throws.
-            val m = if (d.badge.card.kind == "media") mediaActionOf(a.id) else null
-            if (m != null) runCatching { com.diegonmarcos.superapp.media.MediaHub.send(hostView.context, m) }
-            else runCatching { a.intent.send() }
-        }
-    }, accent, Modifier.testTag(BadgeCardTags.actions(d.badge.id)))
+private fun actionButtons(d: BadgeCardData.Data, hostView: android.view.View): List<NotifyCardButton> = d.actions.map { a ->
+    NotifyCardButton(a.label, BadgeCardTags.action(d.badge.id, a.id), icon = a.icon) {
+        Haptics.tap(hostView)
+        // #1672 the Media badge drives the SAME session as the Media Island: MediaHub picks the target at tap
+        // time (#1648 Tidal / Spotify rule) and falls back to a media key; it never throws.
+        val m = if (d.badge.card.kind == "media") mediaActionOf(a.id) else null
+        if (m != null) runCatching { com.diegonmarcos.superapp.media.MediaHub.send(hostView.context, m) }
+        else runCatching { a.intent.send() }
+    }
 }

@@ -249,13 +249,18 @@ internal fun Timeline(
             val rid = r.id.ifBlank { "${g.key}/${r.ts}/${r.title}" }
             androidx.compose.runtime.key(rid) {
                 val tint = appTint(g.key, g.label)
+                var stage by remember(rid) { mutableStateOf(CardStage.EXPANDED_1) }
+                val rowArchived = inArchive && r.id in archivedRowsOnly.orEmpty()
                 NotifyCard(
                     ShadeCard.ALL,
                     glyph = { GroupGlyph(g, tint) },
                     appName = g.label,
+                    stage = stage,
+                    onStage = { stage = it },
+                    chevronTag = AggTags.timelineRow(rid) + ":toggle",
                     time = AggregatorModel.shortAgo(System.currentTimeMillis() - r.ts),
                     inner = Modifier.testTag(AggTags.timelineRow(rid)),
-                    headerPadding = androidx.compose.foundation.layout.PaddingValues(start = NotifCard.pad, end = 12.dp, top = 10.dp),
+                    rows = listOf(timelineRow(state, r, g, tint, rowArchived)),
                     trailing = {
                         if (inArchive) Text(AggregatorModel.ARCHIVE_RESTORE_LABEL, color = NotifCard.title, fontSize = 12.sp,
                             fontFamily = NotifCard.font,
@@ -266,10 +271,7 @@ internal fun Timeline(
                                 }
                                 .padding(horizontal = 10.dp, vertical = 3.dp).testTag(AggTags.timelineRestore(rid)))
                     },
-                ) {
-                    NotifRowItem(state, r, g.launchPackage, tint, expanded = false, ownTime = false,
-                        inArchive = inArchive && r.id in archivedRowsOnly.orEmpty())
-                }
+                )
             }
         }
     }
@@ -416,6 +418,23 @@ internal fun appTint(key: String, label: String): Color {
  * the Reply the notification itself carries is drawn; every entry of the removed row is in the long-press menu, a swipe away
  * archives, and expanding or opening reads ([NotifActions.SHADE_GESTURE_FOR]).
  */
+/** #2088 a timeline item's one notification as the row of its card. */
+private fun timelineRow(state: AggregatorState, r: NotifRow, g: NotifGroup, tint: Color, inArchive: Boolean): CardRow = {
+    NotifRowItem(state, r, g.launchPackage, tint, expanded = false, ownTime = false, inArchive = inArchive)
+}
+
+/** #2088 one notification of an app group as a row of THE card (the divider above every row but the first). */
+private fun groupRow(state: AggregatorState, r: NotifRow, g: NotifGroup, tint: Color, i: Int, open: Boolean, stacked: Boolean,
+                     archived: Boolean, shade: Boolean): CardRow = {
+    androidx.compose.runtime.key(r.id.ifBlank { "${r.ts}/${r.title}" }) {
+        Column(Modifier.fillMaxWidth()) {
+            if (i > 0) ShadeCardDivider()
+            NotifRowItem(state, r, g.launchPackage, tint, expanded = open, ownTime = open && stacked,
+                inArchive = archived, shade = shade)
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun GroupBlock(
@@ -432,10 +451,11 @@ internal fun GroupBlock(
     val hostView = LocalView.current
     val rows = if (archived) g.rows else g.rows.filterNot { state.isRowArchived(it) }
     val stacked = rows.size > 1
-    // Absent = One UI's default (folded); false = the user opened it; true = the user folded it again.
-    val open = state.collapsedGroups[g.key] == false
+    // #2088 the card's three states ([CardStage]); absent = One UI's default (folded). A tap on the header takes the next one.
+    val stage = state.groupStage(g.key)
+    val open = stage != CardStage.COLLAPSED
     // #1935 on the shade-style All page opening a card reads it, as expanding does in the Android shade.
-    val toggle: () -> Unit = { if (shade && !archived && !open) state.markGroupRead(g); state.collapsedGroups[g.key] = open }
+    val toggle: () -> Unit = { if (shade && !archived && !open) state.markGroupRead(g); state.setGroupStage(g.key, stage.next()) }
     var menu by remember { mutableStateOf(false) }
     var replying by remember { mutableStateOf(false) }
     val tint = appTint(g.key, g.label)
@@ -448,11 +468,19 @@ internal fun GroupBlock(
         else -> null
     }
     Box(Modifier.fillMaxWidth().padding(bottom = NotifCard.gap).testTag(AggTags.group(g.key))) {
-        // #2060 THE notification-centre card (NotifyCard, ShadeCard.kt): All, Persistents and Background draw the one composable
+        // #2060 / #2088 THE notification-centre card (NotifyCard, ShadeCard.kt): one row per notification, newest first; folded
+        // the newest only (and "+N"), opened up to 13, fully opened all of them; the box's actions show once it is opened.
+        val ordered = rows.maxByOrNull { it.ts }.let { n -> listOfNotNull(n) + rows.filter { it !== n } }
+        val hidden = (ordered.size - stage.maxRows).coerceAtLeast(0)
+        val cardRows: List<CardRow> = ordered.mapIndexed { i, r -> groupRow(state, r, g, tint, i, open, stacked, archived, shade) }
         NotifyCard(
             if (shade) ShadeCard.ALL else ShadeCard.OTHER,
             glyph = { GroupGlyph(g, tint) },
             appName = g.label,
+            stage = stage,
+            onStage = { toggle() },
+            chevronTag = AggTags.groupChevron(g.key),
+            chevronClick = false,
             time = if (g.newest > 0L) AggregatorModel.shortAgo(System.currentTimeMillis() - g.newest) else null,
             headerModifier = Modifier
                 .combinedClickable(
@@ -466,47 +494,41 @@ internal fun GroupBlock(
                 if (view.chip.tone != Tone.OK) Text(view.chip.text, color = toneColor(p, view.chip.tone),
                     fontSize = 12.sp, maxLines = 1,
                     modifier = Modifier.padding(end = 6.dp).testTag(AggTags.groupChip(g.key)))
-                if (stacked && !open) Text(AggregatorModel.countPill(rows.size - 1), color = NotifCard.title,
+                if (hidden > 0) Text(AggregatorModel.countPill(hidden), color = NotifCard.title,
                     fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = NotifCard.font,
                     modifier = Modifier.padding(end = 6.dp).clip(NotifCard.pillShape).background(NotifCard.pill)
                         .clickable { Haptics.tap(hostView); toggle() }
                         .padding(horizontal = 8.dp, vertical = 2.dp).testTag(AggTags.groupMore(g.key)))
-                // the header itself is the control (tap folds / opens, long-press the menu), so the chevron only shows the state
-                ShadeCardChevron(expanded = open || !stacked, tag = AggTags.groupChevron(g.key))
+                // an archived box keeps its Restore on its app row, in every state
+                if (archived) ArchivePill(state, g, archived = true, rowArchive = rowArchive)
             },
-        ) {
-            val shown = if (open || !stacked) rows else listOfNotNull(rows.maxByOrNull { it.ts })
-            for ((i, r) in shown.withIndex()) androidx.compose.runtime.key(r.id.ifBlank { "${r.ts}/${r.title}" }) {
-                if (i > 0) ShadeCardDivider()
-                NotifRowItem(state, r, g.launchPackage, tint, expanded = open, ownTime = open && stacked,
-                    inArchive = archived, shade = shade)
-            }
-            if (archived) Row(
-                Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.End,
-            ) { ArchivePill(state, g, archived = true, rowArchive = rowArchive) }
-            else if (rows.isEmpty()) Box(Modifier.height(6.dp))   // a quiet channel has nothing to read, archive or reply to
+            rows = cardRows,
+            footerAlways = !shade,
+            footer = if (archived || rows.isEmpty()) null   // a quiet channel has nothing to read, archive or reply to
             else if (shade) {
-                // #1935 the shade card face: no app button row. Only the Reply the notification itself carries; Mark read,
-                // Archive and Open are the gestures and the long-press menu (NotifActions.SHADE_GESTURE_FOR).
-                val replyRow = rows.filter { it.id.startsWith(AggregatorModel.PHONE_NS) }.maxByOrNull { it.ts }
-                ShadeReplyRow(g.key, replyRow?.id?.removePrefix(AggregatorModel.PHONE_NS), replying,
-                    onToggle = { replying = !replying }, onSent = { replying = false })
-                Box(Modifier.height(6.dp))
+                {
+                    // #1935 the shade card face: no app button row. Only the Reply the notification itself carries; Mark read,
+                    // Archive and Open are the gestures and the long-press menu (NotifActions.SHADE_GESTURE_FOR).
+                    val replyRow = rows.filter { it.id.startsWith(AggregatorModel.PHONE_NS) }.maxByOrNull { it.ts }
+                    ShadeReplyRow(g.key, replyRow?.id?.removePrefix(AggregatorModel.PHONE_NS), replying,
+                        onToggle = { replying = !replying }, onSent = { replying = false })
+                }
             } else {
-                // The box's own actions, back in One UI's action-pill row (#1068): Mark read, Archive, Open, Reply.
-                val replyRow = rows.filter { it.id.startsWith(AggregatorModel.PHONE_NS) }.maxByOrNull { it.ts }
-                val unreadAny = rows.any { state.isUnread(it) }
-                NotifActionRow(
-                    key = g.key,
-                    onRead = { state.markGroupRead(g) },
-                    onArchive = { state.setArchived(g.key, true) },
-                    onOpen = launch,
-                    replyKey = replyRow?.id?.removePrefix(AggregatorModel.PHONE_NS),
-                    unread = unreadAny,
-                )
-            }
-        }
+                {
+                    // The box's own actions, back in One UI's action-pill row (#1068): Mark read, Archive, Open, Reply.
+                    val replyRow = rows.filter { it.id.startsWith(AggregatorModel.PHONE_NS) }.maxByOrNull { it.ts }
+                    val unreadAny = rows.any { state.isUnread(it) }
+                    NotifActionRow(
+                        key = g.key,
+                        onRead = { state.markGroupRead(g) },
+                        onArchive = { state.setArchived(g.key, true) },
+                        onOpen = launch,
+                        replyKey = replyRow?.id?.removePrefix(AggregatorModel.PHONE_NS),
+                        unread = unreadAny,
+                    )
+                }
+            },
+        )
         NotifSheet(menu, { menu = false }) {
             if (!archived && g.rows.isNotEmpty()) SheetItem(
                 if (!shade || g.rows.any { state.isUnread(it) }) AggregatorModel.MARK_READ_LABEL else "Read", AggTags.groupCheck(g.key),

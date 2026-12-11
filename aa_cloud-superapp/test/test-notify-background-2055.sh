@@ -11,8 +11,8 @@
 #                      installed, by label; undeclared fleet apps get their own row
 #   B4 live_sources    the listener's background() keeps other apps' ongoing / foreground cards (live, not the history store);
 #                      the snapshot adds this app's own shade and files a hub card under the app it speaks for
-#   B5 render          the panel kind is drawn on the shade; each row has its state, its cards, the app's own buttons (sent as
-#                      they are), Open and Notifications; the notification access line when the listener is off
+#   B5 render          the panel kind is drawn on the shade and reads the live shade (#2088: the page itself, one card per declared
+#                      app, is test-notify-background-2088.sh)
 #   B6 proofs          strings in values/ and values-es/, NotifyBackground2055Test's cases, the walk's scene
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -147,7 +147,7 @@ def b4(f):
     bad += need("listener.background", blk, ["val c = connected ?: return null", "c.activeNotifications", "sbn.packageName != c.packageName",
         "sbn.isOngoing || n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0"])
     bad += need("BackgroundSection.snapshot", s, ["PhoneNotificationListenerService.background()", "NotificationManager::class.java)?.activeNotifications",
-        "Snapshot(group(declared(ctx), live, installed), others != null)", "val pkg = if (hub) source!! else sbn.packageName",
+        "return live to (others != null)", "Snapshot(group(declared(ctx), live, installed), connected)", "val pkg = if (hub) source!! else sbn.packageName",
         "BackgroundApps.X_SOURCE_PKG", "if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null"])
     if "PhoneNotificationStore" in s: bad.append("the section reads the history store, not the live shade")
     return bad
@@ -156,10 +156,9 @@ def b5(f):
     p = code(f["panel"]); ps = code(f["panels"]); st = code(f["stack"])
     bad = need("AggregatorPanels", ps, ['if (panel.kind == "background_apps") {', '"background_apps" -> BackgroundAppsBody()'])
     bad += need("AggregatorStackFragment", st, ['it.kind == "background_apps"'])
-    bad += need("BackgroundAppsPanel", p, ["s.rows.forEach { BackgroundRow(it) }", "BackgroundTags.state(r.pkg)", "BackgroundCard(r, i)",   # #2060 every card of the row, through THE notification-centre card (NotifyCard)
-        "l.actions.forEach { a -> buttons += NotifyCardButton(a.label, BackgroundTags.action(pkg, a.label)) { runCatching { a.intent?.send() } } }",
-        "getLaunchIntentForPackage(r.pkg)", "Settings.ACTION_APP_NOTIFICATION_SETTINGS", "if (!s.listenerConnected)",
-        "R.string.bg_not_declared", "R.string.bg_card_not_posted", "snap = runCatching { BackgroundSection.snapshot(ctx) }"])
+    # #2088 (owner order) the page is one card per declared app (test-notify-background-2088.sh holds it); it reads the live shade
+    bad += need("BackgroundAppsPanel", p, ["live = runCatching { BackgroundSection.liveCards(ctx) }.getOrNull() ?: live", "NotifyBackground.declared",
+        "BackgroundCardsList(decls, live?.first.orEmpty(), media, live?.second ?: false)"])
     return bad
 
 KEYS = ["notify_background_title", "bg_summary", "bg_listener_off", "bg_listener_grant", "bg_none", "bg_state_running", "bg_state_idle",
@@ -172,7 +171,7 @@ def b6(f):
         for w in ("strings", "strings_es"):
             if '<string name="%s">' % k not in f[w]: bad.append("%s lacks %s" % (w, k))
     bad += need("NotifyBackground2055Test", f["robo"], ["B1 the Cards strip is All, Persistents, Background", "B2 the declarations come from",
-        "B3 rows, their order", "B4 the page draws the rows", "the app's own action was sent"])
+        "B3 rows, their order"])
     bad += need("clock-2055-walk.sh", f["walk"], ["shot 2055-notify-background; keep_ui notify-background", 'shortcut_action "page:communication/notify-background"'])
     return bad
 
@@ -197,8 +196,8 @@ MUT = [
     ("own shade not read", "B4 live_sources", "section", "NotificationManager::class.java)?.activeNotifications", "NotificationManager::class.java)?.let { emptyArray<StatusBarNotification>() }"),
     ("hub card filed under the SuperApp", "B4 live_sources", "section", "val pkg = if (hub) source!! else sbn.packageName", "val pkg = sbn.packageName"),
     ("panel not dispatched", "B5 render", "panels", '"background_apps" -> BackgroundAppsBody()', '"background_appsx" -> BackgroundAppsBody()'),
-    ("buttons not sent", "B5 render", "panel", "runCatching { a.intent?.send() }", "Unit"),
-    ("listener line hidden", "B5 render", "panel", "if (!s.listenerConnected)", "if (false)"),
+    ("the page stops re-reading the shade", "B5 render", "panel", "live = runCatching { BackgroundSection.liveCards(ctx) }.getOrNull() ?: live", "live = live"),
+    ("the listener state dropped", "B5 render", "panel", "live?.second ?: false", "true"),
     ("a Spanish string missing", "B6 proofs", "strings_es", '<string name="bg_state_idle">', '<string name="bg_state_idleX">'),
     ("walk scene dropped", "B6 proofs", "walk", "shot 2055-notify-background; keep_ui", "shot 2055-notify-bg; keep_ui"),
 ]

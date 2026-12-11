@@ -5,13 +5,12 @@
 # in-memory copy.
 #   S1 strip        Cards = All | Persistents Background | Cloudy Apps, Phone Apps, Configs: a bar before Persistents and before
 #                   Cloudy Apps, none before Background; every page keeps its id, label, icon and panel (rule 16)
-#   S2 component    NotifyCard is THE card: the container (surface, 28 dp corners, the view in its semantics) and the app row
-#                   (glyph, name, time, the header in its semantics) are PRIVATE to ShadeCard.kt and called only by NotifyCard;
-#                   its body is NotifyCardText (headline, text, progress, sub text, lines) and NotifyCardButtons
-#   S3 all          All: the app groups, the timeline items, the persistent summary lines, the live alarm cards are NotifyCards
-#   S4 persistent   Persistents: the opened and the folded badge card are NotifyCards (the opened one still the one BadgeCardBody)
-#   S5 background   Background: every card is a NotifyCard exactly as a Persistents badge card (one card per background card,
-#                   opened: NotifyCardText + NotifyCardButtons, folded: the one-line form, the fold remembered per card)
+#   S2 component    NotifyCard is THE card and owns the #2088 three states: COLLAPSED (title + at most 1 row), EXPANDED_1 (at
+#                   most 13 rows), EXPANDED_2 (all), the chevron cycling them, the buttons only once expanded, the gray
+#                   (not running) surface; the container and the app row are PRIVATE to ShadeCard.kt and called only by it
+#   S3 all          All: the app groups, the timeline items, the persistent badges (THE badge card), the live alarm cards
+#   S4 persistent   Persistents: every badge is THE badge card (BadgeCardBody), its rows and buttons given to NotifyCard
+#   S5 background   Background: one NotifyCard per declared app, gray when the app does not run
 #   S6 no_own_card  none of these renderers draws a card container of its own (the card shape) nor calls the private parts
 #   S7 proofs       NotifyShadeCard2060Test's and NotifyCardOneTest's cases, the build.json doc of the grouping
 set -u
@@ -61,42 +60,42 @@ def s2(f):
     bad = need("ShadeCardBox", body(s, "ShadeCardBox"), ["private fun ShadeCardBox(", ".clip(NotifCard.shape).background(surface).semantics { shadeCardView = view }"])
     bad += need("ShadeCardHeader", body(s, "ShadeCardHeader"), ["private fun ShadeCardHeader(", "semantics { shadeCardHeader = appName }", "glyph()",
         'Text(" • $time"', "fontSize = NotifCard.nameSp", "trailing()"])
-    bad += need("NotifyCard", body(s, "NotifyCard"), ["internal fun NotifyCard(", "ShadeCardBox(view,", "ShadeCardHeader(", "body()"])
-    bad += need("NotifyCardText", body(s, "NotifyCardText"), ["Text(headline", "fontSize = 26.sp", "Text(sub", "Text(subText", "for (l in lines)"])
-    bad += need("NotifyCardButtons", body(s, "NotifyCardButtons"), ["Modifier.size(40.dp).clip(CircleShape)", "Text(a.label, color = NotifCard.meta", ".clickable(onClick = a.onClick)"])
+    bad += need("CardStage", s, ["COLLAPSED(1), EXPANDED_1(13), EXPANDED_2(Int.MAX_VALUE);",
+        "COLLAPSED -> EXPANDED_1; EXPANDED_1 -> EXPANDED_2; EXPANDED_2 -> COLLAPSED"])
+    bad += need("NotifyCard", body(s, "NotifyCard"), ["internal fun NotifyCard(", "ShadeCardBox(view,", "ShadeCardHeader(",
+        "rows.take(stage.maxRows).forEachIndexed", "if (stage != CardStage.COLLAPSED) {", "NotifyCardButtons(buttons", "onStage(stage.next())",
+        "if (enabled) surface else NOTIFY_CARD_DISABLED", "semantics { notifyCardRow = i }"])
+    bad += need("NotifyCardButtons", body(s, "NotifyCardButtons"), ["private fun NotifyCardButtons(", "Modifier.size(40.dp).clip(CircleShape)",
+        "Text(a.label, color = NotifCard.meta", ".clickable(onClick = a.onClick)"])
     bad += need("ShadeCard.kt", s, ["fun ShadeCardChevron(", 'const val ALL = "all"', 'const val PERSISTENT = "persistent"', 'const val BACKGROUND = "background"'])
     if s.count("ShadeCardBox(") != 2 or s.count("ShadeCardHeader(") != 2: bad.append("the private parts are called outside NotifyCard")
+    if s.count("NotifyCardButtons(") != 2: bad.append("the buttons are drawn outside NotifyCard")
     return bad
 
 def s3(f):
     n = code(f["notify"]); b = code(f["badges"]); a = code(f["alarms"])
-    bad = need("GroupBlock", body(n, "GroupBlock"), ["NotifyCard(\n            if (shade) ShadeCard.ALL else ShadeCard.OTHER,", "ShadeCardChevron("])
-    bad += need("Timeline", body(n, "Timeline"), ["NotifyCard(\n                    ShadeCard.ALL,", "NotifRowItem("])
+    bad = need("GroupBlock", body(n, "GroupBlock"), ["NotifyCard(\n            if (shade) ShadeCard.ALL else ShadeCard.OTHER,", "stage = stage,", "rows = cardRows,",
+        "val stage = state.groupStage(g.key)", "state.setGroupStage(g.key, stage.next())"])
+    bad += need("Timeline", body(n, "Timeline"), ["NotifyCard(\n                    ShadeCard.ALL,", "rows = listOf(timelineRow("])
     bad += need("BadgeCards (All's summary)", body(b, "BadgeCards"), ["for (d in cards) androidx.compose.runtime.key(d.badge.id) { SummaryBadgeLine(d) }"])
-    bad += need("SummaryBadgeLine", body(b, "SummaryBadgeLine"), ["NotifyCard(\n        ShadeCard.ALL,", "oneLine =", "BadgeCardBody(d, onChevron = step)"])
-    bad += need("LiveAlarmCards", body(a, "LiveAlarmCards"), ["NotifyCard(\n                ShadeCard.ALL,", "NotifyCardText(headline = c.title, sub = c.text)", "NotifyCardButtons("])
+    bad += need("SummaryBadgeLine", body(b, "SummaryBadgeLine"), ["BadgeCardBody(d, BadgeExpansion.card(stage), ShadeCard.ALL"])
+    bad += need("LiveAlarmCards", body(a, "LiveAlarmCards"), ["NotifyCard(\n                ShadeCard.ALL,", "title = c.title,", "buttons = c.buttons.mapIndexed"])
     return bad
 
 def s4(f):
     b = code(f["badges"])
-    bad = need("BadgeCardBody", body(b, "BadgeCardBody"), ["NotifyCard(\n        ShadeCard.PERSISTENT,", "NotifyCardText(", "ShadeCardChevron(expanded = true", "ActionRow(d, accent, hostView)"])
-    bad += need("CollapsedBadgeCard", body(b, "CollapsedBadgeCard"), ["NotifyCard(\n        ShadeCard.PERSISTENT,", "oneLine =", "ShadeCardChevron(expanded = false"])
-    bad += need("BadgeCard", body(b, "BadgeCard"), ["BadgeCardBody(d, flip)", "CollapsedBadgeCard(d, accent, icon, flip)"])
-    bad += need("ActionRow", body(b, "ActionRow"), ["NotifyCardButtons(d.actions.map"])
+    bad = need("BadgeCardBody", body(b, "BadgeCardBody"), ["NotifyCard(\n        view,", "rows = rows,", "buttons = actionButtons(d, hostView),",
+        "stage = stage,", "if (!weather) rows += textRows("])
+    bad += need("BadgeCard", body(b, "BadgeCard"), ["BadgeCardBody(d, stage, ShadeCard.PERSISTENT", "BadgeCollapse.setStage(ctx, d.badge.id, s)"])
+    bad += need("actionButtons", body(b, "actionButtons"), ["d.actions.map { a ->", "NotifyCardButton(a.label, BadgeCardTags.action(d.badge.id, a.id)"])
     return bad
 
 def s5(f):
     g = code(f["bg"])
-    r = body(g, "BackgroundRow"); c = body(g, "BackgroundCard"); l = body(g, "BackgroundAppsList")
-    bad = need("BackgroundRow", r, ["r.cards.indices.forEach { i -> androidx.compose.runtime.key(i) { BackgroundCard(r, i) } }", "BackgroundTags.state(r.pkg)",
-        "getLaunchIntentForPackage(r.pkg)", "Settings.ACTION_APP_NOTIFICATION_SETTINGS", "R.string.bg_not_declared"])
-    bad += need("BackgroundCard", c, ["NotifyCard(ShadeCard.BACKGROUND, glyph = glyph, appName = r.label, modifier = card.clickable(onClick = flip),",
-        "oneLine =", "ShadeCardChevron(expanded = false", "ShadeCardChevron(expanded = true",
-        "NotifyCard(ShadeCard.BACKGROUND, glyph = glyph, appName = r.label, time = if (l != null) \"live\" else \"not posted\",",
-        "BadgeCollapse.set(ctx, BackgroundTags.foldKey(pkg, i), collapsed)", "NotifyCardText(headline = title, sub = sub, subText = subText, lines = lines)",
-        "NotifyCardButtons(buttons, tint)", "l.lines.forEach", "a.intent?.send()", "R.string.bg_card_not_posted", "R.string.bg_controls_declared",
-        "R.string.bg_flag_foreground", "R.string.bg_posted_at", "d?.what"])
-    bad += need("BackgroundAppsList", l, ["NotifyCard(ShadeCard.BACKGROUND, glyph = { AppGlyph(ctx.packageName", "R.string.bg_listener_off", "s.rows.forEach { BackgroundRow(it) }"])
+    c = body(g, "BackgroundCard"); l = body(g, "BackgroundCardsList")
+    bad = need("BackgroundCard", c, ["NotifyCard(\n        ShadeCard.BACKGROUND,", "enabled = c.running,", "title = c.title,",
+        "rows = (listOf(c.text) + c.lines).filter { it.isNotBlank() }.map { textRow(it) },", "BadgeCollapse.setStage(ctx, BackgroundTags.stageKey(id), s)"])
+    bad += need("BackgroundCardsList", l, ["for (c in cards) androidx.compose.runtime.key(c.decl.id) { BackgroundCard(c) }", "NotifyBackground.cards(decls, live, media, listenerConnected"])
     return bad
 
 def s6(f):
@@ -111,7 +110,7 @@ def s7(f):
     bad = need("NotifyShadeCard2060Test", f["robo"], ["C1 All draws", "C2 Persistents draws", "C3 Background draws", "C4 the app row has one height",
         "ShadeCard.View", "ShadeCard.Header"])
     bad += need("NotifyCardOneTest", f["one"], ["O1 All draws every card through NotifyCard", "O2 Persistents draws", "O3 Background draws",
-        "O4 a card drawn by anything but NotifyCard is red", "planted-card", "text outside a NotifyCard", "O5 the card's container"])
+        "O4 a card drawn by anything but NotifyCard is red", "planted-card", "text outside a NotifyCard", "O6 the three states", "planted: a card that shows 14 rows"])
     if '"_doc_row_groups_2060"' not in f["bj"]: bad.append("build.json lacks _doc_row_groups_2060")
     return bad
 
@@ -124,21 +123,26 @@ MUT = [
     ("the container loses its marker", "S2 component", "shade", ".background(surface).semantics { shadeCardView = view }", ".background(surface)"),
     ("the header loses the time", "S2 component", "shade", 'if (time != null) Text(" • $time"', 'if (false) Text(""'),
     ("the container made callable by any page", "S2 component", "shade", "private fun ShadeCardBox(", "internal fun ShadeCardBox("),
-    ("the card's buttons drop the label", "S2 component", "shade", "            Text(a.label, color = NotifCard.meta", "            Box(Modifier"),
+    ("EXPANDED_1 shows 14 rows", "S2 component", "shade", "EXPANDED_1(13)", "EXPANDED_1(14)"),
+    ("COLLAPSED shows two rows", "S2 component", "shade", "COLLAPSED(1), ", "COLLAPSED(2), "),
+    ("the chevron skips a state", "S2 component", "shade", "EXPANDED_1 -> EXPANDED_2; EXPANDED_2 -> COLLAPSED", "EXPANDED_1 -> COLLAPSED; EXPANDED_2 -> COLLAPSED"),
+    ("every row drawn in every state", "S2 component", "shade", "rows.take(stage.maxRows).forEachIndexed", "rows.forEachIndexed"),
+    ("buttons on a collapsed card", "S2 component", "shade", "if (stage != CardStage.COLLAPSED) {\n            NotifyCardButtons", "if (true) {\n            NotifyCardButtons"),
+    ("a not-running card not gray", "S2 component", "shade", "if (enabled) surface else NOTIFY_CARD_DISABLED", "surface"),
     ("GroupBlock draws another card", "S3 all", "notify", "        NotifyCard(\n            if (shade) ShadeCard.ALL else ShadeCard.OTHER,", "        OwnCard(\n            if (shade) ShadeCard.ALL else ShadeCard.OTHER,"),
+    ("a group back to a two-state fold", "S3 all", "notify", "state.setGroupStage(g.key, stage.next())", "state.collapsedGroups[g.key] = open"),
     ("the summary lines back in a box of their own", "S3 all", "badges", "for (d in cards) androidx.compose.runtime.key(d.badge.id) { SummaryBadgeLine(d) }", "Column { for (d in cards) SummaryBadgeLine(d) }"),
-    ("the live alarm card its own text", "S3 all", "alarms", "NotifyCardText(headline = c.title, sub = c.text)", "Text(c.title)"),
-    ("Persistents' opened card off the component", "S4 persistent", "badges", "    NotifyCard(\n        ShadeCard.PERSISTENT,\n        glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },\n        appName = d.appName,\n        time =", "    OwnCard(\n        ShadeCard.PERSISTENT,\n        glyph = { Icon(painterResource(icon), null, tint = accent, modifier = Modifier.size(NotifCard.headerIcon)) },\n        appName = d.appName,\n        time ="),
-    ("Persistents' buttons their own", "S4 persistent", "badges", "NotifyCardButtons(d.actions.map", "OwnButtons(d.actions.map"),
-    ("Background card its own text", "S5 background", "bg", "NotifyCardText(headline = title, sub = sub, subText = subText, lines = lines)", "Text(title)"),
-    ("Background cannot fold", "S5 background", "bg", "ShadeCardChevron(expanded = false", "ShadeCardChevron(expanded = true"),
-    ("Background back to one row per app", "S5 background", "bg", "r.cards.indices.forEach { i -> androidx.compose.runtime.key(i) { BackgroundCard(r, i) } }", "BackgroundCard(r, 0)"),
-    ("a card's buttons dropped", "S5 background", "bg", "NotifyCardButtons(buttons, tint)", "Unit"),
-    ("a declared-only card loses its controls", "S5 background", "bg", "R.string.bg_controls_declared", "R.string.bg_card_undeclared"),
-    ("an own container in Background", "S6 no_own_card", "bg", "    val tint = appTint(pkg, r.label)\n", "    val tint = appTint(pkg, r.label)\n    Box(Modifier.clip(NotifCard.shape).background(NotifCard.surface))\n"),
+    ("the All badge its own renderer", "S3 all", "badges", "BadgeCardBody(d, BadgeExpansion.card(stage), ShadeCard.ALL", "OwnSummary(d, BadgeExpansion.card(stage), ShadeCard.ALL"),
+    ("the live alarm card its own buttons", "S3 all", "alarms", "buttons = c.buttons.mapIndexed", "footer = null, x = c.buttons.mapIndexed"),
+    ("Persistents' rows drawn by the page", "S4 persistent", "badges", "        rows = rows,\n        buttons = actionButtons(d, hostView),", "        rows = emptyList(),\n        buttons = actionButtons(d, hostView),"),
+    ("Persistents' buttons their own", "S4 persistent", "badges", "buttons = actionButtons(d, hostView),", "buttons = emptyList(),"),
+    ("Background card never gray", "S5 background", "bg", "enabled = c.running,", "enabled = true,"),
+    ("Background back to one row per notification", "S5 background", "bg", "for (c in cards) androidx.compose.runtime.key(c.decl.id) { BackgroundCard(c) }", "for (c in cards) for (l in c.lines) BackgroundCard(c)"),
+    ("an own container in Background", "S6 no_own_card", "bg", "    val tint = appTint(pkg, c.decl.label)\n", "    val tint = appTint(pkg, c.decl.label)\n    Box(Modifier.clip(NotifCard.shape).background(NotifCard.surface))\n"),
     ("an own container on All", "S6 no_own_card", "notify", "internal fun GroupList(", "private val x = Modifier.clip(NotifCard.shape).background(NotifCard.surface)\ninternal fun GroupList("),
     ("the parity case dropped", "S7 proofs", "robo", "C3 Background draws", "C3 Background"),
     ("the planted card dropped", "S7 proofs", "one", "planted-card", "no-card"),
+    ("the row-limit case dropped", "S7 proofs", "one", "planted: a card that shows 14 rows", "planted"),
 ]
 
 def run(f): return {n: fn(f) for n, fn in TESTS}

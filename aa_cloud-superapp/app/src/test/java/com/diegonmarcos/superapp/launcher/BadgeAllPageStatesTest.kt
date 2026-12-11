@@ -27,8 +27,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * #1794 the All page's persistent badges: grouped under the declared categories, and each row walks COLLAPSED → FIRST
- * (shade state 1) → SECOND (shade state 2) → COLLAPSED by its right-side arrow or a swipe down on its box only.
+ * #1794 the All page's persistent badges: grouped under the declared categories, and each card walks COLLAPSED → FIRST
+ * (EXPANDED_1) → SECOND (EXPANDED_2) → COLLAPSED (#2088: THE card's three states) by its chevron or a swipe down on its box only.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w384dp-h832dp-450dpi")
@@ -53,11 +53,9 @@ class BadgeAllPageStatesTest : KitPageHarness() {
     private fun has(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun node(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true)[0]
 
-    private fun stageOnScreen(id: String): BadgeExpansion.Stage = when {
-        has(BadgeCardTags.summarySecond(id)) -> BadgeExpansion.Stage.SECOND
-        has(BadgeCardTags.summaryFirst(id)) -> BadgeExpansion.Stage.FIRST
-        else -> BadgeExpansion.Stage.COLLAPSED
-    }
+    /** #2088 the stage the card itself draws (NotifyCard's semantics), as the All page's three states. */
+    private fun stageOnScreen(id: String): BadgeExpansion.Stage = BadgeExpansion.of(CardStage.valueOf(
+        node(BadgeCardTags.summaryBox(id)).fetchSemanticsNode().config[NotifyCardStage]))
 
     @Test fun `the persistent badges are grouped by the declared categories`() {
         render()

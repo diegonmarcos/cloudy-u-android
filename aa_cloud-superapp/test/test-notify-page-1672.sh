@@ -101,8 +101,8 @@ if grep -q 'AppSectionBlock(app)' "$SRC/launcher/BadgeCards.kt"; then bad "T11 t
 else ok "T11 the page draws no app list as a section (the feeds show notifications)"; fi
 grep -q 'NotifySections.pageGroupOrder(NotifySections.pageOrder' "$SRC/launcher/BadgeCards.kt" \
   && ok "T12 badge sections follow page_order, not the movable shade order" || bad "T12 badge sections ignore page_order"
-grep -q 'CollapsedBadgeCard(d, accent, icon, flip)' "$SRC/launcher/BadgeCards.kt" && grep -q 'BadgeCollapse.set' "$SRC/launcher/BadgeCards.kt" \
-  && ok "T13 every badge card has a remembered collapsed / expanded view" || bad "T13 collapse missing"
+grep -q 'BadgeCollapse.stage(ctx, d.badge.id)' "$SRC/launcher/BadgeCards.kt" && grep -q 'BadgeCollapse.setStage(ctx, d.badge.id, s)' "$SRC/launcher/BadgeCards.kt" \
+  && ok "T13 every badge card has a remembered stage (collapsed / expanded-1 / expanded-2, #2088)" || bad "T13 collapse missing"
 grep -q 'panel.split.isBlank() &&' "$SRC/launcher/AggregatorState.kt" \
   && ok "T14 a split panel never polls ntfy" || bad "T14 split panel may poll"
 # #1935 the All page is the shade: no per-card button row, every action of it in the long-press menu, one badge renderer
@@ -111,7 +111,7 @@ case "$(awk '/^internal fun GroupBlock/,/^}/' "$NOTIFY")" in
     ok "T15 All cards: shade face, long-press menu holds Read / Archive / Open / Reply" ;;
   *) bad "T15 shade card face or its long-press menu is missing" ;;
 esac
-grep -q 'internal fun BadgeCardBody' "$SRC/launcher/BadgeCards.kt" && grep -q 'BadgeCardBody(d, onChevron = step)' "$SRC/launcher/BadgeCards.kt" \
-  && grep -q 'BadgeCardBody(d, flip)' "$SRC/launcher/BadgeCards.kt" \
+grep -q 'internal fun BadgeCardBody' "$SRC/launcher/BadgeCards.kt" && grep -q 'BadgeCardBody(d, BadgeExpansion.card(stage), ShadeCard.ALL' "$SRC/launcher/BadgeCards.kt" \
+  && grep -q 'BadgeCardBody(d, stage, ShadeCard.PERSISTENT' "$SRC/launcher/BadgeCards.kt" \
   && ok "T16 Persistents and the All page's super expanded state draw one function, BadgeCardBody" || bad "T16 badge renderer split again"
 echo "notify-page-1672: $PASS passed, $FAIL failed"; [ "$FAIL" = 0 ]

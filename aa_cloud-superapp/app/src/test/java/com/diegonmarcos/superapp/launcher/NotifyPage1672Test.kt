@@ -115,12 +115,16 @@ class NotifyPage1672Test : KitPageHarness() {
     }
 
     @Test
-    fun `2 every badge card collapses and expands, and remembers it`() {
+    fun `2 every badge card walks its three states, and remembers it`() {
         page("notify-badges")
         val ids = BadgeDeclaration.badges(BadgeServices.declared).map { it.id }
         assertTrue(ids.isNotEmpty())
         for (id in ids) {
             compose.onNodeWithTag(BadgeCardTags.expanded(id), useUnmergedTree = true).assertExists()
+            // #2088 the chevron cycles THE card's three states: EXPANDED_1 -> EXPANDED_2 -> COLLAPSED
+            compose.onNodeWithTag(BadgeCardTags.toggle(id), useUnmergedTree = true).performScrollTo().performClick()
+            compose.waitForIdle()
+            assertEquals("$id", CardStage.EXPANDED_2, BadgeCollapse.stage(ctx, id))
             compose.onNodeWithTag(BadgeCardTags.toggle(id), useUnmergedTree = true).performScrollTo().performClick()
             compose.waitForIdle()
             compose.onNodeWithTag(BadgeCardTags.collapsed(id), useUnmergedTree = true).assertExists()

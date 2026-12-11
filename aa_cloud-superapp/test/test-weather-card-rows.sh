@@ -19,10 +19,14 @@ want = [("sun_moon", "Sun: Dawn / Sunrise / Sunset / Dusk", "Moon: Rise / Set"),
         ("pressure_dew", "Pressure: min / max", "Dew point: min~max (comfort)"), ("phase_zodiac", "Moon phase", "Sun zodiac / Moon zodiac"), ("update_place", "Last update: time", "Location")]
 got = re.findall(r'Triple\("([a-z_]+)", "([^"]*)", "([^"]*)"\)', rows)
 if got != want: print("W1 rows/labels/order differ from the ticket: %s" % got)
-i = {k: card.find(k) for k in ("testTag(BadgeCardTags.title(", "if (!weather) {", "headline = d.headline", "if (weather)", "WeatherRowsBlock(d.badge.id, snap)", "WeatherDetail(d)")}
+# #2088 the card's rows: the text rows only for a non-weather badge, then the day timelines with the rows and the detail view;
+# the Weather card's title is blank once opened (nothing between its app row and the graphic, #1907)
+K = ("if (!weather) rows += textRows(", "if (weather) rows += padded", "WeatherRowsBlock(d.badge.id, snap)", "WeatherDetail(d)",
+     'title = if (weather && stage != CardStage.COLLAPSED) ""')
+i = {k: card.find(k) for k in K}
 if min(i.values()) < 0: print("W2 missing: %s" % [k for k, v in i.items() if v < 0])
-elif not (i["testTag(BadgeCardTags.title("] < i["if (!weather) {"] < i["headline = d.headline"] < i["if (weather)"] < i["WeatherRowsBlock(d.badge.id, snap)"] < i["WeatherDetail(d)"]):
-    print("W2 the title, the guarded headline block, the graphic and the rows are not in that order")
+elif not (i[K[0]] < i[K[1]] < i[K[2]] < i[K[3]] < i[K[4]]):
+    print("W2 the guarded text rows, the graphic, the rows and the blank title are not in that order")
 j = (tl.find("LegendRow(m.legend"), tl.find("footer?.invoke(snap)"), tl.find("val notes ="))
 if min(j) < 0 or not (j[0] < j[1] < j[2]): print("W3 the footer rows are not drawn after the graphic")
 body = tl[tl.find("internal fun DayTimelinesBody"):].split("\nprivate fun ")[0]
@@ -68,7 +72,7 @@ mut "the service no longer posts the shared badge lines" notificationcenter/Weat
 mut "pressure row dropped" $R "$(rep '        Triple("pressure_dew", "Pressure: min / max", "Dew point: min~max (comfort)"),' '')"
 mut "pressure row moved before precipitation" $R "import sys;p=sys.argv[1];s=open(p).read();a=s.index('        Triple(\"precip_uv\"');b=s.index('        Triple(\"pressure_dew\"');c=s.index('        Triple(\"phase_zodiac\"');open(p,'w').write(s[:a]+s[b:c]+s[a:b]+s[c:])"
 mut "a row dropped" $R "$(rep '        Triple("update_place", "Last update: time", "Location"),' '')"
-mut "headline drawn between title and graphic again" $B "$(rep 'if (!weather) {' 'if (true) {')"
+mut "headline drawn between title and graphic again" $B "$(rep 'if (weather && stage != CardStage.COLLAPSED)' 'if (false)')"
 mut "rows drawn before the graphic" $C "$(rep 'footer?.invoke(snap)' '')"
 mut "the footer drawn from a second call site while loading (#2026)" $C "$(rep 'modifier = Modifier.testTag(DayTimelinesTags.STATUS))' 'modifier = Modifier.testTag(DayTimelinesTags.STATUS)); footer?.invoke(null)')"
 mut "the detail view loses the hourly lines" $B "$(rep 'for (l in d.lines) Row(Modifier.fillMaxWidth().padding(top = 4.dp))' 'for (l in emptyList<BadgeCardData.Line>()) Row(Modifier.fillMaxWidth().padding(top = 4.dp))')"

@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,21 +55,24 @@ internal fun LiveAlarmCards() {
             // #2060 THE notification-centre card (NotifyCard, ShadeCard.kt): the app's glyph and name, ringing / snoozed, the
             // alarm's title and text, the ring's own buttons
             val tint = appTint(c.pkg, c.app)
+            // #2088 the three states of THE card; a ringing alarm opens with its buttons (EXPANDED_1)
+            var stage by remember(c.id) { mutableStateOf(CardStage.EXPANDED_1) }
             NotifyCard(
                 ShadeCard.ALL,
                 glyph = { AppGlyph(c.pkg, c.app, tint) },
                 appName = c.app,
+                stage = stage,
+                onStage = { stage = it },
+                chevronTag = LiveAlarmTags.card(c.id) + ":toggle",
                 time = stringResource(if (c.snoozed) R.string.notify_live_alarm_snoozed else R.string.notify_live_alarm_ringing),
+                title = c.title,
                 outer = Modifier.padding(bottom = NotifCard.gap),
                 modifier = Modifier.testTag(LiveAlarmTags.card(c.id)),
-                inner = Modifier.padding(bottom = 14.dp),
                 trailing = { ShadeCardDot(true, tint) },
-            ) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = NotifCard.pad)) {
-                    NotifyCardText(headline = c.title, sub = c.text)
-                    NotifyCardButtons(c.buttons.mapIndexed { i, b -> NotifyCardButton(b.label, LiveAlarmTags.button(c.id, i)) { runCatching { b.intent.send() } } }, tint)
-                }
-            }
+                rows = if (c.text.isNotBlank()) listOf(textRow(c.text)) else emptyList(),
+                buttons = c.buttons.mapIndexed { i, b -> NotifyCardButton(b.label, LiveAlarmTags.button(c.id, i)) { runCatching { b.intent.send() } } },
+                accent = tint,
+            )
         }
     }
 }

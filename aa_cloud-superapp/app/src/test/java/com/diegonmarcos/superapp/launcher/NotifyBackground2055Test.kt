@@ -134,27 +134,7 @@ class NotifyBackground2055Test : KitPageHarness() {
         assertEquals(listOf("next-alarm" to null, "clock-running" to null, "snoozed" to "b", "snoozed" to "a"), rows.single().cards.map { it.decl?.id to it.live?.key })
     }
 
-    @Test fun `B4 the page draws the rows with their state, lines and buttons`() {
-        val fired = PendingIntent.getBroadcast(app, 7, Intent("bg.test.SKIP").setPackage(app.packageName), PendingIntent.FLAG_IMMUTABLE)
-        val withAction = sample.map { if (it.key == "t1") it.copy(actions = listOf(BackgroundSection.Action("Skip next", fired)), text = "Today 07:00 · Sound") else it }
-        val snap = BackgroundSection.Snapshot(BackgroundSection.group(listOf(tasks, nav, mail, store), withAction, installed), listenerConnected = false)
-        showKit { Column(Modifier.verticalScroll(rememberScrollState())) { BackgroundAppsList(snap) } }
-        compose.onNodeWithTag(BackgroundTags.SUMMARY).assertTextContains("5 apps · 4 running · 5 live cards")
-        compose.onNodeWithTag(BackgroundTags.LISTENER_OFF).assertExists()
-        compose.onNodeWithTag(BackgroundTags.state("com.diegonmarcos.cloudagenda"), useUnmergedTree = true).assertTextContains("Running · live cards: 1")
-        compose.onNodeWithTag(BackgroundTags.state("com.diegonmarcos.cloudnav"), useUnmergedTree = true).performScrollTo().assertTextContains("Not installed")
-        compose.onNodeWithTag(BackgroundTags.row("com.diegonmarcos.cloudkeyboard")).performScrollTo().assertTextContains("not declared in its build.json", substring = true)
-        compose.onNodeWithTag(BackgroundTags.card("com.diegonmarcos.cloudagenda", 0)).performScrollTo()
-            .assertTextContains("Gym", substring = true)
-        compose.onNodeWithTag(BackgroundTags.card("com.diegonmarcos.cloudagenda", 1))
-            .assertTextContains("Not posted now (channel clock_running)", substring = true)
-        // rows in order on the page
-        val tops = listOf("com.diegonmarcos.cloudkeyboard", "com.diegonmarcos.comms.mail", "com.diegonmarcos.cloudstore", "com.diegonmarcos.cloudagenda", "com.diegonmarcos.cloudnav")
-            .map { compose.onNodeWithTag(BackgroundTags.row(it)).fetchSemanticsNode().positionInRoot.y }
-        assertEquals(tops.sorted(), tops)
-        compose.onNodeWithTag(BackgroundTags.action("com.diegonmarcos.cloudagenda", "Skip next")).performScrollTo().performClick()
-        compose.waitForIdle()
-        assertTrue("the app's own action was sent", shadowOf(app).broadcastIntents.any { it.action == "bg.test.SKIP" })
-        compose.onNodeWithTag(BackgroundTags.open("com.diegonmarcos.cloudagenda")).assertExists()
-    }
+    // B4 (the page that drew these rows) was removed on the owner's order (#2088): Notify > Cards > Background is one card per
+    // declared app now (NotifyBackground2088Test); the page it replaced is recorded in test/data/notify-background-removed-2088.json.
+
 }

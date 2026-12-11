@@ -86,6 +86,10 @@ internal class AggregatorState(
 
     /** Groups the user folded shut (kept for the life of the page, like the View version). */
     val collapsedGroups = mutableStateMapOf<String, Boolean>()
+    /** #2088 each app group's card stage ([CardStage]); absent = One UI's default, folded (or opened through [collapsedGroups]). */
+    val groupStages = mutableStateMapOf<String, CardStage>()
+    fun groupStage(key: String): CardStage = groupStages[key] ?: if (collapsedGroups[key] == false) CardStage.EXPANDED_1 else CardStage.COLLAPSED
+    fun setGroupStage(key: String, s: CardStage) { groupStages[key] = s; collapsedGroups[key] = s == CardStage.COLLAPSED }
     val panelOpen = mutableStateMapOf<Int, Boolean>()
 
     val ntfyCache = mutableStateMapOf<String, NtfyResult>()
