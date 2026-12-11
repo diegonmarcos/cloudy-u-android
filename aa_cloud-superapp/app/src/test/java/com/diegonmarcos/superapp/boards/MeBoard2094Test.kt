@@ -78,9 +78,16 @@ class MeBoard2094Test : KitPageHarness() {
         .put("days", JSONArray((1..14).map { JSONObject().put("date", "2026-10-%02d".format(it)).put("total", 10.0 + it * 3) }))
         .put("categories", JSONArray().put(JSONObject().put("category", "Groceries").put("total", 200.0)).put(JSONObject().put("category", "Leisure").put("total", 112.5)).put(JSONObject().put("category", "Transport").put("total", 100.0)))
 
+    /** A real small JPEG as base64 (what Cloud Me's thumbnail is). */
+    private fun jpegB64(): String {
+        val bmp = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.rgb(200, 80, 40)) }
+        val out = java.io.ByteArrayOutputStream(); bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, out)
+        return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+    }
+
     private fun liveMedia() = JSONObject().put("status", "live").put("source", "MediaStore (Cloud Gallery's media)").put("images", 5210).put("videos", 88)
         .put("days", JSONArray((1..7).map { JSONObject().put("date", "2026-12-0$it").put("count", it % 4) }))
-        .put("recent", JSONArray().put(JSONObject().put("name", "IMG_0042.jpg").put("video", false).put("added", System.currentTimeMillis() / 1000 - 600))
+        .put("recent", JSONArray().put(JSONObject().put("name", "IMG_0042.jpg").put("video", false).put("added", System.currentTimeMillis() / 1000 - 600).put("thumb", jpegB64()))
             .put(JSONObject().put("name", "VID_0007.mp4").put("video", true).put("added", System.currentTimeMillis() / 1000 - 7200)))
 
     private fun answer(id: String, data: JSONObject, mock: Boolean = false) = JSONObject().put("id", id).put("mock", mock).put("data", data)
@@ -179,6 +186,9 @@ class MeBoard2094Test : KitPageHarness() {
         assertEquals("Mock data", texts(MeBoardTags.mock("money")))
         for (c in listOf("Groceries", "Leisure", "Transport")) assertNotNull("category $c", runCatching { node(MeBoardTags.category(c)) }.getOrNull())
         assertNotNull(runCatching { node(MeBoardTags.recent("IMG_0042.jpg")) }.getOrNull())
+        // #2094 the newest photo shows its own thumbnail (Cloud Me made it from MediaStore); the video that came without one keeps its text row
+        assertNotNull(runCatching { node(MeBoardTags.thumb("IMG_0042.jpg")) }.getOrNull())
+        assertNull(runCatching { node(MeBoardTags.thumb("VID_0007.mp4")) }.getOrNull())
         assertTrue(texts(MeBoardTags.table("media")).contains("5,210"))
         for ((id, page) in listOf("nav" to "pers/trk-nav", "health" to "pers/trk-health", "money" to "pers/trk-money", "media" to "pers/trk-media")) {
             opened.clear(); compose.onNodeWithTag(MeBoardTags.header(id), useUnmergedTree = true).performClick(); compose.waitForIdle()

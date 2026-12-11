@@ -51,7 +51,9 @@ object MeBoard {
     data class NavDash(val place: String, val sinceMs: Long, val moves: Int, val stops: Int, val sleeps: Int, val distanceM: Long, val steps: Long, val windowDays: Int,
                        val points: List<Pair<Double, Double>>, val dailyDates: List<String>, val dailyKm: List<Double?>, val sleepH: List<Double?>, val source: String) : Dash
     data class MoneyDash(val currency: String, val month: String, val monthTotal: Double, val days: List<Pair<String, Double>>, val categories: List<Pair<String, Double>>, val asOf: String) : Dash
-    data class MediaDash(val images: Int, val videos: Int, val days: List<Pair<String, Int>>, val recent: List<Triple<String, Boolean, Long>>, val source: String) : Dash
+    data class MediaDash(val images: Int, val videos: Int, val days: List<Pair<String, Int>>, val recent: List<RecentMedia>, val source: String) : Dash
+    /** One newest item: [thumb] is the base64 JPEG Cloud Me made from MediaStore (blank = none, the row then shows its kind as text). */
+    data class RecentMedia(val name: String, val video: Boolean, val added: Long, val thumb: String = "")
 
     fun parse(json: String): Board = runCatching {
         val o = JSONObject(json)
@@ -193,7 +195,7 @@ object MeBoard {
     private fun mediaTable(d: Decl, data: JSONObject, live: JSONObject?): Table {
         if (live != null && live.optString("status") == "live") return Table(d, emptyList(), dash = MediaDash(live.optInt("images"), live.optInt("videos"),
             arr(live.optJSONArray("days")).map { it.optString("date") to it.optInt("count") },
-            arr(live.optJSONArray("recent")).map { Triple(it.optString("name"), it.optBoolean("video"), it.optLong("added")) }, live.optString("source")))
+            arr(live.optJSONArray("recent")).map { RecentMedia(it.optString("name"), it.optBoolean("video"), it.optLong("added"), it.optString("thumb")) }, live.optString("source")))
         if (live != null) return Table(d, listOf(Row("Cloud Gallery", "Open", data.optString("target").ifBlank { d.fallback })),
             note = "no data: ${live.optString("why").ifBlank { "the phone's MediaStore holds no photos or videos" }} (source: MediaStore, read by Cloud Me)")
         return media(d, data)

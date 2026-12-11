@@ -198,7 +198,8 @@ object TrackersLive {
     }
 
     // ── media ──
-    data class MediaItem(val name: String, val video: Boolean, val addedSec: Long)
+    /** [id] is the MediaStore row id (0 = unknown); [thumb] a small JPEG of the item, base64 without wraps, blank when none could be made (#2094 the Me board draws it). */
+    data class MediaItem(val name: String, val video: Boolean, val addedSec: Long, val id: Long = 0L, val thumb: String = "")
 
     /** [recent] = the photos and videos added in the last 7 days, newest first; the totals are every photo / video on the phone. */
     fun media(recent: List<MediaItem>, images: Int, videos: Int, today: LocalDate, zone: ZoneId): JSONObject {
@@ -207,18 +208,36 @@ object TrackersLive {
         return JSONObject().put("status", if (images + videos > 0) "live" else "empty").put("source", "MediaStore (Cloud Gallery's media)")
             .put("images", images).put("videos", videos).put("as_of", today.toString())
             .put("days", JSONArray(days.map { JSONObject().put("date", it.toString()).put("count", per[it] ?: 0) }))
-            .put("recent", JSONArray(recent.take(6).map { JSONObject().put("name", it.name).put("video", it.video).put("added", it.addedSec) }))
+            .put("recent", JSONArray(recent.take(6).map { JSONObject().put("name", it.name).put("video", it.video).put("added", it.addedSec).put("id", it.id).put("thumb", it.thumb) }))
+    }
+
+    const val THUMBS = 6
+    const val THUMB_PX = 144
+
+    /** The item's thumbnail as base64 JPEG (quality 70, at most [THUMB_PX] square), or blank: no id, Android before 10, or the system could not make one. */
+    private fun thumbOf(ctx: Context, m: MediaItem): String {
+        if (m.id <= 0L || android.os.Build.VERSION.SDK_INT < 29) return ""
+        return runCatching {
+            val base = if (m.video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val bmp = ctx.contentResolver.loadThumbnail(android.content.ContentUris.withAppendedId(base, m.id), android.util.Size(THUMB_PX, THUMB_PX), null)
+            val out = java.io.ByteArrayOutputStream()
+            bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, out)
+            android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+        }.getOrDefault("")
     }
 
     private fun mediaNow(ctx: Context): JSONObject {
         val uri = MediaStore.Files.getContentUri("external")
         val since = (System.currentTimeMillis() / 1000) - 7L * 86_400
         val recent = ArrayList<MediaItem>()
-        ctx.contentResolver.query(uri, arrayOf(MediaStore.Files.FileColumns.DISPLAY_NAME, MediaStore.Files.FileColumns.MEDIA_TYPE, MediaStore.Files.FileColumns.DATE_ADDED),
+        ctx.contentResolver.query(uri, arrayOf(MediaStore.Files.FileColumns.DISPLAY_NAME, MediaStore.Files.FileColumns.MEDIA_TYPE, MediaStore.Files.FileColumns.DATE_ADDED, MediaStore.Files.FileColumns._ID),
             "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (1,3) AND ${MediaStore.Files.FileColumns.DATE_ADDED} >= ?", arrayOf(since.toString()),
             "${MediaStore.Files.FileColumns.DATE_ADDED} DESC")?.use { c ->
-            while (c.moveToNext()) recent += MediaItem(c.getString(0).orEmpty(), c.getInt(1) == 3, c.getLong(2))
+            while (c.moveToNext()) recent += MediaItem(c.getString(0).orEmpty(), c.getInt(1) == 3, c.getLong(2), c.getLong(3))
         }
+        // #2094 a small thumbnail for the few items the board lists (media() keeps six), made from Cloud Gallery's own MediaStore rows
+        val withThumbs = recent.mapIndexed { i, m -> if (i < THUMBS) m.copy(thumb = thumbOf(ctx, m)) else m }
+        recent.clear(); recent += withThumbs
         fun count(type: Int) = ctx.contentResolver.query(uri, arrayOf(MediaStore.Files.FileColumns._ID), "${MediaStore.Files.FileColumns.MEDIA_TYPE} = ?", arrayOf(type.toString()), null)?.use { it.count } ?: 0
         return media(recent, count(1), count(3), LocalDate.now(), ZoneId.systemDefault())
     }

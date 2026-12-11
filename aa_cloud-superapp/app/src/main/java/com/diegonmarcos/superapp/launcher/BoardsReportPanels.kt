@@ -4,7 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import com.diegonmarcos.superapp.uikit.KitChatRow
@@ -220,6 +224,7 @@ internal object MeBoardTags {
     const val navMap = "board:me:nav:map"
     fun category(name: String) = "board:me:money:category:$name"
     fun recent(name: String) = "board:me:media:recent:$name"
+    fun thumb(name: String) = "board:me:media:thumb:$name"
 }
 
 /**
@@ -396,13 +401,29 @@ private fun MediaDashView(m: MeBoard.MediaDash, pal: TrackerPalette) {
         runCatching { java.time.LocalDate.parse(d.first).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.US) }.getOrDefault(d.first.takeLast(2)) },
         MetricColor.of("distance"), height = 100.dp, palette = pal)
     if (m.recent.isEmpty()) Text("nothing added in the last 7 days (source: ${m.source})", color = pal.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-    m.recent.forEach { (name, video, added) ->
+    m.recent.forEach { (name, video, added, thumb) ->
         Row(Modifier.fillMaxWidth().padding(top = 6.dp).testTag(MeBoardTags.recent(name)), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (video) "video" else "photo", color = if (video) MetricColor.heart else MetricColor.steps, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(46.dp))
+            // #2094 the item's own thumbnail (made by Cloud Me from MediaStore); without one the kind is written as before
+            val bmp = remember(thumb) { decodeThumb(thumb) }
+            if (bmp != null) Box(Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).testTag(MeBoardTags.thumb(name))) {
+                Image(bmp, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                if (video) Text("\u25B6", color = Color.White, fontSize = 14.sp, modifier = Modifier.align(Alignment.Center))
+            }
+            Text(if (video) "video" else "photo", color = if (video) MetricColor.heart else MetricColor.steps, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.width(46.dp).padding(start = if (bmp != null) 8.dp else 0.dp))
             Text(name, color = pal.ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(unreadAge(added * 1000, System.currentTimeMillis()), color = pal.dim, fontSize = 12.sp, maxLines = 1)
         }
     }
+}
+
+/** The base64 JPEG of a media thumbnail as an image, or null when blank or not an image. */
+internal fun decodeThumb(b64: String): androidx.compose.ui.graphics.ImageBitmap? {
+    if (b64.isBlank()) return null
+    return runCatching {
+        val bytes = android.util.Base64.decode(b64, android.util.Base64.NO_WRAP)
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+    }.getOrNull()
 }
 
 /** #2017 A board with no real source yet: says so and shows nothing else. */

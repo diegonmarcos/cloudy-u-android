@@ -109,4 +109,13 @@ class TrackersLiveTest {
         assertEquals("a.jpg", o.getJSONArray("recent").getJSONObject(0).getString("name"))
         assertEquals("empty", TrackersLive.media(emptyList(), 0, 0, today, zone).getString("status"))
     }
+
+    @Test fun `L5b the newest items carry their MediaStore id and thumbnail for the Me board`() {
+        val zone = ZoneId.of("UTC")
+        val t = today.atStartOfDay(zone).toEpochSecond() + 3600
+        val o = TrackersLive.media(listOf(TrackersLive.MediaItem("a.jpg", false, t, 77L, "QUJD"), TrackersLive.MediaItem("b.mp4", true, t - 5, 0L, "")), 1, 1, today, zone)
+        val first = o.getJSONArray("recent").getJSONObject(0)
+        assertEquals(77L, first.getLong("id")); assertEquals("QUJD", first.getString("thumb"))
+        assertEquals("", o.getJSONArray("recent").getJSONObject(1).getString("thumb"))
+    }
 }
