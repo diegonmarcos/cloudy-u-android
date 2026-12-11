@@ -65,9 +65,7 @@ class DataPage2058Test {
             Box(Modifier.fillMaxSize().background(Color(0xFF0D1020))) { DataPageScreen(block, Modifier.fillMaxSize()) }
         }
         val page = DataDecl.parse(block)
-        compose.waitUntil(20_000) {
-            compose.onAllNodesWithText(RuntimeEnvironment.getApplication().getString(R.string.data_loading)).fetchSemanticsNodes().isEmpty()
-        }
+        DataPageWait.untilRead(compose, "$sec/$id")   // #2085 the same wait, and on a timeout the reason (threads, finished sources)
         val full = compose.runOnUiThread { Bitmap.createBitmap(hostView.width, hostView.height, Bitmap.Config.ARGB_8888).also { hostView.draw(Canvas(it)) } }
         File("build/reports/data-2058").apply { mkdirs() }.resolve("$id.png").outputStream().use { full.compress(Bitmap.CompressFormat.PNG, 100, it) }
         return page
