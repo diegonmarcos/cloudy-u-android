@@ -75,7 +75,7 @@ class MainActivity : AppCompatActivity() {
         // would re-navigate to that message on top of whatever the user is doing.
         if (savedInstanceState == null) {
             pendingMailto.value = parseMailto(intent) ?: parseShare(intent)
-            pendingEmailOpen.value = parseEmailOpen(intent) ?: parseCloudMailLink(intent) ?: parseFolderLink(intent)
+            pendingEmailOpen.value = parseEmailOpen(intent) ?: parseCloudMailLink(intent)
             pendingUnifiedOpen.value = parseUnifiedOpen(intent)
             consumeOAuthRedirect()
             // Sweep the orphaned composer resumes. With no saved state there is no
@@ -129,7 +129,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         (parseMailto(intent) ?: parseShare(intent))?.let { pendingMailto.value = it }
-        (parseEmailOpen(intent) ?: parseCloudMailLink(intent) ?: parseFolderLink(intent))?.let { pendingEmailOpen.value = it }
+        (parseEmailOpen(intent) ?: parseCloudMailLink(intent))?.let { pendingEmailOpen.value = it }
         // The widget's usual path, not an edge case: the app is normally already running when a
         // cell is tapped. Set only when the extra is there, like the two above — a bare assignment
         // would clear a request that arrived a moment ago and has not been consumed.
@@ -186,6 +186,7 @@ class MainActivity : AppCompatActivity() {
      * the Inbox with a short notice, never a crash. The data is stripped once read, so a rotation does not reopen it.
      */
     private fun parseCloudMailLink(intent: Intent?): EmailOpenTarget? {
+        parseFolderLink(intent)?.let { return it }  // #2093 the SuperApp Inboxes board's folder link rides the same one-shot open
         val data = intent?.data ?: return null
         if (intent.action != Intent.ACTION_VIEW) return null
         val known = runCatching { application.container.accountStore.accounts().map { it.id }.toSet() }.getOrDefault(emptySet())
