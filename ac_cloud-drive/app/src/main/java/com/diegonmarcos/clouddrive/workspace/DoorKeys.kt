@@ -59,7 +59,7 @@ object DoorKeys {
 
         fun put(k: KeysHandOver) {
             // a kind not in this hand-over is left as it was; a kind present replaces the held one
-            if (k.token.isNotBlank()) { creds.setSecret(ID_TOKEN, k.token); creds.setSecret(ID_USER, k.user.ifBlank { "x-access-token" }) }
+            if (k.token.isNotBlank()) { creds.setSecret(ID_TOKEN, k.token); creds.setSecret(ID_USER, k.user.ifBlank { "git" }) }
             if (k.deploy.isNotBlank()) creds.setSecret(ID_DEPLOY, k.deploy)
             if (k.ssh.isNotBlank()) creds.setSecret(ID_SSH, k.ssh)
         }

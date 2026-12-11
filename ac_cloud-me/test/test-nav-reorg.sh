@@ -63,7 +63,7 @@ if [g["id"] for g in secs.get("buro", {}).get("groups", [])] != ["financial", "p
     bad("tree", "#2050 Buro does not keep exactly its rows Financial, Portfolio and Events")
 # #2050 correction (owner): bottom-nav page 4 is Buro's former Configs row (the declarative files), section declarative labelled Configs; the
 # app's Configs screen is NOT on the bar (only behind the gear)
-if [p["id"] for p in secs.get("declarative", {}).get("pages", []) if p["id"] not in ("fleet-configs", "devices", "profile")] != ["repos", "android", "desktop", "c3", "backup"] or secs.get("declarative", {}).get("label") != "Configs" or "configs" in ui.get("bottom_nav", []):
+if [p["id"] for p in secs.get("declarative", {}).get("pages", []) if p["id"] not in ("fleet-configs", "devices", "me-profile")] != ["repos", "android", "desktop", "c3", "backup"] or secs.get("declarative", {}).get("label") != "Configs" or "configs" in ui.get("bottom_nav", []):
     bad("tree", "#2050 page 4 is not Buro's Configs row (Repos, Android, Desktop, C3, Import / Export), or the app Configs screen is on the bar")
 if "configs" not in ui.get("settings", []): bad("tree", "#2050 Configs is no longer behind the gear (it joined the bar, it did not leave the top bar)")
 if not {"id", "secrets", "money"} <= set((ui.get("lnktree_cache") or {}).get("sections", [])): bad("tree", "#2050 the page cache does not cover ID, Secrets and Money")
