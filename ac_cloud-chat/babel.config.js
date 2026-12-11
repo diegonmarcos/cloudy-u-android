@@ -17,6 +17,7 @@ module.exports = {
                 '@actions': './app/actions',
                 '@agents': './app/products/agents',
                 '@assets': './dist/assets/',
+                '@c3_groups': './app/products/c3_groups',
                 '@c3_poll': './app/products/c3_poll',
                 '@calls': './app/products/calls',
                 '@client': './app/client',

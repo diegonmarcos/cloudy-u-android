@@ -101,6 +101,9 @@ Navigation.setLazyComponentRegistrator((screenName) => {
         case Screens.CHANNEL_INFO:
             screen = withServerDatabase(require('@screens/channel_info').default);
             break;
+        case Screens.C3_GROUP_FORM:
+            screen = withServerDatabase(require('@screens/c3_group_form').default);
+            break;
         case Screens.CODE:
             screen = withServerDatabase(require('@screens/code').default);
             break;

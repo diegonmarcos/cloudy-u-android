@@ -9,6 +9,7 @@ import {type Edge, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area
 import {storeLastViewedChannelIdAndServer, removeLastViewedChannelIdAndServer} from '@actions/app/global';
 import {fetchPostsForChannel} from '@actions/remote/post';
 import FloatingCallContainer from '@calls/components/floating_call_container';
+import C3GroupFrame from '@c3_groups/index';
 import FreezeScreen from '@components/freeze_screen';
 import {Events} from '@constants';
 import {useServerUrl} from '@context/server';
@@ -156,9 +157,25 @@ const Channel = ({
                     shouldRenderBookmarks={shouldRender}
                     shouldRenderChannelBanner={includeChannelBanner}
                 />
-                {Platform.OS === 'ios' ? (
-                    <KeyboardProvider>
-                        {shouldRender && (
+                <C3GroupFrame
+                    channelId={channelId}
+                    marginTop={marginTop}
+                >
+                    {Platform.OS === 'ios' ? (
+                        <KeyboardProvider>
+                            {shouldRender && (
+                                <ChannelContent
+                                    channelId={channelId}
+                                    marginTop={marginTop}
+                                    scheduledPostCount={scheduledPostCount}
+                                    containerHeight={containerHeight}
+                                    enabled={isVisible || shouldRender}
+                                    onEmojiSearchFocusChange={setIsEmojiSearchFocused}
+                                />
+                            )}
+                        </KeyboardProvider>
+                    ) : (
+                        shouldRender && (
                             <ChannelContent
                                 channelId={channelId}
                                 marginTop={marginTop}
@@ -167,20 +184,9 @@ const Channel = ({
                                 enabled={isVisible || shouldRender}
                                 onEmojiSearchFocusChange={setIsEmojiSearchFocused}
                             />
-                        )}
-                    </KeyboardProvider>
-                ) : (
-                    shouldRender && (
-                        <ChannelContent
-                            channelId={channelId}
-                            marginTop={marginTop}
-                            scheduledPostCount={scheduledPostCount}
-                            containerHeight={containerHeight}
-                            enabled={isVisible || shouldRender}
-                            onEmojiSearchFocusChange={setIsEmojiSearchFocused}
-                        />
-                    )
-                )}
+                        )
+                    )}
+                </C3GroupFrame>
                 {showFloatingCallContainer && shouldRender &&
                     <FloatingCallContainer
                         channelId={channelId}

@@ -5,7 +5,7 @@ import {of as of$, combineLatest, type Observable} from 'rxjs';
 import {switchMap, map, distinctUntilChanged} from 'rxjs/operators';
 
 import {Preferences} from '@constants';
-import {DMS_CATEGORY, MANAGED_LOCAL_CATEGORY_PREFIX, UNREADS_CATEGORY} from '@constants/categories';
+import {CHANNELS_CATEGORY, DMS_CATEGORY, MANAGED_LOCAL_CATEGORY_PREFIX, UNREADS_CATEGORY} from '@constants/categories';
 import {getSidebarPreferenceAsBool} from '@helpers/api/preference';
 import {filterAndSortMyChannels, makeChannelsMap} from '@helpers/database';
 import {queryCategoriesByTeamIds} from '@queries/servers/categories';
@@ -192,7 +192,8 @@ const observeFlattenedUnreads = (
 };
 
 const processCategoriesData = (categoriesData: CategoryData[], unreadsOnTopValue: boolean): FlattenedCategoriesData => {
-    const filtered = filterManagedDuplicates(categoriesData);
+    // #2082 the Channels group is not drawn while it is empty (its channels live in the groups).
+    const filtered = filterManagedDuplicates(categoriesData).filter((c) => c.category.type !== CHANNELS_CATEGORY || c.sortedChannels.length > 0);
 
     const unreadChannelIds = new Set<string>();
     for (const catData of filtered) {
@@ -227,15 +228,17 @@ const filterManagedDuplicates = (categoriesData: CategoryData[]): CategoryData[]
         return categoriesData;
     }
 
-    return categoriesData.map((catData) => {
+    // #2082 a category whose every channel moved into a group (the default Channels category, the server's own
+    // per-user group category) is not drawn as an empty header; the channels stay reachable inside their group.
+    return categoriesData.flatMap((catData) => {
         if (catData.category.id.startsWith(MANAGED_LOCAL_CATEGORY_PREFIX)) {
-            return catData;
+            return [catData];
         }
         const channels = catData.sortedChannels.filter((ch) => !managedChannelIds.has(ch.id));
         if (channels.length === catData.sortedChannels.length) {
-            return catData;
+            return [catData];
         }
-        return {...catData, sortedChannels: channels};
+        return channels.length ? [{...catData, sortedChannels: channels}] : [];
     });
 };
 

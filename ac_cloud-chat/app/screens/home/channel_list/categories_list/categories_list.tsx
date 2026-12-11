@@ -5,6 +5,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {DeviceEventEmitter, useWindowDimensions} from 'react-native';
 import Animated, {useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
 
+import GroupsSync from '@c3_groups/components/groups_sync';
 import DraftsButton from '@components/drafts_buttton';
 import ThreadsButton from '@components/threads_button';
 import {Events, Screens} from '@constants';
@@ -148,6 +149,7 @@ const CategoriesList = ({
                 {threadButtonComponent}
                 {draftsButtonComponent}
                 {playbooksButtonComponent}
+                <GroupsSync/>
                 <Categories isTablet={isTablet}/>
             </>
         );

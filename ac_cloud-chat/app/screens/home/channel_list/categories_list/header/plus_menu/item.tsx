@@ -7,7 +7,7 @@ import {useIntl} from 'react-intl';
 import SlideUpPanelItem from '@components/slide_up_panel_item';
 
 type PlusMenuItemProps = {
-    pickerAction: 'browseChannels' | 'createNewChannel' | 'openDirectMessage' | 'invitePeopleToTeam';
+    pickerAction: 'browseChannels' | 'addGroup' | 'createNewChannel' | 'openDirectMessage' | 'invitePeopleToTeam';
     onPress: () => void;
 };
 
@@ -19,6 +19,12 @@ const PlusMenuItem = ({pickerAction, onPress}: PlusMenuItemProps) => {
             leftIcon: 'globe',
             text: intl.formatMessage({id: 'plus_menu.browse_channels.title', defaultMessage: 'Browse Channels'}),
             testID: 'plus_menu_item.browse_channels',
+        },
+
+        addGroup: {
+            leftIcon: 'account-multiple-outline',
+            text: intl.formatMessage({id: 'plus_menu.add_group.title', defaultMessage: 'Add a Group'}),
+            testID: 'plus_menu_item.add_group',
         },
 
         createNewChannel: {

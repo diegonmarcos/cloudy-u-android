@@ -33,6 +33,14 @@ const PlusMenuList = ({canCreateChannels, canJoinChannels, canInvitePeople}: Pro
         });
     }, [intl, theme]);
 
+    const addGroup = useCallback(async () => {
+        await dismissBottomSheet();
+
+        const title = intl.formatMessage({id: 'plus_menu.add_group.title', defaultMessage: 'Add a Group'});
+        const closeButton = CompassIcon.getImageSourceSync('close', 24, theme.sidebarHeaderTextColor);
+        showModal(Screens.C3_GROUP_FORM, title, {closeButton});
+    }, [intl, theme]);
+
     const createNewChannel = useCallback(async () => {
         await dismissBottomSheet();
 
@@ -65,6 +73,12 @@ const PlusMenuList = ({canCreateChannels, canJoinChannels, canInvitePeople}: Pro
             <PlusMenuItem
                 pickerAction='browseChannels'
                 onPress={browseChannels}
+            />
+            }
+            {canCreateChannels &&
+            <PlusMenuItem
+                pickerAction='addGroup'
+                onPress={addGroup}
             />
             }
             {canCreateChannels &&

@@ -27,6 +27,7 @@ export const CHANNEL_SETTINGS = 'ChannelSettings';
 export const CHANNEL_SHARE = 'ChannelShare';
 export const CODE = 'Code';
 export const CONVERT_GM_TO_CHANNEL = 'ConvertGMToChannel';
+export const C3_GROUP_FORM = 'C3GroupForm';
 export const CREATE_DIRECT_MESSAGE = 'CreateDirectMessage';
 export const CREATE_OR_EDIT_CHANNEL = 'CreateOrEditChannel';
 export const CREATE_TEAM = 'CreateTeam';
@@ -121,6 +122,7 @@ export default {
     CHANNEL_CONFIGURATION,
     CHANNEL_SETTINGS,
     CHANNEL_SHARE,
+    C3_GROUP_FORM,
     CODE,
     CONVERT_GM_TO_CHANNEL,
     COMPONENT_LIBRARY,
@@ -200,6 +202,7 @@ export default {
 
 export const MODAL_SCREENS_WITHOUT_BACK = new Set<string>([
     BROWSE_CHANNELS,
+    C3_GROUP_FORM,
     CHANNEL_INFO,
     CHANNEL_ADD_MEMBERS,
     CREATE_DIRECT_MESSAGE,
