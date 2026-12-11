@@ -113,7 +113,7 @@
       "fleet": "me",
       "activity": ".MainActivity",
       "extra": "shortcut_action",
-      "label": "Open in Cloud Me > Configs > Profile > Connect",
+      "caption": "Open in Cloud Me > Configs > Profile > Connect",
       "missing": "Cloud Me is not installed",
       "pages": {
         "drive": "page:declarative/connect-drive",

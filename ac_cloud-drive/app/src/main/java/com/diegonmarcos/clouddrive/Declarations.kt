@@ -36,7 +36,7 @@ object Declarations {
     /** Configs ▸ Webserver (ui.webserver): cloud-c3-webserver's package (resolved from the fleet manifest), its launcher activity and the URL its server answers on. */
     data class WebserverDecl(val packageName: String, val activity: String, val fallbackUrl: String)
     /** #2091 P2 ui.connect_link: where Configs > Drive | Git | Fsync | Mounts point in Cloud Me (page target per Configs page id). */
-    data class ConnectLinkDecl(val packageName: String, val activity: String, val extra: String, val label: String, val missing: String, val pages: Map<String, String>)
+    data class ConnectLinkDecl(val packageName: String, val activity: String, val extra: String, val caption: String, val missing: String, val pages: Map<String, String>)
     /** #609 the Configs strip: three sub-pages (Git/Rclone/Mounts moved out to ui.sync.pages). */
     data class ConfigsDecl(val pages: List<PageDecl>)
     /** #609 the Sync strip: Git/Rclone/Mounts, moved back out of Configs, plus the per-repository period choices the Git page offers, plus #608's Git page itself. */
@@ -554,7 +554,7 @@ object Declarations {
         val o = element(text) as? JsonObject ?: return null
         val pkg = o.str("package")
         val pages = (o["pages"] as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }?.toMap().orEmpty()
-        return if (pkg.isBlank() || pages.isEmpty()) null else ConnectLinkDecl(pkg, o.str("activity"), o.str("extra"), o.str("label"), o.str("missing"), pages)
+        return if (pkg.isBlank() || pages.isEmpty()) null else ConnectLinkDecl(pkg, o.str("activity"), o.str("extra"), o.str("caption"), o.str("missing"), pages)
     }
 
     fun parseWebserver(text: String): WebserverDecl? {

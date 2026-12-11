@@ -1028,7 +1028,7 @@
       "activity": ".MainActivity",
       "extra": "shortcut_action",
       "target": "page:declarative/connect",
-      "label": "Open Cloud Me > Configs > Profile > Connect",
+      "caption": "Open Cloud Me > Configs > Profile > Connect",
       "missing": "Cloud Me is not installed"
     },
     "configs_ui": ["nav_ui"],

@@ -359,7 +359,7 @@ if (uiDecl.connect_link != null) {
     if (clFleet == null) {
         throw new GradleException("build.json::ui.connect_link.fleet '${uiDecl.connect_link.fleet}' is not in the constellation fleet manifest ($fleetAppsFile)")
     }
-    connectLinkB64 = b64(['package': clFleet.package.toString(), activity: uiDecl.connect_link.activity, extra: uiDecl.connect_link.extra, label: uiDecl.connect_link.label, missing: uiDecl.connect_link.missing, pages: uiDecl.connect_link.pages])
+    connectLinkB64 = b64(['package': clFleet.package.toString(), activity: uiDecl.connect_link.activity, extra: uiDecl.connect_link.extra, caption: uiDecl.connect_link.caption, missing: uiDecl.connect_link.missing, pages: uiDecl.connect_link.pages])
 }
 def webserverB64 = ''
 if (uiDecl.webserver != null) {

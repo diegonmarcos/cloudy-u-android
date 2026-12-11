@@ -34,7 +34,7 @@ fun ConnectLinkRow() {
     val d = ConnectLink.decl ?: return
     val ctx = LocalContext.current
     Text(
-        d.optString("label"),
+        d.optString("caption"),
         Modifier.fillMaxWidth().testTag("account:connect-link")
             .clickable { runCatching { ctx.startActivity(ConnectLink.intent(d)) }.onFailure { android.widget.Toast.makeText(ctx, d.optString("missing"), android.widget.Toast.LENGTH_SHORT).show() } }
             .padding(horizontal = 16.dp, vertical = 10.dp),

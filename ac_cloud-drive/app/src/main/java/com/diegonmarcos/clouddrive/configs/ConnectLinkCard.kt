@@ -46,9 +46,9 @@ fun ConnectLinkCard(pageId: String, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     var installed by remember(d) { mutableStateOf(ConnectLink.installed(ctx, d)) }
     Column(modifier.padding(horizontal = DriveMetrics.gap)) {
-        DriveCard(d.label, light = StatusLight.of(installed), summary = if (installed) d.pages.getValue(pageId) else d.missing, tag = "drive:configs:connect-link:$pageId") {
+        DriveCard(d.caption, light = StatusLight.of(installed), summary = if (installed) d.pages.getValue(pageId) else d.missing, tag = "drive:configs:connect-link:$pageId") {
             PillRow {
-                Pill(d.label, { installed = ConnectLink.intent(d, pageId)?.let { i -> runCatching { ctx.startActivity(i); true }.getOrDefault(false) } ?: false }, Modifier.testTag("drive:configs:connect-link-open:$pageId"), filled = installed)
+                Pill(d.caption, { installed = ConnectLink.intent(d, pageId)?.let { i -> runCatching { ctx.startActivity(i); true }.getOrDefault(false) } ?: false }, Modifier.testTag("drive:configs:connect-link-open:$pageId"), filled = installed)
             }
         }
     }
