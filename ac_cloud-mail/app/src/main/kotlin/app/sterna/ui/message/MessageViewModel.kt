@@ -1394,6 +1394,9 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
             // The core's document is used only if it was stored before this open; it is never swapped in after paint.
             val storedDoc = snapshot?.coreDoc
             if (storedDoc != null) _coreDoc.value = storedDoc
+            // #2078 the tag chips' membership set arrives with the snapshot: set before ANY first paint below, in every branch.
+            snapshot?.memberships?.let { _mailboxIds.value = it }
+            app.sterna.core.data.mail.OpenTrace.mark(emailId, "snap-members")
             // Account-scoped: a snooze belongs to one account's message (issue #31).
             _snoozedUntil.value = snapshot?.snoozedUntil
             // Paint the cached header immediately so the screen shows the tapped message at once;
@@ -1422,6 +1425,21 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
             val explicitRetry = bodyRetry
             bodyRetry = false
             if (localBody == null && !warm && !explicitRetry && localAccount != null) {
+                // #2078 the core's stored document is on the phone: paint it AT ONCE (the same document the offline fallback paints).
+                // "Not downloaded yet" shows only when neither store has the message. The body still queues (first in the queue, see
+                // FetchQueueEntity.priority) and replaces the message in place when it lands; the document, hence the page, is unchanged.
+                if (storedDoc != null && listEmail != null) {
+                    val shown = anchorDisplay(coreDocEmail(listEmail, storedDoc, localAccount))
+                    _state.value = MessageState.Loaded(shown)
+                    app.sterna.core.data.mail.OpenTrace.source(emailId, "core")
+                    app.sterna.core.data.mail.OpenTrace.mark(emailId, "state-loaded")
+                    _messages.value = listOf(ThreadMessage(id = shown.id, header = shown, body = shown))
+                    _bodyNotDownloaded.value = false
+                    refreshMailboxIds(local = true)
+                    runCatching { repo.queueBodyFetch(localAccount, emailId, priority = app.sterna.core.data.db.FetchQueueEntity.PRIORITY_OPEN) }
+                    upgradeWhenBodyLands(localAccount, emailId)
+                    return@launch
+                }
                 val shown = anchorDisplay((listEmail ?: Email(id = emailId)).copy(accountId = listEmail?.accountId ?: localAccount))
                 _state.value = MessageState.Loaded(shown)
                 app.sterna.core.data.mail.OpenTrace.source(emailId, "queued")
@@ -1537,13 +1555,7 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                 // #1837 offline (or the server refused): the core holds the message. Show it from the store rather than an error.
                 val offlineDoc = _coreDoc.value ?: storedDoc
                 if (offlineDoc != null && listEmail != null && t !is CancellationException) {
-                    val shown = anchorDisplay(
-                        listEmail.copy(
-                            accountId = listEmail.accountId ?: accountId,
-                            textBody = listOf(EmailBodyPart(partId = "core", type = "text/plain")),
-                            bodyValues = mapOf("core" to EmailBodyValue(value = offlineDoc.text)),
-                        ),
-                    )
+                    val shown = anchorDisplay(coreDocEmail(listEmail, offlineDoc, listEmail.accountId ?: accountId))
                     _coreDoc.value = offlineDoc
                     _state.value = MessageState.Loaded(shown)
                     app.sterna.core.data.mail.OpenTrace.source(emailId, "core")
@@ -1569,6 +1581,41 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                     readFailureText(t),
                     signIn = app.sterna.core.data.mail.AuthRetry.isAuthFailure(t),
                 )
+            }
+        }
+    }
+
+    /** #2078 the list row dressed with the core document's text as its body (the page itself paints the document, not this text). */
+    private fun coreDocEmail(listEmail: Email, doc: CoreReaderDoc, accountId: String?): Email = listEmail.copy(
+        accountId = listEmail.accountId ?: accountId,
+        textBody = listOf(EmailBodyPart(partId = "core", type = "text/plain")),
+        bodyValues = mapOf("core" to EmailBodyValue(value = doc.text)),
+    )
+
+    /**
+     * #2078 a page painted from the core document gets the stored body when it lands: the message (attachments, headers, the
+     * unsubscribe options, the calendar card) is replaced in place. The page keeps its document, so nothing reloads or flickers.
+     */
+    private fun upgradeWhenBodyLands(account: String, emailId: String) {
+        bodyQueueJob?.cancel()
+        bodyQueueJob = viewModelScope.launch {
+            var seen = false
+            repo.observeFetchQueue(account, emailId).collect { rows ->
+                val queued = rows.any { it.kind == app.sterna.core.data.db.FetchQueueEntity.KIND_BODY }
+                if (queued) seen = true
+                if (seen && !queued && loadedId == emailId) {
+                    val hit = runCatching { repo.readerSnapshot(account, emailId) }.getOrNull() as? ReaderSnapshot.Hit
+                    if (hit == null || loadedId != emailId) return@collect
+                    val anchor = hit.body.email.copy(accountId = hit.body.email.accountId ?: account)
+                    val shown = anchorDisplay(anchor)
+                    _state.value = MessageState.Loaded(shown)
+                    _messages.value = listOf(ThreadMessage(id = shown.id, header = shown, body = shown, inlineImages = hit.body.inlineImages))
+                    _bodyCut.value = ReaderBodyState.isCut(anchor)
+                    _unsubscribe.value = UnsubscribeHeader.parse(anchor.listUnsubscribe, anchor.listUnsubscribePost) ?: scanBodyForUnsubscribe(anchor)
+                    loadCalendarFor(_messages.value.first())
+                    bodyQueueJob = null
+                    return@collect
+                }
             }
         }
     }

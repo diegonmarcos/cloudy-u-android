@@ -3372,6 +3372,10 @@ class MailRepository(
         override suspend fun storedCoreDoc(accountId: String, emailId: String): CoreReaderDoc? = coreReaderStored(accountId, emailId)
 
         override suspend fun snoozedUntil(accountId: String, emailId: String): Long? = this@MailRepository.snoozedUntil(accountId, emailId)
+
+        // #2078 the tag chips' membership set rides in the snapshot (two point reads), so the chips are in the first frame.
+        override suspend fun memberships(accountId: String, emailId: String): Set<String>? =
+            runCatching { localMailboxMembership(accountId, emailId) }.getOrNull()
     }
 
     /** #1869 a message the core store lacks is fetched into it in the BACKGROUND (never awaited by the reader): the next
