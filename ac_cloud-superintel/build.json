@@ -578,7 +578,8 @@
     },
     "dm": {
       "user": "c3-bot",
-      "label": "C3-bot"
+      "label": "C3-bot",
+      "folders": ["ai", "bots"]
     },
     "folders": [
       {"id": "all", "label": "All"},

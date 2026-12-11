@@ -199,7 +199,7 @@ fun SiShell() {
                             // strip under the header (the router is "General"), and the composer carries the full AI tooling
                             // ((+) attach, Task, Agent, Model, Effort, Mode, MCP, More; model catalogue; image in/out).
                             Decl.SECTION_SI -> SiForum(ctx, personas, theme, forumPersona, { forumPersona = it }, composerDecl, attachHost, windows, Modifier.imePadding().testTag(SiTags.CHAT))
-                            Decl.SECTION_TOPICS -> TextPage(R.string.topics_title, stringResource(R.string.topics_body))
+                            Decl.SECTION_TOPICS -> TopicsHost(Modifier.imePadding())
                             // The Context pages and the API page are data (assets/ai/pages.json, by page id): the screen kind and the sources, no name here.
             else -> if (inCgcs) Decl.cgcs?.let { cg ->
                                 // #2083 Context > CGCs: the experts keep their two rows (six groups), every expert the same shared single chat page over its own persona.

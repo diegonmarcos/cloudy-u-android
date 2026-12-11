@@ -2,4 +2,24 @@
 <resources>
     <!-- #1824 -->
     <string name="ask_cloud_si_label">C Ask SI</string>
+    <string name="topics_title">Temas</string>
+    <string name="topics_search">Buscar chats</string>
+    <string name="topics_all">Todos</string>
+    <string name="topics_new">Nuevo tema</string>
+    <string name="topics_new_note">Los temas nuevos vienen del servidor: un canal de Cloud Chat con el nombre del grupo y la marca del tema.</string>
+    <string name="topics_layout">Diseño</string>
+    <string name="topics_back">Atrás</string>
+    <string name="topics_more">Más</string>
+    <string name="topics_message">Mensaje</string>
+    <string name="topics_pick">Elige un tema para escribir</string>
+    <string name="topics_send">Enviar</string>
+    <string name="topics_attach">Adjuntar</string>
+    <string name="topics_voice">Mensaje de voz</string>
+    <string name="topics_emoji">Emoji</string>
+    <string name="topics_pinned">Fijado</string>
+    <string name="topics_waiting">Esperando al servidor: los temas aparecen cuando existan sus canales.</string>
+    <string name="topics_waiting_short">Esperando al servidor</string>
+    <string name="topics_empty">Aún no hay mensajes</string>
+    <string name="topics_no_chats">No hay chats en esta carpeta</string>
+    <string name="topics_today">Hoy</string>
 </resources>

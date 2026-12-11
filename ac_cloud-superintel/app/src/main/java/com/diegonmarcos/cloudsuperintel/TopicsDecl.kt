@@ -20,7 +20,7 @@ data class DefaultGroup(val g: String, val gn: String, val folders: List<String>
  */
 data class TopicsDecl(
     val prefix: String, val version: Int, val channelPattern: String,
-    val dmUser: String, val dmLabel: String,
+    val dmUser: String, val dmLabel: String, val dmFolders: List<String>,
     val folders: List<TopicFolder>, val groups: List<DefaultGroup>,
 ) {
     /** The Mattermost channel name of topic [t] in group [g] (`c3-bot--running`). */
@@ -40,10 +40,10 @@ data class TopicsDecl(
                     TopicMarker(id, name, t.getString("t"), t.optString("l", t.getString("t")), t.optInt("o"), t.optString("i"), t.optBoolean("pin"), t.optBoolean("gen"), t.optBoolean("ca"))
                 })
             }
-            TopicsDecl(m.getString("prefix"), m.getInt("v"), m.optString("channel_pattern", "{g}--{t}"), dm.getString("user"), dm.optString("label", dm.getString("user")), folders, groups)
+            TopicsDecl(m.getString("prefix"), m.getInt("v"), m.optString("channel_pattern", "{g}--{t}"), dm.getString("user"), dm.optString("label", dm.getString("user")), dm.optJSONArray("folders").strings(), folders, groups)
         }.getOrDefault(EMPTY)
 
-        val EMPTY = TopicsDecl("", 0, "{g}--{t}", "", "", emptyList(), emptyList())   // blank prefix: no line is a marker
+        val EMPTY = TopicsDecl("", 0, "{g}--{t}", "", "", emptyList(), emptyList(), emptyList())   // blank prefix: no line is a marker
 
         /** The declaration baked into the APK. */
         val baked: TopicsDecl by lazy {

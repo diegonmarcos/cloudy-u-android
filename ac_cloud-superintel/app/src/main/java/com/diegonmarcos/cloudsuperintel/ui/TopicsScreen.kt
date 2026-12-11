@@ -1,0 +1,399 @@
+package com.diegonmarcos.cloudsuperintel.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Mood
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.diegonmarcos.cloudsuperintel.ChatGroup
+import com.diegonmarcos.cloudsuperintel.ChatRow
+import com.diegonmarcos.cloudsuperintel.GroupTopic
+import com.diegonmarcos.cloudsuperintel.R
+import com.diegonmarcos.cloudsuperintel.TopicMessage
+import com.diegonmarcos.cloudsuperintel.TopicsData
+import com.diegonmarcos.cloudsuperintel.TopicsView
+import java.time.ZoneId
+
+/** Test tags of the Topics screen (Robolectric/Compose tests and the nav walk read them). */
+object TopicsTags {
+    const val SCREEN = "topics_screen"
+    const val SEARCH = "topics_search"
+    const val NOTE = "topics_note"
+    const val RAIL = "topics_rail"
+    const val RAIL_LAYOUT = "topics_rail_layout"
+    const val RAIL_ALL = "topics_rail_all"
+    const val RAIL_NEW = "topics_rail_new"
+    const val HEADER = "topics_header"
+    const val HEADER_TITLE = "topics_header_title"
+    const val HEADER_COUNT = "topics_header_count"
+    const val BACK = "topics_back"
+    const val PANE = "topics_pane"
+    const val INPUT = "topics_input"
+    const val SEND = "topics_send"
+    const val MIC = "topics_mic"
+    fun folder(id: String) = "topics_folder_$id"
+    fun folderBadge(id: String) = "topics_folder_badge_$id"
+    fun row(key: String) = "topics_row_$key"
+    fun rowBadge(key: String) = "topics_row_badge_$key"
+    fun railTopic(t: String) = "topics_rail_topic_$t"
+    fun accent(t: String) = "topics_accent_$t"
+    fun pin(t: String) = "topics_pin_$t"
+    fun bubble(id: String) = "topics_bubble_$id"
+}
+
+/**
+ * #2083 Cloud SI's Topics section, Telegram's UI: the chat list under a row of folder tabs; a group opens with the LEFT topic rail
+ * (layout toggle, All, the pinned topic with a pin glyph, one icon + label per topic, New Topic; the selected one has an accent bar),
+ * a header pill ("# Topic", "N messages") and the chat pane with its composer on the right; the direct chat is the pane alone.
+ * Stateless over [data]: the live source (TopicsModel) or a test fills it; [onSend] posts, [onOpen] tells which channel is on screen.
+ */
+@Composable
+fun TopicsScreen(
+    data: TopicsData,
+    onSend: (channelId: String, text: String) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpen: (channelIds: List<String>) -> Unit = {},
+    nowMs: Long = remember { System.currentTimeMillis() },
+    zone: ZoneId = ZoneId.systemDefault(),
+) {
+    var openKey by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = openKey != null) { openKey = null }
+    val group = data.groups.firstOrNull { it.g == openKey }
+    val dm = if (openKey == TopicsView.DM_KEY) data.dm else null
+    LaunchedEffect(openKey, data.groups, data.dm) {
+        onOpen(when {
+            group != null -> group.topics.mapNotNull { it.channelId }
+            dm != null -> listOfNotNull(dm.channelId)
+            else -> emptyList()
+        })
+    }
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(TopicsTags.SCREEN)) {
+        when {
+            group != null -> GroupScreen(data, group, onSend, { openKey = null }, nowMs, zone)
+            dm != null -> DirectScreen(data, onSend, { openKey = null }, nowMs, zone)
+            else -> ChatListScreen(data, { openKey = it }, nowMs, zone)
+        }
+    }
+}
+
+// ───────────────────────────── chat list ─────────────────────────────
+
+@Composable
+private fun ChatListScreen(d: TopicsData, onOpen: (String) -> Unit, nowMs: Long, zone: ZoneId) {
+    var folder by rememberSaveable { mutableStateOf(TopicsView.FOLDER_ALL) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val all = remember(d) { TopicsView.rows(d) }
+    val shown = TopicsView.inFolder(all, folder).filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+    Column(Modifier.fillMaxSize()) {
+        SearchField(query) { query = it }
+        FolderTabs(d, all, folder) { folder = it }
+        if (d.note.isNotEmpty()) Text(d.note, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag(TopicsTags.NOTE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        if (shown.isEmpty()) Text(stringResource(R.string.topics_no_chats), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyColumn(Modifier.fillMaxSize()) { items(shown, key = { it.key }) { ChatRowItem(it, nowMs, zone) { onOpen(it.key) } } }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onChange: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.padding(start = 10.dp).weight(1f)) {
+            if (query.isEmpty()) Text(stringResource(R.string.topics_search), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            BasicTextField(query, onChange, Modifier.fillMaxWidth().testTag(TopicsTags.SEARCH), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
+        }
+    }
+}
+
+/** The folder tabs: All, AI, Bots, Unread, DM, ... as declared in build.json::topics, a count badge on the ones with unread chats. */
+@Composable
+private fun FolderTabs(d: TopicsData, rows: List<ChatRow>, selected: String, onPick: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).horizontalScroll(rememberScrollState()).padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (f in d.decl.folders) {
+            val on = f.id == selected
+            val badge = TopicsView.tabBadge(rows, f.id)
+            Row(
+                Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
+                    .clickable { onPick(f.id) }.padding(horizontal = 14.dp, vertical = 8.dp).testTag(TopicsTags.folder(f.id)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(f.label, color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium, maxLines = 1)
+                if (badge > 0) Badge(badge, Modifier.padding(start = 6.dp).testTag(TopicsTags.folderBadge(f.id)), muted = !on)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Badge(n: Int, modifier: Modifier = Modifier, muted: Boolean = false) {
+    Box(modifier.clip(CircleShape).background(if (muted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary).padding(horizontal = 7.dp, vertical = 1.dp), contentAlignment = Alignment.Center) {
+        Text(n.toString(), color = if (muted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** A chat row: avatar, name and time, the topic line of a group, then "sender: last message" and the unread badge. */
+@Composable
+private fun ChatRowItem(r: ChatRow, nowMs: Long, zone: ZoneId, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp).testTag(TopicsTags.row(r.key)), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(r.avatar, r.name, 54.dp)
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(r.name, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(TopicsView.timeLabel(r.atMs, nowMs, zone), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            }
+            if (r.topicLine.isNotEmpty()) Text(r.topicLine, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val line = when {
+                    r.preview.isNotEmpty() -> (if (r.sender.isNotEmpty()) r.sender + ": " else "") + r.preview.replace('\n', ' ')
+                    r.waiting -> stringResource(R.string.topics_waiting_short)
+                    else -> ""
+                }
+                Text(line, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (r.unread > 0) Badge(r.unread, Modifier.padding(start = 8.dp).testTag(TopicsTags.rowBadge(r.key)))
+            }
+        }
+    }
+}
+
+/** A round avatar: the emoji or letter on a stable colour. */
+@Composable
+private fun Avatar(text: String, name: String, size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(Color(TopicsView.avatarColor(name))), contentAlignment = Alignment.Center) {
+        Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
+    }
+}
+
+// ───────────────────────────── group: rail + pane ─────────────────────────────
+
+@Composable
+private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId) {
+    var topic by rememberSaveable(g.g) { mutableStateOf<String?>(null) }   // null = the virtual All
+    var compact by rememberSaveable { mutableStateOf(false) }
+    var newTopic by remember { mutableStateOf(false) }
+    val current = g.topics.firstOrNull { it.marker.t == topic }
+    Column(Modifier.fillMaxSize()) {
+        HeaderPill(title = if (current != null) (if (current.marker.i.isEmpty() || current.marker.i == "#") "# " else current.marker.i + " ") + current.marker.l else g.gn, count = TopicsView.countLabel(d, g, topic), onBack = onBack)
+        if (g.waiting) Text(stringResource(R.string.topics_waiting), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(TopicsTags.NOTE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        Row(Modifier.fillMaxSize().padding(top = 6.dp)) {
+            TopicRail(g, topic, compact, onToggle = { compact = !compact }, onPick = { topic = it }, onNew = { newTopic = true })
+            Pane(d, g, topic, onSend, nowMs, zone, Modifier.weight(1f))
+        }
+    }
+    if (newTopic) AlertDialog(onDismissRequest = { newTopic = false }, confirmButton = { TextButton({ newTopic = false }) { Text("OK") } }, text = { Text(stringResource(R.string.topics_new_note)) })
+}
+
+/** The header pill: back, the "# Topic" title with "N messages" under it, and the menu. */
+@Composable
+private fun HeaderPill(title: String, count: String, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).testTag(TopicsTags.HEADER), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onBack, Modifier.testTag(TopicsTags.BACK)) { Icon(Icons.Outlined.ChevronLeft, stringResource(R.string.topics_back)) }
+        Row(Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text(title, Modifier.testTag(TopicsTags.HEADER_TITLE), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(count, Modifier.testTag(TopicsTags.HEADER_COUNT), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+            }
+        }
+        IconButton({}, Modifier.padding(start = 4.dp)) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.topics_more)) }
+    }
+}
+
+/** The LEFT rail: layout toggle, All, the pinned topic (pin glyph), one icon and label per topic, New Topic; the selected one has an accent bar. */
+@Composable
+private fun TopicRail(g: ChatGroup, selected: String?, compact: Boolean, onToggle: () -> Unit, onPick: (String?) -> Unit, onNew: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Column(
+        Modifier.padding(start = 8.dp).width(if (compact) 56.dp else 78.dp).fillMaxHeight().clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surface)
+            .verticalScroll(rememberScrollState()).padding(vertical = 8.dp).testTag(TopicsTags.RAIL),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconButton(onToggle, Modifier.testTag(TopicsTags.RAIL_LAYOUT)) { Icon(Icons.Outlined.ViewAgenda, stringResource(R.string.topics_layout), tint = accent) }
+        RailItem(selected == null, TopicsTags.RAIL_ALL, null, TopicsTags.accent("all"), compact, stringResource(R.string.topics_all), { Icon(Icons.Outlined.Forum, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }) { onPick(null) }
+        for (gt in g.rail()) RailTopic(gt, selected == gt.marker.t, compact) { onPick(gt.marker.t) }
+        RailItem(false, TopicsTags.RAIL_NEW, null, "", compact, stringResource(R.string.topics_new), { Icon(Icons.Outlined.AddCircleOutline, null, Modifier.size(30.dp), tint = accent) }, labelColor = accent, onClick = onNew)
+    }
+}
+
+@Composable
+private fun RailTopic(gt: GroupTopic, on: Boolean, compact: Boolean, onClick: () -> Unit) {
+    val m = gt.marker
+    RailItem(on, TopicsTags.railTopic(m.t), if (m.pin) TopicsTags.pin(m.t) else null, TopicsTags.accent(m.t), compact, m.l, {
+        when {
+            m.i == "#" -> Text("#", color = MaterialTheme.colorScheme.primary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            m.i.isNotEmpty() -> Text(m.i, fontSize = 28.sp)
+            else -> Avatar(TopicsView.initial(m.l), m.l, 36.dp)   // the default bubble with the topic's initial
+        }
+    }, onClick = onClick)
+}
+
+@Composable
+private fun RailItem(
+    on: Boolean, tag: String, pinTag: String?, accentTag: String, compact: Boolean, label: String, icon: @Composable () -> Unit,
+    labelColor: Color = Color.Unspecified, onClick: () -> Unit,
+) {
+    Box(Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(tag).semantics { contentDescription = label }) {
+        if (on) Box(Modifier.align(Alignment.CenterStart).width(4.dp).height(44.dp).clip(RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp)).background(MaterialTheme.colorScheme.primary).testTag(accentTag))
+        if (pinTag != null) Text("📌", Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 2.dp).testTag(pinTag), fontSize = 10.sp)
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.height(36.dp), contentAlignment = Alignment.Center) { icon() }
+            if (!compact) Text(
+                label, color = if (labelColor != Color.Unspecified) labelColor else if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp),
+            )
+        }
+    }
+}
+
+// ───────────────────────────── chat pane ─────────────────────────────
+
+/** The group's pane: the thread of the selected topic (All = every topic's) and the composer, which writes to that topic. */
+@Composable
+private fun Pane(d: TopicsData, g: ChatGroup, topic: String?, onSend: (String, String) -> Unit, nowMs: Long, zone: ZoneId, modifier: Modifier) {
+    val msgs = TopicsView.thread(d, g, topic)
+    val target = (if (topic == null) g.general else g.topics.firstOrNull { it.marker.t == topic })?.channelId
+    val tagOf = if (topic == null) g.topics.filter { it.bound }.associate { it.channelId!! to TopicsView.topicTag(it.marker) } else emptyMap()
+    ThreadPane(msgs, tagOf, target, { t -> target?.let { c -> onSend(c, t) } }, nowMs, zone, modifier)
+}
+
+@Composable
+private fun DirectScreen(d: TopicsData, onSend: (String, String) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId) {
+    val dm = d.dm ?: return
+    val msgs = dm.channelId?.let { d.messages[it] }.orEmpty()
+    Column(Modifier.fillMaxSize()) {
+        HeaderPill(dm.label, if (msgs.size == 1) "1 message" else "${d.totals[dm.channelId] ?: msgs.size} messages", onBack)
+        ThreadPane(msgs, emptyMap(), dm.channelId, { t -> dm.channelId?.let { c -> onSend(c, t) } }, nowMs, zone, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, target: String?, send: (String) -> Unit, nowMs: Long, zone: ZoneId, modifier: Modifier) {
+    val state = rememberLazyListState()
+    LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) state.scrollToItem(msgs.size) }
+    val today = stringResource(R.string.topics_today)
+    Column(modifier.fillMaxSize().testTag(TopicsTags.PANE)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), state = state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (msgs.isEmpty()) item { Text(stringResource(R.string.topics_empty), Modifier.fillMaxWidth().padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            var lastDay = ""
+            for (m in msgs) {
+                val day = TopicsView.dayLabel(m.atMs, nowMs, zone, today = today)
+                if (day != lastDay) { lastDay = day; item(key = "day-$day-${m.id}") { DayChip(day) } }
+                item(key = m.id) { Bubble(m, tags[m.channelId], zone) }
+            }
+            item { Spacer(Modifier.height(4.dp)) }
+        }
+        Composer(target != null, send)
+    }
+}
+
+@Composable
+private fun DayChip(text: String) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Text(text, Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun Bubble(m: TopicMessage, topicTag: String?, zone: ZoneId) {
+    val time = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.ofEpochMilli(m.atMs).atZone(zone))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
+        Column(
+            Modifier.fillMaxWidth(0.92f).clip(RoundedCornerShape(16.dp)).background(if (m.mine) colorUserBubble() else MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp, vertical = 8.dp).testTag(TopicsTags.bubble(m.id)),
+        ) {
+            if (!m.mine) Text(m.sender, color = Color(TopicsView.avatarColor(m.sender)), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            if (topicTag != null) Text(topicTag, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+            Text(m.text, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
+            Text(time, Modifier.align(Alignment.End), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun colorUserBubble(): Color = androidx.compose.ui.res.colorResource(R.color.si_user_bubble)
+
+/** The composer: emoji, the message field, attach, and send (mic while empty). Disabled with a hint while no topic can be written to. */
+@Composable
+private fun Composer(enabled: Boolean, onSend: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(28.dp)).padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton({}) { Icon(Icons.Outlined.Mood, stringResource(R.string.topics_emoji), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Box(Modifier.weight(1f)) {
+                if (text.isEmpty()) Text(stringResource(if (enabled) R.string.topics_message else R.string.topics_pick), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 17.sp)
+                BasicTextField(text, { text = it }, Modifier.fillMaxWidth().testTag(TopicsTags.INPUT), enabled = enabled, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
+            }
+            IconButton({}) { Icon(Icons.Outlined.AttachFile, stringResource(R.string.topics_attach), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        val canSend = enabled && text.isNotBlank()
+        IconButton(
+            { if (canSend) { onSend(text.trim()); text = "" } },
+            Modifier.padding(start = 6.dp).size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).testTag(if (canSend) TopicsTags.SEND else TopicsTags.MIC),
+        ) {
+            if (canSend) Icon(Icons.Outlined.Send, stringResource(R.string.topics_send), tint = MaterialTheme.colorScheme.onPrimary)
+            else Icon(Icons.Outlined.Mic, stringResource(R.string.topics_voice), tint = MaterialTheme.colorScheme.onPrimary)
+        }
+    }
+}
