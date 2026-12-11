@@ -26,10 +26,16 @@ object RepoWorkspace {
 
     /** The first contract version that has changedFiles / diff / requestCommit / requestPush. */
     const val VERSION_REVIEW = 2
-    const val VERSION = 3
+    const val VERSION = 4
 
     /** #2091 P2 the first contract version that has the door verbs readFile / writeFile / commit / push. */
     const val VERSION_DOOR = 3
+
+    /** #2091 P3 the first contract version that has handKeys / heldRepos / cloneRepo. */
+    const val VERSION_KEYS = 4
+
+    /** The most a keys hand-over may hold (an SSH private key, a token and a deploy key fit well below this). */
+    const val KEYS_MAX_BYTES = 16 * 1024
 
     /** The most a file crossing the door may hold, either way (text only). Declared in ac_cloud-drive/build.json::ui.repo_door.file_max_bytes; test-drive-repo-door-2091.sh pins the two together. */
     const val FILE_MAX_BYTES = 1024 * 1024
@@ -159,6 +165,48 @@ object RepoWorkspace {
                     else -> no("unreadable answer")
                 }
             }
+        }
+    }
+
+    // ---- v4 (#2091 P3): the keys Cloud Me hands to Cloud Drive ----
+
+    /** The kinds of key a hand-over may carry. `token` = a forge token (https), `deploy` = a per-repo deploy key (ssh), `ssh` = the owner's ssh key. */
+    const val KEY_TOKEN = "token"
+    const val KEY_DEPLOY = "deploy"
+    const val KEY_SSH = "ssh"
+    val KEY_KINDS = listOf(KEY_TOKEN, KEY_DEPLOY, KEY_SSH)
+
+    /**
+     * What Cloud Me hands over: `{"v":1,"token":"...","user":"...","deploy":"-----BEGIN...","ssh":"-----BEGIN..."}`, every kind optional but at least
+     * one present. [user] is the https user name for the token (blank = the forge's default). The values are secrets: never print, log or
+     * put one in a sentence; [kinds] is what may be said.
+     */
+    data class KeysHandOver(val token: String, val user: String, val deploy: String, val ssh: String) {
+        val kinds: List<String> get() = listOfNotNull(KEY_TOKEN.takeIf { token.isNotBlank() }, KEY_DEPLOY.takeIf { deploy.isNotBlank() }, KEY_SSH.takeIf { ssh.isNotBlank() })
+        fun json(): String = org.json.JSONObject().put("v", 1).put("token", token).put("user", user).put("deploy", deploy).put("ssh", ssh).toString()
+        companion object {
+            fun parse(json: String?): KeysHandOver? = runCatching {
+                val o = org.json.JSONObject(json.orEmpty())
+                KeysHandOver(o.optString("token"), o.optString("user"), o.optString("deploy"), o.optString("ssh")).takeIf { it.kinds.isNotEmpty() }
+            }.getOrNull()
+        }
+    }
+
+    /** "" = [json] may be handed over, else the reason (no value in it). */
+    fun keysRefusal(json: String?): String = when {
+        json.isNullOrBlank() -> "no keys"
+        json.toByteArray(Charsets.UTF_8).size > KEYS_MAX_BYTES -> "keys larger than ${KEYS_MAX_BYTES} bytes"
+        KeysHandOver.parse(json) == null -> "no usable key in the hand-over"
+        KeysHandOver.parse(json)!!.let { k -> listOf(k.deploy, k.ssh).any { it.isNotBlank() && !it.contains("PRIVATE KEY") } } -> "an ssh key must be a private key in PEM or OpenSSH form"
+        else -> ""
+    }
+
+    /** One row of [heldRepos]. */
+    data class HeldRepo(val name: String, val cloned: Boolean, val keys: Boolean) {
+        fun encode(): String = listOf(name, if (cloned) "1" else "0", if (keys) "1" else "0").joinToString("\t")
+        companion object {
+            fun decode(row: String?): HeldRepo? = row.orEmpty().split('\t').takeIf { it.size == 3 && validName(it[0]) }?.let { HeldRepo(it[0], it[1] == "1", it[2] == "1") }
+            fun decodeAll(rows: Array<String>?): List<HeldRepo> = rows?.mapNotNull { decode(it) }.orEmpty()
         }
     }
 }

@@ -41,7 +41,10 @@ object AppCredentialsContract {
 
     /** Grows with each migrated app (each batch adds its entries and a seed version in AccountVault). */
     val CATALOG: List<Entry> = listOf(
-        Entry("git.github_token", "GitHub token", "personal access token for the in-app Git page (repo scope)", listOf(PKG_DRIVE, "com.diegonmarcos.cloudkgstore")),
+        Entry("git.github_token", "GitHub token", "personal access token for the in-app Git page (repo scope); Cloud Me hands it to Cloud Drive to clone the private cloud-me repos", listOf(PKG_DRIVE, "com.diegonmarcos.cloudkgstore", PKG_ME)),
+        // #2091 P3 the private-repo keys Cloud Me fetches (from the vault bundle) and hands to Cloud Drive, which clones every cloud-me repo with them.
+        Entry("git.deploy_key", "Repo deploy key", "the private half of the deploy key of the private cloud-me repos (PEM / OpenSSH), filed from the vault bundle; Cloud Me hands it to Cloud Drive", listOf(PKG_ME)),
+        Entry("git.ssh_key", "Owner ssh key for the repos", "the owner's ssh private key for git over ssh (PEM / OpenSSH), the fallback when no token or deploy key is filed; Cloud Me hands it to Cloud Drive", listOf(PKG_ME)),
         Entry("git.host.", "Self-hosted git host token", "one per host: id git.host.<host id>; token or password for that host", listOf(PKG_DRIVE)),
         Entry("git.repo.", "Per-repository sync token", "one per synced repository: id git.repo.<repo>; the https token or password", listOf(PKG_DRIVE)),
         Entry("git.ssh.", "Per-repository ssh passphrase", "one per synced repository: id git.ssh.<repo>; the key's passphrase", listOf(PKG_DRIVE)),

@@ -3,6 +3,7 @@ package com.diegonmarcos.clouddrive.workspace
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import com.diegonmarcos.clouddrive.Declarations
 import com.diegonmarcos.clouddrive.SharedStore
 import com.diegonmarcos.clouddrive.sync.GitStatusReader
 import com.diegonmarcos.clouddrive.sync.GitSyncCoordinator
@@ -71,8 +72,36 @@ class RepoWorkspaceService : Service() {
             .getOrElse { DoorReply.no("Cloud Drive could not write the file") }.encode()
         override fun commit(path: String?, message: String?): String = jobOf(path, GitSyncCoordinator.OP_COMMIT, RepoDoor.commitRefusal(rows(), registered(), path, message), message.orEmpty().trim())
         override fun push(path: String?): String = jobOf(path, GitSyncCoordinator.OP_PUSH, RepoChanges.handOffRefusal(rows(), registered(), path), "")
+
+        // ---- v4 (#2091 P3): the keys Cloud Me hands over, and the clone job that uses them. No verb returns a key. ----
+        override fun handKeys(json: String?): String = runCatching {
+            RepoWorkspace.keysRefusal(json).let { if (it.isNotEmpty()) return@runCatching DoorReply.no(it) }
+            val k = RepoWorkspace.KeysHandOver.parse(json) ?: return@runCatching DoorReply.no("no usable key in the hand-over")
+            keyStore.put(k)
+            DoorKeys.handReply(k.kinds)
+        }.getOrElse { DoorReply.no("Cloud Drive could not store the keys") }.encode()
+
+        override fun heldRepos(): Array<String> = runCatching {
+            val onDisk = rows().map { it.name }.toSet(); val has = keyStore.kinds().isNotEmpty()
+            DoorKeys.held(Declarations.repoSot.repos).map { RepoWorkspace.HeldRepo(it, it in onDisk, has).encode() }.toTypedArray()
+        }.getOrDefault(emptyArray())
+
+        override fun cloneRepo(name: String?): String = runCatching {
+            val held = DoorKeys.held(Declarations.repoSot.repos); val kinds = keyStore.kinds()
+            val refusal = DoorKeys.cloneRefusal(name, held, rows().map { it.name }.toSet(), kinds)
+            if (refusal.isNotEmpty()) return@runCatching DoorReply.no(refusal)
+            val n = name!!.trim()
+            when (val way = DoorKeys.wayOf(kinds)) {
+                DoorKeys.Way.HTTPS_TOKEN -> coordinator.cloneInto(n, Declarations.sync.git.cloneUrl(n, Declarations.REMOTE_HTTPS), "https", keyStore.user(), keyStore.token())
+                DoorKeys.Way.SSH_DEPLOY, DoorKeys.Way.SSH_OWNER ->
+                    coordinator.cloneInto(n, Declarations.sync.git.cloneUrl(n, Declarations.REMOTE_SSH), "ssh", "git", "", keyStore.keyFile(way)?.absolutePath.orEmpty())
+                DoorKeys.Way.NONE -> return@runCatching DoorReply.no("no keys")
+            }
+            DoorReply.ok("clone started")
+        }.getOrElse { DoorReply.no("Cloud Drive could not start the clone") }.encode()
     }
 
+    private val keyStore by lazy { DoorKeys.Store(applicationContext) }
     private val jobScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val coordinator by lazy { GitSyncCoordinator(applicationContext, jobScope) }
 

@@ -172,6 +172,28 @@ class RepoWorkspaceClient(context: Context) {
     /** Start Drive's push job on [path]. */
     fun push(path: String): RepoWorkspace.DoorReply = door { w -> w.push(path) }
 
+    // ---- v4 (#2091 P3): the keys. ----
+
+    private fun keysDoor(call: (IRepoWorkspace) -> String): RepoWorkspace.DoorReply {
+        if (resolveServingPackage() == null) return RepoWorkspace.DoorReply.no(RepoWorkspace.NOT_INSTALLED)
+        val w = bound() ?: return RepoWorkspace.DoorReply.no("Cloud Drive is not answering")
+        if (runCatching { w.version() }.getOrDefault(1) < RepoWorkspace.VERSION_KEYS) return RepoWorkspace.DoorReply.no(RepoWorkspace.TOO_OLD)
+        return runCatching { RepoWorkspace.DoorReply.decode(call(w)) }.getOrElse { RepoWorkspace.DoorReply.no("Cloud Drive did not answer") }
+    }
+
+    /** Hand the private-repo keys to Cloud Drive. The answer names only the kinds stored. */
+    fun handKeys(keys: RepoWorkspace.KeysHandOver): RepoWorkspace.DoorReply =
+        keys.json().let { j -> RepoWorkspace.keysRefusal(j).let { r -> if (r.isNotEmpty()) RepoWorkspace.DoorReply.no(r) else keysDoor { w -> w.handKeys(j) } } }
+
+    /** The repositories Drive is to hold, with whether each is on disk and whether keys are held. Empty when Drive is absent or older than v4. */
+    fun heldRepos(): List<RepoWorkspace.HeldRepo> =
+        bound()?.takeIf { w -> (runCatching { w.version() }.getOrDefault(1)) >= RepoWorkspace.VERSION_KEYS }
+            ?.let { w -> RepoWorkspace.HeldRepo.decodeAll(runCatching { w.heldRepos() }.getOrNull()) }.orEmpty()
+
+    /** Ask Drive to clone the held repository [name] with the handed keys (asynchronous; read heldRepos or status for the outcome). */
+    fun cloneRepo(name: String): RepoWorkspace.DoorReply =
+        if (!RepoWorkspace.validName(name)) RepoWorkspace.DoorReply.no("not a repository name") else keysDoor { w -> w.cloneRepo(name) }
+
     companion object {
         private const val TAG = "RepoWorkspaceClient"
         private const val REBIND_MS = 5_000L

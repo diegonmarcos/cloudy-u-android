@@ -123,9 +123,9 @@
       }
     },
     "repo_door": {
-      "_doc": "#2091 P2 THE IPC DOOR of the one holder of the repos (libs:repo-workspace v3, served by workspace/RepoWorkspaceService): `verbs` are the binder methods Cloud Me and Cloud Account may call (status and listRepos are v1, readFile writeFile commit push v3); `file_max_bytes` the most a file may hold either way (RepoWorkspace.FILE_MAX_BYTES, pinned by test-drive-repo-door-2091.sh); `commit_message_max` likewise; `async` verbs only START Drive's own git job on a registered clone, the outcome is read through status. `hold` says which repositories Drive keeps cloned for the door: every non-archived repository of data/repos.sot.json whose name starts with `name_prefix` (the cloud-me family: vault, configs, data, notes, my-ai, cgc), cloned with the keys Cloud Me hands over (Cloud Me > Configs > Profile > Connect > Repo keys); `forbidden_path_segments` never cross the door. `callers`: the platform check is the manifest's CONSTELLATION_DATA signature permission, none in code.",
-      "verbs": ["status", "readFile", "writeFile", "commit", "push"],
-      "async": ["commit", "push"],
+      "_doc": "#2091 P2 THE IPC DOOR of the one holder of the repos (libs:repo-workspace v3, served by workspace/RepoWorkspaceService): `verbs` are the binder methods Cloud Me and Cloud Account may call (status and listRepos are v1, readFile writeFile commit push v3, handKeys heldRepos cloneRepo v4: Cloud Me hands the private-repo keys, Drive stores them in its keystore-backed store and clones with them; no verb returns a key); `file_max_bytes` the most a file may hold either way (RepoWorkspace.FILE_MAX_BYTES, pinned by test-drive-repo-door-2091.sh); `commit_message_max` likewise; `async` verbs only START Drive's own git job on a registered clone, the outcome is read through status. `hold` says which repositories Drive keeps cloned for the door: every non-archived repository of data/repos.sot.json whose name starts with `name_prefix` (the cloud-me family: vault, configs, data, notes, my-ai, cgc), cloned with the keys Cloud Me hands over (Cloud Me > Configs > Profile > Connect > Repo keys); `forbidden_path_segments` never cross the door. `callers`: the platform check is the manifest's CONSTELLATION_DATA signature permission, none in code.",
+      "verbs": ["status", "readFile", "writeFile", "commit", "push", "handKeys", "heldRepos", "cloneRepo"],
+      "async": ["commit", "push", "cloneRepo"],
       "file_max_bytes": 1048576,
       "commit_message_max": 500,
       "forbidden_path_segments": [".git"],

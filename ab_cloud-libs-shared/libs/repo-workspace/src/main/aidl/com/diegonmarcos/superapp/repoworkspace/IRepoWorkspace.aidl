@@ -77,4 +77,16 @@ interface IRepoWorkspace {
 
     /** Start Drive's push job on the registered clone [path]. A DoorReply; the outcome is read through status. */
     String push(in String path);
+
+    // ---- v4 (#2091 P3): the KEYS. Cloud Me signs the owner in, fetches the private-repo keys and hands them over; Drive keeps them in its own
+    // encrypted store and clones with them. A key is never returned by any method, never logged. Replies are DoorReply rows. ----
+
+    /** Take the keys (a KeysHandOver JSON, bounded by RepoWorkspace.KEYS_MAX_BYTES). A DoorReply whose ok text names only WHICH kinds were stored (never a value). */
+    String handKeys(in String json);
+
+    /** The repositories Drive is to hold for the door, one `name<TAB>cloned(1|0)<TAB>keys(1|0)` row each (never a value). */
+    String[] heldRepos();
+
+    /** Start Drive's own clone job for [name], a held repository not yet on disk, with the handed keys. A DoorReply; the outcome is read through status. */
+    String cloneRepo(in String name);
 }

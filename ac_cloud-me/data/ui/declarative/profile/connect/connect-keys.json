@@ -1,12 +1,25 @@
 [
   {
-    "kind": "note",
-    "title": "2 Repo keys",
-    "body": "Fetch the private-repo keys and hand them to Cloud Drive, which clones and pulls every cloud-me repo with them. Cloud Account holds the sign-in; Cloud Drive holds the clones. Which repositories Drive keeps is declared in ac_cloud-drive/build.json::ui.repo_door.hold."
-  },
-  {
-    "kind": "link_grid",
-    "title": "Open in Cloud Account",
-    "links": []
+    "kind": "fragment",
+    "id": "connect_keys",
+    "user": "",
+    "fetch": [
+      {
+        "kind": "token",
+        "credential": "git.github_token",
+        "label": "Forge token (https)"
+      },
+      {
+        "kind": "deploy",
+        "credential": "git.deploy_key",
+        "label": "Deploy key (ssh)"
+      },
+      {
+        "kind": "ssh",
+        "credential": "git.ssh_key",
+        "label": "Owner ssh key"
+      }
+    ],
+    "body": "Cloud Me fetches the private-repo keys (forge token, deploy key, owner ssh key) from the owner's sign-in in Cloud Account (App credentials, filed from the vault bundle) and hands them to Cloud Drive over its door. Cloud Drive keeps them in its own keystore-backed store and clones every cloud-me repository with them; a key is never shown. Which repositories Drive holds is declared in ac_cloud-drive/build.json::ui.repo_door.hold."
   }
 ]
