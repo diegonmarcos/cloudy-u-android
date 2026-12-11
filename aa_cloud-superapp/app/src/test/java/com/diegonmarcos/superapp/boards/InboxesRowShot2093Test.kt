@@ -5,8 +5,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,6 +74,7 @@ class InboxesRowShot2093Test : KitPageHarness() {
             Column(Modifier.fillMaxWidth()) {
                 InboxesDashView(listOf(table), now)
                 Column(Modifier.fillMaxWidth().clip(card).background(Color(0xFF1B1B22)).border(1.dp, Color(0xFF34343F), card)) {
+                    Box(Modifier.fillMaxWidth().height(40.dp))   // the board's row sits under its header: keep the card's top border and rounded corners off the compared row
                     KitChatRow(
                         name = "Town Square", avatar = "#", avatarColor = accent.copy(alpha = 0.18f), time = com.diegonmarcos.superapp.launcher.unreadAge(now - 3_600_000L, now), line = "", unread = 1342 + extraUnread, onClick = {},
                         modifier = Modifier.testTag("std-row"),
