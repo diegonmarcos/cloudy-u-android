@@ -2936,32 +2936,12 @@
         "tabs": true,
         "_doc_pages": "Boards = what you WORK ON and what ARRIVES, each read live from the app that owns it. Inboxes = unread/recent messages: fleet mail through cloud-mail's signature-guarded agentmail provider, every other app (fleet chat/matrix/ntfy and third-party WhatsApp, Gmail, Telegram…) through the SuperApp's own notification listener, grouped by app. ME (was My-PM) = MyBuro/MyFin, MyHealth (steps, sleep, heart rate) and MyTrips (the last 24 h timeline from cloud-nav, tracker/segments + tracker/daily over the fleet IPC door; tracker/timeline only as a one-release shim). Tasks = one card per project declared in cloud-tasks (projects/list over the fleet IPC door), the tasks table and the calendar. Work-PM and C3-PM were removed by the owner (2026-10-17); their ids alias to Tasks. No board carries sample numbers: an unreachable source says so.",
         "stack_my-pm": [
-          {
-            "_doc": "MyBuro/MyFin (was 'Myfin'): the MyBuro group's MyFin card. It lives in Cloud-Me (Buro ▸ Fin); the card only opens the real page. `anchor` is the id, `aliases` the retired ids that still resolve (anchor: deep links).",
-            "kind": "open_link",
-            "title": "MyBuro/MyFin",
-            "anchor": "myburo/myfin",
-            "aliases": ["myfin", "my-fin"],
-            "url": "extapp:cloud-me#page:buro/cashflow"
-          },
-          {
-            "_doc": "MyHealth (was 'My-health'): Health Connect board. The kind stays board_steps. `aliases` are the retired ids that still resolve.",
-            "kind": "board_steps",
-            "title": "MyHealth",
-            "anchor": "myhealth",
-            "aliases": ["my-health"],
-            "subtitle": "Steps · sleep · heart rate",
-            "url": "extapp:cloud-nav"
-          },
-          {
-            "_doc": "MyTrips (was 'Navigation/Tracker', #1114): the last 24 h as an ordered timeline (start, move, stop, move, sleep, ...) read from Cloud Nav's ONE timeline store over the fleet IPC door, op tracker/segments (contract v1; tracker/timeline only as a one-release compatibility shim; read-only). The SuperApp only fetches and draws it. `aliases` are the retired ids that still resolve.",
-            "kind": "board_timeline",
-            "title": "MyTrips",
-            "anchor": "mytrips",
-            "aliases": ["navigation/tracker", "nav-tracker", "nav_tracker", "tracker"],
-            "subtitle": "Last 24 h · move · stop · sleep",
-            "url": "extapp:cloud-nav"
-          }
+            {
+                "_doc": "#2090 (owner order 2026-12-11) Me is exactly FOUR dense dashboard tables, in order Nav, Health, Money, Media, declared in build.json::ui.me_board and fed from Cloud Me > Pers > Trackers (#2089: Cloud Me's fleet IPC door, op trackers/<id>; never a copy). Each table's header opens its Trackers page (extapp:cloud-me#page:<page>). The three panels the board drew before (MyBuro/MyFin, MyHealth, MyTrips) were removed on the owner's order and are recorded verbatim in test/data/me-board-removed-2090.json.",
+                "kind": "board_me_trackers",
+                "title": "Me",
+                "subtitle": "Cloud Me > Pers > Trackers"
+            }
         ],
         "tiles_my-pm": [],
         "stack_tasks": [
@@ -7275,6 +7255,16 @@
     "phone_grid_columns": 7,
     "_doc_inbox_classes": "CHANNEL CLASSES for Projects ▸ Inboxes (sections[infos].stack_msgs). A class answers one question — what KIND of channel did this arrive on — and a card on that page is one class. Declared here rather than inside the stack because a package roster is a CLASSIFICATION, and every classification in this file lives under ui.* keyed on package (phone_folders, ntfy.taxon, external_apps); a roster buried in a stack would be the only one no other surface and no tester could read. CLASSIFYING A NEWLY INSTALLED APP IS A DATA EDIT: add its package to a class's `packages`, or add its folder to a class's `folders`, and rebuild. There is no when(packageName) in Kotlin and there must never be one. A class draws its members from the UNION of two axes. `folders` names ui.phone_folders ids and takes every package that classifies into them, so a class that lines up with an existing folder writes down NOTHING and follows that folder for ever — mail is exactly this, which is why adding a mail client to phone_folders[prod_mail] puts it on the Mail card with no edit here. `packages` names exact package ids and exists for the classes the folder taxonomy cannot express: prod_chat holds Mattermost and WhatsApp and Telegram and ntfy together, so Chat and Messenger — which the owner asked to keep apart — cannot both be a folder. A package listed here must also be known to phone_folders, or this list would be describing an app the central taxonomy has never heard of. PRECEDENCE: an exact `packages` hit wins over a `folders` hit, so a single app can be lifted out of an otherwise-inherited folder without disturbing the folder. NO PACKAGE MAY APPEAR IN TWO CLASSES — a notification filed under two cards is drawn twice and counted twice, and test/test-inbox-classes.sh fails the build on it. THE CATCH-ALL IS NOT OPTIONAL. Exactly one class carries `catch_all: true`, and it receives every package the others do not claim. Four curated classes are not a catch-all and the per-app page they replaced was; without this the owner installs a messaging app, nothing classifies it, and its notifications quietly stop appearing on the screen they check. `source: c3ntfy` marks a class whose material is not phone packages at all but the ntfy CHANNEL stream — the same stream=channels renderer the C3 Ntfy panel uses. A class may declare both, and RSS does: the C3 channels over the cloud, plus the ntfy app's own notifications on the phone, which are the same messages arriving by the other road.",
     "_doc_notify_background": "#2088 (owner order 2026-12-11) Notify > Cards > Background: exactly ONE card per declared background app, in this order, each THE Notify card (NotifyCard, the same composable as Persistents). id: the card's id; label: its app name; ext_id: the ui.external_apps entry whose packages it reads (none for the SuperApp's own Media); source: where its live data comes from, always the app's existing published status: `shade` = the app's own posted notifications read from the notification centre (BackgroundSection: the listener for other apps, this app's NotificationManager, the Background Apps hub card for the app), i.e. exactly what feeds its real Android notification; `media_hub` = MediaHub.state, the session the Media badge and the Media Island drive. running: how the card knows the app runs: `posted` = at least one ongoing / foreground / hub card of the app is in the shade; `media_playing` = MediaHub's target session is playing and its package is one of `packages`. idle: what the gray card says when it does not run: `not_running` (App not running) or `no_daemon` (No trigger daemon: alarms and alerts that have no daemon of their own). Read by NotifyBackground (baked into BuildConfig.UI_NOTIFY_BACKGROUND_B64); the earlier page is recorded in test/data/notify-background-removed-2088.json.",
+    "_doc_me_board": "#2090 (owner order 2026-12-11) Notify > Boards > Me: the four tables, in this order, read by boards/MeBoard.kt (baked into BuildConfig.UI_ME_BOARD_B64; no list in Kotlin). `source` is the app that publishes them: Cloud Me's fleet IPC door (package, op = op_prefix + dataset), the #2089 contract ui.published_datasets of ac_cloud-me/build.json. Each table: `dataset` (the published id), `page` (its Trackers page; the header link is extapp:cloud-me#page:<page>), `mock_label` (shown while the published dataset says mock), `fallback` (Media: one link row to Cloud Gallery while no Gallery summary is published).",
+    "me_board": {
+        "source": {"app": "Cloud Me", "package": "com.diegonmarcos.cloudme", "op_prefix": "trackers/"},
+        "tables": [
+            {"id": "nav", "label": "Nav", "dataset": "nav", "page": "pers/trk-nav"},
+            {"id": "health", "label": "Health", "dataset": "health", "page": "pers/trk-health"},
+            {"id": "money", "label": "Money", "dataset": "money", "page": "pers/trk-money", "mock_label": "Mock data"},
+            {"id": "media", "label": "Media", "dataset": "media", "page": "pers/trk-media", "fallback": "extapp:cloud-gallery"}
+        ]
+    },
     "notify_background": [
       { "id": "cloud-mail", "label": "Cloud Mail", "ext_id": "cloud-mail", "source": "shade", "running": "posted", "idle": "not_running" },
       { "id": "cloud-c3-webserver", "label": "Cloud C3 Webserver", "ext_id": "cloud-c3-webserver", "source": "shade", "running": "posted", "idle": "not_running" },

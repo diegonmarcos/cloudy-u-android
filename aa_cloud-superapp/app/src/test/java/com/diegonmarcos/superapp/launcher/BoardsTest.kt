@@ -123,7 +123,8 @@ class BoardsTest : KitPageHarness() {
         assertTrue(panels.filter { it.kind != "board_mobility" }.all { it.rows.isEmpty() })
         assertTrue(panels.filter { it.kind == "board_mobility" }.flatMap { it.rows }.none { r -> (r.label + r.value).any(Char::isDigit) })
         val myPm = boards.stackByPage["my-pm"].orEmpty().map { it.kind }
-        assertTrue("board_steps" in myPm && "board_timeline" in myPm)
+        // #2090 (owner order 2026-12-11) Me is the four Cloud Me > Trackers tables alone (MeBoard2090Test)
+        assertEquals(listOf("board_me_trackers"), myPm)
         // #2017 (owner order 2026-12-11) Inboxes is the unread report alone: boards are not cards
         assertEquals(listOf("board_unread_report"), boards.stackByPage["msgs"].orEmpty().map { it.kind })
     }

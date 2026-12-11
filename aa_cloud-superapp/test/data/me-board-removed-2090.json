@@ -1,0 +1,41 @@
+{
+  "_doc": "#2090 (owner order 2026-12-11, owner-named removal): Notify > Boards > Me (boards/my-pm, mirrored as Notify boards-me) drew these three panels before the removal (main 5661db7fee), verbatim. The board is now exactly four dense tables (Nav, Health, Money, Media) fed from Cloud Me > Pers > Trackers (build.json::ui.me_board). MyBuro/MyFin stays reachable in Cloud Me (Vault > Money), MyHealth as the Health table and the MyHealth badge, MyTrips as the Nav table and Cloud Nav. Read by test-me-board-2090.sh.",
+  "removed_panels": [
+    {
+      "_doc": "MyBuro/MyFin (was 'Myfin'): the MyBuro group's MyFin card. It lives in Cloud-Me (Buro ▸ Fin); the card only opens the real page. `anchor` is the id, `aliases` the retired ids that still resolve (anchor: deep links).",
+      "kind": "open_link",
+      "title": "MyBuro/MyFin",
+      "anchor": "myburo/myfin",
+      "aliases": [
+        "myfin",
+        "my-fin"
+      ],
+      "url": "extapp:cloud-me#page:buro/cashflow"
+    },
+    {
+      "_doc": "MyHealth (was 'My-health'): Health Connect board. The kind stays board_steps. `aliases` are the retired ids that still resolve.",
+      "kind": "board_steps",
+      "title": "MyHealth",
+      "anchor": "myhealth",
+      "aliases": [
+        "my-health"
+      ],
+      "subtitle": "Steps · sleep · heart rate",
+      "url": "extapp:cloud-nav"
+    },
+    {
+      "_doc": "MyTrips (was 'Navigation/Tracker', #1114): the last 24 h as an ordered timeline (start, move, stop, move, sleep, ...) read from Cloud Nav's ONE timeline store over the fleet IPC door, op tracker/segments (contract v1; tracker/timeline only as a one-release compatibility shim; read-only). The SuperApp only fetches and draws it. `aliases` are the retired ids that still resolve.",
+      "kind": "board_timeline",
+      "title": "MyTrips",
+      "anchor": "mytrips",
+      "aliases": [
+        "navigation/tracker",
+        "nav-tracker",
+        "nav_tracker",
+        "tracker"
+      ],
+      "subtitle": "Last 24 h · move · stop · sleep",
+      "url": "extapp:cloud-nav"
+    }
+  ]
+}

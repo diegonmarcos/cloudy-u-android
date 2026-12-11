@@ -45,6 +45,10 @@ for sid in ('communication', 'boards'):
         # verbatim in test/data/inboxes-board-removed-2017.json (test-inboxes-board-2017.sh)
         if sid == 'boards' and k == 'stack_msgs' and [c.get('kind') for c in new.get(k, [])] == ['board_unread_report'] and \
                 json.load(open('test/data/inboxes-board-removed-2017.json'))['removed_panels'] == v: continue
+        # #2090 (owner order 2026-12-11, owner-named removal) Me is the four Trackers tables alone: the frozen panels are recorded
+        # verbatim in test/data/me-board-removed-2090.json (test-me-board-2090.sh)
+        if sid == 'boards' and k == 'stack_my-pm' and [c.get('kind') for c in new.get(k, [])] == ['board_me_trackers'] and \
+                json.load(open('test/data/me-board-removed-2090.json'))['removed_panels'] == v: continue
         if sid == 'boards' and k == 'stack_tasks' and new.get(k, [])[1:] == v and (new[k][0].get('kind'), new[k][0].get('resource')) == ('board_status_dropdown', 'tasks_popup'): continue   # #2033 the clock chip's Tasks table leads Tasks; every old card stays after it
         if sid == 'boards' and k in ('stack_resources', 'page_aliases'): continue   # #2017 redistributed (N7) / the alias map gained resources  # documentation of the old row
         # #1849 the bottom-nav glyph of Notify moved off the Inboxes tray to the catalog bell (the one named change)

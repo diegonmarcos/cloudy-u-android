@@ -45,6 +45,9 @@ interface BoardsSource {
     /** MyHealth / ME: per-day sleep hours and walking distance from Cloud Nav's tracker/daily (contract v1), oldest first. */
     fun daily(days: Int = 7): Read<List<TrackerDay>> = Read.Unavailable(Why.FAILED, "the tracker daily aggregates are not wired to this source")
     fun taskProjects(): Read<List<TaskProject>>
+    /** #2090 One fleet app's door answer as JSON (Boards > Me: Cloud Me's trackers/<id>, then the op its Nav descriptor names). */
+    fun fleetJson(pkg: String, app: String, op: String, q: Map<String, String>): Read<JSONObject> =
+        Read.Unavailable(Why.FAILED, "$app's $op is not wired to this source")
 }
 
 sealed interface Read<out T> {
@@ -395,6 +398,9 @@ class FleetBoardsSource(private val ctx: Context) : BoardsSource {
 
     override fun taskProjects(): Read<List<TaskProject>> =
         ask(Boards.TASKS_PKG, "Cloud Tasks", "projects/list", emptyMap()) { BoardsWire.projects(it) }
+
+    override fun fleetJson(pkg: String, app: String, op: String, q: Map<String, String>): Read<JSONObject> =
+        ask(pkg, app, op, q) { JSONObject(it) }
 
     private fun <T> ask(pkg: String, app: String, op: String, q: Map<String, String>, parse: (String) -> T): Read<T> {
         if (!FleetIpc.hasDoor(ctx, pkg)) return Read.Unavailable(Why.NOT_INSTALLED, "$app is not installed")

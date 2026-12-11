@@ -351,6 +351,10 @@ def uiInboxClassesB64  = uiInboxClassesJson.bytes.encodeBase64().toString()
 def uiNotifyBackgroundJson = groovy.json.JsonOutput.toJson(buildJson.ui.notify_background ?: [])
 def uiNotifyBackgroundB64  = uiNotifyBackgroundJson.bytes.encodeBase64().toString()
 
+// #2090 Notify > Boards > Me: the four Trackers tables and their source (build.json::ui.me_board). Read by boards/MeBoard.kt.
+def uiMeBoardJson = groovy.json.JsonOutput.toJson(buildJson.ui.me_board ?: [:])
+def uiMeBoardB64  = uiMeBoardJson.bytes.encodeBase64().toString()
+
 // Camera fallbacks for action:open_camera (build.json::ui.camera_apps). Only
 // consulted when the OS resolver answers nothing — the user's default camera
 // always wins.
@@ -949,6 +953,7 @@ android {
         buildConfigField "String", "HOME_SHAPE_GESTURES_B64", "\"${homeShapesB64}\""
         buildConfigField "String", "UI_INBOX_CLASSES_B64",   "\"${uiInboxClassesB64}\""
         buildConfigField "String", "UI_NOTIFY_BACKGROUND_B64", "\"${uiNotifyBackgroundB64}\""
+        buildConfigField "String", "UI_ME_BOARD_B64", "\"${uiMeBoardB64}\""
         buildConfigField "String", "UI_CAMERA_APPS_B64",     "\"${uiCameraAppsB64}\""
         buildConfigField "String", "UI_PHONE_SMART_FOLDERS_B64", "\"${uiPhoneSmartFoldersB64}\""
         buildConfigField "String", "UI_SUITE_PHONE_GROUPS_B64", "\"${uiSuitePhoneGroupsB64}\""

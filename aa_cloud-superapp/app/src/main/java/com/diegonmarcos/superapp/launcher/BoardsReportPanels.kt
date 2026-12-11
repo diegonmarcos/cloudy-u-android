@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.boards.Boards
 import com.diegonmarcos.superapp.boards.InboxesBoard
+import com.diegonmarcos.superapp.boards.MeBoard
 import com.diegonmarcos.superapp.boards.Read
 import com.diegonmarcos.superapp.boards.UnreadReport
 
@@ -107,6 +108,62 @@ internal fun InboxesReportView(tables: List<InboxesBoard.Table>, now: Long, limi
                         Text(r.label, color = NotifCard.title, fontSize = NotifCard.metaSp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f))
                         Text(count(r.unread, r.newestUnreadTs, t.atLeast), color = NotifCard.body, fontSize = NotifCard.metaSp, textAlign = TextAlign.End, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** #2090 Test tags of the Me board: the board, one table, its header (opens its Trackers page), a row, the mock label, the note. */
+internal object MeBoardTags {
+    const val BOARD = "board:me"
+    fun table(id: String) = "board:me:table:$id"
+    fun header(id: String) = "board:me:header:$id"
+    fun row(id: String, i: Int) = "board:me:row:$id:$i"
+    fun mock(id: String) = "board:me:mock:$id"
+    fun note(id: String) = "board:me:note:$id"
+}
+
+/**
+ * #2090 (owner order 2026-12-11) Me: exactly the four declared Trackers tables (build.json::ui.me_board: Nav, Health, Money,
+ * Media) read from Cloud Me's fleet door ([MeBoard.tables]), and nothing else.
+ */
+@Composable
+internal fun BoardMeTrackersBody(state: AggregatorState, onOpen: (String) -> Unit) {
+    val tables = rememberBoardRead(state.epoch, "me-trackers") { s -> MeBoard.tables(MeBoard.declared(), s::fleetJson) }
+    Column(Modifier.fillMaxWidth().testTag(MeBoardTags.BOARD)) {
+        if (tables == null) { BoardLoading(); return@Column }
+        MeTrackersView(tables, onOpen)
+    }
+}
+
+/** The four tables drawn from built [MeBoard.Table]s (pure input: Compose tests feed it a fake). */
+@Composable
+internal fun MeTrackersView(tables: List<MeBoard.Table>, onOpen: (String) -> Unit = {}) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (t in tables) {
+            val id = t.decl.id
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).border(1.dp, GRID, RoundedCornerShape(6.dp)).testTag(MeBoardTags.table(id))) {
+                // the header row: the table and, while the data is mock, the mock label; a tap opens its Trackers page in Cloud Me
+                Row(Modifier.fillMaxWidth().clickable { onOpen(t.decl.link) }.padding(horizontal = 8.dp, vertical = 8.dp)
+                    .testTag(MeBoardTags.header(id)), verticalAlignment = Alignment.CenterVertically) {
+                    Text(t.decl.label, color = LINK, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (t.mock) Text(t.decl.mockLabel.ifBlank { "Mock data" }, color = NotifCard.meta, fontSize = NotifCard.metaSp, maxLines = 1,
+                        modifier = Modifier.testTag(MeBoardTags.mock(id)))
+                }
+                if (t.note.isNotBlank()) Text(t.note, color = NotifCard.meta, fontSize = NotifCard.metaSp,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp).testTag(MeBoardTags.note(id)))
+                t.rows.forEachIndexed { i, r ->
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(GRID))
+                    Row(Modifier.fillMaxWidth().let { m -> if (r.target.isNotBlank()) m.clickable { onOpen(r.target) } else m }
+                        .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).testTag(MeBoardTags.row(id, i)),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(r.label, color = NotifCard.title, fontSize = NotifCard.metaSp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f))
+                        Text(r.value, color = if (r.target.isNotBlank()) LINK else NotifCard.body, fontSize = NotifCard.metaSp,
+                            textAlign = TextAlign.End, maxLines = 1)
                     }
                 }
             }
