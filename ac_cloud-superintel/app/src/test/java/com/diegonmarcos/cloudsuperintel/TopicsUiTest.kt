@@ -56,8 +56,8 @@ class TopicsUiTest {
         for (f in decl.folders) compose.onNodeWithTag(TopicsTags.folder(f.id)).assertIsDisplayed()
         compose.onNodeWithTag(TopicsTags.row(TopicsView.DM_KEY)).assertIsDisplayed()
         compose.onNodeWithTag(TopicsTags.row("c3-bot")).assertIsDisplayed()
-        compose.onNodeWithTag(TopicsTags.rowBadge("c3-bot")).assertTextEquals("3")
-        compose.onNodeWithTag(TopicsTags.folderBadge("unread")).assertTextEquals("1")
+        compose.onNodeWithTag(TopicsTags.rowBadge("c3-bot"), useUnmergedTree = true).assertTextEquals("3")
+        compose.onNodeWithTag(TopicsTags.folderBadge("unread"), useUnmergedTree = true).assertTextEquals("1")
     }
 
     @Test fun aFolderFiltersTheList() {
@@ -78,18 +78,18 @@ class TopicsUiTest {
         compose.onNodeWithTag(TopicsTags.RAIL_ALL).assertIsDisplayed()
         compose.onNodeWithTag(TopicsTags.RAIL_NEW).assertIsDisplayed()
         for (t in decl.groups[0].topics) compose.onNodeWithTag(TopicsTags.railTopic(t.t)).assertExists()
-        compose.onNodeWithTag(TopicsTags.pin("summary")).assertExists()          // the pinned topic has its glyph
-        compose.onAllNodesWithTag(TopicsTags.pin("questions")).assertCountEquals(0)
+        compose.onNodeWithTag(TopicsTags.pin("summary"), useUnmergedTree = true).assertExists()          // the pinned topic has its glyph
+        compose.onAllNodesWithTag(TopicsTags.pin("questions"), useUnmergedTree = true).assertCountEquals(0)
         compose.onNodeWithTag(TopicsTags.HEADER_COUNT).assertTextEquals("3 messages")   // All: the 2 + 1 posts of the topics that have some
     }
 
     @Test fun theSelectedTopicHasTheAccentBarAndTheHeaderPill() {
         render(data())
         compose.onNodeWithTag(TopicsTags.row("c3-bot")).performClick()
-        compose.onNodeWithTag(TopicsTags.accent("all")).assertExists()
+        compose.onNodeWithTag(TopicsTags.accent("all"), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(TopicsTags.railTopic("summary")).performClick()
-        compose.onNodeWithTag(TopicsTags.accent("summary")).assertExists()
-        compose.onAllNodesWithTag(TopicsTags.accent("all")).assertCountEquals(0)
+        compose.onNodeWithTag(TopicsTags.accent("summary"), useUnmergedTree = true).assertExists()
+        compose.onAllNodesWithTag(TopicsTags.accent("all"), useUnmergedTree = true).assertCountEquals(0)
         compose.onNodeWithTag(TopicsTags.HEADER_TITLE).assertTextEquals("# Summary")
         compose.onNodeWithTag(TopicsTags.HEADER_COUNT).assertTextEquals("2 messages")
         compose.onNodeWithTag(TopicsTags.bubble("s1")).assertIsDisplayed()
