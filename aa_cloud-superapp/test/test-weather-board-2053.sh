@@ -40,12 +40,17 @@ if 'const val SITE = "https://www.yr.no/en/map/weather"' not in wmap or '"%s/%.3
     print("C3 the map URL is not yr.no's weather map on <lat>,<lon>")
 if "CloudWeb.create(ctx, WebProfile.BROWSER)" not in wmap: print("C3 the map is not the fleet web view (BROWSER)")
 if "open(ctx, url ?: WeatherMap.SITE)" not in board: print("C3 the map has no link to the site")
+# #2061 nothing under the map inside its own table: the map box is the table's last statement, the link above it
+mc = board[board.index("private fun MapCard("):board.index("private val BLUE")] if "private fun MapCard(" in board else ""
+if not re.sub(r"\s+", "", mc).endswith("Box(Modifier.fillMaxWidth().padding(top=8.dp)){mapView(url)}}}}"): print("C3 something is drawn under the map in the map table")
+if not (0 <= mc.find("WeatherBoardTags.MAP_LINK") < mc.find("mapView(url)")): print("C3 the link is not above the map")
+if "wxboard_map_note" in board or "WeatherBoardTags.MAP_URL)" in board: print("C3 the removed URL line or note is drawn again")
 g = json.load(open(os.path.join(app, "..", "1_cicd/src/data/webview-guard.json")))
 if not any(u["file"].endswith("boards/weather/WeatherMap.kt") and u["profile"] == "BROWSER" for u in g["usages"]):
     print("C3 WeatherMap.kt is not declared in webview-guard.json")
 for loc in ("values", "values-es"):
     s = open(os.path.join(app, "app/src/main/res", loc, "strings.xml")).read()
-    for n in ("wxboard_summary", "wxboard_sum_unknown", "wxboard_sum_updated", "wxboard_sum_never", "wxboard_map", "wxboard_map_none", "wxboard_map_open", "wxboard_map_note"):
+    for n in ("wxboard_summary", "wxboard_sum_unknown", "wxboard_sum_updated", "wxboard_sum_never", "wxboard_map", "wxboard_map_none", "wxboard_map_open"):
         if 'name="%s"' % n not in s: print("C4 %s lacks %s" % (loc, n))
 bj = json.load(open(os.path.join(app, "build.json")))
 sec = next(s for s in bj["ui"]["sections"] if s.get("id") == "communication")
@@ -75,6 +80,9 @@ mut "the map moved above the forecast" "app/$D/boards/weather/WeatherBoard.kt" "
 mut "a part drawn after the map" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '            afterMap()' '            afterMap()\n            Cap(\"x\")')"
 mut "the map ignores our coordinates" "app/$D/boards/weather/WeatherMap.kt" "$(rep '\"%s/%.3f,%.3f\", SITE, lat, lon' '\"%s\", SITE')"
 mut "the map is a hand-built WebView" "app/$D/boards/weather/WeatherMap.kt" "$(rep 'CloudWeb.create(ctx, WebProfile.BROWSER)' 'android.webkit.WebView(ctx)')"
+mut "a line under the map in its table" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '                Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { mapView(url) }\n            }' '                Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { mapView(url) }\n            }\n            Cap(\"x\")')"
+mut "the URL line back under the map" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '{ mapView(url) }' '{ mapView(url) }; Text(url, modifier = Modifier.testTag(WeatherBoardTags.MAP_URL))')"
+mut "the link below the map again" "app/$D/boards/weather/WeatherBoard.kt" "import sys;p=sys.argv[1];s=open(p).read();a='.testTag(WeatherBoardTags.MAP_LINK))\n';i=s.index(a);j=s.rindex('\n',0,s.rindex('Text(stringResource(R.string.wxboard_map_open)',0,i))+1;blk=s[j:i+len(a)];s=s[:j]+s[i+len(a):];b='{ mapView(url) }\n            }\n';s=s.replace(b,b+blk,1);open(p,'w').write(s)"
 mut "the map has no link" "app/$D/boards/weather/WeatherBoard.kt" "$(rep 'open(ctx, url ?: WeatherMap.SITE)' 'Unit')"
 mut "the map usage undeclared" "1_cicd/src/data/webview-guard.json" "import sys,json;p=sys.argv[1];d=json.load(open(p));d['usages']=[u for u in d['usages'] if 'WeatherMap' not in u['file']];json.dump(d,open(p,'w'))"
 mut "a Spanish map string missing" "app/app/src/main/res/values-es/strings.xml" "$(rep 'name=\"wxboard_map_open\"' 'name=\"wxboard_map_openX\"')"

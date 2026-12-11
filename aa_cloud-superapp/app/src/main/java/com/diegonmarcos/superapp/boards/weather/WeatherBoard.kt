@@ -101,6 +101,8 @@ object WeatherBoardTags {
     const val MAP_VIEW = "wxboard:map:view"
     const val MAP_LINK = "wxboard:map:link"
     const val MAP_URL = "wxboard:map:url"
+    /** #2061 the note line the map table drew under the map (removed; the tag only records it) */
+    const val MAP_NOTE = "wxboard:map:note"
     const val MAP_NONE = "wxboard:map:none"
 }
 
@@ -236,11 +238,12 @@ object WeatherBoard {
     /**
      * #2061 the parts the board drew after the map, by test tag, removed on the owner's order (listed in the ticket before the
      * removal and recorded in parity/weather-board-parity.json `removed_2061`): the badge part, the day timelines graphic, the
-     * no-data card, Now, the fields MET Norway does not publish, the hourly table, the daily table and the source table.
+     * no-data card, Now, the fields MET Norway does not publish, the hourly table, the daily table and the source table; and the
+     * map table's own URL line and note, which it drew under the map (the link to the site moved above the map).
      */
     val REMOVED_2061: List<String> = listOf(WeatherBoardTags.card("badge"), WeatherBoardTags.GRAPHIC, WeatherBoardTags.NO_DATA,
         WeatherBoardTags.card("now"), WeatherBoardTags.card("missing"), WeatherBoardTags.card("hourly"), WeatherBoardTags.card("daily"),
-        WeatherBoardTags.card("source"))
+        WeatherBoardTags.card("source"), WeatherBoardTags.MAP_URL, WeatherBoardTags.MAP_NOTE)
 
     /**
      * #2046 The persistent Weather card exactly as Notify > Persistent cards draws it: [com.diegonmarcos.superapp.launcher.BoardBadgeBody]
@@ -271,23 +274,24 @@ object WeatherBoard {
         }
     }
 
-    /** #2053 the third table: the Yr weather map in a small web view, centred and pinned on the board's position, and a link. */
+    /**
+     * #2053 the third table: the Yr weather map in a small web view, centred and pinned on the board's position, and a link.
+     * #2061 (owner order) the map is the LAST thing drawn: the link to the site sits under the table's title, above the map;
+     * the URL line and the note that were drawn under the map are removed ([REMOVED_2061]).
+     */
     @Composable
     private fun MapCard(m: Model, mapView: @Composable (String) -> Unit) {
         val ctx = LocalContext.current
         val url = WeatherMap.urlFor(m)
         Card(WeatherBoardTags.MAP, stringResource(R.string.wxboard_map)) {
+            Text(stringResource(R.string.wxboard_map_open), color = BLUE, fontSize = NotifCard.bodySp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 4.dp).clickable { open(ctx, url ?: WeatherMap.SITE) }.testTag(WeatherBoardTags.MAP_LINK))
             if (url == null) {
                 Text(stringResource(R.string.wxboard_map_none), color = NotifCard.meta, fontSize = NotifCard.metaSp,
                     modifier = Modifier.padding(top = 4.dp).testTag(WeatherBoardTags.MAP_NONE))
             } else {
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { mapView(url) }
-                Text(url, color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(top = 6.dp).testTag(WeatherBoardTags.MAP_URL))
             }
-            Text(stringResource(R.string.wxboard_map_open), color = BLUE, fontSize = NotifCard.bodySp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 8.dp).clickable { open(ctx, url ?: WeatherMap.SITE) }.testTag(WeatherBoardTags.MAP_LINK))
-            Text(stringResource(R.string.wxboard_map_note), color = NotifCard.meta, fontSize = NotifCard.metaSp, modifier = Modifier.padding(top = 4.dp))
         }
     }
 

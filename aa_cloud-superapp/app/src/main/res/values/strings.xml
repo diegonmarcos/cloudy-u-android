@@ -819,7 +819,6 @@
     <string name="wxboard_map">Map</string>
     <string name="wxboard_map_none">No position yet: the map opens on the board\'s position once the badge has one.</string>
     <string name="wxboard_map_open">Open yr.no weather map in the browser</string>
-    <string name="wxboard_map_note">Weather map by Yr (NRK and MET Norway), www.yr.no, pinned on the board\'s position. The page is loaded only while the board is open.</string>
     <!-- #2033 Notify > Boards > Markets: the full market data page -->
     <string name="mkboard_loading">Reading market data…</string>
     <string name="mkboard_badge">Persistent Markets badge</string>

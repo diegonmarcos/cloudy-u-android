@@ -711,7 +711,6 @@
     <string name="wxboard_map">Mapa</string>
     <string name="wxboard_map_none">Aún sin posición: el mapa se abre en la posición del panel cuando la insignia tenga una.</string>
     <string name="wxboard_map_open">Abrir el mapa del tiempo de yr.no en el navegador</string>
-    <string name="wxboard_map_note">Mapa del tiempo de Yr (NRK y MET Noruega), www.yr.no, con la posición del panel marcada. La página solo se carga mientras el panel está abierto.</string>
     <!-- #2033 Notify > Boards > Markets: the full market data page -->
     <string name="mkboard_loading">Leyendo datos de mercado…</string>
     <string name="mkboard_badge">Insignia persistente de Mercados</string>

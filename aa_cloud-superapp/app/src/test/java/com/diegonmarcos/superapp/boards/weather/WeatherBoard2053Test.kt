@@ -222,12 +222,13 @@ class WeatherBoard2053Test : KitPageHarness() {
         val iP = order.indexOf(WeatherBoardTags.PERSISTENT); val iF = order.indexOf(WeatherBoardTags.FORECAST)
         val iM = order.indexOf(WeatherBoardTags.MAP)
         // #2061 the map is the last table: nothing but its own parts after it
-        val after = order.drop(iM + 1).filter { it !in setOf(WeatherBoardTags.MAP_VIEW, WeatherBoardTags.MAP_URL, WeatherBoardTags.MAP_LINK) }
+        val after = order.drop(iM + 1).filter { it !in setOf(WeatherBoardTags.MAP_VIEW, WeatherBoardTags.MAP_LINK) }
         assertTrue("order $iP $iF $iM, after the map: $after", iP in 0 until iF && iF < iM && after.isEmpty())
         val want = "https://www.yr.no/en/map/weather/59.914,10.752"
         assertEquals(listOf(want), mapUrls.distinct())
         assertTrue(WeatherBoardTags.MAP_VIEW in order)
-        assertEquals(want, textOf(WeatherBoardTags.MAP_URL))
+        // #2061 the URL line under the map is removed (owner order); the link opens the same address
+        assertTrue(WeatherBoardTags.MAP_URL !in order)
         compose.onNodeWithTag(WeatherBoardTags.MAP_LINK, useUnmergedTree = true).performScrollTo().performClick()
         compose.waitForIdle()
         val i = shadowOf(ctx).nextStartedActivity

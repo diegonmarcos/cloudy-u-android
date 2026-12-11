@@ -36,7 +36,7 @@
       },
       {
         "tag": "wxboard:map",
-        "what": "third table: the yr.no map, its URL line, the open link and the note"
+        "what": "third table: the open-website link under its title, then the yr.no map, the board's last part"
       }
     ],
     "items": [
@@ -78,6 +78,16 @@
       {
         "tag": "wxboard:section:source",
         "before": "Source table: name, product, request, place, coordinates, position fix, fetched, updated, last error, steps, units",
+        "status": "removed"
+      },
+      {
+        "tag": "wxboard:map:url",
+        "before": "the map table's URL line (the yr.no address in monospace), drawn under the map",
+        "status": "removed"
+      },
+      {
+        "tag": "wxboard:map:note",
+        "before": "the map table's note under the map (weather map by Yr, NRK and MET Norway; loaded only while the board is open)",
         "status": "removed"
       }
     ]

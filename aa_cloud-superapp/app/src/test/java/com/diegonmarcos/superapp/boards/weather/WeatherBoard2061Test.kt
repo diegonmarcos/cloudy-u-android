@@ -50,7 +50,8 @@ import kotlin.math.abs
 /**
  * #2061 Notify > Boards > Weather (owner order).
  *   H1 the map is twice its #2053 height (260 -> 520 dp) and spans the Map table's full width
- *   R1 nothing is drawn after the map: the Map table is the board's last part (its own URL line, link and note excepted)
+ *   R1 nothing is drawn after the map: the Map table is the board's last part and the map is the last thing in it (zero
+ *      composables below the map's bottom edge, measured, tagged or not); the link to the site sits above the map
  *   R2 the removal is the one the parity fixture records: removed_2061 lists exactly WeatherBoard.REMOVED_2061, each absent,
  *      with or without a stored forecast; the kept parts (Summary + persistent card, Hourly / Daily, Map) are drawn
  *   R3 mutations through the board's afterMap seam: a removed part drawn after the map, or any other part, turns R1 / R2 red
@@ -109,8 +110,18 @@ class WeatherBoard2061Test : KitPageHarness() {
         compose.onAllNodes(hasAnyAncestor(hasTestTag("board")), useUnmergedTree = true).fetchSemanticsNodes()
             .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }
 
-    /** The map table's own parts: the only tags allowed after the Map table's tag. */
-    private val mapOwn = setOf(WeatherBoardTags.MAP_VIEW, WeatherBoardTags.MAP_URL, WeatherBoardTags.MAP_LINK, WeatherBoardTags.MAP_NONE)
+    /** The map table's own parts: the only tags allowed after the Map table's tag (the link, then the map). */
+    private val mapOwn = setOf(WeatherBoardTags.MAP_VIEW, WeatherBoardTags.MAP_LINK, WeatherBoardTags.MAP_NONE)
+
+    /** Every node of the board (tagged or not, text or not) whose top edge lies at or below the map's bottom edge. */
+    private fun belowMap(): List<String> {
+        val nodes = compose.onAllNodes(hasAnyAncestor(hasTestTag("board")), useUnmergedTree = true).fetchSemanticsNodes()
+        val map = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) in setOf(WeatherBoardTags.MAP_VIEW, WeatherBoardTags.MAP_NONE) }
+            ?: return listOf("no map")
+        val bottom = map.positionInRoot.y + map.size.height
+        return nodes.filter { it.id != map.id && it.positionInRoot.y >= bottom - 0.5f }
+            .map { n -> n.config.getOrNull(SemanticsProperties.TestTag) ?: n.config.getOrNull(SemanticsProperties.Text)?.joinToString() ?: "node ${n.id}" }
+    }
 
     /** Defects: any part after the map that is not the map's own, and any removed part drawn anywhere. */
     private fun defects(): List<String> {
@@ -119,6 +130,7 @@ class WeatherBoard2061Test : KitPageHarness() {
         val out = ArrayList<String>()
         if (i < 0) out += "no map table"
         else out += t.drop(i + 1).filter { it !in mapOwn }.map { "drawn after the map: $it" }
+        out += belowMap().map { "drawn below the map: $it" }
         out += WeatherBoard.REMOVED_2061.filter { it in t }.map { "removed part drawn: $it" }
         return out
     }
@@ -150,6 +162,9 @@ class WeatherBoard2061Test : KitPageHarness() {
         for (cached in listOf(true, false)) {
             show(model(cached))
             assertEquals("cached=$cached", emptyList<String>(), defects())
+            val link = compose.onNodeWithTag(WeatherBoardTags.MAP_LINK, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+            val map = compose.onNodeWithTag(if (cached) WeatherBoardTags.MAP_VIEW else WeatherBoardTags.MAP_NONE, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+            assertTrue("cached=$cached the link is above the map ($link vs $map)", link < map)
             val t = tags()
             val kept = listOf(WeatherBoardTags.PERSISTENT, WeatherBoardTags.SUMMARY, WeatherBoardTags.MAP, WeatherBoardTags.MAP_LINK) +
                 (if (cached) listOf(WeatherBoardTags.FORECAST, WeatherBoardTags.MAP_VIEW) else emptyList())
@@ -166,6 +181,13 @@ class WeatherBoard2061Test : KitPageHarness() {
             assertTrue("$tag after the map was not caught: $d", d.contains("drawn after the map: $tag"))
             if (tag in WeatherBoard.REMOVED_2061) assertTrue(d.contains("removed part drawn: $tag"))
         }
+    }
+
+    @Test fun `R3b mutations - an untagged line under the map is caught`() {
+        // planted: the shape of the removed note, a plain text with no tag, drawn after the map
+        show(model()) { Text("Weather map by Yr, www.yr.no") }
+        val d = defects()
+        assertTrue("an untagged line under the map was not caught: $d", d.any { it.startsWith("drawn below the map:") && "yr.no" in it })
     }
 
     @Test fun `R4 the data behind the removed parts is not lost`() {
