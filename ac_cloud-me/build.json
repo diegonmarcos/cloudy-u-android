@@ -552,6 +552,12 @@
         "label": "cloud-store"
       },
       {
+        "id": "cloud-vault",
+        "package": "com.diegonmarcos.cloudvault",
+        "label": "cloud-vault",
+        "_doc_hint": "#2091 Secrets > Fleet keys opens the vault app (the page's Open vault button), as Cloud Account's did."
+      },
+      {
         "id": "cloud-c3-webserver",
         "package": "com.diegonmarcos.cloudwebserver",
         "label": "cloud-c3-webserver",

@@ -50,3 +50,33 @@ Cloud > Apps > Me gets the tile `Me - Connect` after `Me - Configs`, opening Clo
 
 `POST /fleet/alert` on c3-public-api (closed code set, dedupe, rate limit) and the phone client (outbox, backoff).
 Server deploy only with owner approval.
+
+## Credential stores owned by Cloud Me (phase 3, step 2)
+
+Cloud Me hosts `libs:account` (its `build.json::ui.account` is the declaration the lib bakes, equal to Cloud Account's; no sign-in engine is bound here,
+Cloud Account stays the sign-in owner). The stores (App credentials, provider tokens, fleet keys: the connections blob; and the per-app grants) move from
+Cloud Account to Cloud Me in one verified pass over the fleet IPC, both ends fleet-signed:
+
+1. Cloud Me asks Cloud Account for `vault_export` with a random salt (needs the revocable grant `vault.migrate`, seeded for Cloud Me, caller package checked).
+   Account answers its connections and grants plus a manifest: one line per entry, salted fingerprints, never a value.
+2. Cloud Me takes the payload (a value it already holds and that differs is kept, grants are a union) and verifies against the manifest (every line present,
+   counts match, fingerprints equal). A dropped entry or a lost grant turns the take red and nothing is confirmed.
+3. Cloud Me confirms with `vault_handover` (the manifest digest); Account recomputes the digest over its own copy and, only when it agrees, switches to
+   read-through (`VaultOwnerRouting`): its reads and writes go to Cloud Me's `vaultstore` provider (answers Cloud Account only). Its own copy is kept as the safety
+   net and answers when Cloud Me is unreachable. Grantees keep their package and grant: every app still asks Cloud Account.
+
+Proof: `VaultMigration2091Test` (no credential lost, types survive, grants preserved, no value in a log line or report, planted defects: dropped entry, lost
+grant, logged value, a store that changed meanwhile) and `test-credential-owner-2091.sh`.
+
+## Sync engine (phase 3, step 3)
+
+Per app and per lane the engine says IN_SYNC (same value), DRIFTED (both hold a value and they differ; the repo moved, or no sync is on record), MISSING (the repo
+declares a value the app does not hold), NEWER_ON_DEVICE (the app holds a value the repo does not, or the repo still holds what the last sync pushed and the app has
+moved). Lanes: secrets (repo to device only, a newer device secret is held back, never pulled) and configs (both ways, a newer device value is committed back through
+Cloud Drive's door). The lane of a field is decided by the page's declared `secret_markers`. A field an app did not observe is never drift. The repo file is the
+declared config source (`auth.config_source.git`) read through the door; Sync now pushes over the fleet IPC, files the fleet mesh token in Cloud Me's store and opens
+Cloud C3 Webserver, which owns the token and takes it from the store when it is in front.
+
+## Still linked to Cloud Account after phase 3
+
+Sign-in (connect/hub, signin, settings), Drive connections (connect/drive) and Fleet Data (activity/fleetdata). Cloud Account is therefore not reduced to the link and About.

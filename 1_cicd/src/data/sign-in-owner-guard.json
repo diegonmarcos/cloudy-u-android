@@ -158,6 +158,14 @@
       "until": "permanent"
     },
     {
+      "path": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/HubPages.kt",
+      "rules": [
+        "credential-prompt"
+      ],
+      "why": "Provider keys (#2091: moved here from Cloud Account's app module so Cloud Me draws the same page): the masked entry field of a token the owner files by hand, behind the device-auth reveal gate; it starts no sign-in, the sign-in rows of the page still open Cloud Account",
+      "until": "permanent"
+    },
+    {
       "path": "ab_cloud-libs-shared/libs/browser/",
       "rules": [
         "credential-prompt"

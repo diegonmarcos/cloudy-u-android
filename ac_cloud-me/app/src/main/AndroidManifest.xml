@@ -89,6 +89,7 @@
         <package android:name="com.diegonmarcos.clouddrive" />
         <package android:name="com.diegonmarcos.cloudstore" />
         <package android:name="com.diegonmarcos.cloudwebserver" />
+        <package android:name="com.diegonmarcos.cloudvault" />
         <!-- The cal ENGINE (Cloud-Lib-Cal.apk, build.json::engines.cal): Agenda binds its
              service instead of compiling libs:cal. Without this line the engine is invisible
              on API 30+ and Agenda would say "install it" with it installed. -->
