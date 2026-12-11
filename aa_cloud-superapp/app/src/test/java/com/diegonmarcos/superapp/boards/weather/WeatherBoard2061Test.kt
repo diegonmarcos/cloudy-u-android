@@ -162,10 +162,12 @@ class WeatherBoard2061Test : KitPageHarness() {
         for (cached in listOf(true, false)) {
             show(model(cached))
             assertEquals("cached=$cached", emptyList<String>(), defects())
-            val link = compose.onNodeWithTag(WeatherBoardTags.MAP_LINK, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
-            val map = compose.onNodeWithTag(if (cached) WeatherBoardTags.MAP_VIEW else WeatherBoardTags.MAP_NONE, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
-            assertTrue("cached=$cached the link is above the map ($link vs $map)", link < map)
             val t = tags()
+            val link = compose.onNodeWithTag(WeatherBoardTags.MAP_LINK, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+            // the map, or the no-position line in its place (without a stored forecast the last fix still places the map)
+            val mapTag = if (WeatherBoardTags.MAP_VIEW in t) WeatherBoardTags.MAP_VIEW else WeatherBoardTags.MAP_NONE
+            val map = compose.onNodeWithTag(mapTag, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+            assertTrue("cached=$cached the link is above the map ($link vs $map)", link < map)
             val kept = listOf(WeatherBoardTags.PERSISTENT, WeatherBoardTags.SUMMARY, WeatherBoardTags.MAP, WeatherBoardTags.MAP_LINK) +
                 (if (cached) listOf(WeatherBoardTags.FORECAST, WeatherBoardTags.MAP_VIEW) else emptyList())
             assertEquals("cached=$cached kept parts", emptyList<String>(), kept.filter { it !in t })
