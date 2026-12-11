@@ -1,6 +1,6 @@
 package com.diegonmarcos.superapp.chat
 
-import com.sun.net.httpserver.HttpServer
+import java.net.ServerSocket
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -11,19 +11,29 @@ import java.net.InetSocketAddress
 
 /** #2092 The C3 Bot feed client: parsing, mesh-first failover, the bearer, and what a 4xx means. A local JDK server stands in for c3-public-api. */
 class C3BotFeedTest {
-    private val servers = mutableListOf<HttpServer>()
-    @After fun stop() { servers.forEach { it.stop(0) } }
+    private val servers = mutableListOf<ServerSocket>()
+    @After fun stop() { servers.forEach { runCatching { it.close() } } }
 
-    private class Seen { val calls = mutableListOf<Triple<String, String, String>>() }   // method, path+query, authorization
+    private class Seen { val calls = java.util.concurrent.CopyOnWriteArrayList<Triple<String, String, String>>() }   // method, path+query, authorization
 
+    /** A one-thread HTTP/1.1 server on a loopback port (the JVM's own sockets: the Android test classpath has no HttpServer). */
     private fun server(status: Int, body: String, seen: Seen = Seen()): Pair<String, Seen> {
-        val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        s.createContext("/") { ex ->
-            seen.calls += Triple(ex.requestMethod, ex.requestURI.toString(), ex.requestHeaders.getFirst("Authorization").orEmpty())
-            val b = body.toByteArray(); ex.sendResponseHeaders(status, b.size.toLong()); ex.responseBody.use { it.write(b) }
-        }
-        s.start(); servers += s
-        return "http://127.0.0.1:${s.address.port}/c3bot/feed" to seen
+        val s = ServerSocket(0, 10, java.net.InetAddress.getByName("127.0.0.1")); servers += s
+        Thread {
+            while (!s.isClosed) {
+                val c = try { s.accept() } catch (e: Exception) { break }
+                c.use {
+                    val r = it.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+                    val first = r.readLine().orEmpty().split(" ")
+                    var auth = ""
+                    while (true) { val h = r.readLine() ?: break; if (h.isEmpty()) break; if (h.startsWith("Authorization:", true)) auth = h.substringAfter(":").trim() }
+                    seen.calls += Triple(first.getOrElse(0) { "" }, first.getOrElse(1) { "" }, auth)
+                    val b = body.toByteArray()
+                    it.getOutputStream().apply { write("HTTP/1.1 $status X\r\nContent-Type: application/json\r\nContent-Length: ${b.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(b); flush() }
+                }
+            }
+        }.also { it.isDaemon = true }.start()
+        return "http://127.0.0.1:${s.localPort}/c3bot/feed" to seen
     }
 
     private val page = """{"ok":true,"head":9,"cursor":7,"items":[
