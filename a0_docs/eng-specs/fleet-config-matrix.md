@@ -51,14 +51,14 @@ DataStore / Room stores and declared files it cannot move yet.
 | cloud-wallet | `com.diegonmarcos.cloudwallet` | 8 | 0 | 100% |
 | cloud-shopping | `com.diegonmarcos.cloudshopping` | 4 | 0 | 100% |
 | cloud-wiki | `com.diegonmarcos.cloudwiki` | 6 | 1 | 85% |
-| cloud-superintel | `com.diegonmarcos.cloudsuperintel` | 6 | 2 | 75% |
+| cloud-superintel | `com.diegonmarcos.cloudsuperintel` | 8 | 2 | 80% |
 | cloud-kg-store | `com.diegonmarcos.cloudkgstore` | 8 | 3 | 72% |
 | cloud-tools-small-llms | `com.diegonmarcos.cloudtoolssmallllms` | 12 | 2 | 85% |
 | cg-omniverse | `com.diegonmarcos.cgomniverse` | 8 | 0 | 100% |
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 5 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **465** | **58** | **88%** |
+| **fleet** | | **467** | **58** | **88%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -1616,7 +1616,7 @@ Coverage: 6 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-superintel — `com.diegonmarcos.cloudsuperintel`
 
-Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-model-catalogue, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars.
+Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-bottomnav, lib-chat, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-model-catalogue, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -1629,6 +1629,8 @@ Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-bot
 | `fleet_setup_status` | prefs | device | no | #873 the last `apply` the setup provider (`<package>.fleetsetup`) served: which store, when, whether it committed. It records this phone's progress, never configuration. |
 | `fleetcfg_cache_data` | prefs | device | no | #2031 Configs > Cache & Data (libs:ui-nav-bars FleetCachePage): the last good reading of each row (folder sizes, file counts, newest dates, Android storage figures, WebView origins) with its time, shown at once on reopen. A derived measurement of this phone's own disk, re-read on every open, so it does not migrate. |
 | `location_use_ledger` | prefs | device | no | #1666 libs:perms LocationUse: the last location-class access per call site (API, trigger, time), listed by X-Ray App's Location use section. A record of this install's own accesses; a new phone starts empty, so it never migrates. |
+| `mattermost_prefs` | encrypted | config (keys: token→secret) | yes | Mattermost server_url/user_id are account links; token is a credential. |
+| `mattermost_prefs_fallback` | prefs | config (keys: token→secret) | yes | Plain-prefs fallback of mattermost_prefs. |
 | `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
 | `nav_ui` | prefs | config | yes | The user's nav UI choice for this app (Configs > UI): the nav mode, Classic or Clean, and the scroll-hide toggle (a downward scroll hides every bar until an upward one). Written by the shared Configs card (NavUiPrefs, libs:ui-nav-bars NavUiConfigCard); part of the app's settings, so it migrates and backs up with them. The app's declared default is build.json::ui.nav_ui. |
 | `navbar_bottom_pages` | prefs | device | no | #2043 the page of icons a paged bottom nav shows (libs:ui-nav-bars NavBarBottom, build.json::ui.bottom_nav_paging): one int per declared split (key = the split's ids), so the bar comes back on the page it showed. A view position on this phone, not a setting, so it does not migrate; an app with a one-page bar never writes it. |
@@ -1642,7 +1644,7 @@ Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-bot
 | `filesDir/ai-sessions.json` | config | The chat history of the sessions drawer (libs:ai's file session store; never carries a token); carried to a new phone through the ai_sessions store |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 6 covered, 2 gaps — ai_sessions, file:filesDir/ai-sessions.json.
+Coverage: 8 covered, 2 gaps — ai_sessions, file:filesDir/ai-sessions.json.
 
 ## cloud-kg-store — `com.diegonmarcos.cloudkgstore`
 
