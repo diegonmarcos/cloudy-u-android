@@ -270,12 +270,18 @@ fun DataPageScreen(block: JSONObject, modifier: Modifier = Modifier) {
     var reload by remember { mutableIntStateOf(0) }
     var results by remember(page) { mutableStateOf<List<DataResult?>>(page.sources.map { null }) }
     var query by remember { mutableStateOf("") }
+    // #2085 the reads run on IO and every write of [results] runs on the main thread, whatever dispatcher the effect itself runs on. The LazyColumn
+    // below reads [results] in its item content, which is measured on the main thread; a write from a worker thread at the same moment could be
+    // lost (the page stayed on "Reading…" with every source read: DataPage2058Test under the Compose test dispatcher, which resumes an effect on
+    // the thread that finished its withContext). In the app the effect already runs on the main thread, so this changes nothing there.
     LaunchedEffect(page, reload) {
-        results = page.sources.map { null }
-        val out = ArrayList<DataResult?>()
-        for (s in page.sources) {
-            out += withContext(Dispatchers.IO) { DataRead.load(ctx, page, s) }
-            results = out + List(page.sources.size - out.size) { null }
+        withContext(Dispatchers.Main.immediate) {
+            results = page.sources.map { null }
+            val out = ArrayList<DataResult?>()
+            for (s in page.sources) {
+                out += withContext(Dispatchers.IO) { DataRead.load(ctx, page, s) }
+                results = out + List(page.sources.size - out.size) { null }
+            }
         }
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
