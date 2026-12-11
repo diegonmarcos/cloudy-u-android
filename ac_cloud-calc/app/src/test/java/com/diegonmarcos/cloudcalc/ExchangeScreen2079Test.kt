@@ -113,10 +113,11 @@ class ExchangeScreen2079Test {
         compose.onNodeWithTag(ExchangeTags.UPDATED).assertTextContains("Last updated:", substring = true)
     }
 
-    @Test fun `without a cache the line says Updating only`() {
+    @Test fun `without a device cache the Updating line still shows while the download runs`() {
         val fetch = CountDownLatch(1); engine.fetchGate.set(fetch)
         launch()
-        compose.onNodeWithTag(ExchangeTags.UPDATING, useUnmergedTree = true).assertTextContains("Updating…")
+        // the engine's compiled-in rates answer the read (dated 1970 here), so the line may say "Cached rates · Updating…"
+        compose.onNodeWithTag(ExchangeTags.UPDATING, useUnmergedTree = true).assertTextContains("Updating…", substring = true)
         fetch.countDown()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(ExchangeTags.UPDATING, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
     }
