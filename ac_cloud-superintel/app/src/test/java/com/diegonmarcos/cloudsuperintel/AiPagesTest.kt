@@ -8,8 +8,8 @@ import org.junit.Test
 class AiPagesTest {
     private val pages = AiData.pages(Data.ai("pages.json"))
 
-    @Test fun bottomNavOrderIsNotebookCgcsSiModelsContext() {
-        assertEquals(listOf("notebook", "cgcs", "si", "models", "context"), Data.bottomNav())
+    @Test fun bottomNavOrderIsNotebookTopicsSiModelsContext() {
+        assertEquals(listOf("notebook", "topics", "si", "models", "context"), Data.bottomNav())
     }
 
     /** #1854 Tools became Models: Agents (the Agent and Model pickers), Models, Tasks | API (moved from AIs); the MCP page left for Context. */
@@ -21,15 +21,15 @@ class AiPagesTest {
 
     /** #1854 AIs became Context: Plugins | MCP-KG, MCP-Tools, Hooks, Skills; Cost left the bar for the top-right window. */
     @Test fun contextSubPagesArePluginsMcpKgMcpToolsHooksSkills() {
-        assertEquals(listOf("plugins", "mcp_kg", "mcp", "hooks", "skills"), Data.pages("context"))
-        assertEquals(listOf("Plugins", "MCP-KG", "MCP-Tools", "Hooks", "Skills"), Data.labels("context"))
+        assertEquals(listOf("plugins", "mcp_kg", "mcp", "hooks", "skills", "cgcs"), Data.pages("context"))   // #2083 CGCs is the last child page
+        assertEquals(listOf("Plugins", "MCP-KG", "MCP-Tools", "Hooks", "Skills", "CGCs"), Data.labels("context"))
         assertEquals("Context", Data.sectionLabel("context"))
         assertTrue("cost is not a bottom nav section", "cost" !in Data.bottomNav())
     }
 
     @Test fun everyDeclaredPageHasDataAndEveryDataPageIsDeclared() {
         // The data pages are the Context pages and the API page, plus the `cost` page the top-right Cost window draws.
-        assertEquals((Data.pages("context") + "apis" + "cost").toSet(), pages.keys)
+        assertEquals((Data.pages("context") - "cgcs" + "apis" + "cost").toSet(), pages.keys)   // #2083 cgcs is the personas' container page, not a data page
         pages.values.forEach { assertTrue(it.kind in setOf(AiData.KIND_ROWS, AiData.KIND_APIS, AiData.KIND_COST, AiData.KIND_KG)) }
         pages.values.filter { it.kind == AiData.KIND_APIS || it.kind == AiData.KIND_COST }.forEach { assertTrue(Data.ai(it.asset.removePrefix("ai/")).isNotBlank()) }
         pages.values.filter { it.kind == AiData.KIND_ROWS }.forEach { p ->

@@ -41,7 +41,7 @@ manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 
 # B1
 declared_sections = {s["id"] for s in bj["ui"]["sections"]}
-DATA_SECTIONS = ("si", "cgcs", "context")   # their pages are the ids of the served personas.json and the served pages.json (test-superintel-ais.sh), not Kotlin constants
+DATA_SECTIONS = ("si", "context")   # their pages are the ids of the served personas.json and the served pages.json (test-superintel-ais.sh), not Kotlin constants
 data_pages = set(json.loads(read(os.path.join(app, "../data/fleet/app/com.diegonmarcos.cloudsuperintel/pages.json")))["pages"])   # the API page (Models) is data too
 declared_pages = {p["id"] for s in bj["ui"]["sections"] if s["id"] not in DATA_SECTIONS for p in s["pages"] if p["id"] not in data_pages}
 named_sections = set(re.findall(r'SECTION_\w+\s*=\s*"([^"]+)"', decl))
@@ -50,13 +50,16 @@ for x in sorted(named_sections - declared_sections): bad.append("B1 Decl.kt name
 for x in sorted(named_pages - declared_pages): bad.append("B1 Decl.kt names page %r that build.json::ui does not declare" % x)
 for x in sorted(declared_pages - named_pages): bad.append("B1 page %r is declared but Decl.kt has no id for it (the shell would draw nothing)" % x)
 for x in sorted(set(bj["ui"]["bottom_nav"]) - declared_sections): bad.append("B1 bottom_nav id %r is no section" % x)
-if bj["ui"]["bottom_nav"] != ["notebook", "cgcs", "si", "models", "context"]: bad.append("B1 the bottom nav must be Notebook, CGCs, SI, Models, Context, in that order")
+if bj["ui"]["bottom_nav"] != ["notebook", "topics", "si", "models", "context"]: bad.append("B1 the bottom nav must be Notebook, Topics, SI, Models, Context, in that order")
 def ids_of(section): return [p["id"] for s in bj["ui"]["sections"] if s["id"] == section for p in s["pages"]]
 def data(name): return json.loads(read(os.path.join(app, "../data/fleet/app/com.diegonmarcos.cloudsuperintel", name)))   # #1547 the personas and the notebook knobs are served datasets, not APK assets
 personas = data("personas.json")["personas"]
 if ids_of("si") != [p["id"] for p in personas if not p.get("group")]: bad.append("B1 the SI pages are not exactly the router persona of personas.json")
-if ids_of("cgcs") != [p["id"] for p in personas if p.get("group")]: bad.append("B1 the CGCs pages are not exactly the grouped personas of personas.json")
-cgcs = [s for s in bj["ui"]["sections"] if s["id"] == "cgcs"][0]
+ctx_pages = [p for s in bj["ui"]["sections"] if s["id"] == "context" for p in s["pages"]]
+if ctx_pages[-1]["id"] != "cgcs": bad.append("B1 CGCs must be the last child page of Context, after Skills")
+cgcs = ctx_pages[-1]
+if [p["id"] for p in cgcs["pages"]] != [p["id"] for p in personas if p.get("group")]: bad.append("B1 the CGCs pages are not exactly the grouped personas of personas.json")
+if "cgcs" in [s["id"] for s in bj["ui"]["sections"]]: bad.append("B1 CGCs is still a section of its own")
 if cgcs.get("nav_mode") != "horizontal_two_rows": bad.append("B1 the CGCs section is not horizontal_two_rows")
 if [g["label"] for g in cgcs.get("groups", [])] != ["Deep Science", "Engineers", "Production", "Medicine", "Business", "General"]: bad.append("B1 the CGCs groups are not the owner's six, in order")
 for g in cgcs.get("groups", []):
@@ -64,6 +67,8 @@ for g in cgcs.get("groups", []):
 for s in bj["ui"]["sections"]:
     for p in s["pages"]:
         if not p.get("icon"): bad.append("B1 page %r has no icon (the second row draws one per tab)" % p["id"])
+        for q in p.get("pages", []):
+            if not q.get("icon"): bad.append("B1 page %r has no icon (the second row draws one per tab)" % q["id"])
 
 # B2
 for need in ("NavBarTopFirstRowScaffold(", "NavSectionLayout(", "NavBarBottomHost(", "themeBackground(", "rememberAccountLauncher()", "titleHierarchy("):
@@ -179,7 +184,7 @@ mutant "page dropped from Decl"        "sed -i '/PAGE_MODELS/d' $KT/Decl.kt"    
 mutant "shell loses the section layout" "sed -i 's/NavSectionLayout(/Foo(/' $KT/ui/SiShell.kt"                 "B2 SiShell does not call NavSectionLayout("
 mutant "drawer loses the sessions"     "sed -i 's/AiSessionsPanel(/Foo(/' $KT/ui/SiShell.kt"                  "B3 SiShell lacks AiSessionsPanel("
 mutant "markdown off"                  "sed -i 's/markdown = true/markdown = false/' $KT/ui/SiShell.kt"        "B3 SiShell lacks markdown = true"
-mutant "bottom nav loses CGCs"          "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav']=['notebook','si','cgcs'];json.dump(d,open(p,'w'))\"" "B1 the bottom nav must be"
+mutant "bottom nav loses Topics"        "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav']=['notebook','si','topics'];json.dump(d,open(p,'w'))\"" "B1 the bottom nav must be"
 mutant "CGCs loses its two rows"       "sed -i 's/horizontal_two_rows/horizontal_one_row/' build.json"        "B1 the CGCs section is not horizontal_two_rows"
 mutant "a CGC group is renamed"        "sed -i 's/\"label\": \"Engineers\"/\"label\": \"Builders\"/' build.json"  "B1 the CGCs groups are not the owner's six"
 mutant "a persona leaves its group"    "sed -i 's/\"group\": \"business\"/\"group\": \"general\"/' ../data/fleet/app/com.diegonmarcos.cloudsuperintel/personas.json"  "B1 CGCs group"

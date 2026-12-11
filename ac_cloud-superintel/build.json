@@ -233,10 +233,10 @@
     }
   },
   "ui": {
-    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Cloud SuperIntel: five sections on the bottom nav, Notebook, CGCs, SI, Models and Context (#1854: Tools became Models, AIs became Context, and Cost left the bar: it is the top-right Cost window), and Settings behind the first row. Notebook (Notebooks, Sources, Chat, Studio) is a one-row section; SI is the router chat alone (one page, so no second row); CGCs is the experts section in `horizontal_two_rows` mode (libs:ui-nav-bars NavSectionLayout; the user may switch it to one row or the side menu in Configs): one persona chat per entry of assets/si/personas.json that has a `group`, in six groups (Deep Science: Math, Physics, Chemistry; Engineers: Energy, Manufacturing, Robotics; Production: CTO; Medicine: Biology, Neuroscience; Business: Lawyer, Asset Manager; General: Wiki AI). The SI and CGCs page ids ARE the personas' ids and the CGC groups ARE personas.json's `group` values (test-superintel-app.sh and PersonasTest hold them in step, both ways). Settings has Models, Backend, About. Every icon is a libs:ui-icons name. The Profile icon at the top right of the first row opens extapp:cloud-account; the sessions drawer is the hamburger's. Models = Agents (the Agent and Model pickers; id tools_pickers), Models (the model catalogue by Core, each Core with the full OpenRouter metadata table; id tools_models), Tasks, API (the API accounts and keys, moved from AIs; id apis). Context = Plugins, MCP-KG (the KG MCP servers), MCP-Tools (the former MCP list, every server; id mcp), Hooks, Skills: the Context pages are data, their page ids are keys of assets/ai/pages.json (test-superintel-ais.sh and test-superintel-parity.sh hold them in step), each page selects groups of the derived assets (mcp, dotfiles, plugins from the cloudy-u-linux SOT by tools/derive-ai-data.py; mcp-kg is the composer's KG buckets), and every row of the former pages is shown on exactly one of them. The Cost window (top-right icon of the SI first row) draws the pages.json `cost` page, the usage table the Cloud SuperApp's Notify AI badge reads (Claude and OpenRouter side by side). The SI tab's left rail is the user's chat sessions and its composer carries the AI tooling ((+) attach, Task, Specialist, Agent, Model, Effort, Mode, Plugins | Cloudy Apps, Weby Apps | Repos, Skills | Hooks, More; image in and out inline).",
+    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Cloud SuperIntel: five sections on the bottom nav, Notebook, Topics, SI, Models and Context (#2083: CGCs moved from the bar into Context, and Topics took its slot; #1854: Tools became Models, AIs became Context, and Cost left the bar: it is the top-right Cost window), and Settings behind the first row. Notebook (Notebooks, Sources, Chat, Studio) is a one-row section; SI is the router chat alone (one page, so no second row); Topics is the Telegram-style chat list (folder tabs, then a group's topic rail; data in `topics`); CGCs is the last child page of Context (after Skills), a container page that keeps the former section's two-row grouping: its `nav_mode` is `horizontal_two_rows` and its `groups` are the six rows (libs:ui-nav-bars NavSectionLayout over the page's own pages, the app builds that section from this page; the user may switch it to one row or the side menu in Configs), field for field the old section (test/fixtures/cgcs-parity.json, test-superintel-cgcs-parity.sh and CgcsParityTest hold it): one persona chat per entry of assets/si/personas.json that has a `group`, in six groups (Deep Science: Math, Physics, Chemistry; Engineers: Energy, Manufacturing, Robotics; Production: CTO; Medicine: Biology, Neuroscience; Business: Lawyer, Asset Manager; General: Wiki AI). The SI and CGCs page ids ARE the personas' ids and the CGC groups ARE personas.json's `group` values (test-superintel-app.sh and PersonasTest hold them in step, both ways). Settings has Models, Backend, About. Every icon is a libs:ui-icons name. The Profile icon at the top right of the first row opens extapp:cloud-account; the sessions drawer is the hamburger's. Models = Agents (the Agent and Model pickers; id tools_pickers), Models (the model catalogue by Core, each Core with the full OpenRouter metadata table; id tools_models), Tasks, API (the API accounts and keys, moved from AIs; id apis). Context = Plugins, MCP-KG (the KG MCP servers), MCP-Tools (the former MCP list, every server; id mcp), Hooks, Skills: the Context pages are data, their page ids are keys of assets/ai/pages.json (test-superintel-ais.sh and test-superintel-parity.sh hold them in step), each page selects groups of the derived assets (mcp, dotfiles, plugins from the cloudy-u-linux SOT by tools/derive-ai-data.py; mcp-kg is the composer's KG buckets), and every row of the former pages is shown on exactly one of them. The Cost window (top-right icon of the SI first row) draws the pages.json `cost` page, the usage table the Cloud SuperApp's Notify AI badge reads (Claude and OpenRouter side by side). The SI tab's left rail is the user's chat sessions and its composer carries the AI tooling ((+) attach, Task, Specialist, Agent, Model, Effort, Mode, Plugins | Cloudy Apps, Weby Apps | Repos, Skills | Hooks, More; image in and out inline).",
     "bottom_nav": [
       "notebook",
-      "cgcs",
+      "topics",
       "si",
       "models",
       "context"
@@ -336,138 +336,15 @@
         ]
       },
       {
-        "id": "cgcs",
-        "label": "CGCs",
-        "icon": "hub",
-        "nav_mode": "horizontal_two_rows",
+        "id": "topics",
+        "label": "Topics",
+        "icon": "forum",
         "pages": [
           {
-            "id": "math",
-            "label": "Math",
-            "icon": "calculate",
+            "id": "topics",
+            "label": "Topics",
+            "icon": "forum",
             "pages": []
-          },
-          {
-            "id": "physics",
-            "label": "Physics",
-            "icon": "timeline",
-            "pages": []
-          },
-          {
-            "id": "chemistry",
-            "label": "Chemistry",
-            "icon": "layers",
-            "pages": []
-          },
-          {
-            "id": "energy",
-            "label": "Energy",
-            "icon": "bolt",
-            "pages": []
-          },
-          {
-            "id": "manufacturing",
-            "label": "Manufacturing",
-            "icon": "build",
-            "pages": []
-          },
-          {
-            "id": "robotics",
-            "label": "Robotics",
-            "icon": "smart_toy",
-            "pages": []
-          },
-          {
-            "id": "cto",
-            "label": "CTO",
-            "icon": "code",
-            "pages": []
-          },
-          {
-            "id": "biology",
-            "label": "Biology",
-            "icon": "bloodtype",
-            "pages": []
-          },
-          {
-            "id": "neuroscience",
-            "label": "Neuroscience",
-            "icon": "psychology",
-            "pages": []
-          },
-          {
-            "id": "lawyer",
-            "label": "Lawyer",
-            "icon": "account_balance",
-            "pages": []
-          },
-          {
-            "id": "assets",
-            "label": "Asset Manager",
-            "icon": "trending_up",
-            "pages": []
-          },
-          {
-            "id": "wiki",
-            "label": "Wiki AI",
-            "icon": "menu_book",
-            "pages": []
-          }
-        ],
-        "groups": [
-          {
-            "id": "deep_science",
-            "label": "Deep Science",
-            "icon": "insights",
-            "pages": [
-              "math",
-              "physics",
-              "chemistry"
-            ]
-          },
-          {
-            "id": "engineers",
-            "label": "Engineers",
-            "icon": "build",
-            "pages": [
-              "energy",
-              "manufacturing",
-              "robotics"
-            ]
-          },
-          {
-            "id": "production",
-            "label": "Production",
-            "icon": "code",
-            "pages": [
-              "cto"
-            ]
-          },
-          {
-            "id": "medicine",
-            "label": "Medicine",
-            "icon": "monitor_heart",
-            "pages": [
-              "biology",
-              "neuroscience"
-            ]
-          },
-          {
-            "id": "business",
-            "label": "Business",
-            "icon": "payments",
-            "pages": [
-              "lawyer",
-              "assets"
-            ]
-          },
-          {
-            "id": "general",
-            "label": "General",
-            "icon": "menu_book",
-            "pages": [
-              "wiki"
-            ]
           }
         ]
       },
@@ -506,6 +383,143 @@
             "icon": "description",
             "pages": []
           }
+       ,
+          {
+            "id": "cgcs",
+            "label": "CGCs",
+            "icon": "hub",
+            "nav_mode": "horizontal_two_rows",
+            "pages": [
+              {
+                "id": "math",
+                "label": "Math",
+                "icon": "calculate",
+                "pages": []
+              },
+              {
+                "id": "physics",
+                "label": "Physics",
+                "icon": "timeline",
+                "pages": []
+              },
+              {
+                "id": "chemistry",
+                "label": "Chemistry",
+                "icon": "layers",
+                "pages": []
+              },
+              {
+                "id": "energy",
+                "label": "Energy",
+                "icon": "bolt",
+                "pages": []
+              },
+              {
+                "id": "manufacturing",
+                "label": "Manufacturing",
+                "icon": "build",
+                "pages": []
+              },
+              {
+                "id": "robotics",
+                "label": "Robotics",
+                "icon": "smart_toy",
+                "pages": []
+              },
+              {
+                "id": "cto",
+                "label": "CTO",
+                "icon": "code",
+                "pages": []
+              },
+              {
+                "id": "biology",
+                "label": "Biology",
+                "icon": "bloodtype",
+                "pages": []
+              },
+              {
+                "id": "neuroscience",
+                "label": "Neuroscience",
+                "icon": "psychology",
+                "pages": []
+              },
+              {
+                "id": "lawyer",
+                "label": "Lawyer",
+                "icon": "account_balance",
+                "pages": []
+              },
+              {
+                "id": "assets",
+                "label": "Asset Manager",
+                "icon": "trending_up",
+                "pages": []
+              },
+              {
+                "id": "wiki",
+                "label": "Wiki AI",
+                "icon": "menu_book",
+                "pages": []
+              }
+            ],
+            "groups": [
+              {
+                "id": "deep_science",
+                "label": "Deep Science",
+                "icon": "insights",
+                "pages": [
+                  "math",
+                  "physics",
+                  "chemistry"
+                ]
+              },
+              {
+                "id": "engineers",
+                "label": "Engineers",
+                "icon": "build",
+                "pages": [
+                  "energy",
+                  "manufacturing",
+                  "robotics"
+                ]
+              },
+              {
+                "id": "production",
+                "label": "Production",
+                "icon": "code",
+                "pages": [
+                  "cto"
+                ]
+              },
+              {
+                "id": "medicine",
+                "label": "Medicine",
+                "icon": "monitor_heart",
+                "pages": [
+                  "biology",
+                  "neuroscience"
+                ]
+              },
+              {
+                "id": "business",
+                "label": "Business",
+                "icon": "payments",
+                "pages": [
+                  "lawyer",
+                  "assets"
+                ]
+              },
+              {
+                "id": "general",
+                "label": "General",
+                "icon": "menu_book",
+                "pages": [
+                  "wiki"
+                ]
+              }
+            ]
+          }
         ],
         "groups": [
           {
@@ -519,6 +533,12 @@
             "label": "MCP, Hooks, Skills",
             "icon": "hub",
             "pages": ["mcp_kg", "mcp", "hooks", "skills"]
+          },
+          {
+            "id": "cgcs",
+            "label": "CGCs",
+            "icon": "hub",
+            "pages": ["cgcs"]
           }
         ]
       },

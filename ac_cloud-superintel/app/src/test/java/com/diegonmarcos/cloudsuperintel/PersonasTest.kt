@@ -21,13 +21,14 @@ class PersonasTest {
 
     @Test fun uiPagesAreExactlyThePersonas() {
         assertEquals(all.filter { it.group.isEmpty() }.map { it.id }, Data.pages("si"))
-        assertEquals(all.filter { it.group.isNotEmpty() }.map { it.id }, Data.pages("cgcs"))
-        assertEquals(listOf("notebook", "cgcs", "si", "models", "context"), Data.bottomNav())
+        val cgcs = Data.cgcsPage().getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }
+        assertEquals(all.filter { it.group.isNotEmpty() }.map { it.id }, cgcs)
+        assertEquals(listOf("notebook", "topics", "si", "models", "context"), Data.bottomNav())
     }
 
     /** The owner's six CGC groups, in order, each with exactly its experts; the groups in build.json::ui are the personas' `group`s. */
     @Test fun cgcGroupsAreTheOwnersSixWithTheirExperts() {
-        val groups = Data.groups("cgcs")
+        val groups = Data.groups(Data.cgcsPage())
         assertEquals(
             listOf(
                 "Deep Science" to listOf("Math", "Physics", "Chemistry"),
@@ -40,7 +41,7 @@ class PersonasTest {
             groups.map { (_, label, pages) -> label to pages.map { id -> all.first { it.id == id }.label } },
         )
         for ((id, _, pages) in groups) assertEquals("persona groups of $id", pages, all.filter { it.group == id }.map { it.id })
-        assertEquals("horizontal_two_rows", Data.navMode("cgcs"))
+        assertEquals("horizontal_two_rows", Data.cgcsPage().getString("nav_mode"))
         val sections = Data.buildJson().getJSONObject("ui").getJSONArray("sections").let { x -> (0 until x.length()).map { x.getJSONObject(it).getString("id") } }
         assertFalse("the News tab is gone", "news" in sections)
     }

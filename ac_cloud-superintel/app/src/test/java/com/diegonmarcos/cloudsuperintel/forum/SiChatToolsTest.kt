@@ -560,8 +560,8 @@ class SiChatToolsTest {
     }
 
     /** The bottom nav declared in build.json::ui (#1854): Models and Context replace Tools and AIs, and Cost is the top-right window. */
-    @Test fun bottomNavIsNotebookCgcsSiModelsContext() {
-        assertEquals(listOf("notebook", "cgcs", "si", "models", "context"), Data.bottomNav())
+    @Test fun bottomNavIsNotebookTopicsSiModelsContext() {
+        assertEquals(listOf("notebook", "topics", "si", "models", "context"), Data.bottomNav())
         assertEquals(listOf("tools_pickers", "tools_models", "tools_tasks", "apis"), Data.pages("models"))
     }
 

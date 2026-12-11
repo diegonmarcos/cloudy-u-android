@@ -1,0 +1,139 @@
+{
+  "_doc": "#2083 the CGCs section exactly as origin/main declared it before it moved under Context (same keys, same values). The field-parity test requires the Context page `cgcs` to equal `section` field for field, so the reorg removes nothing (rule 16).",
+  "section": {
+    "id": "cgcs",
+    "label": "CGCs",
+    "icon": "hub",
+    "nav_mode": "horizontal_two_rows",
+    "pages": [
+      {
+        "id": "math",
+        "label": "Math",
+        "icon": "calculate",
+        "pages": []
+      },
+      {
+        "id": "physics",
+        "label": "Physics",
+        "icon": "timeline",
+        "pages": []
+      },
+      {
+        "id": "chemistry",
+        "label": "Chemistry",
+        "icon": "layers",
+        "pages": []
+      },
+      {
+        "id": "energy",
+        "label": "Energy",
+        "icon": "bolt",
+        "pages": []
+      },
+      {
+        "id": "manufacturing",
+        "label": "Manufacturing",
+        "icon": "build",
+        "pages": []
+      },
+      {
+        "id": "robotics",
+        "label": "Robotics",
+        "icon": "smart_toy",
+        "pages": []
+      },
+      {
+        "id": "cto",
+        "label": "CTO",
+        "icon": "code",
+        "pages": []
+      },
+      {
+        "id": "biology",
+        "label": "Biology",
+        "icon": "bloodtype",
+        "pages": []
+      },
+      {
+        "id": "neuroscience",
+        "label": "Neuroscience",
+        "icon": "psychology",
+        "pages": []
+      },
+      {
+        "id": "lawyer",
+        "label": "Lawyer",
+        "icon": "account_balance",
+        "pages": []
+      },
+      {
+        "id": "assets",
+        "label": "Asset Manager",
+        "icon": "trending_up",
+        "pages": []
+      },
+      {
+        "id": "wiki",
+        "label": "Wiki AI",
+        "icon": "menu_book",
+        "pages": []
+      }
+    ],
+    "groups": [
+      {
+        "id": "deep_science",
+        "label": "Deep Science",
+        "icon": "insights",
+        "pages": [
+          "math",
+          "physics",
+          "chemistry"
+        ]
+      },
+      {
+        "id": "engineers",
+        "label": "Engineers",
+        "icon": "build",
+        "pages": [
+          "energy",
+          "manufacturing",
+          "robotics"
+        ]
+      },
+      {
+        "id": "production",
+        "label": "Production",
+        "icon": "code",
+        "pages": [
+          "cto"
+        ]
+      },
+      {
+        "id": "medicine",
+        "label": "Medicine",
+        "icon": "monitor_heart",
+        "pages": [
+          "biology",
+          "neuroscience"
+        ]
+      },
+      {
+        "id": "business",
+        "label": "Business",
+        "icon": "payments",
+        "pages": [
+          "lawyer",
+          "assets"
+        ]
+      },
+      {
+        "id": "general",
+        "label": "General",
+        "icon": "menu_book",
+        "pages": [
+          "wiki"
+        ]
+      }
+    ]
+  }
+}

@@ -94,6 +94,7 @@ object SiTags {
     const val SHELL = "si_shell"
     const val CHAT = "si_chat"
     const val SECOND_ROW = "si_second_row"
+    const val CGC_ROWS = "si_cgc_rows"
     const val PAGE_TEXT = "si_page_text"
 }
 
@@ -132,10 +133,13 @@ fun SiShell() {
     val sec = nav.section(section)?.let { s ->
         if (s.id == Decl.SECTION_SETTINGS) s.copy(pages = com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(s.pages)) else s
     }
-    val pageId = page?.takeIf { p -> sec?.pages?.any { it.id == p } == true } ?: sec?.pages?.firstOrNull()?.id
+    // #2083 a page may be a container (Context > CGCs holds the persona chats): the page shown is its leaf, the top strip marks its top tab.
+    val pageId = page?.takeIf { p -> sec?.path(p)?.isNotEmpty() == true }?.let { p -> sec?.page(p)?.leaf()?.id } ?: sec?.pages?.firstOrNull()?.leaf()?.id
+    val topId = sec?.path(pageId)?.firstOrNull()?.id ?: pageId
+    val inCgcs = sec?.id == Decl.SECTION_CONTEXT && topId == CgcLayout.PAGE
     val theme = siAiTheme()
     // The chat the drawer, the Models page and the sessions follow: the open persona's, else the router's.
-    val persona = personas.firstOrNull { it.id == pageId && (sec?.id == Decl.SECTION_SI || sec?.id == Decl.SECTION_CGCS) }
+    val persona = personas.firstOrNull { it.id == pageId && (sec?.id == Decl.SECTION_SI || inCgcs) }
     // The SI tab's thread persona (the topic strip) is hoisted here so the drawer, the Tools pages and the sessions follow it.
     var forumPersona by rememberSaveable { mutableStateOf(siDefault) }
     val chatPersona = if (sec?.id == Decl.SECTION_SI) forumPersona else persona?.id
@@ -159,7 +163,7 @@ fun SiShell() {
     androidx.compose.runtime.LaunchedEffect(asked) {
         if (asked != null) {
             if (asked.section == PAGE_COST) { open(Decl.SECTION_SI, siDefault); costFromLink = true }
-            else nav.section(asked.section)?.let { s -> open(s.id, asked.page?.takeIf { p -> s.pages.any { it.id == p } }) }
+            else nav.section(asked.section)?.let { s -> open(s.id, asked.page?.takeIf { p -> s.path(p).isNotEmpty() }) }
             SiOpen.pending = null
         }
     }
@@ -195,16 +199,20 @@ fun SiShell() {
                             // strip under the header (the router is "General"), and the composer carries the full AI tooling
                             // ((+) attach, Task, Agent, Model, Effort, Mode, MCP, More; model catalogue; image in/out).
                             Decl.SECTION_SI -> SiForum(ctx, personas, theme, forumPersona, { forumPersona = it }, composerDecl, attachHost, windows, Modifier.imePadding().testTag(SiTags.CHAT))
-                            // Every CGC expert is the same shared single chat page, each over its own persona.
-                            Decl.SECTION_CGCS -> persona?.let { p ->
-                                LaunchedEffect(p.id) { withContext(Dispatchers.IO) { SiAi.tune(ctx, p, chat) } }
-                                AiChatPage(
-                                    chat, theme.copy(strings = theme.strings.copy(hello = p.label, helloSub = p.role)),
-                                    Modifier.imePadding().testTag(SiTags.CHAT), suggestions = p.suggestions, attach = attachHost,
-                                )
-                            }
+                            Decl.SECTION_TOPICS -> TextPage(R.string.topics_title, stringResource(R.string.topics_body))
                             // The Context pages and the API page are data (assets/ai/pages.json, by page id): the screen kind and the sources, no name here.
-            else -> if (pageId != null && aiPages[pageId] != null) AiPage(aiPages.getValue(pageId), onCost = { costFromLink = true }) else when (pageId) {
+            else -> if (inCgcs) Decl.cgcs?.let { cg ->
+                                // #2083 Context > CGCs: the experts keep their two rows (six groups), every expert the same shared single chat page over its own persona.
+                                NavSectionLayout(cg, pageId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(SiTags.CGC_ROWS)) {
+                                    persona?.let { p ->
+                                        LaunchedEffect(p.id) { withContext(Dispatchers.IO) { SiAi.tune(ctx, p, chat) } }
+                                        AiChatPage(
+                                            chat, theme.copy(strings = theme.strings.copy(hello = p.label, helloSub = p.role)),
+                                            Modifier.imePadding().testTag(SiTags.CHAT), suggestions = p.suggestions, attach = attachHost,
+                                        )
+                                    }
+                                }
+                            } else if (pageId != null && aiPages[pageId] != null) AiPage(aiPages.getValue(pageId), onCost = { costFromLink = true }) else when (pageId) {
                                 // The Models section: the agent and model pickers, the model catalogue by Core (each Core with the full OpenRouter
                                 // metadata table, refreshed daily), the task catalogue and the API accounts: the tools the chat composer opens.
                                 Decl.PAGE_TOOLS_MODELS -> ModelsPage(chat, theme, onClose = { open(Decl.SECTION_SI, forumPersona) }, modifier = Modifier.fillMaxSize())
@@ -220,7 +228,7 @@ fun SiShell() {
                 }
                 // The section's child pages in the mode it declares or the user chose in Configs (one row, two rows, side menu).
                 if (sec != null && sec.pages.isNotEmpty()) {
-                    NavSectionLayout(sec, pageId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(SiTags.SECOND_ROW), content = pageBody)
+                    NavSectionLayout(sec, topId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(SiTags.SECOND_ROW), content = pageBody)
                 } else pageBody()
             }
         }

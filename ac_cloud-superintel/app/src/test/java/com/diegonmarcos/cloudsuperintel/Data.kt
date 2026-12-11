@@ -38,12 +38,20 @@ object Data {
         return (0 until secs.length()).map { secs.getJSONObject(it) }.first { it.getString("id") == id }
     }
 
+    /** #2083 the CGCs page of Context (a container page: its `pages` are the personas, its `groups` and `nav_mode` the two rows). */
+    fun cgcsPage(): JSONObject = section("context").getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.getString("id") == "cgcs" } }
+
+    /** The ui.sections array text, as the app bakes it into BuildConfig.UI_SECTIONS_B64. */
+    fun sectionsJson(): String = buildJson().getJSONObject("ui").getJSONArray("sections").toString()
+
     /** A section's declared `nav_mode`. */
     fun navMode(section: String): String = section(section).optString("nav_mode")
 
     /** A section's page groups as (id, label, page ids). */
-    fun groups(section: String): List<Triple<String, String, List<String>>> {
-        val g = section(section).getJSONArray("groups")
+    fun groups(section: String): List<Triple<String, String, List<String>>> = groups(section(section))
+
+    fun groups(holder: JSONObject): List<Triple<String, String, List<String>>> {
+        val g = holder.getJSONArray("groups")
         return (0 until g.length()).map { g.getJSONObject(it) }.map { o ->
             val p = o.getJSONArray("pages")
             Triple(o.getString("id"), o.getString("label"), (0 until p.length()).map { p.getString(it) })

@@ -13,15 +13,16 @@ agent pickers, answers streaming in, replies drawn as Markdown.
   holds none.
 * Package `com.diegonmarcos.cloudsuperintel`, tile `SI` in Cloud > Apps > AGI (`SI AI | Research Code | Tools | MyTerminal Terminal`).
 
-## Sections (bottom nav: Notebook, SI, CGCs)
+## Sections (bottom nav: Notebook, Topics, SI, Models, Context)
 
 * **SI**: the router persona's chat (`app/src/main/assets/si/personas.json`, `si`): it answers as the best-fitting CGC expert and says which.
-* **CGCs**: the experts, one persona chat each, in `horizontal_two_rows` mode (libs:ui-nav-bars; the user may switch to one row or the side menu in
+* **Topics** (#2083): the Telegram-style chat list (folder tabs) and a group's topic rail; its data is `build.json::topics`.
+* **CGCs** (a child page of Context, after Skills, #2083): the experts, one persona chat each, in `horizontal_two_rows` mode (libs:ui-nav-bars; the user may switch to one row or the side menu in
   Configs), six groups declared in `build.json::ui`: Deep Science (Math, Physics, Chemistry), Engineers (Energy, Manufacturing, Robotics), Production
   (CTO), Medicine (Biology, Neuroscience), Business (Lawyer, Asset Manager), General (Wiki AI). Each persona declares its system prompt (sent on
   every request through `AiStandardHost(system=)`, never stored), suggested prompts, preferred agent, models and MCPs, and Web switch; the old Scientist
   is Math, Physics and Chemistry, the old Doctor is Biology and Neuroscience. `test/test-superintel-app.sh` and `PersonasTest` hold the ids and the
-  groups in step with `build.json::ui`.
+  groups in step with `build.json::ui`; `test/test-superintel-cgcs-parity.sh` and `CgcsParityTest` prove the move to Context removed no page, group, persona or field.
 * **Notebook** (`assets/si/notebook.json`): sources (notes, web pages, text files from any storage through the system picker) kept on the phone;
   answers come only from them, with `[n]` citations and the passage shown. No passage that holds enough of the question's terms = the model is not
   called and the answer is "This is not in your sources."; an answer without a valid citation is replaced by the same line. Retrieval is hybrid when the

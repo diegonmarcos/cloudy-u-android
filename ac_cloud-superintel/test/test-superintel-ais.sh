@@ -32,12 +32,12 @@ kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 def sec(i): return next(s for s in bj["ui"]["sections"] if s["id"] == i)
 
 # A1
-if bj["ui"]["bottom_nav"] != ["notebook", "cgcs", "si", "models", "context"]: bad.append("A1 the bottom nav must be Notebook, CGCs, SI, Models, Context")
+if bj["ui"]["bottom_nav"] != ["notebook", "topics", "si", "models", "context"]: bad.append("A1 the bottom nav must be Notebook, Topics, SI, Models, Context")
 if [p["id"] for p in sec("models")["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "apis"]: bad.append("A1 Models must have Agents, Models, Tasks, API in that order")
-if [p["id"] for p in sec("context")["pages"]] != ["plugins", "mcp_kg", "mcp", "hooks", "skills"]: bad.append("A1 Context must have Plugins, MCP-KG, MCP-Tools, Hooks, Skills in that order")
+if [p["id"] for p in sec("context")["pages"]] != ["plugins", "mcp_kg", "mcp", "hooks", "skills", "cgcs"]: bad.append("A1 Context must have Plugins, MCP-KG, MCP-Tools, Hooks, Skills, CGCs in that order")
 if any(s["id"] == "cost" for s in bj["ui"]["sections"]): bad.append("A1 Cost is the top-right window, not a section: the Cost section must be gone")
 pages = json.loads(read(os.path.join(fl, "pages.json")))["pages"]
-declared = [p["id"] for p in sec("context")["pages"]] + ["apis", "cost"]
+declared = [p["id"] for p in sec("context")["pages"] if p["id"] != "cgcs"] + ["apis", "cost"]   # #2083 CGCs is the personas' container page, not a data page
 if sorted(pages) != sorted(declared): bad.append("A1 pages.json ids %s are not the declared Context pages, API and the Cost window %s" % (sorted(pages), sorted(declared)))
 for k, v in pages.items():
     if v["kind"] not in ("rows", "apis", "cost", "kg"): bad.append("A1 page %r has an unknown kind" % k)
@@ -141,7 +141,7 @@ AI=app/src/main/assets/ai
 FX=test/fixtures
 FL=../data/fleet/app/com.diegonmarcos.cloudsuperintel
 PYJ="import json;p='build.json';d=json.load(open(p));"
-mutant "nav order changes"        "python3 -c \"${PYJ}d['ui']['bottom_nav']=['notebook','si','cgcs','models','context'];json.dump(d,open(p,'w'))\"" "A1 the bottom nav must be"
+mutant "nav order changes"        "python3 -c \"${PYJ}d['ui']['bottom_nav']=['notebook','si','topics','models','context'];json.dump(d,open(p,'w'))\"" "A1 the bottom nav must be"
 mutant "Context loses Skills"     "python3 -c \"${PYJ}[s['pages'].pop() for s in d['ui']['sections'] if s['id']=='context'];json.dump(d,open(p,'w'))\"" "A1 Context must have"
 mutant "Cost returns as a section" "python3 -c \"${PYJ}d['ui']['sections'].append({'id':'cost','label':'Cost','icon':'payments','pages':[]});json.dump(d,open(p,'w'))\"" "A1 Cost is the top-right window"
 mutant "a page loses its data"    "python3 -c \"import json;p='$FL/pages.json';d=json.load(open(p));del d['pages']['hooks'];json.dump(d,open(p,'w'))\"" "A1 pages.json ids"
