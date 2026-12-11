@@ -1,0 +1,139 @@
+{
+  "_doc": "#2078 planted defects. Each entry is applied alone by .github/workflows/mail-2078-mutation.yml; the JVM suites named in 'suite' (a TEST-*<suite>*.xml glob) must go red. test/test-mail-2078-mutations.sh checks that every target is present exactly once, so a mutation can never silently stop applying.",
+  "mutations": {
+    "directory-no-rows-first": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailboxDirectory.kt",
+      "from": "unread.onStart { emit(emptyMap()) }",
+      "to": "unread",
+      "suite": "2078"
+    },
+    "directory-aggregate-unshared": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailboxDirectory.kt",
+      "from": "unreadAll.shareIn(scope, SharingStarted.WhileSubscribed(KEEP_MS, replayExpirationMillis = 0), replay = 1)",
+      "to": "unreadAll",
+      "suite": "2078"
+    },
+    "gate-always-changed": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/ProjectionGate.kt",
+      "from": "} else if (at < token) {",
+      "to": "} else if (true) {",
+      "suite": "2078"
+    },
+    "gate-dirty-filter-removed": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/ProjectionGate.kt",
+      "from": "if (mb in dirty) project += mb else projectedAt[key(account, mb)] = token",
+      "to": "project += mb",
+      "suite": "2078"
+    },
+    "queue-order-fifo": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/LocalReads.kt",
+      "from": "const val FETCH_QUEUE_ORDER = \"priority DESC, createdMs ASC\"",
+      "to": "const val FETCH_QUEUE_ORDER = \"createdMs ASC\"",
+      "suite": "2078"
+    },
+    "unread-aggregate-snooze-dropped": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/db/EmailDao.kt",
+      "from": "            \"(CAST(strftime('%s','now') AS INTEGER) * 1000)) \" +\n            \"GROUP BY accountId, mailboxId\",\n    )\n    fun observeMessageUnreadCounts()",
+      "to": "            \"(CAST(strftime('%s','now') AS INTEGER) * 1000) + 99999999999999) \" +\n            \"GROUP BY accountId, mailboxId\",\n    )\n    fun observeMessageUnreadCounts()",
+      "suite": "2078"
+    },
+    "open-path-takes-projectlock": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt",
+      "from": "        return core.reader(accountId, emailId)\n    }",
+      "to": "        return projectLock.withLock { core.reader(accountId, emailId) }\n    }",
+      "suite": "2078"
+    },
+    "snapshot-sequential": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/LocalReaderStore.kt",
+      "from": "val header = async { timed(emailId, \"snap.header\") { guarded { port.header(accountId, emailId) } } }",
+      "to": "val header = kotlinx.coroutines.CompletableDeferred(timed(emailId, \"snap.header\") { guarded { port.header(accountId, emailId) } })",
+      "suite": "2078"
+    },
+    "snapshot-core-read-network-allowed": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/LocalReaderStore.kt",
+      "from": "CoroutineScope(SupervisorJob() + io + NoNetwork)",
+      "to": "CoroutineScope(SupervisorJob() + io)",
+      "suite": "2078"
+    },
+    "snapshot-memberships-dropped": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/LocalReaderStore.kt",
+      "from": "val members = async { timed(emailId, \"snap.members\") { guarded { port.memberships(accountId, emailId) } } }",
+      "to": "val members = async { null as Set<String>? }",
+      "suite": "2078"
+    },
+    "open-budget-loosened": {
+      "file": "ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/OpenTrace.kt",
+      "from": "const val BUDGET_MS = 1_000L",
+      "to": "const val BUDGET_MS = 10_000L",
+      "suite": "2078"
+    },
+    "reader-ignores-core-doc": {
+      "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageViewModel.kt",
+      "from": "if (storedDoc != null && listEmail != null) {\n                    val shown = anchorDisplay(coreDocEmail(",
+      "to": "if (false && storedDoc != null && listEmail != null) {\n                    val shown = anchorDisplay(coreDocEmail(",
+      "suite": "2078",
+      "task": ":app:testReleaseUnitTest"
+    },
+    "reader-memberships-dropped": {
+      "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageViewModel.kt",
+      "from": "snapshot?.memberships?.let { _mailboxIds.value = it }",
+      "to": "snapshot?.memberships?.let { }",
+      "suite": "2078",
+      "task": ":app:testReleaseUnitTest"
+    },
+    "parity-sync-row-deleted": {
+      "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/sync/SyncScreen.kt",
+      "from": "            item { Section(\"Errors (${st.errors.size})\") }\n",
+      "to": "",
+      "suite": "2078",
+      "task": ":app:testReleaseUnitTest"
+    },
+    "core-open-reads-bulk-class": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/jni_api.rs",
+      "from": "\"reader\" | \"body\" | \"primaries\"",
+      "to": "\"body\" | \"primaries\"",
+      "suite": "cargo-2078",
+      "dir": "ac_cloud-mail",
+      "cmd": "sh test/cargo-mutant-2078.sh"
+    },
+    "core-reader-writes-back": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/query.rs",
+      "from": "            parsed = Some(crate::reader::parse(&raw)?);\n            reparsed = true;",
+      "to": "            let pp = crate::reader::parse(&raw)?;\n            crate::store::put_reader(c, account, id, &pp, crate::store::now_ms())?;\n            parsed = Some(pp);\n            reparsed = true;",
+      "suite": "cargo-2078",
+      "dir": "ac_cloud-mail",
+      "cmd": "sh test/cargo-mutant-2078.sh"
+    },
+    "core-changes-old-sql": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/query.rs",
+      "from": "    if since_seq > 0 { CHANGES_SQL_SEQ } else { CHANGES_SQL_MEMBERSHIP }",
+      "to": "    if since_seq > 1_000_000_000_000 { CHANGES_SQL_SEQ } else { CHANGES_SQL_MEMBERSHIP }",
+      "suite": "cargo-2078",
+      "dir": "ac_cloud-mail",
+      "cmd": "sh test/cargo-mutant-2078.sh"
+    },
+    "core-dirty-tombstone-dropped": {
+      "file": "ab_cloud-libs-shared/libs/mail-core-rs/src/query.rs",
+      "from": "             UNION SELECT mailbox_id FROM tombstones WHERE account = ?1 AND seq > ?2\",",
+      "to": "             \",",
+      "suite": "cargo-2078",
+      "dir": "ac_cloud-mail",
+      "cmd": "sh test/cargo-mutant-2078.sh"
+    },
+    "images-unblocked-before-load": {
+      "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt",
+      "from": "webView.settings.blockNetworkImage = true",
+      "to": "webView.settings.blockNetworkImage = false",
+      "suite": "2078",
+      "task": ":app:testReleaseUnitTest"
+    },
+    "reveal-waits-for-poll": {
+      "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt",
+      "from": "alpha(if (bodyReady || bodyShown) 1f else 0f)",
+      "to": "alpha(if (bodyReady) 1f else 0f)",
+      "suite": "2078",
+      "task": ":app:testReleaseUnitTest"
+    }
+  },
+  "_doc_run": "Same format as mutations-2064.json: 'dir' (default ac_cloud-mail), 'task' (default :core:data:testReleaseUnitTest) run with --tests '*2078*'; an entry with 'cmd' runs that command in 'dir' (the Rust core's tests, sh test/cargo-mutant-2078.sh)."
+}
