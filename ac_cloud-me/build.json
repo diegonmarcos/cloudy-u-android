@@ -76,8 +76,14 @@
         "libs:account-ui",
         "libs:fleet-endpoints-android",
         "libs:json-canvas",
-        "libs:git-sync"
+        "libs:git-sync",
+        "libs:repo-workspace"
       ]
+    },
+    "libs:repo-workspace": {
+      "_doc": "#2091 P3 the IRepoWorkspace binder (a `contract` lib) served by Cloud Drive, the one holder of the repos: Configs > Profile > Connect > Repos lists them with their status and commits and pushes through the v3 door (readFile, writeFile, commit, push). Cloud Me keeps no clone of its own.",
+      "dir": "../ab_cloud-libs-shared/libs/repo-workspace",
+      "type": "library"
     },
     "libs:core": {
       "dir": "../ab_cloud-libs-shared/libs/core",
@@ -335,7 +341,9 @@
       },
       {
         "id": "cloud-account",
-        "package": "com.diegonmarcos.cloudaccount"
+        "package": "com.diegonmarcos.cloudaccount",
+        "_doc_hint": "#2091 `extapp:cloud-account/<section>/<page>` opens that Cloud Account page: the hint segments after the id are sent as the intent extras named here, in order (Cloud Account's MainActivity reads `section` and `page` and resolves old ids through HubNav).",
+        "hint_extras": ["section", "page"]
       },
       {
         "_doc": "#2058 the Data page's source apps (packages from aa_cloud-superapp/data/constellation-fleet.json): each Data subpage reads its app through that app's own route and opens rows in it.",
@@ -543,6 +551,208 @@
         "buro/backup": "declarative/backup"
       }
     },
+    "account_parity": {
+      "_doc": "#2091 Where each of Cloud Account's 43 leaf pages (ac_cloud-account/build.json::ui.sections, `<section>/<page>`) lands in Cloud Me (layout v5.1). `me` is `<section>/<page>` of this file (or `account:about`), `mode`: `native` = the page is drawn here (fragment account_ui / connect_repos over libs:account-ui), `open_account` = the Cloud Me page holds a tile `extapp:cloud-account/<section>/<page>` that opens the Cloud Account page by deep link (the credential stores and the drift engine stay in Cloud Account until they move), `native_existing` = Cloud Me's own page of the same job, `account_about` = Cloud Account keeps About. Nothing is dropped: test/test-account-parity-2091.sh proves every one of the 43 pages has exactly one row, its Cloud Me target exists and its mode is really carried out; planted-defect mutants prove the guard.",
+      "vault/ids": {
+        "me": "id/acct-ids",
+        "mode": "native",
+        "ui_section": "personal",
+        "ui_page": "ids"
+      },
+      "vault/cards": {
+        "me": "id/acct-cards",
+        "mode": "native",
+        "ui_section": "personal",
+        "ui_page": "cards"
+      },
+      "vault/personal": {
+        "me": "id/acct-autocomplete-personal",
+        "mode": "native",
+        "ui_section": "personal",
+        "ui_page": "personal"
+      },
+      "vault/sites": {
+        "me": "id/acct-autocomplete-sites",
+        "mode": "native",
+        "ui_section": "personal",
+        "ui_page": "sites"
+      },
+      "vault/snippets": {
+        "me": "id/acct-autocomplete-snippets",
+        "mode": "native",
+        "ui_section": "personal",
+        "ui_page": "snippets"
+      },
+      "vault/entries": {
+        "me": "secrets/acct-entries",
+        "mode": "native",
+        "ui_section": "personal",
+        "ui_page": "entries"
+      },
+      "vault/providers": {
+        "me": "secrets/acct-providers",
+        "mode": "open_account"
+      },
+      "vault/keys": {
+        "me": "secrets/acct-keys",
+        "mode": "open_account"
+      },
+      "vault/tokens": {
+        "me": "secrets/acct-tokens",
+        "mode": "open_account"
+      },
+      "vault/grants": {
+        "me": "secrets/acct-grants",
+        "mode": "open_account"
+      },
+      "vault/import": {
+        "me": "secrets/acct-import",
+        "mode": "open_account"
+      },
+      "config/cloud-apps": {
+        "me": "declarative/cfg-cloud-apps",
+        "mode": "native",
+        "ui_section": "configs",
+        "ui_page": "cloud-apps"
+      },
+      "config/phone-apps": {
+        "me": "declarative/cfg-phone-apps",
+        "mode": "native",
+        "ui_section": "configs",
+        "ui_page": "phone-apps"
+      },
+      "config/runbook": {
+        "me": "declarative/cfg-runbook",
+        "mode": "native",
+        "ui_section": "configs",
+        "ui_page": "runbook"
+      },
+      "config/desktop": {
+        "me": "declarative/cfg-desktop",
+        "mode": "native",
+        "ui_section": "configs",
+        "ui_page": "desktop"
+      },
+      "config/infra": {
+        "me": "declarative/cfg-infra",
+        "mode": "native",
+        "ui_section": "configs",
+        "ui_page": "infra"
+      },
+      "config/containers": {
+        "me": "declarative/cfg-containers",
+        "mode": "native",
+        "ui_section": "configs",
+        "ui_page": "containers"
+      },
+      "config/repos": {
+        "me": "declarative/connect-repos",
+        "mode": "native",
+        "ui_section": "configs",
+        "ui_page": "repos"
+      },
+      "connect/hub": {
+        "me": "declarative/connect-signin",
+        "mode": "open_account"
+      },
+      "connect/signin": {
+        "me": "declarative/connect-signin",
+        "mode": "open_account"
+      },
+      "connect/settings": {
+        "me": "declarative/connect-signin",
+        "mode": "open_account"
+      },
+      "connect/import-configs": {
+        "me": "declarative/sync-now",
+        "mode": "open_account"
+      },
+      "connect/push": {
+        "me": "declarative/sync-now",
+        "mode": "open_account"
+      },
+      "connect/connections": {
+        "me": "declarative/sync-health",
+        "mode": "open_account"
+      },
+      "connect/apps": {
+        "me": "declarative/sync-health",
+        "mode": "open_account"
+      },
+      "connect/endpoints": {
+        "me": "declarative/sync-health",
+        "mode": "open_account"
+      },
+      "connect/drive": {
+        "me": "declarative/connect-drive-setup",
+        "mode": "open_account"
+      },
+      "connect/services": {
+        "me": "declarative/devices-setup",
+        "mode": "open_account"
+      },
+      "connect/perms": {
+        "me": "declarative/devices-setup",
+        "mode": "open_account"
+      },
+      "connect/adb-shell": {
+        "me": "declarative/devices-setup",
+        "mode": "open_account"
+      },
+      "devices/mesh": {
+        "me": "declarative/devices-mesh",
+        "mode": "open_account"
+      },
+      "devices/peer-control": {
+        "me": "declarative/devices-peer-control",
+        "mode": "open_account"
+      },
+      "devices/databases": {
+        "me": "declarative/devices-backup",
+        "mode": "open_account"
+      },
+      "devices/bundle": {
+        "me": "declarative/devices-backup",
+        "mode": "open_account"
+      },
+      "devices/me": {
+        "me": "declarative/devices-backup",
+        "mode": "open_account"
+      },
+      "devices/files": {
+        "me": "declarative/sync-drift",
+        "mode": "open_account"
+      },
+      "devices/working": {
+        "me": "declarative/sync-drift",
+        "mode": "open_account"
+      },
+      "devices/diff": {
+        "me": "declarative/sync-drift",
+        "mode": "open_account"
+      },
+      "activity/activity": {
+        "me": "declarative/sync-activity",
+        "mode": "open_account"
+      },
+      "activity/fleetdata": {
+        "me": "declarative/sync-activity",
+        "mode": "open_account"
+      },
+      "configs/general": {
+        "me": "configs/general",
+        "mode": "native_existing"
+      },
+      "configs/perms": {
+        "me": "configs/perms",
+        "mode": "native_existing"
+      },
+      "configs/about": {
+        "me": "account:about",
+        "mode": "account_about"
+      }
+    }
+  ,
     "configs_ui": ["nav_ui"],
     "sections": [
       {
@@ -1780,6 +1990,38 @@
             "icon": "wallet"
           },
           {
+            "id": "acct-ids",
+            "label": "Account IDs",
+            "icon": "badge"
+          },
+          {
+            "id": "acct-cards",
+            "label": "PayCards",
+            "icon": "payments"
+          },
+          {
+            "id": "acct-autocomplete",
+            "label": "Autofill",
+            "icon": "edit_note",
+            "pages": [
+              {
+                "id": "acct-autocomplete-personal",
+                "label": "Personal",
+                "icon": "person"
+              },
+              {
+                "id": "acct-autocomplete-sites",
+                "label": "Sites",
+                "icon": "language"
+              },
+              {
+                "id": "acct-autocomplete-snippets",
+                "label": "Snippets",
+                "icon": "content_paste"
+              }
+            ]
+          },
+          {
             "id": "account",
             "label": "Account",
             "icon": "account_circle",
@@ -1829,6 +2071,36 @@
             "id": "certs",
             "label": "Certificates",
             "icon": "security"
+          },
+          {
+            "id": "acct-providers",
+            "label": "Provider keys",
+            "icon": "hub"
+          },
+          {
+            "id": "acct-keys",
+            "label": "Fleet keys",
+            "icon": "vpn_key"
+          },
+          {
+            "id": "acct-tokens",
+            "label": "Tokens",
+            "icon": "token"
+          },
+          {
+            "id": "acct-grants",
+            "label": "Grants",
+            "icon": "verified_user"
+          },
+          {
+            "id": "acct-entries",
+            "label": "Entries",
+            "icon": "folder"
+          },
+          {
+            "id": "acct-import",
+            "label": "Import",
+            "icon": "file_upload"
           }
         ],
         "groups": [
@@ -1852,7 +2124,20 @@
               "jwt",
               "certs"
             ]
-          }
+          },
+            {
+              "id": "sec-fleet",
+              "label": "Secrets \u00b7 Fleet",
+              "icon": "hub",
+              "pages": [
+                "acct-providers",
+                "acct-keys",
+                "acct-tokens",
+                "acct-grants",
+                "acct-entries",
+                "acct-import"
+              ]
+            }
         ]
       },
       {
@@ -1930,6 +2215,161 @@
             "id": "backup",
             "label": "Import / Export",
             "icon": "folder"
+          },
+          {
+            "id": "fleet-configs",
+            "label": "Fleet",
+            "icon": "settings",
+            "_doc": "#2091 Cloud Account's Config pages (Android: Cloud Apps, Phone Apps, Runbook; Desktop; C3: Infra, Containers), hosted natively from libs:account-ui.",
+            "pages": [
+              {
+                "id": "cfg-cloud-apps",
+                "label": "Cloud Apps",
+                "icon": "apps"
+              },
+              {
+                "id": "cfg-phone-apps",
+                "label": "Phone Apps",
+                "icon": "smartphone"
+              },
+              {
+                "id": "cfg-runbook",
+                "label": "Runbook",
+                "icon": "menu_book"
+              },
+              {
+                "id": "cfg-desktop",
+                "label": "Desktop",
+                "icon": "desktop_windows"
+              },
+              {
+                "id": "cfg-infra",
+                "label": "Infra",
+                "icon": "dns"
+              },
+              {
+                "id": "cfg-containers",
+                "label": "Containers",
+                "icon": "inventory_2"
+              }
+            ]
+          },
+          {
+            "id": "devices",
+            "label": "Devices",
+            "icon": "devices",
+            "_doc": "#2091 Cloud Account's Devices and Setup (layout v5.1): Mesh, Peer Control, Backup, Setup.",
+            "pages": [
+              {
+                "id": "devices-mesh",
+                "label": "Mesh",
+                "icon": "lan"
+              },
+              {
+                "id": "devices-peer-control",
+                "label": "Peer Control",
+                "icon": "lan"
+              },
+              {
+                "id": "devices-backup",
+                "label": "Backup",
+                "icon": "backup"
+              },
+              {
+                "id": "devices-setup",
+                "label": "Setup",
+                "icon": "build"
+              }
+            ]
+          },
+          {
+            "id": "profile",
+            "label": "Profile",
+            "icon": "account_circle",
+            "_doc": "#2091 Profile (layout v5.1): Connect (sign-in, repo keys, repos in Cloud Drive, Drive connections) and Sync (drift, sync now, health, activity). Me - Connect opens Connect.",
+            "pages": [
+              {
+                "id": "connect",
+                "label": "Connect",
+                "icon": "link",
+                "pages": [
+                  {
+                    "id": "connect-signin",
+                    "label": "Sign-in",
+                    "icon": "login"
+                  },
+                  {
+                    "id": "connect-keys",
+                    "label": "Repo keys",
+                    "icon": "key"
+                  },
+                  {
+                    "id": "connect-repos",
+                    "label": "Repos",
+                    "icon": "account_tree"
+                  },
+                  {
+                    "id": "connect-drive",
+                    "label": "Drive connections",
+                    "icon": "folder",
+                    "pages": [
+                      {
+                        "id": "connect-drive-setup",
+                        "label": "Drive",
+                        "icon": "folder"
+                      },
+                      {
+                        "id": "connect-git",
+                        "label": "Git",
+                        "icon": "commit"
+                      },
+                      {
+                        "id": "connect-rclone",
+                        "label": "Rclone",
+                        "icon": "cloud"
+                      },
+                      {
+                        "id": "connect-fuse",
+                        "label": "FUSE",
+                        "icon": "lan"
+                      },
+                      {
+                        "id": "connect-fsync",
+                        "label": "Fsync",
+                        "icon": "sync"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "sync",
+                "label": "Sync",
+                "icon": "sync",
+                "pages": [
+                  {
+                    "id": "sync-drift",
+                    "label": "Drift",
+                    "icon": "compare_arrows"
+                  },
+                  {
+                    "id": "sync-now",
+                    "label": "Sync now",
+                    "icon": "sync"
+                  },
+                  {
+                    "id": "sync-health",
+                    "label": "Health",
+                    "icon": "monitor_heart"
+                  },
+                  {
+                    "id": "sync-activity",
+                    "label": "Activity",
+                    "icon": "history"
+                  }
+                ]
+              }
+            ]
           }
         ]
       },

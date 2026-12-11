@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "note",
+    "title": "4 Drive connections: Fsync",
+    "body": "Cloud Drive > Fsync: the servers, APIs and SFTP hosts the folder sync rules use. The page keeps all of its controls in Cloud Drive, which holds the repos; Cloud Drive's Configs pages link back here."
+  },
+  {
+    "kind": "link_grid",
+    "title": "Open in Cloud Drive",
+    "links": [
+      {
+        "label": "Fsync",
+        "icon": "folder",
+        "target": "extapp:cloud-drive"
+      }
+    ]
+  }
+]

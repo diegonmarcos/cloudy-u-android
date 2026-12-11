@@ -1,0 +1,23 @@
+[
+  {
+    "kind": "note",
+    "title": "4 Activity",
+    "body": "The activity log and the fleet data the account holds."
+  },
+  {
+    "kind": "link_grid",
+    "title": "Open in Cloud Account",
+    "links": [
+      {
+        "label": "Activity",
+        "icon": "history",
+        "target": "extapp:cloud-account/activity/activity"
+      },
+      {
+        "label": "Fleet Data",
+        "icon": "dataset",
+        "target": "extapp:cloud-account/activity/fleetdata"
+      }
+    ]
+  }
+]

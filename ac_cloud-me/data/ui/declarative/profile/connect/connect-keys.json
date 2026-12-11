@@ -1,0 +1,12 @@
+[
+  {
+    "kind": "note",
+    "title": "2 Repo keys",
+    "body": "Fetch the private-repo keys and hand them to Cloud Drive, which clones and pulls every cloud-me repo with them. Cloud Account holds the sign-in; Cloud Drive holds the clones. Which repositories Drive keeps is declared in ac_cloud-drive/build.json::ui.repo_door.hold."
+  },
+  {
+    "kind": "link_grid",
+    "title": "Open in Cloud Account",
+    "links": []
+  }
+]

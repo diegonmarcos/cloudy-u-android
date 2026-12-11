@@ -54,16 +54,16 @@ if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "per
    (ui.get("bottom_nav_paging") or {}).get("names") != ["Lnktree", "Buro", "Vault", "Data", "Configs"] or (ui.get("bottom_nav_paging") or {}).get("wrap", True) is not True:
     bad("tree", "#2050 the bar pages are not Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money) | Configs (Configs), wrapping")
 # #2050 the Vault page: ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money moved out of Buro; Buro keeps its other rows; Configs stays behind the gear too
-if [p["id"] for p in secs.get("id", {}).get("pages", [])] != ["ids", "due-diligence", "autocomplete", "wallet", "account"] or \
+if [p["id"] for p in secs.get("id", {}).get("pages", []) if not p["id"].startswith("acct-")] != ["ids", "due-diligence", "autocomplete", "wallet", "account"] or \
    [p["id"] for p in sub("id", "due-diligence").get("pages", [])] != ["dd-shareholder", "personal-dd"] or \
-   [(g["id"], g["pages"]) for g in secs.get("secrets", {}).get("groups", [])] != [("sec-web", ["logins", "totp", "passkeys"]), ("sec-cli", ["ssh", "apitokens", "jwt", "certs"])] or \
+   [(g["id"], g["pages"]) for g in secs.get("secrets", {}).get("groups", []) if g["id"] != "sec-fleet"] != [("sec-web", ["logins", "totp", "passkeys"]), ("sec-cli", ["ssh", "apitokens", "jwt", "certs"])] or \
    secs.get("secrets", {}).get("nav_mode") != "horizontal_two_rows" or [p["id"] for p in secs.get("money", {}).get("pages", [])] != ["paycards"]:
     bad("tree", "#2050 ID is not IDs | DD (Dossier, Personal DD) | Autocomplete | Wallet | Account, Secrets not the rows Web and CLI, or Money not Pay Cards")
 if [g["id"] for g in secs.get("buro", {}).get("groups", [])] != ["financial", "portfolio", "events"]:
     bad("tree", "#2050 Buro does not keep exactly its rows Financial, Portfolio and Events")
 # #2050 correction (owner): bottom-nav page 4 is Buro's former Configs row (the declarative files), section declarative labelled Configs; the
 # app's Configs screen is NOT on the bar (only behind the gear)
-if [p["id"] for p in secs.get("declarative", {}).get("pages", [])] != ["repos", "android", "desktop", "c3", "backup"] or secs.get("declarative", {}).get("label") != "Configs" or "configs" in ui.get("bottom_nav", []):
+if [p["id"] for p in secs.get("declarative", {}).get("pages", []) if p["id"] not in ("fleet-configs", "devices", "profile")] != ["repos", "android", "desktop", "c3", "backup"] or secs.get("declarative", {}).get("label") != "Configs" or "configs" in ui.get("bottom_nav", []):
     bad("tree", "#2050 page 4 is not Buro's Configs row (Repos, Android, Desktop, C3, Import / Export), or the app Configs screen is on the bar")
 if "configs" not in ui.get("settings", []): bad("tree", "#2050 Configs is no longer behind the gear (it joined the bar, it did not leave the top bar)")
 if not {"id", "secrets", "money"} <= set((ui.get("lnktree_cache") or {}).get("sections", [])): bad("tree", "#2050 the page cache does not cover ID, Secrets and Money")

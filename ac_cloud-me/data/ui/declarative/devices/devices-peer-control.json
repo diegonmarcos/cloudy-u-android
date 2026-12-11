@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "note",
+    "title": "Peer Control",
+    "body": "Control of the fleet peers."
+  },
+  {
+    "kind": "link_grid",
+    "title": "Open in Cloud Account",
+    "links": [
+      {
+        "label": "Peer Control",
+        "icon": "hub",
+        "target": "extapp:cloud-account/devices/peer-control"
+      }
+    ]
+  }
+]

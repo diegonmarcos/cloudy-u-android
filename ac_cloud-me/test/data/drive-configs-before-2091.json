@@ -1,0 +1,13 @@
+{
+ "_doc": "#2091 Cloud Drive's Configs pages before layout v5.1; all stay (Drive, Git, Fsync, Mounts gain a link card).",
+ "configs_pages": [
+  "drive",
+  "git",
+  "fsync",
+  "mounts",
+  "webserver",
+  "general",
+  "perms",
+  "about"
+ ]
+}

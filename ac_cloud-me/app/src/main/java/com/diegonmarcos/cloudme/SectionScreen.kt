@@ -219,6 +219,9 @@ private fun PageContent(section: Section, page: Page, modifier: Modifier) {
             }
             // #1439 Profile (the top-right avatar): Cloud Account's Personal Info + Configs, from libs:account-ui.
             "account_profile" -> com.diegonmarcos.superapp.accountui.AccountProfileScreen(modifier)
+            // #2091 layout v5.1: Cloud Account's pages hosted from libs:account-ui (IDs, PayCards, Entries, Autocomplete, the Config pages), and Connect > Repos over Cloud Drive's IPC door.
+            "account_ui" -> Box(modifier.fillMaxSize()) { com.diegonmarcos.superapp.accountui.AccountUiPage(single.optString("section"), single.optString("page")) { _, _ -> } }
+            "connect_repos" -> ConnectReposScreen(single, modifier)
             "fleet_about" -> Box(modifier) {
                 com.diegonmarcos.superapp.fleetconfigs.FleetAboutPage(
                     com.diegonmarcos.superapp.fleetconfigs.FleetConfigs.current,

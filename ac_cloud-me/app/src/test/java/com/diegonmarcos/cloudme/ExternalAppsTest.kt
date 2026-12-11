@@ -42,4 +42,19 @@ class ExternalAppsTest {
         val p = org.json.JSONArray(BuroLlcTestData.text("data/ui/tasks/backlogs.json")).getJSONObject(0)
         assertEquals("extapp:cloud-tasks", p.getString("open"))
     }
+
+    // #2091 extapp:cloud-account/<section>/<page> carries the page to the other app as the extras the entry declares
+    @Test fun `a hint becomes the declared extras in order`() {
+        assertEquals(mapOf("section" to "connect", "page" to "signin"), ExternalApps.hintExtras(all, "extapp:cloud-account/connect/signin"))
+        assertEquals(mapOf("section" to "vault"), ExternalApps.hintExtras(all, "extapp:cloud-account/vault"))
+        assertEquals(emptyMap<String, String>(), ExternalApps.hintExtras(all, "extapp:cloud-account"))
+    }
+
+    @Test fun `an app that declares no extras sends nothing for a hint`() {
+        assertEquals(emptyMap<String, String>(), ExternalApps.hintExtras(all, "extapp:cloud-tasks/inbox"))
+    }
+
+    @Test fun `a hint beyond the declared extras is dropped`() {
+        assertEquals(mapOf("section" to "a", "page" to "b"), ExternalApps.hintExtras(all, "extapp:cloud-account/a/b/c"))
+    }
 }

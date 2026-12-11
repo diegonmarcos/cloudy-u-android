@@ -1,0 +1,11 @@
+[
+  {
+    "kind": "fragment",
+    "id": "connect_repos",
+    "section": "configs",
+    "page": "repos",
+    "repo_prefix": "cloud-me-",
+    "skip_prefix": "z-archived",
+    "commit_message": "cloud-me: update"
+  }
+]

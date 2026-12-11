@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "note",
+    "title": "3 Health",
+    "body": "Providers, apps and endpoints: the live state of every connection, probed from the phone."
+  },
+  {
+    "kind": "link_grid",
+    "title": "Open in Cloud Account",
+    "links": [
+      {
+        "label": "Providers",
+        "icon": "link",
+        "target": "extapp:cloud-account/connect/connections"
+      },
+      {
+        "label": "Apps",
+        "icon": "apps",
+        "target": "extapp:cloud-account/connect/apps"
+      },
+      {
+        "label": "Endpoints",
+        "icon": "dns",
+        "target": "extapp:cloud-account/connect/endpoints"
+      }
+    ]
+  }
+]

@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "note",
+    "title": "Setup",
+    "body": "Services, Perms and the ADB Shell: the setup runbook of the phone."
+  },
+  {
+    "kind": "link_grid",
+    "title": "Open in Cloud Account",
+    "links": [
+      {
+        "label": "Services",
+        "icon": "dns",
+        "target": "extapp:cloud-account/connect/services"
+      },
+      {
+        "label": "Perms",
+        "icon": "admin_panel_settings",
+        "target": "extapp:cloud-account/connect/perms"
+      },
+      {
+        "label": "ADB Shell",
+        "icon": "terminal",
+        "target": "extapp:cloud-account/connect/adb-shell"
+      }
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "note",
+    "title": "4 Drive connections: FUSE",
+    "body": "Cloud Drive > Mounts > FUSE: the mounts that keep the remote file systems connected. The page keeps all of its controls in Cloud Drive, which holds the repos; Cloud Drive's Configs pages link back here."
+  },
+  {
+    "kind": "link_grid",
+    "title": "Open in Cloud Drive",
+    "links": [
+      {
+        "label": "FUSE",
+        "icon": "folder",
+        "target": "extapp:cloud-drive"
+      }
+    ]
+  }
+]

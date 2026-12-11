@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "note",
+    "title": "4 Drive connections: Git",
+    "body": "Cloud Drive > Git: the sign-in auths, hosts and pull settings. The page keeps all of its controls in Cloud Drive, which holds the repos; Cloud Drive's Configs pages link back here."
+  },
+  {
+    "kind": "link_grid",
+    "title": "Open in Cloud Drive",
+    "links": [
+      {
+        "label": "Git",
+        "icon": "folder",
+        "target": "extapp:cloud-drive"
+      }
+    ]
+  }
+]

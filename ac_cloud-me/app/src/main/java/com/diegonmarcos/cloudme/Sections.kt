@@ -140,7 +140,7 @@ object ExternalApps {
 
     /** One `ui.external_apps` row: [activity] (optional) is the explicit launcher activity, [label] the display name
      *  used in the "not installed" message; both are declared in build.json, none is named in Kotlin. */
-    data class Entry(val id: String, val pkg: String, val activity: String = "", val label: String = "")
+    data class Entry(val id: String, val pkg: String, val activity: String = "", val label: String = "", val hintExtras: List<String> = emptyList())
 
     /** What a target resolves to: open [component] (explicit when declared, else the package's launch intent),
      *  the app is declared but not installed, or the id is not declared at all (a silent no-op, by design). */
@@ -153,7 +153,8 @@ object ExternalApps {
     fun parse(arr: JSONArray): List<Entry> = (0 until arr.length()).mapNotNull { i ->
         val o: JSONObject = arr.optJSONObject(i) ?: return@mapNotNull null
         val id = o.optString("id"); val pkg = o.optString("package")
-        if (id.isBlank() || pkg.isBlank()) null else Entry(id, pkg, o.optString("activity"), o.optString("label"))
+        if (id.isBlank() || pkg.isBlank()) null else Entry(id, pkg, o.optString("activity"), o.optString("label"),
+            o.optJSONArray("hint_extras")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty())
     }
 
     private val entries: List<Entry> by lazy {
@@ -166,6 +167,14 @@ object ExternalApps {
      *  turned into a package lookup that would always miss. */
     fun entryFor(all: List<Entry>, target: String): Entry? =
         all.firstOrNull { it.id == target.removePrefix("extapp:").substringBefore('/') }
+
+    /** #2091 The hint segments after the id, named by the entry's declared `hint_extras` in order (`extapp:cloud-account/connect/signin` with
+     *  ["section","page"] gives section=connect, page=signin); an entry with no declared extras, or a segment beyond them, sends nothing. */
+    fun hintExtras(all: List<Entry>, target: String): Map<String, String> {
+        val e = entryFor(all, target) ?: return emptyMap()
+        val segs = target.removePrefix("extapp:").split('/').drop(1).filter { it.isNotBlank() }
+        return e.hintExtras.zip(segs).toMap()
+    }
 
     fun packageFor(target: String): String? = entryFor(entries, target)?.pkg
 
@@ -185,6 +194,7 @@ object ExternalApps {
                     android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
                         .setClassName(r.pkg, r.activity).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 else ctx.packageManager.getLaunchIntentForPackage(r.pkg) ?: return false
+                hintExtras(entries, target).forEach { (k, v) -> intent.putExtra(k, v) }
                 return runCatching { ctx.startActivity(intent) }.isSuccess
             }
             is Resolution.Missing -> {
