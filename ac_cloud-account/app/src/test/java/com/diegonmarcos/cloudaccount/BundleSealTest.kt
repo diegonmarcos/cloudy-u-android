@@ -68,7 +68,7 @@ class BundleSealTest {
         assertEquals(mesh, JSONObject(BundleSeal.decrypt(JSONObject(text), pass)!!).getJSONObject("fleet").getString("mesh_token"))
     }
 
-    @Test fun `planted defects are refused: wrong passphrase, tampered ciphertext, tampered header, weak cost, foreign kind`() {
+    @Test fun `planted defects are refused - wrong passphrase, tampered ciphertext, tampered header, weak cost, foreign kind`() {
         val env = JSONObject(vector)
         assertNull(BundleSeal.decrypt(env, "not-the-bearer"))
         val ct = env.getString("ct"); val flipped = (if (ct[10] == 'A') 'B' else 'A')
@@ -93,7 +93,7 @@ class BundleSealTest {
         }
     }
 
-    @Test fun `the plaintext policy: transition accepts it from the vault routes, the final policy only from the owner's local routes`() {
+    @Test fun `the plaintext policy - transition accepts it from the vault routes, the final policy only from the owner's local routes`() {
         val plain = doc()
         // the transition value, as shipped
         assertTrue(BundleSeal.open(plain, "github_pat", emptyList()) is BundleSeal.Result.Open)
