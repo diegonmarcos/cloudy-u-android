@@ -57,6 +57,8 @@ fun FleetNavScaffold(
         val syncSignInNeeded by SyncSignInNeeded.needed.collectAsState()
         val statusViewModel: SyncStatusViewModel = hiltViewModel()
         val offlineLabel by statusViewModel.offlineLabel.collectAsState()
+        val diagnosis by statusViewModel.diagnosis.collectAsState()
+        val syncFailed by com.x8bit.bitwarden.fleet.SyncHealth.lastSyncFailed.collectAsState()
         val signInFailed by statusViewModel.signInFailed.collectAsState()
         var showSignIn by remember { mutableStateOf(false) }
         BitwardenScaffold(contentWindowInsets = contentWindowInsets) {
@@ -64,6 +66,21 @@ fun FleetNavScaffold(
                 // Vault header: shown whenever the last sync failed or the device is offline.
                 if (navigationData.selectedNavigationItem is VaultUnlockedNavBarTab.Vault) {
                     offlineLabel?.let {
+                        androidx.compose.material3.Text(
+                            text = it,
+                            modifier = androidx.compose.ui.Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                // #2095 Precise cause (client certificate) and where the app is trying to connect.
+                val onSettings = navigationData.selectedNavigationItem is VaultUnlockedNavBarTab.Settings
+                val onVault = navigationData.selectedNavigationItem is VaultUnlockedNavBarTab.Vault
+                diagnosis?.let { d ->
+                    val cause = d.certificateCause?.takeIf { syncFailed || onSettings }
+                    val line = d.line.takeIf { onSettings || (onVault && syncFailed) }
+                    listOfNotNull(cause, line).forEach {
                         androidx.compose.material3.Text(
                             text = it,
                             modifier = androidx.compose.ui.Modifier

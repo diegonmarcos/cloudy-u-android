@@ -1449,8 +1449,15 @@ class VaultViewModel @Inject constructor(
         vaultData: DataState.Error<VaultData>,
         validTotpIds: Set<String>,
     ) {
-        val errorMessage = vaultData.error.userFriendlyMessage?.asText()
+        // #2095 Name the client certificate / path cause and where the app connects, not only "sync unsuccessful".
+        val diagnosis = com.x8bit.bitwarden.fleet.SyncDiagnosis.current.value
+        val baseMessage = vaultData.error.userFriendlyMessage?.asText()
             ?: BitwardenString.vault_sync_failed_description.asText()
+        val errorMessage = diagnosis
+            ?.let { d ->
+                (d.certificateCause?.asText() ?: baseMessage).concat("\n\n${d.line}".asText())
+            }
+            ?: baseMessage
         mutableStateFlow.update { currentVaultState ->
             vaultData
                 .data

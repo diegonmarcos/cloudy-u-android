@@ -10,6 +10,7 @@ import androidx.core.net.toUri
 import com.bitwarden.core.data.repository.error.MissingPropertyException
 import com.x8bit.bitwarden.data.platform.datasource.disk.model.MutualTlsCertificate
 import com.x8bit.bitwarden.data.platform.datasource.disk.model.MutualTlsKeyHost
+import com.x8bit.bitwarden.data.platform.manager.model.ClientCertificateState
 import com.x8bit.bitwarden.data.platform.manager.model.ImportPrivateKeyResult
 import com.x8bit.bitwarden.data.platform.repository.EnvironmentRepository
 import timber.log.Timber
@@ -42,25 +43,50 @@ class CertificateManagerImpl(
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     @get:WorkerThread
     internal val mutualTlsCertificate: MutualTlsCertificate?
-        get() {
-            val keyUri = getKeyUri()
-                ?: return null
+        get() = (resolve() as? Resolution.Found)?.certificate
 
-            val host = MutualTlsKeyHost
-                .entries
-                .find { it.name == keyUri.authority }
-                ?: return null
+    @WorkerThread
+    override fun clientCertificateState(): ClientCertificateState = when (val r = resolve()) {
+        Resolution.NoneSelected -> ClientCertificateState.NoneSelected
+        is Resolution.Found -> ClientCertificateState.Usable(r.certificate.alias, r.host)
+        is Resolution.Lost -> ClientCertificateState.NotAccessible(r.alias, r.host)
+    }
 
-            val alias = keyUri.path
-                ?.trim('/')
-                ?.takeUnless { it.isEmpty() }
-                ?: return null
-
-            return getMutualTlsCertificateChain(
-                alias = alias,
-                host = host,
-            )
+    /**
+     * #2095 Resolves the selected certificate and never throws: any failure reading the key (a
+     * lost KeyChain grant returns null, a removed alias, an invalidated or unrecoverable key, a
+     * runtime error from the key store) is [Resolution.Lost], so the handshake goes on without a
+     * client certificate instead of being aborted.
+     */
+    @Suppress("TooGenericExceptionCaught", "ReturnCount")
+    private fun resolve(): Resolution {
+        val keyUri = getKeyUri() ?: return Resolution.NoneSelected
+        val host = MutualTlsKeyHost.entries.find { it.name == keyUri.authority }
+            ?: return Resolution.NoneSelected
+        val alias = keyUri.path
+            ?.trim('/')
+            ?.takeUnless { it.isEmpty() }
+            ?: return Resolution.NoneSelected
+        val certificate = try {
+            getMutualTlsCertificateChain(alias = alias, host = host)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
+        } catch (e: Exception) {
+            Timber.e(e, "Client certificate key cannot be used")
+            null
         }
+        return certificate
+            ?.let { Resolution.Found(certificate = it, host = host) }
+            ?: Resolution.Lost(alias = alias, host = host)
+    }
+
+    private sealed class Resolution {
+        data object NoneSelected : Resolution()
+        data class Found(val certificate: MutualTlsCertificate, val host: MutualTlsKeyHost) :
+            Resolution()
+        data class Lost(val alias: String, val host: MutualTlsKeyHost) : Resolution()
+    }
 
     override fun getMutualTlsKeyAliases(): List<String> = androidKeyStore.aliases().toList()
 
@@ -221,8 +247,8 @@ class CertificateManagerImpl(
                 val privateKeyRef = (getKey(alias, null) as? PrivateKey)
                     ?: return null
                 val certChain = getCertificateChain(alias)
-                    .mapNotNull { it as? X509Certificate }
-                    .takeUnless { it.isEmpty() }
+                    ?.mapNotNull { it as? X509Certificate }
+                    ?.takeUnless { it.isEmpty() }
                     ?: return null
                 MutualTlsCertificate(
                     alias = alias,

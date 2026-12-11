@@ -10,6 +10,7 @@ import com.bitwarden.data.repository.model.Environment
 import com.x8bit.bitwarden.data.platform.datasource.disk.model.MutualTlsCertificate
 import com.x8bit.bitwarden.data.platform.datasource.disk.model.MutualTlsKeyHost
 import com.x8bit.bitwarden.data.platform.manager.CertificateManagerImpl
+import com.x8bit.bitwarden.data.platform.manager.model.ClientCertificateState
 import com.x8bit.bitwarden.data.platform.manager.model.ImportPrivateKeyResult
 import com.x8bit.bitwarden.data.platform.repository.EnvironmentRepository
 import io.mockk.every
@@ -700,6 +701,83 @@ class CertificateManagerTest {
         every { mockAndroidKeyStore.aliases() } returns Vector(mockAliases).elements()
         assertEquals(mockAliases, certificateManager.getMutualTlsKeyAliases())
     }
+
+    //region #2095 lost-grant cases
+    @Test
+    fun `clientCertificateState is NotAccessible when the KeyChain grant is lost (null key)`() {
+        setupMockUri(authority = MutualTlsKeyHost.KEY_CHAIN.name)
+        every { KeyChain.getPrivateKey(mockContext, "mockAlias") } returns null
+        assertEquals(
+            ClientCertificateState.NotAccessible("mockAlias", MutualTlsKeyHost.KEY_CHAIN),
+            certificateManager.clientCertificateState(),
+        )
+        // Handshake callbacks resolve to "no certificate", they do not throw.
+        assertNull(certificateManager.getPrivateKey("mockAlias"))
+        assertNull(certificateManager.getCertificateChain("mockAlias"))
+        assertEquals("", certificateManager.chooseClientAlias(null, null, null))
+    }
+
+    @Test
+    fun `clientCertificateState is NotAccessible when KeyChain throws a runtime exception`() {
+        setupMockUri(authority = MutualTlsKeyHost.KEY_CHAIN.name)
+        every { KeyChain.getPrivateKey(mockContext, "mockAlias") } throws SecurityException("grant")
+        assertEquals(
+            ClientCertificateState.NotAccessible("mockAlias", MutualTlsKeyHost.KEY_CHAIN),
+            certificateManager.clientCertificateState(),
+        )
+        assertNull(certificateManager.mutualTlsCertificate)
+    }
+
+    @Test
+    fun `clientCertificateState is NotAccessible when KeyChain is called on the main thread`() {
+        setupMockUri(authority = MutualTlsKeyHost.KEY_CHAIN.name)
+        every { KeyChain.getPrivateKey(mockContext, "mockAlias") } throws IllegalStateException()
+        assertTrue(
+            certificateManager.clientCertificateState() is ClientCertificateState.NotAccessible,
+        )
+    }
+
+    @Test
+    fun `clientCertificateState is NotAccessible when the AndroidKeyStore chain is null`() {
+        setupMockUri()
+        setupMockAndroidKeyStore()
+        every { mockAndroidKeyStore.getKey("mockAlias", null) } returns mockk<PrivateKey>()
+        every { mockAndroidKeyStore.getCertificateChain("mockAlias") } returns null
+        assertEquals(
+            ClientCertificateState.NotAccessible("mockAlias", MutualTlsKeyHost.ANDROID_KEY_STORE),
+            certificateManager.clientCertificateState(),
+        )
+    }
+
+    @Test
+    fun `clientCertificateState is NotAccessible when the AndroidKeyStore key is invalidated`() {
+        setupMockUri()
+        setupMockAndroidKeyStore()
+        every { mockAndroidKeyStore.getKey("mockAlias", null) } throws java.security.ProviderException()
+        assertTrue(
+            certificateManager.clientCertificateState() is ClientCertificateState.NotAccessible,
+        )
+    }
+
+    @Test
+    fun `clientCertificateState is Usable when the key and chain are readable`() {
+        setupMockUri(authority = MutualTlsKeyHost.KEY_CHAIN.name)
+        every { KeyChain.getPrivateKey(mockContext, "mockAlias") } returns mockk<PrivateKey>()
+        every {
+            KeyChain.getCertificateChain(mockContext, "mockAlias")
+        } returns arrayOf(mockk<X509Certificate>())
+        assertEquals(
+            ClientCertificateState.Usable("mockAlias", MutualTlsKeyHost.KEY_CHAIN),
+            certificateManager.clientCertificateState(),
+        )
+    }
+
+    @Test
+    fun `clientCertificateState is NoneSelected without a key uri`() {
+        every { mockEnvironment.environmentUrlData } returns DEFAULT_ENV_URL_DATA.copy(keyUri = null)
+        assertEquals(ClientCertificateState.NoneSelected, certificateManager.clientCertificateState())
+    }
+    //endregion #2095 lost-grant cases
 
     //region Helper functions
     private fun setupMockAndroidKeyStore() {

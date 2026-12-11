@@ -3,7 +3,12 @@ package com.x8bit.bitwarden.fleet
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
+import com.x8bit.bitwarden.data.platform.manager.CertificateManager
 import com.x8bit.bitwarden.data.platform.manager.network.NetworkConnectionManager
+import com.x8bit.bitwarden.data.platform.repository.EnvironmentRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,6 +24,8 @@ import kotlinx.coroutines.launch
 class SyncStatusViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     settingsRepository: SettingsRepository,
+    environmentRepository: EnvironmentRepository,
+    certificateManager: CertificateManager,
     networkConnectionManager: NetworkConnectionManager,
 ) : ViewModel() {
     val offlineLabel: StateFlow<String?> = combine(
@@ -27,6 +34,24 @@ class SyncStatusViewModel @Inject constructor(
         settingsRepository.vaultLastSyncStateFlow,
     ) { connected, failed, lastSync -> OfflineStatus.label(connected, failed, lastSync) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * #2095 Server URL, path (mesh or public) and client-certificate state. Re-resolved (off the main
+     * thread, the KeyChain is read) on every environment change and every sync success or failure.
+     */
+    val diagnosis: StateFlow<SyncDiagnosis.Snapshot?> = combine(
+        environmentRepository.environmentStateFlow,
+        SyncHealth.lastSyncFailed,
+    ) { environment, _ ->
+        SyncDiagnosis.snapshot(
+            serverUrl = environment.environmentUrlData.base,
+            path = NetworkPathProbe.current(),
+            certificate = certificateManager.clientCertificateState(),
+        )
+    }
+        .flowOn(Dispatchers.IO)
+        .onEach { SyncDiagnosis.set(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val mutableError = MutableStateFlow(false)
     val signInFailed: StateFlow<Boolean> = mutableError
