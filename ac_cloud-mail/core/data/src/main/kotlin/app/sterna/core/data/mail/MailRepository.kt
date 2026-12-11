@@ -1760,6 +1760,9 @@ class MailRepository(
     suspend fun agentMessages(sql: String, args: Array<Any>): List<RecentEmailRow> =
         emailDao.recentUnified(SimpleSQLiteQuery(sql, args))
 
+    /** #2093 every cached folder with its unread (the fleet unread report: [app.sterna.agentapi.MailUnreadReport]). */
+    suspend fun agentUnreadFolders(): List<app.sterna.core.data.db.UnreadFolderRow> = mailboxDao.unreadFolders()
+
     /**
      * #913 one message for the agent door: the body cache first, else fetched WITHOUT marking it read.
      * Null when the account is gone or the message cannot be had; the caller says so in words.

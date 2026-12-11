@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.boards.Boards
 import com.diegonmarcos.superapp.boards.InboxesBoard
+import com.diegonmarcos.superapp.boards.InboxesReport
+import com.diegonmarcos.superapp.rss.NtfyCatalog
+import androidx.compose.runtime.remember
 import com.diegonmarcos.superapp.boards.MeBoard
 import com.diegonmarcos.superapp.boards.Read
 import com.diegonmarcos.superapp.health.ui.BarsChart
@@ -56,6 +59,10 @@ internal object BoardReportTags {
     fun header(extId: String) = "board:unread-report:header:$extId"
     fun child(extId: String, label: String) = "board:unread-report:child:$extId:$label"
     fun note(extId: String) = "board:unread-report:note:$extId"
+    /** #2093 one account / team / group heading inside an app's table. */
+    fun group(extId: String, name: String) = "board:unread-report:group:$extId:$name"
+    /** #2093 one row of a group (a folder / channel / conversation): the group is in the tag because two accounts both have an Inbox. */
+    fun row(extId: String, group: String, label: String) = "board:unread-report:row:$extId:$group:$label"
     const val EMPTY = "board:empty"
 }
 
@@ -63,25 +70,95 @@ internal object BoardReportTags {
 internal fun unreadAge(ts: Long, now: Long): String = if (ts <= 0L) "-" else AggregatorModel.ago((now - ts).coerceAtLeast(0))
 
 /**
- * #2017 (owner order 2026-12-11) Inboxes: a dense REPORT, one table per communication app ([InboxesBoard.APPS]: Cloud Mail,
- * Cloud Chat, Messenger, Cloud Dialer, Cloud SI) and nothing else: no cards, no other app. Mail is the newest [limit] messages
- * Cloud Mail shares (build.json: the panel's `limit`), grouped by account and mailbox; every other app is what is still in the
- * shade, grouped by conversation or channel. A tap on a table's header opens the app; a tap on a row opens the app at that child.
+ * #2093 Inboxes: one table per communication app ([InboxesBoard.APPS]) plus a fifth for the RSS notify channels, each read from the APP over the fleet
+ * IPC door (`unread/report`, [InboxesReport]): its own accounts / teams / groups and folders / channels / conversations by name, exact counts, no
+ * notification-shade counting and no message window. The RSS table is the ntfy channels of the Notify page communication/my-rss (polled through the
+ * page's own seam) plus what Cloud News publishes. A tap on a header opens the app, a tap on a row opens the app at that folder / channel.
  */
 @Composable
-internal fun BoardUnreadReportBody(state: AggregatorState, limit: Int, onOpen: (String) -> Unit) {
-    val reads = rememberBoardRead(state.epoch, "unread-report:$limit") { s -> s.mailWindow(limit) to s.activeNotifications() }
+internal fun BoardUnreadReportBody(state: AggregatorState, @Suppress("UNUSED_PARAMETER") limit: Int, onOpen: (String) -> Unit) {
+    val topics = remember { AggregatorModel.ntfyTopicsOf(emptyList()) { true } }
+    val tables = rememberBoardRead(state.epoch, "unread-ipc") { s ->
+        val five = InboxesBoard.APPS.map { a ->
+            InboxesReport.fromRead(a.extId, a.label, a.root, s.fleetJson(InboxesReport.DOOR.getValue(a.extId), a.label, "unread/report", emptyMap()))
+        }
+        val news = s.fleetJson(InboxesReport.NEWS_PKG, "Cloud News", "unread/report", emptyMap())
+        val cached = state.ntfyCache.toMap()
+        val results = if (topics.isNotEmpty() && cached.keys.containsAll(topics)) cached else AggregatorModel.ntfyPoller(topics)
+        val channels = topics.map { t ->
+            val r = results[t]
+            if (r == null || !r.ok) InboxesReport.Channel(t, NtfyCatalog.labelOf(t), null, 0L, r?.error.orEmpty())
+            else r.rows.filter { state.isUnread(it) }.let { un -> InboxesReport.Channel(t, NtfyCatalog.labelOf(t), un.size, un.maxOfOrNull { it.ts } ?: 0L) }
+        }
+        five + InboxesReport.rss(channels, news, "RSS notify channels")
+    }
     Column(Modifier.fillMaxWidth().testTag(BoardReportTags.REPORT)) {
-        if (reads == null) { BoardLoading(); return@Column }
-        val (mail, phone) = reads
-        if (mail is Read.Unavailable) BoardUnavailable("mail", mail, installFix(onOpen, mail.why, "extapp:cloud-mail", "Cloud Mail"))
-        if (phone is Read.Unavailable) BoardUnavailable("phone", phone, null)
-        val mailItems = (mail as? Read.Ok)?.value.orEmpty()
-        // Cloud Mail's own notifications are the same messages: dropped when its provider answered.
-        val others = (phone as? Read.Ok)?.value.orEmpty().filter { !(mail is Read.Ok && it.pkg == Boards.MAIL_PKG) }
-        val windowed = if (UnreadReport.windowed(mailItems.size, limit)) setOf(Boards.MAIL_PKG) else emptySet()
-        InboxesReportView(InboxesBoard.tables(mailItems + others, windowed, stringResource(R.string.board_unread_no_folder_name)),
-            System.currentTimeMillis(), limit, mail is Read.Ok, onOpen)
+        if (tables == null) { BoardLoading(); return@Column }
+        InboxesDashView(tables, System.currentTimeMillis(), onOpen)
+    }
+}
+
+private val INBOX_SURFACE = Color(0xFF1B1B22)
+private val INBOX_OUTLINE = Color(0xFF34343F)
+private val INBOX_ACCENT = mapOf("cloud-mail" to Color(0xFF8AB4F8), "cloud-chat" to Color(0xFF4DB6AC), "cloud-matrix" to Color(0xFFB794F6),
+    "cloud-dialer" to Color(0xFF81C784), "cloud-superintel" to Color(0xFFFFB74D), "rss" to Color(0xFFF06292))
+
+private fun glyphOf(kind: String): String = when (kind) {
+    "dm", "contact" -> "@"; "channel", "feed", "team" -> "#"; "topic" -> "T"; "folder", "inbox", "account" -> "F"
+    "missed", "voicemail", "call" -> "C"; "room", "conversation", "group" -> "R"; else -> "-"
+}
+
+/**
+ * #2093 The five app tables and the RSS table, drawn as lists in the apps' own style: a card per app (the app's accent on its header), a group
+ * heading per account / team / group, and a row per folder / channel / conversation with a kind glyph, its name, the age of its newest unread and
+ * the unread badge. Pure input (Compose tests feed it fixtures).
+ */
+@Composable
+internal fun InboxesDashView(tables: List<InboxesReport.Table>, now: Long, onOpen: (String) -> Unit = {}) {
+    @Composable fun count(unread: Int, ts: Long) = stringResource(R.string.board_unread_row, unread, unreadAge(ts, now))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag(BoardReportTags.TOTAL), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.board_unread_total), color = NotifCard.title, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(count(tables.sumOf { it.unread }, tables.maxOfOrNull { it.newestTs } ?: 0L), color = NotifCard.body, fontSize = NotifCard.metaSp)
+        }
+        for (t in tables) {
+            val accent = INBOX_ACCENT[t.id] ?: LINK
+            val shape = RoundedCornerShape(14.dp)
+            Column(Modifier.fillMaxWidth().clip(shape).background(INBOX_SURFACE).border(1.dp, INBOX_OUTLINE, shape).testTag(BoardReportTags.table(t.id))) {
+                Row(Modifier.fillMaxWidth().clickable { onOpen(t.root) }.padding(horizontal = 12.dp, vertical = 10.dp).testTag(BoardReportTags.header(t.id)),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(accent))
+                    Text(t.label, color = accent, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp).weight(1f))
+                    if (t.available) Text(count(t.unread, t.newestTs), color = NotifCard.title, fontSize = NotifCard.metaSp, textAlign = TextAlign.End, maxLines = 1)
+                }
+                if (t.note.isNotBlank()) Text(t.note, color = NotifCard.meta, fontSize = NotifCard.metaSp,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp).testTag(BoardReportTags.note(t.id)))
+                for (g in t.groups) {
+                    if (t.groups.size > 1 || g.name.isNotBlank()) Row(Modifier.fillMaxWidth().background(Color(0x14FFFFFF)).clickable { onOpen(g.target) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp).testTag(BoardReportTags.group(t.id, g.name)), verticalAlignment = Alignment.CenterVertically) {
+                        Text(g.name, color = NotifCard.body, fontSize = NotifCard.metaSp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text("${g.unread}", color = NotifCard.body, fontSize = NotifCard.metaSp, maxLines = 1)
+                    }
+                    val unread = g.rows.filter { it.unread > 0 }
+                    if (unread.isEmpty()) Text("no unread", color = NotifCard.meta, fontSize = NotifCard.metaSp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                    for (r in unread) {
+                        Row(Modifier.fillMaxWidth().clickable { onOpen(r.target) }.padding(horizontal = 12.dp, vertical = 8.dp)
+                            .testTag(BoardReportTags.row(t.id, g.name, r.label)), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(26.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                                Text(glyphOf(r.kind), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                                Text(r.label, color = NotifCard.title, fontSize = NotifCard.bodySp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (r.newestTs > 0L) Text(unreadAge(r.newestTs, now), color = NotifCard.meta, fontSize = NotifCard.metaSp, maxLines = 1)
+                            }
+                            Text("${r.unread}", color = Color(0xFF0B0B10), fontSize = NotifCard.metaSp, fontWeight = FontWeight.Bold, maxLines = 1,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(accent).padding(horizontal = 9.dp, vertical = 2.dp))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

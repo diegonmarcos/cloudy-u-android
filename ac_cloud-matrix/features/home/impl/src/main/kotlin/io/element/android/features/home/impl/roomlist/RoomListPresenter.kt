@@ -238,6 +238,11 @@ class RoomListPresenter(
         val roomSummaries by produceState(initialValue = AsyncData.Loading()) {
             roomListDataSource.roomSummariesFlow.collect { value = AsyncData.Success(it) }
         }
+        // #2093 the fleet unread report: the room list's counters by name, written for the fleet door whenever the list changes
+        LaunchedEffect(roomSummaries) {
+            val context = io.element.android.features.home.impl.fleet.MessengerUnreadSnapshot.appContext
+            if (context != null) roomSummaries.dataOrNull()?.let { runCatching { io.element.android.features.home.impl.fleet.MessengerUnreadSnapshot.write(context, it) } }
+        }
         val loadingState by roomListDataSource.loadingState.collectAsState()
         val showEmpty by remember {
             derivedStateOf {

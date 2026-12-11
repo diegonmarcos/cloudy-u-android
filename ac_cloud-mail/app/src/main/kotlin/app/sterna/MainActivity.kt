@@ -75,7 +75,7 @@ class MainActivity : AppCompatActivity() {
         // would re-navigate to that message on top of whatever the user is doing.
         if (savedInstanceState == null) {
             pendingMailto.value = parseMailto(intent) ?: parseShare(intent)
-            pendingEmailOpen.value = parseEmailOpen(intent) ?: parseCloudMailLink(intent)
+            pendingEmailOpen.value = parseEmailOpen(intent) ?: parseCloudMailLink(intent) ?: parseFolderLink(intent)
             pendingUnifiedOpen.value = parseUnifiedOpen(intent)
             consumeOAuthRedirect()
             // Sweep the orphaned composer resumes. With no saved state there is no
@@ -129,7 +129,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         (parseMailto(intent) ?: parseShare(intent))?.let { pendingMailto.value = it }
-        (parseEmailOpen(intent) ?: parseCloudMailLink(intent))?.let { pendingEmailOpen.value = it }
+        (parseEmailOpen(intent) ?: parseCloudMailLink(intent) ?: parseFolderLink(intent))?.let { pendingEmailOpen.value = it }
         // The widget's usual path, not an edge case: the app is normally already running when a
         // cell is tapped. Set only when the extra is there, like the two above — a bare assignment
         // would clear a request that arrived a moment ago and has not been consumed.
@@ -208,6 +208,17 @@ class MainActivity : AppCompatActivity() {
             accountId = intent.getStringExtra(EXTRA_OPEN_ACCOUNT_ID)?.ifBlank { null },
             mailboxId = intent.getStringExtra(EXTRA_OPEN_MAILBOX_ID)?.ifBlank { null },
         )
+    }
+
+    /**
+     * #2093 a folder deep link from the SuperApp's Notify > Boards > Inboxes (the fleet grammar: the part after `#` of `extapp:cloud-mail#page:...` rides as
+     * `shortcut_action`): `page:folder/<account>/<mailbox>`, each part percent-encoded. A target with no message id: the list shows that folder.
+     */
+    private fun parseFolderLink(intent: Intent?): EmailOpenTarget? {
+        val link = intent?.getStringExtra("shortcut_action") ?: return null
+        val m = Regex("^page:folder/([^/]+)/([^/]+)$").find(link) ?: return null
+        intent.removeExtra("shortcut_action")
+        return EmailOpenTarget(emailId = "", accountId = Uri.decode(m.groupValues[1]), mailboxId = Uri.decode(m.groupValues[2]))
     }
 
     /** RFC 6068 mailto: parsing — addresses plus the optional subject/body/cc/bcc fields. */

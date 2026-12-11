@@ -341,6 +341,12 @@ class SternaApplication : Application() {
         container.appScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { container.accountStore.currentId() } }
         container.appScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { container.mailRepository.storedInboxId("") } }
         container.mailRepository.warmUpExtraScopes()
+        // #2093 the fleet unread report (`unread/report` on the fleet door): per account and folder, by name, exact; computed when asked.
+        com.diegonmarcos.superapp.devtools.UnreadReport.producer = { _ ->
+            val rows = kotlinx.coroutines.runBlocking { container.mailRepository.agentUnreadFolders() }
+            val accounts = container.accountStore.accounts().map { app.sterna.agentapi.MailUnreadReport.Acc(it.id, it.accountName.ifBlank { it.username }) }
+            app.sterna.agentapi.MailUnreadReport.build(rows, accounts, System.currentTimeMillis())
+        }
         // #1803 the compose recipient check answers from the fleet delivery API; its endpoints come from Cloud Account.
         app.sterna.fleet.FleetRecipientChecker.bind(this)
         // #1802 the Sent delivery status asks Cloud Account for the same fleet mail API pair.

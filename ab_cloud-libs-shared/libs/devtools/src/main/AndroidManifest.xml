@@ -66,6 +66,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- #2093 registers `unread/report` on the fleet IPC door (UnreadReport.kt): the app's own unread by name, exact. Not a real provider and not exported. -->
+        <provider
+            android:name="com.diegonmarcos.superapp.devtools.UnreadReportProvider"
+            android:authorities="${applicationId}.unreadreport"
+            android:exported="false" />
+
         <!-- #1490 every app's log-export door (sources: libs/log-export, compiled into this module). Exported and
              gated on the same signature permission; read-only. Cloud-Webserver calls it and serves /logs/<app> on
              the mesh. -->

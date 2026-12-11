@@ -13,6 +13,19 @@ interface MailboxDao {
     @Query("SELECT * FROM mailboxes WHERE accountId = :accountId ORDER BY sortOrder, name")
     fun observeAll(accountId: String): Flow<List<MailboxEntity>>
 
+    /**
+     * #2093 the fleet unread report: EVERY cached folder of every account with its name, the server's own unread counter and the unread rows cached
+     * here (exact, no window), plus the newest unread's time. The caller picks, per folder, the cached count when the folder has cached unread rows and the
+     * server's counter otherwise, the same rule the folder list uses ([MailRepository] mailboxDirectory merge).
+     */
+    @Query(
+        "SELECT m.accountId AS accountId, m.id AS mailboxId, m.name AS name, COALESCE(m.role, '') AS role, m.unreadEmails AS serverUnread, " +
+            "(SELECT COUNT(*) FROM emails e WHERE e.accountId = m.accountId AND e.mailboxId = m.id AND e.seen = 0) AS cachedUnread, " +
+            "COALESCE((SELECT MAX(e.sortKey) FROM emails e WHERE e.accountId = m.accountId AND e.mailboxId = m.id AND e.seen = 0), 0) AS newest " +
+            "FROM mailboxes m ORDER BY m.accountId, m.sortOrder, m.name",
+    )
+    suspend fun unreadFolders(): List<UnreadFolderRow>
+
     @Upsert
     suspend fun upsertAll(mailboxes: List<MailboxEntity>)
 

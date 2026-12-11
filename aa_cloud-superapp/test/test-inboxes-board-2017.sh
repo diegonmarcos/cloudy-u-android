@@ -16,7 +16,7 @@ exec python3 -I - <<'PY'
 import json, os, re, sys
 ROOT = os.environ["ROOT"]; M = "app/src/main/java/com/diegonmarcos/superapp/"
 FILES = {"model": M + "boards/InboxesBoard.kt", "view": M + "launcher/BoardsReportPanels.kt", "bj": "build.json",
-         "rec": "test/data/inboxes-board-removed-2017.json",
+         "rec": "test/data/inboxes-board-removed-2017.json", "rep": M + "boards/InboxesReport.kt",
          "robo": "app/src/test/java/com/diegonmarcos/superapp/boards/InboxesBoard2017Test.kt"}
 def load(): return {k: open(os.path.join(ROOT, p), encoding="utf-8").read() for k, p in FILES.items()}
 def code(t): return re.sub(r"(?<![:\"])//[^\n]*|/\*.*?\*/", "", t, flags=re.S)
@@ -48,19 +48,21 @@ def i2(f):
 
 def i3(f):
     v = code(f["view"])
-    body = v[v.index("internal fun InboxesReportView("):] if "internal fun InboxesReportView(" in v else ""
-    bad = [] if body else ["no InboxesReportView"]
+    start = v.index("internal fun InboxesDashView(") if "internal fun InboxesDashView(" in v else -1
+    body = v[start:v.index("private val GRID", start)] if start >= 0 else ""
+    bad = [] if body else ["no InboxesDashView"]
     for t in ("NotifyCard(", "InboxGroupCard(", "ClassInboxBody(", "BoardInboxBody(", "NotifCard.shape", "NotifCard.surface", "KitCard(", "Card("):
         if t in body.replace("BoardReportTags", ""): bad.append("the report draws a card: %s" % t)
-    bad += need("BoardUnreadReportBody", v, ["InboxesReportView(InboxesBoard.tables(mailItems + others, windowed"])
+    bad += need("BoardUnreadReportBody", v, ["InboxesDashView(tables, System.currentTimeMillis(), onOpen)", '"unread/report"'])
     return bad
 
 def i4(f):
-    v = code(f["view"]); m = code(f["model"])
-    bad = need("InboxesReportView", v, [".clickable { onOpen(t.target) }", ".testTag(BoardReportTags.header(t.app.extId))",
-        ".clickable { onOpen(r.target) }", ".testTag(BoardReportTags.child(t.app.extId, r.label))", "for (r in t.rows)"])
-    bad += need("InboxesBoard", m, ['val root: String get() = "extapp:$extId"', 'app.root + "#page:" + app.childKind + "/"',
-        "target = if (named) childTarget(app, acc, folder) else app.root", "val target: String get() = app.root"])
+    v = code(f["view"]); m = code(f["model"]); r = code(f["rep"])
+    bad = need("InboxesDashView", v, [".clickable { onOpen(t.root) }", ".testTag(BoardReportTags.header(t.id))",
+        ".clickable { onOpen(r.target) }", ".testTag(BoardReportTags.row(t.id, g.name, r.label))", "for (r in unread)"])
+    bad += need("InboxesBoard", m, ['val root: String get() = "extapp:$extId"'])
+    bad += need("InboxesReport", r, ["Row(displayName(it.name, it.kind.ifBlank { \"folder\" }, unnamed), it.unread, it.newest, it.kind, link(root, it.target))".replace('\\"', '"'),
+        'fun link(root: String, target: String): String = if (target.isBlank()) root else "$root#page:${target.trimStart(\'/\')}"'.replace("\\'", "'")])
     return bad
 
 def i5(f):
@@ -77,10 +79,10 @@ MUT = [
     ("the All inboxes card back", "I2 stack", "bj", '"subtitle": "Communication apps > folder, channel, group"\n          }', '"subtitle": "Communication apps > folder, channel, group"\n          },\n          {\n            "kind": "board_inbox",\n            "title": "All inboxes"\n          }'),
     ("the removal record lost a card", "I2 stack", "rec", '"kind": "board_inbox"', '"kind": "board_inboxX"'),
     ("a card in the report", "I3 no_card", "view", "        for (t in tables) {\n", "        for (t in tables) {\n            NotifyCard(ShadeCard.OTHER, glyph = {}, appName = t.app.label)\n"),
-    ("the tables on the card surface", "I3 no_card", "view", ".clip(RoundedCornerShape(6.dp)).border(1.dp, GRID, RoundedCornerShape(6.dp))", ".clip(NotifCard.shape).background(NotifCard.surface)"),
-    ("the header opens nothing", "I4 links", "view", ".clickable { onOpen(t.target) }", ".clickable { }"),
-    ("a child opens the root", "I4 links", "model", "target = if (named) childTarget(app, acc, folder) else app.root", "target = app.root"),
-    ("the child link drops its page", "I4 links", "model", 'app.root + "#page:" + app.childKind + "/"', 'app.root + "#"'),
+    ("the tables on the card surface", "I3 no_card", "view", "val shape = RoundedCornerShape(14.dp)\n", "val shape = NotifCard.shape\n"),
+    ("the header opens nothing", "I4 links", "view", ".clickable { onOpen(t.root) }", ".clickable { }"),
+    ("a child opens the root", "I4 links", "rep", "it.kind, link(root, it.target))", "it.kind, root)"),
+    ("the child link drops its page", "I4 links", "rep", '"$root#page:${target.trimStart(\'/\')}"', '"$root#"'),
     ("the planted card case dropped", "I5 proofs", "robo", "planted: a card drawn on the board", "a card"),
 ]
 def run(f): return {n: fn(f) for n, fn in TESTS}

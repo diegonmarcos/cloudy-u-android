@@ -42,6 +42,8 @@ class ElementXApplication : Application(), DependencyInjectionGraphOwner, Config
 
         // The fleet setup contract serves the migrating DataStores through the app's own instances.
         io.element.android.x.fleet.DataStoreSetupHandler.registerAll(graph.preferenceDataStoreFactory)
+        // #2093 the room list writes its unread report (fleet door `unread/report`) through this context
+        io.element.android.features.home.impl.fleet.MessengerUnreadSnapshot.appContext = this
 
         // Disable the strict offset check for anchored draggable components, as it can cause issues with bottom sheets.
         // Remove once https://issuetracker.google.com/issues/477038695 is fixed.

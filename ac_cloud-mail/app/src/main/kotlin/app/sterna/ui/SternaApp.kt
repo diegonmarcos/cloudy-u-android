@@ -274,6 +274,8 @@ private fun MainNavHost(
         // Both ids or nothing: the folder is judged inside its own account, two accounts on one
         // server routinely sharing mailbox ids.
         pendingFolderOpen = target.takeIf { it.accountId != null && it.mailboxId != null }
+        // #2093 a folder deep link carries no message: the list shows the folder and nothing is opened
+        if (target.emailId.isBlank()) return@LaunchedEffect
         // Wide window with the list on screen: the reading pane (#103); anywhere else the reader
         // stacks. [PaneOrders] owns that verdict: do not inline it.
         when (PaneOrders.emailOpen(panes != null, nav.currentBackStack.value.map { it.destination.route })) {
