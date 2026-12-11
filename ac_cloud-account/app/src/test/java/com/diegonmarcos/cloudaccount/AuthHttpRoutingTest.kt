@@ -81,7 +81,7 @@ class AuthHttpRoutingTest {
         val services = FleetEndpointsContract.parseDecl(java.io.File("../build.json").readText().let { org.json.JSONObject(it).getJSONObject("fleet_endpoints").toString() })
         val api = services.single { it.id == "c3-public-api" }
         assertEquals("https://c3-public-api.diegonmarcos.com", api.publicUrl()); assertEquals("http://c3-public-api.mesh.diegonmarcos.com:8087", api.meshUrl())
-        assertEquals(listOf("/health", "/ready", "/analytics"), api.routePaths)
+        assertEquals(listOf("/health", "/ready", "/analytics", "/fleet"), api.routePaths)
         for (id in listOf("auth-broker")) assertEquals(FleetEndpointsContract.POLICY_MESH_ONLY, services.single { it.id == id }.policy)
         // #1103/#1104 cloud-me-api: mesh first, then the private tier under its path (the Autocomplete rows GET /me/autocomplete)
         val me = services.single { it.id == "cloud-me-api" }

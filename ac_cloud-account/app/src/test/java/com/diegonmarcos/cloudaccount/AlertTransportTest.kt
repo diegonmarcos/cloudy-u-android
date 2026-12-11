@@ -12,8 +12,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import android.app.Application
 
 /** #2091 P9 the transport of the alert outbox: status codes onto outcomes, the declared service's URL, the file store, and a whole drain over a fake wire. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class AlertTransportTest {
     @get:Rule val tmp = TemporaryFolder()
     private val decl = AlertDecl.declared
