@@ -10,7 +10,7 @@ import androidx.room.migration.Migration
 /** Schema version Room opens, named since `@Database` isn't readable at runtime. Bumping without a step in
  *  [ALL_MIGRATIONS] no longer drops every table (#2064): the open salvages the intent rows into a fresh file
  *  ([DbHealth.guardBeforeOpen]); `MigrationLadder2064Test` keeps the ladder complete so that never happens. */
-internal const val SCHEMA_VERSION = 42
+internal const val SCHEMA_VERSION = 43
 
 @Database(
     entities = [
@@ -62,7 +62,7 @@ abstract class SternaDatabase : RoomDatabase() {
             MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
             MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
             MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35,
-            MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42,
+            MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43,
         )
 
         fun build(context: Context): SternaDatabase =

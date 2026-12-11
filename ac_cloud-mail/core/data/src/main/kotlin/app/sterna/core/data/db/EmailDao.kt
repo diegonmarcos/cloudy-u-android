@@ -545,17 +545,20 @@ interface EmailDao {
 
     /**
      * Per-folder count of unread THREADS (the conversation-mode drawer badge). Mirrors the
+     *
+     * #2078 it reads only the UNREAD rows (the `index_emails_unread` index covers them): a conversation is unread when one of its
+     * not-snoozed rows is, which is what `GROUP BY ..., tk HAVING MIN(seen) = 0` over every row computed;
+     * `UnreadAggregate2078SqlTest` holds the two equal on a fixture. The flat count below reads the unread rows only as well.
      */
     @Query(
-        "SELECT accountId, mailboxId, COUNT(*) AS count FROM (" +
-            "SELECT accountId, mailboxId, COALESCE(threadId, id) AS tk FROM (SELECT accountId, id, mailboxId, threadId, seen FROM emails UNION ALL " +
-            "SELECT e.accountId, e.id, m.mailboxId, e.threadId, e.seen FROM email_mailboxes m " +
-            "JOIN emails e ON e.accountId = m.accountId AND e.id = m.emailId WHERE m.mailboxId <> e.mailboxId) emails " +
+        "SELECT accountId, mailboxId, COUNT(DISTINCT COALESCE(threadId, id)) AS count FROM (" +
+            "SELECT accountId, id, mailboxId, threadId FROM emails WHERE seen = 0 UNION ALL " +
+            "SELECT e.accountId, e.id, m.mailboxId, e.threadId FROM email_mailboxes m " +
+            "JOIN emails e ON e.accountId = m.accountId AND e.id = m.emailId WHERE e.seen = 0 AND m.mailboxId <> e.mailboxId) emails " +
             "WHERE NOT EXISTS (SELECT 1 FROM snoozed WHERE snoozed.emailId = emails.id " +
             "AND snoozed.accountId = emails.accountId AND snoozed.until > " +
             "(CAST(strftime('%s','now') AS INTEGER) * 1000)) " +
-            "GROUP BY accountId, mailboxId, tk HAVING MIN(seen) = 0" +
-            ") GROUP BY accountId, mailboxId",
+            "GROUP BY accountId, mailboxId",
     )
     fun observeThreadUnreadCounts(): Flow<List<MailboxUnread>>
 
@@ -564,10 +567,10 @@ interface EmailDao {
      * not-snoozed filter. Reactive, as [observeThreadUnreadCounts].
      */
     @Query(
-        "SELECT accountId, mailboxId, COUNT(*) AS count FROM (SELECT accountId, id, mailboxId, threadId, seen FROM emails UNION ALL " +
-            "SELECT e.accountId, e.id, m.mailboxId, e.threadId, e.seen FROM email_mailboxes m " +
-            "JOIN emails e ON e.accountId = m.accountId AND e.id = m.emailId WHERE m.mailboxId <> e.mailboxId) emails " +
-            "WHERE seen = 0 AND NOT EXISTS (SELECT 1 FROM snoozed WHERE snoozed.emailId = emails.id " +
+        "SELECT accountId, mailboxId, COUNT(*) AS count FROM (SELECT accountId, id, mailboxId, threadId FROM emails WHERE seen = 0 UNION ALL " +
+            "SELECT e.accountId, e.id, m.mailboxId, e.threadId FROM email_mailboxes m " +
+            "JOIN emails e ON e.accountId = m.accountId AND e.id = m.emailId WHERE e.seen = 0 AND m.mailboxId <> e.mailboxId) emails " +
+            "WHERE NOT EXISTS (SELECT 1 FROM snoozed WHERE snoozed.emailId = emails.id " +
             "AND snoozed.accountId = emails.accountId AND snoozed.until > " +
             "(CAST(strftime('%s','now') AS INTEGER) * 1000)) " +
             "GROUP BY accountId, mailboxId",

@@ -56,7 +56,9 @@ class EmailIndexEntityAndMigrationAgreeTest {
             // #2064 step 8: a fourth (v41, MIGRATION_40_41, LocalReads2064Test) reads a conversation in order; the three before it are unchanged.
             "indices = [Index(\"mailboxId\"), Index(value = [\"accountId\", \"mailboxId\", \"sortKey\"]), " +
                 "Index(value = [\"accountId\", \"mailboxId\", \"fromDomain\", \"sortKey\", \"seen\", \"id\"]), " +
-                "Index(value = [\"accountId\", \"threadId\", \"sortKey\"])],",
+                "Index(value = [\"accountId\", \"threadId\", \"sortKey\"]), " +
+                // #2078 a fifth (v43, MIGRATION_42_43, UnreadAggregate2078SqlTest) covers the unread aggregates; the four before it are unchanged.
+                "Index(value = [\"seen\", \"accountId\", \"mailboxId\", \"threadId\", \"id\"])],",
             indicesLine(),
         )
     }

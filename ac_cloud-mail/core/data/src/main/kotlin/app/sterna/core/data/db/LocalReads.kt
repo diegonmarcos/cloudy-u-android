@@ -162,6 +162,11 @@ val EMAILS_V41_SQL: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_emails_accountId_threadId_sortKey` ON `emails` (`accountId`, `threadId`, `sortKey`)",
 )
 
+/** The v43 index on `emails` ([EmailEntity] `indices`, fifth): `seen` first, so the unread aggregates scan the unread rows only. */
+val EMAILS_UNREAD_INDEX_SQL: List<String> = listOf(
+    "CREATE INDEX IF NOT EXISTS `index_emails_seen_accountId_mailboxId_threadId_id` ON `emails` (`seen`, `accountId`, `mailboxId`, `threadId`, `id`)",
+)
+
 @Dao
 interface LocalReadsDao {
     /** The messages of one keyword, newest first ("Answered", a user tag), from the phone. */

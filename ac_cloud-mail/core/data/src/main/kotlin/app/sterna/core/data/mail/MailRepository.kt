@@ -1707,18 +1707,37 @@ class MailRepository(
         }
     }
 
-    private fun observeUnreadByMailbox(accountId: String): Flow<Map<String, Int>> {
-        val conversationView = settings?.conversationView ?: flowOf(true)
-        return combine(
-            emailDao.observeThreadUnreadCounts().stepped(),
-            emailDao.observeMessageUnreadCounts().stepped(),
-            conversationView,
-        ) { threads, messages, conversation ->
-            (if (conversation) threads else messages)
-                .filter { it.accountId == accountId }
-                .associate { it.mailboxId to it.count }
-        }
-    }
+    private fun observeUnreadByMailbox(accountId: String): Flow<Map<String, Int>> =
+        observeUnreadAll().map { it[accountId].orEmpty() }
+
+    /**
+     * #2078 the unread aggregate of EVERY account, in the mode in use only (conversations or messages): one subscription for the
+     * process (see [MailboxDirectory]) instead of both aggregates per subscriber.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun observeUnreadAll(): Flow<Map<String, Map<String, Int>>> =
+        (settings?.conversationView ?: flowOf(true)).distinctUntilChanged().flatMapLatest { conversation ->
+            (if (conversation) emailDao.observeThreadUnreadCounts() else emailDao.observeMessageUnreadCounts()).stepped()
+        }.map { all -> all.groupBy { it.accountId }.mapValues { (_, rows) -> rows.associate { it.mailboxId to it.count } } }
+
+    private val mailboxDirectory = MailboxDirectory<app.sterna.core.data.db.MailboxEntity, Mailbox>(
+        scope = bgScope,
+        rows = { account -> mailboxDao.observeAll(account) },
+        unreadAll = observeUnreadAll(),
+        merge = { rows, unread ->
+            rows.map { row ->
+                val mailbox = row.toMailbox()
+                // ABSENT IS NOT ZERO. The aggregate is a `GROUP BY accountId, mailboxId` over the cached `emails` table, so a folder
+                // holding no cached rows produces NO GROUP AT ALL rather than a group of 0. Read through `?: 0` that absence
+                // overwrote the row's stored counter, and on JMAP that counter is real (`Mailbox/get` returns `unreadEmails` for
+                // every mailbox). The fallback is per FOLDER: a synced folder keeps the live count (mode-appropriate,
+                // snooze-aware), an unsynced one keeps the server's. On IMAP the stored counter is 0 anyway.
+                // #2078: and the rows are emitted BEFORE the aggregate has run, with exactly this fallback.
+                unread[row.id]?.let { mailbox.copy(unreadForList = it) } ?: mailbox
+            }
+        },
+        seed = { account -> seedMailboxesFromStore(account) },
+    )
 
     /** The overload below, over the stored accounts. An account whose inbox is unknown is ABSENT
      *  from the map, never 0. */
@@ -1818,29 +1837,8 @@ class MailRepository(
         // ponytail: cached-only, so an IMAP folder reads low until its mail is synced. The upgrade
         // is to fill `unreadEmails` from a batched `STATUS (UNSEEN)` during the folder sync — one
         // exchange for the whole list, refreshed on sync rather than on open — not to widen this.
-        combine(mailboxDao.observeAll(accountId), observeUnreadByMailbox(accountId)) { rows, unread ->
-            rows.map { row ->
-                val mailbox = row.toMailbox()
-                // ABSENT IS NOT ZERO. The aggregate above is a `GROUP BY accountId, mailboxId` over
-                // the cached `emails` table, so a folder holding no cached rows — any folder the
-                // user has not opened yet — produces NO GROUP AT ALL rather than a group of 0.
-                // Read through `?: 0` that absence overwrote the row's stored counter, and on JMAP
-                // that counter is real: `Mailbox/get` names no `properties`, so the server returns
-                // `unreadEmails` for every mailbox and `toMailbox` has already put it here. The
-                // drawer therefore badged the one folder whose mail was in the cache and left the
-                // rest blank — which, to the person holding the phone, is indistinguishable from
-                // having no unread mail anywhere.
-                //
-                // The fallback is per FOLDER, not per account, because that is the grain the
-                // absence has: a synced folder keeps the live count (mode-appropriate, snooze-
-                // aware), an unsynced one keeps the server's. On IMAP the stored counter is 0
-                // anyway (`imapMailboxEntity` writes no count), so this changes nothing there.
-                unread[row.id]?.let { mailbox.copy(unreadForList = it) } ?: mailbox
-            }
-        }
-            // #2076 offline-first: a Room folder list that is empty while the offline store knows the folders is filled from the
-            // store before the first emission, with zero network.
-            .onStart { seedMailboxesFromStore(accountId) }
+        // #2078 one shared flow per account ([mailboxDirectory]): rows first, the unread aggregate joins when it has run.
+        mailboxDirectory.observe(accountId)
 
     /**
      * Paged list of cached emails for [scopes] — the unified inbox's (account id, inbox id) pairs. PAIRS, not

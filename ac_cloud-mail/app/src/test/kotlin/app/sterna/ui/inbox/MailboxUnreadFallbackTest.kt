@@ -51,9 +51,15 @@ class MailboxUnreadFallbackTest {
                 "`imapMailboxEntity` writes — so a branch reappearing here means one protocol has " +
                 "quietly stopped counting.",
             1,
-            codeLines(MAIL_REPOSITORY).count {
-                it.startsWith("combine(mailboxDao.observeAll(accountId), observeUnreadByMailbox(accountId))")
+            // #2078 the combine moved into MailboxDirectory (one shared flow per account, rows first); it is still ONE for every protocol.
+            codeLines(MAILBOX_DIRECTORY).count {
+                it.startsWith("combine(rows(accountId), unread.onStart { emit(emptyMap()) })")
             },
+        )
+        assertEquals(
+            "observeMailboxes must read through the directory, with no protocol branch of its own",
+            1,
+            codeLines(MAIL_REPOSITORY).count { it.startsWith("mailboxDirectory.observe(accountId)") },
         )
     }
 
@@ -73,5 +79,7 @@ class MailboxUnreadFallbackTest {
         }
 
         val MAIL_REPOSITORY: File by lazy { File(root, MAIL_REPOSITORY_PATH) }
+
+        val MAILBOX_DIRECTORY: File by lazy { File(root, "core/data/src/main/kotlin/app/sterna/core/data/mail/MailboxDirectory.kt") }
     }
 }

@@ -558,6 +558,13 @@ val MIGRATION_41_42 = object : Migration(41, 42) {
     }
 }
 
+/** #2078, additive 42→43: the index the drawer's unread aggregates read the unread rows through (an index build, no row changes). */
+val MIGRATION_42_43 = object : Migration(42, 43) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        EMAILS_UNREAD_INDEX_SQL.forEach { db.execSQL(it) }
+    }
+}
+
 /** #2064 step 9, additive 39→40: the outbox row's own Message-ID ([OutboxEntity.messageId]). */
 val MIGRATION_39_40 = object : Migration(39, 40) {
     override fun migrate(db: SupportSQLiteDatabase) {

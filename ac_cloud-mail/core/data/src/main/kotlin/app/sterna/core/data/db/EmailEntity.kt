@@ -12,7 +12,8 @@ import androidx.room.Index
     // #1952: the third index COVERS the three aggregates of the domain-grouped list (the default view), so they read the
     // narrow index and never the wide message rows; `id` is in it because the grouping key falls back to it.
     // #2064 step 8 (v41, MIGRATION_40_41): the fourth is the whole conversation from the phone, in order (design B.3 `threads`).
-    indices = [Index("mailboxId"), Index(value = ["accountId", "mailboxId", "sortKey"]), Index(value = ["accountId", "mailboxId", "fromDomain", "sortKey", "seen", "id"]), Index(value = ["accountId", "threadId", "sortKey"])],
+    // #2078 (v43, MIGRATION_42_43): the fifth, `seen` first, covers the drawer's unread aggregates: they read the unread rows only.
+    indices = [Index("mailboxId"), Index(value = ["accountId", "mailboxId", "sortKey"]), Index(value = ["accountId", "mailboxId", "fromDomain", "sortKey", "seen", "id"]), Index(value = ["accountId", "threadId", "sortKey"]), Index(value = ["seen", "accountId", "mailboxId", "threadId", "id"])],
 )
 data class EmailEntity(
     val id: String,
