@@ -727,6 +727,15 @@
         "survives_update": true
       },
       {
+        "id": "feed-state",
+        "label": "Topics read state",
+        "path": "files/si-feed-state.json",
+        "what": "How many C3 Bot feed items of each chat were seen (the feed has no server-side read state).",
+        "refetch_cost": "Not refetchable: starts again at the current history.",
+        "invalidation": "Kept; replaced as chats are read.",
+        "survives_update": true
+      },
+      {
         "id": "topics-cache",
         "label": "Topics offline copy",
         "path": "files/si-topics-cache.json",

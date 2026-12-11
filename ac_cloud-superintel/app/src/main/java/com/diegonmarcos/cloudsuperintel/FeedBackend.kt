@@ -18,14 +18,17 @@ interface FeedStore {
     var baselined: Boolean
 }
 
-/** [FeedStore] over plain app preferences (no secret in it). */
+/** [FeedStore] over one JSON file in the app's private storage (files/si-feed-state.json; no preferences store, nothing secret in it). */
 class PrefsFeedStore(ctx: Context) : FeedStore {
-    private val p = ctx.getSharedPreferences("si_feed_state", Context.MODE_PRIVATE)
-    override fun reads(): Map<String, Long> = p.all.filterKeys { it.startsWith("read:") }.mapNotNull { (k, v) -> (v as? Long)?.let { k.removePrefix("read:") to it } }.toMap()
-    override fun setRead(channelId: String, n: Long) { p.edit().putLong("read:$channelId", n).apply() }
+    private val f = java.io.File(ctx.filesDir, "si-feed-state.json")
+    private val lock = Any()
+    private fun load(): JSONObject = runCatching { JSONObject(f.readText()) }.getOrDefault(JSONObject())
+    private fun save(o: JSONObject) { runCatching { f.writeText(o.toString()) } }
+    override fun reads(): Map<String, Long> = synchronized(lock) { load().optJSONObject("reads")?.let { r -> r.keys().asSequence().associateWith { r.optLong(it) } }.orEmpty() }
+    override fun setRead(channelId: String, n: Long) = synchronized(lock) { val o = load(); save(o.put("reads", (o.optJSONObject("reads") ?: JSONObject()).put(channelId, n))); Unit }
     override var baselined: Boolean
-        get() = p.getBoolean("baselined", false)
-        set(v) { p.edit().putBoolean("baselined", v).apply() }
+        get() = synchronized(lock) { load().optBoolean("baselined") }
+        set(v) { synchronized(lock) { save(load().put("baselined", v)) } }
 }
 
 /**
