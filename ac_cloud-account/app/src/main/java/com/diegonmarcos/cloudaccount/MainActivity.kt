@@ -56,6 +56,7 @@ import com.diegonmarcos.superapp.profile.AccountConnectPage
 import com.diegonmarcos.superapp.profile.FleetEndpointsPage
 import com.diegonmarcos.superapp.profile.AuthProvidersPage
 import com.diegonmarcos.superapp.profile.AccountHost
+import com.diegonmarcos.superapp.profile.SignInOwner
 import com.diegonmarcos.superapp.profile.AccountModel
 import com.diegonmarcos.superapp.profile.AccountPermsPage
 import com.diegonmarcos.superapp.profile.AccountPlaceholderPage
@@ -117,6 +118,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         AccountUiHost.current = AccountUiHostImpl   // #1439 libs:account-ui's host hooks
         FleetChrome.apply(this)
+        // #2091 Cloud Me is the sign-in owner: an OPEN intent for one of the sign-in pages (what every other app's sign-in row sends) is handed to it
+        if (forwardToOwner(intent)) { finish(); return }
         requested.value = deepLink(intent)
         setContent {
             CloudKitTheme(AccountHost.palette(this)) {
@@ -131,7 +134,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (forwardToOwner(intent)) return
         deepLink(intent)?.let { requested.value = it }
+    }
+
+    /** The OPEN intent asks for a sign-in page: open the same page of Cloud Me (the owner); false when it asks for another page or Cloud Me is not installed (then the page here links to it). */
+    private fun forwardToOwner(intent: Intent?): Boolean {
+        val place = deepLink(intent) ?: return false
+        return SignInOwner.forward(this, place.first, place.second)
     }
 
     @Composable

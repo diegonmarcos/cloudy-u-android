@@ -48,4 +48,22 @@ class SignInContractTest {
         assertEquals("", SignInContract.parseSession("authelia", true, "<html>", null, 0L).cookie)
         assertTrue(SignInContract.parseSession("authelia", true, """{"v":9,"state":"signed_in","cookie":"x","expires_at":99}""", null, 0L).line.contains("newer"))
     }
+
+    @Test fun `Cloud Me is the owner and every old sign-in page of Cloud Account lands on a page of Cloud Me`() {
+        assertEquals("com.diegonmarcos.cloudme", SignInContract.OWNER_PACKAGE)
+        assertEquals("com.diegonmarcos.cloudaccount", SignInContract.ACCOUNT_PACKAGE)   // the door of the wire stays
+        assertEquals("page:declarative/connect-signin-way", SignInContract.ownerTarget("connect", "signin"))
+        assertEquals("page:declarative/connect-signin-hub", SignInContract.ownerTarget("connect", "hub"))
+        assertEquals("page:declarative/connect-signin-settings", SignInContract.ownerTarget("connect", "settings"))
+        assertEquals("page:declarative/sync-now", SignInContract.ownerTarget("connect", "import-configs"))
+        assertEquals(null, SignInContract.ownerTarget("connect", "apps"))      // not a sign-in page: stays where it is
+        assertEquals(null, SignInContract.ownerTarget("vault", "signin"))
+        assertEquals("page:declarative/connect-signin-way", SignInContract.ownerTarget("github"))
+        assertEquals("page:declarative/connect-signin-hub", SignInContract.ownerTarget("google"))
+        // every provider's open-intent page of Cloud Account has a Cloud Me target
+        for (p in listOf("github", "gitea", "vault", "credentials", "authelia", "google", "cloudflare")) {
+            val page = SignInContract.openIntentExtras(p)["page"]
+            assertTrue(p, SignInContract.ownerTarget("connect", page) == SignInContract.ownerTarget(p))
+        }
+    }
 }

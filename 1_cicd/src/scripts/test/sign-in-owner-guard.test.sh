@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# sign-in-owner-guard.test (#1693): prove cloud-android-sign-in-owner-guard.py FAILS when an app other
-# than Cloud Account starts a sign-in, when an exemption goes stale and when the owner is emptied,
+# sign-in-owner-guard.test (#1693, #2091): prove cloud-android-sign-in-owner-guard.py FAILS when an app other
+# than the owner (Cloud Me since #2091) or its declared door (Cloud Account) starts a sign-in, when an exemption goes stale and when the owner is emptied,
 # REFUSES (2) with no owner, and passes on a clean fleet and on the real tree. A guard only ever seen
 # green proves nothing. Nothing outside coreutils + python3.
 set -uo pipefail
@@ -14,6 +14,7 @@ WORK="$(mktemp -d)"; trap 'rm -rf "${WORK:?}"' EXIT
 POL="$WORK/policy.json"
 cat > "$POL" <<'JSON'
 {"owner": "ac_cloud-account", "owner_impl": {"ab_cloud-libs-shared/libs/auth": "impl"},
+ "owner_delegates": {"ac_cloud-door": "the door of the wire: answers from the owner, links to it (#2091)"},
  "owner_must_hold": [{"file": "ac_cloud-account/app/build.gradle", "needles": ["project(':libs:account')"], "why": "hosts Connect"}],
  "scan_prefixes": ["aa_", "ab_", "ac_"], "extensions": [".kt", ".java", ".json"],
  "skip_dirs": ["build"], "skip_path_parts": ["/src/test/"],
@@ -64,6 +65,11 @@ echo "dependencies { implementation project(':libs:account') }" > "$F/ac_cloud-d
 [ "$(run "$F")" = 1 ] && ok "RED: the allowance names one app; another app still may not" || fail "the allowance opened the lib to every app"
 fixture "$F"; printf "dependencies {\n    // implementation project(':libs:account')\n}\n" > "$F/ac_cloud-demo/app/build.gradle"
 [ "$(run "$F")" = 0 ] && ok "a commented-out link is not a link" || fail "a comment turned the guard red"
+fixture "$F"; mkdir -p "$F/ac_cloud-door/app"; echo "dependencies { implementation project(':libs:account') }" > "$F/ac_cloud-door/app/build.gradle"
+echo 'fun answer() { SignInWays(host); listOf("auth", "login") }' > "$F/ac_cloud-door/app/Door.kt"
+[ "$(run "$F")" = 0 ] && ok "the declared door may link libs:account and answers for the owner (#2091)" || { fail "the declared door stayed red"; cat "$WORK/out"; }
+fixture "$F"; mkdir -p "$F/ac_cloud-door2/app"; echo "dependencies { implementation project(':libs:account') }" > "$F/ac_cloud-door2/app/build.gradle"
+[ "$(run "$F")" = 1 ] && ok "RED: a second app is not a door unless the policy names it" || fail "an undeclared door stayed green"
 fixture "$F"; echo 'class Auth {}' > "$F/ac_cloud-fork/src/Auth.java"
 [ "$(run "$F")" = 1 ] && grep -q 'matches nothing' "$WORK/out" && ok "RED: a stale exemption (the list only shrinks)" || fail "stale exemption stayed green"
 fixture "$F"; echo 'nothing' > "$F/ac_cloud-account/app/build.gradle"

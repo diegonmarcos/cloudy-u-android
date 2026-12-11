@@ -346,6 +346,9 @@ class VaultStoreProvider : android.content.ContentProvider() {
                     else -> err("unknown store")
                 }
             }
+            // #2091 the sign-in state and the live session Cloud Me holds as the sign-in owner: Cloud Account relays them to the fleet (its provider is the wire the grants name)
+            METHOD_SIGNIN_STATUS -> ok(SignInOwner.local(ctx, arg?.trim().orEmpty()).json().toString())
+            METHOD_SESSION -> ok(SessionLease.answer(arg?.trim().orEmpty(), true, SessionProbe.probe()).json().toString())
             else -> err("unknown method")
         }
     }
@@ -363,5 +366,7 @@ class VaultStoreProvider : android.content.ContentProvider() {
         const val AUTHORITY = "${VaultMigration.ME_PACKAGE}.vaultstore"
         const val METHOD_READ = "vault_read"
         const val METHOD_WRITE = "vault_write"
+        const val METHOD_SIGNIN_STATUS = "signin_status"
+        const val METHOD_SESSION = "signin_session"
     }
 }

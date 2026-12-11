@@ -28,9 +28,12 @@ FLEET=aa_cloud-superapp/data/constellation-fleet.json
 LIBBJ=ab_cloud-libs-shared/lib-apks/build.json
 GH=ab_cloud-libs-shared/libs/gh
 DRIVEBJ=ac_cloud-drive/build.json
-# #1693: the gh sign-in binding (the client that calls loginStart/loginPoll) moved from the SuperApp to Cloud Account
-ACCBJ=ac_cloud-account/build.json
-ACCMF=ac_cloud-account/app/src/main/AndroidManifest.xml
+# #1693: the gh sign-in binding (the client that calls loginStart/loginPoll) moved from the SuperApp to Cloud Account; #2091: from Cloud Account to Cloud Me (the sign-in owner).
+# Cloud Me also binds the cal engine and has no QUERY_ALL_PACKAGES, so its gradle (the manifest placeholders) and the cal client are staged too.
+ACCBJ=ac_cloud-me/build.json
+ACCMF=ac_cloud-me/app/src/main/AndroidManifest.xml
+ACCGR=ac_cloud-me/app/build.gradle
+ACCCAL=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/CalEngineClient.kt
 CLIENT=ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/sync/GhEngine.kt
 SVC=$GH/src/main/java/com/diegonmarcos/cloudlib/gh/GhBackendService.kt
 MF=$GH/src/main/AndroidManifest.xml
@@ -101,7 +104,7 @@ for f in "$ROOT/$AN/engine-client.json" "$ROOT/$ANCLIENT" "$ROOT/$SINKSVC"; do
 done
 for f in "$GUARD" "$ROOT/$FLEET" "$ROOT/$LIBBJ" "$ROOT/$DRIVEBJ" "$ROOT/$CLIENT" "$ROOT/$SVC" "$ROOT/$MF" "$ROOT/$WF" \
          "$ROOT/$DRIVEMF" "$ROOT/$DRIVEGRADLE" "$ROOT/$FEED/src/main/AndroidManifest.xml" "$ROOT/$SABJ" "$ROOT/$SAMF" \
-         "$ROOT/$SAFEED" "$ROOT/$SACAL" "$ROOT/$CAL/src/main/AndroidManifest.xml" "$ROOT/$SAGH" "$ROOT/$ACCBJ" "$ROOT/$ACCMF" "$ROOT/$SAWF" "$ROOT/$NEWS/src/main/AndroidManifest.xml" "$ROOT/$NEWSBJ" \
+         "$ROOT/$SAFEED" "$ROOT/$SACAL" "$ROOT/$CAL/src/main/AndroidManifest.xml" "$ROOT/$SAGH" "$ROOT/$ACCBJ" "$ROOT/$ACCMF" "$ROOT/$ACCGR" "$ROOT/$ACCCAL" "$ROOT/$SAWF" "$ROOT/$NEWS/src/main/AndroidManifest.xml" "$ROOT/$NEWSBJ" \
          "$ROOT/$NEWSCLIENT" "$ROOT/$NEWSMF" "$ROOT/$NEWSGRADLE" "$ROOT/$NEWSWF" "$ROOT/$IMG/engine-client.json" \
          "$ROOT/$IMGCLIENT" "$ROOT/$IMGSVC"; do
     [ -f "$f" ] || { echo "ERROR missing source: $f — this test is unrun, not passing"; exit 1; }
@@ -113,7 +116,7 @@ stage() {
         "$WORK/t/ab_cloud-libs-shared/lib-apks" "$(dirname "$WORK/t/$CLIENT")" "$WORK/t/.github/workflows"
     cp "$ROOT/$FLEET" "$WORK/t/$FLEET"; cp "$ROOT/$LIBBJ" "$WORK/t/$LIBBJ"; cp "$ROOT/$WF" "$WORK/t/$WF"
     cp -r "$ROOT/$GH" "$WORK/t/$GH"; cp "$ROOT/$DRIVEBJ" "$WORK/t/$DRIVEBJ"; cp "$ROOT/$CLIENT" "$WORK/t/$CLIENT"
-    local f; for f in "$DRIVEMF" "$DRIVEGRADLE" "$SABJ" "$SAMF" "$SAFEED" "$SACAL" "$SAGH" "$ACCBJ" "$ACCMF" "$SAWF" \
+    local f; for f in "$DRIVEMF" "$DRIVEGRADLE" "$SABJ" "$SAMF" "$SAFEED" "$SACAL" "$SAGH" "$ACCBJ" "$ACCMF" "$ACCGR" "$ACCCAL" "$SAWF" \
                       "$NEWSBJ" "$NEWSCLIENT" "$NEWSMF" "$NEWSGRADLE" "$NEWSWF"; do
         mkdir -p "$(dirname "$WORK/t/$f")"; cp "$ROOT/$f" "$WORK/t/$f"; done
     cp -r "$ROOT/$FEED" "$WORK/t/$FEED"; cp -r "$ROOT/$CAL" "$WORK/t/$CAL"; cp -r "$ROOT/$NEWS" "$WORK/t/$NEWS"

@@ -1,18 +1,7 @@
 [
   {
-    "kind": "note",
-    "title": "Drive",
-    "body": "The Drive connection page of Cloud Account (rclone remotes, mounts and the store). The git, rclone, FUSE and fsync connection pages of Cloud Drive have their own tabs beside this one."
-  },
-  {
-    "kind": "link_grid",
-    "title": "Open in Cloud Account",
-    "links": [
-      {
-        "label": "Drive",
-        "icon": "folder",
-        "target": "extapp:cloud-account/connect/drive"
-      }
-    ]
+    "kind": "fragment",
+    "id": "account_page",
+    "page": "drive"
   }
 ]

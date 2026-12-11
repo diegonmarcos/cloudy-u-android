@@ -235,6 +235,8 @@ object AccountData {
                 // #2091 P3 Cloud Me takes the credential stores (fleet-signed, grant vault.migrate): the export, then the confirmation that switches this app to read-through
                 VaultMigration.METHOD_EXPORT -> VaultMigration.serveExport(ctx, caller(ctx), arg)
                 VaultMigration.METHOD_HANDOVER -> VaultMigration.serveHandover(ctx, caller(ctx), arg)
+                // #2091 the sign-in sessions (provider identities, the live Authelia lease) go the same way, same gates
+                SignInMigration.METHOD_EXPORT -> SignInMigration.serveExport(ctx, caller(ctx), arg)
                 METHOD_SECRET -> secretFor(ctx, caller(ctx), arg)
                 METHOD_MAIL_ENDPOINTS -> {
                     val who = caller(ctx)
@@ -312,14 +314,16 @@ object AccountData {
                     if (!Regex("[a-z0-9_-]{1,40}").matches(provider)) error("bad provider")
                     else Bundle().apply {
                         putBoolean(KEY_OK, true)
-                        putString(com.diegonmarcos.superapp.fleetendpoints.SignInContract.KEY_JSON, SignInOwner.local(ctx, provider).json().toString())
+                        // #2091 Cloud Me owns the sign-ins: the door answers what Cloud Me reports, its own copy only when Cloud Me does not answer
+                        putString(com.diegonmarcos.superapp.fleetendpoints.SignInContract.KEY_JSON, SignInOwner.answer(ctx, provider).json().toString())
                     }
                 }
                 // #1693 the short-lived Authelia session: signature-gated (the check above AND here), refreshed by Cloud Account, never logged
                 com.diegonmarcos.superapp.fleetendpoints.SignInContract.METHOD_SESSION -> {
                     val allowed = Binder.getCallingUid() == Process.myUid() ||
                         ctx.checkCallingPermission(FleetConfig.PERMISSION) == PackageManager.PERMISSION_GRANTED
-                    val sess = SessionLease.answer(arg?.trim().orEmpty(), allowed, SessionProbe.probe())
+                    // #2091 Cloud Me's lease first (it holds the sessions now), this app's own when Cloud Me holds none: no session is lost
+                    val sess = SignInOwner.session(ctx, arg?.trim().orEmpty(), allowed, SessionProbe.probe())
                     if (!allowed) error("caller is not a fleet app")
                     else Bundle().apply {
                         putBoolean(KEY_OK, true)

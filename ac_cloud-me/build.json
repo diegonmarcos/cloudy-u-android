@@ -79,6 +79,7 @@
         "libs:git-sync",
         "libs:repo-workspace",
         "libs:account",
+        "libs:fleet-data-ui",
         "libs:auth"
       ]
     },
@@ -123,6 +124,9 @@
       "type": "library"
     },
     "libs:fleet-data-client": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-client", "type": "library"},
+    "libs:fleet-data-provider": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-provider", "type": "library", "comment": "#2091 Fleet Data page: the endpoint + store + sync the page browses (tiers 1-2, this app's own copy)."},
+    "libs:fleet-data-ui": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-ui", "type": "library", "comment": "#2091 Fleet Data page (Cloud Account's old Activity > Fleet Data), native in Cloud Me."},
+    "libs:json-viewer": {"dir": "../ab_cloud-libs-shared/libs/json-viewer", "type": "library", "comment": "#2091 the Fleet Data page's JSON view."},
     "libs:perms": {
       "_doc": "Configs > Perms: the shared permission catalogue, live status reader and settings intents (#1274), the same ones the SuperApp's Perms page uses. build.json::ui.permissions names the entries Cloud Me needs.",
       "dir": "../ab_cloud-libs-shared/libs/perms",
@@ -285,6 +289,15 @@
       "fleet": "lib-cal",
       "action": "{package}.ENGINE",
       "min_contract": 1
+    },
+    "gh": {
+      "_doc": "#2091 THE ONE gh SIGN-IN BINDING of the fleet (moved here from ac_cloud-account/build.json, same values): Cloud Me is the sign-in owner, so only it binds the gh engine for `gh auth login`. libs:account's build.gradle bakes it into GH_ENGINE_* (read from the HOST's own build.json), GhEngine reads it, 1_cicd engine-contract-guard holds the client to the engine and sign-in-owner-guard holds every other app to linking here. `fleet` is the Store row in aa_cloud-superapp/data/constellation-fleet.json, `rung` the git_chain rung whose host gh signs in to.",
+      "fleet": "lib-gh",
+      "action": "{package}.ENGINE",
+      "min_contract": 1,
+      "login_poll_ms": 1000,
+      "login_max_ms": 960000,
+      "rung": "github"
     }
   },
   "ui": {
@@ -739,7 +752,7 @@
       }
     },
     "account_parity": {
-      "_doc": "#2091 Where each of Cloud Account's 43 leaf pages (ac_cloud-account/build.json::ui.sections, `<section>/<page>`) lands in Cloud Me (layout v5.1). `me` is `<section>/<page>` of this file (or `account:about`), `mode`: `native` = the page is drawn here (fragment account_ui / connect_repos over libs:account-ui), `native_page` = the page is drawn here by the fragment `account_page` (AccountPages.kt) with `account_page` as its key and `tab` as its sub-page (libs:account's own composables, over this app's stores; Provider keys, Fleet keys, Tokens, Grants, Import, Mesh, Peer Control, Backup, Setup, Drift, Sync now, Health, Activity), `open_account` = the Cloud Me page links to the Cloud Account page by deep link (Sign-in, Drive connections and Fleet Data are still Cloud Account's, in the page's `links`), `native_existing` = Cloud Me's own page of the same job, `account_about` = Cloud Account keeps About. Nothing is dropped: test/test-account-parity-2091.sh proves every one of the 43 pages has exactly one row, its Cloud Me target exists and its mode is really carried out; planted-defect mutants prove the guard.",
+      "_doc": "#2091 Where each of Cloud Account's 43 leaf pages (ac_cloud-account/build.json::ui.sections, `<section>/<page>`) lands in Cloud Me (layout v5.1). `me` is `<section>/<page>` of this file (or `account:about`), `mode`: `native` = the page is drawn here (fragment account_ui / connect_repos over libs:account-ui), `native_page` = the page is drawn here by the fragment `account_page` (AccountPages.kt) with `account_page` as its key and `tab` as its sub-page (libs:account's own composables, over this app's stores; Provider keys, Fleet keys, Tokens, Grants, Import, Mesh, Peer Control, Backup, Setup, Drift, Sync now, Health, Activity, Fleet Data, Sign-in providers, Sign in, Settings, Drive), `open_account` = the Cloud Me page links to the Cloud Account page by deep link (none is left: every row is native since #2091 phase 4), `native_existing` = Cloud Me's own page of the same job, `account_about` = Cloud Account keeps About. Nothing is dropped: test/test-account-parity-2091.sh proves every one of the 43 pages has exactly one row, its Cloud Me target exists and its mode is really carried out; planted-defect mutants prove the guard.",
       "vault/ids": {
         "me": "id/acct-ids",
         "mode": "native",
@@ -844,16 +857,19 @@
         "ui_page": "repos"
       },
       "connect/hub": {
-        "me": "declarative/connect-signin",
-        "mode": "open_account"
+        "me": "declarative/connect-signin-hub",
+        "mode": "native_page",
+        "account_page": "signin_hub"
       },
       "connect/signin": {
-        "me": "declarative/connect-signin",
-        "mode": "open_account"
+        "me": "declarative/connect-signin-way",
+        "mode": "native_page",
+        "account_page": "signin"
       },
       "connect/settings": {
-        "me": "declarative/connect-signin",
-        "mode": "open_account"
+        "me": "declarative/connect-signin-settings",
+        "mode": "native_page",
+        "account_page": "signin_settings"
       },
       "connect/import-configs": {
         "me": "declarative/sync-now",
@@ -887,7 +903,8 @@
       },
       "connect/drive": {
         "me": "declarative/connect-drive-setup",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "drive"
       },
       "connect/services": {
         "me": "declarative/devices-setup",
@@ -960,7 +977,9 @@
       },
       "activity/fleetdata": {
         "me": "declarative/sync-activity",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "activity",
+        "tab": "fleetdata"
       },
       "configs/general": {
         "me": "configs/general",
@@ -2519,7 +2538,30 @@
                   {
                     "id": "connect-signin",
                     "label": "Sign-in",
-                    "icon": "login"
+                    "icon": "login",
+                    "_doc": "#2091 Sign-in (native, Cloud Me is the sign-in owner): Providers = every provider of Providers.kt (Cloudflare One Zero Trust SSO primary, Cloud-Authelia fallback), Sign-in providers = Cloud Account's old Connect > Authentication providers (live status and a Sign in action each), Sign in = its old Connect > Sign in (the forge ways, the offline file, App credentials), Settings = its old Connect > Settings.",
+                    "pages": [
+                      {
+                        "id": "connect-signin-providers",
+                        "label": "Providers",
+                        "icon": "vpn_key"
+                      },
+                      {
+                        "id": "connect-signin-hub",
+                        "label": "Sign-in providers",
+                        "icon": "hub"
+                      },
+                      {
+                        "id": "connect-signin-way",
+                        "label": "Sign in",
+                        "icon": "login"
+                      },
+                      {
+                        "id": "connect-signin-settings",
+                        "label": "Settings",
+                        "icon": "settings"
+                      }
+                    ]
                   },
                   {
                     "id": "connect-keys",
@@ -3183,6 +3225,15 @@
         "path": "files/fleetdata-lkg",
         "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
         "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleetdata",
+        "label": "Fleet data (served)",
+        "path": "files/fleetdata",
+        "what": "The fleet datasets the Fleet Data page browses (tiers 1-2, kept encrypted in the Keystore), with their status and access log (libs:fleet-data-provider).",
+        "refetch_cost": "One request per dataset from the fleet.",
         "invalidation": "Replaced at each successful refresh.",
         "survives_update": true
       },

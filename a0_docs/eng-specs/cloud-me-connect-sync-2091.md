@@ -77,6 +77,27 @@ Cloud Drive's door). The lane of a field is decided by the page's declared `secr
 declared config source (`auth.config_source.git`) read through the door; Sync now pushes over the fleet IPC, files the fleet mesh token in Cloud Me's store and opens
 Cloud C3 Webserver, which owns the token and takes it from the store when it is in front.
 
-## Still linked to Cloud Account after phase 3
+## Sign-in, Drive connections and Fleet Data are Cloud Me's (phase 4)
 
-Sign-in (connect/hub, signin, settings), Drive connections (connect/drive) and Fleet Data (activity/fleetdata). Cloud Account is therefore not reduced to the link and About.
+All 43 Cloud Account pages are native in Cloud Me (`test-account-parity-2091.sh` N: no row opens Cloud Account; About is the one page Cloud Account keeps).
+
+**Sign-in owner.** Cloud Me binds the gh engine (`ac_cloud-me/build.json::engines.gh`, moved from Cloud Account; libs:account bakes it from the host's own build.json),
+so `SignInOwner.isOwner` is true only there, and the sign-in pages run in Cloud Me: Profile > Connect > Sign-in > Providers (every provider of `Providers.kt`,
+Cloudflare One Zero Trust SSO first, Cloud-Authelia as the fallback), Sign-in providers (old Connect > Authentication providers), Sign in (the forge ways, the
+offline file, App credentials) and Settings. Cloud Account is the DOOR of the fleet wire (`SignInContract.ACCOUNT_PACKAGE`: every grant other apps hold names its
+provider): its `sign_in_status` and `session` answers come from Cloud Me first (`SignInOwner.answer / session`, over Cloud Me's `vaultstore` door, which answers
+Cloud Account only) and from its own copy only when Cloud Me does not answer; its sign-in pages are link rows and its OPEN intent forwards to Cloud Me
+(`SignInOwner.forward`). The mail OAuth grants other apps ask over its provider still run in its process (`isOwner || isDoor`).
+The guard (`1_cicd/src/data/sign-in-owner-guard.json`) names `ac_cloud-me` as owner and `ac_cloud-account` as the declared door (`owner_delegates`); the
+libs:account allowance for Cloud Me is gone (it is the owner).
+
+**No session is lost.** `SignInMigration` (Cloud Me, at start after `VaultMigration`): Cloud Account's `signin_export` (Cloud Me only, grant `vault.migrate`, a salt) carries
+the identity each provider family signed in as and the live Authelia lease with ITS expiry; Cloud Me takes (a differing identity it holds is kept), verifies against a
+salted manifest by reading back, and `SessionLease.adopt` never grants a fresh TTL and never adopts a dead lease. Cloud Account keeps its own copy, so an unreachable Cloud
+Me loses nothing. JVM `SignInMigration2091Test` with planted defects; `test-signin-owner-2091.sh`.
+
+**Drive connections.** Connect > Drive connections > Drive is libs:account's `DriveSetupPage` (rclone remotes, git ssh, mounts) over Cloud Me's own store; Cloud Drive's pages
+keep linking to Cloud Me (`ui.connect_link`).
+
+**Fleet Data.** Profile > Sync > Activity > Fleet Data is libs:fleet-data-ui's page over Cloud Me's OWN endpoint on the account authority (same tiers 1-2 from the same
+authenticated route, with Cloud Me's vault bearer; `FleetDataHost.register` in App.kt, no background job: Sync now on the page). Cloud Account's provider keeps serving the other apps.

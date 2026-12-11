@@ -290,6 +290,17 @@ if (calEngineFleet == null) {
         "($fleetAppsFile) — Agenda would bind a package no Store row installs.")
 }
 def calEnginePackage = calEngineFleet.package.toString()
+// #2091 THE gh ENGINE (build.json::engines.gh): Cloud Me is the sign-in owner and binds it; libs:account bakes the declaration (GH_ENGINE_*) and this file resolves the package for the
+// manifest's <queries> (an unqueried package is invisible on API 30+ and reads as not installed). A fleet id the manifest lacks fails the build.
+def ghEngineDecl = buildJson.engines?.gh
+if (ghEngineDecl == null) {
+    throw new GradleException("build.json::engines.gh is not declared — Cloud Me is the sign-in owner and would sign in to nothing")
+}
+def ghEngineFleet = new groovy.json.JsonSlurper().parse(fleetAppsFile).apps.find { it.id == ghEngineDecl.fleet }
+if (ghEngineFleet == null) {
+    throw new GradleException("build.json::engines.gh.fleet '${ghEngineDecl.fleet}' is not in the constellation fleet manifest ($fleetAppsFile) — GitHub WebAuth would bind a package no Store row installs.")
+}
+def ghEnginePackage = ghEngineFleet.package.toString()
 def calEngineAction  = calEngineDecl.action.toString().replace('{package}', calEnginePackage)
 def calEngineMinContract = calEngineDecl.min_contract as int
 if (calEngineMinContract < 1) {
@@ -337,7 +348,7 @@ android {
         buildConfigField "String", "CAL_ENGINE_PACKAGE",      "\"${calEnginePackage}\""
         buildConfigField "String", "CAL_ENGINE_ACTION",       "\"${calEngineAction}\""
         buildConfigField "int",    "CAL_ENGINE_MIN_CONTRACT", "${calEngineMinContract}"
-        manifestPlaceholders = [calEnginePackage: calEnginePackage]
+        manifestPlaceholders = [calEnginePackage: calEnginePackage, ghEnginePackage: ghEnginePackage]
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -447,6 +458,7 @@ dependencies {
     implementation project(':libs:git-sync')   // #1932 GitCredentialStore: the token Configs > Repos stored, for a private repo's README
     implementation project(':libs:repo-workspace')   // #2091 P3 Cloud Drive's IPC door: Connect > Repos reads status and commits and pushes through it
     implementation project(':libs:auth')      // #2091 P4 AuthDeclaration.configSource: the repo and the file Sync reads through Cloud Drive's door (declared, not restated)
+    implementation project(':libs:fleet-data-ui')   // #2091 Profile > Sync > Activity > Fleet Data (Cloud Account's old Fleet Data page)
     implementation project(':libs:account')   // #2091 P3 libs:account hosted here: the credential stores, the sync engine and the Devices pages are Cloud Me's (BuildConfig from build.json::ui.account)
     implementation project(':libs:json-canvas')   // #1932 README.canvas (JSON Canvas) and README.md renderers
 

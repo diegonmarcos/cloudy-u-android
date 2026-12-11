@@ -4,8 +4,13 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import com.diegonmarcos.superapp.accountui.AccountUiHost
+import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
+import com.diegonmarcos.superapp.fleetdata.provider.FleetApiSource
+import com.diegonmarcos.superapp.fleetdata.provider.FleetDataHost
+import com.diegonmarcos.superapp.fleetendpoints.android.FleetEndpointsClient
 import com.diegonmarcos.superapp.profile.AccountHost
 import com.diegonmarcos.superapp.profile.AppCredentialsStore
+import com.diegonmarcos.superapp.profile.SignInMigration
 import com.diegonmarcos.superapp.profile.VaultMigration
 import com.diegonmarcos.superapp.settings.AccountVault
 
@@ -15,6 +20,11 @@ import com.diegonmarcos.superapp.settings.AccountVault
  * The library's BuildConfig declarations (forges, vault, runbook, perms verbs) come from build.json::ui.account, not from here.
  * This app OWNS the data after the migration (VaultMigration), so the read-through to another host stays off; Cloud Account is the one that reads through.
  * The credential stores (App credentials, provider tokens, fleet keys, grants) are taken from Cloud Account at start, in the background, verified and idempotent.
+ *
+ * #2091 phase 4 Cloud Me is the SIGN-IN OWNER: build.json::engines.gh binds the gh engine (libs:account bakes it, SignInOwner.isOwner is true only here), the sign-in pages
+ * run here, and the sessions are migrated from Cloud Account with the stores ([SignInMigration]: provider identities and the live Authelia lease, none lost).
+ * Cloud Account stays the door of the fleet wire (its provider answers from Cloud Me, so every grant other apps hold keeps working).
+ * The Fleet Data page (Profile > Sync > Activity) browses this app's own endpoint over the account authority: its source is the same authenticated route with this app's bearer.
  */
 class App : Application() {
     override fun onCreate() {
@@ -26,8 +36,18 @@ class App : Application() {
             override fun appCredential(ctx: Context, id: String): String? =
                 runCatching { AppCredentialsStore.get(AccountVault(ctx), id) }.getOrNull()?.takeIf { it.isNotBlank() }
         }
+        // #2091 Fleet Data: tiers 1-2 come only from the authenticated route (the fleet's c3-infra-api, mesh first, with the fleet bearer of THIS app's vault), as Cloud Account's did
+        FleetDataHost.register(FleetDataRouting.ACCOUNT, FleetApiSource(
+            apiBase = {
+                (FleetEndpointsClient.pull(this) as? FleetEndpointsClient.Outcome.Pulled)?.published?.entries
+                    ?.firstOrNull { it.service == "c3-infra-api" }?.let { it.public.ifEmpty { it.mesh } }?.takeIf { it.isNotBlank() }
+            },
+            bearer = { AccountVault(this).connection("fleet.bearer")?.toString() },
+        ))
         kotlin.concurrent.thread(name = "vault-migration") {
             runCatching { VaultMigration.run(this) }.onFailure { Log.w("CloudMe", "credential migration failed: ${it.javaClass.simpleName}") }
+            // the sessions after the stores (same gates; the stores carry the tokens, this carries the identities and the live lease)
+            runCatching { SignInMigration.run(this) }.onFailure { Log.w("CloudMe", "session migration failed: ${it.javaClass.simpleName}") }
         }
     }
 }

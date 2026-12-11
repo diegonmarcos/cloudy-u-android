@@ -16,7 +16,7 @@ import com.diegonmarcos.superapp.fleetendpoints.MailOAuthContract
 class MailOAuthCodeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val url = if (SignInOwner.isOwner(this)) MailOAuthCodeSessions.authorizationUrl(intent?.getStringExtra(MailOAuthContract.EXTRA_HANDLE)) else null
+        val url = if (SignInOwner.isOwner(this) || SignInOwner.isDoor(this)) MailOAuthCodeSessions.authorizationUrl(intent?.getStringExtra(MailOAuthContract.EXTRA_HANDLE)) else null
         val opened = url != null && runCatching {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
         }.getOrDefault(false)

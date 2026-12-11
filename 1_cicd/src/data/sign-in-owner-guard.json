@@ -1,7 +1,10 @@
 {
-  "_doc": "#1693 SIGN-IN OWNER policy. Cloud Account (ac_cloud-account) is the ONLY fleet app that starts a sign-in. Every other app keeps its sign-in row in place (rule 16) but the row opens Cloud Account at that provider's page, and the app reads the credential / token / session state back from Cloud Account over the fleet IPC (Cloud Account's vault syncer stays the store). Consumed by 1_cicd/src/scripts/cloud-android-sign-in-owner-guard.py, which fails for every sign-in starter outside the owner that no exemption below covers, and for every exemption that matches nothing any more. Adding a rule, an exemption or a root is a DATA edit here; nothing in the script names an app.",
-  "_rule": "one place signs in: Cloud Account; every other app links to it and reads the result over IPC.",
-  "owner": "ac_cloud-account",
+  "_doc": "#1693 / #2091 SIGN-IN OWNER policy. Cloud Me (ac_cloud-me) is the ONLY fleet app that starts a sign-in (the owner order of #2091 moved it from Cloud Account, which stays the DOOR of the fleet wire: see owner_delegates). Every other app keeps its sign-in row in place (rule 16) but the row opens the owner at that provider's page (through the door, which forwards) and the app reads the credential / token / session state back over the fleet IPC (the door answers from the owner). Consumed by 1_cicd/src/scripts/cloud-android-sign-in-owner-guard.py, which fails for every sign-in starter outside the owner that no exemption below covers, and for every exemption that matches nothing any more. Adding a rule, an exemption or a root is a DATA edit here; nothing in the script names an app.",
+  "_rule": "one place signs in: Cloud Me; every other app links to it and reads the result over IPC.",
+  "owner": "ac_cloud-me",
+  "owner_delegates": {
+    "ac_cloud-account": "#2091 the DOOR of the fleet wire: every grant other apps hold names its provider, which answers sign_in_status, session and the mail OAuth grants from Cloud Me (SignInOwner.answer / session / viaOwner) and falls back to its own copy only when Cloud Me does not answer; its sign-in pages are link rows and its OPEN intent forwards to Cloud Me (SignInOwner.forward). It binds no gh engine and starts no sign-in of its own page."
+  },
   "owner_impl": {
     "ab_cloud-libs-shared/libs/auth": "libs:auth IS the sign-in implementation (device grants, the SignInWays surface) Cloud Account hosts; callers of its surface elsewhere are caught by the signin-ui rule.",
     "ab_cloud-libs-shared/libs/mail": "libs:mail is JmapPrefs and the embedded mail pages (SuperApp links it too); its password form moves to a Cloud Account read in the Mail batch.",
@@ -9,27 +12,45 @@
   },
   "owner_must_hold": [
     {
-      "file": "ac_cloud-account/app/build.gradle",
+      "file": "ac_cloud-me/app/build.gradle",
       "needles": [
         "project(':libs:account')"
       ],
-      "why": "Cloud Account hosts the Account page whose Connect lines are the fleet's one sign-in"
+      "why": "Cloud Me hosts the Account pages whose Connect lines are the fleet's one sign-in (#2091)"
+    },
+    {
+      "file": "ac_cloud-me/build.json",
+      "needles": [
+        "\"login_poll_ms\"",
+        "\"engines\""
+      ],
+      "why": "Cloud Me binds the gh engine for `gh auth login` (engines.gh): the one binding of the fleet"
+    },
+    {
+      "file": "ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt",
+      "needles": [
+        "SignInOwner.forward(this"
+      ],
+      "why": "the door hands every OPEN intent for a sign-in page to Cloud Me"
     },
     {
       "file": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/SignInOwner.kt",
       "needles": [
-        "fun isOwner(ctx: Context): Boolean = ctx.packageName == SignInContract.ACCOUNT_PACKAGE",
+        "fun isOwner(ctx: Context): Boolean = ctx.packageName == SignInContract.OWNER_PACKAGE",
+        "fun isDoor(ctx: Context): Boolean = ctx.packageName == SignInContract.ACCOUNT_PACKAGE",
         "fun open(ctx: Context, provider: String)",
-        "fun status(ctx: Context, provider: String)"
+        "fun forward(ctx: Context, section: String?, page: String?)",
+        "fun status(ctx: Context, provider: String)",
+        "fun viaOwner(ctx: Context, provider: String)"
       ],
-      "why": "the owner check, the link and the IPC status every other app's sign-in row relies on"
+      "why": "the owner check (Cloud Me), the door, the link, the forward and the IPC status every other app's sign-in row relies on"
     },
     {
       "file": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt",
       "needles": [
         "SignInContract.METHOD ->"
       ],
-      "why": "Cloud Account answers the sign-in status over the accountdata provider"
+      "why": "the door answers the sign-in status over the accountdata provider (from the owner)"
     },
     {
       "file": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt",
@@ -44,7 +65,7 @@
         "MailOAuthContract.METHOD_CODE_START",
         "MailOAuthCodeSessions.start("
       ],
-      "why": "Cloud Account runs Cloud Mail's OAuth authorization-code grant (PKCE, state, browser, code exchange) behind the mail.oauth grant (#1703)"
+      "why": "the door runs Cloud Mail's OAuth authorization-code grant (PKCE, state, browser, code exchange) behind the mail.oauth grant (#1703); the owner could too"
     },
     {
       "file": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/MailOAuthCodeActivity.kt",
@@ -52,14 +73,14 @@
         "SignInOwner.isOwner(this)",
         "MailOAuthCodeSessions.authorizationUrl("
       ],
-      "why": "the browser trip of the OAuth code grant starts in Cloud Account, owner-checked (#1703)"
+      "why": "the browser trip of the OAuth code grant starts in the owner or the door, owner-checked (#1703)"
     },
     {
       "file": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AccountPages.kt",
       "needles": [
         "AppCredentialsPanel()"
       ],
-      "why": "the App credentials entry lives on Cloud Account's Connect > Sign in page"
+      "why": "the App credentials entry lives on the Connect > Sign in page (Cloud Me's since #2091)"
     }
   ],
   "scan_prefixes": [
@@ -182,19 +203,13 @@
       "why": "libs:account's Connect and Providers pages are drawn by Cloud Account and could be by any host"
     }
   },
-  "_doc_owner_only_libs": "#1693 libs only the owner may link: libs:account is Cloud Account's alone (its Connect / Providers pages, its stores and the sign-in code behind them). Another app reads what it needs over Cloud Account's provider (libs:fleet-endpoints-android AccountClient).",
+  "_doc_owner_only_libs": "#1693 / #2091 libs only the owner may link: libs:account is the owner's (Cloud Me: its Connect / Providers pages, its stores and the sign-in code behind them) and the door's (Cloud Account, which links it for the wire it answers). Another app reads what it needs over the door's provider (libs:fleet-endpoints-android AccountClient).",
   "owner_lib_hosts": [
     "ab_cloud-libs-shared/libs/account/"
   ],
   "owner_only_libs": [
     "libs:account"
   ],
-  "_doc_owner_only_libs_allowed": "#2091 the owner order moves the credential stores, the sync engine and the Devices pages from Cloud Account into Cloud Me, so Cloud Me hosts libs:account for them. It binds no engines.gh and starts no sign-in: its sign-in rows still open Cloud Account (SignInOwner.isOwner is false there). Each allowance names the app path, the libs and the reason; an allowance that matches nothing is not checked here, test-account-host-2091.sh pins Cloud Me's side.",
-  "owner_only_libs_allowed": [
-    {
-      "path": "ac_cloud-me/",
-      "libs": ["libs:account"],
-      "why": "Cloud Me owns the credential stores (App credentials, provider tokens, fleet keys, grants), the sync engine and the Devices pages (#2091); sign-in stays in Cloud Account"
-    }
-  ]
+  "_doc_owner_only_libs_allowed": "An app other than the owner and the door that a declared, reasoned allowance lets host an owner-only lib. EMPTY since #2091 phase 4: Cloud Me, which held the allowance while Cloud Account was the owner, IS the owner now, and the list only shrinks.",
+  "owner_only_libs_allowed": []
 }

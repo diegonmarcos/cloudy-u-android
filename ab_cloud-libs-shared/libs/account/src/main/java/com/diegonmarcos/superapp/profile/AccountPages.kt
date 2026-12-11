@@ -469,7 +469,7 @@ fun AccountConnectPage() {
     }
     val signInHost = remember {
         object : SignInHost {
-            // #1693 the session the portal login earned is Cloud Account's: held short-lived in memory, served over the `session` method
+            // #1693 / #2091 the session the portal login earned is the owner's (Cloud Me): held short-lived in memory, served over the `session` method
             override fun onWebSession(cookie: String) { SessionLease.remember(cookie) }
             override fun onSignedIn(result: SignInResult) { status = said(ConnectWays.signedIn(ctx, result).line); tick++ }
         }
@@ -513,7 +513,7 @@ fun AccountConnectPage() {
                         val tile = Modifier.widthIn(max = 220.dp).testTag(AccountPageTags.way(way.kind))
                         if (!owner) {
                             val provider = SignInOwner.providerOf(way)
-                            KitSelectableTile(way.label, linked[provider]?.line ?: "opens Cloud Account to sign in", linked[provider]?.signedIn == true, {
+                            KitSelectableTile(way.label, linked[provider]?.line ?: "opens Cloud Me to sign in", linked[provider]?.signedIn == true, {
                                 SignInOwner.open(ctx, provider)?.let { status = Said(KitState.BAD, it) }
                             }, tile)
                         } else when (val h = ConnectWays.handler(way.kind)) {

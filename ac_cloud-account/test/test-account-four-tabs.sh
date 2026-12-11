@@ -43,6 +43,7 @@ bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 
 BJ="$APP/build.json"                                  # ui.profile.{connect,drift,infos,tabs}: still baked by libs:account for every host
 ACCJ="$APP/../ac_cloud-account/build.json"            # ui.account: the forges, their ways, the file way
+SIGNJ="$APP/../ac_cloud-me/build.json"                # #2091 the sign-in owner: engines.gh (the gh binding) is declared here, no longer in Cloud Account
 PKG="$APP/../ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile"
 CW="$PKG/ConnectWays.kt"      # the sign-in logic of the deleted ProfileFragment, as a plain object
 AP="$PKG/AccountPages.kt"     # home > profile, home > connect, settings
@@ -63,7 +64,7 @@ HOST_APP="$APP/../ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccou
 MAIN="$APP/../ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt"
 ICF="$APP/../ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/settings/ImportConfigsFragment.kt"   # #1693 Connect > Import's classifier and sentences (in libs:account now)
 RES="$APP/../ab_cloud-libs-shared/libs/account/src/main/res"
-for f in "$BJ" "$ACCJ" "$CW" "$AP" "$PP" "$APG" "$HK" "$IM" "$CP" "$GS" "$GE" "$AT" "$AM" "$AD" "$AR" "$AU" "$ADA" "$HOST_APP" "$MAIN" "$ICF" "$RES/values/strings.xml" "$RES/values-es/strings.xml"; do
+for f in "$BJ" "$ACCJ" "$SIGNJ" "$CW" "$AP" "$PP" "$APG" "$HK" "$IM" "$CP" "$GS" "$GE" "$AT" "$AM" "$AD" "$AR" "$AU" "$ADA" "$HOST_APP" "$MAIN" "$ICF" "$RES/values/strings.xml" "$RES/values-es/strings.xml"; do
     [ -f "$f" ] || { echo "FAIL: $f missing - this tester is unrun, not passing"; exit 1; }
 done
 # Code only - whole-line comments dropped, so prose about what must not happen does not read as it happening.
@@ -516,12 +517,13 @@ msg=$(tiles_ok "$AP") && ok "G: gh, PAT/SSH/token, Authelia, file and unwired wa
 gh_ok() {   # $1 = ConnectWays.kt, $2 = GhEngine.kt, $3 = SuperApp build.json, $4 = AccountPages.kt, $5 = Cloud Account build.json; prints the first broken rule
     # #1693 only Cloud Account signs in: the SuperApp's GitHub line keeps its WebAuth row as a LINK to Cloud Account
     # (kind cloud_account) and binds no gh engine; Cloud Account declares engines.gh and runs gh's own sign-in.
-    local acc="${5:-$ACCJ}"
+    local acc="${5:-$SIGNJ}"
     local gl gp; gl=$(memof "$1" ghLogin | codeof /dev/stdin); gp=$(memof "$1" ghPrompt | codeof /dev/stdin)
     jq -e '.ui.profile.connect.lines[] | select(.id == "github") | .ways[] | select(.id == "webauth" and .kind == "cloud_account" and .provider == "github")' "$3" >/dev/null \
         || { echo "the GitHub line's WebAuth row is not a link to Cloud Account's GitHub sign-in"; return 1; }
     jq -e '.engines.gh == null' "$3" >/dev/null || { echo "the SuperApp still declares engines.gh: only Cloud Account binds the gh sign-in"; return 1; }
-    jq -e '.engines.gh | .fleet == "lib-gh" and .min_contract >= 1 and (.rung | length > 0)' "$acc" >/dev/null || { echo "Cloud Account's engines.gh is not declared against the lib-gh row with its git-chain rung (AccountModel.ghHost reads it)"; return 1; }
+    jq -e '.engines.gh | .fleet == "lib-gh" and .min_contract >= 1 and (.rung | length > 0)' "$acc" >/dev/null || { echo "Cloud Me's (the sign-in owner's) engines.gh is not declared against the lib-gh row with its git-chain rung (AccountModel.ghHost reads it)"; return 1; }
+    jq -e '(.engines.gh // null) == null' "${6:-$ACCJ}" >/dev/null || { echo "Cloud Account still declares engines.gh: only the sign-in owner (Cloud Me) binds the gh sign-in"; return 1; }
     grep -qF 'if (!SignInOwner.isOwner(ctx)) return Outcome(false' <<<"$gl" || { echo "ghLogin starts gh's sign-in in a host that is not Cloud Account"; return 1; }
     grep -qF 'if (!owner) {' <<<"$(codeof "$4")" && grep -qF 'SignInOwner.open(ctx, provider)' <<<"$(codeof "$4")" || { echo "a non-owner host's Connect tiles do not link to Cloud Account"; return 1; }
     grep -qF 'ConnectWays.Handler.GhLogin -> KitSelectableTile(' <<<"$(codeof "$4")" && grep -qF 'ConnectWays.ghLogin(ctx) { code, page ->' <<<"$(codeof "$4")" || { echo "the WebAuth tile does not start ghLogin"; return 1; }
@@ -568,8 +570,10 @@ jq -e '[.ui.profile.connect.lines[] | select(.id == "github") | .ways[].id] == [
     && ok "G: field parity - the GitHub line still has its WebAuth and SSH / PAT rows" || bad "G: the GitHub line lost a row (rule 16)"
 jq '.engines.gh = {"fleet": "lib-gh", "action": "{package}.ENGINE", "min_contract": 1, "login_poll_ms": 1000, "login_max_ms": 960000}' "$BJ" > "$TMP/g2.json"
 gh_ok "$CW" "$GE" "$TMP/g2.json" "$AP" >/dev/null && bad "G-mutation: engines.gh back in the SuperApp was NOT caught" || ok "G-mutation: engines.gh back in the SuperApp -> RED"
-jq 'del(.engines.gh)' "$ACCJ" > "$TMP/g3.json"
-gh_ok "$CW" "$GE" "$BJ" "$AP" "$TMP/g3.json" >/dev/null && bad "G-mutation: Cloud Account without engines.gh was NOT caught" || ok "G-mutation: Cloud Account without engines.gh -> RED"
+jq 'del(.engines.gh)' "$SIGNJ" > "$TMP/g3.json"
+gh_ok "$CW" "$GE" "$BJ" "$AP" "$TMP/g3.json" >/dev/null && bad "G-mutation: the sign-in owner without engines.gh was NOT caught" || ok "G-mutation: the sign-in owner (Cloud Me) without engines.gh -> RED"
+jq '.engines.gh = {"fleet": "lib-gh", "action": "{package}.ENGINE", "min_contract": 1, "login_poll_ms": 1000, "login_max_ms": 960000, "rung": "github"}' "$ACCJ" > "$TMP/g4.json"
+gh_ok "$CW" "$GE" "$BJ" "$AP" "$SIGNJ" "$TMP/g4.json" >/dev/null && bad "G-mutation: engines.gh back in Cloud Account was NOT caught" || ok "G-mutation: engines.gh back in Cloud Account (the door) -> RED"
 
 # --- V - every sign-in lands the same way ---------------------------------------------------------------------
 echo "== V: every way lands through one function: the schema gate, the vault's registry, S, and the way that fetched it =="

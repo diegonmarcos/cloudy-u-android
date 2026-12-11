@@ -30,6 +30,26 @@ object SessionLease {
 
     fun forget() { held = null }
 
+    /**
+     * #2091 THE SESSION MIGRATION: the lease in hand as (cookie, expiry), or null. Only [SignInMigration] (Cloud Account's export, behind the fleet
+     * signature, the revocable grant and Cloud Me's package) and the `session` relay call it; the cookie never goes to a log or a report.
+     */
+    fun snapshot(): Pair<String, Long>? = live()?.let { it.cookie to it.expiresAtMs }
+
+    /**
+     * #2091 Takes a lease that ANOTHER holder earned (Cloud Account's, before Cloud Me became the sign-in owner), with ITS expiry, never a fresh TTL:
+     * a migration must not make a session live longer than the portal granted it. An expired lease is not adopted, and a live lease Cloud Me already
+     * holds that outlasts the offered one stays. True when the offered lease is the one now held.
+     */
+    fun adopt(cookie: String, expiresAtMs: Long): Boolean {
+        val v = cookie.trim()
+        if (v.isBlank() || expiresAtMs <= clock()) return false
+        val cur = live()
+        if (cur != null && cur.expiresAtMs >= expiresAtMs) return cur.cookie == v
+        held = Held(v, expiresAtMs)
+        return true
+    }
+
     /** Epoch ms the lease in hand runs out, or 0 when there is none (never the cookie). */
     fun expiresAt(): Long = live()?.expiresAtMs ?: 0L
 

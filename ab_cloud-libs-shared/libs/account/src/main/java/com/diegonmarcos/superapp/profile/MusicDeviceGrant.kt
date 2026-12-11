@@ -80,7 +80,7 @@ object MusicDeviceGrant {
      * expired, files the tokens. Cancelling the caller's coroutine stops the polling at once.
      */
     suspend fun run(ctx: Context, spec: Spec, post: Post = HttpPost, nowMs: () -> Long = { System.currentTimeMillis() }, onCode: (Code) -> Unit): Outcome {
-        if (!SignInOwner.isOwner(ctx)) return Outcome.Failed("the music sign-in runs in Cloud Account only")
+        if (!SignInOwner.isOwner(ctx)) return Outcome.Failed("the music sign-in runs in Cloud Me only")
         val vault = AccountVault(ctx)
         val id = AppCredentialsStore.get(vault, "music.${spec.id}.client_id")
         val secret = AppCredentialsStore.get(vault, "music.${spec.id}.client_secret")

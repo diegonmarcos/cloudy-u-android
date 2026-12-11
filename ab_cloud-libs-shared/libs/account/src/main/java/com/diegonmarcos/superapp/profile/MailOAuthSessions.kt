@@ -25,7 +25,7 @@ object MailOAuthSessions {
 
     /** Owner only: the grant runs in Cloud Account's process, for a caller the provider already checked. */
     fun start(ctx: android.content.Context, arg: String?): Bundle {
-        if (!SignInOwner.isOwner(ctx)) return refuse("the mail sign-in runs in Cloud Account only")
+        if (!(SignInOwner.isOwner(ctx) || SignInOwner.isDoor(ctx))) return refuse("the mail sign-in runs in Cloud Account or Cloud Me only")
         val r = MailOAuthContract.parse(arg) ?: return refuse("the request was refused: check its endpoints and address")
         return startUnchecked(r)
     }
@@ -48,7 +48,7 @@ object MailOAuthSessions {
     }
 
     fun poll(ctx: android.content.Context, handle: String?): Bundle {
-        if (!SignInOwner.isOwner(ctx)) return refuse("the mail sign-in runs in Cloud Account only")
+        if (!(SignInOwner.isOwner(ctx) || SignInOwner.isDoor(ctx))) return refuse("the mail sign-in runs in Cloud Account or Cloud Me only")
         return pollOnce(handle)
     }
 

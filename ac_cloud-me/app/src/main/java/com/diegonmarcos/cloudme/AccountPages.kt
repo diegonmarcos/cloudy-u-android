@@ -25,6 +25,7 @@ import com.diegonmarcos.cloudaccount.ShellBrokerPanel
 import com.diegonmarcos.cloudaccount.ShellBrokerPanelActions
 import com.diegonmarcos.cloudaccount.hub.AppProfilesPage
 import com.diegonmarcos.cloudaccount.hub.ConnectionsPage
+import com.diegonmarcos.cloudaccount.hub.DriveSetupPage
 import com.diegonmarcos.cloudaccount.hub.FleetServicesSetupPage
 import com.diegonmarcos.cloudaccount.hub.ImportPage
 import com.diegonmarcos.cloudaccount.hub.SecretsProvidersPage
@@ -36,7 +37,12 @@ import com.diegonmarcos.superapp.fleetconfigs.ConfigsCard
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsRow
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsTable
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
+import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
+import com.diegonmarcos.superapp.fleetdata.ui.FleetDataPage
+import com.diegonmarcos.superapp.profile.AccountConnectPage
 import com.diegonmarcos.superapp.profile.AccountPermsPage
+import com.diegonmarcos.superapp.profile.AccountSettingsPage
+import com.diegonmarcos.superapp.profile.AuthProvidersPage
 import com.diegonmarcos.superapp.profile.ActivityPage
 import com.diegonmarcos.superapp.profile.BackupsPage
 import com.diegonmarcos.superapp.profile.ConnectionsTab
@@ -50,7 +56,7 @@ import org.json.JSONObject
 /**
  * #2091 P6 / P5 / P4 Cloud Account's pages, drawn natively in Cloud Me: the fragment `account_page` with a `page` key names which one
  * (Provider keys, Fleet keys, Tokens, Grants, Import under Secrets; Mesh, Peer Control, Backup, Setup under Devices; Drift, Sync now, Health,
- * Activity under Profile > Sync). The pages ARE libs:account's composables (the same code Cloud Account draws; there is no second copy), over THIS
+ * Activity and Fleet Data under Profile > Sync; Sign-in providers, Sign in and Settings under Profile > Connect > Sign-in; Drive under Drive connections). The pages ARE libs:account's composables (the same code Cloud Account draws; there is no second copy), over THIS
  * app's stores (it owns the credential stores since the migration). A page that holds sub-pages draws them as a second strip, as Cloud Account did.
  */
 @Composable
@@ -103,7 +109,19 @@ fun AccountPageScreen(decl: JSONObject, modifier: Modifier = Modifier) {
                 AccountTab("apps", "Apps") { AppProfilesPage() },
                 AccountTab("endpoints", "Endpoints") { FleetEndpointsPage() },
             ))
-            "activity" -> ActivityPage()
+            // #2091 Profile > Sync > Activity: the on-device log, and Fleet Data (Cloud Account's old Activity > Fleet Data) beside it. The Fleet Data page
+            // browses THIS app's own endpoint over the declared account authority (App.kt registers its source): the same libs:fleet-data-ui page and the
+            // same tiers 1-2 from the same authenticated route, with Cloud Me's vault bearer.
+            "activity" -> Tabbed(listOf(
+                AccountTab("activity", "Activity") { ActivityPage() },
+                AccountTab("fleetdata", "Fleet Data") { FleetDataPage(FleetDataRouting.ACCOUNT, Modifier.fillMaxSize()) },
+            ))
+            // #2091 Profile > Connect > Sign-in: Cloud Account's old Connect pages, run here because Cloud Me is the sign-in owner (SignInOwner.isOwner)
+            "signin_hub" -> AuthProvidersPage()
+            "signin" -> AccountConnectPage()
+            "signin_settings" -> AccountSettingsPage("${BuildConfig.VERSION_NAME} · ${BuildConfig.GIT_SHORT_SHA} · built ${BuildConfig.BUILD_TIMESTAMP}")
+            // #2091 Profile > Connect > Drive connections > Drive: the credential and mount definitions (rclone remotes, git ssh, mounts), Cloud Account's old Connect > Drive
+            "drive" -> DriveSetupPage()
             else -> Column(Modifier.padding(16.dp)) { androidx.compose.material3.Text("Unknown account page: " + decl.optString("page")) }
         }
       }

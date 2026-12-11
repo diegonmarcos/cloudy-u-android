@@ -1,0 +1,63 @@
+[
+  {
+    "kind": "note",
+    "title": "1 Sign-in",
+    "body": "Sign in with Cloudflare One Zero Trust SSO (primary) or Cloud-Authelia (fallback); every provider Cloud Me keeps credentials for is listed below in the order Providers.kt declares them. The sign-in, its sessions and its settings run in Cloud Me (the sign-in owner); Cloud Account links here and answers the other apps' grants from Cloud Me."
+  },
+  {
+    "kind": "link_grid",
+    "title": "Providers",
+    "subtitle": "Every provider of Providers.kt, in its order (Cloudflare One Zero Trust SSO first, Cloud-Authelia as the fallback). Opens the sign-in page of that provider, here in Cloud Me.",
+    "provider_source": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt",
+    "links": [
+      {
+        "id": "cloudflare",
+        "label": "Cloudflare One (primary)",
+        "icon": "vpn_key",
+        "target": "page:declarative/connect-signin-hub"
+      },
+      {
+        "id": "google",
+        "label": "Google",
+        "icon": "vpn_key",
+        "target": "page:declarative/connect-signin-hub"
+      },
+      {
+        "id": "github",
+        "label": "GitHub",
+        "icon": "vpn_key",
+        "target": "page:declarative/connect-signin-way"
+      },
+      {
+        "id": "cloud-authelia",
+        "label": "Cloud-Authelia (fallback)",
+        "icon": "vpn_key",
+        "target": "page:declarative/connect-signin-hub"
+      },
+      {
+        "id": "openrouter",
+        "label": "OpenRouter",
+        "icon": "vpn_key",
+        "target": "page:declarative/connect-signin-way"
+      },
+      {
+        "id": "gitea",
+        "label": "Gitea",
+        "icon": "vpn_key",
+        "target": "page:declarative/connect-signin-way"
+      },
+      {
+        "id": "mail",
+        "label": "Mail",
+        "icon": "vpn_key",
+        "target": "page:declarative/connect-signin-way"
+      },
+      {
+        "id": "other",
+        "label": "Other",
+        "icon": "vpn_key",
+        "target": "page:declarative/connect-signin-way"
+      }
+    ]
+  }
+]

@@ -2,12 +2,6 @@
   {
     "kind": "fragment",
     "id": "account_page",
-    "page": "activity",
-    "links": [
-      {
-        "label": "Fleet Data",
-        "target": "extapp:cloud-account/activity/fleetdata"
-      }
-    ]
+    "page": "activity"
   }
 ]

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""#1693 sign-in owner guard: Cloud Account is the only fleet app that STARTS a sign-in.
+"""#1693 sign-in owner guard: ONE app STARTS a sign-in (the policy's `owner`; Cloud Me since #2091).
 
-Every other app's sign-in row is a link that opens Cloud Account at that provider's page and reads
-the resulting state back over the fleet IPC. This guard scans every app and lib tree for code that
+Every other app's sign-in row is a link that opens the owner (through the door, Cloud Account, which forwards) at that
+provider's page and reads the resulting state back over the fleet IPC. `owner_delegates` names the app that stays the
+DOOR of the wire (its provider answers from the owner, its pages link to the owner): scanned like the owner, with a reason. This guard scans every app and lib tree for code that
 starts a sign-in (gh auth login, a call into the gh engine's login, an engine login declaration, an
 OAuth device grant, an OAuth browser flow, libs:auth's sign-in surface, a credential prompt on a
 sign-in page) and fails for each hit outside the owner, unless the policy exempts that path for that
@@ -82,6 +83,8 @@ def main(argv):
              for k, v in cfg["rules"].items()}
     owner = cfg["owner"].rstrip("/") + "/"
     owner_impl = [p.rstrip("/") + "/" for p in cfg.get("owner_impl", {})]
+    # #2091 the DOOR: the app whose provider is the wire the fleet's grants name; it answers from the owner and its sign-in pages link to the owner
+    delegates = [p.rstrip("/") + "/" for p in cfg.get("owner_delegates", {}) if not p.startswith("_")]
     gated = {k.rstrip("/") + "/": v for k, v in cfg.get("owner_gated", {}).items() if not k.startswith("_")}
     exempt = cfg.get("exempt", [])
     used = [0] * len(exempt)
@@ -90,7 +93,7 @@ def main(argv):
     src = files_git(root, rev, cfg) if rev else files_worktree(root, cfg)
     for rel, text in src:
         scanned += 1; apps.add(rel.split("/")[0])
-        if rel.startswith(owner) or any(rel.startswith(p) for p in owner_impl): continue
+        if rel.startswith(owner) or any(rel.startswith(p) for p in owner_impl) or any(rel.startswith(p) for p in delegates): continue
         gate = next((v for k, v in gated.items() if rel.startswith(k)), None)
         for rid, (pat, ctx) in rules.items():
             m = pat.search(text)
@@ -113,7 +116,7 @@ def main(argv):
         if not isinstance(lib, str): continue
         needle = "project(':%s')" % lib
         for rel, text in (files_git(root, rev, dict(cfg, extensions=[".gradle", ".kts"])) if rev else files_worktree(root, dict(cfg, extensions=[".gradle", ".kts"]))):
-            if rel.startswith(owner) or rel.startswith("ab_cloud-libs-shared/libs/%s/" % lib.split(":")[-1]): continue
+            if rel.startswith(owner) or any(rel.startswith(d) for d in delegates) or rel.startswith("ab_cloud-libs-shared/libs/%s/" % lib.split(":")[-1]): continue
             # libs the owner hosts (libs:account is Cloud Account's lib) may link the owner's other libs
             if any(rel.startswith(h) for h in cfg.get("owner_lib_hosts", [])): continue
             # #2091 apps the owner order lets host the lib for its stores and sync (the sign-in itself stays with the owner): a declared, reasoned allowance

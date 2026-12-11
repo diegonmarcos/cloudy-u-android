@@ -17,6 +17,7 @@ F=(
   $L/account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt
   $L/account/src/main/java/com/diegonmarcos/superapp/profile/SessionLease.kt
   $L/account/src/main/java/com/diegonmarcos/superapp/profile/SessionProbe.kt
+  $L/account/src/main/java/com/diegonmarcos/superapp/profile/SignInOwner.kt
   $L/account/src/main/java/com/diegonmarcos/superapp/profile/AccountPages.kt
   $L/account/src/main/java/com/diegonmarcos/superapp/profile/AuthProvidersPage.kt
   $L/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/SignInContract.kt
@@ -37,6 +38,7 @@ L = "ab_cloud-libs-shared/libs/"
 AD = code(L+"account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt")
 SL = code(L+"account/src/main/java/com/diegonmarcos/superapp/profile/SessionLease.kt")
 SP = code(L+"account/src/main/java/com/diegonmarcos/superapp/profile/SessionProbe.kt")
+SO = code(L+"account/src/main/java/com/diegonmarcos/superapp/profile/SignInOwner.kt")
 CT = code(L+"fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/SignInContract.kt")
 AC = code(L+"fleet-endpoints-android/src/main/java/com/diegonmarcos/superapp/fleetendpoints/android/AccountClient.kt")
 FS = code(L+"git-repos/src/main/java/com/diegonmarcos/cloudlib/gitrepos/FleetSession.kt")
@@ -50,7 +52,9 @@ need("caller is not a fleet app" in AD and AD.index("checkCallingPermission(Flee
 b = AD[AD.index("SignInContract.METHOD_SESSION ->"):] if "SignInContract.METHOD_SESSION ->" in AD else ""
 b = b[:b.index('else -> error("unknown method')] if b else ""
 need("checkCallingPermission(FleetConfig.PERMISSION) == PackageManager.PERMISSION_GRANTED" in b, "the session branch must re-check the signature permission itself")
-need("SessionLease.answer(" in b and "SessionProbe.probe()" in b, "the session branch must answer through SessionLease.answer with Cloud Account's own probe")
+# #2091 the door answers through SignInOwner.session: Cloud Me's lease first, else THIS app's own lease through SessionLease.answer (no session is lost to an unreachable owner)
+need("SignInOwner.session(" in b and "SessionProbe.probe()" in b, "the session branch must answer through SignInOwner.session with Cloud Account's own probe")
+need("return SessionLease.answer(provider, allowed, probe)" in SO and "if (allowed && isDoor(ctx))" in SO, "SignInOwner.session must ask Cloud Me only for an allowed caller and fall back to the own lease through SessionLease.answer")
 need("if (!allowed) error(" in b, "a caller that is not allowed must get an error, not a session")
 need("fun answer(provider: String, allowed: Boolean" in SL and "if (!allowed) return" in SL and SL.index("if (!allowed)") < SL.index("keepFresh(probe)"), "answer must refuse before it refreshes or reads the lease")
 need("METHOD_SESSION" in AC and "KEY_SESSION_JSON" in AC, "AccountClient must call the session method")
@@ -100,8 +104,10 @@ PY
 }
 A=$L/account/src/main/java/com/diegonmarcos/superapp/profile
 mut "session branch loses its own permission re-check" $A/AccountData.kt "ctx.checkCallingPermission(FleetConfig.PERMISSION) == PackageManager.PERMISSION_GRANTED
-                    val sess" "true
-                    val sess"
+                    // #2091" "true
+                    // #2091"
+mut "the door never falls back to its own lease" $A/SignInOwner.kt "return SessionLease.answer(provider, allowed, probe)" "return SignInContract.noSession(provider, SignInContract.State.SIGNED_OUT, \"\")"
+mut "the door asks Cloud Me for a caller that is not allowed" $A/SignInOwner.kt "if (allowed && isDoor(ctx))" "if (isDoor(ctx))"
 mut "a disallowed caller gets a session" $A/AccountData.kt "if (!allowed) error(\"caller is not a fleet app\")" "if (false) error(\"x\")"
 mut "answer refreshes before it checks the caller" $A/SessionLease.kt 'if (!allowed) return SignInContract.noSession(provider, SignInContract.State.UNKNOWN, "caller is not a fleet app")' 'keepFresh(probe)'
 mut "the lease is persisted" $A/SessionLease.kt "@Volatile private var held: Held? = null" "@Volatile private var held: Held? = null; fun save(c: android.content.Context) = c.getSharedPreferences(\"s\", 0).edit().putString(\"c\", held?.cookie).apply()"

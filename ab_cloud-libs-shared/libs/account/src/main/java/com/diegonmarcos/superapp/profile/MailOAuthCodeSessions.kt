@@ -140,7 +140,7 @@ object MailOAuthCodeSessions {
 
     /** Owner only: the grant runs in Cloud Account's process, for a caller the provider already checked ([callerPackage] is that caller). */
     fun start(ctx: android.content.Context, arg: String?, callerPackage: String?): Bundle {
-        if (!SignInOwner.isOwner(ctx)) return refuse("the mail sign-in runs in Cloud Account only")
+        if (!(SignInOwner.isOwner(ctx) || SignInOwner.isDoor(ctx))) return refuse("the mail sign-in runs in Cloud Account or Cloud Me only")
         val r = MailOAuthContract.parseCode(arg, callerPackage) ?: return refuse("the request was refused: check its endpoints, address and redirect")
         return startUnchecked(r)
     }
@@ -168,7 +168,7 @@ object MailOAuthCodeSessions {
     fun cancel(handle: String?) = slots.disarm(handle.orEmpty())
 
     fun finish(ctx: android.content.Context, arg: String?): Bundle {
-        if (!SignInOwner.isOwner(ctx)) return refuse("the mail sign-in runs in Cloud Account only")
+        if (!(SignInOwner.isOwner(ctx) || SignInOwner.isDoor(ctx))) return refuse("the mail sign-in runs in Cloud Account or Cloud Me only")
         val f = MailOAuthContract.parseCodeFinish(arg) ?: return refuse("the redirect was not readable")
         return finishOnce(f)
     }

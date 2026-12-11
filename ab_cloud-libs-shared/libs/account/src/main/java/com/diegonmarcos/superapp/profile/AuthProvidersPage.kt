@@ -122,7 +122,7 @@ fun AuthProvidersPage() {
     }
     val host = remember {
         object : SignInHost {
-            // #1693 the session the portal login earned is Cloud Account's: held short-lived in memory, served over the `session` method
+            // #1693 / #2091 the session the portal login earned is the owner's (Cloud Me): held short-lived in memory, served over the `session` method
             override fun onWebSession(cookie: String) { SessionLease.remember(cookie) }
             override fun onSignedIn(result: SignInResult) {
                 said = ConnectWays.signedIn(ctx, result).line
@@ -134,7 +134,7 @@ fun AuthProvidersPage() {
         }
     }
     val rows = ProviderStatus.rows(providers, signals)
-    // #1693 only Cloud Account starts a sign-in: any other host draws the same rows as links to Cloud Account's page.
+    // #1693 / #2091 only Cloud Me starts a sign-in: any other host draws the same rows as links to Cloud Me's page.
     if (!SignInOwner.isOwner(ctx)) { SignInLinkRows(rows.map { it.family to it.label }); return }
     val signedCount = rows.count { it.state == State.SIGNED_IN }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp).testTag(AuthProvidersTags.PAGE),
@@ -192,15 +192,15 @@ private fun SignInLinkRows(families: List<Pair<String, String>>) {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp).testTag(AuthProvidersTags.PAGE),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        KitStatusBanner("Sign-ins happen in Cloud Account; this app reads their state from it", KitState.IDLE, tag = "auth:providers:hub")
+        KitStatusBanner("Sign-ins happen in Cloud Me; this app reads their state from it", KitState.IDLE, tag = "auth:providers:hub")
         KitActionBar(listOf(KitAction("Refresh", AuthProvidersTags.REFRESH) { tick++ }), filledFirst = false)
         if (said.isNotBlank()) KitStatusBanner(said, KitState.WARN, tag = "auth:providers:said")
         GroupTitle("Providers · ${families.size}")
         for ((family, label) in families) {
             val s = status[family]
             Tile(label, tag = AuthProvidersTags.row(family), pill = if (s?.signedIn == true) stateOf(State.SIGNED_IN) else null,
-                secondary = s?.line ?: "reading Cloud Account…")
-            KitActionBar(listOf(KitAction("Open in Cloud Account", AuthProvidersTags.action(family, "cloud-account")) {
+                secondary = s?.line ?: "reading Cloud Me…")
+            KitActionBar(listOf(KitAction("Open in Cloud Me", AuthProvidersTags.action(family, "cloud-account")) {
                 said = SignInOwner.open(ctx, family).orEmpty()
             }), filledFirst = false)
         }
