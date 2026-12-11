@@ -198,6 +198,15 @@
         "survives_update": true
       },
       {
+        "id": "unread-report",
+        "label": "Unread report (fleet door)",
+        "path": "cache/unread-report.json",
+        "what": "#2093 the room list's unread counters by conversation name, written whenever the room list changes and served on the fleet IPC door (unread/report) to the Cloud SuperApp's Notify > Boards > Inboxes.",
+        "refetch_cost": "None: rewritten the next time the room list loads.",
+        "invalidation": "Overwritten on every room list change; Android may purge it.",
+        "survives_update": false
+      },
+      {
         "id": "image-cache",
         "label": "Image cache (Coil)",
         "path": "cache/image_cache",

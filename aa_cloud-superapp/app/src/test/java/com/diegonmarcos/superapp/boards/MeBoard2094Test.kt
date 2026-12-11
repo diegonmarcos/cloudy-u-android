@@ -123,9 +123,15 @@ class MeBoard2094Test : KitPageHarness() {
         return all(node(tag)).joinToString(" ")
     }
 
-    private val units = setOf("bpm", "kg", "steps", "min", "kcal", "km", "h", "mL", "EUR")
-    /** A text that is only a unit is a cell without its value. */
-    private fun bareUnits(texts: List<String>): List<String> = texts.map { it.trim() }.filter { it in units }
+    /** A metric cell with neither a value nor an explicit no-data state (a bare unit such as 'bpm' under its name). */
+    private fun cellViolation(parts: List<String>): Boolean {
+        val body = parts.filter { it != "7 days" }.drop(1)  // the first text is the metric's name
+        return body.none { it.startsWith("no data") } && body.none { p -> p.any(Char::isDigit) }
+    }
+    private fun partsOf(tag: String): List<String> {
+        fun all(n: SemanticsNode): List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.children.flatMap(::all)
+        return all(node(tag))
+    }
 
     // ── G1 ──
     @Test fun `G1 a board fed only goals shows no value and says so`() {
@@ -150,13 +156,16 @@ class MeBoard2094Test : KitPageHarness() {
         assertEquals("no data yet (source: Health Connect, read by Cloud Me)", d.metrics.first { it.id == "weight" }.noData)
         render(true)
         val all = allTexts()
-        assertEquals(emptyList<String>(), bareUnits(all))
         assertTrue(all.any { it == "no data since 2026-12-03 (source: Health Connect, read by Cloud Me)" })
         assertTrue(all.any { it == "no data yet (source: Health Connect, read by Cloud Me)" })
-        for (id in d.metrics.map { it.id }) assertNotNull("tile $id", runCatching { node(MeBoardTags.metric(id)) }.getOrNull())
-        // planted: a cell that is only its unit is red
-        assertEquals(listOf("bpm"), bareUnits(all + "bpm"))
-        assertEquals(listOf("kg"), bareUnits(listOf("kg", "Weight")))
+        for (id in d.metrics.map { it.id }) {
+            assertNotNull("tile $id", runCatching { node(MeBoardTags.metric(id)) }.getOrNull())
+            assertFalse("tile $id shows a value or a no-data state: ${partsOf(MeBoardTags.metric(id))}", cellViolation(partsOf(MeBoardTags.metric(id))))
+        }
+        // planted: a cell that is only its name and unit is red
+        assertTrue(cellViolation(listOf("Heart rate", "bpm", "7 days")))
+        assertTrue(cellViolation(listOf("Weight", "kg")))
+        assertFalse(cellViolation(listOf("Weight", "no data yet (source: x)", "7 days")))
     }
 
     // ── G3 ──
