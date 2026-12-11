@@ -393,7 +393,8 @@
     "store/updateAll",
     "sysdns/state",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {
@@ -516,7 +517,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -560,7 +562,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -604,7 +607,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -665,7 +669,8 @@
     "store/stage",
     "store/updateAll",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -709,7 +714,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -837,7 +843,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [
     {
@@ -1291,7 +1298,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1357,7 +1365,8 @@
     "sound/route",
     "sound/status",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1406,7 +1415,8 @@
     "sound/classify",
     "sound/route",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1450,7 +1460,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1494,7 +1505,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1538,7 +1550,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1582,7 +1595,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1628,7 +1642,8 @@
     "sim/allowance-set",
     "sim/allowances",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1667,13 +1682,6 @@
    "ops": [
     "diagnostics/crashes",
     "diagnostics/logcat",
-    "disk/apps",
-    "disk/clean",
-    "disk/duplicates",
-    "disk/huge",
-    "disk/map",
-    "disk/memory",
-    "disk/volumes",
     "docs",
     "fleet/peers",
     "fleet/wake",
@@ -1691,7 +1699,15 @@
     "net/resolve",
     "session",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/apps",
+    "unread/clean",
+    "unread/duplicates",
+    "unread/huge",
+    "unread/map",
+    "unread/memory",
+    "unread/report",
+    "unread/volumes"
    ],
    "routes": [],
    "declared": {},
@@ -1735,7 +1751,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1781,6 +1798,7 @@
     "net/resolve",
     "system/info",
     "system/ping",
+    "unread/report",
     "writer/listen/status",
     "writer/route",
     "writer/translate"
@@ -1827,7 +1845,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1873,7 +1892,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1917,7 +1937,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -1957,13 +1978,29 @@
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
+    "fleet/controls",
+    "fleet/endpoints",
     "fleet/peers",
     "fleet/wake",
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "store/auto",
+    "store/batch",
+    "store/cache",
+    "store/clear",
+    "store/download",
+    "store/downloadAll",
+    "store/feeds",
+    "store/import",
+    "store/install",
+    "store/progress",
+    "store/search",
+    "store/stage",
+    "store/updateAll",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2007,7 +2044,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2052,7 +2090,8 @@
     "net/resolve",
     "system/info",
     "system/ping",
-    "terminal/wakelock"
+    "terminal/wakelock",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2103,7 +2142,8 @@
     "tracker/segments",
     "tracker/steps",
     "tracker/timeline",
-    "tracker/trips"
+    "tracker/trips",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2149,7 +2189,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2197,7 +2238,8 @@
     "system/ping",
     "terminal/exec",
     "terminal/selftest",
-    "terminal/wakelock"
+    "terminal/wakelock",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2241,7 +2283,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2285,7 +2328,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2336,7 +2380,8 @@
     "search/runs",
     "search/verticals",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2380,7 +2425,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2439,7 +2485,8 @@
     "store/stage",
     "store/updateAll",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2483,7 +2530,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2530,7 +2578,8 @@
     "net/resolve",
     "projects/list",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2578,7 +2627,8 @@
     "system/ping",
     "terminal/exec",
     "terminal/selftest",
-    "terminal/wakelock"
+    "terminal/wakelock",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2622,7 +2672,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2666,7 +2717,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2710,7 +2762,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2754,7 +2807,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2798,7 +2852,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2842,7 +2897,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2886,7 +2942,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -2930,7 +2987,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3007,7 +3065,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3051,7 +3110,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3095,7 +3155,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3139,7 +3200,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3186,7 +3248,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3230,7 +3293,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3274,7 +3338,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3318,7 +3383,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3362,7 +3428,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3406,7 +3473,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3450,7 +3518,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3494,7 +3563,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3538,7 +3608,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3582,7 +3653,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3626,7 +3698,8 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping"
+    "system/ping",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3674,7 +3747,8 @@
     "system/ping",
     "terminal/exec",
     "terminal/selftest",
-    "terminal/wakelock"
+    "terminal/wakelock",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},
@@ -3722,7 +3796,8 @@
     "system/ping",
     "terminal/exec",
     "terminal/selftest",
-    "terminal/wakelock"
+    "terminal/wakelock",
+    "unread/report"
    ],
    "routes": [],
    "declared": {},

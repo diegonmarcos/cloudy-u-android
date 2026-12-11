@@ -221,6 +221,7 @@
     "callers": [
      "aa_cloud-superapp",
      "account",
+     "me",
      "store"
     ]
    }
@@ -452,6 +453,7 @@
     "callers": [
      "aa_cloud-superapp",
      "account",
+     "me",
      "store"
     ]
    },
@@ -466,6 +468,7 @@
     "callers": [
      "aa_cloud-superapp",
      "account",
+     "me",
      "store"
     ]
    },
@@ -512,6 +515,7 @@
     "callers": [
      "aa_cloud-superapp",
      "account",
+     "me",
      "store"
     ]
    },
@@ -526,8 +530,19 @@
     "callers": [
      "aa_cloud-superapp",
      "account",
+     "me",
      "store"
     ]
+   },
+   {
+    "id": "op:unread/report",
+    "kind": "op",
+    "name": "unread/report",
+    "method": "fleet.ipc.v1",
+    "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+    "level": "signature",
+    "source": "libs:devtools/src/main/java/com/diegonmarcos/superapp/devtools/UnreadReport.kt",
+    "callers": []
    },
    {
     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
@@ -819,6 +834,7 @@
      "code",
      "keyboard",
      "mail",
+     "me",
      "tools-small-llms"
     ]
    }
@@ -1086,6 +1102,7 @@
      "drive",
      "lib-rootfs-nixdroid",
      "lib-rootfs-termux",
+     "me",
      "nix-on-droid",
      "store",
      "termux"
@@ -1421,6 +1438,7 @@
      "authority": "<pkg>.fleetbearer",
      "callers": [
       "account",
+      "me",
       "search",
       "store"
      ]
@@ -1468,6 +1486,7 @@
       "browser",
       "c3",
       "c3-webserver",
+      "calc",
       "contacts",
       "drive",
       "lib-rootfs-nixdroid",
@@ -1758,6 +1777,7 @@
       "account",
       "lib-rootfs-nixdroid",
       "lib-rootfs-termux",
+      "me",
       "nix-on-droid",
       "store",
       "termux"
@@ -2251,76 +2271,6 @@
    ],
    "endpoints": [
     {
-     "id": "op:disk/apps",
-     "kind": "op",
-     "name": "disk/apps",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:disk/clean",
-     "kind": "op",
-     "name": "disk/clean",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:disk/duplicates",
-     "kind": "op",
-     "name": "disk/duplicates",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:disk/huge",
-     "kind": "op",
-     "name": "disk/huge",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:disk/map",
-     "kind": "op",
-     "name": "disk/map",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:disk/memory",
-     "kind": "op",
-     "name": "disk/memory",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:disk/volumes",
-     "kind": "op",
-     "name": "disk/volumes",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
      "id": "op:git/bare",
      "kind": "op",
      "name": "git/bare",
@@ -2398,7 +2348,9 @@
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
      "level": "signature",
      "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/debugapi/DriveDebugApi.kt",
-     "callers": []
+     "callers": [
+      "me"
+     ]
     },
     {
      "id": "op:log/tail",
@@ -2421,6 +2373,76 @@
      "callers": []
     },
     {
+     "id": "op:unread/apps",
+     "kind": "op",
+     "name": "unread/apps",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:unread/clean",
+     "kind": "op",
+     "name": "unread/clean",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:unread/duplicates",
+     "kind": "op",
+     "name": "unread/duplicates",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:unread/huge",
+     "kind": "op",
+     "name": "unread/huge",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:unread/map",
+     "kind": "op",
+     "name": "unread/map",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:unread/memory",
+     "kind": "op",
+     "name": "unread/memory",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:unread/volumes",
+     "kind": "op",
+     "name": "unread/volumes",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
      "level": "signature",
      "source": "ac_cloud-drive/app/src/main/AndroidManifest.xml",
@@ -2436,19 +2458,27 @@
        "interface": "IRepoWorkspace",
        "methods": [
         "changedFiles",
+        "cloneRepo",
+        "commit",
         "diff",
         "findRepo",
+        "handKeys",
+        "heldRepos",
         "listRepos",
+        "push",
+        "readFile",
         "requestClone",
         "requestCommit",
         "requestPush",
         "status",
-        "version"
+        "version",
+        "writeFile"
        ]
       }
      ],
      "callers": [
       "code",
+      "me",
       "tasks"
      ]
     },
@@ -2466,6 +2496,7 @@
      "uris": [],
      "callers": [
       "code",
+      "me",
       "tasks"
      ]
     },
@@ -2484,6 +2515,7 @@
      "uris": [],
      "callers": [
       "code",
+      "me",
       "tasks"
      ]
     }
@@ -2691,12 +2723,27 @@
    "dir": "ac_cloud-me",
    "door": true,
    "libs": [
+    "appstore",
     "core",
     "devtools",
     "fleetconfig-model",
     "perms"
    ],
-   "endpoints": []
+   "endpoints": [
+    {
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-me/app/src/main/AndroidManifest.xml",
+     "component": "com.diegonmarcos.superapp.profile.VaultStoreProvider",
+     "id": "provider:<pkg>.vaultstore",
+     "kind": "provider",
+     "name": "VaultStoreProvider",
+     "authority": "<pkg>.vaultstore",
+     "callers": [
+      "account"
+     ]
+    }
+   ]
   },
   {
    "id": "media-center",
@@ -2762,7 +2809,8 @@
      "level": "signature",
      "source": "ac_cloud-nav/app/src/main/java/com/diegonmarcos/cloudnav/tracker/TrackerDebugApiProvider.kt",
      "callers": [
-      "aa_cloud-superapp"
+      "aa_cloud-superapp",
+      "me"
      ]
     },
     {
@@ -2798,7 +2846,8 @@
      "level": "signature",
      "source": "ac_cloud-nav/app/src/main/java/com/diegonmarcos/cloudnav/tracker/TrackerDebugApiProvider.kt",
      "callers": [
-      "aa_cloud-superapp"
+      "aa_cloud-superapp",
+      "me"
      ]
     },
     {
@@ -2968,6 +3017,7 @@
       "account",
       "lib-rootfs-nixdroid",
       "lib-rootfs-termux",
+      "me",
       "store",
       "termux"
      ]
@@ -3448,6 +3498,7 @@
       "account",
       "lib-rootfs-nixdroid",
       "lib-rootfs-termux",
+      "me",
       "nix-on-droid",
       "store"
      ]
@@ -4094,6 +4145,7 @@
       "aa_cloud-superapp",
       "account",
       "lib-rootfs-termux",
+      "me",
       "nix-on-droid",
       "store",
       "termux"
@@ -4217,6 +4269,7 @@
       "aa_cloud-superapp",
       "account",
       "lib-rootfs-nixdroid",
+      "me",
       "nix-on-droid",
       "store",
       "termux"
