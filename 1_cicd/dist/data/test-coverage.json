@@ -17,7 +17,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 372,
+      "unit_test_sources": 374,
       "workflow": "ship-cloud-superapp.yml"
     },
     "ab_cloud-libs-shared/keyboard-engines": {
@@ -157,7 +157,7 @@
     },
     "ac_cloud-chat": {
       "first_test": "Fork app: assert build.json::forks.chat's pin and patch list match what materialize-fork resolves, so a moved pin cannot ship unnoticed.",
-      "shell_testers": 4,
+      "shell_testers": 5,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": false,
@@ -269,7 +269,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": false,
-      "unit_test_sources": 837,
+      "unit_test_sources": 838,
       "workflow": "ship-cloud-matrix.yml"
     },
     "ac_cloud-me": {
@@ -341,7 +341,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 1,
+      "unit_test_sources": 2,
       "workflow": "ship-cloud-news.yml"
     },
     "ac_cloud-news/web": {
