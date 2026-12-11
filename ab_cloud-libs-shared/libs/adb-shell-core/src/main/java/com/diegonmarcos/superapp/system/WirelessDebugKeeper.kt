@@ -107,6 +107,8 @@ class WirelessDebugKeeper(ctx: Context, params: WorkerParameters) : Worker(ctx, 
 
         fun setEnabled(ctx: Context, on: Boolean) {
             ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, on).apply()
+            // #2081 the gate's own store holds the same value, so an unwired process cannot re-arm on a stale legacy ON.
+            com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.storeOwn(ctx, on)
             WirelessDebugKeeper.sync(ctx, Trigger.SWITCHED_ON)
         }
     }

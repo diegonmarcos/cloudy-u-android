@@ -29,6 +29,15 @@ object AdbReadinessOwner {
      * Configs > Keep Wireless debugging on). The SuperApp did this in its own owner facade; the webserver owner did not, so its gate
      * followed an undeclared default (ON) while every client showed the keeper OFF, and the pairing notification kept coming.
      */
+    /**
+     * #2081 process start of the owner (its Application, before any receiver, service, worker or provider call runs): [install], then
+     * copy the keep-alive's current value over the gate's legacy store, so the two can never disagree in any process of the owner.
+     */
+    @Synchronized fun installAtProcessStart(ctx: android.content.Context) {
+        install()
+        runCatching { com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.storeOwn(ctx, WirelessDebugKeeper.Prefs.enabled(ctx)) }
+    }
+
     fun wireKeepAlive() {
         com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.hostSwitch = { c -> WirelessDebugKeeper.Prefs.enabled(c) }
         com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.hostSet = { c, on -> WirelessDebugKeeper.Prefs.setEnabled(c, on) }

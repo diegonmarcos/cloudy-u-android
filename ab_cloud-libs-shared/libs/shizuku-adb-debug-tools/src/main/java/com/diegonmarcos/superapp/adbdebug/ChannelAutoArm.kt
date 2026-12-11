@@ -54,6 +54,15 @@ object ChannelAutoArm {
             DeclaredNeeds.decode(BuildConfig.CHANNEL_NEEDS_B64)) }.getOrDefault(host ?: defaultOn())
     }
 
+    /**
+     * #2081 write THIS module's own stored choice, whatever host is plugged in. The owner mirrors its keep-alive here on every write
+     * and at process start, so a process that runs before (or without) the host wiring — a broker call from another app, a WorkManager
+     * tick, the keeper service, boot — reads the same OFF instead of a legacy ON left from before #1833.
+     */
+    fun storeOwn(ctx: Context, on: Boolean) {
+        runCatching { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).commit() }
+    }
+
     fun set(ctx: Context, on: Boolean) {
         hostSet?.let { h -> runCatching { h(ctx, on) }; return }
         runCatching { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).commit() }

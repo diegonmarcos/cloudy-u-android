@@ -94,7 +94,9 @@
     <!-- battery_opt: the always-on keep-alive host asks to be exempt from Doze (the SuperApp gets it from a lib). -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- #2081 WebserverApp wires the ADB keep-alive gate at process start, before any receiver, service, worker or provider runs. -->
     <application
+        android:name=".WebserverApp"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.cloud_c3_webserver"

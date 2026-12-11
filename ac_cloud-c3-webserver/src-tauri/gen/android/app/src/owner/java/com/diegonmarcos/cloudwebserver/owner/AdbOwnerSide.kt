@@ -61,7 +61,8 @@ object AdbOwnerSide {
      * (adb-shell-one-place: the page is the only place that connects), drawn below; the Status card's Connect re-checks. Never throws.
      */
     fun install(ctx: Context) {
-        runCatching { com.diegonmarcos.superapp.system.AdbReadinessOwner.install() }
+        // #2081 at process start (WebserverApp), not only when the activity opens: the keep-alive gate is wired in every process.
+        runCatching { com.diegonmarcos.superapp.system.AdbReadinessOwner.installAtProcessStart(ctx) }
     }
 
     /**
