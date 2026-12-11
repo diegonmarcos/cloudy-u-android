@@ -2330,6 +2330,9 @@ private fun ConversationBody(
     // reports and is the one place the ordering is decided; it is a plain holder, NOT Compose state,
     // because it tracks the live scroll offset and observing that recomposes once per frame.
     var bodyReady by remember(msg.id) { mutableStateOf(false) }
+    // #2078 the body is SHOWN from the first committed frame of its document ([onCommitVisible]); [bodyReady] (the height poll, its
+    // backstop and failsafe) still alone decides the Reply/Forward bar, it just no longer holds the body invisible.
+    var bodyShown by remember(msg.id) { mutableStateOf(false) }
     val barReveal = remember(msg.id) { BarReveal() }
     var showBar by remember(msg.id) { mutableStateOf(false) }
     // The VISIBLE Reply/Forward bar is fixed chrome at the pager level (#62): this page only reports
@@ -2488,7 +2491,8 @@ private fun ConversationBody(
                         scrollY.intValue = m.scrollY
                         showBar = barReveal.resized(m, revealThresholdPx)
                     },
-                    modifier = Modifier.fillMaxSize().alpha(if (bodyReady) 1f else 0f),
+                    onCommitVisible = { bodyShown = true },
+                    modifier = Modifier.fillMaxSize().alpha(if (bodyReady || bodyShown) 1f else 0f),
                 )
             }
         }
@@ -4445,6 +4449,9 @@ private class BodyWebView(context: Context) : WebView(context) {
     /** #1869 step 10: true from a pool release until its `about:blank` has finished (see [ReaderWebViews]). */
     var blankPending = false
 
+    /** #2078 true from a load's start to its first committed frame: network images are blocked meanwhile (see [BlockingWebViewClient.onPageCommitVisible]). */
+    var awaitingCommit = false
+
     /** Invoked after every internal scroll so the host can collapse the header / reveal the bar. */
     var onScrolled: (() -> Unit)? = null
 
@@ -4712,6 +4719,8 @@ private fun EmailWebView(
     onReady: (resting: BodyMetrics?) -> Unit,
     onScroll: (metrics: BodyMetrics, lastWord: Boolean) -> Unit,
     onResized: (metrics: BodyMetrics) -> Unit,
+    /** #2078 the document's first frame is committed: the body may be shown (remote images follow, see [BodyWebView.awaitingCommit]). */
+    onCommitVisible: () -> Unit,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -4736,6 +4745,7 @@ private fun EmailWebView(
     client.inlineImages = inlineImages
     client.blockRemote = blockRemote
     client.traceId = traceId
+    client.onCommitted = onCommitVisible
     client.stripTracking = stripTracking
     client.onOpenUrl = { uri ->
         if (confirmLinks) pendingLink = uri else leaveOnce { InAppBrowser.openLink(context, uri) }
@@ -4843,7 +4853,8 @@ private fun EmailWebView(
         update = { frame ->
             val webView = frame.getChildAt(0) as BodyWebView
             bodyFeedsChrome(webView, chrome)
-            CloudWeb.remoteImages(webView, !blockRemote)
+            // #2078 while the document waits for its first frame the images stay blocked ([BodyWebView.awaitingCommit]).
+            if (!webView.awaitingCommit) CloudWeb.remoteImages(webView, !blockRemote)
             // Match the WebView's own background to the theme so it doesn't flash white.
             webView.setBackgroundColor(backgroundColor)
             webView.settings.textZoom = textZoom
@@ -4892,6 +4903,9 @@ private fun EmailWebView(
                 // next launch. No-op once proven.
                 if (!useSoftwareLayer) WebViewLayerGuard.armIfUnproven(context)
                 webView.reportingEnabled = false
+                // #2078 images after the first paint: blocked from here to the commit callback, which opens the gate only when `!blockRemote`.
+                webView.awaitingCommit = true
+                webView.settings.blockNetworkImage = true
                 traceId?.let { app.sterna.core.data.mail.OpenTrace.mark(it, "load-start") }
                 webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
                 // Keep the bar HIDDEN until the body has SETTLED, then evaluate the resting reveal ONCE
@@ -5050,11 +5064,27 @@ private class BlockingWebViewClient : CloudWebClient(WebProfile.UNTRUSTED_HTML) 
     /** #2078 the open trace of the page this client serves. */
     var traceId: String? = null
 
-    /** #2078 the first frame of the document is committed: the first paint of the body. */
+    /** #2078 told when the document's first frame is committed (the reader reveals the body there, not at onPageFinished). */
+    var onCommitted: () -> Unit = {}
+
+    /**
+     * #2078 the first frame of the document is committed: the first paint of the body. The body is revealed here, and the remote images
+     * the user allowed start after it ([BodyWebView.awaitingCommit]); [shouldInterceptRequest] stays the authority on which load.
+     */
     override fun onPageCommitVisible(view: WebView?, url: String?) {
         super.onPageCommitVisible(view, url)
-        if ((view as? BodyWebView)?.blankPending == true) return
+        val wv = view as? BodyWebView
+        if (wv?.blankPending == true) return
         traceId?.let { app.sterna.core.data.mail.OpenTrace.mark(it, app.sterna.core.data.mail.OpenTrace.STEP_COMMIT) }
+        wv?.let { liftImageGate(it) }
+        onCommitted()
+    }
+
+    /** Images were blocked from the load to the first paint: the gate opens exactly as the user's setting says, never wider. */
+    private fun liftImageGate(wv: BodyWebView) {
+        if (!wv.awaitingCommit) return
+        wv.awaitingCommit = false
+        if (!blockRemote) wv.settings.blockNetworkImage = false
     }
 
     /** #1869 step 6: the offline-attachments root and this page's inline images. Read on the WebView's IO threads,
@@ -5085,6 +5115,8 @@ private class BlockingWebViewClient : CloudWebClient(WebProfile.UNTRUSTED_HTML) 
             return
         }
         traceId?.let { app.sterna.core.data.mail.OpenTrace.mark(it, app.sterna.core.data.mail.OpenTrace.STEP_FINISHED) }
+        // A page that finished without ever committing a frame must not keep its images blocked.
+        (wv as? BodyWebView)?.let { liftImageGate(it) }
         // No JS to measure with, so poll the native content height until it stabilises (two consecutive
         // equal readings), then report the final height ONCE. This absorbs the brief reflow as text
         // lays out and inline images decode, so the body is revealed a single time. Caps at ~1 s.
@@ -5202,6 +5234,14 @@ private object ReaderWebViews {
         ready = { !it.blankPending },
     )
 
+    /**
+     * #2078 one view built and released into the pool while the app is idle, so the first message of a process finds a started renderer
+     * waiting instead of building a WebView cold (hundreds of ms). Never throws: a device with no WebView simply opens cold as before.
+     */
+    fun prewarm(app: Context) {
+        runCatching { if (pool.idleCount == 0) pool.release(pool.acquire(app.applicationContext)) }
+    }
+
     fun reset(view: BodyWebView) {
         view.stopLoading()
         // The blank page's own onPageFinished is swallowed ([BlockingWebViewClient]) and clears this, and the pool hands
@@ -5210,6 +5250,7 @@ private object ReaderWebViews {
         view.loadUrl("about:blank")
         view.tag = null
         view.settleToken = null
+        view.awaitingCommit = false
         view.reportingEnabled = false
         view.onScrolled = null
         view.onSized = null
@@ -5219,6 +5260,9 @@ private object ReaderWebViews {
         (view.context as? android.content.MutableContextWrapper)?.let { it.baseContext = it.baseContext.applicationContext }
     }
 }
+
+/** #2078 called once the list has drawn its first frame and the main thread is idle: starts the reader's first WebView ([ReaderWebViews.prewarm]). */
+internal fun prewarmReaderWebView(context: Context) = ReaderWebViews.prewarm(context)
 
 /**
  * Hand [html] — the document [buildPrintDocument] made — to Android's print service, rendered by a

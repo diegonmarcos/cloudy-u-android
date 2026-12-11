@@ -362,6 +362,14 @@ private fun MainNavHost(
         exitTransition = { ExitTransition.None },
     ) {
         composable("inbox") { entry ->
+            // #2078 pre-warm: the reader's first WebView is built when the list is up and the main thread has nothing else to do.
+            val prewarmContext = LocalContext.current.applicationContext
+            LaunchedEffect(Unit) {
+                android.os.Looper.myQueue().addIdleHandler {
+                    app.sterna.ui.message.prewarmReaderWebView(prewarmContext)
+                    false
+                }
+            }
             BottomNavBar(nav = nav, currentRoute = "inbox") {
             // The "inbox" entry's own ViewModel, shared with the reader and the composer.
             val inboxViewModel: InboxViewModel = viewModel(entry)
