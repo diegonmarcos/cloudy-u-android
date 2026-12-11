@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.diegonmarcos.superapp.core.NotifyCardModel
 
 /**
  * #2060 THE notification-centre card of Notify > Cards. Every card on All, Persistents and Background (the app groups, the
@@ -93,9 +94,10 @@ private fun ShadeCardBox(
  * #2088 the three states of EVERY Notify card, owned by [NotifyCard] so no page can differ: COLLAPSED shows the title and at
  * most 1 row (Android's collapsed notification), EXPANDED_1 at most 13 rows (Android's expanded big style), EXPANDED_2 every
  * row (this app's extra). The chevron cycles COLLAPSED -> EXPANDED_1 -> EXPANDED_2 -> COLLAPSED. The buttons show once expanded.
+ * The limits are [NotifyCardModel]'s, the same the shared Android builders (FleetNotify, BackgroundApps) post with.
  */
 internal enum class CardStage(val maxRows: Int) {
-    COLLAPSED(1), EXPANDED_1(13), EXPANDED_2(Int.MAX_VALUE);
+    COLLAPSED(NotifyCardModel.COLLAPSED_ROWS), EXPANDED_1(NotifyCardModel.EXPANDED_1_ROWS), EXPANDED_2(Int.MAX_VALUE);
     fun next(): CardStage = when (this) { COLLAPSED -> EXPANDED_1; EXPANDED_1 -> EXPANDED_2; EXPANDED_2 -> COLLAPSED }
     companion object {
         fun decode(raw: String?, default: CardStage): CardStage = values().firstOrNull { it.name == raw } ?: default

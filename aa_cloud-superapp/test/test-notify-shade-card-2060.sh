@@ -60,7 +60,7 @@ def s2(f):
     bad = need("ShadeCardBox", body(s, "ShadeCardBox"), ["private fun ShadeCardBox(", ".clip(NotifCard.shape).background(surface).semantics { shadeCardView = view }"])
     bad += need("ShadeCardHeader", body(s, "ShadeCardHeader"), ["private fun ShadeCardHeader(", "semantics { shadeCardHeader = appName }", "glyph()",
         'Text(" • $time"', "fontSize = NotifCard.nameSp", "trailing()"])
-    bad += need("CardStage", s, ["COLLAPSED(1), EXPANDED_1(13), EXPANDED_2(Int.MAX_VALUE);",
+    bad += need("CardStage", s, ["COLLAPSED(NotifyCardModel.COLLAPSED_ROWS), EXPANDED_1(NotifyCardModel.EXPANDED_1_ROWS), EXPANDED_2(Int.MAX_VALUE);",
         "COLLAPSED -> EXPANDED_1; EXPANDED_1 -> EXPANDED_2; EXPANDED_2 -> COLLAPSED"])
     bad += need("NotifyCard", body(s, "NotifyCard"), ["internal fun NotifyCard(", "ShadeCardBox(view,", "ShadeCardHeader(",
         "rows.take(stage.maxRows).forEachIndexed", "if (stage != CardStage.COLLAPSED) {", "NotifyCardButtons(buttons", "onStage(stage.next())",
@@ -123,8 +123,8 @@ MUT = [
     ("the container loses its marker", "S2 component", "shade", ".background(surface).semantics { shadeCardView = view }", ".background(surface)"),
     ("the header loses the time", "S2 component", "shade", 'if (time != null) Text(" • $time"', 'if (false) Text(""'),
     ("the container made callable by any page", "S2 component", "shade", "private fun ShadeCardBox(", "internal fun ShadeCardBox("),
-    ("EXPANDED_1 shows 14 rows", "S2 component", "shade", "EXPANDED_1(13)", "EXPANDED_1(14)"),
-    ("COLLAPSED shows two rows", "S2 component", "shade", "COLLAPSED(1), ", "COLLAPSED(2), "),
+    ("EXPANDED_1 shows 14 rows", "S2 component", "shade", "EXPANDED_1(NotifyCardModel.EXPANDED_1_ROWS)", "EXPANDED_1(14)"),
+    ("COLLAPSED shows two rows", "S2 component", "shade", "COLLAPSED(NotifyCardModel.COLLAPSED_ROWS), ", "COLLAPSED(2), "),
     ("the chevron skips a state", "S2 component", "shade", "EXPANDED_1 -> EXPANDED_2; EXPANDED_2 -> COLLAPSED", "EXPANDED_1 -> COLLAPSED; EXPANDED_2 -> COLLAPSED"),
     ("every row drawn in every state", "S2 component", "shade", "rows.take(stage.maxRows).forEachIndexed", "rows.forEachIndexed"),
     ("buttons on a collapsed card", "S2 component", "shade", "if (stage != CardStage.COLLAPSED) {\n            NotifyCardButtons", "if (true) {\n            NotifyCardButtons"),

@@ -83,11 +83,7 @@ object FleetNotify {
             setShowBadge(false)
         }
 
-    /** The one text rule: first line is the collapsed text, every line is the expanded one. */
-    @JvmStatic
-    fun body(lines: List<String>): String = lines.filter { it.isNotBlank() }.joinToString("\n")
-
-    private fun first(lines: List<String>): String = lines.firstOrNull { it.isNotBlank() }.orEmpty()
+    // #2088 the text rule is NotifyCardModel: the collapsed row is the content text, at most 13 rows are the big style.
 
     // ── 1. keep-alive (foreground service) ───────────────────────────────
 
@@ -119,8 +115,8 @@ object FleetNotify {
         val b = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(smallIcon)
             .setContentTitle(title)
-            .setContentText(first(lines))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body(lines)))
+            .setContentText(NotifyCardModel.collapsed(lines))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(NotifyCardModel.bigText(lines)))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -153,8 +149,8 @@ object FleetNotify {
         val b = NotificationCompat.Builder(ctx, keepAliveChannel(ctx))
             .setSmallIcon(smallIcon)
             .setContentTitle(SUMMARY_TITLE)
-            .setContentText(first(lines).ifEmpty { appName })
-            .setStyle(NotificationCompat.InboxStyle().also { st -> lines.filter { it.isNotBlank() }.forEach { st.addLine(it) } }.setSummaryText(appName))
+            .setContentText(NotifyCardModel.collapsed(lines).ifEmpty { appName })
+            .setStyle(NotificationCompat.InboxStyle().also { st -> NotifyCardModel.expanded1(lines).forEach { st.addLine(it) } }.setSummaryText(appName))
             .setGroup(GROUP_RUNNING).setGroupSummary(true)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true)
@@ -231,14 +227,14 @@ object FleetNotify {
         val b = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(smallIcon)
             .setContentTitle(title)
-            .setContentText(first(lines))
+            .setContentText(NotifyCardModel.collapsed(lines))
             .setOngoing(pinned)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-        if (lines.size > 1) b.setStyle(NotificationCompat.BigTextStyle().bigText(body(lines)))
+        if (lines.size > 1) b.setStyle(NotificationCompat.BigTextStyle().bigText(NotifyCardModel.bigText(lines)))
         if (color != 0) b.setColor(color)
         if (subText != null) b.setSubText(subText)
         if (contentIntent != null) b.setContentIntent(contentIntent)

@@ -192,8 +192,8 @@ object BackgroundApps {
         val b = NotificationCompat.Builder(ctx, hubChannel(ctx))
             .setSmallIcon(smallIconFor(card.kind))
             .setContentTitle(listOf(card.app, card.title).filter { it.isNotBlank() }.distinct().joinToString(" · "))
-            .setContentText(lines.firstOrNull().orEmpty())
-            .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
+            .setContentText(NotifyCardModel.collapsed(lines))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(NotifyCardModel.bigText(lines)))
             .setSubText(card.app)
             .setGroup(GROUP)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
@@ -216,7 +216,7 @@ object BackgroundApps {
     /** The group header: [TITLE], one line per running app. */
     fun summaryNotification(ctx: Context, lines: List<String>): Notification {
         val style = NotificationCompat.InboxStyle().setBigContentTitle(TITLE)
-        lines.forEach { style.addLine(it) }
+        NotifyCardModel.expanded1(lines).forEach { style.addLine(it) }
         style.setSummaryText("${lines.size} running")
         return NotificationCompat.Builder(ctx, hubChannel(ctx))
             .setSmallIcon(android.R.drawable.stat_notify_sync)
