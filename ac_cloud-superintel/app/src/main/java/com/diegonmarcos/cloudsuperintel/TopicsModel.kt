@@ -119,8 +119,13 @@ class TopicsModel(
                     is ChatLive.Posted -> add(e.post, mine = false)
                     ChatLive.ChannelsChanged -> scope.launch { refresh() }
                 }
-            }, { up -> if (up && wasDown) scope.launch { refresh() } else if (!up) wasDown = true })
+            }, { up -> onLink(up) })
         }.getOrNull()
+    }
+
+    private fun onLink(up: Boolean) {
+        if (!up) { wasDown = true; return }
+        if (wasDown) scope.launch { refresh() }
     }
 
     private fun add(p: ChatPost, mine: Boolean) {

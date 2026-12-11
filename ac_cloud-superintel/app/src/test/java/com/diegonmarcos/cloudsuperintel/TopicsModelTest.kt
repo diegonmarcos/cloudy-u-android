@@ -15,9 +15,9 @@ class TopicsModelTest {
     private class Fake(var channels: List<ChatChannel>, var link: ChatBackend.Link = ChatBackend.Link.Up("me")) : ChatBackend {
         val sent = mutableListOf<Pair<String, String>>(); val viewed = mutableListOf<String>(); val joined = mutableListOf<String>()
         var onEvent: (ChatLive) -> Unit = {}
-        val dm = ChatChannel("dm-1", "me__bot", "", 1)
+        val dm = ChatChannel("dm-1", "me__bot", "", 1L)
         val posts = mutableMapOf<String, List<ChatPost>>()
-        var reads = mapOf<String, Long>("dm-1" to 1)
+        var reads = mapOf<String, Long>("dm-1" to 1L)
         var crash = false
         override fun connect() = link
         override fun publicChannels(): List<ChatChannel> = if (crash) error("down") else channels

@@ -69,7 +69,7 @@ class MattermostBackend(private val ctx: Context) : ChatBackend {
         }
     }
 
-    override fun publicChannels(): List<ChatChannel> = session().client.listPublicChannels(teamId).filter { it.type == "O" }.map(::channel)
+    override fun publicChannels(): List<ChatChannel> = session().client.listPublicChannels(teamId).filter { it.type == "O" }.map { channel(it) }
 
     override fun directChannel(username: String): ChatChannel? {
         val s = session()
@@ -81,7 +81,7 @@ class MattermostBackend(private val ctx: Context) : ChatBackend {
         session().let { s -> s.client.listChannelMembers(s.user.id, teamId).associate { it.channelId to it.msgCount } }
 
     override fun join(channelId: String) { session().let { it.client.joinChannel(channelId, it.user.id) } }
-    override fun posts(channelId: String, limit: Int): List<ChatPost> = session().client.channelPosts(channelId, limit).map(::post)
+    override fun posts(channelId: String, limit: Int): List<ChatPost> = session().client.channelPosts(channelId, limit).map { post(it) }
     override fun send(channelId: String, text: String): ChatPost = post(session().client.createPost(channelId, text))
     override fun usernames(ids: Set<String>): Map<String, String> = session().client.usernames(ids)
     override fun markRead(channelId: String) { session().client.markViewed(channelId) }

@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudsuperintel.AiData
 import com.diegonmarcos.cloudsuperintel.BuildConfig
+import com.diegonmarcos.cloudsuperintel.CgcLayout
 import com.diegonmarcos.cloudsuperintel.Decl
 import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.SiAi
