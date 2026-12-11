@@ -116,10 +116,10 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro"] + ACH_TABS + ["shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites", "pers-qrcode"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Refs", "Connect"] or \
-   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "health", "astro"], ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "astro"] + ACH_TABS + ["trackers-top", "shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites", "pers-qrcode"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Trackers", "Refs", "Connect"] or \
+   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "astro"], ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
     # #2022 a fourth row Connect after Refs holds DMs (moved out of Profiles, page id kept)
-    bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Health, Astro; #2050 DD moved to Buro), Achieves (the seven tabs), Refs and Connect (DMs) (#2022)")
+    bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Astro; #2050 DD moved to Buro, #2089 Health moved to Trackers), Achieves (the seven tabs), Trackers, Refs and Connect (DMs) (#2022)")
 if "study" in secs or "achieves" in secs or "experiences" in secs:
     bad("achieves", "Study, Achieves or Experiences is still a section of its own")
 _ach = [g for g in _exp.get("groups", []) if g["id"] == "achieves"]
@@ -232,8 +232,9 @@ if ui.get("default_section") != "lnktree" or (_lt.get("pages") or [{}])[0].get("
 _pr = {p["id"]: p for p in _sub.get("pers-profiles", {}).get("pages", [])}
 if list(_pr) != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in _pr.values()):
     bad("pages", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1913, #1976)")
-if [p["id"] for p in _sub.get("health", {}).get("pages", [])] != ["trackers", "plan", "health-profile"]:
-    bad("pages", "Pers > Health is not Trackers, Plan, Record")
+_hl = next((q for q in _sub.get("trackers-top", {}).get("pages", []) if q["id"] == "trk-health"), {})   # #2089 Health is Pers > Trackers > Health
+if [p["id"] for p in _hl.get("pages", [])] != ["trackers", "plan", "health-profile"]:
+    bad("pages", "Pers > Trackers > Health is not Trackers, Plan, Record")
 for _pid, _u, _rel in (("leafy", "https://diegonmarcos.github.io/leafy/", "prof/leafy"), ("nexus", "https://diegonmarcos.github.io/nexus/", "prof/nexus"), ("stark", "https://diegonmarcos.github.io/stark/", "prof/stark"), ("astro", "https://diegonmarcos.github.io/myAstro/", "pers/astro"), ("personal", "https://diegonmarcos.github.io/mySocials/", "pers/pers-profiles/personal"), ("lt-lnktree-site", "https://linktree.diegonmarcos.com/", "lnktree/lt-lnktree-site")):
     _f = os.path.join(app, f"data/ui/{_rel}.json")
     _b = json.load(open(_f, encoding="utf-8")) if os.path.exists(_f) else []
@@ -395,7 +396,7 @@ want_pages = {
 }
 for sid, labels in want_pages.items():
     if sid == "#health":   # #1901 the whole former Health section is Pers > Health > Trackers + Plan, every page and label kept
-        _hp = [p["label"] for t in _sub.get("health", {}).get("pages", [])[:2] for p in t.get("pages", [])]
+        _hp = [p["label"] for t in _hl.get("pages", [])[:2] for p in t.get("pages", [])]
         if _hp != labels:
             bad("pages", f"Pers > Health pages are not {labels}")
     elif [p["label"] for p in secs.get(sid, {}).get("pages", [])] != labels:
