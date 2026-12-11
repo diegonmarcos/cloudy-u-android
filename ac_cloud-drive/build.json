@@ -1826,6 +1826,9 @@
         "survives_update": true
       },
       {
+        "id": "door-keys", "label": "Door keys (ssh)", "path": "files/door-keys", "what": "#2091 P3 the private key file of the deploy key or the owner's ssh key Cloud Me handed over, written owner-only for a git-over-ssh clone (the key itself is kept in libs:git-sync's keystore-backed credential store; this file is the working copy the engine reads).", "refetch_cost": "Cloud Me hands the keys over again (Connect > Repo keys > Fetch and hand to Cloud Drive).", "invalidation": "Rewritten at each ssh clone; replaced by the next hand-over.", "survives_update": true
+      },
+      {
         "id": "git-listing-cache",
         "label": "Git listing cache",
         "path": "files/git-listing-cache.json",
