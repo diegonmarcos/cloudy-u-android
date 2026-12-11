@@ -29,7 +29,9 @@ object SiOpen {
     var row by mutableStateOf<Row?>(null)
 
     /** Pure: the Topics row a row-tap link names (the list keys of TopicsView: DM_KEY, the group key, OTHER_PREFIX + channel id), or null. */
-    fun rowOf(l: PageLink.Link?): Row? = when (l?.kind) {
+    fun rowOf(link: PageLink.Link?): Row? { val l = link ?: return null; return rowOfLink(l) }
+
+    private fun rowOfLink(l: PageLink.Link): Row? = when (l.kind) {
         DM -> Row(TopicsView.DM_KEY)
         GROUP -> l.seg(0).takeIf { it.isNotBlank() }?.let { Row(it) }
         TOPIC -> l.seg(0).takeIf { it.isNotBlank() }?.let { Row(it, l.seg(1).takeIf { t -> t.isNotBlank() }) }
