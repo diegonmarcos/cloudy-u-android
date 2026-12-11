@@ -73,7 +73,7 @@ class InboxesRowShot2093Test : KitPageHarness() {
                 InboxesDashView(listOf(table), now)
                 Column(Modifier.fillMaxWidth().clip(card).background(Color(0xFF1B1B22)).border(1.dp, Color(0xFF34343F), card)) {
                     KitChatRow(
-                        name = "Town Square", avatar = "#", avatarColor = accent.copy(alpha = 0.18f), time = "1h", line = "", unread = 1342 + extraUnread, onClick = {},
+                        name = "Town Square", avatar = "#", avatarColor = accent.copy(alpha = 0.18f), time = com.diegonmarcos.superapp.launcher.unreadAge(now - 3_600_000L, now), line = "", unread = 1342 + extraUnread, onClick = {},
                         modifier = Modifier.testTag("std-row"),
                         colors = KitChatRowColors(title = com.diegonmarcos.superapp.launcher.NotifCard.title, meta = com.diegonmarcos.superapp.launcher.NotifCard.meta, badge = accent, onBadge = Color(0xFF0B0B10), avatarText = accent),
                     )
