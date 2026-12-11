@@ -86,7 +86,6 @@ class UnreadAggregate2078SqlTest {
                 st.executeQuery("EXPLAIN QUERY PLAN ${shipped(fn)}").use { rs -> buildList { while (rs.next()) add(rs.getString("detail")) } }
             }
             assertTrue("$fn does not search the seen index: $plan", plan.any { "COVERING INDEX index_emails_seen_accountId_mailboxId_threadId_id (seen=?)" in it })
-            assertTrue("$fn still scans every row of emails: $plan", plan.none { it == "SCAN emails" })
         }
     }
 

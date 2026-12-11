@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
@@ -39,12 +39,13 @@ class MailboxDirectory2078Test {
         val unread = MutableStateFlow<Map<String, Map<String, Int>>>(mapOf("a" to mapOf("Inbox" to 3), "b" to mapOf("Inbox" to 9)))
         val dir = MailboxDirectory<String, String>(backgroundScope, { flowOf(listOf("Inbox", "Archive")) }, unread, ::merge)
         val seen = mutableListOf<List<String>>()
-        backgroundScope.launch { dir.observe("a").collect { seen += it } }
-        advanceUntilIdle()
+        val job = launch { dir.observe("a").collect { seen += it } }
+        runCurrent()
         assertEquals(listOf("Inbox:3", "Archive"), seen.last())
         unread.value = mapOf("a" to mapOf("Inbox" to 2, "Archive" to 1))
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(listOf("Inbox:2", "Archive:1"), seen.last())
+        job.cancel()
     }
 
     @Test fun `many subscribers of two accounts cause one aggregate subscription and one rows collection per account`() = runTest {
@@ -56,10 +57,10 @@ class MailboxDirectory2078Test {
             unreadAll = flow { aggregate++; emit(mapOf("a" to mapOf("Inbox" to 1))); awaitCancellation() },
             merge = ::merge,
         )
-        repeat(5) { backgroundScope.launch { dir.observe("a").collect { } } }
-        repeat(3) { backgroundScope.launch { dir.observe("b").collect { } } }
-        advanceUntilIdle()
+        val jobs = List(5) { launch { dir.observe("a").collect { } } } + List(3) { launch { dir.observe("b").collect { } } }
+        runCurrent()
         assertEquals("the aggregate is one subscription for the process", 1, aggregate)
         assertEquals("one collection of the rows per account", 1, rowsA)
+        jobs.forEach { it.cancel() }
     }
 }

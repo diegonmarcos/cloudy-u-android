@@ -38,9 +38,9 @@ class OpenPath2078Test {
         override suspend fun snoozedUntil(accountId: String, emailId: String): Long? = null
         override suspend fun memberships(accountId: String, emailId: String): Set<String>? = members
 
-        /** A server call from any read of the snapshot: refused by the tripwire (counted), exactly as on the device. */
+        /** A server call from any read of the snapshot: refused by the tripwire (counted); the read itself still answers, so the test sees what it returns. */
         private suspend fun probe(what: String) {
-            try { NoNetwork.check(what) } catch (e: NetworkOnOpenPathException) { networkRefusals++ ; throw e }
+            try { NoNetwork.check(what) } catch (e: NetworkOnOpenPathException) { networkRefusals++ }
         }
     }
 

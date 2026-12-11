@@ -50,7 +50,17 @@ class FolderListOffline2076Test {
     }
 
     @Test fun `observing the folder list seeds it from the store before the first emission`() {
-        assertEquals(1, repo.count { it == ".onStart { seedMailboxesFromStore(accountId) }" })
+        // #2078 the seed moved into the shared directory: it is handed to it once and runs before the directory's first emission.
+        assertEquals(1, repo.count { it == "seed = { account -> seedMailboxesFromStore(account) }," })
+        val rel = "core/data/src/main/kotlin/app/sterna/core/data/mail/MailboxDirectory.kt"
+        var dir: java.io.File? = java.io.File("").absoluteFile
+        var file: java.io.File? = null
+        while (dir != null && file == null) {
+            file = listOf(java.io.File(dir, rel), java.io.File(dir, rel.removePrefix("core/data/"))).firstOrNull { it.isFile }
+            dir = dir.parentFile
+        }
+        val directory = file!!.readLines().map { it.trim() }
+        assertEquals(1, directory.count { it == ".onStart { seed(accountId) }" })
     }
 
     @Test fun `the seed fills only an empty list, by upsert, with no network`() {

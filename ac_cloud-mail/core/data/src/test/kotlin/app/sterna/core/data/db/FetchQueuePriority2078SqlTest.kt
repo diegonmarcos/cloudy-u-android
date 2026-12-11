@@ -90,7 +90,7 @@ class FetchQueuePriority2078SqlTest {
     @Test fun `the DAO reads and writes through these statements`() {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "core/data/src/main/kotlin/app/sterna/core/data/db/LocalReads.kt").isFile }
         val dao = File(root, "core/data/src/main/kotlin/app/sterna/core/data/db/LocalReads.kt").readText()
-        assertEquals(2, Regex("""ORDER BY \$FETCH_QUEUE_ORDER""").findAll(dao).count())
+        assertEquals(2, dao.split("ORDER BY \$FETCH_QUEUE_ORDER").size - 1)
         assertTrue("@Query(FETCH_QUEUE_RAISE_SQL)" in dao && "const val FETCH_QUEUE_ORDER = \"priority DESC, createdMs ASC\"" in dao)
         assertTrue("MIGRATION_41_42" in File(root, "core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt").readText())
     }
