@@ -54,8 +54,8 @@ class MeBoard2090Test : KitPageHarness() {
     private val published: List<JSONObject> = JSONObject(File(me, "build.json").readText()).getJSONObject("ui").getJSONObject("published_datasets")
         .getJSONArray("datasets").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
     /** Where each published asset lives in Cloud Me's tree (app/build.gradle packs these into its assets). */
-    private val assetFile = mapOf("trackers/nav.json" to "data/trackers/trackers/nav.json", "health_tracked.json" to "data/health/health_tracked.json",
-        "trackers/money-mock.json" to "data/trackers/trackers/money-mock.json", "trackers/media.json" to "data/trackers/trackers/media.json")
+    private val assetFile = mapOf("trackers/nav.json" to "data/web/trackers/nav.json", "health_tracked.json" to "data/health/health_tracked.json",
+        "trackers/money-mock.json" to "data/web/trackers/money-mock.json", "trackers/media.json" to "data/web/trackers/media.json")
     private val asked = mutableListOf<Pair<String, String>>()
     private val real = Boards.source
 
@@ -178,7 +178,7 @@ class MeBoard2090Test : KitPageHarness() {
         assertTrue(("com.diegonmarcos.cloudnav" to "tracker/timeline") in asked)
         assertTrue(texts(MeBoardTags.row("nav", 2)).contains("3,240"))
         // Money: the published rows, no number of our own
-        assertTrue(texts(MeBoardTags.row("money", 0)).startsWith("Month "))
+        assertTrue(texts(MeBoardTags.table("money")).contains("MONTH 2026"))
 
         // pure: a published Gallery summary is drawn as its rows; money not mock -> no label
         val decl = MeBoard.declared().tables.first { it.id == "media" }

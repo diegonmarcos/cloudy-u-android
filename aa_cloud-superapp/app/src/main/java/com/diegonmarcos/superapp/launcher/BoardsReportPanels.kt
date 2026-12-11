@@ -28,6 +28,23 @@ import com.diegonmarcos.superapp.boards.Boards
 import com.diegonmarcos.superapp.boards.InboxesBoard
 import com.diegonmarcos.superapp.boards.MeBoard
 import com.diegonmarcos.superapp.boards.Read
+import com.diegonmarcos.superapp.health.ui.BarsChart
+import com.diegonmarcos.superapp.health.ui.BigNumber
+import com.diegonmarcos.superapp.health.ui.GoalRings
+import com.diegonmarcos.superapp.health.ui.MetricColor
+import com.diegonmarcos.superapp.health.ui.MetricHead
+import com.diegonmarcos.superapp.health.ui.MiniMap
+import com.diegonmarcos.superapp.health.ui.MiniRing
+import com.diegonmarcos.superapp.health.ui.MockBadge
+import com.diegonmarcos.superapp.health.ui.RingSpec
+import com.diegonmarcos.superapp.health.ui.SegmentBar
+import com.diegonmarcos.superapp.health.ui.Sparkline
+import com.diegonmarcos.superapp.health.ui.TrackerCard
+import com.diegonmarcos.superapp.health.ui.TrackerPalette
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.boards.UnreadReport
 
 /** #2017 Test tags of the Inboxes report and the empty board. */
@@ -123,6 +140,13 @@ internal object MeBoardTags {
     fun row(id: String, i: Int) = "board:me:row:$id:$i"
     fun mock(id: String) = "board:me:mock:$id"
     fun note(id: String) = "board:me:note:$id"
+    const val rings = "board:me:health:rings"
+    fun metric(id: String) = "board:me:health:metric:$id"
+    fun noData(id: String) = "board:me:health:nodata:$id"
+    const val navPlace = "board:me:nav:place"
+    const val navMap = "board:me:nav:map"
+    fun category(name: String) = "board:me:money:category:$name"
+    fun recent(name: String) = "board:me:media:recent:$name"
 }
 
 /**
@@ -138,35 +162,172 @@ internal fun BoardMeTrackersBody(state: AggregatorState, onOpen: (String) -> Uni
     }
 }
 
-/** The four tables drawn from built [MeBoard.Table]s (pure input: Compose tests feed it a fake). */
+private val ME_LINK = Color(0xFFB794F6)
+
+/**
+ * The four tables drawn from built [MeBoard.Table]s (pure input: Compose tests feed it a fake). #2094 each table is a Cloud Me card (libs:health's
+ * TrackerCard, the same one Cloud Me's Health pages draw) holding a dashboard drawn with the same rings, sparklines, bars and segment bar:
+ * Health as Tracked's goal rings, mini rings and 7-day tiles; Nav as a route map with moves / stops / sleeps and distance and sleep trends; Money as
+ * daily bars and the category split; Media as counts, the last 7 days and the newest items. A table without live data says why and from which source.
+ */
 @Composable
 internal fun MeTrackersView(tables: List<MeBoard.Table>, onOpen: (String) -> Unit = {}) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val pal = TrackerPalette.Me
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         for (t in tables) {
             val id = t.decl.id
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).border(1.dp, GRID, RoundedCornerShape(6.dp)).testTag(MeBoardTags.table(id))) {
+            TrackerCard(Modifier.testTag(MeBoardTags.table(id)), pal) {
                 // the header row: the table and, while the data is mock, the mock label; a tap opens its Trackers page in Cloud Me
-                Row(Modifier.fillMaxWidth().clickable { onOpen(t.decl.link) }.padding(horizontal = 8.dp, vertical = 8.dp)
-                    .testTag(MeBoardTags.header(id)), verticalAlignment = Alignment.CenterVertically) {
-                    Text(t.decl.label, color = LINK, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Bold, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (t.mock) Text(t.decl.mockLabel.ifBlank { "Mock data" }, color = NotifCard.meta, fontSize = NotifCard.metaSp, maxLines = 1,
-                        modifier = Modifier.testTag(MeBoardTags.mock(id)))
+                Row(Modifier.fillMaxWidth().clickable { onOpen(t.decl.link) }.testTag(MeBoardTags.header(id)), verticalAlignment = Alignment.CenterVertically) {
+                    Text(t.decl.label, color = ME_LINK, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (t.mock) MockBadge(t.decl.mockLabel.ifBlank { "Mock data" }, Modifier.testTag(MeBoardTags.mock(id)), pal)
                 }
-                if (t.note.isNotBlank()) Text(t.note, color = NotifCard.meta, fontSize = NotifCard.metaSp,
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp).testTag(MeBoardTags.note(id)))
+                if (t.note.isNotBlank()) Text(t.note, color = pal.dim, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 6.dp).testTag(MeBoardTags.note(id)))
+                when (val d = t.dash) {
+                    is MeBoard.HealthDash -> HealthDashView(d, pal)
+                    is MeBoard.NavDash -> NavDashView(d, pal)
+                    is MeBoard.MoneyDash -> MoneyDashView(d, pal)
+                    is MeBoard.MediaDash -> MediaDashView(d, pal)
+                    null -> Unit
+                }
                 t.rows.forEachIndexed { i, r ->
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(GRID))
                     Row(Modifier.fillMaxWidth().let { m -> if (r.target.isNotBlank()) m.clickable { onOpen(r.target) } else m }
-                        .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).testTag(MeBoardTags.row(id, i)),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(r.label, color = NotifCard.title, fontSize = NotifCard.metaSp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f))
-                        Text(r.value, color = if (r.target.isNotBlank()) LINK else NotifCard.body, fontSize = NotifCard.metaSp,
-                            textAlign = TextAlign.End, maxLines = 1)
+                        .padding(top = 8.dp).testTag(MeBoardTags.row(id, i)), verticalAlignment = Alignment.CenterVertically) {
+                        Text(r.label, color = pal.ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(r.value, color = if (r.target.isNotBlank()) ME_LINK else pal.dim, fontSize = 13.sp, textAlign = TextAlign.End, maxLines = 1)
                     }
                 }
             }
+        }
+    }
+}
+
+private fun metricNum(m: MeBoard.HealthMetric, v: Double?): String = if (v == null) "" else m.fmt(v)
+
+/** Health > Tracked as Cloud Me draws it: goal rings, mini rings, then a tile per metric with its 7-day sparkline. */
+@Composable
+private fun HealthDashView(h: MeBoard.HealthDash, pal: TrackerPalette) {
+    val by = h.metrics.associateBy { it.id }
+    val trio = listOf("steps", "active", "calories").mapNotNull { by[it] }
+    if (trio.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 12.dp).testTag(MeBoardTags.rings), verticalAlignment = Alignment.CenterVertically) {
+        GoalRings(trio.map { RingSpec(it.progress ?: 0f, MetricColor.of(it.id)) }, palette = pal)
+        Column(Modifier.padding(start = 16.dp).weight(1f)) {
+            for (m in trio) {
+                Text(m.label.uppercase(), color = MetricColor.of(m.id), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                if (m.hasData) Row(verticalAlignment = Alignment.Bottom) {
+                    Text(metricNum(m, m.today), color = pal.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    // the goal is the far end of the ring, never the value
+                    if (m.goal > 0) Text(" / ${m.fmt(m.goal)}${if (m.id == "steps") "" else " " + m.unit}", color = pal.dim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 3.dp), maxLines = 1)
+                } else Text(m.noData, color = pal.dim, fontSize = 12.sp, lineHeight = 15.sp)
+            }
+        }
+    }
+    val minis = listOf("sleep", "water", "distance").mapNotNull { by[it] }.filter { it.hasData }
+    if (minis.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        for (m in minis) MiniRing(m.progress, MetricColor.of(m.id), m.label, "${metricNum(m, m.today)} ${m.unit}", Modifier.weight(1f).testTag(MeBoardTags.metric("ring:" + m.id)), pal)
+    }
+    h.metrics.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (m in pair) HealthTile(m, pal, Modifier.weight(1f))
+            if (pair.size == 1) Box(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun HealthTile(m: MeBoard.HealthMetric, pal: TrackerPalette, modifier: Modifier) {
+    val color = MetricColor.of(m.id)
+    val shape = RoundedCornerShape(14.dp)
+    Column(modifier.clip(shape).background(pal.track).border(1.dp, pal.outline, shape).padding(12.dp).testTag(MeBoardTags.metric(m.id))) {
+        MetricHead(color, m.label, if (m.stale) "last read" else "", pal)
+        if (m.hasData) {
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
+                Text(metricNum(m, m.today), color = pal.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(" ${m.unit}", color = pal.dim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp), maxLines = 1)
+            }
+            m.progress?.let { pr -> SegmentBar(listOf(color to pr.toDouble(), Color.Transparent to (1.0 - pr)), 6.dp, pal) }
+            if (m.stale && m.lastDate.isNotBlank()) Text("as of ${m.lastDate}", color = pal.dim, fontSize = 10.sp)
+        } else {
+            val last = m.week.lastOrNull { it != null }
+            Text(m.noData, color = pal.dim, fontSize = 12.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 6.dp).testTag(MeBoardTags.noData(m.id)))
+            if (last != null) Text("last value ${metricNum(m, last)} ${m.unit}", color = pal.ink, fontSize = 12.sp)
+        }
+        Box(Modifier.padding(top = 8.dp)) { Sparkline(m.week, color) }
+        Text("7 days", color = pal.dim, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun Kpi(label: String, value: String, pal: TrackerPalette, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(value, color = pal.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = pal.dim, fontSize = 11.sp, maxLines = 1)
+    }
+}
+
+/** Nav as MyTrips: the last place, the route on a mini map, moves / stops / sleeps, distance and steps, and the daily distance and sleep trends. */
+@Composable
+private fun NavDashView(n: MeBoard.NavDash, pal: TrackerPalette) {
+    val color = MetricColor.distance
+    Text("LAST PLACE", color = pal.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+    if (n.place.isNotBlank()) {
+        Text(n.place, color = pal.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag(MeBoardTags.navPlace))
+        Text("here since ${unreadAge(n.sinceMs, System.currentTimeMillis())}", color = pal.dim, fontSize = 12.sp)
+    } else Text("no named place in the last ${n.windowDays} days (source: ${n.source})", color = pal.dim, fontSize = 13.sp, modifier = Modifier.testTag(MeBoardTags.navPlace))
+    Box(Modifier.padding(top = 10.dp).testTag(MeBoardTags.navMap)) {
+        if (n.points.isNotEmpty()) MiniMap(n.points, color, palette = pal)
+        else Text("no route points in the last ${n.windowDays} days (source: ${n.source})", color = pal.dim, fontSize = 12.sp)
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Kpi("moves", n.moves.toString(), pal, Modifier.weight(1f)); Kpi("stops", n.stops.toString(), pal, Modifier.weight(1f)); Kpi("sleeps", n.sleeps.toString(), pal, Modifier.weight(1f))
+        Kpi("km, ${n.windowDays} days", "%.1f".format(java.util.Locale.US, n.distanceM / 1000.0), pal, Modifier.weight(1f))
+        Kpi("steps", "%,d".format(java.util.Locale.US, n.steps), pal, Modifier.weight(1f))
+    }
+    if (n.dailyKm.any { it != null }) {
+        Text("DISTANCE PER DAY (km)", color = pal.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+        Sparkline(n.dailyKm, color, Modifier.padding(top = 4.dp).fillMaxWidth().height(36.dp))
+    }
+    if (n.sleepH.any { it != null && it > 0.0 }) {
+        Text("SLEEP PER NIGHT (h)", color = pal.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+        Sparkline(n.sleepH, MetricColor.sleep, Modifier.padding(top = 4.dp).fillMaxWidth().height(36.dp))
+    }
+}
+
+private val CATEGORY_COLORS = listOf(MetricColor.steps, MetricColor.calories, MetricColor.sleep, MetricColor.weight, MetricColor.heart, MetricColor.distance, MetricColor.active, MetricColor.bodyfat)
+
+/** Money as Cloud Me's Money page: the month's total, the daily bars and the category split. */
+@Composable
+private fun MoneyDashView(m: MeBoard.MoneyDash, pal: TrackerPalette) {
+    BigNumber("Month ${m.month}", "%.2f".format(java.util.Locale.US, m.monthTotal), m.currency, MetricColor.steps, pal)
+    Text("DAILY SPENDING, last ${m.days.size} days with rows (to ${m.asOf})", color = pal.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    BarsChart(m.days.map { it.second }, m.days.map { it.first.takeLast(2) }, MetricColor.steps, height = 130.dp, palette = pal)
+    Text("BY CATEGORY", color = pal.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+    SegmentBar(m.categories.mapIndexed { i, c -> CATEGORY_COLORS[i % CATEGORY_COLORS.size] to c.second }, 14.dp, pal)
+    m.categories.forEachIndexed { i, c ->
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp).testTag(MeBoardTags.category(c.first)), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(9.dp).clip(CircleShape).background(CATEGORY_COLORS[i % CATEGORY_COLORS.size]))
+            Text(c.first, color = pal.ink, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp).weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("%.2f %s".format(java.util.Locale.US, c.second, m.currency).trim(), color = pal.dim, fontSize = 13.sp, maxLines = 1)
+        }
+    }
+}
+
+/** Media as the Gallery's own numbers: photos and videos, the last 7 days of additions and the newest items. */
+@Composable
+private fun MediaDashView(m: MeBoard.MediaDash, pal: TrackerPalette) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        Kpi("photos", "%,d".format(java.util.Locale.US, m.images), pal, Modifier.weight(1f)); Kpi("videos", "%,d".format(java.util.Locale.US, m.videos), pal, Modifier.weight(1f))
+    }
+    Text("ADDED, LAST 7 DAYS", color = pal.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+    BarsChart(m.days.map { it.second.toDouble() }, m.days.map { d ->
+        runCatching { java.time.LocalDate.parse(d.first).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.US) }.getOrDefault(d.first.takeLast(2)) },
+        MetricColor.of("distance"), height = 100.dp, palette = pal)
+    if (m.recent.isEmpty()) Text("nothing added in the last 7 days (source: ${m.source})", color = pal.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    m.recent.forEach { (name, video, added) ->
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp).testTag(MeBoardTags.recent(name)), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (video) "video" else "photo", color = if (video) MetricColor.heart else MetricColor.steps, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(46.dp))
+            Text(name, color = pal.ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(unreadAge(added * 1000, System.currentTimeMillis()), color = pal.dim, fontSize = 12.sp, maxLines = 1)
         }
     }
 }

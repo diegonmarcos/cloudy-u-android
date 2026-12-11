@@ -49,32 +49,7 @@ import java.util.Locale
  * min/avg/max strips, D/W/M/Y toggles, mock badges and source cards from here, never a Canvas of its own (test-me-health-tracked T7).
  * Colours: one per metric ([MetricColor]), the same on every page.
  */
-object MetricColor {
-    val steps = Color(0xFF2DD4BF)
-    val active = Color(0xFFA3E635)
-    val calories = Color(0xFFFB923C)
-    val distance = Color(0xFF38BDF8)
-    val heart = Color(0xFFF43F5E)
-    val sleep = Color(0xFF818CF8)
-    val weight = Color(0xFFFBBF24)
-    val water = Color(0xFF22D3EE)
-    val bodyfat = Color(0xFFF472B6)
-    val hrv = Color(0xFFA78BFA)
-
-    fun of(id: String): Color = when (id) {
-        "steps" -> steps; "active" -> active; "calories" -> calories; "distance" -> distance
-        "heart", "resting_hr" -> heart; "sleep" -> sleep; "weight" -> weight; "water" -> water
-        "bodyfat" -> bodyfat; "hrv" -> hrv; "workouts" -> active
-        else -> Color(0xFFA78BFA)
-    }
-
-    /** Heart-rate zones, cool to hot. */
-    val zones = listOf(Color(0xFF60A5FA), Color(0xFF34D399), Color(0xFFFACC15), Color(0xFFFB923C), Color(0xFFF43F5E))
-
-    /** Sleep stages, deepest first. */
-    val stages = linkedMapOf("deep" to Color(0xFF4338CA), "rem" to Color(0xFFC084FC), "light" to Color(0xFF818CF8), "awake" to Color(0xFFFBBF24))
-    val stageLabels = mapOf("deep" to "Deep", "rem" to "REM", "light" to "Light", "awake" to "Awake")
-}
+typealias MetricColor = com.diegonmarcos.superapp.health.ui.MetricColor
 
 /** A number for a chart label: no decimals from 100 up, one below, thousands grouped. */
 fun chartNum(v: Double): String = when {
@@ -102,60 +77,25 @@ internal fun RangeToggle(selected: TrackedRange, onPick: (TrackedRange) -> Unit,
     }
 }
 
-data class RingSpec(val progress: Float, val color: Color)
+typealias RingSpec = com.diegonmarcos.superapp.health.ui.RingSpec
+
+/** #2094 the rings, mini ring, sparkline, bars and segment bar are the shared libs:health set (the SuperApp's Notify > Boards > Me draws the same ones); these keep Cloud Me's palette and signatures. */
+@Composable internal fun mePalette() = com.diegonmarcos.superapp.health.ui.TrackerPalette(ink(), dim(), track(), grid(), surface = colorResource(R.color.me_surface), outline = colorResource(R.color.me_outline))
 
 /** Concentric goal rings, outermost first; a ring past its goal stays full. */
 @Composable
-internal fun GoalRings(rings: List<RingSpec>, size: Dp = 132.dp, stroke: Dp = 12.dp, center: @Composable () -> Unit = {}) {
-    val bg = track()
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size)) {
-            val w = stroke.toPx(); val gap = w * 0.35f
-            rings.forEachIndexed { i, r ->
-                val inset = w / 2 + i * (w + gap)
-                val box = Size(this.size.width - 2 * inset, this.size.height - 2 * inset)
-                if (box.width <= 0f) return@forEachIndexed
-                drawArc(bg, -90f, 360f, false, Offset(inset, inset), box, style = Stroke(w))
-                drawArc(r.color, -90f, 360f * r.progress.coerceIn(0f, 1f), false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
-            }
-        }
-        center()
-    }
-}
+internal fun GoalRings(rings: List<RingSpec>, size: Dp = 132.dp, stroke: Dp = 12.dp, center: @Composable () -> Unit = {}) =
+    com.diegonmarcos.superapp.health.ui.GoalRings(rings, size, stroke, mePalette(), center)
 
 /** A small single ring with a centred percentage and a caption below. */
 @Composable
-internal fun MiniRing(progress: Float?, color: Color, caption: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        GoalRings(listOf(RingSpec(progress ?: 0f, color)), 58.dp, 6.dp) {
-            Text(if (progress == null) "--" else "${(progress * 100).toInt().coerceAtMost(999)}%", color = ink(), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(caption, color = dim(), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
-        Text(value, color = ink(), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
+internal fun MiniRing(progress: Float?, color: Color, caption: String, value: String, modifier: Modifier = Modifier) =
+    com.diegonmarcos.superapp.health.ui.MiniRing(progress, color, caption, value, modifier, mePalette())
 
 /** A 7-ish point trend line with a soft fill and the last point marked; gaps (null) are skipped. */
 @Composable
-internal fun Sparkline(values: List<Double?>, color: Color, modifier: Modifier = Modifier.fillMaxWidth().height(30.dp)) {
-    val pts = values.mapIndexedNotNull { i, v -> v?.let { i to it } }
-    Canvas(modifier) {
-        if (pts.isEmpty()) {
-            drawLine(color.copy(alpha = 0.3f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
-            return@Canvas
-        }
-        val lo = pts.minOf { it.second }; val hi = pts.maxOf { it.second }.let { if (it - lo < 1e-9) lo + 1 else it }
-        val n = (values.size - 1).coerceAtLeast(1)
-        fun px(i: Int) = i * size.width / n
-        fun py(v: Double) = (size.height - 3f - ((v - lo) / (hi - lo) * (size.height - 6f))).toFloat()
-        val line = Path(); val area = Path()
-        pts.forEachIndexed { k, (i, v) -> if (k == 0) { line.moveTo(px(i), py(v)); area.moveTo(px(i), size.height); area.lineTo(px(i), py(v)) } else { line.lineTo(px(i), py(v)); area.lineTo(px(i), py(v)) } }
-        area.lineTo(px(pts.last().first), size.height); area.close()
-        drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.35f), Color.Transparent)))
-        drawPath(line, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
-        drawCircle(color, 3.dp.toPx(), Offset(px(pts.last().first), py(pts.last().second)))
-    }
-}
+internal fun Sparkline(values: List<Double?>, color: Color, modifier: Modifier = Modifier.fillMaxWidth().height(30.dp)) =
+    com.diegonmarcos.superapp.health.ui.Sparkline(values, color, modifier)
 
 private const val AXIS_H = 18f
 
@@ -188,28 +128,8 @@ private fun top(values: List<Double?>, goal: Double?): Double = (listOfNotNull(v
 
 /** Bars, one per bucket, rounded tops, the last bucket highlighted, a dashed goal line and the axis labels. Null buckets draw nothing. */
 @Composable
-internal fun BarsChart(values: List<Double?>, labels: List<String>, color: Color, goal: Double? = null, height: Dp = 180.dp, modifier: Modifier = Modifier) {
-    val tm = rememberTextMeasurer(); val g = grid(); val lab = dim()
-    val hi = top(values, goal)
-    Column(modifier.fillMaxWidth().padding(top = 10.dp)) {
-        Text(chartNum(hi / 1.12), color = dim(), fontSize = 10.sp)
-        Canvas(Modifier.fillMaxWidth().height(height)) {
-            val plotH = size.height - AXIS_H.dp.toPx()
-            gridLines(g, plotH)
-            if (values.isEmpty()) return@Canvas
-            val slot = size.width / values.size
-            val bw = (slot * 0.62f).coerceAtMost(28.dp.toPx())
-            values.forEachIndexed { i, v ->
-                if (v == null || v <= 0) return@forEachIndexed
-                val bh = (v / hi * plotH).toFloat().coerceAtLeast(2f)
-                val c = if (i == values.lastIndex) color else color.copy(alpha = 0.55f)
-                drawRoundRect(c, Offset(i * slot + (slot - bw) / 2, plotH - bh), Size(bw, bh), CornerRadius(bw / 3, bw / 3))
-            }
-            goal?.takeIf { it > 0 }?.let { goalLine(tm, (plotH - it / hi * plotH).toFloat(), "Goal ${chartNum(it)}", Good) }
-            axisLabels(tm, labels, slot, lab, plotH)
-        }
-    }
-}
+internal fun BarsChart(values: List<Double?>, labels: List<String>, color: Color, goal: Double? = null, height: Dp = 180.dp, modifier: Modifier = Modifier) =
+    com.diegonmarcos.superapp.health.ui.BarsChart(values, labels, color, goal, height, modifier, mePalette())
 
 /** A line over the buckets (the line joins the points that exist), soft fill, min and max marked, optional goal. */
 @Composable
@@ -275,16 +195,8 @@ internal fun StackedBars(stacks: List<List<Pair<Color, Double>>>, labels: List<S
 
 /** One horizontal bar split into proportional coloured parts (sleep stages, HR zones). */
 @Composable
-internal fun SegmentBar(parts: List<Pair<Color, Double>>, height: Dp = 16.dp) {
-    val total = parts.sumOf { it.second }
-    val bg = track()
-    Canvas(Modifier.fillMaxWidth().padding(top = 10.dp).height(height).clip(RoundedCornerShape(height / 2))) {
-        drawRect(bg)
-        if (total <= 0) return@Canvas
-        var x = 0f
-        parts.forEach { (c, v) -> val w = (v / total * size.width).toFloat(); drawRect(c, Offset(x, 0f), Size(w, size.height)); x += w }
-    }
-}
+internal fun SegmentBar(parts: List<Pair<Color, Double>>, height: Dp = 16.dp) =
+    com.diegonmarcos.superapp.health.ui.SegmentBar(parts, height, mePalette())
 
 /** A legend row: colour dot, label, value on the right. */
 @Composable
@@ -313,23 +225,13 @@ internal fun StatStrip(stats: Stats?, fmt: (Double) -> String, unit: String) {
 
 /** A big number with its unit and a caption above. */
 @Composable
-internal fun BigNumber(caption: String, value: String, unit: String, color: Color) {
-    Text(caption.uppercase(), color = dim(), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(value, color = color, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-        if (unit.isNotBlank()) Text(" $unit", color = dim(), fontSize = 14.sp, modifier = Modifier.padding(bottom = 5.dp))
-    }
-}
+internal fun BigNumber(caption: String, value: String, unit: String, color: Color) =
+    com.diegonmarcos.superapp.health.ui.BigNumber(caption, value, unit, color, mePalette())
 
 /** A metric heading: colour dot and name, with an optional trailing note. */
 @Composable
-internal fun MetricHead(color: Color, label: String, trailing: String = "") {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-        Text(label, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp).weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (trailing.isNotBlank()) Text(trailing, color = dim(), fontSize = 12.sp)
-    }
-}
+internal fun MetricHead(color: Color, label: String, trailing: String = "") =
+    com.diegonmarcos.superapp.health.ui.MetricHead(color, label, trailing, mePalette())
 
 /** The "mock data" badge (Inventory's convention): on every card drawn from [HealthMock]. */
 @Composable

@@ -25,7 +25,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.diegonmarcos.cloudme.CloudMeApiData
+import com.diegonmarcos.cloudme.HealthReading
+import com.diegonmarcos.cloudme.TrackersLive
 import com.diegonmarcos.superapp.health.HealthConnectGateway
+import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -71,6 +75,12 @@ fun TrackedPage(e: HealthEnv) {
         load = { c ->
             metrics.associate { m ->
                 m.id to MetricDay(runCatching { TrackedHc.today(c, m.id, zone) }.getOrNull(), runCatching { TrackedHc.series(c, m.id, TrackedRange.WEEK, zone, m.avg) }.getOrDefault(emptyList()))
+            }.also { d ->
+                // #2094 what was read in the foreground is what the fleet door publishes later, while Cloud Me is closed (no background read)
+                runCatching {
+                    TrackersLive.cacheHealth(ctx, JSONObject(CloudMeApiData.text(ctx, Tracked.ASSET)),
+                        d.mapValues { (_, v) -> HealthReading(v.today, v.week.map { it.start.toLocalDate().toString() to it.value }) })
+                }
             }
         },
         empty = { d -> d.values.all { it.today == null && it.week.all { b -> b.value == null } } },

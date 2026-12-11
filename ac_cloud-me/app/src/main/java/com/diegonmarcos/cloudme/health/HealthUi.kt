@@ -55,15 +55,8 @@ internal val Warn = Color(0xFFF59E0B)
 internal val Bad = Color(0xFFF43F5E)
 
 @Composable
-internal fun HCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        modifier.fillMaxWidth().padding(top = 12.dp).clip(shape).background(colorResource(R.color.me_surface))
-            .border(1.dp, colorResource(R.color.me_outline), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(14.dp),
-    ) { content() }
-}
+internal fun HCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) =
+    com.diegonmarcos.superapp.health.ui.TrackerCard(modifier, mePalette(), onClick, content)
 
 @Composable internal fun HTitle(text: String, sub: String = "") {
     Text(text, color = ink(), fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))

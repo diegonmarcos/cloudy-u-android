@@ -24,11 +24,11 @@ class TrackersDebugApiProvider : ContentProvider() {
             val read = { asset: String -> app.assets.open(asset).bufferedReader().use { it.readText() } }
             AppDebugServer.route(TrackersPublished.group(decl), listOf(
                 AppDebugServer.Op("index", "", "the Pers > Trackers datasets Cloud Me publishes: id, title, page, mock flag"),
-                AppDebugServer.Op("nav", "", "Trackers > Nav: the MyTrips Timeline page and Cloud Nav's own tracker ops, as {id, title, page, mock, data}"),
-                AppDebugServer.Op("health", "", "Trackers > Health: the Tracked metric cards (data/health/health_tracked.json)"),
-                AppDebugServer.Op("money", "", "Trackers > Money: the MOCK daily expenditure rows (date, merchant, category, amount, daily_total); label Mock data"),
-                AppDebugServer.Op("media", "", "Trackers > Media: the Cloud Gallery link (extapp:cloud-gallery) and its MediaStore source"),
-            )) { op, _ -> TrackersPublished.answer(decl, op, read)?.toString() }
+                AppDebugServer.Op("nav", "", "Trackers > Nav: the MyTrips Timeline page and Cloud Nav's own tracker ops, as {id, title, page, mock, data}; data.live (#2094) = last place, moves/stops/sleeps, distance, route points, daily distance and sleep"),
+                AppDebugServer.Op("health", "", "Trackers > Health: the Tracked metric cards (data/health/health_tracked.json); data.live (#2094) = today and the last 7 days per metric with goal, progress, last_date and source"),
+                AppDebugServer.Op("money", "", "Trackers > Money: the MOCK daily expenditure rows (date, merchant, category, amount, daily_total); label Mock data; data.live (#2094) = daily totals and the category split of the latest month"),
+                AppDebugServer.Op("media", "", "Trackers > Media: the Cloud Gallery link (extapp:cloud-gallery) and its MediaStore source; data.live (#2094) = photo / video totals, the last 7 days, the newest items"),
+            )) { op, _ -> TrackersPublished.answer(decl, op, read)?.let { a -> TrackersLive.enrich(app, op, a) }?.toString() }
         }
         return true
     }

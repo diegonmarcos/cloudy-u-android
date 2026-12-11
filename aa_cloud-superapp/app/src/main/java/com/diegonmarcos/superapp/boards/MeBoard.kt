@@ -11,7 +11,7 @@ import org.json.JSONObject
  * (#2089): Cloud Me publishes every Trackers dataset on its fleet IPC door as `trackers/<id>` = {id, title, page, mock, data}. The
  * SuperApp reads and draws it; it stores nothing.
  *  - nav: the published descriptor names Cloud Nav's ops; the table follows the first one (tracker/timeline) for the live rows.
- *  - health: the published Tracked metrics, one row each (label, goal and unit).
+ *  - health (#2094): Cloud Me's live values per metric (today, 7 days, goal, progress), drawn as rings, tiles and sparklines; never goals as values.
  *  - money: the published rows: the latest month's total, its categories, the latest day. The mock label shows while `mock`.
  *  - media: a published Cloud Gallery `summary` (key: value rows) if there is one, else ONE link row to Cloud Gallery.
  * Each table's header opens its Trackers page: extapp:cloud-me#page:<page>.
@@ -28,8 +28,30 @@ object MeBoard {
 
     /** One row: [target] non-blank = a tap opens it. */
     data class Row(val label: String, val value: String, val target: String = "")
-    /** One table: [mock] = the published dataset says mock (the header shows [Decl.mockLabel]); [note] = why there are no data rows. */
-    data class Table(val decl: Decl, val rows: List<Row>, val mock: Boolean = false, val note: String = "")
+    /** One table: [mock] = the published dataset says mock (the header shows [Decl.mockLabel]); [note] = why there are no data rows; [dash] = the dashboard (#2094) drawn from Cloud Me's live values. */
+    data class Table(val decl: Decl, val rows: List<Row>, val mock: Boolean = false, val note: String = "", val dash: Dash? = null)
+
+    /**
+     * #2094 What a table draws. Every number here is a value Cloud Me read (data.live); a goal is only ever [HealthMetric.goal], the far end of a
+     * ring, never a value. A metric without a value says so ([HealthMetric.noData]) with its source.
+     */
+    sealed interface Dash
+    data class HealthMetric(val id: String, val label: String, val unit: String, val goal: Double, val decimals: Int, val today: Double?, val week: List<Double?>,
+                            val weekDates: List<String>, val progress: Float?, val lastDate: String, val stale: Boolean, val source: String) {
+        val hasData: Boolean get() = today != null
+        val anyData: Boolean get() = today != null || week.any { it != null }
+        /** The honest empty state: never a bare unit or a goal. */
+        val noData: String get() = when {
+            today == null && lastDate.isNotBlank() -> "no data since $lastDate"
+            else -> "no data yet"
+        } + " (source: ${source.ifBlank { "Health Connect, read by Cloud Me" }})"
+        fun fmt(v: Double): String = "%.${decimals}f".format(java.util.Locale.US, v)
+    }
+    data class HealthDash(val status: String, val asOf: String, val why: String, val metrics: List<HealthMetric>) : Dash
+    data class NavDash(val place: String, val sinceMs: Long, val moves: Int, val stops: Int, val sleeps: Int, val distanceM: Long, val steps: Long, val windowDays: Int,
+                       val points: List<Pair<Double, Double>>, val dailyDates: List<String>, val dailyKm: List<Double?>, val sleepH: List<Double?>, val source: String) : Dash
+    data class MoneyDash(val currency: String, val month: String, val monthTotal: Double, val days: List<Pair<String, Double>>, val categories: List<Pair<String, Double>>, val asOf: String) : Dash
+    data class MediaDash(val images: Int, val videos: Int, val days: List<Pair<String, Int>>, val recent: List<Triple<String, Boolean, Long>>, val source: String) : Dash
 
     fun parse(json: String): Board = runCatching {
         val o = JSONObject(json)
@@ -55,11 +77,12 @@ object MeBoard {
                 val mock = r.value.optBoolean("mock", false) || data.optBoolean("mock", false)
                 val label = data.optString("label").takeIf { mock && it.isNotBlank() }
                 val decl = if (label != null) d.copy(mockLabel = label) else d
+                val live = data.optJSONObject("live")
                 when (d.dataset) {
-                    "nav" -> navTable(decl, data, ask)
-                    "health" -> Table(decl, health(data))
-                    "money" -> Table(decl, money(data), mock = mock)
-                    "media" -> media(decl, data)
+                    "nav" -> navTable(decl, data, live, ask)
+                    "health" -> healthTable(decl, data, live)
+                    "money" -> moneyTable(decl, data, live, mock)
+                    "media" -> mediaTable(decl, data, live)
                     else -> Table(decl, emptyList(), note = "no rows for ${d.dataset}")
                 }.let { if (mock && !it.mock) it.copy(mock = true) else it }
             }
@@ -69,7 +92,8 @@ object MeBoard {
     /** Media without a published summary (or Cloud Me not answering): one link row to Cloud Gallery. */
     private fun fallbackOr(d: Decl, t: Table): Table = if (d.fallback.isNotBlank()) Table(d, listOf(Row("Cloud Gallery", "Open", d.fallback))) else t
 
-    private fun navTable(d: Decl, data: JSONObject, ask: (String, String, String, Map<String, String>) -> Read<JSONObject>): Table {
+    private fun navTable(d: Decl, data: JSONObject, live: JSONObject?, ask: (String, String, String, Map<String, String>) -> Read<JSONObject>): Table {
+        if (live != null) return navLive(d, live)
         val src = data.optJSONObject("source") ?: return Table(d, emptyList(), note = "Cloud Me published no Nav source")
         val op = src.optJSONArray("ops")?.optJSONObject(0) ?: return Table(d, emptyList(), note = "Cloud Me published no Nav op")
         val q = op.optJSONObject("query")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } }.orEmpty()
@@ -90,18 +114,8 @@ object MeBoard {
             Row("Moves · stops · sleeps", "${n("move")} · ${n("stop")} · ${n("sleep")}"),
             Row("Steps", "%,d".format(segs.sumOf { it.steps })),
             Row("Distance", "%.1f km".format(segs.sumOf { it.distanceM } / 1000.0)),
-            Row("Last place", segs.lastOrNull { it.place.isNotBlank() }?.place ?: "-"),
+            Row("Last place", segs.lastOrNull { it.place.isNotBlank() }?.place ?: "no place recorded in this window"),
         )
-    }
-
-    /** The published Tracked metrics: one row per metric, its goal and unit. */
-    fun health(data: JSONObject): List<Row> {
-        val a = data.optJSONArray("metrics") ?: return emptyList()
-        return (0 until a.length()).map { i -> a.getJSONObject(i) }.map { m ->
-            val unit = m.optString("unit"); val goal = m.optDouble("goal", 0.0)
-            Row(m.optString("label").ifBlank { m.optString("id") },
-                if (goal > 0) "goal ${fmt(goal)} $unit".trim() else unit.ifBlank { "-" })
-        }
     }
 
     /** The published expenditure rows: the latest month's total, its categories (largest first), then the latest day's total. */
@@ -128,5 +142,61 @@ object MeBoard {
         return Table(d, s.keys().asSequence().map { k -> Row(k, s.opt(k)?.toString().orEmpty()) }.toList())
     }
 
-    private fun fmt(v: Double): String = if (v == Math.floor(v)) v.toLong().toString() else v.toString()
+
+    // ── #2094 the live dashboards: Cloud Me's data.live ──
+    private fun arr(a: JSONArray?): List<JSONObject> = if (a == null) emptyList() else (0 until a.length()).map { a.getJSONObject(it) }
+    private fun dbl(o: JSONObject, k: String): Double? = if (!o.has(k) || o.isNull(k)) null else o.optDouble(k).takeIf { !it.isNaN() }
+
+    /** Health: no `live` = an older Cloud Me that publishes goals only; the board draws nothing from goals and says so. */
+    private fun healthTable(d: Decl, data: JSONObject, live: JSONObject?): Table {
+        if (live == null) return Table(d, emptyList(), note = "Cloud Me published the Tracked goals but no live values: update Cloud Me (source: Health Connect, read by Cloud Me)")
+        return Table(d, emptyList(), note = live.optString("why"), dash = healthDash(live))
+    }
+
+    fun healthDash(live: JSONObject): HealthDash = HealthDash(live.optString("status"), live.optString("as_of"), live.optString("why"), arr(live.optJSONArray("metrics")).map { m ->
+        val w = arr(m.optJSONArray("week"))
+        HealthMetric(m.optString("id"), m.optString("label").ifBlank { m.optString("id") }, m.optString("unit"), m.optDouble("goal", 0.0), m.optInt("decimals"),
+            dbl(m, "today"), w.map { dbl(it, "value") }, w.map { it.optString("date") }, dbl(m, "progress")?.toFloat(), m.optString("last_date"), m.optBoolean("stale"), m.optString("source"))
+    })
+
+    private fun navLive(d: Decl, live: JSONObject): Table {
+        if (live.optString("status") != "live") return Table(d, emptyList(), note = "no data: ${live.optString("why").ifBlank { "Cloud Nav published nothing" }} (source: Cloud Nav, via Cloud Me)")
+        val p = live.optJSONObject("last_place")
+        val daily = arr(live.optJSONArray("daily"))
+        return Table(d, emptyList(), dash = NavDash(p?.optString("name").orEmpty(), p?.optLong("since") ?: 0L, live.optInt("moves"), live.optInt("stops"), live.optInt("sleeps"),
+            live.optLong("distance_m"), live.optLong("steps"), live.optInt("window_days"),
+            arr(live.optJSONArray("points")).map { it.getDouble("lat") to it.getDouble("lon") },
+            daily.map { it.optString("date") }, daily.map { (it.optLong("walk_m") + it.optLong("run_m") + it.optLong("vehicle_m")) / 1000.0 }, daily.map { dbl(it, "sleep_h") },
+            live.optString("source")))
+    }
+
+    /** Money: Cloud Me's `live` when it has one, else the same split computed from the published rows (an older Cloud Me). */
+    private fun moneyTable(d: Decl, data: JSONObject, live: JSONObject?, mock: Boolean): Table {
+        val l = live?.takeIf { it.has("days") }
+        val dash = if (l != null) MoneyDash(l.optString("currency"), l.optString("month"), l.optDouble("month_total"),
+            arr(l.optJSONArray("days")).map { it.optString("date") to it.optDouble("total") }, arr(l.optJSONArray("categories")).map { it.optString("category") to it.optDouble("total") }, l.optString("as_of"))
+        else moneyFromRows(data)
+        return if (dash == null) Table(d, emptyList(), mock = mock, note = "no data: the Money dataset has no rows (source: Cloud Me > Pers > Trackers > Money)")
+        else Table(d, emptyList(), mock = mock, dash = dash)
+    }
+
+    fun moneyFromRows(data: JSONObject): MoneyDash? {
+        val rows = arr(data.optJSONArray("rows")).filter { it.optString("date").length >= 10 }
+        if (rows.isEmpty()) return null
+        val byDay = rows.groupBy { it.getString("date") }.mapValues { (_, v) -> v.sumOf { it.optDouble("amount", 0.0) } }.toSortedMap().entries.toList().takeLast(14)
+        val month = rows.maxOf { it.getString("date").take(7) }
+        val inMonth = rows.filter { it.getString("date").startsWith(month) }
+        return MoneyDash(data.optString("currency"), month, inMonth.sumOf { it.optDouble("amount", 0.0) }, byDay.map { it.key to it.value },
+            inMonth.groupBy { it.optString("category").ifBlank { "Other" } }.mapValues { (_, v) -> v.sumOf { it.optDouble("amount", 0.0) } }.entries.sortedByDescending { it.value }.map { it.key to it.value }, byDay.last().key)
+    }
+
+    private fun mediaTable(d: Decl, data: JSONObject, live: JSONObject?): Table {
+        if (live != null && live.optString("status") == "live") return Table(d, emptyList(), dash = MediaDash(live.optInt("images"), live.optInt("videos"),
+            arr(live.optJSONArray("days")).map { it.optString("date") to it.optInt("count") },
+            arr(live.optJSONArray("recent")).map { Triple(it.optString("name"), it.optBoolean("video"), it.optLong("added")) }, live.optString("source")))
+        if (live != null) return Table(d, listOf(Row("Cloud Gallery", "Open", data.optString("target").ifBlank { d.fallback })),
+            note = "no data: ${live.optString("why").ifBlank { "the phone's MediaStore holds no photos or videos" }} (source: MediaStore, read by Cloud Me)")
+        return media(d, data)
+    }
+
 }

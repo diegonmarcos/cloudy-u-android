@@ -62,7 +62,7 @@ def b3(f):
         'r.value.optBoolean("mock", false) || data.optBoolean("mock", false)', 'Table(d, listOf(Row("Cloud Gallery", "Open", target)))',
         'src.optJSONArray("ops")?.optJSONObject(0)'])
     if re.search(r'"(Nav|Health|Money|Media)"', m): bad.append("MeBoard names a table in Kotlin")
-    bad += need("MeTrackersView", v, ["clickable { onOpen(t.decl.link) }", "if (t.mock) Text(t.decl.mockLabel", "MeBoard.tables(MeBoard.declared(), s::fleetJson)",
+    bad += need("MeTrackersView", v, ["clickable { onOpen(t.decl.link) }", "if (t.mock) MockBadge(t.decl.mockLabel", "MeBoard.tables(MeBoard.declared(), s::fleetJson)",
         "for (t in tables) {"])
     bad += need("AggregatorPanels", code(f["panels"]), ['"board_me_trackers" -> BoardMeTrackersBody(state, onOpen)'])
     bad += need("build.gradle", f["gradle"], ['buildConfigField "String", "UI_ME_BOARD_B64"', "buildJson.ui.me_board"])
@@ -71,7 +71,7 @@ def b3(f):
 def b4(f):
     bad = []
     try:
-        rows = [r.get("merchant") for r in json.load(open(os.path.join(ROOT, "ac_cloud-me/data/trackers/trackers/money-mock.json")))["rows"]]
+        rows = [r.get("merchant") for r in json.load(open(os.path.join(ROOT, "ac_cloud-me/data/web/trackers/money-mock.json")))["rows"]]
     except Exception as e: return ["Cloud Me's money dataset: %r" % e]
     probe = sorted(set(rows))[:3]
     for base in ("app/src/main",):
@@ -103,7 +103,7 @@ MUT = [
     ("the mock flag ignored", "B3 code", "model", 'r.value.optBoolean("mock", false) || data.optBoolean("mock", false)', 'false'),
     ("a table list in Kotlin", "B3 code", "model", "    data class Source(", '    val NAMES = listOf("Nav", "Health")\n    data class Source('),
     ("the header no longer a link", "B3 code", "view", "clickable { onOpen(t.decl.link) }", "clickable { }"),
-    ("the mock label always shown", "B3 code", "view", "if (t.mock) Text(t.decl.mockLabel", "if (true) Text(t.decl.mockLabel"),
+    ("the mock label always shown", "B3 code", "view", "if (t.mock) MockBadge(t.decl.mockLabel", "if (true) Text(t.decl.mockLabel"),
     ("the kind not dispatched", "B3 code", "panels", '"board_me_trackers" -> BoardMeTrackersBody(state, onOpen)', '"board_me_trackers" -> BoardEmptyBody("")'),
     ("money rows copied into the model", "B4 no_copy", "model", "object MeBoard {", 'object MeBoard {\n    val ROWS = """{"merchant": "Mercado Central"}"""'),
     ("the stray-text case dropped", "B5 proofs", "robo", "fun `E3 planted a stray text on the board is red`", "fun `E3x`"),
