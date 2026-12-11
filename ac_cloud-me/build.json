@@ -77,7 +77,8 @@
         "libs:fleet-endpoints-android",
         "libs:json-canvas",
         "libs:git-sync",
-        "libs:repo-workspace"
+        "libs:repo-workspace",
+        "libs:account"
       ]
     },
     "libs:repo-workspace": {
@@ -176,6 +177,79 @@
       "_doc": "#1439 Personal Info + Configs profile pages shared by Cloud Account and Cloud Me (structure and sources in its account-ui.json), shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/account-ui",
       "type": "library"
+    },
+    "libs:account": {
+      "_doc": "#2091 libs:account hosted in Cloud Me (the credential stores, the sync engine and the Devices pages are Cloud Me's, moved from Cloud Account), shared BY REFERENCE. Its BuildConfig declarations come from THIS build.json::ui.account (the host's), exactly as Cloud Account supplies them; the profile tabs, drift, infos and import schema fall back to cloud-superapp's declaration. No engines.gh here: Cloud Account stays the sign-in owner.",
+      "dir": "../ab_cloud-libs-shared/libs/account",
+      "type": "library",
+      "depends_on": [
+        "libs:core",
+        "libs:appstore",
+        "libs:updater",
+        "libs:databackend",
+        "libs:fleetconfig-model",
+        "libs:mail",
+        "libs:text-tools",
+        "libs:net",
+        "libs:devtools",
+        "libs:ui-kit",
+        "libs:auth",
+        "libs:bottomnav",
+        "libs:shell-client"
+      ]
+    },
+    "libs:appstore": {
+      "dir": "../ab_cloud-libs-shared/libs/appstore",
+      "type": "library",
+      "depends_on": [
+        "libs:core",
+        "libs:usb-drive",
+        "libs:updater",
+        "libs:shell-client",
+        "libs:ui-kit",
+        "libs:shared-store"
+      ]
+    },
+    "libs:auth": {
+      "dir": "../ab_cloud-libs-shared/libs/auth",
+      "type": "library",
+      "depends_on": [
+        "libs:core"
+      ]
+    },
+    "libs:mail": {
+      "dir": "../ab_cloud-libs-shared/libs/mail",
+      "type": "library",
+      "depends_on": [
+        "libs:core"
+      ]
+    },
+    "libs:net": {
+      "dir": "../ab_cloud-libs-shared/libs/net",
+      "type": "library",
+      "depends_on": [
+        "libs:core"
+      ]
+    },
+    "libs:shared-store": {
+      "_doc_dir": "cloud-shared-store's store-access layer (contract). libs:appstore compiles it for the generated ICloudExec client: SharedUidMigration asks the OLD terminal build to back its home up over CLOUD_EXEC. Shared BY REFERENCE; reads ac_cloud-termux/build.json::shared_store.",
+      "dir": "../ab_cloud-libs-shared/libs/shared-store",
+      "type": "library"
+    },
+    "libs:shell-client": {
+      "_doc_dir": "#1512 THE thin client of the SuperApp's shell broker (libs:shell-broker): silent installs and the self-update (stdin door), Play Protect, grants, force-stop. No channel, pairing, service or boot hook of its own.",
+      "dir": "../ab_cloud-libs-shared/libs/shell-client",
+      "type": "library"
+    },
+    "libs:text-tools": {
+      "dir": "../ab_cloud-libs-shared/libs/text-tools",
+      "type": "library"
+    },
+    "libs:usb-drive": {
+      "dir": "../ab_cloud-libs-shared/libs/usb-drive",
+      "type": "library",
+      "depends_on": [],
+      "comment": "#1375/#1405 USB-C drives (StorageVolumes, UsbVolumeModel, RawUsbDrive, libaums), shared with Cloud Drive by reference; libs:appstore's Ventoy tab reads drives through it."
     },
     "libs:json-canvas": {
       "_doc": "#1932 the JSON Canvas 1.0 (Obsidian) parser, geometry and Compose renderer plus Markdown-light, shared BY REFERENCE: Proj > repo > README.canvas and README.md draw through it.",
@@ -287,6 +361,105 @@
         ]
       }
     },
+      "account": {
+        "_doc": "Cloud Account redesign, task 2 (a0_docs/eng-specs/cloud-account-redesign.md sections 2, 5, 6). Read by libs:account's build.gradle into BuildConfig.UI_ACCOUNT_B64 (ForgeClient.Decl). forges: where the vault lives, each written through its contents API; auth 'bearer' sends `Authorization: Bearer <t>` (GitHub), 'token' sends `Authorization: token <t>` (Gitea). A forge's token is read from AccountVault Connections at forge.<id>.token, the primary forge id at forge.primary (default: the first forge with a repo). vault: the branch, the folder the app writes per-device profiles to (devices/<id>.json, DEFAULT.json; never an emit.py input), and the generated secrets file the connect fetch keeps reading.",
+        "device_aliases": {
+          "galaxy": "galaxy-s21"
+        },
+        "forges": [
+          {
+            "id": "github",
+            "api": "https://api.github.com",
+            "repo": "diegonmarcos/cloud-me-pvt-vault",
+            "auth": "bearer",
+            "ways": [
+              "gh_auth_login",
+              "github_pat",
+              "github_ssh"
+            ]
+          },
+          {
+            "id": "gitea",
+            "api": "https://git.diegonmarcos.com/api/v1",
+            "repo": null,
+            "auth": "token",
+            "ways": [
+              "gitea_token",
+              "authelia_web"
+            ],
+            "_doc_repo": "null on purpose: the vault repo is NOT mirrored to Gitea (cloud-u-containers infra-dat_gitea build.json mirror_policy.exclude lists cloud-vault and cloud-me-pvt-vault), so no owner/repo path exists there. The owner declares it once a private Gitea repo for the vault exists; until then this forge is skipped (ForgeClient refuses a forge without a repo)."
+          }
+        ],
+        "vault": {
+          "branch": "main",
+          "devices_dir": "Shared/configs/devices",
+          "secrets_file": "Shared/configs/profile-secrets.json"
+        },
+        "runbook": {
+          "_doc": "Setup runbook (spec section 4.6): the eight step ids IN ORDER, read by libs:account SetupRunbook from BuildConfig.UI_ACCOUNT_B64. Removing an id disables that step by declaration. Implemented so far: shell (embedded adb pairing + WRITE_SECURE_SETTINGS self-grant), store (install Cloud Store from the fleet release over the shell channel). The others answer TODO until their slot lands.",
+          "steps": [
+            "connected",
+            "profile",
+            "shell",
+            "store",
+            "apps",
+            "configs",
+            "perms",
+            "verified"
+          ]
+        },
+        "connect": {
+          "_doc": "Account ▸ connect (spec 4.2): the forge ways are ui.account.forges[].ways; this adds the offline way. libs:account ConnectWays.ways() reads both and dispatches every pill on its kind (ConnectWays.handler).",
+          "file": {
+            "kind": "vault_file",
+            "label": "Import file"
+          }
+        },
+        "perms": {
+          "_doc": "Setup ▸ perms (spec 4.9): the shell verb table libs:account PermsPlan reads from BuildConfig.UI_ACCOUNT_B64 (nothing in Kotlin names a verb). Each verb is a template run over the uid-2000 shell channel; {pkg} {perm} {op} {component} {role} are substituted only after a strict name check. 'PackageVerifier' is not a shell line: it names the existing lib object that writes the Play Protect Settings.Global keys. needs_user: the kinds the shell cannot grant (device admin, accessibility) and the Settings action each row opens. appops: shell op name -> the AppOpsManager opstr read back and the manifest permission (or service permission) that makes an app list the row; NOTIFICATION_LISTENER is recorded with the app ops in the profile. roles: short name -> role id.",
+          "shell_verbs": {
+            "runtime": "pm grant {pkg} {perm}",
+            "appop": "appops set {pkg} {op} allow",
+            "listener": "cmd notification allow_listener {component}",
+            "role": "cmd role add-role-holder {role} {pkg}",
+            "battery": "dumpsys deviceidle whitelist +{pkg}",
+            "verifier": "PackageVerifier"
+          },
+          "readback": {
+            "appop": "appops get {pkg} {op}",
+            "role": "cmd role get-role-holders {role}",
+            "listener": "settings get secure enabled_notification_listeners"
+          },
+          "appops": {
+            "SYSTEM_ALERT_WINDOW": {
+              "opstr": "android:system_alert_window",
+              "permission": "android.permission.SYSTEM_ALERT_WINDOW"
+            },
+            "GET_USAGE_STATS": {
+              "opstr": "android:get_usage_stats",
+              "permission": "android.permission.PACKAGE_USAGE_STATS"
+            },
+            "REQUEST_INSTALL_PACKAGES": {
+              "opstr": "android:request_install_packages",
+              "permission": "android.permission.REQUEST_INSTALL_PACKAGES"
+            },
+            "ACTIVATE_VPN": {
+              "opstr": "android:activate_vpn",
+              "permission": "android.permission.BIND_VPN_SERVICE"
+            }
+          },
+          "roles": {
+            "dialer": "android.app.role.DIALER",
+            "sms": "android.app.role.SMS",
+            "browser": "android.app.role.BROWSER",
+            "home": "android.app.role.HOME"
+          },
+          "needs_user": {
+            "device_admin": "android.settings.SECURITY_SETTINGS",
+            "accessibility": "android.settings.ACCESSIBILITY_SETTINGS"
+          }
+        }
+      },
     "profile_default": {
       "name": "Diego Coelho Marcos",
       "email": "me@diegonmarcos.com",
