@@ -17,7 +17,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.File
 
 /**
@@ -25,9 +24,11 @@ import java.io.File
  * #2091 the owner is Cloud Me, so the suite runs as Cloud Me's package; the door (Cloud Account) refuses to start it (the last test).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(packageName = "com.diegonmarcos.cloudme")
 class MusicDeviceGrantTest {
     private lateinit var ctx: Context
+    /** #2091 the same context under another package name: the owner (Cloud Me) or the door (Cloud Account). */
+    private fun asPackage(c: Context, pkg: String): Context = object : android.content.ContextWrapper(c) { override fun getPackageName() = pkg }
+    private val owner get() = asPackage(ctx, "com.diegonmarcos.cloudme")
     private val spec = MusicDeviceGrant.SPECS.getValue("ytmusic")
 
     @Before fun setUp() {
@@ -78,12 +79,12 @@ class MusicDeviceGrantTest {
     }
 
     @Test fun theGrantNeedsTheClientFiledFirst() {
-        val out = kotlinx.coroutines.runBlocking { MusicDeviceGrant.run(ctx, spec, onCode = {}) }
+        val out = kotlinx.coroutines.runBlocking { MusicDeviceGrant.run(owner, spec, onCode = {}) }
         assertTrue(out is MusicDeviceGrant.Outcome.Failed)
     }
 
-    @Test @Config(packageName = "com.diegonmarcos.cloudaccount") fun theDoorDoesNotStartTheGrant() {
-        val out = kotlinx.coroutines.runBlocking { MusicDeviceGrant.run(ctx, spec, onCode = {}) }
+    @Test fun theDoorDoesNotStartTheGrant() {
+        val out = kotlinx.coroutines.runBlocking { MusicDeviceGrant.run(asPackage(ctx, "com.diegonmarcos.cloudaccount"), spec, onCode = {}) }
         assertTrue(out.toString(), out is MusicDeviceGrant.Outcome.Failed && out.toString().contains("Cloud Me"))
     }
 }
