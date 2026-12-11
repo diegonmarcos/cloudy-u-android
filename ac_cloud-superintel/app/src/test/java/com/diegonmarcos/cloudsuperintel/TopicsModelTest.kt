@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudsuperintel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import com.diegonmarcos.superapp.chat.MattermostPolls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,6 +14,7 @@ class TopicsModelTest {
     private val decl = TopicsDecl.parse(Data.buildJson().getJSONObject("topics").toString())
 
     private class Fake(var channels: List<ChatChannel>, var link: ChatBackend.Link = ChatBackend.Link.Up("me")) : ChatBackend {
+        val votes = mutableListOf<Pair<String, String>>(); var refuseVotes = false
         val sent = mutableListOf<Pair<String, String>>(); val viewed = mutableListOf<String>(); val joined = mutableListOf<String>()
         var onEvent: (ChatLive) -> Unit = {}
         val dm = ChatChannel("dm-1", "me__bot", "", 1L)
@@ -28,6 +30,7 @@ class TopicsModelTest {
         override fun send(channelId: String, text: String) = ChatPost("sent-${sent.size}", channelId, "me", text, 100L + sent.size).also { sent += channelId to text }
         override fun usernames(ids: Set<String>) = ids.associateWith { if (it == "bot") "Cloud_bot" else it }
         override fun markRead(channelId: String) { viewed += channelId }
+        override fun vote(postId: String, actionId: String) { if (refuseVotes) error("refused"); votes += postId to actionId }
         override fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable { this.onEvent = onEvent; return AutoCloseable { } }
     }
 
@@ -101,5 +104,58 @@ class TopicsModelTest {
         m.send("id-questions", "what is open?")
         assertEquals(listOf("id-questions" to "what is open?"), f.sent)
         assertTrue(m.data.messages["id-questions"]!!.single().mine)
+    }
+
+    // ── #2087 c3-bot polls ──
+
+    private fun pollModel(f: Fake = Fake(channels(), ChatBackend.Link.Up("me", "ann")), multiple: Boolean = false, votes: String = """{"0":["bob"],"1":["cy"]}"""): Pair<Fake, TopicsModel> {
+        f.posts["id-summary"] = listOf(ChatPost("poll1", "id-summary", "bot", "Lunch?", 10, poll = PollFixture.poll(multiple = multiple, votes = votes)))
+        val m = model(f); runBlocking { m.refresh() }; m.start()
+        return f to m
+    }
+
+    @Test fun aPollPostCarriesItsPollAndMyUsernameIntoTheThread() {
+        val (_, m) = pollModel()
+        assertEquals("ann", m.data.meName)
+        assertEquals(listOf(1, 1, 0), MattermostPolls.tally(m.data.messages["id-summary"]!!.single().poll!!))
+    }
+
+    @Test fun aVoteShowsTheResultsAtOnceAndPressesTheOptionsAction() {
+        val (f, m) = pollModel()
+        m.vote("poll1", listOf(2))
+        val poll = m.data.messages["id-summary"]!!.single().poll!!
+        assertEquals(listOf(2), MattermostPolls.myChoices(poll, "ann")); assertEquals(listOf(1, 1, 1), MattermostPolls.tally(poll))
+        assertEquals(listOf("poll1" to "a2"), f.votes)
+    }
+
+    @Test fun aMultipleChoiceVotePressesOneActionPerTickedOption() {
+        val (f, m) = pollModel(multiple = true)
+        m.vote("poll1", listOf(0, 2))
+        assertEquals(listOf("poll1" to "a0", "poll1" to "a2"), f.votes)
+        assertEquals(listOf(0, 2), MattermostPolls.myChoices(m.data.messages["id-summary"]!!.single().poll!!, "ann"))
+    }
+
+    @Test fun aRefusedVoteIsTakenBack() {
+        val f = Fake(channels(), ChatBackend.Link.Up("me", "ann")); f.refuseVotes = true
+        val (_, m) = pollModel(f)
+        m.vote("poll1", listOf(2))
+        assertEquals(emptyList<Int>(), MattermostPolls.myChoices(m.data.messages["id-summary"]!!.single().poll!!, "ann"))
+    }
+
+    @Test fun thePostEditedFrameUpdatesTheBubbleInPlace() {
+        val (f, m) = pollModel()
+        f.onEvent(ChatLive.Edited(ChatPost("poll1", "id-summary", "bot", "Lunch?", 10, poll = PollFixture.poll(votes = """{"0":["bob","ann"],"1":["cy"]}"""))))
+        val msgs = m.data.messages["id-summary"]!!
+        assertEquals(1, msgs.size); assertEquals(listOf(2, 1, 0), MattermostPolls.tally(msgs.single().poll!!))
+        assertEquals(listOf(0), MattermostPolls.myChoices(msgs.single().poll!!, m.data.meName))
+        f.onEvent(ChatLive.Edited(ChatPost("unknown", "id-summary", "bot", "x", 11)))   // an edit of a post it never had changes nothing
+        assertEquals(1, m.data.messages["id-summary"]!!.size)
+    }
+
+    @Test fun aVoteOnAPostThatIsNotAPollDoesNothing() {
+        val f = Fake(channels(), ChatBackend.Link.Up("me", "ann")); f.posts["id-summary"] = listOf(ChatPost("t1", "id-summary", "bot", "plain", 10))
+        val m = model(f); runBlocking { m.refresh() }; m.start()
+        m.vote("t1", listOf(0)); m.vote("nope", listOf(0))
+        assertEquals(emptyList<Pair<String, String>>(), f.votes)
     }
 }

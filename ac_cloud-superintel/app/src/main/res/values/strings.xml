@@ -36,6 +36,14 @@
     <string name="topics_empty">No messages yet</string>
     <string name="topics_no_chats">No chats in this folder</string>
     <string name="topics_today">Today</string>
+    <string name="topics_poll">Poll</string>
+    <string name="topics_poll_multiple">Multiple-choice poll</string>
+    <string name="topics_poll_vote">Vote</string>
+    <string name="topics_poll_no_votes">No votes</string>
+    <plurals name="topics_poll_votes">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
     <string name="nb_pick">Open or create a notebook first (Notebooks tab).</string>
     <string name="nb_name">Notebook name</string>
     <string name="nb_new">New</string>

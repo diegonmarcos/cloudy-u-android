@@ -9,8 +9,11 @@ import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.diegonmarcos.cloudsuperintel.ui.PollTags
 import com.diegonmarcos.cloudsuperintel.ui.TopicsScreen
 import com.diegonmarcos.cloudsuperintel.ui.TopicsTags
+import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -129,5 +132,55 @@ class TopicsUiTest {
         compose.onNodeWithTag(TopicsTags.NOTE).assertIsDisplayed()
         for (t in decl.groups[0].topics) compose.onNodeWithTag(TopicsTags.railTopic(t.t)).assertExists()
         compose.onNodeWithTag(TopicsTags.HEADER_COUNT).assertTextEquals("0 messages")
+    }
+
+    // ── #2087 c3-bot polls, Telegram's look ──
+
+    private fun renderPoll(poll: com.diegonmarcos.superapp.chat.MattermostPoll, me: String = "zed", votes: MutableList<List<Int>> = mutableListOf(), shot: String? = null) {
+        val m = TopicMessage("poll1", "dm-1", "c3-bot", "Lunch?", ms(9, 18), false, poll)
+        val d = TopicsData(decl, DmChat("dm-1", decl.dmLabel), TopicGroups.derive(emptyList(), decl), messages = mapOf("dm-1" to listOf(m)), meName = me)
+        compose.setContent { com.diegonmarcos.cloudsuperintel.ui.SiTheme { TopicsScreen(d, { _, _ -> }, onVote = { _, c -> votes += c }, nowMs = now, zone = ZoneOffset.UTC) } }
+        compose.onNodeWithTag(TopicsTags.row(TopicsView.DM_KEY)).performClick()
+        compose.onNodeWithTag(PollTags.poll("poll1")).assertIsDisplayed()
+        if (shot != null) compose.onRoot().captureRoboImage("src/test/snapshots/si/topics-poll-$shot.png")
+    }
+
+    @Test fun beforeIVoteEachOptionIsARadioWithNoResults() {
+        val votes = mutableListOf<List<Int>>()
+        renderPoll(PollFixture.poll(), votes = votes, shot = "before")
+        for (i in 0..2) { compose.onNodeWithTag(PollTags.radio("poll1", i), useUnmergedTree = true).assertExists(); compose.onAllNodesWithTag(PollTags.percent("poll1", i), useUnmergedTree = true).assertCountEquals(0) }
+        compose.onNodeWithTag(PollTags.total("poll1"), useUnmergedTree = true).assertTextEquals("3 votes")
+        compose.onAllNodesWithTag(PollTags.vote("poll1")).assertCountEquals(0)
+        compose.onNodeWithTag(PollTags.option("poll1", 1)).performClick()
+        assertEquals(listOf(listOf(1)), votes)   // single choice: one tap votes
+    }
+
+    @Test fun afterIVoteThePercentagesBarsAndMyCheckShow() {
+        renderPoll(PollFixture.poll(), me = "ann", shot = "after")
+        compose.onNodeWithTag(PollTags.percent("poll1", 0), useUnmergedTree = true).assertTextEquals("67%")
+        compose.onNodeWithTag(PollTags.percent("poll1", 1), useUnmergedTree = true).assertTextEquals("33%")
+        compose.onNodeWithTag(PollTags.percent("poll1", 2), useUnmergedTree = true).assertTextEquals("0%")
+        for (i in 0..1) compose.onNodeWithTag(PollTags.bar("poll1", i), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(PollTags.check("poll1", 0), useUnmergedTree = true).assertExists()   // ann is in option 0
+        compose.onAllNodesWithTag(PollTags.check("poll1", 1), useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithTag(PollTags.radio("poll1", 0), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun aClosedPollShowsResultsAndTakesNoVote() {
+        val votes = mutableListOf<List<Int>>()
+        renderPoll(PollFixture.poll(closed = true), votes = votes)
+        compose.onNodeWithTag(PollTags.percent("poll1", 0), useUnmergedTree = true).assertTextEquals("67%")
+        compose.onNodeWithTag(PollTags.option("poll1", 2)).performClick()
+        assertEquals(emptyList<List<Int>>(), votes)
+    }
+
+    @Test fun aMultipleChoicePollTicksThenVotesWithTheButton() {
+        val votes = mutableListOf<List<Int>>()
+        renderPoll(PollFixture.poll(multiple = true), votes = votes, shot = "multiple")
+        compose.onNodeWithTag(PollTags.option("poll1", 2)).performClick()
+        compose.onNodeWithTag(PollTags.option("poll1", 0)).performClick()
+        assertEquals(emptyList<List<Int>>(), votes)   // ticking does not vote
+        compose.onNodeWithTag(PollTags.vote("poll1")).performClick()
+        assertEquals(listOf(listOf(0, 2)), votes)
     }
 }

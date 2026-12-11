@@ -19,6 +19,7 @@ object MattermostJson {
     fun post(o: JSONObject): MattermostPost = MattermostPost(
         id = o.optString("id"), channelId = o.optString("channel_id"), userId = o.optString("user_id"),
         message = o.optString("message"), createAt = o.optLong("create_at"), type = o.optString("type"),
+        poll = MattermostPolls.parse(o.optJSONObject("props")),
     )
 
     /** The `{order:[ids], posts:{id:post}}` of a posts listing, oldest first (the server sends newest first). */
@@ -38,13 +39,14 @@ object MattermostJson {
     }
 
     /**
-     * A websocket frame: `posted` (its `data.post` is a JSON STRING) becomes [MattermostEvent.Posted]; a channel created, updated or
+     * A websocket frame: `posted` (its `data.post` is a JSON STRING) becomes [MattermostEvent.Posted], `post_edited` (same shape; a poll's votes) [MattermostEvent.Edited]; a channel created, updated or
      * joined becomes [MattermostEvent.ChannelsChanged]; everything else (typing, status, hello, replies) is null.
      */
     fun event(text: String): MattermostEvent? = runCatching {
         val o = JSONObject(text)
         when (o.optString("event")) {
             "posted" -> o.optJSONObject("data")?.optString("post")?.takeIf { it.isNotBlank() }?.let { MattermostEvent.Posted(post(JSONObject(it))) }
+            "post_edited" -> o.optJSONObject("data")?.optString("post")?.takeIf { it.isNotBlank() }?.let { MattermostEvent.Edited(post(JSONObject(it))) }
             "channel_created", "channel_updated", "user_added", "channel_converted" -> MattermostEvent.ChannelsChanged
             else -> null
         }

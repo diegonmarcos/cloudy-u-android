@@ -22,4 +22,12 @@
     <string name="topics_empty">Aún no hay mensajes</string>
     <string name="topics_no_chats">No hay chats en esta carpeta</string>
     <string name="topics_today">Hoy</string>
+    <string name="topics_poll">Encuesta</string>
+    <string name="topics_poll_multiple">Encuesta de opción múltiple</string>
+    <string name="topics_poll_vote">Votar</string>
+    <string name="topics_poll_no_votes">Sin votos</string>
+    <plurals name="topics_poll_votes">
+        <item quantity="one">%d voto</item>
+        <item quantity="other">%d votos</item>
+    </plurals>
 </resources>

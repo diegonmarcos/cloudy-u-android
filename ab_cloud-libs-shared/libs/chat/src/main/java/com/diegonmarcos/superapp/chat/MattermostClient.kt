@@ -157,6 +157,11 @@ class MattermostClient(private val serverUrl: String, private val token: String)
     fun createPost(channelId: String, message: String): MattermostPost =
         MattermostJson.post(JSONObject(sendJson("POST", "/api/v4/posts", JSONObject().put("channel_id", channelId).put("message", message).toString())))
 
+    /** #2087 POST /api/v4/posts/{post_id}/actions/{action_id} — press an interactive button as the signed-in user (a poll vote: one action per option). */
+    fun doPostAction(postId: String, actionId: String) {
+        sendJson("POST", "/api/v4/posts/$postId/actions/$actionId", "{}")
+    }
+
     /** POST /api/v4/users/ids — user id to username. */
     fun usernames(ids: Collection<String>): Map<String, String> =
         if (ids.isEmpty()) emptyMap() else MattermostJson.usernames(sendJson("POST", "/api/v4/users/ids", JSONArray(ids.toList()).toString()))

@@ -6,22 +6,26 @@ import com.diegonmarcos.superapp.chat.MattermostChannel
 import com.diegonmarcos.superapp.chat.MattermostClient
 import com.diegonmarcos.superapp.chat.MattermostEvent
 import com.diegonmarcos.superapp.chat.MattermostLive
+import com.diegonmarcos.superapp.chat.MattermostPoll
 import com.diegonmarcos.superapp.chat.MattermostPost
 import com.diegonmarcos.superapp.chat.MattermostSession
 import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
 
-data class ChatPost(val id: String, val channelId: String, val userId: String, val message: String, val atMs: Long, val system: Boolean = false)
+data class ChatPost(val id: String, val channelId: String, val userId: String, val message: String, val atMs: Long, val system: Boolean = false, val poll: MattermostPoll? = null)
 data class ChatChannel(val id: String, val name: String, val purpose: String, val total: Long)
 
 sealed interface ChatLive {
     data class Posted(val post: ChatPost) : ChatLive
+    /** #2087 the post changed (a poll's votes). */
+    data class Edited(val post: ChatPost) : ChatLive
     object ChannelsChanged : ChatLive
 }
 
 /** What Topics needs from the chat server, as plain data: libs:chat behind it in the app, a fake in the JVM tests. Every call BLOCKS. */
 interface ChatBackend {
     sealed interface Link {
-        data class Up(val meId: String) : Link
+        /** [meName] is my username: a poll lists its voters by username. */
+        data class Up(val meId: String, val meName: String = "") : Link
         /** One sentence naming what is missing or wrong, never a credential. */
         data class Down(val line: String) : Link
     }
@@ -37,6 +41,8 @@ interface ChatBackend {
     fun send(channelId: String, text: String): ChatPost
     fun usernames(ids: Set<String>): Map<String, String>
     fun markRead(channelId: String)
+    /** #2087 Presses the interactive button [actionId] of [postId] as me (a poll vote). */
+    fun vote(postId: String, actionId: String)
     fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable
 }
 
@@ -64,7 +70,7 @@ class MattermostBackend(private val ctx: Context) : ChatBackend {
                 teamId = r.client.listMyTeams().firstOrNull()?.id.orEmpty()
                 check(teamId.isNotEmpty()) { "no team" }
                 ready = r
-                ChatBackend.Link.Up(r.user.id) as ChatBackend.Link
+                ChatBackend.Link.Up(r.user.id, r.user.username) as ChatBackend.Link
             }.getOrElse { ChatBackend.Link.Down("The chat server answered, but this account is in no team") }
         }
     }
@@ -85,17 +91,19 @@ class MattermostBackend(private val ctx: Context) : ChatBackend {
     override fun send(channelId: String, text: String): ChatPost = post(session().client.createPost(channelId, text))
     override fun usernames(ids: Set<String>): Map<String, String> = session().client.usernames(ids)
     override fun markRead(channelId: String) { session().client.markViewed(channelId) }
+    override fun vote(postId: String, actionId: String) { session().client.doPostAction(postId, actionId) }
 
     override fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable {
         val s = session()
         return MattermostLive(s.serverUrl, s.token, { e ->
             when (e) {
                 is MattermostEvent.Posted -> onEvent(ChatLive.Posted(post(e.post)))
+                is MattermostEvent.Edited -> onEvent(ChatLive.Edited(post(e.post)))
                 MattermostEvent.ChannelsChanged -> onEvent(ChatLive.ChannelsChanged)
             }
         }, onState).start()
     }
 
     private fun channel(c: MattermostChannel) = ChatChannel(c.id, c.name, c.purpose, c.totalMsgCount)
-    private fun post(p: MattermostPost) = ChatPost(p.id, p.channelId, p.userId, p.message, p.createAt, p.type.startsWith("system_"))
+    private fun post(p: MattermostPost) = ChatPost(p.id, p.channelId, p.userId, p.message, p.createAt, p.type.startsWith("system_"), p.poll)
 }

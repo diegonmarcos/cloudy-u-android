@@ -110,6 +110,7 @@ fun TopicsScreen(
     onSend: (channelId: String, text: String) -> Unit,
     modifier: Modifier = Modifier,
     onOpen: (channelIds: List<String>) -> Unit = {},
+    onVote: (postId: String, choices: List<Int>) -> Unit = { _, _ -> },
     nowMs: Long = remember { System.currentTimeMillis() },
     zone: ZoneId = ZoneId.systemDefault(),
 ) {
@@ -126,8 +127,8 @@ fun TopicsScreen(
     }
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(TopicsTags.SCREEN)) {
         when {
-            group != null -> GroupScreen(data, group, onSend, { openKey = null }, nowMs, zone)
-            dm != null -> DirectScreen(data, onSend, { openKey = null }, nowMs, zone)
+            group != null -> GroupScreen(data, group, onSend, onVote, { openKey = null }, nowMs, zone)
+            dm != null -> DirectScreen(data, onSend, onVote, { openKey = null }, nowMs, zone)
             else -> ChatListScreen(data, { openKey = it }, nowMs, zone)
         }
     }
@@ -228,7 +229,7 @@ private fun Avatar(text: String, name: String, size: androidx.compose.ui.unit.Dp
 // ───────────────────────────── group: rail + pane ─────────────────────────────
 
 @Composable
-private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId) {
+private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId) {
     var topic by rememberSaveable(g.g) { mutableStateOf<String?>(null) }   // null = the virtual All
     var compact by rememberSaveable { mutableStateOf(false) }
     var newTopic by remember { mutableStateOf(false) }
@@ -238,7 +239,7 @@ private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) ->
         if (g.waiting) Text(stringResource(R.string.topics_waiting), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(TopicsTags.NOTE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         Row(Modifier.fillMaxSize().padding(top = 6.dp)) {
             TopicRail(g, topic, compact, onToggle = { compact = !compact }, onPick = { topic = it }, onNew = { newTopic = true })
-            Pane(d, g, topic, onSend, nowMs, zone, Modifier.weight(1f))
+            Pane(d, g, topic, onSend, onVote, nowMs, zone, Modifier.weight(1f))
         }
     }
     if (newTopic) AlertDialog(onDismissRequest = { newTopic = false }, confirmButton = { TextButton({ newTopic = false }) { Text("OK") } }, text = { Text(stringResource(R.string.topics_new_note)) })
@@ -309,25 +310,25 @@ private fun RailItem(
 
 /** The group's pane: the thread of the selected topic (All = every topic's) and the composer, which writes to that topic. */
 @Composable
-private fun Pane(d: TopicsData, g: ChatGroup, topic: String?, onSend: (String, String) -> Unit, nowMs: Long, zone: ZoneId, modifier: Modifier) {
+private fun Pane(d: TopicsData, g: ChatGroup, topic: String?, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, nowMs: Long, zone: ZoneId, modifier: Modifier) {
     val msgs = TopicsView.thread(d, g, topic)
     val target = (if (topic == null) g.general else g.topics.firstOrNull { it.marker.t == topic })?.channelId
     val tagOf = if (topic == null) g.topics.filter { it.bound }.associate { it.channelId!! to TopicsView.topicTag(it.marker) } else emptyMap()
-    ThreadPane(msgs, tagOf, target, { t -> target?.let { c -> onSend(c, t) } }, nowMs, zone, modifier)
+    ThreadPane(msgs, tagOf, target, { t -> target?.let { c -> onSend(c, t) } }, d.meName, onVote, nowMs, zone, modifier)
 }
 
 @Composable
-private fun DirectScreen(d: TopicsData, onSend: (String, String) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId) {
+private fun DirectScreen(d: TopicsData, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId) {
     val dm = d.dm ?: return
     val msgs = dm.channelId?.let { d.messages[it] }.orEmpty()
     Column(Modifier.fillMaxSize()) {
         HeaderPill(dm.label, if (msgs.size == 1) "1 message" else "${d.totals[dm.channelId] ?: msgs.size} messages", onBack)
-        ThreadPane(msgs, emptyMap(), dm.channelId, { t -> dm.channelId?.let { c -> onSend(c, t) } }, nowMs, zone, Modifier.weight(1f))
+        ThreadPane(msgs, emptyMap(), dm.channelId, { t -> dm.channelId?.let { c -> onSend(c, t) } }, d.meName, onVote, nowMs, zone, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, target: String?, send: (String) -> Unit, nowMs: Long, zone: ZoneId, modifier: Modifier) {
+private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, target: String?, send: (String) -> Unit, me: String, onVote: (String, List<Int>) -> Unit, nowMs: Long, zone: ZoneId, modifier: Modifier) {
     val state = rememberLazyListState()
     LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) state.scrollToItem(msgs.size) }
     val today = stringResource(R.string.topics_today)
@@ -338,7 +339,7 @@ private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, targ
             for (m in msgs) {
                 val day = TopicsView.dayLabel(m.atMs, nowMs, zone, today = today)
                 if (day != lastDay) { lastDay = day; item(key = "day-$day-${m.id}") { DayChip(day) } }
-                item(key = m.id) { Bubble(m, tags[m.channelId], zone) }
+                item(key = m.id) { Bubble(m, tags[m.channelId], zone, me, onVote) }
             }
             item { Spacer(Modifier.height(4.dp)) }
         }
@@ -354,7 +355,7 @@ private fun DayChip(text: String) {
 }
 
 @Composable
-private fun Bubble(m: TopicMessage, topicTag: String?, zone: ZoneId) {
+private fun Bubble(m: TopicMessage, topicTag: String?, zone: ZoneId, me: String = "", onVote: (String, List<Int>) -> Unit = { _, _ -> }) {
     val time = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.ofEpochMilli(m.atMs).atZone(zone))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
         Column(
@@ -362,7 +363,8 @@ private fun Bubble(m: TopicMessage, topicTag: String?, zone: ZoneId) {
         ) {
             if (!m.mine) Text(m.sender, color = Color(TopicsView.avatarColor(m.sender)), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             if (topicTag != null) Text(topicTag, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-            Text(m.text, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
+            if (m.poll != null) PollBody(m.id, m.poll, me, { onVote(m.id, it) })   // #2087 a c3-bot poll
+            else Text(m.text, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
             Text(time, Modifier.align(Alignment.End), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
     }

@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
+import com.diegonmarcos.superapp.chat.MattermostPoll
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -9,7 +10,7 @@ import java.util.Locale
 data class LastPost(val sender: String, val text: String, val atMs: Long)
 
 /** A message of a topic's (or the DM's) thread. */
-data class TopicMessage(val id: String, val channelId: String, val sender: String, val text: String, val atMs: Long, val mine: Boolean)
+data class TopicMessage(val id: String, val channelId: String, val sender: String, val text: String, val atMs: Long, val mine: Boolean, val poll: MattermostPoll? = null)
 
 /** The c3-bot direct chat: [channelId] is null until the DM channel exists. */
 data class DmChat(val channelId: String?, val label: String)
@@ -26,6 +27,8 @@ data class TopicsData(
     val totals: Map<String, Int> = emptyMap(),
     /** A one-line state of the connection ("" = fine), shown above the list. */
     val note: String = "",
+    /** #2087 my username (a poll lists its voters by username; "" until connected). */
+    val meName: String = "",
 )
 
 /** One row of the chat list. [openId] is the group id, or the DM's key. */

@@ -20,5 +20,5 @@ fun TopicsHost(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val model = remember(ctx) { TopicsModel(MattermostBackend(ctx), TopicsDecl.baked, scope) }
     DisposableEffect(model) { model.start(); onDispose { model.stop() } }
-    TopicsScreen(model.data, onSend = model::send, onOpen = model::opened, modifier = modifier)
+    TopicsScreen(model.data, onSend = model::send, onOpen = model::opened, onVote = model::vote, modifier = modifier)
 }

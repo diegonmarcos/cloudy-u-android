@@ -61,11 +61,14 @@ data class MattermostPost(
     val createAt: Long,
     /** "" for a normal post, "system_*" for the server's own lines. */
     val type: String = "",
+    /** #2087 the c3-bot poll the post carries (props.c3_poll), null for every other post and for an unknown poll version. */
+    val poll: MattermostPoll? = null,
 )
 
-/** #2083 what the websocket tells: a new post, or "the channel list changed" (created / updated / joined). */
+/** #2083 what the websocket tells: a new post, an edited post (#2087: a poll's votes), or "the channel list changed" (created / updated / joined). */
 sealed class MattermostEvent {
     data class Posted(val post: MattermostPost) : MattermostEvent()
+    data class Edited(val post: MattermostPost) : MattermostEvent()
     object ChannelsChanged : MattermostEvent()
 }
 
