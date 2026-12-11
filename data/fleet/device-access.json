@@ -641,9 +641,7 @@
    "kind": "app",
    "door": true,
    "port": 38227,
-   "engines": [
-    "gh"
-   ],
+   "engines": [],
    "ops": [
     "diagnostics/crashes",
     "diagnostics/logcat",
@@ -1972,7 +1970,8 @@
    "door": true,
    "port": 38158,
    "engines": [
-    "cal"
+    "cal",
+    "gh"
    ],
    "ops": [
     "diagnostics/crashes",

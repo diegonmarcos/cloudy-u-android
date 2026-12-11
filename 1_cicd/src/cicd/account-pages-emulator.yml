@@ -1,7 +1,7 @@
-# #1438 Cloud Account on an emulator: a screenshot of each Personal Info and Configs page (IDs, Pay Cards, Others >
-# Entries / Me, Autocomplete, Android > Cloud Apps / Phone Apps / Runbook, Desktop, C3 > Infra / Containers), opened
-# through the OPEN intent's section / page extras. Runs the APK a Ship Cloud Account run built (x86_64 artifact), else
-# the latest release asset. Evidence is uploaded as account-pages-evidence.
+# #1438 / #2091 step 4 Cloud Account on an emulator: the OPEN intent's old section / page extras (IDs, Pay Cards, Entries, Autocomplete,
+# Cloud Apps / Phone Apps / Runbook, Desktop, Infra / Containers, Repos, Mesh, Peer Control, Backup) must open the Cloud Me page that took
+# each over; a screenshot of each. Runs the APKs a Ship Cloud Account and a Ship Cloud Me run built (x86_64 artifact), else
+# the latest release assets. Evidence is uploaded as account-pages-evidence.
 name: "Test -> Cloud Account pages (emulator)"
 
 on:
@@ -9,6 +9,10 @@ on:
     inputs:
       account_run_id:
         description: "Ship Cloud Account run id whose x86_64 APK artifact to test (empty = release asset)"
+        required: false
+        default: ""
+      me_run_id:
+        description: "Ship Cloud Me run id whose x86_64 APK artifact to test (empty = release asset)"
         required: false
         default: ""
       release_tag:
@@ -30,11 +34,12 @@ jobs:
         with:
           sparse-checkout: ac_cloud-account/test
 
-      - name: Fetch the Cloud Account APK
+      - name: Fetch the Cloud Account and Cloud Me APKs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           W_RUN: ${{ inputs.account_run_id }}
+          ME_RUN: ${{ inputs.me_run_id }}
           TAG: ${{ inputs.release_tag }}
         run: |
           set -eu
@@ -52,6 +57,21 @@ jobs:
           done
           [ -n "$pick" ] || { echo "::error::no Cloud Account APK"; exit 1; }
           cp "$pick" account.apk
+          # Cloud Me: the owner the old ids forward to
+          rm -rf apk; mkdir -p apk
+          if [ -n "$ME_RUN" ]; then
+            gh api "repos/$REPO/actions/runs/$ME_RUN/artifacts" --paginate --jq '.artifacts[] | select(.name|startswith("Cloud-Me-")) | .name' |
+            while read -r name; do gh run download "$ME_RUN" -R "$REPO" -n "$name" -D "apk/$name"; done
+          else
+            gh release download "${TAG:-latest}" -R "$REPO" -p 'Cloud-Me*.apk' -D apk
+          fi
+          pick=""
+          for want in x86_64 universal ''; do
+            pick=$(find apk -name '*.apk' | sort | grep -i -- "$want" | head -1 || true)
+            [ -n "$pick" ] && break
+          done
+          [ -n "$pick" ] || { echo "::error::no Cloud Me APK"; exit 1; }
+          cp "$pick" me.apk
 
       - name: Enable KVM
         run: |
@@ -71,7 +91,7 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: bash ac_cloud-account/test/emulator-account-pages.sh account.apk out
+          script: bash ac_cloud-account/test/emulator-account-pages.sh account.apk out me.apk
 
       - name: Boot emulator + walk the pages (attempt 2)
         if: steps.try1.outcome != 'success'
@@ -83,7 +103,7 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: bash ac_cloud-account/test/emulator-account-pages.sh account.apk out
+          script: bash ac_cloud-account/test/emulator-account-pages.sh account.apk out me.apk
 
       - name: Upload evidence (screenshots, ui dumps, logcat)
         if: always()
