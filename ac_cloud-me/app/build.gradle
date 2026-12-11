@@ -348,7 +348,8 @@ android {
         buildConfigField "String", "CAL_ENGINE_PACKAGE",      "\"${calEnginePackage}\""
         buildConfigField "String", "CAL_ENGINE_ACTION",       "\"${calEngineAction}\""
         buildConfigField "int",    "CAL_ENGINE_MIN_CONTRACT", "${calEngineMinContract}"
-        manifestPlaceholders = [calEnginePackage: calEnginePackage, ghEnginePackage: ghEnginePackage]
+        manifestPlaceholders = [calEnginePackage: calEnginePackage]
+        manifestPlaceholders += [ghEnginePackage: ghEnginePackage]   // #2091 the gh engine (the sign-in owner binds it)
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
