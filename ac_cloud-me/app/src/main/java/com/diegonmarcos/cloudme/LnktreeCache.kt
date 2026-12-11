@@ -1370,6 +1370,54 @@ object CriticalMark {
     fun blocks(status: Int?, url: String): Boolean = status != null && status != 200 && critical(url)
 }
 
+/**
+ * #2085 THE hard rule of every answer the app's cache gives a WebView (LnktreeCache.intercept, rangeOf, the service-worker client): an answer is
+ * either complete and valid or there is none (null: the WebView loads the URL from the network itself). Never a status a WebResourceResponse refuses
+ * (outside 200..599, a 3xx: the constructor throws, the load fails with ERR_UNEXPECTED and the exception is re-thrown on the UI thread), never a body
+ * with no content (204/205), never a stream that cannot be opened (a stored body removed by a commit, a trim or a hard refresh between the lookup and
+ * the open), never an empty reason phrase, and for a main frame only a 200 with bytes (MainCopy.servable). Nothing here throws.
+ */
+object InterceptGuard {
+    class Reply(val mime: String, val encoding: String?, val status: Int, val reason: String, val headers: Map<String, String>, val body: java.io.InputStream)
+
+    fun reason(status: Int): String = when (status) { 200 -> "OK"; 206 -> "Partial Content"; else -> "Not Found" }
+
+    /** The answer for [s], or null when it would not be a complete, valid response. [isMain]: the request is the page's main frame. */
+    fun reply(s: Served?, isMain: Boolean, headers: Map<String, String> = mapOf("Access-Control-Allow-Origin" to "*")): Reply? = runCatching {
+        if (s == null || s.status !in 200..599 || s.status in 300..399 || s.status == 204 || s.status == 205) return null
+        if (isMain && (!MainCopy.servable(s.status, s.body.length()) || s.mime.isBlank())) return null
+        if (!s.body.isFile) return null
+        Reply(s.mime.ifBlank { "application/octet-stream" }, s.encoding, s.status, reason(s.status), headers, s.body.inputStream())
+    }.getOrNull()
+}
+
+/**
+ * #2085 when the stored copy of a page stands in for a failed load. A main frame the cache hands to the WebView's own network (cache_ttl: no copy, or
+ * a copy missing a file it names) has no fallback in shouldInterceptRequest: when that load fails on the network the WebView draws its "Web page not
+ * available" page. [network] says the failure is the network's (not an HTTP answer, not a refused scheme); the page is then loaded once more with
+ * [Arm] set, and LnktreeResolver.serve answers the main frame with the stored copy ("offline-cache", the offline note shows its age).
+ */
+object OfflineFallback {
+    private val NET = Regex("net::ERR_(CONNECTION_[A-Z_]+|NAME_NOT_RESOLVED|NAME_RESOLUTION_FAILED|INTERNET_DISCONNECTED|NETWORK_[A-Z_]+|ADDRESS_UNREACHABLE|TIMED_OUT|EMPTY_RESPONSE|PROXY_CONNECTION_FAILED|SOCKET_NOT_CONNECTED|QUIC_PROTOCOL_ERROR|HTTP2_PROTOCOL_ERROR)\\b")
+    /** WebViewClient.ERROR_HOST_LOOKUP, ERROR_CONNECT, ERROR_IO, ERROR_TIMEOUT: read only when the WebView gave no net:: description. */
+    private val CODES = setOf(-2, -6, -7, -8)
+    fun network(code: Int?, description: String?): Boolean =
+        if (!description.isNullOrBlank() && description.contains("net::ERR_")) NET.containsMatchIn(description) else code in CODES
+
+    /** One fallback per page within [windowMs]: a stored copy that fails to load too is never reloaded in a loop. */
+    class Arm(private val clock: () -> Long = System::currentTimeMillis, private val windowMs: Long = 30_000) {
+        private val armedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+        private val pending = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        @Synchronized fun arm(pageId: String): Boolean {
+            val t = clock(); val last = armedAt[pageId]
+            if (last != null && t - last < windowMs) return false
+            armedAt[pageId] = t; pending += pageId; return true
+        }
+        /** True once after [arm]: the next main-frame request of the page is the fallback load. */
+        fun take(pageId: String): Boolean = pending.remove(pageId)
+    }
+}
+
 /** shouldInterceptRequest's decision, with the network and the background refresh injected. */
 object LnktreeResolver {
     /**
@@ -1378,7 +1426,7 @@ object LnktreeResolver {
      */
     fun serve(
         pageId: String, url: String, cfg: LnktreeCacheConfig, store: LnktreeCacheStore,
-        fetch: (String) -> Fetched?, revalidate: (String) -> Unit, pageUrl: String? = null,
+        fetch: (String) -> Fetched?, revalidate: (String) -> Unit, pageUrl: String? = null, offline: Boolean = false,
     ): Served? {
         // #2023 EVERY strategy: a stored main frame that is not a page (an empty body, or a non-200 mark) is never painted. The page's copy is dropped,
         // so the request falls to the miss path below (the WebView's own network, and the cache is filled again). Only network_first refused an empty copy before.
@@ -1391,6 +1439,11 @@ object LnktreeResolver {
             revalidate(url)
             return null
         }
+        // #2085 [offline]: the WebView's own load of this main frame failed on the network (net::ERR_CONNECTION_ABORTED when Android dropped the
+        // VPN's sockets): the stored page is the offline copy and is served whole, under every strategy, even when a file it names is not stored
+        // (cache_ttl hands an incomplete copy's main frame to the WebView's network, and a failed load there left only the Chromium error page)
+        if (offline && pageUrl != null && CacheKey.normalize(url) == CacheKey.normalize(pageUrl))
+            store.get(pageId, url)?.takeIf { MainCopy.servable(it.status, it.body.length()) }?.let { return Served(it.mime, it.encoding, it.status, it.body, "offline-cache", it.fetchedAt) }
         // #1947 network_first: the live page (and its same-origin CSS/JS) comes from the network; a good answer refreshes the entry; the stored copy
         // is served ONLY when the network failed (offline, DNS, timeout, 5xx) and never an empty body
         // #1951 cache_then_live: a COMPLETE copy paints from the cache at once, the live page is compared in the background (revalidate); no complete copy = the WebView's own network, filled afterwards. Nothing here waits on the network.

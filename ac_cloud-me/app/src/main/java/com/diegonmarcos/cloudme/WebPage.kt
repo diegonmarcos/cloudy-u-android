@@ -128,7 +128,7 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
             if (w.canGoBackOrForward(n)) w.goBackOrForward(n) else if (w.canGoBack()) w.goBack()
         }
     }
-    val retry: () -> Unit = { loadError = null; refreshing = false; web.value?.let { w -> if (url.startsWith("https://")) w.loadUrl(url) else w.reload() } ?: run { generation++ } }
+    val retry: () -> Unit = { loadError = null; holder?.failed?.remove(url); refreshing = false; web.value?.let { w -> if (url.startsWith("https://")) w.loadUrl(url) else w.reload() } ?: run { generation++ } }
     androidx.compose.runtime.LaunchedEffect(refreshing) { if (refreshing) { kotlinx.coroutines.delay(20_000); refreshing = false } }
     // #1911 the WebView is bound to its page's URL: a tab switch builds a new one (it used to keep the previous tab's page and client)
     androidx.compose.runtime.key(generation, url, pageId) {
@@ -190,7 +190,16 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
                             }
                             return
                         }
+                        // #2085 the page's main frame failed on the network (net::ERR_CONNECTION_ABORTED when Android dropped the VPN's sockets) and the
+                        // cache holds a copy of it: the page loads again, its main frame answered from that copy (the offline note shows its age)
+                        if (request?.isForMainFrame == true && cached && CacheKey.normalize(request.url.toString()) == CacheKey.normalize(url) &&
+                            OfflineFallback.network(error?.errorCode, error?.description?.toString()) && LnktreeCache.armOffline(ctx, pageId, url)) {
+                            android.util.Log.w("CloudMeWeb", "MAINFRAME_OFFLINE_FALLBACK page=$pageId url=${request.url} err=${error?.description}")
+                            view?.post { view.loadUrl(url) }
+                            return
+                        }
                         if (request?.isForMainFrame == true) {
+                            if (cached) holder!!.failed.add(url)   // #2085 a kept WebView left on this error page loads the page again when it is shown again
                             android.util.Log.e("CloudMeWeb", "MAINFRAME_ERROR page=$pageId url=${request.url} err=${error?.description}")
                             if (url.startsWith("https://")) { refreshing = false; loadError = WebLoadState.describe(error?.description?.toString(), null) }
                         }
@@ -288,8 +297,11 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
                     // #2023 a KEPT WebView comes back exactly as it was left and nothing loads again, and the error state of the visit that left it is gone
                     // (it belongs to that composition): one whose document is empty stayed a blank dark page with no error and no retry. Ask it; an
                     // empty, settled document is loaded again from its URL.
+                    // #2085 and one left on a failed main frame (the WebView's "Web page not available" page, which is not empty) is loaded again too:
+                    // the Retry panel of the visit that failed is gone with its composition, so the error page stayed on screen while the phone was online
                     if (url.startsWith("https://")) evaluateJavascript(WebLoadState.PROBE_JS) { r ->
-                        if (WebLoadState.keptNeedsReload(progress, r)) { android.util.Log.w("CloudMeWeb", "KEPT_BLANK_RELOAD page=$pageId url=$url"); loadUrl(url) }
+                        val failed = cached && holder!!.failed.contains(url)
+                        if (WebLoadState.keptNeedsReload(progress, r, failed)) { if (failed) holder!!.failed.remove(url); android.util.Log.w("CloudMeWeb", "KEPT_${if (failed) "ERROR" else "BLANK"}_RELOAD page=$pageId url=$url"); loadUrl(url) }
                     }
                 }
                 else if (!saved.isEmpty) restoreState(saved) else loadUrl(if (url.startsWith("https://")) url else CloudWeb.assetUrl(url))
@@ -314,7 +326,7 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
                 sr.isEnabled = WebPullRefresh.armed(cached)
                 sr.setOnChildScrollUpCallback { _, _ -> WebPullRefresh.canChildScrollUp(view.scrollY, view.canScrollVertically(-1), innerScrolled) }
                 sr.setOnRefreshListener {
-                    refreshing = true
+                    refreshing = true; holder?.failed?.remove(url)
                     scope.launch {
                         // #1323 a cached page: its cache files (scope: build.json) are deleted first; every page: WebView cache emptied, reloaded from the network
                         WebPullRefresh.run(cached, { withContext(Dispatchers.IO) { LnktreeCache.hardRefresh(ctx, pageId); LnktreeCache.refill(ctx, pageId, url) } }, { view.clearCache(true) }, { view.reload() })
@@ -442,8 +454,8 @@ object WebLoadState {
         waitedMs >= PROBE_GIVE_UP_MS -> Probe.GIVE_UP
         else -> Probe.WAIT
     }
-    /** #2023 a kept WebView that is shown again: reload it when it has settled (100%) on a document with nothing in it; one still loading is left alone. */
-    fun keptNeedsReload(progress: Int, jsResult: String?): Boolean = progress >= 100 && isBlank(jsResult)
+    /** #2023 a kept WebView that is shown again: reload it when it has settled (100%) on a document with nothing in it, or (#2085) on a main frame that [failed]; one still loading is left alone. */
+    fun keptNeedsReload(progress: Int, jsResult: String?, failed: Boolean = false): Boolean = progress >= 100 && (failed || isBlank(jsResult))
     fun isBlank(jsResult: String?): Boolean = jsResult == null || jsResult.trim().trim('"') in setOf("0", "null", "")
     fun isHttpFailure(status: Int): Boolean = status >= 400
     /**

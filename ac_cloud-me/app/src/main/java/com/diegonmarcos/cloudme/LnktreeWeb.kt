@@ -33,6 +33,12 @@ object LnktreeCache {
             if (st.openFor(config)) android.util.Log.i("CloudMeWeb", "CACHE_VERSION wiped=yes version=${config.cacheVersion}")
             store = st } }
 
+    /** #2085 the pages whose next main-frame request is the offline fallback of a failed network load (OfflineFallback). */
+    val offline = OfflineFallback.Arm()
+    /** #2085 called by the page when its main frame failed on the network: true = a stored copy can stand in, so reload; false = show the error. */
+    fun armOffline(ctx: Context, pageId: String, pageUrl: String): Boolean =
+        config.caches(pageId) && runCatching { store(ctx).get(pageId, pageUrl) }.getOrNull()?.let { MainCopy.servable(it.status, it.body.length()) } == true && offline.arm(pageId)
+
     /** #1947 page id -> when the offline copy now shown was fetched; absent = the page came from the network. */
     val offlineSince = ConcurrentHashMap<String, Long>()
 
@@ -99,20 +105,23 @@ object LnktreeCache {
         if (isMain) s.get(pageId, u)?.let { e -> if (!MainCopy.servable(e.status, e.body.length())) android.util.Log.w("CloudMeWeb", "CACHE_BAD_MAIN page=$pageId status=${e.status} bytes=${e.body.length()} action=dropped") }
         // #2048 the line that names a stored mark of the page's script or stylesheet (LnktreeResolver.serve drops it, the file loads from the network)
         if (!isMain) s.get(pageId, u)?.let { e -> if (CriticalMark.blocks(e.status, u)) android.util.Log.w("CloudMeWeb", "CACHE_BAD_CRITICAL page=$pageId url=$u status=${e.status} action=dropped") }
+        val fallback = isMain && offline.take(pageId)   // #2085 this load is the offline fallback of a main frame the network failed
         val served = LnktreeResolver.serve(pageId, u, cfg, s, { if (t > 0) fetch(it, t, t) else fetch(it) }, { stale ->
             if (cfg.cacheTtl) ttlBackground(ctx, s, pageId, stale, pageUrl)
             else {
                 if (isMain && cfg.cacheThenLive && s.paintable(pageId, u)) swapPending.add(pageId)
                 revalidate(ctx, s, pageId, stale, pageUrl)
             }
-        }, pageUrl)
+        }, pageUrl, fallback)
+        // #2085 the hard rule: a complete, valid answer or none (null = the WebView's own network); never an answer that aborts the load
+        val reply = InterceptGuard.reply(served, isMain)
+        if (served != null && reply == null) android.util.Log.w("CloudMeWeb", "INTERCEPT_REJECTED page=$pageId url=$u status=${served.status} bytes=${served.body.length()} main=$isMain action=network")
         if (CacheKey.normalize(u) == CacheKey.normalize(pageUrl)) {
             // #1947 the walk reads this: where the main frame came from; the offline note reads offlineSince
-            android.util.Log.i("CloudMeWeb", "MAINFRAME_SOURCE page=$pageId source=${served?.source ?: "webview-network"} strategy=${cfg.strategy}")
-            if (served?.source == "offline-cache") offlineSince[pageId] = served.fetchedAt else offlineSince.remove(pageId)
+            android.util.Log.i("CloudMeWeb", "MAINFRAME_SOURCE page=$pageId source=${if (reply == null) "webview-network" else served?.source} strategy=${cfg.strategy}")
+            if (reply != null && served?.source == "offline-cache") offlineSince[pageId] = served.fetchedAt else offlineSince.remove(pageId)
         }
-        if (served == null) return null
-        return WebResourceResponse(served.mime, served.encoding, served.status, if (served.status == 200) "OK" else "Not Found", mapOf("Access-Control-Allow-Origin" to "*"), served.body.inputStream())
+        return reply?.let { WebResourceResponse(it.mime, it.encoding, it.status, it.reason, it.headers, it.body) }
     }
 
     /** #1957 a Range request (video) answered from a stored 200 body: 206 with the asked slice. Null = not stored, the network takes it. */
@@ -121,7 +130,7 @@ object LnktreeCache {
         val len = e.body.length(); val m = Regex("bytes=(\\d*)-(\\d*)").find(range) ?: return null
         val a = m.groupValues[1].toLongOrNull() ?: 0L; val b = (m.groupValues[2].toLongOrNull() ?: (len - 1)).coerceAtMost(len - 1)
         if (a > b || a >= len) return null
-        val inp = e.body.inputStream(); inp.skip(a)
+        val inp = runCatching { e.body.inputStream().also { it.skip(a) } }.getOrNull() ?: return null   // #2085 a body removed since the lookup: the network takes it
         val body = object : java.io.FilterInputStream(inp) { var left = b - a + 1
             override fun read(): Int = if (left <= 0) -1 else super.read().also { if (it >= 0) left-- }
             override fun read(buf: ByteArray, off: Int, n: Int): Int = if (left <= 0) -1 else super.read(buf, off, minOf(n.toLong(), left).toInt()).also { if (it > 0) left -= it } }
@@ -334,7 +343,7 @@ object LnktreeSw {
                     override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? {
                         val r = SwPolicy.serve(request.url.toString(), request.method, LnktreeCache.config, LnktreeCache.store(app))
                         android.util.Log.i("CloudMeWeb", "SW_REQUEST url=${request.url} source=${r?.source ?: "sw-network"}")
-                        return r?.let { WebResourceResponse(it.mime, it.encoding, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*"), it.body.inputStream()) }
+                        return InterceptGuard.reply(r, false)?.let { WebResourceResponse(it.mime, it.encoding, it.status, it.reason, it.headers, it.body) }   // #2085
                     }
                 })
             }
@@ -421,6 +430,8 @@ object RuntimeHarvest {
 class LnktreeHolder(max: Int) {
     private val webs = LruHolder<WebView>(max) { _, w -> w.stopLoading(); w.destroy() }
     private val lists = HashMap<String, LazyListState>()
+    /** #2085 the kept WebViews (by URL) whose last main-frame load failed: shown again, they load the page again instead of keeping the error page. */
+    val failed: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     fun web(key: String, create: () -> WebView): WebView = webs.getOrPut(key, create)
     fun peek(key: String): WebView? = webs.get(key)
