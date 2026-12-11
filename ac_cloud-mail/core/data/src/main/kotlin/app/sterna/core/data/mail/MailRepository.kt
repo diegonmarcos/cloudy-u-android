@@ -3333,12 +3333,8 @@ class MailRepository(
      * #1869 the reader's first frame, from local data only, in one IO hop ([LocalReaderStore]): the decrypted memory copy
      * or the stored body, the list row, the core document if already stored, the snooze. Account id only, no credentials.
      */
-    suspend fun readerSnapshot(accountId: String, emailId: String): ReaderSnapshot {
-        val handed = readerHandoff.take(accountId, emailId)
-        OpenTrace.handoff(emailId, handed != null)
-        OpenTrace.mark(emailId, "snap-start")
-        return handed ?: LocalReaderStore(localReaderPort).snapshot(accountId, emailId)
-    }
+    suspend fun readerSnapshot(accountId: String, emailId: String): ReaderSnapshot =
+        readerHandoff.take(accountId, emailId) ?: LocalReaderStore(localReaderPort).snapshot(accountId, emailId)
 
     /** #1869 step 10: the tap-time handoff ([ReaderHandoff]); refuses decrypted bodies. */
     val readerHandoff = ReaderHandoff()

@@ -1435,7 +1435,6 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                     app.sterna.core.data.mail.OpenTrace.mark(emailId, "state-loaded")
                     _messages.value = listOf(ThreadMessage(id = shown.id, header = shown, body = shown))
                     _bodyNotDownloaded.value = false
-                    refreshMailboxIds(local = true)
                     runCatching { repo.queueBodyFetch(localAccount, emailId, priority = app.sterna.core.data.db.FetchQueueEntity.PRIORITY_OPEN) }
                     upgradeWhenBodyLands(localAccount, emailId)
                     return@launch

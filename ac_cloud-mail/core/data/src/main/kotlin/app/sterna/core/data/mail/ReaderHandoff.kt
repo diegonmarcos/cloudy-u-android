@@ -32,7 +32,7 @@ class ReaderHandoff(
     /** The held snapshot, once (it is removed), or null when none is held or it is older than [ttlMillis]. */
     fun take(accountId: String, emailId: String): ReaderSnapshot? = synchronized(entries) {
         entries.remove(key(accountId, emailId))?.takeIf { clock() - it.at <= ttlMillis }?.snapshot
-    }
+    }.also { OpenTrace.handoff(emailId, it != null) } // #2078 the open trace says whether the tap's snapshot was ready
 
     /** Whether a fresh snapshot is held for this message (the route's fade decision); does not consume it. */
     fun ready(accountId: String?, emailId: String): Boolean = synchronized(entries) {
