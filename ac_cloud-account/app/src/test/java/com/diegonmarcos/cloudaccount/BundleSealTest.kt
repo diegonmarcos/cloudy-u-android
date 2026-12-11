@@ -95,11 +95,14 @@ class BundleSealTest {
         }
     }
 
-    @Test fun `the plaintext policy - transition accepts it from the vault routes, the final policy only from the owner's local routes`() {
+    @Test fun `the plaintext policy - a vault route refuses the clear text, only the owner's local routes land it`() {
         val plain = doc()
-        // the transition value, as shipped
-        assertTrue(BundleSeal.open(plain, "github_pat", emptyList()) is BundleSeal.Result.Open)
-        // the final policy (the flag false): a vault route refuses plaintext, a local route still lands it
+        // the policy as shipped (the switch is done)
+        assertFalse(BundleSeal.ACCEPT_PLAINTEXT_FROM_VAULT)
+        assertTrue(BundleSeal.open(plain, "github_pat", emptyList()) is BundleSeal.Result.Refused)
+        // the transition value stays expressible and tested: with the flag true a vault route lands plaintext again
+        assertTrue(BundleSeal.open(plain, "github_pat", emptyList(), acceptPlainFromVault = true) is BundleSeal.Result.Open)
+        // the policy spelled out: a vault route refuses plaintext, a local route still lands it
         assertTrue(BundleSeal.open(plain, "github_pat", emptyList(), acceptPlainFromVault = false) is BundleSeal.Result.Refused)
         assertTrue(BundleSeal.open(plain, "authelia_web", emptyList(), acceptPlainFromVault = false) is BundleSeal.Result.Refused)
         for (via in BundleSeal.LOCAL_VIAS) assertTrue(via, BundleSeal.open(plain, via, emptyList(), acceptPlainFromVault = false) is BundleSeal.Result.Open)
@@ -117,7 +120,8 @@ class BundleSealTest {
         // the bearer the vault sealed with: lands, schema gate passed
         assertNull(ConfigsPrefs(ctx).setAutheliaCredential("owner@example.org", pass))
         assertNull(AccountModel.landBundle(ctx, JSONObject(sealed.toString()), "github_pat"))
-        // a plaintext body still lands during the transition
-        assertNull(AccountModel.landBundle(ctx, doc(), "github_pat"))
+        // a plaintext body from a vault route is refused now, from the owner's own file import it still lands
+        assertEquals(AccountModel.SEALED_REFUSED, AccountModel.landBundle(ctx, doc(), "github_pat"))
+        assertNull(AccountModel.landBundle(ctx, doc(), ConnectWays.VAULT_FILE))
     }
 }

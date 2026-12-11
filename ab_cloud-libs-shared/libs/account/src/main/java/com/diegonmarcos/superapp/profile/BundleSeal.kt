@@ -19,8 +19,8 @@ import javax.crypto.spec.SecretKeySpec
  * bearer first, then the filed `fleet.bearer` app credential. The server (c3-public-api) passes the envelope through as `{schema, sealed}`.
  * Nothing here logs, returns or puts a passphrase or a plaintext value in a message.
  *
- * TRANSITION: [ACCEPT_PLAINTEXT_FROM_VAULT] lets a vault route still land a plaintext bundle while the emitter is switched. Once the
- * sealed file has landed on the phone it goes false: a plaintext body then lands only from the owner's own local routes ([LOCAL_VIAS]).
+ * FINAL POLICY (the switch is done: the emitter seals, the sealed bundle shipped green): [ACCEPT_PLAINTEXT_FROM_VAULT] is false, so a plaintext
+ * body lands only from the owner's own local routes ([LOCAL_VIAS]); a vault route that hands over the clear text is refused.
  *
  * The raw envelope has no root `schema_version` on purpose: an older build that reads the file directly refuses it (unknown schema 0)
  * instead of landing a header as an empty import (#585).
@@ -31,8 +31,8 @@ object BundleSeal {
     const val WRAPPER = "sealed"
     private const val KDF = "pbkdf2-hmac-sha256"
 
-    /** True while a plaintext bundle from a vault route (server fetch, forge file) is still accepted. */
-    const val ACCEPT_PLAINTEXT_FROM_VAULT = true
+    /** False since the emitter was switched (#2097): a plaintext bundle from a vault route (server fetch, forge file) is refused. */
+    const val ACCEPT_PLAINTEXT_FROM_VAULT = false
 
     /** The owner's own routes, whose bodies are plaintext by nature: the decrypted export file, the debug import, Drive's device backup. */
     val LOCAL_VIAS = setOf(ConnectWays.VAULT_FILE, "api:import", "Cloud Drive")
