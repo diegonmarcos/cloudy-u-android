@@ -27,7 +27,7 @@ if "for (l in m.badge.lines)" in board: print("B3 the board still draws the badg
 for gone in ("Now(f)", "Hourly(f, m.zone)", "Daily(f, m.zone)", "Source(m)", "for ((concept, key) in f.missing)", "DayTimelinesCard("):
     if gone in board: print("B4 a section removed by #2061 is back: %s" % gone)
 tail = board[board.find("MapCard(m, mapView)"):board.find("val REMOVED_2061")]
-if re.sub(r"\s+", " ", tail).strip() != "MapCard(m, mapView) afterMap() } } /** * #2061 the parts the board drew after the map, by test tag, removed on the owner's order (listed in the ticket before the * removal and recorded in parity/weather-board-parity.json `removed_2061`): the badge part, the day timelines graphic, the * no-data card, Now, the fields MET Norway does not publish, the hourly table, the daily table and the source table. */":
+if re.sub(r"\s+", " ", tail.split("/**")[0]).strip() != "MapCard(m, mapView) afterMap() } }":
     print("B4 something is drawn after the map")
 if "fun ordered(keys: Set<String>)" not in full or "BLOCKS" not in full or "fun parse(" not in full:
     print("B5 the parser no longer orders and reads every key the source sends")
