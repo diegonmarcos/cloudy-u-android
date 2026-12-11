@@ -4,8 +4,8 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 #
 #   T1  the bar is Notebook, Topics, SI, Models, Context; Topics is a declared section with its page; build.gradle bakes build.json::topics
-#   T2  build.json::topics declares the default C3 Bot group once, as #2082 does: Summary (pinned, #), Questions (🎙), Waiting (🏔),
-#       Running (⚡), Done (default bubble), in that order, the marker grammar v1 and the DM with the user c3-bot
+#   T2  build.json::topics declares the default C3 Bot group once, as #2082 does: Summary (pinned, #), Questions (🎙), Approvals (🛡),
+#       Running (⚡), Waiting (🏔), Done (default bubble), in that order, the marker grammar v1 and the DM with the user c3-bot
 #   T3  Kotlin spells none of it: no topic name, icon, group id, marker prefix or channel name in app/src/main (the declaration is the only source)
 #   T4  the app holds no token and no server address for the chat (libs:chat's own path, never a literal)
 #   T5  the delivery is libs:chat's: the module is declared and linked, the backend signs in through MattermostSession and listens through MattermostLive,
@@ -38,10 +38,10 @@ if len(re.findall(r"buildConfigField[^\n]*B64", script)) != 1: bad.append("T1 ap
 t = bj.get("topics", {})
 g = (t.get("groups") or [{}])[0]
 if len(t.get("groups", [])) != 1 or g.get("g") != "c3-bot" or g.get("gn") != "C3 Bot": bad.append("T2 the default group is not the one C3 Bot group")
-want = [("summary", "Summary", "#", True), ("questions", "Questions", "\U0001F399", False), ("waiting", "Waiting", "\U0001F3D4", False), ("running", "Running", "⚡", False), ("done", "Done", "", False)]
+want = [("summary", "Summary", "#", True), ("questions", "Questions", "\U0001F399", False), ("approvals", "Approvals", "\U0001F6E1", False), ("running", "Running", "⚡", False), ("waiting", "Waiting", "\U0001F3D4", False), ("done", "Done", "", False)]   # owner order 2026-12-11
 got = [(x.get("t"), x.get("l"), x.get("i"), x.get("pin")) for x in g.get("topics", [])]
-if got != want: bad.append("T2 the C3 Bot topics are not Summary(pinned, #), Questions, Waiting, Running, Done with their icons, in order: %r" % (got,))
-if [x.get("o") for x in g.get("topics", [])] != [1, 2, 3, 4, 5]: bad.append("T2 the topics' order `o` is not 1..5")
+if got != want: bad.append("T2 the C3 Bot topics are not Summary(pinned, #), Questions, Approvals, Running, Waiting, Done with their icons, in order: %r" % (got,))
+if [x.get("o") for x in g.get("topics", [])] != [1, 2, 3, 4, 5, 6]: bad.append("T2 the topics' order `o` is not 1..6")
 if t.get("marker", {}).get("prefix") != "cloud-chat-group:" or t.get("marker", {}).get("v") != 1: bad.append("T2 the marker grammar is not cloud-chat-group: v1")
 if t.get("marker", {}).get("channel_pattern") != "{g}--{t}": bad.append("T2 the channel pattern is not {g}--{t}")
 if t.get("dm", {}).get("user") != "c3-bot": bad.append("T2 the direct chat is not the DM with c3-bot")
@@ -98,7 +98,7 @@ mutant "topics data not baked"        "sed -i 's/data: buildJson.topics/x: 1/' a
 mutant "a second base64 field creeps in" "echo 'buildConfigField \"String\", \"X_B64\", \"y\"' >> app/build.gradle" "T1 app/build.gradle has more than the one base64"
 mutant "a topic is renamed"           "sed -i 's/\"l\": \"Waiting\"/\"l\": \"Pending\"/' build.json"           "T2 the C3 Bot topics are not"
 mutant "Summary loses its pin"        "sed -i 's/\"o\": 1, \"i\": \"#\", \"pin\": true/\"o\": 1, \"i\": \"#\", \"pin\": false/' build.json" "T2 the C3 Bot topics are not"
-mutant "the order changes"            "sed -i 's/\"o\": 5/\"o\": 9/' build.json"                               "T2 the topics' order"
+mutant "the order changes"            "sed -i 's/\"o\": 6/\"o\": 9/' build.json"                               "T2 the topics' order"
 mutant "the marker grammar changes"   "sed -i 's/cloud-chat-group:\",/cloud-chat-group2:\",/' build.json"   "T2 the marker grammar"
 mutant "the DM user changes"          "sed -i 's/\"user\": \"c3-bot\"/\"user\": \"bot\"/' build.json"           "T2 the direct chat"
 mutant "a topic name is hardcoded"    "echo 'val x = \"Questions\"' >> $KT/SiOpen.kt"                          "T3 SiOpen.kt spells 'Questions'"

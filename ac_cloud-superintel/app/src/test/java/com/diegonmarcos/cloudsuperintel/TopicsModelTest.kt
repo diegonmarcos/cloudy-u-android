@@ -69,7 +69,7 @@ class TopicsModelTest {
         assertEquals(LastPost("Cloud_bot", "Backlog", 10), d.last["id-summary"])
         assertEquals(2, d.unread["id-summary"]); assertEquals(3, d.totals["id-summary"])
         assertEquals("dm-1", d.dm?.channelId)
-        assertEquals(setOf("id-questions", "id-waiting", "id-running", "id-done"), f.joined.toSet())   // the public mirror channels it was not a member of
+        assertEquals(setOf("id-questions", "id-approvals", "id-running", "id-waiting", "id-done"), f.joined.toSet())   // the public mirror channels it was not a member of
     }
 
     @Test fun aLivePostAppendsRaisesUnreadAndOpeningClearsIt() {

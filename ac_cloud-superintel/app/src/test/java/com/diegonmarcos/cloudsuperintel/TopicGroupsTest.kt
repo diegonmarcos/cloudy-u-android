@@ -19,7 +19,7 @@ class TopicGroupsTest {
 cloud-chat-group:{"v":1,"g":"$g","gn":"$gn","t":"$t","l":"$l","o":$o,"i":"$i","pin":$pin,"gen":false,"ca":false}""")
 
     private fun server() = listOf(
-        channel("done", 5), channel("running", 4, "⚡"), channel("summary", 1, "#", pin = true), channel("waiting", 3, "🏔"), channel("questions", 2, "🎙"),
+        channel("done", 6), channel("running", 4, "⚡"), channel("summary", 1, "#", pin = true), channel("waiting", 5, "🏔"), channel("questions", 2, "🎙"),
     )
 
     @Test fun parsesTheExactLineOfTicket2082() {
@@ -49,16 +49,16 @@ cloud-chat-group:{"v":1,"g":"$g","gn":"$gn","t":"$t","l":"$l","o":$o,"i":"$i","p
         assertEquals("running", TopicGroups.parseMarker("cloud-chat-group:oops\n$sample", decl.prefix, decl.version)?.t)
     }
 
-    /** The default C3 Bot group is the owner's: Summary (pinned, #), Questions (🎙), Waiting (🏔), Running (⚡), Done (default bubble), in the order of #2082. */
+    /** The default C3 Bot group is the owner's: Summary (pinned, #), Questions (🎙), Approvals (🛡), Running (⚡), Waiting (🏔), Done (default bubble), in the order of #2082. */
     @Test fun theDeclaredDefaultGroupIsTheOwners() {
         assertEquals(1, decl.groups.size)
         val g = decl.groups.single()
         assertEquals("c3-bot", g.g); assertEquals("C3 Bot", g.gn)
-        assertEquals(listOf("Summary", "Questions", "Waiting", "Running", "Done"), g.topics.map { it.l })
-        assertEquals(listOf("summary", "questions", "waiting", "running", "done"), g.topics.map { it.t })
+        assertEquals(listOf("Summary", "Questions", "Approvals", "Running", "Waiting", "Done"), g.topics.map { it.l })
+        assertEquals(listOf("summary", "questions", "approvals", "running", "waiting", "done"), g.topics.map { it.t })
         assertEquals(listOf("#", "🎙", "🏔", "⚡", ""), g.topics.map { it.i })
         assertEquals(listOf(true, false, false, false, false), g.topics.map { it.pin })
-        assertEquals(listOf(1, 2, 3, 4, 5), g.topics.map { it.o })
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), g.topics.map { it.o })
         assertEquals("c3-bot--running", decl.channelName("c3-bot", "running"))
         assertEquals("c3-bot", decl.dmUser)
         assertEquals(listOf("All", "AI", "Bots", "Unread", "DM"), decl.folders.map { it.label })
@@ -73,7 +73,7 @@ cloud-chat-group:{"v":1,"g":"$g","gn":"$gn","t":"$t","l":"$l","o":$o,"i":"$i","p
         assertEquals(1, groups.size)
         val g = groups.single()
         assertEquals("C3 Bot", g.gn); assertFalse(g.waiting)
-        assertEquals(listOf("summary", "questions", "waiting", "running", "done"), g.topics.map { it.marker.t })
+        assertEquals(listOf("summary", "questions", "approvals", "running", "waiting", "done"), g.topics.map { it.marker.t })
         assertTrue(g.topics.all { it.bound })
         assertEquals("id-c3-bot-running", g.topics.single { it.marker.t == "running" }.channelId)
     }
@@ -82,7 +82,7 @@ cloud-chat-group:{"v":1,"g":"$g","gn":"$gn","t":"$t","l":"$l","o":$o,"i":"$i","p
         for (none in listOf(emptyList(), listOf(ChannelInfo("x", "town-square", "Town square"))))   {
             val g = TopicGroups.derive(none, decl).single()
             assertEquals("c3-bot", g.g); assertTrue(g.waiting)
-            assertEquals(listOf("Summary", "Questions", "Waiting", "Running", "Done"), g.topics.map { it.marker.l })
+            assertEquals(listOf("Summary", "Questions", "Approvals", "Running", "Waiting", "Done"), g.topics.map { it.marker.l })
             assertTrue(g.topics.none { it.bound })
         }
     }
@@ -90,14 +90,14 @@ cloud-chat-group:{"v":1,"g":"$g","gn":"$gn","t":"$t","l":"$l","o":$o,"i":"$i","p
     @Test fun aPartialServerBindsWhatExistsAndKeepsTheRestDeclared() {
         val g = TopicGroups.derive(listOf(channel("running", 4, "⚡"), channel("summary", 1, "#", pin = true)), decl).single()
         assertFalse(g.waiting)
-        assertEquals(listOf("summary", "questions", "waiting", "running", "done"), g.topics.map { it.marker.t })
+        assertEquals(listOf("summary", "questions", "approvals", "running", "waiting", "done"), g.topics.map { it.marker.t })
         assertEquals(listOf(true, false, false, true, false), g.topics.map { it.bound })
     }
 
     @Test fun theServersMarkerWinsOverTheDeclaration() {
         val g = TopicGroups.derive(listOf(channel("done", 0, "✅", l = "Finished", gn = "C3 Robot")), decl).single()
         assertEquals("C3 Robot", g.gn)
-        assertEquals(listOf("done", "summary", "questions", "waiting", "running"), g.topics.map { it.marker.t })   // o = 0 sorts first
+        assertEquals(listOf("done", "summary", "questions", "approvals", "running", "waiting"), g.topics.map { it.marker.t })   // o = 0 sorts first
         assertEquals("Finished", g.topics.first().marker.l); assertEquals("✅", g.topics.first().marker.i)
     }
 
@@ -116,7 +116,7 @@ cloud-chat-group:{"v":1,"g":"$g","gn":"$gn","t":"$t","l":"$l","o":$o,"i":"$i","p
     @Test fun theRailPutsThePinnedTopicFirstAndGeneralIsFound() {
         val g = TopicGroups.derive(server(), decl).single()
         assertEquals("summary", g.rail().first().marker.t)
-        assertEquals(listOf("summary", "questions", "waiting", "running", "done"), g.rail().map { it.marker.t })
+        assertEquals(listOf("summary", "questions", "approvals", "running", "waiting", "done"), g.rail().map { it.marker.t })
         val p = TopicGroups.derive(listOf(channel("running", 1), channel("summary", 2, pin = true)), decl).single()
         assertEquals("summary", p.rail().first().marker.t)
         assertNull(g.general)
