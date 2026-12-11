@@ -101,7 +101,8 @@ fun DayTimelinesCard(modifier: Modifier = Modifier, textColor: Color = Color.Whi
  */
 internal object DayTimelinesSource {
     val DEFAULT: suspend (android.content.Context, Boolean) -> DayRepo.Snapshot? = { ctx, allowFetch ->
-        withContext(Dispatchers.IO) { runCatching { DayRepo.snapshot(ctx, allowFetch = allowFetch) }.getOrNull() }
+        // off the main thread, resumed ON it (launcher/OffMain.kt: an IO-thread resume ran a frame beside the main thread's measure)
+        com.diegonmarcos.superapp.launcher.loadOffMain { runCatching { DayRepo.snapshot(ctx, allowFetch = allowFetch) }.getOrNull() }
     }
     @Volatile var load: suspend (android.content.Context, Boolean) -> DayRepo.Snapshot? = DEFAULT
 }

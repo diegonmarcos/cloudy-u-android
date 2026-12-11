@@ -607,7 +607,7 @@ internal fun AppGlyph(pkg: String, label: String, tint: Color) {
     val ctx = LocalContext.current
     var icon by remember(pkg) { mutableStateOf(if (pkg.isBlank()) null else AppIconCache.cached(pkg)) }
     if (icon == null && pkg.isNotBlank() && !AppIconCache.knownMissing(pkg)) {
-        LaunchedEffect(pkg) { icon = withContext(Dispatchers.IO) { AppIconCache.load(ctx, pkg) } }
+        LaunchedEffect(pkg) { icon = loadOffMain { AppIconCache.load(ctx, pkg) } }   // resumed on main (OffMain.kt)
     }
     val bmp = remember(icon) { icon?.let { runCatching { monochromeGlyph(it).asImageBitmap() }.getOrNull() } }
     if (bmp != null) Image(bmp, null, colorFilter = ColorFilter.tint(tint), modifier = Modifier.size(NotifCard.headerIcon))
@@ -643,7 +643,7 @@ private fun RowAvatar(r: NotifRow, rid: String) {
     val key = r.id.removePrefix(AggregatorModel.PHONE_NS)
     var img by remember(key) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     LaunchedEffect(key) {
-        img = withContext(Dispatchers.IO) {
+        img = loadOffMain {   // resumed on main (OffMain.kt)
             runCatching {
                 val f = com.diegonmarcos.superapp.notificationcenter.NotifAvatars.file(ctx, key)
                 if (f.isFile) android.graphics.BitmapFactory.decodeFile(f.path)?.asImageBitmap() else null
