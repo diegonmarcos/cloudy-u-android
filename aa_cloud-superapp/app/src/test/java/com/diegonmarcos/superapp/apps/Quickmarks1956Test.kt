@@ -79,7 +79,8 @@ class Quickmarks1956Test {
     }
 
     @Test fun `every folder icon equals the icon of the same tile on the Cloud page`() {
-        val rename = mapOf("Nav" to "Navigation", "Agenda" to "Tasks")
+        // #2086 the Cloud Communication tile of Cloud Matrix reads 'Messagr'; the phone folder keeps its 'Messenger' label
+        val rename = mapOf("Nav" to "Navigation", "Agenda" to "Tasks", "Messenger" to "Messagr")
         val diffs = mutableListOf<String>()
         var n = 0
         for (g in phone) for (f in objs(g.optJSONArray("folders"))) {
