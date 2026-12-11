@@ -597,7 +597,7 @@ mutant pages "Pay Cards is relabelled in Money (#2050)" "python3 -c \"import jso
 mutant pages "the moved Personal DD ledger names the wrong store (#2050)" "sed -i 's/\"store\": \"buro_user\"/\"store\": \"llc_user\"/' data/ui/id/due-diligence/personal-dd.json"
 mutant no-wallet "Wallet link comes back" "sed -i 's#extapp:cloud-account#extapp:cloud-wallet#' data/ui/configs/apps.json"
 mutant no-wallet "Wallet section comes back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'wallet','label':'Wallet','pages':[]});json.dump(d,open('build.json','w'))\""
-mutant pages "a Health page is dropped" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'][4]['pages'][0]['pages'].pop(3) for s in d['ui']['sections'] if s['id']=='pers'];json.dump(d,open('build.json','w'))\""
+mutant pages "a Health page is dropped" "python3 -c \"import json;d=json.load(open('build.json'));[q['pages'][0]['pages'].pop(3) for s in d['ui']['sections'] if s['id']=='pers' for t in s['pages'] if t['id']=='trackers-top' for q in t['pages'] if q['id']=='trk-health'];json.dump(d,open('build.json','w'))\""
 
 echo
 echo "== RESULT: $PASS passed, $FAIL failed =="
