@@ -569,6 +569,39 @@
       }
     ]
   },
+  "topics": {
+    "_doc": "#2083 the Topics section's data, declared ONCE here (Kotlin names no group, topic, icon or order; app/build.gradle bakes this object as TOPICS_B64 and Topics.kt decodes it). `marker` is grammar v1 of the line ticket #2082 writes into the purpose of every c3-bot mirror channel in Cloud Chat (Mattermost): `cloud-chat-group:{\"v\":1,\"g\":\"c3-bot\",\"gn\":\"C3 Bot\",\"t\":\"running\",\"l\":\"Running\",\"o\":4,\"i\":\"\u26a1\",\"pin\":false,\"gen\":false,\"ca\":false}`; a group is all channels with the same g, topics ordered by o, pin = pinned, gen = the general topic, ca = the marker's #2082 field (kept, not drawn). `groups` is the default C3 Bot group, the SAME names, icons and order #2082 declares: it shows (empty, with a waiting-for-the-server note) until the server's channels exist, and the server's markers win once they do. The channel of a topic is `channel_pattern` ({g}, {t}). `dm` is the C3-bot direct chat: the DM with the Mattermost user `user`. `o` counts from 1 (Summary 1 ... Done 5; Running is 4 as in #2082's example). `i` is an emoji, `#` or empty (empty = the default bubble with the topic's initial). The folder tabs of the chat list are declared here too.",
+    "marker": {
+      "prefix": "cloud-chat-group:",
+      "v": 1,
+      "channel_pattern": "{g}--{t}"
+    },
+    "dm": {
+      "user": "c3-bot",
+      "label": "C3-bot"
+    },
+    "folders": [
+      {"id": "all", "label": "All"},
+      {"id": "ai", "label": "AI"},
+      {"id": "bots", "label": "Bots"},
+      {"id": "unread", "label": "Unread"},
+      {"id": "dm", "label": "DM"}
+    ],
+    "groups": [
+      {
+        "g": "c3-bot",
+        "gn": "C3 Bot",
+        "folders": ["ai", "bots"],
+        "topics": [
+          {"t": "summary", "l": "Summary", "o": 1, "i": "#", "pin": true, "gen": false, "ca": false},
+          {"t": "questions", "l": "Questions", "o": 2, "i": "\ud83c\udf99", "pin": false, "gen": false, "ca": false},
+          {"t": "waiting", "l": "Waiting", "o": 3, "i": "\ud83c\udfd4", "pin": false, "gen": false, "ca": false},
+          {"t": "running", "l": "Running", "o": 4, "i": "\u26a1", "pin": false, "gen": false, "ca": false},
+          {"t": "done", "l": "Done", "o": 5, "i": "", "pin": false, "gen": false, "ca": false}
+        ]
+      }
+    ]
+  },
   "configs_pages": {
     "_doc": "Configs > General and Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json, #1352 v2). general.sections: the anchors of the one General page, in order (perms, battery, storage, notifications, ui, language are required; app opens this app's own Configs; update is added after perms by default). about: the hand-written part of the extensive About: tagline, description, features, screens, guide, privacy, backends (ids of ac_cloud-account/build.json::fleet_endpoints, resolved to mesh URLs at build time), related fleet apps, credits for a fork. Permissions, data stores, crash/analytics libs, name, icon, version, build sha and date, repo, licence, origin, crash sink, debug API and changelog are derived, never typed here.",
     "general": {
