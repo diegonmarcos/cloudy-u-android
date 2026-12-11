@@ -45,7 +45,7 @@ class MainActivity : NavigationActivity() {
         i?.data = Uri.parse(link)
     }
 
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         fleetRowLink(intent)
         super.onNewIntent(intent)
     }
