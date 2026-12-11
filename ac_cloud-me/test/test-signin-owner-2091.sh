@@ -51,7 +51,7 @@ def check(n, T):
         if 'METHOD_SIGNIN_STATUS ->' not in v or 'METHOD_SESSION ->' not in v: f.append('the owner provider answers no sign-in state or session')
         if 'only Cloud Account reads through' not in v: f.append('the owner provider answers an app other than Cloud Account')
         if 'SignInOwner.forward(this' not in m: f.append('Cloud Account does not forward the sign-in pages to Cloud Me')
-        if o.count('forward(') < 1 or 'ownerTarget(section, page) ?: return false' not in o: f.append('the forward does not map the old page to Cloud Me')
+        if o.count('forward(') < 1 or 'ownerTarget(section, page) ?: SignInContract.forwardTarget(section, page) ?: return false' not in o: f.append('the forward does not map the old page to Cloud Me')
     elif n == 'O4':
         mg = T['mig']; a = T['app']
         if a.find('SignInMigration.run(') < a.find('VaultMigration.run(') or a.find('VaultMigration.run(') < 0: f.append('the sessions are not migrated after the stores')

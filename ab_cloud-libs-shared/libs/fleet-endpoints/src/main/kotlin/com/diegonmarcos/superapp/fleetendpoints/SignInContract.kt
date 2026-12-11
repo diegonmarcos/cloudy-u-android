@@ -94,6 +94,70 @@ object SignInContract {
         else -> null
     }
 
+    /**
+     * #2091 step 4 every other id of Cloud Account's pre-reduction tree (`<section>` for a section's first page, `<section>/<page>` for a page or a
+     * container's first page; the ids HubNav.resolve returns) as the Cloud Me page that took it over: one per row of Cloud Me's `ui.account_parity`
+     * (test-account-forward-2091.sh proves each target exists). An id not here (Account's own Configs, an unknown id) is not forwarded.
+     */
+    val OWNER_FORWARD: Map<String, String> = mapOf(
+        "vault" to "page:id/acct-ids",
+        "vault/ids" to "page:id/acct-ids",
+        "vault/cards" to "page:id/acct-cards",
+        "vault/secrets" to "page:secrets/acct-providers",
+        "vault/providers" to "page:secrets/acct-providers",
+        "vault/keys" to "page:secrets/acct-keys",
+        "vault/tokens" to "page:secrets/acct-tokens",
+        "vault/grants" to "page:secrets/acct-grants",
+        "vault/import" to "page:secrets/acct-import",
+        "vault/entries" to "page:secrets/acct-entries",
+        "vault/autocomplete" to "page:id/acct-autocomplete-personal",
+        "vault/personal" to "page:id/acct-autocomplete-personal",
+        "vault/sites" to "page:id/acct-autocomplete-sites",
+        "vault/snippets" to "page:id/acct-autocomplete-snippets",
+        "config" to "page:declarative/cfg-cloud-apps",
+        "config/android" to "page:declarative/cfg-cloud-apps",
+        "config/cloud-apps" to "page:declarative/cfg-cloud-apps",
+        "config/phone-apps" to "page:declarative/cfg-phone-apps",
+        "config/runbook" to "page:declarative/cfg-runbook",
+        "config/desktop" to "page:declarative/cfg-desktop",
+        "config/c3" to "page:declarative/cfg-infra",
+        "config/infra" to "page:declarative/cfg-infra",
+        "config/containers" to "page:declarative/cfg-containers",
+        "config/repos" to "page:declarative/connect-repos",
+        "connect" to "page:declarative/sync-health",
+        "connect/status" to "page:declarative/sync-health",
+        "connect/connections" to "page:declarative/sync-health",
+        "connect/apps" to "page:declarative/sync-health",
+        "connect/endpoints" to "page:declarative/sync-health",
+        "connect/auth" to "page:declarative/connect-signin-hub",
+        "connect/hub" to "page:declarative/connect-signin-hub",
+        "connect/signin" to "page:declarative/connect-signin-way",
+        "connect/import-configs" to "page:declarative/sync-now",
+        "connect/settings" to "page:declarative/connect-signin-settings",
+        "connect/fleetsetup" to "page:declarative/devices-setup",
+        "connect/services" to "page:declarative/devices-setup",
+        "connect/drive" to "page:declarative/connect-drive-setup",
+        "connect/push" to "page:declarative/sync-now",
+        "connect/perms" to "page:declarative/devices-setup",
+        "connect/adb-shell" to "page:declarative/devices-setup",
+        "devices" to "page:declarative/devices-mesh",
+        "devices/mesh" to "page:declarative/devices-mesh",
+        "devices/peer-control" to "page:declarative/devices-peer-control",
+        "devices/backup" to "page:declarative/devices-backup",
+        "devices/databases" to "page:declarative/devices-backup",
+        "devices/bundle" to "page:declarative/devices-backup",
+        "devices/me" to "page:declarative/devices-backup",
+        "devices/files" to "page:declarative/sync-drift",
+        "devices/working" to "page:declarative/sync-drift",
+        "devices/diff" to "page:declarative/sync-drift",
+        "activity" to "page:declarative/sync-activity",
+        "activity/activity" to "page:declarative/sync-activity",
+        "activity/fleetdata" to "page:declarative/sync-activity"
+    )
+
+    /** [section]/[page] (resolved, null page = the section) of Cloud Account's old tree as the Cloud Me page that took it over; null = not forwarded. */
+    fun forwardTarget(section: String?, page: String?): String? = OWNER_FORWARD[if (page.isNullOrEmpty()) section.orEmpty() else "$section/$page"]
+
     /** Reads an answer; anything unreadable is [State.UNKNOWN] with the reason, never an exception. */
     fun parse(provider: String, ok: Boolean, json: String?, error: String?): Status {
         if (!ok) return Status(provider, State.UNKNOWN, "Cloud Account refused: ${error.orEmpty().ifBlank { "no reason given" }}")

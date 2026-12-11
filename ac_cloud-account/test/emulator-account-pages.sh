@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# #1438 Cloud Account on an emulator: one screenshot (+ ui dump) per Personal Info and Configs page, opened through the
-# OPEN intent's section / page extras (MainActivity.EXTRA_SECTION / EXTRA_PAGE). On Pay Cards a fake card is typed in
-# through the page's own form and the shot must show its last four digits only.
-# Usage: emulator-account-pages.sh <apk> <out-dir>. Run by .github/workflows/account-pages-emulator.yml.
-# Exit 1 when the app does not start, a page does not draw its strip labels, the card number shows unmasked, or it crashes.
+# #1438 / #2091 step 4 Cloud Account forwards every old section/page id to the Cloud Me page that took it over. One screenshot (+ ui dump)
+# per page: the OPEN intent of Cloud Account (extras section / page = MainActivity.EXTRA_SECTION / EXTRA_PAGE) is sent with the OLD id and the
+# shot must be Cloud Me, drawing the page's label. On Pay Cards a fake card is typed in through Cloud Me's page and the shot must show its last four digits only.
+# An unknown id must stay in Cloud Account (the link page).
+# Usage: emulator-account-pages.sh <account-apk> <out-dir> <me-apk>. Run by .github/workflows/account-pages-emulator.yml.
+# Exit 1 when an app does not start, an id does not land on Cloud Me, a page does not draw its label, the card number shows unmasked, or it crashes.
 set -u
-APK="$1"; OUT="$2"
-PKG=com.diegonmarcos.cloudaccount
+APK="$1"; OUT="$2"; ME_APK="${3:-}"
+PKG=com.diegonmarcos.cloudaccount; ME=com.diegonmarcos.cloudme
 mkdir -p "$OUT"
 # adb reads stdin: inside the `while read` loop below it would swallow the page list, so it never gets one.
 adb() { command adb "$@" </dev/null; }
@@ -18,7 +19,10 @@ for _ in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 adb shell svc power stayon true; adb shell input keyevent 82 || true
 adb install -r -g "$APK" >/dev/null || { echo "FAIL  install"; exit 1; }
+[ -f "$ME_APK" ] || { echo "FAIL  no Cloud Me apk (third argument)"; exit 1; }
+adb install -r -g "$ME_APK" >/dev/null || { echo "FAIL  install Cloud Me"; exit 1; }
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+adb shell pm grant "$ME" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb logcat -c || true
 
 dump() { adb exec-out uiautomator dump /dev/tty > "$1" 2>/dev/null || true; }
@@ -41,30 +45,40 @@ up() { adb shell input swipe $((W/2)) $((H*65/100)) $((W/2)) $((H*30/100)) 300; 
 has() { grep -q -- "$2" "$OUT/$1.xml"; }
 open_page() { adb shell am start -W -n "$PKG/.MainActivity" --es section "$1" --es page "$2" >/dev/null 2>&1; }
 
-open_page vault ids; shot 00-first-start 6
-# section/page  wait  labels the strips must show
+# the foreground package after a shot (the dump names it on every node)
+on_pkg() { grep -q "package=\"$1\"" "$OUT/$2.xml"; }
+# Cloud Me's first start runs its permission walk: open once, come back on top of it.
+open_page vault ids; shot 00-first-start 12; adb shell input keyevent 4; sleep 2
+# old Account section/page  wait  labels Cloud Me's page must show (ui.account_parity rows; ac_cloud-me/test/test-account-forward-2091.sh proves every old id forwards)
 while read -r sec page wait labels; do
   [ -z "$sec" ] && continue
   open_page "$sec" "$page"; shot "$sec-$page" "$wait"
+  on_pkg "$ME" "$sec-$page" || bad "$sec-$page: did not land on Cloud Me"
   for l in ${labels//,/ }; do has "$sec-$page" "${l//_/ }" || bad "$sec-$page: label '${l//_/ }' missing"; done
 done <<'PAGES'
-vault ids 3 IDs,PayCards,Secrets,Autocomplete
-vault cards 3 PayCards,PAYMENT_CARDS
-vault entries 3 Providers,Entries
-devices me 4 Mesh,Peer_Control,Backup
-vault personal 3 Personal,Sites,Snippets
-devices peer-control 3 Sample_peer_A
-config cloud-apps 6 Android,Desktop,Cloud_Apps,Phone_Apps,Runbook
-config phone-apps 6 Cloud_Apps,Phone_Apps,Runbook
-config runbook 4 Switches,Setup_steps,Animations_off
-config desktop 15 Desktop
-config infra 20 C3,Infra,Containers
-config containers 30 Infra,Containers
-config repos 12 Repos,Pull
+vault ids 5 Account_IDs
+vault cards 5 PayCards
+vault entries 5 Entries
+vault personal 5 Personal
+vault sites 5 Sites
+vault snippets 5 Snippets
+devices me 6 Backup
+devices mesh 5 Mesh
+devices peer-control 5 Peer_Control
+config cloud-apps 6 Cloud_Apps
+config phone-apps 6 Phone_Apps
+config runbook 5 Runbook
+config desktop 8 Desktop
+config infra 10 Infra
+config containers 10 Containers
+config repos 8 Repos
 PAGES
+# an id no layout ever had stays in Cloud Account (the link page)
+open_page nonesuch nope; shot unknown-id 4
+on_pkg "$PKG" unknown-id || bad "unknown id: did not land on the Cloud Account link page"
 
 # Pay Cards: add a fake card through the form; the list must show •••• 0002 and never the full number.
-open_page vault cards; sleep 3
+open_page vault cards; sleep 6
 tap_text() { dump "$OUT/_tap.xml"; tap_in "$OUT/_tap.xml" "$1"; }
 if tap_text "Add"; then
   # Fields in order Label, Holder, Number: TAB moves focus, so no tap can land on the wrong field.

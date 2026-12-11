@@ -124,9 +124,15 @@ class MainActivity : AppCompatActivity() {
         deepLink(intent)?.let { requested.value = it }
     }
 
-    /** The OPEN intent asks for a sign-in page: open the same page of Cloud Me (the owner); false when it asks for another page or Cloud Me is not installed (then the page here links to it). */
+    /** The OPEN intent asks for a page of the old Account tree (sign-in or any other section/page id): open the Cloud Me page that took it over; false when it asks for Account's own Configs or an unknown id or Cloud Me is not installed (then the page here links to it). */
     private fun forwardToOwner(intent: Intent?): Boolean {
-        val place = deepLink(intent) ?: return false
+        val s = intent?.getStringExtra(EXTRA_SECTION)?.trim().orEmpty()
+        val p = intent?.getStringExtra(EXTRA_PAGE)?.trim()?.ifEmpty { null }
+        if (s.isEmpty()) return false
+        // #2091 step 4 Account's own Configs pages stay here; an id no layout ever had lands on the link page
+        if (s == "configs" && (p == null || com.diegonmarcos.superapp.fleetconfigs.isFleetConfigsPage(p))) return false
+        if (s !in HubNav.KNOWN && HubNav.LEGACY[s to ""] == null) return false
+        val place = HubNav.resolve(section = s, page = p)
         return SignInOwner.forward(this, place.first, place.second)
     }
 

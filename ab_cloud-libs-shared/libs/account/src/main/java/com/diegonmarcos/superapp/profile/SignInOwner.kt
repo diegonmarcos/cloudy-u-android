@@ -62,10 +62,10 @@ object SignInOwner {
 
     /**
      * Cloud Account's OPEN intent asked for one of the pages Cloud Me took over ([section], [page] are its old place): hand the owner the target
-     * and report whether it was opened. False = not a sign-in page, or Cloud Me is not there (the caller then draws its own link rows).
+     * and report whether it was opened. False = not a page Cloud Me took over (SignInContract.OWNER_FORWARD), or Cloud Me is not there (the caller then draws its own link rows).
      */
     fun forward(ctx: Context, section: String?, page: String?): Boolean {
-        val target = SignInContract.ownerTarget(section, page) ?: return false
+        val target = SignInContract.ownerTarget(section, page) ?: SignInContract.forwardTarget(section, page) ?: return false
         if (!ownerInstalled(ctx)) return false
         return runCatching { ctx.startActivity(ownerIntent(target)); true }.getOrDefault(false)
     }
