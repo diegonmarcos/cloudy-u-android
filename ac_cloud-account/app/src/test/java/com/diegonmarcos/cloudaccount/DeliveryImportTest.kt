@@ -82,4 +82,24 @@ class DeliveryImportTest {
         assertEquals(k2, AppCredentialsStore.get(vault, id))
         assertFalse(vault.importBundle(text, "wrong".toCharArray()).ok)
     }
+
+    /** #2092 P8 the fleet bearer is delivered declaratively: the vault's delivery.appcred.fleet.bearer is filed, granted to Cloud SI only, and a manual paste is kept. */
+    @Test fun `fleet bearer is filed from the delivery section for Cloud SI and a held value is kept`() {
+        val bid = "fleet.bearer"; val tok = "fixture-fleet-bearer-CCCCCCCC"
+        val e = com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract.entry(bid)!!
+        assertEquals(listOf(com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract.PKG_SUPERINTEL), e.packages)
+        val jwtLike = "eyJ" + "A".repeat(700) + ".sig"   // a signed fleet bearer is about 720 characters: it must not be refused as INVALID
+        val big = Fake(); assertEquals(mapOf(bid to Outcome.FILED), run(delivery(bid to jwtLike), big)); assertEquals(jwtLike, big.held[bid])
+        assertEquals(Outcome.INVALID, run(delivery(bid to "x".repeat(4097)), Fake())[bid])
+        val f = Fake()
+        assertEquals(mapOf(bid to Outcome.FILED), run(delivery(bid to tok), f)); assertEquals(tok, f.held[bid])
+        assertEquals(mapOf(bid to Outcome.KEPT_MANUAL), run(delivery(bid to "fixture-fleet-bearer-DDDDDDDD"), f)); assertEquals(tok, f.held[bid])
+        val vault = AccountVault(ctx)
+        val sealedText = BundleCrypto.encrypt(
+            JSONObject().put("kind", AccountVault.KIND).put("v", AccountVault.VERSION).put("at", "2026-12-11T00:00:00Z").put(DeliveryImport.SECTION, delivery(bid to tok)).toString(),
+            "fixture-pass".toCharArray(), iter = 100_000)
+        assertFalse(sealedText.contains(tok))
+        assertTrue(vault.importBundle(sealedText, "fixture-pass".toCharArray()).ok)
+        assertEquals(tok, AppCredentialsStore.get(vault, bid))
+    }
 }

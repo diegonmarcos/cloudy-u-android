@@ -18,7 +18,8 @@ object DeliveryImport {
 
     enum class Outcome { FILED, KEPT_MANUAL, UNKNOWN_ID, INVALID, REFUSED }
 
-    private val SHAPE = Regex("^\\S{8,512}$")
+    // #2092 P8 up to 4096: the fleet bearer is a signed JWT of about 720 characters, which the former 512 cap refused as INVALID.
+    private val SHAPE = Regex("^\\S{8,4096}$")
 
     fun import(delivery: JSONObject?, held: (String) -> String, file: (String, String) -> Boolean): Map<String, Outcome> {
         val ac = delivery?.optJSONObject(APPCRED) ?: return emptyMap()

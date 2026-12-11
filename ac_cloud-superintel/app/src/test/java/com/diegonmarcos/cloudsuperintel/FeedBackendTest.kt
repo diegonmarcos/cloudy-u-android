@@ -23,7 +23,7 @@ class FeedBackendTest {
     }
 
     @Test fun withoutTheBearerTheNoteNamesTheBearerNeverMattermost() {
-        token = "" to "The fleet bearer is not set: enter it in Cloud Account > App credentials"
+        token = "" to FeedBackend.NOT_DELIVERED
         val b = backend()
         val link = b.connect() as ChatBackend.Link.Down
         assertTrue(link.line.contains("bearer")); assertFalse(link.line.contains("mattermost", ignoreCase = true))
@@ -137,5 +137,17 @@ class FeedBackendTest {
         assertEquals("p1", edited!!.post.id)
         live.close()
         assertTrue(states.poll(1, java.util.concurrent.TimeUnit.SECONDS) == true)
+    }
+
+    /** #2092 P8 no UI sentence tells the owner to enter the bearer: the generic missing line becomes the delivery state; other lines stay. */
+    @Test fun theMissingBearerLineIsTheDeliveryStateNeverAnInstructionToType() {
+        val missing = com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract.Credential("fleet.bearer", "", com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract.missing("The fleet bearer"))
+        val line = FeedBackend.deliveryLine(missing)
+        assertEquals(FeedBackend.NOT_DELIVERED, line)
+        assertFalse(line.contains("enter it", ignoreCase = true)); assertFalse(line.contains("App credentials"))
+        val refusal = com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract.Credential("fleet.bearer", "", "Cloud Account did not hand over the credential: x")
+        assertEquals(refusal.line, FeedBackend.deliveryLine(refusal))
+        val held = com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract.Credential("fleet.bearer", "tok", "from Cloud Account")
+        assertEquals("from Cloud Account", FeedBackend.deliveryLine(held))
     }
 }

@@ -46,7 +46,7 @@ class TopicsSourcesTest {
     }
 
     private val feedApi = FakeFeed()
-    private fun feed(token: String = "tok") = FeedBackend(feedApi, decl, MemStore(), { token to "The fleet bearer is not set: enter it in Cloud Account > App credentials" }, { "g" }, { })
+    private fun feed(token: String = "tok") = FeedBackend(feedApi, decl, MemStore(), { token to FeedBackend.NOT_DELIVERED }, { "g" }, { })
     private fun model(feed: FeedBackend, chat: Chat, cache: TopicsCache? = null, notify: (String, String, String, String) -> Unit = { _, _, _, _ -> }) =
         TopicsModel(CompositeBackend(feed, chat, decl), decl, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, cache = cache, notify = notify)
 

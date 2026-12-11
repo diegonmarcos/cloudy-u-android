@@ -6,6 +6,7 @@ import com.diegonmarcos.superapp.chat.C3BotFeedClient
 import com.diegonmarcos.superapp.chat.FeedException
 import com.diegonmarcos.superapp.chat.FeedItem
 import com.diegonmarcos.superapp.chat.MattermostPoll
+import com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract
 import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
 import org.json.JSONObject
 import java.util.UUID
@@ -68,7 +69,7 @@ class FeedBackend(
 
     override fun connect(): ChatBackend.Link {
         val (tok, missing) = bearer()
-        if (tok.isBlank()) { down = missing.ifBlank { "The fleet bearer is not set: enter it in Cloud Account > App credentials" }; return ChatBackend.Link.Down(down) }
+        if (tok.isBlank()) { down = missing.ifBlank { NOT_DELIVERED }; return ChatBackend.Link.Down(down) }
         return try {
             val page = api.read(synchronized(lock) { cursor }, 0, 500)
             ingest(page.items); synchronized(lock) { cursor = maxOf(cursor, page.cursor) }
@@ -193,11 +194,17 @@ class FeedBackend(
         const val FEED_PREFIX = "feed:"
         const val LONG_POLL_S = 20
         const val BEARER_ID = "fleet.bearer"
+        /** #2092 P8 the delivery state shown while the vault has not filed the bearer: nothing is typed, Cloud Account files it from the vault bundle on Connect/Import. */
+        const val NOT_DELIVERED = "The fleet bearer has not been delivered yet: Cloud Account files it from the vault on its next vault Connect"
+
+        /** Cloud Account's generic "enter it" sentence for a missing credential becomes the delivery state; any other line (refusal, not installed) stays. */
+        fun deliveryLine(c: AppCredentialsContract.Credential): String =
+            if (!c.present && c.line == AppCredentialsContract.missing("The fleet bearer")) NOT_DELIVERED else c.line
 
         /** The real feed: the fleet bearer from Cloud Account, mesh address first (when the fleet catalogue declares one), then the public edge. */
         fun create(ctx: Context, decl: TopicsDecl): FeedBackend {
             val bearer = {
-                AccountClient.credential(ctx, BEARER_ID, "The fleet bearer").let { it.value to it.line }
+                AccountClient.credential(ctx, BEARER_ID, "The fleet bearer").let { it.value to deliveryLine(it) }
             }
             val bases = listOf(BuildConfig.FEED_MESH_URL, decl.feedPublicBase).filter { it.isNotBlank() }.map { it.trimEnd('/') + decl.feedPath }
             return FeedBackend(C3BotFeedClient(bases) { bearer().first }, decl, PrefsFeedStore(ctx), bearer)
