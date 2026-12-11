@@ -551,6 +551,13 @@ val MIGRATION_40_41 = object : Migration(40, 41) {
     }
 }
 
+/** #2078, additive 41→42: the fetch queue's priority (the user's open first) and the index the drain reads it by. */
+val MIGRATION_41_42 = object : Migration(41, 42) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        FETCH_QUEUE_V42_SQL.forEach { db.execSQL(it) }
+    }
+}
+
 /** #2064 step 9, additive 39→40: the outbox row's own Message-ID ([OutboxEntity.messageId]). */
 val MIGRATION_39_40 = object : Migration(39, 40) {
     override fun migrate(db: SupportSQLiteDatabase) {

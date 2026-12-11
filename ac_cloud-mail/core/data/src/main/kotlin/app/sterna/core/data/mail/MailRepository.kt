@@ -38,6 +38,7 @@ import app.sterna.core.data.unsubscribe.UnsubscribeClient
 import app.sterna.core.data.unsubscribe.UnsubscribeResult
 import app.sterna.core.data.db.ConversationRow
 import app.sterna.core.data.db.EmailDao
+import app.sterna.core.data.db.enqueueFetch
 import app.sterna.core.data.db.EmailFtsDao
 import app.sterna.core.data.db.EmailBodyDao
 import app.sterna.core.data.db.EmailBodyEntity
@@ -3381,18 +3382,49 @@ class MailRepository(
      * The reader's Miss with a header on the phone: the body is queued (`fetch_queue`) and the pending-ops job (any network,
      * the user's own request) downloads it when a link is back, into the body store the next open reads first. Idempotent.
      */
-    suspend fun queueBodyFetch(accountId: String, emailId: String) {
+    suspend fun queueBodyFetch(
+        accountId: String,
+        emailId: String,
+        // #2078 a user's open is first in the queue, ahead of the bulk prefetch; and it also starts one direct fetch of its own.
+        priority: Int = app.sterna.core.data.db.FetchQueueEntity.PRIORITY_OPEN,
+    ) {
         val dao = localReads ?: return
         withContext(Dispatchers.IO) {
             dao.enqueueFetch(
                 app.sterna.core.data.db.FetchQueueEntity(
                     accountId, emailId, partKey = "", kind = app.sterna.core.data.db.FetchQueueEntity.KIND_BODY,
                     blobId = null, partId = null, name = null, type = null, size = 0, createdMs = System.currentTimeMillis(),
-                    attempts = 0, lastError = null,
+                    attempts = 0, lastError = null, priority = priority,
                 ),
             )
         }
+        if (priority >= app.sterna.core.data.db.FetchQueueEntity.PRIORITY_OPEN) startDirectBodyFetch(accountId, emailId)
         armPendingOps(accountId)
+    }
+
+    private val directFetches = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * #2078 the interactive lane: the message being opened is fetched at once, on its own, not under [queueDrain] and not behind the
+     * bulk rows. Online it is one round trip; offline or on any failure the row simply stays queued (the drain retries it).
+     */
+    private fun startDirectBodyFetch(accountId: String, emailId: String) {
+        val key = "$accountId\u0000$emailId"
+        if (!directFetches.add(key)) return
+        bgScope.launch {
+            try {
+                if (!isOnline()) return@launch
+                val credentials = runCatching { accountStore.credentials(accountId) }.getOrNull() ?: return@launch
+                openMessage(credentials, emailId, markRead = false, lazyInlineImages = true)
+                localReads?.fetched(accountId, emailId, "")
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Throwable) {
+                // The row stays queued with its priority; the next drain tries again and counts the failure.
+            } finally {
+                directFetches.remove(key)
+            }
+        }
     }
 
     /** #2075: the queue row of one listed message's body. */
@@ -3411,6 +3443,7 @@ class MailRepository(
                     accountId, emailId, partKey = key, kind = app.sterna.core.data.db.FetchQueueEntity.KIND_ATTACHMENT,
                     blobId = part.blobId, partId = part.partId, name = part.name, type = part.type, size = part.size,
                     createdMs = System.currentTimeMillis(), attempts = 0, lastError = null,
+                    priority = app.sterna.core.data.db.FetchQueueEntity.PRIORITY_ATTACHMENT,
                 ),
             )
         }
@@ -4187,8 +4220,11 @@ class MailRepository(
     /** Arm the `pending-ops` job for [accountId], and try at once in the background (no caller ever waits on it). */
     private fun armPendingOps(accountId: String) {
         runCatching { pendingOpsScheduler?.invoke(accountId, 0L) }
-        val credentials = runCatching { accountStore.credentials(accountId) }.getOrNull() ?: return
-        bgScope.launch { runCatching { replayPendingOps(credentials) } }
+        // #2078 the credentials are read off the caller's thread (the reader calls this from Main).
+        bgScope.launch {
+            val credentials = runCatching { accountStore.credentials(accountId) }.getOrNull() ?: return@launch
+            runCatching { replayPendingOps(credentials) }
+        }
     }
 
     /**

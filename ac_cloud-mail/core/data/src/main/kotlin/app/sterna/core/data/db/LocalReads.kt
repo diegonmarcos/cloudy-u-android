@@ -1,10 +1,12 @@
 package app.sterna.core.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -45,7 +47,12 @@ data class ThreadEntity(
     val participants: String?,
 )
 
-@Entity(tableName = "fetch_queue", primaryKeys = ["accountId", "emailId", "partKey"])
+@Entity(
+    tableName = "fetch_queue",
+    primaryKeys = ["accountId", "emailId", "partKey"],
+    // #2078 (v42): the drain reads the queue by priority, then age.
+    indices = [Index(value = ["priority", "createdMs"])],
+)
 data class FetchQueueEntity(
     val accountId: String,
     val emailId: String,
@@ -60,12 +67,30 @@ data class FetchQueueEntity(
     val createdMs: Long,
     val attempts: Int,
     val lastError: String?,
+    /** #2078 (v42): what the user asked for goes first ([PRIORITY_OPEN] a message being opened, [PRIORITY_ATTACHMENT] an attachment tap); the bulk prefetch is [PRIORITY_BULK]. */
+    @ColumnInfo(defaultValue = "0")
+    val priority: Int = PRIORITY_BULK,
 ) {
     companion object {
         const val KIND_BODY = "BODY"
         const val KIND_ATTACHMENT = "ATTACHMENT"
+        const val PRIORITY_BULK = 0
+        const val PRIORITY_ATTACHMENT = 90
+        const val PRIORITY_OPEN = 100
     }
 }
+
+/** #2078 the drain's order: the user's requests first, then oldest first. */
+const val FETCH_QUEUE_ORDER = "priority DESC, createdMs ASC"
+
+/** #2078 re-enqueueing a row never demotes it: its priority becomes the higher of the two. Its age and attempts stay. */
+const val FETCH_QUEUE_RAISE_SQL = "UPDATE fetch_queue SET priority = MAX(priority, :priority) WHERE accountId = :accountId AND emailId = :emailId AND partKey = :partKey"
+
+/** The v42 column and index on `fetch_queue` ([FetchQueueEntity.priority]). */
+val FETCH_QUEUE_V42_SQL: List<String> = listOf(
+    "ALTER TABLE fetch_queue ADD COLUMN priority INTEGER NOT NULL DEFAULT 0",
+    "CREATE INDEX IF NOT EXISTS `index_fetch_queue_priority_createdMs` ON `fetch_queue` (`priority`, `createdMs`)",
+)
 
 /** The `emails.keywords` text: the keywords other than `$seen` / `$flagged`, sorted, space separated, with a space at each end. */
 object EmailKeywords {
@@ -156,10 +181,14 @@ interface LocalReadsDao {
     @Query("SELECT * FROM emails WHERE accountId = :accountId AND threadId = :threadId ORDER BY sortKey ASC, id ASC")
     suspend fun threadMembers(accountId: String, threadId: String): List<EmailEntity>
 
-    @Upsert
-    suspend fun enqueueFetch(row: FetchQueueEntity)
+    /** #2078 inserts a row, keeping the one already queued (its age and attempts); [raiseFetchPriority] then lifts its priority. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertFetchIgnoring(row: FetchQueueEntity): Long
 
-    @Query("SELECT * FROM fetch_queue ORDER BY createdMs ASC LIMIT :limit")
+    @Query(FETCH_QUEUE_RAISE_SQL)
+    suspend fun raiseFetchPriority(accountId: String, emailId: String, partKey: String, priority: Int)
+
+    @Query("SELECT * FROM fetch_queue ORDER BY $FETCH_QUEUE_ORDER LIMIT :limit")
     suspend fun queuedFetches(limit: Int = 50): List<FetchQueueEntity>
 
     @Query("SELECT * FROM fetch_queue WHERE accountId = :accountId AND emailId = :emailId")
@@ -169,7 +198,7 @@ interface LocalReadsDao {
     fun observeQueueDepth(): Flow<Int>
 
     /** #2077 the whole persisted queue, oldest first, for the Sync page (capped: the page lists the head, the depth counts all). */
-    @Query("SELECT * FROM fetch_queue ORDER BY createdMs ASC LIMIT :limit")
+    @Query("SELECT * FROM fetch_queue ORDER BY $FETCH_QUEUE_ORDER LIMIT :limit")
     fun observeQueue(limit: Int = 200): Flow<List<FetchQueueEntity>>
 
     @Query("DELETE FROM fetch_queue WHERE accountId = :accountId AND emailId = :emailId AND partKey = :partKey")
@@ -180,4 +209,12 @@ interface LocalReadsDao {
 
     @Query("DELETE FROM fetch_queue WHERE accountId = :accountId")
     suspend fun dropAccount(accountId: String)
+}
+
+/**
+ * #2078 queue a fetch: a row already queued keeps its age and its attempts and only ever gains priority (the old `@Upsert` reset
+ * both and moved a re-asked row to the tail, behind the bulk prefetch).
+ */
+suspend fun LocalReadsDao.enqueueFetch(row: FetchQueueEntity) {
+    if (insertFetchIgnoring(row) == -1L) raiseFetchPriority(row.accountId, row.emailId, row.partKey, row.priority)
 }

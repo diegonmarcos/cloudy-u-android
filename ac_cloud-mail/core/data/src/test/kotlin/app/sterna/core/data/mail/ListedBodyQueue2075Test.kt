@@ -48,7 +48,8 @@ class ListedBodyQueue2075Test {
         val db = source("core/data/src/main/kotlin/app/sterna/core/data/db/SternaDatabase.kt")
         assertTrue("FetchQueueEntity::class" in db)
         val dao = source("core/data/src/main/kotlin/app/sterna/core/data/db/LocalReads.kt")
-        assertTrue("fetch_queue survives: Upsert on a persisted table", "@Upsert\n    suspend fun enqueueFetch" in dao)
+        // #2078: the persisted enqueue keeps a queued row's age and attempts and only raises its priority (it was an @Upsert that reset both).
+        assertTrue("fetch_queue survives: the enqueue is a persisted insert that keeps the queued row", "suspend fun insertFetchIgnoring(" in dao && "suspend fun LocalReadsDao.enqueueFetch(" in dao)
         assertTrue("visible queue depth", "observeQueueDepth(): Flow<Int>" in dao)
         val repo = source("core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt")
         assertTrue("drain starts from the table", "dao.queuedFetches(FETCH_QUEUE_BATCH)" in repo)
