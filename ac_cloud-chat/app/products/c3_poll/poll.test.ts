@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {barFraction, hasC3Poll, myChoices, parseC3Poll, percent, pollActionIds, showResults, tally, totalVoters, withMyVote} from './poll';
+import {barFraction, hasC3Poll, myChoices, parseC3Poll, percent, pollActionIds, showResults, tally, totalVoters, votePresses, withMyVote} from './poll';
 
 const props = (over: Record<string, unknown> = {}) => ({
     c3_poll: {v: 1, poll_id: 'p1', telegram_poll_id: null, question: 'Lunch?', options: ['Pizza', 'Sushi', 'Soup'], multiple: false, closed: false, votes: {0: ['ann', 'bob'], 1: ['cy']}, ...over},
@@ -108,5 +108,30 @@ describe('my vote', () => {
     it('a single-choice poll keeps only one choice', () => {
         const single = parseC3Poll(props())!;
         expect(myChoices(withMyVote(single, 'zed', [0, 1]), 'zed')).toEqual([1]);
+    });
+});
+
+describe('votePresses', () => {
+    const poll = parseC3Poll(props())!; // ann holds option 0
+    it('presses a new option, moves a single vote, retracts by pressing my own option', () => {
+        expect(votePresses(poll, 'zed', [2])).toEqual([2]);
+        expect(votePresses(poll, 'ann', [1])).toEqual([1]);
+        expect(votePresses(poll, 'ann', [])).toEqual([0]);
+        expect(votePresses(poll, 'ann', [0])).toEqual([]);
+    });
+    it('presses each changed option of a multiple-choice poll once', () => {
+        const m = {...poll, multiple: true};
+        expect(votePresses(m, 'ann', [2])).toEqual([0, 2]);
+        expect(votePresses(m, 'ann', [0, 1, 2])).toEqual([1, 2]);
+        expect(votePresses(m, 'ann', [0])).toEqual([]);
+    });
+});
+
+describe('closed poll', () => {
+    it('has no attachment actions, and a missing votes key counts 0', () => {
+        const p = parseC3Poll({c3_poll: {v: 1, question: 'q', options: ['a', 'b'], closed: true, votes: {1: ['x']}, chat_id: '9', thread_id: '2'}, attachments: []})!;
+        expect(pollActionIds({attachments: []})).toEqual([]);
+        expect(tally(p)).toEqual([0, 1]);
+        expect(p.closed).toBe(true);
     });
 });

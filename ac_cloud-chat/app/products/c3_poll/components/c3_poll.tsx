@@ -9,7 +9,7 @@ import {postActionWithCookie} from '@actions/remote/integrations';
 import {useServerUrl} from '@context/server';
 import {changeOpacity} from '@utils/theme';
 
-import {barFraction, myChoices, parseC3Poll, percent, pollActionIds, showResults, tally, totalVoters, withMyVote} from '../poll';
+import {barFraction, myChoices, parseC3Poll, percent, pollActionIds, showResults, tally, totalVoters, votePresses, withMyVote} from '../poll';
 
 type Props = {
     postId: string;
@@ -44,24 +44,28 @@ const C3Poll = ({postId, props, username, theme}: Props) => {
 
     // What I voted before the server's edit comes back; the edit (a new props object) replaces it.
     const [mine, setMine] = useState<number[] | null>(null);
-    const [ticked, setTicked] = useState<number[]>([]);
+    const [tickedLocal, setTicked] = useState<number[] | null>(null);
     useEffect(() => {
         setMine(null);
+        setTicked(null);
     }, [props]);
 
     const poll = useMemo(() => (parsed && mine ? withMyVote(parsed, username, mine) : parsed), [parsed, mine, username]);
 
+    // The bridge toggles per press, so only the changed options are pressed (see votePresses).
     const send = useCallback(async (choices: number[]) => {
         if (!parsed) {
             return;
         }
         const before = mine;
+        const presses = votePresses(parsed, username, choices);
         setMine(choices);
-        const results = await Promise.all(choices.map((i) => (actionIds[i] ? postActionWithCookie(serverUrl, postId, actionIds[i], '') : Promise.resolve({error: true}))));
+        setTicked(null);
+        const results = await Promise.all(presses.map((i) => (actionIds[i] ? postActionWithCookie(serverUrl, postId, actionIds[i], '') : Promise.resolve({error: true}))));
         if (results.some((r) => 'error' in r && r.error)) {
             setMine(before);
         }
-    }, [parsed, mine, actionIds, serverUrl, postId]);
+    }, [parsed, mine, username, actionIds, serverUrl, postId]);
 
     if (!poll) {
         return null;
@@ -71,6 +75,7 @@ const C3Poll = ({postId, props, username, theme}: Props) => {
     const total = totalVoters(poll);
     const results = showResults(poll, username);
     const mineNow = myChoices(poll, username);
+    const ticked = tickedLocal || mineNow;
     const text = theme.centerChannelColor;
     const muted = changeOpacity(text, 0.64);
     const accent = theme.buttonBg;
@@ -80,9 +85,9 @@ const C3Poll = ({postId, props, username, theme}: Props) => {
             return;
         }
         if (poll.multiple) {
-            setTicked((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i]));
+            setTicked(ticked.includes(i) ? ticked.filter((x) => x !== i) : [...ticked, i]);
         } else {
-            send([i]);
+            send(mineNow.includes(i) ? [] : [i]);   // my own option again retracts
         }
     };
 
@@ -96,7 +101,7 @@ const C3Poll = ({postId, props, username, theme}: Props) => {
                 {poll.multiple ? intl.formatMessage({id: 'c3_poll.caption_multiple', defaultMessage: 'Multiple-choice poll'}) : intl.formatMessage({id: 'c3_poll.caption', defaultMessage: 'Poll'})}
             </Text>
             {poll.options.map((option, i) => {
-                const picked = poll.multiple ? ticked.includes(i) : false;
+                const picked = poll.multiple && ticked.includes(i);
                 return (
                     <Pressable
                         key={`${i}-${option}`}
@@ -125,15 +130,15 @@ const C3Poll = ({postId, props, username, theme}: Props) => {
                                 </View>
                             )}
                         </View>
-                        <Text style={[styles.check, {color: accent}]}>{results && mineNow.includes(i) ? '✓' : ''}</Text>
+                        <Text style={[styles.check, {color: accent}]}>{results && (poll.multiple ? ticked : mineNow).includes(i) ? '✓' : ''}</Text>
                     </Pressable>
                 );
             })}
-            {poll.multiple && !poll.closed && !results && (
+            {poll.multiple && !poll.closed && [...ticked].sort((a, b) => a - b).join() !== mineNow.join() && (
                 <Pressable
-                    disabled={ticked.length === 0}
-                    onPress={() => send(ticked)}
-                    style={[styles.button, {backgroundColor: ticked.length ? accent : changeOpacity(accent, 0.3)}]}
+                    disabled={ticked.length === 0 && mineNow.length === 0}
+                    onPress={() => send([...ticked].sort((a, b) => a - b))}
+                    style={[styles.button, {backgroundColor: ticked.length || mineNow.length ? accent : changeOpacity(accent, 0.3)}]}
                     testID={`c3_poll.${postId}.vote`}
                 >
                     <Text style={{color: theme.buttonColor, fontWeight: '600'}}>{intl.formatMessage({id: 'c3_poll.vote', defaultMessage: 'Vote'})}</Text>

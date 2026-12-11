@@ -78,4 +78,15 @@ object MattermostPolls {
             if (i in picked) others + username else others
         })
     }
+
+    /**
+     * The options to press so that [username]'s votes become [desired] (the bridge toggles: a press on an option I hold retracts it).
+     * Single choice: pressing another option moves the vote, pressing my own retracts it, so a retract is one press on my option.
+     * Multiple: one press per changed option.
+     */
+    fun votePresses(p: MattermostPoll, username: String, desired: List<Int>): List<Int> {
+        val now = myChoices(p, username)
+        return if (p.multiple) ((now - desired.toSet()) + (desired - now.toSet())).sorted()
+        else if (desired.isEmpty()) now else desired.takeLast(1).filter { it !in now }
+    }
 }

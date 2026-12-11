@@ -80,15 +80,17 @@ class TopicsModel(
     }
 
     /**
-     * #2087 Votes [choices] (option indexes) on the poll post [postId]: the results show at once, the bridge's edit (the live frame) then
-     * replaces them; a vote the server refuses puts the poll back as it was.
+     * #2087 Sets my votes on the poll post [postId] to [choices] (option indexes; empty retracts): the results show at once, the bridge's
+     * edit (the live frame) then replaces them. The bridge toggles per press, so only the changed options are pressed; a refused vote
+     * puts the poll back as it was.
      */
     fun vote(postId: String, choices: List<Int>) {
         if (meName.isEmpty()) return   // not connected: there is no one to vote as
         val before = replacePoll(postId) { MattermostPolls.withMyVote(it, meName, choices) } ?: return
         publish()
+        val presses = MattermostPolls.votePresses(before, meName, choices)
         scope.launch(io) {
-            val sent = runCatching { choices.forEach { c -> backend.vote(postId, before.actionIds.getOrNull(c)?.takeIf { it.isNotEmpty() } ?: error("no action")) } }
+            val sent = runCatching { presses.forEach { c -> backend.vote(postId, before.actionIds.getOrNull(c)?.takeIf { it.isNotEmpty() } ?: error("no action")) } }
             if (sent.isFailure) { replacePoll(postId) { before }; publish() }
         }
     }

@@ -52,7 +52,7 @@ object PollTags {
  * #2087 A c3-bot poll as Telegram draws it: the question in bold, a "Poll" / "Multiple-choice poll" caption, one row per option and
  * "N votes" at the bottom. Before I vote each row is a radio circle (a checkbox when multiple) and the option; after I vote, or when the
  * poll is closed, it is the percentage, the option, a bar proportional to its votes and a check mark on my choice. Stateless over [poll]:
- * a tap on a single-choice option calls [onVote] at once; for a multiple-choice poll the ticks are local until the Vote button.
+ * a tap on a single-choice option calls [onVote] at once (my own option again retracts, with an empty list); for a multiple-choice poll the ticks are local until the Vote button.
  */
 @Composable
 fun PollBody(postId: String, poll: MattermostPoll, me: String, onVote: (List<Int>) -> Unit, modifier: Modifier = Modifier) {
@@ -60,7 +60,7 @@ fun PollBody(postId: String, poll: MattermostPoll, me: String, onVote: (List<Int
     val total = MattermostPolls.totalVoters(poll)
     val results = MattermostPolls.showResults(poll, me)
     val mine = MattermostPolls.myChoices(poll, me)
-    var ticked by remember(postId) { mutableStateOf(emptyList<Int>()) }
+    var ticked by remember(postId, mine) { mutableStateOf(mine) }
     val accent = MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier.testTag(PollTags.poll(postId))) {
@@ -69,7 +69,7 @@ fun PollBody(postId: String, poll: MattermostPoll, me: String, onVote: (List<Int
         poll.options.forEachIndexed { i, option ->
             Row(
                 Modifier.fillMaxWidth().then(if (poll.closed) Modifier else Modifier.clickable {
-                    if (poll.multiple) { ticked = if (i in ticked) ticked - i else ticked + i } else { onVote(listOf(i)) }
+                    if (poll.multiple) { ticked = if (i in ticked) ticked - i else ticked + i } else { onVote(if (i in mine) emptyList() else listOf(i)) }   // the bridge toggles: my own option again retracts
                 }).padding(vertical = 6.dp).testTag(PollTags.option(postId, i)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -89,12 +89,12 @@ fun PollBody(postId: String, poll: MattermostPoll, me: String, onVote: (List<Int
                     }
                 }
                 Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) {
-                    if (results && i in mine) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp).testTag(PollTags.check(postId, i)), tint = accent)
+                    if (results && i in (if (poll.multiple) ticked else mine)) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp).testTag(PollTags.check(postId, i)), tint = accent)
                 }
             }
         }
-        if (poll.multiple && !poll.closed && !results) {
-            val on = ticked.isNotEmpty()
+        if (poll.multiple && !poll.closed && ticked.sorted() != mine) {
+            val on = ticked.isNotEmpty() || mine.isNotEmpty()
             Box(
                 Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (on) accent else accent.copy(alpha = 0.3f))
                     .then(if (on) Modifier.clickable { onVote(ticked.sorted()) } else Modifier).padding(vertical = 8.dp).testTag(PollTags.vote(postId)),

@@ -88,4 +88,21 @@ class MattermostPollTest {
         assertEquals("p1", e.post.id); assertEquals(listOf(0, 1), MattermostPolls.tally(e.post.poll!!))
         assertNull(MattermostJson.event("""{"event":"post_edited","data":{}}"""))
     }
+
+    @Test fun `the presses that turn my votes into the wanted ones, the bridge toggling each`() {
+        val p = poll   // ann holds option 0
+        assertEquals(listOf(2), MattermostPolls.votePresses(p, "zed", listOf(2)))      // new vote
+        assertEquals(listOf(1), MattermostPolls.votePresses(p, "ann", listOf(1)))      // single: pressing another option moves it
+        assertEquals(listOf(0), MattermostPolls.votePresses(p, "ann", emptyList()))    // single: retract = press my own
+        assertEquals(emptyList<Int>(), MattermostPolls.votePresses(p, "ann", listOf(0)))
+        val m = p.copy(multiple = true)
+        assertEquals(listOf(0, 2), MattermostPolls.votePresses(m, "ann", listOf(2)))   // drop 0, add 2
+        assertEquals(listOf(1, 2), MattermostPolls.votePresses(m, "ann", listOf(0, 1, 2)))
+        assertEquals(emptyList<Int>(), MattermostPolls.votePresses(m, "ann", listOf(0)))
+    }
+
+    @Test fun `a closed poll has no attachment actions and a missing votes key is zero`() {
+        val c = MattermostPolls.parse(JSONObject("""{"c3_poll":{"v":1,"question":"q","options":["a","b"],"closed":true,"votes":{"1":["x"],"chat_id":"9"}},"attachments":[]}"""))!!
+        assertEquals(emptyList<String>(), c.actionIds); assertEquals(listOf(0, 1), MattermostPolls.tally(c)); assertTrue(c.closed)
+    }
 }

@@ -32,7 +32,7 @@ if "is ChatLive.Edited -> edit(e.post)" not in model: bad.append("Q2 the model i
 # Q3
 if "/api/v4/posts/$postId/actions/$actionId" not in read(ch, "MattermostClient.kt"): bad.append("Q3 libs:chat has no doPostAction on /posts/{id}/actions/{action_id}")
 if "session().client.doPostAction(postId, actionId)" not in be: bad.append("Q3 the backend does not vote through doPostAction")
-if "choices.forEach { c -> backend.vote(" not in model: bad.append("Q3 the model does not press one action per chosen option")
+if "presses.forEach { c -> backend.vote(" not in model: bad.append("Q3 the model does not press one action per chosen option")
 # Q4
 if "p.optInt(\"v\", -1) != VERSION) return null" not in read(ch, "MattermostPoll.kt"): bad.append("Q4 MattermostPolls.parse does not refuse a version other than 1")
 # Q5
@@ -71,7 +71,7 @@ mutant "the backend drops Edited"        "sed -i 's/is MattermostEvent.Edited ->
 mutant "the model ignores Edited"        "sed -i 's/is ChatLive.Edited -> edit(e.post)/is ChatLive.Edited -> Unit/' $KT/TopicsModel.kt"        "Q2 the model ignores the Edited"
 mutant "doPostAction goes elsewhere"     "sed -i 's#/actions/#/action/#' ../lib/$CH/MattermostClient.kt"                                       "Q3 libs:chat has no doPostAction"
 mutant "the backend does not vote"       "sed -i 's/session().client.doPostAction(postId, actionId)/Unit/' $KT/ChatBackend.kt"                 "Q3 the backend does not vote"
-mutant "one action for all choices"      "sed -i 's/choices.forEach { c -> backend.vote(/choices.take(1).forEach { c -> backend.vote(/' $KT/TopicsModel.kt" "Q3 the model does not press one action"
+mutant "one action for all choices"      "sed -i 's/presses.forEach { c -> backend.vote(/presses.take(1).forEach { c -> backend.vote(/' $KT/TopicsModel.kt" "Q3 the model does not press one action"
 mutant "any poll version is accepted"    "sed -i 's/!= VERSION) return null/< 0) return null/' ../lib/$CH/MattermostPoll.kt"                   "Q4 MattermostPolls.parse does not refuse"
 mutant "Spanish lacks a string"          "sed -i '/name=\"topics_poll_vote\"/d' app/src/main/res/values-es/strings.xml"                        "Q5 values-es lacks topics_poll_vote"
 mutant "the bubble spells its caption"   "echo 'val x = Text(\"Poll\")' >> $KT/ui/PollBubble.kt"                                               "Q5 PollBubble spells a word"

@@ -158,4 +158,13 @@ class TopicsModelTest {
         m.vote("t1", listOf(0)); m.vote("nope", listOf(0))
         assertEquals(emptyList<Pair<String, String>>(), f.votes)
     }
+
+    @Test fun myOwnOptionAgainRetractsByPressingItAndMovingPressesOnlyTheNewOne() {
+        val (f, m) = pollModel(votes = """{"0":["ann","bob"],"1":["cy"]}""")
+        m.vote("poll1", emptyList())
+        assertEquals(listOf("poll1" to "a0"), f.votes)
+        assertEquals(emptyList<Int>(), MattermostPolls.myChoices(m.data.messages["id-summary"]!!.single().poll!!, "ann"))
+        f.votes.clear(); m.vote("poll1", listOf(1))
+        assertEquals(listOf("poll1" to "a1"), f.votes)
+    }
 }

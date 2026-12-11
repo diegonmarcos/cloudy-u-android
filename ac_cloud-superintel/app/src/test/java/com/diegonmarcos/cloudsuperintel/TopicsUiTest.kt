@@ -183,4 +183,20 @@ class TopicsUiTest {
         compose.onNodeWithTag(PollTags.vote("poll1")).performClick()
         assertEquals(listOf(listOf(0, 2)), votes)
     }
+
+    @Test fun myOwnOptionAgainRetractsAndAMultipleVoteCanBeChanged() {
+        val votes = mutableListOf<List<Int>>()
+        renderPoll(PollFixture.poll(), me = "ann", votes = votes)
+        compose.onNodeWithTag(PollTags.option("poll1", 0)).performClick()
+        assertEquals(listOf(emptyList<Int>()), votes)
+    }
+
+    @Test fun aMultipleChoiceVoteIsChangedByTickingAndPressingVote() {
+        val votes = mutableListOf<List<Int>>()
+        renderPoll(PollFixture.poll(multiple = true), me = "ann", votes = votes)   // ann holds option 0
+        compose.onAllNodesWithTag(PollTags.vote("poll1")).assertCountEquals(0)      // nothing changed yet
+        compose.onNodeWithTag(PollTags.option("poll1", 2)).performClick()
+        compose.onNodeWithTag(PollTags.vote("poll1")).performClick()
+        assertEquals(listOf(listOf(0, 2)), votes)
+    }
 }

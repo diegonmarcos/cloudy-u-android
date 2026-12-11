@@ -110,3 +110,19 @@ export function withMyVote(poll: C3Poll, username: string, choices: number[]): C
     });
     return {...poll, votes};
 }
+
+/**
+ * The options to press so that my votes become `desired`: the bridge toggles per press (single choice: another option moves the vote,
+ * my own option again retracts it; multiple: each press toggles that option).
+ */
+export function votePresses(poll: C3Poll, username: string, desired: number[]): number[] {
+    const now = myChoices(poll, username);
+    if (poll.multiple) {
+        return [...now.filter((i) => !desired.includes(i)), ...desired.filter((i) => !now.includes(i))].sort((a, b) => a - b);
+    }
+    if (desired.length === 0) {
+        return now;
+    }
+    const want = desired[desired.length - 1];
+    return now.includes(want) ? [] : [want];
+}
