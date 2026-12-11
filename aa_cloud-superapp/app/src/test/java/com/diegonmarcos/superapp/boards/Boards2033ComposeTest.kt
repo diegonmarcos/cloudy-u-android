@@ -237,6 +237,17 @@ class Boards2033ComposeTest : KitPageHarness() {
         assertTrue("first chips at $lefts", lefts.all { abs(it - lefts[0]) <= 1f })
     }
 
+    @Test @Config(qualifiers = "w384dp-h832dp-450dpi")
+    fun `T4 on the phone, whichever page is selected, the first chips stay on one line`() {
+        val pages = notify.allPages.filter { !it.hidden }
+        for (sel in notify.rowGroups.map { it.pageIds.last() }) {
+            showKit { SectionRowStrips(notify.rowGroups, pages, sel, onTab = {}, align = true) }
+            compose.waitForIdle()
+            val lefts = firstChipLefts()
+            assertTrue("selected $sel: first chips at $lefts", lefts.all { abs(it - lefts[0]) <= 1f })
+        }
+    }
+
     @Test @Config(qualifiers = "w1400dp-h900dp")
     fun `T4 mutation - the lib's own centring puts the first chips apart`() {
         showStrips(align = false)
