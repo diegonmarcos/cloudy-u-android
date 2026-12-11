@@ -210,6 +210,16 @@
       "dir": "../ab_cloud-libs-shared/libs/ai-usage",
       "type": "library"
     },
+    "libs:chat": {
+      "_doc": "#2083 the fleet's native Mattermost client (auth, channels, posts, the live websocket): Cloud SI's Topics reads the Cloud Chat channels ticket #2082 mirrors every c3-bot publication into. The server is its MATTERMOST_DEFAULT_SERVER (ab_cloud-libs-shared/build.json, the SuperApp's), the login is Cloud Account's App credentials (grant seeded for this package), no token in the repo.",
+      "dir": "../ab_cloud-libs-shared/libs/chat",
+      "type": "library"
+    },
+    "libs:fleet-endpoints-android": {
+      "_doc": "#2083 AccountClient: Cloud SI reads the Mattermost login and password over Cloud Account's App credentials provider.",
+      "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android",
+      "type": "library"
+    },
     "libs:fleet-endpoints": {
       "_doc": "libs:ai-usage's dependency (the fleet transport its client uses), plain JVM, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints",

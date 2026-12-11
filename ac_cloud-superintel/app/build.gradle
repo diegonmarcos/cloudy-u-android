@@ -97,6 +97,7 @@ android {
         buildConfigField "String", "LOG_SINK_URL",       "\"${logSinkUrl}\""
         buildConfigField "String", "LOG_SINK_STREAM",    "\"${logSinkStream}\""
         buildConfigField "String", "UI_SECTIONS_B64",    "\"${uiSectionsB64}\""
+        buildConfigField "String", "CHAT_MESH_URL",      "\"${fleetMeshUrl('mattermost')}\""   // #2083 the chat's mesh address when the fleet catalogue declares a `mattermost` service (mesh first), else blank: libs:chat's public default
         buildConfigField "String", "TOPICS_B64",         "\"${topicsB64}\""
         buildConfigField "String", "UI_BOTTOM_NAV",      "\"${uiBottomNav}\""
         buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
@@ -172,6 +173,9 @@ dependencies {
     implementation project(':libs:theme-background')
     // The fleet's AI chat: the page, sessions drawer, Markdown and streaming are the lib's.
     implementation project(':libs:ai')
+    // #2083 Topics: the fleet's Mattermost client (libs:chat) and Cloud Account's credential client (the login is typed once there).
+    implementation project(':libs:chat')
+    implementation project(':libs:fleet-endpoints-android')
     implementation project(':libs:fleet-data-client')   // #1547 the personas and the notebook config are read at RUNTIME from Cloud Store's provider, never baked into the APK
     implementation project(':libs:model-catalogue')
     // #1499 the AIs and Cost pages: the Cloud Store's dense row (libs:ui-kit) and the usage table read the SuperApp's Notify AI badge shares (libs:ai-usage).

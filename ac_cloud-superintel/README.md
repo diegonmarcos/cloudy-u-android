@@ -17,6 +17,7 @@ agent pickers, answers streaming in, replies drawn as Markdown.
 
 * **SI**: the router persona's chat (`app/src/main/assets/si/personas.json`, `si`): it answers as the best-fitting CGC expert and says which.
 * **Topics** (#2083): the Telegram-style chat list (folder tabs) and a group's topic rail; its data is `build.json::topics`.
+  Delivery: Cloud SI reads the same Cloud Chat (Mattermost) channels ticket #2082 mirrors every c3-bot publication into (`c3-bot--summary` ... `c3-bot--done`, each with a `cloud-chat-group:{...}` marker line in its purpose), through the fleet's `libs:chat` client (server = its `MATTERMOST_DEFAULT_SERVER`, mesh address first when the catalogue declares a `mattermost` service; login = Cloud Account > App credentials, granted to this package; live = its websocket). `TopicGroups` derives the groups from the markers (pure, JVM tests); with no channel yet the declared default C3 Bot group shows empty with a waiting note. No Google/FCM, no token in the repo. `test/test-superintel-topics.sh` holds it.
 * **CGCs** (a child page of Context, after Skills, #2083): the experts, one persona chat each, in `horizontal_two_rows` mode (libs:ui-nav-bars; the user may switch to one row or the side menu in
   Configs), six groups declared in `build.json::ui`: Deep Science (Math, Physics, Chemistry), Engineers (Energy, Manufacturing, Robotics), Production
   (CTO), Medicine (Biology, Neuroscience), Business (Lawyer, Asset Manager), General (Wiki AI). Each persona declares its system prompt (sent on

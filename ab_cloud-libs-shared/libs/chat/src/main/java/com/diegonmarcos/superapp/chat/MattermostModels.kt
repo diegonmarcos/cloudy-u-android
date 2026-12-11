@@ -45,7 +45,29 @@ data class MattermostChannel(
     val name: String,
     /** Cumulative message count posted to the channel since creation. */
     val totalMsgCount: Long,
+    /** #2083 the channel purpose (Cloud SI reads the group marker line from it); empty when the server sends none. */
+    val purpose: String = "",
+    /** #2083 epoch ms of the last post (0 = none). */
+    val lastPostAt: Long = 0L,
 )
+
+/** #2083 /api/v4/channels/{id}/posts entry (and the `post` of a websocket `posted` event). */
+data class MattermostPost(
+    val id: String,
+    val channelId: String,
+    val userId: String,
+    val message: String,
+    /** Epoch ms. */
+    val createAt: Long,
+    /** "" for a normal post, "system_*" for the server's own lines. */
+    val type: String = "",
+)
+
+/** #2083 what the websocket tells: a new post, or "the channel list changed" (created / updated / joined). */
+sealed class MattermostEvent {
+    data class Posted(val post: MattermostPost) : MattermostEvent()
+    object ChannelsChanged : MattermostEvent()
+}
 
 /** /api/v4/users/{user_id}/teams/{team_id}/channels/members entry —
  *  carries the per-user view state needed to derive unread counts:

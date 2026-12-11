@@ -8,6 +8,8 @@
 #       Running (⚡), Done (default bubble), in that order, the marker grammar v1 and the DM with the user c3-bot
 #   T3  Kotlin spells none of it: no topic name, icon, group id, marker prefix or channel name in app/src/main (the declaration is the only source)
 #   T4  the app holds no token and no server address for the chat (libs:chat's own path, never a literal)
+#   T5  the delivery is libs:chat's: the module is declared and linked, the backend signs in through MattermostSession and listens through MattermostLive,
+#       the app has no HTTP or websocket client of its own, and Cloud Account's catalogue grants this package the Mattermost login (no token in the repo)
 # then plants a defect per rule in a scratch copy and requires RED for each.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -55,6 +57,19 @@ for dp, dn, fn in os.walk(os.path.join(app, "app/src/main")):
             if ic in txt: bad.append("T3 %s spells the topic icon %r" % (f, ic))
         if re.search(r"(mattermost|chat)[\w.-]*\.(diegonmarcos\.com|internal|mesh)|https?://[^\"\s]*chat", txt, re.I): bad.append("T4 %s spells a chat server address" % f)
         if re.search(r'"(Bearer |Token |[a-z0-9]{26})', txt) and "Topics" in f: bad.append("T4 %s holds a token-shaped literal" % f)
+# T5
+if "libs:chat" not in bj["modules"] or "project(':libs:chat')" not in script: bad.append("T5 libs:chat is not declared and linked")
+be = read(os.path.join(kt, "ChatBackend.kt"))
+for need in ("MattermostSession.connect(", "MattermostLive(", "AccountClient.credential("):
+    if need not in be: bad.append("T5 ChatBackend.kt does not use %s" % need)
+for dp, dn, fn in os.walk(os.path.join(app, "app/src/main")):
+    for f in fn:
+        if f.endswith(".kt") and re.match(r"(Topic|Chat)", f) and re.search(r"HttpURLConnection|OkHttpClient|newWebSocket|java\.net\.URL\(", read(os.path.join(dp, f))): bad.append("T5 %s has its own HTTP or websocket client: the chat is libs:chat's" % f)
+cat = os.path.join(app, "..", "ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AppCredentialsContract.kt")
+ctext = read(cat)
+for cid in ("mattermost.login", "mattermost.password"):
+    line = next((l for l in ctext.splitlines() if 'Entry("%s"' % cid in l), "")
+    if "PKG_SUPERINTEL" not in line: bad.append("T5 Cloud Account's catalogue does not grant %s to Cloud SI" % cid)
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
 PY
@@ -70,7 +85,9 @@ out="$(check "$APP")" && ok "T1-T4 hold on the real tree" || { bad "the real tre
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
 mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in the output>
-  rm -rf "$W/app"; cp -r "$APP" "$W/app"
+  rm -rf "$W/app" "$W/ab_cloud-libs-shared"; cp -r "$APP" "$W/app"
+  CAT=ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AppCredentialsContract.kt
+  mkdir -p "$W/$(dirname "$CAT")"; cp "$APP/../$CAT" "$W/$CAT"
   ( cd "$W/app" && eval "$2" )
   if out="$(check "$W/app" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
@@ -86,5 +103,11 @@ mutant "a topic name is hardcoded"    "echo 'val x = \"Questions\"' >> $KT/SiOpe
 mutant "a channel name is hardcoded"  "echo 'val x = \"c3-bot--done\"' >> $KT/SiOpen.kt"                       "T3 SiOpen.kt spells 'c3-bot'"
 mutant "a topic icon is hardcoded"    "printf 'val x = \"\\xe2\\x9a\\xa1\"\\n' >> $KT/SiOpen.kt"               "T3 SiOpen.kt spells the topic icon"
 mutant "a chat address is hardcoded"  "echo 'val u = \"https://chat.diegonmarcos.com\"' >> $KT/SiOpen.kt"     "T4 SiOpen.kt spells a chat server address"
+
+mutant "libs:chat is not linked"      "sed -i \"s/project(':libs:chat')/project(':libs:nope')/\" app/build.gradle" "T5 libs:chat is not declared and linked"
+mutant "the backend leaves the session" "sed -i 's/MattermostSession.connect(/Mine.connect(/' $KT/ChatBackend.kt" "T5 ChatBackend.kt does not use MattermostSession.connect("
+mutant "the live socket is dropped"   "sed -i 's/MattermostLive(/Mine(/' $KT/ChatBackend.kt"               "T5 ChatBackend.kt does not use MattermostLive("
+mutant "the app grows an HTTP client" "echo 'val c = OkHttpClient()' >> $KT/TopicsModel.kt"                    "T5 TopicsModel.kt has its own HTTP"
+mutant "the grant is dropped"         "sed -i '/Entry(\"mattermost.password\"/s/PKG_SUPERINTEL/PKG_ME/' ../$CAT" "T5 Cloud Account's catalogue does not grant mattermost.password"
 
 echo; [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

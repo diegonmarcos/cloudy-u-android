@@ -1,17 +1,24 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import com.diegonmarcos.cloudsuperintel.DmChat
-import com.diegonmarcos.cloudsuperintel.TopicGroups
-import com.diegonmarcos.cloudsuperintel.TopicsData
+import androidx.compose.ui.platform.LocalContext
+import com.diegonmarcos.cloudsuperintel.MattermostBackend
 import com.diegonmarcos.cloudsuperintel.TopicsDecl
+import com.diegonmarcos.cloudsuperintel.TopicsModel
 
-/** The Topics section: the declared default (the C3-bot direct chat and the C3 Bot group), drawn by [TopicsScreen]. */
+/**
+ * The Topics section over the live source: the C3-bot direct chat and the C3 Bot group (and any other group the server's markers
+ * name), read from Cloud Chat through libs:chat and kept current by its websocket; until then the declared default.
+ */
 @Composable
 fun TopicsHost(modifier: Modifier = Modifier) {
-    val decl = TopicsDecl.baked
-    val data = remember(decl) { TopicsData(decl, DmChat(null, decl.dmLabel), TopicGroups.derive(emptyList(), decl)) }
-    TopicsScreen(data, onSend = { _, _ -> }, modifier = modifier)
+    val ctx = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val model = remember(ctx) { TopicsModel(MattermostBackend(ctx), TopicsDecl.baked, scope) }
+    DisposableEffect(model) { model.start(); onDispose { model.stop() } }
+    TopicsScreen(model.data, onSend = model::send, onOpen = model::opened, modifier = modifier)
 }

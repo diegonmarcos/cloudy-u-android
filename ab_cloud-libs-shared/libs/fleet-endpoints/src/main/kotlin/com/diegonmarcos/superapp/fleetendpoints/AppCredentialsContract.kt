@@ -37,6 +37,7 @@ object AppCredentialsContract {
     const val PKG_BROWSER = "com.diegonmarcos.cloudbrowser"
     const val PKG_MAIL = "com.diegonmarcos.comms.mail"
     const val PKG_WEBSERVER = "com.diegonmarcos.cloudwebserver"
+    const val PKG_SUPERINTEL = "com.diegonmarcos.cloudsuperintel"   // #2083 Cloud SI's Topics reads the Mattermost channels with the same login
 
     /** Grows with each migrated app (each batch adds its entries and a seed version in AccountVault). */
     val CATALOG: List<Entry> = listOf(
@@ -46,8 +47,8 @@ object AppCredentialsContract {
         Entry("git.ssh.", "Per-repository ssh passphrase", "one per synced repository: id git.ssh.<repo>; the key's passphrase", listOf(PKG_DRIVE)),
         Entry("tasks.caldav_password", "Cloud Tasks CalDAV password", "the password for the CalDAV server set up in Cloud Tasks > Configs", listOf(PKG_TASKS)),
         Entry("tasks.jmap_secret", "Cloud Tasks mail agent secret", "the JMAP bearer token or Authelia session of the mail agent (Cloud Tasks > Settings > Agent)", listOf(PKG_TASKS)),
-        Entry("mattermost.login", "Mattermost email or username", "the account that signs in to the Mattermost server (SuperApp > Chat)", listOf(PKG_SUPERAPP), secret = false),
-        Entry("mattermost.password", "Mattermost password", "the password of that Mattermost account", listOf(PKG_SUPERAPP)),
+        Entry("mattermost.login", "Mattermost email or username", "the account that signs in to the Mattermost server (SuperApp > Chat, Cloud SI > Topics)", listOf(PKG_SUPERAPP, PKG_SUPERINTEL), secret = false),
+        Entry("mattermost.password", "Mattermost password", "the password of that Mattermost account", listOf(PKG_SUPERAPP, PKG_SUPERINTEL)),
         Entry("dagu.token", "Dagu bearer token", "the Authelia bearer token of the Dagu server (SuperApp > C3 > Dagu, Cloud C3)", listOf(PKG_SUPERAPP, PKG_C3)),
         // #1798 the TLS-443 relay's key: the wstunnel server's upgrade-path secret, filed from the vault bundle, never typed on the phone.
         Entry("mesh.relay_key", "TLS-443 relay key", "the wstunnel server's upgrade-path secret (WSTUNNEL_PATH_PREFIX): the SuperApp's Cloud Mesh fallback when a network blocks WireGuard UDP", listOf(PKG_SUPERAPP)),

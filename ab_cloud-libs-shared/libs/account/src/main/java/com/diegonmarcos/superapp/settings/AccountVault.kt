@@ -258,12 +258,14 @@ class AccountVault(context: Context) {
             21 to mapOf("com.diegonmarcos.cloudwebserver" to listOf("cred.fleet.mesh_token")),
             // #2074 the SuperApp's Wi-Fi > Network > Link share block reads the passphrase the owner files per network (wifi.psk.<ssid>).
             22 to mapOf("com.diegonmarcos.superapp" to listOf("cred.wifi.psk.*")),
+            // #2083 Cloud SI's Topics reads the Cloud Chat (Mattermost) channels the c3-bot publications are mirrored into, with the same login and password as the SuperApp's chat.
+            23 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf("cred.mattermost.login", "cred.mattermost.password")),
         )
         const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
         const val KEYBOARD_PACKAGE = "com.diegonmarcos.cloudkeyboard"
         const val VAULT_PACKAGE = "com.diegonmarcos.cloudvault"
         const val MAIL_PACKAGE = "com.diegonmarcos.comms.mail"
-        const val SEED_VERSION = 22
+        const val SEED_VERSION = 23
         val DEFAULT_GRANTS: Map<String, List<String>> = DEFAULT_GRANTS_BY_VERSION.values
             .fold(emptyMap<String, List<String>>()) { acc, m -> acc + m.mapValues { (k, v) -> acc[k].orEmpty() + v } }
 

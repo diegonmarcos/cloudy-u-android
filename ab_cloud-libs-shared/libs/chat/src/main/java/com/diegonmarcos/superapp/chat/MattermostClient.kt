@@ -96,20 +96,7 @@ class MattermostClient(private val serverUrl: String, private val token: String)
     /** GET /api/v4/users/{user_id}/teams/{team_id}/channels — all
      *  channels the user is a member of in this team. */
     fun listChannels(userId: String, teamId: String): List<MattermostChannel> {
-        val arr = JSONArray(getJson("/api/v4/users/$userId/teams/$teamId/channels"))
-        val out = mutableListOf<MattermostChannel>()
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            out += MattermostChannel(
-                id = o.optString("id"),
-                teamId = o.optString("team_id"),
-                type = o.optString("type"),
-                displayName = o.optString("display_name"),
-                name = o.optString("name"),
-                totalMsgCount = o.optLong("total_msg_count"),
-            )
-        }
-        return out
+        return MattermostJson.channels(getJson("/api/v4/users/$userId/teams/$teamId/channels"))
     }
 
     /** GET /api/v4/users/{user_id}/teams/{team_id}/channels/members
@@ -130,7 +117,68 @@ class MattermostClient(private val serverUrl: String, private val token: String)
         return out
     }
 
+    // ─────────────── #2083 Cloud SI: public channels, posts, direct chats ───────────────
+
+    /** GET /api/v4/teams/{team_id}/channels — the team's PUBLIC channels, joined or not (their purpose carries Cloud SI's group marker). */
+    fun listPublicChannels(teamId: String): List<MattermostChannel> {
+        val out = mutableListOf<MattermostChannel>()
+        for (page in 0 until 10) {
+            val chunk = MattermostJson.channels(getJson("/api/v4/teams/$teamId/channels?page=$page&per_page=200"))
+            out += chunk
+            if (chunk.size < 200) break
+        }
+        return out
+    }
+
+    /** POST /api/v4/channels/{id}/members — join a public channel (idempotent). */
+    fun joinChannel(channelId: String, userId: String) {
+        sendJson("POST", "/api/v4/channels/$channelId/members", JSONObject().put("user_id", userId).toString())
+    }
+
+    /** GET /api/v4/users/me. */
+    fun me(): MattermostUser = MattermostJson.user(getJson("/api/v4/users/me"))
+
+    /** GET /api/v4/users/username/{name}. */
+    fun userByUsername(username: String): MattermostUser = MattermostJson.user(getJson("/api/v4/users/username/$username"))
+
+    /** POST /api/v4/channels/direct — the direct channel between two users (created when missing). */
+    fun directChannel(userId: String, otherUserId: String): MattermostChannel =
+        MattermostJson.channel(JSONObject(sendJson("POST", "/api/v4/channels/direct", JSONArray().put(userId).put(otherUserId).toString())))
+
+    /** GET /api/v4/channels/{id}/posts — the newest [perPage] posts, oldest first. */
+    fun channelPosts(channelId: String, perPage: Int = 60): List<MattermostPost> =
+        MattermostJson.posts(getJson("/api/v4/channels/$channelId/posts?page=0&per_page=$perPage"))
+
+    /** GET /api/v4/channels/{id}/posts?since= — the posts created or changed after [sinceMs], oldest first. */
+    fun postsSince(channelId: String, sinceMs: Long): List<MattermostPost> =
+        MattermostJson.posts(getJson("/api/v4/channels/$channelId/posts?since=$sinceMs"))
+
+    /** POST /api/v4/posts. */
+    fun createPost(channelId: String, message: String): MattermostPost =
+        MattermostJson.post(JSONObject(sendJson("POST", "/api/v4/posts", JSONObject().put("channel_id", channelId).put("message", message).toString())))
+
+    /** POST /api/v4/users/ids — user id to username. */
+    fun usernames(ids: Collection<String>): Map<String, String> =
+        if (ids.isEmpty()) emptyMap() else MattermostJson.usernames(sendJson("POST", "/api/v4/users/ids", JSONArray(ids.toList()).toString()))
+
+    /** POST /api/v4/channels/members/me/view — mark the channel read. */
+    fun markViewed(channelId: String) {
+        sendJson("POST", "/api/v4/channels/members/me/view", JSONObject().put("channel_id", channelId).toString())
+    }
+
     // ─────────────────────────── internals ───────────────────────────
+
+    private fun sendJson(method: String, path: String, body: String): String {
+        val conn = open(method, path, body, includeAuth = true)
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText().orEmpty()
+                throw IOException("$method $path failed: HTTP $code · $err")
+            }
+            return conn.inputStream.bufferedReader().readText()
+        } finally { conn.disconnect() }
+    }
 
     private fun getJson(path: String): String {
         val conn = open("GET", path, null, includeAuth = true)
