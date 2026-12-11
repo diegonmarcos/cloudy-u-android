@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -56,8 +57,8 @@ class TopicsUiTest {
         for (f in decl.folders) compose.onNodeWithTag(TopicsTags.folder(f.id)).assertIsDisplayed()
         compose.onNodeWithTag(TopicsTags.row(TopicsView.DM_KEY)).assertIsDisplayed()
         compose.onNodeWithTag(TopicsTags.row("c3-bot")).assertIsDisplayed()
-        compose.onNodeWithTag(TopicsTags.rowBadge("c3-bot"), useUnmergedTree = true).assertTextEquals("3")
-        compose.onNodeWithTag(TopicsTags.folderBadge("unread"), useUnmergedTree = true).assertTextEquals("1")
+        compose.onNodeWithTag(TopicsTags.rowBadge("c3-bot"), useUnmergedTree = true).onChild().assertTextEquals("3")
+        compose.onNodeWithTag(TopicsTags.folderBadge("unread"), useUnmergedTree = true).onChild().assertTextEquals("1")
     }
 
     @Test fun aFolderFiltersTheList() {
