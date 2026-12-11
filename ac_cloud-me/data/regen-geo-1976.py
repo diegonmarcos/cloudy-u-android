@@ -23,6 +23,7 @@ from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.join(HERE, "web"); G = os.path.join(HERE, "geo")
 GEO_DIR = os.path.join(HERE, "ui", "pers", "geo"); GEO_JSON = os.path.join(GEO_DIR, "geo-summary.json")
+TRK_NAV = os.path.join(HERE, "ui", "pers", "trackers-top", "trk-nav.json")   # #2089 Geo > Timeline became Trackers > Nav (same page file, byte for byte; test-trackers-2089.sh)
 DASH = "\u2014"
 IND = "\u2003"  # em space: the indent of a region under its continent
 
@@ -286,7 +287,7 @@ def build_pages(cfg, trips, world, themes, credits):
 SUBPAGES = [("geo-globe", "geo-globe.html", "Globe: MyTrips Home, the trips on a globe you turn with a finger"),
             ("geo-atlas", "geo-atlas.html", "Atlas: visited countries (visited vs not visited, legend with counts and %), visited cities (points) and visited NomadMania regions (points), per continent, no global view"),
             ("geo-collections", "geo-collections.html", "Collections: the MyTrips Curated Collections cards with images and the theme overlay"),
-            ("geo-stats", "geo-stats.html", "Stats: the MyTrips Stats view"), ("geo-timeline", "geo-timeline.html", "Timeline: the MyTrips Timeline view")]
+            ("geo-stats", "geo-stats.html", "Stats: the MyTrips Stats view")]   # #2089 the Timeline moved to Pers > Trackers > Nav (TRK_NAV below)
 
 
 def parse_themes(ts):
@@ -307,6 +308,7 @@ def outputs():
     out[GEO_JSON] = json.dumps(geo, ensure_ascii=False, indent=2) + "\n"
     for pid, url, doc in SUBPAGES:
         out[os.path.join(GEO_DIR, pid + ".json")] = json.dumps([{"kind": "fragment", "id": "web", "_doc": "#1981 Geo > " + doc + " (data/regen-geo-1976.py).", "url": url}], ensure_ascii=False, indent=2) + "\n"
+    out[TRK_NAV] = json.dumps([{"kind": "fragment", "id": "web", "_doc": "#1981 Geo > Timeline: the MyTrips Timeline view (data/regen-geo-1976.py).", "url": "geo-timeline.html"}], ensure_ascii=False, indent=2) + "\n"
     return out
 
 

@@ -1,0 +1,204 @@
+{
+ "_doc": "#2089 the Pers > Health subtree and Pers > Geo > Timeline exactly as origin/main 37b6ada61c declared them BEFORE the move to Pers > Trackers (test/test-trackers-2089.sh): the page nodes (id, label, icon, nesting) and the sha256 of every page file, keyed by the path under data/ui/pers.",
+ "health_node": {
+  "id": "health",
+  "label": "Health",
+  "icon": "ic_nav_health",
+  "pages": [
+   {
+    "id": "trackers",
+    "label": "Trackers",
+    "icon": "monitor_heart",
+    "pages": [
+     {
+      "id": "tracked",
+      "label": "Tracked",
+      "icon": "monitor_heart"
+     },
+     {
+      "id": "activities",
+      "label": "Activities",
+      "icon": "ic_p_health_activity"
+     },
+     {
+      "id": "bodycomp",
+      "label": "Body comp",
+      "icon": "ic_p_health_body"
+     },
+     {
+      "id": "hr",
+      "label": "HR & HRV",
+      "icon": "ic_p_health_vitals"
+     },
+     {
+      "id": "sleep",
+      "label": "Sleep",
+      "icon": "ic_p_health_sleep"
+     }
+    ]
+   },
+   {
+    "id": "plan",
+    "label": "Plan",
+    "icon": "health_timeline",
+    "pages": [
+     {
+      "id": "home",
+      "label": "Index",
+      "icon": "home"
+     },
+     {
+      "id": "bio",
+      "label": "Anthropometrics",
+      "icon": "health_bio"
+     },
+     {
+      "id": "circadian",
+      "label": "Circadian",
+      "icon": "health_circadian"
+     },
+     {
+      "id": "biomarkers",
+      "label": "Biomarkers",
+      "icon": "health_biomarkers"
+     },
+     {
+      "id": "timeline",
+      "label": "Timeline",
+      "icon": "timeline"
+     },
+     {
+      "id": "objectives",
+      "label": "Objectives",
+      "icon": "health_objectives"
+     },
+     {
+      "id": "matrix",
+      "label": "Matrix",
+      "icon": "health_matrix"
+     },
+     {
+      "id": "culinary",
+      "label": "Culinary",
+      "icon": "health_culinary"
+     },
+     {
+      "id": "clash",
+      "label": "Absorption clash",
+      "icon": "health_clash"
+     },
+     {
+      "id": "thermal",
+      "label": "Thermal",
+      "icon": "health_thermal"
+     },
+     {
+      "id": "hemo",
+      "label": "Hemodynamics",
+      "icon": "health_hemo"
+     },
+     {
+      "id": "shop",
+      "label": "Supermarket",
+      "icon": "health_shop"
+     },
+     {
+      "id": "dossier",
+      "label": "Dossier",
+      "icon": "health_dossier"
+     },
+     {
+      "id": "workout",
+      "label": "Workout plan",
+      "icon": "ic_gym"
+     }
+    ]
+   },
+   {
+    "id": "health-profile",
+    "label": "Record",
+    "icon": "ic_nav_health"
+   }
+  ]
+ },
+ "timeline_node": {
+  "id": "geo-timeline",
+  "label": "Timeline",
+  "icon": "timeline"
+ },
+ "files": {
+  "geo/geo-timeline.json": "d077dbaee789f4b41ceeeb9b694354f04e06328e62a282db5c1f47d7fa0748f0",
+  "health/health-profile.json": "8e16625c8fd77cc3dd8ddf9a8e275bb157c5419931bceca654b96c8adcb4bea5",
+  "health/plan/bio.json": "f72a058ca79ada51137db6959cf5b64f98ef1278dcbadac29303e50425753586",
+  "health/plan/biomarkers.json": "e3614af7acc698f4a56bb1a68b6668cfada7611b5047023afe5d4c9b4f231375",
+  "health/plan/circadian.json": "b1fb762fffa61354f8b40b85d1b3e857fc67dc7e00c29b404dba855e2f1d61d6",
+  "health/plan/clash.json": "cc8603275fcccea29f818830046dba2d857cd4cda625093a8cca6bb83a710345",
+  "health/plan/culinary.json": "6f70ef127489114fa688e84def81445c6adf5025b93f04c607a4eb2b9eca2791",
+  "health/plan/dossier.json": "e98cbcf6b703b84b89305a7c1455d497d8b31c1da40c0a7522447e4e14393a94",
+  "health/plan/hemo.json": "bff52e6ee40bd4189d66b72991f128e3c116118b14bacc8ac231188b2b873ca1",
+  "health/plan/home.json": "3e1f5fcb40813e3728a89efd3a3cdb7f9ff3fcfa7d03253ef62a7c69a642bb68",
+  "health/plan/matrix.json": "51b3d9ffd4a84c61dd471fec36a262c566bd1c85542b751d5feae386e6adb613",
+  "health/plan/objectives.json": "76b1e6474d78e51b853b0e889af919c94b9e17b6c9f910f6c086bf6d12111fb3",
+  "health/plan/shop.json": "1da8a617feebbe52f830bcf6661d7e6cf4fb00fee576f83a232edd42ca1200da",
+  "health/plan/thermal.json": "4d0c88d665eb9e09456f4c36b51c09880ae57c3f3a119bc02c85c76838adc29c",
+  "health/plan/timeline.json": "73557b8704808f6b75324dd15948ca9e933b5529875386bb6540a5a97f46ff33",
+  "health/plan/workout.json": "ebc61562b63097ec4a831364dd40e6ea7218a99d23ffd9d64b49202b8132f2f3",
+  "health/trackers/activities.json": "21bc1d0b67f63961380c8c27ca561275bf7871f320d928e53883edbfd5031fb4",
+  "health/trackers/bodycomp.json": "fa7ad5c0efced30f5ee874eb1d0487b7691316b3ec98307f0711a72fda4f5d65",
+  "health/trackers/hr.json": "bb13c75fe27f044d6bc472425d7a93580ae82f6fc6b1cb6f8be3025433c5d7e2",
+  "health/trackers/sleep.json": "f80995ce71b61c8a011ce49f9b153a9b6536b146381d0dcccc8c8ec1d1bc6113",
+  "health/trackers/tracked.json": "55ced89bddc4fcd6fa8b5c27dd8911108ad20d003b5e708ea9e59103cb0e624b"
+ },
+ "pers_groups_before": [
+  {
+   "id": "profiles",
+   "label": "Profiles",
+   "icon": "ic_p_identities",
+   "pages": [
+    "personal-hub",
+    "pers-profiles",
+    "social",
+    "health",
+    "astro"
+   ]
+  },
+  {
+   "id": "achieves",
+   "label": "Achieves",
+   "icon": "ic_nav_achieves",
+   "pages": [
+    "geo",
+    "endurance",
+    "growth",
+    "community",
+    "by30",
+    "by40",
+    "by50"
+   ]
+  },
+  {
+   "id": "refs",
+   "label": "Refs",
+   "icon": "ic_p_identities",
+   "pages": [
+    "shelf",
+    "vinyl",
+    "bar",
+    "menu",
+    "theater",
+    "articles"
+   ]
+  },
+  {
+   "id": "connect",
+   "label": "Connect",
+   "icon": "ic_p_identities",
+   "pages": [
+    "pers-vcard-personal",
+    "dms-top",
+    "pers-websites",
+    "pers-qrcode"
+   ]
+  }
+ ]
+}

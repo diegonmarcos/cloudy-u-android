@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "link_grid",
+    "title": "Media",
+    "subtitle": "#2089 Trackers > Media opens Cloud Gallery.",
+    "links": [
+      {
+        "label": "Cloud Gallery",
+        "icon": "ic_p_pursuits",
+        "target": "extapp:cloud-gallery"
+      }
+    ]
+  }
+]

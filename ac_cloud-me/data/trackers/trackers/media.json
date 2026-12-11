@@ -1,0 +1,12 @@
+{
+  "_doc": "#2089 the published dataset `media`: Trackers > Media opens Cloud Gallery (extapp:cloud-gallery, build.json::ui.external_apps). Cloud Gallery has no fleet IPC route of its own; its media are the phone's MediaStore, which Data > Media already reads.",
+  "id": "media",
+  "page": "pers/trk-media",
+  "target": "extapp:cloud-gallery",
+  "source": {
+    "app": "cloud-gallery",
+    "package": "com.diegonmarcos.mediacenter",
+    "via": "mediastore",
+    "data_page": "media/data-gallery"
+  }
+}

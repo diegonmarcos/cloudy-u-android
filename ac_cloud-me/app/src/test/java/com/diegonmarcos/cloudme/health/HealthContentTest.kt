@@ -61,7 +61,7 @@ class HealthContentTest {
 
     @Test fun `every declared page has a stack file that hosts the Health page of its own id`() {
         for ((group, ids) in groupPages()) for (id in ids) {
-            val arr = org.json.JSONArray(HealthTestData.text("data/ui/pers/health/$group/$id.json"))
+            val arr = org.json.JSONArray(HealthTestData.text("data/ui/pers/trackers-top/trk-health/$group/$id.json"))
             assertEquals(1, arr.length())
             val o = arr.getJSONObject(0)
             assertEquals("fragment", o.getString("kind"))

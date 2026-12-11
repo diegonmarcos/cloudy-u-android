@@ -23,12 +23,12 @@ def flat(ps):
     for p in ps or []:
         yield p; yield from flat(p.get("pages"))
 # N: nav order, two rows, rename
-PROFILES0 = ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro"]; PROFILES = [i for i in PROFILES0 if i != "dms-top"];   # #2022 DMs moved to the Connect group; #2050 DD moved to Buro > ID & DD
+PROFILES0 = ["personal-hub", "dms-top", "pers-profiles", "social", "astro"]; PROFILES = [i for i in PROFILES0 if i != "dms-top"];   # #2022 DMs moved to the Connect group; #2050 DD moved to Buro > ID & DD
 ACH = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]; REFS = ["shelf", "vinyl", "bar", "menu", "theater", "articles"]
-if [p["id"] for p in pers["pages"]] != PROFILES0 + ACH + REFS + ["pers-vcard-personal", "pers-websites", "pers-qrcode"]: E("N1", "Pers pages are %r" % [p["id"] for p in pers["pages"]])
+if [p["id"] for p in pers["pages"]] != PROFILES0 + ACH + ["trackers-top"] + REFS + ["pers-vcard-personal", "pers-websites", "pers-qrcode"]: E("N1", "Pers pages are %r" % [p["id"] for p in pers["pages"]])
 if pers.get("nav_mode") != "horizontal_two_rows": E("N2", "Pers is not a two-row nav (nav_mode %r)" % pers.get("nav_mode"))
-if [(g["label"], g["pages"]) for g in pers.get("groups", [])] != [("Profiles", PROFILES), ("Achieves", ACH), ("Refs", REFS), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]: E("N3", "rows are %r" % [(g["label"], g["pages"]) for g in pers.get("groups", [])])
-if [byid[i]["label"] for i in PROFILES0 + ACH + REFS if i in byid] != ["Personal", "DMs", "Media", "Social", "Health", "Astro", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"]: E("N4", "tab labels differ")
+if [(g["label"], g["pages"]) for g in pers.get("groups", [])] != [("Profiles", PROFILES), ("Achieves", ACH), ("Trackers", ["trackers-top"]), ("Refs", REFS), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]: E("N3", "rows are %r" % [(g["label"], g["pages"]) for g in pers.get("groups", [])])
+if [byid[i]["label"] for i in PROFILES0 + ACH + ["trackers-top"] + REFS if i in byid] != ["Personal", "DMs", "Media", "Social", "Astro", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Trackers", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"]: E("N4", "tab labels differ")
 if any("Personal Archives" in json.dumps(g) for g in pers.get("groups", [])) or "Personal Archives" in json.dumps(pers["pages"]): E("N5", "Personal Archives is not renamed to Achieves")
 ren = ui["renamed"]["pages"]
 for old, to in (("pers/pers-instagram", "pers/ig0"), ("pers/pers-social", "pers/face0"), ("pers/achieves", "pers/geo"), ("experiences/achieves", "pers/geo")):
@@ -112,10 +112,10 @@ if iSt >= 0:
             if conts is None or c[4] != str(sum(cont.get(x, 0) for x in conts)): E("P4", "%s: Days %r is not the MyTrips sum for %r" % (c[0], c[4], conts))
         if not r.get("group") and (c[2] != DASH or c[4] != DASH): E("P5", "region %r shows an NM or Days value nothing in the data gives (invented)" % c[0])
         if c[0] == "TOTAL" and c[4] != str(sum(cont.values())): E("P4", "TOTAL days %r is not %d" % (c[4], sum(cont.values())))
-# T: Geo is a container, Summary | Globe | Atlas | Collections | Stats | Timeline, each page a bundled web page but Summary
-geo = byid.get("geo", {}); SUB = [("geo-summary", "Summary"), ("geo-globe", "Globe"), ("geo-atlas", "Atlas"), ("geo-collections", "Collections"), ("geo-stats", "Stats"), ("geo-timeline", "Timeline")]
+# T: Geo is a container, Summary | Globe | Atlas | Collections | Stats (#2089: the Timeline moved to Trackers > Nav), each page a bundled web page but Summary
+geo = byid.get("geo", {}); SUB = [("geo-summary", "Summary"), ("geo-globe", "Globe"), ("geo-atlas", "Atlas"), ("geo-collections", "Collections"), ("geo-stats", "Stats")]
 if [(p["id"], p["label"]) for p in geo.get("pages", [])] != SUB: E("T1", "Geo subpages are %r" % [(p["id"], p["label"]) for p in geo.get("pages", [])])
-for pid, url in (("geo-globe", "geo-globe.html"), ("geo-atlas", "geo-atlas.html"), ("geo-collections", "geo-collections.html"), ("geo-stats", "geo-stats.html"), ("geo-timeline", "geo-timeline.html")):
+for pid, url in (("geo-globe", "geo-globe.html"), ("geo-atlas", "geo-atlas.html"), ("geo-collections", "geo-collections.html"), ("geo-stats", "geo-stats.html")):
     try: b = GP(pid)
     except Exception: E("T2", "%s has no page file" % pid); continue
     if len(b) != 1 or b[0].get("kind") != "fragment" or b[0].get("id") != "web" or b[0].get("url") != url or not os.path.exists(os.path.join(app, "data/web", url)): E("T2", "%s does not embed the bundled %s" % (pid, url))

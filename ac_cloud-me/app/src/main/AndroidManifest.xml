@@ -155,6 +155,12 @@
                 android:resource="@xml/health_file_paths" />
         </provider>
 
+        <!-- #2089 trackers/index + trackers/<id> (nav, health, money, media) on the fleet IPC door, for the SuperApp's Notify > Boards > Me (registers before Application.onCreate). -->
+        <provider
+            android:name=".TrackersDebugApiProvider"
+            android:authorities="${applicationId}.trackersapi"
+            android:exported="false" />
+
         <receiver
             android:name="com.diegonmarcos.superapp.updater.PackageInstallerReceiver"
             android:exported="false" />

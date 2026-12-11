@@ -42,7 +42,7 @@ for n in sorted(os.listdir(sd)) if os.path.isdir(sd) else []:
 # found wherever the tree puts it, so a further move cannot take it out of this guard
 _ddf = sorted(os.path.relpath(os.path.join(d, n), os.path.join(app, "data/ui"))[:-5] for d, _, ns in os.walk(os.path.join(app, "data/ui")) for n in ns if n == "dd-shareholder.json")
 if not _ddf: bad.append("the DD page file (data/ui/**/dd-shareholder.json) is missing")
-for pid, rel in [("health", "pers/health/health-profile"), ("dd", "pers/dd")] + [("dd", r) for r in _ddf]:
+for pid, rel in [("health", "pers/trackers-top/trk-health/health-profile"), ("dd", "pers/dd")] + [("dd", r) for r in _ddf]:
     f = os.path.join(app, f"data/ui/{rel}.json")
     if os.path.exists(f):
         for b in json.load(open(f)):
@@ -83,7 +83,7 @@ plant "a dd values file" 'mkdir -p data/profiles && echo "{}" > data/profiles/dd
 plant "a value inside a schema" 'sed -i "0,/\"label\"/s//\"value\": \"x\", \"label\"/" data/profiles/profiles/health.schema.json'
 plant "a non-schema file next to the schemas" 'echo "{}" > data/profiles/profiles/health.json'
 plant "a value inside the bundled web schema" 'sed -i "0,/\"label\"/s//\"value\": \"x\", \"label\"/" data/web/mysocials/data-profile-dd.json.js'
-plant "a fragment carrying data" 'echo "[{\"kind\":\"fragment\",\"id\":\"web\",\"url\":\"x\",\"values\":{}}]" > data/ui/pers/health/health-profile.json'
+plant "a fragment carrying data" 'echo "[{\"kind\":\"fragment\",\"id\":\"web\",\"url\":\"x\",\"values\":{}}]" > data/ui/pers/trackers-top/trk-health/health-profile.json'
 plant "a stack block carrying data" 'echo "[{\"kind\":\"stats\",\"rows\":[]}]" > "$(find data/ui -name dd-shareholder.json | head -1)"'
 plant "the DD page file is gone (#2050)" 'rm -f "$(find data/ui -name dd-shareholder.json | head -1)"'
 

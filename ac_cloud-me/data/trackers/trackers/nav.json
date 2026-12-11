@@ -1,0 +1,17 @@
+{
+  "_doc": "#2089 the published dataset `nav`: Trackers > Nav is the MyTrips Timeline (data/web/geo-timeline.html, offline), and the live movement data is Cloud Nav's own fleet IPC route. Cloud Me publishes the descriptor; a reader that wants the segments calls the listed Cloud Nav ops (signature-guarded, CONSTELLATION_DATA).",
+  "id": "nav",
+  "page": "pers/trk-nav",
+  "web": "geo-timeline.html",
+  "source": {
+    "app": "cloud-nav",
+    "package": "com.diegonmarcos.cloudnav",
+    "authority": "com.diegonmarcos.cloudnav.fleet",
+    "method": "fleet.ipc.v1",
+    "ops": [
+      {"op": "tracker/timeline", "query": {"hours": "72"}},
+      {"op": "tracker/places", "query": {"days": "31"}},
+      {"op": "tracker/trips", "query": {"days": "365"}}
+    ]
+  }
+}

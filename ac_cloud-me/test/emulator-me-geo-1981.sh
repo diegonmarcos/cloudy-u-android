@@ -89,7 +89,7 @@ warm geo-1981-collections-fixed-overlay; want "CITIES INCLUDED" geo-1981-collect
 if grep -q 'Photo: ' "$OUT/geo-1981-collections-fixed-overlay.xml"; then echo "PASS overlay shows the photo credit" | tee -a "$OUT/verdict.txt"; else echo "FAIL overlay shows no 'Photo: ' credit" | tee -a "$OUT/verdict.txt"; rc=1; fi
 open_page "page:pers/geo-stats"; sleep 14; shot geo-1981-stats 6; warm geo-1981-stats
 for t in Overview Continents Countries "NomadMania Regions"; do want "$t" geo-1981-stats "stats"; done
-open_page "page:pers/geo-timeline"; sleep 14; shot geo-1981-timeline 6; warm geo-1981-timeline
+open_page "page:pers/trk-nav"; sleep 14; shot geo-1981-timeline 6; warm geo-1981-timeline
 for t in "All Continents" "All Countries" Reset; do want "$t" geo-1981-timeline "timeline filters"; done
 $T adb logcat -d > "$OUT/logcat.txt"
 grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && { echo "FAIL crash in logcat" | tee -a "$OUT/verdict.txt"; rc=1; }

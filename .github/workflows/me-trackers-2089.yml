@@ -1,0 +1,48 @@
+# #2089 Cloud Me Pers > Trackers (Nav | Health | Money | Media) between Achieves and Refs: the move parity of Health and Geo > Timeline, ui.renamed, the Money mock and its
+# Mock data label, the Cloud Gallery target and the published datasets. Push runs the tester with its own planted defects (every one red) and the page generators' drift checks,
+# then the sibling testers the move touched and the SuperApp's Me tile testers.
+name: me-trackers-2089
+on:
+  push:
+    paths:
+      - 'ac_cloud-me/data/ui/pers/**'
+      - 'ac_cloud-me/data/trackers/**'
+      - 'ac_cloud-me/data/regen-trackers-money-2089.py'
+      - 'ac_cloud-me/data/regen-geo-1976.py'
+      - 'ac_cloud-me/build.json'
+      - 'ac_cloud-me/app/build.gradle'
+      - 'ac_cloud-me/app/src/main/AndroidManifest.xml'
+      - 'ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt'
+      - 'ac_cloud-me/test/test-trackers-2089.sh'
+      - 'ac_cloud-me/test/test-nav-reorg.sh'
+      - 'ac_cloud-me/test/fixtures/trackers-before-2089.json'
+      - 'aa_cloud-superapp/build.json'
+      - '.github/workflows/me-trackers-2089.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trackers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ac_cloud-me
+            ac_cloud-tasks/app/src/main/assets
+            ac_cloud-calc/build.json
+            aa_cloud-superapp
+      - name: Tester (real tree green, every planted defect red)
+        run: |
+          bash ac_cloud-me/test/test-trackers-2089.sh
+          python3 -I ac_cloud-me/data/regen-trackers-money-2089.py --check
+          bash ac_cloud-me/test/test-nav-reorg.sh
+          bash ac_cloud-me/test/test-geo-1976.sh
+          bash ac_cloud-me/test/test-media-1976.sh
+          bash ac_cloud-me/test/test-personal-2020.sh
+          bash ac_cloud-me/test/test-me-health-tracked.sh
+      - name: SuperApp Me tiles and row targets
+        run: |
+          bash aa_cloud-superapp/test/test-me-tiles-2058.sh
+          bash aa_cloud-superapp/test/test-me-row-targets-1931.sh

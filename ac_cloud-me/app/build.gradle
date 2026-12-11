@@ -273,6 +273,16 @@ renamedPageIds = { pages -> (pages ?: []).collectMany { p -> [p.id.toString()] +
 // Written to the generated assets dir (the one the Tasks rows already use), read by LegacyRoutes.load at runtime: the app's data is read, not baked into BuildConfig.
 vaultPagesDir.mkdirs()
 new File(vaultPagesDir, 'renamed.json').text = groovy.json.JsonOutput.toJson(renamedDecl)
+// #2089 ui.published_datasets: the Pers > Trackers datasets Cloud Me serves on its fleet IPC door (TrackersDebugApiProvider reads this asset).
+// Every dataset names a page of the tree and a bundled asset; a dangling one fails here, not on the phone.
+def publishedDecl = buildJson.ui.published_datasets ?: [:]
+(publishedDecl.datasets ?: []).each { d ->
+    def parts = d.page.toString().split('/', 2)
+    def sec = (buildJson.ui.sections ?: []).find { it.id == parts[0] }
+    if (sec == null || parts.length < 2 || !(parts[1] in renamedPageIds(sec.pages))) throw new GradleException("ui.published_datasets '${d.id}' names page '${d.page}', which is not a page of the tree")
+    if (!['data/trackers', 'data/health'].any { new File(rootDir, "${it}/${d.asset}").exists() }) throw new GradleException("ui.published_datasets '${d.id}' names asset '${d.asset}', which is in no bundled data folder")
+}
+new File(vaultPagesDir, 'trackers-published.json').text = groovy.json.JsonOutput.toJson(publishedDecl)
 def calEngineFleet = new groovy.json.JsonSlurper().parse(fleetAppsFile).apps.find { it.id == calEngineDecl.fleet }
 if (calEngineFleet == null) {
     throw new GradleException(
@@ -363,6 +373,8 @@ android {
             assets.srcDirs += file('../data/ui')
             // Health's declared content (plan, formulas, home clusters, workout): data/health/health_*.json.
             assets.srcDirs += file('../data/health')
+            // #2089 Pers > Trackers: the mock Money rows and the Nav / Media dataset descriptors: data/trackers/trackers/<id>.json (asset trackers/<id>.json).
+            assets.srcDirs += file('../data/trackers')
             // #1906 me-links.json and #1918 me-proj-emoji.json (declared tables read by MeLinks and ProjHome) live at the root of data/web with the mySocials pages.
             // The real mySocials pages, so Profile renders the actual LinkedIn
             // and Instagram layouts instead of an approximation of them.

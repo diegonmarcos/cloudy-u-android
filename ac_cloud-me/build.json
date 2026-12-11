@@ -409,8 +409,21 @@
       ],
       "names": ["Lnktree", "Buro", "Vault", "Data", "Configs"]
     },
+    "published_datasets": {
+      "_doc": "#2089 the Pers > Trackers datasets Cloud Me PUBLISHES to the fleet (read by SuperApp Notify > Boards > Me: four tables Nav, Health, Money, Media). ACCESS PATH: Cloud Me's fleet IPC door, the same one every fleet app serves (libs:devtools FleetTokenProvider): content://com.diegonmarcos.cloudme.fleet, method fleet.ipc.v1, signature permission com.diegonmarcos.cloud.permission.CONSTELLATION_DATA (only a constellation-signed app can ask); gateway route /app/cloud-me/api/trackers/<op>. Ops (group `trackers`, read-only): `trackers/index` lists the datasets declared below; `trackers/<id>` returns one as {id, title, page, mock, data} with the dataset id one of nav | health | money | media. The datasets are DECLARED here (id, title, the page they belong to and the bundled asset they are read from); app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt registers the route from this declaration (app/build.gradle writes it to the generated asset trackers-published.json), so adding a dataset is one entry here and one asset file. nav = descriptor of the MyTrips Timeline plus Cloud Nav's own ops (tracker/timeline, tracker/places, tracker/trips); health = the Tracked metric cards (data/health/health_tracked.json, asset health_tracked.json); money = the MOCK daily expenditure (data/trackers/trackers/money-mock.json, asset trackers/money-mock.json, label Mock data); media = the Cloud Gallery link (extapp:cloud-gallery) and its MediaStore source.",
+      "group": "trackers",
+      "authority": "com.diegonmarcos.cloudme.fleet",
+      "method": "fleet.ipc.v1",
+      "gateway": "/app/cloud-me/api/trackers/<op>",
+      "datasets": [
+        {"id": "nav", "title": "Nav", "page": "pers/trk-nav", "asset": "trackers/nav.json"},
+        {"id": "health", "title": "Health", "page": "pers/trk-health", "asset": "health_tracked.json"},
+        {"id": "money", "title": "Money", "page": "pers/trk-money", "asset": "trackers/money-mock.json", "mock": true},
+        {"id": "media", "title": "Media", "page": "pers/trk-media", "asset": "trackers/media.json"}
+      ]
+    },
     "renamed": {
-      "_doc": "#1901 the old section and page ids of the Cloud Me layout before Health became Pers, Experiences Prof and Socials Proj (and the Lnktree section was spread over Pers, Prof and Proj). LegacyRoutes reads it after its own table, so a deep link (page:<old section>/<old page>, e.g. the SuperApp's Me row), a shortcut or a saved state written against the old ids still lands on the page that now holds that content. `pages` maps \"<old section>/<old page>\" to \"<section>/<page>\" (the page is a leaf or a container; every page of the old tree is listed, test-nav-reorg.sh proves it against test/fixtures/nav-baseline-1901.json); `sections` maps an old section id alone (or one whose page is not listed) to the section that took its place. Professional and Personal were two copies of the same LinkedIn and Instagram pages (Lnktree and Socials): both ids point at the one page that now holds them. #2050 the pages that moved out of Buro to the Vault sections ID, Secrets and Money (buro/<id> -> id|secrets|money/<id>, every id at any depth) and Pers > DD (pers/dd -> id/due-diligence). #2050 correction: buro/<id> of the Configs row (repos, android, desktop, c3, backup) -> declarative/<id>.",
+      "_doc": "#1901 the old section and page ids of the Cloud Me layout before Health became Pers, Experiences Prof and Socials Proj (and the Lnktree section was spread over Pers, Prof and Proj). LegacyRoutes reads it after its own table, so a deep link (page:<old section>/<old page>, e.g. the SuperApp's Me row), a shortcut or a saved state written against the old ids still lands on the page that now holds that content. `pages` maps \"<old section>/<old page>\" to \"<section>/<page>\" (the page is a leaf or a container; every page of the old tree is listed, test-nav-reorg.sh proves it against test/fixtures/nav-baseline-1901.json); `sections` maps an old section id alone (or one whose page is not listed) to the section that took its place. Professional and Personal were two copies of the same LinkedIn and Instagram pages (Lnktree and Socials): both ids point at the one page that now holds them. #2050 the pages that moved out of Buro to the Vault sections ID, Secrets and Money (buro/<id> -> id|secrets|money/<id>, every id at any depth) and Pers > DD (pers/dd -> id/due-diligence). #2050 correction: buro/<id> of the Configs row (repos, android, desktop, c3, backup) -> declarative/<id>. #2089 Health moved under Pers > Trackers (pers/health -> pers/trk-health, its whole subtree and file folder with it) and Geo > Timeline became Trackers > Nav (pers/geo-timeline -> pers/trk-nav, same web page).",
       "sections": {
         "health": "pers",
         "experiences": "prof",
@@ -506,6 +519,8 @@
         "lnktree/vcard-personal": "pers/pers-vcard-personal",
         "lnktree/vcard-professional": "prof/contact-vcard-professional",
         "pers/dd": "id/due-diligence",
+        "pers/health": "pers/trk-health",
+        "pers/geo-timeline": "pers/trk-nav",
         "buro/ids": "id/ids",
         "buro/due-diligence": "id/due-diligence",
         "buro/dd-shareholder": "id/dd-shareholder",
@@ -531,7 +546,7 @@
     "configs_ui": ["nav_ui"],
     "sections": [
       {
-        "_doc": "#2013 Pers is THREE rows now: Profiles, Achieves, then Refs = Shelf | Vinyl | Bar | Menu | Theater (moved out of Media, top-level pages data/ui/pers/<id>.json, old Media paths alias through ui.renamed) | Articles (the GONZO archive, mySocials articles.html). The rest of this text is the #1976 description, where the Media strip still lists the five moved pages. #1976 Pers is a two-row nav (nav_mode horizontal_two_rows, groups): row 1 Profiles = Media | Health | Astro | DD, row 2 Achieves (was Personal Archives) = Geo | Endurance | Personal Growth | Community | By 30 | By 40 | By 50. Media (page id pers-profiles, the Profiles container renamed in the label only, so deep links to it still land) is ONE flat strip with every mySocials page in the site order, derived from the site nav: Personal | Shelf | Vinyl | Bar | Menu | Theater | Story | ig0 | ig1 | ig2 | face0 | Pinterest | YouTube | Tidal | LinkedIn | Orkut | ICQ | DMs; the Achieves tabs are top-level pages of the section now (files data/ui/pers/<id>.json), the old container id achieves resolves through ui.renamed. Geo (#1981) is a container: Summary (Long Stay with the time as a bucket, Short Stay with the Places table, NM and Days) | Globe | Atlas (visited countries, cities and NomadMania regions per continent) | Collections | Stats | Timeline, the last five the MyTrips views over its data; generated by data/regen-geo-1976.py (test/test-geo-1976.sh). Media (#1976, data/regen-media-1976.py) holds every mySocials page in the site order. The text below is the #1901 description, the page names Profiles and Personal Archives in it are the pre-#1976 containers. #1901 Pers: the section called Health became Pers, and it now holds every page of the person. Five subpages: Profiles (Personal, Instagram, Social: the three public profile pages), Health (the WHOLE former Health section moved in as one subpage: Trackers and Plan with every page, Tracked first, plus the health record page that was Lnktree > Health), Astro, DD (the shareholder due-diligence record) and Personal Archives (the Achieves tabs, moved whole from Experiences with their experiences_user ledgers). Personal is the mySocials home page (#1948; the diegonmarcos.com landpage moved to Prof > Profiles > Professional), embedded by its https URL (data/ui/pers/pers-profiles/personal.json); Instagram is the page the old Personal tab drew. Every page keeps its id; the old section ids and page ids resolve through ui.renamed (LegacyRoutes). The Health page content is drawn by the app's own Compose HealthPage from data/health/*.json and the user's entries (SharedPreferences health_user, a declared fleet-config store); the trackers read Health Connect live. The metric taxonomy stays on this section because libs:health's build.gradle looks it up on the section that declares `metrics` (it used to be looked up by the id health). Health opens on Tracked (#1390): Tracked is the first leaf of Health, Trackers its first strip. Personal Archives: the Achieves tabs: each tab is one kind of experience, holding a Done and a To do list of the owner's own records (add, edit, mark done with today's date, mark undone), all in the declared config store experiences_user so the backup and the new-phone migration carry them. Geo is first: every place visited with live stats (cities, countries, continents, % of world, grouped by continent and country, first and last visit) and a wishlist; the International Experience text and the old Trips tools moved into it. Endurance holds Travel & Adventure (the old Experiences rows and the Personal Pursuits text), Personal Growth holds Personal Growth, Health & Wellness, Creativity & Fun and Career and Finance (with the B1 Personal text), Community holds Relationship & Community, By 30 / By 40 / By 50 hold the Bucket 50 age goals. ui.sections[achieves].migration moves the old done/todo records into the matching tab on first load; LegacyRoutes sends the old page ids to their new tab. Every page id is unique in the section, so page:experiences/<id> reaches any of them; LegacyRoutes maps the old study and achieves routes here.",
+        "_doc": "#2013 Pers is THREE rows now: Profiles, Achieves, then Refs = Shelf | Vinyl | Bar | Menu | Theater (moved out of Media, top-level pages data/ui/pers/<id>.json, old Media paths alias through ui.renamed) | Articles (the GONZO archive, mySocials articles.html). The rest of this text is the #1976 description, where the Media strip still lists the five moved pages. #1976 Pers is a two-row nav (nav_mode horizontal_two_rows, groups): row 1 Profiles = Media | Health | Astro | DD, row 2 Achieves (was Personal Archives) = Geo | Endurance | Personal Growth | Community | By 30 | By 40 | By 50. Media (page id pers-profiles, the Profiles container renamed in the label only, so deep links to it still land) is ONE flat strip with every mySocials page in the site order, derived from the site nav: Personal | Shelf | Vinyl | Bar | Menu | Theater | Story | ig0 | ig1 | ig2 | face0 | Pinterest | YouTube | Tidal | LinkedIn | Orkut | ICQ | DMs; the Achieves tabs are top-level pages of the section now (files data/ui/pers/<id>.json), the old container id achieves resolves through ui.renamed. Geo (#1981) is a container: Summary (Long Stay with the time as a bucket, Short Stay with the Places table, NM and Days) | Globe | Atlas (visited countries, cities and NomadMania regions per continent) | Collections | Stats | Timeline, the last five the MyTrips views over its data; generated by data/regen-geo-1976.py (test/test-geo-1976.sh). Media (#1976, data/regen-media-1976.py) holds every mySocials page in the site order. The text below is the #1901 description, the page names Profiles and Personal Archives in it are the pre-#1976 containers. #1901 Pers: the section called Health became Pers, and it now holds every page of the person. Five subpages: Profiles (Personal, Instagram, Social: the three public profile pages), Health (the WHOLE former Health section moved in as one subpage: Trackers and Plan with every page, Tracked first, plus the health record page that was Lnktree > Health), Astro, DD (the shareholder due-diligence record) and Personal Archives (the Achieves tabs, moved whole from Experiences with their experiences_user ledgers). Personal is the mySocials home page (#1948; the diegonmarcos.com landpage moved to Prof > Profiles > Professional), embedded by its https URL (data/ui/pers/pers-profiles/personal.json); Instagram is the page the old Personal tab drew. Every page keeps its id; the old section ids and page ids resolve through ui.renamed (LegacyRoutes). The Health page content is drawn by the app's own Compose HealthPage from data/health/*.json and the user's entries (SharedPreferences health_user, a declared fleet-config store); the trackers read Health Connect live. The metric taxonomy stays on this section because libs:health's build.gradle looks it up on the section that declares `metrics` (it used to be looked up by the id health). Health opens on Tracked (#1390): Tracked is the first leaf of Health, Trackers its first strip. Personal Archives: the Achieves tabs: each tab is one kind of experience, holding a Done and a To do list of the owner's own records (add, edit, mark done with today's date, mark undone), all in the declared config store experiences_user so the backup and the new-phone migration carry them. Geo is first: every place visited with live stats (cities, countries, continents, % of world, grouped by continent and country, first and last visit) and a wishlist; the International Experience text and the old Trips tools moved into it. Endurance holds Travel & Adventure (the old Experiences rows and the Personal Pursuits text), Personal Growth holds Personal Growth, Health & Wellness, Creativity & Fun and Career and Finance (with the B1 Personal text), Community holds Relationship & Community, By 30 / By 40 / By 50 hold the Bucket 50 age goals. ui.sections[achieves].migration moves the old done/todo records into the matching tab on first load; LegacyRoutes sends the old page ids to their new tab. Every page id is unique in the section, so page:experiences/<id> reaches any of them; LegacyRoutes maps the old study and achieves routes here. #2089 Pers is FOUR rows (Profiles, Achieves, Trackers, Refs, then Connect): Trackers is the container trackers-top = Nav (the MyTrips Timeline, was Geo > Timeline) | Health (the whole former Pers > Health) | Money (mock daily expenditure, Analytics, Statements; rows in data/trackers/trackers/money-mock.json, pages generated by data/regen-trackers-money-2089.py) | Media (opens Cloud Gallery through extapp:cloud-gallery).",
         "_doc_metrics": "Data-driven metric taxonomy \u2014 read by SummaryPage / TimelinePage / ConfigsPage to render the per-metric tiles + drill-downs. Each metric maps to one-or-more Health Connect record types via `records` (matched at runtime by class simple-name) + the perm subset via `perm_keys`. Add a metric = one entry here + tile icon. Removing a metric here removes it from all 3 top-level pages.",
         "migration": {
           "_doc": "Achieves migration (store experiences_user): the old Experiences page kept its records in the collections done and todo. On load, each record moves to <tab>_done or <tab>_todo by its category; a category this map does not name goes to the default tab, so nothing is dropped. The old collections are then removed, which makes the migration run once.",
@@ -556,8 +571,9 @@
         "icon": "ic_nav_health",
         "nav_mode": "horizontal_two_rows",
         "groups": [
-          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "pers-profiles", "social", "health", "astro"]},
+          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "pers-profiles", "social", "astro"]},
           {"id": "achieves", "label": "Achieves", "icon": "ic_nav_achieves", "pages": ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]},
+          {"id": "trackers", "label": "Trackers", "icon": "monitor_heart", "pages": ["trackers-top"]},
           {"id": "refs", "label": "Refs", "icon": "ic_p_identities", "pages": ["shelf", "vinyl", "bar", "menu", "theater", "articles"]},
           {"id": "connect", "label": "Connect", "icon": "ic_p_identities", "pages": ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]}
         ],
@@ -774,127 +790,6 @@
             "icon": "ic_p_identities"
           },
           {
-            "id": "health",
-            "label": "Health",
-            "icon": "ic_nav_health",
-            "pages": [
-              {
-                "id": "trackers",
-                "label": "Trackers",
-                "icon": "monitor_heart",
-                "pages": [
-                  {
-                    "id": "tracked",
-                    "label": "Tracked",
-                    "icon": "monitor_heart"
-                  },
-                  {
-                    "id": "activities",
-                    "label": "Activities",
-                    "icon": "ic_p_health_activity"
-                  },
-                  {
-                    "id": "bodycomp",
-                    "label": "Body comp",
-                    "icon": "ic_p_health_body"
-                  },
-                  {
-                    "id": "hr",
-                    "label": "HR & HRV",
-                    "icon": "ic_p_health_vitals"
-                  },
-                  {
-                    "id": "sleep",
-                    "label": "Sleep",
-                    "icon": "ic_p_health_sleep"
-                  }
-                ]
-              },
-              {
-                "id": "plan",
-                "label": "Plan",
-                "icon": "health_timeline",
-                "pages": [
-                  {
-                    "id": "home",
-                    "label": "Index",
-                    "icon": "home"
-                  },
-                  {
-                    "id": "bio",
-                    "label": "Anthropometrics",
-                    "icon": "health_bio"
-                  },
-                  {
-                    "id": "circadian",
-                    "label": "Circadian",
-                    "icon": "health_circadian"
-                  },
-                  {
-                    "id": "biomarkers",
-                    "label": "Biomarkers",
-                    "icon": "health_biomarkers"
-                  },
-                  {
-                    "id": "timeline",
-                    "label": "Timeline",
-                    "icon": "timeline"
-                  },
-                  {
-                    "id": "objectives",
-                    "label": "Objectives",
-                    "icon": "health_objectives"
-                  },
-                  {
-                    "id": "matrix",
-                    "label": "Matrix",
-                    "icon": "health_matrix"
-                  },
-                  {
-                    "id": "culinary",
-                    "label": "Culinary",
-                    "icon": "health_culinary"
-                  },
-                  {
-                    "id": "clash",
-                    "label": "Absorption clash",
-                    "icon": "health_clash"
-                  },
-                  {
-                    "id": "thermal",
-                    "label": "Thermal",
-                    "icon": "health_thermal"
-                  },
-                  {
-                    "id": "hemo",
-                    "label": "Hemodynamics",
-                    "icon": "health_hemo"
-                  },
-                  {
-                    "id": "shop",
-                    "label": "Supermarket",
-                    "icon": "health_shop"
-                  },
-                  {
-                    "id": "dossier",
-                    "label": "Dossier",
-                    "icon": "health_dossier"
-                  },
-                  {
-                    "id": "workout",
-                    "label": "Workout plan",
-                    "icon": "ic_gym"
-                  }
-                ]
-              },
-              {
-                "id": "health-profile",
-                "label": "Record",
-                "icon": "ic_nav_health"
-              }
-            ]
-          },
-          {
             "id": "astro",
             "label": "Astro",
             "icon": "ic_world"
@@ -928,11 +823,6 @@
                 "id": "geo-stats",
                 "label": "Stats",
                 "icon": "bar_chart"
-              },
-              {
-                "id": "geo-timeline",
-                "label": "Timeline",
-                "icon": "timeline"
               }
             ]
           },
@@ -965,6 +855,161 @@
             "id": "by50",
             "label": "By 50",
             "icon": "ic_p_pursuits"
+          },
+          {
+            "id": "trackers-top",
+            "label": "Trackers",
+            "icon": "monitor_heart",
+            "pages": [
+              {
+                "id": "trk-nav",
+                "label": "Nav",
+                "icon": "timeline"
+              },
+              {
+                "id": "trk-health",
+                "label": "Health",
+                "icon": "ic_nav_health",
+                "pages": [
+                  {
+                    "id": "trackers",
+                    "label": "Trackers",
+                    "icon": "monitor_heart",
+                    "pages": [
+                      {
+                        "id": "tracked",
+                        "label": "Tracked",
+                        "icon": "monitor_heart"
+                      },
+                      {
+                        "id": "activities",
+                        "label": "Activities",
+                        "icon": "ic_p_health_activity"
+                      },
+                      {
+                        "id": "bodycomp",
+                        "label": "Body comp",
+                        "icon": "ic_p_health_body"
+                      },
+                      {
+                        "id": "hr",
+                        "label": "HR & HRV",
+                        "icon": "ic_p_health_vitals"
+                      },
+                      {
+                        "id": "sleep",
+                        "label": "Sleep",
+                        "icon": "ic_p_health_sleep"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "plan",
+                    "label": "Plan",
+                    "icon": "health_timeline",
+                    "pages": [
+                      {
+                        "id": "home",
+                        "label": "Index",
+                        "icon": "home"
+                      },
+                      {
+                        "id": "bio",
+                        "label": "Anthropometrics",
+                        "icon": "health_bio"
+                      },
+                      {
+                        "id": "circadian",
+                        "label": "Circadian",
+                        "icon": "health_circadian"
+                      },
+                      {
+                        "id": "biomarkers",
+                        "label": "Biomarkers",
+                        "icon": "health_biomarkers"
+                      },
+                      {
+                        "id": "timeline",
+                        "label": "Timeline",
+                        "icon": "timeline"
+                      },
+                      {
+                        "id": "objectives",
+                        "label": "Objectives",
+                        "icon": "health_objectives"
+                      },
+                      {
+                        "id": "matrix",
+                        "label": "Matrix",
+                        "icon": "health_matrix"
+                      },
+                      {
+                        "id": "culinary",
+                        "label": "Culinary",
+                        "icon": "health_culinary"
+                      },
+                      {
+                        "id": "clash",
+                        "label": "Absorption clash",
+                        "icon": "health_clash"
+                      },
+                      {
+                        "id": "thermal",
+                        "label": "Thermal",
+                        "icon": "health_thermal"
+                      },
+                      {
+                        "id": "hemo",
+                        "label": "Hemodynamics",
+                        "icon": "health_hemo"
+                      },
+                      {
+                        "id": "shop",
+                        "label": "Supermarket",
+                        "icon": "health_shop"
+                      },
+                      {
+                        "id": "dossier",
+                        "label": "Dossier",
+                        "icon": "health_dossier"
+                      },
+                      {
+                        "id": "workout",
+                        "label": "Workout plan",
+                        "icon": "ic_gym"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "health-profile",
+                    "label": "Record",
+                    "icon": "ic_nav_health"
+                  }
+                ]
+              },
+              {
+                "id": "trk-money",
+                "label": "Money",
+                "icon": "payments",
+                "pages": [
+                  {
+                    "id": "trk-money-analytics",
+                    "label": "Analytics",
+                    "icon": "bar_chart"
+                  },
+                  {
+                    "id": "trk-money-statements",
+                    "label": "Statements",
+                    "icon": "description"
+                  }
+                ]
+              },
+              {
+                "id": "trk-media",
+                "label": "Media",
+                "icon": "ic_p_pursuits"
+              }
+            ]
           },
           {
             "id": "shelf",

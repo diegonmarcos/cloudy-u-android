@@ -1,0 +1,741 @@
+[
+  {
+    "kind": "note",
+    "title": "Mock data",
+    "body": "These figures are made up. Pers > Trackers > Money shows sample expenditure (date, merchant, category, amount, daily total) until a real source is connected."
+  },
+  {
+    "kind": "section_title",
+    "title": "2026-12"
+  },
+  {
+    "kind": "table",
+    "id": "money-statement-2026-12",
+    "title": "Statement 2026-12 (EUR)",
+    "columns": [
+      "Date",
+      "Merchant / category",
+      "Amount",
+      "Daily total"
+    ],
+    "rows": [
+      {
+        "cells": [
+          "2026-12",
+          "Month total",
+          "376.40",
+          ""
+        ],
+        "group": true
+      },
+      {
+        "cells": [
+          "2026-12-10",
+          "Fuel Station 24 / Transport",
+          "47.30",
+          "56.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-10",
+          "Cafe Luna / Food",
+          "3.90",
+          "56.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-10",
+          "Bakery Rosa / Food",
+          "4.95",
+          "56.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-09",
+          "Thai Kitchen / Food",
+          "15.00",
+          "67.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-09",
+          "Fuel Station 24 / Transport",
+          "47.50",
+          "67.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-09",
+          "Bakery Rosa / Food",
+          "4.65",
+          "67.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-07",
+          "Thai Kitchen / Food",
+          "14.90",
+          "67.30"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-07",
+          "Fuel Station 24 / Transport",
+          "47.40",
+          "67.30"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-07",
+          "Bakery Rosa / Food",
+          "5.00",
+          "67.30"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-05",
+          "Fuel Station 24 / Transport",
+          "47.30",
+          "47.30"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-04",
+          "Bakery Rosa / Food",
+          "4.65",
+          "4.65"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-03",
+          "Thai Kitchen / Food",
+          "14.70",
+          "66.70"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-03",
+          "Fuel Station 24 / Transport",
+          "47.20",
+          "66.70"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-03",
+          "Bakery Rosa / Food",
+          "4.80",
+          "66.70"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-02",
+          "Bakery Rosa / Food",
+          "5.00",
+          "5.00"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-01",
+          "Thai Kitchen / Food",
+          "14.60",
+          "62.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-12-01",
+          "Fuel Station 24 / Transport",
+          "47.55",
+          "62.15"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "section_title",
+    "title": "2026-11"
+  },
+  {
+    "kind": "table",
+    "id": "money-statement-2026-11",
+    "title": "Statement 2026-11 (EUR)",
+    "columns": [
+      "Date",
+      "Merchant / category",
+      "Amount",
+      "Daily total"
+    ],
+    "rows": [
+      {
+        "cells": [
+          "2026-11",
+          "Month total",
+          "773.50",
+          ""
+        ],
+        "group": true
+      },
+      {
+        "cells": [
+          "2026-11-28",
+          "Fuel Station 24 / Transport",
+          "47.40",
+          "47.40"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-25",
+          "Fuel Station 24 / Transport",
+          "47.45",
+          "56.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-25",
+          "Cafe Luna / Food",
+          "4.05",
+          "56.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-25",
+          "Bakery Rosa / Food",
+          "4.65",
+          "56.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-24",
+          "Thai Kitchen / Food",
+          "14.70",
+          "66.70"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-24",
+          "Fuel Station 24 / Transport",
+          "47.20",
+          "66.70"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-24",
+          "Bakery Rosa / Food",
+          "4.80",
+          "66.70"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-22",
+          "Thai Kitchen / Food",
+          "14.60",
+          "66.85"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-22",
+          "Fuel Station 24 / Transport",
+          "47.55",
+          "66.85"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-22",
+          "Bakery Rosa / Food",
+          "4.70",
+          "66.85"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-20",
+          "Fuel Station 24 / Transport",
+          "47.45",
+          "47.45"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-19",
+          "Bakery Rosa / Food",
+          "4.80",
+          "4.80"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-18",
+          "Thai Kitchen / Food",
+          "14.85",
+          "67.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-18",
+          "Fuel Station 24 / Transport",
+          "47.35",
+          "67.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-18",
+          "Bakery Rosa / Food",
+          "4.95",
+          "67.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-17",
+          "Bakery Rosa / Food",
+          "4.70",
+          "4.70"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-16",
+          "Thai Kitchen / Food",
+          "14.75",
+          "62.00"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-16",
+          "Fuel Station 24 / Transport",
+          "47.25",
+          "62.00"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-13",
+          "Bakery Rosa / Food",
+          "4.95",
+          "4.95"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-10",
+          "Thai Kitchen / Food",
+          "14.90",
+          "67.30"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-10",
+          "Fuel Station 24 / Transport",
+          "47.40",
+          "67.30"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-10",
+          "Bakery Rosa / Food",
+          "5.00",
+          "67.30"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-09",
+          "Fuel Station 24 / Transport",
+          "47.55",
+          "56.45"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-09",
+          "Cafe Luna / Food",
+          "4.15",
+          "56.45"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-09",
+          "Bakery Rosa / Food",
+          "4.75",
+          "56.45"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-07",
+          "Fuel Station 24 / Transport",
+          "47.45",
+          "56.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-07",
+          "Cafe Luna / Food",
+          "4.05",
+          "56.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-07",
+          "Bakery Rosa / Food",
+          "4.65",
+          "56.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-05",
+          "Bakery Rosa / Food",
+          "5.00",
+          "5.00"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-04",
+          "Fuel Station 24 / Transport",
+          "47.55",
+          "47.55"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-03",
+          "Fuel Station 24 / Transport",
+          "47.25",
+          "56.45"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-03",
+          "Cafe Luna / Food",
+          "4.30",
+          "56.45"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-03",
+          "Bakery Rosa / Food",
+          "4.90",
+          "56.45"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-02",
+          "Fuel Station 24 / Transport",
+          "47.45",
+          "47.45"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-01",
+          "Cafe Luna / Food",
+          "4.20",
+          "9.00"
+        ]
+      },
+      {
+        "cells": [
+          "2026-11-01",
+          "Bakery Rosa / Food",
+          "4.80",
+          "9.00"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "section_title",
+    "title": "2026-10"
+  },
+  {
+    "kind": "table",
+    "id": "money-statement-2026-10",
+    "title": "Statement 2026-10 (EUR)",
+    "columns": [
+      "Date",
+      "Merchant / category",
+      "Amount",
+      "Daily total"
+    ],
+    "rows": [
+      {
+        "cells": [
+          "2026-10",
+          "Month total",
+          "618.90",
+          ""
+        ],
+        "group": true
+      },
+      {
+        "cells": [
+          "2026-10-31",
+          "Mercado Central / Groceries",
+          "31.95",
+          "31.95"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-29",
+          "Pharmacy Sol / Health",
+          "12.55",
+          "44.40"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-29",
+          "Mercado Central / Groceries",
+          "31.85",
+          "44.40"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-28",
+          "Bookshop Atlas / Leisure",
+          "18.90",
+          "18.90"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-27",
+          "Mercado Central / Groceries",
+          "32.20",
+          "32.20"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-21",
+          "Pharmacy Sol / Health",
+          "12.60",
+          "44.50"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-21",
+          "Mercado Central / Groceries",
+          "31.90",
+          "44.50"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-20",
+          "Corner Market / Groceries",
+          "12.90",
+          "31.85"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-20",
+          "Bookshop Atlas / Leisure",
+          "18.95",
+          "31.85"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-18",
+          "Corner Market / Groceries",
+          "12.80",
+          "32.10"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-18",
+          "Bookshop Atlas / Leisure",
+          "19.30",
+          "32.10"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-17",
+          "Pharmacy Sol / Health",
+          "12.40",
+          "63.55"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-17",
+          "Mercado Central / Groceries",
+          "32.15",
+          "63.55"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-17",
+          "Bookshop Atlas / Leisure",
+          "19.00",
+          "63.55"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-16",
+          "Bookshop Atlas / Leisure",
+          "19.20",
+          "19.20"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-14",
+          "Corner Market / Groceries",
+          "13.05",
+          "32.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-14",
+          "Bookshop Atlas / Leisure",
+          "19.10",
+          "32.15"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-13",
+          "Mercado Central / Groceries",
+          "31.95",
+          "31.95"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-12",
+          "Bookshop Atlas / Leisure",
+          "19.00",
+          "19.00"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-06",
+          "Corner Market / Groceries",
+          "13.10",
+          "32.25"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-06",
+          "Bookshop Atlas / Leisure",
+          "19.15",
+          "32.25"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-05",
+          "Pharmacy Sol / Health",
+          "12.70",
+          "44.70"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-05",
+          "Mercado Central / Groceries",
+          "32.00",
+          "44.70"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-03",
+          "Pharmacy Sol / Health",
+          "12.60",
+          "44.50"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-03",
+          "Mercado Central / Groceries",
+          "31.90",
+          "44.50"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-02",
+          "Mercado Central / Groceries",
+          "32.05",
+          "63.90"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-02",
+          "Corner Market / Groceries",
+          "12.90",
+          "63.90"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-02",
+          "Bookshop Atlas / Leisure",
+          "18.95",
+          "63.90"
+        ]
+      },
+      {
+        "cells": [
+          "2026-10-01",
+          "Mercado Central / Groceries",
+          "31.80",
+          "31.80"
+        ]
+      }
+    ]
+  }
+]

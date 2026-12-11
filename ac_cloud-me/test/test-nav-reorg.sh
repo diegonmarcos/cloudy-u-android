@@ -85,17 +85,22 @@ if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
-if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("health", "Health"), ("astro", "Astro"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-websites", "Websites"), ("pers-qrcode", "QR Codes")]:   # #2048 the Connect pages
-    bad("tree", "Pers is not Media, Health, Astro, Geo (#2050: DD moved to Buro > ID & DD), Endurance, Personal Growth, Community, By 30, By 40, By 50 (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "health", "astro"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
-    bad("tree", "Pers is not two rows: Profiles | Media Health Astro (#2050 DD moved) over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976)")
+if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("astro", "Astro"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("trackers-top", "Trackers"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-websites", "Websites"), ("pers-qrcode", "QR Codes")]:   # #2048 the Connect pages
+    bad("tree", "Pers is not Media, Astro, Geo (#2050: DD moved to Buro > ID & DD), Endurance, Personal Growth, Community, By 30, By 40, By 50, Trackers (#2089: Health moved into it), Refs (#1976)")
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "astro"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Trackers", ["trackers-top"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
+    bad("tree", "Pers is not Profiles | Media Astro (#2050 DD moved, #2089 Health moved) over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976), Trackers (#2089), Refs, Connect")
 if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
     bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
-if labels(sub("pers", "health").get("pages", [])) != [("trackers", "Trackers"), ("plan", "Plan"), ("health-profile", "Record")]:
-    bad("tree", "Pers > Health is not Trackers, Plan, Record")
-if [p["id"] for p in sub("pers", "health", "trackers").get("pages", [])] != ["tracked", "activities", "bodycomp", "hr", "sleep"] or \
-   [p["id"] for p in sub("pers", "health", "plan").get("pages", [])] != ["home", "bio", "circadian", "biomarkers", "timeline", "objectives", "matrix", "culinary", "clash", "thermal", "hemo", "shop", "dossier", "workout"]:
-    bad("tree", "Pers > Health does not hold the 5 Trackers and 14 Plan pages in their old order")
+# #2089 Health moved to Pers > Trackers > Health (the whole subtree, every page); Geo > Timeline became Trackers > Nav
+if labels(sub("pers", "trackers-top").get("pages", [])) != [("trk-nav", "Nav"), ("trk-health", "Health"), ("trk-money", "Money"), ("trk-media", "Media")]:
+    bad("tree", "#2089 Pers > Trackers is not Nav, Health, Money, Media in that order")
+if "health" in [p["id"] for p in secs.get("pers", {}).get("pages", [])] or "geo-timeline" in [p["id"] for p in sub("pers", "geo").get("pages", [])]:
+    bad("tree", "#2089 Health or Geo > Timeline is still under its old parent (a move, not a copy)")
+if labels(sub("pers", "trackers-top", "trk-health").get("pages", [])) != [("trackers", "Trackers"), ("plan", "Plan"), ("health-profile", "Record")]:
+    bad("tree", "Pers > Trackers > Health is not Trackers, Plan, Record")
+if [p["id"] for p in sub("pers", "trackers-top", "trk-health", "trackers").get("pages", [])] != ["tracked", "activities", "bodycomp", "hr", "sleep"] or \
+   [p["id"] for p in sub("pers", "trackers-top", "trk-health", "plan").get("pages", [])] != ["home", "bio", "circadian", "biomarkers", "timeline", "objectives", "matrix", "culinary", "clash", "thermal", "hemo", "shop", "dossier", "workout"]:
+    bad("tree", "Pers > Trackers > Health does not hold the 5 Trackers and 14 Plan pages in their old order")
 if labels(secs.get("prof", {}).get("pages", [])) != [("prof-professional", "Professional"), ("prof-linkedin", "LinkedIn"), ("prof-portfolio", "Portfolio"), ("prof-developer", "Developer"), ("prof-cv", "CV"), ("leafy", "Leaf.y"), ("nexus", "Nexus.z"), ("stark", "Stark.x"), ("contact-vcard-professional", "VCard Professional"), ("contact-websites", "Websites")] or \
    secs.get("prof", {}).get("nav_mode") != "horizontal_two_rows" or \
    [(g["id"], g["label"], g["pages"]) for g in secs.get("prof", {}).get("groups", [])] != [("profiles", "Profiles", ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]), ("companies", "LLCs", ["leafy", "nexus", "stark"]), ("contact", "Contact", ["contact-vcard-professional", "contact-websites"])]:
@@ -147,6 +152,7 @@ RELABELED = {  # the owner's renames of #1901, and the page whose name the move 
     "socials/socials-personal": "ig0",
     # #2048 OWNER_MOVED_2048: the pages of the removed Lnktree rows are named by their own section now (the same page)
     "lnktree/professional": "LinkedIn", "lnktree/personal": "ig0", "lnktree/health": "Record",
+    "pers/geo-timeline": "Nav",   # #2089 the owner named Geo > Timeline's new home Trackers > Nav (the page file is byte-equal, held below)
 }
 # #1976 the Achieves container (Personal Archives) is the second ROW of Pers now (ui.sections[pers].groups, label Achieves): its old ids resolve to its first tab Geo
 ROW_1976 = {"experiences/achieves": "pers/geo", "experiences/geo": "pers/geo"}   # #1981 Geo is a container too (Summary | Globe | Atlas | Collections | Stats | Timeline): its leaves are held by test-geo-1976.sh over test/fixtures/geo-before-1981.json
@@ -265,7 +271,7 @@ for _fx, _tag, _np, _nc, _offbar in (("nav-before-2050.json", "#2050", 165, 12, 
         ns, np = resolve(*key.split("/", 1))
         chain = _path(ns, np) if np else None
         if not chain: bad("parity", f"{_tag} {key} resolves to {ns}/{np}, which is not a declared page"); continue
-        if _node(ns, chain).get("label") != b["label"]: bad("parity", f"{_tag} {key} -> {ns}/{np}: the label {b['label']!r} became {_node(ns, chain).get('label')!r}")
+        if _node(ns, chain).get("label") != RELABELED.get(key, b["label"]): bad("parity", f"{_tag} {key} -> {ns}/{np}: the label {b['label']!r} became {_node(ns, chain).get('label')!r}")
         lc = _leaf_chain(ns, chain)
         if _node(ns, lc).get("action", None) != b.get("action", None): bad("parity", f"{_tag} {key} -> {ns}/{np}: the launch action changed")
         f = os.path.join(app, "data/ui", ns, *lc) + ".json"
@@ -292,13 +298,14 @@ _oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc", "id", "secrets
 if sorted(ui.get("bottom_nav", [])) != sorted(_oldbar): bad("parity", f"the bar entries changed, not only their order: {ui.get('bottom_nav')}")
 if resolve("proj", "pj-home") != ("lnktree", "pj-home") or "pj-home" not in ids(secs.get("lnktree", {}).get("pages")): bad("parity", "#2048 page:proj/pj-home does not land on Lnktree > Projects > Home")
 _pp = [p["id"] for p in secs["pers"]["pages"]]
-_old5 = ["dms-top", "pers-profiles", "health", "astro"]   # #2050 owner order: DD moved to Buro > ID & DD (proven below and by the #2050 parity)
+_old5 = ["dms-top", "pers-profiles", "astro"]   # #2089 health moved to Trackers (parity below)
+_old5_unused = 0   # #2050 owner order: DD moved to Buro > ID & DD (proven below and by the #2050 parity)
 if [i for i in _pp if i in _old5] != _old5: bad("parity", f"a prior Pers Profiles page is gone or reordered: {_pp}")
 if [i for i in _pp[:_pp.index("astro") + 1 if "astro" in _pp else 6] if i not in _old5] != ["personal-hub", "social"]: bad("parity", f"the Profiles row gained something other than personal-hub + social: {_pp}")
-if _pp[:6] != ["personal-hub", "dms-top", "pers-profiles", "social", "health", "astro"]: bad("parity", f"Profiles order is {_pp[:6]}")
+if _pp[:5] != ["personal-hub", "dms-top", "pers-profiles", "social", "astro"]: bad("parity", f"Profiles order is {_pp[:5]}")
 _grp = [g for g in secs["pers"]["groups"] if g["id"] == "profiles"][0]["pages"]
-if _grp != [i for i in _pp[:6] if i != "dms-top"]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
-if [p["label"] for p in secs["pers"]["pages"][:6]] != ["Personal", "DMs", "Media", "Social", "Health", "Astro"]: bad("parity", "Profiles labels are not Personal | DMs | Media | Social | Health | Astro")
+if _grp != [i for i in _pp[:5] if i != "dms-top"]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
+if [p["label"] for p in secs["pers"]["pages"][:5]] != ["Personal", "DMs", "Media", "Social", "Astro"]: bad("parity", "Profiles labels are not Personal | DMs | Media | Social | Astro")
 _dd = resolve("pers", "dd")
 if "dd" in _pp or _leaf_chain(_dd[0], _path(*_dd) or [])[-1:] != ["dd-shareholder"]: bad("parity", f"#2050 page:pers/dd does not land on the DD dossier (dd-shareholder): it resolves to {_dd}")
 _hub = json.load(open(os.path.join(app, "data/ui/pers/personal-hub.json"), encoding="utf-8"))
@@ -311,7 +318,7 @@ _so = json.load(open(os.path.join(app, "data/ui/pers/social.json"), encoding="ut
 if _so.get("url") != "https://diegonmarcos.github.io/mySocials/social.html?nav=profiles": bad("parity", "social does not embed the mySocials social.html https URL")
 # #2013 Refs: Shelf | Vinyl | Bar | Menu | Theater MOVED out of Media into the third Pers group (after Achieves), plus Articles (the GONZO archive); nothing dropped
 _refs = ["shelf", "vinyl", "bar", "menu", "theater", "articles"]
-if [g["id"] for g in secs["pers"]["groups"]] != ["profiles", "achieves", "refs", "connect"] or [g["pages"] for g in secs["pers"]["groups"]][2] != _refs: bad("parity", "Pers has no third group Refs (shelf vinyl bar menu theater articles) after Achieves")
+if [g["id"] for g in secs["pers"]["groups"]] != ["profiles", "achieves", "trackers", "refs", "connect"] or [g["pages"] for g in secs["pers"]["groups"]][3] != _refs: bad("parity", "Pers has no group Refs (shelf vinyl bar menu theater articles) after Achieves and Trackers")
 if [i for i in _refs[:5] if i in [p["id"] for p in secs["pers"]["pages"][2].get("pages", [])]] or any(not os.path.exists(os.path.join(app, "data/ui/pers", i + ".json")) for i in _refs) or any(os.path.exists(os.path.join(app, "data/ui/pers/pers-profiles", i + ".json")) for i in _refs[:5]): bad("parity", "a Refs page is still listed in Media or its file is missing (moved, not copied or dropped)")
 for _i in _refs[:5]:
     if resolve("pers", "pers-profiles/" + _i) != ("pers", _i): bad("parity", f"the old Media path of {_i} does not resolve through ui.renamed")
@@ -491,15 +498,15 @@ mutant tree "the old prof-web container route stops resolving (#2022)" "$J \"$BJ
 mutant tree "DMs is back in the Pers Profiles row (#2022)" "$J \"$BJ;S['pers']['groups'][0]['pages'].insert(1,'dms-top');$W_\""
 mutant tree "the Pers Connect row is dropped (#2022)" "$J \"$BJ;S['pers']['groups'].pop();$W_\""
 mutant tree "Prof > More is declared again (#1937)" "$J \"$BJ;S['prof']['pages'].insert(1,{'id':'prof-profiles','label':'More','icon':'ic_nav_me'});$W_\""
-mutant parity "a Health plan page's content is changed" "sed -i 's/\"page\": \"circadian\"/\"page\": \"circadian2\"/' data/ui/pers/health/plan/circadian.json"
-mutant parity "a Health tracker page file is lost" "rm data/ui/pers/health/trackers/sleep.json; $J \"$BJ;h=[p for p in S['pers']['pages'] if p['id']=='health'][0];h['pages'][0]['pages']=[p for p in h['pages'][0]['pages'] if p['id']!='sleep'];$W_\""
+mutant parity "a Health plan page's content is changed" "sed -i 's/\"page\": \"circadian\"/\"page\": \"circadian2\"/' data/ui/pers/trackers-top/trk-health/plan/circadian.json"
+mutant parity "a Health tracker page file is lost" "rm data/ui/pers/trackers-top/trk-health/trackers/sleep.json; $J \"$BJ;h=[q for p in S['pers']['pages'] if p['id']=='trackers-top' for q in p['pages'] if q['id']=='trk-health'][0];h['pages'][0]['pages']=[p for p in h['pages'][0]['pages'] if p['id']!='sleep'];$W_\""
 mutant parity "a page is dropped from Pers (Astro)" "rm data/ui/pers/astro.json; $J \"$BJ;S['pers']['pages']=[p for p in S['pers']['pages'] if p['id']!='astro'];$W_\""
 mutant parity "a tile target inside a page changes" "sed -i 's#\"extapp:cloud-account\"#\"extapp:cloud-mail\"#' data/ui/id/account.json"
 mutant parity "the Health metric taxonomy loses a metric" "$J \"$BJ;S['pers']['metrics'].pop(0);$W_\""
 mutant parity "the Achieves migration is dropped" "$J \"$BJ;S['pers'].pop('migration');$W_\""
 mutant parity "the ig0 page (the old Instagram content) is dropped" "rm data/ui/pers/pers-profiles/ig0.json; $J \"$BJ;S['pers']['pages'][1]['pages'].pop(1);$W_\""
-mutant parity "a moved page is left behind as a copy in the old folder" "mkdir -p data/ui/health && cp data/ui/pers/health/trackers/tracked.json data/ui/health/tracked.json"
-mutant parity "a page is silently relabelled" "$J \"$BJ;[q.update(label='Moods') for p in S['pers']['pages'] if p['id']=='health' for t in p['pages'] if t['id']=='trackers' for q in t['pages'] if q['id']=='hr'];$W_\""
+mutant parity "a moved page is left behind as a copy in the old folder" "mkdir -p data/ui/health && cp data/ui/pers/trackers-top/trk-health/trackers/tracked.json data/ui/health/tracked.json"
+mutant parity "a page is silently relabelled" "$J \"$BJ;[q.update(label='Moods') for tt in S['pers']['pages'] if tt['id']=='trackers-top' for p in tt['pages'] if p['id']=='trk-health' for t in p['pages'] if t['id']=='trackers' for q in t['pages'] if q['id']=='hr'];$W_\""
 mutant parity "the removed Prof > More folder is back (#1937)" "mkdir -p data/ui/prof/prof-profiles && echo '[]' > data/ui/prof/prof-profiles/work.json"
 # renamed
 mutant renamed "an old page has no rename entry" "$J \"$BJ;U['renamed']['pages'].pop('health/home');$W_\""
@@ -508,7 +515,7 @@ mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['rename
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
 mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/pers-profiles/orkut.json; $J \"$BJ;S['pers']['pages'][2]['pages'].pop();$W_\""
 mutant parity "the Refs group is dropped" "$J \"$BJ;S['pers']['groups'].pop(2);$W_\""
-mutant parity "Articles is dropped from Refs" "$J \"$BJ;S['pers']['groups'][2]['pages'].pop();$W_\""
+mutant parity "Articles is dropped from Refs" "$J \"$BJ;S['pers']['groups'][3]['pages'].pop();$W_\""
 mutant parity "a moved page (Shelf) is copied back into the old Media folder" "cp data/ui/pers/shelf.json data/ui/pers/pers-profiles/shelf.json"
 mutant parity "Articles embeds another page" "sed -i 's#mySocials/articles.html#mySocials/shelf.html#' data/ui/pers/articles.json"
 mutant parity "the old Media path of Theater no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/pers-profiles/theater');$W_\""
@@ -525,7 +532,7 @@ mutant tree "the app opens on Pers" "$J \"$BJ;U['default_section']='pers';$W_\""
 mutant tree "the Lnktree tile is back under Pers" "$J \"$BJ;S['pers']['pages'].append({'id':'lnktree-site','label':'Lnktree','icon':'ic_link_tile'});$W_\""
 mutant tree "Prof loses its companies group" "$J \"$BJ;S['prof']['groups']=S['prof']['groups'][:1];$W_\""
 mutant tree "the Achieves row is called Personal Archives again" "$J \"$BJ;[g.update(label='Personal Archives') for g in S['pers']['groups'] if g['id']=='achieves'];$W_\""
-mutant tree "Health holds Plan before Trackers" "$J \"$BJ;[p['pages'].reverse() for p in S['pers']['pages'] if p['id']=='health'];$W_\""
+mutant tree "Health holds Plan before Trackers" "$J \"$BJ;[q['pages'].reverse() for p in S['pers']['pages'] if p['id']=='trackers-top' for q in p['pages'] if q['id']=='trk-health'];$W_\""
 mutant parity "Social is dropped from the Pers Profiles row" "$J \"$BJ;S['pers']['pages']=[p for p in S['pers']['pages'] if p['id']!='social'];[g.update(pages=[x for x in g['pages'] if x!='social']) for g in S['pers']['groups']];$W_\""
 mutant parity "the bar loses an entry while reordered" "$J \"$BJ;U['bottom_nav'].remove('llc');$W_\""
 mutant parity "an extra page sneaks into Profiles" "$J \"$BJ;S['pers']['pages'].insert(1,{'id':'extra','label':'X','icon':'ic_p_identities'});$W_\""

@@ -29,8 +29,10 @@ try: snap = J("data/web/personal-portfolio.json")
 except Exception as x: snap = {"entries": []}; E("P2", "the portfolio snapshot is unreadable: %s" % x)
 ent = {e["id"]: e for e in snap["entries"]}
 if snap.get("page") != URL: E("P2", "the snapshot is of %r" % snap.get("page"))
+# #2089 Trackers (Nav | Health | Money | Media) is a Pers page the mySocials portfolio SoT does not list yet (that repo is not this one): the one named exception
+PENDING_SOT = {"trackers-top"}
 for p in pages:
-    if p not in ent: E("P2", "the Pers page %s is not represented by the portfolio" % p)
+    if p not in ent and p not in PENDING_SOT: E("P2", "the Pers page %s is not represented by the portfolio" % p)
 BJ = J("build.json")["ui"]
 def _ids(ps):
     for q in ps or []:
