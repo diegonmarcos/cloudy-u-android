@@ -23,7 +23,6 @@ import com.diegonmarcos.superapp.fleetconfigs.ConfigsRow
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsRowAction
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsSubheading
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsTable
-import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
 import com.diegonmarcos.superapp.repoworkspace.RepoWorkspace
 import com.diegonmarcos.superapp.repoworkspace.RepoWorkspaceClient
 import com.diegonmarcos.superapp.themebg.ThemeBackground
@@ -52,7 +51,7 @@ fun ConnectKeysScreen(decl: JSONObject, modifier: Modifier = Modifier) {
     LaunchedEffect(tick) { held = withContext(Dispatchers.IO) { client.heldRepos() } }
     fun fetchAndHand() = scope.launch {
         val (f, r) = withContext(Dispatchers.IO) {
-            val got = sources.map { s -> AccountClient.credential(ctx, s.credential, s.label).let { RepoKeys.Fetched(s.kind, it.value, it.line) } }
+            val got = sources.map { s -> RepoKeys.fetch(ctx, s) }
             got to RepoKeys.handOver(got, decl.optString("user"))?.let { client.handKeys(it) }
         }
         fetched = f; reply = r; tick++

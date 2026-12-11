@@ -1,6 +1,10 @@
 package com.diegonmarcos.cloudme
 
+import android.content.Context
+import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
+import com.diegonmarcos.superapp.profile.AppCredentialsStore
 import com.diegonmarcos.superapp.repoworkspace.RepoWorkspace
+import com.diegonmarcos.superapp.settings.AccountVault
 import org.json.JSONObject
 
 /**
@@ -26,6 +30,14 @@ object RepoKeys {
         /** The row the page shows: never the value. */
         fun row(label: String): List<String> = listOf(label, if (held) "held" else "missing", line)
         override fun toString() = "Fetched(kind=$kind, value=${if (held) "<redacted>" else "none"})"
+    }
+
+    /** #2091 P3 One key: Cloud Me's OWN credential store first (it owns the stores now), Cloud Account's App credentials as the fallback until the migration ran. */
+    fun fetch(ctx: Context, s: Source): Fetched {
+        val own = runCatching { AppCredentialsStore.get(AccountVault(ctx), s.credential) }.getOrDefault("")
+        if (own.isNotBlank()) return Fetched(s.kind, own, "Cloud Me credential store")
+        val r = AccountClient.credential(ctx, s.credential, s.label)
+        return Fetched(s.kind, r.value, r.line)
     }
 
     /** The hand-over of what was fetched (the token's https user is [user], blank = the forge's default); null when nothing was held. */

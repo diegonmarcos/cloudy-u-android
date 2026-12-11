@@ -162,6 +162,14 @@
             android:authorities="${applicationId}.trackersapi"
             android:exported="false" />
 
+        <!-- #2091 P3 the credential stores (App credentials, provider tokens, fleet keys, grants) are Cloud Me's: this is Cloud Account's read-through door to them.
+             Fleet signature permission (declared by libs:text-tools' manifest), re-checked in call(), and it answers only Cloud Account. -->
+        <provider
+            android:name="com.diegonmarcos.superapp.profile.VaultStoreProvider"
+            android:authorities="${applicationId}.vaultstore"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
+
         <receiver
             android:name="com.diegonmarcos.superapp.updater.PackageInstallerReceiver"
             android:exported="false" />

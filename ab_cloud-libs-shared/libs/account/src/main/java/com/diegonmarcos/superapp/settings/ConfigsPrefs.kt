@@ -27,8 +27,13 @@ class ConfigsPrefs(context: Context) {
 
     /** The blob; while this app's own is empty and the host allows it, Cloud Account's (AccountData.configsOrRemote). */
     var json: String
-        get() = com.diegonmarcos.superapp.profile.AccountData.configsOrRemote(appContext, localJson)
-        set(v) { prefs.edit().putString(K_JSON, v).apply() }
+        // #2091 P3 once Cloud Me owns the stores (VaultOwnerRouting), Cloud Account reads the blob from Cloud Me; the local copy stays as the safety net
+        get() = com.diegonmarcos.superapp.profile.VaultOwnerRouting.backend(appContext)?.read(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_JSON)
+            ?: com.diegonmarcos.superapp.profile.AccountData.configsOrRemote(appContext, localJson)
+        set(v) {
+            prefs.edit().putString(K_JSON, v).apply()
+            com.diegonmarcos.superapp.profile.VaultOwnerRouting.backend(appContext)?.write(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_JSON, v)
+        }
 
     /**
      * The Authelia bearer, read from / written into the SAME blob at the SAME
@@ -162,8 +167,16 @@ class ConfigsPrefs(context: Context) {
      * one of them as JSON text (`data_json`, `app_configs_json`, `grants_json`); [AccountVault] is the
      * typed face. Never logged.
      */
-    fun text(key: String): String = prefs.getString(key, "") ?: ""
-    fun putText(key: String, value: String) { prefs.edit().putString(key, value).apply() }
+    fun text(key: String): String =
+        (if (key == K_GRANTS) com.diegonmarcos.superapp.profile.VaultOwnerRouting.backend(appContext)?.read(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_GRANTS) else null)
+            ?: localText(key)
+    fun putText(key: String, value: String) {
+        prefs.edit().putString(key, value).apply()
+        if (key == K_GRANTS) com.diegonmarcos.superapp.profile.VaultOwnerRouting.backend(appContext)?.write(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_GRANTS, value)
+    }
+
+    /** #2091 P3 One section of THIS app's own file, never routed to Cloud Me (what the migration exports and what the safety net holds). */
+    fun localText(key: String): String = prefs.getString(key, "") ?: ""
 
     fun clear() { prefs.edit().clear().apply() }
 

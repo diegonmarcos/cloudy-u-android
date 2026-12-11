@@ -168,6 +168,21 @@ class AccountVault(context: Context) {
         return ImportResult(true, done)
     }
 
+    // ── #2091 P3 the migration's view: THIS app's own copy, never the routed one ──
+
+    /** The connections blob as this app's own file holds it. */
+    fun localConnections(): JSONObject = parse(prefs.localJson)
+    fun localGrants(): JSONObject = parse(prefs.localText(ConfigsPrefs.K_GRANTS))
+    /** The seed version this store has applied (0 = none). */
+    fun seededVersion(): Int = prefs.localText(K_SEEDED).toIntOrNull() ?: 0
+    /** Takes in a seed version from the store that was migrated: only ever raises it, so a grant the owner revoked is never seeded back. */
+    fun adoptSeeded(v: Int) { if (v > seededVersion()) prefs.putText(K_SEEDED, v.toString()) }
+    /** Replaces the connections blob and the grants with the merged documents (the migration's write). */
+    fun putLocal(connections: JSONObject, grantsDoc: JSONObject) {
+        prefs.json = connections.toString()
+        prefs.putText(ConfigsPrefs.K_GRANTS, grantsDoc.toString())
+    }
+
     /** Once per install: the grants the fleet relied on before this section existed. Revocable like any other. */
     fun seedDefaults() {
         // The marker is the seed VERSION ("1" from before versions existed): a later version seeds only what it
@@ -264,12 +279,14 @@ class AccountVault(context: Context) {
             24 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf("cred.fleet.bearer")),
             // #2091 P3 Cloud Me fetches the private-repo keys (forge token, deploy key, owner ssh key) and hands them to Cloud Drive over its door.
             25 to mapOf("com.diegonmarcos.cloudme" to listOf("cred.git.github_token", "cred.git.deploy_key", "cred.git.ssh_key")),
+            // #2091 P3 Cloud Me becomes the owner of the credential stores: it takes the whole export once (vault.migrate), signature-gated and revocable.
+            26 to mapOf("com.diegonmarcos.cloudme" to listOf(com.diegonmarcos.superapp.profile.VaultMigration.GRANT)),
         )
         const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
         const val KEYBOARD_PACKAGE = "com.diegonmarcos.cloudkeyboard"
         const val VAULT_PACKAGE = "com.diegonmarcos.cloudvault"
         const val MAIL_PACKAGE = "com.diegonmarcos.comms.mail"
-        const val SEED_VERSION = 25
+        const val SEED_VERSION = 26
         val DEFAULT_GRANTS: Map<String, List<String>> = DEFAULT_GRANTS_BY_VERSION.values
             .fold(emptyMap<String, List<String>>()) { acc, m -> acc + m.mapValues { (k, v) -> acc[k].orEmpty() + v } }
 

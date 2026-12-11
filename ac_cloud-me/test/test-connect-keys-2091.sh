@@ -41,7 +41,8 @@ def check(n, T):
         if '"connect_keys" ->' not in T['sec']: f.append('SectionScreen does not dispatch connect_keys')
     elif n == 'K3':
         s = T['scr']
-        if 'AccountClient.credential(' not in s: f.append('the keys are not fetched from Cloud Account')
+        if 'RepoKeys.fetch(' not in s: f.append('the keys are not fetched through RepoKeys.fetch')
+        if 'AccountClient.credential(' not in T['rk'] or 'AppCredentialsStore.get(' not in T['rk']: f.append('RepoKeys.fetch reads neither Cloud Me\'s own store nor Cloud Account\'s App credentials')
         if 'client.handKeys(' not in s: f.append('the keys are not handed over the door')
         if 'client.cloneRepo(' not in s: f.append('Clone does not go through the door')
         if 'client.heldRepos()' not in s: f.append('the held list is not read from Drive')
@@ -66,7 +67,8 @@ mut('the catalogue does not grant Cloud Me the deploy key', 'K1', lambda t: t.__
 mut('the seed step is gone', 'K2', lambda t: t.__setitem__('vault', t['vault'].replace('cred.git.deploy_key', 'cred.x')))
 mut('SEED_VERSION not bumped', 'K2', lambda t: t.__setitem__('vault', re.sub(r'SEED_VERSION = \d+', 'SEED_VERSION = 1', t['vault'])))
 mut('the page is not dispatched', 'K2', lambda t: t.__setitem__('sec', t['sec'].replace('"connect_keys" ->', '"connect_keysx" ->')))
-mut('no fetch', 'K3', lambda t: t.__setitem__('scr', t['scr'].replace('AccountClient.credential(', 'x(')))
+mut('no fetch', 'K3', lambda t: t.__setitem__('scr', t['scr'].replace('RepoKeys.fetch(', 'x(')))
+mut('no own-store read', 'K3', lambda t: t.__setitem__('rk', t['rk'].replace('AppCredentialsStore.get(', 'x(')))
 mut('no hand-over', 'K3', lambda t: t.__setitem__('scr', t['scr'].replace('client.handKeys(', 'x(')))
 mut('no clone', 'K3', lambda t: t.__setitem__('scr', t['scr'].replace('client.cloneRepo(', 'x(')))
 mut('a value is drawn', 'K3', lambda t: t.__setitem__('scr', t['scr'] + '\nConfigsRow("k", it.value, c)'))

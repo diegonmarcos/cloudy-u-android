@@ -232,6 +232,9 @@ object AccountData {
                     if (who != ctx.packageName && !AccountVault(ctx).grants.allow(who, GRANT_EXPORT)) error("no grant for $who")
                     else runCatching { export(ctx) }.getOrElse { error("${it.javaClass.simpleName}: ${it.message.orEmpty().take(160)}") }
                 }
+                // #2091 P3 Cloud Me takes the credential stores (fleet-signed, grant vault.migrate): the export, then the confirmation that switches this app to read-through
+                VaultMigration.METHOD_EXPORT -> VaultMigration.serveExport(ctx, caller(ctx), arg)
+                VaultMigration.METHOD_HANDOVER -> VaultMigration.serveHandover(ctx, caller(ctx), arg)
                 METHOD_SECRET -> secretFor(ctx, caller(ctx), arg)
                 METHOD_MAIL_ENDPOINTS -> {
                     val who = caller(ctx)
