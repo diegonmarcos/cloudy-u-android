@@ -2,8 +2,8 @@
 # test-account-personal-c3: #1438 Cloud Account's Personal Info and Configs, statically.
 #
 # Holds that:
-#  1. NAV: build.json::ui declares Personal Info = IDs, Pay Cards, Others (Entries, Me), Autocomplete and Configs =
-#     Android (Cloud Apps, Phone Apps, Runbook), Desktop, C3 (Infra, Containers), and MainActivity mounts every leaf;
+#  1. NAV: the former Cloud Account build.json::ui (Cloud Me's test data since #2091 step 4: Cloud Account is a link plus About, Cloud Me hosts every page, ui.account_parity) declares Personal Info = IDs, Pay Cards, Others (Entries, Me), Autocomplete and Configs =
+#     Android (Cloud Apps, Phone Apps, Runbook), Desktop, C3 (Infra, Containers), and Cloud Me has a page for every leaf;
 #  2. SECRET VALUES NEVER RENDERED: C3Decl keeps NAMES only (an env entry is cut at '=' / ':', a block-scalar line is
 #     skipped, ServiceDecl has no value field) and the Containers page draws only containerLines;
 #  3. CARD MASKING: a card number is drawn through CardMask.display, which shows the last four digits only unless the
@@ -20,12 +20,13 @@ K="$A/app/src/main/java/com/diegonmarcos/cloudaccount"
 LK="ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount"; UJ="ab_cloud-libs-shared/libs/account-ui/account-ui.json"
 MA="ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/superapp/accountui/AccountUi.kt"; PS="$LK/personal/PersonalStore.kt"; PP="$LK/personal/PersonalPages.kt"
 CD="$LK/configs/C3Decl.kt"; CP="$LK/configs/ConfigsPages.kt"
-FILES="$A/build.json $MA $PS $PP $CD $CP $UJ"
+FX="ac_cloud-me/test/data/account-ui-before-step4-2091.json"; MEB="ac_cloud-me/build.json"
+FILES="$FX $MEB $MA $PS $PP $CD $CP $UJ"
 
 check() {
-python3 - "$1" "$A" "$MA" "$PS" "$PP" "$CD" "$CP" <<'PY'
+python3 - "$1" "$A" "$MA" "$PS" "$PP" "$CD" "$CP" "$FX" "$MEB" <<'PY'
 import json, os, re, sys
-R, A, MA, PS, PP, CD, CP = sys.argv[1:8]
+R, A, MA, PS, PP, CD, CP, FX, MEB = sys.argv[1:10]
 fails = 0
 def rd(p): return open(os.path.join(R, p), encoding="utf-8").read()
 def code(s):
@@ -37,7 +38,7 @@ def ok(c, good, bad):
     if not c: fails += 1
 
 # 1. nav structure
-ui = json.loads(rd(f"{A}/build.json"))["ui"]
+ui = json.loads(rd(FX))["ui"]
 sec = {s["id"]: s for s in ui["sections"]}
 def ids(pages): return [p["id"] for p in pages]
 def sub(s, p): return ids(next(x for x in sec[s]["pages"] if x["id"] == p).get("pages", []))
@@ -45,7 +46,14 @@ ok(ids(sec["vault"]["pages"]) == ["ids", "cards", "secrets", "autocomplete"], "V
 ok([p["label"] for p in sec["vault"]["pages"]] == ["IDs", "PayCards", "Secrets", "Autocomplete"], "Vault labels as asked", "Vault labels drifted")
 ok(sub("vault", "secrets") == ["providers", "keys", "tokens", "grants", "import", "entries"], "Secrets = Providers, Fleet keys, Tokens, Grants, Import, Entries", f"Secrets is {sub('vault', 'secrets')}")
 ok(ids(sec["config"]["pages"]) == ["android", "desktop", "c3", "repos"], "Config = Android, Desktop, C3, Repos (#1482, #1445)", f"Config is {ids(sec['config']['pages'])}")
-ok(ids(sec["configs"]["pages"]) == ["general", "perms", "about"], "the app's own Configs = General, Perms, About (#1443), not in the bottom nav", f"Configs is {ids(sec['configs']['pages'])}")
+par = json.loads(rd(MEB))["ui"]["account_parity"]
+def lvs(ps, s_):
+    for p in ps:
+        if p.get("pages"): yield from lvs(p["pages"], s_)
+        else: yield s_ + "/" + p["id"]
+nopage = [k for s_ in ui["sections"] for k in lvs(s_["pages"], s_["id"]) if k not in par]
+ok(not nopage, "Cloud Me has a page (ui.account_parity) for every leaf", f"no Cloud Me page for {nopage}")
+ok(ids(sec["configs"]["pages"]) == ["general", "perms", "about"], "the app's own Configs = General, Perms, About (#1443)", f"Configs is {ids(sec['configs']['pages'])}")
 ok(ids(sec["devices"]["pages"]) == ["mesh", "peer-control", "backup", "files", "working", "diff"] and sub("devices", "backup") == ["databases", "bundle", "me"], "Devices = Mesh, Peer Control, Backup, Files, Working, Diff", f"Devices is {ids(sec['devices']['pages'])}")
 ok(sub("config", "android") == ["cloud-apps", "phone-apps", "runbook"], "Android = Cloud Apps, Phone Apps, Runbook", f"Android is {sub('config', 'android')}")
 ok(sub("config", "desktop") == [], "Desktop is one page (the tree)", "Desktop grew sub-pages")
@@ -120,10 +128,9 @@ PY
 M=0
 # nav
 mutate "the shared structure drifts from Cloud Account" "$UJ" '"icon": "badge"' '"icon": "badgex"' || M=1
-mutate "Pay Cards leaves Personal Info" "$A/build.json" '"id": "cards",' '"id": "wallet",' || M=1
-mutate "Runbook leaves Android" "$A/build.json" '"id": "runbook",
-                "label": "Runbook",' '"id": "push",
-                "label": "Runbook",' || M=1
+mutate "Pay Cards leaves Personal Info" "$FX" '"id": "cards",' '"id": "wallet",' || M=1
+mutate "Runbook leaves Android" "$FX" '"id": "runbook",' '"id": "push",' || M=1
+mutate "a leaf has no Cloud Me page" "$MEB" '"vault/cards": {' '"vault/cardsx": {' || M=1
 mutate "Containers not mounted" "$MA" '"configs:containers" -> ContainersPage()' '"configs:containers" -> InfraPage()' || M=1
 # secret values
 mutate "envName keeps the value" "$CD" ".substringBefore('=').substringBefore(':')" ".substringBefore(':')" || M=1

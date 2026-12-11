@@ -89,18 +89,6 @@ import com.diegonmarcos.superapp.updater.Updater
  * deep link lands where that page lives now.
  */
 class MainActivity : AppCompatActivity() {
-    // Devices ▸ Backup ▸ Bundle: real file pickers behind ConnectionsTab's pickBundle / export callbacks.
-    private var pendingPick: ((String) -> Unit)? = null
-    private var pendingExport: Pair<String, String>? = null
-    private val pickLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val onText = pendingPick; pendingPick = null
-        if (uri != null && onText != null) onText(contentResolver.openInputStream(uri)?.bufferedReader()?.readText().orEmpty())
-    }
-    private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        val pending = pendingExport; pendingExport = null
-        if (uri != null && pending != null) contentResolver.openOutputStream(uri)?.use { it.write(pending.second.toByteArray()) }
-    }
-
     // Reveal / copy of a secret: the keyguard confirm screen on phones older than BiometricPrompt-with-PIN (API 29).
     private var pendingConfirm: ((Boolean) -> Unit)? = null
     private val confirmLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -111,8 +99,6 @@ class MainActivity : AppCompatActivity() {
 
     /** The place an OPEN intent asked for (extras [EXTRA_SECTION] / [EXTRA_PAGE], old ids welcome); null = the default. */
     private val requested = mutableStateOf<Pair<String, String?>?>(null)
-
-    private fun pickText(onText: (String) -> Unit) { pendingPick = onText; pickLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -149,9 +135,9 @@ class MainActivity : AppCompatActivity() {
         var selected by remember { mutableStateOf<String?>(NAV.default()?.id) }
         var selectedPage by remember { mutableStateOf<String?>(null) }
         // libs:account pages still link with the old island ids; HubNav maps them to where the page lives now.
-        val go: (String, String) -> Unit = { s, p -> HubNav.resolve(s, p).let { (ns, np) -> selected = ns; selectedPage = np } }
+        val go: (String, String) -> Unit = { s, p -> HubNav.resolve(s, p).let { (ns, np) -> selected = placeOf(ns); selectedPage = np.takeIf { NAV.section(selected)?.page(np)?.id == np } } }
         val asked = requested.value
-        LaunchedEffect(asked) { if (asked != null) { selected = asked.first; selectedPage = asked.second; requested.value = null } }
+        LaunchedEffect(asked) { if (asked != null) { selected = placeOf(asked.first); selectedPage = asked.second.takeIf { NAV.section(selected)?.page(it)?.id == it }; requested.value = null } }
         val openSection = NAV.section(selected)
         val ai = rememberSuperAppAiLauncher()
         // #1154 the first row: AI hands over to the SuperApp, Profile opens Devices > Me, Configs the app's own General | Perms | About.
@@ -161,7 +147,7 @@ class MainActivity : AppCompatActivity() {
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             sections = NAV.sections,
             onNavigate = { e -> selected = e.sectionId; selectedPage = e.id.takeIf { e.depth > 0 } },
-            onAccount = { selected = "devices"; selectedPage = "me" },
+            onAccount = { selected = "connect"; selectedPage = null },
             onConfigs = { selected = "configs"; selectedPage = null },
             onAi = ai,
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
@@ -220,81 +206,35 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    /** (section, leaf page) → its composable. Ids are build.json::ui.sections'; nothing here names a label. */
+    /**
+     * (section, leaf page) → its composable. #2091 step 4: Cloud Account draws two things, the link to Cloud Me > Configs > Profile > Connect (the
+     * `connect` section; every id of the pre-reduction tree, old or current, also lands here: those pages are Cloud Me's, one per row of its
+     * `ui.account_parity`) and its own Configs (General | Perms | About, the shared pages of libs:ui-nav-bars). Ids are build.json::ui.sections'.
+     */
     @Composable
     private fun Page(section: String, page: String, go: (String, String) -> Unit) {
-        val ctx = LocalContext.current
-        val model = remember { AccountModel.get(ctx) }
-        // #1443 the app's own Configs (opened from the top bar, not in the bottom nav) is General | Perms | About, the shared pages of libs:ui-nav-bars.
+        // #1443 the app's own Configs is General | Perms | About, the shared pages of libs:ui-nav-bars.
         if (section == "configs" && com.diegonmarcos.superapp.fleetconfigs.isFleetConfigsPage(page)) {
-            com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(page, onAppConfigs = { go("config", "cloud-apps") })
+            com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(page, onAppConfigs = { go("connect", "cloud-me") })
             return
         }
         when (section) {
-            // #1439 Vault's IDs / PayCards / Autocomplete / Entries and Config are libs:account-ui's (AccountUiPage), shared with Cloud Me's profile page.
-            // PUBLIC Config: no page there may show a secret value (test-account-configs-public.sh reads the lib's router).
-            "config" -> AccountUiPage(AccountUi.CONFIGS, page, go)
-            // PRIVATE: secrets stay masked until reveal behind device auth.
-            "vault" -> when (page) {
-                "ids", "cards", "entries", "personal", "sites", "snippets" -> AccountUiPage(AccountUi.PERSONAL, page, go)
-                "keys" -> SecretsTab(openVault = { AccountHost.route(this, "extapp:cloud-vault") })
-                "tokens" -> TokensPage()
-                "grants" -> GrantsTab()
-                "import" -> ImportPage(::pickText)
-                else -> SecretsProvidersPage(go)
-            }
-            "devices" -> when (page) {
-                "peer-control" -> SamplePage(section, page)
-                "databases" -> BackupsPage()
-                "bundle" -> ConnectionsTab(
-                    pickBundle = { onText -> pendingPick = onText; pickLauncher.launch(arrayOf("application/json", "text/plain", "text/html")) },
-                    export = { name, text -> pendingExport = name to text; exportLauncher.launch(name) },
-                )
-                "me" -> AccountUiPage(AccountUi.PERSONAL, page, go)
-                "files" -> ProfilesDevicesPage()
-                "working" -> ProfilesWorkingPage()
-                "diff" -> ProfilesDiffPage(model)
-                else -> DevicesMeshPage()
-            }
-            "connect" -> when (page) {
-                "apps" -> AppProfilesPage()
-                "endpoints" -> FleetEndpointsPage()
-                // Setup: every fleet connection setting (services, Drive / Git / mounts); secrets only in the keystore-backed vault.
-                "services" -> FleetServicesSetupPage()
-                // #1438 moved here from Configs > Android.
-                "push" -> FleetSetupPage(model)
-                "perms" -> AccountPermsPage(go)
-                "adb-shell" -> {
-                    // #1682 ADB lives in Cloud C3 Webserver: entering this page opens the owner's ADB Shell page once; the status panel stays.
-                    var opened by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-                    val pageCtx = androidx.compose.ui.platform.LocalContext.current
-                    LaunchedEffect(opened) { if (!opened) { opened = true; ShellBrokerPanelActions.openOwnerAdbPage(pageCtx) } }
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { ShellBrokerPanel() }
-                }
-                "drive" -> DriveSetupPage()
-                "hub" -> AuthProvidersPage()
-                "signin" -> AccountConnectPage()
-                // #1693 Import configs, moved here from the SuperApp with libs:account (its launcher shortcut opens this page).
-                "import-configs" -> androidx.fragment.compose.AndroidFragment<com.diegonmarcos.superapp.settings.ImportConfigsFragment>(Modifier.fillMaxSize())
-                "settings" -> AccountSettingsPage("${BuildConfig.VERSION_NAME} · ${BuildConfig.GIT_SHORT_SHA} · built ${BuildConfig.BUILD_TIMESTAMP}")
-                else -> ConnectionsPage(go)
-            }
-            "activity" -> when (page) {
-                // #1547 Fleet Data: the Cloud Account dataset browser (the accountdata provider's served tiers 1-2), the same
-                // libs:fleet-data-ui page Cloud Store shows for its public datasets. Reads the provider's live manifest + cache; nothing baked.
-                "fleetdata" -> FleetDataPage(FleetDataRouting.ACCOUNT, Modifier.fillMaxSize())
-                else -> ActivityPage()
-            }
+            "connect" -> ConnectLinkPage()
             "configs" -> Unit   // the app's own Configs: drawn above by FleetConfigsPageBody (General | Perms | About)
-            else -> AccountPlaceholderPage(section, page, "no task: undeclared section")
+            else -> ConnectLinkPage()
         }
     }
 
-    /** Configs ▸ Setup ▸ Push (was Setup ▸ configs, spec 4.8): FleetSetupTab as it is, in a scrolling page. */
+    /** The one page besides About: what moved and where (the link row above it opens Cloud Me at Configs > Profile > Connect). */
     @Composable
-    private fun FleetSetupPage(model: AccountModel) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { FleetSetupTab(model) }
+    private fun ConnectLinkPage() {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            androidx.compose.material3.Text("Vault, Config, Connect, Devices and Activity are Cloud Me's pages now (Configs > Profile, Secrets, Sync, Devices). Cloud Account keeps the fleet wire (sign-in status and sessions, the OPEN intent forward) and its own Configs.")
+        }
     }
+
+    /** A section id of the pre-reduction tree (or an unknown one) resolves to the link; the two declared sections stay themselves. */
+    private fun placeOf(section: String): String = if (NAV.section(section) != null) section else "connect"
 
     companion object {
         /** OPEN intent extras: a section id and, optionally, a page id; old ids are translated by [HubNav]. */

@@ -93,7 +93,11 @@ private fun NavShell(decl: NavDecl) {
                 PageTabs(section.pages, pageId ?: section.pages.first().id, onSelect = { page = it.id })
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-                if (section?.id == "vault") MockPage()
+                // #2091 step 4: the declared first section is the link to Cloud Me (its pages are Cloud Me's); the sample page stays under it.
+                if (section?.id == decl.default()?.id) Column {
+                    KitSectionHeader("Cloud Me", "Configs > Profile > Connect: Cloud Account's pages live there")
+                    MockPage()
+                }
                 else KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
             }
         }

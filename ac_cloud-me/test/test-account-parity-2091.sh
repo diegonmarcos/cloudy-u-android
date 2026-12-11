@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Tester (#2091 P3, P7 parity): layout v5.1. Every one of Cloud Account's 43 pages lands in Cloud Me (or stays in Cloud Account as About), nothing of
+# Tester (#2091 P3, P7 parity, step 4): layout v5.1. Every one of Cloud Account's 43 pages (the pre-reduction tree, pinned in test/data/account-ui-before-step4-2091.json) lands in Cloud Me (or stays in Cloud Account as About), nothing of
 # Cloud Account, Cloud Me or Cloud Drive's Configs is removed, and the Connect tree, providers and links are what the design declares.
-#   P1 coverage  every Account leaf page has exactly one ui.account_parity row, no row names an unknown page, and the Account page list equals the pre-2091 baseline
+#   P1 coverage  every Account leaf page of the pre-reduction tree (the fixture) has exactly one ui.account_parity row, no row names an unknown page, and that page list equals the pre-2091 baseline
+#   A  reduced   (#2091 step 4) ac_cloud-account/build.json::ui is the link (connect/cloud-me) plus Configs General | Perms | About: no other page is declared there any more; test-account-fields-2091.sh proves each of them is Cloud Me's
 #   P2 target    the row's Cloud Me page is declared and its file exists (native_existing: declared; account_about: Account still declares configs/about)
 #   P3 carried   native = a single account_ui fragment on a real account-ui leaf (config/repos: connect_repos); native_page = a single account_page fragment whose key and sub-page exist in AccountPages.kt; open_account = a tile extapp:cloud-account/<section>/<page> (link_grid, or the fragment's `links`)
 #   P4 kept      every pre-2091 Cloud Me section and page id, and every Cloud Drive Configs page, is still declared
@@ -19,7 +20,7 @@ root = sys.argv[1]; ME = root + '/ac_cloud-me/'
 def js(p): return json.load(open(p, encoding='utf-8'))
 def rd(p): return open(p, encoding='utf-8').read()
 T = {
- 'bj': js(ME + 'build.json'), 'acct': js(root + '/ac_cloud-account/build.json'), 'drive': js(root + '/ac_cloud-drive/build.json'),
+ 'bj': js(ME + 'build.json'), 'acct': {'ui': js(ME + 'test/data/account-ui-before-step4-2091.json')['ui']}, 'acct_now': js(root + '/ac_cloud-account/build.json'), 'drive': js(root + '/ac_cloud-drive/build.json'),
  'ui': js(root + '/ab_cloud-libs-shared/libs/account-ui/account-ui.json'),
  'prov': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt'),
  'sec': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt'),
@@ -70,6 +71,12 @@ def check(n, T):
             if a not in rows: f.append('%s has no parity row' % a)
         for k in rows:
             if k not in acc: f.append('parity row %s names no Account page' % k)
+    elif n == 'A':
+        live = leaves(T['acct_now']['ui']['sections']); ui = T['acct_now']['ui']
+        if sorted(live) != sorted(['connect/cloud-me', 'configs/general', 'configs/perms', 'configs/about']): f.append('Cloud Account declares %s, want the link plus Configs General | Perms | About' % sorted(live))
+        if ui.get('bottom_nav') != ['connect', 'configs'] or ui.get('default_section') != 'connect': f.append('Cloud Account bar is %s default %s' % (ui.get('bottom_nav'), ui.get('default_section')))
+        for k in ('account', 'fleet_alert', 'connect_link', 'configs_ui'):
+            if k not in ui: f.append('ui.%s was removed from Cloud Account (the fleet wire keeps it)' % k)
     elif n == 'P2':
         for a, r in rows.items():
             if r['mode'] == 'account_about':
@@ -159,7 +166,7 @@ def check(n, T):
         if 'libs:repo-workspace' not in bj['modules']['app']['depends_on']: f.append('Cloud Me does not depend on libs:repo-workspace')
     return f
 
-TITLES = {'P1': 'all 43 Account pages have one parity row, Account keeps all 43', 'P2': 'every row lands on a declared Cloud Me page with its file', 'P3': 'native pages render (account-ui, connect_repos, account_page), linked pages carry a deep-link tile',
+TITLES = {'P1': 'all 43 Account pages (pre-reduction fixture) have one parity row', 'A': 'Cloud Account is the link plus About, nothing else declared', 'P2': 'every row lands on a declared Cloud Me page with its file', 'P3': 'native pages render (account-ui, connect_repos, account_page), linked pages carry a deep-link tile',
   'P4': 'nothing of Cloud Me or Cloud Drive Configs was removed', 'C1': 'Configs holds Devices and Profile > Connect, Sync', 'C2': 'Sign-in > Providers lists every provider of Providers.kt', 'N': 'all 43 pages are native (none links to Cloud Account), About stays in Cloud Account', 'C3': 'Drive links, repo family and extras agree', 'C4': 'ID and Secrets take the Account vault pages'}
 fails = 0
 for n, t in TITLES.items():
@@ -170,6 +177,9 @@ def mut(name, n, fn):
     t = copy.deepcopy(T); fn(t); red = bool(check(n, t)); print('  %s: mutant %s turns %s red' % ('PASS' if red else 'FAIL', name, n)); fails += not red
 par = lambda t: t['bj']['ui']['account_parity']
 mut('a parity row is dropped', 'P1', lambda t: par(t).pop('devices/diff'))
+mut('Account declares a former page again', 'A', lambda t: t['acct_now']['ui']['sections'].append({'id': 'vault', 'pages': [{'id': 'ids'}]}))
+mut('Account loses About', 'A', lambda t: [s['pages'].pop() for s in t['acct_now']['ui']['sections'] if s['id'] == 'configs'])
+mut('Account loses the fleet wire declaration', 'A', lambda t: t['acct_now']['ui'].pop('account'))
 mut('Account loses a page', 'P1', lambda t: t['acct']['ui']['sections'][0]['pages'].pop(0))
 mut('a row points at an undeclared page', 'P2', lambda t: par(t)['connect/push'].__setitem__('me', 'declarative/nope'))
 mut('a page file is missing', 'P2', lambda t: t['files'].pop('data/ui/declarative/me-profile/sync/sync-now.json'))

@@ -16,7 +16,8 @@
 #  4. One package name: SuperApp's hand-off, the library, this app's build.json, the
 #     external_apps row and the fleet manifest row agree, and the OPEN action SuperApp
 #     sends is the one this manifest declares.
-#  5. the five sections (Personal Info, Configs, Data, Connect, Activity; #1081): build.json::ui, the
+#  5. (#2091 step 4: Cloud Account is a link to Cloud Me plus About; the five-section tree, #1081, is pinned in Cloud Me's test data and hosted by Cloud Me)
+#     build.json::ui, the
 #     shell is the shared island + PageTabs fed by NavDecl, every declared leaf (section,
 #     page) id is a branch of MainActivity's Page(), the debug API's tabs op answers the
 #     islands, and Account ▸ connect dispatches every declared way on its kind
@@ -36,6 +37,8 @@ LIB="$ROOT/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/supe
 SUPER="$ROOT/aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp"
 FLEET="$ROOT/aa_cloud-superapp/data/constellation-fleet.json"
 SPBJ="$ROOT/aa_cloud-superapp/build.json"
+ME="$ROOT/ac_cloud-me"   # #2091 step 4: Cloud Me hosts the pages Cloud Account used to draw
+FXJ="test/data/account-ui-before-step4-2091.json"
 
 strip() {
   python3 - "$1" <<'PY'
@@ -46,9 +49,9 @@ sys.stdout.write(re.sub(r'//[^\n]*', '', s))
 PY
 }
 
-# check <acc-dir> <lib-dir> <superapp-dir> <fleet.json> <superapp build.json>  → PASS/FAIL lines, exit = #fails
+# check <acc-dir> <lib-dir> <superapp-dir> <fleet.json> <superapp build.json> <cloud-me-dir>  → PASS/FAIL lines, exit = #fails
 check() {
-  local A="$1" L="$2" P="$3" F="$4" B="$5" fails=0
+  local A="$1" L="$2" P="$3" F="$4" B="$5" CM="$6" fails=0
   ok()  { echo "  PASS: $1"; }
   bad() { echo "  FAIL: $1"; fails=$((fails+1)); }
   local MA="$A/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt"
@@ -108,7 +111,7 @@ import json, sys
 b = json.load(open(sys.argv[1])); a = json.load(open(sys.argv[2]))
 r = [e for e in b['ui']['external_apps'] if e['id'] == 'cloud-account']
 ok = (len(r) == 1 and r[0]['hub_package'] == r[0]['install_package'] == a['android']['application_id']
-      and r[0]['folder'] == 'sys_settings' and r[0]['install_apk_url'].endswith('/' + a['release']['gh_release']['asset_name']))
+      and r[0]['folder'] == 'sys_account' and r[0]['install_apk_url'].endswith('/' + a['release']['gh_release']['asset_name']))
 sys.exit(0 if ok else 1)
 PY
   strip "$SP" | grep -q 'pageId == "profile" *-> *com.diegonmarcos.superapp.apps.AccountHandoff.page()' && ok "SuperApp's Account page goes through the hand-off" || bad "SuperApp's Account page bypasses the hand-off"
@@ -129,9 +132,11 @@ PY
   grep -q "<action android:name=\"$action\" */>" "$MF" && ok "manifest answers SuperApp's $action" || bad "manifest does not declare the action SuperApp sends ('$action')"
 
   # 5. redesign task 3: five islands declared in build.json::ui, drawn by the shared island + strips
-  python3 - "$A/build.json" <<'PY' && ok "ui.bottom_nav = vault, config, connect, devices, activity (+ the app's own configs); ui.sections hold every page" || bad "build.json ui.bottom_nav/sections are not the five sections"
+  python3 - "$A/build.json" "$CM/$FXJ" "$CM/build.json" <<'PY' && ok "the hosted tree (Cloud Account's former ui, pinned in Cloud Me) is the five sections and every page has a Cloud Me page; Cloud Account's own ui is Connect | Configs" || bad "build.json ui.bottom_nav/sections are not the link plus Configs, or the hosted tree lost a page"
 import json, sys
-ui = json.load(open(sys.argv[1], encoding='utf-8')).get('ui') or {}
+now = json.load(open(sys.argv[1], encoding='utf-8')).get('ui') or {}
+ui = json.load(open(sys.argv[2], encoding='utf-8')).get('ui') or {}
+par = json.load(open(sys.argv[3], encoding='utf-8'))['ui']['account_parity']
 # a0_docs/eng-specs/cloud-account-ia.md: a page's own `pages` is a second strip (Autofill, Phone, Setup)
 want = {'vault': ['ids', 'cards', 'secrets', 'autocomplete'],
         'config': ['android', 'desktop', 'c3', 'repos'],
@@ -144,30 +149,30 @@ strips = {'autocomplete': ['personal', 'sites', 'snippets'], 'android': ['cloud-
           'status': ['connections', 'apps', 'endpoints'], 'auth': ['hub', 'signin', 'import-configs', 'settings'], 'fleetsetup': ['services', 'drive', 'push', 'perms', 'adb-shell']}
 got = {s.get('id'): [p.get('id') for p in s.get('pages') or []] for s in ui.get('sections') or []}
 gotstrips = {p.get('id'): [q.get('id') for q in p.get('pages')] for s in ui.get('sections') or [] for p in s.get('pages') or [] if p.get('pages')}
-ok = (ui.get('bottom_nav') == ['vault', 'config', 'connect', 'devices', 'activity'] and got == want and gotstrips == strips and ui.get('default_section') == 'vault'
-      and isinstance(ui.get('account', {}).get('forges'), list)
-      and ui.get('account', {}).get('connect', {}).get('file', {}).get('kind') == 'vault_file')
+def lv(ps):
+    for p in ps:
+        if p.get('pages'): yield from lv(p['pages'])
+        else: yield p['id']
+hosted = all(s['id'] + '/' + l in par for s in ui.get('sections') or [] for l in lv(s.get('pages') or []))
+ok = (ui.get('bottom_nav') == ['vault', 'config', 'connect', 'devices', 'activity'] and got == want and gotstrips == strips and ui.get('default_section') == 'vault' and hosted
+      and now.get('bottom_nav') == ['connect', 'configs'] and now.get('default_section') == 'connect'
+      and {s.get('id'): [p.get('id') for p in s.get('pages') or []] for s in now.get('sections') or []} == {'connect': ['cloud-me'], 'configs': ['general', 'perms', 'about']}
+      and isinstance(now.get('account', {}).get('forges'), list)
+      and now.get('account', {}).get('connect', {}).get('file', {}).get('kind') == 'vault_file')
 sys.exit(0 if ok else 1)
 PY
   local bg; bg="$(cat "$A/app/build.gradle")"
   printf '%s' "$bg" | grep -q 'UI_BOTTOM_NAV' && printf '%s' "$bg" | grep -q 'UI_SECTIONS_B64' && printf '%s' "$bg" | grep -q "project(':libs:bottomnav')" && ok "build.gradle bakes the declaration and links libs:bottomnav" || bad "build.gradle does not bake UI_BOTTOM_NAV/UI_SECTIONS_B64 or link libs:bottomnav"
   local ma; ma="$(strip "$MA")"
   printf '%s' "$ma" | grep -q 'NavBarBottomHost(' && printf '%s' "$ma" | grep -q 'NavDecl.fromBuildConfig(' && printf '%s' "$ma" | grep -q 'islandEntries' && [ "$(printf '%s' "$ma" | grep -c 'NavBarTopSecondRow(')" -ge 2 ] && ok "MainActivity draws the island, the page strip and the second strip from the baked NavDecl" || bad "MainActivity does not feed the shared island/strips from NavDecl"
-  python3 - "$A/build.json" "$MA" <<'PY' && ok "every declared section is a branch of MainActivity's Page() and every page branch names a declared page" || bad "MainActivity's Page() and build.json::ui.sections disagree"
+  python3 - "$A/build.json" "$MA" <<'PY' && ok "every declared section is a branch of MainActivity's Page() and no page of the hosted tree is mounted there any more (Cloud Me hosts them)" || bad "MainActivity's Page() and build.json::ui.sections disagree"
 import json, re, sys
 ui = json.load(open(sys.argv[1], encoding='utf-8'))['ui']
 src = open(sys.argv[2], encoding='utf-8').read()
 body = src[src.index('private fun Page('):src.index('companion object')]
 secs = re.findall(r'^            "(\w+)" -> ', body, flags=re.M)
 pages = re.findall(r'^                "(\w+)" -> ', body, flags=re.M)
-def leaves(pages):
-    for p in pages:
-        if p.get('pages'): yield from leaves(p['pages'])
-        else: yield p['id']
-decl = {s['id']: list(leaves(s.get('pages') or [])) for s in ui['sections']}
-# every declared section has its branch; a page branch names a declared LEAF page (an undeclared one
-# is dead code the island can never reach); a section's remaining leaves fall to its `else`
-ok = set(secs) == set(decl) and bool(pages) and all(any(p in ps for ps in decl.values()) for p in pages)
+ok = set(secs) == {s['id'] for s in ui['sections']} and not pages and '"connect" -> ConnectLinkPage()' in body and 'FleetConfigsPageBody(' in body
 sys.exit(0 if ok else 1)
 PY
   strip "$AP" | grep -q 'nav = { navJson() }' && strip "$AP" | grep -q 'MainActivity.NAV.bottomSections()' && strip "$L/profile/AccountDebugApi.kt" | grep -q 'AccountHost.nav?.invoke()?.let { o.put("islands", it) }' && ok "the debug API's tabs op answers the five islands and their pages" || bad "the tabs op does not answer the declared islands"
@@ -202,9 +207,10 @@ PY
   # 7. redesign task 4: Data > Devices files/working/diff
   local PP="$L/profile/ProfilesPages.kt"
   [ -f "$PP" ] || { bad "missing $PP"; return 99; }
-  local ma2; ma2="$(strip "$MA")"
-  for pg in 'ProfilesDevicesPage()' 'ProfilesWorkingPage()' 'ProfilesDiffPage(model)'; do
-    printf '%s' "$ma2" | grep -qF "$pg" && ok "MainActivity mounts $pg" || bad "MainActivity does not mount $pg"
+  local SS="$CM/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt"
+  [ -f "$SS" ] || { bad "missing $SS"; return 99; }
+  for pg in 'AccountTab("files", "Files") { ProfilesDevicesPage() }' 'AccountTab("working", "Working") { ProfilesWorkingPage() }' 'AccountTab("diff", "Diff") { ProfilesDiffPage('; do
+    strip "$SS" | grep -qF "$pg" && ok "Cloud Me mounts $pg" || bad "Cloud Me does not mount $pg"
   done
   strip "$PP" | grep -q '{ confirmDelete = id }' && strip "$PP" | grep -q 'KitConfirmDialog(' && ok "Delete opens a confirm; only the dialog's confirm deletes" || bad "Delete can fire without a confirm"
   strip "$PP" | grep -q 'InfoMask.declared.hides(' && [ "$(strip "$PP" | grep -c 'if (secret) KitFingerprint(')" -ge 2 ] && strip "$PP" | grep -q 'if (secret) "file and phone hold a secret: fingerprints only" else' && ok "diff shows secret-class rows as presence only (fingerprints, never the value)" || bad "diff may render a secret-class value"
@@ -213,14 +219,14 @@ PY
 }
 
 echo "── real tree ──"
-check "$ACC" "$LIB" "$SUPER" "$FLEET" "$SPBJ"; REAL=$?
+check "$ACC" "$LIB" "$SUPER" "$FLEET" "$SPBJ" "$ME"; REAL=$?
 
 # ── mutations: each must turn the checks red ──
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mutate() {  # mutate <label> <file-under-copy-root> <old> <new>
   local label="$1" which="$2" old="$3" new="$4" d="$TMP/m"
   rm -rf "$d"; mkdir -p "$d"
-  cp -r "$ACC" "$d/acc"; cp -r "$LIB" "$d/lib"; cp -r "$SUPER" "$d/super"; cp "$FLEET" "$d/fleet.json"; cp "$SPBJ" "$d/build.json"
+  cp -r "$ACC" "$d/acc"; cp -r "$LIB" "$d/lib"; cp -r "$SUPER" "$d/super"; cp "$FLEET" "$d/fleet.json"; cp "$SPBJ" "$d/build.json"; mkdir -p "$d/me/test" "$d/me/app/src/main/java/com/diegonmarcos"; cp -r "$ME/test/data" "$d/me/test/"; cp "$ME/build.json" "$d/me/"; cp -r "$ME/app/src/main/java/com/diegonmarcos/cloudme" "$d/me/app/src/main/java/com/diegonmarcos/"
   python3 - "$d/$which" "$old" "$new" <<'PY' || { echo "  MUTATION NOT APPLIED: $label"; return 1; }
 import sys
 p, old, new = sys.argv[1:4]
@@ -228,7 +234,7 @@ s = open(p, encoding='utf-8').read()
 if old not in s: sys.exit(1)
 open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
 PY
-  if check "$d/acc" "$d/lib" "$d/super" "$d/fleet.json" "$d/build.json" >/dev/null; then echo "  MUTATION SURVIVED: $label"; return 1; fi
+  if check "$d/acc" "$d/lib" "$d/super" "$d/fleet.json" "$d/build.json" "$d/me" >/dev/null; then echo "  MUTATION SURVIVED: $label"; return 1; fi
   echo "  mutation caught: $label"; return 0
 }
 M=0
@@ -257,18 +263,22 @@ mutate "package name drifts" acc/build.json '"application_id": "com.diegonmarcos
 mutate "OPEN action dropped" acc/app/src/main/AndroidManifest.xml '<action android:name="com.diegonmarcos.cloudaccount.OPEN" />' '' || M=$((M+1))
 mutate "island replaced by a plain box" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt 'NavBarBottomHost(' 'Box(' || M=$((M+1))
 mutate "island no longer fed by NavDecl" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt 'NavDecl.fromBuildConfig(' 'NavDeclx.fromBuildConfig(' || M=$((M+1))
-mutate "a section leaves build.json" acc/build.json '"connect", "devices", "activity"' '"connect", "activity"' || M=$((M+1))
-mutate "a page leaves build.json" acc/build.json '"id": "working",' '"id": "workingx",' || M=$((M+1))
-mutate "a strip leaves build.json" acc/build.json '"id": "android",' '"id": "androidx",' || M=$((M+1))
+mutate "Account's bar loses a section" acc/build.json '"bottom_nav": ["connect", "configs"]' '"bottom_nav": ["connect"]' || M=$((M+1))
+mutate "a former Account page is declared there again" acc/build.json '"id": "cloud-me",' '"id": "working",' || M=$((M+1))
+mutate "a page leaves the hosted tree" "me/$FXJ" '"id": "working",' '"id": "workingx",' || M=$((M+1))
+mutate "a strip leaves the hosted tree" "me/$FXJ" '"id": "android",' '"id": "androidx",' || M=$((M+1))
+mutate "a page of the hosted tree has no Cloud Me page" me/build.json '"devices/diff": {' '"devices/diffx": {' || M=$((M+1))
 mutate "connect dispatch replaced by a literal" lib/profile/ConnectWays.kt 'fun handler(kind: String): Handler = when (kind) {' 'fun handler(kind: String): Handler = Handler.File
     private fun handlerOld(kind: String): Handler = when (kind) {' || M=$((M+1))
 mutate "a declared kind loses its branch" lib/profile/ConnectWays.kt '        GITEA_TOKEN -> Handler.GiteaToken
 ' '' || M=$((M+1))
 mutate "the page stops dispatching on kind" lib/profile/AccountPages.kt 'when (val h = ConnectWays.handler(way.kind))' 'when (val h = ConnectWays.handler("vault_file"))' || M=$((M+1))
-mutate "a page id has no branch" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt '"diff" -> ProfilesDiffPage(model)' '"diffx" -> ProfilesDiffPage(model)' || M=$((M+1))
-mutate "devices page not mounted" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt '"files" -> ProfilesDevicesPage()' '"devices" -> AccountPlaceholderPage(section, page, "task 4")' || M=$((M+1))
-mutate "working page not mounted" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt '"working" -> ProfilesWorkingPage()' '"working" -> AccountPlaceholderPage(section, page, "task 4")' || M=$((M+1))
-mutate "diff page not mounted" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt '"diff" -> ProfilesDiffPage(model)' '"diff" -> AccountPlaceholderPage(section, page, "task 4")' || M=$((M+1))
+mutate "Account mounts a page of the hosted tree again" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt '"configs" -> Unit' '"configs" -> Unit
+            "tokens" -> Unit' || M=$((M+1))
+mutate "Page() loses the link page" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt '"connect" -> ConnectLinkPage()' '"connect" -> Unit' || M=$((M+1))
+mutate "devices page not mounted in Cloud Me" me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt 'AccountTab("files", "Files") { ProfilesDevicesPage() }' 'AccountTab("files", "Files") { Unit }' || M=$((M+1))
+mutate "working page not mounted in Cloud Me" me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt 'AccountTab("working", "Working") { ProfilesWorkingPage() }' 'AccountTab("working", "Working") { Unit }' || M=$((M+1))
+mutate "diff page not mounted in Cloud Me" me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt 'AccountTab("diff", "Diff") { ProfilesDiffPage(' 'AccountTab("diff", "Diff") { Unit; (' || M=$((M+1))
 mutate "Delete fires without confirm" lib/profile/ProfilesPages.kt '{ confirmDelete = id }' '{ io { vault.delete(id).optString("result") } }' || M=$((M+1))
 mutate "diff draws a secret-class value" lib/profile/ProfilesPages.kt 'if (secret) "file and phone hold a secret: fingerprints only" else' 'if (false) "file and phone hold a secret: fingerprints only" else' || M=$((M+1))
 mutate "diff drops a secret fingerprint" lib/profile/ProfilesPages.kt 'if (secret) KitFingerprint(f.a' 'if (false) KitFingerprint(f.a' || M=$((M+1))

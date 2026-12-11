@@ -73,9 +73,9 @@ ok("\"no source declared: add it to the source map\"" in ap and "play" not in ap
 ok(not any(x in ap for x in (".intent", "startActivity", "storePage", "play.google", "market://")), "apps page never offers a Play page", "apps page offers a store/Play page")
 ok("versionName" not in ap and "settings" not in ap, "apps rows are names and classes only", "apps page prints a value")
 ok("handToStore()" in ap and "DeviceVault(ctx).backup(" in ap, "apps page: Install missing via Store + Capture", "apps page lost an action")
-ma = rd("ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt")
+ma = rd("ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt")   # #2091 step 4: Cloud Me hosts Push (Cloud Account is a link plus About)
 # #1439 the Configs router and pages are libs:account-ui's; Cloud Account's host hands the Runbook setup to RunbookPage.
-ok('"configs:runbook" -> RunbookTogglesPage(go)' in rd("ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/superapp/accountui/AccountUi.kt") and 'AccountUiHost.current.RunbookSetup(go)' in rd("ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount/configs/ConfigsPages.kt") and '= RunbookPage(go)' in rd("ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/AccountUiHostImpl.kt") and '"push" -> FleetSetupPage(model)' in ma, "Setup mounts runbook / apps / configs", "Setup does not mount runbook/apps/configs")
+ok('"configs:runbook" -> RunbookTogglesPage(go)' in rd("ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/superapp/accountui/AccountUi.kt") and 'AccountUiHost.current.RunbookSetup(go)' in rd("ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount/configs/ConfigsPages.kt") and '= RunbookPage(go)' in rd("ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/AccountUiHostImpl.kt") and 'AccountTab("push", "Push")' in ma and 'FleetSetupTab(' in ma, "Setup mounts runbook / apps / configs", "Setup does not mount runbook/apps/configs")
 ok('q["step"].isNullOrBlank() -> r.runAll(' in api and 'Op("apps"' in api and '"apps" -> SetupRunbook(ctx).appsPlan()' in api, "debug API: run=1 = Run all, apps op", "debug API lacks Run all or apps")
 
 # spec 4.6 step 3: a foreground service holds the process up (channel + debug server are process state)
@@ -138,7 +138,7 @@ ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profil
 ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/RunbookPage.kt
 ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AppsPage.kt
 ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AccountPages.kt
-ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt
+ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt
 ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount/configs/ConfigsPages.kt
 ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/superapp/accountui/AccountUi.kt
 ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/AccountUiHostImpl.kt
@@ -203,5 +203,6 @@ mutate "setup pushes into the vault file" $P/SetupPlan.kt 'if (store.name == VAU
 mutate "alias migration not run at app start" $K/App.kt 'AccountDevice.migrateAtStart(this)' 'toString()' || M=$((M+1))
 mutate "start-up migration never resolves" $P/AccountPages.kt 'runCatching { resolve(app) }' 'runCatching { app }' || M=$((M+1))
 mutate "card drops the alias note" $P/AccountPages.kt 'renamedFrom = conn' 'Unit' || M=$((M+1))
+mutate "Push tab unmounted in Cloud Me" ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt 'AccountTab("push", "Push")' 'AccountTab("pushx", "Push")' || M=$((M+1))
 echo "== RESULT: real tree $REAL failure(s), $M mutation(s) not caught =="
 [ "$REAL" -eq 0 ] && [ "$M" -eq 0 ]

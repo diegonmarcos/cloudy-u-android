@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# test-account-hub: Cloud Account's information architecture (a0_docs/eng-specs/cloud-account-ia.md), statically.
+# test-account-hub: Cloud Account's information architecture (a0_docs/eng-specs/cloud-account-ia.md), statically. #2091 step 4: Cloud Account draws a link to Cloud Me plus
+# About now; the architecture below is the tree Cloud Me hosts (the former Account `ui`, Cloud Me's test data; ui.account_parity proves a Cloud Me page for each leaf), and
+# HubNav (libs:account) still resolves every old id to a leaf of it; Account's own ui must be the reduced tree with every section's background declared.
 #
 # Holds that:
 #  1. build.json::ui.bottom_nav is personal, configs, data, connect, activity (#1081), default personal; the
@@ -22,6 +24,7 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 A="ac_cloud-account"
+FX="ac_cloud-me/test/data/account-ui-before-step4-2091.json"
 K="$A/app/src/main/java/com/diegonmarcos/cloudaccount"
 HK="ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount"   # #2091 the hub pages moved into libs:account (Cloud Me hosts them too)
 LK="ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount"   # #1439 RevealGate / LocalDeviceAuth live in libs:account-ui
@@ -41,7 +44,10 @@ def ok(c, good, bad):
     print(("  ok   " if c else "  FAIL ") + (good if c else bad))
     if not c: fails += 1
 
-ui = json.loads(rd(f"{A}/build.json"))["ui"]
+FX = "ac_cloud-me/test/data/account-ui-before-step4-2091.json"
+ui = json.loads(rd(FX))["ui"]
+now = json.loads(rd(f"{A}/build.json"))["ui"]
+nparity = json.loads(rd("ac_cloud-me/build.json"))["ui"]["account_parity"]
 ok(ui["bottom_nav"] == ["vault", "config", "connect", "devices", "activity"] and ui["default_section"] == "vault",
    "bottom nav: Vault, Config, Connect, Devices, Activity; default Vault", f"bottom nav is {ui['bottom_nav']}")
 ok(all(s["id"] != "setup" for s in ui["sections"]), "no Setup island", "a Setup island is declared")
@@ -69,7 +75,9 @@ ok(nav.index("LEGACY[section to page.orEmpty()]") < nav.index("if (section in KN
 strips = {s["id"]: [p["id"] for p in s["pages"] if p.get("pages")] for s in ui["sections"]}
 ok(strips == {"vault": ["secrets", "autocomplete"], "config": ["android", "c3"], "connect": ["status", "auth", "fleetsetup"], "devices": ["backup"], "activity": [], "configs": []},
    "the second strips are Vault > Secrets / Autocomplete, Config > Android / C3, Connect > Status / Authentication providers / Setup, Devices > Backup", f"second strips are {strips}")
-ok(all(s.get("background") in ("dark", "light", "theme") for s in ui["sections"]), "every section declares its strip background", "a section leaves its background undeclared")
+ok(all(s.get("background") in ("dark", "light", "theme") for s in ui["sections"] + now["sections"]), "every section declares its strip background", "a section leaves its background undeclared")
+ok([s["id"] for s in now["sections"]] == ["connect", "configs"] and now["bottom_nav"] == ["connect", "configs"] and all(k in nparity for s in ui["sections"] for k in [s["id"] + "/" + l for l in pages[s["id"]]]),
+   "Cloud Account is the Connect link and Configs; every leaf of the hosted tree has a Cloud Me page", "Cloud Account's sections drifted or a leaf of the hosted tree has no Cloud Me page")
 ma = code(rd(f"{K}/MainActivity.kt"))
 ok("HubNav.resolve(s, p)" in ma, "MainActivity's go() resolves old ids", "go() does not go through HubNav.resolve")
 ok("requested.value = deepLink(intent)" in ma and "override fun onNewIntent(" in ma and "return HubNav.resolve(s, intent" in ma,
@@ -127,7 +135,7 @@ check "$ROOT"; REAL=$?
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mutate() {  # mutate <label> <file> <old> <new>
-  rm -rf "$TMP/r"; mkdir -p "$TMP/r/$A"; cp -r "$ROOT/$A/build.json" "$ROOT/$A/app" "$TMP/r/$A/" 2>/dev/null; mkdir -p "$TMP/r/ab_cloud-libs-shared/libs"; cp -r "$ROOT/ab_cloud-libs-shared/libs/account-ui" "$ROOT/ab_cloud-libs-shared/libs/account" "$TMP/r/ab_cloud-libs-shared/libs/"
+  rm -rf "$TMP/r"; mkdir -p "$TMP/r/$A" "$TMP/r/ac_cloud-me/test/data"; cp -r "$ROOT/$A/build.json" "$ROOT/$A/app" "$TMP/r/$A/" 2>/dev/null; cp "$ROOT/ac_cloud-me/build.json" "$TMP/r/ac_cloud-me/"; cp "$ROOT/ac_cloud-me/test/data/account-ui-before-step4-2091.json" "$TMP/r/ac_cloud-me/test/data/"; mkdir -p "$TMP/r/ab_cloud-libs-shared/libs"; cp -r "$ROOT/ab_cloud-libs-shared/libs/account-ui" "$ROOT/ab_cloud-libs-shared/libs/account" "$TMP/r/ab_cloud-libs-shared/libs/"
   rm -rf "$TMP/r/$A/app/build"
   python3 - "$TMP/r/$2" "$3" "$4" <<'PY' || { echo "  MUTATION NOT APPLIED: $1"; return 1; }
 import sys
@@ -139,7 +147,10 @@ PY
   echo "  mutation caught: $1"
 }
 M=0
-mutate "Setup island back" "$A/build.json" '"bottom_nav": ["vault",' '"bottom_nav": ["setup", "vault",' || M=1
+mutate "Setup island back" "$FX" '"bottom_nav": [
+   "vault",' '"bottom_nav": [
+   "setup",
+   "vault",' || M=1
 mutate "an old page loses its place" "$HK/hub/HubNav.kt" '("setup" to "perms") to ("connect" to "perms"),' '' || M=1
 mutate "go() skips the resolver" "$K/MainActivity.kt" 'HubNav.resolve(s, p)' 'Pair(s, p)' || M=1
 mutate "gate reads before auth" "$LK/hub/Reveal.kt" 'if (!ok) { denied(); return@authenticate }' 'read(); if (!ok) { denied(); return@authenticate }' || M=1
@@ -154,9 +165,9 @@ mutate "a renamed page passes through untranslated" "$HK/hub/HubNav.kt" 'val exa
         val exact = LEGACY[section to page.orEmpty()]
         if (exact != null) return exact.first to exact.second.ifEmpty { null }' || M=1
 mutate "LEGACY points at a container" "$HK/hub/HubNav.kt" '("setup" to "") to ("config" to "runbook"),' '("setup" to "") to ("config" to "android"),' || M=1
-mutate "a strip is flattened" "$A/build.json" '"id": "devices",' '"id": "devicesx",' || M=1
-mutate "a section drops its background" "$A/build.json" '"icon": "activity",
-        "background": "dark",' '"icon": "activity",' || M=1
+mutate "a strip is flattened" "$FX" '"id": "devices",' '"id": "devicesx",' || M=1
+mutate "a section drops its background" "$FX" '"icon": "activity",
+    "background": "dark",' '"icon": "activity",' || M=1
 mutate "deep link bypasses the resolver" "$K/MainActivity.kt" 'return HubNav.resolve(s, intent' 'return Pair(s, intent' || M=1
 mutate "second strip drawn on the section's surface" "$K/MainActivity.kt" 'surface = NAV.stripSurface(section.id, darkTheme = true, pageId = container.id),' 'surface = NAV.stripSurface(section.id, darkTheme = true),' || M=1
 mutate "token list drawn on Connections too" "$HK/hub/HubPages.kt" '        KitSectionHeader("Setup all", "", eyebrow = true)' '        for (e in groups.values.flatten()) SecretLine(e) { tick++ }

@@ -6,7 +6,7 @@
 #     Autocomplete (Personal, Sites, Snippets) and Configs = Android (Cloud Apps, Phone Apps, Runbook), Desktop,
 #     C3 (Infra, Containers), Repos, and every leaf carries a `render`;
 #  2. MIRROR: libs:account-ui's account-ui.json (what both apps bake) is byte-equal to it;
-#  3. NO DRIFT: Cloud Account's build.json::ui personal and configs match it page for page (id, label, icon);
+#  3. NO DRIFT: Cloud Account's former build.json::ui personal and configs (the #2091 step 4 fixture; Cloud Account is a link plus About now) match it page for page (id, label, icon);
 #  4. DATA DRIVEN: the router (AccountUi.kt) mounts exactly the renderers the declaration names, no more, no fewer,
 #     and the Personal Info field kinds (fields, masks) are declared (`kinds`), a number is masked;
 #  5. PUBLIC REPO, PRIVATE DATA: the declaration holds no value (no long digit run, e-mail, token or key) and its
@@ -16,7 +16,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SOT="ac_cloud-me/data/profile/account-ui.json"
 MIR="ab_cloud-libs-shared/libs/account-ui/account-ui.json"
-ACC="ac_cloud-account/build.json"
+ACC="ac_cloud-me/test/data/account-ui-before-step4-2091.json"   # #2091 step 4: Cloud Account's former 43-page tree (it is a link plus About now); test-account-fields-2091.sh proves Cloud Me holds every page of it
 RT="ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/superapp/accountui/AccountUi.kt"
 FILES="$SOT $MIR $ACC $RT"
 

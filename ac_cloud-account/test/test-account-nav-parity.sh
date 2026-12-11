@@ -7,6 +7,9 @@
 #  1. the bottom nav, the default section and EVERY section / page / strip id, in order (nothing lost, nothing added);
 #  2. no contacts section, no contacts screen source and no READ_CONTACTS in the manifest or perms.needs;
 #  3. MainActivity routes no contacts screen.
+# #2091 step 4: Cloud Account is a link to Cloud Me plus About, so the pre-#1625 tree is read from Cloud Me's test data (the former Account `ui`,
+# pinned by test-account-fields-2091.sh) and every page of it must have a Cloud Me page (ui.account_parity: nothing lost); Account's own ui must be
+# the reduced tree (Connect link | Configs General, Perms, About).
 # Then each mutation is planted in a scratch copy and the check must go RED.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -26,14 +29,26 @@ def ok(c, good, bad):
     if not c: fails += 1
 rd = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
 d = json.loads(rd(f"{A}/build.json"))
-ui = d["ui"]
+FX = "ac_cloud-me/test/data/account-ui-before-step4-2091.json"
+ui = json.loads(rd(FX))["ui"]   # the tree that was Cloud Account's before the reduction
+now = d["ui"]
 def t(ps): return [[p["id"], t(p.get("pages") or [])] if p.get("pages") else p["id"] for p in ps]
 got = {"bottom_nav": ui.get("bottom_nav"), "default": ui.get("default_section"), "sections": [[s["id"], t(s.get("pages") or [])] for s in ui.get("sections") or []]}
 ok(got["bottom_nav"] == WANT["bottom_nav"] and got["default"] == WANT["default"],
-   "bottom nav Vault | Config | Connect | Devices | Activity, default Vault (pre-#1625)", f"bottom nav {got['bottom_nav']} default {got['default']}")
-ok(got["sections"] == WANT["sections"], "every section, page and strip id equals the pre-#1625 tree", f"the ui tree drifted from pre-#1625: {got['sections']}")
+   "the hosted tree: bottom nav Vault | Config | Connect | Devices | Activity, default Vault (pre-#1625)", f"bottom nav {got['bottom_nav']} default {got['default']}")
+ok(got["sections"] == WANT["sections"], "every section, page and strip id of the hosted tree equals the pre-#1625 tree", f"the ui tree drifted from pre-#1625: {got['sections']}")
+par = json.loads(rd("ac_cloud-me/build.json"))["ui"]["account_parity"]
+def lv(ps, sec):
+    for p in ps:
+        if p.get("pages"): yield from lv(p["pages"], sec)
+        else: yield sec + "/" + p["id"]
+lost = [k for s in ui["sections"] for k in lv(s["pages"], s["id"]) if k not in par]
+ok(not lost, "every page of the pre-#1625 tree has a Cloud Me page (ui.account_parity), none lost", f"pages with no Cloud Me page: {lost}")
+ng = {"bottom_nav": now.get("bottom_nav"), "default": now.get("default_section"), "sections": [[s["id"], t(s.get("pages") or [])] for s in now.get("sections") or []]}
+ok(ng == {"bottom_nav": ["connect", "configs"], "default": "connect", "sections": [["connect", ["cloud-me"]], ["configs", ["general", "perms", "about"]]]},
+   "Cloud Account's own ui is the Connect link plus Configs General | Perms | About", f"Cloud Account's ui is {ng}")
 contacts_ids = {"groups", "business", "all", "people"}
-ok(not contacts_ids & {s["id"] for s in ui["sections"]}, "no contacts section (they live in Cloud Contacts, #1671)", "a contacts section is back in Cloud Account")
+ok(not contacts_ids & ({s["id"] for s in ui["sections"]} | {s["id"] for s in now["sections"]}), "no contacts section (they live in Cloud Contacts, #1671)", "a contacts section is back in Cloud Account")
 mf = rd(f"{A}/app/src/main/AndroidManifest.xml")
 ok("android.permission.READ_CONTACTS" not in mf and "contacts_read" not in (d.get("perms") or {}).get("needs", []),
    "no READ_CONTACTS in the manifest or perms.needs", "READ_CONTACTS / contacts_read is back in Cloud Account")
@@ -50,7 +65,7 @@ check "$ROOT" || exit 1
 
 mutate() {  # mutate <label> <file> <old> <new>
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' RETURN
-  mkdir -p "$tmp/$A"; cp -r "$ROOT/$A/build.json" "$ROOT/$A/app" "$tmp/$A/" 2>/dev/null
+  mkdir -p "$tmp/$A" "$tmp/ac_cloud-me/test/data"; cp -r "$ROOT/$A/build.json" "$ROOT/$A/app" "$tmp/$A/" 2>/dev/null; cp "$ROOT/ac_cloud-me/build.json" "$tmp/ac_cloud-me/"; cp "$ROOT/ac_cloud-me/test/data/account-ui-before-step4-2091.json" "$tmp/ac_cloud-me/test/data/"
   python3 - "$tmp/$2" "$3" "$4" <<'PY' || { echo "  mutation not planted: $1"; return 1; }
 import sys
 p, a, b = sys.argv[1:4]
@@ -62,8 +77,10 @@ PY
   echo "  mutation caught: $1"
 }
 M=0
-mutate "contacts nav back" "$A/build.json" '"bottom_nav": ["vault", "config", "connect", "devices", "activity"]' '"bottom_nav": ["groups", "business", "all", "people", "configs"]' || M=1
-mutate "a strip page lost" "$A/build.json" '"id": "phone-apps",' '"id": "phone-appsx",' || M=1
+mutate "contacts nav back" "$A/build.json" '"bottom_nav": ["connect", "configs"]' '"bottom_nav": ["groups", "business", "all", "people", "configs"]' || M=1
+mutate "a strip page lost from the hosted tree" "ac_cloud-me/test/data/account-ui-before-step4-2091.json" '"id": "phone-apps",' '"id": "phone-appsx",' || M=1
+mutate "a page of the tree has no Cloud Me page" "ac_cloud-me/build.json" '"devices/diff": {' '"devices/diffx": {' || M=1
+mutate "Cloud Account declares a former page again" "$A/build.json" '"id": "cloud-me",' '"id": "tokens",' || M=1
 mutate "READ_CONTACTS back" "$A/app/src/main/AndroidManifest.xml" '<application' '<uses-permission android:name="android.permission.READ_CONTACTS" />
 <application' || M=1
 [ "$M" = 0 ] || exit 1

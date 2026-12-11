@@ -1,0 +1,725 @@
+{
+ "_doc": "#2091 step 4 the FULL Cloud Account `ui` declaration on main before Cloud Account was reduced to a link to Cloud Me > Profile > Connect plus About (commit 2f42ff563e): bottom_nav, default_section, every section / page / strip with its label, icon and background, and the non-tree keys of ui (account, fleet_alert, connect_link, configs_ui). Testers that pinned the 43-page tree in Cloud Account read it here (the tree no longer lives in ac_cloud-account/build.json); test-account-fields-2091.sh proves every page, label and field it holds still exists in Cloud Me. `mounts` = leaf -> [the composable Cloud Account's MainActivity mounted, the composable Cloud Me mounts for it].",
+ "ui": {
+  "_doc": "Cloud Account's information architecture (#1081, reworked #1482): bottom nav Vault | Config | Connect | Devices | Activity (libs:bottomnav NavDecl), one place per thing. Vault (IDs, PayCards, Secrets, Autocomplete) is PRIVATE (masked by default); Config = the Fleet Config files (Android, Desktop, C3, Repos), PUBLIC (no secret value; test-account-configs-public.sh); Devices = Mesh, Peer Control, Backup, Files, Working, Diff. `configs` is the app's own Configs menu (General | Perms | About) opened from the top bar, NOT in the bottom nav. A page's `pages` is a second strip (NavPage.pages). MainActivity maps every leaf (section, page) to one composable; hub/HubNav.LEGACY maps every id of the earlier layouts to its place now, so libs:account links and OPEN intents (extras section/page) keep working.",
+  "bottom_nav": [
+   "vault",
+   "config",
+   "connect",
+   "devices",
+   "activity"
+  ],
+  "sections": [
+   {
+    "id": "vault",
+    "label": "Vault",
+    "icon": "key",
+    "background": "dark",
+    "_doc": "#1482 Vault = the merge of Personal Info and Data (secrets part): IDs | PayCards | Secrets | Autocomplete. PRIVATE: masked by default, reveal and copy only behind device auth. Private data is never in this repo; it is read at run time.",
+    "pages": [
+     {
+      "_doc": "#1438 Identity documents (passport, national id, driving licence...): type, number, country, expiry. Stored ONLY in EncryptedSharedPreferences (personal/PersonalStore.kt); the number is masked until device auth (RevealGate); nothing of it is logged. #1482 Vault > IDs.",
+      "id": "ids",
+      "label": "IDs",
+      "icon": "badge"
+     },
+     {
+      "_doc": "#1438 Payment cards: holder, number, expiry, brand. EncryptedSharedPreferences only; the number shows as its last four digits behind a mask and is revealed only after biometric / screen-lock auth (RevealGate), re-masked when the page is left. Never logged. #1482 Vault > PayCards.",
+      "id": "cards",
+      "label": "PayCards",
+      "icon": "payments"
+     },
+     {
+      "_doc": "PRIVATE. Masked by default; reveal and copy only behind device auth. #1482 Vault > Secrets also holds the free labelled Entries.",
+      "id": "secrets",
+      "label": "Secrets",
+      "icon": "key",
+      "pages": [
+       {
+        "_doc": "THE token list: SSH keys, tokens, passwords and logins grouped per provider. Masked; reveal and copy behind device auth; copy auto-clears; edit/rotate/delete; per-provider Setup.",
+        "id": "providers",
+        "label": "Providers",
+        "icon": "hub"
+       },
+       {
+        "_doc": "Was Secrets > Fleet keys (id `secrets`).",
+        "id": "keys",
+        "label": "Fleet keys",
+        "icon": "vpn_key"
+       },
+       {
+        "_doc": "Fleet token manager: every bearer token the fleet has emitted (Authelia JWTs and engine-minted ft_ tokens), reveal and copy behind device auth, generate (name, audience, scopes, expiry), revoke. Talks to cloud-u-containers infra-sec_tokens-api (tokens-api.mesh.diegonmarcos.com, c3-pvt.diegonmarcos.com/tokens-api), owner-only. Private: a Data page, never a Configs one.",
+        "id": "tokens",
+        "label": "Tokens",
+        "icon": "token"
+       },
+       {
+        "id": "grants",
+        "label": "Grants",
+        "icon": "verified_user"
+       },
+       {
+        "_doc": "THE importer: personal data and tokens, masked review before saving. Was Home > Import.",
+        "id": "import",
+        "label": "Import",
+        "icon": "file_upload"
+       },
+       {
+        "id": "entries",
+        "label": "Entries",
+        "icon": "folder",
+        "_doc": "Free labelled entries (EncryptedSharedPreferences, masked until device auth). Was Personal Info > Others > Entries; Others dissolved in the Vault merge (#1482)."
+       }
+      ]
+     },
+     {
+      "_doc": "The non-secret autofill Source of Truth (a0_docs/eng-specs/autofill-3-tier.md), served by AutofillSotProvider behind AUTOFILL_PROFILE_READ/WRITE. #1482 Vault > Autocomplete (autofill and form data).",
+      "id": "autocomplete",
+      "label": "Autocomplete",
+      "icon": "auto_fix_high",
+      "pages": [
+       {
+        "_doc": "Profiles (name parts, birth date, nationality) with their typed addresses, phones, emails and links.",
+        "id": "personal",
+        "label": "Personal",
+        "icon": "person"
+       },
+       {
+        "_doc": "Per-site form mapping rules and the default profile per site or country domain.",
+        "id": "sites",
+        "label": "Sites",
+        "icon": "language"
+       },
+       {
+        "_doc": "Labelled multi-line free-text blocks Cloud Keyboard and Cloud Browser offer (never auto-filled).",
+        "id": "snippets",
+        "label": "Snippets",
+        "icon": "content_paste"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "config",
+    "label": "Config",
+    "icon": "configs",
+    "background": "dark",
+    "_doc": "#1482 the Fleet Config files (Android | Desktop | C3 | Repos), moved from the old bottom-nav Configs. PUBLIC: no secret value on any page of this section (test-account-configs-public.sh). Not the app's own Configs menu (id `configs`).",
+    "pages": [
+     {
+      "_doc": "PUBLIC, no secret value on any page of this section (a guard test enforces it). #1438: three entries. Cloud Apps = the fleet manifest baked into libs:appstore (updater Fleet.parse) with what is installed here; Phone Apps = every launchable app the manifest does not name; Runbook = the privileged channel (ChannelModeBar, the one Cloud Store's ADB Shell page draws, over the ShellChannels ladder incl. the SuperApp bridge), the declared adb-shell switches (configs_sources.runbook_toggles) and the setup steps (libs:account RunbookPage).",
+      "id": "android",
+      "label": "Android",
+      "icon": "android",
+      "pages": [
+       {
+        "id": "cloud-apps",
+        "label": "Cloud Apps",
+        "icon": "apps"
+       },
+       {
+        "id": "phone-apps",
+        "label": "Phone Apps",
+        "icon": "smartphone"
+       },
+       {
+        "id": "runbook",
+        "label": "Runbook",
+        "icon": "menu_book"
+       }
+      ]
+     },
+     {
+      "_doc": "#1438 A tree of the owner's OS Terraforms and Nix flakes (OS and Home Manager), read at run time from the repos configs_sources.desktop names (GitHub trees API; a private repo with the gh engine's token). Nothing of them is copied into the app.",
+      "id": "desktop",
+      "label": "Desktop",
+      "icon": "desktop_windows"
+     },
+     {
+      "_doc": "#1438 C3, read-only, read at run time: Infra = cloudy-t-infra declarations (build.json and the providers / resources of the Terraform, never a variable value); Containers = the private data each cloudy-u-containers container gets: env and secret NAMES, env files, volumes and mounts. A value never reaches the screen: C3Decl drops it at parse time.",
+      "id": "c3",
+      "label": "C3",
+      "icon": "cloud",
+      "pages": [
+       {
+        "id": "infra",
+        "label": "Infra",
+        "icon": "dns"
+       },
+       {
+        "id": "containers",
+        "label": "Containers",
+        "icon": "inventory_2"
+       }
+      ]
+     },
+     {
+      "_doc": "#1445 Configs > Repos: the owner's private repo(s) of account-ui.json::configs_sources.connectors, pulled on open, committed + pushed on save through libs:git-ui GitConnect (the one GitHub connect, shared with Cloud Drive and Cloud Me).",
+      "id": "repos",
+      "label": "Repos",
+      "icon": "sync"
+     }
+    ]
+   },
+   {
+    "id": "connect",
+    "label": "Connect",
+    "icon": "connect",
+    "background": "dark",
+    "pages": [
+     {
+      "_doc": "Where the account is connected.",
+      "id": "status",
+      "label": "Status",
+      "icon": "insights",
+      "pages": [
+       {
+        "_doc": "Credential tiles, a status banner with the next action, one row per provider and Setup all. Was Home > Connections.",
+        "id": "connections",
+        "label": "Providers",
+        "icon": "link"
+       },
+       {
+        "_doc": "Per fleet app: account/config state, its profile and its own Setup. Was Profiles > Apps.",
+        "id": "apps",
+        "label": "Apps",
+        "icon": "apps"
+       },
+       {
+        "_doc": "#1093 Every fleet service Account talks to, with the state of both its endpoints (mesh, public), the route a request takes and the masked fleet bearer. Declared once in fleet_endpoints (libs:account FleetEndpointsPage).",
+        "id": "endpoints",
+        "label": "Endpoints",
+        "icon": "dns"
+       }
+      ]
+     },
+     {
+      "_doc": "How this account signs in.",
+      "id": "auth",
+      "label": "Authentication providers",
+      "icon": "lock",
+      "pages": [
+       {
+        "_doc": "#1083 The four sign-in providers (Authelia, Google, GitHub, Cloudflare) with live status and a Sign in action each; Authelia is the hub that accepts the other three. Declared once in ab_cloud-libs-shared/build.json auth.sign_in.providers (libs:account AuthProvidersPage).",
+        "id": "hub",
+        "label": "Providers",
+        "icon": "hub"
+       },
+       {
+        "_doc": "Sign in to the vault: the declared forge ways and the offline file. Was Home > Connect.",
+        "id": "signin",
+        "label": "Sign in",
+        "icon": "login"
+       },
+       {
+        "_doc": "#1693 Import configs: the paste-shape credentials blob or the decrypted vault export, classified before anything is written (ImportConfigsFragment, moved here from the SuperApp with libs:account; the SuperApp's Import configs shortcut opens this page).",
+        "id": "import-configs",
+        "label": "Import configs",
+        "icon": "download"
+       },
+       {
+        "_doc": "This app's own settings: device id, default forge, auto-backup, fleet token, debug API, version. Fits no section of its own; filed here for the forge and token.",
+        "id": "settings",
+        "label": "Settings",
+        "icon": "settings"
+       }
+      ]
+     },
+     {
+      "_doc": "Setup: every fleet connection setting, the new way. Secrets are stored only in this app's keystore-backed vault and published to the other apps over the accountdata provider (fleet_endpoints, drive_credentials).",
+      "id": "fleetsetup",
+      "label": "Setup",
+      "icon": "settings",
+      "pages": [
+       {
+        "_doc": "One row per service of build.json::fleet_endpoints (no URL is typed in the page): mode Private (mesh) or Public + bearer / mTLS / SSO, the resolved URL, credential status, Test, set or rotate the credential (libs:account FleetServicesSetupPage).",
+        "id": "services",
+        "label": "Services",
+        "icon": "dns"
+       },
+       {
+        "_doc": "Cloud Drive: Google Drive / Workspace rclone remotes, git ssh (ed25519 key, per-host ssh config) and cloud mounts (rclone, sshfs / FUSE). Published as drive_credentials (DriveSetupPage).",
+        "id": "drive",
+        "label": "Drive",
+        "icon": "folder"
+       },
+       {
+        "_doc": "#1438 moved from Configs > Android: fleet push, the settings the profile pushes to each app, counts and names only (libs:account FleetSetupTab).",
+        "id": "push",
+        "label": "Push",
+        "icon": "notifications"
+       },
+       {
+        "_doc": "#1438 moved from Configs > Android: runtime and constellation permissions (libs:account AccountPermsPage).",
+        "id": "perms",
+        "label": "Perms",
+        "icon": "admin_panel_settings"
+       },
+       {
+        "_doc": "#1438 moved from Configs > Android: THE page for the privileged channel (libs:shizuku-adb-debug-tools AdbShellPage), the one the SuperApp and Cloud Store draw.",
+        "id": "adb-shell",
+        "label": "ADB Shell",
+        "icon": "terminal"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "devices",
+    "label": "Devices",
+    "icon": "devices",
+    "background": "dark",
+    "_doc": "#1482 Devices, out of Data into its own bottom-nav item: Mesh | Peer Control | Backup | Files | Working | Diff. Every owner device the vault declares, with live mesh status, and the per-device profile files.",
+    "pages": [
+     {
+      "_doc": "New in #1081: declared devices with this phone's live tunnel and a probe of each other one.",
+      "id": "mesh",
+      "label": "Mesh",
+      "icon": "lan"
+     },
+     {
+      "_doc": "#1482 No device-control content existed; a declared page with SAMPLE data only (rows read from `sample` below by hub/SamplePage, nothing real, no host names). Replace the sample with the live peer-control source when it lands.",
+      "id": "peer-control",
+      "label": "Peer Control",
+      "icon": "hub",
+      "sample": {
+       "rows": [
+        {
+         "title": "Sample peer A",
+         "caption": "reachable over the mesh",
+         "state": "ok"
+        },
+        {
+         "title": "Sample peer B",
+         "caption": "asleep, wake-on-LAN offered",
+         "state": "warn"
+        },
+        {
+         "title": "Sample peer C",
+         "caption": "unreachable",
+         "state": "bad"
+        }
+       ]
+      }
+     },
+     {
+      "_doc": "The runtime databases, the encrypted bundle and Me (picture, name, Backup / Restore / Migrate); links to Cloud Drive > Backups. #1482 Devices > Backup.",
+      "id": "backup",
+      "label": "Backup",
+      "icon": "backup",
+      "pages": [
+       {
+        "_doc": "New in #1081: this app's runtime databases and stores (names and sizes), auto-backup mode, and the way to Cloud Drive.",
+        "id": "databases",
+        "label": "Databases",
+        "icon": "storage"
+       },
+       {
+        "_doc": "The encrypted account bundle: import and export. Was Secrets > Bundle.",
+        "id": "bundle",
+        "label": "Bundle",
+        "icon": "inventory_2"
+       },
+       {
+        "id": "me",
+        "label": "Me",
+        "icon": "account_circle",
+        "_doc": "Me, the person and this phone (libs:account AccountProfilePage: picture, name, device card, profile tiles, Backup / Restore / Migrate). Was Personal Info > Others > Me; filed under Devices > Backup because Backup / Restore / Migrate live on it (#1482)."
+       }
+      ]
+     },
+     {
+      "_doc": "Per-device profile files in the vault. Was Profiles > Phone > Devices.",
+      "id": "files",
+      "label": "Files",
+      "icon": "folder"
+     },
+     {
+      "id": "working",
+      "label": "Working",
+      "icon": "edit_note"
+     },
+     {
+      "id": "diff",
+      "label": "Diff",
+      "icon": "compare_arrows"
+     }
+    ]
+   },
+   {
+    "id": "activity",
+    "label": "Activity",
+    "icon": "activity",
+    "background": "dark",
+    "pages": [
+     {
+      "_doc": "New in #1081: the on-device log of what the account did (libs:account ActivityFeed), newest first.",
+      "id": "activity",
+      "label": "Activity",
+      "icon": "history"
+     },
+     {
+      "_doc": "#1547 Fleet Data: the Cloud Account dataset browser (libs:fleet-data-ui), the accountdata provider's served tiers 1-2 grouped by IPC endpoint with sync status, consumers, Sync all, JSON view and diff. Read at runtime from the provider's cache + manifest; nothing baked.",
+      "id": "fleetdata",
+      "label": "Fleet Data",
+      "icon": "dataset"
+     }
+    ]
+   },
+   {
+    "id": "configs",
+    "label": "Configs",
+    "icon": "configs",
+    "background": "dark",
+    "_doc": "#1482 the app's OWN Configs (General | Perms | About, the fleet pattern), opened from the gear / top bar; not in the bottom nav.",
+    "pages": [
+     {
+      "id": "general",
+      "label": "General",
+      "icon": "settings",
+      "_doc": "#1443 the fleet Configs tabs: General | Perms | About (the shared pages of libs:ui-nav-bars, FleetConfigsPageBody), then this app's own pages."
+     },
+     {
+      "id": "perms",
+      "label": "Perms",
+      "icon": "security"
+     },
+     {
+      "id": "about",
+      "label": "About",
+      "icon": "info"
+     }
+    ]
+   }
+  ],
+  "default_section": "vault",
+  "fleet_alert": {
+   "_doc": "#2091 P9 the phone's owner-alert outbox (alerts/AlertOutbox.kt): reports of the CLOSED code set go to POST `path` on c3-public-api (cloudy-u-containers build.json#fleet_alert.codes is the server's copy; test-fleet-alert-2091.sh pins the two) through a persisted queue with the `backoff_s` ladder (seconds, the last rung repeats), at most `max_queue` waiting (oldest dropped) and none older than `ttl_s`. The route's host and bearer are the fleet endpoint `fleet.bearer` of this app's fleet_endpoints (mesh first, public fallback). Server deploy waits for the owner.",
+   "service": "c3-public-api",
+   "path": "/fleet/alert",
+   "codes": [
+    "bundle_stale",
+    "write_back_needed",
+    "token_mismatch",
+    "sync_failed",
+    "drive_unreachable",
+    "vault_unreadable"
+   ],
+   "backoff_s": [
+    30,
+    120,
+    600,
+    3600
+   ],
+   "max_queue": 50,
+   "ttl_s": 86400
+  },
+  "connect_link": {
+   "_doc": "#2091 P7 Cloud Account keeps all of its pages and gains one link row above every page: Cloud Me > Configs > Profile > Connect is where sign-in, repo keys, repos and the drive connections live (layout v5.1). `package` is Cloud Me's (pinned to the constellation fleet manifest by ac_cloud-me/test/test-account-link-2091.sh), `target` a page Cloud Me declares, sent as the `extra` string extra (Cloud Me's `shortcut_action` grammar). About stays in Cloud Account (Configs > About).",
+   "package": "com.diegonmarcos.cloudme",
+   "activity": ".MainActivity",
+   "extra": "shortcut_action",
+   "target": "page:declarative/connect",
+   "caption": "Open Cloud Me > Configs > Profile > Connect",
+   "missing": "Cloud Me is not installed"
+  },
+  "configs_ui": [
+   "nav_ui"
+  ],
+  "account": {
+   "_doc": "Cloud Account redesign, task 2 (a0_docs/eng-specs/cloud-account-redesign.md sections 2, 5, 6). Read by libs:account's build.gradle into BuildConfig.UI_ACCOUNT_B64 (ForgeClient.Decl). forges: where the vault lives, each written through its contents API; auth 'bearer' sends `Authorization: Bearer <t>` (GitHub), 'token' sends `Authorization: token <t>` (Gitea). A forge's token is read from AccountVault Connections at forge.<id>.token, the primary forge id at forge.primary (default: the first forge with a repo). vault: the branch, the folder the app writes per-device profiles to (devices/<id>.json, DEFAULT.json; never an emit.py input), and the generated secrets file the connect fetch keeps reading.",
+   "device_aliases": {
+    "galaxy": "galaxy-s21"
+   },
+   "forges": [
+    {
+     "id": "github",
+     "api": "https://api.github.com",
+     "repo": "diegonmarcos/cloud-me-pvt-vault",
+     "auth": "bearer",
+     "ways": [
+      "gh_auth_login",
+      "github_pat",
+      "github_ssh"
+     ]
+    },
+    {
+     "id": "gitea",
+     "api": "https://git.diegonmarcos.com/api/v1",
+     "repo": null,
+     "auth": "token",
+     "ways": [
+      "gitea_token",
+      "authelia_web"
+     ],
+     "_doc_repo": "null on purpose: the vault repo is NOT mirrored to Gitea (cloud-u-containers infra-dat_gitea build.json mirror_policy.exclude lists cloud-vault and cloud-me-pvt-vault), so no owner/repo path exists there. The owner declares it once a private Gitea repo for the vault exists; until then this forge is skipped (ForgeClient refuses a forge without a repo)."
+    }
+   ],
+   "vault": {
+    "branch": "main",
+    "devices_dir": "Shared/configs/devices",
+    "secrets_file": "Shared/configs/profile-secrets.json"
+   },
+   "runbook": {
+    "_doc": "Setup runbook (spec section 4.6): the eight step ids IN ORDER, read by libs:account SetupRunbook from BuildConfig.UI_ACCOUNT_B64. Removing an id disables that step by declaration. Implemented so far: shell (embedded adb pairing + WRITE_SECURE_SETTINGS self-grant), store (install Cloud Store from the fleet release over the shell channel). The others answer TODO until their slot lands.",
+    "steps": [
+     "connected",
+     "profile",
+     "shell",
+     "store",
+     "apps",
+     "configs",
+     "perms",
+     "verified"
+    ]
+   },
+   "connect": {
+    "_doc": "Account ▸ connect (spec 4.2): the forge ways are ui.account.forges[].ways; this adds the offline way. libs:account ConnectWays.ways() reads both and dispatches every pill on its kind (ConnectWays.handler).",
+    "file": {
+     "kind": "vault_file",
+     "label": "Import file"
+    }
+   },
+   "perms": {
+    "_doc": "Setup ▸ perms (spec 4.9): the shell verb table libs:account PermsPlan reads from BuildConfig.UI_ACCOUNT_B64 (nothing in Kotlin names a verb). Each verb is a template run over the uid-2000 shell channel; {pkg} {perm} {op} {component} {role} are substituted only after a strict name check. 'PackageVerifier' is not a shell line: it names the existing lib object that writes the Play Protect Settings.Global keys. needs_user: the kinds the shell cannot grant (device admin, accessibility) and the Settings action each row opens. appops: shell op name -> the AppOpsManager opstr read back and the manifest permission (or service permission) that makes an app list the row; NOTIFICATION_LISTENER is recorded with the app ops in the profile. roles: short name -> role id.",
+    "shell_verbs": {
+     "runtime": "pm grant {pkg} {perm}",
+     "appop": "appops set {pkg} {op} allow",
+     "listener": "cmd notification allow_listener {component}",
+     "role": "cmd role add-role-holder {role} {pkg}",
+     "battery": "dumpsys deviceidle whitelist +{pkg}",
+     "verifier": "PackageVerifier"
+    },
+    "readback": {
+     "appop": "appops get {pkg} {op}",
+     "role": "cmd role get-role-holders {role}",
+     "listener": "settings get secure enabled_notification_listeners"
+    },
+    "appops": {
+     "SYSTEM_ALERT_WINDOW": {
+      "opstr": "android:system_alert_window",
+      "permission": "android.permission.SYSTEM_ALERT_WINDOW"
+     },
+     "GET_USAGE_STATS": {
+      "opstr": "android:get_usage_stats",
+      "permission": "android.permission.PACKAGE_USAGE_STATS"
+     },
+     "REQUEST_INSTALL_PACKAGES": {
+      "opstr": "android:request_install_packages",
+      "permission": "android.permission.REQUEST_INSTALL_PACKAGES"
+     },
+     "ACTIVATE_VPN": {
+      "opstr": "android:activate_vpn",
+      "permission": "android.permission.BIND_VPN_SERVICE"
+     }
+    },
+    "roles": {
+     "dialer": "android.app.role.DIALER",
+     "sms": "android.app.role.SMS",
+     "browser": "android.app.role.BROWSER",
+     "home": "android.app.role.HOME"
+    },
+    "needs_user": {
+     "device_admin": "android.settings.SECURITY_SETTINGS",
+     "accessibility": "android.settings.ACCESSIBILITY_SETTINGS"
+    }
+   }
+  }
+ },
+ "mounts": {
+  "vault/ids": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "vault/cards": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "vault/entries": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "vault/personal": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "vault/sites": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "vault/snippets": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "vault/keys": [
+   "SecretsTab",
+   "SecretsTab"
+  ],
+  "vault/tokens": [
+   "TokensPage",
+   "TokensPage"
+  ],
+  "vault/grants": [
+   "GrantsTab",
+   "GrantsTab"
+  ],
+  "vault/import": [
+   "ImportPage",
+   "ImportPage"
+  ],
+  "vault/providers": [
+   "SecretsProvidersPage",
+   "SecretsProvidersPage"
+  ],
+  "config/cloud-apps": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "config/phone-apps": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "config/runbook": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "config/desktop": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "config/infra": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "config/containers": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "config/repos": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "connect/connections": [
+   "ConnectionsPage",
+   "ConnectionsPage"
+  ],
+  "connect/apps": [
+   "AppProfilesPage",
+   "AppProfilesPage"
+  ],
+  "connect/endpoints": [
+   "FleetEndpointsPage",
+   "FleetEndpointsPage"
+  ],
+  "connect/hub": [
+   "AuthProvidersPage",
+   "AuthProvidersPage"
+  ],
+  "connect/signin": [
+   "AccountConnectPage",
+   "AccountConnectPage"
+  ],
+  "connect/import-configs": [
+   "ImportConfigsFragment",
+   "ImportConfigsFragment"
+  ],
+  "connect/settings": [
+   "AccountSettingsPage",
+   "AccountSettingsPage"
+  ],
+  "connect/services": [
+   "FleetServicesSetupPage",
+   "FleetServicesSetupPage"
+  ],
+  "connect/drive": [
+   "DriveSetupPage",
+   "DriveSetupPage"
+  ],
+  "connect/push": [
+   "FleetSetupTab",
+   "FleetSetupTab"
+  ],
+  "connect/perms": [
+   "AccountPermsPage",
+   "AccountPermsPage"
+  ],
+  "connect/adb-shell": [
+   "ShellBrokerPanel",
+   "ShellBrokerPanel"
+  ],
+  "devices/mesh": [
+   "DevicesMeshPage",
+   "DevicesMeshPage"
+  ],
+  "devices/peer-control": [
+   "SamplePage",
+   "PeerRows"
+  ],
+  "devices/databases": [
+   "BackupsPage",
+   "BackupsPage"
+  ],
+  "devices/bundle": [
+   "ConnectionsTab",
+   "ConnectionsTab"
+  ],
+  "devices/me": [
+   "AccountUiPage",
+   "AccountUiPage"
+  ],
+  "devices/files": [
+   "ProfilesDevicesPage",
+   "ProfilesDevicesPage"
+  ],
+  "devices/working": [
+   "ProfilesWorkingPage",
+   "ProfilesWorkingPage"
+  ],
+  "devices/diff": [
+   "ProfilesDiffPage",
+   "ProfilesDiffPage"
+  ],
+  "activity/activity": [
+   "ActivityPage",
+   "ActivityPage"
+  ],
+  "activity/fleetdata": [
+   "FleetDataPage",
+   "FleetDataPage"
+  ],
+  "configs/general": [
+   "FleetConfigsPageBody",
+   "FleetConfigsPageBody"
+  ],
+  "configs/perms": [
+   "FleetConfigsPageBody",
+   "FleetConfigsPageBody"
+  ],
+  "configs/about": [
+   "FleetConfigsPageBody",
+   "FleetConfigsPageBody"
+  ]
+ },
+ "top_level_keys": [
+  "launcher_icon",
+  "name",
+  "display_name",
+  "description",
+  "category",
+  "build",
+  "android",
+  "signing",
+  "diagnostics",
+  "modules",
+  "release",
+  "web",
+  "tests",
+  "fleet_endpoints",
+  "ui",
+  "configs_pages",
+  "background_network",
+  "perms"
+ ]
+}

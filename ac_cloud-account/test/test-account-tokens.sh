@@ -2,7 +2,8 @@
 # test-account-tokens: Vault > Secrets > Tokens (fleet token manager), statically.
 #
 # Holds that:
-#  1. the page is a Vault page (build.json ui, never Config) and MainActivity mounts it from the "vault" branch;
+#  1. the page is a Vault page (the pre-step-4 tree pinned in Cloud Me's test data, never Config) and Cloud Me, which hosts it since #2091 step 4 (Cloud Account is a link plus About),
+#     mounts it from AccountPages.kt (parity row vault/tokens -> secrets/acct-tokens);
 #  2. a token value is fetched only after device auth: every client.reveal / client.generate in TokensPage sits inside
 #     RevealGate.revealOnIo's read lambda, and revealOnIo calls authenticate BEFORE read;
 #  3. the client never logs, prints or stores a value (no Log / println / SharedPreferences / AccountVault write);
@@ -15,13 +16,14 @@ A="ac_cloud-account"
 H="$A/app/src/main/java/com/diegonmarcos/cloudaccount"
 HK="ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount"   # #2091 the hub pages moved into libs:account
 LK="ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount"   # #1439 RevealGate / LocalDeviceAuth live in libs:account-ui
-FILES="$A/build.json $H/MainActivity.kt $HK/hub/TokensPage.kt $HK/hub/TokensClient.kt $LK/hub/Reveal.kt $A/app/src/main/res/xml/network_security_config.xml"
+FX="ac_cloud-me/test/data/account-ui-before-step4-2091.json"; MEAP="ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt"
+FILES="$A/build.json $FX $MEAP ac_cloud-me/build.json $HK/hub/TokensPage.kt $HK/hub/TokensClient.kt $LK/hub/Reveal.kt $A/app/src/main/res/xml/network_security_config.xml"
 
 check() {
-python3 - "$1" "$A" "$H" <<'PY'
+python3 - "$1" "$A" "$H" "$FX" "$MEAP" <<'PY'
 import json, os, re, sys
 HK = "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount"
-R, A, H = sys.argv[1:4]
+R, A, H, FX, MEAP = sys.argv[1:6]
 fails = 0
 def rd(p): return open(os.path.join(R, p), encoding="utf-8").read()
 def code(s):
@@ -37,11 +39,11 @@ def ids(pages):
     for p in pages:
         yield p["id"]
         yield from ids(p.get("pages", []))
-sec = {s["id"]: set(ids(s["pages"])) for s in bj["ui"]["sections"]}
+sec = {s["id"]: set(ids(s["pages"])) for s in json.loads(rd(FX))["ui"]["sections"]}   # the pre-step-4 Account tree
 ok("tokens" in sec["vault"] and "tokens" not in sec["config"] and "tokens" not in sec["configs"], "Tokens is a Vault page, not a Config one", "Tokens is missing from Vault or present in Config")
-main = code(rd(f"{H}/MainActivity.kt"))
-data_branch = main.split('"vault" -> when (page) {')[1].split('"devices" ->')[0] if '"vault" -> when (page) {' in main else ""
-ok('"tokens" -> TokensPage()' in data_branch, "MainActivity mounts TokensPage in the vault branch", "TokensPage is not mounted in the vault branch")
+me = json.loads(rd("ac_cloud-me/build.json"))["ui"]["account_parity"].get("vault/tokens", {})
+mep = code(rd(MEAP))
+ok(me.get("me") == "secrets/acct-tokens" and me.get("mode") == "native_page" and me.get("account_page") == "tokens" and '"tokens" -> TokensPage()' in mep, "Cloud Me mounts TokensPage for the Vault > Secrets > Tokens row", "Cloud Me does not mount TokensPage for vault/tokens")
 
 page = code(rd(f"{HK}/hub/TokensPage.kt")); client = code(rd(f"{HK}/hub/TokensClient.kt")); reveal = code(rd("ab_cloud-libs-shared/libs/account-ui/src/main/java/com/diegonmarcos/cloudaccount/hub/Reveal.kt"))
 # every call that returns a value sits in a `read = { ... }` lambda handed to revealOnIo
@@ -84,7 +86,8 @@ PY
   echo "  mutation caught: $1"
 }
 M=0
-mutate "Tokens page unmounted" "$H/MainActivity.kt" '"tokens" -> TokensPage()' '"tokens" -> AccountPlaceholderPage(section, page, "x")' || M=1
+mutate "Tokens page unmounted" "$MEAP" '"tokens" -> TokensPage()' '"tokens" -> Unit' || M=1
+mutate "Tokens parity row dropped" "ac_cloud-me/build.json" '"account_page": "tokens"' '"account_page": "tokensx"' || M=1
 mutate "a reveal outside the auth gate" "$HK/hub/TokensPage.kt" 'read = { (client.reveal(t.id) as? TokensResult.Ok)?.value },
                 show = { shown[t.id] = it' 'read = { null }, show = { shown[t.id] = (client.reveal(t.id) as? TokensResult.Ok)?.value ?: ""; ""; it' || M=1
 mutate "revealOnIo reads before auth" "$LK/hub/Reveal.kt" 'auth.authenticate(reason) { ok ->
@@ -96,7 +99,7 @@ mutate "revealOnIo reads before auth" "$LK/hub/Reveal.kt" 'auth.authenticate(rea
 mutate "the client logs" "$HK/hub/TokensClient.kt" 'private fun enc(id: String)' 'private fun dbg(s: String) = android.util.Log.d("t", s)
     private fun enc(id: String)' || M=1
 mutate "the bearer is dropped" "$HK/hub/TokensClient.kt" '"Authorization" to "Bearer $token"' '"Accept" to "Bearer $token"' || M=1
-mutate "Tokens declared under Configs" "$A/build.json" '"id": "tokens",' '"id": "tokens-x",' || M=1
+mutate "Tokens declared under Configs" "$FX" '"id": "tokens",' '"id": "tokens-x",' || M=1
 mutate "tokens-api loses its cleartext entry" "$A/app/src/main/res/xml/network_security_config.xml" '<domain includeSubdomains="false">tokens-api.mesh.diegonmarcos.com</domain>' '' || M=1
 
 echo "== RESULT: real tree $REAL failure(s), $([ "$M" -eq 0 ] && echo "every mutation caught" || echo "a mutation survived") =="

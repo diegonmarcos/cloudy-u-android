@@ -73,7 +73,7 @@ class PersonalC3Test {
     // ── nav structure ────────────────────────────────────────────────
 
     @Test fun navIsTheDeclaredStructure() {
-        val nav = MainActivity.NAV
+        val nav = LegacyAccountNav.NAV
         fun tabs(s: String) = nav.section(s)!!.pages.map { it.id }
         fun sub(s: String, p: String) = nav.section(s)!!.page(p)!!.pages.map { it.id }
         assertEquals(listOf("ids", "cards", "secrets", "autocomplete"), tabs("vault"))

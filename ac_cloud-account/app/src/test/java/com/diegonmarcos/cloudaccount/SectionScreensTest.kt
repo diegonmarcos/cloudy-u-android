@@ -174,7 +174,7 @@ class SectionScreensTest(private val section: String, private val page: String) 
     }
 
     @Composable private fun Chrome() {
-        val nav = MainActivity.NAV
+        val nav = LegacyAccountNav.NAV
         val sec = nav.section(section)!!
         val path = sec.path(page)
         val go: (String, String) -> Unit = { _, _ -> }

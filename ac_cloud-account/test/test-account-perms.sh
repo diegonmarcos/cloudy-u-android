@@ -67,8 +67,8 @@ ok('ShellClient.openArmPage(ctx)' in pg and 'NO_CHANNEL' in pg, "page: no channe
 ok("PermsPlan.settingsIntent(item)" in pg and "needs the user" in pg, "page: needs-the-user rows open Settings", "page: needs-the-user rows do not open Settings")
 ok("PermsPlan.applyOne(ctx, i, channel)" in pg, "page: per-row Grant", "page: no per-row Grant")
 
-ma = rd("ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt")
-ok('"perms" -> AccountPermsPage(go)' in ma, "MainActivity mounts Setup ▸ perms", "Setup ▸ perms not mounted")
+ma = rd("ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt")   # #2091 step 4: Cloud Me hosts the page (Cloud Account is a link plus About)
+ok('AccountTab("perms", "Perms") { AccountPermsPage(go) }' in ma, "Cloud Me mounts Devices ▸ Setup ▸ Perms", "Setup ▸ perms not mounted")
 api = rd(f"{PROF}/AccountDebugApi.kt")
 ok('Op("perms", "dry=1|run=1"' in api and '"perms" -> perms(ctx, q)' in api, "debug op /api/account/perms", "no perms debug op")
 sys.exit(fails)
@@ -79,7 +79,7 @@ echo "-- real tree --"
 check "$ROOT"; REAL=$?
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-FILES="ac_cloud-account/build.json ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt
+FILES="ac_cloud-account/build.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt
 $PROF/PermsPlan.kt $PROF/PermsPage.kt $PROF/DeviceProfile.kt $PROF/AccountDebugApi.kt"
 mutate() {  # mutate <label> <file> <old> <new>
   local label="$1" f="$2" old="$3" new="$4" d="$TMP/m"
@@ -117,7 +117,7 @@ mutate "needs the user counted as ok" "$PROF/PermsPlan.kt" \
 mutate "capture missing roles" "$PROF/PermsPlan.kt" '.put("roles", roles)' '' || MUT=1
 mutate "capture missing battery" "$PROF/PermsPlan.kt" '.put("battery", battery)' '' || MUT=1
 mutate "DeviceProfile perms left empty" "$PROF/DeviceProfile.kt" 'build(device, apps, settings, cls, perms = perms)' 'build(device, apps, settings, cls)' || MUT=1
-mutate "page not mounted" "ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt" '"perms" -> AccountPermsPage(go)' '"perms" -> AccountPlaceholderPage(section, page, "task 6")' || MUT=1
+mutate "page not mounted" "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt" 'AccountTab("perms", "Perms") { AccountPermsPage(go) }' 'AccountTab("perms", "Perms") { Unit }' || MUT=1
 mutate "no-channel row offers nothing" "$PROF/PermsPage.kt" 'ShellClient.openArmPage(ctx)' '' || MUT=1
 
 [ "$REAL" -eq 0 ] && [ "$MUT" -eq 0 ] && { echo "PASS"; exit 0; }

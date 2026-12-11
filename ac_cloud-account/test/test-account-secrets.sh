@@ -6,14 +6,14 @@
 #  2. Secrets pages: connections draws a value only for a manifest `config` key (fail closed),
 #     secrets lists only `secret` keys by fingerprint (never the value), the Cloud Vault package
 #     comes from the fleet manifest row `vault` (never a literal), grants keeps revoke / revoke-all
-#  3. MainActivity mounts the three pages; DataTab / ConfigsTab are gone
+#  3. Cloud Me (AccountPages.kt, #2091 step 4) mounts the three pages; DataTab / ConfigsTab are gone
 #  4. every op AccountDebugApi routes is declared, and every declared op is routed (no dead op)
 # Then each mutation is planted in a scratch copy and the check must go RED.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 LIB="$ROOT/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile"
-MAIN="$ROOT/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt"
+MAIN="$ROOT/ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt"   # #2091 step 4: Cloud Me mounts the three pages (Cloud Account is a link plus About)
 FAIL=0
 ok()  { echo "  ok   $1"; }
 bad() { echo "  FAIL $1"; FAIL=1; }
@@ -35,7 +35,7 @@ checks() {
   grep -q 'KitFingerprint(row.fingerprint' "$tabs" || echo "secrets page does not draw the fingerprint through KitFingerprint"
   grep -q 'VaultTags.revokeAll(who)' "$tabs" && grep -q 'VaultTags.revoke(who, k)' "$tabs" || echo "grants lost revoke / revoke-all"
   # 3. mounting
-  for p in 'ConnectionsTab(' 'SecretsTab(openVault' 'GrantsTab()'; do grep -qF "$p" "$main" || echo "MainActivity does not mount $p"; done
+  for p in 'ConnectionsTab(' 'SecretsTab(openVault' 'GrantsTab()'; do grep -qF "$p" "$main" || echo "Cloud Me does not mount $p"; done
   ! grep -rq 'fun DataTab\|fun ConfigsTab' "$d" || echo "DataTab / ConfigsTab came back"
   # 4. ops: declared == routed (for the ops whose name is a plain string case)
   python3 - "$api" <<'PY' || echo "debug op declared but not routed, or routed but not declared"

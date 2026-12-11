@@ -290,9 +290,13 @@ WG_PROFILES="app/src/main/java/com/diegonmarcos/superapp/network/WireGuardProfil
 # The id -> page map is the ONLY page knowledge in Kotlin; every LABEL is the declaration's
 # (ac_cloud-account/build.json::ui.sections, read through NavDecl).
 has "$ACCT_MAIN" 'NavDecl.fromBuildConfig(' "the island and the strips are built from the declaration"
-for page in '"signin" -> AccountConnectPage()' '"working" -> ProfilesWorkingPage()' '"diff" -> ProfilesDiffPage(model)' '"files" -> ProfilesDevicesPage()' '"apps" -> AppProfilesPage()'; do
-    has "$ACCT_MAIN" "$page" "the page is mounted: $page"
-done
+# #2091 step 4: the pages are Cloud Me's (Cloud Account is a link plus About); Cloud Me mounts the same composables.
+ME_PAGES="../ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt"; ME_SYNC="../ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt"
+has "$ME_PAGES" '"signin" -> AccountConnectPage()' "the page is mounted (Cloud Me): \"signin\" -> AccountConnectPage()"
+has "$ME_PAGES" 'AccountTab("apps", "Apps") { AppProfilesPage() }' "the page is mounted (Cloud Me): apps -> AppProfilesPage()"
+has "$ME_SYNC" 'AccountTab("working", "Working") { ProfilesWorkingPage() }' "the page is mounted (Cloud Me): working -> ProfilesWorkingPage()"
+has "$ME_SYNC" 'AccountTab("diff", "Diff") { ProfilesDiffPage(' "the page is mounted (Cloud Me): diff -> ProfilesDiffPage"
+has "$ME_SYNC" 'AccountTab("files", "Files") { ProfilesDevicesPage() }' "the page is mounted (Cloud Me): files -> ProfilesDevicesPage()"
 # #1438/#1439 Personal Info > Others > Me is libs:account-ui's router; Cloud Account's host hands it to AccountProfilePage.
 has "../ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/AccountUiHostImpl.kt" "= AccountProfilePage(go)" "the page is mounted: Others > Me -> AccountProfilePage(go)"
 # No page label is a Kotlin literal, and none of the tabs the strip lost comes back.

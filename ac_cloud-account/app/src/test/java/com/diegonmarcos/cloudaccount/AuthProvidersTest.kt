@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AuthProvidersTest {
     @Test fun theProvidersPageIsTheFirstLeafOfAuthenticationProviders() {
-        val auth = MainActivity.NAV.section("connect")!!.page("auth")!!
+        val auth = LegacyAccountNav.NAV.section("connect")!!.page("auth")!!
         assertEquals(listOf("hub", "signin", "import-configs", "settings"), auth.pages.map { it.id })
         assertEquals("Providers", auth.pages.first().label)
     }

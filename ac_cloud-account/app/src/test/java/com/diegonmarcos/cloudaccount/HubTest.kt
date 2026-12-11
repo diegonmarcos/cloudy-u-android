@@ -71,14 +71,18 @@ class HubTest {
 
     @Test fun bottomNavIsVaultConfigConnectDevicesActivity() {
         assertEquals(listOf("vault", "config", "connect", "devices", "activity"), HubNav.ORDER)
-        assertEquals("vault,config,connect,devices,activity", BuildConfig.UI_BOTTOM_NAV)
-        assertEquals(HubNav.ORDER, MainActivity.NAV.bottomSections().map { it.id })
-        assertEquals(listOf("Vault", "Config", "Connect", "Devices", "Activity"), MainActivity.NAV.bottomSections().map { it.label })
-        assertEquals("vault", MainActivity.NAV.default()?.id)
+        assertEquals("connect,configs", BuildConfig.UI_BOTTOM_NAV)   // #2091 step 4: the app draws the link and its Configs; the former tree is the fixture
+        assertEquals(listOf("connect", "configs"), MainActivity.NAV.bottomSections().map { it.id })
+        assertEquals(listOf("cloud-me"), MainActivity.NAV.section("connect")!!.pages.map { it.id })
+        assertEquals(listOf("general", "perms", "about"), MainActivity.NAV.section("configs")!!.pages.map { it.id })
+        assertEquals("connect", MainActivity.NAV.default()?.id)
+        assertEquals(HubNav.ORDER, LegacyAccountNav.NAV.bottomSections().map { it.id })
+        assertEquals(listOf("Vault", "Config", "Connect", "Devices", "Activity"), LegacyAccountNav.NAV.bottomSections().map { it.label })
+        assertEquals("vault", LegacyAccountNav.NAV.default()?.id)
         // the app's own Configs (General | Perms | About) is a section the top bar opens, never a bottom-nav item
-        assertNotNull(MainActivity.NAV.section("configs"))
-        assertFalse("configs" in MainActivity.NAV.bottomSections().map { it.id })
-        assertTrue("no Setup, Profiles, Secrets or Home section any more", listOf("setup", "profiles", "secrets", "home").all { MainActivity.NAV.section(it) == null })
+        assertNotNull(LegacyAccountNav.NAV.section("configs"))
+        assertFalse("configs" in LegacyAccountNav.NAV.bottomSections().map { it.id })
+        assertTrue("no Setup, Profiles, Secrets or Home section any more", listOf("setup", "profiles", "secrets", "home").all { LegacyAccountNav.NAV.section(it) == null })
     }
 
     @Test fun everyOldPageIsReachable() {
@@ -98,14 +102,14 @@ class HubTest {
         )
         for ((s, pages) in old) for (p in pages) {
             val (ns, np) = HubNav.resolve(s, p)
-            val sec = MainActivity.NAV.section(ns)
+            val sec = LegacyAccountNav.NAV.section(ns)
             assertNotNull("$s/$p -> $ns: not a section", sec)
             assertTrue("$s/$p -> $ns/$np: not a page", np == null || sec!!.allPages().any { it.id == np })
             assertTrue("$s/$p has an explicit place", HubNav.LEGACY.containsKey(s to p))
         }
         // every LEGACY target is a declared LEAF (a container pill is no destination)
         for ((from, to) in HubNav.LEGACY) {
-            val page = MainActivity.NAV.section(to.first)?.allPages()?.firstOrNull { it.id == to.second }
+            val page = LegacyAccountNav.NAV.section(to.first)?.allPages()?.firstOrNull { it.id == to.second }
             assertNotNull("$from -> $to: not a declared page", page)
             assertTrue("$from -> $to: a container, not a leaf", page!!.pages.isEmpty())
         }
@@ -132,7 +136,7 @@ class HubTest {
     }
 
     @Test fun strippedPagesSitUnderOneContainerEach() {
-        val nav = MainActivity.NAV
+        val nav = LegacyAccountNav.NAV
         fun path(section: String, page: String) = nav.section(section)!!.path(page).map { it.id }
         assertEquals(listOf("autocomplete", "personal"), path("vault", "personal"))
         assertEquals(listOf("autocomplete", "sites"), path("vault", "sites"))
