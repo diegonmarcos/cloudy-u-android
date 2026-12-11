@@ -5,8 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertTextEquals
@@ -208,11 +206,11 @@ class TopicsUiTest {
         assertEquals(listOf(listOf(0, 2)), votes)
     }
 
-    /** One node's pixels (roborazzi renders the NATIVE graphics, so captureToImage works here), also written under build/topics-shots. */
+    /** One node's pixels, rendered by roborazzi (captureToImage waits for a hardware redraw Robolectric never delivers) into build/topics-shots and read back. */
     private fun shot(tag: String, name: String): android.graphics.Bitmap {
-        val bmp = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
-        java.io.File("build/topics-shots").apply { mkdirs() }.let { d -> java.io.File(d, "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
-        return bmp
+        val f = java.io.File("build/topics-shots").apply { mkdirs() }.resolve("$name.png")
+        compose.onNodeWithTag(tag).captureRoboImage(f.path)
+        return android.graphics.BitmapFactory.decodeFile(f.path)
     }
 
     private fun same(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Boolean {
