@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v5: Cloud Drive holds the repos, Cloud Me holds sign-in and Connect</title>
+<style>
+:root{--bg:#f5f6f8;--fg:#1b1f24;--mut:#5f6874;--card:#fff;--line:#c9cfd6;--acc:#2f6fdf;--new:#1f8a4c;--mv:#b86b00;--keep:#9aa3ad;--chip:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#111316;--fg:#e7eaef;--mut:#9aa3ad;--card:#1a1d21;--line:#3a4047;--acc:#73a2ff;--new:#52c98b;--mv:#f0a640;--chip:#22272e}}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+main{padding:24px 18px 60px;max-width:1500px;margin:0 auto}h1{font-size:21px;margin:0 0 6px}h2{font-size:16px;margin:28px 0 10px}
+.sub{color:var(--mut);max-width:980px;margin:0 0 14px}
+.legend{display:flex;gap:14px;color:var(--mut);font-size:12px;margin:8px 0 16px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.flow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin-bottom:8px}
+.flow .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;flex:1;min-width:230px}
+.flow .arrow{align-self:center;color:var(--mut);font-size:18px}
+.flow b{display:block;margin-bottom:4px}
+.apps{display:grid;grid-template-columns:1.5fr 1fr .7fr .8fr;gap:18px;align-items:start}
+@media(max-width:1000px){.apps{grid-template-columns:1fr}}
+.app{display:flex;flex-direction:column;align-items:center}
+.root{background:var(--card);border:2px solid var(--acc);border-radius:9px;padding:8px 16px;font-weight:700;font-size:15px}
+.vl{width:2px;height:16px;background:var(--line)}
+.cols{display:flex;gap:14px;align-self:stretch;justify-content:center;position:relative;padding-top:16px}
+.cols::before{content:"";position:absolute;top:0;left:12%;right:12%;height:2px;background:var(--line)}
+.cols.one::before{display:none}
+.col{position:relative;flex:1;min-width:0}
+.col::before{content:"";position:absolute;top:-16px;left:50%;width:2px;height:16px;background:var(--line)}
+.n{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:4px 8px;white-space:normal}
+.col>.n{display:block;text-align:center;font-weight:700;border-width:2px}
+ul{list-style:none;margin:0;padding-left:14px;position:relative}
+ul::before{content:"";position:absolute;left:4px;top:0;bottom:12px;width:2px;background:var(--line)}
+li{position:relative;padding:5px 0 0 12px}
+li::before{content:"";position:absolute;left:-10px;top:17px;width:20px;height:2px;background:var(--line)}
+.col>ul{margin-top:6px}
+.g>.n{font-weight:600}
+.new>.n{border-color:var(--new);box-shadow:inset 3px 0 0 var(--new)}
+.mv>.n{border-color:var(--mv);box-shadow:inset 3px 0 0 var(--mv)}
+small{display:block;color:var(--mut);font-size:10.5px}
+.tag{font-size:10px;padding:0 6px;border-radius:8px;margin-left:4px}
+.tn{background:color-mix(in srgb,var(--new) 18%,transparent);color:var(--new)}
+.tm{background:color-mix(in srgb,var(--mv) 18%,transparent);color:var(--mv)}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);font-size:12.5px}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--chip)}
+.open{background:var(--card);border:1px dashed var(--mv);border-radius:10px;padding:10px 12px;margin-top:14px}
+</style></head><body><main>
+<h1>v5.1: Cloud Drive holds the repos, Cloud Me holds sign-in and Connect</h1>
+<p class="sub">Every file lives in Cloud Drive. Cloud Me signs you in, fetches the private-repo keys and owns Connect; Cloud Drive clones and serves the repos. Cloud Me and Cloud Account read and write them over IPC (default) or a mount. Everything Cloud Account has moves into Cloud Me; Cloud Account becomes a link to Cloud Me › Connect. Cloud Drive's connection pages move into Cloud Me › Connect too.</p>
+
+<div class="flow">
+ <div class="box"><b>1 · Cloud Me › Connect › Sign-in</b>Cloudflare One Zero Trust SSO (primary), Cloud-Authelia (fallback), every provider. Fetches the private-repo keys.</div>
+ <div class="arrow">→</div>
+ <div class="box"><b>2 · Cloud Drive › Git</b>Holds the keys it was handed, clones and pulls every repo (vault, configs, data…). The only place files live.</div>
+ <div class="arrow">→</div>
+ <div class="box"><b>3 · Cloud Me reads/writes via IPC</b>Vault, Configs, Devices and Profile › Sync read the repo files from Cloud Drive (IPC by default; mount when a folder view is needed).</div>
+ <div class="arrow">→</div>
+ <div class="box"><b>4 · Cloud Me › Profile › Sync</b>The drifter and syncer (Cloud Account's old job): shows drift per app, then pushes secrets and configs into each app over IPC.</div>
+</div>
+<div class="legend"><span><i style="background:var(--new)"></i>new</span><span><i style="background:var(--mv)"></i>moved in from Cloud Account / Cloud Drive</span><span><i style="background:var(--line)"></i>already in Cloud Me</span></div>
+
+<div class="apps">
+
+<!-- CLOUD ME -->
+<div class="app"><div class="root">Cloud Me</div><div class="vl"></div>
+<div class="cols">
+ <div class="col"><div class="n">ID</div><ul>
+  <li><div class="n">IDs</div><small>+ Cloud Account IDs</small></li>
+  <li><div class="n">DD</div><ul><li><div class="n">Dossier</div></li><li><div class="n">Personal DD</div></li></ul></li>
+  <li><div class="n">Autocomplete</div><small>+ Personal, Sites, Snippets</small></li>
+  <li><div class="n">Wallet</div><small>+ PayCards</small></li>
+  <li><div class="n">Account</div></li>
+ </ul></div>
+ <div class="col"><div class="n">Secrets</div><ul>
+  <li><div class="n">Logins · TOTP · Passkeys</div></li>
+  <li><div class="n">SSH · API Tokens · JWT · Certificates</div></li>
+  <li class="mv"><div class="n">Provider keys · Fleet keys</div></li>
+  <li class="mv"><div class="n">Tokens · Grants · Entries</div></li>
+  <li class="mv"><div class="n">Import</div></li>
+ </ul></div>
+ <div class="col"><div class="n">Configs</div><ul>
+  <li class="g"><div class="n">Configs</div><ul>
+    <li><div class="n">Android</div><small>Cloud Apps · Phone Apps · Runbook</small></li>
+    <li><div class="n">Desktop</div></li>
+    <li><div class="n">C3</div><small>Infra · Containers</small></li>
+    <li><div class="n">Import / Export</div></li>
+  </ul></li>
+  <li class="g mv"><div class="n">Devices <span class="tag tm">from Cloud Account</span></div><ul>
+    <li class="mv"><div class="n">Mesh · Peer Control</div></li>
+    <li class="mv"><div class="n">Backup</div><small>Databases · Bundle · Me</small></li>
+    <li class="mv"><div class="n">Setup</div><small>Services · Perms · ADB Shell</small></li>
+  </ul></li>
+  <li class="g new"><div class="n">Profile <span class="tag tn">new</span></div><ul>
+    <li class="g mv"><div class="n">Connect <span class="tag tm">from Cloud Account</span></div><ul>
+      <li class="mv"><div class="n">1 Sign-in</div><small>Cloudflare One ZT SSO (primary) · Cloud-Authelia (fallback) · Providers · Sign in · Settings</small></li>
+      <li class="new"><div class="n">2 Repo keys</div><small>fetch private-repo keys → hand to Cloud Drive</small></li>
+      <li class="mv"><div class="n">3 Repos (in Cloud Drive)</div><small>clone source: git · Drive folder · external drive · mounts · per-repo status · bundle</small></li>
+      <li class="mv"><div class="n">4 Drive connections</div><small>Git · Rclone · FUSE · Fsync (from Cloud Drive › Configs)</small></li>
+      </ul></li>
+    <li class="g new"><div class="n">Sync <span class="tag tn">new · was Cloud Account's job</span></div><ul>
+      <li class="mv"><div class="n">1 Drift</div><small>per app: secrets files · config files, repo (Cloud Drive) vs each app · Diff · Files · Working</small></li>
+      <li class="mv"><div class="n">2 Sync now</div><small>secrets → apps · configs → apps (IPC) · fleet token delivery · Push · Import configs</small></li>
+      <li class="mv"><div class="n">3 Health</div><small>Providers · Apps · Endpoints</small></li>
+      <li class="mv"><div class="n">4 Activity</div><small>Activity log · Fleet Data</small></li>
+    </ul></li>
+  </ul></li>
+ </ul></div>
+</div></div>
+
+<!-- CLOUD DRIVE -->
+<div class="app"><div class="root">Cloud Drive</div><div class="vl"></div>
+<div class="cols">
+ <div class="col"><div class="n">Git</div><ul>
+  <li><div class="n">Me</div><small>all cloud-me repos, incl. private vault · configs · data</small></li>
+  <li><div class="n">Cloud</div></li>
+  <li class="new"><div class="n">IPC door</div><small>read · write · commit · push for Cloud Me / Cloud Account</small></li>
+ </ul></div>
+ <div class="col"><div class="n">Mounts · Fsync · Explorer</div><ul>
+  <li><div class="n">Rclone · FUSE</div><small>external drive lives here</small></li>
+  <li><div class="n">Configs › Drive · Git · Fsync · Mounts</div><small>become links → Cloud Me › Connect</small></li>
+ </ul></div>
+</div></div>
+
+<!-- CLOUD ACCOUNT -->
+<div class="app"><div class="root">Cloud Account</div><div class="vl"></div>
+<div class="cols one">
+ <div class="col"><div class="n">Link only</div><ul>
+  <li class="new"><div class="n">Open Cloud Me › Connect</div></li>
+  <li><div class="n">About</div></li>
+ </ul></div>
+</div></div>
+
+<!-- SUPERAPP -->
+<div class="app"><div class="root">Cloud SA</div><div class="vl"></div>
+<div class="cols one">
+ <div class="col"><div class="n">Cloud › Apps › Me</div><ul>
+  <li><div class="n">Me - Lnktree</div></li>
+  <li><div class="n">Me - Buro</div></li>
+  <li><div class="n">Me - Vault</div></li>
+  <li><div class="n">Me - Data</div></li>
+  <li><div class="n">Me - Configs</div></li>
+  <li class="new"><div class="n">Me - Connect <span class="tag tn">new</span></div><small>opens Cloud Me › Configs › Profile › Connect</small></li>
+ </ul></div>
+</div></div>
+
+</div>
+
+<h2>Where each Cloud Account page goes</h2>
+<table><tr><th>Cloud Account today</th><th>v5</th></tr>
+<tr><td>Vault › IDs · PayCards</td><td>Cloud Me › ID › IDs · Wallet</td></tr>
+<tr><td>Vault › Secrets › Providers · Fleet keys · Tokens · Grants · Import · Entries</td><td>Cloud Me › Secrets (beside Logins, TOTP, Passkeys, SSH, API Tokens, JWT, Certificates)</td></tr>
+<tr><td>Vault › Autocomplete › Personal · Sites · Snippets</td><td>Cloud Me › ID › Autocomplete</td></tr>
+<tr><td>Config › Android · Desktop · C3</td><td>Cloud Me › Configs › Configs</td></tr>
+<tr><td>Config › Repos</td><td>Cloud Me › Configs › Profile › Connect › Repos (files in Cloud Drive)</td></tr>
+<tr><td>Connect › Authentication providers · Sign in · Settings</td><td>Cloud Me › Configs › Profile › Connect › Sign-in</td></tr>
+<tr><td>Connect › Import configs</td><td>Cloud Me › Configs › Profile › Sync › Sync now</td></tr>
+<tr><td>Connect › Status › Providers · Apps · Endpoints</td><td>… › Profile › Sync › Health</td></tr>
+<tr><td>Connect › Setup › Drive</td><td>… › Connect › Drive connections</td></tr>
+<tr><td>Connect › Setup › Services · Perms · ADB Shell</td><td>Cloud Me › Configs › Devices › Setup</td></tr><tr><td>Connect › Setup › Push</td><td>… › Profile › Sync › Sync now</td></tr>
+<tr><td>Devices › Mesh · Peer Control · Backup (Databases · Bundle · Me)</td><td>Cloud Me › Configs › Devices</td></tr>
+<tr><td>Devices › Diff · Files · Working</td><td>… › Profile › Sync › Drift</td></tr>
+<tr><td>Activity › Activity · Fleet Data</td><td>… › Profile › Sync › Activity</td></tr>
+<tr><td>Configs › General · Perms · About</td><td>Cloud Account keeps About; General and Perms move to Cloud Me › Configs (app settings)</td></tr>
+<tr><td>Cloud Drive › Configs › Drive · Git · Fsync · Mounts (connection settings)</td><td>… › Connect › Drive connections; Cloud Drive keeps links to them</td></tr>
+</table>
+
+</main></body></html>
