@@ -73,8 +73,8 @@ def t2_card(f):
         "actions = AlarmAlert.actions(c, top.key, snoozable, alarm?.snoozeMinutes ?: 0)", ".setUsesChronometer(true)", ".setContentIntent(ringScreen(ctx))",
         ".setDeleteIntent(control(ctx, AlarmAlert.OP_RESHOW, top.key))", "putString(AlarmAlert.MARK, top.key)", "CH_RING",
         "ctx.getString(R.string.clock_snooze_plus,", "if (i >= AlarmAlert.TEMPLATE_BUTTONS) more += label to control(ctx, a.op, a.key)",
-        "setCustomBigContentView(moreRow(ctx, text, more))", ".setContentText(text)"], "a card part")
-    bad += need("ClockNotifications.ringText", body(s, "ringText"), ["R.string.clock_ringing_since", "snoozesLeftText(ctx, alarm)"], "a text part")
+        "setCustomBigContentView(moreRow(ctx, rows, more))", "NotifyCardModel.style(b, rows, collapsedRow = text)"], "a card part")  # #2088 the text is the Notify card model's
+    bad += need("ClockNotifications.ringText", body(s, "ringRows"), ["R.string.clock_ringing_since", "snoozesLeftText(ctx, alarm)"], "a text part")
     bad += need("AlarmAlert.actions", body(a, "actions"), ["EXTRA_SNOOZES.filter { it != ownMinutes }", "card.actions.take(at + 1) + extra + card.actions.drop(at + 1)",
                                                            "if (!card.alarm || !snoozable || at < 0) return card.actions"], "a button rule")
     if "val EXTRA_SNOOZES: List<Int> = listOf(5, 10)" not in a: bad.append("the fixed snoozes are not 5 and 10 minutes")
@@ -181,7 +181,7 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m6-fixed-snooze-op-ignored", "t2_ring_card", "engine", "        if (fixed != null) { snoozeFor(ctx, key, fixed); return }\n", ""),
     ("m7-swiped-card-stays-gone", "t2_ring_card", "service", "                .setDeleteIntent(control(ctx, AlarmAlert.OP_RESHOW, top.key))\n", ""),
     ("m8-tap-opens-the-app-not-the-ring", "t2_ring_card", "service", "                .setContentIntent(ringScreen(ctx))\n", ""),
-    ("m9-extra-buttons-dropped", "t2_ring_card", "service", "b.setStyle(NotificationCompat.DecoratedCustomViewStyle()).setCustomBigContentView(moreRow(ctx, text, more))", "Unit"),
+    ("m9-extra-buttons-dropped", "t2_ring_card", "service", "b.setStyle(NotificationCompat.DecoratedCustomViewStyle()).setCustomBigContentView(moreRow(ctx, rows, more))", "Unit"),
     ("m10-no-snoozed-card", "t3_snoozed_card", "engine", "        runCatching { ClockNotifications.alarmCards(ctx, d, now()) }\n", ""),
     ("m11-snoozed-card-never-cancelled", "t3_snoozed_card", "service", "        runCatching { nm.activeNotifications.filter { it.tag == SNOOZED_TAG && it.id !in ids }.forEach { nm.cancel(SNOOZED_TAG, it.id) } }\n", ""),
     ("m12-ring-now-does-nothing", "t3_snoozed_card", "engine", "            AlarmAlert.OP_RING_NOW -> ringNow(ctx, key)\n", ""),

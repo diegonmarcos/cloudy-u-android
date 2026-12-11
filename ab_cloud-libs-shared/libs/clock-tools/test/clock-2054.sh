@@ -92,7 +92,7 @@ def t3_mode(f):
         "mode = mode, volume = RingPlan.volumeOf(volume),", '"volume" -> ChoiceDialog('], "a part")
     bad += need("DndEditor", body(scr, "DndEditor"), ["dnd = DndAction.ON", "ClockTags.DND_SAVE"], "a part")
     bad += need("AlarmsScreen row", body(scr, "AlarmsScreen"), ["DndAction.NONE -> ClockNotifications.modeText(ctx, a)", "ClockTags.alarmDetail(a.id)"], "the mode on the row")
-    bad += need("ClockNotifications.ringText", body(s, "ringText"), ["parts += modeText(ctx, alarm, since)"], "the mode on the card")
+    bad += need("ClockNotifications.ringText", body(s, "ringRows"), ["parts += modeText(ctx, alarm, since)"], "the mode on the card")
     bad += need("RingScreen", body(ring, "RingScreen"), ["ClockNotifications.modeText(ctx, alarm, r.since)", "RING_MODE_TAG"], "the mode on the ring screen")
     bad += need("RingReportCard", body(scr, "RingReportCard"), ["R.string.clock_ring_report_mode, modeName(r.mode)", "r.soundAt", "r.volumeMax"], "the mode in the report")
     bad += need("ClockRingReports.begin", body(rp, "begin"), ["mode = alarm?.mode?.id.orEmpty(), volumeMax = alarm?.volume ?: 0"], "the mode recorded")

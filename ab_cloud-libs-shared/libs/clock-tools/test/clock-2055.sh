@@ -83,7 +83,7 @@ def t3_hidden(f):
 
 def t4_content(f):
     s = code(f["service"]); nc = body(s, "nextCard"); nt = body(s, "nextText")
-    bad = need("nextCard", nc, [".setContentTitle(next.title.ifBlank {", ".setContentText(nextText(ctx, alarm, next, now))",
+    bad = need("nextCard", nc, [".setContentTitle(next.title.ifBlank {", "NotifyCardModel.style(it, listOf(nextText(ctx, alarm, next, now)))",
         ".setShowWhen(true).setWhen(next.at).setUsesChronometer(false)",
         "control(ctx, NextCard.OP_SKIP, ClockLogic.alarmKey(next.id))", "R.string.clock_skip_next", "R.string.clock_open_alarms",
         "ClockEngine.openIntent(ctx, ClockTools.host(ctx).modeId(\"alarms\"))"], "the card's content")
