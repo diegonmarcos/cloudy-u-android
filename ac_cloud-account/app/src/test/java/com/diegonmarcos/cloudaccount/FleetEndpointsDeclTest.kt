@@ -72,9 +72,9 @@ class FleetEndpointsDeclTest {
     }
 
     @Test fun theStatusPageThatShowsThemIsInTheNavigation() {
-        val status = MainActivity.NAV.section("connect")!!.page("status")!!
+        val status = LegacyAccountNav.NAV.section("connect")!!.page("status")!!
         assertEquals(listOf("connections", "apps", "endpoints"), status.pages.map { it.id })
-        assertNotNull(MainActivity.NAV.section("connect")!!.page("endpoints"))
+        assertNotNull(LegacyAccountNav.NAV.section("connect")!!.page("endpoints"))
     }
 
     @Test fun theVaultIsDeclaredMtlsAndTheAuthHostIsSsoWithItsAliases() {
@@ -101,7 +101,7 @@ class FleetEndpointsDeclTest {
     }
 
     @Test fun theSetupPagesAreInTheNavigationAndRenderFromTheDeclarationNotAHandTypedList() {
-        val setup = MainActivity.NAV.section("connect")!!.page("fleetsetup")!!
+        val setup = LegacyAccountNav.NAV.section("connect")!!.page("fleetsetup")!!
         assertEquals(listOf("services", "drive", "push", "perms", "adb-shell"), setup.pages.map { it.id })  // #1438 Push / Perms / ADB Shell moved here
         val src = File("../../ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/FleetSetupPages.kt").readText()
         assertFalse("Setup names no host: every URL comes from the declaration", Regex("https?://|diegonmarcos\\.com|\\.mesh\\.").containsMatchIn(src))
