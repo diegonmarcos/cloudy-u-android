@@ -3,6 +3,8 @@
 
 import React from 'react';
 
+import C3Poll from '@c3_poll/index';
+import {hasC3Poll, parseC3Poll} from '@c3_poll/poll';
 import {isMessageAttachmentArray} from '@utils/message_attachment';
 import {isYoutubeLink} from '@utils/url';
 
@@ -35,6 +37,18 @@ const contentType: Record<string, string> = {
 };
 
 const Content = ({isReplyPost, layoutWidth, location, post, theme, showPermalinkPreviews}: ContentProps) => {
+    // #2087 a c3-bot poll draws as a poll, never as the stock attachment buttons; an unknown poll version draws nothing here (the message text stays).
+    if (hasC3Poll(post.props)) {
+        const poll = parseC3Poll(post.props);
+        return poll ? (
+            <C3Poll
+                postId={post.id}
+                props={post.props}
+                theme={theme}
+            />
+        ) : null;
+    }
+
     let type: string | undefined = post.metadata?.embeds?.[0].type;
 
     const nAppBindings = Array.isArray(post.props?.app_bindings) ? post.props.app_bindings.length : 0;

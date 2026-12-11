@@ -28,9 +28,10 @@
           "npm ci --ignore-scripts",
           "node_modules/.bin/patch-package",
           "bash scripts/postinstall.sh",
-          "node_modules/.bin/jest --ci --runInBand app/screens/server/single_login.test.ts"
+          "node_modules/.bin/jest --ci --runInBand app/screens/server/single_login.test.ts app/products/c3_poll",
+          "bash test/test-chat-c3-poll.sh"
         ],
-        "_doc_prepare_jest": "#1804 the single login screen's tests (dropdown, custom-URL validation, default name, the sequential connect-then-login state machine with every failure keeping the data, field parity with the previous server + login forms). Run here, after npm ci, because this is the one CI step that has node_modules: a red test fails the Ship before anything is built.",
+        "_doc_prepare_jest": "#1804 the single login screen's tests (dropdown, custom-URL validation, default name, the sequential connect-then-login state machine with every failure keeping the data, field parity with the previous server + login forms). Run here, after npm ci, because this is the one CI step that has node_modules: a red test fails the Ship before anything is built. #2087 the same step runs the c3-bot poll renderer's jest tests (app/products/c3_poll) and its wiring guard test/test-chat-c3-poll.sh.",
         "command": "node node_modules/.bin/react-native build-android --mode=release --tasks assembleRelease 2>&1",
         "apk_glob": "android/app/build/outputs/apk/release/*.apk",
         "resign_unsigned": true,
