@@ -124,8 +124,8 @@ class BoardsTest : KitPageHarness() {
         assertTrue(panels.filter { it.kind == "board_mobility" }.flatMap { it.rows }.none { r -> (r.label + r.value).any(Char::isDigit) })
         val myPm = boards.stackByPage["my-pm"].orEmpty().map { it.kind }
         assertTrue("board_steps" in myPm && "board_timeline" in myPm)
-        assertEquals("board_unread_report", boards.stackByPage["msgs"].orEmpty().first().kind)   // #2017 the report leads; the cards follow
-        assertEquals("board_inbox", boards.stackByPage["msgs"].orEmpty()[1].kind)
+        // #2017 (owner order 2026-12-11) Inboxes is the unread report alone: boards are not cards
+        assertEquals(listOf("board_unread_report"), boards.stackByPage["msgs"].orEmpty().map { it.kind })
     }
 
     // ── each board reads its provider ───────────────────────────────

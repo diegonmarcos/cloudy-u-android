@@ -41,7 +41,10 @@ for sid in ('communication', 'boards'):
                     if n.get(f) != fv and (sid, p['id'], f) not in ALLOWED: probs.append('%s/%s.%s changed' % (sid, p['id'], f))
             continue
         if k.startswith('_doc_pages_1672') or k == 'state_pages': continue
-        if sid == 'boards' and k == 'stack_msgs' and new.get(k, [])[1:] == v and new[k][0].get('kind') == 'board_unread_report': continue   # #2017 the unread report leads Inboxes; every old card stays after it
+        # #2017 (owner order 2026-12-11, owner-named removal) Inboxes is the unread report alone: the frozen cards are recorded
+        # verbatim in test/data/inboxes-board-removed-2017.json (test-inboxes-board-2017.sh)
+        if sid == 'boards' and k == 'stack_msgs' and [c.get('kind') for c in new.get(k, [])] == ['board_unread_report'] and \
+                json.load(open('test/data/inboxes-board-removed-2017.json'))['removed_panels'] == v: continue
         if sid == 'boards' and k == 'stack_tasks' and new.get(k, [])[1:] == v and (new[k][0].get('kind'), new[k][0].get('resource')) == ('board_status_dropdown', 'tasks_popup'): continue   # #2033 the clock chip's Tasks table leads Tasks; every old card stays after it
         if sid == 'boards' and k in ('stack_resources', 'page_aliases'): continue   # #2017 redistributed (N7) / the alias map gained resources  # documentation of the old row
         # #1849 the bottom-nav glyph of Notify moved off the Inboxes tray to the catalog bell (the one named change)

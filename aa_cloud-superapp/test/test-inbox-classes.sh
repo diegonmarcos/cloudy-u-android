@@ -243,6 +243,16 @@ for sec in ui["sections"]:
         panels = [p for p in sec["stack_msgs"] if isinstance(p, dict)]
         break
 check(bool(panels), "no section declares a stack_msgs — the page has no cards")
+# #2017 (owner order 2026-12-11, owner-named removal) the Inboxes board is the unread report of the five communication apps
+# only, never cards: the class cards left stack_msgs and are recorded verbatim in test/data/inboxes-board-removed-2017.json.
+# The classification (ui.inbox_classes) is still data the class card renderer reads, so it is checked against the RECORDED
+# cards: a class rename or a lost catch-all still turns this red.
+if not any(p.get("kind") == "class_inbox" for p in panels):
+    import os
+    rec = os.path.join(os.path.dirname(sys.argv[1]), "test/data/inboxes-board-removed-2017.json")
+    check(os.path.isfile(rec), "the class cards left stack_msgs but test/data/inboxes-board-removed-2017.json does not record them")
+    panels = [p for p in json.load(io.open(rec, encoding="utf-8")).get("removed_panels", []) if isinstance(p, dict)] if os.path.isfile(rec) else []
+    print("  ok: the class cards are recorded (owner-ordered removal from the Inboxes board, #2017): %d" % len(panels))
 
 drawn = [p.get("class", "") for p in panels if p.get("kind") == "class_inbox"]
 check(landed in drawn,
@@ -285,9 +295,13 @@ RES_NAMES="$(python3 - "$BUILD_JSON" <<'PY'
 import io, json, sys
 b = json.load(io.open(sys.argv[1], encoding="utf-8"))
 out = []
+import os
+rec = os.path.join(os.path.dirname(sys.argv[1]), "test/data/inboxes-board-removed-2017.json")
+recorded = json.load(io.open(rec, encoding="utf-8")).get("removed_panels", []) if os.path.isfile(rec) else []
 for sec in b["ui"]["sections"]:
     if isinstance(sec, dict) and isinstance(sec.get("stack_msgs"), list):
-        for p in sec["stack_msgs"]:
+        # #2017 the class cards are recorded, not drawn: their names are still strings the renderer reads
+        for p in sec["stack_msgs"] + recorded:
             if isinstance(p, dict) and p.get("title_res"):
                 out.append(p["title_res"])
 for c in (b["ui"].get("inbox_classes") or []):

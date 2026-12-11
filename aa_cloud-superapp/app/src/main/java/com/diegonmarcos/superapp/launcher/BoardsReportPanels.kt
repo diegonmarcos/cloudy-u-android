@@ -1,32 +1,43 @@
 package com.diegonmarcos.superapp.launcher
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.boards.Boards
+import com.diegonmarcos.superapp.boards.InboxesBoard
 import com.diegonmarcos.superapp.boards.Read
 import com.diegonmarcos.superapp.boards.UnreadReport
-import com.diegonmarcos.superapp.uikit.KitListRow
 
 /** #2017 Test tags of the Inboxes report and the empty board. */
 internal object BoardReportTags {
     const val REPORT = "board:unread-report"
     const val TOTAL = "board:unread-report:total"
-    fun app(pkg: String) = "board:unread-report:app:$pkg"
-    fun account(pkg: String, acc: String) = "board:unread-report:account:$pkg:$acc"
-    fun folder(pkg: String, acc: String, f: String) = "board:unread-report:folder:$pkg:$acc:$f"
-    fun detail(pkg: String) = "board:unread-report:detail:$pkg"
+    /** One communication app's table, its header row (the app's total, opens the app) and one child row (opens that child). */
+    fun table(extId: String) = "board:unread-report:table:$extId"
+    fun header(extId: String) = "board:unread-report:header:$extId"
+    fun child(extId: String, label: String) = "board:unread-report:child:$extId:$label"
+    fun note(extId: String) = "board:unread-report:note:$extId"
     const val EMPTY = "board:empty"
 }
 
@@ -34,11 +45,10 @@ internal object BoardReportTags {
 internal fun unreadAge(ts: Long, now: Long): String = if (ts <= 0L) "-" else AggregatorModel.ago((now - ts).coerceAtLeast(0))
 
 /**
- * #2017 Inboxes as a report: application > account > folder, unread counts with totals per level and the age of the newest
- * unread. Mail is the newest [limit] messages Cloud Mail shares (build.json: the card's `limit`), any age, grouped by its
- * account and mailbox ids; every other app is what is still in the shade, grouped by conversation or channel. A tap on an
- * application row expands its accounts and folders; a source that cannot name an account or a folder, or that answered only a
- * window, says so on its row. The per-message cards stay below it (the same page's other panels), so no message detail is lost.
+ * #2017 (owner order 2026-12-11) Inboxes: a dense REPORT, one table per communication app ([InboxesBoard.APPS]: Cloud Mail,
+ * Cloud Chat, Messenger, Cloud Dialer, Cloud SI) and nothing else: no cards, no other app. Mail is the newest [limit] messages
+ * Cloud Mail shares (build.json: the panel's `limit`), grouped by account and mailbox; every other app is what is still in the
+ * shade, grouped by conversation or channel. A tap on a table's header opens the app; a tap on a row opens the app at that child.
  */
 @Composable
 internal fun BoardUnreadReportBody(state: AggregatorState, limit: Int, onOpen: (String) -> Unit) {
@@ -49,38 +59,54 @@ internal fun BoardUnreadReportBody(state: AggregatorState, limit: Int, onOpen: (
         if (mail is Read.Unavailable) BoardUnavailable("mail", mail, installFix(onOpen, mail.why, "extapp:cloud-mail", "Cloud Mail"))
         if (phone is Read.Unavailable) BoardUnavailable("phone", phone, null)
         val mailItems = (mail as? Read.Ok)?.value.orEmpty()
-        // Cloud Mail's own notifications are the same messages: dropped when its provider answered (as the inbox card does).
+        // Cloud Mail's own notifications are the same messages: dropped when its provider answered.
         val others = (phone as? Read.Ok)?.value.orEmpty().filter { !(mail is Read.Ok && it.pkg == Boards.MAIL_PKG) }
         val windowed = if (UnreadReport.windowed(mailItems.size, limit)) setOf(Boards.MAIL_PKG) else emptySet()
-        UnreadReportView(UnreadReport.build(mailItems + others, windowed), System.currentTimeMillis(), limit, mail is Read.Ok)
+        InboxesReportView(InboxesBoard.tables(mailItems + others, windowed, stringResource(R.string.board_unread_no_folder_name)),
+            System.currentTimeMillis(), limit, mail is Read.Ok, onOpen)
     }
 }
 
-/** The report drawn from a built [UnreadReport.Report] (pure input: Compose tests feed it a fake). [mailFromProvider]: the Cloud Mail rows came from its provider (ids), not from notifications. */
+private val GRID = Color(0x33FFFFFF)
+private val LINK = Color(0xFF8AB4F8)
+
+/** The report drawn from built [InboxesBoard.Table]s (pure input: Compose tests feed it a fake). [mailFromProvider]: Cloud Mail's rows came from its provider. */
 @Composable
-internal fun UnreadReportView(report: UnreadReport.Report, now: Long, limit: Int = 0, mailFromProvider: Boolean = false) {
+internal fun InboxesReportView(tables: List<InboxesBoard.Table>, now: Long, limit: Int = 0, mailFromProvider: Boolean = false, onOpen: (String) -> Unit = {}) {
     @Composable fun count(unread: Int, ts: Long, atLeast: Boolean) =
         stringResource(if (atLeast) R.string.board_unread_row_min else R.string.board_unread_row, unread, unreadAge(ts, now))
-    Column(Modifier.fillMaxWidth()) {
-        KitListRow(stringResource(R.string.board_unread_total), secondary = count(report.totalUnread, report.newestUnreadTs, report.atLeast), tag = BoardReportTags.TOTAL)
-        if (report.apps.isEmpty()) AggCaption(stringResource(R.string.board_unread_none))
-        for (app in report.apps) {
-            var open by remember(app.pkg) { mutableStateOf(false) }
-            val isMail = mailFromProvider && app.pkg == Boards.MAIL_PKG
-            Column(Modifier.fillMaxWidth().clickable { open = !open }) {
-                KitListRow((if (app.fleet) "* " else "") + app.label, secondary = count(app.unread, app.newestUnreadTs, app.atLeast), tag = BoardReportTags.app(app.pkg))
-            }
-            if (open) Column(Modifier.padding(start = 16.dp).testTag(BoardReportTags.detail(app.pkg))) {
-                AggCaption(if (isMail) stringResource(R.string.board_unread_mail_source, limit) else stringResource(R.string.board_unread_shade_source))
-                if (app.atLeast) AggCaption(stringResource(R.string.board_unread_windowed, limit))
-                if (!app.accountsKnown) AggCaption(stringResource(R.string.board_unread_no_account))
-                for (acc in app.accounts) {
-                    val accName = acc.name.ifBlank { stringResource(R.string.board_unread_all_accounts) }
-                    KitListRow(accName, secondary = count(acc.unread, acc.newestUnreadTs, app.atLeast), tag = BoardReportTags.account(app.pkg, acc.name))
-                    Column(Modifier.padding(start = 16.dp)) {
-                        if (!acc.foldersKnown) AggCaption(stringResource(R.string.board_unread_no_folder))
-                        else for (f in acc.folders) KitListRow(f.name.ifBlank { stringResource(R.string.board_unread_no_folder_name) },
-                            secondary = count(f.unread, f.newestUnreadTs, app.atLeast), tag = BoardReportTags.folder(app.pkg, acc.name, f.name))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val total = tables.sumOf { it.unread }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag(BoardReportTags.TOTAL), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.board_unread_total), color = NotifCard.title, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f))
+            Text(count(total, tables.maxOfOrNull { it.newestUnreadTs } ?: 0L, tables.any { it.atLeast }), color = NotifCard.body, fontSize = NotifCard.metaSp)
+        }
+        for (t in tables) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).border(1.dp, GRID, RoundedCornerShape(6.dp))
+                .testTag(BoardReportTags.table(t.app.extId))) {
+                // the header row: the app and its total unread; a tap opens the app
+                Row(Modifier.fillMaxWidth().clickable { onOpen(t.target) }.padding(horizontal = 8.dp, vertical = 8.dp)
+                    .testTag(BoardReportTags.header(t.app.extId)), verticalAlignment = Alignment.CenterVertically) {
+                    Text(t.app.label, color = LINK, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(count(t.unread, t.newestUnreadTs, t.atLeast), color = NotifCard.title, fontSize = NotifCard.metaSp, textAlign = TextAlign.End, maxLines = 1)
+                }
+                val note = when {
+                    t.app.extId == "cloud-mail" && mailFromProvider -> stringResource(R.string.board_unread_mail_source, limit) +
+                        (if (t.atLeast) " " + stringResource(R.string.board_unread_windowed, limit) else "")
+                    else -> stringResource(R.string.board_unread_shade_source)
+                }
+                Text(note, color = NotifCard.meta, fontSize = NotifCard.metaSp, modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp)
+                    .testTag(BoardReportTags.note(t.app.extId)))
+                // one row per child (folder, channel, room, conversation, group / topic); a tap opens the app at that child
+                for (r in t.rows) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(GRID))
+                    Row(Modifier.fillMaxWidth().clickable { onOpen(r.target) }.padding(start = 20.dp, end = 8.dp, top = 7.dp, bottom = 7.dp)
+                        .testTag(BoardReportTags.child(t.app.extId, r.label)), verticalAlignment = Alignment.CenterVertically) {
+                        Text(r.label, color = NotifCard.title, fontSize = NotifCard.metaSp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f))
+                        Text(count(r.unread, r.newestUnreadTs, t.atLeast), color = NotifCard.body, fontSize = NotifCard.metaSp, textAlign = TextAlign.End, maxLines = 1)
                     }
                 }
             }

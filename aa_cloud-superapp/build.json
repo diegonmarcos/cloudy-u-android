@@ -3033,53 +3033,11 @@
         "_doc_stack_msgs": "Projects ▸ Inboxes. A card here is a CHANNEL CLASS — Mail, Chat, Messenger, RSS — and never one app. The owner asked for this on 2026-09-10: the page used to carry one card per app (Mail · accounts, Chat · Matrix, Chat · Mattermost, Messenger (Element), Dialer (Fossy)), which meant the question \"is there anything for me in my messages\" had to be asked five times and re-asked every time an app was installed. A panel names its class with `class: <id>`, an id from ui.inbox_classes, and draws that class's slice of the SAME phone notification feed Notify ▸ Inboxes reads, with a counted summary above it. WHY THE MEMBERSHIP IS NOT WRITTEN HERE: it lives in ui.inbox_classes beside ui.phone_folders, because a package roster is a CLASSIFICATION and every classification in this file lives under ui.* keyed on package — phone_folders, ntfy.taxon, external_apps. A roster inside a stack would be the only one that no other surface and no tester could read. WHY A FIFTH CARD: four curated classes are not a catch-all, and the card this page replaced was. An app that no class claims lands in the class marked `catch_all: true` (Other) rather than vanishing — the owner installing a messaging app nobody classified must still see its notifications on the screen they check, and a screen that silently drops notifications is worse than the per-app screen it replaced. WHAT THE SUMMARY IS: counts, measured from the notification listener — how many apps or channels the class holds, how many notifications, and how long ago the newest one arrived. It is deliberately not a written digest: kind=stats on this page prints numbers declared in this file under the caption 'Mock data — live fetch pending', and replacing five mock dashboards with a sixth, or with a paid model call the owner did not ask to pay for, would be a worse card than an honest count. WHAT MAIL REACHES: mail NOTIFICATIONS, not mail content. The message bodies live in the mail app's own store; ui.mail_accounts on this page is connection config (server, user, ports) and carries no messages, which is why renderMailAccounts has always captioned its own list 'Unread / total counts pending JMAP slice C2 + IMAP slice'. The Mail card says so on the card rather than presenting the lesser thing under the greater name. RSS is the one class that is not phone packages: it declares `source: c3ntfy` and reuses the stream=channels renderer the C3 Ntfy panel already had, so it is a retitle plus a summary and not new plumbing.",
         "stack_msgs": [
           {
-            "_doc": "#2017 THE default of Inboxes: a REPORT of unread messages, application > account > folder, counts per level and the age of the newest unread. The cards below (All inboxes and the channel classes) stay one scroll away: the per-message detail is kept (rule 16).",
+            "_doc": "#2017 (owner order 2026-12-11) Inboxes is a dense REPORT of unread counts, never cards, for the five communication apps ONLY (boards/InboxesBoard.kt APPS: Cloud Mail, Cloud Chat, Messenger, Cloud Dialer, Cloud SI). One table per app: a header row with its total unread (tap: extapp:<app>), then one row per folder, channel, room, conversation or group / topic with its unread (tap: extapp:<app>#page:<kind>/<child>). The All inboxes card and the five channel-class cards that followed, and every non-communication app, were removed on the owner's order; they are recorded verbatim in test/data/inboxes-board-removed-2017.json, and their per-message view stays on Notify > Cards (All, Cloudy Apps, Phone Apps).",
             "kind": "board_unread_report",
             "limit": 200,
             "title": "Unread report",
-            "subtitle": "Application > account > folder"
-          },
-          {
-            "_doc": "The unified inbox: fleet mail (cloud-mail agentmail provider, unread first) plus every app's notifications from the SuperApp's listener, grouped by app — icon, sender, preview, time; a tap opens the thread when the app left one, else the app. The class cards below stay as the per-class view.",
-            "kind": "board_inbox",
-            "title": "All inboxes",
-            "subtitle": "Fleet + phone apps"
-          },
-          {
-            "kind": "class_inbox",
-            "class": "mail",
-            "title_res": "inbox_class_mail",
-            "title": "Mail",
-            "url": "extapp:cloud-mail"
-          },
-          {
-            "kind": "class_inbox",
-            "class": "chat",
-            "title_res": "inbox_class_chat",
-            "title": "Chat",
-            "url": "extapp:cloud-chat"
-          },
-          {
-            "_doc": "Declares extapp:cloud-matrix so the card header opens Element, the messenger the owner actually reads. The class it draws is far wider than that one app — see ui.inbox_classes[messenger] — which is the whole point of classing by channel and not by app.",
-            "kind": "class_inbox",
-            "class": "messenger",
-            "title_res": "inbox_class_messenger",
-            "title": "Messenger",
-            "url": "extapp:cloud-matrix"
-          },
-          {
-            "_doc": "No `url`: there is no single app behind a class whose notifications arrive as ntfy channel messages over the cloud stream, and a header that opened an arbitrary one would be a lie about where these came from.",
-            "kind": "class_inbox",
-            "class": "rss",
-            "title_res": "inbox_class_rss",
-            "title": "RSS"
-          },
-          {
-            "_doc": "The catch-all, and the reason this page cannot silently lose a notification. It draws every app the four classes above do not claim, so a newly installed messaging app is visible here from its first notification and stays visible until somebody decides which class it belongs to. It is last on purpose — it is a triage queue, not a destination.",
-            "kind": "class_inbox",
-            "class": "other",
-            "title_res": "inbox_class_other",
-            "title": "Other"
+            "subtitle": "Communication apps > folder, channel, group"
           }
         ],
         "tiles_msgs": [

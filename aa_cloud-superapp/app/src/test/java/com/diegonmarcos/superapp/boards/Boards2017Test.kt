@@ -126,7 +126,8 @@ class Boards2017Test {
         }
         assertTrue("the Markets badge declares its instruments", BadgeDeclaration.resolve(BadgeServices.declared, "markets_prices")!!.instruments.isNotEmpty())
         assertEquals("the Inboxes report comes first", "board_unread_report", boards.stackByPage["msgs"]!!.first().kind)
-        assertTrue("the per-message cards are kept", boards.stackByPage["msgs"]!!.any { it.kind == "board_inbox" })
+        // #2017 (owner order 2026-12-11) the cards left the board (test/data/inboxes-board-removed-2017.json): the report is all of it
+        assertEquals("the Inboxes board is the report alone", 1, boards.stackByPage["msgs"]!!.size)
     }
 
     @Test fun `Mobility declares its three modes with no source and an open-in template`() {
