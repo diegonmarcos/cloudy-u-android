@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudsuperintel
 
 import com.diegonmarcos.superapp.chat.FeedException
+import com.diegonmarcos.superapp.chat.FeedItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
