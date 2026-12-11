@@ -4,7 +4,8 @@
 #   T1  Panels is a strip over All | UI | Battery Hungers | Tools, in that order, each routed to LauncherConfigFragment
 #   T2  Connectivity, Notifications, Others are declared on Tools; the battery effect group on Battery Hungers; no group on UI
 #   T3  UI holds UI only: screensaver, icons per row, brightness and the three display controls; no switch box
-#   T4  Battery Hungers lists the consumers (BatteryUsageBody) and hosts the Battery Hunger panel
+#   T4  Battery Hungers hosts the battery switch group and the Battery Hunger panel; #2084 the consumers table (BatteryUsageBody,
+#       Usage Per App) moved to Notify > Battery and is no longer drawn here (test-actions-qs-2084.sh proves the move)
 #   T5  Tools holds the switch board, the switch boxes and the default-launcher action
 #   T6  All is the union: one flag turns on UI + Battery Hungers + Tools, in that order
 #   T7  nothing was lost: every toggle id and group is still declared and still lands on a tab; every previous control is still drawn
@@ -79,8 +80,10 @@ grep -q 'toggleGroups\|toggleGrid\|BatteryHungerPanel\|BatteryUsageBody\|Control
 
 echo "== T4: Battery Hungers =="
 BAT="$(block 'if (showBattery) {')"
-grep -q 'toggleGroups("battery"' <<<"$BAT" && grep -q 'BatteryUsageBody()' <<<"$BAT" && grep -q 'BatteryHungerPanel(' <<<"$BAT" \
-  && ok "Battery Hungers = the battery switch group + per-app consumers (BatteryRepository) + the Battery Hunger panel" || bad "Battery Hungers is missing a part"
+grep -q 'toggleGroups("battery"' <<<"$BAT" && grep -q 'BatteryHungerPanel(' <<<"$BAT" \
+  && ok "Battery Hungers = the battery switch group + the Battery Hunger panel" || bad "Battery Hungers is missing a part"
+grep -q 'BatteryUsageBody()' <<<"$BAT" && bad "#2084 the Usage Per App table is still drawn on Actions > Battery" \
+  || ok "#2084 the Usage Per App table left Actions > Battery (moved to Notify > Battery)"
 grep -q 'BatteryRepository.cycles' "$KT/launcher/ResourcesBatteryUsage.kt" && grep -q 'BatteryRepository.appLabel' "$KT/launcher/ResourcesBatteryUsage.kt" \
   && ok "consumers come from BatteryRepository per-uid mAh resolved to app names" || bad "the consumer source changed"
 

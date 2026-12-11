@@ -1,0 +1,301 @@
+{
+ "_doc": "#2084 frozen BEFORE the Samsung quick-settings re-layout (origin/main c567ba89e2): every control id each Actions sub-page rendered. controls = ControlFragment tiles (tag control:tile:<id>), toggles = LauncherConfigFragment switch tiles (toggle:<id>), masters = group master switches (master:<label>), sliders / slider_presets = slider:<label> / slider:preset:<label>, tags = other test tags, presets tiles = KitTags.tile(<group>:<id>). Rule 16: every id here must still render on its page after the re-layout (test-actions-qs-2084.sh, ActionsQsParity2084Test). The only things that left are the owner-ordered removals: the ControlFragment intro (title + caption) and the Usage Per App table (moved to Notify > Battery; moved_to_notify_battery).",
+ "pages": {
+  "panels-battery": {
+   "controls": [],
+   "toggles": [
+    "all_anim",
+    "pets_anim",
+    "cube_anim",
+    "island_anim",
+    "stars_anim",
+    "status_live",
+    "star_twinkle",
+    "home_3d",
+    "dynamic_island",
+    "oled_black",
+    "background_pause",
+    "apps_warmup"
+   ],
+   "masters": [
+    "All battery-hungry effects"
+   ],
+   "sliders": [],
+   "slider_presets": [],
+   "tags": [
+    "battery-hunger",
+    "battery-hunger:header",
+    "battery-hunger:actions",
+    "battery-hunger:rank",
+    "battery-hunger:apps",
+    "battery-hunger:bulk",
+    "battery-hunger:restrict-all",
+    "battery-hunger:restore"
+   ]
+  },
+  "panels-security": {
+   "controls": [
+    "developer_options",
+    "adb_shell",
+    "usb_debugging",
+    "unverified_developers",
+    "wireless_debugging",
+    "access_keyboard",
+    "access_superapp",
+    "access_others",
+    "access_vault",
+    "edge_menus",
+    "floating_nav",
+    "vpn",
+    "location"
+   ],
+   "toggles": [],
+   "masters": [],
+   "sliders": [],
+   "slider_presets": [],
+   "tags": []
+  },
+  "panels-quick-ui": {
+   "controls": [
+    "floating_nav",
+    "admin_mode",
+    "all_anim",
+    "haptics",
+    "auto_brightness",
+    "dnd",
+    "rotation_lock",
+    "screen_timeout",
+    "font_size",
+    "keep_screen_on"
+   ],
+   "toggles": [
+    "cube_interactive",
+    "haptics",
+    "eye_protection",
+    "bottom_nav",
+    "drawer",
+    "edge_menus",
+    "dark_mode"
+   ],
+   "masters": [],
+   "sliders": [
+    "Scale"
+   ],
+   "slider_presets": [
+    "Default",
+    "Normal"
+   ],
+   "tags": []
+  },
+  "panels-network": {
+   "controls": [
+    "wifi",
+    "mobile_data",
+    "bluetooth",
+    "airplane_mode",
+    "mesh",
+    "firewall",
+    "hotspot",
+    "always_on_vpn",
+    "private_dns",
+    "nfc",
+    "location"
+   ],
+   "toggles": [
+    "fleet_check",
+    "maps_tracker",
+    "wireguard_pinned",
+    "analytics_batch"
+   ],
+   "masters": [],
+   "sliders": [],
+   "slider_presets": [],
+   "tags": []
+  },
+  "panels-tools": {
+   "controls": [
+    "torch",
+    "power_saving",
+    "super_power_saving",
+    "wireless_debugging",
+    "wireless_debugging_keepalive",
+    "app_api",
+    "auto_update",
+    "mobile_data",
+    "bluetooth",
+    "mesh",
+    "firewall",
+    "floating_nav",
+    "all_anim"
+   ],
+   "toggles": [
+    "ntfy_poll"
+   ],
+   "masters": [],
+   "sliders": [],
+   "slider_presets": [],
+   "tags": [
+    "launcher:default-cta"
+   ]
+  },
+  "presets": {
+   "headers": [
+    "sandboxes",
+    "themes",
+    "modes"
+   ],
+   "tiles": [
+    "sandboxes:work",
+    "sandboxes:personal",
+    "sandboxes:guest",
+    "themes:cloud",
+    "themes:cloud_minimalist_black",
+    "modes:power",
+    "modes:focus",
+    "modes:saving_energy",
+    "modes:super_saving",
+    "modes:banking"
+   ],
+   "tags": [
+    "presets-adb-status",
+    "presets-adb-text",
+    "presets-adb-recheck",
+    "presets-adb-open"
+   ]
+  },
+  "panels-all": {
+   "controls": [
+    "developer_options",
+    "adb_shell",
+    "usb_debugging",
+    "unverified_developers",
+    "wireless_debugging",
+    "access_keyboard",
+    "access_superapp",
+    "access_others",
+    "access_vault",
+    "edge_menus",
+    "floating_nav",
+    "vpn",
+    "location",
+    "admin_mode",
+    "all_anim",
+    "haptics",
+    "auto_brightness",
+    "dnd",
+    "rotation_lock",
+    "screen_timeout",
+    "font_size",
+    "keep_screen_on",
+    "wifi",
+    "mobile_data",
+    "bluetooth",
+    "airplane_mode",
+    "mesh",
+    "firewall",
+    "hotspot",
+    "always_on_vpn",
+    "private_dns",
+    "nfc",
+    "torch",
+    "power_saving",
+    "super_power_saving",
+    "wireless_debugging_keepalive",
+    "app_api",
+    "auto_update"
+   ],
+   "toggles": [
+    "all_anim",
+    "pets_anim",
+    "cube_anim",
+    "island_anim",
+    "stars_anim",
+    "status_live",
+    "star_twinkle",
+    "home_3d",
+    "dynamic_island",
+    "oled_black",
+    "background_pause",
+    "apps_warmup",
+    "cube_interactive",
+    "haptics",
+    "eye_protection",
+    "bottom_nav",
+    "drawer",
+    "edge_menus",
+    "dark_mode",
+    "fleet_check",
+    "maps_tracker",
+    "wireguard_pinned",
+    "analytics_batch",
+    "ntfy_poll"
+   ],
+   "masters": [
+    "All battery-hungry effects"
+   ],
+   "sliders": [
+    "Screensaver timer",
+    "Screen brightness",
+    "Scale"
+   ],
+   "slider_presets": [
+    "Default",
+    "Normal"
+   ],
+   "tags": [
+    "battery-hunger",
+    "battery-hunger:header",
+    "battery-hunger:actions",
+    "battery-hunger:rank",
+    "battery-hunger:apps",
+    "battery-hunger:bulk",
+    "battery-hunger:restrict-all",
+    "battery-hunger:restore",
+    "launcher:default-cta",
+    "stepper:Cloud apps:More icons per row",
+    "stepper:Cloud apps:Fewer icons per row",
+    "stepper:Phone apps:More icons per row",
+    "stepper:Phone apps:Fewer icons per row",
+    "stepper:readout:Cloud apps",
+    "stepper:readout:Phone apps"
+   ]
+  }
+ },
+ "moved_to_notify_battery": {
+  "composable": "BatteryUsageBody",
+  "tags": [
+   "resources:battery:usage",
+   "resources:battery:usage:window",
+   "resources:battery:usage:pair",
+   "resources:battery:usage:period:",
+   "resources:battery:usage:app:"
+  ],
+  "row_sources": [
+   "BatteryRepository.cycles(ctx)",
+   "BatteryRepository.privilegedChannel(ctx)",
+   "BatteryRepository.appLabel(ctx, it)",
+   "BatteryCycles.months(d.cycles)",
+   "BatteryCycles.shares(sel.apps)"
+  ],
+  "columns": [
+   "Cycle",
+   "Month",
+   "c.startPct",
+   "c.endPct",
+   "c.usedPct",
+   "c.totalMah",
+   "m.cycles",
+   "m.usedPct",
+   "m.totalMah",
+   "s.mAh",
+   "s.share",
+   "ShareBar(s.share)",
+   "d.labels[s.uid]"
+  ]
+ },
+ "removed_intro": [
+  "R.string.control_title",
+  "R.string.control_title_security",
+  "R.string.control_caption"
+ ]
+}

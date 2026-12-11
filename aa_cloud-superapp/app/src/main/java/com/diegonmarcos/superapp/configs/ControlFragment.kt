@@ -10,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +58,14 @@ import com.diegonmarcos.superapp.ui.LauncherPalette
 import com.diegonmarcos.superapp.ui.StatusLight
 import com.diegonmarcos.superapp.ui.snack
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
+import com.diegonmarcos.superapp.uikit.KitQsColumn
+import com.diegonmarcos.superapp.uikit.KitQsMediumTile
+import com.diegonmarcos.superapp.uikit.KitQsMultiColumnCard
+import com.diegonmarcos.superapp.uikit.KitQsPanel
+import com.diegonmarcos.superapp.uikit.KitQsPillTile
+import com.diegonmarcos.superapp.uikit.KitQsToggle
+import com.diegonmarcos.superapp.uikit.KitQsToggleGrid
+import com.diegonmarcos.superapp.uikit.KitQsTwoColumns
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -286,32 +295,25 @@ class ControlFragment : KitComposeFragment() {
         // vertical drag.
         val scroll = if (embedded) Modifier else Modifier.verticalScroll(rememberScrollState())
         // #1833 test tags as resource ids: the emulator proof finds each tile by its id (control:tile:<id>), not by its words.
+        // #2084 the page opens on its controls: the intro (title + caption paragraph) is removed on the owner's order. The
+        // groups are laid out as the Samsung One UI quick panel (libs:ui-kit KitQuickSettings): a summary card of every
+        // group's lights, then per group its pills (rows flagged qs_pill in build.json, e.g. Wi-Fi and Bluetooth) and one
+        // rounded container holding the round toggles, `columns` per row. Every tile, light, detail and note is kept.
+        val groups = DeviceControls.groupsOn(tab)
+        val drawn = groups.sumOf { g -> tilesOf(g).count { it.second != null } }
         Column(Modifier.fillMaxWidth().then(scroll).semantics { testTagsAsResourceId = true }.padding(16.dp)) {
-            Text(if (tab == DeviceControls.TAB_SECURITY) stringResource(R.string.control_title_security) else stringResource(R.string.control_title), color = p.textPrimary, fontSize = 15.sp,
-                modifier = Modifier.padding(bottom = 4.dp).testTag(TAG_TITLE))
-            // The paragraph is a resource, but the four words it quotes are asked of StatusLight at render time — so a
-            // page that stopped drawing one of them could not go on describing it.
-            Text(stringResource(R.string.control_caption,
-                StatusLight.text(ctx, StatusLight.State.ON), StatusLight.text(ctx, StatusLight.State.OFF),
-                StatusLight.text(ctx, StatusLight.State.UNKNOWN), StatusLight.text(ctx, StatusLight.State.UNVERIFIABLE),
-                REFRESH_MS / 1000), color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
-            var drawn = 0
-            for (group in DeviceControls.groupsOn(tab)) {
-                GroupHeading(groupText(ctx, group.labelRes, group.label), groupText(ctx, group.subtitleRes, group.subtitle))
-                DetailsLink(group)
-                // Chunked into rows of `columns`; the last row is padded with weightless spacers so four tiles and two
-                // tiles start at the same left edge instead of the short row spreading itself out.
-                for (line in tilesOf(group).chunked(columns)) {
-                    Row(Modifier.fillMaxWidth()) {
-                        for ((decl, control) in line) {
-                            // Dropped, never drawn — but the column still has to be held open or the tiles after it
-                            // slide left out of their grid positions.
-                            if (control == null) Spacer(Modifier.weight(1f)) else {
-                                drawn++
-                                Tile(decl, control, scope, Modifier.weight(1f))
-                            }
-                        }
-                        repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+            KitQsPanel {
+                if (drawn > 0) SummaryCard(groups)
+                for (group in DeviceControls.groupsOn(tab)) {
+                    GroupHeading(groupText(ctx, group.labelRes, group.label), groupText(ctx, group.subtitleRes, group.subtitle))
+                    DetailsLink(group)
+                    val (pills, grid) = tilesOf(group).partition { it.first.flags[QS_PILL] == true }
+                    if (pills.isNotEmpty()) KitQsTwoColumns(pills) { (decl, control), m ->
+                        if (control == null) Spacer(m) else Tile(decl, control, scope, m, pill = true)
+                    }
+                    // A short last row starts at the left edge; a dropped control still holds its column open.
+                    if (grid.isNotEmpty()) KitQsToggleGrid(grid, columns = columns) { (decl, control), m ->
+                        if (control == null) Spacer(m) else Tile(decl, control, scope, m)
                     }
                 }
             }
@@ -320,6 +322,24 @@ class ControlFragment : KitComposeFragment() {
             if (drawn == 0) Text(stringResource(R.string.control_none_declared), color = p.textSecondary, fontSize = 12.sp,
                 modifier = Modifier.padding(bottom = 8.dp))
         }
+    }
+
+    /**
+     * #2084 the dense multi-column card at the top of the panel (One UI's Calls | Messages | Mobile data): one column per
+     * group, its lights counted from the same readings the tiles are painted from. Structure added, nothing replaced.
+     */
+    @Composable
+    private fun SummaryCard(groups: List<DeviceControls.Group>) {
+        val ctx = LocalContext.current
+        aged
+        val cols = groups.map { g ->
+            val states = tilesOf(g).filter { it.second != null }.map { (decl, control) -> StatusLight.of(reading(readings[decl.id]), control!!.observed) }
+            fun n(st: StatusLight.State) = "${states.count { it == st }} ${StatusLight.text(ctx, st)}"
+            KitQsColumn(groupText(ctx, g.labelRes, g.label), listOf(
+                n(StatusLight.State.ON) + " · " + n(StatusLight.State.OFF),
+                n(StatusLight.State.UNKNOWN) + " · " + n(StatusLight.State.UNVERIFIABLE)), tag = "control:summary:${g.id}")
+        }
+        for (line in cols.chunked(SUMMARY_COLUMNS)) KitQsMultiColumnCard(line, Modifier.testTag(TAG_SUMMARY))
     }
 
     // ─────────────────────────────── Tiles ──────────────────────────────
@@ -331,7 +351,7 @@ class ControlFragment : KitComposeFragment() {
      */
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    private fun Tile(decl: DeviceControls.Row, control: DeviceControls.Control, scope: CoroutineScope, modifier: Modifier) {
+    private fun Tile(decl: DeviceControls.Row, control: DeviceControls.Control, scope: CoroutineScope, modifier: Modifier, pill: Boolean = false) {
         val ctx = LocalContext.current
         val view = LocalView.current
         val p = LocalKitPalette.current
@@ -341,14 +361,10 @@ class ControlFragment : KitComposeFragment() {
         val on = row?.state == true
         val blocked = row?.blocked.orEmpty()
         val state = StatusLight.of(reading, control.observed)
-        // BLACK WHEN OFF, WHITE WHEN ON — the same two theme roles swapped, never two literals.
-        val fill = if (on) p.textPrimary else p.surface
-        val ink = if (on) p.tileInk else p.textPrimary
         val detail = row?.detail.orEmpty()
         // #1833 the light's words AND what was read: TalkBack and the emulator proof get the same one line the tile draws.
         val description = StatusLight.description(ctx, decl.label, state) + (if (detail.isNotBlank()) " · $detail" else "")
-        Column(
-            modifier.widthIn(min = TOUCH_TARGET_DP.dp).heightIn(min = TOUCH_TARGET_DP.dp)
+        val gesture = modifier.widthIn(min = TOUCH_TARGET_DP.dp).heightIn(min = TOUCH_TARGET_DP.dp)
                 .semantics(mergeDescendants = true) { contentDescription = description }
                 .combinedClickable(
                     enabled = blocked.isEmpty() && writing[decl.id] != true,
@@ -368,16 +384,12 @@ class ControlFragment : KitComposeFragment() {
                         Haptics.tap(view)
                         openOrSayThereIsNowhere(decl, control)
                     },
-                ).padding(8.dp).testTag(tileTag(decl.id)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(Modifier.size(BADGE_DP.dp).clip(CircleShape).background(fill).testTag("control:badge:${decl.id}"),
-                contentAlignment = Alignment.Center) {
-                Icon(painterResource(Sections.iconResFor(ctx, decl.icon)), contentDescription = null, tint = ink,
-                    modifier = Modifier.size(ICON_DP.dp))
-            }
-            Text(decl.label, color = p.textPrimary, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center,
-                overflow = TextOverflow.Ellipsis)
+                ).then(if (pill) Modifier else Modifier.padding(8.dp)).testTag(tileTag(decl.id))
+        // #2084 the One UI quick panel: the disc is the accent when on and the dark surface when off (libs:ui-kit KitQsDisc,
+        // theme roles only); the light, what was read and the blocked reason stay under the label, exactly as before.
+        val icon = painterResource(Sections.iconResFor(ctx, decl.icon))
+        val badge = Modifier.testTag("control:badge:${decl.id}")
+        val lines: @Composable ColumnScope.() -> Unit = {
             Text(StatusLight.text(ctx, state), color = Color(StatusLight.colour(ctx, state)), fontSize = 10.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.testTag("control:light:${decl.id}"))
             // #1833 what was read and the value it gave, so a light that looks wrong on the phone explains itself.
@@ -388,6 +400,8 @@ class ControlFragment : KitComposeFragment() {
             if (blocked.isNotEmpty()) Text(blocked, color = colorResource(R.color.control_blocked), fontSize = 9.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.testTag("control:note:${decl.id}"))
         }
+        if (pill) KitQsPillTile(decl.label, "", icon, on, gesture, discModifier = badge, discSize = BADGE_DP.dp, below = lines)
+        else KitQsToggle(decl.label, icon, on, gesture, discModifier = badge, discSize = BADGE_DP.dp, below = lines)
     }
 
     /**
@@ -524,8 +538,9 @@ class ControlFragment : KitComposeFragment() {
         val labelId = ctx.resources.getIdentifier(group.detailsRes, "string", ctx.packageName)
         if (labelId == 0) return
         if (group.details != DETAILS_ENERGY_USAGE) return
-        Text(ctx.getString(labelId), color = p.accent, fontSize = 12.sp,
-            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp).clickable(
+        // #2084 a One UI medium tile (round icon, title) that opens the dialog; still a link, still no light.
+        KitQsMediumTile(ctx.getString(labelId), "", painterResource(Sections.iconResFor(ctx, DETAILS_ICON)), false,
+            modifier = Modifier.fillMaxWidth().clickable(
                 onClickLabel = ctx.getString(R.string.control_group_details_action),
             ) {
                 Haptics.tap(view)
@@ -546,10 +561,12 @@ class ControlFragment : KitComposeFragment() {
         /** The one surface [DetailsLink] knows how to open, named as `build.json` names it. A declaration is data; the
          *  class it resolves to cannot be, so the mapping lives here. */
         private const val DETAILS_ENERGY_USAGE = "energy_usage"
+        private const val DETAILS_ICON = "ic_battery"
 
-        /** The filled round plate behind the icon: at most 4dp wider than the icon (was a 56dp circle, white when lit -
-         *  the owner's "white box too big"). The 48dp touch target is the whole tile, [TOUCH_TARGET_DP]. */
-        private const val BADGE_DP = 26
+        /** The filled round plate behind the icon: at most 8dp wider than the icon (was a 56dp circle, white when lit -
+         *  the owner's "white box too big"). #2084 the One UI disc is this plate, the icon drawn at BADGE_DP - KitQs.PLATE_MARGIN
+         *  = ICON_DP. The 48dp touch target is the whole tile, [TOUCH_TARGET_DP]. */
+        private const val BADGE_DP = 30
         private const val ICON_DP = 22
 
         /** The floor for a whole tile, badge and label together. Android's accessibility minimum is 48dp in both
@@ -562,7 +579,10 @@ class ControlFragment : KitComposeFragment() {
         private const val ARG_EMBEDDED = "embedded"
         private const val ARG_TAB = "tab"
 
-        const val TAG_TITLE = "control:title"
+        /** #2084 the summary card (one column per group: the lights counted) and the build.json flag that draws a tile as a pill. */
+        const val TAG_SUMMARY = "control:summary"
+        const val QS_PILL = "qs_pill"
+        private const val SUMMARY_COLUMNS = 3
         fun tileTag(id: String) = "control:tile:$id"
 
         /** [embedded]: drawn inside another page's scroll view instead of wearing its own. */

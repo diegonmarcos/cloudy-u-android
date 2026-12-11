@@ -157,11 +157,6 @@
          notification from that one app as read. -->
     <string name="notif_mark_group_read">Mark all read</string>
 
-    <string name="control_title">Control</string>
-    <!-- %1$s..%4$s are the four light readings (glyph + word) and %5$d is the
-         refresh interval in seconds, so this paragraph cannot describe a
-         light the page does not draw. -->
-    <string name="control_caption">The things flipped often enough to deserve one screen, laid out as a grid of tiles and grouped by WHAT YOU CAME LOOKING FOR: the handset, the network, the tooling, the interface.\n\nTAP a tile to switch it. HOLD it to open the settings screen behind it — and every tile answers a hold, including the ones with nowhere to go, which say so instead of doing nothing.\n\nA lit tile is inverted: it fills with the theme\'s foreground colour and draws its icon in the background one, so on and off are the same two colours swapped and neither can become invisible under a theme. Only what can really move switches on a tap. A tile Android will not let this app flip opens the system screen that owns it instead, and a tile waiting on a grant says which grant on its label.\n\nBattery Hungers is not a fifth category — it is the SAME tiles again, gathered so everything draining the battery can be switched off in one place. A tile flipped there is flipped in its own group at the same instant, because there is only one of it.\n\nThe light under a tile is what the DEVICE answered just now, never what the tile is set to: %1$s, %2$s, or %3$s when it would not say or has not been asked yet. %4$s marks the tiles where nothing but this app\'s own stored preference can be read. Lights refresh every %5$d seconds while this page is open and stop entirely when it is not, so they go unknown before they go stale.</string>
     <string name="control_none_declared">No controls are declared — build.json::ui.control_panel is empty or did not reach this build.</string>
 
     <!-- ── Configs ▸ Launcher ▸ Notify ▸ persistent badges (#497, #580) ─
@@ -250,7 +245,6 @@
     <string name="control_group_network_sub">Everything that moves bytes — this handset\'s radios and the fleet\'s tunnels, in one place.</string>
     <string name="control_group_tools">Tools</string>
     <string name="control_group_tools_sub">The machinery this app and the fleet are driven through.</string>
-    <string name="control_title_security">Security</string>
     <string name="control_group_security_home">Security controls</string>
     <string name="control_group_security_home_sub">Home of the Security tab\'s controls; drawn through the groups below.</string>
     <string name="control_group_security_debug">Developer &amp; debugging</string>

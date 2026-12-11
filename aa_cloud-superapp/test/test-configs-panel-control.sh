@@ -62,6 +62,8 @@ COLORS="$(mktemp)"; trap 'rm -f "$COLORS"' EXIT; cat "$APP/app/src/main/res/valu
 STRINGS="$APP/app/src/main/res/values/strings.xml"
 THEME_BG="$APP/app/src/main/res/drawable/bg_gradient_black_purple.xml"
 LIBS="$(cd "$APP/../ab_cloud-libs-shared" && pwd)"
+# #2084 the tile's disc (accent when on, the dark selected surface when off) is drawn by the shared quick-settings kit.
+KITQS="$LIBS/libs/ui-kit/src/main/kotlin/com/diegonmarcos/superapp/uikit/KitQuickSettings.kt"
 
 # ── preflight: a missing tool or a moved file must be LOUD, never a verdict ──
 # Four testers in this repository once passed only because ripgrep was absent
@@ -73,7 +75,7 @@ for tool in python3 jq; do
     echo "         verdict from its ABSENCE rather than from the code."; exit 2; }
 done
 for f in "$BJ" "$GRADLE" "$SECTIONS" "$PAGES" "$NAV" "$TABS" "$CONTROLS" \
-         "$FRAGMENT" "$STATUS" "$COLORS" "$THEME_BG" "$PUSH"; do
+         "$FRAGMENT" "$STATUS" "$COLORS" "$THEME_BG" "$PUSH" "$KITQS"; do
   [ -f "$f" ] || {
     echo "  ABORT: no such file: $f — a grep over nothing matches nothing, which"
     echo "         is indistinguishable here from a contract being kept."; exit 2; }
@@ -781,8 +783,8 @@ grep -q 'StatusLight.description(ctx, decl.label, state)' "$FRAGMENT" && grep -q
   || a11y_fail="$a11y_fail tile-has-no-content-description"
 grep -qE 'State\.(ON|OFF|UNKNOWN|UNVERIFIABLE) -> "(On|Off|Unknown|Not verifiable)"' "$STATUS" \
   && a11y_fail="$a11y_fail state-word-hardcoded-in-kotlin"
-grep -q 'stringResource(R.string.control_title)' "$FRAGMENT"   || a11y_fail="$a11y_fail title-not-a-resource"
-grep -q 'stringResource(R.string.control_caption' "$FRAGMENT"  || a11y_fail="$a11y_fail caption-not-a-resource"
+# #2084 (owner order) the page has no intro: neither the title nor the caption paragraph is drawn, nor kept as a string.
+grep -qE 'R\.string\.control_(title|caption)' "$FRAGMENT" && a11y_fail="$a11y_fail intro-is-back"
 grep -q 'getString(R.string.control_write_refused' "$FRAGMENT" \
   || a11y_fail="$a11y_fail snackbar-not-a-resource"
 # EVERY locale carries them, not only the default: the day a values-es lands,
@@ -791,7 +793,7 @@ grep -q 'getString(R.string.control_write_refused' "$FRAGMENT" \
 for f in "$APP"/app/src/main/res/values*/strings.xml; do
   [ -e "$f" ] || continue
   for k in status_light_on status_light_off status_light_unknown status_light_unverifiable \
-           status_light_description control_title control_caption control_write_refused \
+           status_light_description control_write_refused \
            control_no_menu control_tile_open_action \
            control_group_device control_group_device_sub \
            control_group_network control_group_network_sub \
@@ -1008,9 +1010,9 @@ echo "== T25: black-off / white-on is an INVERSION through theme tokens =="
 # off is `surface` filled with `text_primary`, on is `text_primary` filled with
 # `tile_ink`. Contrast is symmetric, so proving the off tile legible proves the
 # on tile legible, on every theme, without a device.
-check "$(python3 - "$BJ" "$COLORS" "$THEME_BG" "$FRAGMENT" <<'PY'
+check "$(python3 - "$BJ" "$COLORS" "$THEME_BG" "$FRAGMENT" "$KITQS" <<'PY'
 import json, re, sys
-bj, colours_path, bg_path, fragment = sys.argv[1:5]
+bj, colours_path, bg_path, fragment, kitqs = sys.argv[1:6]
 d = json.load(open(bj))['ui']
 colours = dict(re.findall(r'<color name="([^"]+)">#([0-9A-Fa-f]{6,8})</color>',
                           open(colours_path).read()))
@@ -1042,39 +1044,44 @@ def ratio(x, y):
 problems = []
 for theme in d['launcher_themes']:
     p = theme.get('palette') or {}
-    missing = [r for r in ('tile_ink', 'text_primary', 'surface') if not p.get(r)]
+    # #2084 (owner order) One UI discs: ON is the accent fill with the tile_ink icon, OFF the dark surface_selected
+    # fill with the text_primary icon. Both through theme roles, both legible on every theme.
+    roles = ('tile_ink', 'text_primary', 'surface', 'accent', 'surface_selected')
+    missing = [r for r in roles if not p.get(r)]
     if missing:
         problems.append('%s declares no %s' % (theme['id'], ', '.join(missing)))
         continue
-    if p['tile_ink'] not in colours or p['text_primary'] not in colours \
-            or p['surface'] not in colours:
+    if any(p[r] not in colours for r in roles):
         problems.append('%s names a token that is not in colors.xml' % theme['id'])
         continue
-    ink, fg, raw = colours[p['tile_ink']], colours[p['text_primary']], colours[p['surface']]
-    # ON: text_primary fill, tile_ink icon. Both opaque, nothing behind them.
-    on = ratio(fg, ink)
-    if on < 4.5:
-        problems.append('%s ON tile: %s icon on %s fill is %.2f:1'
-                        % (theme['id'], p['tile_ink'], p['text_primary'], on))
-    # OFF: text_primary icon on the surface fill, which may be translucent —
-    # so composite it over whatever the theme's window actually paints.
+    ink, fg, raw, acc, sel = (colours[p[r]] for r in roles)
     win = colours.get(p.get('window', ''), '')
     backs = [win] if win else (window_stops or ['000000'])
     for back in backs:
-        off = ratio(fg, over(raw, back))
+        # The disc sits on the panel container (the surface), which sits on the window: composite in that order.
+        under = over(raw, back)
+        on = ratio(ink, over(acc, under))
+        if on < 4.5:
+            problems.append('%s ON disc: %s icon on %s over #%s is %.2f:1' % (theme['id'], p['tile_ink'], p['accent'], back, on))
+        off = ratio(fg, over(sel, under))
         if off < 4.5:
-            problems.append('%s OFF tile: %s icon on %s over #%s is %.2f:1'
-                            % (theme['id'], p['text_primary'], p['surface'], back, off))
+            problems.append('%s OFF disc: %s icon on %s over #%s is %.2f:1'
+                            % (theme['id'], p['text_primary'], p['surface_selected'], back, off))
 
-# And the fragment must express it as the SWAP, not as two colours it chose.
-code = re.sub(r'//[^\n]*', '', re.sub(r'/\*.*?\*/', '', open(fragment).read(), flags=re.S))
-if 'if (on) p.textPrimary else p.surface' not in code:
-    problems.append('the fill is not the text_primary/surface swap')
-if 'if (on) p.tileInk else p.textPrimary' not in code:
-    problems.append('the icon is not the tile_ink/text_primary swap')
+# And the kit must express it through the theme roles, never two colours it chose; the fragment draws through the kit.
+strip = lambda t: re.sub(r'//[^\n]*', '', re.sub(r'/\*.*?\*/', '', t, flags=re.S))
+code, kit = strip(open(fragment).read()), strip(open(kitqs).read())
+if 'if (active) p.accent else p.surfaceSelected' not in kit:
+    problems.append('the disc fill is not the accent/surface_selected pair')
+if 'if (active) p.tileInk else p.textPrimary' not in kit:
+    problems.append('the disc icon is not the tile_ink/text_primary pair')
+if re.search(r'Color\(0x', kit):
+    problems.append('the kit holds a colour literal')
+if 'KitQsToggle(decl.label, icon, on,' not in code or 'KitQsPillTile(decl.label, "", icon, on,' not in code:
+    problems.append('the tile is not drawn by the kit from its reading')
 print('; '.join(problems) or 'OK')
 PY
-)" "every theme inverts legibly: on and off are the same two tokens swapped"
+)" "every theme draws legible One UI discs: accent / tile_ink on, surface_selected / text_primary off (#2084)"
 
 echo "== T26: the tiles stay big enough to hit =="
 # The counter-complaint to a denser grid, pinned before it arrives. Android's

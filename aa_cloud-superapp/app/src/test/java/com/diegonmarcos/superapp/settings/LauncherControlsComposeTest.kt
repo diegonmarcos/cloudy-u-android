@@ -97,10 +97,11 @@ class LauncherControlsComposeTest : KitPageHarness() {
     }
 
     @Test
-    fun `L6 Battery Hungers lists the consumers and the battery switch group`() {
+    fun `L6 Battery Hungers holds the battery switch group and the Battery Hunger panel`() {
         show(LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_BATTERY))
         assertText("Launcher Battery Hungers", true)
-        assertText("Battery use per app", true)
+        // #2084 the Usage Per App table moved to Notify > Battery
+        assertText("Battery use per app", false)
         compose.onNodeWithTag("battery-hunger", useUnmergedTree = true).assertExists()
     }
 
@@ -110,7 +111,7 @@ class LauncherControlsComposeTest : KitPageHarness() {
         assertText("Screensaver", true)
         assertText("Display Scale", true)
         assertText("Launcher Battery Hungers", true)
-        assertText("Battery use per app", true)
+        assertText("Battery use per app", false)
         for (g in LauncherSettingsPrefs.Config.groups) assertText(g.label, true)
     }
 

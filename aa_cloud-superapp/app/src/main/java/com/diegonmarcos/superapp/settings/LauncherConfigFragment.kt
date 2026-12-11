@@ -8,6 +8,14 @@ import com.diegonmarcos.superapp.ui.Haptics
 import com.diegonmarcos.superapp.ui.LauncherPalette
 import com.diegonmarcos.superapp.ui.StatusLight
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
+import com.diegonmarcos.superapp.uikit.KitQsContainer
+import com.diegonmarcos.superapp.uikit.KitQsMediumTile
+import com.diegonmarcos.superapp.uikit.KitQsPillTile
+import com.diegonmarcos.superapp.uikit.KitQsRoundButton
+import com.diegonmarcos.superapp.uikit.KitQsRoundButtonRow
+import com.diegonmarcos.superapp.uikit.KitQsSlider
+import com.diegonmarcos.superapp.uikit.KitQsToggle
+import com.diegonmarcos.superapp.uikit.KitQsToggleGrid
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import com.diegonmarcos.superapp.ShellActivity
 
@@ -96,6 +104,14 @@ class LauncherConfigFragment : KitComposeFragment() {
 
     override fun palette() = LauncherPalette.kit(requireContext())
 
+    /**
+     * #2084 the Actions sub-pages (Battery, Security, UI, Network, Others, All) are drawn as the Samsung One UI quick
+     * panel (libs:ui-kit KitQuickSettings): pills, round toggles in one rounded box, big slider bars with a round button,
+     * medium tiles. The Launcher tile's own UI pages (scopes ui / ui_display / ui_background / ui_screensaver) keep their
+     * dense rows. Same controls, same writes, same tags either way: only the drawing differs.
+     */
+    private val qs: Boolean get() = arguments?.getString(ARG_SCOPE).orEmpty() !in UI_SCOPES
+
     @Composable
     override fun Content() {
         val ctx = requireContext()
@@ -132,10 +148,12 @@ class LauncherConfigFragment : KitComposeFragment() {
                     // store, so the box is repainted rather than the page rebuilt.
                     val currentSaver = epoch.let { settingsPrefs.screensaver }
                     for (saver in LauncherSettingsPrefs.Config.screensavers) {
-                        GenericTileUi(saver.label, saver.subtitle, saver.id == currentSaver) {
+                        val pick = {
                             settingsPrefs.screensaver = saver.id
                             repaintFromStore()
                         }
+                        if (qs) choiceTile(saver.label, saver.subtitle, saver.id == currentSaver, pick)
+                        else GenericTileUi(saver.label, saver.subtitle, saver.id == currentSaver, pick)
                         GapDp(8)
                     }
                     // Idle auto-start timer (seconds; 0 = never).
@@ -169,7 +187,7 @@ class LauncherConfigFragment : KitComposeFragment() {
                     }
 
                     // Cloud-superapp Scale (ruler centred on 411), Font Size, Zoom Size: live status + privileged write.
-                    DisplayControlsSection()
+                    QsBox { DisplayControlsSection() }
                 }
 
                 // #1621 Background: enable, star animation, the 3D/4D polytope shape picker and auto-cycle.
@@ -182,10 +200,11 @@ class LauncherConfigFragment : KitComposeFragment() {
             if (showBattery) {
                 toggleGroups("battery", settingsPrefs, epoch)
                 GapDp(24)
-                // Per-app mAh per charge cycle / month, resolved to app names (BatteryRepository; needs the ADB channel for mAh).
-                com.diegonmarcos.superapp.launcher.BatteryUsageBody()
-                // #1506 Battery Hunger: drainers since the last charge + the Background policy (on demand, needs the ADB shell).
-                com.diegonmarcos.superapp.bgpolicy.BatteryHungerPanel(requireActivity())
+                // #2084 (owner order) the Usage Per App table (BatteryUsageBody: per-app mAh per charge cycle / month) MOVED to
+                // Notify > Battery (boards.stack_battery kind battery_usage_per_app); it is no longer drawn on Actions > Battery.
+                // #1506 Battery Hunger: drainers since the last charge + the Background policy (on demand, needs the ADB shell),
+                // in the panel's rounded box.
+                KitQsContainer { com.diegonmarcos.superapp.bgpolicy.BatteryHungerPanel(requireActivity()) }
             }
 
             // ── #1833 Security: developer options, debugging, the shell channel, accessibility services, VPN, location ──
@@ -215,17 +234,16 @@ class LauncherConfigFragment : KitComposeFragment() {
                 // the host — on a restore the FragmentManager re-binds the existing child to the same stable id.
                 ControlsGridHost()
                 toggleGroups("tools", settingsPrefs, epoch)
-                val p = LocalKitPalette.current
                 val view = LocalView.current
                 GapDp(16)
-                Text(if (isDefaultLauncher(ctx))
+                // #2084 a One UI medium tile: the live status is its second line, a tap opens the default-home picker.
+                val isDefault = isDefaultLauncher(ctx)
+                KitQsMediumTile("Set as default launcher →", if (isDefault)
                     "✓ SuperApp is the active default launcher."
                 else
                     "SuperApp is NOT the default launcher yet.",
-                    color = p.textPrimary, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(bottom = 8.dp))
-                Text("Set as default launcher →", color = p.accent, style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.fillMaxWidth().background(p.surfaceSelected).clickable {
+                    painterResource(Sections.iconResFor(ctx, "ic_home")), isDefault,
+                    modifier = Modifier.fillMaxWidth().testTag("launcher:default-cta"), onClick = {
                         Haptics.tap(view)
                         runCatching {
                             startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
@@ -234,7 +252,7 @@ class LauncherConfigFragment : KitComposeFragment() {
                                 startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
                             }
                         }
-                    }.padding(12.dp).testTag("launcher:default-cta"))
+                    })
             }
         }
     }
@@ -264,7 +282,7 @@ class LauncherConfigFragment : KitComposeFragment() {
                 // below has to move this switch, and it re-asks instead of
                 // being told.
                 toggleRow(group.masterLabel, group.masterSubtitle, epoch,
-                    { rows.all { settingsPrefs.toggle(it) } }) { on ->
+                    { rows.all { settingsPrefs.toggle(it) } }, pill = qs) { on ->
                     // A master must not stomp a user-owned switch either: the
                     // edge menus are not the master's to turn off.
                     rows.filterNot { it.userOwned }.forEach { settingsPrefs.setToggle(it, on) }
@@ -386,7 +404,7 @@ class LauncherConfigFragment : KitComposeFragment() {
                 append(if (s.dim == 4) "4D" else "3D")
                 if (s.composition.isNotBlank()) append(" · ").append(s.composition)
             }
-            GenericTileUi(s.label, sub, s.id == currentShape) {
+            choiceTile(s.label, sub, s.id == currentShape) {
                 settingsPrefs.backgroundShape = s.id; repaintFromStore()
             }
             GapDp(8)
@@ -442,11 +460,31 @@ class LauncherConfigFragment : KitComposeFragment() {
     @Composable
     private fun stepperRow(
         label: String, subtitle: String, value: Int,
+        pill: Boolean = qs,
         onChange: (Int) -> Unit,
     ) {
         val p = LocalKitPalette.current
         val view = LocalView.current
         var cur by remember { mutableIntStateOf(GridColumns.clamp(value)) }
+        if (pill) {
+            // #2084 a One UI pill with the − / readout / + as round buttons at its right end; same writes, same tags.
+            fun step(delta: Int) {
+                val next = GridColumns.clamp(cur + delta)
+                if (next == cur) return
+                Haptics.tap(view)
+                cur = next
+                onChange(next)
+            }
+            KitQsPillTile(label, subtitle, null, false, Modifier.fillMaxWidth(), trailing = {
+                KitQsRoundButton(null, "Fewer icons per row", Modifier.testTag("stepper:$label:Fewer icons per row"),
+                    text = "−", size = STEPPER_DP.dp) { step(-1) }
+                Text(cur.toString(), color = p.accent, style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center, modifier = Modifier.width(36.dp).testTag("stepper:readout:$label"))
+                KitQsRoundButton(null, "More icons per row", Modifier.testTag("stepper:$label:More icons per row"),
+                    text = "+", size = STEPPER_DP.dp) { step(1) }
+            })
+            return
+        }
         @Composable
         fun btn(glyph: String, desc: String, delta: Int) {
             Box(Modifier.size(28.dp).background(p.surfaceSelected).semantics { contentDescription = desc }
@@ -482,6 +520,7 @@ class LauncherConfigFragment : KitComposeFragment() {
     @Composable
     private fun toggleRow(
         label: String, subtitle: String, epoch: Int, checked: () -> Boolean,
+        pill: Boolean = qs,
         onChange: (Boolean) -> Unit,
     ) {
         val p = LocalKitPalette.current
@@ -489,6 +528,16 @@ class LauncherConfigFragment : KitComposeFragment() {
         // The Switch reports a user flip only: following the children is a new `checked`, never a callback, so a sync can
         // not re-enter onChange and write the master's new position over every child.
         val on = epoch.let { checked() }
+        if (pill) {
+            // #2084 a One UI pill: the disc lights with the accent when on, the second line is the subtitle and the state.
+            val ctx = LocalContext.current
+            val state = if (on) StatusLight.State.ON else StatusLight.State.OFF
+            KitQsPillTile(label, listOf(subtitle, StatusLight.text(ctx, state)).filter { it.isNotBlank() }.joinToString(" · "),
+                null, on, Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                    contentDescription = StatusLight.description(ctx, label, state)
+                }.testTag("master:$label"), onClick = { onChange(!on); Haptics.tap(view) })
+            return
+        }
         Row(Modifier.fillMaxWidth().background(p.surface).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(label, color = p.textPrimary, style = MaterialTheme.typography.titleSmall)
@@ -500,6 +549,21 @@ class LauncherConfigFragment : KitComposeFragment() {
             Switch(checked = on, onCheckedChange = { isOn -> onChange(isOn); Haptics.tap(view) },
                 modifier = Modifier.testTag("master:$label"))
         }
+    }
+
+    /** #2084 on an Actions page (All) a section that keeps its own rows sits in the One UI panel's rounded box. */
+    @Composable
+    private fun QsBox(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+        if (qs) { GapDp(8); KitQsContainer(content = content) } else Column(Modifier.fillMaxWidth(), content = content)
+    }
+
+    /** A pickable choice (screensaver, background shape): the dense card, or on an Actions page a One UI medium tile. */
+    @Composable
+    private fun choiceTile(label: String, subtitle: String, isSelected: Boolean, onClick: () -> Unit) {
+        if (!qs) { GenericTileUi(label, subtitle, isSelected, onClick); return }
+        val view = LocalView.current
+        KitQsMediumTile((if (isSelected) "● " else "○ ") + label, subtitle, null, isSelected,
+            Modifier.fillMaxWidth().testTag("generic-tile:$label"), onClick = { Haptics.tap(view); onClick() })
     }
 
     /**
@@ -536,16 +600,9 @@ class LauncherConfigFragment : KitComposeFragment() {
         onFlip: (LauncherSettingsPrefs.Item, Boolean) -> Unit,
     ) {
         val columns = DeviceControls.columns
-        Column(Modifier.fillMaxWidth().background(LocalKitPalette.current.surface).padding(8.dp)) {
-            for (strip in items.chunked(columns)) {
-                Row(Modifier.fillMaxWidth()) {
-                    for (item in strip) Box(Modifier.weight(1f)) { toggleTile(item, prefs, epoch, onFlip) }
-                    // Pad the last strip so four tiles over three columns leaves the fourth
-                    // under the first, not stretched to a third of the screen.
-                    repeat(columns - strip.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
+        // #2084 One UI: the round toggles in ONE big rounded box (libs:ui-kit KitQsToggleGrid); the last strip is padded so
+        // four tiles over three columns leaves the fourth under the first, not stretched to a third of the screen.
+        KitQsToggleGrid(items, columns = columns) { item, m -> Box(m) { toggleTile(item, prefs, epoch, onFlip) } }
     }
 
     /** One cell of [toggleGrid]: filled badge + icon + label + status light.
@@ -568,8 +625,10 @@ class LauncherConfigFragment : KitComposeFragment() {
         // change without this page being touched at all.
         val on = epoch.let { prefs.toggle(item) }
         val state = if (on) StatusLight.State.ON else StatusLight.State.OFF
-        Column(
-            Modifier.fillMaxWidth().padding(6.dp)
+        // #2084 the One UI round toggle (libs:ui-kit KitQsToggle): the disc is the accent when on and the dark selected
+        // surface when off; the icon's plate hugs the icon (the owner's "box too big"); the tile is the target.
+        KitQsToggle(item.label, painterResource(Sections.iconResFor(ctx, item.icon)), on,
+            Modifier.fillMaxWidth()
                 // The grid replaced labelled rows with icons, which took the text a
                 // screen reader was reading off the screen — so the whole tile
                 // carries the sentence and its children are skipped. It carries the
@@ -582,17 +641,7 @@ class LauncherConfigFragment : KitComposeFragment() {
                     // would be right once and wrong every time after.
                     onFlip(item, !prefs.toggle(item))
                 }.testTag("toggle:${item.id}"),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // The icon's plate hugs the icon (was a 56dp disc: the owner's "box too big"); the tile is the target.
-            Box(Modifier.size(TILE_BADGE_DP.dp).clip(CircleShape).background(if (on) p.accent else p.surfaceSelected)
-                .testTag("toggle:badge:${item.id}"),
-                contentAlignment = Alignment.Center) {
-                Icon(painterResource(Sections.iconResFor(ctx, item.icon)), contentDescription = null,
-                    tint = if (on) p.surface else p.textSecondary, modifier = Modifier.size(TILE_ICON_DP.dp))
-            }
-            Text(item.label, color = p.textPrimary, fontSize = 11.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 3.dp))
+            discModifier = Modifier.testTag("toggle:badge:${item.id}"), discSize = TILE_BADGE_DP.dp) {
             Text(StatusLight.text(ctx, state), color = Color(StatusLight.colour(ctx, state)), fontSize = 9.sp,
                 textAlign = TextAlign.Center)
         }
@@ -626,6 +675,7 @@ class LauncherConfigFragment : KitComposeFragment() {
         label: String, subtitle: String, min: Int, max: Int, value: Int,
         ticks: Boolean = false,
         presets: List<LauncherSettingsPrefs.Preset> = emptyList(),
+        bar: Boolean = qs,
         onChange: (Int) -> Unit,
     ) {
         val p = LocalKitPalette.current
@@ -633,6 +683,36 @@ class LauncherConfigFragment : KitComposeFragment() {
         // The live step. It follows the FINGER, not the release — a number that only catches up when you let go is the
         // same "which level am I on" question with an extra second of delay.
         var progress by remember { mutableIntStateOf(value.coerceIn(min, max)) }
+        if (bar) {
+            // #2084 the One UI slider: a large rounded bar (label inside) with the round readout button beside it, the
+            // subtitle and the two ends under it, and one round button per declared preset. Same state, same writes.
+            Column(Modifier.fillMaxWidth()) {
+                KitQsSlider(label, progress, min, max, onValueChange = { progress = it.coerceIn(min, max) },
+                    onValueChangeFinished = { onChange(progress) }, barModifier = Modifier.testTag("slider:$label"),
+                    button = {
+                        KitQsRoundButton(null, "$label $progress", Modifier.testTag("slider:readout:$label"), active = true,
+                            text = progress.toString())
+                    })
+                if (subtitle.isNotBlank()) Text(subtitle, color = p.textSecondary, style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(top = 4.dp))
+                if (ticks) Row(Modifier.fillMaxWidth()) {
+                    Text(min.toString(), color = p.textSecondary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                    Text(max.toString(), color = p.textSecondary, style = MaterialTheme.typography.labelSmall)
+                }
+                if (presets.isNotEmpty()) KitQsRoundButtonRow(Modifier.padding(top = 8.dp)) {
+                    for (preset in presets) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        KitQsRoundButton(null, "${preset.label} (${preset.value})", Modifier.testTag("slider:preset:${preset.label}"),
+                            active = progress == preset.value, text = preset.value.toString()) {
+                            Haptics.tap(view)
+                            progress = preset.value.coerceIn(min, max)
+                            onChange(progress)
+                        }
+                        Text(preset.label, color = p.textSecondary, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            return
+        }
         Column(Modifier.fillMaxWidth().background(p.surface).padding(horizontal = 10.dp, vertical = 6.dp)) {
             Row(Modifier.fillMaxWidth()) {
                 Text(label, color = p.textPrimary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -761,8 +841,14 @@ class LauncherConfigFragment : KitComposeFragment() {
         // The same two numbers Configs ▸ Panel ▸ Control uses for its badges, so
         // the two grids read as one screen. #338 is why they are stated once:
         // that regression was a size bumped in one place and not the other.
-        private const val TILE_BADGE_DP = 26
+        private const val TILE_BADGE_DP = 30
         private const val TILE_ICON_DP = 22
+
+        /** #2084 the round − / + of a stepper pill. */
+        private const val STEPPER_DP = 32
+
+        /** #2084 the Launcher tile's own UI pages: they keep the dense rows; every other scope is an Actions sub-page. */
+        private val UI_SCOPES = setOf(SCOPE_UI, SCOPE_UI_DISPLAY, SCOPE_UI_BACKGROUND, SCOPE_UI_SCREENSAVER)
     }
 }
 

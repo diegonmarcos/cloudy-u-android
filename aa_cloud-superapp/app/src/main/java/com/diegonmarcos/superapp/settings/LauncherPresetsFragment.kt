@@ -146,18 +146,21 @@ class LauncherPresetsFragment : KitComposeFragment() {
             page.forEachIndexed { i, (group, tiles) ->
                 if (i > 0) Spacer(Modifier.height(24.dp))
                 KitSectionHeader(group.label, group.subtitle, Modifier.testTag(KitTags.header(group.id)))
-                for (t in tiles) {
-                    KitSelectableTile(
-                        t.label, t.subtitle, t.selected,
-                        onClick = { Haptics.tap(view); t.pick() },
-                        modifier = Modifier.testTag(KitTags.tile("${group.id}:${t.id}")),
-                    )
-                    if (t.cmd) PresetCmdLine(PresetCmdCheck.of(true, shell), Modifier.testTag("preset-cmd:${t.id}")) {
-                        com.diegonmarcos.superapp.system.AdbReadiness.openAdbShell(requireContext())
+                // #2084 the One UI panel: each group's tiles (and the lines under them) sit in one big rounded box.
+                com.diegonmarcos.superapp.uikit.KitQsContainer {
+                    for (t in tiles) {
+                        KitSelectableTile(
+                            t.label, t.subtitle, t.selected,
+                            onClick = { Haptics.tap(view); t.pick() },
+                            modifier = Modifier.testTag(KitTags.tile("${group.id}:${t.id}")),
+                        )
+                        if (t.cmd) PresetCmdLine(PresetCmdCheck.of(true, shell), Modifier.testTag("preset-cmd:${t.id}")) {
+                            com.diegonmarcos.superapp.system.AdbReadiness.openAdbShell(requireContext())
+                        }
+                        if (t.activeMode) ModeActions(busy, off = { modeOff(force = false) }, reapply = { modePick(t.id) })
+                        if (t.id == com.diegonmarcos.superapp.system.BankingMode.MODE_ID) BankingSettingsPanel()
+                        Spacer(Modifier.height(8.dp))
                     }
-                    if (t.activeMode) ModeActions(busy, off = { modeOff(force = false) }, reapply = { modePick(t.id) })
-                    if (t.id == com.diegonmarcos.superapp.system.BankingMode.MODE_ID) BankingSettingsPanel()
-                    Spacer(Modifier.height(8.dp))
                 }
                 if (group.kind == LauncherPresets.KIND_MODE) {
                     ModeReportPanel(modeReport, allSteps, { allSteps = !allSteps }, leave = { modeOff(force = true) })
@@ -386,15 +389,23 @@ private fun PresetCmdLine(v: PresetCmdCheck.Verdict, modifier: Modifier = Modifi
 @Composable
 private fun AdbStatusLine(st: ShellStatus?, modifier: Modifier = Modifier, recheck: () -> Unit, open: () -> Unit) {
     val p = LocalKitPalette.current
-    val (ink, text) = AdbStatusText.of(st).let { (s, t) -> (when (s) { AdbStatusText.UP -> p.ok; AdbStatusText.DOWN -> p.warn; else -> p.textSecondary }) to t }
-    Row(modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text("● $text", color = ink, style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f).padding(vertical = 4.dp).testTag("presets-adb-text"))
-        Spacer(Modifier.width(8.dp))
-        KitStoreQuick("Check", KitStoreRow.RULE, Modifier.testTag("presets-adb-recheck"), recheck)
-        Spacer(Modifier.width(8.dp))
-        KitStoreQuick("ADB Shell", KitStoreRow.BLUE_FILL, Modifier.testTag("presets-adb-open"), open)
-    }
+    val (state, text) = AdbStatusText.of(st)
+    val ink = when (state) { AdbStatusText.UP -> p.ok; AdbStatusText.DOWN -> p.warn; else -> p.textSecondary }
+    // #2084 a One UI pill: the round disc lit while the shell is up, the live status line under its title, Check and
+    // ADB Shell at its right end. The same words, the same two actions.
+    com.diegonmarcos.superapp.uikit.KitQsPillTile("ADB shell", "", androidx.compose.ui.res.painterResource(
+        com.diegonmarcos.superapp.launcher.Sections.iconResFor(androidx.compose.ui.platform.LocalContext.current, "ic_terminal")),
+        state == AdbStatusText.UP, modifier.fillMaxWidth(),
+        trailing = {
+            Spacer(Modifier.width(8.dp))
+            KitStoreQuick("Check", KitStoreRow.RULE, Modifier.testTag("presets-adb-recheck"), recheck)
+            Spacer(Modifier.width(8.dp))
+            KitStoreQuick("ADB Shell", KitStoreRow.BLUE_FILL, Modifier.testTag("presets-adb-open"), open)
+        },
+        below = {
+            Text("● $text", color = ink, style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(vertical = 4.dp).testTag("presets-adb-text"))
+        })
 }
 
 /** #1720 Pure: the status line's words and state from the broker status (null = not read yet). */

@@ -53,7 +53,10 @@ class ConfigsScreensTest(private val screen: String, private val fontScale: Floa
          * icon-plate bound, only the button / row height caps are skipped. Every other screen keeps the dense bounds. Add
          * nothing here without the same kind of instruction.
          */
-        val NO_HEIGHT_CAP = setOf("adb-status")
+        val NO_HEIGHT_CAP = setOf("adb-status", "panels-tools")
+        // #2084 the owner ordered every Actions sub-page drawn as the Samsung One UI quick panel (large pills, medium tiles,
+        // big slider bars, round buttons): Actions > Others (panels-tools) carries the medium tiles (Battery Hungers' energy
+        // hand-off, Set as default launcher). Its icon plates stay bound (the round discs hug their icons).
         /** Screens that are read-only by design (no control to measure). Empty unless proven by a render. */
         // The four tab STRIPS: under Robolectric the strip's pane (a FragmentContainerView inside an AndroidView pager)
         // stays empty, so only its tab pills are measured here. Every tab they hold is rendered and guarded as its own

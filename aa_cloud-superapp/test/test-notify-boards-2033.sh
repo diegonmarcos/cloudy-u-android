@@ -77,8 +77,10 @@ for d, obj, fn in (("network", "NetworkBoardTable", "FullTable("), ("device", "D
 
 # B3 the boards' stacks
 def stack(p): return [(c.get('kind'), c.get('resource')) for c in bd.get('stack_' + p, [])]
+# #2084 the Battery board also draws the Usage Per App table moved from Actions > Battery, after its dropdown table.
+extra = {"battery": [("battery_usage_per_app", None)]}
 for p, dd in (("network", "left_network"), ("device", "right_system"), ("battery", "right_battery")):
-    if stack(p) != [("board_status_dropdown", dd)]: probs.append(f"B3 stack_{p} is {stack(p)}, not the {dd} table alone")
+    if stack(p) != [("board_status_dropdown", dd)] + extra.get(p, []): probs.append(f"B3 stack_{p} is {stack(p)}, not the {dd} table alone")
 tk = stack("tasks")
 old_tasks = [(c['kind'], c['resource']) for c in base['board_stacks']['tasks']]
 if not tk or tk[0] != ("board_status_dropdown", "tasks_popup"): probs.append("B3 the Tasks board does not lead with the clock chip's table")

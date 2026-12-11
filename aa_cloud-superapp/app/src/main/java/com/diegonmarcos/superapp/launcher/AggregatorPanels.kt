@@ -292,6 +292,8 @@ private fun PanelBody(state: AggregatorState, index: Int, panel: Sections.StackP
         // #2032 Notify > Data draws the Data Usage page itself (one implementation with X-Ray Device > Data usage)
         "data_usage_page" -> com.diegonmarcos.superapp.devcontrol.DataUsageBoard(panel.url)
         "board_status_dropdown" -> BoardStatusDropdownBody(panel.resource, onOpen)
+        // #2084 the Usage Per App table, moved from Actions > Battery to Notify > Battery (the one BatteryUsageBody)
+        "battery_usage_per_app" -> BatteryUsageBody()
         "board_mobility" -> BoardMobilityBody(panel, onOpen)
         "cloud_dashboard" -> CloudDashboard(state, panel, actions)
         else -> AggCaption(panel.subtitle.ifBlank { "Coming soon" })
