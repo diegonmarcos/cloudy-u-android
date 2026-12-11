@@ -552,6 +552,9 @@ fn an_old_reader_version_is_re_parsed_from_the_stored_raw_message() {
     store::put_raw(&st.conn, ACC, "x1", &raw, None, 1).unwrap();
     let a = query::reader(&st.conn, ACC, "x1").unwrap();
     assert_eq!((a["available"].clone(), a["reparsed"].clone()), (json!(true), json!(true)));
+    // #2078 the read never writes: it answers a re-parse every time until the writer-class write-back stores the document.
+    assert_eq!(query::reader(&st.conn, ACC, "x1").unwrap()["reparsed"], true);
+    assert_eq!(query::store_reader(&st.conn, ACC, "x1").unwrap()["stored"], true);
     assert_eq!(query::reader(&st.conn, ACC, "x1").unwrap()["reparsed"], false);
     st.conn.execute("UPDATE reader_docs SET version = 0", []).unwrap();
     assert_eq!(query::reader(&st.conn, ACC, "x1").unwrap()["reparsed"], true);
@@ -685,7 +688,7 @@ fn a_v1_store_opens_as_v2_with_its_data_and_the_new_columns() {
     let st = Store::open(&path).unwrap();
     let v: i64 = st.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
     assert_eq!(v, store::SCHEMA_VERSION);
-    assert_eq!(v, 2);
+    assert_eq!(v, 3);
     let (q, walk): (String, Option<i64>) = st
         .conn
         .query_row("SELECT query_state, walk_position FROM sync_state WHERE account = 'a'", [], |r| Ok((r.get(0)?, r.get(1)?)))
@@ -972,4 +975,183 @@ fn t2077_body_counts_count_downloaded_bodies_per_mailbox() {
     st.conn.execute("DELETE FROM reader_docs", []).unwrap();
     let none = query::body_counts(&st.conn, ACC).unwrap();
     assert!(none.as_object().unwrap().is_empty(), "no body, no count: {none}");
+}
+
+// ── #2078: the open path never waits for bulk work, never writes; the cheap change reads ───────────────────────────────────
+
+use crate::jni_api::{self, Conn};
+
+fn feed_rows(st: &Store, mailbox: &str, since_seq: i64, since_id: &str, sql: &str) -> Vec<(i64, String)> {
+    let a = ChangesArgs { account: ACC.into(), mailbox: mailbox.into(), since_seq, since_id: since_id.into(), limit: 500 };
+    query::changes_rows(&st.conn, &a, sql).unwrap().into_iter().map(|(s, id, _)| (s, id)).collect()
+}
+
+/// A store with history: many batches (distinct seqs), moves, deletes and keyword flips, two syncs apart.
+fn store_with_history() -> (Store, FakeJmap, Vec<i64>) {
+    let f = seeded(240);
+    let st = Store::open(":memory:").unwrap();
+    let mut seqs = vec![0];
+    sync(&st, &f, &cfg()).unwrap();
+    seqs.push(store::current_seq(&st.conn).unwrap());
+    for round in 0..4 {
+        f.with(|s| {
+            for i in 0..3 {
+                s.add_email(&format!("h{round}-{i}"), &["inbox"], BASE + 2_000_000_000 + (round * 10 + i) * 1000, "New", "x@new.org", "th", false);
+            }
+            s.set_keyword(&format!("e{:05}", 20 + round), "$flagged", true);
+            s.move_email(&format!("e{:05}", 30 + round * 10), "inbox", "archive");
+            s.destroy_email(&format!("e{:05}", 31 + round * 10));
+            // A mailbox whose ONLY change is a removal (the trash): dirty through its tombstone alone.
+            if round == 2 {
+                s.destroy_email("e00099");
+            }
+        });
+        sync(&st, &f, &cfg()).unwrap();
+        seqs.push(store::current_seq(&st.conn).unwrap());
+    }
+    (st, f, seqs)
+}
+
+/// T2078-5: the cursor feed is driven by `messages_seq` (no temp B-tree) and answers the same rows as the membership-driven
+/// statement, for every mailbox and every cursor (the store's own seqs and a stride of ids). Planted defect: the old SQL restored.
+#[test]
+fn changes_since_uses_seq_index() {
+    let (st, _f, seqs) = store_with_history();
+    let plan: Vec<String> = {
+        let mut p = st.conn.prepare(&format!("EXPLAIN QUERY PLAN {}", query::changes_sql_for(5))).unwrap();
+        p.query_map(rusqlite::params![ACC, "inbox", 5i64, "", 500i64], |r| r.get::<_, String>(3)).unwrap().map(Result::unwrap).collect()
+    };
+    let text = plan.join(" | ");
+    assert!(text.contains("messages_seq"), "the cursor feed must search messages_seq: {text}");
+    assert!(!text.contains("TEMP B-TREE"), "no temp B-tree: {text}");
+    // The function itself takes the seq statement from a cursor (the old one only for the first feed).
+    assert_eq!(query::changes_sql_for(0), query::CHANGES_SQL_MEMBERSHIP);
+    assert_eq!(query::changes_sql_for(5), query::CHANGES_SQL_SEQ);
+    let mut lcg = 12345u64;
+    for mb in ["inbox", "archive", "trash", "lbl"] {
+        for &sq in &seqs {
+            for _ in 0..3 {
+                lcg = lcg.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                let id = if sq == 0 || (lcg >> 33) % 3 == 0 { String::new() } else { format!("e{:05}", (lcg >> 40) % 240) };
+                let old = feed_rows(&st, mb, sq, &id, query::CHANGES_SQL_MEMBERSHIP);
+                let new = feed_rows(&st, mb, sq, &id, query::CHANGES_SQL_SEQ);
+                assert_eq!(old, new, "{mb} since ({sq}, {id:?})");
+            }
+        }
+    }
+    // changes_since uses the seq statement from a cursor and still ends at the store seq.
+    let a = ChangesArgs { account: ACC.into(), mailbox: "inbox".into(), since_seq: seqs[1], since_id: String::new(), limit: 500 };
+    let ch = query::changes_since(&st.conn, &a).unwrap();
+    assert_eq!(ch["emails"].as_array().unwrap().len(), feed_rows(&st, "inbox", seqs[1], "", query::CHANGES_SQL_SEQ).len());
+    assert_eq!(ch["nextSeq"], store::current_seq(&st.conn).unwrap());
+}
+
+/// T2078-6: a mailbox is dirty from a cursor exactly when [query::changes_since] has rows or removals for it. Planted defect: the
+/// tombstone arm dropped from the dirty query.
+#[test]
+fn dirty_mailboxes_matches_changes() {
+    let (st, _f, seqs) = store_with_history();
+    for &sq in &seqs {
+        let d = query::dirty_mailboxes(&st.conn, ACC, sq).unwrap();
+        let dirty: BTreeSet<String> = d["mailboxes"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+        assert_eq!(d["seq"], store::current_seq(&st.conn).unwrap());
+        for mb in store::mailbox_ids(&st.conn, ACC).unwrap() {
+            let a = ChangesArgs { account: ACC.into(), mailbox: mb.clone(), since_seq: sq, since_id: String::new(), limit: 500 };
+            let ch = query::changes_since(&st.conn, &a).unwrap();
+            let has = !ch["emails"].as_array().unwrap().is_empty() || !ch["removed"].as_array().unwrap().is_empty();
+            assert_eq!(dirty.contains(&mb), has, "mailbox {mb} since {sq}: dirty {dirty:?}");
+        }
+    }
+    // Something that changed nowhere since the last seq is dirty nowhere.
+    let last = *seqs.last().unwrap();
+    assert!(query::dirty_mailboxes(&st.conn, ACC, last).unwrap()["mailboxes"].as_array().unwrap().is_empty());
+    assert_eq!(query::change_token(&st.conn).unwrap()["seq"], last);
+}
+
+fn file_store_with_raw(name: &str) -> String {
+    let path = tmp_db(name);
+    let st = Store::open(&path).unwrap();
+    store::put_raw(&st.conn, ACC, "x1", &latin1_raw("x1"), None, 1).unwrap();
+    path
+}
+
+fn reader_q() -> String {
+    json!({"op": "reader", "account": ACC, "id": "x1"}).to_string()
+}
+
+/// T2078-3: the open path's `reader` answers while the bulk connection is held for seconds. Planted defect: `reader` routed to the
+/// bulk class.
+#[test]
+fn open_reads_do_not_wait_for_bulk() {
+    let path = file_store_with_raw("open-bulk");
+    // Warm the connections, then hold the bulk one.
+    jni_api::do_query(&path, &json!({"op": "counts", "account": ACC}).to_string()).unwrap();
+    jni_api::do_query(&path, &reader_q()).unwrap();
+    let bulk = jni_api::store_for(&path, Conn::Bulk).unwrap();
+    let held = std::sync::Arc::new(std::sync::Barrier::new(2));
+    let h2 = held.clone();
+    let t = std::thread::spawn(move || {
+        let _g = bulk.lock().unwrap();
+        h2.wait();
+        std::thread::sleep(Duration::from_millis(1500));
+    });
+    held.wait();
+    let t0 = Instant::now();
+    let out = jni_api::do_query(&path, &reader_q()).unwrap();
+    assert!(t0.elapsed() < Duration::from_millis(100), "the open waited {:?} behind a bulk read", t0.elapsed());
+    let v: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["available"], true);
+    assert!(v["waitMs"].as_u64().unwrap() < 100, "waitMs rides on every answer");
+    // The bulk class itself does queue behind its own guard (the probe is real).
+    t.join().unwrap();
+}
+
+/// T2078-4: a re-parse on the open connection returns with a writer transaction open, writes nothing, and the connection is
+/// `query_only`. Planted defect: `put_reader` restored in `query::reader`.
+#[test]
+fn reader_never_writes() {
+    let path = file_store_with_raw("never-writes");
+    let writer = Store::open(&path).unwrap();
+    writer.conn.execute_batch("BEGIN IMMEDIATE").unwrap();
+    writer.conn.execute("UPDATE meta SET value = value + 1 WHERE key = 'seq'", []).unwrap();
+    let t0 = Instant::now();
+    let out = jni_api::do_query(&path, &reader_q()).unwrap();
+    assert!(t0.elapsed() < Duration::from_millis(100), "the open waited {:?} behind a writer transaction", t0.elapsed());
+    let v: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!((v["available"].clone(), v["reparsed"].clone()), (json!(true), json!(true)));
+    writer.conn.execute_batch("COMMIT").unwrap();
+    let n: i64 = writer.conn.query_row("SELECT COUNT(*) FROM reader_docs", [], |r| r.get(0)).unwrap();
+    assert_eq!(n, 0, "the read wrote a document");
+    let open = jni_api::store_for(&path, Conn::Open).unwrap();
+    let qo: i64 = open.lock().unwrap().conn.query_row("PRAGMA query_only", [], |r| r.get(0)).unwrap();
+    assert_eq!(qo, 1, "the open-path connection must be query_only");
+    // The write-back is a writer-class op.
+    let w = jni_api::do_query(&path, &json!({"op": "storeReader", "account": ACC, "id": "x1"}).to_string()).unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&w).unwrap()["stored"], true);
+    let n: i64 = writer.conn.query_row("SELECT COUNT(*) FROM reader_docs", [], |r| r.get(0)).unwrap();
+    assert_eq!(n, 1);
+}
+
+/// T2078: the ops of the open path (token, raw) and the connection classes.
+#[test]
+fn raw_round_trips_and_the_classes_are_assigned() {
+    let path = file_store_with_raw("raw");
+    let out: Value = serde_json::from_str(&jni_api::do_query(&path, &json!({"op": "raw", "account": ACC, "id": "x1"}).to_string()).unwrap()).unwrap();
+    assert_eq!(out["available"], true);
+    let b64 = out["raw"].as_str().unwrap();
+    assert_eq!(b64.len() % 4, 0);
+    assert_eq!(out["size"].as_u64().unwrap() as usize, latin1_raw("x1").len());
+    let counts: Value = serde_json::from_str(&jni_api::do_query(&path, &json!({"op": "counts", "account": ACC}).to_string()).unwrap()).unwrap();
+    assert!(counts.get("waitMs").is_none(), "counts is keyed by mailbox id");
+    let tok: Value = serde_json::from_str(&jni_api::do_query(&path, &json!({"op": "changeToken"}).to_string()).unwrap()).unwrap();
+    assert!(tok["seq"].is_i64() && tok["waitMs"].is_u64());
+    for op in ["reader", "body", "primaries", "accounts", "changeToken", "dirtyMailboxes", "raw"] {
+        assert_eq!(jni_api::class_of(op), Conn::Open, "{op}");
+    }
+    for op in ["changes", "counts", "bodyCounts", "members", "contentRows", "search", "list", "stats"] {
+        assert_eq!(jni_api::class_of(op), Conn::Bulk, "{op}");
+    }
+    for op in ["evictContent", "dropAccount", "storeReader"] {
+        assert_eq!(jni_api::class_of(op), Conn::Writer, "{op}");
+    }
 }

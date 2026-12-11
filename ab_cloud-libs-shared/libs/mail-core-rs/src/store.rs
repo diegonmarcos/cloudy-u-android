@@ -19,7 +19,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::Value;
 
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 /// #2064 step 5 (design B.4.6): the ladder. Each step runs in its own transaction and the version is written only after
 /// its step committed; every statement is idempotent (a column add is skipped when the column exists), so a crash between
@@ -31,6 +31,10 @@ pub const MIGRATIONS: &[(i64, &[&str])] = &[
         "ALTER TABLE sync_state ADD COLUMN walk_position INTEGER",
         "ALTER TABLE sync_state ADD COLUMN walk_query_state TEXT",
         "ALTER TABLE sync_state ADD COLUMN verified_ms INTEGER",
+    ]),
+    // v3 (#2078): the dirty-mailbox read asks the tombstones by account and seq; the table is small, the step is fast.
+    (3, &[
+        "CREATE INDEX IF NOT EXISTS tombstones_account_seq ON tombstones(account, seq)",
     ]),
 ];
 
@@ -183,6 +187,26 @@ impl Store {
         }
         migrate(&conn, found.max(1), MIGRATIONS)?;
         Ok(Store { conn })
+    }
+
+    /// #2078 a connection that can only read (`PRAGMA query_only=ON`): the bulk and the open-path classes of jni_api. A write
+    /// through it fails at once instead of queueing behind a sync's transaction.
+    ///
+    /// A file already at [SCHEMA_VERSION] is opened WITHOUT the schema and migration statements: they write (`INSERT OR IGNORE`),
+    /// and a connection opened while a sync holds the write lock would wait for it up to the busy timeout.
+    pub fn open_query_only(path: &str) -> Result<Store, String> {
+        if path != ":memory:" && std::path::Path::new(path).is_file() {
+            let conn = Connection::open(path).map_err(err)?;
+            conn.busy_timeout(std::time::Duration::from_secs(10)).map_err(err)?;
+            let found: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(err)?;
+            if found >= SCHEMA_VERSION {
+                conn.execute_batch("PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY; PRAGMA query_only=ON;").map_err(err)?;
+                return Ok(Store { conn });
+            }
+        }
+        let st = Store::open(path)?;
+        st.conn.execute_batch("PRAGMA query_only=ON;").map_err(err)?;
+        Ok(st)
     }
 }
 

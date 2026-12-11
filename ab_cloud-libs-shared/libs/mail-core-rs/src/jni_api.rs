@@ -2,8 +2,11 @@
 //! error becomes an `ERR\t<reason>` answer, and Cloud Mail keeps its previous engine for that pass and logs why. Nothing here
 //! can unwind into the JVM. An answer is `OK\n<json>` or `ERR\t<reason>`.
 //!
-//! Stores are cached per database path: ONE writer connection (the sync, serialised by its mutex) and ONE reader connection
-//! (the list queries), so in WAL mode a list read never waits for a sync's writes.
+//! Stores are cached per database path, one connection per CLASS ([Conn]), each behind its own mutex: `Writer` (the sync, the
+//! evictions, the drops), `Bulk` (whole-mailbox and whole-account reads: the projection feed, the counts, the lists, the search)
+//! and `Open` (what a message open needs: the reader document, the body, the raw bytes, the change token). In WAL mode none waits
+//! for a sync's writes, and (#2078) an open never queues behind a bulk read: they used to share one mutex. `Bulk` and `Open` are
+//! `query_only`.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -47,31 +50,61 @@ pub fn guard<F: FnOnce() -> Result<String, String>>(f: F) -> String {
 
 type Shared = Arc<Mutex<Store>>;
 
-fn cache(writer: bool) -> &'static Mutex<HashMap<String, Shared>> {
-    static W: OnceLock<Mutex<HashMap<String, Shared>>> = OnceLock::new();
-    static R: OnceLock<Mutex<HashMap<String, Shared>>> = OnceLock::new();
-    if writer { W.get_or_init(Default::default) } else { R.get_or_init(Default::default) }
+/// The connection class of an op (#2078).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Conn {
+    Writer,
+    Bulk,
+    Open,
 }
 
-fn store_for(path: &str, writer: bool) -> Result<Shared, String> {
-    let mut m = cache(writer).lock().unwrap_or_else(|p| p.into_inner());
+fn cache(class: Conn) -> &'static Mutex<HashMap<String, Shared>> {
+    static W: OnceLock<Mutex<HashMap<String, Shared>>> = OnceLock::new();
+    static B: OnceLock<Mutex<HashMap<String, Shared>>> = OnceLock::new();
+    static O: OnceLock<Mutex<HashMap<String, Shared>>> = OnceLock::new();
+    match class {
+        Conn::Writer => W.get_or_init(Default::default),
+        Conn::Bulk => B.get_or_init(Default::default),
+        Conn::Open => O.get_or_init(Default::default),
+    }
+}
+
+pub fn store_for(path: &str, class: Conn) -> Result<Shared, String> {
+    let mut m = cache(class).lock().unwrap_or_else(|p| p.into_inner());
     if let Some(s) = m.get(path) {
         return Ok(s.clone());
     }
-    let s = Arc::new(Mutex::new(Store::open(path)?));
+    let st = if class == Conn::Writer { Store::open(path)? } else { Store::open_query_only(path)? };
+    let s = Arc::new(Mutex::new(st));
     m.insert(path.to_string(), s.clone());
     Ok(s)
 }
 
-fn with_store<T>(path: &str, writer: bool, f: impl FnOnce(&Store) -> Result<T, String>) -> Result<T, String> {
-    let shared = store_for(path, writer)?;
+thread_local! {
+    /// Milliseconds the last [with_store] of this thread waited for its connection's mutex (the answer's `waitMs`).
+    static WAIT_MS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+fn with_store<T>(path: &str, class: Conn, f: impl FnOnce(&Store) -> Result<T, String>) -> Result<T, String> {
+    let shared = store_for(path, class)?;
+    let t0 = std::time::Instant::now();
     let guard = shared.lock().unwrap_or_else(|p| p.into_inner());
+    WAIT_MS.with(|w| w.set(t0.elapsed().as_millis() as u64));
     f(&guard)
+}
+
+/// The class of a read op: the open path's, or the bulk reads'.
+pub fn class_of(op: &str) -> Conn {
+    match op {
+        "reader" | "body" | "primaries" | "accounts" | "changeToken" | "dirtyMailboxes" | "raw" => Conn::Open,
+        "evictContent" | "dropAccount" | "storeReader" => Conn::Writer,
+        _ => Conn::Bulk,
+    }
 }
 
 pub fn do_sync(db: &str, config: &str, t: &dyn Transport) -> Result<String, String> {
     let cfg: sync::SyncConfig = serde_json::from_str(config).map_err(|e| format!("sync config: {e}"))?;
-    with_store(db, true, |st| sync::sync(st, t, &cfg)).and_then(|r| serde_json::to_string(&r).map_err(|e| e.to_string()))
+    with_store(db, Conn::Writer, |st| sync::sync(st, t, &cfg)).and_then(|r| serde_json::to_string(&r).map_err(|e| e.to_string()))
 }
 
 fn s<'a>(q: &'a Value, k: &str) -> Result<&'a str, String> {
@@ -83,43 +116,44 @@ pub fn do_query(db: &str, q: &str) -> Result<String, String> {
     let q: Value = serde_json::from_str(q).map_err(|e| format!("query: {e}"))?;
     let op = s(&q, "op")?.to_string();
     let parse = |e: serde_json::Error| format!("{op}: {e}");
-    let out = match op.as_str() {
+    WAIT_MS.with(|w| w.set(0));
+    let mut out = match op.as_str() {
         "list" => {
             let a: query::ListArgs = serde_json::from_value(q.clone()).map_err(parse)?;
-            with_store(db, false, |st| query::list(&st.conn, &a))?
+            with_store(db, class_of(&op), |st| query::list(&st.conn, &a))?
         }
         "changes" => {
             let a: query::ChangesArgs = serde_json::from_value(q.clone()).map_err(parse)?;
-            with_store(db, false, |st| query::changes_since(&st.conn, &a))?
+            with_store(db, class_of(&op), |st| query::changes_since(&st.conn, &a))?
         }
-        "counts" => with_store(db, false, |st| query::counts(&st.conn, s(&q, "account")?))?,
-        "bodyCounts" => with_store(db, false, |st| query::body_counts(&st.conn, s(&q, "account")?))?,
+        "counts" => with_store(db, class_of(&op), |st| query::counts(&st.conn, s(&q, "account")?))?,
+        "bodyCounts" => with_store(db, class_of(&op), |st| query::body_counts(&st.conn, s(&q, "account")?))?,
         "primaries" => {
             let ids: Vec<String> = q.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
-            with_store(db, false, |st| {
+            with_store(db, class_of(&op), |st| {
                 let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
                 query::primary_of(&st.conn, s(&q, "account")?, &refs).map(|m| json!({ "primary": m }))
             })?
         }
-        "members" => with_store(db, false, |st| query::member_ids(&st.conn, s(&q, "account")?, s(&q, "mailbox")?))?,
+        "members" => with_store(db, class_of(&op), |st| query::member_ids(&st.conn, s(&q, "account")?, s(&q, "mailbox")?))?,
         "search" => {
             let limit = q.get("limit").and_then(Value::as_u64).unwrap_or(100) as usize;
-            with_store(db, false, |st| query::search(&st.conn, s(&q, "account")?, s(&q, "text")?, limit))?
+            with_store(db, class_of(&op), |st| query::search(&st.conn, s(&q, "account")?, s(&q, "text")?, limit))?
         }
         "compose" => {
             let c: crate::compose::Compose = serde_json::from_value(q.clone()).map_err(parse)?;
             json!({ "mime": crate::compose::build(&c) })
         }
-        "reader" => with_store(db, false, |st| query::reader(&st.conn, s(&q, "account")?, s(&q, "id")?))?,
+        "reader" => with_store(db, class_of(&op), |st| query::reader(&st.conn, s(&q, "account")?, s(&q, "id")?))?,
         "wrap" => {
             let o: crate::reader::Opts = serde_json::from_value(q.clone()).map_err(parse)?;
             json!({ "doc": crate::reader::wrap(s(&q, "kind")?, s(&q, "fragment")?, &o) })
         }
-        "body" => with_store(db, false, |st| query::body(&st.conn, s(&q, "account")?, s(&q, "id")?))?,
-        "stats" => with_store(db, false, |st| query::stats(&st.conn))?,
-        "accounts" => with_store(db, false, |st| query::accounts(&st.conn))?,
+        "body" => with_store(db, class_of(&op), |st| query::body(&st.conn, s(&q, "account")?, s(&q, "id")?))?,
+        "stats" => with_store(db, class_of(&op), |st| query::stats(&st.conn))?,
+        "accounts" => with_store(db, class_of(&op), |st| query::accounts(&st.conn))?,
         // #2064 step 5: the content ledger's view of this store, and its evictions.
-        "contentRows" => with_store(db, false, |st| store::content_rows(&st.conn, s(&q, "account")?))?,
+        "contentRows" => with_store(db, class_of(&op), |st| store::content_rows(&st.conn, s(&q, "account")?))?,
         "evictContent" => {
             let items: Vec<(String, Vec<String>)> = q
                 .get("items")
@@ -134,14 +168,27 @@ pub fn do_query(db: &str, q: &str) -> Result<String, String> {
                         .collect()
                 })
                 .unwrap_or_default();
-            with_store(db, true, |st| store::evict_content(&st.conn, s(&q, "account")?, &items))?
+            with_store(db, Conn::Writer, |st| store::evict_content(&st.conn, s(&q, "account")?, &items))?
         }
-        "dropAccount" => with_store(db, true, |st| {
+        "dropAccount" => with_store(db, Conn::Writer, |st| {
             store::drop_account(&st.conn, s(&q, "account")?)?;
             Ok(serde_json::json!({ "dropped": true }))
         })?,
+        // #2078 the open path's reads and the writer-class write-back of the reader document.
+        "changeToken" => with_store(db, class_of(&op), |st| query::change_token(&st.conn))?,
+        "dirtyMailboxes" => {
+            let since = q.get("sinceSeq").and_then(Value::as_i64).unwrap_or(0);
+            with_store(db, class_of(&op), |st| query::dirty_mailboxes(&st.conn, s(&q, "account")?, since))?
+        }
+        "raw" => with_store(db, class_of(&op), |st| query::raw(&st.conn, s(&q, "account")?, s(&q, "id")?))?,
+        "storeReader" => with_store(db, class_of(&op), |st| query::store_reader(&st.conn, s(&q, "account")?, s(&q, "id")?))?,
         other => return Err(format!("unknown op {other}")),
     };
+    // Every answer says how long its read waited for its connection (the open trace's `waitMs`), except the two whose object is
+    // keyed by mailbox id (`counts`, `bodyCounts`): an extra key there would read as a mailbox.
+    if let (Value::Object(m), false) = (&mut out, matches!(op.as_str(), "counts" | "bodyCounts")) {
+        m.insert("waitMs".into(), json!(WAIT_MS.with(|w| w.get())));
+    }
     Ok(out.to_string())
 }
 
@@ -412,7 +459,8 @@ mod tests {
         let a = guard(|| do_query(&db, r#"{"op":"stats"}"#));
         assert!(a.starts_with("OK\n{"), "{a}");
         let a = guard(|| do_query(&db, r#"{"op":"list","account":"a","mailbox":"inbox"}"#));
-        assert_eq!(a, "OK\n{\"rows\":[],\"total\":0}");
+        // #2078 every answer object also carries `waitMs`.
+        assert_eq!(a, "OK\n{\"rows\":[],\"total\":0,\"waitMs\":0}");
         let a = guard(|| do_query(&db, r#"{"op":"nope"}"#));
         assert_eq!(a, "ERR\tunknown op nope");
         let a = guard(|| do_sync(&db, "not json", &crate::fake::FakeJmap::new()));

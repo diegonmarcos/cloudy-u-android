@@ -219,23 +219,40 @@ fn d_changes_limit() -> usize {
     500
 }
 
-/// The projection feed: `{"emails": [<Email object>...], "removed": [ids], "nextSeq": s, "nextId": id, "more": bool,
-/// "total": members, "seq": store seq, "primary": {id: mailbox}, "moved": [<Email object>...]}`. `primary` is the one mailbox the
-/// app files each fed message under ([primary_mailbox]); `moved` are the messages of `removed` that are still in another mailbox.
-/// `removed` is answered on the first page of a round (empty [since_id]) only.
-pub fn changes_since(c: &Connection, a: &ChangesArgs) -> Result<Value, String> {
-    let mut st = c
-        .prepare_cached(
-            "SELECT m.seq, m.id, m.json FROM membership b JOIN messages m ON m.account = b.account AND m.id = b.email_id
-             WHERE b.account = ?1 AND b.mailbox_id = ?2 AND (m.seq > ?3 OR (m.seq = ?3 AND m.id > ?4))
-             ORDER BY m.seq, m.id LIMIT ?5",
-        )
-        .map_err(err)?;
-    let rows: Vec<(i64, String, String)> = st
+/// The rows of one page of the feed through [sql] (one of the two statements above; they answer the same rows).
+pub fn changes_rows(c: &Connection, a: &ChangesArgs, sql: &str) -> Result<Vec<(i64, String, String)>, String> {
+    let mut st = c.prepare_cached(sql).map_err(err)?;
+    let rows = st
         .query_map(params![a.account, a.mailbox, a.since_seq, a.since_id, a.limit as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .map_err(err)?
         .collect::<Result<Vec<_>, _>>()
         .map_err(err)?;
+    Ok(rows)
+}
+
+/// The first feed of a mailbox (`since_seq == 0`): driven by the mailbox's membership, so a small mailbox never walks the account.
+pub const CHANGES_SQL_MEMBERSHIP: &str = "SELECT m.seq, m.id, m.json FROM membership b JOIN messages m ON m.account = b.account AND m.id = b.email_id
+             WHERE b.account = ?1 AND b.mailbox_id = ?2 AND (m.seq > ?3 OR (m.seq = ?3 AND m.id > ?4))
+             ORDER BY m.seq, m.id LIMIT ?5";
+
+/// #2078 a feed from a cursor (`since_seq > 0`): driven by the `messages_seq` index, so it reads what changed and nothing else
+/// (no walk of the mailbox, no temp B-tree); the mailbox is checked per candidate row.
+pub const CHANGES_SQL_SEQ: &str = "SELECT m.seq, m.id, m.json FROM messages m
+             WHERE m.account = ?1 AND (m.seq, m.id) > (?3, ?4)
+               AND EXISTS (SELECT 1 FROM membership b WHERE b.account = m.account AND b.mailbox_id = ?2 AND b.email_id = m.id)
+             ORDER BY m.seq, m.id LIMIT ?5";
+
+/// The projection feed: `{"emails": [<Email object>...], "removed": [ids], "nextSeq": s, "nextId": id, "more": bool,
+/// "total": members, "seq": store seq, "primary": {id: mailbox}, "moved": [<Email object>...]}`. `primary` is the one mailbox the
+/// app files each fed message under ([primary_mailbox]); `moved` are the messages of `removed` that are still in another mailbox.
+/// `removed` is answered on the first page of a round (empty [since_id]) only.
+/// The statement a feed from [since_seq] runs.
+pub fn changes_sql_for(since_seq: i64) -> &'static str {
+    if since_seq > 0 { CHANGES_SQL_SEQ } else { CHANGES_SQL_MEMBERSHIP }
+}
+
+pub fn changes_since(c: &Connection, a: &ChangesArgs) -> Result<Value, String> {
+    let rows = changes_rows(c, a, changes_sql_for(a.since_seq))?;
     let more = rows.len() >= a.limit;
     let (next_seq, next_id) = match rows.last() {
         Some((s, id, _)) if more => (*s, id.clone()),
@@ -422,16 +439,17 @@ pub fn body(c: &Connection, account: &str, id: &str) -> Result<Value, String> {
 
 /// The reader document of a message, from the store: `{"available":true,"kind","fragment","text","remoteImages",...}` or
 /// `{"available":false}` when the raw message is not stored. The parsed document is what an open reads (one indexed row); a
-/// document of an older READER_VERSION is re-parsed from the stored raw message once and written back.
+/// document of an older READER_VERSION is re-parsed from the stored raw message and answered with `"reparsed": true`.
+/// #2078 this read NEVER writes: it runs on the open-path connection, and a write would queue behind a sync's transaction
+/// (up to the busy timeout) while holding the open's mutex. The write-back is [store_reader], a writer-class op Kotlin calls
+/// in the background after a `reparsed` answer.
 pub fn reader(c: &Connection, account: &str, id: &str) -> Result<Value, String> {
     let started = std::time::Instant::now();
     let mut parsed = crate::store::get_reader(c, account, id)?;
     let mut reparsed = false;
     if parsed.is_none() {
         if let Some(raw) = crate::store::get_raw(c, account, id)? {
-            let p = crate::reader::parse(&raw)?;
-            crate::store::put_reader(c, account, id, &p, crate::store::now_ms())?;
-            parsed = Some(p);
+            parsed = Some(crate::reader::parse(&raw)?);
             reparsed = true;
         }
     }
@@ -448,6 +466,66 @@ pub fn reader(c: &Connection, account: &str, id: &str) -> Result<Value, String> 
         }),
         None => json!({ "available": false }),
     })
+}
+
+/// #2078 the write-back of [reader]: parse the stored raw message and store the document (writer connection).
+pub fn store_reader(c: &Connection, account: &str, id: &str) -> Result<Value, String> {
+    match crate::store::get_raw(c, account, id)? {
+        Some(raw) => {
+            let p = crate::reader::parse(&raw)?;
+            crate::store::put_reader(c, account, id, &p, crate::store::now_ms())?;
+            Ok(json!({ "stored": true }))
+        }
+        None => Ok(json!({ "stored": false })),
+    }
+}
+
+/// #2078 `{"seq": n}`: the store's change counter, one row of `meta`. Equal to the last seen value means nothing was written.
+pub fn change_token(c: &Connection) -> Result<Value, String> {
+    Ok(json!({ "seq": crate::store::current_seq(c)? }))
+}
+
+/// #2078 the mailboxes of [account] holding a message, or an ended membership, newer than [since_seq]: exactly the mailboxes for
+/// which [changes_since] from that cursor has rows or removals. `seq` is the counter read in the same snapshot.
+pub fn dirty_mailboxes(c: &Connection, account: &str, since_seq: i64) -> Result<Value, String> {
+    let tx = c.unchecked_transaction().map_err(err)?;
+    let seq = crate::store::current_seq(&tx)?;
+    let mut st = tx
+        .prepare_cached(
+            "SELECT b.mailbox_id FROM messages m JOIN membership b ON b.account = m.account AND b.email_id = m.id
+             WHERE m.account = ?1 AND m.seq > ?2
+             UNION SELECT mailbox_id FROM tombstones WHERE account = ?1 AND seq > ?2",
+        )
+        .map_err(err)?;
+    let mut ids = st
+        .query_map(params![account, since_seq], |r| r.get::<_, String>(0))
+        .map_err(err)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(err)?;
+    ids.sort();
+    Ok(json!({ "mailboxes": ids, "seq": seq }))
+}
+
+/// #2078 the stored RFC 5322 bytes of a message, base64 (standard alphabet, padded), so the phone can build its own body
+/// locally: `{"available": true, "raw": "..."}` or `{"available": false}`.
+pub fn raw(c: &Connection, account: &str, id: &str) -> Result<Value, String> {
+    Ok(match crate::store::get_raw(c, account, id)? {
+        Some(bytes) => json!({ "available": true, "raw": base64(&bytes), "size": bytes.len() }),
+        None => json!({ "available": false }),
+    })
+}
+
+fn base64(b: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(b.len().div_ceil(3) * 4);
+    for c in b.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        out.push(T[(n >> 18) as usize & 63] as char);
+        out.push(T[(n >> 12) as usize & 63] as char);
+        out.push(if c.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        out.push(if c.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    out
 }
 
 /// The local account ids the store holds: `{"ids": [...]}`.
