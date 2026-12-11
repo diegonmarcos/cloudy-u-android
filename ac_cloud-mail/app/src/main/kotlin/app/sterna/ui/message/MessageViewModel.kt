@@ -754,7 +754,10 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                 val credentials = credentials() ?: return@runCatching emptySet<String>()
                 repo.mailboxMembership(credentials, id)
             }.getOrDefault(emptySet())
-            if (loadedId == id) _mailboxIds.value = fetched
+            if (loadedId == id) {
+                _mailboxIds.value = fetched
+                app.sterna.core.data.mail.OpenTrace.mark(id, "tags.ids")
+            }
         }
     }
 
@@ -1386,6 +1389,7 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
             // snooze. By account id only: no credentials, so no keystore decrypt, before the page is painted.
             val localAccount = accountId ?: store.currentId()
             val snapshot = localAccount?.let { id -> runCatching { repo.readerSnapshot(id, emailId) }.getOrNull() }
+            app.sterna.core.data.mail.OpenTrace.mark(emailId, "snap-done")
             val localBody = (snapshot as? ReaderSnapshot.Hit)?.body
             // The core's document is used only if it was stored before this open; it is never swapped in after paint.
             val storedDoc = snapshot?.coreDoc
@@ -1420,6 +1424,8 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
             if (localBody == null && !warm && !explicitRetry && localAccount != null) {
                 val shown = anchorDisplay((listEmail ?: Email(id = emailId)).copy(accountId = listEmail?.accountId ?: localAccount))
                 _state.value = MessageState.Loaded(shown)
+                app.sterna.core.data.mail.OpenTrace.source(emailId, "queued")
+                app.sterna.core.data.mail.OpenTrace.mark(emailId, "state-loaded")
                 _messages.value = listOf(ThreadMessage(id = shown.id, header = shown))
                 _bodyNotDownloaded.value = true
                 runCatching { repo.queueBodyFetch(localAccount, emailId) }
@@ -1438,6 +1444,8 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                 // #2075: the first frame is painted from the snapshot BEFORE the credentials are resolved (the keystore
                 // decrypt used to sit in front of it).
                 _state.value = MessageState.Loaded(anchorDisplay(anchor))
+                app.sterna.core.data.mail.OpenTrace.source(emailId, if (localBody != null) "room" else "network")
+                app.sterna.core.data.mail.OpenTrace.mark(emailId, "state-loaded")
                 _bodyNotDownloaded.value = false
                 _bodyCut.value = ReaderBodyState.isCut(anchor)
                 // Show the opened message IMMEDIATELY. The thread fetch below is a separate network
@@ -1538,6 +1546,8 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
                     )
                     _coreDoc.value = offlineDoc
                     _state.value = MessageState.Loaded(shown)
+                    app.sterna.core.data.mail.OpenTrace.source(emailId, "core")
+                    app.sterna.core.data.mail.OpenTrace.mark(emailId, "state-loaded")
                     _messages.value = listOf(ThreadMessage(id = shown.id, header = shown, body = shown))
                     app.sterna.core.data.mail.RustMailEngine.log("reader $emailId: opened from the store after the old path failed (${t.javaClass.simpleName})")
                     return@launch

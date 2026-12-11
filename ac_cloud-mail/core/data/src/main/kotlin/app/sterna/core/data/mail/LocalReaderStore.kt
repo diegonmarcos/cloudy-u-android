@@ -57,11 +57,19 @@ class LocalReaderStore(
 ) {
     /** One IO hop, every read guarded: a read that fails is a missing piece, never a failed open. */
     suspend fun snapshot(accountId: String, emailId: String): ReaderSnapshot = withContext(io + NoNetwork) {
-        val header = guarded { port.header(accountId, emailId) }
-        val core = guarded { port.storedCoreDoc(accountId, emailId) }
-        val snooze = guarded { port.snoozedUntil(accountId, emailId) }
-        val body = guarded { port.decrypted(accountId, emailId) } ?: guarded { port.storedBody(accountId, emailId) }
+        val t0 = System.nanoTime()
+        val header = timed(emailId, "snap.header") { guarded { port.header(accountId, emailId) } }
+        val core = timed(emailId, "snap.core") { guarded { port.storedCoreDoc(accountId, emailId) } }
+        val snooze = timed(emailId, "snap.snooze") { guarded { port.snoozedUntil(accountId, emailId) } }
+        val body = timed(emailId, "snap.body") { guarded { port.decrypted(accountId, emailId) } ?: guarded { port.storedBody(accountId, emailId) } }
+        OpenTrace.span(emailId, "snap", (System.nanoTime() - t0) / 1_000_000)
         if (body != null) ReaderSnapshot.Hit(header, body, core, snooze) else ReaderSnapshot.Miss(header, core, snooze)
+    }
+
+    /** #2078 how long one read of the snapshot took, for the open trace. */
+    private inline fun <T> timed(emailId: String, step: String, read: () -> T): T {
+        val t0 = System.nanoTime()
+        try { return read() } finally { OpenTrace.span(emailId, step, (System.nanoTime() - t0) / 1_000_000) }
     }
 
     private suspend fun <T> guarded(read: suspend () -> T?): T? = try {

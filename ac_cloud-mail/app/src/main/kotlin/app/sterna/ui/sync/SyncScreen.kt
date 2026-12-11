@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.sterna.core.data.mail.SyncMonitorHub
 import app.sterna.ui.components.Icon
 import app.sterna.ui.components.IconButton
 import app.sterna.ui.theme.MailMetrics
@@ -99,6 +100,16 @@ fun SyncScreen(onBack: () -> Unit, viewModel: SyncViewModel = viewModel()) {
             item { Section("Errors (${st.errors.size})") }
             if (st.errors.isEmpty()) item { Line("Errors", "none") }
             items(st.errors) { e -> Line("${SyncFormat.ago(e.atMs, now)} · ${e.where}", e.message) }
+
+            // #2078 appended after "Errors": where the time of each message open went, and what the 1 s projection costs.
+            item { Section("Open timing (last ${SyncMonitorHub.MAX_OPEN_TRACES})") }
+            if (st.openTraces.isEmpty()) item { Line("Opens", "none yet") }
+            items(st.openTraces) { t -> Line(SyncFormat.openTraceLabel(t), SyncFormat.openTraceSteps(t)) }
+
+            item { Section("Projection (last tick)") }
+            item { Line("Tick", "${st.projection.tickMs} ms · ${st.projection.mailboxesProjected} mailboxes projected") }
+            item { Line("Gate", "${st.projection.ticksSkipped} ticks skipped · ${st.projection.reconciles} reconciles") }
+            item { Line("Core read wait", "${st.projection.coreWaitMs} ms") }
         }
     }
 }

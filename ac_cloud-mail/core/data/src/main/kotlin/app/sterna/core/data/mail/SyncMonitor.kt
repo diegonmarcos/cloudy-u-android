@@ -38,6 +38,19 @@ data class SyncMonitorState(
     val speedBytesPerSec: Long = 0,
     val itemsDone: Long = 0,
     val errors: List<MonitorError> = emptyList(),
+    /** #2078 the last opens, newest first ([OpenTrace]). */
+    val openTraces: List<OpenTraceLine> = emptyList(),
+    /** #2078 what the last projection tick cost. */
+    val projection: ProjectionStats = ProjectionStats(),
+)
+
+/** #2078 the 1 s projection's cost: the last tick, and how many ticks the gate skipped / reconciles ran since the process started. */
+data class ProjectionStats(
+    val tickMs: Long = 0,
+    val mailboxesProjected: Int = 0,
+    val ticksSkipped: Long = 0,
+    val reconciles: Long = 0,
+    val coreWaitMs: Long = 0,
 )
 
 /** Bytes per second over a sliding window ([windowMs]) of what finished downloading. */
@@ -96,6 +109,17 @@ class SyncMonitorHub(private val now: () -> Long = System::currentTimeMillis) {
         )
     }
 
+    /** #2078 an open's trace, newest first, one line per message (a later milestone of the same open replaces its line). */
+    fun openTrace(line: OpenTraceLine) = _state.update { s ->
+        s.copy(openTraces = (listOf(line) + s.openTraces.filterNot { it.id == line.id }).take(MAX_OPEN_TRACES))
+    }
+
+    /** #2078 one projection tick finished. [skipped]: the gate found nothing changed. */
+    fun projectionTick(tickMs: Long, mailboxes: Int, skipped: Boolean = false, reconciles: Int = 0, coreWaitMs: Long = 0) = _state.update {
+        val p = it.projection
+        it.copy(projection = ProjectionStats(tickMs, mailboxes, p.ticksSkipped + if (skipped) 1 else 0, p.reconciles + reconciles, coreWaitMs))
+    }
+
     fun queueDepth(depth: Int) = _state.update { if (it.queueDepth == depth) it else it.copy(queueDepth = depth) }
 
     fun downloadStarted(label: String, totalBytes: Long) = _state.update { it.copy(current = CurrentDownload(label, 0, totalBytes)) }
@@ -121,7 +145,8 @@ class SyncMonitorHub(private val now: () -> Long = System::currentTimeMillis) {
         return (listOf(e) + rest).take(MAX_ERRORS)
     }
 
-    companion object { const val MAX_ERRORS = 50 }
+    companion object { const val MAX_ERRORS = 50
+        const val MAX_OPEN_TRACES = 20 }
 }
 
 /** What one check for new mail found. */

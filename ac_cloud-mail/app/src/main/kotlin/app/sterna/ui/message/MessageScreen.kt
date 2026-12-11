@@ -1988,6 +1988,10 @@ private fun MessageContent(
     // See the label sheet: the same resolution, for the same reason, and here the `remember` below is
     // the proof it cannot be done inside — a `remember` block is not a composable context.
     val mailboxNames = accountMailboxes.associate { it.id to mailboxDisplayName(it.role, it.name) }
+    // #2078 the trace's "tags.mailboxes" step: the account's mailbox names have arrived for the open message.
+    if (accountMailboxes.isNotEmpty() && tagEmail != null) {
+        LaunchedEffect(tagEmail.id) { app.sterna.core.data.mail.OpenTrace.mark(tagEmail.id, "tags.mailboxes") }
+    }
     val tags = remember(messageMailboxIds, accountMailboxes, tagEmail, currentMailboxId, mailboxNames) {
         messageTags(
             mailboxIds = messageMailboxIds,
@@ -2450,10 +2454,12 @@ private fun ConversationBody(
                         )
                     } }
                 }
+                if (htmlState.value?.first == msg.id) app.sterna.core.data.mail.OpenTrace.mark(msg.id, "html-ready")
                 // Only this message's document: a slot reused for another message never shows the previous one.
                 val html = htmlState.value?.takeIf { it.first == msg.id }?.second
                 if (html != null) EmailWebView(
                     html = html,
+                    traceId = msg.id,
                     inlineImages = msg.inlineImages,
                     blockRemote = blockRemote,
                     stripTracking = stripTracking,
@@ -2466,6 +2472,7 @@ private fun ConversationBody(
                     // learned: report nothing and let the settle poll decide. Both callbacks are
                     // REPORTS, not verdicts — [BarReveal] alone decides.
                     onReady = { resting ->
+                        app.sterna.core.data.mail.OpenTrace.mark(msg.id, "height-settled")
                         showBar = barReveal.bodyReady(resting, revealThresholdPx)
                         bodyReady = true
                     },
@@ -4693,6 +4700,8 @@ internal fun bodyFeedsChrome(webView: WebView, chrome: BottomNavCollapse?) = Chr
 @Composable
 private fun EmailWebView(
     html: String,
+    /** #2078 the open trace this page reports to ([app.sterna.core.data.mail.OpenTrace]). */
+    traceId: String?,
     /** #1869 step 6: the message's inline images; a file ref among them is served on its `cid:` request. */
     inlineImages: Map<String, String>,
     blockRemote: Boolean,
@@ -4726,6 +4735,7 @@ private fun EmailWebView(
     client.inlineRoot = remember(context) { app.sterna.core.data.mail.InlineImageFiles.rootIn(context.filesDir) }
     client.inlineImages = inlineImages
     client.blockRemote = blockRemote
+    client.traceId = traceId
     client.stripTracking = stripTracking
     client.onOpenUrl = { uri ->
         if (confirmLinks) pendingLink = uri else leaveOnce { InAppBrowser.openLink(context, uri) }
@@ -4803,6 +4813,7 @@ private fun EmailWebView(
         factory = { ctx ->
             // #1869 step 10: a pooled body view when one is idle (ReaderWebViews), rebound to this page's context.
             val webView = ReaderWebViews.pool.acquire(ctx)
+            traceId?.let { app.sterna.core.data.mail.OpenTrace.mark(it, "webview") }
             bodyFeedsChrome(webView, chrome)
             webView.apply {
                 // Compositing path. The hardware-accelerated GLFunctor lets the WebView tile its own
@@ -4881,6 +4892,7 @@ private fun EmailWebView(
                 // next launch. No-op once proven.
                 if (!useSoftwareLayer) WebViewLayerGuard.armIfUnproven(context)
                 webView.reportingEnabled = false
+                traceId?.let { app.sterna.core.data.mail.OpenTrace.mark(it, "load-start") }
                 webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
                 // Keep the bar HIDDEN until the body has SETTLED, then evaluate the resting reveal ONCE
                 // with the final scroll range. A fixed 250 ms timer expired while a heavy body was
@@ -5035,6 +5047,16 @@ private fun restingMetrics(wv: WebView, step: HeightPoll.Report, maxSeen: Int): 
 private class BlockingWebViewClient : CloudWebClient(WebProfile.UNTRUSTED_HTML) {
     var blockRemote: Boolean = true
 
+    /** #2078 the open trace of the page this client serves. */
+    var traceId: String? = null
+
+    /** #2078 the first frame of the document is committed: the first paint of the body. */
+    override fun onPageCommitVisible(view: WebView?, url: String?) {
+        super.onPageCommitVisible(view, url)
+        if ((view as? BodyWebView)?.blankPending == true) return
+        traceId?.let { app.sterna.core.data.mail.OpenTrace.mark(it, app.sterna.core.data.mail.OpenTrace.STEP_COMMIT) }
+    }
+
     /** #1869 step 6: the offline-attachments root and this page's inline images. Read on the WebView's IO threads,
      *  written on Main: volatile, and each is replaced whole (never mutated), so a request sees one consistent value. */
     @Volatile var inlineRoot: java.io.File? = null
@@ -5062,6 +5084,7 @@ private class BlockingWebViewClient : CloudWebClient(WebProfile.UNTRUSTED_HTML) 
             wv.blankPending = false
             return
         }
+        traceId?.let { app.sterna.core.data.mail.OpenTrace.mark(it, app.sterna.core.data.mail.OpenTrace.STEP_FINISHED) }
         // No JS to measure with, so poll the native content height until it stabilises (two consecutive
         // equal readings), then report the final height ONCE. This absorbs the brief reflow as text
         // lays out and inline images decode, so the body is revealed a single time. Caps at ~1 s.

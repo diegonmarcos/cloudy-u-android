@@ -3330,14 +3330,20 @@ class MailRepository(
      * #1869 the reader's first frame, from local data only, in one IO hop ([LocalReaderStore]): the decrypted memory copy
      * or the stored body, the list row, the core document if already stored, the snooze. Account id only, no credentials.
      */
-    suspend fun readerSnapshot(accountId: String, emailId: String): ReaderSnapshot =
-        readerHandoff.take(accountId, emailId) ?: LocalReaderStore(localReaderPort).snapshot(accountId, emailId)
+    suspend fun readerSnapshot(accountId: String, emailId: String): ReaderSnapshot {
+        val handed = readerHandoff.take(accountId, emailId)
+        OpenTrace.handoff(emailId, handed != null)
+        OpenTrace.mark(emailId, "snap-start")
+        return handed ?: LocalReaderStore(localReaderPort).snapshot(accountId, emailId)
+    }
 
     /** #1869 step 10: the tap-time handoff ([ReaderHandoff]); refuses decrypted bodies. */
     val readerHandoff = ReaderHandoff()
 
     /** #1869 step 10: a list row was tapped; read the reader's snapshot NOW, so the page's first frame finds it in memory. */
     fun preloadReader(accountId: String?, emailId: String) {
+        // #2078 the open's trace starts here; `locks` says what the sync side was doing at the tap.
+        OpenTrace.begin(emailId, openLocks())
         bgScope.launch {
             runCatching {
                 val account = accountId ?: accountStore.currentId() ?: return@runCatching
@@ -7478,6 +7484,16 @@ class MailRepository(
     /** What the sync work reports and the Sync page / the list's status strip read ([SyncMonitorHub]). */
     val monitor = SyncMonitorHub()
 
+    init { OpenTrace.sink = monitor::openTrace }
+
+    /** #2078 which of the sync locks were busy at a tap: the open path must not wait on any of them, the trace shows if it did. */
+    private fun openLocks(): String = listOfNotNull(
+        "check".takeIf { monitor.state.value.checking },
+        "sync".takeIf { syncSerial.isLocked },
+        "project".takeIf { projectLock.isLocked },
+        "drain".takeIf { queueDrain.isLocked },
+    ).joinToString("+")
+
     /** The phone's database files for the Sync page (name to file). Set by the app layer; empty in tests. */
     var localDbFiles: () -> List<Pair<String, java.io.File>> = { emptyList() }
 
@@ -7571,7 +7587,10 @@ class MailRepository(
         val plan = if (held) base.copy(mode = SyncScheduler.MODE_DELTA) else base
         core.sync(client, ctx.session, ctx.accountId, ctx.auth, credentials.id, CHECK_BUDGET_MS, plan = plan)
         seedMailboxesFromStore(credentials.id)
+        val tick0 = System.nanoTime()
+        var projected = 0
         for (id in mailboxDao.idsForAccount(credentials.id)) {
+            projected++
             val p = projectLock.withLock {
                 core.projectMailbox(
                     credentials.id, id, emailDao,
@@ -7581,6 +7600,7 @@ class MailRepository(
             }
             if (p.upserted.isNotEmpty()) onSyncChunkLanded(credentials.id, id)
         }
+        monitor.projectionTick((System.nanoTime() - tick0) / 1_000_000, projected, skipped = false)
     }
 
     private val queueDrain = kotlinx.coroutines.sync.Mutex()

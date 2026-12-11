@@ -1,5 +1,6 @@
 package app.sterna.ui.sync
 
+import app.sterna.core.data.mail.OpenTraceLine
 import app.sterna.core.data.mail.SyncMonitorState
 
 /** #2077 the words of the Sync page and of the list's status strip, from the monitor's state (pure: a JVM test reads them). */
@@ -32,4 +33,12 @@ internal object SyncFormat {
             add(if (c.totalBytes > 0) "${c.label} ${(100 * c.doneBytes / c.totalBytes).coerceIn(0, 100)}%" else c.label)
         }
     }.joinToString(" · ")
+
+    /** #2078 one open on the Sync page: the message, the total to first paint, and a mark when it went over the budget. */
+    fun openTraceLabel(t: OpenTraceLine): String =
+        t.id.takeLast(10) + "  " + (t.totalMs?.let { "$it ms" } ?: "no paint yet") + if (t.overBudget) "  OVER 1000" else ""
+
+    /** #2078 each step in ms, the source and the locks held at the tap. */
+    fun openTraceSteps(t: OpenTraceLine): String =
+        (t.steps.map { (k, v) -> "$k $v" } + listOf("src ${t.source ?: "-"}", "locks ${t.locks.ifEmpty { "none" }}")).joinToString(" · ")
 }
