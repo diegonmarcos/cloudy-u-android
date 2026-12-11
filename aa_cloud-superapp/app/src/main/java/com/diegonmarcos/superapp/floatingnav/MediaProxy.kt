@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
+import com.diegonmarcos.superapp.core.NotifyCardModel
 import com.diegonmarcos.superapp.notificationcenter.BadgeCustomization
 import com.diegonmarcos.superapp.notificationcenter.BadgeModel
 import com.diegonmarcos.superapp.notificationcenter.BadgeDeclaration
@@ -226,7 +227,7 @@ class MediaProxy(private val ctx: Context) {
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setColor(0xFF0A0A0A.toInt())
             .setContentTitle(title)
-            .setContentText(artist)
+            .let { NotifyCardModel.collapsedOnly(it, listOf(artist)) } // #2088 the text row is the Notify card model's (MediaStyle keeps the style)
             .setSubText("Cloud SA - Media")
             .setOnlyAlertOnce(true)
             // #515: declared, not derived from `playing`. See [persistent].
@@ -270,7 +271,7 @@ class MediaProxy(private val ctx: Context) {
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setColor(0xFF0A0A0A.toInt())
             .setContentTitle(last?.title ?: ctx.getString(R.string.badge_media_idle_title))
-            .setContentText(last?.artist?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.badge_media_idle_text))
+            .let { NotifyCardModel.collapsedOnly(it, listOf(last?.artist?.takeIf { a -> a.isNotBlank() } ?: ctx.getString(R.string.badge_media_idle_text))) }
             .setSubText("Cloud SA - Media")
             .setOnlyAlertOnce(true)
             .setOngoing(persistent())

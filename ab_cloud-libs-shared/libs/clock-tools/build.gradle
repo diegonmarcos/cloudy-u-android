@@ -48,6 +48,8 @@ dependencies {
     api project(':libs:clock-tools-core')
     // #1515 the permission contract (PermsFixChip): notifications and exact alarms are granted in Configs > Perms only.
     implementation project(':libs:perms')
+    // #2088 NotifyCardModel: every Clock notification's text rows (1 collapsed, 13 expanded, custom layouts capped at 13).
+    implementation project(':libs:fleet-notify')
     implementation platform('androidx.compose:compose-bom:2025.11.01')
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.foundation:foundation'

@@ -80,4 +80,23 @@ class NotifyCardModel2088Test {
         assertEquals(twenty, BackgroundApps.lines(card))
         assertEquals(twenty, twenty.take(CardStage.EXPANDED_2.maxRows))
     }
+
+    @Test fun `A5 the shared builder steps cap every app's text rows`() {
+        fun builder() = androidx.core.app.NotificationCompat.Builder(ctx, "t").setSmallIcon(android.R.drawable.ic_dialog_info)
+        val n = NotifyCardModel.style(builder(), twenty).build()
+        assertEquals(emptyList<String>(), violations(text(n), big(n), twenty))
+        // an explicit collapsed row (the one-line summary of several parts) stays one row
+        val s = NotifyCardModel.style(builder(), listOf("a", "b"), collapsedRow = "a · b").build()
+        assertEquals("a · b", text(s)); assertEquals(listOf("a", "b"), big(s))
+        val m = NotifyCardModel.collapsedOnly(builder(), twenty).build()
+        assertEquals("row 1", text(m))
+        val i = NotifyCardModel.inbox(androidx.core.app.NotificationCompat.InboxStyle(), twenty)
+        val ib = builder().setStyle(i).build()
+        assertEquals(twenty.take(13), inbox(ib))
+        assertEquals("+7", ib.extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT).toString())
+        assertEquals(twenty.take(13), NotifyCardModel.customRows(twenty))
+        // planted: a 14-row custom layout and a 14-row big style are red
+        assertTrue(NotifyCardModel.customRows(twenty).size <= NotifyCardModel.EXPANDED_1_ROWS)
+        assertTrue(violations(text(n), twenty.take(14), twenty).isNotEmpty())
+    }
 }

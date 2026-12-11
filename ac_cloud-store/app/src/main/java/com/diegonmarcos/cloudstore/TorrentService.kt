@@ -15,6 +15,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import com.diegonmarcos.superapp.core.NotifyCardModel
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.diegonmarcos.superapp.core.SilentChannels
@@ -140,11 +141,13 @@ class TorrentService : Service() {
     private fun build(a: TorrentActivity): Notification {
         val b = NotificationCompat.Builder(this, channel(this))
             .setSmallIcon(R.drawable.ic_stat_notify)
-            .setContentTitle("Torrents").setContentText(text(a))
+            .setContentTitle("Torrents")
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp(this))
+        // #2088 the text is the Notify card model's: the one-line summary is the collapsed row, each part a row of the big style
+        NotifyCardModel.style(b, rows(a), collapsedRow = text(a))
         when {
             a.downloading > 0 && a.progress >= 0f -> b.setProgress(1000, (a.progress * 1000).toInt(), false)
             a.downloading > 0 || !a.keepAlive -> b.setProgress(0, 0, true)
@@ -156,12 +159,15 @@ class TorrentService : Service() {
     }
 
     /** What is really happening: downloads (count, percent, rate, peers), seeding (count, upload rate), and torrents waiting for unmetered Wi-Fi. */
-    private fun text(a: TorrentActivity): String {
+    private fun text(a: TorrentActivity): String = rows(a).ifEmpty { listOf("Starting") }.joinToString(" · ")
+
+    /** The card's rows (#2088): downloads, seeding, waiting; empty while nothing has started. */
+    private fun rows(a: TorrentActivity): List<String> {
         val parts = ArrayList<String>()
         if (a.downloading > 0) parts += a.text
         if (a.seeding > 0) parts += getString(R.string.torrent_note_seeding, a.seeding, TorrentFormat.rate(a.upRate))
         if (a.waiting > 0) parts += getString(R.string.torrent_note_waiting, a.waiting)
-        return if (parts.isEmpty()) "Starting" else parts.joinToString(" · ")
+        return parts
     }
 
     private fun action(a: String): PendingIntent =

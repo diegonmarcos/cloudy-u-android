@@ -26,6 +26,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.diegonmarcos.superapp.core.NotifyCardModel
 import java.time.Instant
 
 
@@ -477,12 +478,12 @@ object ClockNotifications {
                 c.copy(fullScreen = c.fullScreen && alarm?.fullScreen != false, actions = AlarmAlert.actions(c, top.key, snoozable, alarm?.snoozeMinutes ?: 0))
             }
             val since = top.since.takeIf { it > 0 } ?: now
-            val text = ringText(ctx, alarm, card.alarm, since, snoozeAt)
+            val rows = ringRows(ctx, alarm, card.alarm, since, snoozeAt)
+            val text = rows.joinToString(" · ")
             val b = base(ctx, CH_RING, if (top.key.startsWith("timer:")) "timers" else "alarms")
                 // #2056 every alarm's card carries its title ("Alarm 07:30" for one stored without)
                 .setContentTitle(alarm?.let { AlarmTitle.of(it, ctx.getString(R.string.clock_alarm)) }
                     ?: top.label.ifBlank { ctx.getString(if (card.alarm) R.string.clock_alarm else R.string.clock_times_up) })
-                .setContentText(text)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -495,6 +496,8 @@ object ClockNotifications {
                 .setDeleteIntent(control(ctx, AlarmAlert.OP_RESHOW, top.key))
                 .addExtras(android.os.Bundle().apply { putString(AlarmAlert.MARK, top.key) })
             if (card.fullScreen) b.setFullScreenIntent(ringScreen(ctx), true)
+            // #2088 the text rows are NotifyCardModel's: the line is the collapsed row, each part a row of the big style
+            NotifyCardModel.style(b, rows, collapsedRow = text)
             val more = mutableListOf<Pair<String, PendingIntent>>()
             card.actions.forEachIndexed { i, a ->
                 val label = when {
@@ -510,7 +513,7 @@ object ClockNotifications {
             }
             // The stock template draws three buttons: the rest (+10 min, Dismiss) are the expanded card's own second row.
             if (more.isNotEmpty()) runCatching {
-                b.setStyle(NotificationCompat.DecoratedCustomViewStyle()).setCustomBigContentView(moreRow(ctx, text, more))
+                b.setStyle(NotificationCompat.DecoratedCustomViewStyle()).setCustomBigContentView(moreRow(ctx, rows, more))
             }
             return b.build()
         }
@@ -521,7 +524,7 @@ object ClockNotifications {
                 val (i, p) = interval
                 base(ctx, CH_RUNNING, "interval")
                     .setContentTitle(ctx.getString(R.string.clock_interval_phase, phaseName(ctx, p.kind), p.round, i.rounds))
-                    .setContentText(i.label)
+                    .let { NotifyCardModel.style(it, listOf(i.label)) }
                     .setUsesChronometer(true).setChronometerCountDown(true).setWhen(p.endsAt).setShowWhen(true)
                     .addAction(0, ctx.getString(R.string.clock_stop), control(ctx, "interval_stop", ""))
             }
@@ -530,8 +533,8 @@ object ClockNotifications {
                 val p = d.pomodoro
                 base(ctx, CH_RUNNING, "pomodoro")
                     .setContentTitle(ctx.getString(R.string.clock_pomodoro_phase, pomodoroName(ctx, p.phase), PomodoroLogic.cycleOf(p), p.longEvery))
-                    .setContentText(if (p.running) ctx.getString(R.string.clock_tab_pomodoro)
-                        else ctx.getString(R.string.clock_paused_left, ClockLogic.countdown(PomodoroLogic.remaining(p, now))))
+                    .let { NotifyCardModel.style(it, listOf(if (p.running) ctx.getString(R.string.clock_tab_pomodoro)
+                        else ctx.getString(R.string.clock_paused_left, ClockLogic.countdown(PomodoroLogic.remaining(p, now))))) }
                     .apply { if (p.running) setUsesChronometer(true).setChronometerCountDown(true).setWhen(p.endsAt).setShowWhen(true) }
                     .addAction(0, ctx.getString(if (p.running) R.string.clock_pause else R.string.clock_resume),
                         control(ctx, if (p.running) "pomodoro_pause" else "pomodoro_start", ""))
@@ -554,8 +557,12 @@ object ClockNotifications {
     }
 
     /** #2036 the ring card's line: since when it rings and what is left of its snoozes (an alarm), or "Ringing". */
-    fun ringText(ctx: Context, alarm: Alarm?, isAlarm: Boolean, since: Long, snoozeAt: String): String {
-        if (!isAlarm) return ctx.getString(R.string.clock_ringing)
+    fun ringText(ctx: Context, alarm: Alarm?, isAlarm: Boolean, since: Long, snoozeAt: String): String =
+        ringRows(ctx, alarm, isAlarm, since, snoozeAt).joinToString(" · ")
+
+    /** #2088 the ring card's rows (the parts [ringText] joins): the Notify card model draws them as its 1 / 13 rows. */
+    fun ringRows(ctx: Context, alarm: Alarm?, isAlarm: Boolean, since: Long, snoozeAt: String): List<String> {
+        if (!isAlarm) return listOf(ctx.getString(R.string.clock_ringing))
         val at = ClockLogic.timeText(Instant.ofEpochMilli(since).atZone(ClockEngine.zone()).let { it.hour * 60 + it.minute })
         val parts = mutableListOf(ctx.getString(R.string.clock_ringing_since, at))
         if (alarm != null) {
@@ -564,7 +571,7 @@ object ClockNotifications {
             parts += snoozesLeftText(ctx, alarm)
             if (ClockLogic.canSnooze(alarm)) parts += ctx.getString(R.string.clock_ring_snoozes, alarm.snoozeMinutes, snoozeAt)
         }
-        return parts.joinToString(" · ")
+        return parts
     }
 
     /** #2054 an alarm's mode in words: "Sound", "Vibration only", "Hybrid: sound at 07:01" (with [since], a ring's start). */
@@ -582,7 +589,7 @@ object ClockNotifications {
         val text = if (outcome == DndRule.Outcome.NO_ACCESS) ctx.getString(R.string.clock_dnd_no_access) else what
         val n = base(ctx, CH_REMINDER, "alarms")
             .setContentTitle(label.ifBlank { ctx.getString(R.string.clock_dnd_entry) })
-            .setContentText(text)
+            .let { NotifyCardModel.style(it, listOf(text)) }
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setTimeoutAfter(10 * ClockLogic.MINUTE_MS)
@@ -601,9 +608,10 @@ object ClockNotifications {
     }
 
     /** The expanded ring card's own row: its text and the buttons the stock template has no room for (at most two). */
-    private fun moreRow(ctx: Context, text: String, more: List<Pair<String, PendingIntent>>): android.widget.RemoteViews =
+    private fun moreRow(ctx: Context, rows: List<String>, more: List<Pair<String, PendingIntent>>): android.widget.RemoteViews =
         android.widget.RemoteViews(ctx.packageName, R.layout.clock_ring_card).apply {
-            setTextViewText(R.id.clock_card_text, text)
+            // #2088 a custom layout draws at most the model's 13 rows, never its own list
+            setTextViewText(R.id.clock_card_text, NotifyCardModel.customRows(rows).joinToString(" · "))
             listOf(R.id.clock_card_more_1, R.id.clock_card_more_2).forEachIndexed { i, id ->
                 val m = more.getOrNull(i)
                 setViewVisibility(id, if (m == null) android.view.View.GONE else android.view.View.VISIBLE)
@@ -635,7 +643,7 @@ object ClockNotifications {
         return base(ctx, CH_RUNNING, "alarms")
             .setContentTitle(d.alarms.firstOrNull { ClockLogic.alarmKey(it.id) == top?.key }?.let { AlarmTitle.of(it, ctx.getString(R.string.clock_alarm)) }
                 ?: top?.label?.ifBlank { null } ?: ctx.getString(R.string.clock_alarm))
-            .setContentText(ctx.getString(R.string.clock_ring_service_text))
+            .let { NotifyCardModel.style(it, listOf(ctx.getString(R.string.clock_ring_service_text))) }
             .setOngoing(true).setSilent(true)
             .build()
     }
@@ -660,7 +668,8 @@ object ClockNotifications {
             val until = ClockLogic.timeText(Instant.ofEpochMilli(a.snoozedUntil).atZone(ClockEngine.zone()).let { it.hour * 60 + it.minute })
             val b = base(ctx, CH_SNOOZED, "alarms")
                 .setContentTitle(AlarmTitle.of(a, ctx.getString(R.string.clock_alarm)))
-                .setContentText(ctx.getString(R.string.clock_snoozed_card, until) + " · " + snoozesLeftText(ctx, a))
+                .let { NotifyCardModel.style(it, listOf(ctx.getString(R.string.clock_snoozed_card, until), snoozesLeftText(ctx, a)),
+                    collapsedRow = ctx.getString(R.string.clock_snoozed_card, until) + " · " + snoozesLeftText(ctx, a)) }
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(true)
@@ -698,7 +707,7 @@ object ClockNotifications {
         val alarm = d.alarms.first { it.id == next.id }
         val n = base(ctx, CH_NEXT, "alarms")
             .setContentTitle(next.title.ifBlank { AlarmTitle.default(ctx.getString(if (alarm.dnd == DndAction.NONE) R.string.clock_alarm else R.string.clock_dnd_short), alarm.minuteOfDay) })
-            .setContentText(nextText(ctx, alarm, next, now))
+            .let { NotifyCardModel.style(it, listOf(nextText(ctx, alarm, next, now))) }
             .setSubText(ctx.getString(R.string.clock_next_card_sub))
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -757,7 +766,7 @@ object ClockNotifications {
                 .addAction(0, ctx.getString(R.string.clock_plus_minute), control(ctx, "timer_add", key))
                 .addAction(0, ctx.getString(R.string.clock_reset), control(ctx, "timer_reset", key))
             if (running) b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(t.endsAt).setShowWhen(true)
-            else b.setContentText(ctx.getString(R.string.clock_paused_left, ClockLogic.countdown(ClockLogic.remaining(t, now))))
+            else NotifyCardModel.style(b, listOf(ctx.getString(R.string.clock_paused_left, ClockLogic.countdown(ClockLogic.remaining(t, now)))))
             runCatching { nm.notify(TIMER_TAG, t.id.toInt(), b.build()) }
         }
     }
@@ -767,7 +776,7 @@ object ClockNotifications {
         channels(ctx)
         val n = base(ctx, CH_REMINDER, "bedtime")
             .setContentTitle(label.ifBlank { ctx.getString(R.string.clock_bedtime) })
-            .setContentText(ctx.getString(R.string.clock_bedtime_text))
+            .let { NotifyCardModel.style(it, listOf(ctx.getString(R.string.clock_bedtime_text))) }
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .build()

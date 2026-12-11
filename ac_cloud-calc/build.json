@@ -143,6 +143,7 @@
       "dir": "../ab_cloud-libs-shared/libs/clock-tools",
       "type": "library"
     },
+    "libs:fleet-notify": {"dir": "../ab_cloud-libs-shared/libs/fleet-notify", "type": "library", "comment": "#2088 NotifyCardModel (the 1 / 13 row text rule of every notification); linked by libs:clock-tools, whose Clock notifications take their text rows from it."},
     "libs:cymatics": {
       "_doc": "#1892 the Chladni plate (pattern math + Compose drawing), shared BY REFERENCE with Cloud Canvas Play (#1865): the sound meter's Cymatics figure below the frequency graphic. A `gui` lib.",
       "dir": "../ab_cloud-libs-shared/libs/cymatics",

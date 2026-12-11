@@ -18,6 +18,7 @@ import app.sterna.ui.message.verificationCodeFromMessage
 import com.diegonmarcos.superapp.core.BackgroundApps
 import com.diegonmarcos.superapp.core.BackgroundCards
 import com.diegonmarcos.superapp.core.FleetNotify
+import com.diegonmarcos.superapp.core.NotifyCardModel
 
 enum class MailNotificationAction { REPLY, COPY_CODE, REMIND }
 
@@ -276,8 +277,9 @@ object Notifications {
             .setSmallIcon(R.drawable.ic_stat_mail)
             .setContentTitle(title)
             .apply {
-                if (text != null) setContentText(text)
-                if (bigText != null) setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
+                // #2088 the text rows are the Notify card model's: collapsed = the one text row, expanded = at most 13 rows
+                if (bigText != null) NotifyCardModel.style(this, bigText.split("\n"), collapsedRow = text)
+                else if (text != null) NotifyCardModel.collapsedOnly(this, listOf(text))
             }
             .setAutoCancel(true)
             .setContentIntent(pending)
@@ -462,9 +464,8 @@ object Notifications {
     ) {
         ensureMailChannel(context)
         val title = context.getString(R.string.notif_group_count, count, accountLabel)
-        val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
-        lines.take(6).forEach { style.addLine(it) }
-        if (lines.size > 6) style.setSummaryText("+${lines.size - 6}")
+        // #2088 the summary's rows are the Notify card model's (at most 13, the rest counted "+N")
+        val style = NotifyCardModel.inbox(NotificationCompat.InboxStyle().setBigContentTitle(title), lines)
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pending = PendingIntent.getActivity(
@@ -476,7 +477,7 @@ object Notifications {
         val notification = NotificationCompat.Builder(context, CHANNEL_MAIL)
             .setSmallIcon(R.drawable.ic_stat_mail)
             .setContentTitle(accountLabel)
-            .setContentText(title)
+            .let { NotifyCardModel.collapsedOnly(it, listOf(title)) }
             .setStyle(style)
             .setGroup(GROUP_PREFIX + accountId)
             .setGroupSummary(true)
