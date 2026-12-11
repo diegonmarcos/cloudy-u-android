@@ -107,10 +107,19 @@ class TrackerParity2094Test {
         return android.graphics.Bitmap.createBitmap(full!!, b.left.toInt(), b.top.toInt(), b.width.toInt(), b.height.toInt())
     }
 
+    /**
+     * The same picture: sizes equal and at most 1.5 % of the pixels differ by more than 24 in any channel. Curved edges are anti-aliased and the software canvas
+     * rounds them differently at a different place in the window (the first run of this test showed arcs and the sparkline 1 px apart), so exact equality would
+     * test the rasteriser; a wrong colour moves far more than 1.5 % of the pixels (the planted test below moves about a sixth).
+     */
     private fun same(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Boolean {
         if (a.width != b.width || a.height != b.height) return false
-        for (y in 0 until a.height) for (x in 0 until a.width) if (a.getPixel(x, y) != b.getPixel(x, y)) return false
-        return true
+        var far = 0
+        for (y in 0 until a.height) for (x in 0 until a.width) {
+            val p = a.getPixel(x, y); val q = b.getPixel(x, y)
+            if (listOf(16, 8, 0).any { sh -> Math.abs(((p shr sh) and 255) - ((q shr sh) and 255)) > 24 }) far++
+        }
+        return far <= a.width * a.height * 15 / 1000
     }
 
     @Test fun `P1 goal rings, as Cloud Me draws them and as the board does`() { val (o, b) = shotsOf(TrackerPalette.Me, "rings"); assertTrue("rings differ (${o.width}x${o.height} vs ${b.width}x${b.height})", same(o, b)) }
