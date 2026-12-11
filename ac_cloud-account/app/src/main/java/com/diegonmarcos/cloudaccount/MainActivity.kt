@@ -176,6 +176,7 @@ class MainActivity : AppCompatActivity() {
                     val tailTab = section?.id == "configs" && com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.isOptInTail(selectedPage)
                     val leaf = if (tailTab) selectedPage.orEmpty() else path.lastOrNull()?.leaf()?.id.orEmpty()
                     if (section != null) Strips(section, path, if (tailTab) selectedPage else null) { selectedPage = it }
+                    ConnectLinkRow()   // #2091 P7
                     Page(selected.orEmpty(), leaf, go)
                 }
             }

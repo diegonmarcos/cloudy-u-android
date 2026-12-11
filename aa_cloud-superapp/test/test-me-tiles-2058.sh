@@ -16,7 +16,7 @@ bj0 = json.load(open(A + 'build.json'))
 me0 = json.load(open(root + '/ac_cloud-me/build.json'))
 OLD = [t for t in json.load(open(A + 'test/data/me-row-before-2058.json'))['tiles'] if not t.get('separator')]
 DRAW = {f[:-4] for f in os.listdir(A + 'app/src/main/res/drawable') if f.endswith('.xml')}
-WANT = {'Me - Lnktree': 'Lnktree', 'Me - Buro': 'Buro', 'Me - Vault': 'Vault', 'Me - Data': 'Data', 'Me - Configs': 'Configs'}   # #2086 labels spaced around the dash
+WANT = {'Me - Lnktree': 'Lnktree', 'Me - Buro': 'Buro', 'Me - Vault': 'Vault', 'Me - Data': 'Data', 'Me - Configs': 'Configs', 'Me - Connect': 'Configs'}   # #2086 labels spaced around the dash
 OWNER_REMOVED = {'myduties': '#2086 owner order: the Me-Invent. tile and its rule left the Me row'}
 
 def ids(n):
@@ -43,7 +43,7 @@ def check(n, bj, me):
     def page_of(sec): return next((names[i] for i, p in enumerate(pages) if sec in p), None)
     if n == 'M1':
         got = ['|' if t.get('separator') else t.get('label') for t in row]
-        if got != ['Me - Lnktree', 'Me - Buro', 'Me - Vault', 'Me - Data', 'Me - Configs']: f.append('the row reads %s' % got)
+        if got != ['Me - Lnktree', 'Me - Buro', 'Me - Vault', 'Me - Data', 'Me - Configs', 'Me - Connect']: f.append('the row reads %s' % got)
         icons = [t.get('icon') for t in tiles]
         if len(set(icons)) != len(icons): f.append('two tiles share an icon: %s' % icons)
         f += ['icon %s has no drawable' % i for i in icons if i not in DRAW]

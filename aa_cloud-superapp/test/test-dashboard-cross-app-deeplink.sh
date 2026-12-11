@@ -156,7 +156,7 @@ ROWS = {
     # Owner order (Cloud Me restructure): Lnktree | Me-Health Experiences Socials | Me-Inventory Me-Buro Me-LLC | Profile.
     # #1903 the Me row reads Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC: Profile left it (tile configs-profile stays in Setup), tile ids unchanged.
     # #2058 one tile per Cloud Me bar page, then the kept Me-Invent. behind a rule; myhealth, myexperiences, myroadmap are aliases of me, myllc of myburo.
-    "Me": ["me", "myburo", "myvault", "mydata", "myconfigs"],   # #2086 owner order: the rule and Me-Invent. (myduties) removed
+    "Me": ["me", "myburo", "myvault", "mydata", "myconfigs", "myconnect"],   # #2091 Me-Connect after Me-Configs;   # #2086 owner order: the rule and Me-Invent. (myduties) removed
     # (#1331: the row is now Lnktree; before it held seven named boards (#1212), and task 311 had removed PM Boards, PM C3 and the
     # "|" between them. The rule had marked the board LIST off from the named
     # boards; with the list gone there are no longer two kinds of destination in
@@ -187,6 +187,7 @@ TARGETS = {
     "myvault":     "extapp:cloud-me#page:secrets/logins",   # #2058 Me-Vault opens Vault > Secrets
     "mydata":      "extapp:cloud-me#page:text/data-browser",   # #2058 Me-Data
     "myconfigs":   "extapp:cloud-me#page:declarative/repos",   # #2058 Me-Configs
+    "myconnect":   "extapp:cloud-me#page:declarative/connect",   # #2091 Me-Connect opens Configs > Profile > Connect
     "myburo":      "extapp:cloud-me#page:buro/accounts",   # #2050 IDs and the Configs row left Buro (Vault page, page 4); Buro opens on Financial > Accounts
 }
 
@@ -289,7 +290,7 @@ titles = [g["title"] for g in cloud["tile_groups"]]
 want = [c["label"] for c in json.load(open(sys.argv[2]))["app_categories"] if c["id"] != "other"]
 assert titles == want, (titles, "!=", want, "regen: data/regen.sh --constellation-only")
 g = {x["title"]: [t.get("label") for t in x["tiles"]] for x in cloud["tile_groups"]}
-assert g["Me"] == ["Me - Lnktree", "Me - Buro", "Me - Vault", "Me - Data", "Me - Configs"], g["Me"]  # #2086  # #2058 (was Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC, #1903)
+assert g["Me"] == ["Me - Lnktree", "Me - Buro", "Me - Vault", "Me - Data", "Me - Configs", "Me - Connect"], g["Me"]  # #2086  # #2058 (was Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC, #1903)
 assert g["Setup"][-2:] == ["Profile", "About"], g["Setup"]  # #1903 the Profile tile left Me and is still reachable in Setup (Profile | About)
 # #1627 renamed 'Tools Primary'->'Primary' and 'Data Apps'->'Data'; Drive moved Data->Primary, Vault moved Primary->Data,
 # and a second Me tile (data-me) was added to Data. Primary now ends Writer, '||', Wallet; Account stays out of Primary.

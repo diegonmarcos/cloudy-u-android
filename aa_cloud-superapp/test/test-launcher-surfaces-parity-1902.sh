@@ -125,7 +125,7 @@ def surface(name, bj, ph, cl):
             if n['label'] != old['label'] or n['icon'] != old['icon']: f.append('Cloud smart folder %s changed (%r/%r -> %r/%r)' % (old['id'], old['label'], old['icon'], n['label'], n['icon']))
     elif name == 'N':
         mg = [g for g in S['cloud']['tile_groups'] if g['title'] == 'Me'][0]['tiles']
-        if [t['label'] for t in mg] != ['Me - Lnktree', 'Me - Buro', 'Me - Vault', 'Me - Data', 'Me - Configs']: f.append('the Me row does not read Me - Lnktree, Me - Buro, Me - Vault, Me - Data, Me - Configs (#2086): %s' % [t['label'] for t in mg])
+        if [t['label'] for t in mg] != ['Me - Lnktree', 'Me - Buro', 'Me - Vault', 'Me - Data', 'Me - Configs', 'Me - Connect']: f.append('the Me row does not read Me - Lnktree, Me - Buro, Me - Vault, Me - Data, Me - Configs, Me - Connect (#2091 after #2086): %s' % [t['label'] for t in mg])
         if [fo['label'] for g in S['phone']['phone_app_groups'] if g['title'] == 'Me' for fo in g['folders']] != ['Lnktree', 'Me-Pers', 'Me-Prof', 'Me-Prj', 'Me-Buro']: f.append('the Phone quickmarks Me group is not Lnktree, Me-Pers, Me-Prof, Me-Prj, Me-Buro')
         su = [g for g in S['cloud']['tile_groups'] if g['title'] == 'Setup'][0]['tiles']
         if [t['label'] for t in su[-2:]] != ['Profile', 'About']: f.append('Setup does not end Profile | About (the Profile tile left the Me row)')

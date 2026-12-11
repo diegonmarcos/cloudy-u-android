@@ -3407,6 +3407,13 @@
                 "label": "Me - Configs",
                 "icon": "ic_settings",
                 "target": "extapp:cloud-me#page:declarative/repos"
+              },
+              {
+                "_doc": "#2091 Me-Connect (layout v5.1) — Cloud Me's Configs bar page, entered at Profile > Connect (sign-in, repo keys, repos held by Cloud Drive, Drive connections). Same `extapp:<appId>#<target>` hand-off as the tiles beside it: Cloud Me's MainActivity resolves the `page:<section>/<page>` target; not installed, the same download-and-install path every other extapp tile uses. Own icon ic_link_tile. Pinned by test-me-tiles-2058.sh and test-me-row-targets-1931.sh.",
+                "id": "myconnect",
+                "label": "Me - Connect",
+                "icon": "ic_link_tile",
+                "target": "extapp:cloud-me#page:declarative/connect"
               }
             ]
           },

@@ -1022,6 +1022,15 @@
       }
     ],
     "default_section": "vault",
+    "connect_link": {
+      "_doc": "#2091 P7 Cloud Account keeps all of its pages and gains one link row above every page: Cloud Me > Configs > Profile > Connect is where sign-in, repo keys, repos and the drive connections live (layout v5.1). `package` is Cloud Me's (pinned to the constellation fleet manifest by ac_cloud-me/test/test-account-link-2091.sh), `target` a page Cloud Me declares, sent as the `extra` string extra (Cloud Me's `shortcut_action` grammar). About stays in Cloud Account (Configs > About).",
+      "package": "com.diegonmarcos.cloudme",
+      "activity": ".MainActivity",
+      "extra": "shortcut_action",
+      "target": "page:declarative/connect",
+      "label": "Open Cloud Me > Configs > Profile > Connect",
+      "missing": "Cloud Me is not installed"
+    },
     "configs_ui": ["nav_ui"],
     "account": {
       "_doc": "Cloud Account redesign, task 2 (a0_docs/eng-specs/cloud-account-redesign.md sections 2, 5, 6). Read by libs:account's build.gradle into BuildConfig.UI_ACCOUNT_B64 (ForgeClient.Decl). forges: where the vault lives, each written through its contents API; auth 'bearer' sends `Authorization: Bearer <t>` (GitHub), 'token' sends `Authorization: token <t>` (Gitea). A forge's token is read from AccountVault Connections at forge.<id>.token, the primary forge id at forge.primary (default: the first forge with a repo). vault: the branch, the folder the app writes per-device profiles to (devices/<id>.json, DEFAULT.json; never an emit.py input), and the generated secrets file the connect fetch keeps reading.",
