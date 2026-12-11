@@ -49,9 +49,14 @@ class InboxesRowShot2093Test : KitPageHarness() {
     private val rowTag = BoardReportTags.row("cloud-chat", "Engineering", "Town Square")
     private val card = RoundedCornerShape(14.dp)
 
+    /** Every pixel equal, except the card's two bottom corners: outside the rounded clip they show the window's gradient, which differs by a shade at two heights of the screen. */
     private fun same(a: Bitmap, b: Bitmap): Boolean {
         if (a.width != b.width || a.height != b.height) return false
-        for (y in 0 until a.height) for (x in 0 until a.width) if (a.getPixel(x, y) != b.getPixel(x, y)) return false
+        val corner = (14 * compose.activity.resources.displayMetrics.density).roundToInt()
+        for (y in 0 until a.height) for (x in 0 until a.width) {
+            if (y >= a.height - corner && (x < corner || x >= a.width - corner)) continue
+            if (a.getPixel(x, y) != b.getPixel(x, y)) return false
+        }
         return true
     }
 
