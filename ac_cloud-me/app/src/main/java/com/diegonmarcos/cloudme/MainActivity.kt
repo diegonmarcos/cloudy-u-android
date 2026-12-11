@@ -83,6 +83,14 @@ class MainActivity : AppCompatActivity() {
         walkNext()
     }
 
+    // #2091 Reveal / copy of a secret on the credential pages (Provider keys, Tokens, Fleet keys): the keyguard confirm screen on phones older than BiometricPrompt-with-PIN.
+    private var pendingConfirm: ((Boolean) -> Unit)? = null
+    private val confirmLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val done = pendingConfirm; pendingConfirm = null
+        done?.invoke(r.resultCode == RESULT_OK)
+    }
+    private val deviceAuth by lazy { com.diegonmarcos.cloudaccount.hub.SystemDeviceAuth(this) { intent, done -> pendingConfirm = done; confirmLauncher.launch(intent) } }
+
     /** Health Connect's own request screen (the Health rows, and the Health step of a walk). */
     private val healthRequest = registerForActivityResult(HealthConnectGateway.requestPermissionsContract()) {
         MePerms.noteHealthAsked(this)
@@ -147,6 +155,7 @@ class MainActivity : AppCompatActivity() {
                 androidx.compose.runtime.DisposableEffect(lnktree) { onDispose { lnktree?.destroy() } }
                 CompositionLocalProvider(
                     LocalMeTarget provides { onTarget(it) }, LocalMePermissions provides hooks, LocalLnktreeHolder provides lnktree,
+                    com.diegonmarcos.cloudaccount.hub.LocalDeviceAuth provides deviceAuth,
                 ) { Shell() }
             }
         }

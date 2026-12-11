@@ -3,7 +3,7 @@
 # Cloud Account, Cloud Me or Cloud Drive's Configs is removed, and the Connect tree, providers and links are what the design declares.
 #   P1 coverage  every Account leaf page has exactly one ui.account_parity row, no row names an unknown page, and the Account page list equals the pre-2091 baseline
 #   P2 target    the row's Cloud Me page is declared and its file exists (native_existing: declared; account_about: Account still declares configs/about)
-#   P3 carried   native = a single account_ui fragment on a real account-ui leaf (config/repos: connect_repos); open_account = a tile extapp:cloud-account/<section>/<page>
+#   P3 carried   native = a single account_ui fragment on a real account-ui leaf (config/repos: connect_repos); native_page = a single account_page fragment whose key and sub-page exist in AccountPages.kt; open_account = a tile extapp:cloud-account/<section>/<page> (link_grid, or the fragment's `links`)
 #   P4 kept      every pre-2091 Cloud Me section and page id, and every Cloud Drive Configs page, is still declared
 #   C1 tree      Configs holds Devices (Mesh, Peer Control, Backup, Setup) and Profile > Connect (Sign-in, Repo keys, Repos, Drive connections > Git, Rclone, FUSE, Fsync) and Sync (Drift, Sync now, Health, Activity)
 #   C2 providers the Sign-in page lists every provider of Cloud Account's Providers.kt in its order, Cloudflare One primary, Cloud-Authelia fallback
@@ -20,8 +20,9 @@ def rd(p): return open(p, encoding='utf-8').read()
 T = {
  'bj': js(ME + 'build.json'), 'acct': js(root + '/ac_cloud-account/build.json'), 'drive': js(root + '/ac_cloud-drive/build.json'),
  'ui': js(root + '/ab_cloud-libs-shared/libs/account-ui/account-ui.json'),
- 'prov': rd(root + '/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt'),
+ 'prov': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt'),
  'sec': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt'),
+ 'pages_src': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt') + rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt'),
  'acct_main': rd(root + '/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'),
  'base_acct': js(ME + 'test/data/account-pages-before-2091.json')['pages'], 'base_me': js(ME + 'test/data/me-pages-before-2091.json')['sections'],
  'base_drive': js(ME + 'test/data/drive-configs-before-2091.json')['configs_pages'], 'files': {},
@@ -88,9 +89,16 @@ def check(n, T):
                     if b.get('id') != 'connect_repos' or (b.get('section'), b.get('page')) != ('configs', 'repos'): f.append('%s: not connect_repos on configs/repos' % a)
                 elif b.get('id') != 'account_ui' or b.get('section') != r.get('ui_section') or b.get('page') != r.get('ui_page'): f.append('%s: fragment does not render account-ui %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
                 if r.get('ui_page') not in uil(r.get('ui_section', 'personal')) : f.append('%s: account-ui has no leaf %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
+            elif r['mode'] == 'native_page':
+                b = blocks(r['me'])
+                if not b or len(b) != 1: f.append('%s: %s is not a single fragment' % (a, r['me'])); continue
+                b = b[0]
+                if b.get('id') != 'account_page' or b.get('page') != r.get('account_page'): f.append('%s: %s does not render account_page %s' % (a, r['me'], r.get('account_page')))
+                if '"%s" ->' % r.get('account_page') not in T['pages_src']: f.append('%s: AccountPages.kt has no branch for %s' % (a, r.get('account_page')))
+                if r.get('tab') and 'AccountTab("%s"' % r['tab'] not in T['pages_src']: f.append('%s: no sub-page %s in %s' % (a, r['tab'], r.get('account_page')))
             elif r['mode'] == 'open_account':
                 b = blocks(r['me']) or []
-                tg = [l.get('target') for x in b if x.get('kind') == 'link_grid' for l in x.get('links', [])]
+                tg = [l.get('target') for x in b if x.get('kind') == 'link_grid' for l in x.get('links', [])] + [l.get('target') for x in b if x.get('kind') == 'fragment' for l in x.get('links', [])]
                 if 'extapp:cloud-account/' + a not in tg: f.append('%s: %s holds no tile extapp:cloud-account/%s' % (a, r['me'], a))
     elif n == 'P4':
         for s, ids in T['base_me'].items():
@@ -139,7 +147,7 @@ def check(n, T):
         if 'libs:repo-workspace' not in bj['modules']['app']['depends_on']: f.append('Cloud Me does not depend on libs:repo-workspace')
     return f
 
-TITLES = {'P1': 'all 43 Account pages have one parity row, Account keeps all 43', 'P2': 'every row lands on a declared Cloud Me page with its file', 'P3': 'native pages render, linked pages carry a deep-link tile',
+TITLES = {'P1': 'all 43 Account pages have one parity row, Account keeps all 43', 'P2': 'every row lands on a declared Cloud Me page with its file', 'P3': 'native pages render (account-ui, connect_repos, account_page), linked pages carry a deep-link tile',
   'P4': 'nothing of Cloud Me or Cloud Drive Configs was removed', 'C1': 'Configs holds Devices and Profile > Connect, Sync', 'C2': 'Sign-in lists every provider of Providers.kt', 'C3': 'Drive links, repo family and extras agree', 'C4': 'ID and Secrets take the Account vault pages'}
 fails = 0
 for n, t in TITLES.items():
@@ -154,7 +162,11 @@ mut('Account loses a page', 'P1', lambda t: t['acct']['ui']['sections'][0]['page
 mut('a row points at an undeclared page', 'P2', lambda t: par(t)['connect/push'].__setitem__('me', 'declarative/nope'))
 mut('a page file is missing', 'P2', lambda t: t['files'].pop('data/ui/declarative/me-profile/sync/sync-now.json'))
 mut('About leaves Account', 'P2', lambda t: par(t)['configs/about'].__setitem__('me', 'declarative/nope') or par(t)['configs/about'].__setitem__('mode', 'native_existing'))
-mut('a linked page loses its tile', 'P3', lambda t: t['files']['data/ui/declarative/devices/devices-mesh.json'][1].__setitem__('links', []))
+mut('a linked page loses its tile', 'P3', lambda t: t['files']['data/ui/declarative/me-profile/sync/sync-activity.json'][0].__setitem__('links', []))
+mut('a native page renders another account page', 'P3', lambda t: t['files']['data/ui/declarative/devices/devices-mesh.json'][0].__setitem__('page', 'tokens'))
+mut('a native page has no branch', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('"mesh" ->', '"mesh-x" ->')))
+mut('a sub-page is gone', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('AccountTab("bundle"', 'AccountTab("bundle-x"')))
+mut('a moved page is a link again', 'P3', lambda t: t['bj']['ui']['account_parity']['vault/tokens'].__setitem__('mode', 'open_account'))
 mut('a native page renders the wrong leaf', 'P3', lambda t: t['files']['data/ui/id/acct-cards.json'][0].__setitem__('page', 'ids'))
 mut('hint_extras dropped', 'P3', lambda t: [e.pop('hint_extras', None) for e in t['bj']['ui']['external_apps']])
 mut('a Cloud Me page is removed', 'P4', lambda t: t['bj']['ui']['sections'][-3]['pages'].pop(0) if False else [s['pages'].pop(0) for s in t['bj']['ui']['sections'] if s['id'] == 'declarative'])

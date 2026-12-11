@@ -78,7 +78,8 @@
         "libs:json-canvas",
         "libs:git-sync",
         "libs:repo-workspace",
-        "libs:account"
+        "libs:account",
+        "libs:auth"
       ]
     },
     "libs:repo-workspace": {
@@ -195,7 +196,8 @@
         "libs:ui-kit",
         "libs:auth",
         "libs:bottomnav",
-        "libs:shell-client"
+        "libs:shell-client",
+        "libs:account-ui"
       ]
     },
     "libs:appstore": {
@@ -548,6 +550,12 @@
         "id": "cloud-store",
         "package": "com.diegonmarcos.cloudstore",
         "label": "cloud-store"
+      },
+      {
+        "id": "cloud-c3-webserver",
+        "package": "com.diegonmarcos.cloudwebserver",
+        "label": "cloud-c3-webserver",
+        "_doc_hint": "#2091 Sync now files the fleet mesh token (vault -> Cloud Me's credential store) and opens Cloud C3 Webserver, which owns the token and takes it from the store when it is in front (build.json::fleet_token.delivery there)."
       }
     ],
     "external_links": {
@@ -725,7 +733,7 @@
       }
     },
     "account_parity": {
-      "_doc": "#2091 Where each of Cloud Account's 43 leaf pages (ac_cloud-account/build.json::ui.sections, `<section>/<page>`) lands in Cloud Me (layout v5.1). `me` is `<section>/<page>` of this file (or `account:about`), `mode`: `native` = the page is drawn here (fragment account_ui / connect_repos over libs:account-ui), `open_account` = the Cloud Me page holds a tile `extapp:cloud-account/<section>/<page>` that opens the Cloud Account page by deep link (the credential stores and the drift engine stay in Cloud Account until they move), `native_existing` = Cloud Me's own page of the same job, `account_about` = Cloud Account keeps About. Nothing is dropped: test/test-account-parity-2091.sh proves every one of the 43 pages has exactly one row, its Cloud Me target exists and its mode is really carried out; planted-defect mutants prove the guard.",
+      "_doc": "#2091 Where each of Cloud Account's 43 leaf pages (ac_cloud-account/build.json::ui.sections, `<section>/<page>`) lands in Cloud Me (layout v5.1). `me` is `<section>/<page>` of this file (or `account:about`), `mode`: `native` = the page is drawn here (fragment account_ui / connect_repos over libs:account-ui), `native_page` = the page is drawn here by the fragment `account_page` (AccountPages.kt) with `account_page` as its key and `tab` as its sub-page (libs:account's own composables, over this app's stores; Provider keys, Fleet keys, Tokens, Grants, Import, Mesh, Peer Control, Backup, Setup, Drift, Sync now, Health, Activity), `open_account` = the Cloud Me page links to the Cloud Account page by deep link (Sign-in, Drive connections and Fleet Data are still Cloud Account's, in the page's `links`), `native_existing` = Cloud Me's own page of the same job, `account_about` = Cloud Account keeps About. Nothing is dropped: test/test-account-parity-2091.sh proves every one of the 43 pages has exactly one row, its Cloud Me target exists and its mode is really carried out; planted-defect mutants prove the guard.",
       "vault/ids": {
         "me": "id/acct-ids",
         "mode": "native",
@@ -764,23 +772,28 @@
       },
       "vault/providers": {
         "me": "secrets/acct-providers",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "providers"
       },
       "vault/keys": {
         "me": "secrets/acct-keys",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "keys"
       },
       "vault/tokens": {
         "me": "secrets/acct-tokens",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "tokens"
       },
       "vault/grants": {
         "me": "secrets/acct-grants",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "grants"
       },
       "vault/import": {
         "me": "secrets/acct-import",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "import"
       },
       "config/cloud-apps": {
         "me": "declarative/cfg-cloud-apps",
@@ -838,23 +851,33 @@
       },
       "connect/import-configs": {
         "me": "declarative/sync-now",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "sync_now",
+        "tab": "import-configs"
       },
       "connect/push": {
         "me": "declarative/sync-now",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "sync_now",
+        "tab": "push"
       },
       "connect/connections": {
         "me": "declarative/sync-health",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "health",
+        "tab": "connections"
       },
       "connect/apps": {
         "me": "declarative/sync-health",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "health",
+        "tab": "apps"
       },
       "connect/endpoints": {
         "me": "declarative/sync-health",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "health",
+        "tab": "endpoints"
       },
       "connect/drive": {
         "me": "declarative/connect-drive-setup",
@@ -862,51 +885,72 @@
       },
       "connect/services": {
         "me": "declarative/devices-setup",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "setup",
+        "tab": "services"
       },
       "connect/perms": {
         "me": "declarative/devices-setup",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "setup",
+        "tab": "perms"
       },
       "connect/adb-shell": {
         "me": "declarative/devices-setup",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "setup",
+        "tab": "adb-shell"
       },
       "devices/mesh": {
         "me": "declarative/devices-mesh",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "mesh"
       },
       "devices/peer-control": {
         "me": "declarative/devices-peer-control",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "peer-control"
       },
       "devices/databases": {
         "me": "declarative/devices-backup",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "backup",
+        "tab": "databases"
       },
       "devices/bundle": {
         "me": "declarative/devices-backup",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "backup",
+        "tab": "bundle"
       },
       "devices/me": {
         "me": "declarative/devices-backup",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "backup",
+        "tab": "me"
       },
       "devices/files": {
         "me": "declarative/sync-drift",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "drift",
+        "tab": "files"
       },
       "devices/working": {
         "me": "declarative/sync-drift",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "drift",
+        "tab": "working"
       },
       "devices/diff": {
         "me": "declarative/sync-drift",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "drift",
+        "tab": "diff"
       },
       "activity/activity": {
         "me": "declarative/sync-activity",
-        "mode": "open_account"
+        "mode": "native_page",
+        "account_page": "activity"
       },
       "activity/fleetdata": {
         "me": "declarative/sync-activity",

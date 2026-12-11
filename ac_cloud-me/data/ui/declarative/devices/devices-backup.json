@@ -1,28 +1,7 @@
 [
   {
-    "kind": "note",
-    "title": "Backup",
-    "body": "Databases, the bundle and the Me backup."
-  },
-  {
-    "kind": "link_grid",
-    "title": "Open in Cloud Account",
-    "links": [
-      {
-        "label": "Databases",
-        "icon": "storage",
-        "target": "extapp:cloud-account/devices/databases"
-      },
-      {
-        "label": "Bundle",
-        "icon": "inventory_2",
-        "target": "extapp:cloud-account/devices/bundle"
-      },
-      {
-        "label": "Me",
-        "icon": "account_circle",
-        "target": "extapp:cloud-account/devices/me"
-      }
-    ]
+    "kind": "fragment",
+    "id": "account_page",
+    "page": "backup"
   }
 ]

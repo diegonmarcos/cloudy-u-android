@@ -29,7 +29,7 @@
     "kind": "link_grid",
     "title": "Providers",
     "subtitle": "Every provider Cloud Account keeps credentials for, in its order (Cloudflare One Zero Trust SSO first, Cloud-Authelia as the fallback). Opens Sign in.",
-    "provider_source": "ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt",
+    "provider_source": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt",
     "links": [
       {
         "id": "cloudflare",

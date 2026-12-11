@@ -446,6 +446,7 @@ dependencies {
     implementation project(':libs:fleet-endpoints-android')   // CloudMeApiData: cloud-me-api first, baked assets as the fallback
     implementation project(':libs:git-sync')   // #1932 GitCredentialStore: the token Configs > Repos stored, for a private repo's README
     implementation project(':libs:repo-workspace')   // #2091 P3 Cloud Drive's IPC door: Connect > Repos reads status and commits and pushes through it
+    implementation project(':libs:auth')      // #2091 P4 AuthDeclaration.configSource: the repo and the file Sync reads through Cloud Drive's door (declared, not restated)
     implementation project(':libs:account')   // #2091 P3 libs:account hosted here: the credential stores, the sync engine and the Devices pages are Cloud Me's (BuildConfig from build.json::ui.account)
     implementation project(':libs:json-canvas')   // #1932 README.canvas (JSON Canvas) and README.md renderers
 

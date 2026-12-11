@@ -1,23 +1,19 @@
 [
   {
-    "kind": "note",
-    "title": "2 Sync now",
-    "body": "Push the secrets and configs into each app and import configs: the push plan, the fleet token delivery and the config importer. These run in Cloud Account today; the repo files they read come from Cloud Drive over the IPC door."
-  },
-  {
-    "kind": "link_grid",
-    "title": "Open in Cloud Account",
-    "links": [
-      {
-        "label": "Import configs",
-        "icon": "download",
-        "target": "extapp:cloud-account/connect/import-configs"
-      },
-      {
-        "label": "Push",
-        "icon": "notifications",
-        "target": "extapp:cloud-account/connect/push"
-      }
-    ]
+    "kind": "fragment",
+    "id": "account_page",
+    "page": "sync_now",
+    "secret_markers": [
+      "token",
+      "secret",
+      "password",
+      "passphrase",
+      "private_key",
+      "api_key",
+      "bearer",
+      "psk",
+      "credential"
+    ],
+    "body": "Pushes the declared values into each app and pulls newer config values back, over the fleet IPC, then reads everything back. The fleet token is filed for Cloud C3 Webserver."
   }
 ]

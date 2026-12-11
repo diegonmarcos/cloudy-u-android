@@ -1,17 +1,24 @@
 [
   {
-    "kind": "note",
-    "title": "Peer Control",
-    "body": "Control of the fleet peers."
-  },
-  {
-    "kind": "link_grid",
-    "title": "Open in Cloud Account",
-    "links": [
+    "kind": "fragment",
+    "id": "account_page",
+    "page": "peer-control",
+    "body": "Sample peers only: Cloud Account's Peer Control declared sample data because no live peer-control source exists yet, and so does this page. Nothing here is a real host.",
+    "rows": [
       {
-        "label": "Peer Control",
-        "icon": "hub",
-        "target": "extapp:cloud-account/devices/peer-control"
+        "title": "Sample peer A",
+        "caption": "reachable over the mesh",
+        "state": "ok"
+      },
+      {
+        "title": "Sample peer B",
+        "caption": "asleep, wake-on-LAN offered",
+        "state": "warn"
+      },
+      {
+        "title": "Sample peer C",
+        "caption": "unreachable",
+        "state": "bad"
       }
     ]
   }

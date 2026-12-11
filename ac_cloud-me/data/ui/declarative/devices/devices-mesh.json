@@ -1,18 +1,7 @@
 [
   {
-    "kind": "note",
-    "title": "Mesh",
-    "body": "The WireGuard mesh and its peers."
-  },
-  {
-    "kind": "link_grid",
-    "title": "Open in Cloud Account",
-    "links": [
-      {
-        "label": "Mesh",
-        "icon": "lan",
-        "target": "extapp:cloud-account/devices/mesh"
-      }
-    ]
+    "kind": "fragment",
+    "id": "account_page",
+    "page": "mesh"
   }
 ]

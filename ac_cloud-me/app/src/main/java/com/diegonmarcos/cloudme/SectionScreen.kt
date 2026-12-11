@@ -223,6 +223,8 @@ private fun PageContent(section: Section, page: Page, modifier: Modifier) {
             "account_ui" -> Box(modifier.fillMaxSize()) { com.diegonmarcos.superapp.accountui.AccountUiPage(single.optString("section"), single.optString("page")) { _, _ -> } }
             "connect_repos" -> ConnectReposScreen(single, modifier)
             "connect_keys" -> ConnectKeysScreen(single, modifier)
+            // #2091 P4 P5 P6 Cloud Account's Secrets, Devices and Sync pages, drawn natively over libs:account (AccountPages.kt)
+            "account_page" -> AccountPageScreen(single, modifier)
             "fleet_about" -> Box(modifier) {
                 com.diegonmarcos.superapp.fleetconfigs.FleetAboutPage(
                     com.diegonmarcos.superapp.fleetconfigs.FleetConfigs.current,

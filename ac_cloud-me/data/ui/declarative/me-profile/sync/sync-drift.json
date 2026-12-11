@@ -1,28 +1,19 @@
 [
   {
-    "kind": "note",
-    "title": "1 Drift",
-    "body": "Per app: the secrets files and the config files, the repo (Cloud Drive) against what each app holds. Diff compares two files, Files lists what each device has, Working shows the three-way state."
-  },
-  {
-    "kind": "link_grid",
-    "title": "Open in Cloud Account",
-    "links": [
-      {
-        "label": "Files",
-        "icon": "folder",
-        "target": "extapp:cloud-account/devices/files"
-      },
-      {
-        "label": "Working",
-        "icon": "edit_note",
-        "target": "extapp:cloud-account/devices/working"
-      },
-      {
-        "label": "Diff",
-        "icon": "compare_arrows",
-        "target": "extapp:cloud-account/devices/diff"
-      }
-    ]
+    "kind": "fragment",
+    "id": "account_page",
+    "page": "drift",
+    "secret_markers": [
+      "token",
+      "secret",
+      "password",
+      "passphrase",
+      "private_key",
+      "api_key",
+      "bearer",
+      "psk",
+      "credential"
+    ],
+    "body": "Where each field stands per app and lane: IN_SYNC, DRIFTED, MISSING or NEWER_ON_DEVICE. The repo file is read through Cloud Drive's door, each app answers over the fleet IPC; a field an app cannot report is never drift. Values are compared by fingerprint and never shown."
   }
 ]
