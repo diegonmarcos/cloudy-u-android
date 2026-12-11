@@ -15,6 +15,9 @@
     <string name="ex_last_updated">Last updated: %1$s</string>
     <string name="ex_last_updated_never">Last updated: never</string>
     <string name="ex_offline">Offline</string>
+    <string name="ex_updating">Updating…</string>
+    <string name="ex_updating_cached">Cached rates · Updating…</string>
+    <string name="ex_clear">AC</string>
     <string name="ex_mid_market">Mid-market rates</string>
     <string name="ex_info">About the rates</string>
     <string name="ex_info_body">Mid-market rates are the midpoint between buy and sell prices, with no markup. Source: %1$s, fetched by the calculator engine, converted from its euro base and kept on this device with its time so the page works offline. Banks and card providers add their own fees and margins.</string>

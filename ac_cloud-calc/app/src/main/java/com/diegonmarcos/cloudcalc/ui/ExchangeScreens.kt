@@ -62,6 +62,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.text.style.TextAlign
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.Exchange
@@ -80,6 +85,10 @@ object ExchangeTags {
     const val ADD = "ex_add"
     const val REFRESH = "ex_refresh"
     const val UPDATED = "ex_updated"
+    /** #2079 the "Updating..." line under the date while the rates load in the background. */
+    const val UPDATING = "ex_updating"
+    /** #2079 the source card's AC (clears its whole field). */
+    const val CLEAR = "ex_clear"
     const val MID_MARKET = "ex_mid_market"
     const val INFO = "ex_info"
     const val INFO_BODY = "ex_info_body"
@@ -90,6 +99,8 @@ object ExchangeTags {
     fun targetAmount(code: String) = "ex_target_amount_$code"
     fun targetRate(code: String) = "ex_target_rate_$code"
     fun remove(code: String) = "ex_remove_$code"
+    /** #2079 a target card's AC. */
+    fun clear(code: String) = "ex_clear_$code"
     fun pickerItem(code: String) = "ex_pick_$code"
     fun pickerNoRate(code: String) = "ex_pick_norate_$code"
 }
@@ -120,16 +131,33 @@ fun ExchangeMode(mode: Declarations.Mode) {
 
     var state by remember { mutableStateOf(store.load(Exchange.defaults(mode))) }
     /** What the input box (state.active) shows while it is typed in. */
-    var text by remember { mutableStateOf(Exchange.editText(state.amount, locale)) }
+    var text by remember { mutableStateOf(Exchange.sanitizeTyped(Exchange.editText(state.amount, locale), locale, spec.amountDecimals)) }
     var table by remember { mutableStateOf(Exchange.RateCache(prefs).load()?.let { Exchange.Table(it.perBase, it.updatedMs, false) } ?: Exchange.Table(emptyMap(), 0L, false)) }
     var refreshing by remember { mutableStateOf(false) }
+    /** #2079 the first read of the engine's table has not answered yet: the screen shows the cached table meanwhile. */
+    var reading by remember { mutableStateOf(true) }
     /** The last refresh failed: sticky, so a plain read finishing after it cannot hide the offline state. */
     var failed by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<Pick?>(null) }
     var info by remember { mutableStateOf(false) }
-    val currencies = remember(mode.id) { Exchange.pickList(api, spec.base, listOf(state.source) + state.targets) }
+    /**
+     * #2079 the pick list and the codes the engine holds a rate for, read OFF the main thread: the engine may be busy downloading
+     * the rates, and reading it while composing froze the screen until the download ended.
+     */
+    var currencies by remember {
+        // The bundled ISO 4217 dataset at once (pure, no engine); the engine's own rows are merged in when it answers.
+        mutableStateOf(com.diegonmarcos.cloudcalc.Currencies.pickList(emptyList(), listOf(spec.base, state.source) + state.targets))
+    }
     /** The currencies a rate is known for: the engine's own rows (read once) and every code in the table. */
-    val engineCodes = remember(mode.id) { Exchange.engineRows(api).map { it.name }.toSet() }
+    var engineCodes by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(mode.id) {
+        val picked = listOf(state.source) + state.targets
+        val (rows, list) = withContext(Dispatchers.IO) {
+            val r = Exchange.engineRows(api)
+            r to com.diegonmarcos.cloudcalc.Currencies.pickList(r, listOf(spec.base) + picked)
+        }
+        engineCodes = rows.map { it.name }.toSet(); currencies = list
+    }
 
     fun edit(next: Exchange.State) { state = next; store.save(next) }
 
@@ -144,8 +172,17 @@ fun ExchangeMode(mode: Declarations.Mode) {
     /** The user typed [v] in box [i]: that box is the input, every other box is recomputed from it. */
     fun type(i: Int, v: String) {
         if (i != state.active) activate(i)
-        text = v
-        Exchange.parseDecimal(v, locale)?.let { edit(Exchange.typed(state, i, Exchange.canonical(it))) }
+        // #2079 plain digits and one decimal separator, at most amountDecimals decimals; the field draws the grouping marks.
+        val clean = Exchange.sanitizeTyped(v, locale, spec.amountDecimals)
+        text = clean
+        edit(Exchange.typed(state, i, Exchange.parseDecimal(clean, locale)?.let { Exchange.canonical(it) } ?: ""))
+    }
+
+    /** #2079 AC on box [i]: that box becomes the input and its whole field is cleared (every other box then reads "—"). */
+    fun clear(i: Int) {
+        if (i !in state.boxes.indices) return
+        text = ""
+        edit(state.copy(active = i, amount = ""))
     }
 
     /** A read and a refresh may finish in either order: the newer time and the union of the rates win. */
@@ -153,7 +190,7 @@ fun ExchangeMode(mode: Declarations.Mode) {
 
     // The table follows the codes on screen (read, no fetch); once on open the engine is refreshed when its rates are stale.
     val codes = listOf(state.source) + state.targets
-    LaunchedEffect(codes) { apply(withContext(Dispatchers.IO) { rates.read(codes) }) }
+    LaunchedEffect(codes) { apply(withContext(Dispatchers.IO) { rates.read(codes) }); reading = false }
     LaunchedEffect(Unit) {
         refreshing = true
         val t = withContext(Dispatchers.IO) { rates.refresh(listOf(state.source) + state.targets, force = false) }
@@ -175,6 +212,7 @@ fun ExchangeMode(mode: Declarations.Mode) {
                     boxText(0), { type(0, it) }, { activate(0) }, state.active == 0,
                     MaterialTheme.typography.headlineMedium, Modifier.weight(1f).padding(start = CalcMetrics.gutter).testTag(ExchangeTags.AMOUNT),
                 )
+                ClearButton(Modifier.testTag(ExchangeTags.CLEAR)) { clear(0) }
             }
         }
         HorizontalDivider(Modifier.padding(vertical = CalcMetrics.gutter), color = MaterialTheme.colorScheme.outline)
@@ -193,6 +231,7 @@ fun ExchangeMode(mode: Declarations.Mode) {
                     rateLine = Exchange.rateLine(from, to, Exchange.rate(table.perBase, from, to), locale, spec.rateSignificant),
                     onPick = { pick = Pick.Target(i) },
                     onRemove = { edit(Exchange.removeTarget(state, code)) },
+                    onClear = { clear(i + 1) },
                 )
             }
             Spacer(Modifier.size(CalcMetrics.gap))
@@ -221,11 +260,19 @@ fun ExchangeMode(mode: Declarations.Mode) {
                 else Icon(Icons.Filled.Refresh, stringResource(R.string.ex_refresh), Modifier.size(CalcMetrics.modeIcon), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val when_ = if (table.updatedMs > 0) stringResource(R.string.ex_last_updated, Exchange.stamp(table.updatedMs, zone, locale)) else stringResource(R.string.ex_last_updated_never)
-            Text(
-                if (failed) stringResource(R.string.ex_offline) + " · " + when_ else when_,
-                Modifier.weight(1f).padding(start = CalcMetrics.small).testTag(ExchangeTags.UPDATED),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(Modifier.weight(1f).padding(start = CalcMetrics.small)) {
+                Text(
+                    if (failed) stringResource(R.string.ex_offline) + " · " + when_ else when_,
+                    Modifier.testTag(ExchangeTags.UPDATED),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                // #2079 the cached table is on screen at once; this line says new rates are loading and are applied when they arrive.
+                if (refreshing || reading) Text(
+                    stringResource(if (table.updatedMs > 0) R.string.ex_updating_cached else R.string.ex_updating),
+                    Modifier.testTag(ExchangeTags.UPDATING),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Text(stringResource(R.string.ex_mid_market), Modifier.testTag(ExchangeTags.MID_MARKET), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             IconButton(onClick = { info = true }, modifier = Modifier.testTag(ExchangeTags.INFO)) {
                 Icon(Icons.Outlined.Info, stringResource(R.string.ex_info), Modifier.size(CalcMetrics.modeIcon), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -275,6 +322,7 @@ private fun ExchangeCard(modifier: Modifier = Modifier, active: Boolean = false,
 @Composable
 private fun TargetCard(
     code: String, amountText: String, onAmount: (String) -> Unit, onFocus: () -> Unit, active: Boolean, rateLine: String, onPick: () -> Unit, onRemove: () -> Unit,
+    onClear: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { v -> if (v != SwipeToDismissBoxValue.Settled) { onRemove(); true } else false })
@@ -286,6 +334,7 @@ private fun TargetCard(
                     AmountField(amountText, onAmount, onFocus, active, MaterialTheme.typography.titleLarge, Modifier.fillMaxWidth().testTag(ExchangeTags.targetAmount(code)))
                     Text(rateLine, Modifier.testTag(ExchangeTags.targetRate(code)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
+                ClearButton(Modifier.testTag(ExchangeTags.clear(code)), onClear)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.ex_remove)) }, onClick = { menu = false; onRemove() }, modifier = Modifier.testTag(ExchangeTags.remove(code)))
                 }
@@ -308,7 +357,31 @@ private fun AmountField(value: String, onChange: (String) -> Unit, onFocus: () -
         singleLine = true,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        // #2079 the input box holds plain digits; the thousands marks are drawn as it is typed. Output boxes are already formatted.
+        visualTransformation = if (active) GroupingTransformation(LocalConfiguration.current.locales[0]) else VisualTransformation.None,
     )
+}
+
+/** #2079 draws [locale]'s grouping marks in the typed amount while keeping the caret on the same digit. */
+private class GroupingTransformation(private val locale: java.util.Locale) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        return TransformedText(AnnotatedString(Exchange.grouped(raw, locale)), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = Exchange.groupedOffset(raw, locale, offset)
+            override fun transformedToOriginal(offset: Int): Int = Exchange.rawOffset(raw, locale, offset)
+        })
+    }
+
+    override fun equals(other: Any?): Boolean = other is GroupingTransformation && other.locale == locale
+    override fun hashCode(): Int = locale.hashCode()
+}
+
+/** #2079 AC: clears the whole field of its card. */
+@Composable
+private fun ClearButton(modifier: Modifier, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(horizontal = CalcMetrics.small)) {
+        Text(stringResource(R.string.ex_clear), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+    }
 }
 
 /** Round flag, code and a chevron: opens the picker. */

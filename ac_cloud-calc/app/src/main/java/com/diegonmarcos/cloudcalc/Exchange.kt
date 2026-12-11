@@ -156,6 +156,52 @@ object Exchange {
         return canon.takeIf { it.isNotEmpty() && it != "." }?.toBigDecimalOrNull()
     }
 
+    /**
+     * #2079 what the input box keeps of a keystroke: digits and ONE decimal separator ([locale]'s), at most [decimals] decimals
+     * (a further decimal digit is not taken); grouping marks and anything else are dropped, because the field draws the grouping
+     * itself ([grouped]) and the stored text stays plain.
+     */
+    fun sanitizeTyped(v: String, locale: Locale, decimals: Int): String {
+        val dec = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+        val sb = StringBuilder()
+        var seenDec = false
+        var frac = 0
+        for (c in v) when {
+            c in '0'..'9' -> if (!seenDec) sb.append(c) else if (frac < decimals) { sb.append(c); frac++ }
+            c == dec && !seenDec && decimals > 0 -> { seenDec = true; sb.append(dec) }
+        }
+        return sb.toString()
+    }
+
+    /** #2079 where [locale]'s grouping marks go in a plain typed text: before each raw index p of the integer part with (n - p) % 3 == 0. */
+    private fun groupPoints(raw: String, locale: Locale): List<Int> {
+        val dec = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+        val n = raw.indexOf(dec).let { if (it < 0) raw.length else it }
+        return (1 until n).filter { (n - it) % 3 == 0 }
+    }
+
+    /** #2079 the plain typed text as the field draws it: [locale]'s grouping marks in its integer part ("1234567.8" -> "1,234,567.8"). */
+    fun grouped(raw: String, locale: Locale): String {
+        val g = DecimalFormatSymbols.getInstance(locale).groupingSeparator
+        val points = groupPoints(raw, locale).toSet()
+        val sb = StringBuilder()
+        raw.forEachIndexed { i, c -> if (i in points) sb.append(g); sb.append(c) }
+        return sb.toString()
+    }
+
+    /** #2079 the caret in the drawn text for caret [offset] in the plain text (a caret at a group point sits after its mark). */
+    fun groupedOffset(raw: String, locale: Locale, offset: Int): Int {
+        val o = offset.coerceIn(0, raw.length)
+        return o + groupPoints(raw, locale).count { it <= o }
+    }
+
+    /** #2079 the caret in the plain text for caret [offset] in the drawn text: the last plain position drawn at or before it. */
+    fun rawOffset(raw: String, locale: Locale, offset: Int): Int {
+        var best = 0
+        for (o in 0..raw.length) if (groupedOffset(raw, locale, o) <= offset) best = o
+        return best
+    }
+
     /** A value in [locale] with [decimals] decimals, half-up. */
     fun amountText(x: BigDecimal?, locale: Locale, decimals: Int = 2): String =
         if (x == null) "—" else NumberFormat.getNumberInstance(locale).apply {
