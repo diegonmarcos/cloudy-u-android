@@ -1022,6 +1022,14 @@
       }
     ],
     "default_section": "vault",
+    "fleet_alert": {
+      "_doc": "#2091 P9 the phone's owner-alert outbox (alerts/AlertOutbox.kt): reports of the CLOSED code set go to POST `path` on c3-public-api (cloudy-u-containers build.json#fleet_alert.codes is the server's copy; test-fleet-alert-2091.sh pins the two) through a persisted queue with the `backoff_s` ladder (seconds, the last rung repeats), at most `max_queue` waiting (oldest dropped) and none older than `ttl_s`. The route's host and bearer are the fleet endpoint `fleet.bearer` of this app's fleet_endpoints (mesh first, public fallback). Server deploy waits for the owner.",
+      "path": "/fleet/alert",
+      "codes": ["bundle_stale", "write_back_needed", "token_mismatch", "sync_failed", "drive_unreachable", "vault_unreadable"],
+      "backoff_s": [30, 120, 600, 3600],
+      "max_queue": 50,
+      "ttl_s": 86400
+    },
     "connect_link": {
       "_doc": "#2091 P7 Cloud Account keeps all of its pages and gains one link row above every page: Cloud Me > Configs > Profile > Connect is where sign-in, repo keys, repos and the drive connections live (layout v5.1). `package` is Cloud Me's (pinned to the constellation fleet manifest by ac_cloud-me/test/test-account-link-2091.sh), `target` a page Cloud Me declares, sent as the `extra` string extra (Cloud Me's `shortcut_action` grammar). About stays in Cloud Account (Configs > About).",
       "package": "com.diegonmarcos.cloudme",

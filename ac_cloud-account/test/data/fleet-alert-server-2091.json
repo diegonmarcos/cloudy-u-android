@@ -1,0 +1,12 @@
+{
+ "_doc": "#2091 P9 vendored copy of cloudy-u-containers infra-api_c3-public-api/build.json#fleet_alert.codes (the server's closed set) and path. Refresh when the server's list changes; test-fleet-alert-2091.sh compares the phone's declaration to it (and to the live sibling checkout when present).",
+ "codes": [
+  "bundle_stale",
+  "write_back_needed",
+  "token_mismatch",
+  "sync_failed",
+  "drive_unreachable",
+  "vault_unreadable"
+ ],
+ "route": "/fleet/alert"
+}
