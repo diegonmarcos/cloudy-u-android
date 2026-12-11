@@ -41,6 +41,6 @@ fun ConnectLinkRow() {
         Modifier.fillMaxWidth().testTag("account:connect-link")
             .clickable { runCatching { ctx.startActivity(ConnectLink.intent(d)) }.onFailure { android.widget.Toast.makeText(ctx, d.optString("missing"), android.widget.Toast.LENGTH_SHORT).show() } }
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        color = androidx.compose.ui.graphics.Color(0xFF8AB4F8),
+        color = com.diegonmarcos.superapp.uikit.LocalKitPalette.current.accent,
     )
 }

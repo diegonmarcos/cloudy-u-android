@@ -35,7 +35,7 @@ def check(n, T):
     elif n == 'S3':
         if 'VaultOwnerRouting.backend(appContext)?.read(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_JSON)' not in T['prefs']: f.append('the connections blob is not routed')
         if 'WHAT_GRANTS' not in T['prefs'] or 'key == K_GRANTS' not in T['prefs']: f.append('the grants are not routed')
-        if not re.search(r'set\(v\) \{\s*prefs\.edit\(\)\.putString\(K_JSON, v\)\.apply\(\)', T['prefs']): f.append('the local copy is no longer kept on a write')
+        if not re.search(r'set\(v\) \{\s*putLocalJson\(v\)', T['prefs']) or 'fun putLocalJson(v: String) { prefs.edit().putString(K_JSON, v).apply() }' not in T['prefs']: f.append('the local copy is no longer kept on a write')
         if 'ctx.packageName == readerPackage' not in T['vm']: f.append('routing is not limited to Cloud Account')
         if 'fun putLocal(' not in T['vault']: f.append('AccountVault has no putLocal')
     elif n == 'S4':
@@ -68,7 +68,7 @@ mut('provider drops the handover', 'S1', rep('data', 'METHOD_HANDOVER -> VaultMi
 mut('the provider is not signature gated', 'S2', rep('man', 'com.diegonmarcos.cloud.permission.CONSTELLATION_DATA', 'x'))
 mut('the provider answers anyone', 'S2', rep('vm', 'only Cloud Account reads through', 'x'))
 mut('the grants are not routed', 'S3', rep('prefs', 'key == K_GRANTS', 'key == "x"'))
-mut('the local copy is dropped', 'S3', rep('prefs', 'prefs.edit().putString(K_JSON, v).apply()', 'Unit'))
+mut('the local copy is dropped', 'S3', rep('prefs', 'putLocalJson(v)\n', 'Unit\n'))
 mut('routing for any app', 'S3', rep('vm', 'ctx.packageName == readerPackage', 'true'))
 mut('no manifest check', 'S4', rep('vm', 'the export does not match its manifest', 'x'))
 mut('counts unchecked', 'S4', rep('vm', 'val countsOk', 'val countsX'))

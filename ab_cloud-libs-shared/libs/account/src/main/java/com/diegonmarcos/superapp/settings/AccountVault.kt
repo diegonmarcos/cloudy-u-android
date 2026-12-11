@@ -176,11 +176,11 @@ class AccountVault(context: Context) {
     /** The seed version this store has applied (0 = none). */
     fun seededVersion(): Int = prefs.localText(K_SEEDED).toIntOrNull() ?: 0
     /** Takes in a seed version from the store that was migrated: only ever raises it, so a grant the owner revoked is never seeded back. */
-    fun adoptSeeded(v: Int) { if (v > seededVersion()) prefs.putText(K_SEEDED, v.toString()) }
+    fun adoptSeeded(v: Int) { if (v > seededVersion()) prefs.putLocalText(K_SEEDED, v.toString()) }
     /** Replaces the connections blob and the grants with the merged documents (the migration's write). */
     fun putLocal(connections: JSONObject, grantsDoc: JSONObject) {
-        prefs.json = connections.toString()
-        prefs.putText(ConfigsPrefs.K_GRANTS, grantsDoc.toString())
+        prefs.putLocalJson(connections.toString())
+        prefs.putLocalText(ConfigsPrefs.K_GRANTS, grantsDoc.toString())
     }
 
     /** Once per install: the grants the fleet relied on before this section existed. Revocable like any other. */

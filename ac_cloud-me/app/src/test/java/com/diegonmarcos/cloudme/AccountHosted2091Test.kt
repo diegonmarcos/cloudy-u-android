@@ -5,9 +5,15 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import android.app.Application
 import java.util.Base64
 
 /** #2091 P3 step 1: libs:account is compiled into Cloud Me and baked ITS declaration (build.json::ui.account of this app), as Cloud Account's does. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class AccountHosted2091Test {
     private fun decl() = JSONObject(String(Base64.getMimeDecoder().decode(BuildConfig.UI_ACCOUNT_B64)))
 

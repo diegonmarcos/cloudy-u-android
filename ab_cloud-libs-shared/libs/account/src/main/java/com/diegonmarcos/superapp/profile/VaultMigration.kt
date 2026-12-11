@@ -341,8 +341,8 @@ class VaultStoreProvider : android.content.ContentProvider() {
                 val v = extras?.getString(AccountData.KEY_VALUE) ?: return err("no value")
                 if (runCatching { JSONObject(v.ifBlank { "{}" }) }.isFailure) return err("not a document")
                 when (arg) {
-                    VaultOwnerRouting.WHAT_JSON -> { prefs.json = v; ok("") }
-                    VaultOwnerRouting.WHAT_GRANTS -> { prefs.putText(ConfigsPrefs.K_GRANTS, v); ok("") }
+                    VaultOwnerRouting.WHAT_JSON -> { prefs.putLocalJson(v); ok("") }
+                    VaultOwnerRouting.WHAT_GRANTS -> { prefs.putLocalText(ConfigsPrefs.K_GRANTS, v); ok("") }
                     else -> err("unknown store")
                 }
             }

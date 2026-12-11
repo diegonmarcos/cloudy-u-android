@@ -7,8 +7,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import android.app.Application
 
 /** #2091 P9 the phone's alert outbox: closed code set, persisted queue, backoff ladder, Retry-After, age limit, bound. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class AlertOutboxTest {
     private class Mem : AlertOutbox.Store { var t = ""; override fun read() = t; override fun write(text: String) { t = text } }
     private val decl = AlertOutbox.Decl("/fleet/alert", setOf("bundle_stale", "sync_failed"), listOf(30, 120, 600), 3, 3600)

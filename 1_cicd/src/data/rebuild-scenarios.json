@@ -33,10 +33,10 @@
         "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/LibDownloader.kt"
       ],
       "expect": {
-        "apps": 3,
+        "apps": 4,
         "libs": 0,
         "rootfs": 0,
-        "ship": 4,
+        "ship": 5,
         "refresh": 0
       }
     },
@@ -413,15 +413,15 @@
       "expect": { "apps": 0, "libs": 1, "rootfs": 0, "ship": 1, "refresh": 0 }
     },
     {
-      "id": "#870 static lib: libs/account (f89b4e580's lib; #1693 Cloud Account, and since #1845 the C3 WebServer's fleet token import)",
+      "id": "#870 static lib: libs/account (f89b4e580's lib; #1693 Cloud Account, and since #1845 the C3 WebServer's fleet token import; and #2091 Cloud Me, which hosts it for the credential stores, the sync engine and the Devices pages)",
       "files": [
         "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt"
       ],
       "expect": {
-        "apps": 2,
+        "apps": 3,
         "libs": 0,
         "rootfs": 0,
-        "ship": 3,
+        "ship": 4,
         "refresh": 0
       }
     },

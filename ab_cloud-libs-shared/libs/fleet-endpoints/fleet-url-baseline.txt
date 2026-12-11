@@ -43,6 +43,7 @@ ac_c3-morpheus/build.json	surfaces.dagu_url	link	a link the user opens in the br
 ac_c3-morpheus/build.json	surfaces.paca_url	link	a link the user opens in the browser or a WebView page; no request is made by the app
 ac_cloud-account/build.json	diagnostics.log_sink_url	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
 ac_cloud-account/build.json	ui.account.forges.*.api	routed	Gitea forge API: ForgeClient rides the fleet transport (declared gitea pair)
+ac_cloud-me/build.json	ui.account.forges.*.api	routed	Gitea forge API (the same declaration Cloud Account bakes into libs:account): ForgeClient rides the fleet transport (declared gitea pair)
 ac_cloud-browser/build.json	analytics.matomo.endpoint	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
 ac_cloud-browser/build.json	analytics.umami.endpoint	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
 ac_cloud-browser/build.json	diagnostics.log_sink_url	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints

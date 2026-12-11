@@ -37,10 +37,10 @@ class VaultMigration2091Test {
     private val secrets = linkedMapOf(
         "fleet.bearer" to "tok-fleet-9f8e7d6c5b4a",
         "auth.authelia_token" to "authelia-secret-abcdef123456",
-        "cred.git.github_token" to "ghp_ExampleToken1234567890ab",
-        "cred.git.deploy_key" to "deploy-key-body-0123456789abcdef",
-        "cred.mail.password.work" to "mailpass-xyz123456",
-        "cred.wifi.psk.home" to "wifi-psk-1234567890",
+        "appcred.git_github_token" to "ghp_ExampleToken1234567890ab",
+        "appcred.git_deploy_key" to "deploy-key-body-0123456789abcdef",
+        "appcred.mail_password_work" to "mailpass-xyz123456",
+        "appcred.wifi_psk_home" to "wifi-psk-1234567890",
         "mesh.relay_key" to "relay-key-abcdefghij",
     )
 
@@ -99,7 +99,7 @@ class VaultMigration2091Test {
         assertEquals("the seed version is adopted: a revoked default is never seeded back", 26, me.seededVersion())
         // the grantee still reads its credential with ITS package, through the same store logic
         val b = AppCredentialsStore.read(ctx, drive, "git.github_token", me)
-        assertTrue(b.getBoolean(AppCredentialsContract.KEY_OK)); assertEquals(secrets["cred.git.github_token"], b.getString(AppCredentialsContract.KEY_VALUE))
+        assertTrue(b.getBoolean(AppCredentialsContract.KEY_OK)); assertEquals(secrets["appcred.git_github_token"], b.getString(AppCredentialsContract.KEY_VALUE))
         assertFalse(AppCredentialsStore.read(ctx, "com.example.stranger", "git.github_token", me).getBoolean(AppCredentialsContract.KEY_OK))
     }
 
@@ -147,7 +147,7 @@ class VaultMigration2091Test {
 
     @Test fun plantedDroppedEntryInTheExportIsRefusedBeforeAnythingIsWritten() {
         val acct = seedAccount(); val me = vault("me")
-        val p = payload(acct); p.getJSONObject("connections").getJSONObject("cred").getJSONObject("git").remove("github_token")
+        val p = payload(acct); p.getJSONObject("connections").getJSONObject("appcred").remove("git_github_token")
         val rep = VaultMigration.take(me, p)
         assertFalse(rep.ok)
         assertTrue(rep.why, rep.why.contains("manifest"))
@@ -193,7 +193,7 @@ class VaultMigration2091Test {
         object : VaultOwnerRouting.Remote {
             override fun read(what: String): String? = if (!reachable()) null else at("me") { ConfigsPrefs(ctx).let { if (what == VaultOwnerRouting.WHAT_JSON) it.localJson else it.localText(ConfigsPrefs.K_GRANTS) } }
             override fun write(what: String, value: String): Boolean = if (!reachable()) false else at("me") {
-                ConfigsPrefs(ctx).let { if (what == VaultOwnerRouting.WHAT_JSON) it.json = value else it.putText(ConfigsPrefs.K_GRANTS, value) }; true }
+                ConfigsPrefs(ctx).let { if (what == VaultOwnerRouting.WHAT_JSON) it.putLocalJson(value) else it.putLocalText(ConfigsPrefs.K_GRANTS, value) }; true }
         }
     }
 
@@ -213,7 +213,7 @@ class VaultMigration2091Test {
         assertEquals("rotated-in-me-0123456789", at("acct") { AccountVault(ctx).connection("fleet.bearer") })
         // the grantee keeps its package and its grant: it still asks Cloud Account, which answers from Cloud Me's store
         val b = at("acct") { AppCredentialsStore.read(ctx, drive, "git.github_token") }
-        assertTrue(b.getBoolean(AppCredentialsContract.KEY_OK)); assertEquals(secrets["cred.git.github_token"], b.getString(AppCredentialsContract.KEY_VALUE))
+        assertTrue(b.getBoolean(AppCredentialsContract.KEY_OK)); assertEquals(secrets["appcred.git_github_token"], b.getString(AppCredentialsContract.KEY_VALUE))
         // a revoke in Cloud Me takes effect for Cloud Account's answers at once
         me.grants.revoke(drive)
         assertFalse(at("acct") { AppCredentialsStore.read(ctx, drive, "git.github_token").getBoolean(AppCredentialsContract.KEY_OK) })

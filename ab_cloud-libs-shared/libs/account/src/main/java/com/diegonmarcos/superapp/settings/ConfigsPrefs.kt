@@ -21,6 +21,9 @@ class ConfigsPrefs(context: Context) {
         SafeEncryptedPrefs.prefs(context, "import_configs")
     }
 
+    /** #2091 P3 Writes this app's own blob only, never routed (what Cloud Me's provider and the migration write). */
+    fun putLocalJson(v: String) { prefs.edit().putString(K_JSON, v).apply() }
+
     /** #867 This app's own blob, without the read-through to Cloud Account. */
     val localJson: String
         get() = prefs.getString(K_JSON, "") ?: ""
@@ -31,7 +34,7 @@ class ConfigsPrefs(context: Context) {
         get() = com.diegonmarcos.superapp.profile.VaultOwnerRouting.backend(appContext)?.read(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_JSON)
             ?: com.diegonmarcos.superapp.profile.AccountData.configsOrRemote(appContext, localJson)
         set(v) {
-            prefs.edit().putString(K_JSON, v).apply()
+            putLocalJson(v)
             com.diegonmarcos.superapp.profile.VaultOwnerRouting.backend(appContext)?.write(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_JSON, v)
         }
 
@@ -171,12 +174,13 @@ class ConfigsPrefs(context: Context) {
         (if (key == K_GRANTS) com.diegonmarcos.superapp.profile.VaultOwnerRouting.backend(appContext)?.read(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_GRANTS) else null)
             ?: localText(key)
     fun putText(key: String, value: String) {
-        prefs.edit().putString(key, value).apply()
+        putLocalText(key, value)
         if (key == K_GRANTS) com.diegonmarcos.superapp.profile.VaultOwnerRouting.backend(appContext)?.write(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_GRANTS, value)
     }
 
     /** #2091 P3 One section of THIS app's own file, never routed to Cloud Me (what the migration exports and what the safety net holds). */
     fun localText(key: String): String = prefs.getString(key, "") ?: ""
+    fun putLocalText(key: String, value: String) { prefs.edit().putString(key, value).apply() }
 
     fun clear() { prefs.edit().clear().apply() }
 
