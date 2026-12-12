@@ -1,3 +1,4 @@
+import java.util.zip.ZipFile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.konan.properties.Properties
@@ -269,7 +270,7 @@ val verifyNoFakeVersionDialog = tasks.register("verifyNoFakeVersionDialog") {
         val needle = "fake version of the app"
         val found = apks.get().asFile.walkTopDown().filter { it.isFile && it.name.endsWith(".apk") }.toList()
         val bad = found.filter { apk ->
-            java.util.zip.ZipFile(apk).use { z ->
+            ZipFile(apk).use { z ->
                 z.entries().asSequence().filter { it.name.endsWith(".dex") }.any { e ->
                     String(z.getInputStream(e).readBytes(), Charsets.ISO_8859_1).contains(needle)
                 }
