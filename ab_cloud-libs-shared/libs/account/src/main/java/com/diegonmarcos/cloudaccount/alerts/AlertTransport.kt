@@ -29,6 +29,10 @@ object AlertTransport {
     fun target(services: List<FleetEndpointsContract.Service>, decl: AlertOutbox.Decl): String? =
         services.firstOrNull { it.id == decl.service && it.hasPublic }?.let { it.publicUrl().trimEnd('/') + decl.path }
 
+    /** #2080 R3 the same URL from the entries Cloud Account PUBLISHES over IPC (an app that holds no fleet declaration of its own, Cloud Me): the public host, else the mesh one, plus the declared path. */
+    fun targetFromEntries(entries: List<FleetEndpointsContract.Entry>, decl: AlertOutbox.Decl): String? =
+        entries.firstOrNull { it.service == decl.service }?.let { (it.public.ifEmpty { it.mesh }).trimEnd('/').takeIf { b -> b.isNotEmpty() }?.plus(decl.path) }
+
     /** BLOCKS. One POST through the fleet transport; every failure is [Outcome.Failed], never an exception. */
     fun send(url: String?, body: String): Outcome {
         if (url == null) return Outcome.Failed
@@ -54,9 +58,7 @@ object AlertDrain {
     /** Queue [code] (one of the closed set) for [device]; false when the code is not in the set. */
     fun report(ctx: Context, code: String, device: String = "", now: Long = System.currentTimeMillis()): Boolean = box(ctx).enqueue(code, device, now)
 
-    /** BLOCKS. Sends every due report; returns how many were sent. */
-    fun run(ctx: Context, now: Long = System.currentTimeMillis()): Int {
-        val url = AlertTransport.target(FleetEndpointsRuntime.services(), AlertDecl.declared)
-        return box(ctx).drain(now) { _, body -> AlertTransport.send(url, body) }
-    }
+    /** BLOCKS. Sends every due report; returns how many were sent. [url] defaults to the host's own fleet declaration (Cloud Account); Cloud Me hands the one it read from the published entries. */
+    fun run(ctx: Context, now: Long = System.currentTimeMillis(), url: String? = AlertTransport.target(FleetEndpointsRuntime.services(), AlertDecl.declared)): Int =
+        box(ctx).drain(now) { _, body -> AlertTransport.send(url, body) }
 }

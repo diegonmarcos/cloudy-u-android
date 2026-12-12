@@ -1,0 +1,132 @@
+package com.diegonmarcos.superapp.profile
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.diegonmarcos.superapp.uikit.KitAction
+import com.diegonmarcos.superapp.uikit.KitActionBar
+import com.diegonmarcos.superapp.uikit.KitCard
+import com.diegonmarcos.superapp.uikit.KitDates
+import com.diegonmarcos.superapp.uikit.KitSectionHeader
+import com.diegonmarcos.superapp.uikit.KitSelectableTile
+import com.diegonmarcos.superapp.uikit.KitState
+import com.diegonmarcos.superapp.uikit.KitStatusBanner
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/** Test tags of Connect's top-level "Vault source" page (#2080). */
+object VaultSourceTags {
+    const val PAGE = "source:page"
+    const val ACTIVE = "source:active"
+    fun option(kind: String) = "source:option:$kind"
+    fun row(id: String) = "source:active:$id"
+    const val PICK = "source:pick"
+    fun mount(name: String) = "source:mount:$name"
+    const val FETCH = "source:fetch"
+    const val STATUS = "source:status"
+}
+
+/** The Active source card: the source that returned the last bytes (kind, remote or path, commit, commit time, read time). */
+@Composable
+fun ActiveSourceCard(last: JSONObject?, modifier: Modifier = Modifier) {
+    val p = LocalKitPalette.current
+    val a = remember(last?.toString()) { VaultSource.active(last, VaultSource.declared(ConnectWays.raw())) }
+    KitCard(modifier.testTag(VaultSourceTags.ACTIVE)) {
+        Text("Active source", color = p.textPrimary, style = MaterialTheme.typography.titleMedium)
+        if (a == null) {
+            Text("nothing read yet: Fetch now reads the selected source", color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
+            return@KitCard
+        }
+        @Composable fun line(id: String, label: String, value: String) =
+            Text("$label · $value", color = p.textSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(VaultSourceTags.row(id)))
+        line("kind", "Kind", a.kindLabel + if (a.ok) "" else " (last read failed)")
+        line("where", "Remote or path", a.where)
+        line("commit", "Commit", a.commit)
+        line("commit_time", "Commit time", a.commitTime.let { if (it == "—") it else KitDates.relative(it) })
+        line("read", "Read", a.readAt.let { if (it == "—") it else KitDates.relative(it) })
+    }
+}
+
+/**
+ * Connect ▸ Vault source (top level of Connect, #2080): the source selector with every declared option always visible, the Active
+ * source card, the folder picker and Fetch now.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun VaultSourcePage() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val p = LocalKitPalette.current
+    var tick by remember { mutableIntStateOf(0) }
+    var status by remember { mutableStateOf(Said(KitState.IDLE, "")) }
+    val decls = remember { VaultSource.declared(ConnectWays.raw()) }
+    val driveDecl = decls.firstOrNull { it.kind == VaultSource.DRIVE_MOUNT }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) { VaultSource.pickTree(ctx, uri); tick++ }
+    }
+    fun run(block: () -> ConnectWays.Outcome) {
+        status = Said(KitState.BUSY, "working")
+        scope.launch {
+            val o = withContext(Dispatchers.IO) { runCatching(block).getOrElse { ConnectWays.Outcome(false, it.javaClass.simpleName) } }
+            status = Said(if (o.ok) KitState.OK else KitState.BAD, said(o.line).text); tick++
+        }
+    }
+    val options = remember(tick) {
+        val creds = DeviceVault(ctx).credentials()
+        VaultSource.options(decls, VaultSource.selected(ctx), ConnectWays.decl().firstUsable() != null,
+            creds.keys().asSequence().any { creds.optBoolean(it) }, VaultSource.driveState(ctx, driveDecl))
+    }
+    val last = remember(tick) { ConnectWays.lastFetch(ctx) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag(VaultSourceTags.PAGE),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (status.text.isNotBlank()) KitStatusBanner(status.text, status.state, tag = VaultSourceTags.STATUS)
+        ActiveSourceCard(last)
+        KitSectionHeader("Vault source", "where Fetch now reads the vault from", eyebrow = true)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (o in options) KitSelectableTile(o.label, o.note, o.selected, {
+                if (o.available) { VaultSource.select(ctx, o.kind); tick++ } else status = Said(KitState.WARN, o.note)
+            }, Modifier.widthIn(max = 320.dp).testTag(VaultSourceTags.option(o.kind)))
+        }
+        if (driveDecl != null) {
+            KitCard {
+                Text("Drive folder", color = p.textPrimary, style = MaterialTheme.typography.titleMedium)
+                Text(driveDecl.hint, color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
+                val pickedName = remember(tick) { VaultSource.picked(ctx)?.second }
+                Text(pickedName?.let { "picked: $it" } ?: "no folder picked yet", color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
+                KitActionBar(listOf(KitAction("Pick folder", VaultSourceTags.PICK) { picker.launch(null) }))
+                val mounts = remember(tick) { VaultSource.mountChoices(ctx) }
+                val path = remember(tick) { (com.diegonmarcos.superapp.settings.AccountVault(ctx).connection(VaultSource.K_PATH) as? String).orEmpty() }
+                if (mounts.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((name, mp) in mounts) KitSelectableTile(name, mp, path == mp, { VaultSource.pickPath(ctx, mp); tick++ },
+                        Modifier.widthIn(max = 320.dp).testTag(VaultSourceTags.mount(name)))
+                }
+            }
+        }
+        KitActionBar(listOf(KitAction("Fetch now", VaultSourceTags.FETCH) { run { ConnectWays.fetchNow(ctx) } }))
+    }
+}

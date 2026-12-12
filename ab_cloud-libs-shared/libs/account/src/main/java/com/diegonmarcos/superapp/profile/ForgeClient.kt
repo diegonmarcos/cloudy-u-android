@@ -117,6 +117,27 @@ class ForgeClient(val forge: Forge, private val token: String, private val http:
         return Result.Ok(File(body, sha))
     }
 
+    /** The commit a ref points at: its sha and committer date (ISO). Best effort: a Failed leaves the card's commit blank. */
+    data class CommitHead(val sha: String, val time: String)
+
+    fun head(ref: String): Result<CommitHead> {
+        if (token.isBlank()) return Result.Failed(0, "no credential for forge '${forge.id}'")
+        val r = forge.repo ?: return Result.Failed(0, "forge '${forge.id}' declares no repo")
+        // GitHub: /commits/<ref> answers {sha, commit: {committer: {date}}}; Gitea: /branches/<ref> answers {commit: {id, timestamp}}.
+        val github = forge.auth == Auth.BEARER
+        val url = forge.api.trimEnd('/') + "/repos/" + r + (if (github) "/commits/" else "/branches/") + URLEncoder.encode(ref, "UTF-8")
+        val (status, body) = exchange("GET", url, null) ?: return Result.Failed(0, "network error")
+        if (status != 200) return Result.Failed(status, reason(status, body))
+        val o = runCatching { JSONObject(body) }.getOrNull() ?: return Result.Failed(status, "not a commit")
+        if (github) {
+            val sha = o.optString("sha").ifBlank { return Result.Failed(status, "not a commit (no sha)") }
+            return Result.Ok(CommitHead(sha, o.optJSONObject("commit")?.optJSONObject("committer")?.optString("date").orEmpty()))
+        }
+        val c = o.optJSONObject("commit") ?: return Result.Failed(status, "not a branch (no commit)")
+        val id = c.optString("id").ifBlank { return Result.Failed(status, "not a commit (no id)") }
+        return Result.Ok(CommitHead(id, c.optString("timestamp")))
+    }
+
     /** GET a folder listing: name, path, sha per entry; an absent folder is an empty list. */
     fun list(dir: String, ref: String): Result<List<Entry>> {
         if (token.isBlank()) return Result.Failed(0, "no credential for forge '${forge.id}'")

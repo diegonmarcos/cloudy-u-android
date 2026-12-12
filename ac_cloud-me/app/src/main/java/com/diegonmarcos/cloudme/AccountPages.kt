@@ -39,6 +39,7 @@ import com.diegonmarcos.superapp.fleetconfigs.ConfigsTable
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
 import com.diegonmarcos.superapp.fleetdata.ui.FleetDataPage
+import com.diegonmarcos.superapp.profile.VaultSourcePage
 import com.diegonmarcos.superapp.profile.AccountConnectPage
 import com.diegonmarcos.superapp.profile.AccountPermsPage
 import com.diegonmarcos.superapp.profile.AccountSettingsPage
@@ -119,6 +120,8 @@ fun AccountPageScreen(decl: JSONObject, modifier: Modifier = Modifier) {
             // #2091 Profile > Connect > Sign-in: Cloud Account's old Connect pages, run here because Cloud Me is the sign-in owner (SignInOwner.isOwner)
             "signin_hub" -> AuthProvidersPage()
             "signin" -> AccountConnectPage()
+            // #2080 R1b Profile > Connect > Vault source: the explicit source selector, the Active source card, the folder picker and Fetch now
+            "vault_source" -> VaultSourcePage()
             "signin_settings" -> AccountSettingsPage("${BuildConfig.VERSION_NAME} · ${BuildConfig.GIT_SHORT_SHA} · built ${BuildConfig.BUILD_TIMESTAMP}")
             // #2091 Profile > Connect > Drive connections > Drive: the credential and mount definitions (rclone remotes, git ssh, mounts), Cloud Account's old Connect > Drive
             "drive" -> DriveSetupPage()

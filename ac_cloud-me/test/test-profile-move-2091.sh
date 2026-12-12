@@ -30,6 +30,9 @@ def norm(o):
     if isinstance(o, list): return [norm(v) for v in o]
     if isinstance(o, str): return re.sub(r'page:declarative/(connect|sync)', r'page:me-profile/\1', o).replace('Configs > Profile > ', 'Profile > ')
     return o
+# pages and files added AFTER the move by a later ticket (listed on purpose: any other addition still fails)
+ADDED_PAGES = {('connect', 'connect-source')}  # #2080 R1b Vault source
+ADDED_FILES = {'connect/connect-source.json'}
 def sec(bj, i): return next((s for s in bj['ui']['sections'] if s['id'] == i), None)
 def flat(ps, path=()):
     for p in ps:
@@ -47,9 +50,9 @@ def check(n, T):
             for fld in ('label', 'icon'):
                 if q.get(fld) != p.get(fld): f.append('page %s %s changed: %r -> %r' % ('/'.join(k), fld, p.get(fld), q.get(fld)))
             if norm({a: b for a, b in q.items() if a != 'pages'}) != norm({a: b for a, b in p.items() if a != 'pages'}): f.append('page %s declaration fields changed' % '/'.join(k))
-            if [c['id'] for c in q.get('pages', [])] != [c['id'] for c in p.get('pages', [])]: f.append('page %s children or their order changed' % '/'.join(k))
+            if [c['id'] for c in q.get('pages', []) if k + (c['id'],) not in ADDED_PAGES] != [c['id'] for c in p.get('pages', [])]: f.append('page %s children or their order changed' % '/'.join(k))
         for k in now:
-            if k not in was: f.append('page %s is new (a move adds nothing)' % '/'.join(k))
+            if k not in was and k not in ADDED_PAGES: f.append('page %s is new (a move adds nothing)' % '/'.join(k))
         if [p['id'] for p in ps['pages']] != ['connect', 'sync']: f.append('Profile does not hold Connect, Sync side by side: %s' % [p['id'] for p in ps['pages']])
         if ps.get('label') != 'Profile': f.append('the section is not labelled Profile')
     elif n == 'M2':
@@ -58,7 +61,7 @@ def check(n, T):
             if got is None: f.append('page file %s was not moved' % rel)
             elif norm(got) != norm(body): f.append('page file %s differs from the previous version (a field changed)' % rel)
         have = {k[len('me-profile/'):] for k in T['files'] if k.startswith('me-profile/')}
-        for k in have - set(fx['files']): f.append('page file %s is new' % k)
+        for k in have - set(fx['files']) - ADDED_FILES: f.append('page file %s is new' % k)
         for k in T['files']:
             if k.startswith('declarative/me-profile/'): f.append('page file %s stayed behind' % k)
     elif n == 'M3':

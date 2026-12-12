@@ -29,7 +29,12 @@ object SyncRun {
     private fun repoPath(client: RepoWorkspaceClient, name: String): String? = client.listRepos().firstOrNull { it.name == name }?.path
 
     /** Reads the declared file through the door and lands it as S (and files the fleet mesh token it carries). Returns the one line saying what happened. BLOCKS. */
-    fun fetchServer(ctx: Context, client: RepoWorkspaceClient): String {
+    fun fetchServer(ctx: Context, client: RepoWorkspaceClient): String = fetchServerLine(ctx, client).also { line ->
+        // #2080 R3 a read that failed needs the owner: queue its code (the drain sends it)
+        SyncAlerts.fetchCode(line)?.let { SyncAlerts.report(ctx, it) }
+    }
+
+    private fun fetchServerLine(ctx: Context, client: RepoWorkspaceClient): String {
         val (repo, rel) = source()
         val path = repoPath(client, repo) ?: return "✗ Cloud Drive holds no repository $repo: clone it in Connect > Repos"
         val r = client.readFile(path, rel)
@@ -37,6 +42,7 @@ object SyncRun {
         val body = runCatching { JSONObject(r.text) }.getOrNull() ?: return "✗ $repo/$rel is not a JSON document"
         val bundle = body.optJSONObject("bundle") ?: body
         val token = FleetTokenImport.land(ctx, bundle)
+        SyncAlerts.tokenCode(token)?.let { SyncAlerts.report(ctx, it) }
         AccountModel.landBundle(ctx, body, "Cloud Drive")?.let { return "✗ $repo/$rel has an unknown schema version $it: nothing landed" }
         return "✓ $repo/$rel read through Cloud Drive (fleet token: ${token.name.lowercase().replace('_', ' ')})"
     }
@@ -52,9 +58,12 @@ object SyncRun {
     /** Fetch S, read every app (R), classify. BLOCKS (binder reads): IO only. */
     fun refresh(ctx: Context, client: RepoWorkspaceClient, markers: List<String>): Pair<String, Snapshot> {
         val fetched = fetchServer(ctx, client)
-        if (fetched.startsWith("✗")) return fetched to snapshot(ctx, markers)
+        if (fetched.startsWith("✗")) { SyncAlerts.drain(ctx); return fetched to snapshot(ctx, markers) }
         AccountModel.get(ctx).refreshRuntime()
-        return fetched to snapshot(ctx, markers)
+        val snap = snapshot(ctx, markers)
+        SyncAlerts.reportAll(ctx, SyncAlerts.rowCodes(snap.rows))
+        SyncAlerts.drain(ctx)
+        return fetched to snap
     }
 
     /** SYNC NOW: refresh, then move the plan, then read back and remember what is in sync. Lines only. BLOCKS. */
@@ -63,18 +72,23 @@ object SyncRun {
         val (fetched, snap) = refresh(ctx, client, markers)
         lines += fetched
         if (fetched.startsWith("✗")) return lines
+        var writeBackRefused = false
         val model = AccountModel.get(ctx)
         val plan = snap.plan
         lines += "plan: " + SyncEngine.line(plan)
         if (plan.push.isNotEmpty()) lines += model.pushServerToRuntime(plan.push).lines().map { "push: $it" }
         if (plan.pull.isNotEmpty()) {
             lines += "pull: " + model.pullRuntimeToLocal(plan.pull)
-            lines += commitBack(ctx, client, model)
+            val back = commitBack(ctx, client, model)
+            writeBackRefused = back.any { it.startsWith("pull: ✗") || it.contains("push refused") }
+            lines += back
         }
         val after = snapshot(ctx, markers)
         val settled = after.rows.filter { it.state == SyncEngine.State.IN_SYNC }.map { it.path }.toSet()
         val repo = model.leavesOf(Slot.S)
         SyncBaseline.save(ctx, SyncEngine.rebase(SyncBaseline.load(ctx), repo, plan.push.filter { it in settled }, plan.pull.filter { it in settled }))
+        SyncAlerts.reportAll(ctx, SyncAlerts.afterSyncCodes(after.rows, writeBackRefused))
+        SyncAlerts.drain(ctx)
         lines += "after: " + SyncEngine.line(after.plan) + " (" + after.rows.count { it.state == SyncEngine.State.IN_SYNC } + " in sync)"
         return lines
     }

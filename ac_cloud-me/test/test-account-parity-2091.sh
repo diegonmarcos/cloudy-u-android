@@ -118,7 +118,7 @@ def check(n, T):
         for i in T['base_drive']:
             if i not in dp: f.append('Cloud Drive Configs page %s is gone' % i)
     elif n == 'C1':
-        want = {'devices': ['devices-mesh', 'devices-peer-control', 'devices-backup', 'devices-setup'], 'connect': ['connect-signin', 'connect-keys', 'connect-repos', 'connect-drive'], 'connect-signin': ['connect-signin-providers', 'connect-signin-hub', 'connect-signin-way', 'connect-signin-settings'],
+        want = {'devices': ['devices-mesh', 'devices-peer-control', 'devices-backup', 'devices-setup'], 'connect': ['connect-signin', 'connect-source', 'connect-keys', 'connect-repos', 'connect-drive'], 'connect-signin': ['connect-signin-providers', 'connect-signin-hub', 'connect-signin-way', 'connect-signin-settings'],
                 'connect-drive': ['connect-drive-setup', 'connect-git', 'connect-rclone', 'connect-fuse', 'connect-fsync'], 'sync': ['sync-drift', 'sync-now', 'sync-health', 'sync-activity']}
         for k, kids in want.items():
             sec = 'declarative' if k == 'devices' else 'me-profile'

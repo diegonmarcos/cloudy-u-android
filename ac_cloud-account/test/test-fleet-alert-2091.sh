@@ -10,11 +10,11 @@ set -u
 ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$PWD" != "/" ] && [ ! -e "$PWD/.git" ]; do cd ..; done; printf '%s' "$PWD")}"
 exec python3 -I - "$ROOT" <<'PY'
 import json, re, sys, copy, os
-root = sys.argv[1]; A = root + '/ac_cloud-account/'
+root = sys.argv[1]; A = root + '/ac_cloud-account/'; L = root + '/ab_cloud-libs-shared/libs/account/'
 rd = lambda p: open(p, encoding='utf-8').read()
 sib = '/home/user/cloudy-u-containers/infra-api_c3-public-api/build.json'
 T = {'d': json.load(open(A + 'build.json'))['ui']['fleet_alert'], 'srv': json.load(open(A + 'test/data/fleet-alert-server-2091.json')),
-     'kt': rd(A + 'app/src/main/java/com/diegonmarcos/cloudaccount/alerts/AlertOutbox.kt'), 'gradle': rd(A + 'app/build.gradle'), 'decl': rd(A + 'app/src/main/java/com/diegonmarcos/cloudaccount/alerts/AlertDecl.kt'), 'tr': rd(A + 'app/src/main/java/com/diegonmarcos/cloudaccount/alerts/AlertTransport.kt'), 'fg': rd(A + 'app/src/main/java/com/diegonmarcos/cloudaccount/AccountForeground.kt'), 'bj': json.load(open(A + 'build.json')), 'test': os.path.exists(A + 'app/src/test/java/com/diegonmarcos/cloudaccount/AlertOutboxTest.kt'),
+     'kt': rd(L + 'src/main/java/com/diegonmarcos/cloudaccount/alerts/AlertOutbox.kt'), 'gradle': rd(A + 'app/build.gradle'), 'decl': rd(L + 'src/main/java/com/diegonmarcos/cloudaccount/alerts/AlertDecl.kt'), 'tr': rd(L + 'src/main/java/com/diegonmarcos/cloudaccount/alerts/AlertTransport.kt'), 'fg': rd(A + 'app/src/main/java/com/diegonmarcos/cloudaccount/AccountForeground.kt'), 'bj': json.load(open(A + 'build.json')), 'test': os.path.exists(A + 'app/src/test/java/com/diegonmarcos/cloudaccount/AlertOutboxTest.kt'),
      'live': sorted(json.load(open(sib))['fleet_alert']['codes']) if os.path.exists(sib) else None}
 def check(n, T):
     f = []; d = T['d']

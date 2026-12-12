@@ -31,6 +31,8 @@ object ConnectWays {
     const val GITEA_TOKEN = "gitea_token"
     const val AUTHELIA_WEB = "authelia_web"
     const val VAULT_FILE = "vault_file"
+    /** #2080 the recorded `source` of an imported file: not a vault source the owner selects, but a read the card must name. */
+    const val FILE_SOURCE = "file"
 
     data class Way(val kind: String, val label: String, val forge: String?, val note: String = "")
     data class Outcome(val ok: Boolean, val line: String)
@@ -89,27 +91,38 @@ object ConnectWays {
 
     private fun fail(line: String) = Outcome(false, if (line.startsWith("✗")) line else "✗ $line")
 
-    /** Connections `fetch.last` = {at, ok, line}: what the connect page's last-fetch line reads. */
-    private fun record(ctx: Context, o: Outcome): Outcome {
+    /**
+     * Connections `fetch.last` = {at, ok, line} plus, #2080, {source, where, commit, commit_time} of the read that returned
+     * the bytes ([VaultSource.Head]; absent on a read that failed before any source answered). The connect pages and the
+     * Active source card read this one record.
+     */
+    fun record(ctx: Context, o: Outcome, head: VaultSource.Head? = null): Outcome {
         runCatching {
-            AccountVault(ctx).putConnection("fetch.last", JSONObject().put("at", AccountModel.now())
-                .put("ok", o.ok).put("line", o.line).toString())
+            val j = JSONObject().put("at", AccountModel.now()).put("ok", o.ok).put("line", o.line)
+            head?.json()?.let { h -> h.keys().forEach { k -> j.put(k, h.opt(k)) } }
+            AccountVault(ctx).putConnection("fetch.last", j.toString())
         }
         return o
+    }
+
+    /** The head a forge read came from: `forge:owner/repo@branch`, the branch's commit and its time (blank when the forge will not say). */
+    private fun forgeHead(c: ForgeClient, branch: String): VaultSource.Head {
+        val h = when (val r = c.head(branch)) { is ForgeClient.Result.Ok -> r.value; is ForgeClient.Result.Failed -> null }
+        return VaultSource.Head(VaultSource.GIT_CLONE, "${c.forge.id}:${c.forge.repo}@$branch", h?.sha.orEmpty(), h?.time.orEmpty(), AccountModel.now())
     }
 
     fun lastFetch(ctx: Context): JSONObject? =
         (AccountVault(ctx).connection("fetch.last") as? String)?.let { runCatching { JSONObject(it) }.getOrNull() }
 
     /** ONE landing for every way: the schema gate, Imported, the registry, then S. */
-    fun land(ctx: Context, body: JSONObject, via: String): Outcome {
+    fun land(ctx: Context, body: JSONObject, via: String, head: VaultSource.Head? = null): Outcome {
         AccountModel.landBundle(ctx, body, via)?.let { v ->
-            if (v == AccountModel.SEALED_REFUSED) return record(ctx, fail(AccountModel.sealRefusal))
+            if (v == AccountModel.SEALED_REFUSED) return record(ctx, fail(AccountModel.sealRefusal), head)
             return record(ctx, fail(ctx.getString(R.string.vault_connect_schema_unknown, v,
-                VaultConnect.knownSchemaVersions.sorted().joinToString(", "))))
+                VaultConnect.knownSchemaVersions.sorted().joinToString(", "))), head)
         }
         val sections = VaultConnect.Imported.last.orEmpty()
-        return record(ctx, Outcome(true, "✓ vault fetched via $via: ${sections.sumOf { it.rows.size }} values in ${sections.size} topics"))
+        return record(ctx, Outcome(true, "✓ vault fetched via $via: ${sections.sumOf { it.rows.size }} values in ${sections.size} topics"), head)
     }
 
     /** The secrets file over a forge's contents API with [token]; the token is filed only after it worked. */
@@ -117,11 +130,12 @@ object ConnectWays {
         val d = decl()
         val f = d.forge(forgeId) ?: return record(ctx, fail("forge '$forgeId' is not declared"))
         if (f.repo == null) return record(ctx, fail("forge '$forgeId' declares no vault repo yet"))
-        return when (val g = ForgeClient(f, token).get(d.secretsFile, d.branch)) {
+        val client = ForgeClient(f, token)
+        return when (val g = client.get(d.secretsFile, d.branch)) {
             is ForgeClient.Result.Ok -> {
                 val body = runCatching { JSONObject(g.value.text) }.getOrNull()
-                    ?: return record(ctx, fail("${d.secretsFile} on $forgeId is not JSON (${g.value.text.length} bytes read)"))
-                val o = land(ctx, body, via)
+                    ?: return record(ctx, fail("${d.secretsFile} on $forgeId is not JSON (${g.value.text.length} bytes read)"), forgeHead(client, d.branch))
+                val o = land(ctx, body, via, forgeHead(client, d.branch))
                 if (o.ok && file) AccountVault(ctx).putConnection("forge.${f.id}.token", token)
                 o
             }
@@ -131,13 +145,31 @@ object ConnectWays {
 
     /** Fetch now: the primary forge (Connections forge.primary, else the first with a repo). */
     fun fetchNow(ctx: Context): Outcome {
+        // #2080 the explicit source choice: a picked drive folder is read without any forge.
+        if (VaultSource.selected(ctx) == VaultSource.DRIVE_MOUNT) return fetchDrive(ctx)
         val v = DeviceVault(ctx)
         val f = v.primary() ?: return record(ctx, fail("no usable forge declared (ui.account.forges with a repo)"))
         val c = v.client(f.id) ?: return record(ctx, fail("forge '${f.id}' unavailable"))
         return when (val g = c.get(v.decl.secretsFile, v.decl.branch)) {
             is ForgeClient.Result.Ok -> runCatching { JSONObject(g.value.text) }.getOrNull()
-                ?.let { land(ctx, it, "fetch:${f.id}") } ?: record(ctx, fail("${v.decl.secretsFile} is not JSON (${g.value.text.length} bytes read)"))
+                ?.let { land(ctx, it, "fetch:${f.id}", forgeHead(c, v.decl.branch)) }
+                ?: record(ctx, fail("${v.decl.secretsFile} is not JSON (${g.value.text.length} bytes read)"), forgeHead(c, v.decl.branch))
             is ForgeClient.Result.Failed -> record(ctx, fail("${f.id} ${g.status}: ${g.reason}"))
+        }
+    }
+
+    /** #2080 Fetch from the picked drive folder: the same file, the same landing, the head read from the folder's own .git. */
+    fun fetchDrive(ctx: Context): Outcome {
+        val decl = VaultSource.declared(raw()).firstOrNull { it.kind == VaultSource.DRIVE_MOUNT }
+            ?: return record(ctx, fail("this build declares no drive_mount source (ui.account.vault.sources)"))
+        return when (val r = VaultSource.read(ctx, decl, decl().secretsFile, AccountModel.now())) {
+            is VaultSource.Read.Fail -> record(ctx, fail(r.why))
+            is VaultSource.Read.Ok -> {
+                val text = String(r.bytes)
+                val body = runCatching { JSONObject(text) }.getOrNull()
+                    ?: return record(ctx, fail("${decl().secretsFile} in the picked folder is not JSON (${text.length} bytes read)"), r.head)
+                land(ctx, body, VaultSource.DRIVE_MOUNT, r.head)
+            }
         }
     }
 
@@ -183,8 +215,11 @@ object ConnectWays {
     fun ssh(ctx: Context, keyText: String, passphrase: String): Outcome {
         val key = extractSshKey(keyText)
         if (key.isBlank()) return fail("paste or import a private key first")
-        return when (val o = GitSshVault.fetchArtifact(ctx.cacheDir, key, passphrase, decl().secretsFile)) {
-            is ConfigSyncClient.Outcome.Ok -> land(ctx, o.body, GITHUB_SSH)
+        var commit = ""; var time = ""
+        val d = decl()
+        fun head() = VaultSource.Head(VaultSource.GIT_CLONE, "ssh:${d.forge("github")?.repo ?: "vault"}@${d.branch}", commit, time, AccountModel.now())
+        return when (val o = GitSshVault.fetchArtifact(ctx.cacheDir, key, passphrase, d.secretsFile, onHead = { c, t -> commit = c; time = t })) {
+            is ConfigSyncClient.Outcome.Ok -> land(ctx, o.body, GITHUB_SSH, head())
             is ConfigSyncClient.Outcome.Failed -> record(ctx, fail("${o.kind}: ${o.message}"))
         }
     }
@@ -202,7 +237,7 @@ object ConnectWays {
 
     /** Import file: classified first (sops/ENC and unknown schemas refused), then landed. */
     fun importFile(ctx: Context, text: String): Outcome = when (val v = AccountHost.classify(text)) {
-        is VaultFile.Verdict.Bundle -> land(ctx, v.bundle, VAULT_FILE)
+        is VaultFile.Verdict.Bundle -> land(ctx, v.bundle, VAULT_FILE, VaultSource.Head(FILE_SOURCE, "an imported file (decrypted export)", "", "", AccountModel.now()))
         else -> record(ctx, fail(AccountHost.refusal(ctx, v).orEmpty().ifBlank { "not a decrypted vault export" }))
     }
 
