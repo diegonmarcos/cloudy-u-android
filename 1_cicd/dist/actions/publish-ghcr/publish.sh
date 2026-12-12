@@ -44,6 +44,20 @@ verify_visibility() {
     fi
 }
 
+# #2104 an APK never ships with a permission its Perms page does not list (or a row for a permission it does not ask for): the
+# built artefact's merged manifest against data/fleet/app-perms.json. Needs aapt2 (the Android SDK on the runner) and the
+# fleet-private catalogue; without them it says so (the static twin, perms-guard P9, runs on every push either way).
+apk_perms_check() {
+    case "${P_FILE:-}" in *.apk) ;; *) return 0 ;; esac
+    local ws="${GITHUB_WORKSPACE:-.}"
+    if [ ! -f "$ws/1_cicd/src/scripts/cloud-android-merged-manifest-check.py" ] || [ ! -f "$ws/fleet-private-data/perms-catalogue.json" ]; then
+        echo "::warning::merged-manifest check skipped: no checker or fleet-private catalogue in this workspace"; return 0
+    fi
+    for f in $P_FILE; do
+        python3 "$ws/1_cicd/src/scripts/cloud-android-merged-manifest-check.py" --root "$ws" --apk "$f"
+    done
+}
+
 case "$P_KIND" in
 image)
     : "${P_NAME:?name required}"
@@ -62,6 +76,7 @@ image)
     ;;
 oras)
     : "${P_NAME:?name required}" "${P_FILE:?file required}"
+    apk_perms_check
     ref="ghcr.io/${OWNER}/${P_NAME}"
     printf '%s' "$P_TOKEN" | oras login ghcr.io -u "${P_ACTOR:-github-actions}" --password-stdin
     for t in $tags; do
@@ -82,6 +97,7 @@ login)
     ;;
 release)
     : "${P_TAG:?tag required}" "${P_FILE:?file required}"
+    apk_perms_check
     export GH_TOKEN="$P_TOKEN"
     gh release view "$P_TAG" >/dev/null 2>&1 || gh release create "$P_TAG" --latest=false --title "$P_TAG" --target "${P_SHA:-main}" --notes "$P_TAG"
     # shellcheck disable=SC2086

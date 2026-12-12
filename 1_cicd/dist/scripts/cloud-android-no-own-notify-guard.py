@@ -1,3 +1,4 @@
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-no-own-notify-guard.py ───
 #!/usr/bin/env python3
 """
 cloud-android-no-own-notify-guard -- #2101: Cloud Mail and Cloud Store post no notification of their own.

@@ -24,6 +24,16 @@ Exit 1 on any finding. Rules:
                           app's target_sdk (libs:bluetooth caps ACCESS_FINE_LOCATION at 30) is dropped from the merged
                           manifest on newer devices unless the app's own manifest declares it with
                           tools:remove="android:maxSdkVersion"
+  P9 manifest parity (#2104) every <uses-permission> of the merged manifest (app + linked libs) is drawn on the Perms page: a
+                          catalogue row (perms.needs), a covered family (health.*, BIND_*, battery/exact-alarm ids) or a row of
+                          libs:perms ManifestPerms, whose reason is in assets/manifest-perm-reasons.json; a reason for a
+                          permission no manifest asks for is red too (both sides compared)
+  P10 no jump (#2104)     no app but Cloud Account launches Cloud Account (or sends the person there in text) for a permission or
+                          a vault grant: policy account_jump (launch / text patterns, allow, tolerated, pending)
+  P12 request path (#2104) every runtime / special / app-op id in perms.needs has a request path in the app's own code: libs:perms
+                          first run (+ the Perms page) or the app's own first_run file, which must itself ask
+  P13 vault grants (#2104) the app's code uses a vault/fleet grant (policy 1_cicd/src/data/perms-grants.json signals) only when
+                          perms.grants declares it; every declared id is in the catalogue; the dataset carries the label and why
   P7 one place (#1515)    no app code outside libs:perms and the app's declared Perms page (policy one_place.allow) calls
                           requestPermissions / RequestPermission(s), opens a special-access or App-info settings intent, or runs
                           `pm grant` / `appops set`. one_place.exceptions are declared in data (bgpolicy acts on OTHER apps);
@@ -50,6 +60,7 @@ POLICY_REL = "1_cicd/src/data/perms-guard.json"
 CAT_REL = "fleet-private-data/perms-catalogue.json"   # #1566 fleet-private: CI materialises it
 ASSET = "app-perms.json"   # the OLD per-app baked copy: now forbidden
 DATASET_REL = "data/fleet/app-perms.json"
+GRANTS_REL = "1_cicd/src/data/perms-grants.json"   # #2104 the vault/fleet grant catalogue (label, why, code signals)
 # #1546 the fleet index the Perms page reads for "used by fleet apps" and the per-app filter (libs:perms FleetPerms)
 FLEET_REL = "data/fleet/fleet-perms.json"   # #1547 runtime dataset shared/fleet-perms (Cloud Store), never an asset of libs:perms
 SKIP_DIRS = {"build", "test", "androidTest", "testDebug", "node_modules", ".gradle", "debug", "z_archive", ".git", "intermediates"}
@@ -326,6 +337,9 @@ def one_place(policy, apps):
     return bad
 
 
+GRANT_CAT = {}
+
+
 def entry_of(perms):
     out = {
         "needs": perms.get("needs", []),
@@ -335,6 +349,8 @@ def entry_of(perms):
     # #2102 vault grants the app asks from its OWN Perms page (never by opening the grant owner's app): [{grant, owner, why}]
     if perms.get("vault_grants"):
         out["vault_grants"] = [{k: g[k] for k in ("grant", "owner", "why") if k in g} for g in perms["vault_grants"]]
+    if perms.get("grants"):   # #2104 the vault/fleet grants the app's own Perms page shows, asks and re-checks
+        out["grants"] = [{"id": g, "label": GRANT_CAT.get(g, {}).get("label", g), "why": GRANT_CAT.get(g, {}).get("why", "")} for g in perms["grants"]]
     return out
 
 
@@ -356,11 +372,84 @@ def fleet_body(rows):
     return json.dumps(out, indent=1, sort_keys=False) + "\n"
 
 
+def reason_hit(reasons, name):
+    """The reason for a manifest permission name: exact, or a `*suffix` key (placeholder-named custom permissions)."""
+    if name in reasons:
+        return name
+    return next((k for k in reasons if k.startswith("*") and name.endswith(k[1:])), None)
+
+
+def covered_by_catalogue(cat, name):
+    """A manifest permission a catalogue row (or its family) already draws on the Perms page."""
+    if name in {e.get("permission") for e in cat["entries"]}:
+        return True
+    return (name in ("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "android.permission.USE_EXACT_ALARM", "android.permission.SCHEDULE_EXACT_ALARM")
+            or name.startswith("android.permission.health.") or name.startswith("android.permission.BIND_"))
+
+
+def jumps(policy):
+    """P10: code that launches Cloud Account, or prose that sends the person there, outside the declared places."""
+    aj = policy.get("account_jump")
+    if not aj:
+        return []
+    bad = []
+    launch = [re.compile(r) for r in aj["launch"]]
+    text = [re.compile(r) for r in aj["text"]]
+    allow = aj.get("allow", [])
+    tol = {k: v for k, v in aj.get("tolerated", {}).items()}
+    pend = aj.get("pending", {})
+    hit_tol = set()
+    scanned = 0
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        rel_d = os.path.relpath(dirpath, ROOT).replace(os.sep, "/")
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".") and not (rel_d == "." and d.startswith(("a0_", "4_", "9_", "0_", "1_", "2_", "3_")))]
+        for f in filenames:
+            if not f.endswith((".kt", ".java", ".xml")) or (f.endswith(".xml") and f != "strings.xml"):
+                continue
+            path = os.path.join(dirpath, f)
+            rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+            if "/src/" not in rel or any(rel.startswith(a) for a in allow):
+                continue
+            scanned += 1
+            t = strip(read(path) or "")
+            for kind, rxs in (("launches Cloud Account", launch), ("sends the person to Cloud Account in text", text)):
+                m = next((x for x in (r.search(t) for r in rxs) if x), None)
+                if not m:
+                    continue
+                if rel in pend:
+                    continue
+                if rel in tol and kind.startswith("launches"):
+                    hit_tol.add(rel)
+                    continue
+                bad.append("P10 %s:%d %s (%s): the app asks for and shows its permissions and grants on its OWN Configs > Perms page (libs:perms, perms.grants), "
+                           "Cloud Account only serves the vault values in the background" % (rel, t[:m.start()].count("\n") + 1, kind, m.group(0)[:40]))
+    if scanned < aj.get("min_files", 200):
+        bad.append("P10 scanned only %d files: the guard lost the fleet" % scanned)
+    for k, v in tol.items():
+        if not isinstance(v, str) or len(v) < 20:
+            bad.append("policy: account_jump.tolerated[%s] needs a reason" % k)
+        if k not in hit_tol:
+            bad.append("policy: account_jump.tolerated[%s] no longer launches Cloud Account: drop it (the list only shrinks)" % k)
+    for k, v in pend.items():
+        if not isinstance(v, str) or len(v) < 20:
+            bad.append("policy: account_jump.pending[%s] needs a reason" % k)
+    cap = aj.get("tolerated_max")
+    if cap is not None and len(tol) > cap:
+        bad.append("policy: account_jump.tolerated has %d entries, more than tolerated_max %d (the list may only shrink)" % (len(tol), cap))
+    return bad
+
+
+
 def main():
     bad = []
     policy = json.loads(read(os.environ.get("PERMS_GUARD_POLICY") or os.path.join(ROOT, POLICY_REL)) or "{}")
     cat = json.loads(read(os.environ.get("PERMS_GUARD_CATALOGUE") or os.path.join(ROOT, CAT_REL)) or '{"entries": []}')
     cat_ids = {e["id"] for e in cat["entries"]}
+    gcat = json.loads(read(os.path.join(ROOT, GRANTS_REL)) or '{"grants": {}}')
+    GRANT_CAT.clear()
+    GRANT_CAT.update(gcat.get("grants", {}))
+    reasons = {k: v for k, v in json.loads(read(os.path.join(ROOT, policy.get("reasons_asset", "x"))) or "{}").items() if not k.startswith("_")}
+    reasons_used = set()
     exempt = policy.get("not_android", {})
     apps = {}
     for bjp in sorted(glob.glob(os.path.join(ROOT, "a[acd]_*/build.json"))):
@@ -520,6 +609,56 @@ def main():
             for p in sorted(mperms):
                 if p in {e.get("permission") for e in cat["entries"]} and p not in listed:
                     gap("P5 Configs > General > Perms (ui.general.perms) does not list %s from the manifest" % p)
+        # P9 (#2104) the merged manifest against the Perms page: each permission is a catalogue row, a covered family, or a ManifestPerms row with a reason
+        reason_rows = 0
+        for pm in sorted(merged_p):
+            if covered_by_catalogue(cat, pm):
+                continue
+            reason_rows += 1
+            hit = reason_hit(reasons, pm)
+            if hit is None:
+                gap("P9 the merged manifest asks for %s, which has no row on the Perms page: add it to %s with the reason the app needs it" % (pm, policy.get("reasons_asset")))
+            else:
+                reasons_used.add(hit)
+        row["manifest_perms"] = len(merged_p)
+        row["page_rows"] = len(needs) + reason_rows + len(perms.get("grants", [])) + len(perms.get("vault_grants", []))
+        row["reason_rows"] = reason_rows
+        # P12 (#2104) a request path for every runtime / special / app-op id: the shared first run + page, or the app's own file that asks
+        kinds = {e["id"]: e["kind"] for e in cat["entries"]}
+        askable = [i for i in needs if kinds.get(i) in ("runtime", "special", "appops")]
+        frp = perms.get("first_run", "libs:perms")
+        if askable:
+            mf = re.match(r"own:(.+\.kt)$", str(frp))
+            if frp == "libs:perms":
+                if not linked and name not in pending:
+                    gap("P12 %s need a request path but the app does not link libs:perms (no first run, no Perms page to ask from)" % ",".join(askable))
+            elif mf:
+                own_files = glob.glob(os.path.join(app_dir, "**", mf.group(1)), recursive=True)
+                # the file may hand the asking to the app's declared Perms page files (one_place.allow), which ask for it
+                own_files += [os.path.join(ROOT, a) for a in policy.get("one_place", {}).get("allow", []) if a.startswith(os.path.basename(app_dir) + "/") and os.path.isfile(os.path.join(ROOT, a))]
+                if not any(re.search(r"requestPermissions\(|RequestPermission|RequestMultiplePermissions|rememberRawPermAsk|PermsFirstRun|PermsActivity\.intent|rememberAppPerms", strip(read(f) or "")) for f in own_files):
+                    gap("P12 first_run %s asks nothing: %s need a request path (requestPermissions, or PermsFirstRun / PermsActivity.intent)" % (frp, ",".join(askable)))
+        # P13 (#2104) vault / fleet grants: the code's grant signals against perms.grants
+        grants = list(perms.get("grants", [])) + [g.get("grant", "") for g in perms.get("vault_grants", [])]   # #2102 the dialer's {grant, owner, why} form counts as declared
+        for g in grants:
+            if g not in GRANT_CAT:
+                gap("P13 perms.grants names %r, which is not in %s" % (g, GRANTS_REL))
+        if name not in gcat.get("account_exempt", []):
+            sig_found = set()
+            for g, spec in GRANT_CAT.items():
+                rxs = [re.compile(x) for x in spec.get("signals", [])]
+                for f in code_files(app_dir, policy.get("scan_skip", {}).get(name, [])):
+                    if "/src/main/" not in f.replace(os.sep, "/"):
+                        continue
+                    t = strip(read(f) or "")
+                    if any(r.search(t) for r in rxs):
+                        sig_found.add(g)
+                        break
+            for lib, gs in gcat.get("via_libs", {}).items():
+                if includes(app_dir, man, bj, lib):
+                    sig_found |= set(gs)
+            for g in sorted(sig_found - set(grants) - set(waived)):
+                gap("P13 the code uses the %s vault grant but perms.grants does not declare it (its Perms row would not exist)" % g)
         fr = perms.get("first_run", "libs:perms")
         if fr != "libs:perms":
             m = re.match(r"own:(.+\.kt)$", str(fr))
@@ -542,6 +681,9 @@ def main():
     elif read(os.path.join(ROOT, DATASET_REL)) != want:
         bad.append("P5 %s is missing or stale: run cloud-android-perms-guard.py --write" % DATASET_REL)
     bad += one_place(policy, apps)
+    bad += jumps(policy)
+    for k in sorted(set(reasons) - reasons_used):
+        bad.append("P9 %s has a reason on the Perms page but no manifest (app or linked lib) asks for it: drop it (both sides must match)" % k)
     pend = {k: v for k, v in policy.get("pending_page", {}).items() if not k.startswith("_")}
     for k, v in pend.items():
         if k not in apps:
@@ -553,6 +695,7 @@ def main():
         bad.append("policy: pending_page has %d apps, more than pending_page_max %d (the list may only shrink)" % (len(pend), cap))
     if MATRIX:
         for name, r in sorted(matrix.items()):
+            print("%-30s manifest=%d page_rows=%d (catalogue %d + manifest-only %d + grants %d)" % (name, r.get("manifest_perms", 0), r.get("page_rows", 0), len(r["declared"]), r.get("reason_rows", 0), r.get("page_rows", 0) - len(r["declared"]) - r.get("reason_rows", 0)))
             print("%-34s code=%s manifest=%s declared=%s helpers=%s libs:perms=%s gaps=%d" % (
                 name, ",".join(sorted(r["code"])) or "-", ",".join(r["manifest"]) or "-", ",".join(r["declared"]) or "-",
                 ",".join(h.get("package", "?") for h in r["helpers"]) or "-", r["links_perms"], len(r["gaps"])))
