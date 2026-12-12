@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -244,9 +245,17 @@ fun PermissionsList() {
     val health by produceState<Pair<Boolean, Set<String>?>>(true to null, hooks.tick) { value = MePerms.health(ctx) }
     val rows = MePerms.rows(ctx, ctx as? Activity, health.first, health.second)
     val all = MePermPlan.grantAll(rows)
+    // #2104 manifest parity and the vault grants: every merged-manifest permission the rows above do not draw, and this app's grants
+    val known = rows.map { it.permission }.toSet()
+    val extra = remember(hooks.tick) { com.diegonmarcos.superapp.perms.ManifestPerms.items(ctx).filter { it.permission !in known } +
+        com.diegonmarcos.superapp.perms.VaultGrants.items(ctx) }
     PermsList(
-        items = MePermView.items(rows),
-        onAction = { i -> rows.firstOrNull { it.id == i.id }?.let { MePermPlan.forRow(it, rows) }?.let { hooks.run(listOf(it)) } },
+        items = MePermView.items(rows) + extra,
+        onAction = { i ->
+            val g = com.diegonmarcos.superapp.perms.VaultGrants.ROW_PREFIX
+            if (i.id.startsWith(g)) Thread { com.diegonmarcos.superapp.perms.VaultGrants.request(ctx, i.id.removePrefix(g)) }.start()
+            else if (rows.none { it.id == i.id } && i.permission.isNotEmpty()) hooks.run(listOf(PermStep.Runtime(listOf(i.permission))))
+            else rows.firstOrNull { it.id == i.id }?.let { MePermPlan.forRow(it, rows) }?.let { hooks.run(listOf(it)) } },
         onGrantAll = if (all.isEmpty()) null else ({ hooks.run(all) }),
         modifier = Modifier.padding(top = 12.dp),
         style = meStyle(),

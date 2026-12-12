@@ -56,7 +56,14 @@
     "turn_screen_on"
    ],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
   },
   "com.diegonmarcos.cloudbrowser": {
    "needs": [
@@ -246,7 +253,29 @@
     "battery_opt"
    ],
    "first_run": "own:MePerms.kt",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "autocomplete.read",
+     "label": "Autocomplete data",
+     "why": "Reads the autofill and autocomplete data Cloud Account publishes, for the keyboard and the browser."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
   },
   "com.diegonmarcos.cloudmediacenter": {
    "needs": [],
@@ -336,7 +365,24 @@
     "notifications"
    ],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
   },
   "com.diegonmarcos.cloudtoolssmallllms": {
    "needs": [
@@ -358,7 +404,14 @@
     "accessibility"
    ],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    }
+   ]
   },
   "com.diegonmarcos.cloudwallet": {
    "needs": [
