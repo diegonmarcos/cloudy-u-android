@@ -96,7 +96,8 @@ def checks(f):
     need("V2 the greyed item is dimmed", "Modifier.alpha(DISABLED_ALPHA)" in nav)
     need("V2 the greyed item is disabled for accessibility with its reason", "disabled()" in nav and "stateDescription = why" in nav)
     need("V2 a tap on a greyed item explains why (a toast with the reason)", "Toast.makeText(view.context, reasonOf(mode)" in nav and "if (id in disabledItems)" in nav)
-    need("V2 a greyed strip page explains why", "if (page.id in disabledPages) explain(mode)" in nav)
+    need("V2 a greyed strip page is dimmed and carries its reason (the lib toasts it on a tap)", "enabled = !off" in nav and "unavailableReason = if (off)" in nav)
+    need("V2 a tap that reaches the strip picks the page's mode", "strip.onSelect = { page -> modeOf(page.id)?.let { pick(it) } }" in nav)
     need("V2 a greyed mode is still never picked", "mode in available) onPick(mode)" in nav)
     need("V2 the Scanner launcher is never greyed", "!isLauncher(s) && modesOf(s).none" in nav)
     need("V2 nothing is greyed before the camera has reported", "if (!known) emptySet()" in nav)
@@ -165,7 +166,8 @@ MUTATIONS = [
     ("the greyed item loses its spoken reason", MODENAV, sub("stateDescription = why", "")),
     ("the greyed item is not disabled for accessibility", MODENAV, sub("disabled(); ", "")),
     ("a tap on a greyed item says nothing", MODENAV, sub("Toast.makeText(view.context, reasonOf(mode)", "Toast.makeText(view.context, \"\"")),
-    ("a tap on a greyed strip page is picked", MODENAV, sub("if (page.id in disabledPages) explain(mode) else mode?.let { pick(it) }", "mode?.let { pick(it) }")),
+    ("a greyed strip page is not marked unavailable", MODENAV, sub("enabled = !off", "enabled = true")),
+    ("a greyed strip page loses its reason", MODENAV, sub("unavailableReason = if (off)", "unavailableReason = if (false)")),
     ("the Scanner launcher is greyed", MODENAV, sub("!isLauncher(s) && modesOf(s).none", "modesOf(s).none")),
     ("everything is greyed before the camera reports", MODENAV, lambda t: t.replace("if (!known) emptySet()", "if (false) emptySet()")),
     ("the strip drops the pages that cannot run", MODENAV, sub("strip.pages = pages.map", "strip.pages = pages.filter { p -> modeOf(p.id)?.let { it in available } == true }.map")),
