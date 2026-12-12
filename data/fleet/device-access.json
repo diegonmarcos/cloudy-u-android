@@ -357,6 +357,9 @@
    ],
    "ops": [
     "adb/exec",
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/get",
     "diagnostics/inject",
@@ -393,8 +396,7 @@
     "store/updateAll",
     "sysdns/state",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {
@@ -508,6 +510,9 @@
    "port": 38141,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -517,8 +522,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -553,6 +557,9 @@
    "port": 38142,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -562,8 +569,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -598,6 +604,9 @@
    "port": 38143,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -607,8 +616,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -643,6 +651,9 @@
    "port": 38227,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -667,8 +678,7 @@
     "store/stage",
     "store/updateAll",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -703,6 +713,9 @@
    "port": 38145,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -712,8 +725,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -830,6 +842,9 @@
    "engines": [],
    "ops": [
     "adb/exec",
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -841,8 +856,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [
     {
@@ -1287,6 +1301,9 @@
    "port": 38147,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1296,8 +1313,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1334,6 +1350,9 @@
     "calc"
    ],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "calc/eval",
     "calc/info",
     "calc/modes",
@@ -1363,8 +1382,7 @@
     "sound/route",
     "sound/status",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1399,6 +1417,9 @@
    "port": 38149,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1413,8 +1434,7 @@
     "sound/classify",
     "sound/route",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1449,6 +1469,9 @@
    "port": 38247,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1458,8 +1481,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1494,6 +1516,9 @@
    "port": 38150,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1503,8 +1528,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1539,6 +1563,9 @@
    "port": 38151,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1548,8 +1575,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1584,6 +1610,9 @@
    "port": 38152,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1593,8 +1622,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1629,6 +1657,9 @@
    "port": 38153,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1640,8 +1671,7 @@
     "sim/allowance-set",
     "sim/allowances",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1678,6 +1708,16 @@
     "gh"
    ],
    "ops": [
+    "background/act",
+    "background/apps",
+    "background/card",
+    "background/clean",
+    "background/duplicates",
+    "background/huge",
+    "background/map",
+    "background/memory",
+    "background/report",
+    "background/volumes",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1697,15 +1737,7 @@
     "net/resolve",
     "session",
     "system/info",
-    "system/ping",
-    "unread/apps",
-    "unread/clean",
-    "unread/duplicates",
-    "unread/huge",
-    "unread/map",
-    "unread/memory",
-    "unread/report",
-    "unread/volumes"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1740,6 +1772,9 @@
    "port": 38159,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1749,8 +1784,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1785,6 +1819,9 @@
    "port": 38155,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1796,7 +1833,6 @@
     "net/resolve",
     "system/info",
     "system/ping",
-    "unread/report",
     "writer/listen/status",
     "writer/route",
     "writer/translate"
@@ -1834,6 +1870,9 @@
    "port": 38237,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1843,8 +1882,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1881,6 +1919,9 @@
     "cal"
    ],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1890,8 +1931,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1926,6 +1966,9 @@
    "port": 38157,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1935,8 +1978,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -1974,6 +2016,9 @@
     "gh"
    ],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -1998,8 +2043,7 @@
     "store/stage",
     "store/updateAll",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2034,6 +2078,9 @@
    "port": 38231,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2043,8 +2090,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2079,6 +2125,9 @@
    "port": 38160,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2089,8 +2138,7 @@
     "net/resolve",
     "system/info",
     "system/ping",
-    "terminal/wakelock",
-    "unread/report"
+    "terminal/wakelock"
    ],
    "routes": [],
    "declared": {},
@@ -2125,6 +2173,9 @@
    "port": 38161,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2141,8 +2192,7 @@
     "tracker/segments",
     "tracker/steps",
     "tracker/timeline",
-    "tracker/trips",
-    "unread/report"
+    "tracker/trips"
    ],
    "routes": [],
    "declared": {},
@@ -2179,6 +2229,9 @@
     "news"
    ],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2188,8 +2241,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2224,6 +2276,9 @@
    "port": 38163,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2237,8 +2292,7 @@
     "system/ping",
     "terminal/exec",
     "terminal/selftest",
-    "terminal/wakelock",
-    "unread/report"
+    "terminal/wakelock"
    ],
    "routes": [],
    "declared": {},
@@ -2273,6 +2327,9 @@
    "port": 38164,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2282,8 +2339,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2318,6 +2374,9 @@
    "port": 38165,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2327,8 +2386,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2363,6 +2421,9 @@
    "port": 38166,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2379,8 +2440,7 @@
     "search/runs",
     "search/verticals",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2415,6 +2475,9 @@
    "port": 38242,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2424,8 +2487,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2460,6 +2522,9 @@
    "port": 38225,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2484,8 +2549,7 @@
     "store/stage",
     "store/updateAll",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2520,6 +2584,9 @@
    "port": 38236,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2529,8 +2596,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2567,6 +2633,9 @@
     "cal"
    ],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2577,8 +2646,7 @@
     "net/resolve",
     "projects/list",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2613,6 +2681,9 @@
    "port": 38167,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2626,8 +2697,7 @@
     "system/ping",
     "terminal/exec",
     "terminal/selftest",
-    "terminal/wakelock",
-    "unread/report"
+    "terminal/wakelock"
    ],
    "routes": [],
    "declared": {},
@@ -2662,6 +2732,9 @@
    "port": 38232,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2671,8 +2744,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2707,6 +2779,9 @@
    "port": 38168,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2716,8 +2791,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2752,6 +2826,9 @@
    "port": 38169,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2761,8 +2838,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2797,6 +2873,9 @@
    "port": 38246,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2806,8 +2885,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2842,6 +2920,9 @@
    "port": 38238,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2851,8 +2932,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2887,6 +2967,9 @@
    "port": 38239,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2896,8 +2979,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2932,6 +3014,9 @@
    "port": 38241,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2941,8 +3026,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -2977,6 +3061,9 @@
    "port": 38240,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -2986,8 +3073,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3055,6 +3141,9 @@
    "port": 38172,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3064,8 +3153,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3100,6 +3188,9 @@
    "port": 38228,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3109,8 +3200,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3145,6 +3235,9 @@
    "port": 38179,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3154,8 +3247,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3190,6 +3282,9 @@
    "port": 38180,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3199,8 +3294,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3235,6 +3329,9 @@
    "port": 38230,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "decisions/journal",
     "decisions/probe",
     "decisions/status",
@@ -3247,8 +3344,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3283,6 +3379,9 @@
    "port": 38186,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3292,8 +3391,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3328,6 +3426,9 @@
    "port": 38224,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3337,8 +3438,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3373,6 +3473,9 @@
    "port": 38190,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3382,8 +3485,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3418,6 +3520,9 @@
    "port": 38201,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3427,8 +3532,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3463,6 +3567,9 @@
    "port": 38222,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3472,8 +3579,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3508,6 +3614,9 @@
    "port": 38235,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3517,8 +3626,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3553,6 +3661,9 @@
    "port": 38205,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3562,8 +3673,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3598,6 +3708,9 @@
    "port": 38207,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3607,8 +3720,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3643,6 +3755,9 @@
    "port": 38229,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3652,8 +3767,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3688,6 +3802,9 @@
    "port": 38233,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3697,8 +3814,7 @@
     "net/dns",
     "net/resolve",
     "system/info",
-    "system/ping",
-    "unread/report"
+    "system/ping"
    ],
    "routes": [],
    "declared": {},
@@ -3733,6 +3849,9 @@
    "port": 38220,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3746,8 +3865,7 @@
     "system/ping",
     "terminal/exec",
     "terminal/selftest",
-    "terminal/wakelock",
-    "unread/report"
+    "terminal/wakelock"
    ],
    "routes": [],
    "declared": {},
@@ -3782,6 +3900,9 @@
    "port": 38221,
    "engines": [],
    "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
@@ -3795,8 +3916,7 @@
     "system/ping",
     "terminal/exec",
     "terminal/selftest",
-    "terminal/wakelock",
-    "unread/report"
+    "terminal/wakelock"
    ],
    "routes": [],
    "declared": {},
