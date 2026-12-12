@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tester (#2091 step 4, NEVER SIMPLIFY): Cloud Account was reduced to a link to Cloud Me > Configs > Profile > Connect plus About; no data field is lost.
+# Tester (#2091 step 4, NEVER SIMPLIFY): Cloud Account was reduced to a link to Cloud Me > Profile > Connect (and > Sync, owner correction) plus About; no data field is lost.
 # The pre-reduction tree and the composable each page mounted are pinned in test/data/account-ui-before-step4-2091.json. Every check below compares that
 # previous version with what Cloud Me (and what Cloud Account kept) holds now:
 #   F1 pages     every one of the 43 leaf pages has a parity row and a Cloud Me page that is declared, and every strip / container page is covered by a leaf
@@ -7,7 +7,9 @@
 #   F3 mounts    every composable Cloud Account's MainActivity mounted is mounted by Cloud Me (the same page of libs:account / account-ui, so every field it drew)
 #   F4 rows      the Peer Control sample rows of Account's declaration are the rows of Cloud Me's page, field for field
 #   F5 decl      every key of ui (account, fleet_alert, connect_link, configs_ui) and every top-level key of Cloud Account's build.json is still there with the same value;
-#                ui.account (forges, vault, runbook, connect, perms, device aliases) equals Cloud Me's
+#                ui.account (forges, vault, runbook, connect, perms, device aliases) equals Cloud Me's; the link target and caption moved from Configs > Profile to Profile (the one path change)
+#   F6 nav       Cloud Account's bottom nav is exactly [Connect, Sync], both links to Cloud Me > Profile (Connect, Sync; targets are Cloud Me pages, Kotlin copy equal); its Configs (General,
+#                Perms, About, every label and icon) is off the bar and reachable from the top bar (onConfigs) and the title dropdown
 # Each check is then mutated (planted defect: a page, a label, a composable, a row, a key removed) and must turn red. Static, python3 only.
 set -u
 ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$PWD" != "/" ] && [ ! -e "$PWD/.git" ]; do cd ..; done; printf '%s' "$PWD")}"
@@ -18,6 +20,7 @@ def js(p): return json.load(open(p, encoding='utf-8'))
 def rd(p): return open(p, encoding='utf-8').read()
 SRC = ME + 'app/src/main/java/com/diegonmarcos/cloudme/'
 T = {'fx': js(ME + 'test/data/account-ui-before-step4-2091.json'), 'bj': js(ME + 'build.json'), 'acct': js(root + '/ac_cloud-account/build.json'),
+     'main': rd(root + '/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'), 'row': rd(root + '/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/ConnectLinkRow.kt'),
      'src': ''.join(rd(SRC + f) for f in sorted(os.listdir(SRC)) if f.endswith('.kt')), 'files': {}}
 for dp, _, fs in os.walk(ME + 'data/ui'):
     for f in fs:
@@ -45,6 +48,13 @@ def texts(o):
 def strip_meta(o):
     if isinstance(o, dict): return {k: strip_meta(v) for k, v in o.items() if not k.startswith('_')}
     if isinstance(o, list): return [strip_meta(v) for v in o]
+    return o
+
+def norm(o):
+    # the one path change of #2091 (owner correction): Configs > Profile > X became Profile > X, page:declarative/connect* became page:me-profile/connect*
+    if isinstance(o, dict): return {k: norm(v) for k, v in o.items()}
+    if isinstance(o, list): return [norm(v) for v in o]
+    if isinstance(o, str): return o.replace('Configs > Profile > ', 'Profile > ').replace('page:declarative/connect', 'page:me-profile/connect')
     return o
 
 def check(n, T):
@@ -85,14 +95,30 @@ def check(n, T):
         for k, v in fx['ui'].items():
             if k in ('sections', 'bottom_nav', 'default_section') or k.startswith('_'): continue
             if k not in ui: f.append('ui.%s was removed' % k)
-            elif strip_meta(ui[k]) != strip_meta(v): f.append('ui.%s changed' % k)
+            elif norm(strip_meta(ui[k])) != norm(strip_meta(v)): f.append('ui.%s changed' % k)
         for k in fx['top_level_keys']:
             if k not in T['acct']: f.append('build.json key %s was removed from Cloud Account' % k)
         if strip_meta(bj['ui'].get('account')) != strip_meta(fx['ui']['account']): f.append('Cloud Me ui.account differs from what Cloud Account declared')
+    elif n == 'F6':
+        ui = T['acct']['ui']; secs = {s['id']: s for s in ui['sections']}
+        if ui.get('bottom_nav') != ['connect', 'sync']: f.append('Cloud Account bottom nav is %s, not [connect, sync]' % ui.get('bottom_nav'))
+        if [secs.get(i, {}).get('label') for i in ('connect', 'sync')] != ['Connect', 'Sync']: f.append('the bar labels are not Connect, Sync')
+        if 'configs' in ui.get('bottom_nav', []): f.append('Configs is still on the bottom nav')
+        cfg = [(p['id'], p['label'], p['icon']) for p in secs.get('configs', {}).get('pages', [])]
+        if cfg != [('general', 'General', 'settings'), ('perms', 'Perms', 'security'), ('about', 'About', 'info')]: f.append('Configs pages (General, Perms, About with labels and icons) are %s' % cfg)
+        for k, tgt in (('connect_link', 'page:me-profile/connect'), ('sync_link', 'page:me-profile/sync')):
+            c = ui.get(k, {}); pg = tgt.split('/')[1]
+            if c.get('target') != tgt: f.append('ui.%s target is %s, want %s' % (k, c.get('target'), tgt))
+            if pg not in {p['id'] for s in T['bj']['ui']['sections'] if s['id'] == 'me-profile' for p in s['pages']}: f.append('Cloud Me Profile has no %s page' % pg)
+            if tgt not in T['row']: f.append('ConnectLinkRow.kt does not hold %s' % tgt)
+        m = T['main']
+        for need in ('onConfigs = { selected = "configs"', 'FleetConfigsPageBody(', 'sections = NAV.sections', 'ConnectLink.open(this@MainActivity, it.id)', '"sync" -> ConnectLinkPage()'):
+            if need not in m: f.append('MainActivity lost %r (Configs on the top bar, the Sync link)' % need)
     return f
 
 TITLES = {'F1': 'all 43 pages of the previous Account have a parity row and a Cloud Me page', 'F2': 'every page and tab label is still shown in Cloud Me', 'F3': 'every composable Account mounted is mounted by Cloud Me',
-          'F4': 'Peer Control rows are the previous rows', 'F5': 'every declaration key of Cloud Account is kept and ui.account equals Cloud Me\'s'}
+          'F4': 'Peer Control rows are the previous rows', 'F5': 'every declaration key of Cloud Account is kept and ui.account equals Cloud Me\'s',
+          'F6': 'Account bottom nav is Connect, Sync (links to Cloud Me > Profile); General, Perms, About stay, from the top bar'}
 fails = 0
 for n, t in TITLES.items():
     r = check(n, T); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r[:6])))); fails += bool(r)
@@ -115,6 +141,17 @@ mut('Account loses the fleet alert declaration', 'F5', lambda t: t['acct']['ui']
 mut('Account loses a forge', 'F5', lambda t: t['acct']['ui']['account']['forges'].pop())
 mut('Account loses a top-level key', 'F5', lambda t: t['acct'].pop('fleet_endpoints'))
 mut('Cloud Me ui.account drifts', 'F5', lambda t: t['bj']['ui']['account']['forges'].pop())
+mut('Account bar gains Configs back', 'F6', lambda t: t['acct']['ui']['bottom_nav'].append('configs'))
+mut('Account bar loses Sync', 'F6', lambda t: t['acct']['ui']['bottom_nav'].pop())
+mut('Account bar is Sync, Connect', 'F6', lambda t: t['acct']['ui']['bottom_nav'].reverse())
+mut('Account loses About', 'F6', lambda t: [s['pages'].pop() for s in t['acct']['ui']['sections'] if s['id'] == 'configs'])
+mut('Account Perms loses its icon', 'F6', lambda t: [p.__setitem__('icon', '') for s in t['acct']['ui']['sections'] if s['id'] == 'configs' for p in s['pages'] if p['id'] == 'perms'])
+mut('the Sync link opens a missing page', 'F6', lambda t: t['acct']['ui']['sync_link'].__setitem__('target', 'page:me-profile/syncx'))
+mut('the Connect link still opens Configs > Profile', 'F6', lambda t: t['acct']['ui']['connect_link'].__setitem__('target', 'page:declarative/connect'))
+mut('the top bar loses the Configs entry', 'F6', lambda t: t.__setitem__('main', t['main'].replace('onConfigs = { selected = "configs"', 'onConfigs = { selected = "connect"')))
+mut('the Configs pages are no longer drawn', 'F6', lambda t: t.__setitem__('main', t['main'].replace('FleetConfigsPageBody(', 'Nothing(')))
+mut('the Sync tab is not a link', 'F6', lambda t: t.__setitem__('main', t['main'].replace('ConnectLink.open(this@MainActivity, it.id)', '')))
+mut('Cloud Me Profile loses Sync', 'F6', lambda t: [s['pages'].pop() for s in t['bj']['ui']['sections'] if s['id'] == 'me-profile'])
 print('== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)
 PY

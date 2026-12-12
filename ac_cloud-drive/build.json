@@ -109,21 +109,21 @@
       "fallback_url": "http://localhost:8002"
     },
     "connect_link": {
-      "_doc": "#2091 P2 Cloud Drive > Configs > Drive | Git | Fsync | Mounts are connection settings that live in Cloud Me > Configs > Profile > Connect (layout v5.1). Each of the four pages keeps its whole content and shows one link card on top that opens the Cloud Me page declared here (`fleet` = Cloud Me's id in the constellation fleet manifest, the package is resolved there, never typed; the target travels in the `extra` string extra, the same `shortcut_action` page:<section>/<page> grammar Cloud Me's MainActivity already accepts). test-drive-repo-door-2091.sh pins every target to a page Cloud Me declares.",
+      "_doc": "#2091 P2 Cloud Drive > Configs > Drive | Git | Fsync | Mounts are connection settings that live in Cloud Me > Profile > Connect (layout v5.1). Each of the four pages keeps its whole content and shows one link card on top that opens the Cloud Me page declared here (`fleet` = Cloud Me's id in the constellation fleet manifest, the package is resolved there, never typed; the target travels in the `extra` string extra, the same `shortcut_action` page:<section>/<page> grammar Cloud Me's MainActivity already accepts). test-drive-repo-door-2091.sh pins every target to a page Cloud Me declares.",
       "fleet": "me",
       "activity": ".MainActivity",
       "extra": "shortcut_action",
-      "caption": "Open in Cloud Me > Configs > Profile > Connect",
+      "caption": "Open in Cloud Me > Profile > Connect",
       "missing": "Cloud Me is not installed",
       "pages": {
-        "drive": "page:declarative/connect-drive",
-        "git": "page:declarative/connect-git",
-        "fsync": "page:declarative/connect-fsync",
-        "mounts": "page:declarative/connect-rclone"
+        "drive": "page:me-profile/connect-drive",
+        "git": "page:me-profile/connect-git",
+        "fsync": "page:me-profile/connect-fsync",
+        "mounts": "page:me-profile/connect-rclone"
       }
     },
     "repo_door": {
-      "_doc": "#2091 P2 THE IPC DOOR of the one holder of the repos (libs:repo-workspace v3, served by workspace/RepoWorkspaceService): `verbs` are the binder methods Cloud Me and Cloud Account may call (status and listRepos are v1, readFile writeFile commit push v3, handKeys heldRepos cloneRepo v4: Cloud Me hands the private-repo keys, Drive stores them in its keystore-backed store and clones with them; no verb returns a key); `file_max_bytes` the most a file may hold either way (RepoWorkspace.FILE_MAX_BYTES, pinned by test-drive-repo-door-2091.sh); `commit_message_max` likewise; `async` verbs only START Drive's own git job on a registered clone, the outcome is read through status. `hold` says which repositories Drive keeps cloned for the door: every non-archived repository of data/repos.sot.json whose name starts with `name_prefix` (the cloud-me family: vault, configs, data, notes, my-ai, cgc), cloned with the keys Cloud Me hands over (Cloud Me > Configs > Profile > Connect > Repo keys); `forbidden_path_segments` never cross the door. `callers`: the platform check is the manifest's CONSTELLATION_DATA signature permission, none in code.",
+      "_doc": "#2091 P2 THE IPC DOOR of the one holder of the repos (libs:repo-workspace v3, served by workspace/RepoWorkspaceService): `verbs` are the binder methods Cloud Me and Cloud Account may call (status and listRepos are v1, readFile writeFile commit push v3, handKeys heldRepos cloneRepo v4: Cloud Me hands the private-repo keys, Drive stores them in its keystore-backed store and clones with them; no verb returns a key); `file_max_bytes` the most a file may hold either way (RepoWorkspace.FILE_MAX_BYTES, pinned by test-drive-repo-door-2091.sh); `commit_message_max` likewise; `async` verbs only START Drive's own git job on a registered clone, the outcome is read through status. `hold` says which repositories Drive keeps cloned for the door: every non-archived repository of data/repos.sot.json whose name starts with `name_prefix` (the cloud-me family: vault, configs, data, notes, my-ai, cgc), cloned with the keys Cloud Me hands over (Cloud Me > Profile > Connect > Repo keys); `forbidden_path_segments` never cross the door. `callers`: the platform check is the manifest's CONSTELLATION_DATA signature permission, none in code.",
       "verbs": ["status", "readFile", "writeFile", "commit", "push", "handKeys", "heldRepos", "cloneRepo"],
       "async": ["commit", "push", "cloneRepo"],
       "file_max_bytes": 1048576,

@@ -45,8 +45,8 @@ def lv(ps, sec):
 lost = [k for s in ui["sections"] for k in lv(s["pages"], s["id"]) if k not in par]
 ok(not lost, "every page of the pre-#1625 tree has a Cloud Me page (ui.account_parity), none lost", f"pages with no Cloud Me page: {lost}")
 ng = {"bottom_nav": now.get("bottom_nav"), "default": now.get("default_section"), "sections": [[s["id"], t(s.get("pages") or [])] for s in now.get("sections") or []]}
-ok(ng == {"bottom_nav": ["connect", "configs"], "default": "connect", "sections": [["connect", ["cloud-me"]], ["configs", ["general", "perms", "about"]]]},
-   "Cloud Account's own ui is the Connect link plus Configs General | Perms | About", f"Cloud Account's ui is {ng}")
+ok(ng == {"bottom_nav": ["connect", "sync"], "default": "connect", "sections": [["connect", ["cloud-me"]], ["sync", ["cloud-me-sync"]], ["configs", ["general", "perms", "about"]]]},
+   "Cloud Account's own ui is the Connect and Sync links (bottom nav) plus Configs General | Perms | About", f"Cloud Account's ui is {ng}")
 contacts_ids = {"groups", "business", "all", "people"}
 ok(not contacts_ids & ({s["id"] for s in ui["sections"]} | {s["id"] for s in now["sections"]}), "no contacts section (they live in Cloud Contacts, #1671)", "a contacts section is back in Cloud Account")
 mf = rd(f"{A}/app/src/main/AndroidManifest.xml")
@@ -77,7 +77,7 @@ PY
   echo "  mutation caught: $1"
 }
 M=0
-mutate "contacts nav back" "$A/build.json" '"bottom_nav": ["connect", "configs"]' '"bottom_nav": ["groups", "business", "all", "people", "configs"]' || M=1
+mutate "contacts nav back" "$A/build.json" '"bottom_nav": ["connect", "sync"]' '"bottom_nav": ["groups", "business", "all", "people", "sync"]' || M=1
 mutate "a strip page lost from the hosted tree" "ac_cloud-me/test/data/account-ui-before-step4-2091.json" '"id": "phone-apps",' '"id": "phone-appsx",' || M=1
 mutate "a page of the tree has no Cloud Me page" "ac_cloud-me/build.json" '"devices/diff": {' '"devices/diffx": {' || M=1
 mutate "Cloud Account declares a former page again" "$A/build.json" '"id": "cloud-me",' '"id": "tokens",' || M=1

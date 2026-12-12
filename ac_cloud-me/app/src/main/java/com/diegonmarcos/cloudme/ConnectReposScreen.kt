@@ -37,9 +37,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * #2091 P3 Configs > Profile > Connect > Repos: the repositories Cloud Drive holds (Cloud Me keeps no clone), their status read over
+ * #2091 P3 Profile > Connect > Repos: the repositories Cloud Drive holds (Cloud Me keeps no clone), their status read over
  * Drive's IPC door, and the door's commit and push on a registered clone. Which repositories belong to the cloud-me family is the
- * page file's `repo_prefix` / `skip_prefix` (data/ui/declarative/me-profile/connect/connect-repos.json), the same declaration as
+ * page file's `repo_prefix` / `skip_prefix` (data/ui/me-profile/connect/connect-repos.json), the same declaration as
  * ac_cloud-drive/build.json::ui.repo_door.hold (test-connect-2091.sh pins them together). Below the list sits the shared Repos page
  * (libs:account-ui configs/repos: the owner's GitHub repos, read and written with the owner's token).
  */

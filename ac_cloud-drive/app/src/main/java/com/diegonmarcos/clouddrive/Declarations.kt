@@ -491,8 +491,8 @@ object Declarations {
      * the package to the constellation fleet manifest.
      */
     val connectLink: ConnectLinkDecl? = ConnectLinkDecl(
-        "com.diegonmarcos.cloudme", ".MainActivity", "shortcut_action", "Open in Cloud Me > Configs > Profile > Connect", "Cloud Me is not installed",
-        mapOf("drive" to "page:declarative/connect-drive", "git" to "page:declarative/connect-git", "fsync" to "page:declarative/connect-fsync", "mounts" to "page:declarative/connect-rclone"),
+        "com.diegonmarcos.cloudme", ".MainActivity", "shortcut_action", "Open in Cloud Me > Profile > Connect", "Cloud Me is not installed",
+        mapOf("drive" to "page:me-profile/connect-drive", "git" to "page:me-profile/connect-git", "fsync" to "page:me-profile/connect-fsync", "mounts" to "page:me-profile/connect-rclone"),
     )
     val configs: ConfigsDecl by lazy { ConfigsDecl(pagesOf(nav, "configs")) }
     /** #1333 Configs > General: the anchor row and the Perms list (ui.general), parsed by configs/GeneralDecl. */

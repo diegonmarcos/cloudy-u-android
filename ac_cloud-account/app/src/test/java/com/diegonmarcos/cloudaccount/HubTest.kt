@@ -71,9 +71,10 @@ class HubTest {
 
     @Test fun bottomNavIsVaultConfigConnectDevicesActivity() {
         assertEquals(listOf("vault", "config", "connect", "devices", "activity"), HubNav.ORDER)
-        assertEquals("connect,configs", BuildConfig.UI_BOTTOM_NAV)   // #2091 step 4: the app draws the link and its Configs; the former tree is the fixture
-        assertEquals(listOf("connect", "configs"), MainActivity.NAV.bottomSections().map { it.id })
+        assertEquals("connect,sync", BuildConfig.UI_BOTTOM_NAV)   // #2091 owner correction: the bar is Connect | Sync (links to Cloud Me > Profile); Configs is the top bar; the former tree is the fixture
+        assertEquals(listOf("connect", "sync"), MainActivity.NAV.bottomSections().map { it.id })
         assertEquals(listOf("cloud-me"), MainActivity.NAV.section("connect")!!.pages.map { it.id })
+        assertEquals(listOf("cloud-me-sync"), MainActivity.NAV.section("sync")!!.pages.map { it.id })
         assertEquals(listOf("general", "perms", "about"), MainActivity.NAV.section("configs")!!.pages.map { it.id })
         assertEquals("connect", MainActivity.NAV.default()?.id)
         assertEquals(HubNav.ORDER, LegacyAccountNav.NAV.bottomSections().map { it.id })

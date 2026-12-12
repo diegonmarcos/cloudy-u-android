@@ -41,7 +41,7 @@ class BuroLlcDeclTest {
     @Test fun `the bar is Pers Prof Proj Inventory Buro LLC and House, Work, RoadMap, Duties and the Lnktree section are gone`() {
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val bar = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative"), bar)   // #2050; #2058 Data (Text, Media, Bin)
+        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative", "me-profile"), bar)   // #2050; #2058 Data (Text, Media, Bin)
         assertFalse("#2048 Proj left the bar", "proj" in sections)
         assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Configs"), bar.map { sections.getValue(it).getString("label") })
         assertFalse("house" in sections); assertFalse("work" in sections); assertFalse("roadmap" in sections); assertFalse("duties" in sections)
@@ -84,7 +84,7 @@ class BuroLlcDeclTest {
             "sec-fleet" to listOf("acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import")), groups("secrets"))
         assertEquals(listOf("paycards"), ids(sections.getValue("money").getJSONArray("pages")))
         // #2050 correction: Buro's Configs row (the declarative files) is bottom-nav page 4, the app's Configs screen is off the bar
-        assertEquals(listOf("repos", "android", "desktop", "c3", "backup", "fleet-configs", "devices", "me-profile"), ids(sections.getValue("declarative").getJSONArray("pages")))
+        assertEquals(listOf("repos", "android", "desktop", "c3", "backup", "fleet-configs", "devices"), ids(sections.getValue("declarative").getJSONArray("pages")))
         for (gone in listOf("ids", "paycards", "logins", "certs", "account", "repos", "backup")) assertFalse("$gone left Buro (#2050)", gone in flat)
     }
 

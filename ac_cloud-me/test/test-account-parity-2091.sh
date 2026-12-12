@@ -73,8 +73,8 @@ def check(n, T):
             if k not in acc: f.append('parity row %s names no Account page' % k)
     elif n == 'A':
         live = leaves(T['acct_now']['ui']['sections']); ui = T['acct_now']['ui']
-        if sorted(live) != sorted(['connect/cloud-me', 'configs/general', 'configs/perms', 'configs/about']): f.append('Cloud Account declares %s, want the link plus Configs General | Perms | About' % sorted(live))
-        if ui.get('bottom_nav') != ['connect', 'configs'] or ui.get('default_section') != 'connect': f.append('Cloud Account bar is %s default %s' % (ui.get('bottom_nav'), ui.get('default_section')))
+        if sorted(live) != sorted(['connect/cloud-me', 'sync/cloud-me-sync', 'configs/general', 'configs/perms', 'configs/about']): f.append('Cloud Account declares %s, want the Connect and Sync links plus Configs General | Perms | About' % sorted(live))
+        if ui.get('bottom_nav') != ['connect', 'sync'] or ui.get('default_section') != 'connect': f.append('Cloud Account bar is %s default %s' % (ui.get('bottom_nav'), ui.get('default_section')))
         for k in ('account', 'fleet_alert', 'connect_link', 'configs_ui'):
             if k not in ui: f.append('ui.%s was removed from Cloud Account (the fleet wire keeps it)' % k)
     elif n == 'P2':
@@ -119,16 +119,20 @@ def check(n, T):
             if i not in dp: f.append('Cloud Drive Configs page %s is gone' % i)
     elif n == 'C1':
         want = {'devices': ['devices-mesh', 'devices-peer-control', 'devices-backup', 'devices-setup'], 'connect': ['connect-signin', 'connect-keys', 'connect-repos', 'connect-drive'], 'connect-signin': ['connect-signin-providers', 'connect-signin-hub', 'connect-signin-way', 'connect-signin-settings'],
-                'connect-drive': ['connect-drive-setup', 'connect-git', 'connect-rclone', 'connect-fuse', 'connect-fsync'], 'sync': ['sync-drift', 'sync-now', 'sync-health', 'sync-activity'], 'me-profile': ['connect', 'sync']}
+                'connect-drive': ['connect-drive-setup', 'connect-git', 'connect-rclone', 'connect-fuse', 'connect-fsync'], 'sync': ['sync-drift', 'sync-now', 'sync-health', 'sync-activity']}
         for k, kids in want.items():
-            e = idx.get(('declarative', k))
-            if not e: f.append('declarative/%s is missing' % k); continue
-            if [p['id'] for p in e[1].get('pages', [])] != kids: f.append('declarative/%s children are %s, want %s' % (k, [p['id'] for p in e[1].get('pages', [])], kids))
-        top = [p['id'] for s in bj['ui']['sections'] if s['id'] == 'declarative' for p in s['pages']]
-        if top[-2:] != ['devices', 'me-profile']: f.append('Configs does not end with Devices, Profile: %s' % top)
+            sec = 'declarative' if k == 'devices' else 'me-profile'
+            e = idx.get((sec, k))
+            if not e: f.append('%s/%s is missing' % (sec, k)); continue
+            if [p['id'] for p in e[1].get('pages', [])] != kids: f.append('%s/%s children are %s, want %s' % (sec, k, [p['id'] for p in e[1].get('pages', [])], kids))
+        top = [p['id'] for s in bj['ui']['sections'] if s['id'] == 'me-profile' for p in s['pages']]
+        if top != ['connect', 'sync']: f.append('Profile does not hold Connect, Sync side by side: %s' % top)
+        if any(p['id'] == 'me-profile' for s in bj['ui']['sections'] if s['id'] == 'declarative' for p in s['pages']): f.append('Configs still nests a Profile page')
+        if [p['id'] for s in bj['ui']['sections'] if s['id'] == 'declarative' for p in s['pages']][-1] != 'devices': f.append('Configs does not end with Devices')
+        if bj['ui']['bottom_nav_paging']['names'] != ['Lnktree', 'Buro', 'Vault', 'Data', 'Configs', 'Profile'] or bj['ui']['bottom_nav'][-2:] != ['declarative', 'me-profile']: f.append('the bottom nav is not Linktree, Buro, Vault, Data, Configs, Profile')
     elif n == 'C2':
         decl = re.findall(r'Provider\("([\w-]+)", "([^"]+)"', T['prov'][T['prov'].index('val CATALOG'):T['prov'].index('fun byId')])
-        b = blocks('declarative/connect-signin-providers') or []
+        b = blocks('me-profile/connect-signin-providers') or []
         g = [x for x in b if x.get('title') == 'Providers']
         if not g: f.append('no Providers grid'); return f
         got = [(l['id'], re.sub(r' \((primary|fallback)\)$', '', l['label'])) for l in g[0]['links']]
@@ -150,9 +154,9 @@ def check(n, T):
     elif n == 'C3':
         cl = T['drive']['ui']['connect_link']['pages']
         for k, t in cl.items():
-            m = re.fullmatch(r'page:(\w+)/([\w-]+)', t)
+            m = re.fullmatch(r'page:([\w-]+)/([\w-]+)', t)
             if not m or (m.group(1), m.group(2)) not in idx: f.append('Drive link %s -> %s is not a Cloud Me page' % (k, t))
-        b = (blocks('declarative/connect-repos') or [{}])[0]; h = T['drive']['ui']['repo_door']['hold']
+        b = (blocks('me-profile/connect-repos') or [{}])[0]; h = T['drive']['ui']['repo_door']['hold']
         if b.get('repo_prefix') != h['name_prefix'] or b.get('skip_prefix') != h['skip_archived_prefix']: f.append('repo family differs from Drive repo_door.hold')
         if not re.search(r'EXTRA_SECTION = "section"', T['acct_main']) or not re.search(r'EXTRA_PAGE = "page"', T['acct_main']): f.append('Account does not read section/page extras')
     elif n == 'C4':
@@ -166,8 +170,8 @@ def check(n, T):
         if 'libs:repo-workspace' not in bj['modules']['app']['depends_on']: f.append('Cloud Me does not depend on libs:repo-workspace')
     return f
 
-TITLES = {'P1': 'all 43 Account pages (pre-reduction fixture) have one parity row', 'A': 'Cloud Account is the link plus About, nothing else declared', 'P2': 'every row lands on a declared Cloud Me page with its file', 'P3': 'native pages render (account-ui, connect_repos, account_page), linked pages carry a deep-link tile',
-  'P4': 'nothing of Cloud Me or Cloud Drive Configs was removed', 'C1': 'Configs holds Devices and Profile > Connect, Sync', 'C2': 'Sign-in > Providers lists every provider of Providers.kt', 'N': 'all 43 pages are native (none links to Cloud Account), About stays in Cloud Account', 'C3': 'Drive links, repo family and extras agree', 'C4': 'ID and Secrets take the Account vault pages'}
+TITLES = {'P1': 'all 43 Account pages (pre-reduction fixture) have one parity row', 'A': 'Cloud Account is the Connect and Sync links plus About (Configs from the top bar), nothing else declared', 'P2': 'every row lands on a declared Cloud Me page with its file', 'P3': 'native pages render (account-ui, connect_repos, account_page), linked pages carry a deep-link tile',
+  'P4': 'nothing of Cloud Me or Cloud Drive Configs was removed', 'C1': 'Profile is its own bottom-nav page after Configs (Connect, Sync side by side); Configs keeps Devices', 'C2': 'Sign-in > Providers lists every provider of Providers.kt', 'N': 'all 43 pages are native (none links to Cloud Account), About stays in Cloud Account', 'C3': 'Drive links, repo family and extras agree', 'C4': 'ID and Secrets take the Account vault pages'}
 fails = 0
 for n, t in TITLES.items():
     r = check(n, T); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r[:6])))); fails += bool(r)
@@ -182,16 +186,16 @@ mut('Account loses About', 'A', lambda t: [s['pages'].pop() for s in t['acct_now
 mut('Account loses the fleet wire declaration', 'A', lambda t: t['acct_now']['ui'].pop('account'))
 mut('Account loses a page', 'P1', lambda t: t['acct']['ui']['sections'][0]['pages'].pop(0))
 mut('a row points at an undeclared page', 'P2', lambda t: par(t)['connect/push'].__setitem__('me', 'declarative/nope'))
-mut('a page file is missing', 'P2', lambda t: t['files'].pop('data/ui/declarative/me-profile/sync/sync-now.json'))
+mut('a page file is missing', 'P2', lambda t: t['files'].pop('data/ui/me-profile/sync/sync-now.json'))
 mut('About leaves Account', 'P2', lambda t: par(t)['configs/about'].__setitem__('me', 'declarative/nope') or par(t)['configs/about'].__setitem__('mode', 'native_existing'))
 mut('Fleet Data loses its tab', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('AccountTab("fleetdata"', 'AccountTab("fleetdata-x"')))
 mut('the Sign-in page has no branch', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('"signin_hub" ->', '"signin_hub-x" ->')))
 mut('the Drive page has no branch', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('"drive" ->', '"drive-x" ->')))
-mut('a Sign-in page renders another account page', 'P3', lambda t: t['files']['data/ui/declarative/me-profile/connect/connect-signin/connect-signin-way.json'][0].__setitem__('page', 'tokens'))
+mut('a Sign-in page renders another account page', 'P3', lambda t: t['files']['data/ui/me-profile/connect/connect-signin/connect-signin-way.json'][0].__setitem__('page', 'tokens'))
 mut('a page is a link to Cloud Account again', 'N', lambda t: t['bj']['ui']['account_parity']['connect/drive'].__setitem__('mode', 'open_account'))
 mut('Fleet Data is a link to Cloud Account again', 'N', lambda t: t['bj']['ui']['account_parity']['activity/fleetdata'].__setitem__('mode', 'open_account'))
 mut('the Fleet Data page is drawn by nothing', 'N', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('FleetDataPage(FleetDataRouting.ACCOUNT', 'Nothing(')))
-mut('a Sign-in sub-page is dropped', 'C1', lambda t: [q['pages'].pop() for s in t['bj']['ui']['sections'] if s['id'] == 'declarative' for p in s['pages'] if p['id'] == 'me-profile' for c in p['pages'] if c['id'] == 'connect' for q in c['pages'] if q['id'] == 'connect-signin'])
+mut('a Sign-in sub-page is dropped', 'C1', lambda t: [q['pages'].pop() for s in t['bj']['ui']['sections'] if s['id'] == 'me-profile' for c in s['pages'] if c['id'] == 'connect' for q in c['pages'] if q['id'] == 'connect-signin'])
 mut('a native page renders another account page', 'P3', lambda t: t['files']['data/ui/declarative/devices/devices-mesh.json'][0].__setitem__('page', 'tokens'))
 mut('a native page has no branch', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('"mesh" ->', '"mesh-x" ->')))
 mut('a sub-page is gone', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('AccountTab("bundle"', 'AccountTab("bundle-x"')))
@@ -200,12 +204,15 @@ mut('a native page renders the wrong leaf', 'P3', lambda t: t['files']['data/ui/
 mut('hint_extras dropped', 'P3', lambda t: [e.pop('hint_extras', None) for e in t['bj']['ui']['external_apps']])
 mut('a Cloud Me page is removed', 'P4', lambda t: t['bj']['ui']['sections'][-3]['pages'].pop(0) if False else [s['pages'].pop(0) for s in t['bj']['ui']['sections'] if s['id'] == 'declarative'])
 mut('a Drive Configs page is removed', 'P4', lambda t: [s['pages'].pop(1) for s in t['drive']['ui']['sections'] if s['id'] == 'configs'])
-mut('Sync loses a page', 'C1', lambda t: [p['pages'].pop() for s in t['bj']['ui']['sections'] if s['id'] == 'declarative' for p in s['pages'] if p['id'] == 'me-profile' for q in p['pages'] if q['id'] == 'sync' for p in [q]])
+mut('Sync loses a page', 'C1', lambda t: [q['pages'].pop() for s in t['bj']['ui']['sections'] if s['id'] == 'me-profile' for q in s['pages'] if q['id'] == 'sync'])
 mut('Devices after Profile', 'C1', lambda t: [s['pages'].reverse() for s in t['bj']['ui']['sections'] if s['id'] == 'declarative'])
-mut('a provider is dropped', 'C2', lambda t: t['files']['data/ui/declarative/me-profile/connect/connect-signin/connect-signin-providers.json'][1]['links'].pop(5))
-mut('Cloudflare not first', 'C2', lambda t: t['files']['data/ui/declarative/me-profile/connect/connect-signin/connect-signin-providers.json'][1]['links'].reverse())
+mut('Profile is nested under Configs again', 'C1', lambda t: [s['pages'].append({'id': 'me-profile', 'label': 'Profile'}) for s in t['bj']['ui']['sections'] if s['id'] == 'declarative'])
+mut('Connect and Sync swap', 'C1', lambda t: [s['pages'].reverse() for s in t['bj']['ui']['sections'] if s['id'] == 'me-profile'])
+mut('Profile is not last on the bar', 'C1', lambda t: t['bj']['ui']['bottom_nav_paging']['names'].reverse())
+mut('a provider is dropped', 'C2', lambda t: t['files']['data/ui/me-profile/connect/connect-signin/connect-signin-providers.json'][1]['links'].pop(5))
+mut('Cloudflare not first', 'C2', lambda t: t['files']['data/ui/me-profile/connect/connect-signin/connect-signin-providers.json'][1]['links'].reverse())
 mut('Drive link to a missing page', 'C3', lambda t: t['drive']['ui']['connect_link']['pages'].__setitem__('git', 'page:declarative/nope'))
-mut('repo family drifts', 'C3', lambda t: t['files']['data/ui/declarative/me-profile/connect/connect-repos.json'][0].__setitem__('repo_prefix', 'front-'))
+mut('repo family drifts', 'C3', lambda t: t['files']['data/ui/me-profile/connect/connect-repos.json'][0].__setitem__('repo_prefix', 'front-'))
 mut('Secrets loses Tokens', 'C4', lambda t: [s['pages'].remove(p) for s in t['bj']['ui']['sections'] if s['id'] == 'secrets' for p in list(s['pages']) if p['id'] == 'acct-tokens'])
 mut('SectionScreen drops connect_repos', 'C4', lambda t: t.__setitem__('sec', t['sec'].replace('"connect_repos" ->', '')))
 print('== RESULT: %d failed ==' % fails)

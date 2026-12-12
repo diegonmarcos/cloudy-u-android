@@ -187,7 +187,7 @@ TARGETS = {
     "myvault":     "extapp:cloud-me#page:secrets/logins",   # #2058 Me-Vault opens Vault > Secrets
     "mydata":      "extapp:cloud-me#page:text/data-browser",   # #2058 Me-Data
     "myconfigs":   "extapp:cloud-me#page:declarative/repos",   # #2058 Me-Configs
-    "myconnect":   "extapp:cloud-me#page:declarative/connect",   # #2091 Me-Connect opens Configs > Profile > Connect
+    "myconnect":   "extapp:cloud-me#page:me-profile/connect",   # #2091 Me-Connect opens Profile > Connect
     "myburo":      "extapp:cloud-me#page:buro/accounts",   # #2050 IDs and the Configs row left Buro (Vault page, page 4); Buro opens on Financial > Accounts
 }
 

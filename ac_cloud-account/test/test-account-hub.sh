@@ -76,8 +76,8 @@ strips = {s["id"]: [p["id"] for p in s["pages"] if p.get("pages")] for s in ui["
 ok(strips == {"vault": ["secrets", "autocomplete"], "config": ["android", "c3"], "connect": ["status", "auth", "fleetsetup"], "devices": ["backup"], "activity": [], "configs": []},
    "the second strips are Vault > Secrets / Autocomplete, Config > Android / C3, Connect > Status / Authentication providers / Setup, Devices > Backup", f"second strips are {strips}")
 ok(all(s.get("background") in ("dark", "light", "theme") for s in ui["sections"] + now["sections"]), "every section declares its strip background", "a section leaves its background undeclared")
-ok([s["id"] for s in now["sections"]] == ["connect", "configs"] and now["bottom_nav"] == ["connect", "configs"] and all(k in nparity for s in ui["sections"] for k in [s["id"] + "/" + l for l in pages[s["id"]]]),
-   "Cloud Account is the Connect link and Configs; every leaf of the hosted tree has a Cloud Me page", "Cloud Account's sections drifted or a leaf of the hosted tree has no Cloud Me page")
+ok([s["id"] for s in now["sections"]] == ["connect", "sync", "configs"] and now["bottom_nav"] == ["connect", "sync"] and all(k in nparity for s in ui["sections"] for k in [s["id"] + "/" + l for l in pages[s["id"]]]),
+   "Cloud Account is the Connect and Sync links (bottom nav) and Configs (top bar); every leaf of the hosted tree has a Cloud Me page", "Cloud Account's sections drifted or a leaf of the hosted tree has no Cloud Me page")
 ma = code(rd(f"{K}/MainActivity.kt"))
 ok("HubNav.resolve(s, p)" in ma, "MainActivity's go() resolves old ids", "go() does not go through HubNav.resolve")
 ok("requested.value = deepLink(intent)" in ma and "override fun onNewIntent(" in ma and "return HubNav.resolve(s, intent" in ma,

@@ -155,8 +155,8 @@ def lv(ps):
         else: yield p['id']
 hosted = all(s['id'] + '/' + l in par for s in ui.get('sections') or [] for l in lv(s.get('pages') or []))
 ok = (ui.get('bottom_nav') == ['vault', 'config', 'connect', 'devices', 'activity'] and got == want and gotstrips == strips and ui.get('default_section') == 'vault' and hosted
-      and now.get('bottom_nav') == ['connect', 'configs'] and now.get('default_section') == 'connect'
-      and {s.get('id'): [p.get('id') for p in s.get('pages') or []] for s in now.get('sections') or []} == {'connect': ['cloud-me'], 'configs': ['general', 'perms', 'about']}
+      and now.get('bottom_nav') == ['connect', 'sync'] and now.get('default_section') == 'connect'
+      and {s.get('id'): [p.get('id') for p in s.get('pages') or []] for s in now.get('sections') or []} == {'connect': ['cloud-me'], 'sync': ['cloud-me-sync'], 'configs': ['general', 'perms', 'about']}
       and isinstance(now.get('account', {}).get('forges'), list)
       and now.get('account', {}).get('connect', {}).get('file', {}).get('kind') == 'vault_file')
 sys.exit(0 if ok else 1)
@@ -172,7 +172,7 @@ src = open(sys.argv[2], encoding='utf-8').read()
 body = src[src.index('private fun Page('):src.index('companion object')]
 secs = re.findall(r'^            "(\w+)" -> ', body, flags=re.M)
 pages = re.findall(r'^                "(\w+)" -> ', body, flags=re.M)
-ok = set(secs) == {s['id'] for s in ui['sections']} and not pages and '"connect" -> ConnectLinkPage()' in body and 'FleetConfigsPageBody(' in body
+ok = set(secs) == {s['id'] for s in ui['sections']} and not pages and '"connect" -> ConnectLinkPage()' in body and '"sync" -> ConnectLinkPage()' in body and 'FleetConfigsPageBody(' in body
 sys.exit(0 if ok else 1)
 PY
   strip "$AP" | grep -q 'nav = { navJson() }' && strip "$AP" | grep -q 'MainActivity.NAV.bottomSections()' && strip "$L/profile/AccountDebugApi.kt" | grep -q 'AccountHost.nav?.invoke()?.let { o.put("islands", it) }' && ok "the debug API's tabs op answers the five islands and their pages" || bad "the tabs op does not answer the declared islands"
@@ -263,7 +263,7 @@ mutate "package name drifts" acc/build.json '"application_id": "com.diegonmarcos
 mutate "OPEN action dropped" acc/app/src/main/AndroidManifest.xml '<action android:name="com.diegonmarcos.cloudaccount.OPEN" />' '' || M=$((M+1))
 mutate "island replaced by a plain box" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt 'NavBarBottomHost(' 'Box(' || M=$((M+1))
 mutate "island no longer fed by NavDecl" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt 'NavDecl.fromBuildConfig(' 'NavDeclx.fromBuildConfig(' || M=$((M+1))
-mutate "Account's bar loses a section" acc/build.json '"bottom_nav": ["connect", "configs"]' '"bottom_nav": ["connect"]' || M=$((M+1))
+mutate "Account's bar loses a section" acc/build.json '"bottom_nav": ["connect", "sync"]' '"bottom_nav": ["connect"]' || M=$((M+1))
 mutate "a former Account page is declared there again" acc/build.json '"id": "cloud-me",' '"id": "working",' || M=$((M+1))
 mutate "a page leaves the hosted tree" "me/$FXJ" '"id": "working",' '"id": "workingx",' || M=$((M+1))
 mutate "a strip leaves the hosted tree" "me/$FXJ" '"id": "android",' '"id": "androidx",' || M=$((M+1))

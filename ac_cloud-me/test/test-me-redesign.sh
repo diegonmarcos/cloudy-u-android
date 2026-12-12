@@ -47,8 +47,8 @@ def strings(o):
         for v in o: yield from strings(v)
 
 # ---- N1 nav order
-want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 the Vault page ID, Secrets, Money and the Configs page
-want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Configs"]
+want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative", "me-profile"]   # #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 the Vault page ID, Secrets, Money and the Configs page
+want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Configs", "Profile"]
 if ui.get("bottom_nav") != want_ids:
     bad("nav-order", f"ui.bottom_nav is {ui.get('bottom_nav')}, wanted {want_ids}")
 if [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != want_labels:
@@ -391,7 +391,8 @@ want_pages = {
     "id": ["IDs", "DD", "Autocomplete", "Wallet", "Account IDs", "PayCards", "Autofill", "Account"],   # #2091 Account IDs, PayCards, Autofill added
     "secrets": ["Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates", "Provider keys", "Fleet keys", "Tokens", "Grants", "Entries", "Import"],   # #2091
     "money": ["Pay Cards"],
-    "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Fleet", "Devices", "Profile"],   # #2091 Fleet, Devices, Profile added   # #2050 correction: Buro's Configs row is bottom-nav page 4
+    "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Fleet", "Devices"],
+    "me-profile": ["Connect", "Sync"],   # #2091 Fleet, Devices, Profile added   # #2050 correction: Buro's Configs row is bottom-nav page 4
     "buro": ["Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
 }
 for sid, labels in want_pages.items():

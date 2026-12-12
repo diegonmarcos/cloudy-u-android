@@ -13,7 +13,7 @@ root = sys.argv[1]; ME = root + '/ac_cloud-me/'
 def rd(p): return open(p, encoding='utf-8').read()
 C = ME + 'app/src/main/java/com/diegonmarcos/cloudme/'
 T = {'eng': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/SyncEngine.kt'), 'run': rd(C + 'SyncRun.kt'), 'scr': rd(C + 'SyncScreens.kt'), 'jvm': rd(ME + 'app/src/test/java/com/diegonmarcos/cloudme/SyncEngine2091Test.kt'),
-     'pages': {n: json.load(open(ME + 'data/ui/declarative/me-profile/sync/%s.json' % n)) for n in ('sync-drift', 'sync-now', 'sync-health', 'sync-activity')}}
+     'pages': {n: json.load(open(ME + 'data/ui/me-profile/sync/%s.json' % n)) for n in ('sync-drift', 'sync-now', 'sync-health', 'sync-activity')}}
 def check(n, T):
     f = []
     if n == 'Y1':

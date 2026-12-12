@@ -3413,7 +3413,7 @@
                 "id": "myconnect",
                 "label": "Me - Connect",
                 "icon": "ic_link_tile",
-                "target": "extapp:cloud-me#page:declarative/connect"
+                "target": "extapp:cloud-me#page:me-profile/connect"
               }
             ]
           },

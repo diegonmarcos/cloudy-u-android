@@ -29,9 +29,9 @@ secs = {s["id"]: s for s in ui["sections"]}
 pg = ui.get("bottom_nav_paging") or {}
 pages, names = pg.get("pages") or [], pg.get("names") or []
 # D1
-if names != ["Lnktree", "Buro", "Vault", "Data", "Configs"]: E("D1", "the page names are %r" % names)
+if names != ["Lnktree", "Buro", "Vault", "Data", "Configs", "Profile"]: E("D1", "the page names are %r" % names)
 elif pages[names.index("Data")] != ["text", "media", "bin"]: E("D1", "the Data page holds %r" % pages[names.index("Data")])
-if pages and pages[-1] != ["declarative"]: E("D1", "Configs is not the last page: %r" % pages)
+if pages and pages[-2:] != [["declarative"], ["me-profile"]]: E("D1", "Configs and Profile are not the last two pages: %r" % pages)   # #2091 Profile after Configs
 if pg.get("wrap", True) is not True: E("D1", "the pages stop wrapping")
 if sorted(sum(pages, [])) != sorted(ui.get("bottom_nav", [])): E("D1", "the pages do not hold exactly ui.bottom_nav")
 for i in ("text", "media", "bin"):

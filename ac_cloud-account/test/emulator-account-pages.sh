@@ -77,6 +77,22 @@ PAGES
 open_page nonesuch nope; shot unknown-id 4
 on_pkg "$PKG" unknown-id || bad "unknown id: did not land on the Cloud Account link page"
 
+# #2091 owner correction: Cloud Account's bottom nav is exactly Connect | Sync, both links to Cloud Me > Profile; its Configs (General | Perms | About) is the top bar's
+adb shell am force-stop "$PKG" >/dev/null 2>&1; adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1; shot bar 4
+on_pkg "$PKG" bar || bad "bar: Cloud Account did not open"
+has bar 'text="Connect"' || bad "bar: no Connect tab"
+has bar 'text="Sync"' || bad "bar: no Sync tab"
+dump "$OUT/_bar.xml"; tap_in "$OUT/_bar.xml" "Sync"; shot bar-sync 6
+on_pkg "$ME" bar-sync || bad "bar: the Sync tab did not open Cloud Me"
+open_page sync ""; shot sync-open 6
+on_pkg "$ME" sync-open || bad "sync: the OPEN intent for the Sync section did not land on Cloud Me"
+open_page configs about; shot configs-about 4
+on_pkg "$PKG" configs-about || bad "configs/about: Account's own Configs left Cloud Account"
+has configs-about "About" || bad "configs/about: the About page is not drawn"
+open_page configs general; shot configs-general 4
+on_pkg "$PKG" configs-general || bad "configs/general: Account's own Configs left Cloud Account"
+has configs-general "General" || bad "configs/general: the General page is not drawn"
+
 # Pay Cards: add a fake card through the form; the list must show •••• 0002 and never the full number.
 open_page vault cards; sleep 6
 tap_text() { dump "$OUT/_tap.xml"; tap_in "$OUT/_tap.xml" "$1"; }

@@ -78,7 +78,7 @@ def check(n, W, BJ, FLEET, REG):
         for k in ('drive', 'git', 'fsync', 'mounts'):
             if k not in c.get('pages', {}): f.append('no link target for Configs > %s' % k)
             if k not in pages: f.append('Configs page %s is gone' % k)
-            if not re.fullmatch(r'page:declarative/[\w-]+', c.get('pages', {}).get(k, '')): f.append('target of %s is not a Cloud Me declarative page' % k)
+            if not re.fullmatch(r'page:me-profile/[\w-]+', c.get('pages', {}).get(k, '')): f.append('target of %s is not a Cloud Me Profile page' % k)
             if not re.search(r'^\s*"%s" ->' % k, W['cfg'], re.M) and not re.search(r'"%s"[^\n]*->' % k, W['cfg']): f.append('ConfigsScreen no longer dispatches %s' % k)
         if 'ConnectLinkCard(id)' not in W['cfg']: f.append('ConfigsScreen does not draw the link card')
         if 'Declarations.connectLink' not in W['card']: f.append('the card does not read the declaration')

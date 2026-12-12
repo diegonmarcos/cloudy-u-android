@@ -624,15 +624,15 @@
     ]
   },
   "ui": {
-    "_doc": "Cloud Account's information architecture after #2091 step 4: a link to Cloud Me > Configs > Profile > Connect plus About. Every other page it had (the 43 leaves of the pre-reduction tree, pinned in ac_cloud-me/test/data/account-ui-before-step4-2091.json) is Cloud Me's now, one Cloud Me page per row of ac_cloud-me build.json::ui.account_parity, proven by ac_cloud-me/test/test-account-fields-2091.sh. Bottom nav Connect (the link) | Configs (General | Perms | About, the fleet pattern); the read-through store, the IPC services (sign_in_status / session, the OPEN intent forward) and `ui.account` (the declaration libs:account bakes, equal to Cloud Me's) stay. The old ids still resolve (hub/HubNav.LEGACY) and land on the link.",
-    "bottom_nav": ["connect", "configs"],
+    "_doc": "Cloud Account's information architecture after #2091 step 4: a link to Cloud Me > Profile > Connect plus About. Every other page it had (the 43 leaves of the pre-reduction tree, pinned in ac_cloud-me/test/data/account-ui-before-step4-2091.json) is Cloud Me's now, one Cloud Me page per row of ac_cloud-me build.json::ui.account_parity, proven by ac_cloud-me/test/test-account-fields-2091.sh. Bottom nav Connect | Sync (the two links; owner correction) and the app's own Configs (General | Perms | About, the fleet pattern) from the top bar; the read-through store, the IPC services (sign_in_status / session, the OPEN intent forward) and `ui.account` (the declaration libs:account bakes, equal to Cloud Me's) stay. The old ids still resolve (hub/HubNav.LEGACY) and land on the link.",
+    "bottom_nav": ["connect", "sync"],
     "sections": [
       {
         "id": "connect",
         "label": "Connect",
         "icon": "connect",
         "background": "dark",
-        "_doc": "#2091 step 4 the one page Cloud Account draws besides About: the link (ConnectLinkRow, ui.connect_link) to Cloud Me > Configs > Profile > Connect, where sign-in, repo keys, repos, the drive connections and every former Account page live.",
+        "_doc": "#2091 step 4 the one page Cloud Account draws besides About: the link (ConnectLinkRow, ui.connect_link) to Cloud Me > Profile > Connect, where sign-in, repo keys, repos, the drive connections and every former Account page live.",
         "pages": [
           {
             "id": "cloud-me",
@@ -642,11 +642,25 @@
         ]
       },
       {
+        "id": "sync",
+        "label": "Sync",
+        "icon": "sync",
+        "background": "dark",
+        "_doc": "#2091 owner correction: the bottom nav is exactly Connect | Sync. Sync is the link (ConnectLinkRow, ui.sync_link) to Cloud Me > Profile > Sync (drift per app, Sync now, health, activity incl. Fleet Data); a tap on the tab opens Cloud Me, the page here stays when it is not installed.",
+        "pages": [
+          {
+            "id": "cloud-me-sync",
+            "label": "Cloud Me",
+            "icon": "sync"
+          }
+        ]
+      },
+      {
         "id": "configs",
         "label": "Configs",
         "icon": "configs",
         "background": "dark",
-        "_doc": "#1482 the app's OWN Configs (General | Perms | About, the fleet pattern); #2091 step 4 it is in the bottom nav beside the link.",
+        "_doc": "#1482 the app's OWN Configs (General | Perms | About, the fleet pattern); #2091 owner correction: off the bottom nav (which is Connect | Sync), reached from the top bar's Configs icon (NavBarTopFirstRowScaffold onConfigs) and the title dropdown; every page and field is kept.",
         "pages": [
           {
             "id": "general",
@@ -678,12 +692,21 @@
       "ttl_s": 86400
     },
     "connect_link": {
-      "_doc": "#2091 P7 Cloud Account (#2091 step 4: reduced to this link plus About; its former pages are Cloud Me's, ac_cloud-me/test/test-account-fields-2091.sh) draws one link row above every page: Cloud Me > Configs > Profile > Connect is where sign-in, repo keys, repos and the drive connections live (layout v5.1). `package` is Cloud Me's (pinned to the constellation fleet manifest by ac_cloud-me/test/test-account-link-2091.sh), `target` a page Cloud Me declares, sent as the `extra` string extra (Cloud Me's `shortcut_action` grammar). About stays in Cloud Account (Configs > About).",
+      "_doc": "#2091 P7 Cloud Account (#2091 step 4: reduced to this link plus About; its former pages are Cloud Me's, ac_cloud-me/test/test-account-fields-2091.sh) draws one link row above every page: Cloud Me > Profile > Connect is where sign-in, repo keys, repos and the drive connections live (layout v5.1). `package` is Cloud Me's (pinned to the constellation fleet manifest by ac_cloud-me/test/test-account-link-2091.sh), `target` a page Cloud Me declares, sent as the `extra` string extra (Cloud Me's `shortcut_action` grammar). About stays in Cloud Account (Configs > About).",
       "package": "com.diegonmarcos.cloudme",
       "activity": ".MainActivity",
       "extra": "shortcut_action",
-      "target": "page:declarative/connect",
-      "caption": "Open Cloud Me > Configs > Profile > Connect",
+      "target": "page:me-profile/connect",
+      "caption": "Open Cloud Me > Profile > Connect",
+      "missing": "Cloud Me is not installed"
+    },
+    "sync_link": {
+      "_doc": "#2091 owner correction: the Sync tab of Cloud Account's bottom nav (Connect | Sync) is a link to Cloud Me > Profile > Sync; same wire as connect_link (package pinned by test-account-link-2091.sh, Kotlin copy in ConnectLinkRow.kt).",
+      "package": "com.diegonmarcos.cloudme",
+      "activity": ".MainActivity",
+      "extra": "shortcut_action",
+      "target": "page:me-profile/sync",
+      "caption": "Open Cloud Me > Profile > Sync",
       "missing": "Cloud Me is not installed"
     },
     "configs_ui": ["nav_ui"],

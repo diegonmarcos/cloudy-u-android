@@ -34,9 +34,10 @@ class DataModel2058Test {
         val paging = ui.getJSONObject("bottom_nav_paging")
         val pages = paging.getJSONArray("pages").let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { p -> (0 until p.length()).map { p.getString(it) } } } }
         val names = paging.getJSONArray("names").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("Lnktree", "Buro", "Vault", "Data", "Configs"), names)
+        assertEquals(listOf("Lnktree", "Buro", "Vault", "Data", "Configs", "Profile"), names)
         assertEquals(listOf("text", "media", "bin"), pages[names.indexOf("Data")])
-        assertEquals(listOf("declarative"), pages.last())
+        assertEquals(listOf("me-profile"), pages.last())
+        assertEquals(listOf("declarative"), pages[pages.size - 2])
         assertEquals(listOf("data-browser", "data-nav", "data-tasks", "data-mail", "data-notes"), pageIds("text"))
         assertEquals(listOf("data-gallery"), pageIds("media"))
         assertEquals(listOf("data-drive", "data-installers"), pageIds("bin"))

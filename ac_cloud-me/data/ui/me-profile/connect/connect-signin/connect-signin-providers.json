@@ -14,49 +14,49 @@
         "id": "cloudflare",
         "label": "Cloudflare One (primary)",
         "icon": "vpn_key",
-        "target": "page:declarative/connect-signin-hub"
+        "target": "page:me-profile/connect-signin-hub"
       },
       {
         "id": "google",
         "label": "Google",
         "icon": "vpn_key",
-        "target": "page:declarative/connect-signin-hub"
+        "target": "page:me-profile/connect-signin-hub"
       },
       {
         "id": "github",
         "label": "GitHub",
         "icon": "vpn_key",
-        "target": "page:declarative/connect-signin-way"
+        "target": "page:me-profile/connect-signin-way"
       },
       {
         "id": "cloud-authelia",
         "label": "Cloud-Authelia (fallback)",
         "icon": "vpn_key",
-        "target": "page:declarative/connect-signin-hub"
+        "target": "page:me-profile/connect-signin-hub"
       },
       {
         "id": "openrouter",
         "label": "OpenRouter",
         "icon": "vpn_key",
-        "target": "page:declarative/connect-signin-way"
+        "target": "page:me-profile/connect-signin-way"
       },
       {
         "id": "gitea",
         "label": "Gitea",
         "icon": "vpn_key",
-        "target": "page:declarative/connect-signin-way"
+        "target": "page:me-profile/connect-signin-way"
       },
       {
         "id": "mail",
         "label": "Mail",
         "icon": "vpn_key",
-        "target": "page:declarative/connect-signin-way"
+        "target": "page:me-profile/connect-signin-way"
       },
       {
         "id": "other",
         "label": "Other",
         "icon": "vpn_key",
-        "target": "page:declarative/connect-signin-way"
+        "target": "page:me-profile/connect-signin-way"
       }
     ]
   }

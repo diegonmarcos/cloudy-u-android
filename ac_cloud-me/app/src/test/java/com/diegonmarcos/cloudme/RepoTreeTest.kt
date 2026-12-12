@@ -184,11 +184,11 @@ class RepoTreeTest {
         fun labels(o: JSONObject): List<String> = listOf(o.optString("label")) + o.optJSONArray("pages").objects().flatMap(::labels)
         // #1439 the one Profile is the avatar's section (libs:account-ui); no page is labelled Profile again. #1901 asked for the subpage
         // "Profiles" in Pers and in Prof (the plural, a group of profile pages, not the avatar's Profile), so only the singular stays banned.
-        // #2091 owner layout v5.1: Configs holds a page named Profile (Connect, Sync); it is not the avatar's section, so only that one page of Configs is exempt.
+        // #2091 owner correction: Profile (Connect, Sync) is its own bottom-nav section (id me-profile), not the avatar's section; that one section is exempt.
         fun withoutConfigsProfile(o: JSONObject): JSONObject = if (o.getString("id") != "declarative") o else JSONObject(o.toString()).also { c ->
             val keep = JSONArray(); for (p in c.getJSONArray("pages").objects()) if (p.getString("id") != "me-profile") keep.put(p); c.put("pages", keep)
         }
-        val all = ui.getJSONArray("sections").objects().filter { it.getString("id") != "profile" }.map(::withoutConfigsProfile).flatMap(::labels)
+        val all = ui.getJSONArray("sections").objects().filter { it.getString("id") != "profile" && it.getString("id") != "me-profile" }.map(::withoutConfigsProfile).flatMap(::labels)
         assertFalse("no other section or page is labelled Profile: $all", all.any { it == "Profile" })
         assertEquals("profile", ui.getJSONArray("settings").getString(0))
         assertEquals("prof" to "leafy", LegacyRoutes.resolve("me", "leafy"))   // #2048 the Lnktree Leaf.y row page is Prof > Leaf.y

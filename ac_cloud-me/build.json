@@ -84,7 +84,7 @@
       ]
     },
     "libs:repo-workspace": {
-      "_doc": "#2091 P3 the IRepoWorkspace binder (a `contract` lib) served by Cloud Drive, the one holder of the repos: Configs > Profile > Connect > Repos lists them with their status and commits and pushes through the v3 door (readFile, writeFile, commit, push). Cloud Me keeps no clone of its own.",
+      "_doc": "#2091 P3 the IRepoWorkspace binder (a `contract` lib) served by Cloud Drive, the one holder of the repos: Profile > Connect > Repos lists them with their status and commits and pushes through the v3 door (readFile, writeFile, commit, push). Cloud Me keeps no clone of its own.",
       "dir": "../ab_cloud-libs-shared/libs/repo-workspace",
       "type": "library"
     },
@@ -603,7 +603,8 @@
       "text",
       "media",
       "bin",
-      "declarative"
+      "declarative",
+      "me-profile"
     ],
     "default_section": "lnktree",
     "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order. #2050: the bar is FOUR pages, Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money: moved out of Buro) | Configs (the Configs section, also still behind the gear). `names` names each page: a swipe UP on the bar expands it to every page, one row per page with its name as a subtitle (a swipe down or a tap folds it back); the pages wrap around (`wrap`, default true): a swipe left on the first page shows the last. A paged bar holds at most 8 ids per page (libs:bottomnav NavDecl.barIds); the name of page 4 is an assumption until the owner names it. #2050 correction (owner, 2026-12-05): page 4 holds Buro's former Configs row (the declarative files: Repos, Android, Desktop, C3, Import / Export) as the section `declarative`, labelled Configs; the app's Configs screen left the bar and is again only behind the gear. #2058 (owner, 2026-12-06): a fifth page Data, placed before Configs: Text (the fleet apps' text records: Cloud Browser history, bookmarks and downloads, Cloud Nav timeline, places and trips, Cloud Tasks projects and the calendar engine's tasks, Cloud Mail, Cloud Notes), Media (Cloud Gallery's media) and Bin (Cloud Drive files and installers: APKs in Cloud Drive, Downloads and the Cloud Store cache). Every Data subpage reads the app's own route read-only (fleet IPC, a provider, the cal engine, MediaStore, the system picker) and names a missing route on the page; the pages are Lnktree | Buro | Vault | Data | Configs.",
@@ -613,9 +614,10 @@
         ["inventory", "buro", "llc"],
         ["id", "secrets", "money"],
         ["text", "media", "bin"],
-        ["declarative"]
+        ["declarative"],
+        ["me-profile"]
       ],
-      "names": ["Lnktree", "Buro", "Vault", "Data", "Configs"]
+      "names": ["Lnktree", "Buro", "Vault", "Data", "Configs", "Profile"]
     },
     "published_datasets": {
       "_doc": "#2089 the Pers > Trackers datasets Cloud Me PUBLISHES to the fleet (read by SuperApp Notify > Boards > Me: four tables Nav, Health, Money, Media). ACCESS PATH: Cloud Me's fleet IPC door, the same one every fleet app serves (libs:devtools FleetTokenProvider): content://com.diegonmarcos.cloudme.fleet, method fleet.ipc.v1, signature permission com.diegonmarcos.cloud.permission.CONSTELLATION_DATA (only a constellation-signed app can ask); gateway route /app/cloud-me/api/trackers/<op>. Ops (group `trackers`, read-only): `trackers/index` lists the datasets declared below; `trackers/<id>` returns one as {id, title, page, mock, data} with the dataset id one of nav | health | money | media. The datasets are DECLARED here (id, title, the page they belong to and the bundled asset they are read from); app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt registers the route from this declaration (app/build.gradle writes it to the generated asset trackers-published.json), so adding a dataset is one entry here and one asset file. nav = descriptor of the MyTrips Timeline plus Cloud Nav's own ops (tracker/timeline, tracker/places, tracker/trips); health = the Tracked metric cards (data/health/health_tracked.json, asset health_tracked.json); money = the MOCK daily expenditure (data/web/trackers/money-mock.json, asset trackers/money-mock.json, label Mock data); media = the Cloud Gallery link (extapp:cloud-gallery) and its MediaStore source.",
@@ -748,7 +750,27 @@
         "buro/android": "declarative/android",
         "buro/desktop": "declarative/desktop",
         "buro/c3": "declarative/c3",
-        "buro/backup": "declarative/backup"
+        "buro/backup": "declarative/backup",
+        "declarative/connect": "me-profile/connect",
+        "declarative/connect-signin": "me-profile/connect-signin",
+        "declarative/connect-signin-providers": "me-profile/connect-signin-providers",
+        "declarative/connect-signin-hub": "me-profile/connect-signin-hub",
+        "declarative/connect-signin-way": "me-profile/connect-signin-way",
+        "declarative/connect-signin-settings": "me-profile/connect-signin-settings",
+        "declarative/connect-keys": "me-profile/connect-keys",
+        "declarative/connect-repos": "me-profile/connect-repos",
+        "declarative/connect-drive": "me-profile/connect-drive",
+        "declarative/connect-drive-setup": "me-profile/connect-drive-setup",
+        "declarative/connect-git": "me-profile/connect-git",
+        "declarative/connect-rclone": "me-profile/connect-rclone",
+        "declarative/connect-fuse": "me-profile/connect-fuse",
+        "declarative/connect-fsync": "me-profile/connect-fsync",
+        "declarative/sync": "me-profile/sync",
+        "declarative/sync-drift": "me-profile/sync-drift",
+        "declarative/sync-now": "me-profile/sync-now",
+        "declarative/sync-health": "me-profile/sync-health",
+        "declarative/sync-activity": "me-profile/sync-activity",
+        "declarative/me-profile": "me-profile/connect"
       }
     },
     "account_parity": {
@@ -851,58 +873,58 @@
         "ui_page": "containers"
       },
       "config/repos": {
-        "me": "declarative/connect-repos",
+        "me": "me-profile/connect-repos",
         "mode": "native",
         "ui_section": "configs",
         "ui_page": "repos"
       },
       "connect/hub": {
-        "me": "declarative/connect-signin-hub",
+        "me": "me-profile/connect-signin-hub",
         "mode": "native_page",
         "account_page": "signin_hub"
       },
       "connect/signin": {
-        "me": "declarative/connect-signin-way",
+        "me": "me-profile/connect-signin-way",
         "mode": "native_page",
         "account_page": "signin"
       },
       "connect/settings": {
-        "me": "declarative/connect-signin-settings",
+        "me": "me-profile/connect-signin-settings",
         "mode": "native_page",
         "account_page": "signin_settings"
       },
       "connect/import-configs": {
-        "me": "declarative/sync-now",
+        "me": "me-profile/sync-now",
         "mode": "native_page",
         "account_page": "sync_now",
         "tab": "import-configs"
       },
       "connect/push": {
-        "me": "declarative/sync-now",
+        "me": "me-profile/sync-now",
         "mode": "native_page",
         "account_page": "sync_now",
         "tab": "push"
       },
       "connect/connections": {
-        "me": "declarative/sync-health",
+        "me": "me-profile/sync-health",
         "mode": "native_page",
         "account_page": "health",
         "tab": "connections"
       },
       "connect/apps": {
-        "me": "declarative/sync-health",
+        "me": "me-profile/sync-health",
         "mode": "native_page",
         "account_page": "health",
         "tab": "apps"
       },
       "connect/endpoints": {
-        "me": "declarative/sync-health",
+        "me": "me-profile/sync-health",
         "mode": "native_page",
         "account_page": "health",
         "tab": "endpoints"
       },
       "connect/drive": {
-        "me": "declarative/connect-drive-setup",
+        "me": "me-profile/connect-drive-setup",
         "mode": "native_page",
         "account_page": "drive"
       },
@@ -953,30 +975,30 @@
         "tab": "me"
       },
       "devices/files": {
-        "me": "declarative/sync-drift",
+        "me": "me-profile/sync-drift",
         "mode": "native_page",
         "account_page": "drift",
         "tab": "files"
       },
       "devices/working": {
-        "me": "declarative/sync-drift",
+        "me": "me-profile/sync-drift",
         "mode": "native_page",
         "account_page": "drift",
         "tab": "working"
       },
       "devices/diff": {
-        "me": "declarative/sync-drift",
+        "me": "me-profile/sync-drift",
         "mode": "native_page",
         "account_page": "drift",
         "tab": "diff"
       },
       "activity/activity": {
-        "me": "declarative/sync-activity",
+        "me": "me-profile/sync-activity",
         "mode": "native_page",
         "account_page": "activity"
       },
       "activity/fleetdata": {
-        "me": "declarative/sync-activity",
+        "me": "me-profile/sync-activity",
         "mode": "native_page",
         "account_page": "activity",
         "tab": "fleetdata"
@@ -2523,116 +2545,116 @@
                 "icon": "build"
               }
             ]
-          },
+          }
+        ]
+      },
+      {
+        "_doc": "#2091 Profile (its own bottom-nav page, owner correction: after Configs; before it nested as Configs > Profile): Connect (sign-in, repo keys, repos in Cloud Drive, Drive connections) and Sync (drift, sync now, health, activity), side by side. Every page, file and id is the one that was under Configs > Profile (page files moved from data/ui/declarative/me-profile to data/ui/me-profile); the old declarative/connect* and declarative/sync* page ids resolve here through ui.renamed. Me - Connect opens Connect.",
+        "id": "me-profile",
+        "label": "Profile",
+        "icon": "profile",
+        "pages": [
           {
-            "id": "me-profile",
-            "label": "Profile",
-            "icon": "account_circle",
-            "_doc": "#2091 Profile (layout v5.1): Connect (sign-in, repo keys, repos in Cloud Drive, Drive connections) and Sync (drift, sync now, health, activity). Me - Connect opens Connect.",
+            "id": "connect",
+            "label": "Connect",
+            "icon": "link",
             "pages": [
               {
-                "id": "connect",
-                "label": "Connect",
-                "icon": "link",
+                "id": "connect-signin",
+                "label": "Sign-in",
+                "icon": "login",
+                "_doc": "#2091 Sign-in (native, Cloud Me is the sign-in owner): Providers = every provider of Providers.kt (Cloudflare One Zero Trust SSO primary, Cloud-Authelia fallback), Sign-in providers = Cloud Account's old Connect > Authentication providers (live status and a Sign in action each), Sign in = its old Connect > Sign in (the forge ways, the offline file, App credentials), Settings = its old Connect > Settings.",
                 "pages": [
                   {
-                    "id": "connect-signin",
-                    "label": "Sign-in",
-                    "icon": "login",
-                    "_doc": "#2091 Sign-in (native, Cloud Me is the sign-in owner): Providers = every provider of Providers.kt (Cloudflare One Zero Trust SSO primary, Cloud-Authelia fallback), Sign-in providers = Cloud Account's old Connect > Authentication providers (live status and a Sign in action each), Sign in = its old Connect > Sign in (the forge ways, the offline file, App credentials), Settings = its old Connect > Settings.",
-                    "pages": [
-                      {
-                        "id": "connect-signin-providers",
-                        "label": "Providers",
-                        "icon": "vpn_key"
-                      },
-                      {
-                        "id": "connect-signin-hub",
-                        "label": "Sign-in providers",
-                        "icon": "hub"
-                      },
-                      {
-                        "id": "connect-signin-way",
-                        "label": "Sign in",
-                        "icon": "login"
-                      },
-                      {
-                        "id": "connect-signin-settings",
-                        "label": "Settings",
-                        "icon": "settings"
-                      }
-                    ]
+                    "id": "connect-signin-providers",
+                    "label": "Providers",
+                    "icon": "vpn_key"
                   },
                   {
-                    "id": "connect-keys",
-                    "label": "Repo keys",
-                    "icon": "key"
+                    "id": "connect-signin-hub",
+                    "label": "Sign-in providers",
+                    "icon": "hub"
                   },
                   {
-                    "id": "connect-repos",
-                    "label": "Repos",
-                    "icon": "account_tree"
+                    "id": "connect-signin-way",
+                    "label": "Sign in",
+                    "icon": "login"
                   },
                   {
-                    "id": "connect-drive",
-                    "label": "Drive connections",
-                    "icon": "folder",
-                    "pages": [
-                      {
-                        "id": "connect-drive-setup",
-                        "label": "Drive",
-                        "icon": "folder"
-                      },
-                      {
-                        "id": "connect-git",
-                        "label": "Git",
-                        "icon": "commit"
-                      },
-                      {
-                        "id": "connect-rclone",
-                        "label": "Rclone",
-                        "icon": "cloud"
-                      },
-                      {
-                        "id": "connect-fuse",
-                        "label": "FUSE",
-                        "icon": "lan"
-                      },
-                      {
-                        "id": "connect-fsync",
-                        "label": "Fsync",
-                        "icon": "sync"
-                      }
-                    ]
+                    "id": "connect-signin-settings",
+                    "label": "Settings",
+                    "icon": "settings"
                   }
                 ]
               },
               {
-                "id": "sync",
-                "label": "Sync",
-                "icon": "sync",
+                "id": "connect-keys",
+                "label": "Repo keys",
+                "icon": "key"
+              },
+              {
+                "id": "connect-repos",
+                "label": "Repos",
+                "icon": "account_tree"
+              },
+              {
+                "id": "connect-drive",
+                "label": "Drive connections",
+                "icon": "folder",
                 "pages": [
                   {
-                    "id": "sync-drift",
-                    "label": "Drift",
-                    "icon": "compare_arrows"
+                    "id": "connect-drive-setup",
+                    "label": "Drive",
+                    "icon": "folder"
                   },
                   {
-                    "id": "sync-now",
-                    "label": "Sync now",
+                    "id": "connect-git",
+                    "label": "Git",
+                    "icon": "commit"
+                  },
+                  {
+                    "id": "connect-rclone",
+                    "label": "Rclone",
+                    "icon": "cloud"
+                  },
+                  {
+                    "id": "connect-fuse",
+                    "label": "FUSE",
+                    "icon": "lan"
+                  },
+                  {
+                    "id": "connect-fsync",
+                    "label": "Fsync",
                     "icon": "sync"
-                  },
-                  {
-                    "id": "sync-health",
-                    "label": "Health",
-                    "icon": "monitor_heart"
-                  },
-                  {
-                    "id": "sync-activity",
-                    "label": "Activity",
-                    "icon": "history"
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "id": "sync",
+            "label": "Sync",
+            "icon": "sync",
+            "pages": [
+              {
+                "id": "sync-drift",
+                "label": "Drift",
+                "icon": "compare_arrows"
+              },
+              {
+                "id": "sync-now",
+                "label": "Sync now",
+                "icon": "sync"
+              },
+              {
+                "id": "sync-health",
+                "label": "Health",
+                "icon": "monitor_heart"
+              },
+              {
+                "id": "sync-activity",
+                "label": "Activity",
+                "icon": "history"
               }
             ]
           }

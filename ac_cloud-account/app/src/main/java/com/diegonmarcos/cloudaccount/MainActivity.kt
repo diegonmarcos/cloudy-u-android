@@ -75,7 +75,7 @@ import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.updater.Updater
 
 /**
- * Cloud Account: the five sections of build.json::ui.bottom_nav (Vault, Config, Connect, Devices, Activity; #1482
+ * (Reduced to Connect and Sync, the links to Cloud Me > Profile; Configs is the top bar). Cloud Account: the five sections of build.json::ui.bottom_nav (Vault, Config, Connect, Devices, Activity; #1482
  * Vault = IDs, PayCards, Secrets, Autocomplete; Config = the Fleet Config files Android, Desktop, C3; the app's own Configs
  * is General | Perms | About from the top bar), drawn
  * by libs:ui-nav-bars (bar) and libs:ui-nav-bars (strips) from the baked NavDecl. A section's pages are its top strip; a page with pages
@@ -129,6 +129,8 @@ class MainActivity : AppCompatActivity() {
         val s = intent?.getStringExtra(EXTRA_SECTION)?.trim().orEmpty()
         val p = intent?.getStringExtra(EXTRA_PAGE)?.trim()?.ifEmpty { null }
         if (s.isEmpty()) return false
+        // owner correction: Account's bottom nav is Connect | Sync; an OPEN for the Sync section is the link to Cloud Me > Profile > Sync
+        if (s == "sync") return ConnectLink.open(this, "sync")
         // #2091 step 4 Account's own Configs pages stay here; an id no layout ever had lands on the link page
         if (s == "configs" && (p == null || com.diegonmarcos.superapp.fleetconfigs.isFleetConfigsPage(p))) return false
         if (s !in HubNav.KNOWN && HubNav.LEGACY[s to ""] == null) return false
@@ -169,7 +171,7 @@ class MainActivity : AppCompatActivity() {
             NavBarBottomHost(
                 entries = NAV.islandEntries(),
                 selectedId = selected,
-                onSelect = { selected = it.id; selectedPage = null },
+                onSelect = { selected = it.id; selectedPage = null; ConnectLink.open(this@MainActivity, it.id) },   // Connect | Sync are links: the tap opens Cloud Me, the page here stays when it is not installed
             ) {
                 Column(Modifier.fillMaxSize()) {
                     val section = NAV.section(selected)
@@ -178,7 +180,7 @@ class MainActivity : AppCompatActivity() {
                     val tailTab = section?.id == "configs" && com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.isOptInTail(selectedPage)
                     val leaf = if (tailTab) selectedPage.orEmpty() else path.lastOrNull()?.leaf()?.id.orEmpty()
                     if (section != null) Strips(section, path, if (tailTab) selectedPage else null) { selectedPage = it }
-                    ConnectLinkRow()   // #2091 P7
+                    ConnectLinkRow(section?.id)   // #2091 P7 (the Sync section draws the Sync link)
                     Page(selected.orEmpty(), leaf, go)
                 }
             }
@@ -213,9 +215,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * (section, leaf page) → its composable. #2091 step 4: Cloud Account draws two things, the link to Cloud Me > Configs > Profile > Connect (the
+     * (section, leaf page) → its composable. #2091 step 4: Cloud Account draws the links to Cloud Me > Profile > Connect and > Sync (the bottom nav: `connect` and `sync` sections; the
      * `connect` section; every id of the pre-reduction tree, old or current, also lands here: those pages are Cloud Me's, one per row of its
-     * `ui.account_parity`) and its own Configs (General | Perms | About, the shared pages of libs:ui-nav-bars). Ids are build.json::ui.sections'.
+     * `ui.account_parity`) and its own Configs, off the bar and reached from the top bar's Configs icon (General | Perms | About, the shared pages of libs:ui-nav-bars). Ids are build.json::ui.sections'.
      */
     @Composable
     private fun Page(section: String, page: String, go: (String, String) -> Unit) {
@@ -226,16 +228,17 @@ class MainActivity : AppCompatActivity() {
         }
         when (section) {
             "connect" -> ConnectLinkPage()
+            "sync" -> ConnectLinkPage()
             "configs" -> Unit   // the app's own Configs: drawn above by FleetConfigsPageBody (General | Perms | About)
             else -> ConnectLinkPage()
         }
     }
 
-    /** The one page besides About: what moved and where (the link row above it opens Cloud Me at Configs > Profile > Connect). */
+    /** The one page besides About: what moved and where (the link row above it opens Cloud Me at Profile > Connect or Profile > Sync). */
     @Composable
     private fun ConnectLinkPage() {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            androidx.compose.material3.Text("Vault, Config, Connect, Devices and Activity are Cloud Me's pages now (Configs > Profile, Secrets, Sync, Devices). Cloud Account keeps the fleet wire (sign-in status and sessions, the OPEN intent forward) and its own Configs.")
+            androidx.compose.material3.Text("Vault, Config, Connect, Devices and Activity are Cloud Me's pages now (Profile > Connect and Sync, Secrets, Devices). Cloud Account keeps the fleet wire (sign-in status and sessions, the OPEN intent forward) and its own Configs.")
         }
     }
 
