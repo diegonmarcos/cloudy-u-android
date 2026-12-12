@@ -44,4 +44,13 @@ class PdfGeometryTest {
         assertEquals(listOf(2, 0, 1), PdfGeometry.moved(3, 2, 0))
         assertEquals(listOf(0, 1, 2), PdfGeometry.moved(3, 5, 0))
     }
+
+    @Test fun `toDisplay undoes toPdf for every rotation and origin`() {
+        for (rot in listOf(0, 90, 180, 270)) for ((u, v) in listOf(0.1f to 0.2f, 0.75f to 0.4f, 0.5f to 0.9f)) {
+            val p = page.copy(rotation = rot, originX = 12f, originY = 30f)
+            val (bu, bv) = PdfGeometry.toDisplay(PdfGeometry.toPdf(u, v, p), p)
+            assertEquals("u at $rot", u, bu, 1e-4f)
+            assertEquals("v at $rot", v, bv, 1e-4f)
+        }
+    }
 }

@@ -111,4 +111,12 @@
     <string name="pdf_verify_self">Self-signed: no authority vouches for this signer</string>
     <string name="pdf_verify_unreadable">Cannot be checked: %1$s</string>
     <string name="pdf_verify_signed_at">Signed %1$s</string>
+    <string name="pdf_verify_trusted">Chains to a root certificate this phone trusts (revocation is not checked)</string>
+    <string name="pdf_verify_not_trusted">Not trusted: the certificate does not chain to a root this phone trusts</string>
+    <string name="pdf_verify_timestamped">Timestamped by %1$s: %2$s</string>
+    <string name="pdf_verify_timestamp_bad">The timestamp cannot be accepted: %1$s</string>
+    <string name="pdf_digital_visible">Show the signature on the first page</string>
+    <string name="pdf_digital_timestamp">Timestamp it with the authority at %1$s</string>
+    <string name="pdf_digital_signed_by">Digitally signed by</string>
+    <string name="pdf_tool_select">Select text</string>
 </resources>

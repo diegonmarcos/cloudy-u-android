@@ -1277,7 +1277,11 @@
   },
   "pdf": {
     "_doc": "#577 THE ONE PDF ENGINE declaration. cloud-drive is the fleet's PDF reader (#458) and its reader is the only in-process PDF renderer in the fleet (#463): every other app reaches it through the Android manifest (an ACTION_VIEW application/pdf chooser), never by carrying a renderer. app/build.gradle reads this block and adds the dependency, so the pin lives in data, not in a gradle string; test/test-drive-pdf-engine.sh holds the app's source to it (the only file that names the library is PdfEngine.kt).",
-    "engine": {
+    "timestamp": {
+    "_doc": "#2059 the RFC 3161 time-stamping authority libs:pdf asks when a digital signature is made with Timestamp on (PAdES B-T). Only the SHA-256 of the signature value is sent. Read by ab_cloud-libs-shared/libs/pdf/build.gradle into BuildConfig.PDF_TSA_URL; a host overrides it with PdfViewer(tsaUrl = ...). Empty turns the Timestamp option off. DigiCert's public authority: free, no account, https.",
+    "url": "https://timestamp.digicert.com"
+  },
+  "engine": {
       "group": "io.legere",
       "artifacts": [
         "pdfiumandroid",

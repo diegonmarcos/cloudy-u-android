@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.AlertDialog
@@ -108,6 +110,9 @@ object PdfViewerTags {
     const val DIGITAL = "pdf_digital"
     const val DIGITAL_PASSWORD = "pdf_digital_password"
     const val DIGITAL_OK = "pdf_digital_ok"
+    const val DIGITAL_VISIBLE = "pdf_digital_visible"
+    const val DIGITAL_TIMESTAMP = "pdf_digital_timestamp"
+    fun select(page: Int) = "pdf_select_$page"
     const val VERIFY = "pdf_verify"
     const val VERIFY_LIST = "pdf_verify_list"
     const val FORM_APPLY = "pdf_form_apply"
@@ -180,6 +185,14 @@ data class PdfLabels(
     val verifySelf: String = "Self-signed: no authority vouches for this signer",
     val verifyUnreadable: String = "Cannot be checked: %1\$s",
     val verifySignedAt: String = "Signed %1\$s",
+    val verifyTrusted: String = "Chains to a root certificate this phone trusts (revocation is not checked)",
+    val verifyNotTrusted: String = "Not trusted: the certificate does not chain to a root this phone trusts",
+    val verifyTimestamped: String = "Timestamped by %1\$s: %2\$s",
+    val verifyTimestampBad: String = "The timestamp cannot be accepted: %1\$s",
+    val digitalVisible: String = "Show the signature on the first page",
+    val digitalTimestamp: String = "Timestamp it with the authority at %1\$s",
+    val digitalSignedBy: String = "Digitally signed by",
+    val select: String = "Select text",
 )
 
 /** #2059 the viewer's words from libs:pdf's own resources (values/ and values-es/), so a host gets them translated without passing any. */
@@ -248,6 +261,14 @@ fun rememberPdfLabels(): PdfLabels = PdfLabels(
     verifySelf = stringResource(R.string.pdf_verify_self),
     verifyUnreadable = stringResource(R.string.pdf_verify_unreadable),
     verifySignedAt = stringResource(R.string.pdf_verify_signed_at),
+    verifyTrusted = stringResource(R.string.pdf_verify_trusted),
+    verifyNotTrusted = stringResource(R.string.pdf_verify_not_trusted),
+    verifyTimestamped = stringResource(R.string.pdf_verify_timestamped),
+    verifyTimestampBad = stringResource(R.string.pdf_verify_timestamp_bad),
+    digitalVisible = stringResource(R.string.pdf_digital_visible),
+    digitalTimestamp = stringResource(R.string.pdf_digital_timestamp),
+    digitalSignedBy = stringResource(R.string.pdf_digital_signed_by),
+    select = stringResource(R.string.pdf_tool_select),
 )
 
 private enum class Tap { None, Note, Text }
@@ -258,7 +279,7 @@ private enum class Tap { None, Note, Text }
  * PdfBox-Android and the pages are reloaded, so what is on screen is what is on disk.
  */
 @Composable
-fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, labels: PdfLabels = rememberPdfLabels()) {
+fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, labels: PdfLabels = rememberPdfLabels(), tsaUrl: String = BuildConfig.PDF_TSA_URL) {
     val context = LocalContext.current
     var revision by remember(file) { mutableIntStateOf(0) }
     val pages = remember(file, revision) { runCatching { PdfPages(file, context.applicationContext) }.getOrNull() }  // #2059 pdfium: annotations show
@@ -291,6 +312,10 @@ fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, label
             }.onFailure { Toast.makeText(context, labels.markFailed, Toast.LENGTH_SHORT).show() }
         }
     }
+
+    // #2059 the page's text for the selection handles: its glyphs in reading order and the page box, read off the main thread by the page.
+    fun loadGlyphs(index: Int): Pair<PdfPageSize, List<PdfGlyph>>? =
+        runCatching { PdfEditSession.open(file).use { s -> s.pageSize(index) to PdfSelection.reading(s.glyphs(index)) } }.getOrNull()
 
     // #2059 merge, split and extract. Merge appends a PDF the person picks; split and extract write new files where they choose
     // (one file, or one per range into a folder). Every outcome is said: pages added, files saved, or why not.
@@ -389,12 +414,14 @@ fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, label
             if (bytes == null) say(labels.unreadable) else p12 = bytes
         }
     }
-    fun signDigitally(id: ByteArray, password: CharArray) {
+    fun signDigitally(id: ByteArray, password: CharArray, visible: Boolean, stamp: Boolean) {
         scope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
                     val identity = PdfDigitalSignature.loadIdentity(id, password)
-                    file.writeBytes(PdfDigitalSignature.sign(file.readBytes(), identity))
+                    val box = if (visible) PdfEditSession.open(file).use { PdfSignatureAppearance.defaultBox(0, it.pageSize(0)) } else null
+                    val tsa = if (stamp && tsaUrl.isNotBlank()) PdfHttpTimestampAuthority(tsaUrl) else null
+                    file.writeBytes(PdfDigitalSignature.sign(file.readBytes(), identity, visible = box, tsa = tsa, signedByLabel = labels.digitalSignedBy))
                     identity.signer
                 }
             }
@@ -405,7 +432,7 @@ fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, label
     var checks by remember(file) { mutableStateOf<List<PdfSignatureInfo>?>(null) }
     fun verifySignatures() {
         scope.launch {
-            val outcome = withContext(Dispatchers.IO) { runCatching { PdfDigitalSignature.verify(file.readBytes()) } }
+            val outcome = withContext(Dispatchers.IO) { runCatching { PdfDigitalSignature.verify(file.readBytes(), PdfTrusts.systemRoots()) } }
             outcome.onSuccess { checks = it }.onFailure { say(String.format(labels.unreadable)) }
         }
     }
@@ -467,12 +494,12 @@ fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, label
             val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
             LazyColumn(Modifier.fillMaxSize().testTag(PdfViewerTags.LIST), verticalArrangement = Arrangement.spacedBy(KitDensity.rowPadV)) {
                 itemsIndexed(List(pages.count) { it }, key = { _, i -> "$revision-$i" }) { _, i ->
-                    PdfPageItem(pages, i, widthPx, editing, labels, count = pages.count, onEdit = ::edit, onMark = ::mark, signing = placing, onPlace = ::place)
+                    PdfPageItem(pages, i, widthPx, editing, labels, count = pages.count, onEdit = ::edit, onMark = ::mark, signing = placing, onPlace = ::place, loadGlyphs = ::loadGlyphs)
                 }
             }
         }
     }
-    p12?.let { id -> DigitalIdDialog(labels, onDismiss = { p12 = null }) { password -> p12 = null; signDigitally(id, password) } }
+    p12?.let { id -> DigitalIdDialog(labels, tsaUrl, onDismiss = { p12 = null }) { password, visible, stamp -> p12 = null; signDigitally(id, password, visible, stamp) } }
     checks?.let { SignatureChecksDialog(it, labels) { checks = null } }
     if (signOpen) SignaturePad(labels, onDismiss = { signOpen = false }, onEmpty = { say(labels.signEmpty) }) { strokes, pad ->
         signOpen = false
@@ -502,6 +529,7 @@ private fun PdfPageItem(
     pages: PdfPages, index: Int, widthPx: Int, editing: Boolean, labels: PdfLabels, count: Int,
     onEdit: ((PdfEditSession) -> Unit) -> Unit, onMark: (Int, PdfMarkupKind, Offset, Offset) -> Unit,
     signing: Boolean = false, onPlace: (Int, Offset) -> Unit = { _, _ -> },
+    loadGlyphs: (Int) -> Pair<PdfPageSize, List<PdfGlyph>>? = { null },
 ) {
     var bitmap by remember(pages, index, widthPx) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(pages, index, widthPx) { bitmap = withContext(Dispatchers.IO) { runCatching { pages.render(index, widthPx) }.getOrNull() } }
@@ -513,7 +541,16 @@ private fun PdfPageItem(
     var marking by remember(index) { mutableStateOf<PdfMarkupKind?>(null) }
     var dragFrom by remember(index) { mutableStateOf<Offset?>(null) }
     var dragTo by remember(index) { mutableStateOf<Offset?>(null) }
-    fun toggleMark(kind: PdfMarkupKind) { marking = if (marking == kind) null else kind; inking = false; tap = Tap.None }
+    // #2059 selection with handles: the page's glyphs once the tool is on, the two handle positions as glyph indexes (null: nothing selected).
+    var selecting by remember(index) { mutableStateOf(false) }
+    var selPage by remember(index) { mutableStateOf<PdfPageSize?>(null) }
+    var selGlyphs by remember(index) { mutableStateOf<List<PdfGlyph>>(emptyList()) }
+    var selA by remember(index) { mutableStateOf<Int?>(null) }
+    var selB by remember(index) { mutableStateOf<Int?>(null) }
+    fun toggleMark(kind: PdfMarkupKind) { marking = if (marking == kind) null else kind; inking = false; tap = Tap.None; selecting = false }
+    LaunchedEffect(selecting, pages) {
+        if (selecting && selPage == null) withContext(Dispatchers.IO) { loadGlyphs(index) }?.let { (p, g) -> selPage = p; selGlyphs = g }
+    }
 
     Column(Modifier.fillMaxWidth()) {
         Text(String.format(labels.pageOf, index + 1, count), Modifier.padding(horizontal = KitDensity.rowPadH), fontSize = KitDensity.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -534,10 +571,27 @@ private fun PdfPageItem(
                 PageTool("highlight", index, Icons.Filled.BorderColor, labels.highlight, marking == PdfMarkupKind.Highlight) { toggleMark(PdfMarkupKind.Highlight) }
                 PageTool("underline", index, Icons.Filled.FormatUnderlined, labels.underline, marking == PdfMarkupKind.Underline) { toggleMark(PdfMarkupKind.Underline) }
                 PageTool("strike", index, Icons.Filled.FormatStrikethrough, labels.strikeOut, marking == PdfMarkupKind.StrikeOut) { toggleMark(PdfMarkupKind.StrikeOut) }
+                PageTool("select", index, Icons.Filled.SelectAll, labels.select, selecting) { selecting = !selecting; selA = null; selB = null; inking = false; tap = Tap.None; marking = null }
                 PageTool("rotate", index, Icons.Filled.RotateRight, labels.rotate, false) { onEdit { it.rotatePage(index) } }
                 PageTool("up", index, Icons.Filled.ArrowUpward, labels.up, false) { if (index > 0) onEdit { it.movePage(index, index - 1) } }
                 PageTool("down", index, Icons.Filled.ArrowDownward, labels.down, false) { if (index < count - 1) onEdit { it.movePage(index, index + 1) } }
                 PageTool("delete", index, Icons.Filled.Delete, labels.delete, false) { if (count > 1) onEdit { it.deletePage(index) } }
+            }
+        }
+        if (editing && selecting && selA != null) {
+            // #2059 what to do with the selected text: the three markups, or drop the selection.
+            Row(Modifier.padding(horizontal = KitDensity.rowPadH), horizontalArrangement = Arrangement.spacedBy(KitDensity.rowPadH / 2), verticalAlignment = Alignment.CenterVertically) {
+                for ((id, kind, icon, label) in listOf(
+                    Quad("sel-highlight", PdfMarkupKind.Highlight, Icons.Filled.BorderColor, labels.highlight),
+                    Quad("sel-underline", PdfMarkupKind.Underline, Icons.Filled.FormatUnderlined, labels.underline),
+                    Quad("sel-strike", PdfMarkupKind.StrikeOut, Icons.Filled.FormatStrikethrough, labels.strikeOut),
+                )) PageTool(id, index, icon, label, false) {
+                    val a = selA
+                    val lines = if (a == null) emptyList() else PdfMarkup.lines(PdfSelection.range(selGlyphs, a, selB ?: a))
+                    selA = null; selB = null
+                    if (lines.isNotEmpty()) onEdit { s -> s.addMarkup(index, kind, lines) }
+                }
+                PageTool("sel-cancel", index, Icons.Filled.Close, labels.cancel, false) { selA = null; selB = null }
             }
         }
         val bmp = bitmap
@@ -597,6 +651,47 @@ private fun PdfPageItem(
                 }
             }
             LaunchedEffect(bmp) { shown = IntSize(bmp.width, bmp.height) }
+            val ps = selPage
+            if (editing && selecting && ps != null && selGlyphs.isNotEmpty()) {
+                // #2059 drag across the text to select it, then drag either handle to widen or narrow the selection.
+                val chosen = selA?.let { a -> PdfSelection.range(selGlyphs, a, selB ?: a) }.orEmpty()
+                val handles = PdfSelection.handles(chosen)
+                fun px(p: PdfPoint, w: Float, h: Float): Offset { val (u, v) = PdfGeometry.toDisplay(p, ps); return Offset(u * w, v * h) }
+                fun glyphAt(o: Offset, w: Float, h: Float): Int = PdfSelection.nearest(selGlyphs, PdfGeometry.toPdf(o.x / w, o.y / h, ps))
+                Canvas(
+                    Modifier.matchParentSize().testTag(PdfViewerTags.select(index)).pointerInput(index, selGlyphs) {
+                        var grab = 0
+                        detectDragGestures(
+                            onDragStart = { at ->
+                                val w = size.width.toFloat(); val h = size.height.toFloat()
+                                val a = selA; val b = selB
+                                val hs = if (a != null) PdfSelection.handles(PdfSelection.range(selGlyphs, a, b ?: a)) else null
+                                val reach = KitDensity.glyph.toPx() * 1.5f
+                                val startAt = hs?.let { px(it.first, w, h) }; val endAt = hs?.let { px(it.second, w, h) }
+                                when {
+                                    endAt != null && (endAt - at).getDistance() <= reach -> { selA = minOf(a!!, b ?: a); selB = maxOf(a, b ?: a); grab = 2 }
+                                    startAt != null && (startAt - at).getDistance() <= reach -> { selA = minOf(a!!, b ?: a); selB = maxOf(a, b ?: a); grab = 1 }
+                                    else -> { val i = glyphAt(at, w, h); selA = i; selB = i; grab = 2 }
+                                }
+                            },
+                            onDrag = { change, _ ->
+                                val i = glyphAt(change.position, size.width.toFloat(), size.height.toFloat())
+                                if (grab == 1) selA = i else selB = i
+                            },
+                        )
+                    },
+                ) {
+                    for (g in chosen) {
+                        val p0 = px(PdfPoint(g.x0, g.y0), size.width, size.height); val p1 = px(PdfPoint(g.x1, g.y1), size.width, size.height)
+                        drawRect(MARK_PREVIEW, topLeft = Offset(minOf(p0.x, p1.x), minOf(p0.y, p1.y)), size = Size(kotlin.math.abs(p1.x - p0.x), kotlin.math.abs(p1.y - p0.y)))
+                    }
+                    if (handles != null) {
+                        val r = KitDensity.small.toPx()
+                        drawCircle(HANDLE, r, px(handles.first, size.width, size.height))
+                        drawCircle(HANDLE, r, px(handles.second, size.width, size.height))
+                    }
+                }
+            }
         } else {
             Box(Modifier.fillMaxWidth().height(KitDensity.avatar * 4))
         }
@@ -616,6 +711,9 @@ private fun PdfPageItem(
 
 private val INK_PREVIEW = Color(0xFF000000.toInt() or PdfEditSession.DEFAULT_INK)
 private val MARK_PREVIEW = Color(0x553F51B5)
+private val HANDLE = Color(0xFF3F51B5)
+
+private data class Quad(val id: String, val kind: PdfMarkupKind, val icon: ImageVector, val label: String)
 private val SIGN_PREVIEW = Color(0xFF000000.toInt() or PdfSignature.DEFAULT_RGB)
 
 @Composable
@@ -789,8 +887,10 @@ private fun FormFieldRow(f: PdfFormField, value: String, labels: PdfLabels, onCh
 
 /** #2059 the digital ID's password, asked once per signing and never kept; the field hides what is typed. */
 @Composable
-private fun DigitalIdDialog(labels: PdfLabels, onDismiss: () -> Unit, onSign: (CharArray) -> Unit) {
+private fun DigitalIdDialog(labels: PdfLabels, tsaUrl: String, onDismiss: () -> Unit, onSign: (CharArray, Boolean, Boolean) -> Unit) {
     var password by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    var stamp by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(labels.digitalTitle, fontSize = KitDensity.title) },
@@ -804,10 +904,18 @@ private fun DigitalIdDialog(labels: PdfLabels, onDismiss: () -> Unit, onSign: (C
                     textStyle = TextStyle(fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier.fillMaxWidth().testTag(PdfViewerTags.DIGITAL_PASSWORD).background(MaterialTheme.colorScheme.surfaceVariant).padding(KitDensity.medium),
                 )
+                Row(Modifier.fillMaxWidth().clickable { visible = !visible }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(visible, { visible = it }, Modifier.testTag(PdfViewerTags.DIGITAL_VISIBLE))
+                    Text(labels.digitalVisible, fontSize = KitDensity.body)
+                }
+                if (tsaUrl.isNotBlank()) Row(Modifier.fillMaxWidth().clickable { stamp = !stamp }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(stamp, { stamp = it }, Modifier.testTag(PdfViewerTags.DIGITAL_TIMESTAMP))
+                    Text(String.format(labels.digitalTimestamp, java.net.URI(tsaUrl).host ?: tsaUrl), fontSize = KitDensity.body)
+                }
                 Text(labels.digitalNote, fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        confirmButton = { Text(labels.ok, Modifier.testTag(PdfViewerTags.DIGITAL_OK).clickable { onSign(password.toCharArray()) }.padding(KitDensity.medium), fontSize = KitDensity.body, color = MaterialTheme.colorScheme.primary) },
+        confirmButton = { Text(labels.ok, Modifier.testTag(PdfViewerTags.DIGITAL_OK).clickable { onSign(password.toCharArray(), visible, stamp && tsaUrl.isNotBlank()) }.padding(KitDensity.medium), fontSize = KitDensity.body, color = MaterialTheme.colorScheme.primary) },
         dismissButton = { Text(labels.cancel, Modifier.clickable(onClick = onDismiss).padding(KitDensity.medium), fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant) },
     )
 }
@@ -833,6 +941,10 @@ private fun SignatureChecksDialog(checks: List<PdfSignatureInfo>, labels: PdfLab
                                 PdfSignatureChecks.Line.Expired -> labels.verifyExpired
                                 PdfSignatureChecks.Line.SelfSigned -> labels.verifySelf
                                 PdfSignatureChecks.Line.Unreadable -> String.format(labels.verifyUnreadable, c.problem.orEmpty())
+                                PdfSignatureChecks.Line.Trusted -> labels.verifyTrusted
+                                PdfSignatureChecks.Line.NotTrusted -> labels.verifyNotTrusted
+                                PdfSignatureChecks.Line.Timestamped -> String.format(labels.verifyTimestamped, c.timestamp?.authority.orEmpty(), c.timestamp?.at?.let { java.text.DateFormat.getDateTimeInstance().format(it) }.orEmpty())
+                                PdfSignatureChecks.Line.TimestampBad -> String.format(labels.verifyTimestampBad, c.timestamp?.problem.orEmpty())
                             }
                             Text(text, fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

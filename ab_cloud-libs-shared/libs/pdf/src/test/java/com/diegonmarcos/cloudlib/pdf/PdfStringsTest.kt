@@ -115,6 +115,14 @@ class PdfStringsTest {
             "pdf_verify_self" to d.verifySelf,
             "pdf_verify_unreadable" to d.verifyUnreadable,
             "pdf_verify_signed_at" to d.verifySignedAt,
+            "pdf_verify_trusted" to d.verifyTrusted,
+            "pdf_verify_not_trusted" to d.verifyNotTrusted,
+            "pdf_verify_timestamped" to d.verifyTimestamped,
+            "pdf_verify_timestamp_bad" to d.verifyTimestampBad,
+            "pdf_digital_visible" to d.digitalVisible,
+            "pdf_digital_timestamp" to d.digitalTimestamp,
+            "pdf_digital_signed_by" to d.digitalSignedBy,
+            "pdf_tool_select" to d.select,
         )
         byKey.forEach { (k, v) -> assertEquals(k, en[k], v) }
         val viewer = File(src, "PdfViewer.kt").readText()

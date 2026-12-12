@@ -30,6 +30,7 @@ def pdfEngine = new groovy.json.JsonSlurper().parse(file("${projectDir}/../../..
 if (!(pdfEngine.artifacts ?: [])) {
     throw new GradleException("ac_cloud-drive/build.json::pdf.engine.artifacts is required (libs:pdf's one engine, #1949)")
 }
+def pdfTsaUrl = (new groovy.json.JsonSlurper().parse(file("${projectDir}/../../../ac_cloud-drive/build.json")).pdf?.timestamp?.url ?: '').toString()
 def pdfEngineCoordinates = pdfEngine.artifacts.collect { "${pdfEngine.group}:${it}:${pdfEngine.version}".toString() }
 
 android {
@@ -39,10 +40,13 @@ android {
     defaultConfig {
         minSdk 26
         consumerProguardFiles 'consumer-rules.pro'
+        // #2059 the timestamp authority comes from ac_cloud-drive/build.json::pdf.timestamp.url (data, not a literal here)
+        buildConfigField 'String', 'PDF_TSA_URL', '"' + pdfTsaUrl + '"'
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {

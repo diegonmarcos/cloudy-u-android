@@ -107,4 +107,12 @@
     <string name="pdf_verify_self">Autofirmado: ninguna autoridad avala a este firmante</string>
     <string name="pdf_verify_unreadable">No se puede comprobar: %1$s</string>
     <string name="pdf_verify_signed_at">Firmado %1$s</string>
+    <string name="pdf_verify_trusted">Enlaza con un certificado raíz en el que confía este teléfono (no se comprueba la revocación)</string>
+    <string name="pdf_verify_not_trusted">No es de confianza: el certificado no enlaza con una raíz en la que confíe este teléfono</string>
+    <string name="pdf_verify_timestamped">Sello de tiempo de %1$s: %2$s</string>
+    <string name="pdf_verify_timestamp_bad">No se puede aceptar el sello de tiempo: %1$s</string>
+    <string name="pdf_digital_visible">Mostrar la firma en la primera página</string>
+    <string name="pdf_digital_timestamp">Ponerle sello de tiempo con la autoridad de %1$s</string>
+    <string name="pdf_digital_signed_by">Firmado digitalmente por</string>
+    <string name="pdf_tool_select">Seleccionar texto</string>
 </resources>

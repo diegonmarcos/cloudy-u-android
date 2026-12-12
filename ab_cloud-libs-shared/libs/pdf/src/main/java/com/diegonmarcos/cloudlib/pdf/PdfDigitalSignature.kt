@@ -1,6 +1,13 @@
 package com.diegonmarcos.cloudlib.pdf
 
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
 import com.tom_roush.pdfbox.pdmodel.interactive.digitalsignature.PDSignature
 import com.tom_roush.pdfbox.pdmodel.interactive.digitalsignature.SignatureInterface
 import com.tom_roush.pdfbox.pdmodel.interactive.digitalsignature.SignatureOptions
@@ -52,6 +59,10 @@ data class PdfSignatureInfo(
     val subFilter: String,
     /** Why the signature could not be checked at all (unreadable), else null. */
     val problem: String? = null,
+    /** Does the signer's certificate chain reach one of the roots the check was given ([PdfTrust.NotChecked] when it was given none). */
+    val trust: PdfTrust = PdfTrust.NotChecked,
+    /** The RFC 3161 timestamp the signature carries, or null for none. */
+    val timestamp: PdfTimestampInfo? = null,
 )
 
 /**
@@ -89,7 +100,7 @@ object PdfDigitalSignature {
     }
 
     /** The detached CMS (CAdES) signature of [content] by [id]: the bytes that go into the PDF's /Contents. */
-    fun cms(content: ByteArray, id: Identity): ByteArray {
+    fun cms(content: ByteArray, id: Identity, tsa: PdfTimestampAuthority? = null): ByteArray {
         val signerCert = id.chain[0]
         val certId = ESSCertIDv2(AlgorithmIdentifier(NISTObjectIdentifiers.id_sha256), MessageDigest.getInstance("SHA-256").digest(signerCert.encoded))
         val attrs = ASN1EncodableVector()
@@ -100,7 +111,8 @@ object PdfDigitalSignature {
         val gen = CMSSignedDataGenerator()
         gen.addSignerInfoGenerator(signerInfo)
         gen.addCertificates(JcaCertStore(id.chain))
-        return gen.generate(CMSProcessableByteArray(content), false).encoded
+        val signed = gen.generate(CMSProcessableByteArray(content), false).encoded
+        return if (tsa == null) signed else PdfTimestamps.add(signed, tsa)  // #2059 PAdES B-T: the authority's token rides in the signature
     }
 
     /**
@@ -108,7 +120,10 @@ object PdfDigitalSignature {
      * earlier signatures stay valid). Saving the file through [PdfEditSession] afterwards rewrites it and breaks the signature, so
      * sign last.
      */
-    fun sign(pdf: ByteArray, id: Identity, reason: String? = null, location: String? = null, now: Calendar = Calendar.getInstance()): ByteArray {
+    fun sign(
+        pdf: ByteArray, id: Identity, reason: String? = null, location: String? = null, now: Calendar = Calendar.getInstance(),
+        visible: PdfSignatureAppearance.Visible? = null, tsa: PdfTimestampAuthority? = null, signedByLabel: String = "Digitally signed by",
+    ): ByteArray {
         return PDDocument.load(pdf).use { doc ->
             val sig = PDSignature()
             sig.setFilter(PDSignature.FILTER_ADOBE_PPKLITE)
@@ -118,9 +133,11 @@ object PdfDigitalSignature {
             if (!location.isNullOrBlank()) sig.setLocation(location)
             sig.setSignDate(now)
             val options = SignatureOptions()
-            options.setPreferredSignatureSize(SIGNATURE_SIZE)
+            options.setPreferredSignatureSize(if (tsa == null) SIGNATURE_SIZE else SIGNATURE_SIZE * 2)  // a token carries the authority's certificates
+            if (visible != null) options.setPage(visible.page)
             try {
-                doc.addSignature(sig, SignatureInterface { content -> cms(content.readBytes(), id) }, options)
+                doc.addSignature(sig, SignatureInterface { content -> cms(content.readBytes(), id, tsa) }, options)
+                if (visible != null) showSignature(doc, sig, visible, PdfSignatureAppearance.lines(id.signer, reason, location, now.time, signedByLabel))
                 val out = ByteArrayOutputStream()
                 doc.saveIncremental(out)
                 out.toByteArray()
@@ -130,10 +147,44 @@ object PdfDigitalSignature {
         }
     }
 
-    /** Every signature in [pdf], in file order; empty when there is none. A signature that cannot be read is reported with a [PdfSignatureInfo.problem]. */
-    fun verify(pdf: ByteArray): List<PdfSignatureInfo> = PDDocument.load(pdf).use { doc -> doc.signatureDictionaries.map { inspect(pdf, it) } }
+    /** #2059 gives the signature's widget a box on its page and an appearance stream, so the signature shows (and prints) as a framed block of text. */
+    private fun showSignature(doc: PDDocument, sig: PDSignature, v: PdfSignatureAppearance.Visible, lines: List<String>) {
+        val field = doc.signatureFields.firstOrNull { it.cosObject.getDictionaryObject(COSName.V) === sig.cosObject } ?: doc.signatureFields.last()
+        val widget = field.widgets[0]
+        val page = doc.getPage(v.page)
+        widget.rectangle = PDRectangle(v.x0, v.y0, v.width, v.height)
+        widget.setPage(page)
+        widget.isPrinted = true
+        widget.isHidden = false
+        val form = PDAppearanceStream(doc)
+        form.bBox = PDRectangle(v.width, v.height)
+        val font = COSDictionary()
+        font.setItem(COSName.TYPE, COSName.FONT)
+        font.setName(COSName.SUBTYPE, "Type1")
+        font.setName(COSName.BASE_FONT, "Helvetica")
+        font.setName(COSName.ENCODING, "WinAnsiEncoding")
+        val fonts = COSDictionary()
+        fonts.setItem(COSName.getPDFName("F0"), font)
+        val resources = PDResources()
+        resources.cosObject.setItem(COSName.FONT, fonts)
+        form.resources = resources
+        val content = PdfSignatureAppearance.content(lines, v.width, v.height, PdfSignatureAppearance.fontSize(v, lines.size))
+        form.contentStream.createOutputStream().use { it.write(content.toByteArray(Charsets.ISO_8859_1)) }
+        val ap = PDAppearanceDictionary()
+        ap.setNormalAppearance(form)
+        widget.appearance = ap
+        val annots = page.annotations
+        if (annots.none { it.cosObject === widget.cosObject }) { annots.add(widget); page.annotations = annots }
+        page.cosObject.isNeedToBeUpdated = true
+        (page.cosObject.getDictionaryObject(COSName.ANNOTS) as? COSArray)?.isNeedToBeUpdated = true
+    }
 
-    private fun inspect(pdf: ByteArray, sig: PDSignature): PdfSignatureInfo {
+    /**
+     * Every signature in [pdf], in file order; empty when there is none. A signature that cannot be read is reported with a [PdfSignatureInfo.problem]. */
+    fun verify(pdf: ByteArray, roots: Collection<X509Certificate> = emptyList()): List<PdfSignatureInfo> =
+        PDDocument.load(pdf).use { doc -> doc.signatureDictionaries.map { inspect(pdf, it, roots) } }
+
+    private fun inspect(pdf: ByteArray, sig: PDSignature, roots: Collection<X509Certificate>): PdfSignatureInfo {
         val range = sig.byteRange
         val whole = range.size == 4 && range[0] == 0 && range[2] + range[3] == pdf.size
         val base = PdfSignatureInfo("", sig.signDate?.time, sig.reason.orEmpty(), false, whole, false, false, sig.subFilter.orEmpty())
@@ -142,14 +193,19 @@ object PdfDigitalSignature {
             val signer = cms.signerInfos.signers.firstOrNull() ?: return base.copy(problem = "no signer in the signature")
             val holder = cms.certificates.getMatches(signer.sid as org.bouncycastle.util.Selector<X509CertificateHolder>).firstOrNull() ?: return base.copy(problem = "the signer's certificate is not in the signature")
             val intact = runCatching { signer.verify(JcaSimpleSignerInfoVerifierBuilder().setProvider(provider).build(JcaX509CertificateConverter().setProvider(provider).getCertificate(holder).publicKey)) }.getOrDefault(false)
-            val at = sig.signDate?.time ?: Date()
-            base.copy(signer = commonName(holder), intact = intact, certificateInDate = holder.isValidOn(at), selfSigned = holder.subject == holder.issuer)
+            // A valid timestamp is the better witness of when the signature existed than the signer's own claim.
+            val stamp = PdfTimestamps.read(signer)
+            val at = (if (stamp?.valid == true) stamp.at else null) ?: sig.signDate?.time ?: Date()
+            val converter = JcaX509CertificateConverter().setProvider(provider)
+            val pool = cms.certificates.getMatches(null).map { converter.getCertificate(it as X509CertificateHolder) }
+            val trust = PdfTrusts.evaluate(converter.getCertificate(holder), pool, roots, at)
+            base.copy(signer = commonName(holder), intact = intact, certificateInDate = holder.isValidOn(at), selfSigned = holder.subject == holder.issuer, trust = trust, timestamp = stamp)
         } catch (e: Exception) {
             base.copy(problem = e.message ?: e.javaClass.simpleName)
         }
     }
 
-    private fun commonName(c: X509CertificateHolder): String {
+    internal fun commonName(c: X509CertificateHolder): String {
         val cn: Array<RDN> = c.subject.getRDNs(BCStyle.CN)
         return if (cn.isNotEmpty()) IETFUtils.valueToString(cn[0].first.value) else c.subject.toString()
     }
@@ -157,7 +213,7 @@ object PdfDigitalSignature {
 
 /** #2059 what a signature check says, as plain Kotlin so it is tested without a screen: which lines the check dialog shows for one signature. */
 object PdfSignatureChecks {
-    enum class Line { Intact, Broken, Appended, Expired, SelfSigned, Unreadable }
+    enum class Line { Intact, Broken, Appended, Expired, SelfSigned, Unreadable, Trusted, NotTrusted, Timestamped, TimestampBad }
 
     fun lines(c: PdfSignatureInfo): List<Line> {
         if (c.problem != null) return listOf(Line.Unreadable)
@@ -166,6 +222,12 @@ object PdfSignatureChecks {
         if (c.intact && !c.coversWholeFile) out.add(Line.Appended)
         if (!c.certificateInDate) out.add(Line.Expired)
         if (c.selfSigned) out.add(Line.SelfSigned)
+        when (c.trust) {
+            PdfTrust.Trusted -> out.add(Line.Trusted)
+            PdfTrust.NotTrusted -> out.add(Line.NotTrusted)
+            PdfTrust.NotChecked -> {}
+        }
+        c.timestamp?.let { out.add(if (it.valid) Line.Timestamped else Line.TimestampBad) }
         return out
     }
 }

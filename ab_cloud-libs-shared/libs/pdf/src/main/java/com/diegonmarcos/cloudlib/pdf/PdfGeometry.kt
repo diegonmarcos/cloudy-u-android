@@ -22,6 +22,20 @@ object PdfGeometry {
         }
     }
 
+    /** The inverse of [toPdf]: the fractions (u, v) of the displayed page where PDF point [p] is drawn. */
+    fun toDisplay(p: PdfPoint, page: PdfPageSize): Pair<Float, Float> {
+        val w = page.width
+        val h = page.height
+        val dx = (p.x - page.originX) / w
+        val dy = (p.y - page.originY) / h
+        return when (((page.rotation % 360) + 360) % 360) {
+            90 -> dy to dx
+            180 -> (1 - dx) to dy
+            270 -> (1 - dy) to (1 - dx)
+            else -> dx to (1 - dy)
+        }
+    }
+
     /** The displayed size of the page, width and height swapped for a quarter turn. */
     fun displaySize(page: PdfPageSize): Pair<Float, Float> =
         if (((page.rotation % 360) + 360) % 360 % 180 == 90) page.height to page.width else page.width to page.height

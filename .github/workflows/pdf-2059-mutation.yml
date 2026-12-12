@@ -75,7 +75,7 @@ jobs:
           suite() { rm -rf "$RESULTS"; sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" > /tmp/suite.log 2>&1; }
           sub() { python3 -c 'import sys; p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, "anchor missing: " + a; open(p, "w").write(s.replace(a, b, 1))' "$@"; }
           suite || { tail -80 /tmp/suite.log; echo "::error::the real tree is RED"; exit 1; }
-          for t in PdfStringsTest PdfMarkupTest PdfEditSessionTest PdfFormsTest PdfPageToolsTest PdfSignatureTest PdfDigitalSignatureTest; do
+          for t in PdfStringsTest PdfMarkupTest PdfEditSessionTest PdfFormsTest PdfPageToolsTest PdfSignatureTest PdfDigitalSignatureTest PdfVisibleTrustTimestampTest PdfSelectionTest PdfSignatureAppearanceTest PdfGeometryTest; do
             grep -rlq --include='TEST-*.xml' "$t" "$L/build" ac_cloud-drive 2>/dev/null || { echo "::error::$t did not run"; exit 1; }
           done
           echo "real tree: GREEN"
@@ -97,7 +97,7 @@ jobs:
           literal-status@$K/PdfReaderActivityBase.kt@showStatus(getString(R.string.pdf_no_pages))@showStatus("This PDF has no pages.")
           literal-no-matches@$K/PdfReaderActivityBase.kt@if (done) getString(R.string.pdf_no_matches)@if (done) "No matches"
           label-default@$K/PdfViewer.kt@val rotate: String = "Rotate",@val rotate: String = "Turn",
-          viewer-default@$K/PdfViewer.kt@labels: PdfLabels = rememberPdfLabels()) {@labels: PdfLabels = PdfLabels()) {
+          viewer-default@$K/PdfViewer.kt@labels: PdfLabels = rememberPdfLabels(), tsaUrl@labels: PdfLabels = PdfLabels(), tsaUrl
           label-unmapped@$K/PdfViewer.kt@delete = stringResource(R.string.pdf_tool_delete),@delete = "Delete page",
           markup-select-corners@$K/PdfMarkup.kt@val left = minOf(a.x, b.x); val right = maxOf(a.x, b.x)@val left = a.x; val right = b.x
           markup-select-blank@$K/PdfMarkup.kt@it.text.isNotBlank() && @
@@ -149,7 +149,7 @@ jobs:
           dsig-whole-file@$K/PdfDigitalSignature.kt@range[2] + range[3] == pdf.size@range[2] + range[3] <= pdf.size
           dsig-self-signed@$K/PdfDigitalSignature.kt@selfSigned = holder.subject == holder.issuer@selfSigned = false
           dsig-date@$K/PdfDigitalSignature.kt@certificateInDate = holder.isValidOn(at)@certificateInDate = true
-          dsig-verify-skipped@$K/PdfDigitalSignature.kt@runCatching { signer.verify(JcaSimpleSignerInfoVerifierBuilder().setProvider(provider).build(holder)) }@runCatching { true }
+          dsig-verify-skipped@$K/PdfDigitalSignature.kt@runCatching { signer.verify(JcaSimpleSignerInfoVerifierBuilder().setProvider(provider).build(JcaX509CertificateConverter().setProvider(provider).getCertificate(holder).publicKey)) }@runCatching { true }
           dsig-not-incremental@$K/PdfDigitalSignature.kt@doc.saveIncremental(out)@doc.save(out)
           dsig-sign-date@$K/PdfDigitalSignature.kt@sig.setSignDate(now)@sig.setSignDate(Calendar.getInstance().apply { timeInMillis = 0 })
           dsig-reason@$K/PdfDigitalSignature.kt@if (!reason.isNullOrBlank()) sig.setReason(reason)@
@@ -162,6 +162,17 @@ jobs:
           verify-label@$K/PdfViewer.kt@verifyBroken = stringResource(R.string.pdf_verify_broken),@verifyBroken = "INVALID",
           sign-image-label@$K/PdfViewer.kt@signImage = stringResource(R.string.pdf_sign_image),@signImage = "Signature image…",
           sign-image-default@$K/PdfViewer.kt@val signImage: String = "Signature image…",@val signImage: String = "Image…",
+          vis-rect@$K/PdfDigitalSignature.kt@widget.rectangle = PDRectangle(v.x0, v.y0, v.width, v.height)@widget.rectangle = PDRectangle(0f, 0f, 0f, 0f)
+          vis-page@$K/PdfDigitalSignature.kt@val page = doc.getPage(v.page)@val page = doc.getPage(0)
+          vis-lines@$K/PdfSignatureAppearance.kt@        out.add(signer)@
+          vis-default-box@$K/PdfSignatureAppearance.kt@val x1 = size.originX + size.width - margin@val x1 = size.originX + size.width
+          trust-any-root@$K/PdfTrust.kt@if (roots.any { it == signer }) {@if (roots.isNotEmpty()) {
+          trust-empty@$K/PdfTrust.kt@if (roots.isEmpty()) return PdfTrust.NotChecked@
+          ts-imprint@$K/PdfTimestamp.kt@java.security.MessageDigest.isEqual(calc.digest, info.messageImprintDigest)@true
+          ts-time@$K/PdfDigitalSignature.kt@(if (stamp?.valid == true) stamp.at else null) ?: @
+          sel-order@$K/PdfSelection.kt@members.sortedBy { it.x0 }@members.sortedByDescending { it.x0 }
+          sel-clamp@$K/PdfSelection.kt@maxOf(a, b).coerceIn(0, ordered.size - 1)@maxOf(a, b).coerceIn(0, ordered.size - 2)
+          geom-display@$K/PdfGeometry.kt@180 -> (1 - dx) to dy@180 -> dx to dy
           MUTANTS
           git checkout -- "$L"
           [ "$stayed" -eq 0 ] || { echo "::error::$stayed mutant(s) stayed green"; exit 1; }
