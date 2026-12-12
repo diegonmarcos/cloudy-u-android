@@ -5,7 +5,7 @@
 #   relay-inbox.sh watch      the ONE long-running watcher a Claude Code Monitor runs (#2065): long-polls the relay (mesh
 #                             first, else the public c3-pvt route with the read token) and prints one line per new owner
 #                             message routed to this session; a per-session lock refuses a second loop
-#   relay-inbox.sh route      print the route the watcher would use: mesh | public | none (diagnostic)
+#   relay-inbox.sh route      print the route the watcher would use: mesh | public | mcp | none (diagnostic)
 #   relay-inbox.sh sent <id>  log a Telegram message_id this session sent (reply routing, rules/relay-inbox.md)
 #   relay-inbox.sh tag        print this session's short tag, e.g. c3:01NDsN
 # SessionStart: mesh host (relay health answers): claim/renew the lease, poll after the cursor, route, inject new owner
@@ -67,8 +67,20 @@ mesh_up() { curl -sf -m "${1:-3}" -o /dev/null "$URL/c3bot-relay/health" 2>/dev/
 pub_up() { [ -n "${C3BOT_RELAY_READ_TOKEN:-}" ] && [ -n "$FLEET" ] || return 1
   rq public GET /health "" "${1:-2}" 2>/dev/null | grep -q '"transports"'; }
 # route: mesh (mesh answers and a relay token is set), public (read token + fleet bearer + the public route answers), none
+# mcp (#2100): no relay token here, but the fleet bearer reaches cloud-infra-mcp (c3-pvt edge); the relay is read through
+# its devops docker_exec inside the c3bot-relay container (the container's own token env, never this host's). Silent: it
+# prints only routed owner messages, like the other routes.
+MCPU="${C3BOT_RELAY_MCP_URL:-https://c3-pvt.diegonmarcos.com/cloud-infra-mcp/mcp}"
+mcp_cfg() { printf 'header = "Authorization: Bearer %s"\n' "$FLEET"; }
+# mcp_call METHOD PATH BODY TIMEOUT OUTFILE -> prints 200 when the relay answered (its JSON body in OUTFILE), else 502/000
+mcp_call() { local m="$1" p="$2" b="${3:-}" t="${4:-20}" o="$5" req
+  req="$(node -e 'const [m,p,b]=process.argv.slice(1);const js="const o={method:process.argv[2],headers:{Authorization:\"Bearer \"+process.env.C3BOT_RELAY_TOKEN,\"Content-Type\":\"application/json\"}};if(process.argv[3])o.body=process.argv[3];fetch(process.argv[1],o).then(r=>r.text()).then(t=>console.log(t)).catch(e=>console.log(JSON.stringify({ok:false,error:String(e)})))";const q=s=>"\x27"+String(s).replace(/\x27/g,"\x27\\\x27\x27")+"\x27";const cmd="node -e "+q(js)+" "+q("http://10.0.0.6:3119/c3bot-relay"+p)+" "+q(m)+(b?" "+q(b):"");process.stdout.write(JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"infra_devops",arguments:{method:"docker_exec",params:{vm:"oci-apps",container:"c3bot-relay",command:cmd}}}}))' "$m" "$p" "$b" 2>/dev/null)" || { echo 000; return; }
+  mcp_cfg | curl -s -m "$t" -K - -H 'Mcp-Session-Id: c3-infra-mcp-session' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' --data "$req" "$MCPU" 2>/dev/null \
+    | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const l=s.split("\n").filter(x=>x.startsWith("data:")).pop();const j=JSON.parse(l?l.slice(5):s);const r=j.result||{};const t=((r.content||[])[0]||{}).text||"";if(r.isError||!t.trim().startsWith("{")){process.stdout.write("502");return}require("fs").writeFileSync(process.argv[1],t.trim());process.stdout.write("200")}catch(e){process.stdout.write("000")}})' "$o"; }
+mcp_up() { [ -n "$FLEET" ] && [ "${C3BOT_RELAY_MCP:-1}" != 0 ] || return 1; local f; f="$(mktemp 2>/dev/null)" || return 1
+  [ "$(mcp_call GET /health "" "${1:-4}" "$f")" = 200 ] && grep -q '"transports"\|"ok"' "$f"; local r=$?; rm -f "$f"; return $r; }
 pick_route() { local mt=3; [ "${CLAUDE_CODE_REMOTE:-}" = true ] && mt=1.2
-  if [ -n "$MTOK" ] && mesh_up "$mt"; then echo mesh; elif pub_up 2; then echo public; else echo none; fi; }
+  if [ -n "$MTOK" ] && mesh_up "$mt"; then echo mesh; elif pub_up 2; then echo public; elif mcp_up 4; then echo mcp; else echo none; fi; }
 
 # Routing (shared by SessionStart/check and watch). Args: tag cursor sentFile pendFile(""=none) minTs.
 # Env C3_POLL (poll answer), C3_CLAIM (claim answer). Out: {cursor, keep, txt, lines}.
@@ -152,10 +164,12 @@ if [ "${1:-}" = watch ]; then
     exit 0
   fi
   WAIT="${C3BOT_WATCH_WAIT:-}"; case "$WAIT" in ""|*[!0-9]*) [ "$MODE" = public ] && WAIT=25 || WAIT=50;; esac
+  EVERY="${C3BOT_WATCH_MCP_EVERY:-1}"; case "$EVERY" in ""|*[!0-9]*) EVERY=1;; esac
   TMPB="$DIR/c3bot-relay-watch.$TAGF.$$.body"
   trap 'rm -f "$TMPB"' EXIT
   # one call: body to $TMPB, HTTP code on stdout (000 = no answer)
   wrq() { local m="$1" p="$2" b="${3:-}" t="${4:-5}" u; u="$(base "$MODE")"
+    if [ "$MODE" = mcp ]; then mcp_call "$m" "${p/wait=$WAIT/wait=0}" "$b" 25 "$TMPB"; return; fi
     if [ -n "$b" ]; then cfg "$MODE" | curl -s -m "$t" -K - -o "$TMPB" -w '%{http_code}' -X "$m" -H 'Content-Type: application/json' --data "$b" "$u$p" 2>/dev/null
     else cfg "$MODE" | curl -s -m "$t" -K - -o "$TMPB" -w '%{http_code}' "$u$p" 2>/dev/null; fi; }
   claim=""; lastclaim=0
@@ -172,7 +186,7 @@ if [ "${1:-}" = watch ]; then
       cursor=$(( head > 100 ? head - 100 : 0 )); minTs=$(( ($(date +%s) - 900) * 1000 ))
     fi;;
   esac
-  echo "C3BOT RELAY WATCH [$TAG]: armed on the $MODE route (long-poll ${WAIT}s); one line per new owner message routed to this session."
+  echo "C3BOT RELAY WATCH [$TAG]: armed on the $MODE route ($([ "$MODE" = mcp ] && echo "poll every ${EVERY}s through cloud-infra-mcp" || echo "long-poll ${WAIT}s")); one line per new owner message routed to this session."
   downsince=0; fails=0
   while :; do
     now=$(date +%s)
@@ -204,6 +218,7 @@ if [ "${1:-}" = watch ]; then
     minTs=0
     # a relay that answers at once with nothing new must not turn this into a busy loop
     [ $((now - t0)) -lt 1 ] && ! printf '%s' "$poll" | grep -q '"seq"' && sleep 1
+    [ "$MODE" = mcp ] && sleep "$EVERY"
   done
 fi
 
@@ -215,8 +230,9 @@ MT=3; [ "${CLAUDE_CODE_REMOTE:-}" = true ] && MT=1.2
 if ! mesh_up "$MT"; then
   [ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
   if [ "${C3BOT_RELAY_WATCH:-1}" != 0 ] && [ "${1:-}" != check ]; then
-    if [ -z "${C3BOT_RELAY_READ_TOKEN:-}" ] || [ -z "$FLEET" ]; then out "$(cloud_msg "C3BOT_RELAY_READ_TOKEN (or the fleet bearer) is not in this cloud environment, so the instant public route cannot be used")"; exit 0; fi
     if pub_up 2; then out "$(monitor_msg public)"; exit 0; fi
+    if mcp_up 3; then out "$(monitor_msg mcp)"; exit 0; fi
+    if [ -z "${C3BOT_RELAY_READ_TOKEN:-}" ] || [ -z "$FLEET" ]; then out "$(cloud_msg "C3BOT_RELAY_READ_TOKEN (or the fleet bearer) is not in this cloud environment and cloud-infra-mcp does not answer")"; exit 0; fi
     out "$(cloud_msg "neither the mesh nor the public relay route answers")"; exit 0
   fi
   out "$(cloud_msg)"
