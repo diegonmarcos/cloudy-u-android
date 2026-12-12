@@ -452,11 +452,13 @@ class PushWatchTest {
             listOf(
                 "if (accounts.isEmpty()) {",
                 "Log.i(TAG, PushController.nothingToWatchLine(watched.size))",
+                // #2101 nothing to watch: the SuperApp lets the hosting go before the service stops
+                "FleetHost.release(this, HOST_KEY)",
                 "stopSelf()",
                 "return",
                 "}",
             ),
-            arm.dropWhile { !it.startsWith("if (accounts.isEmpty())") }.take(5),
+            arm.dropWhile { !it.startsWith("if (accounts.isEmpty())") }.take(6),
         )
     }
 

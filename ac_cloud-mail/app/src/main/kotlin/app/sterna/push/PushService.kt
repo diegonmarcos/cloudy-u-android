@@ -113,7 +113,8 @@ class PushService : Service() {
             // The one arm that ends without even a summary line. Legitimate, and also what a
             // credential that failed to decrypt looks like from here — so say which of the two.
             Log.i(TAG, PushController.nothingToWatchLine(watched.size))
-            FleetHost.release(this, HOST_KEY)   // #2101 nothing to watch: the SuperApp need not hold this process
+            // #2101 nothing to watch: the SuperApp need not hold this process
+            FleetHost.release(this, HOST_KEY)
             stopSelf()
             return
         }
