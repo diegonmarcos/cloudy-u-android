@@ -15,6 +15,11 @@ emit() { local code="$1" body="$2"; if [ -n "$o" ] && [ "$o" != /dev/null ]; the
   [ -n "$w" ] && printf '%s' "$code"; [ "$code" = 200 ] || { [ -z "$w" ] && exit 22; }; exit 0; }
 down() { [ -n "$w" ] && printf '000'; exit 7; }
 case "$u" in
+  http://mcp.test/*) # cloud-infra-mcp stub: the relay path is inside the JSON-RPC body; the answer is MCP-wrapped (SSE)
+    [ "${FAKE_MCP:-up}" = up ] || down
+    case "$*" in *"/c3bot-relay/health"*) b='{"ok":true,"transports":["poll"]}';; *"/c3bot-relay/claim"*) b="${FAKE_CLAIM:-}";;
+      *) if [ -n "${FAKE_SEQ:-}" ]; then i=$(( $(cat "$FAKE_SEQ/n" 2>/dev/null || echo 0) + 1 )); echo "$i" > "$FAKE_SEQ/n"; [ -f "$FAKE_SEQ/$i" ] || down; b="$(cat "$FAKE_SEQ/$i")"; else b="${FAKE_POLL:-}"; fi;; esac
+    printf 'data: '; node -e 'process.stdout.write(JSON.stringify({result:{content:[{type:"text",text:process.argv[1]}]}}))' "$b"; printf '\n'; exit 0;;
   http://pub.test/*/health) [ "${FAKE_PUB:-down}" = up ] && emit 200 '{"ok":true,"transports":["ws","sse","poll"]}'; down;;
   */c3bot-relay/health) [ "${FAKE_HEALTH:-up}" = up ] && exit 0; [ "$FAKE_HEALTH" = slow ] && sleep 10; exit 7;;
   */claim) emit 200 "${FAKE_CLAIM:-}";;
@@ -213,5 +218,39 @@ printf '{"ok":true,"head":60,"cursor":60,"events":[{"seq":60,"ts":%s,"type":"clo
 o="$(runw "$D" c3:PPPPPP C3BOT_RELAY_TOKEN="$TOKV" FAKE_SEQ="$W/seq17" FAKE_CLAIM='{"ok":true,"granted":false,"holder":"c3:ZZZZZZ"}')"
 ck "poll watch: line for the tagged session even without the lease" 'printf "%s\n" "$o" | grep -qx "C3BOT \[c3:PPPPPP\] owner poll answer (Cloud Chat) to message id ? (\"\[c3:PPPPPP\] Delete db?\"): Approve"'
 ck "poll watch: another session answer not printed" '! printf "%s" "$o" | grep -q "other"'
+# 18 #2100 mcp route: fleet bearer only (no relay/read token), the relay read through cloud-infra-mcp
+D="$W/m18"; mkdir -p "$D" "$W/seq18"; : > "$W/argv.log"; : > "$W/cfg.log"
+runm() { local d="$1" tag="$2"; shift 2; run "$d" "$tag" CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=down C3BOT_RELAY_MCP_URL=http://mcp.test/mcp AUTHELIA_BEARER_TOKEN="$FLEETV" "$@"; }
+o="$(runm "$D" c3:MCPMCP route)"; ck "mcp: route prints mcp with the fleet bearer and no tokens" '[ "$o" = mcp ]'
+o="$(runm "$D" c3:MCPMCP route FAKE_MCP=down)"; ck "mcp: route none when cloud-infra-mcp does not answer" '[ "$o" = none ]'
+o="$(run "$D" c3:MCPMCP CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=down C3BOT_RELAY_MCP_URL=http://mcp.test/mcp route)"; ck "mcp: route none without the fleet bearer" '[ "$o" = none ]'
+o="$(runm "$D" c3:MCPMCP C3BOT_RELAY_WATCH=1)"
+ck "mcp: SessionStart prints the Monitor instruction for the mcp route" 'printf "%s" "$o" | grep -q "mcp route" && printf "%s" "$o" | grep -q "Arm exactly ONE Monitor" && printf "%s" "$o" | grep -q "C3BOT_SESSION_TAG=c3:MCPMCP bash"'
+ck "mcp: instruction says to re-arm silently on RENEW" 'printf "%s" "$o" | grep -q "RENEW" && printf "%s" "$o" | grep -q "SILENTLY" && ! printf "%s" "$o" | grep -q "delay_minutes"'
+ck "mcp: SessionStart never prints the token" '! printf "%s" "$o" | grep -q "$FLEETV"'
+printf '{"ok":true,"head":60,"cursor":60,"events":[]}' > "$W/seq18/1"
+printf '{"ok":true,"head":62,"cursor":62,"events":[{"seq":61,"ts":%s,"type":"telegram.message","message_id":1001,"text":"via mcp\\nnow"},{"seq":62,"ts":%s,"type":"telegram.message","message_id":1002,"text":"for B","reply_to":{"message_id":9,"text":"[c3:BBBBBB] q"}}]}' "$NOWMS" "$NOWMS" > "$W/seq18/2"
+printf '{"ok":true,"head":62,"cursor":62,"events":[]}' > "$W/seq18/3"
+o="$(runw "$D" c3:MCPMCP CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=down C3BOT_RELAY_MCP_URL=http://mcp.test/mcp AUTHELIA_BEARER_TOKEN="$FLEETV" C3BOT_WATCH_MCP_EVERY=0 FAKE_SEQ="$W/seq18" FAKE_CLAIM='{"ok":true,"granted":true,"holder":"c3:MCPMCP"}')"
+ck "mcp watch: armed on the mcp route" 'printf "%s" "$o" | grep -q "armed on the mcp route"'
+ck "mcp watch: routed owner message printed as one line" 'printf "%s\n" "$o" | grep -qx "C3BOT \[c3:MCPMCP\] owner message id 1001: via mcp / now"'
+ck "mcp watch: other session message not printed" '! printf "%s" "$o" | grep -q "for B"'
+ck "mcp watch: only the armed/FALLBACK lines besides the one message" '[ "$(printf "%s\n" "$o" | grep -vc "^C3BOT RELAY WATCH")" = 1 ]'
+ck "mcp watch: per-session cursor saved" '[ "$(cat "$D/c3bot-relay-cursor.watch.c3_MCPMCP")" = 62 ]'
+ck "mcp watch: calls go to cloud-infra-mcp with the fleet bearer in config only" 'grep -q "http://mcp.test/mcp" "$W/argv.log" && grep -q "Authorization: Bearer $FLEETV" "$W/cfg.log" && ! grep -q "$FLEETV" "$W/argv.log"'
+ck "mcp watch: token never printed" '! printf "%s" "$o" | grep -q "$FLEETV"'
+ck "mcp watch: poll goes through docker_exec in c3bot-relay with wait=0" 'grep -q "docker_exec" "$W/argv.log" && grep -q "c3bot-relay" "$W/argv.log" && grep -q "wait=0" "$W/argv.log" && ! grep -q "wait=50" "$W/argv.log"'
+mkdir -p "$W/seq18b"; printf '{"ok":true,"head":5,"cursor":5,"events":[]}' > "$W/seq18b/1"; printf '{"ok":true,"head":5,"cursor":5,"events":[]}' > "$W/seq18b/2"
+o="$(runw "$W/m18b" c3:MCPMCP CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=down C3BOT_RELAY_MCP_URL=http://mcp.test/mcp AUTHELIA_BEARER_TOKEN="$FLEETV" C3BOT_WATCH_MCP_EVERY=0 FAKE_SEQ="$W/seq18b")"
+ck "mcp watch: no events prints no owner line" '! printf "%s" "$o" | grep -q "owner message id" && [ "$(printf "%s\n" "$o" | grep -vc "^C3BOT RELAY WATCH")" = 0 ]'
+# 19 #2100 P4 lifetime: RENEW at the max lifetime (clean exit, lock released); 0 disables it
+mkdir -p "$W/seq19"; for i in 1 2 3; do printf '{"ok":true,"head":5,"cursor":5,"events":[]}' > "$W/seq19/$i"; done
+o="$(runw "$W/m19" c3:MCPMCP CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=down C3BOT_RELAY_MCP_URL=http://mcp.test/mcp AUTHELIA_BEARER_TOKEN="$FLEETV" C3BOT_WATCH_MCP_EVERY=0 C3BOT_WATCH_MAX_S=1 FAKE_SEQ="$W/seq19")"; rc=$?
+ck "lifetime: RENEW line then exit 0 (no FALLBACK)" '[ $rc = 0 ] && printf "%s" "$o" | tail -1 | grep -q "RENEW" && ! printf "%s" "$o" | grep -q FALLBACK'
+ck "lifetime: lock released so the re-arm starts" 'flock -n "$W/m19/c3bot-relay-watch.c3_MCPMCP.lock" true'
+ck "lifetime: RENEW asks for a silent re-arm" 'printf "%s" "$o" | grep -q "silently"'
+rm -f "$W/seq19/n"
+o="$(runw "$W/m19" c3:MCPMCP CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=down C3BOT_RELAY_MCP_URL=http://mcp.test/mcp AUTHELIA_BEARER_TOKEN="$FLEETV" C3BOT_WATCH_MCP_EVERY=0 C3BOT_WATCH_MAX_S=0 FAKE_SEQ="$W/seq19")"
+ck "lifetime: MAX_S=0 never renews" '! printf "%s" "$o" | grep -q RENEW'
 rm -rf "$W"
 echo "relay-inbox tests: $n cases, $fail failed"; [ "$fail" = 0 ]

@@ -20,7 +20,7 @@
 #      C3BOT_RELAY_URL (default http://10.0.0.6:3119), C3BOT_RELAY_PUBLIC_URL (default https://c3-pvt.diegonmarcos.com/c3bot-relay),
 #      C3BOT_RELAY_DIR (default ~/.claude), C3BOT_SESSION_TAG (override the tag), C3BOT_LEASE_TTL (s, default 900),
 #      C3BOT_WATCH_WAIT (long-poll seconds, default 50 mesh / 25 public), C3BOT_WATCH_DOWN_S (s down before the watcher
-#      exits with FALLBACK, default 600), C3BOT_RELAY_WATCH=0 (no Monitor instruction),
+#      exits with FALLBACK, default 600), C3BOT_WATCH_MAX_S (s of life before a clean RENEW exit, default 1740; 0 = none), C3BOT_RELAY_WATCH=0 (no Monitor instruction),
 #      C3BOT_RELAY=0 disables the hook.
 set -u
 [ "${C3BOT_RELAY:-1}" = 0 ] && exit 0
@@ -143,7 +143,7 @@ EOF
 monitor_msg() {
 cat <<EOF
 C3BOT RELAY WATCH (tag [$TAG], $1 route): owner Telegram messages reach this session INSTANTLY through one long-poll watcher. Arm exactly ONE Monitor now (Monitor tool, persistent, description "c3bot relay inbox $TAG") running: C3BOT_SESSION_TAG=$TAG bash "$SELF" watch
-Never arm a second one and never a send_later relay check beside it (the watcher holds a per-session lock and refuses a second loop). Each Monitor line "C3BOT [$TAG] owner message id N: text" is one new owner message routed to this session (lease holder for plain messages, sender for replies); a line "C3BOT [$TAG] owner poll answer to message id N (\"question\"): option, option" is the owner's vote on a poll this session sent (the [$TAG] in the question routes it; "(Cloud Chat)" after "poll answer" marks a vote cast in Cloud Chat). $ANSWER If the Monitor prints "FALLBACK", the route stayed down: the watcher has exited and nothing replaces it (no send_later relay check, #2100); say nothing about it in the chat. Rules: skill c3-infra rules/relay-inbox.md.
+Never arm a second one and never a send_later relay check beside it (the watcher holds a per-session lock and refuses a second loop). Each Monitor line "C3BOT [$TAG] owner message id N: text" is one new owner message routed to this session (lease holder for plain messages, sender for replies); a line "C3BOT [$TAG] owner poll answer to message id N (\"question\"): option, option" is the owner's vote on a poll this session sent (the [$TAG] in the question routes it; "(Cloud Chat)" after "poll answer" marks a vote cast in Cloud Chat). $ANSWER The Monitor expires after 30 minutes, so the watcher exits by itself after 29 (C3BOT_WATCH_MAX_S) with one line "RENEW": then (and whenever this Monitor ends without FALLBACK) re-arm the same command at once, SILENTLY: only the Monitor tool call, no text, no status, no "re-armed" line in the chat. If the Monitor prints "FALLBACK", the route stayed down: the watcher has exited and nothing replaces it (no send_later relay check, #2100); say nothing about it in the chat. Rules: skill c3-infra rules/relay-inbox.md.
 EOF
 }
 
@@ -165,6 +165,7 @@ if [ "${1:-}" = watch ]; then
   fi
   WAIT="${C3BOT_WATCH_WAIT:-}"; case "$WAIT" in ""|*[!0-9]*) [ "$MODE" = public ] && WAIT=25 || WAIT=50;; esac
   EVERY="${C3BOT_WATCH_MCP_EVERY:-1}"; case "$EVERY" in ""|*[!0-9]*) EVERY=1;; esac
+  MAXS="${C3BOT_WATCH_MAX_S:-1740}"; case "$MAXS" in ""|*[!0-9]*) MAXS=1740;; esac; T_START=$(date +%s)
   TMPB="$DIR/c3bot-relay-watch.$TAGF.$$.body"
   trap 'rm -f "$TMPB"' EXIT
   # one call: body to $TMPB, HTTP code on stdout (000 = no answer)
@@ -190,6 +191,11 @@ if [ "${1:-}" = watch ]; then
   downsince=0; fails=0
   while :; do
     now=$(date +%s)
+    # #2100 P4: a Monitor expires after 30 min; exit cleanly first (default 29 min) so the session re-arms silently
+    if [ "$MAXS" -gt 0 ] && [ $((now - T_START)) -ge "$MAXS" ]; then
+      echo "C3BOT RELAY WATCH [$TAG]: RENEW: max lifetime reached; re-arm the same Monitor command now, silently (no chat text)."
+      exit 0
+    fi
     [ $((now - lastclaim)) -ge 120 ] && doclaim
     t0=$now
     code="$(wrq GET "/poll?after=$cursor&wait=$WAIT" "" $((WAIT + 15)))"
