@@ -85,6 +85,8 @@
     <string name="qr_scan_mode">QR CODE</string>
     <string name="objects_mode">OBJECTS</string>
     <string name="vr_mode">VR</string>
+    <string name="mode_unavailable_extension">Not offered by this device\'s camera</string>
+    <string name="mode_unavailable_secure">Not available on the lock-screen camera</string>
     <string name="vr_pick">Pick a filter</string>
     <string name="vr_no_face">No face found</string>
     <string name="vr_record">Record</string>
