@@ -29,6 +29,11 @@ Exit 1 on any finding. Rules:
                           permission no manifest asks for is red too (both sides compared)
   P10 no jump (#2104)     no app but Cloud Account launches Cloud Account (or sends the person there in text) for a permission or
                           a vault grant: policy account_jump (launch / text patterns, allow, tolerated, pending)
+  P14 API usage (#2104)   a permission-requiring API outside the catalogue (Vibrator, WakeLock, ConnectivityManager, Wifi, NFC,
+                          biometrics, boot receiver, foreground service, call APIs, ...; 1_cicd/src/data/perms-api-signatures.json) in the
+                          app's code or the shared libs it compiles needs its permission in the merged manifest
+  P15 foreground types    every android:foregroundServiceType in the merged manifest has its FOREGROUND_SERVICE_<TYPE> permission
+  P16 in-context grants   code that calls Cloud Account's provider wraps the call in libs:perms GrantRetry (a missing grant is asked right there), or is baselined with a reason
   P12 request path (#2104) every runtime / special / app-op id in perms.needs has a request path in the app's own code: libs:perms
                           first run (+ the Perms page) or the app's own first_run file, which must itself ask
   P13 vault grants (#2104) the app's code uses a vault/fleet grant (policy 1_cicd/src/data/perms-grants.json signals) only when
@@ -59,6 +64,7 @@ POLICY_REL = "1_cicd/src/data/perms-guard.json"
 CAT_REL = "fleet-private-data/perms-catalogue.json"   # #1566 fleet-private: CI materialises it
 ASSET = "app-perms.json"   # the OLD per-app baked copy: now forbidden
 DATASET_REL = "data/fleet/app-perms.json"
+APISIG_REL = "1_cicd/src/data/perms-api-signatures.json"   # #2104 permission-requiring APIs outside the catalogue
 GRANTS_REL = "1_cicd/src/data/perms-grants.json"   # #2104 the vault/fleet grant catalogue (label, why, code signals)
 # #1546 the fleet index the Perms page reads for "used by fleet apps" and the per-app filter (libs:perms FleetPerms)
 FLEET_REL = "data/fleet/fleet-perms.json"   # #1547 runtime dataset shared/fleet-perms (Cloud Store), never an asset of libs:perms
@@ -348,6 +354,8 @@ def entry_of(perms):
     # #2102 vault grants the app asks from its OWN Perms page (never by opening the grant owner's app): [{grant, owner, why}]
     if perms.get("vault_grants"):
         out["vault_grants"] = [{k: g[k] for k in ("grant", "owner", "why") if k in g} for g in perms["vault_grants"]]
+    if perms.get("apk_variance"):   # #2104 where the built APK differs from the repo manifests, with the reason (the merged-APK check skips these)
+        out["apk_variance"] = perms["apk_variance"]
     if perms.get("grants"):   # #2104 the vault/fleet grants the app's own Perms page shows, asks and re-checks
         out["grants"] = [{"id": g, "label": GRANT_CAT.get(g, {}).get("label", g), "why": GRANT_CAT.get(g, {}).get("why", "")} for g in perms["grants"]]
     return out
@@ -439,6 +447,43 @@ def jumps(policy):
 
 
 
+def jit_grants(policy):
+    """P16 (#2104): code that calls Cloud Account's provider asks a missing grant in context (libs:perms GrantRetry), or is baselined with a reason."""
+    jg = policy.get("jit_grants")
+    if not jg:
+        return []
+    call = re.compile(jg["call"])
+    uses = re.compile(jg["account"])
+    base = {k: v for k, v in jg.get("baseline", {}).items() if not k.startswith("_")}
+    allow = jg.get("allow", [])
+    hit_base, bad = set(), []
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        rel_d = os.path.relpath(dirpath, ROOT).replace(os.sep, "/")
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".") and not (rel_d == "." and d.startswith(("a0_", "4_", "9_", "0_", "1_", "2_", "3_")))]
+        for f in filenames:
+            if not f.endswith(".kt"):
+                continue
+            rel = os.path.relpath(os.path.join(dirpath, f), ROOT).replace(os.sep, "/")
+            if "/src/main/" not in rel or any(rel.startswith(a) for a in allow):
+                continue
+            t = strip(read(os.path.join(dirpath, f)) or "")
+            if not (call.search(t) and uses.search(t)) or "GrantRetry" in t:
+                continue
+            if rel in base:
+                hit_base.add(rel)
+                continue
+            bad.append("P16 %s calls Cloud Account's provider without asking a missing grant in context: wrap the call in GrantRetry.ensureBundle(ctx, <grant>) { ... } (libs:perms), or baseline it with a reason" % rel)
+    for k, v in base.items():
+        if not isinstance(v, str) or len(v) < 20:
+            bad.append("policy: jit_grants.baseline[%s] needs a reason" % k)
+        if k not in hit_base:
+            bad.append("policy: jit_grants.baseline[%s] no longer violates: drop it (the list only shrinks)" % k)
+    cap = jg.get("baseline_max")
+    if cap is not None and len(base) > cap:
+        bad.append("policy: jit_grants.baseline has %d entries, more than baseline_max %d" % (len(base), cap))
+    return bad
+
+
 def main():
     bad = []
     policy = json.loads(read(os.environ.get("PERMS_GUARD_POLICY") or os.path.join(ROOT, POLICY_REL)) or "{}")
@@ -449,6 +494,10 @@ def main():
     GRANT_CAT.update(gcat.get("grants", {}))
     reasons = {k: v for k, v in json.loads(read(os.path.join(ROOT, policy.get("reasons_asset", "x"))) or "{}").items() if not k.startswith("_")}
     reasons_used = set()
+    apisig = json.loads(read(os.path.join(ROOT, APISIG_REL)) or '{"signatures": {}}')
+    api_rx = [(perm, re.compile("|".join(rxs))) for perm, rxs in apisig.get("signatures", {}).items()]
+    fgs_types = apisig.get("foreground_service_types", {})
+    api_cache = {}
     exempt = policy.get("not_android", {})
     apps = {}
     for bjp in sorted(glob.glob(os.path.join(ROOT, "a[acd]_*/build.json"))):
@@ -531,7 +580,15 @@ def main():
                 gap("perms.needs names %r, which is not a libs:perms catalogue id" % i)
         for i in sorted(code_ids - set(needs) - set(waived)):
             gap("P1 code needs %s (%s) but build.json::perms.needs does not declare it" % (i, found[i]))
+        variance = perms.get("apk_variance", {})
+        for k, why in variance.items():
+            if not isinstance(why, str) or len(why) < 20:
+                gap("P9 perms.apk_variance[%s] needs a reason (at least 20 characters)" % k)
+            elif k not in cat_ids and not k.startswith(("android.", "com.")):
+                gap("P9 perms.apk_variance[%s] is neither a catalogue id nor a permission name" % k)
         for i in needs:
+            if i in variance:
+                continue
             if i in cat_ids and not satisfied_by_manifest(cat, i, merged_p, merged_s):
                 gap("P2 perms.needs declares %s but the manifest (with its libs) does not ask for it" % i)
         for i in sorted(man_ids - set(needs) - set(waived)):
@@ -622,6 +679,38 @@ def main():
         row["manifest_perms"] = len(merged_p)
         row["page_rows"] = len(needs) + reason_rows + len(perms.get("grants", [])) + len(perms.get("vault_grants", []))
         row["reason_rows"] = reason_rows
+        # P14 (#2104) permission-requiring APIs outside the catalogue: the code (the app's own and the shared libs it compiles) must find the
+        # permission in the merged manifest; P15 a foreground service type needs its FOREGROUND_SERVICE_<TYPE> permission
+        if gradle:
+            hits = {}
+            dirs = [(app_dir, True)] + [(os.path.join(ROOT, _lc.SHARED_LIBS, l), False) for l in sorted(set(_lc.inputs(ROOT, name, _lc_edges, _lc_libs)))]
+            for d, _own in dirs:
+                for perm, rx in api_rx:
+                    if perm in hits or perm in merged_p or perm in waived or perm in variance:
+                        continue
+                    key = (d, perm)
+                    if key not in api_cache:
+                        api_cache[key] = None
+                        for f in code_files(d, policy.get("scan_skip", {}).get(name, []) if _own else []):
+                            if "/src/main/" not in f.replace(os.sep, "/"):
+                                continue
+                            t = re.sub(r"(?m)^\s*import\s.*$", "", strip(read(f) or ""))
+                            m = rx.search(t)
+                            if m:
+                                api_cache[key] = "%s:%d" % (os.path.relpath(f, ROOT), t[:m.start()].count("\n") + 1)
+                                break
+                    if api_cache[key]:
+                        hits[perm] = api_cache[key]
+            for perm, where in sorted(hits.items()):
+                gap("P14 the code uses an API that needs %s (%s) but the merged manifest does not declare it" % (perm, where))
+            fgs_all = set()
+            for mf in [man] + others:
+                for ft in re.findall(r'android:foregroundServiceType="([^"]+)"', strip(read(mf) or "")):
+                    fgs_all |= set(ft.split("|"))
+            for ft in sorted(fgs_all):
+                suffix = fgs_types.get(ft)
+                if suffix and "android.permission.FOREGROUND_SERVICE_" + suffix not in merged_p and "android.permission.FOREGROUND_SERVICE_" + suffix not in waived:
+                    gap("P15 a service declares foregroundServiceType=%s but the merged manifest has no android.permission.FOREGROUND_SERVICE_%s" % (ft, suffix))
         # P12 (#2104) a request path for every runtime / special / app-op id: the shared first run + page, or the app's own file that asks
         kinds = {e["id"]: e["kind"] for e in cat["entries"]}
         askable = [i for i in needs if kinds.get(i) in ("runtime", "special", "appops")]
@@ -681,7 +770,9 @@ def main():
         bad.append("P5 %s is missing or stale: run cloud-android-perms-guard.py --write" % DATASET_REL)
     bad += one_place(policy, apps)
     bad += jumps(policy)
-    for k in sorted(set(reasons) - reasons_used):
+    bad += jit_grants(policy)
+    build_only = set(policy.get("reasons_build_only", []))   # reasons for permissions a dependency adds at merge time (never in a source manifest)
+    for k in sorted(set(reasons) - reasons_used - build_only):
         bad.append("P9 %s has a reason on the Perms page but no manifest (app or linked lib) asks for it: drop it (both sides must match)" % k)
     pend = {k: v for k, v in policy.get("pending_page", {}).items() if not k.startswith("_")}
     for k, v in pend.items():

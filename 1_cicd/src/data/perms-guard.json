@@ -443,5 +443,39 @@
     "tolerated_max": 5,
     "min_files": 200
   },
-  "reasons_asset": "ab_cloud-libs-shared/libs/perms/src/main/assets/manifest-perm-reasons.json"
+  "reasons_asset": "ab_cloud-libs-shared/libs/perms/src/main/assets/manifest-perm-reasons.json",
+  "reasons_build_only": [
+    "*.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "moe.shizuku.manager.permission.API_V23",
+    "com.google.android.apps.aicore.service.BIND_SERVICE",
+    "*.permission.AUTH_MISSION",
+    "com.android.launcher.permission.INSTALL_SHORTCUT"
+  ],
+  "apk_check_exempt": {
+    "com.diegonmarcos.cloudoffice": "Collabora Office is fetched upstream at build time (not_android): its manifest and Perms page are the upstream app's own"
+  },
+  "apk_check_warn_only": {
+    "com.diegonmarcos.comms.mail": "the published APK of this app could not be read when the check was introduced (#2104), so its real merged manifest is unverified: the check reports and does not fail until one run has shown it green; the list only shrinks",
+    "com.diegonmarcos.comms.dialer": "the published APK of this app could not be read when the check was introduced (#2104), so its real merged manifest is unverified: the check reports and does not fail until one run has shown it green; the list only shrinks",
+    "com.diegonmarcos.comms.matrix": "the published APK of this app could not be read when the check was introduced (#2104), so its real merged manifest is unverified: the check reports and does not fail until one run has shown it green; the list only shrinks",
+    "com.diegonmarcos.code": "the published APK of this app could not be read when the check was introduced (#2104), so its real merged manifest is unverified: the check reports and does not fail until one run has shown it green; the list only shrinks",
+    "com.diegonmarcos.comms.chat": "the published APK of this app could not be read when the check was introduced (#2104), so its real merged manifest is unverified: the check reports and does not fail until one run has shown it green; the list only shrinks",
+    "cld.termux.nix": "the published APK of this app could not be read when the check was introduced (#2104), so its real merged manifest is unverified: the check reports and does not fail until one run has shown it green; the list only shrinks",
+    "_doc": "Packages whose merged-APK check only reports (::warning::); each needs a reason; may only shrink."
+  },
+  "jit_grants": {
+    "_doc": "#2104 a feature that needs a vault grant that is still missing asks for it right there (libs:perms GrantRetry: one background grant_self per grant per process, then the call again), as it does for a runtime permission; the grant's row on the app's own Perms page stays the place to see it. `call` + `account` find files that call Cloud Account's provider; `allow` = libs:perms itself and Cloud Account.",
+    "call": "contentResolver\\.call\\(",
+    "account": "accountdata|ACCOUNT_AUTHORITY|ACCOUNT_URI|MailAccountsContract\\.AUTHORITY|MailEndpointsContract\\.AUTHORITY|FleetEndpointsContract\\.AUTHORITY",
+    "allow": [
+      "ab_cloud-libs-shared/libs/perms/",
+      "ab_cloud-libs-shared/libs/account/",
+      "ac_cloud-account/"
+    ],
+    "baseline": {
+      "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/FleetTokenAndroid.kt": "the Tauri shim reads one app credential once at start and has no grant row declared yet; it moves onto GrantRetry with the webserver's own grants declaration",
+      "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sim/SimSecretVault.kt": "Cloud Dialer (#2102) asks sim.secrets in its own request flow and on its Perms row (SimGrant); the in-context retry moves in with that ticket"
+    },
+    "baseline_max": 2
+  }
 }

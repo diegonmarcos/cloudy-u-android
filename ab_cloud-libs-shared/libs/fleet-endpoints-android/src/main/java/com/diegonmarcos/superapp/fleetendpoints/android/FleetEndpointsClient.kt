@@ -25,9 +25,9 @@ object FleetEndpointsClient {
 
     fun pull(ctx: Context): Outcome {
         if (!accountInstalled(ctx)) return Outcome.AccountMissing
-        val reply = runCatching {
+        val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, FleetEndpointsContract.GRANT_ENDPOINTS) { runCatching {
             ctx.contentResolver.call(Uri.parse("content://${FleetEndpointsContract.AUTHORITY}"), FleetEndpointsContract.METHOD, null, null)
-        }.getOrNull() ?: return Outcome.Refused("no answer")
+        }.getOrNull() } ?: return Outcome.Refused("no answer")
         if (!reply.getBoolean(FleetEndpointsContract.KEY_OK)) return Outcome.Refused("not granted")
         val published = FleetEndpointsContract.parse(reply.getString(FleetEndpointsContract.KEY_JSON).orEmpty())
             ?: return Outcome.Refused("unreadable")

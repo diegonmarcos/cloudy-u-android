@@ -37,5 +37,6 @@ kotlin {
 dependencies {
     api project(':libs:fleet-endpoints')
     implementation project(':libs:fleetconfig-model') // FleetHttpSeam
+    implementation project(':libs:perms') // #2104 GrantRetry: a missing vault grant is asked in context, in the background
     implementation 'androidx.core:core-ktx:1.13.1'   // #1693 StatusLight's ContextCompat colours
 }

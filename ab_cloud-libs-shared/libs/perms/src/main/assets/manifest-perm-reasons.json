@@ -65,5 +65,10 @@
  "com.diegonmarcos.fleet.permission.BACKGROUND_CARD": "Shows this app's background-status card in the fleet manager; fleet signature only.",
  "horizons.permission.HEADSET_CAMERA": "Reads the headset camera on the VR device the vault app also runs on.",
  "_doc": "#2104 why each merged-manifest permission the catalogue rows do not draw is needed: read by libs:perms ManifestPerms (the Perms page row's reason) and checked by the fleet perms guard (P9). A key starting with * matches by suffix (placeholder-named custom permissions).",
- "android.permission.WRITE_MEDIA_STORAGE": "Writes to the shared media storage on older Android versions, for the code editor's file saves."
+ "android.permission.WRITE_MEDIA_STORAGE": "Writes to the shared media storage on older Android versions, for the code editor's file saves.",
+ "*.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "Added by AndroidX to every app: only this app can send the broadcasts its dynamically registered receivers take when they are not exported.",
+ "moe.shizuku.manager.permission.API_V23": "Lets the app talk to the Shizuku service, which grants it shell-level adb permissions without a computer.",
+ "com.google.android.apps.aicore.service.BIND_SERVICE": "Lets the app bind Google's on-device AI core (AICore) for local text features.",
+ "*.permission.AUTH_MISSION": "Lets the app hand a sign-in step to the browser that owns the auth mission; fleet signature only.",
+ "com.android.launcher.permission.INSTALL_SHORTCUT": "Adds a shortcut to the home screen (legacy launcher broadcast)."
 }

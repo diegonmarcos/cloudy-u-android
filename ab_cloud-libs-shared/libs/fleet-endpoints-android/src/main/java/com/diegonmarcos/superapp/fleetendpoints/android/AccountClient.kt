@@ -37,7 +37,7 @@ object AccountClient {
 
     /** A connection value Cloud Account granted this package (`fleet.bearer`, …), or "". Use it, never log or keep it. */
     fun secret(ctx: Context, path: String): String {
-        val r = call(ctx, METHOD_SECRET, path) ?: return ""
+        val r = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, path) { call(ctx, METHOD_SECRET, path) } ?: return ""
         return if (r.getBoolean(KEY_OK)) r.getString(KEY_VALUE).orEmpty() else ""
     }
 
@@ -127,7 +127,7 @@ object AccountClient {
     fun credential(ctx: Context, id: String, label: String = id): AppCredentialsContract.Credential {
         if (AppCredentialsContract.entry(id) == null) return AppCredentialsContract.Credential(id, "", "unknown credential id")
         if (!installed(ctx)) return AppCredentialsContract.Credential(id, "", SignInContract.missing(AppCredentialsContract.PROVIDER).line)
-        val r = call(ctx, AppCredentialsContract.METHOD, id)
+        val r = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, AppCredentialsContract.GRANT_PREFIX + id) { call(ctx, AppCredentialsContract.METHOD, id) }
             ?: return AppCredentialsContract.Credential(id, "", "Cloud Account did not answer: update it or open it once")
         if (!r.getBoolean(KEY_OK)) return AppCredentialsContract.Credential(id, "", AppCredentialsContract.refusal(r.getString(KEY_ERROR)))
         val v = r.getString(AppCredentialsContract.KEY_VALUE).orEmpty()

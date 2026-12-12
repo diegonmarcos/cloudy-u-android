@@ -1,0 +1,82 @@
+{
+ "_doc": "#2104 permission-requiring APIs OUTSIDE the catalogue (the catalogue's own are P1's signatures): regexes over an app's own code and the shared libs it compiles; a hit means the merged manifest must declare the permission (a row on the Perms page follows from P9). perms.waived[<permission>] with a reason waives one for an app. Never loosen a regex to get green: add the declaration. Import lines are not code: the scan drops them. Not listed on purpose: permissions an AndroidX AAR adds to every consumer (USE_BIOMETRIC from androidx.biometric, the base FOREGROUND_SERVICE from WorkManager): the source manifests cannot see them, the built-APK check does.",
+ "signatures": {
+  "android.permission.VIBRATE": [
+   "\\.vibrate\\("
+  ],
+  "android.permission.WAKE_LOCK": [
+   "\\bnewWakeLock\\("
+  ],
+  "android.permission.ACCESS_NETWORK_STATE": [
+   "\\bConnectivityManager\\b",
+   "\\bNetworkCapabilities\\b",
+   "\\bgetActiveNetwork\\b"
+  ],
+  "android.permission.ACCESS_WIFI_STATE": [
+   "\\bgetConnectionInfo\\b",
+   "\\.connectionInfo\\b",
+   "\\bisWifiEnabled\\b",
+   "\\.scanResults\\b",
+   "\\bgetScanResults\\b"
+  ],
+  "android.permission.CHANGE_WIFI_STATE": [
+   "(?i)wifi\\w*\\.startScan\\(\\)",
+   "\\bsetWifiEnabled\\(",
+   "\\bWifiNetworkSpecifier\\b"
+  ],
+  "android.permission.NFC": [
+   "\\benableForegroundDispatch\\b",
+   "\\benableReaderMode\\b",
+   "\\bIsoDep\\.get\\b",
+   "\\bNdef\\.get\\b"
+  ],
+  "android.permission.RECEIVE_BOOT_COMPLETED": [
+   "\\bACTION_BOOT_COMPLETED\\b",
+   "android\\.intent\\.action\\.BOOT_COMPLETED"
+  ],
+  "android.permission.FOREGROUND_SERVICE": [
+   "\\bstartForeground\\(",
+   "\\bstartForegroundService\\("
+  ],
+  "android.permission.CALL_PHONE": [
+   "\\bACTION_CALL\\b",
+   "\\.placeCall\\("
+  ],
+  "android.permission.READ_CALL_LOG": [
+   "\\bCallLog\\.Calls\\b"
+  ],
+  "android.permission.ANSWER_PHONE_CALLS": [
+   "\\bacceptRingingCall\\("
+  ],
+  "android.permission.MODIFY_AUDIO_SETTINGS": [
+   "\\bsetSpeakerphoneOn\\(",
+   "\\bsetBluetoothScoOn\\(",
+   "\\bstartBluetoothSco\\("
+  ],
+  "android.permission.KILL_BACKGROUND_PROCESSES": [
+   "\\bkillBackgroundProcesses\\("
+  ],
+  "android.permission.USE_FULL_SCREEN_INTENT": [
+   "\\bsetFullScreenIntent\\("
+  ],
+  "android.permission.ACCESS_MEDIA_LOCATION": [
+   "\\bsetRequireOriginal\\("
+  ]
+ },
+ "foreground_service_types": {
+  "dataSync": "DATA_SYNC",
+  "mediaPlayback": "MEDIA_PLAYBACK",
+  "phoneCall": "PHONE_CALL",
+  "location": "LOCATION",
+  "connectedDevice": "CONNECTED_DEVICE",
+  "mediaProjection": "MEDIA_PROJECTION",
+  "camera": "CAMERA",
+  "microphone": "MICROPHONE",
+  "health": "HEALTH",
+  "remoteMessaging": "REMOTE_MESSAGING",
+  "systemExempted": "SYSTEM_EXEMPTED",
+  "specialUse": "SPECIAL_USE",
+  "mediaProcessing": "MEDIA_PROCESSING",
+  "fileManagement": "FILE_MANAGEMENT"
+ }
+}

@@ -19,10 +19,11 @@ op = p["one_place"]; op["baseline"] = {}; op["baseline_max"] = 0; op["forks"] = 
 op["exceptions"] = [{"path": "ac_cloud-a/app/src/main/java/a/bg/", "tokens": ["appops set"], "why": "acts on other apps through the shell broker"}]
 aj = p["account_jump"]; aj["tolerated"] = {}; aj["pending"] = {}; aj["tolerated_max"] = 0; aj["min_files"] = 1
 p["reasons_asset"] = "reasons.json"
+j = p["jit_grants"]; j["baseline"] = {}; j["baseline_max"] = 0
 json.dump(p, open(sys.argv[1], "w"))
 PY
   cp "$REPO/fleet-private-data/perms-catalogue.json" "$r/fleet-private-data/"
-  cp "$REPO/1_cicd/src/data/perms-grants.json" "$r/1_cicd/src/data/"
+  cp "$REPO/1_cicd/src/data/perms-grants.json" "$REPO/1_cicd/src/data/perms-api-signatures.json" "$r/1_cicd/src/data/"
   echo '{"android.permission.INTERNET": "Opens network connections."}' > "$r/reasons.json"
   # ac_cloud-a: a Compose app on the shared scaffold that runs git in cld.termux and posts notifications
   mkdir -p "$r/ac_cloud-a/app/src/main/java/a" "$r/ac_cloud-termux/app/src/main/java/t"
@@ -182,5 +183,26 @@ import json,sys; d=json.load(open(sys.argv[1]+"/data/fleet/app-perms.json")); g=
 PY
 echo "  ok   P13 the dataset carries each grant's label and why (the Perms row's text)"
 r="$(mk)"; mkdir -p "$r/ab_cloud-libs-shared/libs/keyboard/src/main"; echo 'plugins {}' > "$r/ab_cloud-libs-shared/libs/keyboard/build.gradle"; jset "$r/ac_cloud-a/build.json" 'd["modules"]["libs:keyboard"]={"dir":"../ab_cloud-libs-shared/libs/keyboard"}'; expect "P13 a linked lib that reads a grant (keyboard, autocomplete.read) needs it declared (red)" 1 "$r"
+# P14 / P15 (#2104): permission-requiring APIs outside the catalogue, and foreground service types.
+VIB='android.permission.VIBRATE'
+r="$(mk)"; printf 'class B { fun g(v: Vibrator) = v.vibrate(1L) }\n' > "$r/$A/java/a/B.kt"; expect "P14 a Vibrator.vibrate call with no VIBRATE in the merged manifest is red" 1 "$r"
+r="$(mk)"; printf 'class B { fun g(v: Vibrator) = v.vibrate(1L) }\n' > "$r/$A/java/a/B.kt"; addperm "$r" $VIB; jset "$r/$RS" 'd["android.permission.VIBRATE"]="Vibrates."'; expect "P14 the same with VIBRATE declared (and its Perms row reason) is green" 0 "$r"
+r="$(mk)"; printf 'class B { // v.vibrate(1L) only in prose\n}\n' > "$r/$A/java/a/B.kt"; expect "P14 the call named only in a comment is green" 0 "$r"
+r="$(mk)"; printf 'import android.os.VibrationEffect\nclass B\n' > "$r/$A/java/a/B.kt"; expect "P14 an import alone is not a use (green)" 0 "$r"
+r="$(mk)"; printf 'class B { fun g(v: Vibrator) = v.vibrate(1L) }\n' > "$r/$A/java/a/B.kt"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["waived"]={"android.permission.VIBRATE":"the call sits behind a feature flag that is off"}'; regen "$r"; expect "P14 a waiver with a reason is green" 0 "$r"
+r="$(mk)"; mkdir -p "$r/ab_cloud-libs-shared/libs/lib3/src/main/java/l"; echo 'plugins {}' > "$r/ab_cloud-libs-shared/libs/lib3/build.gradle"; printf 'class L { fun g(m: WifiManager) = m.getConnectionInfo() }\n' > "$r/ab_cloud-libs-shared/libs/lib3/src/main/java/l/L.kt"; jset "$r/ac_cloud-a/build.json" 'd["modules"]["libs:lib3"]={"dir":"../ab_cloud-libs-shared/libs/lib3"}'; expect "P14 a compiled shared lib using an API whose permission nothing declares is red" 1 "$r"
+r="$(mk)"; sed -i 's#<application/>#<application><service android:foregroundServiceType="dataSync"/></application>#' "$r/$A/AndroidManifest.xml"; expect "P15 a dataSync foreground service without FOREGROUND_SERVICE_DATA_SYNC is red" 1 "$r"
+r="$(mk)"; addperm "$r" android.permission.FOREGROUND_SERVICE_DATA_SYNC; sed -i 's#<application/>#<application><service android:foregroundServiceType="dataSync"/></application>#' "$r/$A/AndroidManifest.xml"; jset "$r/$RS" 'd["android.permission.FOREGROUND_SERVICE_DATA_SYNC"]="Foreground sync."'; expect "P15 the same with the type permission is green" 0 "$r"
+# perms.apk_variance (#2104): a reasoned difference between the repo manifests and the built APK
+r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["apk_variance"]={"android.permission.CAMERA":"merged at build time from the fork tree, not in this repo"}'; regen "$r"; expect "P9 apk_variance with a reason is green" 0 "$r"
+r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["apk_variance"]={"android.permission.CAMERA":"x"}'; regen "$r"; expect "P9 apk_variance without a reason is red" 1 "$r"
+r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["apk_variance"]={"no_such_thing":"a reason that is long enough to count"}'; regen "$r"; expect "P9 apk_variance naming neither an id nor a permission is red" 1 "$r"
+r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["needs"].append("camera"); d["perms"]["apk_variance"]={"camera":"merged at build time from the fork tree, not in this repo"}'; regen "$r"; expect "P2 a need the repo manifest lacks is green under a reasoned apk_variance" 0 "$r"
+# P16 (#2104): a call to Cloud Account's provider asks a missing grant in context (GrantRetry), or is baselined.
+r="$(mk)"; printf 'class B { fun g(c: Context) = c.contentResolver.call(Uri.parse("content://com.diegonmarcos.cloudaccount.accountdata"), "secret", "x", null) }\n' > "$r/$A/java/a/B.kt"; expect "P16 a provider call with no in-context grant request is red" 1 "$r"
+r="$(mk)"; printf 'class B { fun g(c: Context) = GrantRetry.ensureBundle(c, "tmp.grant") { c.contentResolver.call(Uri.parse("content://com.diegonmarcos.cloudaccount.accountdata"), "secret", "x", null) } }\n' > "$r/$A/java/a/B.kt"; expect "P16 the same call wrapped in GrantRetry is green" 0 "$r"
+r="$(mk)"; printf 'class B { fun g(c: Context) = c.contentResolver.call(Uri.parse("content://other.provider"), "x", null, null) }\n' > "$r/$A/java/a/B.kt"; expect "P16 a call to another provider is not covered (green)" 0 "$r"
+r="$(mk)"; printf 'class B { fun g(c: Context) = c.contentResolver.call(Uri.parse("content://com.diegonmarcos.cloudaccount.accountdata"), "secret", "x", null) }\n' > "$r/$A/java/a/B.kt"; jset "$r/1_cicd/src/data/perms-guard.json" 'd["jit_grants"]["baseline"]={"ac_cloud-a/app/src/main/java/a/B.kt":"another ticket moves this call onto GrantRetry"}; d["jit_grants"]["baseline_max"]=1'; expect "P16 a baselined call with a reason is green" 0 "$r"
+r="$(mk)"; jset "$r/1_cicd/src/data/perms-guard.json" 'd["jit_grants"]["baseline"]={"ac_cloud-a/app/src/main/java/a/B.kt":"another ticket moves this call onto GrantRetry"}; d["jit_grants"]["baseline_max"]=1'; expect "P16 a baseline entry that no longer violates must be dropped (red)" 1 "$r"
 rm -f "${OUT:?}"
 [ "$fails" -eq 0 ] && echo "perms-guard.test: all green" || { echo "perms-guard.test: $fails FAILED"; exit 1; }
