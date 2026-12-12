@@ -2108,7 +2108,7 @@ open class ShellActivity : AppCompatActivity(),
      *  section's iconForMode and its label the section's label, both from build.json, so
      *  renaming a section is a build.json edit. Safe to call repeatedly. */
     private fun refreshBottomNavIconsForMode() =
-        ShellBottomNav.configure(bottomNav, modePrefs.mode, findViewById(R.id.fragment_container), findViewById(R.id.toolbar_island))
+        ShellBottomNav.configure(bottomNav, modePrefs.mode, findViewById(R.id.fragment_container), findViewById(R.id.toolbar_island), findViewById<android.view.ViewGroup?>(R.id.overlay_container), findViewById<android.view.ViewGroup?>(R.id.detail_container))
 
     // ── toolbar (right-side Back action) ─────────────────────────────────
 

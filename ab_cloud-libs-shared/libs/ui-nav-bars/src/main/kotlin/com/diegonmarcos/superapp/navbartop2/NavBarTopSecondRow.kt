@@ -177,7 +177,7 @@ public fun NavBarTopSecondRow(
     /** Scrolled down (#1159): only the selected tab keeps its name and every tab is shorter. Default: the chrome's shared scroll state. */
     compact: Boolean = LocalNavChromeCollapse.current?.collapsed ?: false,
     /** HIDDEN scroll state (a downward drag in progress): the whole row is away. Default: the chrome's shared state. */
-    hidden: Boolean = LocalNavChromeCollapse.current?.hidden ?: false,
+    hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),
 ) {
     // #1369 an app that declares nav_ui.actions = "drawer" keeps its launch pages in the Clean drawer's actions row, not here.
     val shown = NavUiDecl.stripPages(currentNavUi(), pages)

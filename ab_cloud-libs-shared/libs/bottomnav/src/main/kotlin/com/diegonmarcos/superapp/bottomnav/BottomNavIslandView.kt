@@ -55,7 +55,14 @@ public class BottomNavIslandView @JvmOverloads constructor(
 
     public var items: List<BottomNavViewItem> by mutableStateOf(emptyList())
     public var selectedId: String? by mutableStateOf(null)
+    /** The SCROLL state: a downward scroll sets it, an upward one clears it. Under the Hide policy it hides the island ([hidden]). */
     public var collapsed: Boolean by mutableStateOf(false)
+    /**
+     * #2099 the host's TOP bar (SuperApp's toolbar island): the island owns the one hide state, so this bar leaves upward and
+     * returns with it, and the room it reserves above [collapseOnScrollIn]'s content is released and restored, both animated.
+     * Set once by the host; no hide code of its own.
+     */
+    public var topBar: View? = null
     /** #2045 the host's scroll policy override (null = the app's nav UI settings, [currentScrollPolicy]). */
     public var scrollPolicy: ChromeScrollPolicy? by mutableStateOf(null)
     private var policyInForce: ChromeScrollPolicy by mutableStateOf(ChromeScrollPolicy.Hide)
@@ -75,6 +82,10 @@ public class BottomNavIslandView @JvmOverloads constructor(
     private var collapseContent: ViewGroup? = null
     private var collapseListener: ViewTreeObserver.OnScrollChangedListener? = null
     private var collapseOffset: Int = 0
+    // #2099 while the content's reserved room animates (and a moment after), a scroll offset that moved only because the page
+    // was resized (a ScrollView clamping to its new, taller viewport) is not the user's scroll: it must not flip the hide state back.
+    private var releaseSettlesAt = 0L
+    private var releaseAnimator: android.animation.ValueAnimator? = null
 
     /**
      * Drive [collapsed] from the scrolling views inside [content] (#673): scrolling the content
@@ -138,6 +149,7 @@ public class BottomNavIslandView @JvmOverloads constructor(
     private fun onContentScrolled() {
         val content = collapseContent ?: return
         val now = scrolledOffset(content)
+        if (android.os.SystemClock.uptimeMillis() < releaseSettlesAt) { collapseOffset = now; return }
         collapsed = collapseFor(collapsed, (now - collapseOffset).toFloat())
         collapseOffset = now
     }
@@ -199,6 +211,58 @@ public class BottomNavIslandView @JvmOverloads constructor(
         override fun onViewDetachedFromWindow(v: View): Unit = detachCollapse()
     }
 
+    // ── #2099 the one hide state: bars away, their room released ────────────────────────
+
+    /** Called when [hidden] changes (and once on the first frame): publishes the window's hide state, moves the top bar, releases the room. */
+    private fun applyHidden(away: Boolean) {
+        chromeHideState().hidden = away
+        topBar?.let { slideChromeBar(it, away) }
+        releaseContentRoom(away)
+        onHiddenChange(away)
+    }
+
+    /**
+     * Another host that reserves the bars' room (the shell's modal overlay container pads exactly like its page container): it is
+     * released and restored with [collapseOnScrollIn]'s content. Called once by the host, like [collapseOnScrollIn].
+     */
+    public fun releaseRoomIn(host: ViewGroup) { if (host !in extraRoomHosts) extraRoomHosts += host }
+
+    private val extraRoomHosts = mutableListOf<ViewGroup>()
+    private val reservedRoom = HashMap<ViewGroup, IntArray>()
+
+    /**
+     * The room the bars reserve above and below the content host ([collapseOnScrollIn]'s content, only when the host named one:
+     * the shell's page container, plus every [releaseRoomIn] host) goes to the page while the bars are away and comes back with
+     * them. The top room is released only when a [topBar] leaves with it. The reserved values are read when the bars LEAVE (never
+     * while released), so a host that re-pads its container later is honoured on the next hide.
+     */
+    private fun releaseContentRoom(away: Boolean) {
+        val hosts = listOfNotNull(collapseContent?.takeIf { it !== parent }) + extraRoomHosts
+        if (hosts.isEmpty()) return
+        releaseAnimator?.cancel()
+        val moves = hosts.mapNotNull { h ->
+            if (away) reservedRoom[h] = intArrayOf(h.paddingTop, h.paddingBottom)
+            val keep = reservedRoom[h] ?: return@mapNotNull null
+            val toTop = if (away && topBar != null) 0 else if (topBar != null) keep[0] else h.paddingTop
+            val toBottom = if (away) 0 else keep[1]
+            arrayOf<Any>(h, h.paddingTop, h.paddingBottom, toTop, toBottom)
+        }
+        if (moves.isEmpty()) return
+        releaseSettlesAt = android.os.SystemClock.uptimeMillis() + RELEASE_MS + RELEASE_SETTLE_MS
+        releaseAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = RELEASE_MS
+            addUpdateListener {
+                val f = it.animatedFraction
+                for (m in moves) {
+                    val h = m[0] as ViewGroup
+                    val fromTop = m[1] as Int; val fromBottom = m[2] as Int; val toTop = m[3] as Int; val toBottom = m[4] as Int
+                    h.setPadding(h.paddingLeft, animatedPadding(fromTop, toTop, f), h.paddingRight, animatedPadding(fromBottom, toBottom, f))
+                }
+            }
+            start()
+        }
+    }
+
     // ── the measured clearance ──────────────────────────────────────────────────────────
 
     /** The bottom system-bar / cutout inset last dispatched to this view (0 when an ancestor consumed it). */
@@ -248,7 +312,7 @@ public class BottomNavIslandView @JvmOverloads constructor(
         val policy = scrollPolicy ?: currentScrollPolicy()
         androidx.compose.runtime.SideEffect { policyInForce = policy }
         val away = collapsed && policy == ChromeScrollPolicy.Hide
-        androidx.compose.runtime.LaunchedEffect(away) { onHiddenChange(away) }
+        androidx.compose.runtime.LaunchedEffect(away) { applyHidden(away) }
         androidx.compose.animation.AnimatedVisibility(
             visible = !away,
             enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
@@ -296,3 +360,13 @@ private val MissingNavIcon: ImageVector =
     ImageVector.Builder("bottomnav_missing_icon", 24.dp, 24.dp, 24f, 24f)
         .addPath(addPathNodes("M12,7a5,5 0,1 1,0 10a5,5 0,1 1,0 -10z"), fill = SolidColor(Color.White))
         .build()
+
+private const val RELEASE_MS = 180L
+private const val RELEASE_SETTLE_MS = 120L
+
+/** A top bar leaves upward (by its own bottom edge) and fades while the chrome is away, and comes back in place. The fleet's one motion. */
+public fun slideChromeBar(bar: View, away: Boolean) {
+    bar.animate().cancel()
+    bar.animate().translationY(if (away) -(bar.bottom.toFloat().coerceAtLeast(bar.height.toFloat())) else 0f)
+        .alpha(if (away) 0f else 1f).setDuration(RELEASE_MS).start()
+}

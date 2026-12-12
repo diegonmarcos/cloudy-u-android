@@ -17,5 +17,6 @@ package com.diegonmarcos.superapp.bottomnav
  *   internal fun platformBarMotion(key: Any?): Boolean          @Composable
  *   internal fun platformNavHaptics(): NavHaptics               @Composable
  *   internal fun platformImeVisible(): Boolean                  @Composable  (#1160: the keyboard is up)
+ *   internal fun platformChromeHidden(): Boolean                @Composable  (#2099: the window's shared chrome hide state)
  *   internal fun TextStyle.withPlatformFontPadding(): TextStyle
  */

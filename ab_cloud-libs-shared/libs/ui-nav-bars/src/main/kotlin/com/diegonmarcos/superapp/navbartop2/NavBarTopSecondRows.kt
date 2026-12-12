@@ -100,7 +100,7 @@ public fun NavBarTopSecondRows(
     surface: TabSurface? = null,
     iconFor: @Composable (NavPage) -> Painter? = { null },
     compact: Boolean = LocalNavChromeCollapse.current?.collapsed ?: false,
-    hidden: Boolean = LocalNavChromeCollapse.current?.hidden ?: false,
+    hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),
     onGroupIndex: (NavGroup) -> Boolean = { false },
     /** #1982 pages marked selected besides [selectedId]: rows that filter independently (Cloud C3 Containers: Projects AND VM) each keep their own selection. */
     selectedIds: Set<String> = emptySet(),

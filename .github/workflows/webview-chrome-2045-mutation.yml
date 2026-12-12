@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned | served-unbridged | served-no-restore | superapp-scroll-unmeasured | superapp-island-folds | superapp-topbar-stays'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned | served-unbridged | served-no-restore | superapp-scroll-unmeasured | superapp-island-folds | superapp-topbar-stays | superapp-room-kept | superapp-pills-stay'
         required: true
 permissions:
   contents: read
@@ -40,6 +40,7 @@ jobs:
           SERVED = "ab_cloud-libs-shared/libs/local-serve/src/main/java/com/diegonmarcos/cloudlib/localserve/ServedPage.kt"
           SUPERAPP = "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/ui/ShellBottomNav.kt"
           ISLAND = "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt"
+          PAGETABS = "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt"
           STORE = "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/GamesPage.kt"
           LEGS = {
               # the Chronos WebView is never attached to the chrome's collapse (the code before #2045)
@@ -129,7 +130,15 @@ jobs:
               # the toolbar island no longer follows the bottom island
               "superapp-topbar-stays": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="WebPageScrollCollapse2045Test",
                   test="scrolling the web page down hides both shell bars and scrolling back up shows them",
-                  edits=[(SUPERAPP, "        nav.onHiddenChange = { away -> topBar?.let { slideTopBar(it, away) } }\n", "")]),
+                  edits=[(SUPERAPP, "        nav.topBar = topBar\n", "")]),
+              # #2099 the bars leave but the content host keeps their reserved room (the owner's blank band)
+              "superapp-room-kept": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="ChromeRoomRelease2099Test",
+                  test="hiding the bars gives their room to the page and pulls the pills, showing them restores both",
+                  edits=[(ISLAND, "        releaseContentRoom(away)\n", "")]),
+              # #2099 the child-page pills no longer follow the shared hide state
+              "superapp-pills-stay": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="ChromeRoomRelease2099Test",
+                  test="hiding the bars gives their room to the page and pulls the pills, showing them restores both",
+                  edits=[(PAGETABS, "    HideWithChrome {\n", "    run {\n")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:
