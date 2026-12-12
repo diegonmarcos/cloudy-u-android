@@ -42,6 +42,7 @@ import org.fossify.phone.sim.ActionRow
 import org.fossify.phone.sim.ConsoleCard
 import org.fossify.phone.sim.ConsoleHeading
 import org.fossify.phone.sim.ConsoleRow
+import org.fossify.phone.sim.SimManualStore
 import org.fossify.phone.sim.SimReader
 import org.fossify.phone.sim.SimVCard
 import org.fossify.phone.sim.copyToClipboard
@@ -52,8 +53,8 @@ object WhatsAppBlockSpec {
     const val TAG_NUMBER = "dialer_wa_number"
     const val TAG_MESSAGE = "dialer_wa_message"
     const val TAG_SAVED = "dialer_wa_saved:"
-    const val PREFS = "cloud_dialer_whatsapp"
-    const val KEY_SAVED = "saved"
+    /** The saved numbers live in the SIM fields store (already declared in the fleet config), under this key. */
+    const val KEY_SAVED = "whatsapp.saved"
     /** Action ids, in the order the two rows draw them. */
     val ACTIONS: List<String> = listOf("open", "share", "copy", "shortcut", "save", "paste", "clear", "call", "sms")
 }
@@ -118,7 +119,7 @@ fun WhatsAppBlock(c: ThemeColors, number: String, onNumber: (String) -> Unit, mo
     var iso by (isoState ?: rememberWhatsAppIso())
     var message by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
-    val prefs = remember { runCatching { SafeEncryptedPrefs.prefs(ctx, WhatsAppBlockSpec.PREFS) }.getOrNull() }
+    val prefs = remember { runCatching { SafeEncryptedPrefs.prefs(ctx, SimManualStore.FILE) }.getOrNull() }
     var saved by remember { mutableStateOf(WhatsAppSaved.decode(prefs?.getString(WhatsAppBlockSpec.KEY_SAVED, ""))) }
     val prefix = WhatsAppLink.prefixFor(iso).orEmpty()
     val intl = WhatsAppLink.international(prefix, number)

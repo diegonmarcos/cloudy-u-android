@@ -273,6 +273,7 @@
         "id": "sims",
         "label": "SIMs",
         "icon": "sim_card",
+        "background": "theme",
         "pages": [
           {
             "id": "sims",

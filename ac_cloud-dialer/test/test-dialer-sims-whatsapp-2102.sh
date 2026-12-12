@@ -40,6 +40,9 @@ REQ = [
     ("IMS network from NetworkCapabilities", K + "sim/SimLiveReader.kt", "NetworkCapabilities.NET_CAPABILITY_IMS"),
     ("fine location is declared", "app/src/main/AndroidManifest.xml", "android.permission.ACCESS_FINE_LOCATION"),
     ("fine location is a declared grant", "build.json", '"fine_location"'),
+    ("the strip surface comes from the declaration", K + "sim/SimConsolePage.kt", "DialerNav.decl.stripSurface(DialerNav.SIMS, c.dark)"),
+    ("the sims section declares a themed background", "build.json", '"background": "theme"'),
+    ("saved numbers use the declared SIM store", K + "nav/WhatsAppBlock.kt", "SafeEncryptedPrefs.prefs(ctx, SimManualStore.FILE)"),
     ("the grant flow on the page", K + "sim/SimConsolePage.kt", "PermsActivity::class.java"),
     ("every n/a states a reason", T + "sim/SimConsoleParityTest.kt", "fun everyNaStatesItsReason"),
     # P1: PIN / PUK

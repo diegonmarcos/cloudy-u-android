@@ -244,7 +244,9 @@
     "install_unknown",
     "phone_numbers",
     "usage_access",
-    "send_sms"
+    "send_sms",
+    "fine_location",
+    "coarse_location"
    ],
    "helpers": []
   },

@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.diegonmarcos.superapp.bottomnav.AccountLaunch
 import com.diegonmarcos.superapp.bottomnav.PageTabsView
-import com.diegonmarcos.superapp.bottomnav.TabSurface
 import com.diegonmarcos.superapp.perms.PermsActivity
 import com.diegonmarcos.superapp.themebg.ThemeColors
 import com.diegonmarcos.superapp.uikit.KitStoreCaption
@@ -112,7 +111,8 @@ private fun SimTabStrip(cards: List<SimCard>, selectedKey: String?, c: ThemeColo
             }
         },
         update = { v ->
-            v.surface = if (c.dark) TabSurface.Dark else TabSurface.Light
+            // the strip's surface comes from build.json (ui.sections[sims].background) through NavDecl.stripSurface
+            v.surface = DialerNav.decl.stripSurface(DialerNav.SIMS, c.dark)
             v.pages = pages
             v.selectedId = selected
         },
