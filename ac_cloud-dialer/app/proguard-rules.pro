@@ -30,6 +30,10 @@
 -assumenosideeffects class org.fossify.commons.compose.extensions.ActivityExtensionsKt {
     void fakeVersionCheck(android.content.Context, kotlin.jvm.functions.Function0);
 }
+# The composable itself (AppTheme -> OnContentDisplayed -> FakeVersionCheck) holds the dialog text; cut the call so the text is shrunk away.
+-assumenosideeffects class org.fossify.commons.compose.extensions.ComposeActivityExtensionsKt {
+    void FakeVersionCheck(androidx.compose.runtime.Composer, int);
+}
 -assumenosideeffects class org.fossify.commons.extensions.ActivityKt {
     void showSideloadingDialog(android.app.Activity);
 }

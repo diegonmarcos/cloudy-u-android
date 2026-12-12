@@ -39,9 +39,10 @@ CODE = {
     "points to the original app / store": r"launchMoreAppsFromUsIntent|DonateDialog|RateStarsDialog|UpgradeToProDialog|PurchaseThankYouDialog|FeatureLockedDialog|isOrWasThankYouInstalled|addLockedLabelIfNeeded|showDonateOrUpgradeDialog",
     "store / original-app url": r"play\.google\.com/store|f-droid\.org|fossify\.org|org\.fossify\.thankyou|apps\.apple\.com",
     "check dialog string": r"sideloaded_app|fake_version|non_original|not_original",
+    "fake-app dialog text": r"fake version of the app|download the original one",
 }
 # Resource files get the url / string-name rules only (a layout may legitimately say org.fossify.*).
-RES = ("store / original-app url", "check dialog string")
+RES = ("store / original-app url", "check dialog string", "fake-app dialog text")
 
 def strip_comments(path, text):
     if path.endswith((".kt", ".java")):
@@ -103,6 +104,10 @@ def scan(root):
         (r"-assumevalues\s+class\s+org\.fossify\.commons\.extensions\.ActivityKt\s*\{[^}]*boolean\s+checkAppSideloading\([^)]*\)\s+return\s+false", "checkAppSideloading is not pinned to false"),
         (r"-assumevalues\s+class\s+org\.fossify\.commons\.extensions\.ActivityKt\s*\{[^}]*boolean\s+isAppSideloaded\([^)]*\)\s+return\s+false", "isAppSideloaded is not pinned to false"),
     ]
+    need.append((r"-assumenosideeffects\s+class\s+org\.fossify\.commons\.compose\.extensions\.ComposeActivityExtensionsKt\s*\{[^}]*void\s+FakeVersionCheck\(", "the FakeVersionCheck composable (which holds the dialog text) is not cut by an -assumenosideeffects rule"))
+    gr = read(root, "app/build.gradle.kts")
+    if 'tasks.register("verifyNoFakeVersionDialog")' not in gr or 'finalizedBy(verifyNoFakeVersionDialog)' not in gr or '"fake version of the app"' not in gr:
+        bad.append("app/build.gradle.kts: the release APK is no longer opened and failed on the commons fake-app dialog text")
     for rx, msg in need:
         if not re.search(rx, pro, flags=re.S):
             bad.append("proguard-rules.pro: " + msg)
@@ -143,7 +148,7 @@ else:
 # --- mutation: each violation, put back into a throwaway copy, must turn the scan red ----------------
 def clone():
     tmp = tempfile.mkdtemp(prefix="dialer-fakecheck-")
-    for k in KEEP:
+    for k in KEEP + ["app/build.gradle.kts"]:
         src = os.path.join(APP, k)
         dst = os.path.join(tmp, k)
         if os.path.isdir(src):
@@ -171,6 +176,9 @@ MUT = [
     ("the sideloaded_app string comes back", "app/src/main/res/values/strings.xml", lambda s: s.replace("</resources>", '<string name="sideloaded_app">fake</string></resources>')),
     ("the fakeVersionCheck R8 rule is dropped", "app/proguard-rules.pro", lambda s: s.replace("void fakeVersionCheck(", "void somethingElse(")),
     ("checkAppSideloading is no longer pinned to false", "app/proguard-rules.pro", lambda s: s.replace("boolean checkAppSideloading(android.app.Activity) return false;", "")),
+    ("the FakeVersionCheck composable rule is dropped", "app/proguard-rules.pro", lambda s: s.replace("void FakeVersionCheck(", "void somethingElse(")),
+    ("the APK dex check is unhooked", "app/build.gradle.kts", lambda s: s.replace("finalizedBy(verifyNoFakeVersionDialog)", "")),
+    ("the dialog text comes back in a source", K + "App.kt", lambda s: s + '\nval t = "You are using a fake version of the app"\n'),
     ("the donate prompt gate is opened", "app/src/main/res/values/bools.xml", lambda s: s.replace('name="hide_google_relations">true', 'name="hide_google_relations">false')),
     ("a flavor re-opens the prompt gate", "app/src/gplay/res/values/bools.xml", lambda s: '<resources><bool name="hide_google_relations">false</bool></resources>'),
     ("commons DonationActivity is no longer removed", "app/src/main/AndroidManifest.xml", lambda s: s.replace('<activity android:name="org.fossify.commons.activities.DonationActivity" tools:node="remove" />', "")),

@@ -13,8 +13,8 @@ class SimVCardTest {
 
     @Test fun escapesSeparatorsAndLineBreaksInTheName() {
         val v = SimVCard.build("Gil; Ana, \\ the\nowner", "+34600123456")!!
-        assertTrue(v, v.contains("FN:Gil\; Ana\\, \\\\ the\\nowner\r\n"))
-        assertEquals("a\;b\\,c\\\\d\\ne", SimVCard.escape("a;b,c\\d\ne"))
+        assertTrue(v, v.contains("FN:Gil\\; Ana\\, \\\\ the\\nowner\r\n"))
+        assertEquals("a\\;b\\,c\\\\d\\ne", SimVCard.escape("a;b,c\\d\ne"))
     }
 
     @Test fun plusPrefixIsKeptOnlyWhenLeading() {

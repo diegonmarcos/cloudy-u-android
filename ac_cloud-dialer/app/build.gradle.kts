@@ -258,3 +258,26 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
     systemProperty("robolectric.dependency.repo.id", "MavenCentralGoogleMirror")
 }
+
+// #2102 P4 the fake-app dialog of Fossify commons ("You are using a fake version of the app ... www.fossify.org") is a string constant of
+// commons' FakeVersionCheck composable, shown on any commons Compose dialog under a package that is not org.fossify.*. proguard-rules.pro cuts
+// it out of the release build; this task OPENS the built APK and fails the build when the dex still holds that string, so a rule that stops
+// working is a red ship, never a dialog on the phone. test/test-no-fake-app-check.sh pins the task.
+val verifyNoFakeVersionDialog = tasks.register("verifyNoFakeVersionDialog") {
+    val apks = layout.buildDirectory.dir("outputs/apk")
+    doLast {
+        val needle = "fake version of the app"
+        val found = apks.get().asFile.walkTopDown().filter { it.isFile && it.name.endsWith(".apk") }.toList()
+        val bad = found.filter { apk ->
+            java.util.zip.ZipFile(apk).use { z ->
+                z.entries().asSequence().filter { it.name.endsWith(".dex") }.any { e ->
+                    String(z.getInputStream(e).readBytes(), Charsets.ISO_8859_1).contains(needle)
+                }
+            }
+        }
+        if (bad.isNotEmpty()) throw GradleException("commons' fake-app dialog string is still in " + bad.joinToString { it.name } + ": cut FakeVersionCheck in app/proguard-rules.pro")
+    }
+}
+afterEvaluate {
+    tasks.matching { it.name == "assembleFossRelease" }.configureEach { finalizedBy(verifyNoFakeVersionDialog) }
+}
