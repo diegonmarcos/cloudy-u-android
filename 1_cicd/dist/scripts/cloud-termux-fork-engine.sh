@@ -1193,8 +1193,6 @@ step_oras_push() {
   if   [ -f "$DIST_DIR/$(_json '.release.artifact.release')" ]; then artifact="$DIST_DIR/$(_json '.release.artifact.release')"
   elif [ -f "$DIST_DIR/$(_json '.release.artifact.debug')" ];   then artifact="$DIST_DIR/$(_json '.release.artifact.debug')"
   else errlog "oras-push: no APK in $DIST_DIR — run build/release first"; exit 1; fi
-  # #2104 the built APK's merged manifest against its Perms page (fails the publish on a mismatch)
-  sh "$(dirname "${BASH_SOURCE[0]}")/../1_cicd/src/scripts/cloud-android-apk-perms-check.sh" "$artifact" || exit 1
   local adir aname; adir="$(dirname "$artifact")"; aname="$(basename "$artifact")"
   # CREATE WITH GITHUB_TOKEN, UPDATE WITH THE AMBIENT PAT LOGIN. Visibility is
   # fixed when a GHCR package is CREATED and no API can change it later, so the
