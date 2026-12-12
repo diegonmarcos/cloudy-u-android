@@ -244,7 +244,7 @@ public fun NavBarBottom(
     /** Scrolled down (BottomNavCollapse, #1159): the non-selected labels fold away and the bar shrinks; the selected label stays. */
     collapsed: Boolean = LocalNavChromeCollapse.current?.collapsed ?: false,
     /** HIDDEN scroll state (a downward drag in progress): the whole bar is away. Default: the chrome's shared state. */
-    hidden: Boolean = LocalNavChromeCollapse.current?.hidden ?: false,
+    hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),
     /**
      * #2043 the bar's PAGES of icons, entry ids in display order (NavDecl.bottomPageIds(), from build.json::ui.bottom_nav_paging).
      * Two or more pages that name every entry exactly once: one page is shown, a horizontal swipe on the bar turns it, dots below
@@ -571,6 +571,7 @@ public fun NavBarBottomHost(
     // scroll-hide on (the default) hides EVERY bar on a downward scroll until an upward one; off pins them.
     own.policy = currentScrollPolicy()
     val collapse = inherited ?: own
+    if (inherited == null) com.diegonmarcos.superapp.bottomnav.PublishChromeHide(own)   // #2099 fragment pages' chrome follows
     val insets = bottomNavInsets()
     // #1257 THE BAR'S SLOT KEEPS THE BAR'S EXPANDED HEIGHT (its own measure: cell height + margin + the bottom system-bar inset).
     // The bar used to leave the column while a drag was in progress (HIDDEN) and shrink when collapsed, so the content's

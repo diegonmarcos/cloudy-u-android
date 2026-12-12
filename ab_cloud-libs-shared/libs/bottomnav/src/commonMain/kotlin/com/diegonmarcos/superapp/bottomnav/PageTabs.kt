@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
@@ -123,12 +124,15 @@ internal fun PageTabsImpl(
     fitText: Boolean = false,
 ) {
     // An app's MaterialTheme text style (line height, family) must not reach the pills.
+    // #2099 the strip is chrome: it leaves with the bars on a scroll-hide and gives its row back to the page (no per-app code).
+    HideWithChrome {
     CompositionLocalProvider(LocalTextStyle provides TextStyle.Default) {
         if (iconFor != null) {
             IconPillStrip(pages, selectedId, onSelect, modifier, onReselect, underTopChrome, insets, surface, flushTop, iconFor)
         } else {
             PageTabsContent(pages, selectedId, onSelect, modifier, onReselect, underTopChrome, insets, surface, flushTop, fitText)
         }
+    }
     }
 }
 

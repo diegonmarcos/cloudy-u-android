@@ -56,6 +56,8 @@ configure<LibraryExtension> {
 dependencies {
     implementation(project(":annotation"))
     implementation(project(":core"))
+    // #2099 the fleet's shared chrome hide state (ChromeBarVisibility) for the scaffold's top bar and FAB
+    implementation(project(":libs:bottomnav"))
 
     implementation(libs.androidx.appcompat)
     implementation(platform(libs.androidx.compose.bom))

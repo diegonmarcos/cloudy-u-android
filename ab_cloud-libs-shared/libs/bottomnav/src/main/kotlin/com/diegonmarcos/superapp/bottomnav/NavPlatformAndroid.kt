@@ -142,3 +142,16 @@ internal fun TextStyle.withPlatformFontPadding(): TextStyle =
  */
 @Composable
 internal fun platformImeVisible(): Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
+/** #2099 the window's shared hide state (the root View's [ChromeHideState]), the one a View shell's island writes. */
+@Composable
+internal fun platformChromeHidden(): Boolean = androidx.compose.ui.platform.LocalView.current.chromeHideState().hidden
+
+/** The window's [ChromeHideState], created on first ask and kept on the root View under [CHROME_HIDE_TAG]. */
+public fun android.view.View.chromeHideState(): ChromeHideState {
+    val root = rootView
+    return (root.getTag(CHROME_HIDE_TAG) as? ChromeHideState) ?: ChromeHideState().also { root.setTag(CHROME_HIDE_TAG, it) }
+}
+
+/** The root View's tag key of the window's [ChromeHideState] (an application-specific id, package byte >= 2). */
+public const val CHROME_HIDE_TAG: Int = 0x7e001158

@@ -30,3 +30,7 @@ internal fun TextStyle.withPlatformFontPadding(): TextStyle = this
 /** #1160 a browser page has no soft keyboard to make way for. */
 @Composable
 internal fun platformImeVisible(): Boolean = false
+
+/** #2099 no View shell on the web: the chrome scaffold's own connection ([LocalNavChromeCollapse]) is the hide state. */
+@Composable
+internal fun platformChromeHidden(): Boolean = false

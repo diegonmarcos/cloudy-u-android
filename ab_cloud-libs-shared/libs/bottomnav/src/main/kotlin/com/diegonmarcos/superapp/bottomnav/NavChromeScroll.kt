@@ -4,19 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-
-/**
- * The ONE scroll connection of an app's chrome (#1157): scrolling the page down hides the first row and compacts the second
- * row and the bottom nav, scrolling up restores all three. The shared scaffolds ([NavChromeScroll]) provide it; the bars read it.
- */
-public val LocalNavChromeCollapse: ProvidableCompositionLocal<BottomNavCollapse?> =
-    staticCompositionLocalOf { null }
 
 /**
  * The View-tag key the chrome's scroll connection is published under on the window's root View. The SAME literal is in
@@ -51,9 +42,23 @@ public fun NavChromeScroll(modifier: Modifier = Modifier, content: @Composable (
         root.setTag(CHROME_SINK_TAG, own)
         onDispose { if (root.getTag(CHROME_SINK_TAG) === own) root.setTag(CHROME_SINK_TAG, null) }
     }
+    PublishChromeHide(own)
     CompositionLocalProvider(LocalNavChromeCollapse provides own) {
         ProvideNavUi { Box(modifier.fillMaxSize().chromeScroll(own)) { content(own) } }
     }
+}
+
+/**
+ * #2099 a Compose shell's connection owner publishes its hide state on the window ([ChromeHideState]) so the chrome that sits in
+ * ANOTHER composition (a Fragment page's ComposeView: its pills, its floating buttons) leaves with the bars too. Under the Hide
+ * policy only; the state is cleared when the owner leaves the tree.
+ */
+@Composable
+public fun PublishChromeHide(collapse: BottomNavCollapse) {
+    val window = androidx.compose.ui.platform.LocalView.current.chromeHideState()
+    val away = collapse.policy == ChromeScrollPolicy.Hide && collapse.hidden
+    androidx.compose.runtime.SideEffect { window.hidden = away }
+    androidx.compose.runtime.DisposableEffect(window) { onDispose { window.hidden = false } }
 }
 
 /**
@@ -63,7 +68,7 @@ public fun NavChromeScroll(modifier: Modifier = Modifier, content: @Composable (
 @Composable
 public fun ChromeBarVisibility(
     modifier: Modifier = Modifier,
-    hidden: Boolean = LocalNavChromeCollapse.current?.hidden ?: false,
+    hidden: Boolean = chromeHidden(),
     content: @Composable () -> Unit,
 ) {
     androidx.compose.animation.AnimatedVisibility(

@@ -1,0 +1,143 @@
+{
+  "_doc": "#2099 THE chrome hide ledger, read by 1_cicd/src/scripts/cloud-android-chrome-hide-guard.py (a step of nav-shape-guard.yml, mutation-tested by 1_cicd/src/scripts/test/chrome-hide-guard.test.sh). Owner rule: a swipe down hides the top bar, its child-page pills and floating buttons and the bottom bar TOGETHER and releases their room to the content, a swipe up brings them back; the state is the shared libs' (libs:bottomnav ChromeHideState / chromeHidden / HideWithChrome / ChromeBarVisibility, BottomNavIslandView.releaseContentRoom, ui-nav-bars NavBarBottomHost's slot), on by default, no per-app code. Rules CH0-CH5 in the script header. known_offenders is the ratchet: each entry is an app that still draws chrome outside the shared libs, with the reason and the exact count of files with its own widgets; migrating an app deletes (or lowers) its entry in the same commit, and an entry that no longer holds fails as stale.",
+  "lib": [
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt",
+      "needle": "class ChromeHideState",
+      "why": "the window's one hide state"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt",
+      "needle": "fun chromeHidden()",
+      "why": "every bar reads the hide state through this one function (a Compose scaffold's connection, else the window's)"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt",
+      "needle": "fun HideWithChrome(",
+      "why": "the child-page pills leave with the bars"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt",
+      "needle": "fun animatedPadding(",
+      "why": "the released room is animated by one pure function"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt",
+      "needle": "    HideWithChrome {",
+      "why": "the pill strips hide with the chrome in every app, with no per-app code"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt",
+      "needle": "hidden: Boolean = chromeHidden(),",
+      "why": "ChromeBarVisibility defaults to the shared hide state"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "needle": "releaseContentRoom(away)",
+      "why": "a View shell's island releases the room the bars reserve around the content"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "needle": "chromeHideState().hidden = away",
+      "why": "the island publishes the window's hide state"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "needle": "fun slideChromeBar(",
+      "why": "the one top-bar motion"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
+      "needle": "hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),",
+      "why": "the bottom bar defaults to the shared hide state"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
+      "needle": "slotGivenBack",
+      "why": "a Compose shell's bottom slot is given back to the content while the bar is hidden"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt",
+      "needle": "hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),",
+      "why": "the second row defaults to the shared hide state"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt",
+      "needle": "hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),",
+      "why": "the stacked second rows default to the shared hide state"
+    }
+  ],
+  "owner_markers": {
+    "compose": [
+      "NavBarBottomHost(",
+      "NavBarBottom("
+    ],
+    "view": [
+      "BottomNavIslandView",
+      "collapseOnScrollIn("
+    ]
+  },
+  "owners": {
+    "ac_cloud-wallet": {
+      "files": {
+        "ab_cloud-libs-shared/libs/wallet/src/main/java/com/diegonmarcos/superapp/wallet/WalletFragment.kt": [
+          "LocalNavChromeCollapse provides collapse",
+          "ChromeBarVisibility {"
+        ],
+        "ab_cloud-libs-shared/libs/wallet/src/main/java/com/diegonmarcos/superapp/wallet/WalletTabsUi.kt": [
+          "bottomnav.ChromeBarVisibility {"
+        ]
+      },
+      "why": "Cloud Wallet's UI is libs:wallet (WalletFragment); its bottom nav, Config gear and Events strip ride the shared hide state there"
+    }
+  },
+  "widgets": "\\b(?:CenterAlignedTopAppBar|LargeTopAppBar|MediumTopAppBar|SmallTopAppBar|TopAppBar|BitwardenTopAppBar|FloatingActionButton|ExtendedFloatingActionButton|SmallFloatingActionButton|LargeFloatingActionButton|BitwardenFloatingActionButton|BottomNavigationView|NavigationBar|NavigationRail|BottomAppBar|BitwardenBottomAppBar|TabLayout|TabRow|ScrollableTabRow|PrimaryTabRow|SecondaryTabRow|MaterialToolbar)\\b|androidx\\.appcompat\\.widget\\.Toolbar",
+  "own_motion": "\\bslideTopBar\\s*\\(|\\.onHiddenChange\\s*=|translationY\\([^)\\n]*\\baway\\b",
+  "wrapped": {
+    "ac_cloud-vault": {
+      "files": {
+        "ac_cloud-vault/ui/src/main/kotlin/com/bitwarden/ui/platform/components/scaffold/BitwardenScaffold.kt": [
+          "ChromeBarVisibility { topBar() }",
+          "ChromeBarVisibility { floatingActionButton() }"
+        ]
+      },
+      "why": "every Bitwarden screen draws its top bar and FAB through BitwardenScaffold, which wraps them in the lib's ChromeBarVisibility",
+      "covers_all": true
+    },
+    "ac_cloud-nav": {
+      "files": {
+        "ac_cloud-nav/app/src/main/java/com/diegonmarcos/cloudnav/tracker/DayScreen.kt": [
+          "ChromeBarVisibility("
+        ]
+      },
+      "why": "the Day page's add button is a floating button inside the lib's ChromeBarVisibility: it leaves with the bars"
+    },
+    "ac_cloud-dialer": {
+      "files": {
+        "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sms/SmsUi.kt": [
+          "ChromeBarVisibility("
+        ]
+      },
+      "why": "the SMS list's new-message button is a floating button inside the lib's ChromeBarVisibility"
+    }
+  },
+  "known_offenders": {
+    "ac_cloud-camera": {
+      "owner": true,
+      "widget_files": 1,
+      "reason": "Cloud Camera draws its mode bar and top controls itself, outside the shared hide owner (no NavBarBottomHost / island host in its sources); migrated by the Cloud Camera session of #2099, then this entry is dropped."
+    },
+    "ac_cloud-dialer": {
+      "widget_files": 4,
+      "reason": "Fossify Phone fork: four secondary activities (dialpad, conference, speed dial, settings) draw a MaterialToolbar of their own, outside the shell's chrome; the shell's own FAB is already on the shared hide (wrapped). Migration of the four toolbars is open under #2099."
+    },
+    "ac_cloud-gallery": {
+      "widget_files": 49,
+      "reason": "Cloud Gallery's secondary screens (collection, private folder, date format, settings and the like) each draw a Material TopAppBar / LargeTopAppBar of their own, outside the shared first row; the home shell is on the shared scaffold. Migration is open under #2099."
+    },
+    "ac_cloud-mail": {
+      "widget_files": 14,
+      "reason": "Cloud Mail's secondary screens (scheduled sends, mail by sender, mini browser, assigned and the like) draw a Material TopAppBar of their own; the inbox shell is on the shared scaffold. Migration is open under #2099."
+    }
+  }
+}
