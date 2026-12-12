@@ -74,9 +74,9 @@ adb shell am start-foreground-service -a com.diegonmarcos.cloudnav.maps.ACTION_U
 adb shell "mkdir -p /sdcard/Android/data/$W/files; echo '{\"server\":true,\"keep_alive\":true}' > /sdcard/Android/data/$W/files/power.json"
 adb shell am start -W -n "$W/.MainActivity" >/dev/null 2>&1; sleep 12; adb shell input keyevent KEYCODE_HOME
 sleep 3; snap s1-before-mail
-adb shell am start-foreground-service -n "$M/app.sterna.push.PushService" >"$OUT/start-mail.txt" 2>&1
+adb shell am start-service -n "$M/app.sterna.push.PushService" >"$OUT/start-mail.txt" 2>&1   # #2101 a plain service now (the SuperApp hosts it)
 sleep 8; snap s2-after-mail   # Mail with no account posts its card and stops at once: the summary count must follow
-adb shell am start-foreground-service -n "$S/com.diegonmarcos.superapp.updater.BatchForegroundService" >"$OUT/start-store.txt" 2>&1
+adb shell am start-service -n "$S/com.diegonmarcos.superapp.updater.BatchForegroundService" >"$OUT/start-store.txt" 2>&1   # #2101 never foreground
 sleep 2
 countcheck
 snap t2

@@ -8,9 +8,7 @@ import com.diegonmarcos.superapp.updater.source.DownloadMeter
 import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
-import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
-import com.diegonmarcos.superapp.core.DataSyncBudget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -33,17 +31,15 @@ class ApkInstallWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun getForegroundInfo(): ForegroundInfo = BatchForeground.foregroundInfo(applicationContext)
-
-    /** #fgs-timeout budget token of this run's dataSync hold (0 = none). */
-    private var fgsToken = 0L
+    /** #2101 this run asked the SuperApp to host the process (BatchForeground.begin); ended on every exit. No foreground service. */
+    private var hosted = false
 
     // #fgs-timeout a stop (Android 15's dataSync timeout, which WorkManager >= 2.10 turns into one,
     // a lost constraint, a cancel) reaches the blocking downloads at once; the hold is closed on every exit.
     // #2039 a companion app's APK counts under BackgroundNet job companion-install.
     override suspend fun doWork(): Result = try {
         withContext(DownloadMeter.job(applicationContext, BackgroundGate.JOB_COMPANION_INSTALL)) { stopCooperatively { work() } }
-    } finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
+    } finally { if (hosted) BatchForeground.end(applicationContext); hosted = false }
 
     private suspend fun work(): Result = withContext(Dispatchers.IO) {
         val url   = inputData.getString(KEY_URL)
@@ -60,7 +56,7 @@ class ApkInstallWorker(
             // #903 download + install under a dataSync foreground job (refused = carry on).
             // #fgs-timeout a companion install is always a tap: user-initiated, still within the budget.
             if (BatchForeground.allowed(applicationContext))
-                fgsToken = holdDataSync(userInitiated = true) { BatchForeground.foregroundInfo(it) }
+                hosted = holdHost(userInitiated = true)
             var declared = 0L
             // The private copy of this loop is gone. It was the only one of the
             // three that chased redirects by hand and the only one that could

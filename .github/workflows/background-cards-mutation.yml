@@ -19,12 +19,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: store-group-key, app: ac_cloud-store}
-          - {name: store-ongoing, app: ac_cloud-store}
-          - {name: store-removal-on-stop, app: ac_cloud-store}
+          - {name: store-idle-card, app: ac_cloud-store}
+          - {name: store-hosted, app: ac_cloud-store}
           - {name: mail-folder-filter, app: ac_cloud-mail}
-          - {name: mail-ongoing, app: ac_cloud-mail}
-          - {name: mail-group-key, app: ac_cloud-mail}
+          - {name: mail-unread-sum, app: ac_cloud-mail}
+          - {name: mail-unread-fallback, app: ac_cloud-mail}
           - {name: mail-removal-on-stop, app: ac_cloud-mail}
           - {name: nav-group-key, app: ac_cloud-nav}
           - {name: nav-ongoing, app: ac_cloud-nav}
@@ -43,16 +42,13 @@ jobs:
           MK = "ac_cloud-mail/app/src/main/kotlin/app/sterna/push/"
           NC = L + "maps/src/main/java/com/diegonmarcos/cloudnav/maps/NavCard.kt"
           LT = L + "maps/src/main/java/com/diegonmarcos/cloudnav/maps/LocationTrackerService.kt"
-          ONGOING = [(FN, ".setOngoing(true)", ".setOngoing(false)"),
-                     (FN, "return b.build().apply { flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }", "return b.build()")]
           m = {
-              "store-group-key": [(BF, "groupKey = FleetNotify.GROUP_RUNNING,", "groupKey = null,")],
-              "store-ongoing": ONGOING,
-              "store-removal-on-stop": [(BF, "runCatching { FleetNotify.cancelBackgroundSummary(app) }", "runCatching { }")],
+              "store-idle-card": [(BF, "runCatching { publishIdle(app) }", "runCatching { }")],
+              "store-hosted": [(BF, "hostRequested = FleetHost.request(app, HOST_KEY)", "hostRequested = false")],
               "mail-folder-filter": [(MK + "KeepAliveBadge.kt", "it in '0'..'9'", "it in '0'..'8'")],
-              "mail-ongoing": ONGOING,
-              "mail-group-key": [(MK + "Notifications.kt", "groupKey = FleetNotify.GROUP_RUNNING,", "groupKey = null,")],
-              "mail-removal-on-stop": [(MK + "PushService.kt", "runCatching { FleetNotify.cancelBackgroundSummary(this) }", "runCatching { }")],
+              "mail-unread-sum": [(MK + "KeepAliveBadge.kt", "+ shownFolders.sumOf { it.second.coerceAtLeast(0) }", "+ 0")],
+              "mail-unread-fallback": [(MK + "KeepAliveBadge.kt", "            ?: inboxFallback(rows)\n", "")],
+              "mail-removal-on-stop": [(MK + "PushService.kt", "runCatching { FleetNotify.retractCard(this, Notifications.SERVICE_ID) }", "runCatching { }")],
               "nav-group-key": [(NC, ".setGroup(FleetNotify.GROUP_RUNNING)", ".setGroup(\"nc_maps\")")],
               "nav-ongoing": [(NC, ".setOngoing(true)", ".setOngoing(false)"),
                               (NC, "val n = b.build().apply { flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }", "val n = b.build()")],
@@ -109,12 +105,12 @@ jobs:
         run: |
           set -u
           case "$M" in
-            store-group-key|store-ongoing) CLS=com.diegonmarcos.cloudstore.StoreBackgroundCardTest; T="the card is ongoing, in the shared group, with a Stop action" ;;
-            store-removal-on-stop) CLS=com.diegonmarcos.cloudstore.StoreBackgroundCardTest; T="a running batch posts the group summary and stopping removes it with the card" ;;
+            store-idle-card) CLS=com.diegonmarcos.cloudstore.StoreBackgroundCardTest; T="the Store card exists idle and while a batch runs, and the Store posts no card of its own" ;;
+            store-hosted) CLS=com.diegonmarcos.cloudstore.StoreKeepAliveBadgeTest; T="a batch asks the SuperApp to host it, publishes its card, posts nothing, and lets the host go at its end" ;;
             mail-folder-filter) CLS=app.sterna.push.KeepAliveBadgeTest; T="every digit from 0 to 9 is a category and a letter is not" ;;
-            mail-ongoing) CLS=app.sterna.push.KeepAliveBadgeTest; T="the service notification is an ongoing keep-alive with a Stop action and the mail data" ;;
-            mail-group-key) CLS=app.sterna.push.KeepAliveBadgeTest; T="the card is in the shared group and the summary is the groups ongoing summary" ;;
-            mail-removal-on-stop) CLS=app.sterna.push.KeepAliveBadgeTest; T="the push service posts the summary with its card and removes it when it stops" ;;
+            mail-unread-sum) CLS=app.sterna.push.KeepAliveBadgeTest; T="#2101 the phone case, the aggregate missed and the headline is the sum of the folder lines" ;;
+            mail-unread-fallback) CLS=app.sterna.push.KeepAliveBadgeTest; T="#2101 a missed aggregate takes the inbox counts from the folder rows, a planted miss without the fallback is null" ;;
+            mail-removal-on-stop) CLS=app.sterna.push.KeepAliveBadgeTest; T="#2101 the card goes when the service stops and the folder rows are the report rule" ;;
             nav-group-key|nav-ongoing) CLS=com.diegonmarcos.cloudnav.maps.NavBackgroundCardTest; T="the card is ongoing, not clearable, in the shared group, and carries the nav info" ;;
             nav-removal-on-stop) CLS=com.diegonmarcos.cloudnav.maps.NavBackgroundCardTest; T="the service wires the card, the summary and the removal, and the tab publishes and clears" ;;
             *) echo "::error::unknown leg $M"; exit 2 ;;

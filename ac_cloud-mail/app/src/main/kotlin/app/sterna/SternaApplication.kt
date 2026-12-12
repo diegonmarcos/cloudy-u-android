@@ -347,18 +347,26 @@ class SternaApplication : Application() {
             val accounts = container.accountStore.accounts().map { app.sterna.agentapi.MailUnreadReport.Acc(it.id, it.accountName.ifBlank { it.username }) }
             app.sterna.agentapi.MailUnreadReport.build(rows, accounts, System.currentTimeMillis())
         }
-        // #2101 the card the SuperApp shows (`background/card`): the keep-alive badge's own content, the push service's own running state,
-        // and its actions (`background/act`): Sync now and Pause run here, Open is the SuperApp's launch of this app.
+        // #2101 the card the SuperApp shows (`background/card`): the push service's newest card content (PushService.lastBadge, the same
+        // Content its hub card is built from), answered at once (a blocking read here outlived the SuperApp's 2.5 s ask and read as
+        // "not running"), the push service's own running state, and its actions (`background/act`): Sync now and Pause run here.
         com.diegonmarcos.superapp.devtools.BackgroundStatus.producer = { _ ->
-            val badge = kotlinx.coroutines.runBlocking { app.sterna.push.KeepAliveBadge.read(this@SternaApplication) }
+            val badge = app.sterna.push.PushService.lastBadge ?: app.sterna.push.KeepAliveBadge.Content(getString(R.string.notif_watching), emptyList())
             app.sterna.push.KeepAliveBadge.statusCard(this, badge, app.sterna.push.PushService.isRunning, System.currentTimeMillis())
         }
         com.diegonmarcos.superapp.devtools.BackgroundStatus.actor = { _, id ->
             when (id) {
                 "sync" -> { runCatching { app.sterna.mail.OfflineSyncWorker.runNow(this) }; true }
-                "pause" -> { runCatching { stopService(android.content.Intent(this, app.sterna.push.PushService::class.java)) }; true }
+                "pause" -> { runCatching { app.sterna.push.PushService.stop(this) }; true }
                 else -> false
             }
+        }
+        // #2101 Cloud Mail posts no notification of its own: the first start of this version clears what older builds left in the shade
+        // (the keep-alive card, its group summary) and deletes their channels; push lives on the SuperApp's binding (FleetHost).
+        runCatching { com.diegonmarcos.superapp.core.FleetNotify.retireOwnNotifications(this, BuildConfig.VERSION_CODE.toLong(), app.sterna.push.Notifications.RETIRED_CHANNELS) }
+        com.diegonmarcos.superapp.core.FleetHost.onHosted = { c, key ->
+            // the SuperApp's binding arrived (its request, or its restart restoring it): push runs; a plain start is allowed now
+            if (key == app.sterna.push.PushService.HOST_KEY) runCatching { c.startService(android.content.Intent(c, app.sterna.push.PushService::class.java)) }
         }
         // #1803 the compose recipient check answers from the fleet delivery API; its endpoints come from Cloud Account.
         app.sterna.fleet.FleetRecipientChecker.bind(this)

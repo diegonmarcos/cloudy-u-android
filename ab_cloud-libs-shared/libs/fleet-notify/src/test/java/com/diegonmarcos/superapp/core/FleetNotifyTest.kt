@@ -157,14 +157,47 @@ class FleetNotifyTest {
         assertNull(shadowOf(nm).getNotification(FleetNotify.SUMMARY_ID))
     }
 
-    /** #2101 a hidden keep-alive rides a blocked channel (not drawn beside the SuperApp's card) but is still the full keep-alive. */
-    @Test fun hiddenKeepAliveIsOnABlockedChannelAndKeepsItsStopAndLines() {
-        val n = FleetNotify.keepAliveNotification(ctx, android.R.drawable.ic_dialog_info, "Mail", listOf("a", "b"), stop = pi(), hidden = true)
-        assertEquals(FleetNotify.CHANNEL_BACKGROUND_HIDDEN, n.channelId)
-        val ch = (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).getNotificationChannel(FleetNotify.CHANNEL_BACKGROUND_HIDDEN)
-        assertEquals(NotificationManager.IMPORTANCE_NONE, ch.importance)
-        assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
-        assertEquals(1, n.actions.size)
-        assertEquals(FleetNotify.CHANNEL_BACKGROUND_SERVICE, keepAlive().channelId)   // the default is unchanged
+    /** #2101 the SuperApp card of an app that posts nothing of its own carries exactly the card a keep-alive notification carried. */
+    @Test fun keepAliveCardIsTheSameCardTheKeepAliveNotificationCarried() {
+        val n = FleetNotify.keepAliveNotification(ctx, android.R.drawable.ic_dialog_info, "Mail", listOf("a", "b"), stop = pi(), contentIntent = pi(),
+            cardKind = BackgroundCards.MAIL, cardFields = listOf(BackgroundApps.Field("Unread", "3 unread")))
+        val fromN = BackgroundApps.fromNotification(n, 9)!!
+        val c = FleetNotify.keepAliveCard(ctx, "Mail", listOf("a", "b"), pi(), pi(), cardKind = BackgroundCards.MAIL,
+            cardFields = listOf(BackgroundApps.Field("Unread", "3 unread")), id = 9)
+        assertEquals(fromN.copy(at = 0, buttons = emptyList(), content = null), c.copy(at = 0, buttons = emptyList(), content = null))
+        assertEquals(fromN.buttons.map { it.kind to it.label }, c.buttons.map { it.kind to it.label })
+    }
+
+    /** #2101 publishing a card posts NO notification of the app: it is a broadcast to the SuperApp's hub. */
+    @Test fun publishCardPostsNothingOfItsOwn() {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        FleetNotify.publishCard(ctx, 5, FleetNotify.keepAliveCard(ctx, "Store", listOf("idle"), pi()))
+        assertTrue(shadowOf(nm).allNotifications.isEmpty())
+        val sent = shadowOf(RuntimeEnvironment.getApplication()).broadcastIntents.last { it.action == BackgroundApps.ACTION_CARD }
+        assertEquals(5, BackgroundApps.fromBundle(sent.getBundleExtra(BackgroundApps.X_MARK))!!.id)
+    }
+
+    /** #2101 the first start of the new version cancels every old card and deletes the old channels, once per version. */
+    @Test fun retireOwnNotificationsCancelsAndDeletesOncePerVersion() {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(android.app.NotificationChannel(FleetNotify.CHANNEL_BACKGROUND_HIDDEN, "x", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(android.app.NotificationChannel(FleetNotify.CHANNEL_BACKGROUND_HIDDEN + SilentChannels.SUFFIX, "x", NotificationManager.IMPORTANCE_LOW))
+        nm.notify(1, keepAlive())
+        assertTrue(FleetNotify.retireOwnNotifications(ctx, 42L, FleetNotify.RETIRED_OWN_CHANNELS))
+        assertTrue(shadowOf(nm).allNotifications.isEmpty())
+        assertNull(nm.getNotificationChannel(FleetNotify.CHANNEL_BACKGROUND_HIDDEN))
+        assertNull(nm.getNotificationChannel(FleetNotify.CHANNEL_BACKGROUND_HIDDEN + SilentChannels.SUFFIX))
+        nm.notify(2, keepAlive())   // a later alert of the same version is left alone
+        assertFalse(FleetNotify.retireOwnNotifications(ctx, 42L, FleetNotify.RETIRED_OWN_CHANNELS))
+        assertNotNull(shadowOf(nm).getNotification(2))
+        assertTrue(FleetNotify.retireOwnNotifications(ctx, 43L, FleetNotify.RETIRED_OWN_CHANNELS))
+    }
+
+    /** #2101 no FleetNotify channel is IMPORTANCE_NONE: Android raises it to LOW for a foreground service, the root cause of the phone shot. */
+    @Test fun noBlockedChannelIsLeft() {
+        val src = listOf("src/main/java/com/diegonmarcos/superapp/core/FleetNotify.kt", "libs/fleet-notify/src/main/java/com/diegonmarcos/superapp/core/FleetNotify.kt")
+            .map(::java.io.File).firstOrNull { it.exists() }?.readText() ?: return
+        assertFalse(src.contains("IMPORTANCE_NONE"))
+        assertFalse(src.contains("fun hiddenChannel("))
     }
 }

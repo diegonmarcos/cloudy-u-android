@@ -28,6 +28,13 @@ class App : Application() {
         // channels, and the old ones, whose sound Android will not let an app change, are deleted here,
         // before any service or worker of this process can post.
         runCatching { SilentChannels.retireLegacy(this) }.onFailure { Log.w(TAG, "old channels not retired", it) }
+        // #2101 Cloud Store posts no keep-alive, progress or group-summary card of its own any more (the SuperApp hosts its process and
+        // shows its card): the first start of this version clears what older builds left in the shade and deletes those channels.
+        runCatching {
+            com.diegonmarcos.superapp.core.FleetNotify.retireOwnNotifications(this, BuildConfig.VERSION_CODE.toLong(),
+                com.diegonmarcos.superapp.core.FleetNotify.RETIRED_OWN_CHANNELS +
+                    listOf(com.diegonmarcos.superapp.updater.BatchForeground.CHANNEL, TorrentService.LEGACY_CHANNEL))
+        }.onFailure { Log.w(TAG, "own notifications not retired", it) }
         AppStoreHost.apply {
             launchActivity = MainActivity::class.java
             notificationIcon = R.drawable.ic_stat_notify
@@ -76,7 +83,7 @@ class App : Application() {
             .onFailure { Log.w(TAG, "store debug API not registered", it) }
         // #2101 the card the SuperApp shows (`background/card` + `background/act` on the fleet door): the Store's full status from the one
         // StoreStages read (idle, checking, downloading per app, installing, updated N, errors), and Stop. The card is also published to the
-        // hub now, idle, so the SuperApp's notification centre has it between batches; the foreground notification is not drawn beside it.
+        // hub now, idle, so the SuperApp's notification centre has it between batches; the Store posts no card of its own.
         com.diegonmarcos.superapp.devtools.BackgroundStatus.producer = { ctx -> com.diegonmarcos.superapp.appstore.StoreStages.statusCard(ctx) }
         com.diegonmarcos.superapp.devtools.BackgroundStatus.actor = { ctx, id -> com.diegonmarcos.superapp.appstore.StoreStages.statusAct(ctx, id) }
         runCatching { com.diegonmarcos.superapp.updater.BatchForeground.publishIdle(this) }

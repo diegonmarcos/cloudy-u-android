@@ -173,24 +173,27 @@ else:
     bad("L2 the offered marker is not a committed per-package sha256")
 
 # ── L3 quiet progress ────────────────────────────────────────────────────────
-n = body(B, "fun notification(ctx: Context)") or ""
+# #2101 the progress line is no notification of the Store's own any more: it is the SuperApp's card (BatchForeground.card, published
+# with FleetNotify.publishCard); the shared keep-alive builder other apps still use stays LOW-or-below and silent.
+n = body(B, "fun card(ctx: Context)") or ""
+bf_all = B or ""
 # The progress line is the fleet keep-alive badge: its channel (#1965 MIN "Background service", made through SilentChannels.ensure) and its silent, alert-once
 # builder are libs:fleet-notify FleetNotify's, which the Store's line goes through.
 fn = strip(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(core)))))))), "fleet-notify/src/main/java/com/diegonmarcos/superapp/core/FleetNotify.kt"))   # #1660 FleetNotify lives in libs:fleet-notify
 kc = body(fn, "fun keepAliveChannel(")
 ka = body(fn, "fun keepAliveNotification(")
-if "FleetNotify.keepAliveNotification(" in n and re.search(r"SilentChannels\.ensure\(ctx, CHANNEL_BACKGROUND_SERVICE, CHANNEL_BACKGROUND_SERVICE_NAME, NotificationManager\.IMPORTANCE_(LOW|MIN)\)", fn) and kc:
-    ok("L3 the progress line's channel is LOW at most (the keep-alive channel, silent in Cloud Store)")
+if "FleetNotify.keepAliveCard(" in n and "FleetNotify.publishCard(" in bf_all and "keepAliveNotification(" not in bf_all and "startKeepAlive(" not in bf_all and re.search(r"SilentChannels\.ensure\(ctx, CHANNEL_BACKGROUND_SERVICE, CHANNEL_BACKGROUND_SERVICE_NAME, NotificationManager\.IMPORTANCE_(LOW|MIN)\)", fn) and kc:
+    ok("L3 the progress line is the SuperApp card (no own notification), and the shared keep-alive channel is LOW at most")
 else:
-    bad("L3 the progress line's channel is above LOW")
+    bad("L3 the progress line posts a notification of the Store's own, or the keep-alive channel is above LOW")
 if ".setSilent(true)" in (ka or "") and ".setOnlyAlertOnce(true)" in (ka or "") and not re.search(r"setVibrate|setDefaults|setSound\(", ka or "") and not re.search(r"setSound|setVibrate|setDefaults", n):
     ok("L3 the progress line is silent and alerts once")
 else:
     bad("L3 the progress line can make a sound or alert again")
-if "if (BatchForeground.allowed(applicationContext))\n                fgsToken = holdDataSync(" in W:
-    ok("L3 the worker's foreground line is gated like every Store notification")
+if "if (BatchForeground.allowed(applicationContext))\n                hosted = holdHost(" in W and "setForeground(" not in W:
+    ok("L3 the worker's host hold is gated like every Store notification, and it draws no foreground line (#2101)")
 else:
-    bad("L3 the worker draws a foreground line without the Store gate")
+    bad("L3 the worker draws a foreground line or holds the host without the Store gate")
 sys.exit(min(fails, 99))
 PY
 }
@@ -227,7 +230,7 @@ mutate "AUTO re-offers the same bytes"     "$F" 'PassLedgerStore.offeredBefore(c
 mutate "a pending offer is not remembered" "$F" 'if (mode == Mode.AUTO && candidateSha != null) PassLedgerStore.markOffered(ctx, app.pkg, candidateSha)' ''
 mutate "a landed install keeps the marker" "$F" 'PassLedgerStore.clearOffered(ctx, app.pkg)' ''
 mutate "the marker lives in memory"        "$L" 'sha256.lowercase()).commit()' 'sha256.lowercase()).apply()'
-mutate "a loud progress channel"           "fleet-notify/src/main/java/com/diegonmarcos/superapp/core/FleetNotify.kt" 'CHANNEL_KEEP_ALIVE_NAME, NotificationManager.IMPORTANCE_LOW)' 'CHANNEL_KEEP_ALIVE_NAME, NotificationManager.IMPORTANCE_HIGH)'
+mutate "a loud progress channel"           "fleet-notify/src/main/java/com/diegonmarcos/superapp/core/FleetNotify.kt" 'CHANNEL_BACKGROUND_SERVICE_NAME, NotificationManager.IMPORTANCE_MIN)' 'CHANNEL_BACKGROUND_SERVICE_NAME, NotificationManager.IMPORTANCE_HIGH)'
 mutate "a progress line with sound"        "fleet-notify/src/main/java/com/diegonmarcos/superapp/core/FleetNotify.kt" '.setSilent(true)' '.setSilent(false)'
 
 echo "test-fleet-pass-one-owner: tree failures=$base, mutations not caught=$M"

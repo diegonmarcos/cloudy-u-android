@@ -101,11 +101,11 @@ ok(not bad, "every file that posts in libs:updater / libs:appstore asks StoreNot
 bf = rd(UPD + "BatchForegroundService.kt")
 ok("fun allowed(ctx: Context): Boolean = StoreNotifyGate.mayPost(ctx)" in bf and "if (!allowed(ctx)) return" in body(bf, "fun begin(", 200),
    "the batch foreground service is never held from the SuperApp", "BatchForeground.begin ignores the gate")
-ok("if (!allowed(ctx)) throw" in body(bf, "fun foregroundInfo(", 300), "no foreground notification is built for the SuperApp", "BatchForeground.foregroundInfo builds one anyway")
-ok("if (!BatchForeground.allowed(this))" in body(bf, "override fun onStartCommand", 200), "the service itself stops at once in the SuperApp", "BatchForegroundService starts in the SuperApp")
+ok("fun foregroundInfo(" not in bf and "startForeground" not in bf and "startKeepAlive" not in bf, "#2101 no foreground notification is built at all (the SuperApp hosts the Store)", "BatchForeground builds a foreground notification again")
+ok("BatchForeground.allowed(this)" in body(bf, "override fun onStartCommand", 200), "the Stop service acts only in a Store-posting package", "BatchForegroundService acts in the SuperApp")
 for f in ("UpdateWorker.kt", "ApkInstallWorker.kt"):
     t = rd(UPD + f)
-    ok("if (BatchForeground.allowed(applicationContext))\n                fgsToken = holdDataSync(" in t, f + " goes foreground only where allowed", f + " calls setForeground without the gate")
+    ok("if (BatchForeground.allowed(applicationContext))\n                hosted = holdHost(" in t, f + " asks for the host only where allowed (#2101)", f + " holds the host without the gate")
 ok("StoreNotifyGate.mayPost(applicationContext)" in body(rd(UPD + "UpdateWorker.kt"), "override suspend fun doWork", 900),
    "a persisted UpdateWorker ends at once in the SuperApp", "UpdateWorker.doWork does not stand down in the SuperApp")
 ok("StoreNotifyGate.mayPost(applicationContext)" in body(rd(APS + "ConstellationWorker.kt"), "override suspend fun doWork", 900),
@@ -201,9 +201,8 @@ mutate "a new Store alert key escapes the prefixes" $U/PassLedger.kt 'KEY = "upd
 mutate "a new poster without the gate" $P/StoreAuto.kt 'object StoreAuto {' 'object StoreAuto { fun leak(c: android.content.Context) { (c.getSystemService("notification") as android.app.NotificationManager).notify(1, null) }' || M=$((M+1))
 mutate "foreground service held from the SuperApp" $U/BatchForegroundService.kt 'if (!allowed(ctx)) return
         if (held' 'if (held' || M=$((M+1))
-mutate "foregroundInfo builds one for the SuperApp" $U/BatchForegroundService.kt 'if (!allowed(ctx)) throw IllegalStateException("Store notifications are Cloud Store'"'"'s; this package posts none")
-        else if' 'if' || M=$((M+1))
-mutate "the service starts in the SuperApp" $U/BatchForegroundService.kt 'if (!BatchForeground.allowed(this)) { stopSelf(); return START_NOT_STICKY }' '' || M=$((M+1))
+mutate "a foreground notification is built again" $U/BatchForegroundService.kt 'object BatchForeground {' 'object BatchForeground { fun foregroundInfo(c: android.content.Context) = Unit' || M=$((M+1))
+mutate "the Stop service acts in the SuperApp" $U/BatchForegroundService.kt 'if (BatchForeground.allowed(this) && intent' 'if (intent' || M=$((M+1))
 mutate "UpdateWorker foreground without the gate" $U/UpdateWorker.kt 'if (BatchForeground.allowed(applicationContext))' 'if (true)' || M=$((M+1))
 mutate "UpdateWorker runs in the SuperApp" $U/UpdateWorker.kt 'if (!StoreNotifyGate.mayPost(applicationContext)) {' 'if (false) {' || M=$((M+1))
 mutate "ConstellationWorker runs in the SuperApp" $P/ConstellationWorker.kt 'if (!StoreNotifyGate.mayPost(applicationContext)) {' 'if (false) {' || M=$((M+1))

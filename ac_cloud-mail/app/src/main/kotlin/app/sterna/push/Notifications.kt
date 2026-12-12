@@ -125,17 +125,9 @@ object Notifications {
         )
     }
 
-    /** Both channels. Called by [PushService] and nothing else: the service channel belongs to a
-     *  service that is actually running. */
+    /** The new-mail channel. #2101 the service channel is gone: the push service posts nothing ([RETIRED_CHANNELS]). */
     fun ensureChannels(context: Context) {
         ensureMailChannel(context)
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_SERVICE,
-                context.getString(R.string.notif_channel_sync),
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply { description = context.getString(R.string.notif_channel_sync_desc) },
-        )
     }
 
     /**
@@ -182,10 +174,12 @@ object Notifications {
         Uri.parse("mailto:?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}")
 
     /**
-     * The push service's keep-alive badge (FleetNotify.keepAliveNotification): ongoing, a Stop action, and mail data. [badge] is
-     * the unread count and the latest message ([KeepAliveBadge.read]); null is the first frame, before that read lands.
+     * #2101 THE Mail card the SuperApp shows in the shade and in Notify > Cards (the "Background Apps" hub card). Cloud Mail posts no
+     * notification of its own any more (no keep-alive, no group summary): this card is all there is, with every field and button the
+     * old keep-alive notification had: the headline ([KeepAliveBadge.Content.title]), the declared Mail fields (Unread, the inbox and
+     * folder lines, Last sync, Push, Latest), Sync now / Open / Pause, and a tap that opens the app. [badge] null is the first frame.
      */
-    fun serviceNotification(context: Context, badge: KeepAliveBadge.Content? = null): Notification {
+    fun serviceCard(context: Context, badge: KeepAliveBadge.Content? = null): BackgroundApps.Card {
         val shown = badge ?: KeepAliveBadge.Content(context.getString(R.string.notif_watching), emptyList())
         val stop = PendingIntent.getService(
             context, 0, Intent(context, PushService::class.java).setAction(PushService.ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
@@ -198,16 +192,11 @@ object Notifications {
         val sync = PendingIntent.getService(
             context, 1, Intent(context, PushService::class.java).setAction(PushService.ACTION_SYNC), PendingIntent.FLAG_IMMUTABLE,
         )
-        return FleetNotify.keepAliveNotification(
-            context, R.drawable.ic_stat_mail, shown.title, shown.lines, stop, open,
-            stopLabel = context.getString(R.string.notif_keepalive_stop),
-            groupKey = FleetNotify.GROUP_RUNNING,   // #1944 one "running in the background" group
-            // #2101 the SuperApp's notification centre owns the visible Mail card (the same fields and buttons, published below): this
-            // foreground-service notification rides a blocked channel, so no second Mail card sits beside it in the shade.
-            hidden = true,
+        return FleetNotify.keepAliveCard(
+            context, shown.title, shown.lines, stop, open,
             extraActions = listOf(FleetNotify.Action(0, SYNC_LABEL, sync)),
-            // #1965 the "Background Apps" card: the declared Mail fields and Sync now / Open / Pause. Pause is the Stop action
-            // (push ends, the periodic sync keeps mail coming); the app's own card keeps its Stop button as it was.
+            stopLabel = context.getString(R.string.notif_keepalive_stop),
+            // #1965 the declared Mail fields and Sync now / Open / Pause. Pause is the Stop action (push ends, the periodic sync keeps mail coming).
             cardKind = BackgroundCards.MAIL,
             cardApp = context.getString(R.string.app_name),
             cardFields = shown.fields.ifEmpty { listOf(BackgroundApps.Field(BackgroundCards.Mail.PUSH, shown.title)) },
@@ -216,6 +205,7 @@ object Notifications {
                 BackgroundApps.Button(BackgroundCards.OPEN, OPEN_LABEL, open),
                 BackgroundApps.Button(BackgroundCards.PAUSE, PAUSE_LABEL, stop),
             ),
+            id = SERVICE_ID,
         )
     }
 
@@ -223,9 +213,8 @@ object Notifications {
     const val OPEN_LABEL = "Open"
     const val PAUSE_LABEL = "Pause"
 
-    /** #1944 The group summary of the push service's background card: posted while the service runs, cancelled when it stops. */
-    fun backgroundSummary(context: Context): Notification =
-        FleetNotify.backgroundSummary(context, R.drawable.ic_stat_mail, context.getString(R.string.app_name), listOf(context.getString(R.string.notif_watching)), hidden = true)
+    /** #2101 The channel the old keep-alive notification rode ("push_service"): deleted at the first start of this version. */
+    val RETIRED_CHANNELS = listOf(CHANNEL_SERVICE) + FleetNotify.RETIRED_OWN_CHANNELS
 
     /**
      * [folderName] marks non-inbox mail (#16), null for the inbox; [mailboxId] is that folder's id,

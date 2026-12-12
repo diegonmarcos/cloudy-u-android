@@ -1,24 +1,19 @@
 package com.diegonmarcos.cloudstore
 
 import android.annotation.SuppressLint
-import android.app.Notification
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
-import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import androidx.core.app.NotificationCompat
-import com.diegonmarcos.superapp.core.NotifyCardModel
-import androidx.core.app.ServiceCompat
-import androidx.core.content.ContextCompat
-import com.diegonmarcos.superapp.core.SilentChannels
+import com.diegonmarcos.superapp.core.BackgroundApps
+import com.diegonmarcos.superapp.core.BackgroundCards
+import com.diegonmarcos.superapp.core.FleetHost
+import com.diegonmarcos.superapp.core.FleetNotify
 import com.diegonmarcos.superapp.torrent.TorrentActivity
 import com.diegonmarcos.superapp.torrent.TorrentEngine
 import com.diegonmarcos.superapp.torrent.TorrentEngines
@@ -26,7 +21,8 @@ import com.diegonmarcos.superapp.torrent.TorrentFormat
 import java.util.concurrent.Executors
 
 /**
- * The torrent transfer foreground service (type dataSync). ACTIVE-TRANSFER-SCOPED, never an always-on badge:
+ * The torrent transfer service. #2101 NOT a foreground service and no notification of its own: the SuperApp hosts the process
+ * (FleetHost) and shows the torrent card ([card]). ACTIVE-TRANSFER-SCOPED, never an always-on badge:
  *  - it starts when the USER adds or resumes a torrent (the engine's onDownloadStarted), never at a process start (#2039);
  *  - #2039 a transfer is a download, an opted-in seeding torrent, or a torrent waiting for unmetered Wi-Fi: each shows this
  *    notification, with Pause all and Stop. When the notification goes away for any reason other than "nothing left to do"
@@ -57,15 +53,11 @@ class TorrentService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // A foreground start must reach startForeground within seconds: do it first, with the last known numbers.
-        runCatching {
-            ServiceCompat.startForeground(this, NOTE_ID, build(TorrentActivity(0, 0, -1f, 0, 0)),
-                if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
-        }.onFailure {
-            // no notification can be shown: nothing may transfer
-            val e = engineOf(this)
-            worker.execute { runCatching { e.halt() } }
-            stopSelf(); return START_NOT_STICKY
+        // #2101 no foreground service, no notification of the Store's own: the SuperApp hosts this process (FleetHost, [HOST_KEY]) and
+        // shows the torrent card ([card]); without the SuperApp the transfer runs while the Store is open.
+        if (intent?.action != ACTION_STOP) {
+            FleetHost.request(this, HOST_KEY)
+            runCatching { FleetNotify.publishCard(this, NOTE_ID, card(TorrentActivity(0, 0, -1f, 0, 0))) }
         }
         val tor = engineOf(this)
         when (intent?.action) {
@@ -79,9 +71,6 @@ class TorrentService : Service() {
         main.post(tick)
         return START_NOT_STICKY
     }
-
-    /** Android 15+: the dataSync time budget ran out. The notification goes, so the engine is halted (#2039); the user resumes. */
-    override fun onTimeout(startId: Int, fgsType: Int) = finish()
 
     override fun onDestroy() {
         stopped = true
@@ -104,7 +93,7 @@ class TorrentService : Service() {
     private fun apply(a: TorrentActivity?) {
         if (a == null || !a.keepAlive) { finish(); return }
         locks(a.transferring > 0 || a.seeding > 0)
-        runCatching { getSystemService(NotificationManager::class.java).notify(NOTE_ID, build(a)) }
+        runCatching { FleetNotify.publishCard(this, NOTE_ID, card(a)) }
     }
 
     /** The notification goes, so the engine is HALTED first (#2039): whatever is still meant to run is paused and the session is
@@ -116,7 +105,8 @@ class TorrentService : Service() {
         locks(false)
         val e = engineOf(this)
         worker.execute { runCatching { e.halt() } }
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        runCatching { FleetNotify.retractCard(this, NOTE_ID) }
+        runCatching { FleetHost.release(this, HOST_KEY) }
         stopSelf()
     }
 
@@ -138,24 +128,22 @@ class TorrentService : Service() {
         }
     }
 
-    private fun build(a: TorrentActivity): Notification {
-        val b = NotificationCompat.Builder(this, channel(this))
-            .setSmallIcon(R.drawable.ic_stat_notify)
-            .setContentTitle("Torrents")
-            .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(openApp(this))
-        // #2088 the text is the Notify card model's: the one-line summary is the collapsed row, each part a row of the big style
-        NotifyCardModel.style(b, rows(a), collapsedRow = text(a))
-        when {
-            a.downloading > 0 && a.progress >= 0f -> b.setProgress(1000, (a.progress * 1000).toInt(), false)
-            a.downloading > 0 || !a.keepAlive -> b.setProgress(0, 0, true)
-            else -> b.setProgress(0, 0, false)
-        }
-        b.addAction(0, "Pause all", action(ACTION_PAUSE_ALL))
-        b.addAction(0, "Stop", action(ACTION_STOP))
-        return b.build()
+    /**
+     * #2101 THE torrent card the SuperApp shows (it was this service's own foreground notification): title "Torrents", the collapsed
+     * summary row then every row (downloads with count, percent, rate and peers; seeding; waiting for Wi-Fi), Pause all / Stop / Open,
+     * a tap that opens the Store.
+     */
+    fun card(a: TorrentActivity): BackgroundApps.Card {
+        val rows = rows(a)
+        val fields = (listOf(text(a)) + rows).distinct().map { BackgroundApps.Field("", it) }
+        val open = openApp(this)
+        return FleetNotify.keepAliveCard(this, "Torrents", rows, action(ACTION_STOP), open,
+            cardKind = BackgroundCards.STORE, cardFields = fields, cardApp = applicationInfo.loadLabel(packageManager).toString(),
+            cardButtons = listOfNotNull(
+                BackgroundApps.Button(BackgroundCards.OTHER, "Pause all", action(ACTION_PAUSE_ALL)),
+                BackgroundApps.Button(BackgroundCards.STOP, "Stop", action(ACTION_STOP)),
+                open?.let { BackgroundApps.Button(BackgroundCards.OPEN, "Open", it) },
+            ), id = NOTE_ID)
     }
 
     /** What is really happening: downloads (count, percent, rate, peers), seeding (count, upload rate), and torrents waiting for unmetered Wi-Fi. */
@@ -174,7 +162,10 @@ class TorrentService : Service() {
         PendingIntent.getService(this, a.hashCode(), Intent(this, TorrentService::class.java).setAction(a), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     companion object {
+        /** #2101 retired: the channel of the old torrent notification (deleted at the first start of this version). */
         const val LEGACY_CHANNEL = "torrent_downloads"
+        /** #2101 the FleetHost key the SuperApp binds while a torrent transfers. */
+        const val HOST_KEY = "store.torrent"
         const val NOTE_ID = 0x7077
         const val TICK_MS = 2_000L
         const val ACTION_PAUSE_ALL = "com.diegonmarcos.cloudstore.torrent.PAUSE_ALL"
@@ -193,12 +184,9 @@ class TorrentService : Service() {
          *  #2039 when Android refuses the start there is no notification, so the engine is halted: nothing transfers unseen. */
         fun start(ctx: Context) {
             if (running) return
-            runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, TorrentService::class.java)) }
+            runCatching { ctx.startService(Intent(ctx, TorrentService::class.java)) }
                 .onFailure { runCatching { engineOf(ctx).halt() } }
         }
-
-        /** The channel id to post on: through libs:core SilentChannels like every Store channel (silent, low importance). */
-        fun channel(ctx: Context): String = SilentChannels.ensure(ctx, LEGACY_CHANNEL, "Torrent downloads", NotificationManager.IMPORTANCE_LOW)
 
         private fun openApp(ctx: Context): PendingIntent? {
             val i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return null

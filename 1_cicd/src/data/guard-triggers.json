@@ -42,7 +42,8 @@
     "shrink-keep-guard.yml": "scans every gradle script, every Kotlin/Java source and every res/raw keep file of every app and lib for by-name resource lookups in resource-shrinking modules; a filter would be a second list of every tree",
     "location-owner-guard.yml": "#1770 scans every app's and lib's Kotlin/Java sources and Gradle files for a location-request API outside Cloud Nav; the commit it must catch can be any source file anywhere",
     "bgnet-guard.yml": "#2039 scans every app's and lib's workers, services, receivers and build.json background_network: any app's commit can add a network job outside BackgroundNet",
-    "fgs-timeout-guard.yml": "#fgs-timeout scans every app's and lib's workers, services and Gradle/catalog pins: any app's commit can add a dataSync foreground without timeout handling"
+    "fgs-timeout-guard.yml": "#fgs-timeout scans every app's and lib's workers, services and Gradle/catalog pins: any app's commit can add a dataSync foreground without timeout handling",
+    "no-own-notify-guard.yml": "#2101 scans Cloud Mail, Cloud Store and the updater/appstore/torrent libs for own notifications and foreground services, and every app's channel importances: any app's commit can redeclare a channel"
   },
   "filtered": {
     "analytics-retry-guard.yml": {

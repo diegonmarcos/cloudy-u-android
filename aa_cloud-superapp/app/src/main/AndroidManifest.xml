@@ -276,6 +276,17 @@
                 <action android:name="com.diegonmarcos.fleet.action.BACKGROUND_CARD_RETRACT" />
             </intent-filter>
         </receiver>
+        <!-- #2101 the keep-alive host: a fleet app that posts no notification of its own (Cloud Mail's push, Cloud Store's batch and
+             torrents) asks the SuperApp to bind it (FleetHost), so its process runs at the SuperApp's level. Fleet apps only. -->
+        <receiver
+            android:name="com.diegonmarcos.superapp.core.FleetHost$Receiver"
+            android:exported="true"
+            android:permission="com.diegonmarcos.fleet.permission.BACKGROUND_CARD">
+            <intent-filter>
+                <action android:name="com.diegonmarcos.fleet.action.HOST_KEEPALIVE" />
+                <action android:name="com.diegonmarcos.fleet.action.RELEASE_KEEPALIVE" />
+            </intent-filter>
+        </receiver>
         <!-- #515 — the declared restart path for every PERSISTENT badge in
              build.json::ui.notification_center.
 

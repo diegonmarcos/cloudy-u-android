@@ -31,6 +31,7 @@ class KeepAliveService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         // #1724 Required within 5 s of startForegroundService, even when the gate then refuses; onStartCommand does it again
         // for every later start request (the timeout applies to each one). Never throws.
         enterForeground(listOf("Server and Keep alive are ON", "Starting servers..."))
@@ -47,6 +48,7 @@ class KeepAliveService : Service() {
                 FleetNotify.keepAliveChannel(this)   // the channel exists before any notification is built
                 val n = runCatching { notification(lines) }.getOrElse { plainNotification() }
                 FleetNotify.startKeepAlive(this, NOTIFICATION_ID, n)
+                lastCard = com.diegonmarcos.superapp.core.BackgroundApps.fromNotification(n, NOTIFICATION_ID) ?: lastCard
             },
             { KeepAliveReason.set(this, it); Log.w(TAG, "foreground start refused: $it") },
         )
@@ -88,11 +90,16 @@ class KeepAliveService : Service() {
         val portsLine = KeepAliveStatus.portsLine("Ports", ports)
         val meshLine = KeepAliveStatus.meshLine(KeepAliveStatus.meshUp())
         val lines = listOf("Server and Keep alive are ON", portsLine, meshLine)
-        if (alive) FleetNotify.post(this, NOTIFICATION_ID, notification(lines, ports[PORT_APP] == true, portsLine, meshLine))
+        if (alive) {
+            val n = notification(lines, ports[PORT_APP] == true, portsLine, meshLine)
+            FleetNotify.post(this, NOTIFICATION_ID, n)
+            lastCard = com.diegonmarcos.superapp.core.BackgroundApps.fromNotification(n, NOTIFICATION_ID) ?: lastCard
+        }
     }
 
     override fun onDestroy() {
         alive = false
+        running = false
         runCatching { FleetNotify.retractCard(this, NOTIFICATION_ID) }   // #1965 the Background Apps card goes with the service
         super.onDestroy()
     }
@@ -134,5 +141,27 @@ class KeepAliveService : Service() {
         private const val PORT_SSHD = 8024
         const val ACTION_STOP = KeepAliveFlow.ACTION_STOP
         private const val TAG = "C3KeepAlive"
+
+        /** #2101 the service object exists in this process (the servers are held): the liveness the fleet door answers. */
+        @Volatile var running = false
+            private set
+        /** #2101 the newest card this service published (its keep-alive's "Background Apps" card): what the door answers. */
+        @Volatile var lastCard: com.diegonmarcos.superapp.core.BackgroundApps.Card? = null
+            private set
+
+        /**
+         * #2101 `background/card` on the fleet door: the app's own word on whether its servers are held, with the same fields its shade
+         * card carries. Without it the door answered "no status" and Notify > Cards > Background read "App not running" while it ran.
+         */
+        fun statusCard(pkg: String, now: Long): com.diegonmarcos.superapp.devtools.BackgroundStatus.Card {
+            val c = lastCard
+            return com.diegonmarcos.superapp.devtools.BackgroundStatus.Card(
+                app = "Cloud C3 WebServer", pkg = pkg, id = NOTIFICATION_ID, running = running,
+                state = if (running) "serving" else "stopped", title = c?.title ?: "Cloud C3 WebServer",
+                fields = c?.fields.orEmpty().map { com.diegonmarcos.superapp.devtools.BackgroundStatus.Field(it.key, it.value) },
+                actions = listOf(com.diegonmarcos.superapp.devtools.BackgroundStatus.Action("open", "open", "Open")),
+                generated = now,
+            )
+        }
     }
 }

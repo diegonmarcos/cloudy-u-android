@@ -53,8 +53,11 @@ object KeepAliveBadge {
         lastSync: String? = null,
         inboxes: List<Pair<String, Int>> = emptyList(),
     ): Content {
-        // #2101 the total IS the sum of the inbox lines the card shows (one per account), never a number the lines do not add up to
-        val total = if (inboxes.isNotEmpty()) inboxes.sumOf { it.second.coerceAtLeast(0) } else unread
+        // #2101 the total IS the sum of every count line the card shows (the inbox line of each account and each category folder line),
+        // never a number the lines do not add up to, and never "counting" while any line has a count
+        val shownFolders = folders.filter { isCategoryFolder(it.first) }
+        val total = if (inboxes.isNotEmpty() || shownFolders.isNotEmpty())
+            inboxes.sumOf { it.second.coerceAtLeast(0) } + shownFolders.sumOf { it.second.coerceAtLeast(0) } else unread
         val head = when {
             total == null -> texts.watching
             total > 0 -> texts.unread(total)
@@ -111,12 +114,18 @@ object KeepAliveBadge {
         val c = app.container
         val setting = c.settingsRepository.notificationContent.first()
         val lock = c.accountStore.appLockEnabled()
+        val rows = readFolderRows(app)
+        // #2101 "Unread: counting…" stuck: the unified-unread aggregate (two GROUP BY flows over the whole mail table, combined) missed
+        // the timeout on a large cache EVERY time, so the count was null forever. A miss now takes the inbox counts from the folder rows
+        // the folder lines already read (the fleet report rule), so the card always has a number when it has lines.
         val perAccount = withTimeoutOrNull(READ_TIMEOUT_MS) { c.mailRepository.observeUnifiedInboxUnreadByAccount().first() }
+            ?: inboxFallback(rows)
         val unread = perAccount?.values?.sum()
         // #2101 the newest UNREAD message (not the newest message of any state), and a folder's real count (IMAP's unreadForList is a hard 0)
         val latest = runCatching { c.mailRepository.recentUnreadInbox(1).rows.firstOrNull() }.getOrNull()
         val inboxes = perAccount.orEmpty().map { (id, n) -> accountLabel(app, id) to n }.sortedBy { it.first.lowercase() }
-        return content(unread, latest, setting, lock, texts(app), folders = readFolders(app), lastSync = readLastSync(app), inboxes = inboxes)
+        return content(unread, latest, setting, lock, texts(app), folders = rows.map { it.name to MailUnreadReport.unreadOf(it) },
+            lastSync = readLastSync(app), inboxes = inboxes)
     }
 
     /** The account's own name, else its login; never the id. */
@@ -125,7 +134,7 @@ object KeepAliveBadge {
 
     /**
      * #2101 THE card the SuperApp shows (`background/card` on the fleet door), from the SAME [Content] the app's own keep-alive card is built
-     * from ([Notifications.serviceNotification]): one builder, so the shade card and Notify > Cards > Background cannot differ. [running] is the
+     * from ([Notifications.serviceCard]): one builder, so the shade card and Notify > Cards > Background cannot differ. [running] is the
      * push service's own state, read when the door is called.
      */
     fun statusCard(app: Application, badge: Content, running: Boolean, now: Long): com.diegonmarcos.superapp.devtools.BackgroundStatus.Card =
@@ -155,15 +164,20 @@ object KeepAliveBadge {
         return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(at))
     }
 
-    /** #1944 (name, unread) of every folder of the watched accounts, from the cached mailbox rows: no network beyond what the app already does. */
-    private suspend fun readFolders(app: Application): List<Pair<String, Int>> {
+    /** #1944 every folder row of the watched accounts, from the cached mailbox rows: no network beyond what the app already does. */
+    private suspend fun readFolderRows(app: Application): List<app.sterna.core.data.db.UnreadFolderRow> {
         val c = app.container
         val store = c.accountStore
-        val ids = (if (store.pushAllAccounts()) store.allCredentials() else listOfNotNull(store.load())).map { it.id }
+        val ids = runCatching { (if (store.pushAllAccounts()) store.allCredentials() else listOfNotNull(store.load())).map { it.id } }.getOrDefault(emptyList())
         // #2101 the fleet report rule (MailUnreadReport.unreadOf: cached unread rows, else the server counter); the mailbox list column is a hard 0 on IMAP
-        val rows = withTimeoutOrNull(READ_TIMEOUT_MS) { c.mailRepository.agentUnreadFolders() }.orEmpty()
-        return rows.filter { it.accountId in ids }.map { it.name to MailUnreadReport.unreadOf(it) }
+        val rows = withTimeoutOrNull(READ_TIMEOUT_MS) { runCatching { c.mailRepository.agentUnreadFolders() }.getOrNull() }.orEmpty()
+        return rows.filter { it.accountId in ids }
     }
+
+    /** #2101 per account, its inbox's count from the folder rows (role inbox); null when no row is an inbox. Pure, tested. */
+    fun inboxFallback(rows: List<app.sterna.core.data.db.UnreadFolderRow>): Map<String, Int>? =
+        rows.filter { it.role.equals("inbox", ignoreCase = true) }.groupBy { it.accountId }
+            .mapValues { (_, rs) -> rs.sumOf { MailUnreadReport.unreadOf(it) } }.takeIf { it.isNotEmpty() }
 
     fun texts(app: Application): Texts = Texts(
         unread = { app.getString(R.string.notif_keepalive_unread, it) },

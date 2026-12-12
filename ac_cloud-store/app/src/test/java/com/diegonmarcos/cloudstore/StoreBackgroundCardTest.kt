@@ -74,21 +74,21 @@ class StoreBackgroundCardTest {
         assertTrue("the former update-state line stays", lines.any { it.contains("Checking") || it.contains("pending") || it.contains("up to date") })
     }
 
-    @Test fun `the card is ongoing, in the shared group, with a Stop action`() {
-        val n = BatchForeground.notification(app)
-        assertEquals(FleetNotify.GROUP_RUNNING, n.group)
-        assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
-        assertTrue(n.flags and Notification.FLAG_NO_CLEAR != 0)
-        assertEquals(listOf("Stop"), n.actions.map { it.title.toString() })
-    }
+    private fun lastCard() = shadowOf(app).broadcastIntents.filter { it.action == BackgroundApps.ACTION_CARD }.lastOrNull()
+        ?.let { BackgroundApps.fromBundle(it.getBundleExtra(BackgroundApps.X_MARK)) }
 
-    @Test fun `a running batch posts the group summary and stopping removes it with the card`() {
+    /** #2101 the owner's proof: the SuperApp's Store card exists while the Store is idle AND while a batch runs, and no own card is posted. */
+    @Test fun `the Store card exists idle and while a batch runs, and the Store posts no card of its own`() {
+        wired()
+        BatchForeground.publishIdle(app)
+        assertNotNull("idle card", lastCard())
+        assertEquals(BatchForeground.ID, lastCard()!!.id)
+        board()
         BatchForeground.begin(app)
-        val summary = shadowOf(nm).getNotification(FleetNotify.SUMMARY_ID)
-        assertNotNull(summary)
-        assertTrue(summary.flags and Notification.FLAG_GROUP_SUMMARY != 0)
-        assertEquals(FleetNotify.GROUP_RUNNING, summary.group)
+        assertTrue("running card with the per-app rows", lastCard()!!.fields.any { it.value.startsWith("Maps · downloading") })
+        assertTrue(shadowOf(nm).allNotifications.isEmpty())
         BatchForeground.end(app)
+        assertNotNull("the end publishes the idle card again", lastCard())
         assertNull(shadowOf(nm).getNotification(FleetNotify.SUMMARY_ID))
         assertNull(shadowOf(nm).getNotification(BatchForeground.ID))
         assertFalse(BatchForeground.isHeld())
@@ -103,7 +103,7 @@ class StoreBackgroundCardTest {
 
     @Test fun `the Background Apps card carries every declared Store field and button`() {
         wired(); board()
-        val card = BackgroundApps.fromNotification(BatchForeground.notification(app), BatchForeground.ID)!!
+        val card = BatchForeground.card(app)
         assertEquals(BackgroundCards.STORE, card.kind)
         assertEquals(emptyList<String>(), BackgroundCards.missingFields(card))
         assertEquals(emptyList<String>(), BackgroundCards.missingButtons(card))
@@ -126,26 +126,17 @@ class StoreBackgroundCardTest {
         assertEquals(null, StoreProgressCard.speed(0, 0, 5, 10))
     }
 
-    @Test fun `the store FGS notification is on the blocked hidden channel so the SuperApp card is the only visible Store card`() {
-        val n = BatchForeground.notification(app)
-        assertTrue(n.channelId, n.channelId.startsWith(FleetNotify.CHANNEL_BACKGROUND_HIDDEN))   // the Store posts on the _silent_v2 id
-        assertEquals(NotificationManager.IMPORTANCE_NONE, nm.getNotificationChannel(n.channelId).importance)
-        assertTrue(n.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)   // the foreground-service requirement is kept
-    }
-
-    @Test fun `rule 16 every line of the Store app card is in the Background Apps card`() {
+    /** #2101 parity with the card the Store posted itself before #2101 (its notification lines): every line is a field of the SuperApp card. */
+    @Test fun `rule 16 every status line of the Store is in the SuperApp card`() {
         wired(); board()
-        val n = BatchForeground.notification(app)
-        val card = BackgroundApps.fromNotification(n, BatchForeground.ID)!!
-        val values = card.fields.map { it.value }
-        n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().split("\n").filter { it.isNotBlank() }
-            .forEach { assertTrue("lost from the card: $it", it in values) }
+        val values = BatchForeground.card(app).fields.map { it.value }
+        BatchForeground.statusLines(app).filter { it.isNotBlank() }.forEach { assertTrue("lost from the card: $it", it in values) }
     }
 
     /** #2101 one source: the card the SuperApp asks for (`background/card`) carries the same fields, title and buttons as the app's own card. */
     @Test fun `the card the SuperApp asks for is built from the same read as the app's own card`() {
         wired(); board()
-        val own = BackgroundApps.fromNotification(BatchForeground.notification(app), BatchForeground.ID)!!
+        val own = BatchForeground.card(app)
         val st = StoreStages.statusCard(app, 1L)
         assertEquals(own.fields.map { it.key to it.value }, st.fields.map { it.key to it.value })
         assertEquals(own.title, st.title)

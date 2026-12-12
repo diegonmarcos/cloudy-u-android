@@ -45,7 +45,7 @@ jobs:
               "time-limit-off": (T + "TorrentEngine.kt", "(ratioReached(r) || timeReached(id))", "(ratioReached(r))"),
               "bytes-not-counted": (T + "TorrentEngine.kt", "if (d == 0L && u == 0L) return", "if (d >= 0L) return"),
               "metered-bytes-as-wifi": (T + "TorrentEngine.kt", "(if (allowed) t.copy(down", "(if (network != NetClass.NONE) t.copy(down"),
-              "stop-no-halt": (S + "TorrentService.kt", "worker.execute { runCatching { e.halt() } }\n        ServiceCompat.stopForeground", "ServiceCompat.stopForeground"),
+              "stop-no-halt": (S + "TorrentService.kt", "worker.execute { runCatching { e.halt() } }\n        runCatching { FleetNotify.retractCard", "runCatching { FleetNotify.retractCard"),
               "waiting-not-said": (S + "TorrentService.kt", "if (a.waiting > 0) parts +=", "if (a.waiting < 0) parts +="),
           }[os.environ["M"]]
           s = open(m[0]).read()

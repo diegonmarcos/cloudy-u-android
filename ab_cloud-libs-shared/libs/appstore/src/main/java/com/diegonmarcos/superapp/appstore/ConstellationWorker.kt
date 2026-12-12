@@ -13,11 +13,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.diegonmarcos.superapp.core.FleetAlerts
-import com.diegonmarcos.superapp.core.DataSyncBudget
 import com.diegonmarcos.superapp.core.StoreNotifyGate
-import com.diegonmarcos.superapp.updater.holdDataSync
+import com.diegonmarcos.superapp.updater.holdHost
 import com.diegonmarcos.superapp.updater.stopCooperatively
-import androidx.work.ForegroundInfo
 import com.diegonmarcos.superapp.updater.Advisory
 import com.diegonmarcos.superapp.updater.BatchForeground
 import com.diegonmarcos.superapp.updater.AutoUpdatePrefs
@@ -42,17 +40,15 @@ import java.util.concurrent.TimeUnit
 class ConstellationWorker(appCtx: Context, params: WorkerParameters) :
     CoroutineWorker(appCtx, params) {
 
-    override suspend fun getForegroundInfo(): ForegroundInfo = BatchForeground.foregroundInfo(applicationContext)
-
-    /** #fgs-timeout budget token of this run's dataSync hold (0 = none). */
-    private var fgsToken = 0L
+    /** #2101 this run asked the SuperApp to host the process (BatchForeground.begin); ended on every exit. No foreground service. */
+    private var hosted = false
 
     // #fgs-timeout a stop (Android 15's dataSync timeout, which WorkManager >= 2.10 turns into one,
     // a lost constraint, a cancel) reaches the blocking downloads at once; the hold is closed on every exit.
     // #2039 the fleet pass's downloads count under BackgroundNet job constellation.
     override suspend fun doWork(): Result = try {
         kotlinx.coroutines.withContext(com.diegonmarcos.superapp.updater.source.DownloadMeter.job(applicationContext, BackgroundGate.JOB_CONSTELLATION)) { stopCooperatively { work() } }
-    } finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
+    } finally { if (hosted) BatchForeground.end(applicationContext); hosted = false }
 
     private suspend fun work(): Result = withContext(Dispatchers.IO) {
         // #894 Store work and Store notifications are Cloud Store's. A pass still persisted in
@@ -97,7 +93,7 @@ class ConstellationWorker(appCtx: Context, params: WorkerParameters) :
         val userInitiated = trigger == StoreAuto.TRIGGER_STORE_REFRESH || trigger == StoreAuto.TRIGGER_API
         // #1551 keep-alive only while auto-update is on (checked above) AND the network is Wi-Fi (owner rule).
         if (StorePriority.unmetered(applicationContext))
-            fgsToken = holdDataSync(userInitiated = userInitiated) { BatchForeground.foregroundInfo(it) }
+            hosted = holdHost(userInitiated = userInitiated)
         // The metered decision the UNMETERED constraint used to make, made here
         // instead (same place UpdateWorker makes it). Deliberately a different
         // question: WorkManager's constraint asks the system default network,

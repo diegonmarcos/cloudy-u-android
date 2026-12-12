@@ -50,6 +50,13 @@ class App : Application(), WorkManagerConfiguration.Provider {
         // on the very first inflation.
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         super.onCreate()
+        // #2101 the SuperApp keeps Cloud Mail and Cloud Store alive by binding them (FleetHost): they post no notification of their own.
+        // Main process only: bind again every hosting live before this process stopped; a hosted process that dies loses its hub card
+        // until it is recreated by the binding and publishes again.
+        if (android.os.Build.VERSION.SDK_INT < 28 || android.app.Application.getProcessName() == packageName) runCatching {
+            com.diegonmarcos.superapp.core.FleetHost.Hub.onLost = { c, pkg -> com.diegonmarcos.superapp.core.BackgroundApps.hubRetract(c, pkg, null) }
+            com.diegonmarcos.superapp.core.FleetHost.Hub.restore(this)
+        }
         // #1728 the X-Ray App > Performance benchmarks of this app
         runCatching { com.diegonmarcos.superapp.xray.SuperAppBenchmarks.register() }
         // #2032 the Data Usage page's Estimations table (plan sizes from Cloud Dialer) under every host of the page

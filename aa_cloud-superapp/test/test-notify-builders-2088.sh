@@ -2,7 +2,7 @@
 # Tester (#2088 part 5, owner order): every app notification that carries text rows goes through the Notify card model
 # (libs:fleet-notify NotifyCardModel), not its own setContentText / BigTextStyle / InboxStyle lines. Static contract over the
 # sources of the four apps that build their own notification; each check is proven red by a mutation of an in-memory copy.
-#   B1 store  TorrentService builds its text through NotifyCardModel.style (no own setContentText), libs:fleet-notify linked
+#   B1 store  TorrentService posts no notification (#2101): its rows are the SuperApp card's, libs:fleet-notify linked
 #   B2 clock  ClockService: every text goes through NotifyCardModel.style (no own setContentText), the custom ring layout draws
 #             NotifyCardModel.customRows (13 at most), libs:fleet-notify linked
 #   B3 media  MediaProxy (media style) sets its text row through NotifyCardModel.collapsedOnly, no own setContentText
@@ -34,8 +34,10 @@ def own(where, s, pats): return ["%s writes its own text: %s" % (where, m.group(
 
 def b1(f):
     s = code(f["store"])
-    return need("TorrentService", s, ["NotifyCardModel.style(b, rows(a), collapsedRow = text(a))", "import com.diegonmarcos.superapp.core.NotifyCardModel"]) + \
-        own("TorrentService", s, [r"\.setContentText\(", r"BigTextStyle"]) + \
+    # #2101 TorrentService posts no notification of its own: its rows are the SuperApp card's (FleetNotify.keepAliveCard), drawn by the hub
+    # through NotifyCardModel (BackgroundApps.childNotification)
+    return need("TorrentService", s, ["FleetNotify.keepAliveCard(this, \"Torrents\", rows, ", "listOf(text(a)) + rows"]) + \
+        own("TorrentService", s, [r"\.setContentText\(", r"BigTextStyle", r"NotificationCompat\.Builder\("]) + \
         need("store build.gradle", f["storeg"], ["    implementation project(':libs:fleet-notify')"])
 
 def b2(f):
@@ -73,7 +75,7 @@ def b6(f):
 TESTS = [("B1 store", b1), ("B2 clock", b2), ("B3 media", b3), ("B4 mail", b4), ("B5 model", b5), ("B6 proofs", b6)]
 
 MUT = [
-    ("torrent its own content text", "B1 store", "store", "NotifyCardModel.style(b, rows(a), collapsedRow = text(a))", "b.setContentText(text(a))"),
+    ("torrent its own notification again", "B1 store", "store", "FleetNotify.keepAliveCard(this, \"Torrents\", rows, ", "NotificationCompat.Builder(this, \"x\").setContentText(text(a)); FleetNotify.keepAliveCard(this, \"Torrents\", rows, "),
     ("torrent lib unlinked", "B1 store", "storeg", "    implementation project(':libs:fleet-notify')", "    testImplementation project(':libs:fleet-notify')"),
     ("clock interval its own text", "B2 clock", "clock", ".let { NotifyCardModel.style(it, listOf(i.label)) }", ".setContentText(i.label)"),
     ("clock ring layout every row", "B2 clock", "clock", "NotifyCardModel.customRows(rows).joinToString", "rows.joinToString"),

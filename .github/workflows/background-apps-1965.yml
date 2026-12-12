@@ -18,6 +18,7 @@ on:
       - "ac_cloud-mail/app/src/main/kotlin/app/sterna/push/Notifications.kt"
       - "ac_cloud-mail/app/src/test/kotlin/app/sterna/push/KeepAliveBadgeTest.kt"
       - "ac_cloud-store/app/src/test/java/com/diegonmarcos/cloudstore/StoreBackgroundCardTest.kt"
+      - "ac_cloud-mail/app/src/main/kotlin/app/sterna/push/PushService.kt"
       - "ac_cloud-nav/app/src/test/java/com/diegonmarcos/cloudnav/maps/NavBackgroundCardTest.kt"
   workflow_dispatch:
     inputs:
@@ -82,7 +83,7 @@ jobs:
               "fgs-channel": [(FN + "FleetNotify.kt", "CHANNEL_BACKGROUND_SERVICE_NAME, NotificationManager.IMPORTANCE_MIN)", "CHANNEL_BACKGROUND_SERVICE_NAME, NotificationManager.IMPORTANCE_LOW)")],
               "webserver-fields": [(FN + "BackgroundCards.kt", "BackgroundApps.Field(Webserver.UPTIME,", "BackgroundApps.Field(Webserver.MESH,")],
               "mail-fields": [(MK + "KeepAliveBadge.kt", "add(BackgroundApps.Field(BackgroundCards.Mail.LAST_SYNC, lastSync ?: texts.never))", "Unit")],
-              "mail-channel": [(MK + "Notifications.kt", "cardKind = BackgroundCards.MAIL,", "channelId = CHANNEL_SERVICE, cardKind = BackgroundCards.MAIL,")],
+              "mail-channel": [(MK + "PushService.kt", "runCatching { FleetNotify.publishCard(this, Notifications.SERVICE_ID, Notifications.serviceCard(", "runCatching { FleetNotify.post(this, Notifications.SERVICE_ID, android.app.Notification()); FleetNotify.publishCard(this, Notifications.SERVICE_ID, Notifications.serviceCard(")],
               "store-fields": [(SP, "out += F_SPEED to", "out += F_STATE to")],
               "nav-fields": [(NC, "out += BackgroundApps.Field(BackgroundCards.Nav.NEXT_TURN, it)", "out += BackgroundApps.Field(BackgroundCards.Nav.TRACKING, it)")],
               "nav-channel": [(NC, "NotificationCompat.Builder(ctx, FleetNotify.keepAliveChannel(ctx))", "NotificationCompat.Builder(ctx, CHANNEL_ID)")],
@@ -141,15 +142,15 @@ jobs:
           NAV=com.diegonmarcos.cloudnav.maps.NavBackgroundCardTest
           case "$M" in
             baseline-lib-nav) APP=ac_cloud-nav; MODE=baseline; WANT="$LIB|every background app lands in the one Background Apps group;$LIB|the summary counts exactly the live child cards, a pending cancel and post folded in;$LIB|the summary's count equals the posted child cards after every post and retraction;$LIB|the FGS card moves to the silent MIN Background service channel;$LIB|the webserver card says state, URL, ports, mesh, clients and uptime;$LIB|a keep-alive carries its card and posting it sends the card to the hub;$NAV|the Background Apps card carries every declared Nav field and button;$NAV|the nav FGS card is on the silent MIN Background service channel;$NAV|rule 16 every nav line of the app card is in the Background Apps card" ;;
-            baseline-mail) APP=ac_cloud-mail; MODE=baseline; WANT="$MAIL|the Background Apps card carries every declared Mail field and button;$MAIL|the mail FGS card is on the silent MIN Background service channel;$MAIL|rule 16 every line of the app card is in the Background Apps card" ;;
-            baseline-store) APP=ac_cloud-store; MODE=baseline; WANT="$STORE|the Background Apps card carries every declared Store field and button;$STORE|each downloading app shows its speed from two refreshes;$STORE|the store FGS card is on the silent MIN Background service channel;$STORE|rule 16 every line of the Store app card is in the Background Apps card" ;;
+            baseline-mail) APP=ac_cloud-mail; MODE=baseline; WANT="$MAIL|the Background Apps card carries every declared Mail field and button;$MAIL|#2101 the push service posts NO notification and runs NO foreground service, it publishes the SuperApp card and asks to be hosted;$MAIL|rule 16 every line of the app card is in the Background Apps card" ;;
+            baseline-store) APP=ac_cloud-store; MODE=baseline; WANT="$STORE|the Background Apps card carries every declared Store field and button;$STORE|each downloading app shows its speed from two refreshes;$STORE|the Store card exists idle and while a batch runs, and the Store posts no card of its own;$STORE|rule 16 every status line of the Store is in the SuperApp card" ;;
             hub-grouping) APP=ac_cloud-nav; MODE=kill; WANT="$LIB|every background app lands in the one Background Apps group" ;;
             summary-count) APP=ac_cloud-nav; MODE=kill; WANT="$LIB|the summary counts exactly the live child cards, a pending cancel and post folded in" ;;
             hub-publish) APP=ac_cloud-nav; MODE=kill; WANT="$LIB|a keep-alive carries its card and posting it sends the card to the hub" ;;
             fgs-channel) APP=ac_cloud-nav; MODE=kill; WANT="$LIB|the FGS card moves to the silent MIN Background service channel" ;;
             webserver-fields) APP=ac_cloud-nav; MODE=kill; WANT="$LIB|the webserver card says state, URL, ports, mesh, clients and uptime" ;;
             mail-fields) APP=ac_cloud-mail; MODE=kill; WANT="$MAIL|the Background Apps card carries every declared Mail field and button" ;;
-            mail-channel) APP=ac_cloud-mail; MODE=kill; WANT="$MAIL|the mail FGS card is on the silent MIN Background service channel" ;;
+            mail-channel) APP=ac_cloud-mail; MODE=kill; WANT="$MAIL|#2101 the push service posts NO notification and runs NO foreground service, it publishes the SuperApp card and asks to be hosted" ;;
             store-fields) APP=ac_cloud-store; MODE=kill; WANT="$STORE|the Background Apps card carries every declared Store field and button" ;;
             nav-fields) APP=ac_cloud-nav; MODE=kill; WANT="$NAV|the Background Apps card carries every declared Nav field and button" ;;
             nav-channel) APP=ac_cloud-nav; MODE=kill; WANT="$NAV|the nav FGS card is on the silent MIN Background service channel" ;;

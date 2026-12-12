@@ -29,7 +29,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowPowerManager
 import java.io.File
 
-/** The torrent foreground service: starts on an active add, keeps the engine alive, updates the notification, stops when downloads end. */
+/** #2101 The torrent service (never foreground, no own notification: the SuperApp shows its card): starts on an active add, keeps the engine alive, updates the notification, stops when downloads end. */
 @RunWith(RobolectricTestRunner::class)
 class TorrentServiceTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -79,17 +79,25 @@ class TorrentServiceTest {
     }
 
     private fun startService() = Robolectric.buildService(TorrentService::class.java, Intent(app, TorrentService::class.java)).create().startCommand(0, 1)
-    private fun note() = shadowOf(app.getSystemService(NotificationManager::class.java)).getNotification(TorrentService.NOTE_ID)
+    /** #2101 the torrent card as the SuperApp gets it (the Store posts no notification of its own): the newest published card. */
+    private fun note(): com.diegonmarcos.superapp.core.BackgroundApps.Card? = shadowOf(app).broadcastIntents
+        .filter { it.action == com.diegonmarcos.superapp.core.BackgroundApps.ACTION_CARD }
+        .mapNotNull { com.diegonmarcos.superapp.core.BackgroundApps.fromBundle(it.getBundleExtra(com.diegonmarcos.superapp.core.BackgroundApps.X_MARK)) }
+        .lastOrNull { it.id == TorrentService.NOTE_ID }
+    private fun cardText(c: com.diegonmarcos.superapp.core.BackgroundApps.Card?) = c?.fields?.firstOrNull()?.value.orEmpty()
+    private fun noOwnNotification() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.isEmpty()
 
     @Test fun startsOnActiveAddAndShowsAggregateNotification() {
         engine.addMagnet("magnet:?xt=urn:btih:$h&dn=x")
         assertEquals("an active add asks the host to start the service", 1, starts)
         val c = startService()
-        assertNotNull("startForeground was called at once", shadowOf(c.get()).lastForegroundNotification)
-        await("notification shows the numbers") { note()?.extras?.getCharSequence("android.text")?.toString()?.contains("1 downloading") == true }
-        val text = note().extras.getCharSequence("android.text").toString()
+        assertEquals("#2101 never a foreground service", null, shadowOf(c.get()).lastForegroundNotification)
+        await("the card shows the numbers") { cardText(note()).contains("1 downloading") }
+        val text = cardText(note())
         assertTrue(text, text.contains("↓") && text.contains("peers"))
-        assertEquals(listOf("Pause all", "Stop"), note().actions.map { it.title.toString() })
+        assertEquals(listOf("Pause all", "Stop", "Open"), note()!!.buttons.map { it.label })
+        assertEquals("Torrents", note()!!.title)
+        assertTrue("#2101 no notification of the Store's own", noOwnNotification())
     }
 
     @Test fun keepsTheEngineSessionAliveWhileDownloading() {
@@ -118,7 +126,7 @@ class TorrentServiceTest {
         engine.pauseAll()
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
         await("stopped when all paused") { shadowOf(c.get()).isStoppedBySelf }
-        assertTrue(shadowOf(c.get()).isForegroundStopped)
+        assertTrue("the card leaves the SuperApp", shadowOf(app).broadcastIntents.any { it.action == com.diegonmarcos.superapp.core.BackgroundApps.ACTION_RETRACT })
     }
 
     @Test fun pauseAllActionPausesTheDownloadsAndStopsTheService() {
@@ -132,7 +140,7 @@ class TorrentServiceTest {
 
     // ── #2039 the data rule, as the notification shows it ──
 
-    private fun noteText() = note()?.extras?.getCharSequence("android.text")?.toString().orEmpty()
+    private fun noteText() = cardText(note())
 
     @Test fun onAMeteredNetworkTheNotificationSaysWaitingAndNoSessionExistsUntilUnmeteredWifi() {
         engine.setNetwork(NetClass.METERED)
@@ -143,7 +151,7 @@ class TorrentServiceTest {
         assertFalse(noteText(), noteText().contains("downloading"))
         assertFalse("no session on a metered network", session.started)
         assertFalse("no wake lock while waiting", ShadowPowerManager.getLatestWakeLock()?.isHeld == true)
-        assertEquals(listOf("Pause all", "Stop"), note().actions.map { it.title.toString() })
+        assertEquals(listOf("Pause all", "Stop", "Open"), note()!!.buttons.map { it.label })
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(5))
         assertFalse("the service keeps waiting", shadowOf(c.get()).isStoppedBySelf)
         assertFalse(session.started)
@@ -168,13 +176,16 @@ class TorrentServiceTest {
         assertEquals(TorrentState.PAUSED, engine.status(h)!!.state)
     }
 
-    @Test fun theForegroundTimeBudgetHaltsTheEngineToo() {
+    /** #2101 the transfer asks the SuperApp to host the process and lets it go at the end; no foreground time budget exists any more. */
+    @Test fun theTransferIsHostedNotForegroundAndTheHostIsReleasedAtTheEnd() {
         engine.addMagnet("magnet:?xt=urn:btih:$h&dn=x")
         val c = startService()
         await("running") { session.started && noteText().contains("1 downloading") }
-        c.get().onTimeout(1, 0)
+        assertEquals(null, shadowOf(c.get()).lastForegroundNotification)
+        assertTrue(noOwnNotification())
+        c.get().onStartCommand(Intent(TorrentService.ACTION_STOP), 0, 2)
         await("stopped") { shadowOf(c.get()).isStoppedBySelf }
-        await("session closed, nothing transfers without the notification") { !session.started && store.load().single().paused }
+        await("session closed") { !session.started && store.load().single().paused }
     }
 
     @Test fun anOptedInSeedingTorrentKeepsItsNotificationAndTheDefaultDoesNot() {

@@ -1,0 +1,8 @@
+{
+  "_doc": "#2101 allowlist of cloud-android-no-own-notify-guard.py. Cloud Mail and Cloud Store post NO keep-alive, progress or group-summary notification of their own and run NO foreground service: the SuperApp hosts their process (FleetHost) and shows their card. Each key is a repo-relative file still allowed ONE kind of call, with the reason: direct user-facing alerts the owner decides on (listed in the #2101 report). A key whose file no longer makes that call is stale and turns the guard red.",
+  "allow": {
+    "ac_cloud-mail/app/src/main/kotlin/app/sterna/push/Notifications.kt": {"calls": ["notify"], "reason": "New-mail alerts (one per message, the per-account group summary of new mail, the silent re-post of a message banner) and the send-failed alert: direct user-facing alerts, not keep-alive or progress."},
+    "ab_cloud-libs-shared/libs/updater/src/main/java/com/diegonmarcos/superapp/updater/PackageInstallerReceiver.kt": {"calls": ["notify"], "reason": "Android's install confirmation needs one tap from the user ('tap to finish installing'): a direct user-facing action, not progress."},
+    "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/UnpackAfterInstall.kt": {"calls": ["startForegroundService"], "reason": "Starts the JUST-INSTALLED app's own unpack service (another package), not a service of Cloud Store; that app owns its notification."}
+  }
+}

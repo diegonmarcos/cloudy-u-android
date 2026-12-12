@@ -225,12 +225,6 @@
       "why": "NOT MIGRATED (#777): upstream termux-shared plugin-error report (nix-on-droid)."
     },
     {
-      "path": "ab_cloud-libs-shared/libs/updater/src/main/java/com/diegonmarcos/superapp/updater/BatchForegroundService.kt",
-      "kind": "progress",
-      "notify_calls": 1,
-      "why": "#903 the dataSync foreground service a running Store batch holds: re-posts its own ongoing notification with the Store bar's progress line (StoreStages.progress().text), throttled to once a second. The batch's RESULTS go through FleetAlerts."
-    },
-    {
       "path": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/mounts/MountKeeperService.kt",
       "kind": "foreground_service",
       "notify_calls": 1,
@@ -307,12 +301,6 @@
       "kind": "foreground_service",
       "notify_calls": 1,
       "why": "#1853 the Takeout import foreground service (type dataSync): its ongoing silent progress line (percent, files, positions, Cancel) and, once the import ends or Android's dataSync time limit stops it, the same id's one-line result. A progress indicator for the import the user started, not an alert about the fleet."
-    },
-    {
-      "path": "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/TorrentService.kt",
-      "kind": "foreground_service",
-      "notify_calls": 1,
-      "why": "The torrent download foreground service (type dataSync, active-download-scoped): after startForeground it updates its own ongoing silent line (N downloading, %, rate, peers; Pause all / Stop) on each tick and stops when nothing is downloading. The ongoing line a foreground service must hold, not an alert about the fleet."
     },
     {
       "path": "ac_cloud-keyboard/app/src/main/java/com/diegonmarcos/cloudkeyboard/grabber/GrabberAuto.kt",

@@ -1,0 +1,35 @@
+name: "no own notify guard — Cloud Mail and Cloud Store post no notification of their own and run no foreground service"
+
+# WHY (#2101). Android draws a card for every foreground-service notification (a NONE or MIN channel is raised to LOW by
+# NotificationManagerService), so a "hidden" channel left Cloud Mail's and Cloud Store's own cards in the shade beside the
+# SuperApp's. The SuperApp now binds their process (FleetHost) and shows their card. This guard fails when Mail, Store or the
+# libs their background work runs call startForeground / setForeground / notify outside the named allowlist
+# (1_cicd/src/data/no-own-notify-guard.json), when a channel id is declared with two importances, or when the allowlist is stale.
+# The self-test plants one mutant per rule and fails unless each is caught.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: no-own-notify-guard-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  no-own-notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The guard catches each planted mutant (startForeground, notify, FleetNotify.post, a channel importance clash, a stale allowlist entry)
+        run: python3 1_cicd/src/scripts/cloud-android-no-own-notify-guard.py . --self-test
+
+      - name: Cloud Mail and Cloud Store post no notification of their own and run no foreground service
+        run: python3 1_cicd/src/scripts/cloud-android-no-own-notify-guard.py .

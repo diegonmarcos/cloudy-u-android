@@ -141,18 +141,12 @@
             android:targetActivity=".MainActivity"
             android:exported="false" />
 
-        <!-- specialUse (not dataSync): Android 15+ budgets dataSync FGS and then blocks
-             background restarts, which silently killed push on newer devices (#11). The
-             persistent user-initiated email-push connection is the canonical specialUse
-             case (no Google/FCM alternative exists for self-hosted JMAP/IMAP servers). -->
+        <!-- #2101 a PLAIN service, never a foreground service and never a notification of its own: the SuperApp keeps this process
+             alive by binding it (libs:fleet-notify FleetHost) and shows the Mail card; without the SuperApp the periodic sync carries
+             mail. (It was a specialUse foreground service, #11; Android drew its card beside the SuperApp's whatever the channel.) -->
         <service
             android:name=".push.PushService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Realtime new-mail push over the user's own mail-server connections (JMAP EventSource / IMAP IDLE); no FCM/Google alternative exists for self-hosted servers." />
-        </service>
+            android:exported="false" />
 
         <!-- UnifiedPush events from the distributor (issue #17): endpoint updates,
              PushVerification and StateChange payloads. The connector decrypts WebPush

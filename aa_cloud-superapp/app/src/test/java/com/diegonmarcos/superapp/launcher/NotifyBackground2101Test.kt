@@ -118,8 +118,57 @@ class NotifyBackground2101Test {
 
     @Test fun `G1 the panel asks each app for its card off the main thread and never reads the shade for liveness of an answering app`() {
         val src = File("src/main/java/com/diegonmarcos/superapp/launcher/BackgroundAppsPanel.kt").readText()
-        assertTrue(src.contains("loadOffMain { askStatus(ctx, decls) }"))
+        assertTrue(src.contains("status = loadOffMain {") && src.contains("askStatus(ctx, decls).also { st ->"))
+        assertTrue("a stale hub card leaves the shade", src.contains("NotifyBackground.staleHubCards(") && src.contains("BackgroundApps.hubRetract(ctx, p, null)"))
         val nb = File("src/main/java/com/diegonmarcos/superapp/notificationcenter/NotifyBackground.kt").readText()
         assertTrue(nb.contains("fromStatus(d, answered.first, answered.second"))
+    }
+
+    // ── #2101 (phone 21:43) ONE source of truth with the shade: Mail read "App not running" in Notify while its shade card was live ──
+
+    /** The in-app card for [d] when the SuperApp's own shade card for the app (hub) is [shade] and the door answered [st]. */
+    private fun inAppWithShade(d: NotifyBackground.Decl, shade: BackgroundStatus.Card, st: BackgroundStatus.Card?) =
+        NotifyBackground.cards(listOf(d), listOf(shadeLive(shade)), null, true, { "App not running" }, "no access",
+            status = if (st == null) emptyMap() else mapOf(st.pkg to st), statusButtons = { _, s -> s.actions.map { a -> NotifyBackground.Button(a.label) {} } }).first()
+
+    @Test fun `S1 with the shade card live, Notify draws exactly the shade card even when the door says something else`() {
+        val shade = mailSt
+        val door = mailSt.copy(title = "counting", fields = mailSt.fields.map { if (it.key == "Unread") it.copy(value = "counting…") else it })
+        val onlyShade = NotifyBackground.cards(listOf(mailDecl), listOf(shadeLive(shade)), null, true, { "gray" }, "no access").first()
+        for (answer in listOf(door, null)) {
+            val c = inAppWithShade(mailDecl, shade, answer)
+            assertTrue("never App not running while the shade card is live", c.running)
+            assertEquals(onlyShade.title, c.title)
+            assertEquals(onlyShade.text, c.text)
+            assertEquals(onlyShade.lines, c.lines)
+        }
+    }
+
+    @Test fun `S2 planted divergence, the door-first rule disagrees with the shade and is caught`() {
+        val shade = mailSt
+        val door = mailSt.copy(fields = mailSt.fields.map { if (it.key == "Last sync") it.copy(value = "19:00") else it })
+        val doorFirst = NotifyBackground.fromStatus(mailDecl, mailPkg, door, { "gray" }) { _, _ -> emptyList() }   // the former rule
+        val shown = NotifyBackground.cards(listOf(mailDecl), listOf(shadeLive(shade)), null, true, { "gray" }, "no access").first()
+        assertFalse(doorFirst.lines == shown.lines && doorFirst.text == shown.text)
+        assertEquals(shown.lines, inAppWithShade(mailDecl, shade, door).lines)
+    }
+
+    @Test fun `S3 an app that says it does not run is gray and its stale shade card is named for retraction`() {
+        val live = listOf(shadeLive(mailSt))
+        val stopped = mapOf(mailPkg to mailSt.copy(running = false))
+        assertFalse(inAppWithShade(mailDecl, mailSt, mailSt.copy(running = false)).running)
+        assertEquals(setOf(mailPkg), NotifyBackground.staleHubCards(live, stopped))
+        assertEquals(emptySet<String>(), NotifyBackground.staleHubCards(live, mapOf(mailPkg to mailSt)))
+        assertEquals(emptySet<String>(), NotifyBackground.staleHubCards(live, emptyMap()))
+    }
+
+    @Test fun `S4 a door that cannot say (no producer, a failed producer) is no answer, never not running`() {
+        val noStatus = BackgroundStatus.toJson(BackgroundStatus.Card(mailPkg, mailPkg, 0, false, BackgroundStatus.NO_STATUS, "", emptyList(), emptyList(), now)).toString()
+        val parsed = BackgroundStatus.parse(noStatus)!!
+        assertEquals(BackgroundStatus.NO_STATUS, parsed.state)
+        val src = File("../../ab_cloud-libs-shared/libs/devtools/src/main/java/com/diegonmarcos/superapp/devtools/BackgroundStatus.kt")
+        if (src.exists()) assertTrue(src.readText().contains("parse(r.body)?.takeIf { it.state != NO_STATUS }"))
+        val ws = File("../../ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/WebserverApp.kt")
+        if (ws.exists()) assertTrue("C3 Webserver answers its door with its own state", ws.readText().contains("BackgroundStatus.producer = { ctx -> KeepAliveService.statusCard("))
     }
 }

@@ -12,5 +12,7 @@ class WebserverApp : Application() {
     override fun onCreate() {
         super.onCreate()
         com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.install(this)
+        // #2101 real liveness on the fleet door (`background/card`): the keep-alive service's own state and card, never a guess
+        com.diegonmarcos.superapp.devtools.BackgroundStatus.producer = { ctx -> KeepAliveService.statusCard(ctx.packageName, System.currentTimeMillis()) }
     }
 }

@@ -1,5 +1,6 @@
 package app.sterna.push
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -25,27 +26,29 @@ class PushStartAndCrashProcessTest {
 
     private val service by lazy { src("push/PushService.kt") }
 
-    @Test fun `every start command answers its foreground start before doing any work`() {
-        val cmd = body(service, "override fun onStartCommand(")
-        val fg = cmd.indexOf("if (!goForeground()) return START_NOT_STICKY")
-        assertTrue("onStartCommand calls startForeground", fg >= 0)
-        assertTrue("the Stop action still ends the service first", cmd.indexOf("ACTION_STOP") in 0 until fg)
-        assertTrue("before the reconnect is launched", fg < cmd.indexOf("scope.launch { reconnectAll("))
+    /** #2101 the #1828 crash cannot recur: there is no startForegroundService left to answer (the SuperApp hosts push, FleetHost). */
+    @Test fun `#2101 no start of push is a foreground start, and a refused plain start with no host falls back`() {
+        assertFalse(service.contains("startForegroundService"))
+        assertFalse(service.contains("startForeground("))
+        assertFalse(service.contains("startKeepAlive("))
+        val start = service.substring(service.indexOf("fun start(context: Context, userInitiated: Boolean)"))
+        assertTrue(start.contains("FleetHost.request(context, HOST_KEY)"))
+        assertTrue("no host and no start throws, the caller's #98 catch schedules the periodic fetch", start.contains("if (!hosted && !started) throw"))
     }
 
-    @Test fun `onCreate goes foreground before the WorkManager re-schedule, and keeps both`() {
+    @Test fun `onCreate publishes the card before the WorkManager re-schedule, and keeps both`() {
         val create = body(service, "override fun onCreate()")
-        val fg = create.indexOf("goForeground()")
-        assertTrue(fg >= 0)
-        assertTrue("channels first: the notification needs one", create.indexOf("Notifications.ensureChannels(this)") in 0 until fg)
-        assertTrue("the #1768 schedule is kept, after", create.indexOf("OfflineSyncWorker.ensureScheduled(this, hasPush = true)") > fg)
+        val pub = create.indexOf("publish(null)")
+        assertTrue(pub >= 0)
+        assertTrue("the new-mail channel first", create.indexOf("Notifications.ensureChannels(this)") in 0 until pub)
+        assertTrue("the #1768 schedule is kept, after", create.indexOf("OfflineSyncWorker.ensureScheduled(this, hasPush = true)") > pub)
     }
 
-    @Test fun `a refused foreground start is still swallowed and stops the service (#98)`() {
-        val go = service.substring(service.indexOf("private fun goForeground()"))
-        assertTrue(go.contains("FleetNotify.startKeepAlive(this, Notifications.SERVICE_ID, Notifications.serviceNotification(this), FleetNotify.specialUseType())"))
-        assertTrue(go.contains("catch (e: RuntimeException)"))
-        assertTrue(go.contains("stopSelf()"))
+    @Test fun `the Stop action ends push before any reconnect and lets the host go`() {
+        val cmd = body(service, "override fun onStartCommand(")
+        val stop = cmd.indexOf("ACTION_STOP")
+        assertTrue(stop in 0 until cmd.indexOf("scope.launch { reconnectAll("))
+        assertTrue(cmd.substring(stop).substringBefore("return START_NOT_STICKY").contains("FleetHost.release(this, HOST_KEY)"))
     }
 
     @Test fun `the crash screen's process builds nothing`() {

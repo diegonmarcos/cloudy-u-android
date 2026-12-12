@@ -10,4 +10,19 @@
         android:name="com.diegonmarcos.fleet.permission.BACKGROUND_CARD"
         android:protectionLevel="signature" />
     <uses-permission android:name="com.diegonmarcos.fleet.permission.BACKGROUND_CARD" />
+
+    <!-- #2101 every fleet app must SEE the SuperApp to know whether a keep-alive host is there (FleetHost.hubInstalled). -->
+    <queries>
+        <package android:name="com.diegonmarcos.superapp" />
+    </queries>
+
+    <application>
+        <!-- #2101 FleetHost: the service the SuperApp binds to keep a fleet app's process alive WITHOUT a foreground service or any
+             notification of the app's own (Cloud Mail's push, Cloud Store's batch and torrents). It does no work; its binding carries
+             the SuperApp's priority. Exported to fleet apps only (the signature permission above). Never startForeground. -->
+        <service
+            android:name="com.diegonmarcos.superapp.core.FleetHost$HostService"
+            android:exported="true"
+            android:permission="com.diegonmarcos.fleet.permission.BACKGROUND_CARD" />
+    </application>
 </manifest>

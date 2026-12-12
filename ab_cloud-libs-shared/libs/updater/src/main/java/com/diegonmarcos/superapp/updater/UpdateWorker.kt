@@ -7,11 +7,9 @@ import com.diegonmarcos.superapp.updater.install.UpdateInstaller
 import com.diegonmarcos.superapp.updater.source.UpdateChecker
 import com.diegonmarcos.superapp.updater.source.DownloadMeter
 import android.content.Context
-import com.diegonmarcos.superapp.core.DataSyncBudget
 import com.diegonmarcos.superapp.core.StoreNotifyGate
 import android.util.Log
 import androidx.work.CoroutineWorker
-import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -33,10 +31,8 @@ class UpdateWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun getForegroundInfo(): ForegroundInfo = BatchForeground.foregroundInfo(applicationContext)
-
-    /** #fgs-timeout budget token of this run's dataSync hold (0 = none). */
-    private var fgsToken = 0L
+    /** #2101 this run asked the SuperApp to host the process (BatchForeground.begin); ended on every exit. No foreground service. */
+    private var hosted = false
 
     // #fgs-timeout a stop (Android 15's dataSync timeout, which WorkManager >= 2.10 turns into one,
     // a lost constraint, a cancel) reaches the blocking downloads at once; the hold is closed on every exit.
@@ -45,7 +41,7 @@ class UpdateWorker(
         withContext(DownloadMeter.job(applicationContext, if (inputData.getBoolean(KEY_FORCE, false)) BackgroundGate.JOB_UPDATE_NOW else BackgroundGate.JOB_SELF_UPDATE)) {
             stopCooperatively { work() }
         }
-    } finally { DataSyncBudget.end(applicationContext, fgsToken); fgsToken = 0L }
+    } finally { if (hosted) BatchForeground.end(applicationContext); hosted = false }
 
     private suspend fun work(): Result = withContext(Dispatchers.IO) {
         // #894 The SuperApp does no self-update and posts no update notification: a job still
@@ -160,7 +156,7 @@ class UpdateWorker(
             // #903 download + install under a dataSync foreground job (refused = carry on).
             // #fgs-timeout only when a human asked (force): the periodic pass is plain background work.
             if (BatchForeground.allowed(applicationContext))
-                fgsToken = holdDataSync(userInitiated = force) { BatchForeground.foregroundInfo(it) }
+                hosted = holdHost(userInitiated = force)
             val apk = UpdateChecker(applicationContext).download(available) {
                 isStopped || UpdateProgress.cancelRequested
             }

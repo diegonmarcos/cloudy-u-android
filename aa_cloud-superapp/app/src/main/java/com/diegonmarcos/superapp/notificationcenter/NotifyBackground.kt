@@ -74,6 +74,13 @@ object NotifyBackground {
         return Card(d, true, title, rows.firstOrNull().orEmpty(), rows.drop(1), st.generated, statusButtons(pkg, st))
     }
 
+    /**
+     * #2101 the hub cards that contradict their app's own word: the app answered its door "not running" while the SuperApp's card for it
+     * is still in the shade (the app died without retracting it). The caller retracts them, so the shade and Notify agree. Pure.
+     */
+    fun staleHubCards(live: List<BackgroundSection.Live>, status: Map<String, com.diegonmarcos.superapp.devtools.BackgroundStatus.Card>): Set<String> =
+        live.filter { it.hub && status[it.pkg]?.running == false }.map { it.pkg }.toSet()
+
     /** A button of a card: its label and what it does. */
     class Button(val label: String, val run: () -> Unit)
 
@@ -109,7 +116,12 @@ object NotifyBackground {
         // an app that answers is judged by its `running` claim (a running Store with no batch is running, a stopped Mail push is not), and only an
         // app with no door (an older build, not installed) falls back to the shade below.
         val answered = if (d.source == SOURCE_SHADE) d.packages.firstNotNullOfOrNull { p -> status[p]?.let { p to it } } else null
-        if (answered != null) return@map fromStatus(d, answered.first, answered.second, idleText, statusButtons)
+        // #2101 ONE source of truth with the shade: when the SuperApp's own hub card for the app is in the shade, THAT card is what this card
+        // draws (the shade branch below reads the very notification the shade shows), so the two can never disagree. The door decides
+        // liveness only: an app that says it does not run is gray (its stale hub card is retracted by the caller, staleHubCards), and an app
+        // whose door answers but has no hub card is drawn from its answer.
+        val hubShown = d.source == SOURCE_SHADE && live.any { it.hub && it.pkg in d.packages }
+        if (answered != null && (!answered.second.running || !hubShown)) return@map fromStatus(d, answered.first, answered.second, idleText, statusButtons)
         when (d.source) {
             SOURCE_MEDIA -> if (media != null && media.playing && media.pkg in d.packages)
                 Card(d, true, media.title.ifBlank { d.label }, media.artist, listOf(media.pkg), 0L, mediaButtons())

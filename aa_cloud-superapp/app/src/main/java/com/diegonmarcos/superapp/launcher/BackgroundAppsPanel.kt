@@ -62,7 +62,13 @@ internal fun BackgroundAppsBody(refreshMs: Long = 2_000L) {
     var status by remember { mutableStateOf<Map<String, com.diegonmarcos.superapp.devtools.BackgroundStatus.Card>>(emptyMap()) }
     LaunchedEffect(Unit) {
         while (true) {
-            status = loadOffMain { askStatus(ctx, decls) }   // resumed on main (OffMain.kt)
+            status = loadOffMain {
+                askStatus(ctx, decls).also { st ->
+                    // #2101 one truth: a hub card whose app says it does not run leaves the shade too (the shade and Notify never disagree)
+                    val stale = NotifyBackground.staleHubCards(runCatching { BackgroundSection.liveCards(ctx).first }.getOrDefault(emptyList()), st)
+                    stale.forEach { p -> runCatching { com.diegonmarcos.superapp.core.BackgroundApps.hubRetract(ctx, p, null) } }
+                }
+            }   // resumed on main (OffMain.kt)
             delay(STATUS_REFRESH_MS)
         }
     }

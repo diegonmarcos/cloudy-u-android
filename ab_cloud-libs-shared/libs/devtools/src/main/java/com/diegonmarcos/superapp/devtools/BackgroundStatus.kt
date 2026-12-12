@@ -24,6 +24,8 @@ object BackgroundStatus {
     const val OP_CARD = "card"
     const val OP_ACT = "act"
     const val VERSION = 1
+    /** #2101 the state of the answer of an app that cannot say (no producer, or the producer failed): the reader treats it as no answer. */
+    const val NO_STATUS = "no_status"
 
     data class Field(val key: String, val value: String)
     /** [kind]: the card button kind (sync, open, pause, stop, other). */
@@ -61,7 +63,7 @@ object BackgroundStatus {
     /** What the door answers for `card`: the producer's card, else an honest not-running card saying the app has no producer. */
     fun answer(ctx: Context): String {
         val c = runCatching { producer?.invoke(ctx) }.getOrNull()
-            ?: Card(ctx.packageName, ctx.packageName, 0, false, "no_status", "", emptyList(), emptyList(), System.currentTimeMillis())
+            ?: Card(ctx.packageName, ctx.packageName, 0, false, NO_STATUS, "", emptyList(), emptyList(), System.currentTimeMillis())
         return toJson(c).toString()
     }
 
@@ -72,7 +74,9 @@ object BackgroundStatus {
     fun ask(ctx: Context, pkg: String, timeoutMs: Long = 2_500L): Card? {
         if (!FleetIpc.hasDoor(ctx, pkg)) return null
         val r = FleetIpc.call(ctx, pkg, "$GROUP/$OP_CARD", timeoutMs = timeoutMs, httpFallback = false)
-        return if (r.ok) parse(r.body) else null
+        // #2101 an app whose door has no producer (or whose producer failed) answers [NO_STATUS]: that is "I cannot say", never "not running"
+        // (Cloud C3 Webserver had the door and no producer, Cloud Mail's producer failed: both read "App not running" while running)
+        return if (r.ok) parse(r.body)?.takeIf { it.state != NO_STATUS } else null
     }
 
     /** Run [id] in [pkg] over the door; true when the app said ok. */

@@ -75,25 +75,64 @@ object FleetNotify {
         }
 
     /**
-     * #2101 The channel of a keep-alive whose card the SuperApp's notification centre shows instead (Cloud Mail, Cloud Store): a
-     * blocked one (IMPORTANCE_NONE), so the app's own foreground-service notification is NOT drawn in the shade next to the
-     * SuperApp's card. What Android allows: the service still calls startForeground with its notification (the requirement is kept)
-     * and the system lists it in the Active apps task manager; from Android 13 a blocked channel hides the notification itself.
-     * Below 13 the system forces a foreground-service notification visible, at the lowest priority. Nothing of the information is
-     * lost: the same fields and buttons are the app's published card (BackgroundApps) shown by the hub, and `background/card`.
+     * #2101 RETIRED. This was a blocked (importance none) channel meant to hide Cloud Mail's and Cloud Store's foreground-service
+     * notifications. It never worked: Android raises the channel of a foreground-service notification to LOW when it is NONE or MIN
+     * (NotificationManagerService.enqueueNotificationInternal, "Increase the importance of fgs/uij notifications", Android 15 line
+     * ~7473), so the card was drawn anyway. Cloud Mail and Cloud Store now post nothing of their own: the SuperApp keeps their process
+     * alive by binding it ([FleetHost]) and shows their card. The id is kept only so [retireOwnNotifications] deletes it.
      */
     const val CHANNEL_BACKGROUND_HIDDEN = "fleet_background_hidden"
-    const val CHANNEL_BACKGROUND_HIDDEN_NAME = "Background service (shown by the SuperApp)"
 
+    /**
+     * #2101 The card of a background app as the SuperApp shows it (the "Background Apps" hub card), WITHOUT a notification of the app's
+     * own: the same fields and buttons [keepAliveNotification] puts on its card, for an app that posts no notification at all (Cloud
+     * Mail, Cloud Store). Publish it with [publishCard].
+     */
     @JvmStatic
-    fun hiddenChannel(ctx: Context): String =
-        SilentChannels.ensure(ctx, CHANNEL_BACKGROUND_HIDDEN, CHANNEL_BACKGROUND_HIDDEN_NAME, NotificationManager.IMPORTANCE_NONE) {
-            description = "The foreground-service notification of an app whose card the Cloud SuperApp shows in its notification centre."
-            setSound(null, null)
-            enableVibration(false)
-            enableLights(false)
-            setShowBadge(false)
-        }
+    @JvmOverloads
+    fun keepAliveCard(
+        ctx: Context,
+        title: String,
+        lines: List<String>,
+        stop: PendingIntent,
+        contentIntent: PendingIntent? = null,
+        extraActions: List<Action> = emptyList(),
+        stopLabel: String = STOP_LABEL,
+        cardKind: String = BackgroundCards.OTHER,
+        cardFields: List<BackgroundApps.Field>? = null,
+        cardButtons: List<BackgroundApps.Button>? = null,
+        cardApp: String? = null,
+        id: Int = 0,
+    ): BackgroundApps.Card {
+        val buttons = cardButtons ?: (listOf(BackgroundApps.Button(BackgroundCards.STOP, stopLabel, stop)) +
+            listOfNotNull(contentIntent?.let { BackgroundApps.Button(BackgroundCards.OPEN, "Open", it) }) +
+            extraActions.map { BackgroundApps.Button(BackgroundCards.OTHER, it.label, it.intent) })
+        return BackgroundApps.Card(ctx.packageName, id, cardKind, cardApp ?: appLabel(ctx), title,
+            cardFields ?: BackgroundApps.freeFields(lines), buttons, contentIntent)
+    }
+
+    /** #2101 Send [card] to the SuperApp's hub under [id] (no notification of this app is posted). */
+    @JvmStatic
+    fun publishCard(ctx: Context, id: Int, card: BackgroundApps.Card) = BackgroundApps.publish(ctx, card.copy(id = id))
+
+    /**
+     * #2101 First start of a version that posts no notification of its own: cancel every notification this app left in the shade (the
+     * old keep-alive, progress and group-summary cards survive an upgrade) and delete the channels they rode, legacy and `_silent_v2`
+     * ids alike. Once per [versionCode] (a later new-mail alert is not cancelled by the next start). Returns true when it ran.
+     */
+    @JvmStatic
+    fun retireOwnNotifications(ctx: Context, versionCode: Long, channels: List<String>): Boolean {
+        val prefs = ctx.getSharedPreferences("fleet_notify_retire", Context.MODE_PRIVATE)
+        if (prefs.getLong("done", -1L) == versionCode) return false
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        runCatching { nm.cancelAll() }
+        channels.flatMap { listOf(it, it + SilentChannels.SUFFIX) }.distinct().forEach { runCatching { nm.deleteNotificationChannel(it) } }
+        prefs.edit().putLong("done", versionCode).apply()
+        return true
+    }
+
+    /** #2101 The channels Cloud Mail and Cloud Store posted their own keep-alive, progress and summary cards on (all retired). */
+    val RETIRED_OWN_CHANNELS = listOf(CHANNEL_KEEP_ALIVE, CHANNEL_BACKGROUND_SERVICE, CHANNEL_BACKGROUND_HIDDEN)
 
     private fun dataWidgetChannel(ctx: Context): String =
         SilentChannels.ensure(ctx, CHANNEL_DATA_WIDGET, CHANNEL_DATA_WIDGET_NAME, NotificationManager.IMPORTANCE_LOW) {
@@ -131,9 +170,8 @@ object FleetNotify {
         cardFields: List<BackgroundApps.Field>? = null,
         cardButtons: List<BackgroundApps.Button>? = null,
         cardApp: String? = null,
-        hidden: Boolean = false,
     ): Notification {
-        val channel = channelId ?: if (hidden) hiddenChannel(ctx) else keepAliveChannel(ctx)
+        val channel = channelId ?: keepAliveChannel(ctx)
         val b = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(smallIcon)
             .setContentTitle(title)
@@ -154,11 +192,7 @@ object FleetNotify {
         extraActions.forEach { b.addAction(it.icon, it.label, it.intent) }
         // #1965 the card the hub's "Background Apps" group shows for this app: the declared fields (else these lines) and buttons
         // (else Stop, Open and the extra actions), published by [startKeepAlive] / [post] under the id the card is posted with.
-        val buttons = cardButtons ?: (listOf(BackgroundApps.Button(BackgroundCards.STOP, stopLabel, stop)) +
-            listOfNotNull(contentIntent?.let { BackgroundApps.Button(BackgroundCards.OPEN, "Open", it) }) +
-            extraActions.map { BackgroundApps.Button(BackgroundCards.OTHER, it.label, it.intent) })
-        val card = BackgroundApps.Card(ctx.packageName, 0, cardKind, cardApp ?: appLabel(ctx), title,
-            cardFields ?: BackgroundApps.freeFields(lines), buttons, contentIntent)
+        val card = keepAliveCard(ctx, title, lines, stop, contentIntent, extraActions, stopLabel, cardKind, cardFields, cardButtons, cardApp)
         b.addExtras(android.os.Bundle().apply { putBundle(BackgroundApps.X_MARK, BackgroundApps.toBundle(card)) })
         // Android 14 made foreground-service notifications swipeable; NO_CLEAR keeps it for the service's life.
         return b.build().apply { flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }
@@ -167,10 +201,8 @@ object FleetNotify {
     /** #1944 The group summary card of [GROUP_RUNNING]: ongoing, silent, naming the app and what runs. Post it with [postBackgroundSummary]. */
     @JvmStatic
     @JvmOverloads
-    fun backgroundSummary(ctx: Context, smallIcon: Int, appName: String, lines: List<String> = emptyList(), contentIntent: PendingIntent? = null,
-                          hidden: Boolean = false): Notification {
-        // #2101 hidden: the summary of a group whose cards the SuperApp shows rides the blocked channel too (no lone visible summary)
-        val b = NotificationCompat.Builder(ctx, if (hidden) hiddenChannel(ctx) else keepAliveChannel(ctx))
+    fun backgroundSummary(ctx: Context, smallIcon: Int, appName: String, lines: List<String> = emptyList(), contentIntent: PendingIntent? = null): Notification {
+        val b = NotificationCompat.Builder(ctx, keepAliveChannel(ctx))
             .setSmallIcon(smallIcon)
             .setContentTitle(SUMMARY_TITLE)
             .setContentText(NotifyCardModel.collapsed(lines).ifEmpty { appName })
@@ -187,9 +219,8 @@ object FleetNotify {
     /** #1944 Post (or refresh) the group summary. Call when the app starts running in the background. */
     @JvmStatic
     @JvmOverloads
-    fun postBackgroundSummary(ctx: Context, smallIcon: Int, appName: String, lines: List<String> = emptyList(), contentIntent: PendingIntent? = null,
-                              hidden: Boolean = false) {
-        post(ctx, SUMMARY_ID, backgroundSummary(ctx, smallIcon, appName, lines, contentIntent, hidden))
+    fun postBackgroundSummary(ctx: Context, smallIcon: Int, appName: String, lines: List<String> = emptyList(), contentIntent: PendingIntent? = null) {
+        post(ctx, SUMMARY_ID, backgroundSummary(ctx, smallIcon, appName, lines, contentIntent))
     }
 
     /** #1944 Remove the group summary. Call when the app stops running in the background. #1965: its hub cards go with it. */

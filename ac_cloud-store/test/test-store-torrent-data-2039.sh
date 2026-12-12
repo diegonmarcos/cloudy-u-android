@@ -68,15 +68,15 @@ ok(not bad and "TorrentEngines.get(this).onDownloadStarted = { TorrentService.st
 
 # D2
 svc = strip(rd(CS + "/TorrentService.kt"))
-poll = body(svc, "private fun poll()"); fin = body(svc, "private fun finish()"); st = body(svc, "fun start(ctx: Context)"); note = body(svc, "private fun text(")
+poll = body(svc, "private fun poll()"); fin = body(svc, "private fun finish()"); st = body(svc, "fun start(ctx: Context)"); note = body(svc, "private fun rows(")
 ok(poll and ".start()" not in poll and "startPolling" not in poll and ".resume" not in poll and ".activity()" in poll,
    "D2 the service poll only reads the engine: it opens no session", "D2 the service poll starts or resumes the engine")
-ok("e.halt()" in fin and "stopSelf()" in fin and "engineOf(ctx).halt()" in st and svc.count(".halt()") >= 3,
-   "D2 the engine is halted whenever the notification goes (finish, a refused start, a refused foreground)",
+ok("e.halt()" in fin and "stopSelf()" in fin and "engineOf(ctx).halt()" in st and svc.count(".halt()") >= 2 and "retractCard(this, NOTE_ID)" in fin,
+   "D2 the engine is halted whenever the card goes (finish, a refused start; #2101 no foreground start left to refuse)",
    "D2 a path lets the notification go without halting the engine")
-ok('addAction(0, "Pause all", action(ACTION_PAUSE_ALL))' in svc and 'addAction(0, "Stop", action(ACTION_STOP))' in svc
+ok('BackgroundApps.Button(BackgroundCards.OTHER, "Pause all", action(ACTION_PAUSE_ALL))' in svc and 'BackgroundApps.Button(BackgroundCards.STOP, "Stop", action(ACTION_STOP))' in svc
    and "R.string.torrent_note_waiting" in note and "R.string.torrent_note_seeding" in note and "a.seeding > 0" in svc,
-   "D2 the notification has Pause all and Stop and says waiting / seeding", "D2 the notification lost an action or the waiting / seeding words")
+   "D2 the torrent card (#2101 the SuperApp's) has Pause all and Stop and says waiting / seeding", "D2 the card lost an action or the waiting / seeding words")
 
 # D3
 eng = strip(rd(TLK + "/TorrentEngine.kt"))
@@ -176,9 +176,9 @@ mutate "App starts the engine at process start" "$CS/App.kt" 'TorrentEngines.get
 mutate "App syncs the service at process start" "$CS/App.kt" '}.onFailure { Log.w(TAG, "torrent host not set", it) }' '}.onFailure { Log.w(TAG, "torrent host not set", it) }; TorrentService.sync(this)'
 mutate "the service poll starts the engine" "$CS/TorrentService.kt" 'runCatching { engineOf(this).activity() }' 'runCatching { engineOf(this).also { it.start() }.activity() }'
 mutate "finish no longer halts" "$CS/TorrentService.kt" 'worker.execute { runCatching { e.halt() } }
-        ServiceCompat.stopForeground' 'ServiceCompat.stopForeground'
+        runCatching { FleetNotify.retractCard' 'runCatching { FleetNotify.retractCard'
 mutate "a refused start leaves the engine running" "$CS/TorrentService.kt" '.onFailure { runCatching { engineOf(ctx).halt() } }' ''
-mutate "the notification loses Stop" "$CS/TorrentService.kt" 'b.addAction(0, "Stop", action(ACTION_STOP))' ''
+mutate "the card loses Stop" "$CS/TorrentService.kt" 'BackgroundApps.Button(BackgroundCards.STOP, "Stop", action(ACTION_STOP)),' ''
 mutate "the engine starts open" "$TLK/TorrentEngine.kt" 'var network: NetClass = NetClass.METERED' 'var network: NetClass = NetClass.UNMETERED'
 mutate "start() opens on any network" "$TLK/TorrentEngine.kt" 'if (!allowed || entries.values.none(::wants)) return state' 'if (entries.values.none(::wants)) return state'
 mutate "the session opens on metered" "$TLK/TorrentEngine.kt" '        if (!allowed) return state

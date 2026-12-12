@@ -1,9 +1,6 @@
 package com.diegonmarcos.superapp.updater
 
-import android.content.Context
 import androidx.work.CoroutineWorker
-import androidx.work.ForegroundInfo
-import com.diegonmarcos.superapp.core.DataSyncBudget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -25,13 +22,13 @@ suspend fun <T> CoroutineWorker.stopCooperatively(body: suspend CoroutineScope.(
 }
 
 /**
- * Enter the dataSync foreground for this run ONLY when [userInitiated] and the app's dataSync budget
- * allows ([DataSyncBudget]). Returns the budget token to hand to [DataSyncBudget.end] when the run
- * ends (0 = not held: the run carries on as plain background work).
+ * #2101 Keep the process alive for this run ONLY when [userInitiated]: the SuperApp is asked to host it (BatchForeground.begin, FleetHost);
+ * never a foreground service and never a notification of the Store's own (the old setForeground drew a card). True when a hold was taken:
+ * the caller ends it with BatchForeground.end on every exit. Without the SuperApp the run is plain WorkManager work (its job keeps it).
  */
-suspend fun CoroutineWorker.holdDataSync(userInitiated: Boolean, info: (Context) -> ForegroundInfo): Long {
+fun CoroutineWorker.holdHost(userInitiated: Boolean): Boolean {
     val ctx = applicationContext
-    // The Store gate first: only a Store-posting package may draw this notification (#894).
-    if (!BatchForeground.allowed(ctx) || !DataSyncBudget.mayHold(ctx, userInitiated)) return 0L
-    return runCatching { setForeground(info(ctx)); DataSyncBudget.begin(ctx) }.getOrDefault(0L)
+    if (!userInitiated || !BatchForeground.allowed(ctx)) return false
+    BatchForeground.begin(ctx)
+    return true
 }

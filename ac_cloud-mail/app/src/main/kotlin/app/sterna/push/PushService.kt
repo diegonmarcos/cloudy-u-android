@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import android.util.Log
-import androidx.core.content.ContextCompat
 import app.sterna.container
 import app.sterna.core.data.account.AccountCredentials
 import app.sterna.core.data.account.MailProtocol
@@ -16,12 +15,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.diegonmarcos.superapp.core.FleetHost
 import com.diegonmarcos.superapp.core.FleetNotify
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 
-/** Foreground service holding JMAP EventSource connections so new mail arrives instantly, with no
+/** #2101 A plain (never foreground) service, kept alive by the SuperApp's binding (FleetHost), holding JMAP EventSource connections so new mail arrives instantly, with no
  *  FCM. It reconnects when a connection drops and notifies for mail that arrived during the gap; a
  *  `generation` counter retires stale connections when the service is (re)started. */
 class PushService : Service() {
@@ -41,70 +41,40 @@ class PushService : Service() {
         super.onCreate()
         instance = this
         isRunning = true
-        // #1828: foreground FIRST. The channel is the only thing the notification needs; the WorkManager
-        // re-schedule waits until the start deadline is met.
+        // #2101 NO foreground service and NO notification of its own: the SuperApp keeps this process alive by binding it (FleetHost,
+        // key [HOST_KEY]) and shows the Mail card ([Notifications.serviceCard], published below). The new-mail channel stays.
         Notifications.ensureChannels(this)
-        if (goForeground()) refreshBadge()
+        publish(null)
+        refreshBadge()
         // #1768: a held push connection triggers the full sync on each state change; the periodic run relaxes to a safety net.
         runCatching { app.sterna.mail.OfflineSyncWorker.ensureScheduled(this, hasPush = true) }
     }
 
-    /**
-     * startForeground, answered for EVERY startForegroundService (#1828). The platform counts each such start: a start that
-     * reaches an already-running service only gets onStartCommand, and when that instance then stops (no account to watch,
-     * a refused start, a timeout) before calling startForeground again, Android kills the app with
-     * ForegroundServiceDidNotStartInTimeException (2026-11-20, build 6a800dacf5fd, a tap in Configs). Calling it again on a
-     * service that is already foreground is a cheap notification update.
-     *
-     * specialUse, not dataSync: Android 15+ budgets dataSync foreground services and then forcibly stops them, which
-     * silently killed push on newer devices (#11). Android 15+ can refuse a foreground-service start outright, and the
-     * refusal lands HERE rather than at the caller's startForegroundService. Left to propagate it takes the process down,
-     * and the start being retried that is a crash loop (#98); swallowed, [MailFetchWorker] keeps mail flowing and the
-     * account screen reports "Periodic".
-     */
-    private fun goForeground(): Boolean = try {
-        FleetNotify.startKeepAlive(this, Notifications.SERVICE_ID, Notifications.serviceNotification(this), FleetNotify.specialUseType())
-        runCatching { FleetNotify.post(this, FleetNotify.SUMMARY_ID, Notifications.backgroundSummary(this)) }   // #1944
-        true
-    } catch (e: RuntimeException) {
-        Log.w(TAG, "startForeground refused; fallback poll carries delivery", e)
-        stopSelf()
-        false
-    }
-
-    /** Android 15+ FGS timeout (belt: specialUse should never receive one). Stop gracefully
-     *  instead of taking the system's ANR/kill; [MailFetchWorker] keeps mail flowing. */
-    override fun onTimeout(startId: Int, fgsType: Int) {
-        Log.w(TAG, "Foreground service timed out (type $fgsType); stopping, fallback poll takes over")
-        stopSelf()
-    }
-
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // The badge's Stop action: end the service. Mail still arrives through [MailFetchWorker]'s periodic poll.
+        // The card's Pause: end push and let the SuperApp's binding go. Mail still arrives through [MailFetchWorker]'s periodic poll.
         if (intent?.action == ACTION_STOP) {
+            FleetHost.release(this, HOST_KEY)
             stopSelf()
             return START_NOT_STICKY
         }
         // #1965 the card's Sync now: one full sync now, then a fresh card. The service keeps running as it was.
         if (intent?.action == ACTION_SYNC) {
-            if (!goForeground()) return START_NOT_STICKY
             runCatching { app.sterna.mail.OfflineSyncWorker.runNow(this) }
             refreshBadge()
-            return START_STICKY
+            return START_NOT_STICKY
         }
-        // #1828 every startForegroundService owes its own startForeground (see [goForeground]).
-        if (!goForeground()) return START_NOT_STICKY
         val gen = ++generation
         // A silent baseline reseed is allowed only on user-initiated arms, and even then only for
         // the inbox the user is looking at. Background re-arms must DIFF, or gap mail goes
         // unannounced.
         val userInitiated = intent?.getBooleanExtra(EXTRA_USER_INITIATED, false) ?: false
         scope.launch { reconnectAll(gen, userInitiated) }
-        return START_STICKY
+        // #2101 not sticky: without the SuperApp's binding nothing may keep a background service, and the periodic sync takes over.
+        return START_NOT_STICKY
     }
 
     /** The keep-alive badge's data (unread count, latest message): re-read a moment after the last change, so a burst of
-     *  changes is one read and one notification update. Never a timer: it runs only because mail or the arm changed. */
+     *  changes is one read and one card update. Never a timer: it runs only because mail or the arm changed. */
     @Volatile
     private var badgeJob: Job? = null
 
@@ -114,8 +84,14 @@ class PushService : Service() {
             delay(BADGE_DEBOUNCE_MS)
             val badge = runCatching { KeepAliveBadge.read(application) }.getOrNull() ?: return@launch
             if (!isRunning) return@launch
-            runCatching { FleetNotify.post(this@PushService, Notifications.SERVICE_ID, Notifications.serviceNotification(this@PushService, badge)) }
+            publish(badge)
         }
+    }
+
+    /** #2101 the card goes to the SuperApp (the hub posts it); the door ([lastBadge]) answers from the same content. */
+    private fun publish(badge: KeepAliveBadge.Content?) {
+        if (badge != null) lastBadge = badge
+        runCatching { FleetNotify.publishCard(this, Notifications.SERVICE_ID, Notifications.serviceCard(this, badge ?: lastBadge)) }
     }
 
     /** Consecutive failed or short-lived connections per login, and when the open one opened ([ReconnectBackoff]). */
@@ -137,6 +113,7 @@ class PushService : Service() {
             // The one arm that ends without even a summary line. Legitimate, and also what a
             // credential that failed to decrypt looks like from here — so say which of the two.
             Log.i(TAG, PushController.nothingToWatchLine(watched.size))
+            FleetHost.release(this, HOST_KEY)   // #2101 nothing to watch: the SuperApp need not hold this process
             stopSelf()
             return
         }
@@ -253,7 +230,7 @@ class PushService : Service() {
     override fun onDestroy() {
         instance = null
         isRunning = false
-        runCatching { FleetNotify.cancelBackgroundSummary(this) }   // #1944 the card and its group summary go together
+        runCatching { FleetNotify.retractCard(this, Notifications.SERVICE_ID) }   // #2101 the SuperApp's Mail card goes with the service
         // #1768: no push any more: the full sync is back to every 15 minutes.
         runCatching { app.sterna.mail.OfflineSyncWorker.ensureScheduled(this, hasPush = false) }
         connections.values.forEach { runCatching { it.close() } }
@@ -268,10 +245,18 @@ class PushService : Service() {
         private const val EXTRA_USER_INITIATED = "userInitiated"
         private const val BADGE_DEBOUNCE_MS = 1_500L
 
-        /** The keep-alive badge's Stop action ([Notifications.serviceNotification]). */
+        /** #2101 the FleetHost key the SuperApp binds while push runs. */
+        const val HOST_KEY = "mail.push"
+
+        /** #2101 the newest card content, what the fleet door answers at once (never a blocking read on the door's thread). */
+        @Volatile
+        var lastBadge: KeepAliveBadge.Content? = null
+            private set
+
+        /** The card's Pause action ([Notifications.serviceCard]). */
         const val ACTION_STOP = "app.sterna.push.STOP"
 
-        /** #1965 The card's Sync now action ([Notifications.serviceNotification]). */
+        /** #1965 The card's Sync now action ([Notifications.serviceCard]). */
         const val ACTION_SYNC = "app.sterna.push.SYNC"
 
         /** Whether the service object exists. Says nothing about whether any connection is open,
@@ -294,13 +279,21 @@ class PushService : Service() {
 
         /** [userInitiated] gates the silent baseline reseed; which accounts get it is
          *  [shouldResetBaseline]'s call, made per account as they are armed. */
+        /**
+         * #2101 Ask the SuperApp to host push (FleetHost: it binds this process, the [HOST_KEY] binding starts the service through
+         * SternaApplication's onHosted), and start it now when Android allows a plain start (the app in the foreground, or already
+         * hosted). Throws when neither happened (no SuperApp and a background start refused): the caller falls back to the periodic sync.
+         */
         fun start(context: Context, userInitiated: Boolean) {
+            val hosted = FleetHost.request(context, HOST_KEY)
             val intent = Intent(context, PushService::class.java)
                 .putExtra(EXTRA_USER_INITIATED, userInitiated)
-            ContextCompat.startForegroundService(context, intent)
+            val started = runCatching { context.startService(intent) != null }.getOrDefault(false)
+            if (!hosted && !started) throw IllegalStateException("no SuperApp to host push and a background start was refused")
         }
 
         fun stop(context: Context) {
+            FleetHost.release(context, HOST_KEY)
             context.stopService(Intent(context, PushService::class.java))
         }
     }
