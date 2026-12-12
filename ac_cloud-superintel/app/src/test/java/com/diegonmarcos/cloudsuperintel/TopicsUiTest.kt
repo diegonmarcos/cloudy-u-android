@@ -208,9 +208,11 @@ class TopicsUiTest {
 
     /** One node's pixels, rendered by roborazzi (captureToImage waits for a hardware redraw Robolectric never delivers) into build/topics-shots and read back. */
     private fun shot(tag: String, name: String): android.graphics.Bitmap {
-        val f = java.io.File("build/topics-shots").apply { mkdirs() }.resolve("$name.png")
+        // #2103 one directory per test JVM: the debug and release unit-test tasks run in parallel and used to write and read the SAME file,
+        // so one task could decode the other's half-written PNG (decodeFile null, seen on the x86_64 Ship of 261a367f)
+        val f = java.io.File("build/topics-shots/jvm-${ProcessHandle.current().pid()}").apply { mkdirs() }.resolve("$name.png")
         compose.onNodeWithTag(tag).captureRoboImage(f.path)
-        return android.graphics.BitmapFactory.decodeFile(f.path)
+        return checkNotNull(android.graphics.BitmapFactory.decodeFile(f.path)) { "roborazzi wrote no readable PNG at ${f.path} (exists=${f.exists()}, ${f.length()} bytes)" }
     }
 
     private fun same(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Boolean {
