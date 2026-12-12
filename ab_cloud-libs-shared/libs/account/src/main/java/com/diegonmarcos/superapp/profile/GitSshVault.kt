@@ -64,11 +64,12 @@ object GitSshVault {
      *
      * Blocking; call from a background dispatcher.
      */
+    /** #2080 the commit id and ISO time of the last clone this process read (Active source card); never a secret. */
+    @Volatile var lastHead: Pair<String, String>? = null
+
     fun fetchArtifact(
         cacheDir: File, privateKeyPem: String, passphrase: String,
         path: String = AuthDeclaration.configSource.gitPath,
-        /** #2080 the commit id and its ISO time, reported before the file is read (the Active source card). */
-        onHead: (commit: String, time: String) -> Unit = { _, _ -> },
     ): ConfigSyncClient.Outcome {
         val repo = AuthDeclaration.configSource.gitRepo
         val ref = AuthDeclaration.configSource.gitRef
@@ -111,7 +112,7 @@ object GitSshVault {
                 .setNoTags()
                 .setTransportConfigCallback(callback)
                 .call()
-                .use { git -> readBlob(git.repository, ref, path, onHead) }
+                .use { git -> readBlob(git.repository, ref, path) }
         } catch (t: Throwable) {
             Log.w(TAG, "ssh clone failed: ${t.javaClass.simpleName}")
             failed(
@@ -125,14 +126,14 @@ object GitSshVault {
     }
 
     /** Pull one path out of the cloned commit without ever writing it to disk. */
-    private fun readBlob(repository: Repository, ref: String, path: String, onHead: (String, String) -> Unit): ConfigSyncClient.Outcome {
+    private fun readBlob(repository: Repository, ref: String, path: String): ConfigSyncClient.Outcome {
         val head = repository.resolve("refs/heads/$ref")
             ?: repository.resolve("HEAD")
             ?: return failed(ConfigSyncClient.Kind.NOT_FOUND, "Cloned, but branch '$ref' has no commit.")
 
         RevWalk(repository).use { walk ->
             val commit = walk.parseCommit(head)
-            runCatching { onHead(head.name, java.time.Instant.ofEpochSecond(commit.commitTime.toLong()).toString()) }
+            lastHead = head.name to java.time.Instant.ofEpochSecond(commit.commitTime.toLong()).toString() // #2080 the Active source card
             val tree = commit.tree
             val walker = TreeWalk.forPath(repository, path, tree)
                 ?: return failed(

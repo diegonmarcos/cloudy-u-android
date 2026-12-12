@@ -47,8 +47,8 @@ def check(n, T):
             if 'line(%s' % k not in T['ui']: f.append('the card has no %s line' % k)
         for k in ('GIT_CLONE', 'DRIVE_MOUNT', 'FILE_SOURCE'):
             if k not in T['cw']: f.append('ConnectWays records no head for %s' % k)
-        if 'onHead = {' not in T['cw']: f.append('the ssh way records no head')
-        if 'head?.json()' not in T['cw']: f.append('record() does not store the head under fetch.last')
+        if 'GitSshVault.lastHead' not in T['cw']: f.append('the ssh way records no head')
+        if 'fun stamp(' not in T['cw'] or 'head.json()' not in T['cw']: f.append('stamp() does not store the head under fetch.last')
         if 'VaultSource.select(ctx, o.kind)' not in T['ui']: f.append('the selector does not select')
         if 'for (o in options)' not in T['ui']: f.append('the selector does not list every option')
     elif n == 'S4':
@@ -84,7 +84,7 @@ mut('a source loses its hint', 'S1', lambda t: t['bj']['ui']['account']['vault']
 mut('Connect drops the page', 'S2', lambda t: find(t['bj']['ui']['sections'], 'connect')['pages'].pop(1))
 mut('the page is not dispatched', 'S2', lambda t: t.__setitem__('pages', t['pages'].replace('"vault_source" ->', '"vault_sourcex" ->')))
 mut('the card loses the commit time', 'S3', lambda t: t.__setitem__('ui', t['ui'].replace('line("commit_time"', 'lin("commit_time"')))
-mut('the ssh way stops recording', 'S3', lambda t: t.__setitem__('cw', t['cw'].replace('onHead = {', 'onHeadx = {')))
+mut('the ssh way stops recording', 'S3', lambda t: t.__setitem__('cw', t['cw'].replace('GitSshVault.lastHead', 'x')))
 mut('the selector hides an option', 'S3', lambda t: t.__setitem__('ui', t['ui'].replace('for (o in options)', 'for (o in options.take(1))')))
 mut('Connect loses Repos', 'S4', lambda t: find(t['bj']['ui']['sections'], 'connect')['pages'].__delitem__(3))
 mut('a code has no producer', 'A1', lambda t: t.__setitem__('sa', t['sa'].replace('"vault_unreadable"', '"x"')))

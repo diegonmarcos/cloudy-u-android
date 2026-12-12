@@ -742,7 +742,21 @@
       "vault": {
         "branch": "main",
         "devices_dir": "Shared/configs/devices",
-        "secrets_file": "Shared/configs/profile-secrets.json"
+        "secrets_file": "Shared/configs/profile-secrets.json",
+        "sources": [
+          {
+            "kind": "git_clone",
+            "label": "Git clone (forge)",
+            "repo_dir": "cloud-me-pvt-vault",
+            "hint": "reads the vault repo through the primary forge with the token filed under Sign-in (the contents API, or a shallow SSH clone)"
+          },
+          {
+            "kind": "drive_mount",
+            "label": "Cloud Drive folder",
+            "repo_dir": "cloud-me-pvt-vault",
+            "hint": "pick the folder that holds the repos (a Cloud Drive folder, or an external drive mounted through Cloud Drive), or the vault repo folder itself"
+          }
+        ]
       },
       "runbook": {
         "_doc": "Setup runbook (spec section 4.6): the eight step ids IN ORDER, read by libs:account SetupRunbook from BuildConfig.UI_ACCOUNT_B64. Removing an id disables that step by declaration. Implemented so far: shell (embedded adb pairing + WRITE_SECURE_SETTINGS self-grant), store (install Cloud Store from the fleet release over the shell channel). The others answer TODO until their slot lands.",

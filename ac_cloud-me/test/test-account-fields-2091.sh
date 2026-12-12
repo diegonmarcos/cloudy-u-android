@@ -57,6 +57,12 @@ def norm(o):
     if isinstance(o, str): return o.replace('Configs > Profile > ', 'Profile > ').replace('page:declarative/connect', 'page:me-profile/connect')
     return o
 
+def no_added(k, o):
+    # keys added AFTER the before-step4 snapshot by a later ticket (listed on purpose: any other change still fails): #2080 ui.account.vault.sources
+    import copy as _c
+    o = _c.deepcopy(o)
+    if k == 'account' and isinstance(o, dict) and isinstance(o.get('vault'), dict): o['vault'].pop('sources', None)
+    return o
 def check(n, T):
     f = []; fx = T['fx']; bj = T['bj']; par = {k: v for k, v in bj['ui']['account_parity'].items() if not k.startswith('_')}; ix = idx(bj)
     nodes = [(s['id'], p, path) for s in fx['ui']['sections'] for (_, p, path) in walk(s['pages'], s['id'])]
@@ -95,10 +101,11 @@ def check(n, T):
         for k, v in fx['ui'].items():
             if k in ('sections', 'bottom_nav', 'default_section') or k.startswith('_'): continue
             if k not in ui: f.append('ui.%s was removed' % k)
-            elif norm(strip_meta(ui[k])) != norm(strip_meta(v)): f.append('ui.%s changed' % k)
+            elif norm(no_added(k, strip_meta(ui[k]))) != norm(strip_meta(v)): f.append('ui.%s changed' % k)
         for k in fx['top_level_keys']:
             if k not in T['acct']: f.append('build.json key %s was removed from Cloud Account' % k)
-        if strip_meta(bj['ui'].get('account')) != strip_meta(fx['ui']['account']): f.append('Cloud Me ui.account differs from what Cloud Account declared')
+        if no_added('account', strip_meta(bj['ui'].get('account'))) != strip_meta(fx['ui']['account']): f.append('Cloud Me ui.account differs from what Cloud Account declared')
+        if strip_meta(bj['ui'].get('account')) != strip_meta(ui.get('account')): f.append('Cloud Me ui.account differs from Cloud Account\'s current ui.account')
     elif n == 'F6':
         ui = T['acct']['ui']; secs = {s['id']: s for s in ui['sections']}
         if ui.get('bottom_nav') != ['connect', 'sync']: f.append('Cloud Account bottom nav is %s, not [connect, sync]' % ui.get('bottom_nav'))
