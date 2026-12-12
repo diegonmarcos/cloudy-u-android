@@ -79,7 +79,7 @@ class PdfVisibleTrustTimestampTest {
             assertEquals(80f, widget.rectangle.width, 0.01f)
             assertEquals(40f, widget.rectangle.height, 0.01f)
             assertEquals(100f, widget.rectangle.lowerLeftX, 0.01f)
-            val ap = widget.appearance.normalAppearanceStream
+            val ap = widget.appearance.normalAppearance.appearanceStream
             val text = String(ap.contentStream.toByteArray(), Charsets.ISO_8859_1)
             assertTrue(text, text.contains("(Signed by) Tj") && text.contains("(Ada) Tj") && text.contains("(approved) Tj") && text.contains("(Madrid) Tj"))
         }
