@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        combo: [{fork: "chat", abi: "arm64-v8a"}]
+        combo: [{fork: "chat", abi: "arm64-v8a"}, {fork: "chat", abi: "x86_64"}]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
