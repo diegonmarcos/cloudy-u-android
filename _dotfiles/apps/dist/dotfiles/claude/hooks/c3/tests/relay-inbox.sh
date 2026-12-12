@@ -110,8 +110,8 @@ o="$(run "$D" c3:CCCCCC C3BOT_RELAY_TOKEN="$TOKV" FAKE_HEALTH=down)"; rc=$?
 ck "relay down local: exit 0 and silent" '[ $rc = 0 ] && [ -z "$o" ]'
 o="$(run "$D" c3:CCCCCC FAKE_HEALTH=down CLAUDE_CODE_REMOTE=true)"; rc=$?
 ck "cloud path: exit 0" '[ $rc = 0 ]'
-ck "cloud path: send_later instruction" 'printf "%s" "$o" | grep -q "send_later" && printf "%s" "$o" | grep -q "docker_exec" && printf "%s" "$o" | grep -q "c3bot-relay" && printf "%s" "$o" | grep -q "telegram_send"'
-ck "cloud path: tagged and one pending check" 'printf "%s" "$o" | grep -q "\[c3:CCCCCC\]" && printf "%s" "$o" | grep -q "never two"'
+ck "cloud path: no relay loop, one c3-bot message" 'printf "%s" "$o" | grep -q "NO relay loop" && ! printf "%s" "$o" | grep -q "delay_minutes" && ! printf "%s" "$o" | grep -q "docker_exec" && printf "%s" "$o" | grep -q "ONE c3-bot message"'
+ck "cloud path: tagged and never repeats" 'printf "%s" "$o" | grep -q "\[c3:CCCCCC\]" && printf "%s" "$o" | grep -q "never repeat"'
 ck "cloud path: valid JSON" 'printf "%s" "$o" | node -e "let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>JSON.parse(s))"'
 
 # 6 deadline: a hanging relay still returns in under 5 s with exit 0
@@ -138,10 +138,10 @@ ck "cloud+token: tokens never in argv" '! grep -q "$READV" "$W/argv.log" && ! gr
 ck "cloud+token: tokens never printed" '! printf "%s" "$o" | grep -q "$READV" && ! printf "%s" "$o" | grep -q "$FLEETV"'
 # 10 fallback: no read token -> the send_later check (reason given); token but route down -> send_later; never the Monitor
 o="$(run "$D" c3:WWWWWW FAKE_HEALTH=down CLAUDE_CODE_REMOTE=true C3BOT_RELAY_WATCH=1 AUTHELIA_BEARER_TOKEN="$FLEETV" FAKE_PUB=up)"
-ck "no read token: send_later fallback" 'printf "%s" "$o" | grep -q "delay_minutes 10" && printf "%s" "$o" | grep -q "C3BOT_RELAY_READ_TOKEN" && ! printf "%s" "$o" | grep -q "Arm exactly ONE Monitor"'
+ck "no read token: no loop (no send_later, no Monitor)" '! printf "%s" "$o" | grep -q "delay_minutes" && printf "%s" "$o" | grep -q "C3BOT_RELAY_READ_TOKEN" && ! printf "%s" "$o" | grep -q "Arm exactly ONE Monitor"'
 o="$(run "$D" c3:WWWWWW FAKE_HEALTH=down CLAUDE_CODE_REMOTE=true C3BOT_RELAY_WATCH=1 C3BOT_RELAY_READ_TOKEN="$READV" AUTHELIA_BEARER_TOKEN="$FLEETV" FAKE_PUB=down)"
-ck "route down: send_later fallback" 'printf "%s" "$o" | grep -q "delay_minutes 10" && printf "%s" "$o" | grep -q "neither the mesh nor the public" && ! printf "%s" "$o" | grep -q "Arm exactly ONE Monitor"'
-ck "fallback re-arms the Monitor when the route is back (one loop)" 'printf "%s" "$o" | grep -q "route ; if it prints mesh or public" && printf "%s" "$o" | grep -q "do NOT arm the next send_later"'
+ck "route down: no loop (no send_later, no Monitor)" '! printf "%s" "$o" | grep -q "delay_minutes" && printf "%s" "$o" | grep -q "neither the mesh nor the public" && ! printf "%s" "$o" | grep -q "Arm exactly ONE Monitor"'
+ck "fallback arms nothing that posts to the chat" 'printf "%s" "$o" | grep -q "Do NOT arm a send_later relay check, a scheduled task or a Monitor"'
 # 11 route probe
 o="$(run "$D" c3:WWWWWW FAKE_HEALTH=down C3BOT_RELAY_READ_TOKEN="$READV" FLEET_BEARER="$FLEETV" FAKE_PUB=up route)"; ck "route: public" '[ "$o" = public ]'
 o="$(run "$D" c3:WWWWWW FAKE_HEALTH=down C3BOT_RELAY_READ_TOKEN="$READV" FAKE_PUB=up route)"; ck "route: none without the fleet bearer" '[ "$o" = none ]'
@@ -170,7 +170,7 @@ ck "watch: claims the lease on the public route" 'grep -q "http://pub.test/c3bot
 ck "watch: read token in X-Relay-Authorization, fleet bearer in Authorization" 'grep -q "X-Relay-Authorization: Bearer $READV" "$W/cfg.log" && grep -q "^header = \"Authorization: Bearer $FLEETV\"" "$W/cfg.log"'
 ck "watch: tokens never in argv" '! grep -q "$READV" "$W/argv.log" && ! grep -q "$FLEETV" "$W/argv.log" && ! grep -q "token=" "$W/argv.log"'
 ck "watch: tokens never printed" '! printf "%s" "$o" | grep -q "$READV" && ! printf "%s" "$o" | grep -q "$FLEETV"'
-ck "watch: hands over to the send_later fallback when the route stays down" 'printf "%s" "$o" | tail -1 | grep -q "FALLBACK" && printf "%s" "$o" | tail -1 | grep -q "send_later"'
+ck "watch: exits with FALLBACK when the route stays down, no loop replaces it" 'printf "%s" "$o" | tail -1 | grep -q "FALLBACK" && printf "%s" "$o" | tail -1 | grep -q "no fallback loop"'
 ck "watch: lock released after exit" 'flock -n "$D/c3bot-relay-watch.c3_WWWWWW.lock" true'
 # 14 one loop: a second watcher for the same session refuses to start while the first holds the lock
 o="$( ( exec 9>"$D/c3bot-relay-watch.c3_WWWWWW.lock"; flock 9; runw "$D" c3:WWWWWW CLAUDE_CODE_REMOTE=true FAKE_HEALTH=down FAKE_PUB=up C3BOT_RELAY_READ_TOKEN="$READV" AUTHELIA_BEARER_TOKEN="$FLEETV" ) )"

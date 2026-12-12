@@ -5,14 +5,14 @@
 #   relay-inbox.sh watch      the ONE long-running watcher a Claude Code Monitor runs (#2065): long-polls the relay (mesh
 #                             first, else the public c3-pvt route with the read token) and prints one line per new owner
 #                             message routed to this session; a per-session lock refuses a second loop
-#   relay-inbox.sh route      print the route the watcher would use: mesh | public | none (used by the send_later fallback)
+#   relay-inbox.sh route      print the route the watcher would use: mesh | public | none (diagnostic)
 #   relay-inbox.sh sent <id>  log a Telegram message_id this session sent (reply routing, rules/relay-inbox.md)
 #   relay-inbox.sh tag        print this session's short tag, e.g. c3:01NDsN
 # SessionStart: mesh host (relay health answers): claim/renew the lease, poll after the cursor, route, inject new owner
 # messages, plus the instruction to arm ONE Monitor running `watch` on the mesh. Cloud container (CLAUDE_CODE_REMOTE=true,
 # mesh not reachable): with C3BOT_RELAY_READ_TOKEN and a fleet bearer in the env and the public route answering, the
-# instruction to arm ONE Monitor running `watch` on the public route; otherwise the fallback: ONE self re-arming 10-minute
-# send_later check through cloud-infra-mcp. Never both. Anything else (off-mesh laptop, relay down, no token): silent.
+# instruction to arm ONE Monitor running `watch` on the public route; otherwise NO loop at all (#2100: a send_later
+# relay check posted a chat turn every 10 minutes; banned). Anything else (off-mesh laptop, relay down, no token): silent.
 # Contract: SessionStart/check/route always exit 0 and finish in under 5 s (hard deadline below); tokens are never printed
 # and never on a command line or in a URL (curl reads its headers on stdin via -K -; node reads env).
 # Env: C3BOT_RELAY_TOKEN (full relay bearer, mesh hosts), C3BOT_RELAY_READ_TOKEN (read-and-claim-only relay bearer, #2065),
@@ -20,7 +20,7 @@
 #      C3BOT_RELAY_URL (default http://10.0.0.6:3119), C3BOT_RELAY_PUBLIC_URL (default https://c3-pvt.diegonmarcos.com/c3bot-relay),
 #      C3BOT_RELAY_DIR (default ~/.claude), C3BOT_SESSION_TAG (override the tag), C3BOT_LEASE_TTL (s, default 900),
 #      C3BOT_WATCH_WAIT (long-poll seconds, default 50 mesh / 25 public), C3BOT_WATCH_DOWN_S (s down before the watcher
-#      hands over to the send_later fallback, default 600), C3BOT_RELAY_WATCH=0 (no Monitor instruction),
+#      exits with FALLBACK, default 600), C3BOT_RELAY_WATCH=0 (no Monitor instruction),
 #      C3BOT_RELAY=0 disables the hook.
 set -u
 [ "${C3BOT_RELAY:-1}" = 0 ] && exit 0
@@ -124,14 +124,14 @@ ANSWER="Answer through the c3-bot (devops telegram_send) only where the message 
 
 cloud_msg() {
 cat <<EOF
-C3BOT RELAY INBOX (cloud session, tag [$TAG]): ${1:-the relay is not reachable from this container}, so this session uses the FALLBACK: check it through cloud-infra-mcp. Do NOT arm a relay Monitor while this fallback is armed (never two loops). Arm exactly ONE send_later check now (delay_minutes 10, name "c3bot relay inbox $TAG"), and when it fires: (0) run: bash "$SELF" route ; if it prints mesh or public, the instant route is available: arm ONE Monitor (persistent) running: C3BOT_SESSION_TAG=$TAG bash "$SELF" watch , and do NOT arm the next send_later (the Monitor replaces this check); otherwise continue: (1) read the relay with devops docker_exec on vm oci-apps, container c3bot-relay, command: sh -c 'node -e "fetch(process.argv[1],{headers:{Authorization:\"Bearer \"+process.env.C3BOT_RELAY_TOKEN}}).then(r=>r.text()).then(console.log)" "http://10.0.0.6:3119/c3bot-relay/poll?after=<cursor>&wait=0"' (the relay listens on the oci-apps mesh address, not on loopback, and its image has node but no wget or curl; the answer is {ok,head,cursor,events}) (the container's own token env; never print it; keep the last seen id as <cursor> in this conversation, start at 0); (2) for a non-reply message, claim the lease the same way with node fetch: method POST, header Content-Type: application/json, body {"session":"$TAG","ttl":$TTL}, URL http://10.0.0.6:3119/c3bot-relay/claim, and answer only if the holder is $TAG; for a reply, answer only if reply_to_message.message_id is one you logged or its text carries [$TAG]; (3) answer with devops telegram_send only where the message asks a question or for a report, short, no bare acknowledgements (the bot carries only important owner questions and requested reports), prefixing every send with [$TAG] and logging each returned message_id; (4) arm the next send_later 10 minutes out (one pending check at a time, never two). Rules: skill c3-infra rules/relay-inbox.md.
+C3BOT RELAY INBOX (cloud session, tag [$TAG]): ${1:-the relay is not reachable from this container}, so this session has NO relay loop (#2100, owner order: relay polling must stay silent and out of the chat). Do NOT arm a send_later relay check, a scheduled task or a Monitor for the relay, and never post status turns about it. When blocked on the owner, send ONE c3-bot message (devops telegram_send, or telegram_send_poll for a question or approval), prefixed [$TAG], then end the turn and wait for the owner in this chat; never repeat that message or a "waiting" line. Rules: skill c3-infra rules/relay-inbox.md.
 EOF
 }
 
 monitor_msg() {
 cat <<EOF
 C3BOT RELAY WATCH (tag [$TAG], $1 route): owner Telegram messages reach this session INSTANTLY through one long-poll watcher. Arm exactly ONE Monitor now (Monitor tool, persistent, description "c3bot relay inbox $TAG") running: C3BOT_SESSION_TAG=$TAG bash "$SELF" watch
-Never arm a second one and never a send_later relay check beside it (the watcher holds a per-session lock and refuses a second loop). Each Monitor line "C3BOT [$TAG] owner message id N: text" is one new owner message routed to this session (lease holder for plain messages, sender for replies); a line "C3BOT [$TAG] owner poll answer to message id N (\"question\"): option, option" is the owner's vote on a poll this session sent (the [$TAG] in the question routes it; "(Cloud Chat)" after "poll answer" marks a vote cast in Cloud Chat). $ANSWER If the Monitor prints "FALLBACK", the route stayed down: arm the 10-minute send_later check it describes (one loop at a time). Rules: skill c3-infra rules/relay-inbox.md.
+Never arm a second one and never a send_later relay check beside it (the watcher holds a per-session lock and refuses a second loop). Each Monitor line "C3BOT [$TAG] owner message id N: text" is one new owner message routed to this session (lease holder for plain messages, sender for replies); a line "C3BOT [$TAG] owner poll answer to message id N (\"question\"): option, option" is the owner's vote on a poll this session sent (the [$TAG] in the question routes it; "(Cloud Chat)" after "poll answer" marks a vote cast in Cloud Chat). $ANSWER If the Monitor prints "FALLBACK", the route stayed down: the watcher has exited and nothing replaces it (no send_later relay check, #2100); say nothing about it in the chat. Rules: skill c3-infra rules/relay-inbox.md.
 EOF
 }
 
@@ -148,7 +148,7 @@ if [ "${1:-}" = watch ]; then
   if [ "$MODE" = none ]; then
     why="no relay token for the mesh and no C3BOT_RELAY_READ_TOKEN + fleet bearer for the public route"
     { [ -n "$MTOK" ] || { [ -n "${C3BOT_RELAY_READ_TOKEN:-}" ] && [ -n "$FLEET" ]; }; } && why="the relay route does not answer"
-    echo "C3BOT RELAY WATCH [$TAG]: FALLBACK: $why; this watcher exits. Arm ONE 10-minute send_later relay check instead (the SessionStart cloud instruction; run: bash \"$SELF\" check for the mesh path)."
+    echo "C3BOT RELAY WATCH [$TAG]: FALLBACK: $why; this watcher exits; no fallback loop replaces it (#2100)."
     exit 0
   fi
   WAIT="${C3BOT_WATCH_WAIT:-}"; case "$WAIT" in ""|*[!0-9]*) [ "$MODE" = public ] && WAIT=25 || WAIT=50;; esac
@@ -183,12 +183,12 @@ if [ "${1:-}" = watch ]; then
     case "$code" in
       200) downsince=0; fails=0;;
       401|403)
-        echo "C3BOT RELAY WATCH [$TAG]: FALLBACK: the $MODE route refused the credentials (HTTP $code); this watcher exits. Arm ONE 10-minute send_later relay check instead."
+        echo "C3BOT RELAY WATCH [$TAG]: FALLBACK: the $MODE route refused the credentials (HTTP $code); this watcher exits; no fallback loop replaces it (#2100)."
         exit 0;;
       429) sleep 30; continue;;
       *) fails=$((fails + 1)); [ "$downsince" = 0 ] && downsince=$now
         if [ $((now - downsince)) -ge "$DOWN_S" ]; then
-          echo "C3BOT RELAY WATCH [$TAG]: FALLBACK: the $MODE route has not answered for $DOWN_S s; this watcher exits. Arm ONE 10-minute send_later relay check instead (it re-arms this watcher when bash \"$SELF\" route answers again)."
+          echo "C3BOT RELAY WATCH [$TAG]: FALLBACK: the $MODE route has not answered for $DOWN_S s; this watcher exits; no fallback loop replaces it (#2100)."
           exit 0
         fi
         s=$(( fails > 5 ? 60 : 2 ** fails )); sleep "$s"; continue;;
