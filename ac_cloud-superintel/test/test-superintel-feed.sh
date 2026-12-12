@@ -10,6 +10,8 @@
 #       is hidden only while the feed is up
 #   F5  the mesh address is reachable: the build bakes FEED_MESH_URL from the fleet catalogue's c3-public-api and the cleartext allowlist lists it
 #   F6  the messenger actions are wired from the host: reply, react, attach, open file, offline cache and the notifier
+#   F7  the owner's attachment reaches the C3 Bot feed: FeedBackend overrides attach and sends the bytes through the feed client (sendFile), no
+#       Cloud Chat upload; the feed client posts them to the declared send/file route
 # then plants a defect per rule in a scratch copy and requires RED for each.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -59,6 +61,10 @@ for need in ("onReply", "onReact", "onAttach", "onOpenFile"):
 for need in ("TopicsFileCache(", "TopicsNotifier(", "CompositeBackend(", "FeedBackend.create("):
     if need not in host: bad.append("F6 TopicsHost does not use %s" % need)
 if "notifications" not in bj.get("perms", {}).get("needs", []): bad.append("F6 perms.needs lacks notifications")
+# F7
+if "override fun attach(" not in feed or "api.sendFile(" not in feed: bad.append("F7 FeedBackend does not send an attachment through the feed")
+fc = read(os.path.join(app, "..", "ab_cloud-libs-shared/libs/chat/src/main/java/com/diegonmarcos/superapp/chat/C3BotFeed.kt"))
+if '"/send/file$q"' not in fc: bad.append("F7 the feed client does not post to the send/file route")
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
 PY
@@ -69,7 +75,7 @@ ok()  { echo "  PASS: $1"; }
 bad() { echo "  FAIL: $1"; FAILS=$((FAILS + 1)); }
 
 echo "[superintel-feed] the C3 Bot feed and its guards"
-out="$(check "$APP")" && ok "F1-F6 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
+out="$(check "$APP")" && ok "F1-F7 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
@@ -77,7 +83,8 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
   rm -rf "$W/app" "$W/ab_cloud-libs-shared"; cp -r "$APP" "$W/app"
   CAT=ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AppCredentialsContract.kt
   VLT=ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/settings/AccountVault.kt
-  mkdir -p "$W/$(dirname "$CAT")" "$W/$(dirname "$VLT")"; cp "$APP/../$CAT" "$W/$CAT"; cp "$APP/../$VLT" "$W/$VLT"
+  FCL=ab_cloud-libs-shared/libs/chat/src/main/java/com/diegonmarcos/superapp/chat/C3BotFeed.kt
+  mkdir -p "$W/$(dirname "$CAT")" "$W/$(dirname "$VLT")" "$W/$(dirname "$FCL")"; cp "$APP/../$CAT" "$W/$CAT"; cp "$APP/../$VLT" "$W/$VLT"; cp "$APP/../$FCL" "$W/$FCL"
   ( cd "$W/app" && eval "$2" )
   if out="$(check "$W/app" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
@@ -93,6 +100,9 @@ mutant "the mirror is always hidden"       "sed -i 's/if (!feedUp) return false/
 mutant "the per-source note is dropped"    "sed -i 's/TopicsTags.sourceNote(src)/TopicsTags.NOTE/' $KT/ui/TopicsScreen.kt"           "F4 the screen has no per-source note"
 mutant "the mesh URL is not baked"         "sed -i 's/FEED_MESH_URL/FEED_X/' app/build.gradle"                                       "F5 build.gradle does not bake FEED_MESH_URL"
 mutant "the mesh host is not allowed"      "sed -i '/c3-public-api.mesh/d' app/src/main/res/xml/network_security_config.xml"          "F5 the cleartext allowlist lacks"
+mutant "the feed attach is dropped"        "sed -i 's/override fun attach(/fun attachX(/' $KT/FeedBackend.kt"                          "F7 FeedBackend does not send an attachment"
+mutant "the feed attach uses no feed client" "sed -i 's/api.sendFile(/api.sendFileX(/' $KT/FeedBackend.kt"                             "F7 FeedBackend does not send an attachment"
+mutant "the send/file route is renamed"     "sed -i 's#/send/file#/send/fileX#' ../$FCL" "F7 the feed client does not post"
 mutant "the attach action is unwired"      "sed -i 's/onAttach = /onAttachX = /' $KT/ui/TopicsHost.kt"                                "F6 onAttach is not wired"
 mutant "the offline cache is unwired"      "sed -i 's/TopicsFileCache(/TopicsNoCache(/' $KT/ui/TopicsHost.kt"                         "F6 TopicsHost does not use TopicsFileCache("
 mutant "notifications are not declared"    "python3 -c \"import json;p='build.json';d=json.load(open(p));d['perms']['needs'].remove('notifications');json.dump(d,open(p,'w'))\"" "F6 perms.needs lacks notifications"

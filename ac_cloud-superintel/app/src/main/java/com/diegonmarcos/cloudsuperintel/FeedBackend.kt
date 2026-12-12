@@ -4,6 +4,7 @@ import android.content.Context
 import com.diegonmarcos.superapp.chat.C3BotFeedApi
 import com.diegonmarcos.superapp.chat.C3BotFeedClient
 import com.diegonmarcos.superapp.chat.FeedException
+import com.diegonmarcos.superapp.chat.FeedFile
 import com.diegonmarcos.superapp.chat.FeedItem
 import com.diegonmarcos.superapp.chat.MattermostPoll
 import com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract
@@ -160,6 +161,17 @@ class FeedBackend(
         synchronized(lock) { byId[postId] = item.copy(reactions = if (on) (item.reactions + emoji).distinct() else item.reactions - emoji) }
     }
 
+    /** #2092 The owner sends a file to the DM or a group topic through the feed; the item is shown at once as mine with its file. */
+    override fun attach(channelId: String, name: String, bytes: ByteArray, caption: String, replyTo: String): ChatPost {
+        val id = "own-" + idGen()
+        val topic = topicOf(channelId)
+        if (channelId != DM_ID && topic == null) error("This topic is not on the feed")
+        val mime = mimeOf(name)
+        val stored = api.sendFile(name, mime, bytes, caption, topic, replyTo.ifEmpty { null }, id)
+        val item = FeedItem(0, stored, System.currentTimeMillis(), 1, "owner", if (topic == null) "dm" else "group", "", null, topic, null, "me", caption, replyTo.ifEmpty { null }, file = FeedFile(name, bytes.size.toLong(), mime, caption))
+        return post(item)
+    }
+
     override fun download(file: ChatFile): ByteArray = api.file(file.id)
 
     /** true when [id] (a post or file id) is one of the feed's items. */
@@ -193,6 +205,14 @@ class FeedBackend(
         const val DM_ID = "feed:direct"
         const val FEED_PREFIX = "feed:"
         const val LONG_POLL_S = 20
+
+        /** The type of a file the owner attaches, from its name (the picker hands over a name and bytes only). */
+        fun mimeOf(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+            "png" -> "image/png"; "jpg", "jpeg" -> "image/jpeg"; "gif" -> "image/gif"; "webp" -> "image/webp"
+            "pdf" -> "application/pdf"; "txt", "log" -> "text/plain"; "md" -> "text/markdown"; "json" -> "application/json"
+            "csv" -> "text/csv"; "html", "htm" -> "text/html"; "mp4" -> "video/mp4"; "mp3" -> "audio/mpeg"; "zip" -> "application/zip"
+            else -> "application/octet-stream"
+        }
         const val BEARER_ID = "fleet.bearer"
         /** #2092 P8 the delivery state shown while the vault has not filed the bearer: nothing is typed, Cloud Account files it from the vault bundle on Connect/Import. */
         const val NOT_DELIVERED = "The fleet bearer has not been delivered yet: Cloud Account files it from the vault on its next vault Connect"

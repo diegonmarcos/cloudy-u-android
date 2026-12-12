@@ -13,6 +13,7 @@ class FakeFeed : C3BotFeedApi {
     var head = 0L
     var down: FeedException? = null
     val sent = mutableListOf<Triple<String, String?, String?>>()   // text, topic, replyTo
+    val sentFiles = mutableListOf<List<Any?>>()   // name, mime, bytes, caption, topic, replyTo
     val answers = mutableListOf<Pair<String, List<Int>>>()
     val reacts = mutableListOf<Triple<String, String, Boolean>>()
     var refuse = false
@@ -32,6 +33,9 @@ class FakeFeed : C3BotFeedApi {
     }
     override fun answer(pollId: String, optionIds: List<Int>) { if (refuse) throw FeedException(500, "x"); answers += pollId to optionIds }
     override fun send(text: String, topic: String?, replyTo: String?, id: String): String { if (refuse) throw FeedException(500, "x"); sent += Triple(text, topic, replyTo); return id }
+    override fun sendFile(name: String, mime: String, bytes: ByteArray, caption: String, topic: String?, replyTo: String?, id: String): String {
+        if (refuse) throw FeedException(500, "x"); sentFiles += listOf(name, mime, bytes.size, caption, topic, replyTo); return id
+    }
     override fun file(id: String): ByteArray = files[id] ?: throw FeedException(404, "no file")
     override fun react(id: String, emoji: String, on: Boolean) { if (refuse) throw FeedException(500, "x"); reacts += Triple(id, emoji, on) }
 }
