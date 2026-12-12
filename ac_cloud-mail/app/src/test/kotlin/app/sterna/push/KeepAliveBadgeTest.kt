@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.Notification
 import app.sterna.R
 import app.sterna.core.data.db.RecentEmailRow
+import app.sterna.core.data.db.UnreadFolderRow
 import app.sterna.core.data.settings.NotificationContent
 import android.app.NotificationManager
 import com.diegonmarcos.superapp.core.BackgroundApps
@@ -140,7 +141,7 @@ class KeepAliveBadgeTest {
     )
 
     @Test fun `the Background Apps card carries every declared Mail field and button`() {
-        val card = BackgroundApps.fromNotification(Notifications.serviceCard(app, richBadge())
+        val card = Notifications.serviceCard(app, richBadge())
         assertEquals(BackgroundCards.MAIL, card.kind)
         assertEquals(emptyList<String>(), BackgroundCards.missingFields(card))
         assertEquals(emptyList<String>(), BackgroundCards.missingButtons(card))
@@ -171,7 +172,7 @@ class KeepAliveBadgeTest {
 
     @Test fun `#2101 a missed aggregate takes the inbox counts from the folder rows, a planted miss without the fallback is null`() {
         fun r(acc: String, name: String, role: String, cached: Int, server: Int) =
-            app.sterna.core.data.db.UnreadFolderRow(acc, "$acc/$name", name, role, server, cached, 0L)
+            UnreadFolderRow(acc, "$acc/$name", name, role, server, cached, 0L)
         val rows = listOf(r("a", "INBOX", "inbox", 3, 9), r("a", "01_Alerts", "", 5, 5), r("b", "Inbox", "INBOX", 0, 4))
         assertEquals(mapOf("a" to 3, "b" to 4), KeepAliveBadge.inboxFallback(rows))
         assertEquals(null, KeepAliveBadge.inboxFallback(rows.filter { it.role.isEmpty() }))
