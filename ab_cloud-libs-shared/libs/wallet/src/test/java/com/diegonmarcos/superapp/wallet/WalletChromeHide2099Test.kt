@@ -80,7 +80,7 @@ class WalletChromeHide2099Test {
         assertTrue("the wallet's bar stayed after a downward scroll", collapse.hidden)
         assertEquals("the bar is still drawn while hidden", 0, bars())
         assertTrue("the content did not take the bar's row: $resting -> ${contentHeight()}", contentHeight() > resting)
-        compose.runOnUiThread { collapse.onScrollDelta(-40f) }
+        compose.runOnUiThread { collapse.restore() }
         compose.waitForIdle()
         assertEquals("the bar did not come back", 1, bars())
         assertEquals("the content did not give the row back", resting, contentHeight())

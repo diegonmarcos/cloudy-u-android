@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.bottomnav
 
+import androidx.compose.ui.Modifier
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.LocalView
@@ -50,7 +51,7 @@ class ChromeHide2099Test {
         lateinit var state: ChromeHideState
         compose.setContent {
             state = LocalView.current.chromeHideState()
-            PageTabsImpl(pages, "app", {}, insets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0))
+            PageTabsImpl(pages, "app", {}, modifier = Modifier, onReselect = {}, underTopChrome = false, insets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0))
         }
         compose.waitForIdle()
         assertEquals("the pills draw at rest", pages.size, pills())
