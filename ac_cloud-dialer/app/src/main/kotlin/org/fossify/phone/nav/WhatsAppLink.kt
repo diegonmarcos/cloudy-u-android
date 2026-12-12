@@ -20,7 +20,34 @@ object WhatsAppLink {
         Triple("PK", "Pakistan", "92"), Triple("BD", "Bangladesh", "880"), Triple("CN", "China", "86"), Triple("JP", "Japan", "81"),
         Triple("KR", "South Korea", "82"), Triple("ID", "Indonesia", "62"), Triple("PH", "Philippines", "63"), Triple("TH", "Thailand", "66"),
         Triple("VN", "Vietnam", "84"), Triple("AU", "Australia", "61"), Triple("NZ", "New Zealand", "64"),
+        Triple("LK", "Sri Lanka", "94"), Triple("NP", "Nepal", "977"), Triple("MY", "Malaysia", "60"), Triple("SG", "Singapore", "65"),
+        Triple("HK", "Hong Kong", "852"), Triple("TW", "Taiwan", "886"), Triple("QA", "Qatar", "974"), Triple("KW", "Kuwait", "965"),
+        Triple("BH", "Bahrain", "973"), Triple("OM", "Oman", "968"), Triple("JO", "Jordan", "962"), Triple("LB", "Lebanon", "961"),
+        Triple("IQ", "Iraq", "964"), Triple("IR", "Iran", "98"), Triple("TN", "Tunisia", "216"), Triple("GH", "Ghana", "233"),
+        Triple("ET", "Ethiopia", "251"), Triple("TZ", "Tanzania", "255"), Triple("UG", "Uganda", "256"), Triple("SN", "Senegal", "221"),
+        Triple("CI", "Ivory Coast", "225"), Triple("CM", "Cameroon", "237"), Triple("CZ", "Czechia", "420"), Triple("HU", "Hungary", "36"),
+        Triple("BG", "Bulgaria", "359"), Triple("RS", "Serbia", "381"), Triple("HR", "Croatia", "385"), Triple("SK", "Slovakia", "421"),
+        Triple("SI", "Slovenia", "386"), Triple("LT", "Lithuania", "370"), Triple("LV", "Latvia", "371"), Triple("EE", "Estonia", "372"),
+        Triple("IS", "Iceland", "354"), Triple("LU", "Luxembourg", "352"), Triple("CU", "Cuba", "53"), Triple("DO", "Dominican Republic", "1"),
+        Triple("PA", "Panama", "507"), Triple("CR", "Costa Rica", "506"), Triple("GT", "Guatemala", "502"), Triple("BO", "Bolivia", "591"),
+        Triple("PY", "Paraguay", "595"), Triple("KZ", "Kazakhstan", "7"), Triple("UZ", "Uzbekistan", "998"), Triple("AF", "Afghanistan", "93"),
     )
+
+    /** The flag emoji of an ISO region (two regional-indicator letters); empty for anything that is not two letters. */
+    fun flag(iso: String?): String {
+        val t = iso?.trim()?.uppercase().orEmpty()
+        if (t.length != 2 || !t.all { it in 'A'..'Z' }) return ""
+        return t.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+    }
+
+    /**
+     * The country the picker starts on: the active SIM's country first, then the network's, then the device locale, each only when it has a calling
+     * code in [PREFIXES]. Never a fixed region unless nothing is known ([FALLBACK]).
+     */
+    fun pickIso(simIsos: List<String?>, networkIso: String?, locale: String?): String =
+        (simIsos + networkIso + locale).map { it?.trim()?.uppercase().orEmpty() }.firstOrNull { it.isNotEmpty() && prefixFor(it) != null } ?: FALLBACK
+
+    const val FALLBACK = "ES"
 
     fun digits(s: String?): String = s.orEmpty().filter { it.isDigit() }
 

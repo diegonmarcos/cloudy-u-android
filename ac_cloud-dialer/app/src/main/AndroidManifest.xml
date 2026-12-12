@@ -100,6 +100,12 @@
             </intent-filter>
         </activity>
 
+        <!-- #2102 the Dialer's own request screen: first start and after an update that adds a permission (perms.first_run own:DialerAskActivity.kt) -->
+        <activity
+            android:name=".perms.DialerAskActivity"
+            android:exported="false"
+            android:label="Permissions" />
+
         <activity
             android:name=".configs.DialerConfigsActivity"
             android:exported="false"

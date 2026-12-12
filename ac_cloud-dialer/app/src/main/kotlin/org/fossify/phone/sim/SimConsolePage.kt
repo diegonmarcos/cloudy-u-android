@@ -1,6 +1,5 @@
 package org.fossify.phone.sim
 
-import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -29,15 +28,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.diegonmarcos.superapp.bottomnav.AccountLaunch
 import com.diegonmarcos.superapp.bottomnav.PageTabsView
-import com.diegonmarcos.superapp.perms.PermsActivity
+import com.diegonmarcos.superapp.perms.PermsPages
+import com.diegonmarcos.superapp.perms.rememberRawPermAsk
 import com.diegonmarcos.superapp.themebg.ThemeColors
 import com.diegonmarcos.superapp.uikit.KitStoreCaption
 import com.diegonmarcos.superapp.uikit.KitStoreQuick
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fossify.phone.helpers.rememberFleetDataset
 import org.fossify.phone.nav.DialerNav
@@ -47,18 +47,13 @@ object SimConsolePage {
     const val TAG_PERMS = "dialer_sim_perms"
     const val TAG_GRANT = "dialer_sim_grant_perms"
     const val TAG_REQUEST_GRANT = "dialer_sim_request_grant"
+    const val TAG_APP_SETTINGS = "dialer_sim_app_settings"
     const val TAG_TABS = "dialer_sim_tabs"
     const val ALL_LABEL = "All"
-    const val EXTRA_GRANT = "grant"
-    const val EXTRA_PACKAGE = "package"
     /** libs:perms catalogue ids the live SIM data needs. */
     val GRANT_IDS: Array<String> = arrayOf("phone_state", "phone_numbers", "fine_location", "coarse_location")
     const val PLATFORM_LIMIT = "Android has no API for a third-party app to read a SIM's PIN or PUK, and the EID needs carrier privileges. " +
         "These values are typed here and kept in the Cloud Account vault under the sim.secrets grant; nothing is read from the SIM."
-
-    /** The Cloud Account grants page with the sim.secrets grant named for this app (Account's existing grant flow). */
-    fun grantIntent(pkg: String, grant: String): Intent =
-        AccountLaunch.intent().putExtra("section", "vault").putExtra("page", "grants").putExtra(EXTRA_GRANT, grant).putExtra(EXTRA_PACKAGE, pkg)
 }
 
 @Composable
@@ -80,17 +75,28 @@ internal fun rememberSimLive(subId: Int?): Pair<SimLive?, SimPerms> {
     return live to perms
 }
 
+/** The permission card: each row shows the real state; a missing one asks right here (system dialog), and Perms opens the row on Dialer's own Configs > Perms page. */
 @Composable
 private fun PermissionCard(perms: SimPerms, c: ThemeColors) {
     val ctx = LocalContext.current
+    val ask = rememberRawPermAsk { }
+    fun page(vararg ids: String) { org.fossify.phone.configs.DialerPermsLink.open(ctx, ids.toList()) }
     ConsoleCard("Permissions", c, Modifier.testTag(SimConsolePage.TAG_PERMS), subtitle = "What the live SIM data is read with") {
-        ConsoleRow("Phone state", if (perms.phoneState) "Granted" else "Missing: SIM list, operator, RAT, signal, data state", c)
-        ConsoleRow("Phone numbers", if (perms.phoneNumbers) "Granted" else "Missing: the line number of each SIM", c)
-        ConsoleRow("Location (fine)", if (perms.location) "Granted" else "Missing: Android hides cell info (band, channel, PCI, cell id, timing advance) without it", c)
-        if (!perms.all) ActionRow {
-            KitStoreQuick("Grant permissions", KitStoreRow.BLUE_FILL, Modifier.testTag(SimConsolePage.TAG_GRANT), onClick = {
-                ctx.startActivity(Intent(ctx, PermsActivity::class.java).putExtra(PermsActivity.EXTRA_IDS, SimConsolePage.GRANT_IDS))
-            })
+        ConsoleRow("Phone state", if (perms.phoneState) "Granted" else "Missing: SIM list, operator, RAT, signal, data state", c, onClick = { page("phone_state") })
+        ConsoleRow("Phone numbers", if (perms.phoneNumbers) "Granted" else "Missing: the line number of each SIM", c, onClick = { page("phone_numbers") })
+        ConsoleRow("Location (fine)", if (perms.location) "Granted" else "Missing: Android hides cell info (band, channel, PCI, cell id, timing advance) without it", c, onClick = { page("fine_location") })
+        ActionRow {
+            if (!perms.all) {
+                KitStoreQuick("Grant permissions", KitStoreRow.BLUE_FILL, Modifier.testTag(SimConsolePage.TAG_GRANT), onClick = {
+                    val missing = listOfNotNull(
+                        android.Manifest.permission.READ_PHONE_STATE.takeIf { !perms.phoneState }, android.Manifest.permission.READ_PHONE_NUMBERS.takeIf { !perms.phoneNumbers },
+                        android.Manifest.permission.ACCESS_FINE_LOCATION.takeIf { !perms.location }, android.Manifest.permission.ACCESS_COARSE_LOCATION.takeIf { !perms.location },
+                    ).toTypedArray()
+                    ask(missing)
+                })
+                KitStoreQuick("Open app settings", KitStoreRow.RULE, Modifier.testTag(SimConsolePage.TAG_APP_SETTINGS), onClick = { PermsPages.openAppInfo(ctx, ctx.packageName) })
+            }
+            KitStoreQuick("Perms page", KitStoreRow.RULE, onClick = { page(*SimConsolePage.GRANT_IDS, SimGrant.ROW_ID) })
         }
     }
 }
@@ -150,6 +156,8 @@ internal fun SimsConsole(data: List<SimUsageBlock>, store: SimManualStore?, sche
 @Composable
 internal fun SimCardColumn(b: SimUsageBlock, store: SimManualStore?, schema: SimSchema?, c: ThemeColors, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val askNumber = rememberRawPermAsk { }
     val card = b.card
     val key = SimFields.key(card)
     var manual by remember(key) { mutableStateOf(b.manual) }
@@ -173,7 +181,7 @@ internal fun SimCardColumn(b: SimUsageBlock, store: SimManualStore?, schema: Sim
             when (sec.kind) {
                 SimConsole.QR -> SimQrCard(card, manual, c, onNumber = { n ->
                     if (store?.save(key, "number", n) == true) manual = SimManual(manual.values + ("number" to n)) else note = "Not saved: no sim-fields declaration yet"
-                })
+                }, onAllow = if (perms.phoneNumbers) null else ({ askNumber(SimQrSpec.NUMBER_PERMS) }))
                 SimConsole.DETECTED -> {
                     val shown = SimFields.detected(card, manual)
                     val copyable = SimFields.detected(card, manual, reveal = true)
@@ -224,9 +232,12 @@ internal fun SimCardColumn(b: SimUsageBlock, store: SimManualStore?, schema: Sim
                     }
                     if (hasSecret && sec.fieldIds.any { f -> secrets.containsKey(f) && secrets[f] == null && f in schema.secretIds }) ActionRow {
                         KitStoreQuick("Request ${schema.vault.grant} grant", KitStoreRow.AMBER_FILL, Modifier.testTag(SimConsolePage.TAG_REQUEST_GRANT), onClick = {
-                            val ok = runCatching { ctx.startActivity(SimConsolePage.grantIntent(ctx.packageName, schema.vault.grant)) }.isSuccess
-                            if (!ok) Toast.makeText(ctx, "Cloud Account is not installed", Toast.LENGTH_SHORT).show()
+                            // #2102 asked from Dialer itself: Cloud Account answers in the background, nothing of it opens; the Perms row shows the state
+                            scope.launch { val held = withContext(Dispatchers.IO) { SimGrant.request(ctx) }
+                                if (held == null) Toast.makeText(ctx, "Cloud Account did not answer", Toast.LENGTH_SHORT).show()
+                                else { secrets = withContext(Dispatchers.IO) { schema.secretIds.associateWith { store.secret(key, it) } } } }
                         })
+                        KitStoreQuick("Perms row", KitStoreRow.RULE, onClick = { org.fossify.phone.configs.DialerPermsLink.open(ctx, listOf(SimGrant.ROW_ID)) })
                     }
                 }
             }

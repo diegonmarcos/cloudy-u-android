@@ -34,3 +34,26 @@ class AccountSimSecretVault(context: Context, private val decl: SimVaultDecl) : 
         const val KEY_VALUE = "value"
     }
 }
+
+/**
+ * #2102 the vault grant `sim.secrets`, asked from Cloud Dialer's OWN Configs > Perms page: Cloud Account serves it in the background through its
+ * accountdata provider (grant_state / grant_self, self-serve for this package only) and no screen of Cloud Account is ever opened.
+ */
+object SimGrant {
+    const val GRANT = "sim.secrets"
+    /** The row id on the Perms page (an `extra` row of libs:perms AppPermsSection). */
+    const val ROW_ID = "vault:sim.secrets"
+    const val METHOD_STATE = "grant_state"
+    const val METHOD_SELF = "grant_self"
+    const val KEY_HELD = "held"
+
+    private fun call(ctx: Context, method: String): Bundle? =
+        runCatching { ctx.applicationContext.contentResolver.call(Uri.parse("content://" + AccountSimSecretVault.AUTHORITY), method, GRANT, null) }
+            .getOrNull()?.takeIf { it.getBoolean(AccountSimSecretVault.KEY_OK) }
+
+    /** true = held, false = not held, null = Cloud Account did not answer (missing, or not fleet-signed). BLOCKS: call off the main thread. */
+    fun held(ctx: Context): Boolean? = call(ctx, METHOD_STATE)?.getBoolean(KEY_HELD)
+
+    /** Asks for the grant in the background; the answer is the state after the call. BLOCKS: call off the main thread. */
+    fun request(ctx: Context): Boolean? = call(ctx, METHOD_SELF)?.getBoolean(KEY_HELD)
+}

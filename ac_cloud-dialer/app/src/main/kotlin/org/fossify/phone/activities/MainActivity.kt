@@ -120,6 +120,8 @@ class MainActivity : SimpleActivity() {
         FleetChrome.apply(this)
         setContent { DialerShell() }
         appLaunched(BuildConfig.APPLICATION_ID)
+        // #2102 the Dialer asks for every permission itself: first start and after an update that adds one
+        if (savedInstanceState == null) org.fossify.phone.perms.DialerAsk.maybeShow(this)
         // #2032 the SuperApp's Data Usage page links Configs > Usage / > SIM: its launch carries the Configs page to open.
         if (savedInstanceState == null) intent?.getStringExtra(DialerConfigsActivity.EXTRA_PAGE)?.takeIf { it in LINKED_PAGES }?.let { openConfigs(it) }
         if (savedInstanceState == null) openPageLink(PageLink.consume(intent))

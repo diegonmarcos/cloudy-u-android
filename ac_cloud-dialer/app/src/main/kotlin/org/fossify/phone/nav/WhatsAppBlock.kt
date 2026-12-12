@@ -8,10 +8,30 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Shortcut
+import androidx.compose.material.icons.filled.Sms
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import org.fossify.phone.ui.DialerRoundButton
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -31,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
+import android.telephony.TelephonyManager
 import com.diegonmarcos.superapp.crash.SafeEncryptedPrefs
 import com.diegonmarcos.superapp.themebg.ThemeColors
 import com.diegonmarcos.superapp.uikit.KitStoreCaption
@@ -38,7 +59,6 @@ import com.diegonmarcos.superapp.uikit.KitStoreQuick
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.fossify.phone.sim.ActionRow
 import org.fossify.phone.sim.ConsoleCard
 import org.fossify.phone.sim.ConsoleHeading
 import org.fossify.phone.sim.ConsoleRow
@@ -53,6 +73,12 @@ object WhatsAppBlockSpec {
     const val TAG_NUMBER = "dialer_wa_number"
     const val TAG_MESSAGE = "dialer_wa_message"
     const val TAG_SAVED = "dialer_wa_saved:"
+    const val TAG_OPEN = "dialer_keypad_wa_open"
+    const val TAG_SMS = "dialer_keypad_sms"
+    const val TAG_MESSAGE_CHIP = "dialer_wa_message_chip"
+    const val TAG_LINK = "dialer_wa_link"
+    const val TAG_ADD_NUMBER = "dialer_wa_add_number"
+    const val TAG_ACTIONS = "dialer_wa_actions"
     /** The saved numbers live in the SIM fields store (already declared in the fleet config), under this key. */
     const val KEY_SAVED = "whatsapp.saved"
     /** Action ids, in the order the two rows draw them. */
@@ -95,30 +121,60 @@ internal object WhatsAppActions {
     }
 }
 
-/** The picked ISO region, defaulting from the active SIM's country (else the device locale, else ES). Shared by the block and the Keypad's own WhatsApp button. */
+/**
+ * The picked ISO region. Defaults from the active SIM (TelephonyManager simCountryIso and each active card's country), then the network's
+ * country, then the device locale ([WhatsAppLink.pickIso]); never a fixed region. Shared by the block and the Keypad's number display.
+ */
 @Composable
 fun rememberWhatsAppIso(): MutableState<String> {
     val ctx = LocalContext.current
     val st = rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) {
         if (st.value.isEmpty()) st.value = withContext(Dispatchers.IO) {
-            runCatching { SimReader(ctx).cards().firstOrNull { it.active && !it.country.isNullOrBlank() }?.country }.getOrNull()
-        }?.uppercase()?.takeIf { WhatsAppLink.prefixFor(it) != null } ?: java.util.Locale.getDefault().country.takeIf { WhatsAppLink.prefixFor(it) != null } ?: "ES"
+            val tm = ctx.getSystemService(TelephonyManager::class.java)
+            val cards = runCatching { SimReader(ctx).cards().filter { it.active }.map { it.country } }.getOrDefault(emptyList())
+            WhatsAppLink.pickIso(listOf(runCatching { tm?.simCountryIso }.getOrNull()) + cards, runCatching { tm?.networkCountryIso }.getOrNull(), java.util.Locale.getDefault().country)
+        }
     }
     return st
 }
 
-/**
- * #2102 THE WhatsApp click-to-chat block, one component for the Keypad and Home: a country-prefix picker (default from the SIM country), the
- * number ([number] is the keypad's dialed number, or an own field when [editable]), an optional message, then Open / Share / Copy / Shortcut and
- * Save / Paste / Clear (plus Call and SMS when [onCall] is given), and the saved numbers. The link is built by [WhatsAppLink].
- */
+/** The country chip: flag and calling code of the picked region, a menu of every region on tap. Theme tokens only. */
 @Composable
-fun WhatsAppBlock(c: ThemeColors, number: String, onNumber: (String) -> Unit, modifier: Modifier = Modifier, editable: Boolean = false, onCall: ((String) -> Unit)? = null, isoState: MutableState<String>? = null) {
-    val ctx = LocalContext.current
-    var iso by (isoState ?: rememberWhatsAppIso())
-    var message by rememberSaveable { mutableStateOf("") }
+fun WaCountryChip(iso: MutableState<String>, c: ThemeColors, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
+    val prefix = WhatsAppLink.prefixFor(iso.value).orEmpty()
+    Column(modifier) {
+        Text(
+            (WhatsAppLink.flag(iso.value) + " +" + prefix).trim(), color = c.ink, fontSize = KitStoreRow.body,
+            modifier = Modifier.testTag(WhatsAppBlockSpec.TAG_PREFIX).clip(RoundedCornerShape(50)).background(c.tabStrip).clickable { menu = true }.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+        DropdownMenu(menu, { menu = false }) {
+            WhatsAppLink.PREFIXES.forEach { (code, name, p) ->
+                DropdownMenuItem(text = { Text(WhatsAppLink.flag(code) + "  " + name + "  +" + p) }, onClick = { iso.value = code; menu = false })
+            }
+        }
+    }
+}
+
+/**
+ * #2102 THE WhatsApp click-to-chat block, one component for the Keypad and Home. Header: the country chip (flag + code, default from the SIM) and the
+ * number ([showNumber]; on Home an "Add number" chip opens a small editor when [editable]). Actions as the shared round icon buttons with labels
+ * (Call when [onCall], WhatsApp, Share, Copy link, Shortcut, Save, Paste, Clear, SMS, then [extraActions]); an expandable "Add message" chip; a one-line
+ * link preview; the saved numbers. The link is built by [WhatsAppLink].
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WhatsAppBlock(
+    c: ThemeColors, number: String, onNumber: (String) -> Unit, modifier: Modifier = Modifier, editable: Boolean = false,
+    onCall: ((String) -> Unit)? = null, isoState: MutableState<String>? = null, showNumber: Boolean = true, extraActions: @Composable () -> Unit = {},
+) {
+    val ctx = LocalContext.current
+    val isoHolder = isoState ?: rememberWhatsAppIso()
+    val iso = isoHolder.value
+    var message by rememberSaveable { mutableStateOf("") }
+    var messageOpen by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     val prefs = remember { runCatching { SafeEncryptedPrefs.prefs(ctx, SimManualStore.FILE) }.getOrNull() }
     var saved by remember { mutableStateOf(WhatsAppSaved.decode(prefs?.getString(WhatsAppBlockSpec.KEY_SAVED, ""))) }
     val prefix = WhatsAppLink.prefixFor(iso).orEmpty()
@@ -126,41 +182,42 @@ fun WhatsAppBlock(c: ThemeColors, number: String, onNumber: (String) -> Unit, mo
     val link = WhatsAppLink.build(prefix, number, message)
     fun persist(l: List<String>) { saved = l; prefs?.edit()?.putString(WhatsAppBlockSpec.KEY_SAVED, WhatsAppSaved.encode(l))?.apply() }
     fun need(block: (String) -> Unit) { if (link == null) Toast.makeText(ctx, "Type a number first", Toast.LENGTH_SHORT).show() else block(link) }
+    val has = link != null
 
     ConsoleCard("WhatsApp click-to-chat", c, modifier.testTag(WhatsAppBlockSpec.TAG), subtitle = "Opens wa.me; no account or contact needed") {
-        Row(horizontalArrangement = Arrangement.spacedBy(KitStoreRow.gap), verticalAlignment = Alignment.CenterVertically) {
-            Column {
-                KitStoreQuick("+$prefix $iso ▾", KitStoreRow.BLUE_FILL, Modifier.testTag(WhatsAppBlockSpec.TAG_PREFIX), onClick = { menu = true })
-                DropdownMenu(menu, { menu = false }) {
-                    WhatsAppLink.PREFIXES.forEach { (code, name, p) ->
-                        DropdownMenuItem(text = { Text("$name  +$p") }, onClick = { iso = code; menu = false })
-                    }
-                }
+        if (showNumber) Row(horizontalArrangement = Arrangement.spacedBy(KitStoreRow.gap), verticalAlignment = Alignment.CenterVertically) {
+            WaCountryChip(isoHolder, c)
+            if (editable && (editing || number.isEmpty())) {
+                if (editing) OutlinedTextField(
+                    number, onNumber, Modifier.weight(1f).testTag(WhatsAppBlockSpec.TAG_NUMBER), placeholder = { KitStoreCaption("Number") },
+                    textStyle = TextStyle(fontSize = KitStoreRow.body, color = c.onIsland), singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                )
+                KitStoreQuick(if (editing) "Done" else "Add number", KitStoreRow.BLUE_FILL, Modifier.testTag(WhatsAppBlockSpec.TAG_ADD_NUMBER), onClick = { editing = !editing })
+            } else {
+                Text(number, Modifier.weight(1f).testTag(WhatsAppBlockSpec.TAG_NUMBER), color = c.onIsland, fontSize = KitStoreRow.body)
+                if (editable) KitStoreQuick("Edit", KitStoreRow.RULE, onClick = { editing = true })
             }
-            if (editable) OutlinedTextField(
-                number, onNumber, Modifier.weight(1f).testTag(WhatsAppBlockSpec.TAG_NUMBER), label = { KitStoreCaption("Number") },
-                textStyle = TextStyle(fontSize = KitStoreRow.body, color = c.onIsland), singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            ) else Text(number.ifEmpty { "dial a number above" }, Modifier.weight(1f).testTag(WhatsAppBlockSpec.TAG_NUMBER), color = c.onIsland, fontSize = KitStoreRow.body)
         }
-        OutlinedTextField(
-            message, { message = it }, Modifier.fillMaxWidth().testTag(WhatsAppBlockSpec.TAG_MESSAGE), label = { KitStoreCaption("Message (optional)") },
-            textStyle = TextStyle(fontSize = KitStoreRow.body, color = c.onIsland), maxLines = 3,
+        FlowRow(Modifier.fillMaxWidth().testTag(WhatsAppBlockSpec.TAG_ACTIONS), horizontalArrangement = Arrangement.spacedBy(KitStoreRow.tight), verticalArrangement = Arrangement.spacedBy(KitStoreRow.tight)) {
+            if (onCall != null) DialerRoundButton(Icons.Filled.Call, "Call", c, { if (number.isNotEmpty()) onCall(number) }, primary = true, enabled = number.isNotEmpty())
+            DialerRoundButton(Icons.Filled.Chat, "WhatsApp", c, { need { WhatsAppActions.open(ctx, it) } }, primary = onCall == null, enabled = has, tag = WhatsAppBlockSpec.TAG_OPEN)
+            DialerRoundButton(Icons.Filled.Share, "Share", c, { need { WhatsAppActions.share(ctx, it) } }, enabled = has)
+            DialerRoundButton(Icons.Filled.Link, "Copy link", c, { need { copyToClipboard(ctx, "WhatsApp link", it, false) } }, enabled = has)
+            DialerRoundButton(Icons.Filled.Shortcut, "Shortcut", c, { need { WhatsAppActions.pinShortcut(ctx, intl, it) } }, enabled = has)
+            DialerRoundButton(Icons.Filled.BookmarkAdd, "Save", c, { if (intl.isEmpty()) Toast.makeText(ctx, "Type a number first", Toast.LENGTH_SHORT).show() else persist(WhatsAppSaved.add(saved, intl)) }, enabled = intl.isNotEmpty())
+            DialerRoundButton(Icons.Filled.ContentPaste, "Paste", c, { WhatsAppActions.clip(ctx)?.let { SimVCard.number(it) }?.takeIf { it.isNotEmpty() }?.let(onNumber) })
+            DialerRoundButton(Icons.Filled.Clear, "Clear", c, { onNumber(""); message = "" }, enabled = number.isNotEmpty() || message.isNotEmpty())
+            DialerRoundButton(Icons.Filled.Sms, "SMS", c, { if (number.isNotEmpty()) WhatsAppActions.sms(ctx, number) }, enabled = number.isNotEmpty(), tag = WhatsAppBlockSpec.TAG_SMS)
+            extraActions()
+        }
+        KitStoreQuick(if (messageOpen) "Hide message" else if (message.isEmpty()) "Add message" else "Message: " + message.take(18), KitStoreRow.RULE,
+            Modifier.testTag(WhatsAppBlockSpec.TAG_MESSAGE_CHIP), onClick = { messageOpen = !messageOpen })
+        if (messageOpen) OutlinedTextField(
+            message, { message = it }, Modifier.fillMaxWidth().testTag(WhatsAppBlockSpec.TAG_MESSAGE), placeholder = { KitStoreCaption("Message (optional)") },
+            textStyle = TextStyle(fontSize = KitStoreRow.body, color = c.onIsland), minLines = 2, maxLines = 5,
         )
-        ConsoleRow("Link", link?.removePrefix("https://") ?: "n/a (type a number first)", c)
-        ActionRow {
-            KitStoreQuick("Open", KitStoreRow.UP, onClick = { need { WhatsAppActions.open(ctx, it) } })
-            KitStoreQuick("Share", KitStoreRow.BLUE_FILL, onClick = { need { WhatsAppActions.share(ctx, it) } })
-            KitStoreQuick("Copy", KitStoreRow.RULE, onClick = { need { copyToClipboard(ctx, "WhatsApp link", it, false) } })
-            KitStoreQuick("Shortcut", KitStoreRow.RULE, onClick = { need { WhatsAppActions.pinShortcut(ctx, intl, it) } })
-        }
-        ActionRow {
-            KitStoreQuick("Save", KitStoreRow.RULE, onClick = { if (intl.isEmpty()) Toast.makeText(ctx, "Type a number first", Toast.LENGTH_SHORT).show() else persist(WhatsAppSaved.add(saved, intl)) })
-            KitStoreQuick("Paste", KitStoreRow.RULE, onClick = { WhatsAppActions.clip(ctx)?.let { SimVCard.number(it) }?.takeIf { it.isNotEmpty() }?.let(onNumber) })
-            KitStoreQuick("Clear", KitStoreRow.RULE, onClick = { onNumber(""); message = "" })
-            if (onCall != null) KitStoreQuick("Call", KitStoreRow.UP, onClick = { if (number.isNotEmpty()) onCall(number) })
-            KitStoreQuick("SMS", KitStoreRow.RULE, onClick = { if (number.isNotEmpty()) WhatsAppActions.sms(ctx, number) })
-        }
+        link?.let { KitStoreCaption(it.removePrefix("https://"), Modifier.testTag(WhatsAppBlockSpec.TAG_LINK), color = c.onIsland.copy(alpha = 0.6f)) }
         if (saved.isNotEmpty()) {
             ConsoleHeading("Saved numbers", c)
             saved.forEach { n ->

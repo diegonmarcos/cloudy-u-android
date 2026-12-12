@@ -29,7 +29,6 @@ import com.diegonmarcos.superapp.fleetconfigs.ConfigsCard
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsRow
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsSubheading
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsTable
-import com.diegonmarcos.superapp.perms.PermsActivity
 import com.diegonmarcos.superapp.themebg.ThemeColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -82,7 +81,10 @@ fun SimPermsGate(c: ThemeColors, body: @Composable () -> Unit) {
     if (reader.hasPhoneState()) { body(); return }
     Column(Modifier.padding(12.dp)) {
         ConfigsCard("Missing permission Phone state", c, icon = Icons.Filled.SimCard) {
-            Button(onClick = { ctx.startActivity(Intent(ctx, PermsActivity::class.java).putExtra(PermsActivity.EXTRA_IDS, SimPages.PERM_IDS)) }) { Text("Grant") }
+            // #2102 asked right here (system dialog); the Perms rows are Dialer's own Configs > Perms page
+            val ask = com.diegonmarcos.superapp.perms.rememberRawPermAsk { }
+            Button(onClick = { ask(SimQrSpec.NUMBER_PERMS) }) { Text("Grant") }
+            Button(onClick = { org.fossify.phone.configs.DialerPermsLink.open(ctx, SimPages.PERM_IDS.toList()) }) { Text("Perms page") }
         }
     }
 }

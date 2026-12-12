@@ -496,6 +496,13 @@
       "coarse_location"
     ],
     "helpers": [],
-    "first_run": "libs:perms"
+    "first_run": "own:DialerAskActivity.kt",
+    "vault_grants": [
+      {
+        "grant": "sim.secrets",
+        "owner": "com.diegonmarcos.cloudaccount",
+        "why": "Cloud Dialer keeps each SIM's PIN and PUK in the Cloud Account vault. The grant is asked from this app's own Configs > Perms page (a background call, Cloud Account opens nothing); every SIMs page n/a line that needs a permission or this grant links to its row there."
+      }
+    ]
   }
 }

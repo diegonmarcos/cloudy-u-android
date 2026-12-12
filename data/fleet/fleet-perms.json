@@ -248,7 +248,10 @@
     "fine_location",
     "coarse_location"
    ],
-   "helpers": []
+   "helpers": [],
+   "vault_grants": [
+    "sim.secrets"
+   ]
   },
   {
    "app": "ac_cloud-drive",

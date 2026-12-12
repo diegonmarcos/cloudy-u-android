@@ -127,6 +127,9 @@ object PermsRequest {
         return next
     }
 
+    /** #2102 whether Android would still show the dialog for [perm] (a request after a refusal): false for a permanent denial, or never asked. */
+    fun rationale(ctx: Context, perm: String): Boolean = findActivity(ctx)?.shouldShowRequestPermissionRationale(perm) ?: false
+
     fun findActivity(ctx: Context): Activity? {
         var c: Context? = ctx
         while (c is ContextWrapper) { if (c is Activity) return c; c = c.baseContext }

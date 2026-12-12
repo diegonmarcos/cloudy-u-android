@@ -326,11 +326,15 @@ def one_place(policy, apps):
 
 
 def entry_of(perms):
-    return {
+    out = {
         "needs": perms.get("needs", []),
         "first_run": perms.get("first_run", "libs:perms"),
         "helpers": [{k: h[k] for k in ("package", "label", "needs", "why") if k in h} for h in perms.get("helpers", [])],
     }
+    # #2102 vault grants the app asks from its OWN Perms page (never by opening the grant owner's app): [{grant, owner, why}]
+    if perms.get("vault_grants"):
+        out["vault_grants"] = [{k: g[k] for k in ("grant", "owner", "why") if k in g} for g in perms["vault_grants"]]
+    return out
 
 
 def dataset_body(apps_by_pkg):
@@ -424,7 +428,8 @@ def main():
         matrix[name] = row
         if needs or perms.get("helpers"):
             fleet.append({"app": name, "package": package_of(bj, man) or "", "label": bj.get("name") or name,
-                          "needs": needs, "helpers": [h.get("package", "") for h in perms.get("helpers", [])]})
+                          "needs": needs, "helpers": [h.get("package", "") for h in perms.get("helpers", [])],
+                          **({"vault_grants": [g.get("grant", "") for g in perms["vault_grants"]]} if perms.get("vault_grants") else {})})
 
         def gap(msg):
             row["gaps"].append(msg)

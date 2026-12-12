@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,6 +41,7 @@ internal object SimUi {
     const val TAG_CARD = "dialer_sim_card:"
     const val TAG_CHIP = "dialer_sim_chip:"
     const val TAG_SIGNAL = "dialer_sim_signal"
+    const val TAG_PERMS_LINK = "dialer_sim_perms_link:"
     val CHIP_OK = Color(0xFF2F855A)
     val CHIP_WARN = Color(0xFFB7791F)
     val CHIP_INFO = Color(0xFF2B6CB0)
@@ -64,21 +64,28 @@ internal fun ConsoleCard(title: String, c: ThemeColors, modifier: Modifier = Mod
     }
 }
 
-/** A key/value line: dim label, monospace value; an "n/a (reason)" value reads italic and dimmer. Long-press copies when [onCopy] is set. */
+/**
+ * A key/value line: dim label, value. An "n/a (needs ...)" value reads italic and dimmer; when the need is a permission the row links to its row on
+ * Cloud Dialer's own Configs > Perms page (never to Cloud Account). Long-press copies when [onCopy] is set.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ConsoleRow(label: String, value: String, c: ThemeColors, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, onCopy: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     val na = value.startsWith("n/a")
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val permRow = if (na && onClick == null) SimPermsLink.target(value) else null
+    val click = onClick ?: permRow?.let { id -> { org.fossify.phone.configs.DialerPermsLink.open(ctx, listOf(id)) } }
     Row(
-        modifier.fillMaxWidth().combinedClickable(enabled = onClick != null || onCopy != null, onClick = onClick ?: {}, onLongClick = onCopy)
+        modifier.fillMaxWidth().combinedClickable(enabled = click != null || onCopy != null, onClick = click ?: {}, onLongClick = onCopy)
             .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(KitStoreRow.gap),
     ) {
         Text(label, Modifier.weight(SimSubPages.LABEL_WEIGHT), color = c.onIsland.copy(alpha = 0.6f), fontSize = KitStoreRow.meta)
         Text(
-            value, Modifier.weight(1f - SimSubPages.LABEL_WEIGHT), fontSize = KitStoreRow.body, fontFamily = FontFamily.Monospace,
+            value, Modifier.weight(1f - SimSubPages.LABEL_WEIGHT), fontSize = KitStoreRow.body,
             color = if (na) c.onIsland.copy(alpha = 0.5f) else c.onIsland, fontStyle = if (na) FontStyle.Italic else FontStyle.Normal,
         )
+        if (permRow != null) Text("Perms \u203a", Modifier.testTag(SimUi.TAG_PERMS_LINK + permRow), color = c.accentOnIsland, fontSize = KitStoreRow.caption)
         trailing()
     }
 }

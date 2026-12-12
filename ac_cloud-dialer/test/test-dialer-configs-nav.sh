@@ -17,7 +17,7 @@ check() { # $1 = app dir; prints FAIL lines, returns the number of failures
   local MA="$K/activities/MainActivity.kt" CA="$K/configs/DialerConfigsActivity.kt" SP="$K/sim/SimPages.kt"
   bad() { echo "FAIL $1"; n=$((n + 1)); }
   # C
-  [ "$(grep -rho 'DialerConfigsActivity\.intent(' "$K" | wc -l)" = 1 ] || bad "C1 DialerConfigsActivity.intent( must be called exactly once"
+  [ "$(grep -rho 'DialerConfigsActivity\.intent(' "$K" | wc -l)" = 2 ] && grep -q 'DialerConfigsActivity.intent(' "$K/configs/DialerPermsLink.kt" || bad "C1 DialerConfigsActivity.intent( must be called by MainActivity and by DialerPermsLink only"
   grep -q 'startActivity(DialerConfigsActivity.intent(this, page))' "$MA" && grep -q 'onConfigs = { openConfigs() }' "$MA" \
     && grep -q 'onConfigsPage = { p -> openConfigs(p.id) }' "$MA" || bad "C2 the top bar's Configs (and the dropdown's General / About) do not open the one DialerConfigsActivity"
   grep -rqE 'FleetConfigs(Entries|Menu|Buttons|Activity)\b|menu\.add\(.*Configs' "$K" && bad "C3 a second Configs entry (FleetConfigs* helper or a Configs menu item)"

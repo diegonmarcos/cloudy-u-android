@@ -53,6 +53,15 @@ object AccountData {
     const val METHOD_SIM_SECRET = "sim_secret"
     const val METHOD_SIM_SECRET_PUT = "sim_secret_put"
     const val GRANT_SIM_SECRETS = "sim.secrets"
+    /**
+     * #2102 a grant is asked from the app's OWN Perms page, never by opening Cloud Account: [METHOD_GRANT_STATE] answers whether the caller holds
+     * the grant in `arg` (`held`), [METHOD_GRANT_SELF] records it for the caller. Only the pairs in [SELF_SERVE] are given this way (the caller is the
+     * fleet-signed package Binder reports, so it cannot ask for another app); every other grant stays a decision in Cloud Account's Secrets section.
+     */
+    const val METHOD_GRANT_STATE = "grant_state"
+    const val METHOD_GRANT_SELF = "grant_self"
+    const val KEY_HELD = "held"
+    val SELF_SERVE: Map<String, Set<String>> = mapOf("com.diegonmarcos.comms.dialer" to setOf(GRANT_SIM_SECRETS))
     private val SIM_SECRET_ARG = Regex("[A-Za-z0-9_-]+\\.(pin|puk)")
     /** #874 the grant that lets another package take [METHOD_EXPORT] (SuperApp's one-shot copy). */
     const val GRANT_EXPORT = "account.export"
@@ -263,6 +272,15 @@ object AccountData {
                     val vault = AccountVault(ctx)
                     if (who != ctx.packageName && !vault.grants.allow(who, com.diegonmarcos.superapp.fleetendpoints.DriveCredentialsContract.GRANT_WRITE)) error("no grant for $who")
                     else runCatching { DriveCredentialsPublisher.put(ctx, arg, vault) }.getOrElse { error(it.javaClass.simpleName) }
+                }
+                METHOD_GRANT_STATE, METHOD_GRANT_SELF -> {
+                    val who = caller(ctx)
+                    val vault = AccountVault(ctx)
+                    if (arg.isNullOrBlank() || arg !in SELF_SERVE[who].orEmpty()) error("no self-serve grant $arg for $who")
+                    else {
+                        if (method == METHOD_GRANT_SELF) vault.grants.grant(who, arg)
+                        Bundle().apply { putBoolean(KEY_OK, true); putBoolean(KEY_HELD, vault.grants.allow(who, arg)) }
+                    }
                 }
                 METHOD_SIM_SECRET, METHOD_SIM_SECRET_PUT -> {
                     val who = caller(ctx)

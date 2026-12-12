@@ -83,14 +83,14 @@ class SimReader(private val ctx: Context) {
         )
     }
 
+    /** #2102 per SIM: SubscriptionManager.getPhoneNumber (API 33+), then getLine1Number, then the SubscriptionInfo number ([SimNumbers]). */
     @Suppress("DEPRECATION")
-    private fun number(s: SubscriptionInfo): String? = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && has(Manifest.permission.READ_PHONE_NUMBERS)) {
-            sm?.getPhoneNumber(s.subscriptionId)
-        } else {
-            s.number
-        }
-    }.getOrNull()?.takeIf { it.isNotBlank() }
+    private fun number(s: SubscriptionInfo): String? = SimNumbers.resolve(
+        Build.VERSION.SDK_INT, has(Manifest.permission.READ_PHONE_NUMBERS), hasPhoneState(),
+        viaManager = { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) sm?.getPhoneNumber(s.subscriptionId) else null },
+        viaLine1 = { tmFor(s.subscriptionId)?.line1Number },
+        viaInfo = { s.number },
+    )
 
     fun status(): List<SimStatus> {
         val month = monthUsage()

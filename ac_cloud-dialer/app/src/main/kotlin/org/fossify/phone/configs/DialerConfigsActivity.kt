@@ -59,7 +59,11 @@ import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.perms.AppPermsSection
 import com.diegonmarcos.superapp.perms.PermsStyle
 import com.diegonmarcos.superapp.themebg.ThemeBackground
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.fossify.phone.perms.DialerPermsRows
+import org.fossify.phone.sim.SimGrant
 import kotlinx.coroutines.launch
 import org.fossify.phone.BuildConfig
 import org.fossify.phone.activities.SettingsActivity
@@ -79,20 +83,26 @@ class DialerConfigsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val start = intent.getStringExtra(EXTRA_PAGE)
+        val highlight = intent.getStringArrayExtra(EXTRA_HIGHLIGHT)?.toSet().orEmpty()
         setContent {
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                DialerConfigsScreen(dark, start, onBack = { finish() }, onAppSettings = { startActivity(Intent(this, SettingsActivity::class.java)) })
+                DialerConfigsScreen(dark, start, highlight, onBack = { finish() }, onAppSettings = { startActivity(Intent(this, SettingsActivity::class.java)) })
             }
         }
     }
 
     companion object {
         const val EXTRA_PAGE = "dialer_configs_page"
+        /** #2102 the Perms rows to draw first and bold (catalogue ids, or the vault row id): a SIMs page "needs ..." line links to its row. */
+        const val EXTRA_HIGHLIGHT = "dialer_configs_highlight"
         const val TAG_SCREEN = "dialer_configs"
         const val TAG_BACK = "dialer_configs_back"
 
-        fun intent(context: Context, page: String? = null): Intent =
-            Intent(context, DialerConfigsActivity::class.java).apply { if (page != null) putExtra(EXTRA_PAGE, page) }
+        fun intent(context: Context, page: String? = null, highlight: Collection<String> = emptyList()): Intent =
+            Intent(context, DialerConfigsActivity::class.java).apply {
+                if (page != null) putExtra(EXTRA_PAGE, page)
+                if (highlight.isNotEmpty()) putExtra(EXTRA_HIGHLIGHT, highlight.toTypedArray())
+            }
     }
 }
 
@@ -111,7 +121,7 @@ object DialerConfigsPages {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun DialerConfigsScreen(dark: Boolean, start: String?, onBack: () -> Unit, onAppSettings: () -> Unit) {
+private fun DialerConfigsScreen(dark: Boolean, start: String?, highlight: Set<String>, onBack: () -> Unit, onAppSettings: () -> Unit) {
     val c = ThemeBackground.colors(dark)
     val pages = DialerConfigsPages.pages
     val generalScroll = rememberScrollState()
@@ -145,7 +155,7 @@ private fun DialerConfigsScreen(dark: Boolean, start: String?, onBack: () -> Uni
         Box(Modifier.fillMaxSize().testTag(pageTag)) {
             when (selected) {
                 "general" -> FleetGeneralPage(FleetConfigs.current, dark, c, onAppConfigs = onAppSettings, scroll = generalScroll)
-                "perms" -> PermsPage(c)
+                "perms" -> PermsPage(c, highlight)
                 "sim" -> SimCardsPage(c)
                 "status" -> SimStatusPage(c)
                 "usage" -> SimUsagePage(c)
@@ -159,10 +169,19 @@ private fun DialerConfigsScreen(dark: Boolean, start: String?, onBack: () -> Uni
 }
 
 @Composable
-private fun PermsPage(c: com.diegonmarcos.superapp.themebg.ThemeColors) {
+private fun PermsPage(c: com.diegonmarcos.superapp.themebg.ThemeColors, highlight: Set<String>) {
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1500); tick++ } }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // #2102 the vault grant row: asked from here, served by Cloud Account in the background (no jump to its screens)
+    var grant by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(tick) { grant = withContext(Dispatchers.IO) { SimGrant.held(ctx) } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).testTag("dialer_cfg_perms")) {
-        AppPermsSection(tick, PermsStyle(ink = c.ink, dim = c.inkDim, accent = c.accent))
+        AppPermsSection(
+            tick, PermsStyle(ink = c.ink, dim = c.inkDim, accent = c.accent), highlight = highlight,
+            extra = listOf(DialerPermsRows.simSecrets(grant)),
+            onExtra = { scope.launch { grant = withContext(Dispatchers.IO) { SimGrant.request(ctx) } } },
+        )
     }
 }

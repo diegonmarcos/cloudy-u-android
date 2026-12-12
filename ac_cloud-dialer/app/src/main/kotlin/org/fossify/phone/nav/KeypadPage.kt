@@ -19,12 +19,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,7 +38,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import org.fossify.phone.ui.DialerRoundButton
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.themebg.ThemeColors
 import com.diegonmarcos.superapp.uikit.KitStoreCaption
@@ -59,6 +58,8 @@ object KeypadPageSpec {
     const val DIGIT_SCALE = 2f
     const val TAG_WA_OPEN = "dialer_keypad_wa_open"
     const val TAG_SMS = "dialer_keypad_sms"
+    const val TAG_DISPLAY = "dialer_keypad_display"
+    const val TAG_SPEED_DIAL = "dialer_keypad_speed_dial"
     val RESULTS_MAX_HEIGHT = 160.dp
 }
 
@@ -70,7 +71,7 @@ fun KeypadPage(c: ThemeColors, onCall: (String) -> Unit, onFullDialpad: (String)
 }
 
 @Composable
-private fun KeypadPageBody(spec: KeypadSpec, c: ThemeColors, onCall: (String) -> Unit, onFullDialpad: (String) -> Unit) {
+internal fun KeypadPageBody(spec: KeypadSpec, c: ThemeColors, onCall: (String) -> Unit, onFullDialpad: (String) -> Unit) {
     val ctx = LocalContext.current
     var number by rememberSaveable { mutableStateOf("") }
     val waIso = rememberWhatsAppIso()
@@ -91,8 +92,10 @@ private fun KeypadPageBody(spec: KeypadSpec, c: ThemeColors, onCall: (String) ->
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(number, Modifier.weight(1f), color = c.ink, fontSize = KitStoreRow.title * KeypadPageSpec.DIGIT_SCALE, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WaCountryChip(waIso, c)
+            Text(number.ifEmpty { "Enter number" }, Modifier.weight(1f).testTag(KeypadPageSpec.TAG_DISPLAY), color = if (number.isEmpty()) c.inkDim else c.ink, textAlign = TextAlign.Center,
+                fontSize = if (number.isEmpty()) KitStoreRow.title else KitStoreRow.title * KeypadPageSpec.DIGIT_SCALE, maxLines = 1, overflow = TextOverflow.StartEllipsis)
             if (number.isNotEmpty()) Icon(
                 Icons.AutoMirrored.Filled.Backspace, contentDescription = "Delete", tint = c.inkDim,
                 modifier = Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button) { number = number.dropLast(1) }.padding(8.dp),
@@ -114,27 +117,10 @@ private fun KeypadPageBody(spec: KeypadSpec, c: ThemeColors, onCall: (String) ->
                 }
             }
         }
-        // #2102 Call, with WhatsApp (opens the click-to-chat link) and SMS beside it.
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(60.dp).clip(CircleShape).background(c.accent)
-                    .clickable(enabled = number.isNotEmpty(), role = Role.Button) { onCall(number) }.semantics { contentDescription = "Call" },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Call, contentDescription = null, tint = c.top) }
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).background(c.tabStrip).testTag(KeypadPageSpec.TAG_WA_OPEN)
-                    .clickable(enabled = number.isNotEmpty(), role = Role.Button) { WhatsAppLink.build(WhatsAppLink.prefixFor(waIso.value), number, null)?.let { WhatsAppActions.open(ctx, it) } }
-                    .semantics { contentDescription = "Open in WhatsApp" },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Chat, contentDescription = null, tint = c.ink) }
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).background(c.tabStrip).testTag(KeypadPageSpec.TAG_SMS)
-                    .clickable(enabled = number.isNotEmpty(), role = Role.Button) { WhatsAppActions.sms(ctx, number) }
-                    .semantics { contentDescription = "SMS" },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Sms, contentDescription = null, tint = c.ink) }
-        }
-        WhatsAppBlock(c, number, onNumber = { number = it }, onCall = onCall, isoState = waIso)
-        TextButton(onClick = { onFullDialpad(number) }) { Text("Full dialpad (speed dial)", fontSize = KitStoreRow.body) }
+        // #2102 one action row: Call (the accent), the WhatsApp actions and SMS as the shared round icon buttons, and the speed dial.
+        WhatsAppBlock(
+            c, number, onNumber = { number = it }, onCall = onCall, isoState = waIso, showNumber = false,
+            extraActions = { DialerRoundButton(Icons.Filled.Dialpad, "Speed dial", c, { onFullDialpad(number) }, tag = KeypadPageSpec.TAG_SPEED_DIAL) },
+        )
     }
 }
