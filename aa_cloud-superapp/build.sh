@@ -556,6 +556,8 @@ step_oras_push() {
 
   # ORAS rejects absolute file paths (artifact name = path → leaks host
   # filesystem). Push from the artifact's dir using only the basename.
+  # #2104 the built APK's merged manifest against its Perms page (fails the publish on a mismatch)
+  sh "$(dirname "${BASH_SOURCE[0]}")/../1_cicd/src/scripts/cloud-android-apk-perms-check.sh" "$artifact" || exit 1
   local artifact_dir artifact_name
   artifact_dir="$(dirname "$artifact")"
   artifact_name="$(basename "$artifact")"

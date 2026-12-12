@@ -676,6 +676,9 @@
    ],
    "first_run": "own:FirstRunPerms.kt",
    "helpers": [],
+   "apk_variance": {
+    "battery_opt": "The flavor the published APK is built from does not carry REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; another flavor of the repo manifests does, so the check skips this row."
+   },
    "grants": [
     {
      "id": "fleet.endpoints",
