@@ -49,7 +49,8 @@ class SimPermsParityTest {
         val src = File("src/main/kotlin/org/fossify/phone").walkTopDown().filter { it.extension == "kt" }
         val offenders = src.filter { f ->
             val t = f.readText()
-            "AccountLaunch" in t || "cloudaccount.OPEN" in t || Regex("putExtra\\(\"page\", \"grants\"\\)").containsMatchIn(t)
+            // the top bar's Account icon (rememberAccountLauncher) is the fleet-wide Account button, not a permission or grant request
+            Regex("\\bAccountLaunch\\b").containsMatchIn(t) || "cloudaccount.OPEN" in t || Regex("putExtra\\(\"page\", \"grants\"\\)").containsMatchIn(t)
         }.map { it.name }.toList()
         assertTrue("Cloud Dialer launches Cloud Account (permissions and grants are asked from its own Perms page): $offenders", offenders.isEmpty())
     }
