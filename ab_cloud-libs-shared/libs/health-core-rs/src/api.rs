@@ -59,6 +59,15 @@ pub fn probe(url: &str, timeout_ms: u64) -> Result<String, String> {
         ("code", p.code.map(|c| Json::Num(c as f64)).unwrap_or(Json::Null)),
         ("error", s(&p.error)),
         ("addr", s(&p.addr)),
+        // #1978 the TLS session facts of an https probe whose handshake completed (add-only; null otherwise)
+        ("tls", match &p.tls {
+            Some(t) => obj(vec![
+                ("version", s(&t.version)), ("cipher", s(&t.cipher)),
+                ("not_after", t.not_after.map(|n| Json::Num(n as f64)).unwrap_or(Json::Null)),
+                ("days_left", t.days_left.map(|n| Json::Num(n as f64)).unwrap_or(Json::Null)),
+            ]),
+            None => Json::Null,
+        }),
     ])))
 }
 
@@ -159,6 +168,13 @@ mod tests {
         let out = parse(&probe(&format!("tcp://127.0.0.1:{}", port), 2000).unwrap()).unwrap();
         assert_eq!(out.str("status"), "ok");
         assert!(out.get("phases").unwrap().num("tcp").is_some());
+        assert!(matches!(out.get("tls"), Some(Json::Null)), "a tcp probe has no TLS session: the key is present and null");
+        // an https URL whose port refuses: down at tcp, still the add-only tls key (null: no session)
+        drop(l);
+        let refused = parse(&probe(&format!("https://127.0.0.1:{}/", port), 2000).unwrap()).unwrap();
+        assert_eq!(refused.str("status"), "down");
+        assert!(refused.str("error").starts_with("tcp:"));
+        assert!(matches!(refused.get("tls"), Some(Json::Null)));
         let bad = parse(&probe("nonsense", 500).unwrap()).unwrap();
         assert_eq!(bad.str("status"), "down");
         assert!(bad.str("error").starts_with("dns:"));
