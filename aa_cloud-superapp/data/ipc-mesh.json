@@ -421,6 +421,36 @@
   ],
   "devtools": [
    {
+    "id": "op:background/act",
+    "kind": "op",
+    "name": "background/act",
+    "method": "fleet.ipc.v1",
+    "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+    "level": "signature",
+    "source": "libs:devtools/src/main/java/com/diegonmarcos/superapp/devtools/BackgroundStatus.kt",
+    "callers": []
+   },
+   {
+    "id": "op:background/card",
+    "kind": "op",
+    "name": "background/card",
+    "method": "fleet.ipc.v1",
+    "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+    "level": "signature",
+    "source": "libs:devtools/src/main/java/com/diegonmarcos/superapp/devtools/BackgroundStatus.kt",
+    "callers": []
+   },
+   {
+    "id": "op:background/report",
+    "kind": "op",
+    "name": "background/report",
+    "method": "fleet.ipc.v1",
+    "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+    "level": "signature",
+    "source": "libs:devtools/src/main/java/com/diegonmarcos/superapp/devtools/UnreadReport.kt",
+    "callers": []
+   },
+   {
     "id": "op:diagnostics/crashes",
     "kind": "op",
     "name": "diagnostics/crashes",
@@ -533,16 +563,6 @@
      "me",
      "store"
     ]
-   },
-   {
-    "id": "op:unread/report",
-    "kind": "op",
-    "name": "unread/report",
-    "method": "fleet.ipc.v1",
-    "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-    "level": "signature",
-    "source": "libs:devtools/src/main/java/com/diegonmarcos/superapp/devtools/UnreadReport.kt",
-    "callers": []
    },
    {
     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
@@ -2271,6 +2291,76 @@
    ],
    "endpoints": [
     {
+     "id": "op:background/apps",
+     "kind": "op",
+     "name": "background/apps",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:background/clean",
+     "kind": "op",
+     "name": "background/clean",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:background/duplicates",
+     "kind": "op",
+     "name": "background/duplicates",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:background/huge",
+     "kind": "op",
+     "name": "background/huge",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:background/map",
+     "kind": "op",
+     "name": "background/map",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:background/memory",
+     "kind": "op",
+     "name": "background/memory",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
+     "id": "op:background/volumes",
+     "kind": "op",
+     "name": "background/volumes",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
+     "callers": []
+    },
+    {
      "id": "op:git/bare",
      "kind": "op",
      "name": "git/bare",
@@ -2370,76 +2460,6 @@
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
      "level": "signature",
      "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/debugapi/DriveDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:unread/apps",
-     "kind": "op",
-     "name": "unread/apps",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:unread/clean",
-     "kind": "op",
-     "name": "unread/clean",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:unread/duplicates",
-     "kind": "op",
-     "name": "unread/duplicates",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:unread/huge",
-     "kind": "op",
-     "name": "unread/huge",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:unread/map",
-     "kind": "op",
-     "name": "unread/map",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:unread/memory",
-     "kind": "op",
-     "name": "unread/memory",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
-     "callers": []
-    },
-    {
-     "id": "op:unread/volumes",
-     "kind": "op",
-     "name": "unread/volumes",
-     "method": "fleet.ipc.v1",
-     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
-     "level": "signature",
-     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/disk/DiskDebugApi.kt",
      "callers": []
     },
     {
