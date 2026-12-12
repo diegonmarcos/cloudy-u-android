@@ -36,7 +36,7 @@ object FleetBearer {
         if (ctx.packageName == ACCOUNT_PKG) return ""
         val ok = runCatching { ctx.packageManager.getApplicationInfo(ACCOUNT_PKG, 0).enabled }.getOrDefault(false)
         if (!ok) return ""
-        val r = runCatching { ctx.contentResolver.call(Uri.parse("content://$ACCOUNT_AUTHORITY"), "secret", "fleet.bearer", null) }.getOrNull()
+        val r = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, "fleet.bearer") { runCatching { ctx.contentResolver.call(Uri.parse("content://$ACCOUNT_AUTHORITY"), "secret", "fleet.bearer", null) }.getOrNull() }
         return if (r?.getBoolean(KEY_OK) == true) r.getString("value").orEmpty().trim() else ""
     }
 
