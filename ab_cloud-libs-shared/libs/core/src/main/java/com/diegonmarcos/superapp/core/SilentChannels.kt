@@ -24,6 +24,8 @@ object SilentChannels {
         "fleet_keep_alive", "fleet_data_widget",
         // #1965 the "Background service" keep-alive channel and the hub's "Background Apps" channel (fleet-notify).
         "fleet_background_service", "fleet_background_apps",
+        // #2101 the blocked channel of a keep-alive whose card the SuperApp shows, FleetNotify.hiddenChannel.
+        "fleet_background_hidden",
         // Cloud Store's torrent download service (TorrentService).
         "torrent_downloads")
 

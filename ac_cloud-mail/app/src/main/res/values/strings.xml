@@ -1239,6 +1239,8 @@
     <string name="notif_watching">In flight, watching for new mail</string>
     <string name="notif_keepalive_unread">%1$d unread</string>
     <string name="notif_keepalive_none">No unread mail</string>
+    <string name="notif_keepalive_inbox">Inbox</string>
+    <string name="notif_keepalive_account">Account</string>
     <string name="notif_keepalive_stop">Stop</string>
     <string name="notif_new_message">New message</string>
     <string name="notif_mark_read">Mark read</string>

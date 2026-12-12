@@ -843,6 +843,8 @@
     <string name="notif_watching">Em voo, à espreita de novos e-mails</string>
     <string name="notif_keepalive_unread">%1$d não lidas</string>
     <string name="notif_keepalive_none">Sem e-mails por ler</string>
+    <string name="notif_keepalive_inbox">Caixa de entrada</string>
+    <string name="notif_keepalive_account">Conta</string>
     <string name="notif_keepalive_stop">Parar</string>
     <string name="notif_new_message">Nova mensagem</string>
     <string name="notif_mark_read">Marcar como lida</string>

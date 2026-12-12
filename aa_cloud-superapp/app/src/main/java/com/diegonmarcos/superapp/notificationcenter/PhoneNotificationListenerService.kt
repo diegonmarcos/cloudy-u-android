@@ -42,11 +42,22 @@ class PhoneNotificationListenerService : NotificationListenerService() {
         }
         LiveAlarms.changed() // #2036 an alarm already ringing when the listener connects gets its live card
         // #1965 a fleet app that died while this listener was away left its "Background Apps" card behind: keep only live sources.
-        runCatching {
-            com.diegonmarcos.superapp.core.BackgroundApps.reconcile(this, activeNotifications.orEmpty()
-                .filter { it.notification.extras.containsKey(com.diegonmarcos.superapp.core.BackgroundApps.X_MARK) }
-                .map { it.packageName to it.id }.toSet())
-        }
+        // #2101 a fleet app whose foreground notification is not drawn (its card is the hub's: blocked channel) is still live: its own
+        // answer over its fleet door says so (BackgroundStatus), asked off the main thread; the shade alone would drop a running app's card.
+        val shadeLive = activeNotifications.orEmpty()
+            .filter { it.notification.extras.containsKey(com.diegonmarcos.superapp.core.BackgroundApps.X_MARK) }
+            .map { it.packageName to it.id }.toSet()
+        val hubSources = activeNotifications.orEmpty().filter { it.notification.channelId == BackgroundSection.HUB_CHANNEL }
+            .mapNotNull { n -> n.notification.extras.getString(com.diegonmarcos.superapp.core.BackgroundApps.X_SOURCE_PKG)?.let { it to n.notification.extras.getInt(com.diegonmarcos.superapp.core.BackgroundApps.X_SOURCE_ID) } }
+        val app = applicationContext
+        Thread {
+            runCatching {
+                val answered = hubSources.filter { it !in shadeLive }.map { it.first }.distinct().mapNotNull { p ->
+                    com.diegonmarcos.superapp.devtools.BackgroundStatus.ask(app, p)?.takeIf { it.running }?.let { p to it.id }
+                }.toSet()
+                com.diegonmarcos.superapp.core.BackgroundApps.reconcile(app, shadeLive + answered)
+            }
+        }.start()
     }
 
     /** #1965 a fleet keep-alive left the shade (its service stopped or its process died): its "Background Apps" card goes too. */

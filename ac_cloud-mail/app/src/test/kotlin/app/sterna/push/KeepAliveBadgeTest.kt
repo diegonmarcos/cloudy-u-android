@@ -169,12 +169,45 @@ class KeepAliveBadgeTest {
         assertTrue(KeepAliveBadge.isCategoryFolder("1. Urgent"))
     }
 
-    @Test fun `the mail FGS card is on the silent MIN Background service channel`() {
+    @Test fun `the mail FGS notification is on the blocked hidden channel, silent, so the SuperApp card is the only visible Mail card`() {
         val n = Notifications.serviceNotification(app, richBadge())
-        assertEquals(FleetNotify.CHANNEL_BACKGROUND_SERVICE, n.channelId)
+        assertEquals(FleetNotify.CHANNEL_BACKGROUND_HIDDEN, n.channelId)
         val ch = app.getSystemService(NotificationManager::class.java).getNotificationChannel(n.channelId)
-        assertEquals(NotificationManager.IMPORTANCE_MIN, ch.importance)
+        assertEquals(NotificationManager.IMPORTANCE_NONE, ch.importance)
         assertEquals(null, ch.sound)
+        // the foreground-service requirement is kept: still ongoing, with Stop and Sync now, and the hub card carries the buttons
+        assertTrue(n.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
+        assertTrue(BackgroundApps.fromNotification(n, Notifications.SERVICE_ID)!!.buttons.map { it.kind }.containsAll(listOf(BackgroundCards.SYNC, BackgroundCards.OPEN, BackgroundCards.PAUSE)))
+    }
+
+    @Test fun `the card the SuperApp asks for is built from the same content as the app's own card`() {
+        val badge = richBadge()
+        val st = KeepAliveBadge.statusCard(app, badge, true, 1L)
+        val own = BackgroundApps.fromNotification(Notifications.serviceNotification(app, badge), Notifications.SERVICE_ID)!!
+        assertEquals(own.fields.map { it.key to it.value }, st.fields.map { it.key to it.value })
+        assertEquals(own.title, st.title)
+        assertEquals(own.buttons.map { it.kind to it.label }, st.actions.map { it.kind to it.label })
+        assertTrue(st.running)
+        assertFalse(KeepAliveBadge.statusCard(app, badge, false, 1L).running)
+    }
+
+    @Test fun `the headline total is the sum of the inbox lines shown and a folder line is its real count`() {
+        val c = KeepAliveBadge.content(99, row(), NotificationContent.SENDER_AND_SUBJECT, false, texts,
+            folders = listOf("1_Bills" to 4), inboxes = listOf("work" to 3, "home" to 2))
+        assertEquals("5 unread", c.title)   // 3 + 2, never the 99 the lines do not add up to
+        assertTrue(c.lines.contains("Inbox work · 3 unread"))
+        assertTrue(c.lines.contains("Inbox home · 2 unread"))
+        assertTrue(c.lines.contains("1_Bills · 4 unread"))
+        assertEquals(5, c.fields.filter { it.value.startsWith("Inbox ") }.sumOf { it.value.substringAfter("· ").substringBefore(" ").toInt() })
+    }
+
+    @Test fun `the badge reads real folder counts and the newest unread message, not unreadForList or a read subject`() {
+        val src = File("src/main/kotlin/app/sterna/push/KeepAliveBadge.kt").readText()
+        val read = src.substringAfter("suspend fun read(").substringBefore("fun lastSyncText")
+        assertTrue(read.contains("recentUnreadInbox(1)"))
+        assertFalse(read.contains("recentUnifiedInbox(1)"))
+        assertTrue(src.contains("MailUnreadReport.unreadOf(it)"))
+        assertFalse(src.substringAfter("private suspend fun readFolders").substringBefore("fun texts(").contains("unreadForList"))
     }
 
     @Test fun `rule 16 every line of the app card is in the Background Apps card`() {

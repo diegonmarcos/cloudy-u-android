@@ -74,6 +74,12 @@ class App : Application() {
         // /api/store/... on the fleet debug server, as in SuperApp (#774).
         runCatching { StoreDebugApi.register(this) }
             .onFailure { Log.w(TAG, "store debug API not registered", it) }
+        // #2101 the card the SuperApp shows (`background/card` + `background/act` on the fleet door): the Store's full status from the one
+        // StoreStages read (idle, checking, downloading per app, installing, updated N, errors), and Stop. The card is also published to the
+        // hub now, idle, so the SuperApp's notification centre has it between batches; the foreground notification is not drawn beside it.
+        com.diegonmarcos.superapp.devtools.BackgroundStatus.producer = { ctx -> com.diegonmarcos.superapp.appstore.StoreStages.statusCard(ctx) }
+        com.diegonmarcos.superapp.devtools.BackgroundStatus.actor = { ctx, id -> com.diegonmarcos.superapp.appstore.StoreStages.statusAct(ctx, id) }
+        runCatching { com.diegonmarcos.superapp.updater.BatchForeground.publishIdle(this) }
         // An import a self-update (or any process death) cut short picks up where it stopped.
         runCatching { StoreDebugApi.resumePendingImport(this) }
             .onFailure { Log.w(TAG, "pending import not resumed", it) }

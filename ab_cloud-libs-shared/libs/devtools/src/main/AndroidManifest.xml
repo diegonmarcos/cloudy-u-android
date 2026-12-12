@@ -72,6 +72,12 @@
             android:authorities="${applicationId}.unreadreport"
             android:exported="false" />
 
+        <!-- #2101 registers `background/card` and `background/act` on the fleet IPC door (BackgroundStatus.kt): the app's own background status and actions. Not exported. -->
+        <provider
+            android:name="com.diegonmarcos.superapp.devtools.BackgroundStatusProvider"
+            android:authorities="${applicationId}.bgstatus"
+            android:exported="false" />
+
         <!-- #1490 every app's log-export door (sources: libs/log-export, compiled into this module). Exported and
              gated on the same signature permission; read-only. Cloud-Webserver calls it and serves /logs/<app> on
              the mesh. -->

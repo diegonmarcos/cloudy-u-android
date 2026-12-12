@@ -843,6 +843,8 @@
     <string name="notif_watching">En vuelo, atenta al correo nuevo</string>
     <string name="notif_keepalive_unread">%1$d sin leer</string>
     <string name="notif_keepalive_none">Sin correo sin leer</string>
+    <string name="notif_keepalive_inbox">Bandeja de entrada</string>
+    <string name="notif_keepalive_account">Cuenta</string>
     <string name="notif_keepalive_stop">Detener</string>
     <string name="notif_new_message">Nuevo mensaje</string>
     <string name="notif_mark_read">Marcar como leído</string>

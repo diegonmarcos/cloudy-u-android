@@ -60,6 +60,20 @@ object NotifyBackground {
             ?: parse(runCatching { app.assets.open(SEED).bufferedReader().use { it.readText() } }.getOrDefault("[]"))
     }
 
+    /**
+     * #2101 the card an app's own status makes: title = THE shade card's title rule ([com.diegonmarcos.superapp.core.BackgroundApps.summaryLine]:
+     * app and headline), rows = the same fields the shade card draws ([com.diegonmarcos.superapp.devtools.BackgroundStatus.Card.lines]),
+     * first row the collapsed text. Gray (the declared idle text) when the app says it does not run.
+     */
+    fun fromStatus(d: Decl, pkg: String, st: com.diegonmarcos.superapp.devtools.BackgroundStatus.Card, idleText: (String) -> String,
+                   statusButtons: (String, com.diegonmarcos.superapp.devtools.BackgroundStatus.Card) -> List<Button>): Card {
+        if (!st.running) return Card(d, false, idleText(d.idle), "", emptyList(), 0L, emptyList())
+        val rows = st.lines()
+        val title = com.diegonmarcos.superapp.core.BackgroundApps.summaryLine(
+            com.diegonmarcos.superapp.core.BackgroundApps.Card(pkg, st.id, "", st.app.ifBlank { d.label }, st.title, emptyList())).ifBlank { d.label }
+        return Card(d, true, title, rows.firstOrNull().orEmpty(), rows.drop(1), st.generated, statusButtons(pkg, st))
+    }
+
     /** A button of a card: its label and what it does. */
     class Button(val label: String, val run: () -> Unit)
 
@@ -88,7 +102,14 @@ object NotifyBackground {
         noAccessText: String,
         mediaButtons: () -> List<Button> = { emptyList() },
         actionButtons: (BackgroundSection.Live) -> List<Button> = { l -> l.actions.map { a -> Button(a.label) { runCatching { a.intent?.send() } } } },
+        status: Map<String, com.diegonmarcos.superapp.devtools.BackgroundStatus.Card> = emptyMap(),
+        statusButtons: (String, com.diegonmarcos.superapp.devtools.BackgroundStatus.Card) -> List<Button> = { _, _ -> emptyList() },
     ): List<Card> = decls.map { d ->
+        // #2101 liveness is the app's own word over its fleet door (BackgroundStatus: `background/card`), never "is a card posted in the shade":
+        // an app that answers is judged by its `running` claim (a running Store with no batch is running, a stopped Mail push is not), and only an
+        // app with no door (an older build, not installed) falls back to the shade below.
+        val answered = if (d.source == SOURCE_SHADE) d.packages.firstNotNullOfOrNull { p -> status[p]?.let { p to it } } else null
+        if (answered != null) return@map fromStatus(d, answered.first, answered.second, idleText, statusButtons)
         when (d.source) {
             SOURCE_MEDIA -> if (media != null && media.playing && media.pkg in d.packages)
                 Card(d, true, media.title.ifBlank { d.label }, media.artist, listOf(media.pkg), 0L, mediaButtons())

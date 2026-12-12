@@ -156,4 +156,15 @@ class FleetNotifyTest {
         FleetNotify.cancelBackgroundSummary(ctx)
         assertNull(shadowOf(nm).getNotification(FleetNotify.SUMMARY_ID))
     }
+
+    /** #2101 a hidden keep-alive rides a blocked channel (not drawn beside the SuperApp's card) but is still the full keep-alive. */
+    @Test fun hiddenKeepAliveIsOnABlockedChannelAndKeepsItsStopAndLines() {
+        val n = FleetNotify.keepAliveNotification(ctx, android.R.drawable.ic_dialog_info, "Mail", listOf("a", "b"), stop = pi(), hidden = true)
+        assertEquals(FleetNotify.CHANNEL_BACKGROUND_HIDDEN, n.channelId)
+        val ch = (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).getNotificationChannel(FleetNotify.CHANNEL_BACKGROUND_HIDDEN)
+        assertEquals(NotificationManager.IMPORTANCE_NONE, ch.importance)
+        assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
+        assertEquals(1, n.actions.size)
+        assertEquals(FleetNotify.CHANNEL_BACKGROUND_SERVICE, keepAlive().channelId)   // the default is unchanged
+    }
 }

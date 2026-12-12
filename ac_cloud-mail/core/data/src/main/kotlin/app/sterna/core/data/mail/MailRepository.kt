@@ -682,6 +682,12 @@ internal fun recentUnifiedSql(scopeCount: Int): String =
         "WHERE ${listRowsWhereSql(scopeCount, unreadOnly = false)} " +
         "ORDER BY sortKey DESC, id DESC LIMIT ?"
 
+/** #2101 [recentUnifiedSql] over UNREAD rows only: the newest UNREAD message (the Background card's "Latest"), never a read one. */
+internal fun recentUnifiedUnreadSql(scopeCount: Int): String =
+    "SELECT $RECENT_EMAIL_ROW_COLUMNS FROM emails " +
+        "WHERE ${listRowsWhereSql(scopeCount, unreadOnly = true)} " +
+        "ORDER BY sortKey DESC, id DESC LIMIT ?"
+
 /** The most rows a widget read will ever ask SQLite for. A count derived from the cell's height
  *  reaches 0 on a short cell and goes negative on a bad one, and `LIMIT -1` is not a limit at all. */
 internal const val RECENT_ROWS_MAX: Int = 50
@@ -1778,6 +1784,15 @@ class MailRepository(
     suspend fun recentUnifiedInbox(limit: Int): RecentInbox =
         recentUnifiedInboxFrom(accountStore.allInboxScopes()) { scopes ->
             emailDao.recentUnified(recentUnifiedQuery(scopes, limit))
+        }
+
+    /** #2101 the newest UNREAD rows of the unified inbox (the keep-alive card's latest message). Nothing unread = no rows, not a read message. */
+    suspend fun recentUnreadInbox(limit: Int): RecentInbox =
+        recentUnifiedInboxFrom(accountStore.allInboxScopes()) { scopes ->
+            emailDao.recentUnified(SimpleSQLiteQuery(
+                recentUnifiedUnreadSql(scopes.size),
+                (scopes.flatMap { listOf<Any>(it.first, it.second) } + recentRowBound(limit)).toTypedArray(),
+            ))
         }
 
     /** [recentUnifiedInbox] observed, so the widget follows the mail (#112). The emitted value is a

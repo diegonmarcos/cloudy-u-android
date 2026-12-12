@@ -74,6 +74,27 @@ object FleetNotify {
             setShowBadge(false)
         }
 
+    /**
+     * #2101 The channel of a keep-alive whose card the SuperApp's notification centre shows instead (Cloud Mail, Cloud Store): a
+     * blocked one (IMPORTANCE_NONE), so the app's own foreground-service notification is NOT drawn in the shade next to the
+     * SuperApp's card. What Android allows: the service still calls startForeground with its notification (the requirement is kept)
+     * and the system lists it in the Active apps task manager; from Android 13 a blocked channel hides the notification itself.
+     * Below 13 the system forces a foreground-service notification visible, at the lowest priority. Nothing of the information is
+     * lost: the same fields and buttons are the app's published card (BackgroundApps) shown by the hub, and `background/card`.
+     */
+    const val CHANNEL_BACKGROUND_HIDDEN = "fleet_background_hidden"
+    const val CHANNEL_BACKGROUND_HIDDEN_NAME = "Background service (shown by the SuperApp)"
+
+    @JvmStatic
+    fun hiddenChannel(ctx: Context): String =
+        SilentChannels.ensure(ctx, CHANNEL_BACKGROUND_HIDDEN, CHANNEL_BACKGROUND_HIDDEN_NAME, NotificationManager.IMPORTANCE_NONE) {
+            description = "The foreground-service notification of an app whose card the Cloud SuperApp shows in its notification centre."
+            setSound(null, null)
+            enableVibration(false)
+            enableLights(false)
+            setShowBadge(false)
+        }
+
     private fun dataWidgetChannel(ctx: Context): String =
         SilentChannels.ensure(ctx, CHANNEL_DATA_WIDGET, CHANNEL_DATA_WIDGET_NAME, NotificationManager.IMPORTANCE_LOW) {
             description = "Standing information cards (weather, health, battery)."
@@ -110,8 +131,9 @@ object FleetNotify {
         cardFields: List<BackgroundApps.Field>? = null,
         cardButtons: List<BackgroundApps.Button>? = null,
         cardApp: String? = null,
+        hidden: Boolean = false,
     ): Notification {
-        val channel = channelId ?: keepAliveChannel(ctx)
+        val channel = channelId ?: if (hidden) hiddenChannel(ctx) else keepAliveChannel(ctx)
         val b = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(smallIcon)
             .setContentTitle(title)
@@ -145,8 +167,10 @@ object FleetNotify {
     /** #1944 The group summary card of [GROUP_RUNNING]: ongoing, silent, naming the app and what runs. Post it with [postBackgroundSummary]. */
     @JvmStatic
     @JvmOverloads
-    fun backgroundSummary(ctx: Context, smallIcon: Int, appName: String, lines: List<String> = emptyList(), contentIntent: PendingIntent? = null): Notification {
-        val b = NotificationCompat.Builder(ctx, keepAliveChannel(ctx))
+    fun backgroundSummary(ctx: Context, smallIcon: Int, appName: String, lines: List<String> = emptyList(), contentIntent: PendingIntent? = null,
+                          hidden: Boolean = false): Notification {
+        // #2101 hidden: the summary of a group whose cards the SuperApp shows rides the blocked channel too (no lone visible summary)
+        val b = NotificationCompat.Builder(ctx, if (hidden) hiddenChannel(ctx) else keepAliveChannel(ctx))
             .setSmallIcon(smallIcon)
             .setContentTitle(SUMMARY_TITLE)
             .setContentText(NotifyCardModel.collapsed(lines).ifEmpty { appName })
@@ -163,8 +187,9 @@ object FleetNotify {
     /** #1944 Post (or refresh) the group summary. Call when the app starts running in the background. */
     @JvmStatic
     @JvmOverloads
-    fun postBackgroundSummary(ctx: Context, smallIcon: Int, appName: String, lines: List<String> = emptyList(), contentIntent: PendingIntent? = null) {
-        post(ctx, SUMMARY_ID, backgroundSummary(ctx, smallIcon, appName, lines, contentIntent))
+    fun postBackgroundSummary(ctx: Context, smallIcon: Int, appName: String, lines: List<String> = emptyList(), contentIntent: PendingIntent? = null,
+                              hidden: Boolean = false) {
+        post(ctx, SUMMARY_ID, backgroundSummary(ctx, smallIcon, appName, lines, contentIntent, hidden))
     }
 
     /** #1944 Remove the group summary. Call when the app stops running in the background. #1965: its hub cards go with it. */

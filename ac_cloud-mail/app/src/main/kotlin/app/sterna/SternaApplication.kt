@@ -347,6 +347,19 @@ class SternaApplication : Application() {
             val accounts = container.accountStore.accounts().map { app.sterna.agentapi.MailUnreadReport.Acc(it.id, it.accountName.ifBlank { it.username }) }
             app.sterna.agentapi.MailUnreadReport.build(rows, accounts, System.currentTimeMillis())
         }
+        // #2101 the card the SuperApp shows (`background/card`): the keep-alive badge's own content, the push service's own running state,
+        // and its actions (`background/act`): Sync now and Pause run here, Open is the SuperApp's launch of this app.
+        com.diegonmarcos.superapp.devtools.BackgroundStatus.producer = { _ ->
+            val badge = kotlinx.coroutines.runBlocking { app.sterna.push.KeepAliveBadge.read(this) }
+            app.sterna.push.KeepAliveBadge.statusCard(this, badge, app.sterna.push.PushService.isRunning, System.currentTimeMillis())
+        }
+        com.diegonmarcos.superapp.devtools.BackgroundStatus.actor = { _, id ->
+            when (id) {
+                "sync" -> { runCatching { app.sterna.mail.OfflineSyncWorker.runNow(this) }; true }
+                "pause" -> { runCatching { stopService(android.content.Intent(this, app.sterna.push.PushService::class.java)) }; true }
+                else -> false
+            }
+        }
         // #1803 the compose recipient check answers from the fleet delivery API; its endpoints come from Cloud Account.
         app.sterna.fleet.FleetRecipientChecker.bind(this)
         // #1802 the Sent delivery status asks Cloud Account for the same fleet mail API pair.

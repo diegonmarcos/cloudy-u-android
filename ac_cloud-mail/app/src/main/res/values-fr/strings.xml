@@ -847,6 +847,8 @@
     <string name="notif_watching">En vol, à l\'affût des nouveaux messages</string>
     <string name="notif_keepalive_unread">%1$d non lus</string>
     <string name="notif_keepalive_none">Aucun message non lu</string>
+    <string name="notif_keepalive_inbox">Boîte de réception</string>
+    <string name="notif_keepalive_account">Compte</string>
     <string name="notif_keepalive_stop">Arrêter</string>
     <string name="notif_new_message">Nouveau message</string>
     <string name="notif_mark_read">Marquer comme lu</string>

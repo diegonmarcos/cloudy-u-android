@@ -202,6 +202,9 @@ object Notifications {
             context, R.drawable.ic_stat_mail, shown.title, shown.lines, stop, open,
             stopLabel = context.getString(R.string.notif_keepalive_stop),
             groupKey = FleetNotify.GROUP_RUNNING,   // #1944 one "running in the background" group
+            // #2101 the SuperApp's notification centre owns the visible Mail card (the same fields and buttons, published below): this
+            // foreground-service notification rides a blocked channel, so no second Mail card sits beside it in the shade.
+            hidden = true,
             extraActions = listOf(FleetNotify.Action(0, SYNC_LABEL, sync)),
             // #1965 the "Background Apps" card: the declared Mail fields and Sync now / Open / Pause. Pause is the Stop action
             // (push ends, the periodic sync keeps mail coming); the app's own card keeps its Stop button as it was.
@@ -222,7 +225,7 @@ object Notifications {
 
     /** #1944 The group summary of the push service's background card: posted while the service runs, cancelled when it stops. */
     fun backgroundSummary(context: Context): Notification =
-        FleetNotify.backgroundSummary(context, R.drawable.ic_stat_mail, context.getString(R.string.app_name), listOf(context.getString(R.string.notif_watching)))
+        FleetNotify.backgroundSummary(context, R.drawable.ic_stat_mail, context.getString(R.string.app_name), listOf(context.getString(R.string.notif_watching)), hidden = true)
 
     /**
      * [folderName] marks non-inbox mail (#16), null for the inbox; [mailboxId] is that folder's id,

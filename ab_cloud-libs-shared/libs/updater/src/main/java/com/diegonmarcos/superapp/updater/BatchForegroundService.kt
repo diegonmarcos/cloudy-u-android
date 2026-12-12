@@ -118,6 +118,8 @@ object BatchForeground {
         if (foreground) runCatching { app.stopService(Intent(app, BatchForegroundService::class.java)) }
         runCatching { nm(app).cancel(ID) }
         runCatching { FleetNotify.cancelBackgroundSummary(app) }   // #1944 the card and its group summary go together
+        // #2101 the Store's card is not only a running batch: idle (all up to date, N pending, last check, errors) it stays on the hub
+        runCatching { publishIdle(app) }
         appCtx = null
     }
 
@@ -145,13 +147,23 @@ object BatchForeground {
         val fields = runCatching { cardFields?.invoke(ctx) }.getOrNull()?.map { BackgroundApps.Field(it.first, it.second) }
         return FleetNotify.keepAliveNotification(ctx, icon(), ctx.applicationInfo.loadLabel(ctx.packageManager).toString(), lines, stop, open,
             groupKey = FleetNotify.GROUP_RUNNING,   // #1944 one "running in the background" group
-            cardKind = BackgroundCards.STORE, cardFields = fields)   // #1965 the Background Apps card: Stop, Open, the declared fields
+            cardKind = BackgroundCards.STORE, cardFields = fields,   // #1965 the Background Apps card: Stop, Open, the declared fields
+            hidden = true)   // #2101 the SuperApp's notification centre shows the Store card; this foreground notification is not drawn beside it
+    }
+
+    /**
+     * #2101 Publish the Store's card to the hub with its idle state (the same builder as the running card): the SuperApp's notification
+     * centre shows the Store's status at all times, not only while a batch holds the service. Call at process start and when a batch ends.
+     */
+    fun publishIdle(ctx: Context) {
+        if (!allowed(ctx) || isHeld()) return
+        BackgroundApps.fromNotification(notification(ctx), ID)?.let { BackgroundApps.publish(ctx, it) }
     }
 
     /** #1944 The group summary card, up while the Store runs in the background. */
     private fun postSummary(ctx: Context) = runCatching {
         FleetNotify.postBackgroundSummary(ctx, icon(), ctx.applicationInfo.loadLabel(ctx.packageManager).toString(),
-            listOf("Updates running"))
+            listOf("Updates running"), hidden = true)
     }
 
     /** For a CoroutineWorker's setForeground / getForegroundInfo. */

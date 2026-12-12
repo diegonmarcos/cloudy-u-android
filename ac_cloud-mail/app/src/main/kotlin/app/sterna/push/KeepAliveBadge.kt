@@ -2,6 +2,7 @@ package app.sterna.push
 
 import android.app.Application
 import app.sterna.R
+import app.sterna.agentapi.MailUnreadReport
 import app.sterna.container
 import app.sterna.core.data.db.RecentEmailRow
 import app.sterna.core.data.settings.NotificationContent
@@ -38,6 +39,7 @@ object KeepAliveBadge {
         val noSubject: String,
         val counting: String = "counting…",
         val never: String = "never",
+        val inbox: String = "Inbox",
     )
 
     /** [unread] null = the count could not be read (no account, or a slow read): the headline is then the plain watching line. */
@@ -49,10 +51,13 @@ object KeepAliveBadge {
         texts: Texts,
         folders: List<Pair<String, Int>> = emptyList(),
         lastSync: String? = null,
+        inboxes: List<Pair<String, Int>> = emptyList(),
     ): Content {
+        // #2101 the total IS the sum of the inbox lines the card shows (one per account), never a number the lines do not add up to
+        val total = if (inboxes.isNotEmpty()) inboxes.sumOf { it.second.coerceAtLeast(0) } else unread
         val head = when {
-            unread == null -> texts.watching
-            unread > 0 -> texts.unread(unread)
+            total == null -> texts.watching
+            total > 0 -> texts.unread(total)
             else -> texts.noUnread
         }
         val lines = mutableListOf<String>()
@@ -63,13 +68,16 @@ object KeepAliveBadge {
             listOfNotNull(row.primary, row.secondary).joinToString(" - ")
         }
         if (latestLine != null) lines += latestLine
+        val inboxLines = inboxes.map { (name, n) -> "${texts.inbox} $name · ${texts.unread(n.coerceAtLeast(0))}" }
+        lines += inboxLines
         val folderLines = folderLines(folders, texts)
         lines += folderLines
         if (lastSync != null) lines += "${BackgroundCards.Mail.LAST_SYNC}: $lastSync"
-        if (unread != null) lines += texts.watching
+        if (total != null) lines += texts.watching
         // #1965 the card's fields, in the order the owner reads them: the counts first, the latest message last.
         val fields = buildList {
-            add(BackgroundApps.Field(BackgroundCards.Mail.UNREAD, if (unread == null) texts.counting else head))
+            add(BackgroundApps.Field(BackgroundCards.Mail.UNREAD, if (total == null) texts.counting else head))
+            inboxLines.forEach { add(BackgroundApps.Field(BackgroundCards.Mail.FOLDER, it)) }
             folderLines.forEach { add(BackgroundApps.Field(BackgroundCards.Mail.FOLDER, it)) }
             add(BackgroundApps.Field(BackgroundCards.Mail.LAST_SYNC, lastSync ?: texts.never))
             add(BackgroundApps.Field(BackgroundCards.Mail.PUSH, texts.watching))
@@ -103,10 +111,36 @@ object KeepAliveBadge {
         val c = app.container
         val setting = c.settingsRepository.notificationContent.first()
         val lock = c.accountStore.appLockEnabled()
-        val unread = withTimeoutOrNull(READ_TIMEOUT_MS) { c.mailRepository.observeUnifiedInboxUnread().first() }
-        val latest = runCatching { c.mailRepository.recentUnifiedInbox(1).rows.firstOrNull() }.getOrNull()
-        return content(unread, latest, setting, lock, texts(app), folders = readFolders(app), lastSync = readLastSync(app))
+        val perAccount = withTimeoutOrNull(READ_TIMEOUT_MS) { c.mailRepository.observeUnifiedInboxUnreadByAccount().first() }
+        val unread = perAccount?.values?.sum()
+        // #2101 the newest UNREAD message (not the newest message of any state), and a folder's real count (IMAP's unreadForList is a hard 0)
+        val latest = runCatching { c.mailRepository.recentUnreadInbox(1).rows.firstOrNull() }.getOrNull()
+        val inboxes = perAccount.orEmpty().map { (id, n) -> accountLabel(app, id) to n }.sortedBy { it.first.lowercase() }
+        return content(unread, latest, setting, lock, texts(app), folders = readFolders(app), lastSync = readLastSync(app), inboxes = inboxes)
     }
+
+    /** The account's own name, else its login; never the id. */
+    private fun accountLabel(app: Application, id: String): String =
+        app.container.accountStore.account(id)?.let { it.accountName.ifBlank { it.username } }?.takeIf { it.isNotBlank() } ?: app.getString(R.string.notif_keepalive_account)
+
+    /**
+     * #2101 THE card the SuperApp shows (`background/card` on the fleet door), from the SAME [Content] the app's own keep-alive card is built
+     * from ([Notifications.serviceNotification]): one builder, so the shade card and Notify > Cards > Background cannot differ. [running] is the
+     * push service's own state, read when the door is called.
+     */
+    fun statusCard(app: Application, badge: Content, running: Boolean, now: Long): com.diegonmarcos.superapp.devtools.BackgroundStatus.Card =
+        com.diegonmarcos.superapp.devtools.BackgroundStatus.Card(
+            app = app.getString(R.string.app_name), pkg = app.packageName, id = Notifications.SERVICE_ID, running = running,
+            state = if (running) "watching" else "stopped", title = badge.title,
+            fields = badge.fields.ifEmpty { listOf(BackgroundApps.Field(BackgroundCards.Mail.PUSH, badge.title)) }
+                .map { com.diegonmarcos.superapp.devtools.BackgroundStatus.Field(it.key, it.value) },
+            actions = listOf(
+                com.diegonmarcos.superapp.devtools.BackgroundStatus.Action("sync", BackgroundCards.SYNC, Notifications.SYNC_LABEL),
+                com.diegonmarcos.superapp.devtools.BackgroundStatus.Action("open", BackgroundCards.OPEN, Notifications.OPEN_LABEL),
+                com.diegonmarcos.superapp.devtools.BackgroundStatus.Action("pause", BackgroundCards.PAUSE, Notifications.PAUSE_LABEL),
+            ),
+            generated = now,
+        )
 
     /** #1965 The newest successful sync of the watched accounts, as a local time ("18:34"; a date before today adds the day). */
     private fun readLastSync(app: Application): String? = runCatching {
@@ -126,10 +160,9 @@ object KeepAliveBadge {
         val c = app.container
         val store = c.accountStore
         val ids = (if (store.pushAllAccounts()) store.allCredentials() else listOfNotNull(store.load())).map { it.id }
-        return ids.flatMap { id ->
-            withTimeoutOrNull(READ_TIMEOUT_MS) { c.mailRepository.observeMailboxes(id).first() }.orEmpty()
-                .map { it.name to it.unreadForList }
-        }
+        // #2101 the fleet report's rule (MailUnreadReport.unreadOf: cached unread rows, else the server's counter), not unreadForList (0 on IMAP)
+        val rows = withTimeoutOrNull(READ_TIMEOUT_MS) { c.mailRepository.agentUnreadFolders() }.orEmpty()
+        return rows.filter { it.accountId in ids }.map { it.name to MailUnreadReport.unreadOf(it) }
     }
 
     fun texts(app: Application): Texts = Texts(
@@ -139,5 +172,6 @@ object KeepAliveBadge {
         hidden = app.getString(R.string.widget_latest_hidden),
         unknownSender = app.getString(R.string.message_unknown_sender),
         noSubject = app.getString(R.string.message_no_subject),
+        inbox = app.getString(R.string.notif_keepalive_inbox),
     )
 }

@@ -69,6 +69,36 @@ object StoreStages {
         return (StoreProgressCard.lines(rows, overall, speeds) + state) to StoreProgressCard.fields(rows, overall, speeds, state)
     }
 
+    /**
+     * #2101 THE card the SuperApp shows (`background/card` on the fleet door): the Store's full status, from the SAME [storeCard] read the
+     * foreground notification and the hub card are built from (idle, checking, downloading with per-app progress, installing, updated N,
+     * errors: the progress card's rows and the state lines). [running] = the fleet pass is armed in this process (the Store's work is the
+     * periodic pass, not a service: it runs whenever this process answers and [AppStoreHost.runsFleetPass]); [BatchForeground.isHeld]
+     * says a batch works right now.
+     */
+    fun statusCard(ctx: Context, now: Long = System.currentTimeMillis()): com.diegonmarcos.superapp.devtools.BackgroundStatus.Card {
+        val (lines, fields) = storeCard(ctx)
+        val working = BatchForeground.isHeld()
+        return com.diegonmarcos.superapp.devtools.BackgroundStatus.Card(
+            app = "Cloud Store", pkg = ctx.packageName, id = BatchForeground.ID,
+            running = runCatching { AppStoreHost.runsFleetPass(ctx) }.getOrDefault(false),
+            state = if (working) "working" else "idle",
+            title = ctx.applicationInfo.loadLabel(ctx.packageManager).toString(),
+            fields = (fields.takeIf { it.isNotEmpty() } ?: lines.map { "" to it }).map { com.diegonmarcos.superapp.devtools.BackgroundStatus.Field(it.first, it.second) },
+            actions = listOf(
+                com.diegonmarcos.superapp.devtools.BackgroundStatus.Action("stop", "stop", "Stop"),
+                com.diegonmarcos.superapp.devtools.BackgroundStatus.Action("open", "open", "Open"),
+            ),
+            generated = now,
+        )
+    }
+
+    /** #2101 `background/act`: Stop cancels the running batch (it resumes on its next trigger), as the card's Stop button does. */
+    fun statusAct(ctx: Context, id: String): Boolean = when (id) {
+        "stop" -> { UpdateProgress.requestCancel(); true }
+        else -> false
+    }
+
     const val DOWNLOAD = "download"
     const val INSTALL = "install"
     const val CLEAR = "clear"

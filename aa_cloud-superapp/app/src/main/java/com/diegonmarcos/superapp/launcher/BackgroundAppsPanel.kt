@@ -20,7 +20,9 @@ import com.diegonmarcos.superapp.media.MediaHub
 import com.diegonmarcos.superapp.notificationcenter.NotifyBackground
 import com.diegonmarcos.superapp.notificationcenter.BackgroundSection
 import com.diegonmarcos.superapp.ui.Haptics
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** #2088 test tags of Notify > Cards > Background: one card per declared app ([NotifyBackground]). */
 object BackgroundTags {
@@ -57,10 +59,27 @@ internal fun BackgroundAppsBody(refreshMs: Long = 2_000L) {
             live = runCatching { BackgroundSection.liveCards(ctx) }.getOrNull() ?: live
         }
     }
+    // #2101 each declared app is asked for its own card over its fleet door (BackgroundStatus), off the main thread, never the shade:
+    // that answer is the app's liveness and the very fields its shade card shows. Older apps without the door fall back to the shade.
+    var status by remember { mutableStateOf<Map<String, com.diegonmarcos.superapp.devtools.BackgroundStatus.Card>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            status = withContext(Dispatchers.IO) { askStatus(ctx, decls) }
+            delay(STATUS_REFRESH_MS)
+        }
+    }
     val ms by MediaHub.state.collectAsState()
     val media = ms.target?.let { NotifyBackground.Media(it.pkg, it.title, it.artist, it.playing) }
-    BackgroundCardsList(decls, live?.first.orEmpty(), media, live?.second ?: false)
+    BackgroundCardsList(decls, live?.first.orEmpty(), media, live?.second ?: false, status)
 }
+
+private const val STATUS_REFRESH_MS = 8_000L
+
+/** #2101 the live answer of every declared shade app that carries the door: pkg -> its card. A provider call wakes the app, so this is slow-cycle. */
+internal fun askStatus(ctx: android.content.Context, decls: List<NotifyBackground.Decl>): Map<String, com.diegonmarcos.superapp.devtools.BackgroundStatus.Card> =
+    decls.filter { it.source == NotifyBackground.SOURCE_SHADE }.flatMap { it.packages }.distinct().mapNotNull { p ->
+        runCatching { com.diegonmarcos.superapp.devtools.BackgroundStatus.ask(ctx, p) }.getOrNull()?.takeIf { it.pkg == p }?.let { p to it }
+    }.toMap()
 
 /** The declared cards drawn from what the sources returned (pure input: the tests feed it). */
 @Composable
@@ -69,6 +88,7 @@ internal fun BackgroundCardsList(
     live: List<BackgroundSection.Live>,
     media: NotifyBackground.Media?,
     listenerConnected: Boolean,
+    status: Map<String, com.diegonmarcos.superapp.devtools.BackgroundStatus.Card> = emptyMap(),
 ) {
     val ctx = LocalContext.current
     val notRunning = stringResource(R.string.bg2_not_running)
@@ -77,6 +97,16 @@ internal fun BackgroundCardsList(
     val prev = stringResource(R.string.bg2_prev); val playPause = stringResource(R.string.bg2_play_pause); val next = stringResource(R.string.bg2_next)
     val cards = NotifyBackground.cards(decls, live, media, listenerConnected,
         idleText = { if (it == NotifyBackground.IDLE_NO_DAEMON) noDaemon else notRunning }, noAccessText = noAccess,
+        status = status,
+        statusButtons = { pkg, st ->
+            st.actions.map { a ->
+                NotifyBackground.Button(a.label) {
+                    // Open is this app's own launch of the other app; every other action runs in the app over its door (off the main thread)
+                    if (a.id == "open") runCatching { ctx.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(ctx::startActivity) }
+                    else Thread { runCatching { com.diegonmarcos.superapp.devtools.BackgroundStatus.send(ctx, pkg, a.id) } }.start()
+                }
+            }
+        },
         mediaButtons = {
             listOf(MediaHub.Action.PREV to prev, MediaHub.Action.PLAY_PAUSE to playPause, MediaHub.Action.NEXT to next).map { (a, l) ->
                 NotifyBackground.Button(l) { runCatching { MediaHub.send(ctx, a) } }
