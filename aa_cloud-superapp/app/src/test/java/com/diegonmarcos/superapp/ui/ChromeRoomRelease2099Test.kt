@@ -60,7 +60,7 @@ class ChromeRoomRelease2099Test {
     private val bottomRoom = 276
     private lateinit var nav: BottomNavIslandView
     private lateinit var content: FrameLayout
-    private lateinit var overlay: FrameLayout
+    private lateinit var overlayHost: FrameLayout
     private val pages = listOf(NavPage("app", "APP", "apps"), NavPage("web", "WEBAPP", "language"), NavPage("setup", "SETUP", "settings"))
 
     private fun show() {
@@ -68,16 +68,16 @@ class ChromeRoomRelease2099Test {
             val themed = ContextThemeWrapper(compose.activity, R.style.Theme_Superapp)
             nav = BottomNavIslandView(themed)
             content = FrameLayout(themed).apply { setPadding(0, topRoom, 0, bottomRoom); clipToPadding = false }
-            overlay = FrameLayout(themed).apply { setPadding(0, topRoom, 0, bottomRoom) }
+            overlayHost = FrameLayout(themed).apply { setPadding(0, topRoom, 0, bottomRoom) }
             val topBar = View(themed)
-            ShellBottomNav.configure(nav, Sections.defaultMode(), content, topBar, overlay)
+            ShellBottomNav.configure(nav, Sections.defaultMode(), content, topBar, overlayHost)
             nav.selectedId = Sections.bottomNav().first().id
             val strip = ComposeView(themed).apply {
                 setContent { PageTabs(pages, "app", {}, underTopChrome = false, flushTop = true) }
             }
             content.addView(strip, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             compose.activity.setContentView(FrameLayout(themed).apply {
-                addView(content, FrameLayout.LayoutParams(-1, -1)); addView(overlay, FrameLayout.LayoutParams(-1, -1))
+                addView(content, FrameLayout.LayoutParams(-1, -1)); addView(overlayHost, FrameLayout.LayoutParams(-1, -1))
                 addView(topBar, FrameLayout.LayoutParams(-1, topRoom, Gravity.TOP))
                 addView(nav, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
             })
@@ -103,8 +103,8 @@ class ChromeRoomRelease2099Test {
         compose.runOnUiThread {
             assertEquals("the content kept the top bar's room", 0, content.paddingTop)
             assertEquals("the content kept the bottom bar's blank band", 0, content.paddingBottom)
-            assertEquals("the overlay host kept the top room", 0, overlay.paddingTop)
-            assertEquals("the overlay host kept the bottom band", 0, overlay.paddingBottom)
+            assertEquals("the overlayHost host kept the top room", 0, overlayHost.paddingTop)
+            assertEquals("the overlayHost host kept the bottom band", 0, overlayHost.paddingBottom)
         }
         assertEquals("the child-page pills stayed while the bars are away", 0, pills())
         compose.runOnUiThread { nav.collapsed = false }
@@ -112,7 +112,7 @@ class ChromeRoomRelease2099Test {
         compose.runOnUiThread {
             assertEquals("the top room did not come back", topRoom, content.paddingTop)
             assertEquals("the bottom room did not come back", bottomRoom, content.paddingBottom)
-            assertEquals("the overlay's rooms did not come back", topRoom to bottomRoom, overlay.paddingTop to overlay.paddingBottom)
+            assertEquals("the overlayHost's rooms did not come back", topRoom to bottomRoom, overlayHost.paddingTop to overlayHost.paddingBottom)
         }
         assertEquals("the pills did not come back", pages.size, pills())
     }
