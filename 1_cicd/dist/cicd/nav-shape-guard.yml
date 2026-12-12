@@ -42,20 +42,24 @@ on:
       - "*/src/main/**"
       - "1_cicd/src/cicd/nav-shape-guard.yml"
       - "1_cicd/src/data/cache-stores.json"
+      - "1_cicd/src/data/chrome-hide.json"
       - "1_cicd/src/data/configs-pages.json"
       - "1_cicd/src/data/nav-icons.json"
       - "1_cicd/src/data/nav-shape.json"
       - "1_cicd/src/scripts/cloud-android-cache-stores-guard.py"
+      - "1_cicd/src/scripts/cloud-android-chrome-hide-guard.py"
       - "1_cicd/src/scripts/cloud-android-configs-pages-guard.py"
       - "1_cicd/src/scripts/cloud-android-nav-icons-guard.py"
       - "1_cicd/src/scripts/cloud-android-nav-shape-guard.py"
       - "1_cicd/src/scripts/test/cache-stores-guard.test.sh"
+      - "1_cicd/src/scripts/test/chrome-hide-guard.test.sh"
       - "1_cicd/src/scripts/test/configs-pages-guard.test.sh"
       - "1_cicd/src/scripts/test/nav-icons-guard.test.sh"
       - "1_cicd/src/scripts/test/nav-shape-guard.test.sh"
       - "a[acd]_*/**/*.java"
       - "a[acd]_*/**/*.kt"
       - "a[acd]_*/**/*.patch"
+      - "a[acd]_*/**/*.xml"
       - "a[acd]_*/**/build-extras.gradle"
       - "a[acd]_*/**/build.gradle"
       - "a[acd]_*/**/build.gradle.kts"
@@ -113,3 +117,9 @@ jobs:
         run: python3 1_cicd/src/scripts/cloud-android-cache-stores-guard.py
       - name: The cache-stores guard still fails on each way a store can go undeclared
         run: bash 1_cicd/src/scripts/test/cache-stores-guard.test.sh
+
+      # #2099 ONE hide state for every app's chrome (top bar, pills, floating buttons, bottom bar), owned by the shared libs; its room is released
+      - name: Every app's chrome hides and releases its room through the shared libs (#2099)
+        run: python3 1_cicd/src/scripts/cloud-android-chrome-hide-guard.py
+      - name: The chrome-hide guard still fails on each way an app can draw or reserve chrome outside the shared libs
+        run: bash 1_cicd/src/scripts/test/chrome-hide-guard.test.sh
