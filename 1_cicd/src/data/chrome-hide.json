@@ -85,7 +85,7 @@
           "ChromeBarVisibility {"
         ],
         "ab_cloud-libs-shared/libs/wallet/src/main/java/com/diegonmarcos/superapp/wallet/WalletTabsUi.kt": [
-          "bottomnav.ChromeBarVisibility {"
+          "bottomnav.ChromeBarVisibility("
         ]
       },
       "why": "Cloud Wallet's UI is libs:wallet (WalletFragment); its bottom nav, Config gear and Events strip ride the shared hide state there"
