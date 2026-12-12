@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.collection
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -79,14 +80,14 @@ fun CollectionAlbumSelectorScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 title = { Text(stringResource(titleRes)) },
                 navigationIcon = { NavigationBackButton() },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface
                 )
-            )
+            ) }
         },
         bottomBar = {
             Row(

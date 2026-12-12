@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.classifier
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -111,7 +112,7 @@ fun LocationsScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     TwoLinedDateToolbarTitle(
                         albumName = stringResource(R.string.locations),
@@ -122,7 +123,7 @@ fun LocationsScreen(
                     NavigationBackButton()
                 },
                 scrollBehavior = scrollBehavior
-            )
+            ) }
         }
     ) { paddingValues ->
         LazyColumn(

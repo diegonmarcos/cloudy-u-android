@@ -1,5 +1,6 @@
 package com.diegonmarcos.mediacenter.feature_node.presentation.ignored
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +106,7 @@ fun IgnoredContent(
     val resources = LocalResources.current
     Scaffold(
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.ignored_albums),
@@ -115,7 +116,7 @@ fun IgnoredContent(
                     NavigationBackButton()
                 },
                 scrollBehavior = scrollBehavior
-            )
+            ) }
         }
     ) { paddingValues ->
         Box(
@@ -205,18 +206,18 @@ fun IgnoredContent(
                 }
             }
 
-            FloatingActionButton(
-                onClick = onAddClick,
-                modifier = Modifier
-                    .padding(32.dp)
-                    .align(Alignment.BottomEnd),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Add,
-                    contentDescription = null
-                )
+            ChromeBarVisibility(Modifier.align(Alignment.BottomEnd)) {
+                FloatingActionButton(
+                    onClick = onAddClick,
+                    modifier = Modifier.padding(32.dp),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null
+                    )
+                }
             }
 
         }

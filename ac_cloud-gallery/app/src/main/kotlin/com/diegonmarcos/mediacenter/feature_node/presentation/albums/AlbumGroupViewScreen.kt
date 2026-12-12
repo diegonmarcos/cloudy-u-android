@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.albums
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.compose.animation.AnimatedVisibility
@@ -70,7 +71,7 @@ fun AlbumGroupViewScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Text(
                         text = group?.group?.label ?: "",
@@ -91,7 +92,7 @@ fun AlbumGroupViewScreen(
                     }
                 },
                 scrollBehavior = scrollBehavior
-            )
+            ) }
         }
     ) { innerPaddingValues ->
         with(sharedTransitionScope) {

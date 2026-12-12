@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.albumtimeline
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -211,7 +212,7 @@ fun AlbumTimelineScreen(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                LargeTopAppBar(
+                ChromeBarVisibility { LargeTopAppBar(
                     modifier = Modifier.hazeEffect(
                         state = LocalHazeState.current,
                         style = LocalHazeStyle.current
@@ -275,7 +276,7 @@ fun AlbumTimelineScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         scrolledContainerColor = MaterialTheme.colorScheme.surface,
                     ),
-                )
+                ) }
             }
         ) { it ->
             PullToRefreshBox(

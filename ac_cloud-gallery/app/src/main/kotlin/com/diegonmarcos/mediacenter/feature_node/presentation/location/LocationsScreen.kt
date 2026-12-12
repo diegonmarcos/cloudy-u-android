@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.location
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +103,7 @@ internal fun ListLocationsContent(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 modifier = Modifier.hazeEffect(
                     state = LocalHazeState.current,
                     style = LocalHazeStyle.current
@@ -117,7 +118,7 @@ internal fun ListLocationsContent(
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface,
                 ),
-            )
+            ) }
         }
     ) { paddingValues ->
         if (grouped.isEmpty() && !metadataState.value.isLoading) {

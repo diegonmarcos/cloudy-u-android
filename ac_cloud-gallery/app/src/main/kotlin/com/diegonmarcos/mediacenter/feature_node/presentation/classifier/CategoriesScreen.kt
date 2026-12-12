@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.classifier
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -136,7 +137,7 @@ fun CategoriesScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 modifier = Modifier.hazeEffect(
                     state = LocalHazeState.current,
                     style = LocalHazeStyle.current
@@ -154,10 +155,10 @@ fun CategoriesScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface,
                 ),
-            )
+            ) }
         },
         floatingActionButton = {
-            FloatingActionButton(
+            ChromeBarVisibility { FloatingActionButton(
                 onClick = { eventHandler.navigate(Screen.CategoryEditorScreen.create()) },
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             ) {
@@ -166,7 +167,7 @@ fun CategoriesScreen(
                     contentDescription = stringResource(R.string.add_category),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-            }
+            } }
         }
     ) { paddingValues ->
         GridPinchZoomLayout(

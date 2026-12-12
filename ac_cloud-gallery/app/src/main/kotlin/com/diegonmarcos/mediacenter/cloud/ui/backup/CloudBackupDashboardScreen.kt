@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.cloud.ui.backup
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -166,7 +167,7 @@ fun CloudBackupDashboardScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 modifier = Modifier.hazeEffect(
                     state = LocalHazeState.current,
                     style = LocalHazeStyle.current
@@ -194,7 +195,7 @@ fun CloudBackupDashboardScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface,
                 ),
-            )
+            ) }
         }
     ) { innerPadding ->
         val layoutDir = LocalLayoutDirection.current

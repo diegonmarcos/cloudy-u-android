@@ -1,5 +1,6 @@
 package com.diegonmarcos.mediacenter.feature_node.presentation.settings.subsettings
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -47,14 +48,14 @@ fun SettingsSmartFeaturesScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 title = { Text(stringResource(R.string.ai_category)) },
                 navigationIcon = { NavigationBackButton() },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface
                 )
-            )
+            ) }
         }
     ) { padding ->
         // Resolve strings outside the non-composable settings{} DSL

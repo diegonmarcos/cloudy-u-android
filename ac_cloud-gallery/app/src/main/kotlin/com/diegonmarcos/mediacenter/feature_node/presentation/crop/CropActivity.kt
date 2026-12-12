@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.crop
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -135,7 +136,7 @@ class CropActivity : ComponentActivity() {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.surface,
                     topBar = {
-                        TopAppBar(
+                        ChromeBarVisibility { TopAppBar(
                             title = { Text(stringResource(R.string.editor_crop)) },
                             navigationIcon = {
                                 IconButton(
@@ -165,7 +166,7 @@ class CropActivity : ComponentActivity() {
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.surface
                             )
-                        )
+                        ) }
                     }
                 ) { innerPadding ->
                     Box(

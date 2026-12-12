@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.cloud.ui.destinations
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -126,7 +127,7 @@ fun CloudDestinationsScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 modifier = Modifier.hazeEffect(
                     state = LocalHazeState.current,
                     style = LocalHazeStyle.current
@@ -143,7 +144,7 @@ fun CloudDestinationsScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface,
                 ),
-            )
+            ) }
         }
     ) { innerPadding ->
         val layoutDir = LocalLayoutDirection.current

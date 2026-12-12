@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.privatefolder
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -218,7 +219,7 @@ fun PrivateFolderScreen(
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
-                LargeTopAppBar(
+                ChromeBarVisibility { LargeTopAppBar(
                     modifier = Modifier.hazeEffect(
                         state = LocalHazeState.current,
                         style = LocalHazeStyle.current
@@ -250,7 +251,7 @@ fun PrivateFolderScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         scrolledContainerColor = MaterialTheme.colorScheme.surface,
                     ),
-                )
+                ) }
             }
         ) { innerPadding ->
             GridPinchZoomLayout(

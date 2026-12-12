@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.settings.subsettings
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
@@ -790,14 +791,14 @@ internal fun BackupWizardScaffold(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 title = { Text(title) },
                 navigationIcon = { NavigationBackButton() },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface
                 )
-            )
+            ) }
         },
         content = content
     )

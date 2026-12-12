@@ -1,5 +1,6 @@
 package com.diegonmarcos.mediacenter.feature_node.presentation.settings.subsettings
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.content.Intent
 import android.text.format.Formatter
 import androidx.core.net.toUri
@@ -90,14 +91,14 @@ fun AIModelsManagerScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 title = { Text(stringResource(R.string.ai_models_manager)) },
                 navigationIcon = { NavigationBackButton() },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface
                 )
-            )
+            ) }
         }
     ) { padding ->
         val descriptionText = stringResource(R.string.ai_models_description) + "\n\n" +

@@ -1,5 +1,6 @@
 package com.diegonmarcos.mediacenter.feature_node.presentation.dateformat
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
@@ -141,7 +142,7 @@ fun DateFormatScreen() {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Text(stringResource(R.string.date_format_settings))
                 },
@@ -151,7 +152,7 @@ fun DateFormatScreen() {
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
-            )
+            ) }
         }
     ) { innerPadding ->
         FlowRow(

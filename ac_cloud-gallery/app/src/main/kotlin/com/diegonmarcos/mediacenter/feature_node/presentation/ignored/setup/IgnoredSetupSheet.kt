@@ -1,5 +1,6 @@
 package com.diegonmarcos.mediacenter.feature_node.presentation.ignored.setup
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -218,7 +219,7 @@ private fun TypeSelectionStepContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            CenterAlignedTopAppBar(
+            ChromeBarVisibility { CenterAlignedTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.setup_location_title),
@@ -228,7 +229,7 @@ private fun TypeSelectionStepContent(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent
                 )
-            )
+            ) }
         },
         bottomBar = {
             Row(
@@ -393,7 +394,7 @@ private fun SingleAlbumSelectionContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Column {
                         Text(
@@ -415,7 +416,7 @@ private fun SingleAlbumSelectionContent(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent
                 )
-            )
+            ) }
         },
         bottomBar = {
             Row(
@@ -497,7 +498,7 @@ private fun MultipleAlbumSelectionContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Column {
                         Text(
@@ -535,7 +536,7 @@ private fun MultipleAlbumSelectionContent(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent
                 )
-            )
+            ) }
         },
         bottomBar = {
             Row(
@@ -637,7 +638,7 @@ private fun RegexInputContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Column {
                         Text(
@@ -659,7 +660,7 @@ private fun RegexInputContent(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent
                 )
-            )
+            ) }
         },
         bottomBar = {
             Row(
@@ -825,7 +826,7 @@ private fun ConfirmationStepContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Column {
                         Text(
@@ -847,7 +848,7 @@ private fun ConfirmationStepContent(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent
                 )
-            )
+            ) }
         },
         bottomBar = {
             Row(

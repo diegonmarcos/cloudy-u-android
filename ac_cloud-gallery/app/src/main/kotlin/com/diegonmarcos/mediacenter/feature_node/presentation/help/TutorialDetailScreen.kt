@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.help
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,11 +68,11 @@ fun TutorialDetailScreen(tipId: String) {
     if (tip == null) {
         Scaffold(
             topBar = {
-                LargeTopAppBar(
+                ChromeBarVisibility { LargeTopAppBar(
                     title = { Text("Not found") },
                     navigationIcon = { NavigationBackButton() },
                     scrollBehavior = scrollBehavior
-                )
+                ) }
             }
         ) { padding ->
             Box(
@@ -89,14 +90,14 @@ fun TutorialDetailScreen(tipId: String) {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 title = { Text(stringResource(tip.title)) },
                 navigationIcon = { NavigationBackButton() },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface
                 )
-            )
+            ) }
         }
     ) { padding ->
         Column(

@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.cloud.ui.backup
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.text.format.Formatter
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -73,7 +74,7 @@ fun UploadDetailsScreen() {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 modifier = Modifier.hazeEffect(
                     state = LocalHazeState.current,
                     style = LocalHazeStyle.current
@@ -84,7 +85,7 @@ fun UploadDetailsScreen() {
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface
                 )
-            )
+            ) }
         }
     ) { innerPadding ->
         val layoutDir = LocalLayoutDirection.current

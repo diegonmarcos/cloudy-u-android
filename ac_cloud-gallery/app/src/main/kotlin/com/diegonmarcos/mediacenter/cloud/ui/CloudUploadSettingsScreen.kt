@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.cloud.ui
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -103,7 +104,7 @@ fun CloudUploadSettingsScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Column {
                         Text(
@@ -132,7 +133,7 @@ fun CloudUploadSettingsScreen(
                     }
                 },
                 scrollBehavior = scrollBehavior
-            )
+            ) }
         },
         bottomBar = {
             // Persistent floating action bar — replaces the gigantic mid-screen

@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.location
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -106,7 +107,7 @@ fun LocationTimelineScreen(
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
-                LargeTopAppBar(
+                ChromeBarVisibility { LargeTopAppBar(
                     modifier = Modifier.hazeEffect(
                         state = LocalHazeState.current,
                         style = LocalHazeStyle.current
@@ -131,7 +132,7 @@ fun LocationTimelineScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         scrolledContainerColor = MaterialTheme.colorScheme.surface,
                     ),
-                )
+                ) }
             }
         ) { it ->
             TimelineMediaContent(

@@ -4,6 +4,7 @@
  */
 package com.diegonmarcos.mediacenter.feature_node.presentation.collection
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -144,7 +145,7 @@ fun CollectionViewScreen(
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
-                LargeTopAppBar(
+                ChromeBarVisibility { LargeTopAppBar(
                     modifier = Modifier.hazeEffect(
                         state = LocalHazeState.current,
                         style = LocalHazeStyle.current
@@ -178,7 +179,7 @@ fun CollectionViewScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         scrolledContainerColor = MaterialTheme.colorScheme.surface,
                     ),
-                )
+                ) }
             }
         ) { it ->
             val hideTimelineOnAlbum by rememberHideTimelineOnAlbum()

@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.albums
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -90,7 +91,7 @@ fun EditGroupScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.edit_group) + " — " + (group?.group?.label ?: ""),
@@ -103,7 +104,7 @@ fun EditGroupScreen(
                     NavigationBackButton()
                 },
                 scrollBehavior = scrollBehavior
-            )
+            ) }
         }
     ) { innerPaddingValues ->
         LazyVerticalGrid(

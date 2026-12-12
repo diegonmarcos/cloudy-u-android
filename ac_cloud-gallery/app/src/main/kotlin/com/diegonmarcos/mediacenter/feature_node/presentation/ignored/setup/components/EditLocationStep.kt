@@ -1,5 +1,6 @@
 package com.diegonmarcos.mediacenter.feature_node.presentation.ignored.setup.components
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,7 @@ fun EditLocationStep(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.edit_location),
@@ -69,7 +70,7 @@ fun EditLocationStep(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent
                 )
-            )
+            ) }
         },
         bottomBar = {
             SetupButton(

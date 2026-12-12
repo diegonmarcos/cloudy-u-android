@@ -1,5 +1,6 @@
 package com.diegonmarcos.mediacenter.feature_node.presentation.settings.subsettings
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -267,7 +268,7 @@ fun ColorPaletteScreen() {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.settings_appearance)
@@ -279,7 +280,7 @@ fun ColorPaletteScreen() {
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
-            )
+            ) }
         }
     ) { padding ->
         val orientation = LocalConfiguration.current.orientation

@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.common
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
@@ -169,7 +170,7 @@ fun <T: Media> MediaScreen(
                     enter = enterAnimation,
                     exit = exitAnimation
                 ) {
-                    LargeTopAppBar(
+                    ChromeBarVisibility { LargeTopAppBar(
                         modifier = Modifier.hazeEffect(
                             state = LocalHazeState.current,
                             style = LocalHazeStyle.current
@@ -197,7 +198,7 @@ fun <T: Media> MediaScreen(
                         colors = TopAppBarDefaults.topAppBarColors(
                             scrolledContainerColor = MaterialTheme.colorScheme.surface,
                         ),
-                    )
+                    ) }
                 }
                 AnimatedVisibility(
                     visible = showSearchBar,

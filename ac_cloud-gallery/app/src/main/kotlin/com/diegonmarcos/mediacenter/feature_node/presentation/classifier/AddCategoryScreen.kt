@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.feature_node.presentation.classifier
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -212,7 +213,7 @@ fun AddCategoryScreen(
             Scaffold(
                 modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                 topBar = {
-                    LargeTopAppBar(
+                    ChromeBarVisibility { LargeTopAppBar(
                         modifier = Modifier.hazeEffect(
                             state = LocalHazeState.current,
                             style = LocalHazeStyle.current
@@ -231,7 +232,7 @@ fun AddCategoryScreen(
                         colors = TopAppBarDefaults.topAppBarColors(
                             scrolledContainerColor = MaterialTheme.colorScheme.surface,
                         ),
-                    )
+                    ) }
                 },
                 floatingActionButton = {
                     AnimatedVisibility(
@@ -239,7 +240,7 @@ fun AddCategoryScreen(
                         enter = fadeIn(),
                         exit = fadeOut()
                     ) {
-                        FloatingActionButton(
+                        ChromeBarVisibility { FloatingActionButton(
                             onClick = {
                                 keyboardController?.hide()
                                 viewModel.saveCategory(onNavigateBack)
@@ -251,7 +252,7 @@ fun AddCategoryScreen(
                                 contentDescription = stringResource(R.string.create),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
-                        }
+                        } }
                     }
                 }
             ) { innerPadding ->

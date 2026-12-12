@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.cloud.ui.sharing
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -114,7 +115,7 @@ fun SharedLinksScreen() {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 modifier = Modifier.hazeEffect(
                     state = LocalHazeState.current,
                     style = LocalHazeStyle.current
@@ -125,7 +126,7 @@ fun SharedLinksScreen() {
                 colors = TopAppBarDefaults.topAppBarColors(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface,
                 ),
-            )
+            ) }
         }
     ) { innerPadding ->
         val layoutDir = LocalLayoutDirection.current

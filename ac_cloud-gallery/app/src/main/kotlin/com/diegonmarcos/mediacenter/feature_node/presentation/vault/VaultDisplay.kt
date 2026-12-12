@@ -1,5 +1,6 @@
 package com.diegonmarcos.mediacenter.feature_node.presentation.vault
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
@@ -350,7 +351,7 @@ fun VaultDisplay(
                     enter = enterAnimation,
                     exit = exitAnimation
                 ) {
-                    FloatingActionButton(
+                    ChromeBarVisibility { FloatingActionButton(
                         onClick = {
                             pickerLauncher.launch(Unit)
                         }
@@ -359,11 +360,11 @@ fun VaultDisplay(
                             imageVector = Icons.Outlined.Add,
                             contentDescription = stringResource(R.string.add_media_to_vault_cd)
                         )
-                    }
+                    } }
                 }
             },
             topBar = {
-                TopAppBar(
+                ChromeBarVisibility { TopAppBar(
                     title = {
                         Column {
                             val sheetState = rememberAppBottomSheetState()
@@ -429,7 +430,7 @@ fun VaultDisplay(
                         }
                     },
                     scrollBehavior = scrollBehavior
-                )
+                ) }
             }
         ) { scaffoldPadding ->
             Box(

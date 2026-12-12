@@ -4,6 +4,7 @@
  */
 package com.diegonmarcos.mediacenter.feature_node.presentation.picker.components
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -454,7 +455,7 @@ fun PickerScreen(
                                     is PickerNavState.VaultDetail -> currentNavState.vault.name
                                     is PickerNavState.Tabs -> ""
                                 }
-                                TopAppBar(
+                                ChromeBarVisibility { TopAppBar(
                                     title = {
                                         Text(
                                             text = detailTitle,
@@ -492,10 +493,10 @@ fun PickerScreen(
                                             }
                                         }
                                     }
-                                )
+                                ) }
                             } else {
                                 Column {
-                                    TopAppBar(
+                                    ChromeBarVisibility { TopAppBar(
                                         title = { Text(text = title) },
                                         navigationIcon = {
                                             IconButton(onClick = onClose) {
@@ -519,7 +520,7 @@ fun PickerScreen(
                                                 }
                                             }
                                         }
-                                    )
+                                    ) }
                                     Surface(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -688,7 +689,7 @@ fun PickerScreen(
                                     .distinctBy { it.id }
                             }
                             val selectedMediaList = allSourceMedia.selectedMedia(selectedMedia)
-                            ExtendedFloatingActionButton(
+                            ChromeBarVisibility { ExtendedFloatingActionButton(
                                 text = {
                                     if (allowSelection)
                                         Text(text = "Add (${selectedMedia.value.size})")
@@ -732,7 +733,7 @@ fun PickerScreen(
                                     .semantics {
                                         contentDescription = "Add media"
                                     }
-                            )
+                            ) }
                             BackHandler(selectedMedia.value.isNotEmpty()) {
                                 selector.clearSelection()
                             }

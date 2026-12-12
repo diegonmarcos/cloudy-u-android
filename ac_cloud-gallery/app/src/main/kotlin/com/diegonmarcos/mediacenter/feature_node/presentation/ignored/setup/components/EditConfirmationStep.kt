@@ -1,5 +1,6 @@
 package com.diegonmarcos.mediacenter.feature_node.presentation.ignored.setup.components
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +68,7 @@ fun EditConfirmationStep(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.setup_confirmation_title),
@@ -82,7 +83,7 @@ fun EditConfirmationStep(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent
                 )
-            )
+            ) }
         },
         bottomBar = {
             SetupButton(
