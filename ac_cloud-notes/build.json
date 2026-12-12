@@ -1465,9 +1465,17 @@
   },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
+    "apk_variance": {
+      "install_unknown": "Merged into the built APK from the Notes frontend tree materialised at build time; the repo's own manifest cannot show it.",
+      "storage_write": "Merged into the built APK from the Notes frontend tree materialised at build time; the repo's own manifest cannot show it.",
+      "android.permission.REQUEST_INSTALL_PACKAGES": "Part of the install_unknown row, merged at build time.",
+      "android.permission.WRITE_EXTERNAL_STORAGE": "Part of the storage_write row, merged at build time."
+    },
     "needs": [
       "storage_read",
-      "all_files"
+      "all_files",
+      "install_unknown",
+      "storage_write"
     ],
     "helpers": [
       {

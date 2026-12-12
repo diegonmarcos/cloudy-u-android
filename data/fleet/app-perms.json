@@ -309,7 +309,9 @@
   "com.diegonmarcos.cloudnotes": {
    "needs": [
     "storage_read",
-    "all_files"
+    "all_files",
+    "install_unknown",
+    "storage_write"
    ],
    "first_run": "libs:perms",
    "helpers": [
@@ -321,7 +323,13 @@
      ],
      "why": "The vault is opened through Cloud Termux's shared-store provider: without its All files access the vault cannot be read or saved"
     }
-   ]
+   ],
+   "apk_variance": {
+    "install_unknown": "Merged into the built APK from the Notes frontend tree materialised at build time; the repo's own manifest cannot show it.",
+    "storage_write": "Merged into the built APK from the Notes frontend tree materialised at build time; the repo's own manifest cannot show it.",
+    "android.permission.REQUEST_INSTALL_PACKAGES": "Part of the install_unknown row, merged at build time.",
+    "android.permission.WRITE_EXTERNAL_STORAGE": "Part of the storage_write row, merged at build time."
+   }
   },
   "com.diegonmarcos.cloudsearch": {
    "needs": [],

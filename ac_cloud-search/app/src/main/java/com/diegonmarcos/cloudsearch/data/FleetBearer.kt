@@ -20,9 +20,9 @@ object FleetBearer {
     fun token(ctx: Context): String? = reader(ctx).takeIf { it.isNotBlank() }
 
     private fun read(ctx: Context): String {
-        val fromAccount = runCatching {
+        val fromAccount = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, "fleet.bearer") { runCatching {
             ctx.contentResolver.call(Uri.parse("content://$ACCOUNT_AUTHORITY"), "secret", "fleet.bearer", null)
-        }.getOrNull()?.takeIf { it.getBoolean("ok") }?.getString("value").orEmpty().trim()
+        }.getOrNull() }?.takeIf { it.getBoolean("ok") }?.getString("value").orEmpty().trim()
         if (fromAccount.isNotEmpty()) return fromAccount
         return runCatching {
             ctx.contentResolver.call(Uri.parse("content://$SUPERAPP_AUTHORITY"), "bearer", null, null)

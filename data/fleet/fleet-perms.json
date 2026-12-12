@@ -408,7 +408,9 @@
    "label": "cloud-notes",
    "needs": [
     "storage_read",
-    "all_files"
+    "all_files",
+    "install_unknown",
+    "storage_write"
    ],
    "helpers": [
     "cld.termux"
