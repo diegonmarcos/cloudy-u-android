@@ -139,7 +139,7 @@ object PdfDigitalSignature {
         return try {
             val cms = CMSSignedData(CMSProcessableByteArray(sig.getSignedContent(pdf)), sig.getContents(pdf))
             val signer = cms.signerInfos.signers.firstOrNull() ?: return base.copy(problem = "no signer in the signature")
-            val holder = cms.certificates.getMatches(signer.sid).firstOrNull() ?: return base.copy(problem = "the signer's certificate is not in the signature")
+            val holder = cms.certificates.getMatches(signer.sid as org.bouncycastle.util.Selector<X509CertificateHolder>).firstOrNull() ?: return base.copy(problem = "the signer's certificate is not in the signature")
             val intact = runCatching { signer.verify(JcaSimpleSignerInfoVerifierBuilder().setProvider(provider).build(holder)) }.getOrDefault(false)
             val at = sig.signDate?.time ?: Date()
             base.copy(signer = commonName(holder), intact = intact, certificateInDate = holder.isValidOn(at), selfSigned = holder.subject == holder.issuer)
