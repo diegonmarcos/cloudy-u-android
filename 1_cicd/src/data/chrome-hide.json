@@ -110,10 +110,6 @@
       "owner": true,
       "widget_files": 1,
       "reason": "Cloud Camera keeps its own mode bar pinned (#2099 CAM, owner decision recorded by the Camera session) and draws one MaterialToolbar layout (more_settings.xml) outside the shared hide owner; the entry is dropped or lowered when the Camera session migrates it."
-    },
-    "ac_cloud-dialer": {
-      "widget_files": 4,
-      "reason": "Fossify Phone fork: four secondary View activities (dialpad, conference, speed dial, settings) inflate a MaterialToolbar from XML layouts of their own; they sit outside the shell's Compose chrome and have no shared hide owner, so XML cannot be wrapped. Migration to a Compose top bar is open under #2099. The SMS new-message button is already inside ChromeBarVisibility."
     }
   }
 }
