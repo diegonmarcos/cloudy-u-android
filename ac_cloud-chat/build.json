@@ -34,7 +34,7 @@
           "bash test/test-chat-unread-2093.sh"
         ],
         "_doc_prepare_jest": "#1804 the single login screen's tests (dropdown, custom-URL validation, default name, the sequential connect-then-login state machine with every failure keeping the data, field parity with the previous server + login forms). Run here, after npm ci, because this is the one CI step that has node_modules: a red test fails the Ship before anything is built. #2087 the same step runs the c3-bot poll renderer's jest tests (app/products/c3_poll) and its wiring guard test/test-chat-c3-poll.sh. #2082 it also runs the Groups jest tests (app/products/c3_groups) and test/test-chat-c3-groups.sh (the left topic rail, Add a Group, the empty Channels group hidden, the sidebar group categories).",
-        "command": "node node_modules/.bin/react-native build-android --mode=release --tasks assembleRelease 2>&1",
+        "command": "A=; [ \"${COMMS_BUNDLE_ABI:-arm64-v8a}\" = arm64-v8a ] || A=\"--extra-params -PreactNativeArchitectures=${COMMS_BUNDLE_ABI}\"; node node_modules/.bin/react-native build-android --mode=release --tasks assembleRelease $A 2>&1",
         "apk_glob": "android/app/build/outputs/apk/release/*.apk",
         "resign_unsigned": true,
         "signing": "resign_post_build",
