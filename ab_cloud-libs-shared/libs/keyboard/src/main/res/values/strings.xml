@@ -337,7 +337,7 @@
     <!-- #1103 — the Autocomplete panel and its Configs page -->
     <string name="autocomplete_empty">Nothing here yet. Cloud Account fills this page from your private data.</string>
     <string name="autocomplete_no_account">Cloud Account is not installed, so there is nothing to sync.</string>
-    <string name="autocomplete_no_grant">This keyboard does not hold the Autocomplete data grant yet: Grant it on the keyboard's own Perms page (Settings › Perms).</string>
+    <string name="autocomplete_no_grant">This keyboard does not hold the Autocomplete data grant yet: Grant it on the keyboard\'s own Perms page (Settings › Perms).</string>
     <string name="autocomplete_reveal">Reveal (screen lock)</string>
     <string name="autocomplete_hide">Hide</string>
     <string name="autocomplete_pages">Pages</string>
