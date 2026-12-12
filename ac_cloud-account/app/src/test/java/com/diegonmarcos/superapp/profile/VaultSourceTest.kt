@@ -101,7 +101,7 @@ class VaultSourceTest {
 
     @Test fun the_card_shows_the_recorded_source_not_the_selected_one() {
         assertNull(VaultSource.active(null, decls))
-        val head = VaultSource.Head(VaultSource.DRIVE_MOUNT, "picked/vault", sha, "2026-12-01T10:00:00Z", "2026-12-12T09:00:00Z")
+        val head = VaultSource.SourceHead(VaultSource.DRIVE_MOUNT, "picked/vault", sha, "2026-12-01T10:00:00Z", "2026-12-12T09:00:00Z")
         val last = JSONObject().put("at", "2026-12-12T09:00:00Z").put("ok", true).put("line", "ok")
         head.json().let { h -> h.keys().forEach { k -> last.put(k, h.opt(k)) } }
         val a = VaultSource.active(last, decls)!!

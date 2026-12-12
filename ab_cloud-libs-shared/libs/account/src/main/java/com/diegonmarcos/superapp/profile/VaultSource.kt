@@ -15,9 +15,9 @@ import java.time.Instant
  * a Cloud Drive folder and for an external drive mounted through Cloud Drive; a tree grant covers exactly that folder and Cloud
  * Account asks for no storage permission). The declaration is build.json::ui.account.vault.sources; nothing here names a path.
  *
- * Every read records WHAT it read from ([Head]: kind, remote or path, commit, commit time, read time) under Connections
+ * Every read records WHAT it read from ([SourceHead]: kind, remote or path, commit, commit time, read time) under Connections
  * `fetch.last`, so the Active source card shows the source that really returned the bytes, never the one merely selected.
- * A secret never appears in a [Head]: a remote is `forge:owner/repo@branch`, a path is a folder name.
+ * A secret never appears in a [SourceHead]: a remote is `forge:owner/repo@branch`, a path is a folder name.
  */
 object VaultSource {
     const val GIT_CLONE = "git_clone"
@@ -37,12 +37,12 @@ object VaultSource {
     }
 
     /** What a read came from. [commit] and [commitTime] are "" when the source cannot say. */
-    data class Head(val kind: String, val where: String, val commit: String, val commitTime: String, val readAt: String) {
+    data class SourceHead(val kind: String, val where: String, val commit: String, val commitTime: String, val readAt: String) {
         fun json(): JSONObject = JSONObject().put("source", kind).put("where", where).put("commit", commit).put("commit_time", commitTime)
     }
 
     sealed class Read {
-        data class Ok(val bytes: ByteArray, val head: Head) : Read()
+        data class Ok(val bytes: ByteArray, val head: SourceHead) : Read()
         data class Fail(val why: String) : Read()
     }
 
@@ -114,11 +114,11 @@ object VaultSource {
         return if (ms > 0) Instant.ofEpochMilli(ms).toString() else ""
     }
 
-    /** Read [path] from the picked folder. [label] names the folder in the Head (a name, never a secret). */
+    /** Read [path] from the picked folder. [label] names the folder in the SourceHead (a name, never a secret). */
     fun readFrom(picked: Tree, decl: Decl, path: String, label: String, now: String): Read {
         val repo = repoRoot(picked, decl.repoDir) ?: return Read.Fail("the picked folder has no ${decl.repoDir} folder in it (pick the folder that holds the repos, or the repo itself)")
         val bytes = walk(repo, path)?.read() ?: return Read.Fail("${decl.repoDir} has no readable file at $path")
-        return Read.Ok(bytes, Head(DRIVE_MOUNT, "$label/${decl.repoDir}", commitOf(repo), syncedAt(repo), now))
+        return Read.Ok(bytes, SourceHead(DRIVE_MOUNT, "$label/${decl.repoDir}", commitOf(repo), syncedAt(repo), now))
     }
 
     /** The source the owner chose; git_clone until one is picked. */

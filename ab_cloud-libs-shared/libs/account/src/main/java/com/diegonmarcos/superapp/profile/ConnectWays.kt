@@ -101,11 +101,11 @@ object ConnectWays {
     }
 
     /**
-     * #2080 Adds the head of the read that returned the bytes ([VaultSource.Head]: source, where, commit, commit_time) to Connections
+     * #2080 Adds the head of the read that returned the bytes ([VaultSource.SourceHead]: source, where, commit, commit_time) to Connections
      * `fetch.last`, the one record the connect pages and the Active source card read. A head holds a kind, `forge:owner/repo@branch` or a
      * folder name, a commit id and times, never a secret.
      */
-    fun stamp(ctx: Context, head: VaultSource.Head) {
+    fun stamp(ctx: Context, head: VaultSource.SourceHead) {
         runCatching {
             val j = lastFetch(ctx) ?: JSONObject()
             head.json().let { h -> h.keys().forEach { k -> j.put(k, h.opt(k)) } }
@@ -114,9 +114,9 @@ object ConnectWays {
     }
 
     /** The head a forge read came from: `forge:owner/repo@branch`, the branch's commit and its time (blank when the forge will not say). */
-    private fun forgeHead(c: ForgeClient, branch: String): VaultSource.Head {
+    private fun forgeHead(c: ForgeClient, branch: String): VaultSource.SourceHead {
         val h = when (val r = c.head(branch)) { is ForgeClient.Result.Ok -> r.value; is ForgeClient.Result.Failed -> null }
-        return VaultSource.Head(VaultSource.GIT_CLONE, "${c.forge.id}:${c.forge.repo}@$branch", h?.sha.orEmpty(), h?.time.orEmpty(), AccountModel.now())
+        return VaultSource.SourceHead(VaultSource.GIT_CLONE, "${c.forge.id}:${c.forge.repo}@$branch", h?.sha.orEmpty(), h?.time.orEmpty(), AccountModel.now())
     }
 
     fun lastFetch(ctx: Context): JSONObject? =
@@ -224,7 +224,7 @@ object ConnectWays {
         if (key.isBlank()) return fail("paste or import a private key first")
         return when (val o = GitSshVault.fetchArtifact(ctx.cacheDir, key, passphrase, decl().secretsFile)) {
             is ConfigSyncClient.Outcome.Ok -> land(ctx, o.body, GITHUB_SSH).also { _ ->
-                GitSshVault.lastHead?.let { (commit, time) -> stamp(ctx, VaultSource.Head(VaultSource.GIT_CLONE, "ssh:${decl().forge("github")?.repo ?: "vault"}@${decl().branch}", commit, time, AccountModel.now())) }
+                GitSshVault.lastHead?.let { (commit, time) -> stamp(ctx, VaultSource.SourceHead(VaultSource.GIT_CLONE, "ssh:${decl().forge("github")?.repo ?: "vault"}@${decl().branch}", commit, time, AccountModel.now())) }
             }
             is ConfigSyncClient.Outcome.Failed -> record(ctx, fail("${o.kind}: ${o.message}"))
         }
@@ -243,7 +243,7 @@ object ConnectWays {
 
     /** Import file: classified first (sops/ENC and unknown schemas refused), then landed. */
     fun importFile(ctx: Context, text: String): Outcome = when (val v = AccountHost.classify(text)) {
-        is VaultFile.Verdict.Bundle -> land(ctx, v.bundle, VAULT_FILE).also { _ -> stamp(ctx, VaultSource.Head(FILE_SOURCE, "an imported file (decrypted export)", "", "", AccountModel.now())) }
+        is VaultFile.Verdict.Bundle -> land(ctx, v.bundle, VAULT_FILE).also { _ -> stamp(ctx, VaultSource.SourceHead(FILE_SOURCE, "an imported file (decrypted export)", "", "", AccountModel.now())) }
         else -> record(ctx, fail(AccountHost.refusal(ctx, v).orEmpty().ifBlank { "not a decrypted vault export" }))
     }
 
