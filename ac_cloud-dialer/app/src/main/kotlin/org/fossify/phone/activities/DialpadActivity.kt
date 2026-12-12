@@ -221,6 +221,7 @@ class DialpadActivity : SimpleActivity() {
         updateTextColors(binding.dialpadHolder)
         binding.dialpadClearChar.applyColorFilter(getProperTextColor())
         setupTopAppBar(binding.dialpadAppbar, NavigationIcon.Arrow)
+        com.diegonmarcos.superapp.bottomnav.ChromeAppBar.follow(binding.dialpadToolbar)   // #2099 hides on scroll under the fleet policy, stays put when scroll-hide is off
     }
 
     private fun setupOptionsMenu() {

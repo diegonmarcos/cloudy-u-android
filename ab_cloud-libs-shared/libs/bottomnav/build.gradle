@@ -87,6 +87,8 @@ kotlin {
 }
 
 dependencies {
+    // #2099 ChromeAppBar: the View-side hide of an XML toolbar (AppBarLayout scroll flags)
+    implementation 'com.google.android.material:material:1.12.0'
     // #1160 the nav icon catalog: navEntry() / catalogEntries() draw every nav glyph from it.
     api project(':libs:ui-icons')
     // Compose UI + Material3 + the extended icon set the island draws, and the

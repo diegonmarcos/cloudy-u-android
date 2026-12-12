@@ -54,6 +54,7 @@ class ManageSpeedDialActivity : SimpleActivity(), RemoveSpeedDialListener {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.manageSpeedDialAppbar, NavigationIcon.Arrow)
+        com.diegonmarcos.superapp.bottomnav.ChromeAppBar.follow(binding.manageSpeedDialToolbar)   // #2099 hides on scroll under the fleet policy, stays put when scroll-hide is off
     }
 
     override fun onStop() {

@@ -16,7 +16,6 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@color/color_primary"
             app:menu="@menu/menu_dialpad"
-            app:layout_scrollFlags="scroll|enterAlways"
             app:title="@string/dialpad"
             app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
 

@@ -23,5 +23,6 @@ class ConferenceActivity : SimpleActivity() {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.conferenceAppbar, NavigationIcon.Arrow)
+        com.diegonmarcos.superapp.bottomnav.ChromeAppBar.follow(binding.conferenceToolbar)   // #2099 hides on scroll under the fleet policy, stays put when scroll-hide is off
     }
 }

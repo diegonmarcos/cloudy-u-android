@@ -99,6 +99,7 @@ class SettingsActivity : SimpleActivity() {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.settingsAppbar, NavigationIcon.Arrow)
+        com.diegonmarcos.superapp.bottomnav.ChromeAppBar.follow(binding.settingsToolbar)   // #2099 hides on scroll under the fleet policy, stays put when scroll-hide is off
 
         setupCustomizeColors()
         setupUseEnglish()

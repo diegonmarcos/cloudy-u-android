@@ -19,7 +19,7 @@ DECLARATION  1_cicd/src/data/chrome-hide.json
   CH2  no app draws top-bar / floating-button / bottom-bar widgets of its own (TopAppBar family, MaterialToolbar, FAB family,
        BottomNavigationView, NavigationBar, NavigationRail, BottomAppBar, TabLayout, TabRow family) outside the shared libs,
        comments blanked first. A Kotlin call counts only when it is not inside the lib's ChromeBarVisibility (a file with as many
-       ChromeBarVisibility uses as widget calls is clean); layout XML has no wrapper (a MaterialToolbar that scrolls away with enterAlways over an appbar_scrolling_view_behavior view is the View-side hide and is clean). An app whose scaffold wraps them in the lib's ChromeBarVisibility is named in `wrapped`
+       ChromeBarVisibility uses as widget calls is clean); layout XML has no wrapper (a MaterialToolbar over an appbar_scrolling_view_behavior view that the app hands to the lib's ChromeAppBar.follow( is the View-side hide, one call per layout, and is clean). An app whose scaffold wraps them in the lib's ChromeBarVisibility is named in `wrapped`
        (its needles held). Any other app with hits is an offender and must be in known_offenders with the exact file count
   CH3  no app writes its own hide motion: slideTopBar( / onHiddenChange = / a ViewPropertyAnimator on a bar's translationY by
        its own `away` state. The motion is the lib's (slideChromeBar)
@@ -108,15 +108,19 @@ def code(path):
 
 
 CALL = None
+FOLLOW_BUDGET = 0
 
 
 def offends(path, c):
     """a file with a widget of its own: every Kotlin/Java CALL of one must sit in the lib's ChromeBarVisibility (imports and prose do not count);
     layout XML has no such wrapper, so any widget there is a finding"""
     if path.endswith(".xml"):
-        # a MaterialToolbar in an AppBarLayout whose toolbar scrolls away (scroll|enterAlways) over a scrolling view that takes its
-        # room (appbar_scrolling_view_behavior) hides on a swipe down, releases its room and returns on a swipe up: the View-side form
-        if 'layout_scrollFlags="scroll|enterAlways"' in c and "appbar_scrolling_view_behavior" in c:
+        # a MaterialToolbar in an AppBarLayout over a view with appbar_scrolling_view_behavior is the View-side hide when the app hands it
+        # to the lib's ChromeAppBar.follow (scrolls away and returns under the fleet's scroll-hide policy, stays put when it is off); one
+        # follow( call covers one layout
+        global FOLLOW_BUDGET
+        if "appbar_scrolling_view_behavior" in c and FOLLOW_BUDGET > 0 and re.search(r"MaterialToolbar", c):
+            FOLLOW_BUDGET -= 1
             c = re.sub(r"(?:com\.google\.android\.material\.appbar\.)?MaterialToolbar", "", c)
         return bool(WIDGETS.search(c))
     body = "\n".join(l for l in c.splitlines() if not l.lstrip().startswith("import "))
@@ -174,6 +178,8 @@ def main(root):
                 red("CH1", "%s declares ui.bottom_nav but no shared hide owner draws it (NavBarBottomHost / NavBarBottom, or BottomNavIslandView + collapseOnScrollIn)" % app)
 
         # CH2 widgets outside the shared libs
+        global FOLLOW_BUDGET
+        FOLLOW_BUDGET = text.count("ChromeAppBar.follow(")
         hits = sorted(rel(p) for p, c in files.items() if offends(p, c))
         wr = data["wrapped"].get(app)
         if hits and wr:

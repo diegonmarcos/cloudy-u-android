@@ -65,6 +65,11 @@
       "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt",
       "needle": "hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),",
       "why": "the stacked second rows default to the shared hide state"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeAppBar.kt",
+      "needle": "if (policy == ChromeScrollPolicy.Hide) AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL",
+      "why": "an XML toolbar hides on scroll only under the Hide policy and stays put when the owner turns scroll-hide off"
     }
   ],
   "owner_markers": {

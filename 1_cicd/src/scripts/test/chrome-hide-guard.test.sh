@@ -82,11 +82,15 @@ done
 fresh; printf '<com.google.android.material.appbar.MaterialToolbar android:id="@+id/bar"/>\n' > "$T/$FIX/app/src/main/res/layout/a.xml"; red "an app inflates a MaterialToolbar" CH2
 fresh; printf '<com.google.android.material.tabs.TabLayout android:id="@+id/tabs"/>\n' > "$T/$FIX/app/src/main/res/layout/a.xml"; red "an app inflates a TabLayout" CH2
 fresh; printf '<com.google.android.material.floatingactionbutton.FloatingActionButton android:id="@+id/f"/>\n' > "$T/$FIX/app/src/main/res/layout/a.xml"; red "an app inflates a FloatingActionButton" CH2
-TB='<androidx.coordinatorlayout.widget.CoordinatorLayout><AppBarLayout><com.google.android.material.appbar.MaterialToolbar app:layout_scrollFlags="scroll|enterAlways"/></AppBarLayout><View app:layout_behavior="@string/appbar_scrolling_view_behavior"/></androidx.coordinatorlayout.widget.CoordinatorLayout>'
-fresh; printf '%s\n' "$TB" > "$T/$FIX/app/src/main/res/layout/a.xml"; green "a MaterialToolbar that scrolls away over an appbar-behaviour view hides and releases its room"
-fresh; printf '%s\n' "${TB/enterAlways/snap}" > "$T/$FIX/app/src/main/res/layout/a.xml"; red "a toolbar without the scroll flags stays pinned" CH2
-fresh; printf '%s\n' "${TB/appbar_scrolling_view_behavior/other}" > "$T/$FIX/app/src/main/res/layout/a.xml"; red "scroll flags with no scrolling view that takes the room" CH2
-fresh; printf '%s<FloatingActionButton/>\n' "$TB" > "$T/$FIX/app/src/main/res/layout/a.xml"; red "a bare FAB beside a hiding toolbar" CH2
+TB='<androidx.coordinatorlayout.widget.CoordinatorLayout><AppBarLayout><com.google.android.material.appbar.MaterialToolbar android:id="@+id/t"/></AppBarLayout><View app:layout_behavior="@string/appbar_scrolling_view_behavior"/></androidx.coordinatorlayout.widget.CoordinatorLayout>'
+FOLLOW='fun onResume() { ChromeAppBar.follow(binding.t) }'
+fresh; printf '%s\n' "$TB" > "$T/$FIX/app/src/main/res/layout/a.xml"; printf '%s\n' "$FOLLOW" > "$T/$FIX/app/src/main/kotlin/Act.kt"; green "a MaterialToolbar handed to ChromeAppBar.follow hides on scroll under the policy"
+fresh; printf '%s\n' "$TB" > "$T/$FIX/app/src/main/res/layout/a.xml"; red "a toolbar nobody hands to ChromeAppBar.follow stays pinned" CH2
+fresh; printf '%s\n' "$TB" > "$T/$FIX/app/src/main/res/layout/a.xml"; printf '%s\n' "${TB//t\"/u\"}" > "$T/$FIX/app/src/main/res/layout/b.xml"; printf '%s\n' "$FOLLOW" > "$T/$FIX/app/src/main/kotlin/Act.kt"; red "two toolbar layouts, one follow call" CH2
+fresh; printf '%s\n' "${TB/appbar_scrolling_view_behavior/other}" > "$T/$FIX/app/src/main/res/layout/a.xml"; printf '%s\n' "$FOLLOW" > "$T/$FIX/app/src/main/kotlin/Act.kt"; red "follow with no scrolling view that takes the room" CH2
+fresh; printf '%s<FloatingActionButton/>\n' "$TB" > "$T/$FIX/app/src/main/res/layout/a.xml"; printf '%s\n' "$FOLLOW" > "$T/$FIX/app/src/main/kotlin/Act.kt"; red "a bare FAB beside a followed toolbar" CH2
+# the policy gate: an XML toolbar that hides whatever the owner chose (scroll-hide off must pin it) is a lib defect
+fresh; mutate "$T/$L/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeAppBar.kt" "if (policy == ChromeScrollPolicy.Hide) AppBarLayout" "if (true) AppBarLayout"; red "ChromeAppBar hides regardless of the scroll-hide setting" CH0
 fresh; printf '<!-- the old BottomNavigationView is gone -->\n<FrameLayout/>\n' > "$T/$FIX/app/src/main/res/layout/a.xml"; green "an XML comment naming a widget is not a finding"
 
 # a call wrapped in the lib's ChromeBarVisibility is clean without any ledger; an unwrapped second call in the same file is not
