@@ -140,14 +140,12 @@ class SimLiveReader(private val ctx: Context) {
                     val id = cell.cellIdentity
                     channelLabel = "UARFCN"; areaLabel = "LAC"
                     channel = SimLiveRows.ok(id.uarfcn); pci = SimLiveRows.ok(id.psc); area = SimLiveRows.ok(id.lac); ci = SimLiveRows.ok(id.cid)?.toString()
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) band = bands(id.bands, "B")
                 }
                 cell is CellInfoGsm -> {
                     val id = cell.cellIdentity
                     channelLabel = "ARFCN"; areaLabel = "LAC"
                     channel = SimLiveRows.ok(id.arfcn); area = SimLiveRows.ok(id.lac); ci = SimLiveRows.ok(id.cid)?.toString()
                     ta = SimLiveRows.ok(cell.cellSignalStrength.timingAdvance) ?: ta
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) band = bands(id.bands, "B")
                 }
                 cell == null -> why["cellId"] = "Android lists no registered cell for this SIM"
             }
@@ -155,12 +153,7 @@ class SimLiveReader(private val ctx: Context) {
 
         val net = cellularNetwork(subId)
         val cc = if (p.phoneState) rd("carrierConfig") { carrierConfig(subId) } else null
-        var volte: Boolean? = null; var vowifi: Boolean? = null
-        if (p.phoneState && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val ims = runCatching { android.telephony.ims.ImsMmTelManager.createForSubscriptionId(subId) }.getOrNull()
-            volte = try { ims?.isAdvancedCallingSettingEnabled } catch (e: SecurityException) { null } catch (e: RuntimeException) { null }
-            vowifi = try { ims?.isVoWiFiSettingEnabled } catch (e: SecurityException) { null } catch (e: RuntimeException) { null }
-        }
+        // The IMS settings (VoLTE / VoWiFi toggles) are not in the public SDK for a third-party app: reported as n/a with that reason.
         val reg = if (p.phoneState) rd("roaming") { t.isNetworkRoaming } else null
         return SimLive(
             rat = rat, nrMode = nrMode, band = band, channelLabel = channelLabel, channel = channel, pci = pci, cellId = ci, areaLabel = areaLabel, area = area,
@@ -179,7 +172,6 @@ class SimLiveReader(private val ctx: Context) {
             iface = net?.iface, ipv4 = net?.ipv4.orEmpty(), ipv6 = net?.ipv6.orEmpty(), dns = net?.dns.orEmpty(), mtu = net?.mtu,
             downKbps = net?.down, upKbps = net?.up, metered = net?.metered, validated = net?.validated, hasNetwork = net != null,
             imsNetwork = imsNetwork(subId),
-            volteSetting = volte, vowifiSetting = vowifi,
             volteCarrier = cc?.let { if (it.containsKey(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)) it.getBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL) else null },
             wfcCarrier = cc?.let { if (it.containsKey(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL)) it.getBoolean(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL) else null },
             carrierConfig = cc?.let { carrierRows(it) }.orEmpty(),

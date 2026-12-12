@@ -37,7 +37,7 @@ REQ = [
     ("LinkProperties", K + "sim/SimLiveReader.kt", "c.getLinkProperties(n)"),
     ("NetworkCapabilities bandwidth", K + "sim/SimLiveReader.kt", "linkDownstreamBandwidthKbps"),
     ("carrier config", K + "sim/SimLiveReader.kt", "getConfigForSubId(subId)"),
-    ("IMS settings", K + "sim/SimLiveReader.kt", "ImsMmTelManager.createForSubscriptionId"),
+    ("IMS network from NetworkCapabilities", K + "sim/SimLiveReader.kt", "NetworkCapabilities.NET_CAPABILITY_IMS"),
     ("fine location is declared", "app/src/main/AndroidManifest.xml", "android.permission.ACCESS_FINE_LOCATION"),
     ("fine location is a declared grant", "build.json", '"fine_location"'),
     ("the grant flow on the page", K + "sim/SimConsolePage.kt", "PermsActivity::class.java"),

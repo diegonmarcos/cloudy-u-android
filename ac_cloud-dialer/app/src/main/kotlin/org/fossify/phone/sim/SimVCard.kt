@@ -4,7 +4,7 @@ package org.fossify.phone.sim
 object SimVCard {
     /** RFC 2426 text escaping: backslash, semicolon, comma and line breaks. */
     fun escape(s: String): String =
-        s.replace("\\", "\\\\").replace(";", "\;").replace(",", "\\,").replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
+        s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
 
     /** A dialable number: digits, with one leading "+" kept; spaces, dashes, dots and brackets dropped. Blank in, blank out. */
     fun number(raw: String?): String {
