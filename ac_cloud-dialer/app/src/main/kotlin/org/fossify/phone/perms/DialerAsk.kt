@@ -8,24 +8,18 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import com.diegonmarcos.superapp.perms.PermAskLog
 import org.fossify.phone.sim.SimGrant
 
 /** #2102 the android side of [DialerAskPlan]: what is held, what was shown, and when the request screen opens. */
 object DialerAsk {
-    private const val FILE = "dialer_ask"
-    private const val KEY_ASKED = "asked"
-    private const val KEY_VERSION = "version"
-    /** Raising it shows every step again once (a redesign of the flow). */
+    /** Raising it shows every step again once (a redesign of the flow). The asked steps live in libs:perms' own ask log (a declared fleet store). */
     const val STORE_VERSION = 1
+    private const val PREFIX = "dialer_ask.v$STORE_VERSION:"
 
-    private fun prefs(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    fun asked(ctx: Context): Set<String> = PermAskLog.askedIds(ctx).filter { it.startsWith(PREFIX) }.map { it.removePrefix(PREFIX) }.toSet()
 
-    fun asked(ctx: Context): Set<String> =
-        if (prefs(ctx).getInt(KEY_VERSION, 0) < STORE_VERSION) emptySet() else prefs(ctx).getStringSet(KEY_ASKED, emptySet()).orEmpty()
-
-    fun markAsked(ctx: Context, ids: Collection<String>) {
-        prefs(ctx).edit().putInt(KEY_VERSION, STORE_VERSION).putStringSet(KEY_ASKED, asked(ctx) + ids).apply()
-    }
+    fun markAsked(ctx: Context, ids: Collection<String>) = PermAskLog.markAskedIds(ctx, ids.map { PREFIX + it })
 
     private fun granted(ctx: Context, p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
