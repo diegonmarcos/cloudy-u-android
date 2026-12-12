@@ -37,7 +37,7 @@ class DriveCredentialsClientTest {
 
     @Test fun `a refusal, a missing Account and a foreign version are sentences, not crashes`() {
         val refused = DriveCredentialsClient(Fake(Reply(false, null, "no grant for com.diegonmarcos.clouddrive"))).read() as Read.Unavailable
-        assertTrue(refused.why, refused.why.contains("Secrets"))
+        assertTrue(refused.why, refused.why.contains("Perms"))
         val gone = DriveCredentialsClient(object : DriveCredentialsClient.Transport { override fun call(method: String, arg: String?): Reply = throw IllegalStateException("x") }).read() as Read.Unavailable
         assertTrue(gone.why.contains("not installed"))
         assertTrue(DriveCredentialsClient(Fake(Reply(true, "{\"v\":9}", null))).read() is Read.Unavailable)
@@ -66,7 +66,7 @@ class DriveCredentialsClientTest {
 
     @Test fun `a refused write returns Account's words and never the value`() {
         val why = DriveCredentialsClient(Fake(Reply(false, null, "no grant for com.diegonmarcos.clouddrive"))).putRemote("g", "drive", mapOf("token" to marker))!!
-        assertFalse(why.contains(marker)); assertTrue(why.contains("Secrets"))
+        assertFalse(why.contains(marker)); assertTrue(why.contains("Perms"))
     }
 
     private fun rr(name: String, type: String = "drive", vararg o: Pair<String, String>) = RcloneRemote(name, type, o.toMap())
