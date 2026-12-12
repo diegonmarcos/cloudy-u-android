@@ -67,7 +67,7 @@ class KeepAliveBadgeTest {
         val n = Notifications.serviceNotification(app, badge)
         assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertTrue(n.flags and Notification.FLAG_NO_CLEAR != 0)
-        assertEquals(FleetNotify.CHANNEL_BACKGROUND_SERVICE, n.channelId)   // #1965 the silent channel (was CHANNEL_KEEP_ALIVE)
+        assertEquals(FleetNotify.CHANNEL_BACKGROUND_HIDDEN, n.channelId)   // #2101 the blocked channel: the SuperApp card is the visible one (#1965 silent, was CHANNEL_KEEP_ALIVE)
         assertTrue("a tap must open the app", n.contentIntent != null)
         // #1965 Stop stays first and unchanged; Sync now is added after it.
         assertEquals(listOf(app.getString(R.string.notif_keepalive_stop), Notifications.SYNC_LABEL), n.actions.map { it.title.toString() })
@@ -133,7 +133,7 @@ class KeepAliveBadgeTest {
         val svc = File("src/main/kotlin/app/sterna/push/PushService.kt").readText()
         assertTrue(svc.contains("FleetNotify.SUMMARY_ID, Notifications.backgroundSummary("))
         assertTrue(svc.substringAfter("override fun onDestroy()").contains("FleetNotify.cancelBackgroundSummary("))
-        assertTrue(File("src/main/kotlin/app/sterna/push/KeepAliveBadge.kt").readText().contains("observeMailboxes("))
+        assertTrue(File("src/main/kotlin/app/sterna/push/KeepAliveBadge.kt").readText().contains("agentUnreadFolders("))
     }
 
     // ── #1965 the "Background Apps" card: declared fields and buttons, the silent FGS channel, nothing lost ──

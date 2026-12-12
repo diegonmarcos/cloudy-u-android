@@ -160,7 +160,7 @@ object KeepAliveBadge {
         val c = app.container
         val store = c.accountStore
         val ids = (if (store.pushAllAccounts()) store.allCredentials() else listOfNotNull(store.load())).map { it.id }
-        // #2101 the fleet report's rule (MailUnreadReport.unreadOf: cached unread rows, else the server's counter), not unreadForList (0 on IMAP)
+        // #2101 the fleet report rule (MailUnreadReport.unreadOf: cached unread rows, else the server counter); the mailbox list column is a hard 0 on IMAP
         val rows = withTimeoutOrNull(READ_TIMEOUT_MS) { c.mailRepository.agentUnreadFolders() }.orEmpty()
         return rows.filter { it.accountId in ids }.map { it.name to MailUnreadReport.unreadOf(it) }
     }
