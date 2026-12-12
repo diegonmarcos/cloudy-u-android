@@ -88,4 +88,23 @@
     <string name="pdf_sign_empty">Dibuja primero tu firma</string>
     <string name="pdf_signed">Firma añadida</string>
     <string name="pdf_sign_failed">No se puede firmar: %1$s</string>
+    <!-- #2059 digital ID signing, image signature, signature check -->
+    <string name="pdf_sign_image">Imagen de firma…</string>
+    <string name="pdf_sign_image_failed">No se puede leer esa imagen</string>
+    <string name="pdf_digital">ID digital…</string>
+    <string name="pdf_digital_title">Firmar con un ID digital</string>
+    <string name="pdf_digital_password">Contraseña del archivo de ID digital (.p12 o .pfx)</string>
+    <string name="pdf_digital_note">El archivo se firma tal como está; editarlo después rompe la firma, así que firma al final.</string>
+    <string name="pdf_digital_done">Firmado digitalmente por %1$s</string>
+    <string name="pdf_digital_failed">No se puede firmar con el ID digital: %1$s</string>
+    <string name="pdf_verify">Firmas…</string>
+    <string name="pdf_verify_title">Firmas digitales de este PDF</string>
+    <string name="pdf_verify_none">Este PDF no tiene firmas digitales</string>
+    <string name="pdf_verify_intact">Válida: el contenido firmado no ha cambiado</string>
+    <string name="pdf_verify_broken">NO válida: el contenido cambió después de firmar</string>
+    <string name="pdf_verify_appended">Se añadieron cambios después de esta firma</string>
+    <string name="pdf_verify_expired">El certificado estaba caducado al firmar</string>
+    <string name="pdf_verify_self">Autofirmado: ninguna autoridad avala a este firmante</string>
+    <string name="pdf_verify_unreadable">No se puede comprobar: %1$s</string>
+    <string name="pdf_verify_signed_at">Firmado %1$s</string>
 </resources>

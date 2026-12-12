@@ -92,4 +92,23 @@
     <string name="pdf_sign_empty">Draw your signature first</string>
     <string name="pdf_signed">Signature added</string>
     <string name="pdf_sign_failed">Cannot sign: %1$s</string>
+    <!-- #2059 digital ID signing, image signature, signature check -->
+    <string name="pdf_sign_image">Signature image…</string>
+    <string name="pdf_sign_image_failed">Cannot read that image</string>
+    <string name="pdf_digital">Digital ID…</string>
+    <string name="pdf_digital_title">Sign with a digital ID</string>
+    <string name="pdf_digital_password">Password of the digital ID file (.p12 or .pfx)</string>
+    <string name="pdf_digital_note">The file is signed as it is now; editing it afterwards breaks the signature, so sign last.</string>
+    <string name="pdf_digital_done">Digitally signed by %1$s</string>
+    <string name="pdf_digital_failed">Cannot sign with the digital ID: %1$s</string>
+    <string name="pdf_verify">Signatures…</string>
+    <string name="pdf_verify_title">Digital signatures in this PDF</string>
+    <string name="pdf_verify_none">This PDF has no digital signatures</string>
+    <string name="pdf_verify_intact">Valid: the signed content is unchanged</string>
+    <string name="pdf_verify_broken">INVALID: the content was changed after signing</string>
+    <string name="pdf_verify_appended">Changes were added after this signature</string>
+    <string name="pdf_verify_expired">The certificate was out of date when signed</string>
+    <string name="pdf_verify_self">Self-signed: no authority vouches for this signer</string>
+    <string name="pdf_verify_unreadable">Cannot be checked: %1$s</string>
+    <string name="pdf_verify_signed_at">Signed %1$s</string>
 </resources>

@@ -11302,6 +11302,7 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/libs/kde-connect/build.gradle",
+    "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle"
    ],
    "version": "1.81",
@@ -11315,6 +11316,7 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/account/build.gradle",
     "ab_cloud-libs-shared/libs/kde-connect/build.gradle",
+    "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle",
     "ac_cloud-myterminal/hub/build.gradle"
    ],
@@ -11328,6 +11330,7 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/libs/kde-connect/build.gradle",
+    "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle"
    ],
    "version": "1.81",

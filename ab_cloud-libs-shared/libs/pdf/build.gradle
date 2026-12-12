@@ -84,6 +84,11 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
     // The editing engine, Apache-2.0.
     implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
+    // #2059 digital-ID signing (CAdES detached) and signature validation: BouncyCastle at the fleet's pin (kde-connect, shizuku-adb: the
+    // jdk15to18 line, 1.81; Drive substitutes the jdk18on line app-wide, see its build.gradle). Licence inventory: maven:org.bouncycastle:*.
+    implementation 'org.bouncycastle:bcprov-jdk15to18:1.81'
+    implementation 'org.bouncycastle:bcpkix-jdk15to18:1.81'
+    implementation 'org.bouncycastle:bcutil-jdk15to18:1.81'
 
     // The pdfium reader engine (Apache-2.0 binding, BSD-3 PDFium): the JNI half's .so files ride in the consumer's APK for the ABIs it keeps.
     pdfEngineCoordinates.each { api it }

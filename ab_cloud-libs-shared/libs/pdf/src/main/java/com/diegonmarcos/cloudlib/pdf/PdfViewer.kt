@@ -74,6 +74,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.material3.DropdownMenuItem
@@ -103,6 +104,12 @@ object PdfViewerTags {
     const val SIGN_PAD = "pdf_sign_pad"
     const val SIGN_CLEAR = "pdf_sign_clear"
     const val SIGN_OK = "pdf_sign_ok"
+    const val SIGN_IMAGE = "pdf_sign_image"
+    const val DIGITAL = "pdf_digital"
+    const val DIGITAL_PASSWORD = "pdf_digital_password"
+    const val DIGITAL_OK = "pdf_digital_ok"
+    const val VERIFY = "pdf_verify"
+    const val VERIFY_LIST = "pdf_verify_list"
     const val FORM_APPLY = "pdf_form_apply"
     fun field(name: String) = "pdf_field_$name"
     const val ERROR = "pdf_error"
@@ -155,6 +162,24 @@ data class PdfLabels(
     val signEmpty: String = "Draw your signature first",
     val signed: String = "Signature added",
     val signFailed: String = "Cannot sign: %1\$s",
+    val signImage: String = "Signature image…",
+    val signImageFailed: String = "Cannot read that image",
+    val digital: String = "Digital ID…",
+    val digitalTitle: String = "Sign with a digital ID",
+    val digitalPassword: String = "Password of the digital ID file (.p12 or .pfx)",
+    val digitalNote: String = "The file is signed as it is now; editing it afterwards breaks the signature, so sign last.",
+    val digitalDone: String = "Digitally signed by %1\$s",
+    val digitalFailed: String = "Cannot sign with the digital ID: %1\$s",
+    val verify: String = "Signatures…",
+    val verifyTitle: String = "Digital signatures in this PDF",
+    val verifyNone: String = "This PDF has no digital signatures",
+    val verifyIntact: String = "Valid: the signed content is unchanged",
+    val verifyBroken: String = "INVALID: the content was changed after signing",
+    val verifyAppended: String = "Changes were added after this signature",
+    val verifyExpired: String = "The certificate was out of date when signed",
+    val verifySelf: String = "Self-signed: no authority vouches for this signer",
+    val verifyUnreadable: String = "Cannot be checked: %1\$s",
+    val verifySignedAt: String = "Signed %1\$s",
 )
 
 /** #2059 the viewer's words from libs:pdf's own resources (values/ and values-es/), so a host gets them translated without passing any. */
@@ -205,6 +230,24 @@ fun rememberPdfLabels(): PdfLabels = PdfLabels(
     signEmpty = stringResource(R.string.pdf_sign_empty),
     signed = stringResource(R.string.pdf_signed),
     signFailed = stringResource(R.string.pdf_sign_failed),
+    signImage = stringResource(R.string.pdf_sign_image),
+    signImageFailed = stringResource(R.string.pdf_sign_image_failed),
+    digital = stringResource(R.string.pdf_digital),
+    digitalTitle = stringResource(R.string.pdf_digital_title),
+    digitalPassword = stringResource(R.string.pdf_digital_password),
+    digitalNote = stringResource(R.string.pdf_digital_note),
+    digitalDone = stringResource(R.string.pdf_digital_done),
+    digitalFailed = stringResource(R.string.pdf_digital_failed),
+    verify = stringResource(R.string.pdf_verify),
+    verifyTitle = stringResource(R.string.pdf_verify_title),
+    verifyNone = stringResource(R.string.pdf_verify_none),
+    verifyIntact = stringResource(R.string.pdf_verify_intact),
+    verifyBroken = stringResource(R.string.pdf_verify_broken),
+    verifyAppended = stringResource(R.string.pdf_verify_appended),
+    verifyExpired = stringResource(R.string.pdf_verify_expired),
+    verifySelf = stringResource(R.string.pdf_verify_self),
+    verifyUnreadable = stringResource(R.string.pdf_verify_unreadable),
+    verifySignedAt = stringResource(R.string.pdf_verify_signed_at),
 )
 
 private enum class Tap { None, Note, Text }
@@ -296,8 +339,22 @@ fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, label
     // the page wide at the tap and saved as a printable stamp.
     var signOpen by remember(file) { mutableStateOf(false) }
     var signature by remember(file) { mutableStateOf<Pair<List<List<PdfPoint>>, IntSize>?>(null) }
+    // #2059 an imported signature image is placed the same way (tap the page), at the image's own proportions.
+    var signatureImage by remember(file) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult say(labels.cancelled)
+        scope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull()
+            }
+            if (bitmap == null) say(labels.signImageFailed) else { signature = null; signatureImage = bitmap; say(labels.signPlace) }
+        }
+    }
+    val placing = signature != null || signatureImage != null
     fun place(index: Int, at: Offset) {
-        val (strokes, pad) = signature ?: return say(labels.signEmpty)
+        val image = signatureImage
+        val drawn = signature
+        if (image == null && drawn == null) return say(labels.signEmpty)
         scope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
@@ -305,14 +362,51 @@ fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, label
                     PdfEditSession.edit(file) { s ->
                         val ps = s.pageSize(index)
                         val c = PdfGeometry.toPdf(at.x, at.y, ps)
-                        val box = PdfSignature.placement(c.x, c.y, ps.width, pad.width.toFloat(), pad.height.toFloat())
-                        placed = s.addSignature(index, strokes, box[0], box[1], box[2], box[3])
+                        if (image != null) {
+                            val box = PdfSignature.placement(c.x, c.y, ps.width, image.width.toFloat(), image.height.toFloat())
+                            placed = s.addSignatureImage(index, image, box[0], box[1], box[2], box[3])
+                        } else if (drawn != null) {
+                            val (strokes, pad) = drawn
+                            val box = PdfSignature.placement(c.x, c.y, ps.width, pad.width.toFloat(), pad.height.toFloat())
+                            placed = s.addSignature(index, strokes, box[0], box[1], box[2], box[3])
+                        }
                     }
                     placed
                 }
             }
-            outcome.onSuccess { placed -> if (placed) { signature = null; revision++; say(labels.signed) } else say(labels.signEmpty) }
+            outcome.onSuccess { placed -> if (placed) { signature = null; signatureImage = null; revision++; say(labels.signed) } else say(labels.signEmpty) }
                 .onFailure { say(String.format(labels.signFailed, it.message ?: it.javaClass.simpleName)) }
+        }
+    }
+
+    // #2059 digital ID: pick a .p12 / .pfx, type its password, and the file is signed in place (CAdES, incremental update). The
+    // signature check lists every signature the file carries with what could be proven. Both run off the main thread.
+    var p12 by remember(file) { mutableStateOf<ByteArray?>(null) }
+    val pickId = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult say(labels.cancelled)
+        scope.launch {
+            val bytes = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() }
+            if (bytes == null) say(labels.unreadable) else p12 = bytes
+        }
+    }
+    fun signDigitally(id: ByteArray, password: CharArray) {
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val identity = PdfDigitalSignature.loadIdentity(id, password)
+                    file.writeBytes(PdfDigitalSignature.sign(file.readBytes(), identity))
+                    identity.signer
+                }
+            }
+            outcome.onSuccess { revision++; say(String.format(labels.digitalDone, it)) }
+                .onFailure { say(String.format(labels.digitalFailed, it.message ?: it.javaClass.simpleName)) }
+        }
+    }
+    var checks by remember(file) { mutableStateOf<List<PdfSignatureInfo>?>(null) }
+    fun verifySignatures() {
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) { runCatching { PdfDigitalSignature.verify(file.readBytes()) } }
+            outcome.onSuccess { checks = it }.onFailure { say(String.format(labels.unreadable)) }
         }
     }
 
@@ -322,7 +416,7 @@ fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, label
     }
     Column(modifier.fillMaxSize()) {
         if (editing) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = KitDensity.rowPadH, vertical = KitDensity.rowPadV / 2), horizontalArrangement = Arrangement.End) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitDensity.rowPadH, vertical = KitDensity.rowPadV / 2), horizontalArrangement = Arrangement.End) {
                 Text(
                     labels.form,
                     Modifier.testTag(PdfViewerTags.FORM).clip(RoundedCornerShape(KitDensity.small)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { formOpen = true }.padding(horizontal = KitDensity.medium, vertical = KitDensity.rowPadV / 2),
@@ -342,12 +436,30 @@ fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, label
                 )
                 Spacer(Modifier.width(KitDensity.rowPadH / 2))
                 Text(
-                    if (signature != null) labels.signPlace else labels.sign,
+                    if (placing) labels.signPlace else labels.sign,
                     Modifier.testTag(PdfViewerTags.SIGN).clip(RoundedCornerShape(KitDensity.small))
-                        .background(if (signature != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { if (signature != null) { signature = null; say(labels.cancelled) } else signOpen = true }
+                        .background(if (placing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { if (placing) { signature = null; signatureImage = null; say(labels.cancelled) } else signOpen = true }
                         .padding(horizontal = KitDensity.medium, vertical = KitDensity.rowPadV / 2),
-                    fontSize = KitDensity.body, color = if (signature != null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = KitDensity.body, color = if (placing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(KitDensity.rowPadH / 2))
+                Text(
+                    labels.signImage,
+                    Modifier.testTag(PdfViewerTags.SIGN_IMAGE).clip(RoundedCornerShape(KitDensity.small)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { pickImage.launch(arrayOf("image/*")) }.padding(horizontal = KitDensity.medium, vertical = KitDensity.rowPadV / 2),
+                    fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(KitDensity.rowPadH / 2))
+                Text(
+                    labels.digital,
+                    Modifier.testTag(PdfViewerTags.DIGITAL).clip(RoundedCornerShape(KitDensity.small)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { pickId.launch(arrayOf("*/*")) }.padding(horizontal = KitDensity.medium, vertical = KitDensity.rowPadV / 2),
+                    fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(KitDensity.rowPadH / 2))
+                Text(
+                    labels.verify,
+                    Modifier.testTag(PdfViewerTags.VERIFY).clip(RoundedCornerShape(KitDensity.small)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { verifySignatures() }.padding(horizontal = KitDensity.medium, vertical = KitDensity.rowPadV / 2),
+                    fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -355,13 +467,16 @@ fun PdfViewer(file: File, editing: Boolean, modifier: Modifier = Modifier, label
             val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
             LazyColumn(Modifier.fillMaxSize().testTag(PdfViewerTags.LIST), verticalArrangement = Arrangement.spacedBy(KitDensity.rowPadV)) {
                 itemsIndexed(List(pages.count) { it }, key = { _, i -> "$revision-$i" }) { _, i ->
-                    PdfPageItem(pages, i, widthPx, editing, labels, count = pages.count, onEdit = ::edit, onMark = ::mark, signing = signature != null, onPlace = ::place)
+                    PdfPageItem(pages, i, widthPx, editing, labels, count = pages.count, onEdit = ::edit, onMark = ::mark, signing = placing, onPlace = ::place)
                 }
             }
         }
     }
+    p12?.let { id -> DigitalIdDialog(labels, onDismiss = { p12 = null }) { password -> p12 = null; signDigitally(id, password) } }
+    checks?.let { SignatureChecksDialog(it, labels) { checks = null } }
     if (signOpen) SignaturePad(labels, onDismiss = { signOpen = false }, onEmpty = { say(labels.signEmpty) }) { strokes, pad ->
         signOpen = false
+        signatureImage = null
         signature = strokes to pad
         say(labels.signPlace)
     }
@@ -670,4 +785,61 @@ private fun FormFieldRow(f: PdfFormField, value: String, labels: PdfLabels, onCh
             }
         }
     }
+}
+
+/** #2059 the digital ID's password, asked once per signing and never kept; the field hides what is typed. */
+@Composable
+private fun DigitalIdDialog(labels: PdfLabels, onDismiss: () -> Unit, onSign: (CharArray) -> Unit) {
+    var password by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(labels.digitalTitle, fontSize = KitDensity.title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(KitDensity.rowPadV)) {
+                Text(labels.digitalPassword, fontSize = KitDensity.body)
+                androidx.compose.foundation.text.BasicTextField(
+                    value = password, onValueChange = { password = it }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
+                    textStyle = TextStyle(fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurface),
+                    modifier = Modifier.fillMaxWidth().testTag(PdfViewerTags.DIGITAL_PASSWORD).background(MaterialTheme.colorScheme.surfaceVariant).padding(KitDensity.medium),
+                )
+                Text(labels.digitalNote, fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { Text(labels.ok, Modifier.testTag(PdfViewerTags.DIGITAL_OK).clickable { onSign(password.toCharArray()) }.padding(KitDensity.medium), fontSize = KitDensity.body, color = MaterialTheme.colorScheme.primary) },
+        dismissButton = { Text(labels.cancel, Modifier.clickable(onClick = onDismiss).padding(KitDensity.medium), fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+    )
+}
+
+/** #2059 every signature of the file with what was proven: intact or broken, appended-after, certificate dates, self-signed. */
+@Composable
+private fun SignatureChecksDialog(checks: List<PdfSignatureInfo>, labels: PdfLabels, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(labels.verifyTitle, fontSize = KitDensity.title) },
+        text = {
+            if (checks.isEmpty()) Text(labels.verifyNone, fontSize = KitDensity.body)
+            else Column(Modifier.testTag(PdfViewerTags.VERIFY_LIST).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(KitDensity.rowPadV)) {
+                checks.forEach { c ->
+                    Column {
+                        Text(c.signer.ifBlank { c.subFilter }, fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurface)
+                        c.signedAt?.let { Text(String.format(labels.verifySignedAt, java.text.DateFormat.getDateTimeInstance().format(it)), fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        PdfSignatureChecks.lines(c).forEach { line ->
+                            val text = when (line) {
+                                PdfSignatureChecks.Line.Intact -> labels.verifyIntact
+                                PdfSignatureChecks.Line.Broken -> labels.verifyBroken
+                                PdfSignatureChecks.Line.Appended -> labels.verifyAppended
+                                PdfSignatureChecks.Line.Expired -> labels.verifyExpired
+                                PdfSignatureChecks.Line.SelfSigned -> labels.verifySelf
+                                PdfSignatureChecks.Line.Unreadable -> String.format(labels.verifyUnreadable, c.problem.orEmpty())
+                            }
+                            Text(text, fontSize = KitDensity.body, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { Text(labels.ok, Modifier.clickable(onClick = onDismiss).padding(KitDensity.medium), fontSize = KitDensity.body, color = MaterialTheme.colorScheme.primary) },
+    )
 }

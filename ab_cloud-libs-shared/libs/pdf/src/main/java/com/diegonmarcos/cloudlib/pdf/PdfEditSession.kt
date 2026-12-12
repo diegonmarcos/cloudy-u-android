@@ -190,6 +190,21 @@ class PdfEditSession private constructor(private val doc: PDDocument) : AutoClos
         return true
     }
 
+    /**
+     * #2059 an imported signature: [image] (a scan or PNG of a handwritten signature, alpha kept) placed in the page box ([x], [y], [w], [h])
+     * as the same printable Stamp /CloudSignature, its appearance one image XObject. Returns false for an empty bitmap.
+     */
+    fun addSignatureImage(index: Int, image: android.graphics.Bitmap, x: Float, y: Float, w: Float, h: Float): Boolean {
+        if (image.width <= 0 || image.height <= 0) return false
+        val xobject = com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(doc, image)
+        val box = PDRectangle(x, y, w, h)
+        val d = annotationDict("Stamp", box)
+        d.setName(COSName.NAME, SIGNATURE_NAME)
+        d.setString(COSName.CONTENTS, "Signature")
+        attach(index, d, box, "q ${n(w)} 0 0 ${n(h)} ${n(x)} ${n(y)} cm /SigImg Do Q\n", withFont = false, image = xobject)
+        return true
+    }
+
     /** How many drawn signatures page [index] carries. */
     fun signatureCount(index: Int): Int = doc.getPage(index).annotations.count { it.subtype == "Stamp" && it.cosObject.getNameAsString(COSName.NAME) == SIGNATURE_NAME }
 
@@ -364,16 +379,16 @@ class PdfEditSession private constructor(private val doc: PDDocument) : AutoClos
     }
 
     /** [local]: the appearance is drawn from its own origin (text); otherwise in page space (ink). */
-    private fun attach(index: Int, d: COSDictionary, box: PDRectangle, content: String, withFont: Boolean, local: Boolean = false, multiply: Boolean = false) {
+    private fun attach(index: Int, d: COSDictionary, box: PDRectangle, content: String, withFont: Boolean, local: Boolean = false, multiply: Boolean = false, image: com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject? = null) {
         val annotation = PDAnnotation.createAnnotation(d)
-        annotation.appearance = appearance(if (local) PDRectangle(box.width, box.height) else box, content, withFont, multiply)
+        annotation.appearance = appearance(if (local) PDRectangle(box.width, box.height) else box, content, withFont, multiply, image)
         val page = doc.getPage(index)
         val list = page.annotations
         list.add(annotation)
         page.annotations = list
     }
 
-    private fun appearance(box: PDRectangle, content: String, withFont: Boolean, multiply: Boolean = false): PDAppearanceDictionary {
+    private fun appearance(box: PDRectangle, content: String, withFont: Boolean, multiply: Boolean = false, image: com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject? = null): PDAppearanceDictionary {
         val form = PDAppearanceStream(doc)
         form.bBox = box
         val resources = PDResources()
@@ -397,6 +412,7 @@ class PdfEditSession private constructor(private val doc: PDDocument) : AutoClos
             states.setItem(COSName.getPDFName("GS0"), gs)
             resources.cosObject.setItem(COSName.getPDFName("ExtGState"), states)
         }
+        if (image != null) resources.put(COSName.getPDFName("SigImg"), image)  // #2059 an imported signature image
         form.resources = resources
         form.contentStream.createOutputStream().use { it.write(content.toByteArray(Charsets.ISO_8859_1)) }
         val ap = PDAppearanceDictionary()
