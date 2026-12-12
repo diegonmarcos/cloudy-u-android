@@ -227,10 +227,13 @@ private fun DayTabView(ui: DayUi, a: DayActions, zone: ZoneId) {
             }
             item { Box(Modifier.height(80.dp)) }
         }
-        FloatingActionButton(onClick = {
-            val last = ui.day.lastOrNull()
-            addRange = (last?.startMs ?: 0L) to (last?.endMs ?: 0L); adding = true
-        }, Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag(DayTags.ADD)) { Text("+") }
+        // #2099 the add button is chrome: it leaves with the bars on a swipe down (the shared hide state) and returns on a swipe up
+        com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility(Modifier.align(Alignment.BottomEnd)) {
+            FloatingActionButton(onClick = {
+                val last = ui.day.lastOrNull()
+                addRange = (last?.startMs ?: 0L) to (last?.endMs ?: 0L); adding = true
+            }, Modifier.padding(16.dp).testTag(DayTags.ADD)) { Text("+") }
+        }
     }
     if (mapDay) Dialog(onDismissRequest = { mapDay = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(p.surface).testTag(DayTags.MAP_DAY_VIEW)) {

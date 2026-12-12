@@ -207,10 +207,13 @@ fun SmsListScreen(
                 }
             }
         }
-        FloatingActionButton(
-            onClick = onNewMessage, containerColor = p.accent, contentColor = p.tileInk,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp).testTag(SmsTags.FAB),
-        ) { Text("+", fontSize = 26.sp) }
+        // #2099 the new-message button is chrome: it leaves with the bars (the shared hide state) and returns with them
+        com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility(Modifier.align(Alignment.BottomEnd)) {
+            FloatingActionButton(
+                onClick = onNewMessage, containerColor = p.accent, contentColor = p.tileInk,
+                modifier = Modifier.padding(end = 20.dp, bottom = 20.dp).testTag(SmsTags.FAB),
+            ) { Text("+", fontSize = 26.sp) }
+        }
     }
     deleting?.let { c ->
         KitConfirmDialog(
