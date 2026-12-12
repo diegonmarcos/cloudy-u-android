@@ -36,6 +36,8 @@
 }
 -assumenosideeffects class org.fossify.commons.extensions.ActivityKt {
     void showSideloadingDialog(android.app.Activity);
+    # BaseSimpleActivity's own repackaging check calls this and it holds the same fake-app text (Views side).
+    void showModdedAppWarning(org.fossify.commons.activities.BaseSimpleActivity);
 }
 -assumevalues class org.fossify.commons.extensions.ActivityKt {
     boolean checkAppSideloading(android.app.Activity) return false;

@@ -104,6 +104,7 @@ def scan(root):
         (r"-assumevalues\s+class\s+org\.fossify\.commons\.extensions\.ActivityKt\s*\{[^}]*boolean\s+checkAppSideloading\([^)]*\)\s+return\s+false", "checkAppSideloading is not pinned to false"),
         (r"-assumevalues\s+class\s+org\.fossify\.commons\.extensions\.ActivityKt\s*\{[^}]*boolean\s+isAppSideloaded\([^)]*\)\s+return\s+false", "isAppSideloaded is not pinned to false"),
     ]
+    need.append((r"-assumenosideeffects\s+class\s+org\.fossify\.commons\.extensions\.ActivityKt\s*\{[^}]*void\s+showModdedAppWarning\(", "showModdedAppWarning (BaseSimpleActivity's fake-app dialog) is not cut by an -assumenosideeffects rule"))
     need.append((r"-assumenosideeffects\s+class\s+org\.fossify\.commons\.compose\.extensions\.ComposeActivityExtensionsKt\s*\{[^}]*void\s+FakeVersionCheck\(", "the FakeVersionCheck composable (which holds the dialog text) is not cut by an -assumenosideeffects rule"))
     gr = read(root, "app/build.gradle.kts")
     if 'tasks.register("verifyNoFakeVersionDialog")' not in gr or 'finalizedBy(verifyNoFakeVersionDialog)' not in gr or '"fake version of the app"' not in gr:
@@ -176,6 +177,7 @@ MUT = [
     ("the sideloaded_app string comes back", "app/src/main/res/values/strings.xml", lambda s: s.replace("</resources>", '<string name="sideloaded_app">fake</string></resources>')),
     ("the fakeVersionCheck R8 rule is dropped", "app/proguard-rules.pro", lambda s: s.replace("void fakeVersionCheck(", "void somethingElse(")),
     ("checkAppSideloading is no longer pinned to false", "app/proguard-rules.pro", lambda s: s.replace("boolean checkAppSideloading(android.app.Activity) return false;", "")),
+    ("the showModdedAppWarning R8 rule is dropped", "app/proguard-rules.pro", lambda s: s.replace("void showModdedAppWarning(", "void somethingElse(")),
     ("the FakeVersionCheck composable rule is dropped", "app/proguard-rules.pro", lambda s: s.replace("void FakeVersionCheck(", "void somethingElse(")),
     ("the APK dex check is unhooked", "app/build.gradle.kts", lambda s: s.replace("finalizedBy(verifyNoFakeVersionDialog)", "")),
     ("the dialog text comes back in a source", K + "App.kt", lambda s: s + '\nval t = "You are using a fake version of the app"\n'),
