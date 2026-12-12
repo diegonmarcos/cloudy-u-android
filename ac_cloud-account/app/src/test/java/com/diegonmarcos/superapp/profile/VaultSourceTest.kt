@@ -29,7 +29,7 @@ class VaultSourceTest {
 
     private val account = JSONObject("""{"vault":{"sources":[
         {"kind":"git_clone","label":"Git clone (forge)","repo_dir":"vault","hint":"through the forge"},
-        {"kind":"drive_mount","label":"Cloud Drive folder","repo_dir":"vault","hint":"pick the folder that holds the repos"}]}}""")
+        {"kind":"drive_mount","label":"Mounted drive folder","repo_dir":"vault","hint":"pick the folder that holds the repos"}]}}""")
     private val decls = VaultSource.declared(account)
     private val sha = "0123456789abcdef0123456789abcdef01234567"
 
@@ -105,7 +105,7 @@ class VaultSourceTest {
         val last = JSONObject().put("at", "2026-12-12T09:00:00Z").put("ok", true).put("line", "ok")
         head.json().let { h -> h.keys().forEach { k -> last.put(k, h.opt(k)) } }
         val a = VaultSource.active(last, decls)!!
-        assertEquals("Cloud Drive folder", a.kindLabel)
+        assertEquals("Mounted drive folder", a.kindLabel)
         assertEquals("picked/vault", a.where)
         assertEquals(sha.take(10), a.commit)
         assertEquals("2026-12-01T10:00:00Z", a.commitTime)

@@ -418,7 +418,7 @@
             },
             {
               "kind": "drive_mount",
-              "label": "Cloud Drive folder",
+              "label": "Mounted drive folder",
               "repo_dir": "cloud-me-pvt-vault",
               "hint": "pick the folder that holds the repos (a Cloud Drive folder, or an external drive mounted through Cloud Drive), or the vault repo folder itself"
             }
