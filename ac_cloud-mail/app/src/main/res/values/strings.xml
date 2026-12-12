@@ -1573,7 +1573,7 @@
     <string name="ep_sync">Sync from Cloud Account</string>
     <string name="ep_sync_done">Synced from Cloud Account: %1$d account endpoints.</string>
     <string name="ep_sync_missing">Cloud Account is not installed.</string>
-    <string name="ep_sync_refused">Cloud Account did not share the endpoints. Allow Cloud Mail under Secrets in Cloud Account.</string>
+    <string name="ep_sync_refused">Cloud Mail does not hold the endpoints grant yet. Grant it on Configs › Perms (this app's Perms page).</string>
     <string name="settings_offline_section">Offline</string>
     <string name="settings_offline_window_title">Keep message bodies for</string>
     <string name="settings_body_cache_limit_title">Body cache limit</string>

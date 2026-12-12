@@ -84,7 +84,7 @@ class DriveCredentialsClient(private val transport: Transport) {
 
     private fun refusal(error: String?): String {
         val e = error.orEmpty()
-        return if (e.startsWith("no grant")) "Cloud Account has not granted Cloud Drive access ($e): Account > Secrets" else e.ifBlank { "Cloud Account refused" }
+        return if (e.startsWith("no grant")) "Cloud Drive does not hold this grant yet ($e): Grant it on Configs › Perms (this app's Perms page)" else e.ifBlank { "Cloud Account refused" }
     }
 
     private fun put(body: JSONObject): String? {

@@ -74,7 +74,7 @@ class StorageCoordinator(private val ctx: Context, private val scope: CoroutineS
         }
         accountSnapshot.value = snap
         val problems = ArrayList<String>()
-        snap.missingGrants?.let { problems += "Cloud Account has not opened: $it (Account > Secrets)" }
+        snap.missingGrants?.let { problems += "Cloud Drive does not hold the grants $it yet: Grant them on Configs › Perms (this app's Perms page)" }
         // remotes
         val conf = rclone.runner.configFile
         val local = RcloneConfig.read(conf)

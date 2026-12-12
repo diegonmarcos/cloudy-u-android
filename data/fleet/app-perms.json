@@ -157,6 +157,43 @@
      ],
      "why": "Git, rsync and the shared store run inside Cloud Termux: without its All files access every clone and sync fails"
     }
+   ],
+   "grants": [
+    {
+     "id": "drive.credentials",
+     "label": "Drive credentials",
+     "why": "The storage remotes and keys (rclone, SSH, mounts) filed in Cloud Account, for sync and backup."
+    },
+    {
+     "id": "drive.rclone",
+     "label": "Drive rclone remotes",
+     "why": "The rclone remote configuration filed in Cloud Account, for cloud sync."
+    },
+    {
+     "id": "ssh.private",
+     "label": "SSH private key",
+     "why": "The SSH private key filed in Cloud Account, for git and server sync."
+    },
+    {
+     "id": "drive.mounts",
+     "label": "Drive mounts",
+     "why": "The mount definitions filed in Cloud Account."
+    },
+    {
+     "id": "drive.write",
+     "label": "Drive write-back",
+     "why": "Stores or removes a remote or mount in Cloud Account from the app."
+    },
+    {
+     "id": "drive.unison",
+     "label": "Unison profiles",
+     "why": "The Unison sync profiles filed in Cloud Account."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
    ]
   },
   "com.diegonmarcos.cloudkeyboard": {
@@ -260,7 +297,14 @@
   "com.diegonmarcos.cloudsearch": {
    "needs": [],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
   },
   "com.diegonmarcos.cloudshopping": {
    "needs": [],
@@ -276,7 +320,14 @@
     "all_files"
    ],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
   },
   "com.diegonmarcos.cloudsuperintel": {
    "needs": [
@@ -432,7 +483,34 @@
     "install_unknown"
    ],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "mail.endpoints",
+     "label": "Mail endpoints",
+     "why": "The mail servers' mesh and public addresses Cloud Account holds."
+    },
+    {
+     "id": "mail.accounts",
+     "label": "Mail accounts",
+     "why": "The mail accounts filed in Cloud Account, so the app signs in without retyping them."
+    },
+    {
+     "id": "mail.oauth",
+     "label": "Mail sign-in (OAuth)",
+     "why": "Lets Cloud Account run the mail provider's OAuth grant on this app's behalf, in the background."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
   },
   "com.diegonmarcos.comms.matrix": {
    "needs": [

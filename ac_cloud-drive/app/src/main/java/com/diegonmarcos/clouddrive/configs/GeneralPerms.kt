@@ -60,7 +60,7 @@ object GeneralPerms {
     /** The `{name}` placeholders the declaration may use, the same ones the manifest takes from the fleet manifest. */
     fun vars(): Map<String, String> = mapOf("terminalPackage" to StoreAccess.ownerPackage(), "authMissionPermission" to BuildConfig.AUTH_MISSION_PERMISSION)
 
-    private fun names(e: GeneralDecl.PermEntry) = e.permissions.map { GeneralDecl.resolve(it, vars()) }
+    fun names(e: GeneralDecl.PermEntry) = e.permissions.map { GeneralDecl.resolve(it, vars()) }
     private fun held(ctx: Context, p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
     /** The probe: dispatch on `check`. null = not readable. */
@@ -154,12 +154,22 @@ fun GeneralPermsSection(perms: List<GeneralDecl.PermEntry>) {
     var pending by remember { androidx.compose.runtime.mutableStateOf<GeneralDecl.PermEntry?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         // Denied for good (or the dialog is not shown any more): fall back to the declared settings screens.
-        if (!ok) pending?.let { GeneralPerms.open(ctx, it) }
+        if (!ok) { val e = pending; if (e != null) GeneralPerms.open(ctx, e) else com.diegonmarcos.superapp.perms.PermsPages.openAppInfo(ctx, ctx.packageName) }
         tick++
     }
     val cat = remember { Perms.catalogue(ctx) }
-    val items = remember(tick, perms) { perms.map { e -> GeneralPerms.item(e, GeneralPerms.status(ctx, e), cat.byId(e.id)) } }
+    // #2104 manifest parity and the vault grants: every merged-manifest permission the declared rows do not draw, and this app's grants, as shared rows
+    val declaredNames = remember(perms) { perms.flatMap { GeneralPerms.names(it) }.toSet() }
+    val items = remember(tick, perms) {
+        perms.map { e -> GeneralPerms.item(e, GeneralPerms.status(ctx, e), cat.byId(e.id)) } +
+            com.diegonmarcos.superapp.perms.ManifestPerms.items(ctx).filter { it.permission !in declaredNames } +
+            com.diegonmarcos.superapp.perms.VaultGrants.items(ctx)
+    }
     fun act(i: PermItem) {
+        if (i.id.startsWith(com.diegonmarcos.superapp.perms.VaultGrants.ROW_PREFIX)) {
+            Thread { com.diegonmarcos.superapp.perms.VaultGrants.request(ctx, i.id.removePrefix(com.diegonmarcos.superapp.perms.VaultGrants.ROW_PREFIX)) }.start(); return
+        }
+        if (perms.none { it.id == i.id } && i.permission.isNotEmpty()) { pending = null; launcher.launch(i.permission); return }
         val e = perms.firstOrNull { it.id == i.id } ?: return
         val first = GeneralPerms.vars().let { v -> e.permissions.map { GeneralDecl.resolve(it, v) }.firstOrNull { ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED } }
         if (e.grant == "runtime" && first != null) { pending = e; launcher.launch(first) } else GeneralPerms.open(ctx, e)
