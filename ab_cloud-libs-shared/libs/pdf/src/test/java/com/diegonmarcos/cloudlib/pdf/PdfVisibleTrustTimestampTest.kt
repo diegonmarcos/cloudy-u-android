@@ -173,7 +173,8 @@ class PdfVisibleTrustTimestampTest {
         val k = keys()
         val shortLived = PdfDigitalSignature.Identity(k.private, listOf(cert("Ada", k, from = Date(System.currentTimeMillis() - 10 * day), to = Date(System.currentTimeMillis() - 2 * day))))
         val stampedThen = Date(System.currentTimeMillis() - 5 * day)
-        val withStamp = PdfDigitalSignature.verify(PdfDigitalSignature.sign(pdf, shortLived, tsa = authority(stampedThen))).single()
+        val tsaKey = keys()  // the authority's own certificate must itself be in date at the stamped time
+        val withStamp = PdfDigitalSignature.verify(PdfDigitalSignature.sign(pdf, shortLived, tsa = authority(stampedThen, tsaKey, cert("Test TSA", tsaKey, tsa = true, from = Date(System.currentTimeMillis() - 30 * day))))).single()
         assertTrue("in date at the timestamp", withStamp.certificateInDate)
         val without = PdfDigitalSignature.verify(PdfDigitalSignature.sign(pdf, shortLived)).single()
         assertFalse("out of date at the claimed time", without.certificateInDate)
