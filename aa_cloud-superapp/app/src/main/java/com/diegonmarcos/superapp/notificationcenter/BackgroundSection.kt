@@ -23,7 +23,7 @@ import org.json.JSONArray
  */
 object BackgroundSection {
     /** The channels a keep-alive card is posted on: the hub's rich card for an app stands for the same work as these. */
-    val KEEP_ALIVE_CHANNELS = setOf("fleet_background_service", "fleet_keep_alive", "fleet_background_hidden")   // #2101 hidden: the blocked channel of an app whose card the hub shows
+    val KEEP_ALIVE_CHANNELS = setOf("fleet_background_service", "fleet_keep_alive")
     const val HUB_CHANNEL = "fleet_background_apps"
 
     data class DeclCard(val id: String, val label: String, val channel: String, val what: String, val controls: List<String>)

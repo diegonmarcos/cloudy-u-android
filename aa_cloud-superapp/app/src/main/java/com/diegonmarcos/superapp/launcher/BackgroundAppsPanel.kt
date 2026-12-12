@@ -20,9 +20,7 @@ import com.diegonmarcos.superapp.media.MediaHub
 import com.diegonmarcos.superapp.notificationcenter.NotifyBackground
 import com.diegonmarcos.superapp.notificationcenter.BackgroundSection
 import com.diegonmarcos.superapp.ui.Haptics
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 /** #2088 test tags of Notify > Cards > Background: one card per declared app ([NotifyBackground]). */
 object BackgroundTags {
@@ -64,7 +62,7 @@ internal fun BackgroundAppsBody(refreshMs: Long = 2_000L) {
     var status by remember { mutableStateOf<Map<String, com.diegonmarcos.superapp.devtools.BackgroundStatus.Card>>(emptyMap()) }
     LaunchedEffect(Unit) {
         while (true) {
-            status = withContext(Dispatchers.IO) { askStatus(ctx, decls) }
+            status = loadOffMain { askStatus(ctx, decls) }   // resumed on main (OffMain.kt)
             delay(STATUS_REFRESH_MS)
         }
     }
@@ -102,7 +100,7 @@ internal fun BackgroundCardsList(
             st.actions.map { a ->
                 NotifyBackground.Button(a.label) {
                     // Open is this app's own launch of the other app; every other action runs in the app over its door (off the main thread)
-                    if (a.id == "open") runCatching { ctx.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(ctx::startActivity) }
+                    if (a.id == "open") runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER).setPackage(pkg).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     else Thread { runCatching { com.diegonmarcos.superapp.devtools.BackgroundStatus.send(ctx, pkg, a.id) } }.start()
                 }
             }

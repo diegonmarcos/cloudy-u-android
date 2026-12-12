@@ -540,7 +540,7 @@ class StoreCloudFragment : KitComposeFragment() {
         val adoptReport = remember(adoptTick) { StoreAdopt.lastReport }
         adoptReport.forEach { StoreCaption("Adopt refused - $it", tag = "store-adopt-failure") }
         // #2073 the refusal list is dismissable: Clear empties the last run's report (each package's detail line is untouched).
-        if (adoptReport.isNotEmpty()) StoreBar.Button("Clear", Ink.GREY_FILL, { StoreAdopt.lastReport = emptyList(); adoptTick++ },
+        if (adoptReport.isNotEmpty()) StoreBar.Button(ctx.getString(R.string.store_adopt_clear), Ink.GREY_FILL, { StoreAdopt.lastReport = emptyList(); adoptTick++ },
             tag = "store-adopt-clear", description = "Clear the Adopt all refusal list")
         // Feed moved into Cloud: Commits and CI-CD are two buttons with the action buttons, above the status row; each opens its own
         // page (StoreFeedPanels.Page, the Store's declared feeds). The Feed bottom-nav destination is gone.

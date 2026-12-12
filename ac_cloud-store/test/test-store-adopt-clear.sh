@@ -13,7 +13,7 @@ check() {  # check <file>
   local f="$1" bad=0
   grep -q 'StoreAdopt.lastReport }' "$f" && grep -q 'StoreCaption("Adopt refused - $it", tag = "store-adopt-failure")' "$f" \
     && echo "  PASS: C1 refusal captions drawn from StoreAdopt.lastReport" || { echo "  FAIL: C1 refusal captions missing"; bad=1; }
-  grep -q 'if (adoptReport.isNotEmpty()) StoreBar.Button("Clear"' "$f" && grep -q 'tag = "store-adopt-clear"' "$f" \
+  grep -q 'if (adoptReport.isNotEmpty()) StoreBar.Button(ctx.getString(R.string.store_adopt_clear)' "$f" && grep -q 'tag = "store-adopt-clear"' "$f" \
     && echo "  PASS: C2 Clear button shown while the report is not empty" || { echo "  FAIL: C2 no Clear button"; bad=1; }
   grep -q '{ StoreAdopt.lastReport = emptyList(); adoptTick++ }' "$f" \
     && echo "  PASS: C3 Clear empties the report and redraws" || { echo "  FAIL: C3 Clear does not empty the report"; bad=1; }
@@ -30,7 +30,7 @@ mutant() {  # mutant <name> <sed expr> <expected check>
 }
 echo "== mutations"
 mutant "captions dropped" 's/StoreCaption("Adopt refused - \$it", tag = "store-adopt-failure")/Unit/' C1
-mutant "button removed" 's/StoreBar.Button("Clear"/StoreBar.Button("Clr"/' C2
+mutant "button removed" 's/StoreBar.Button(ctx.getString(R.string.store_adopt_clear)/StoreBar.Button(ctx.getString(R.string.store_adopt_clr)/' C2
 mutant "clear does nothing" 's/StoreAdopt.lastReport = emptyList(); adoptTick++/adoptTick++/' C3
 
 [ "$FAIL" -eq 0 ] && echo "ALL PASS" || { echo "FAILED"; exit 1; }

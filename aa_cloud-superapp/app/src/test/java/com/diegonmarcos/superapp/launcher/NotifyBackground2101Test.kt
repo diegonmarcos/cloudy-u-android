@@ -118,7 +118,7 @@ class NotifyBackground2101Test {
 
     @Test fun `G1 the panel asks each app for its card off the main thread and never reads the shade for liveness of an answering app`() {
         val src = File("src/main/java/com/diegonmarcos/superapp/launcher/BackgroundAppsPanel.kt").readText()
-        assertTrue(src.contains("withContext(Dispatchers.IO) { askStatus(ctx, decls) }"))
+        assertTrue(src.contains("loadOffMain { askStatus(ctx, decls) }"))
         val nb = File("src/main/java/com/diegonmarcos/superapp/notificationcenter/NotifyBackground.kt").readText()
         assertTrue(nb.contains("fromStatus(d, answered.first, answered.second"))
     }

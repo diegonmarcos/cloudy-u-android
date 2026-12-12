@@ -158,7 +158,7 @@ def b5(f):
     bad += need("AggregatorStackFragment", st, ['it.kind == "background_apps"'])
     # #2088 (owner order) the page is one card per declared app (test-notify-background-2088.sh holds it); it reads the live shade
     bad += need("BackgroundAppsPanel", p, ["live = runCatching { BackgroundSection.liveCards(ctx) }.getOrNull() ?: live", "NotifyBackground.declared",
-        "BackgroundCardsList(decls, live?.first.orEmpty(), media, live?.second ?: false)"])
+        "BackgroundCardsList(decls, live?.first.orEmpty(), media, live?.second ?: false, status)"])
     return bad
 
 KEYS = ["notify_background_title", "bg_summary", "bg_listener_off", "bg_listener_grant", "bg_none", "bg_state_running", "bg_state_idle",

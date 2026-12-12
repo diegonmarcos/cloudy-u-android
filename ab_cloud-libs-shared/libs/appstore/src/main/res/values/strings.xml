@@ -65,6 +65,7 @@
     <string name="store_bar_silent_off">Grant \'Install unknown apps\' for no-tap updates.</string>
     <string name="store_bar_silent_on">Silent installs enabled.</string>
     <string name="store_retired_uninstall">Uninstall</string>
+    <string name="store_adopt_clear">Clear</string>
     <string name="store_bar_update_all">⬆  Update all</string>
     <string name="store_unknown_state">unknown</string>
     <string name="store_bar_wifi_only">Up Wifi Only: %1$s</string>
