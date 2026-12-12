@@ -16,7 +16,7 @@ bj0 = json.load(open(A + 'build.json'))
 me0 = json.load(open(root + '/ac_cloud-me/build.json'))
 OLD = [t for t in json.load(open(A + 'test/data/me-row-before-2058.json'))['tiles'] if not t.get('separator')]
 DRAW = {f[:-4] for f in os.listdir(A + 'app/src/main/res/drawable') if f.endswith('.xml')}
-WANT = {'Me - Lnktree': 'Lnktree', 'Me - Buro': 'Buro', 'Me - Vault': 'Vault', 'Me - Data': 'Data', 'Me - Configs': 'Configs', 'Me - Connect': 'Configs'}   # #2086 labels spaced around the dash
+WANT = {'Me - Lnktree': 'Lnktree', 'Me - Buro': 'Buro', 'Me - Vault': 'Vault', 'Me - Data': 'Data', 'Me - Configs': 'Configs', 'Me - Connect': 'Profile'}   # #2086 labels spaced around the dash
 OWNER_REMOVED = {'myduties': '#2086 owner order: the Me-Invent. tile and its rule left the Me row'}
 
 def ids(n):

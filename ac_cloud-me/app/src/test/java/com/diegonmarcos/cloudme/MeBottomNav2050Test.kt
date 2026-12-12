@@ -106,7 +106,7 @@ class MeBottomNav2050Test {
         assertEquals(names, Sections.bottomPageNames())
         assertTrue("the pages wrap (ui.bottom_nav_paging.wrap absent = true)", Sections.bottomPagesWrap())
         assertEquals(emptyList<String>(), Sections.pagingProblems())
-        assertEquals("thirteen sections on the bar, eight at most per page", 13, Sections.bottom().size)   // #2058 Text, Media, Bin
+        assertEquals("fourteen sections on the bar, eight at most per page", 14, Sections.bottom().size)   // #2058 Text, Media, Bin
     }
 
     @Test fun `a swipe right on page 1 shows the last page, and swiping on from the last page comes back to page 1`() {

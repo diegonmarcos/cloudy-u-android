@@ -16,7 +16,7 @@ import json, sys, copy, re
 root = sys.argv[1]
 bj0 = json.load(open(root + '/aa_cloud-superapp/build.json'))
 me0 = json.load(open(root + '/ac_cloud-me/build.json'))
-WANT = {'me': 'lnktree', 'myburo': 'buro', 'myvault': 'secrets', 'mydata': 'text', 'myconfigs': 'declarative', 'myconnect': 'declarative'}   # #2058; #2086 owner order removed Me-Invent. (myduties, tasks)
+WANT = {'me': 'lnktree', 'myburo': 'buro', 'myvault': 'secrets', 'mydata': 'text', 'myconfigs': 'declarative', 'myconnect': 'me-profile'}   # #2058; #2086 owner order removed Me-Invent. (myduties, tasks)
 
 def ids(node):
     out = set()
