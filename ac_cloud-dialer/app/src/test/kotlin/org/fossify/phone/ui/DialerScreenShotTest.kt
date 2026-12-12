@@ -78,7 +78,13 @@ class DialerScreenShotTest {
         compose.setContent { Column(Modifier.fillMaxWidth().padding(8.dp)) { content() } }
         compose.mainClock.advanceTimeBy(1_000)
         // the QR bitmaps are drawn on Dispatchers.Default: wait for them before the picture is taken
-        if (waitTag != null) compose.waitUntil(10_000) { compose.onAllNodesWithTag(waitTag).fetchSemanticsNodes().size >= count }
+        if (waitTag != null) {
+            // the clock is paused (the screens hold infinite delay loops), so step it by hand while the worker thread draws the bitmaps
+            val end = System.currentTimeMillis() + 60_000
+            while (compose.onAllNodesWithTag(waitTag).fetchSemanticsNodes().size < count && System.currentTimeMillis() < end) {
+                Thread.sleep(50); compose.mainClock.advanceTimeBy(100)
+            }
+        }
         compose.waitForIdle()
         var bmp: Bitmap? = null
         compose.runOnUiThread {
