@@ -609,15 +609,19 @@ def main():
                 if p in {e.get("permission") for e in cat["entries"]} and p not in listed:
                     gap("P5 Configs > General > Perms (ui.general.perms) does not list %s from the manifest" % p)
         # P9 (#2104) the merged manifest against the Perms page: each permission is a catalogue row, a covered family, or a ManifestPerms row with a reason
+        reason_rows = 0
         for pm in sorted(merged_p):
             if covered_by_catalogue(cat, pm):
                 continue
+            reason_rows += 1
             hit = reason_hit(reasons, pm)
             if hit is None:
                 gap("P9 the merged manifest asks for %s, which has no row on the Perms page: add it to %s with the reason the app needs it" % (pm, policy.get("reasons_asset")))
             else:
                 reasons_used.add(hit)
         row["manifest_perms"] = len(merged_p)
+        row["page_rows"] = len(needs) + reason_rows + len(perms.get("grants", [])) + len(perms.get("vault_grants", []))
+        row["reason_rows"] = reason_rows
         # P12 (#2104) a request path for every runtime / special / app-op id: the shared first run + page, or the app's own file that asks
         kinds = {e["id"]: e["kind"] for e in cat["entries"]}
         askable = [i for i in needs if kinds.get(i) in ("runtime", "special", "appops")]
@@ -690,6 +694,7 @@ def main():
         bad.append("policy: pending_page has %d apps, more than pending_page_max %d (the list may only shrink)" % (len(pend), cap))
     if MATRIX:
         for name, r in sorted(matrix.items()):
+            print("%-30s manifest=%d page_rows=%d (catalogue %d + manifest-only %d + grants %d)" % (name, r.get("manifest_perms", 0), r.get("page_rows", 0), len(r["declared"]), r.get("reason_rows", 0), r.get("page_rows", 0) - len(r["declared"]) - r.get("reason_rows", 0)))
             print("%-34s code=%s manifest=%s declared=%s helpers=%s libs:perms=%s gaps=%d" % (
                 name, ",".join(sorted(r["code"])) or "-", ",".join(r["manifest"]) or "-", ",".join(r["declared"]) or "-",
                 ",".join(h.get("package", "?") for h in r["helpers"]) or "-", r["links_perms"], len(r["gaps"])))
