@@ -422,6 +422,8 @@ step_oras_push() {
     if   [ -f "$DIST_DIR/${base_release%.apk}${suffix}.apk" ]; then art="$DIST_DIR/${base_release%.apk}${suffix}.apk"
     elif [ -f "$DIST_DIR/${base_debug%.apk}${suffix}.apk" ];   then art="$DIST_DIR/${base_debug%.apk}${suffix}.apk"
     else log "oras-push: no artifact for abi $abi (suffix '${suffix}') — skip"; continue; fi
+    # #2104 the built APK's merged manifest against its Perms page (fails the publish on a mismatch)
+    sh "$(dirname "${BASH_SOURCE[0]}")/../1_cicd/src/scripts/cloud-android-apk-perms-check.sh" "$art" || exit 1
     adir="$(dirname "$art")"; aname="$(basename "$art")"
     # CREATE WITH GITHUB_TOKEN, UPDATE WITH THE AMBIENT PAT LOGIN. Visibility is
     # fixed at CREATE time and there is no API to change it afterwards, so the
