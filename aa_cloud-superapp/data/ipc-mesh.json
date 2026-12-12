@@ -679,6 +679,20 @@
     ]
    }
   ],
+  "fleet-notify": [
+   {
+    "permission": "com.diegonmarcos.fleet.permission.BACKGROUND_CARD",
+    "level": "signature",
+    "source": "libs:fleet-notify/src/main/AndroidManifest.xml",
+    "component": "com.diegonmarcos.superapp.core.FleetHost$HostService",
+    "id": "service:com.diegonmarcos.superapp.core.FleetHost$HostService",
+    "kind": "service",
+    "name": "FleetHost$HostService",
+    "actions": [],
+    "aidl": [],
+    "callers": []
+   }
+  ],
   "fleetconfig": [
    {
     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
@@ -1270,6 +1284,7 @@
     "appstore",
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms",
     "shell-broker",
@@ -1521,6 +1536,39 @@
       "termux",
       "wallet"
      ]
+    },
+    {
+     "permission": "com.diegonmarcos.fleet.permission.BACKGROUND_CARD",
+     "level": "signature",
+     "source": "aa_cloud-superapp/app/src/main/AndroidManifest.xml",
+     "component": "<pkg>.core.FleetHost$Receiver",
+     "id": "receiver:<pkg>.core.FleetHost$Receiver",
+     "kind": "receiver",
+     "name": "FleetHost$Receiver",
+     "actions": [
+      "com.diegonmarcos.fleet.action.HOST_KEEPALIVE",
+      "com.diegonmarcos.fleet.action.RELEASE_KEEPALIVE"
+     ],
+     "callers": [
+      "account",
+      "browser",
+      "c3",
+      "c3-webserver",
+      "calc",
+      "contacts",
+      "drive",
+      "lib-rootfs-nixdroid",
+      "lib-rootfs-termux",
+      "mail",
+      "me",
+      "nav",
+      "news",
+      "nix-on-droid",
+      "store",
+      "tasks",
+      "termux",
+      "wallet"
+     ]
     }
    ]
   },
@@ -1581,6 +1629,7 @@
     "appstore",
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -1713,6 +1762,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "headless-browser",
     "perms"
@@ -1816,6 +1866,7 @@
     "adb-shell-core",
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms",
     "shell-broker",
@@ -1857,6 +1908,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -1872,6 +1924,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -2216,6 +2269,7 @@
     "contacts",
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -2286,6 +2340,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -2655,6 +2710,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -2747,6 +2803,7 @@
     "appstore",
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -2817,6 +2874,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -2917,6 +2975,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -2932,6 +2991,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -3187,6 +3247,7 @@
     "appstore",
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -3367,6 +3428,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -3411,6 +3473,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -3641,6 +3704,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -4061,6 +4125,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -4184,6 +4249,7 @@
    "libs": [
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
