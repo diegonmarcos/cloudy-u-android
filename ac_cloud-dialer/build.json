@@ -395,6 +395,15 @@
         "survives_update": true
       },
       {
+        "id": "sim-qr",
+        "label": "SIM QR images",
+        "path": "cache/qr",
+        "what": "The SIM contact and WhatsApp QR PNGs handed to the share sheet (SimQr.share).",
+        "refetch_cost": "None: the QR is drawn again from the SIM's number.",
+        "invalidation": "Each PNG is overwritten by the next share of the same SIM; Android may purge it.",
+        "survives_update": true
+      },
+      {
         "id": "self-update-apk",
         "label": "Update download",
         "path": "cache/update-*.apk",
