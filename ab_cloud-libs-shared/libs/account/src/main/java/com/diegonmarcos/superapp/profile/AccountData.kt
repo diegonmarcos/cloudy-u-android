@@ -357,7 +357,7 @@ object AccountData {
 
         /** #2104 the dataset the app's own declaration comes from: `grants` ids (all apps) or the #2102 `vault_grants` form. Null/false when not served. */
         private fun declares(ctx: Context, who: String, grant: String): Boolean =
-            who != ctx.packageName && com.diegonmarcos.superapp.perms.AppPerms.declFor(ctx, who)?.grants?.any { it.id == grant } == true
+            who != ctx.packageName && com.diegonmarcos.superapp.perms.AppPerms.declFor(ctx, who)?.grants?.any { it.id == grant || (it.id.endsWith(".*") && grant.startsWith(it.id.dropLast(1))) } == true
 
         private fun secretFor(ctx: Context, caller: String, path: String?): Bundle {
             if (path.isNullOrBlank()) return error("no key")
