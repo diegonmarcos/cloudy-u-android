@@ -204,7 +204,10 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
     val hideChrome = mode is WalletMode.Full || mode is WalletMode.Config
     // #532 the shared bar's scroll-collapse, hung on the content it sits under. Keyed on where you
     // are so a new tab starts with the labels back, not collapsed by the last tab's scroll.
-    val collapse = remember(tab, ticketsSub) { BottomNavCollapse() }
+    // #2099 the connection is the chrome's ONE (LocalNavChromeCollapse) under the fleet's scroll policy: a downward scroll hides the
+    // bottom nav, the Config gear and the Events strip together (ChromeBarVisibility / PageTabs read it) and the content takes their room.
+    val collapse = remember(tab, ticketsSub) { BottomNavCollapse() }.also { it.policy = com.diegonmarcos.superapp.bottomnav.currentScrollPolicy() }
+    androidx.compose.runtime.CompositionLocalProvider(com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse provides collapse) {
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B0414))) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (!hideChrome) {
@@ -315,9 +318,11 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
                 // nav — the nav is for where you are going, this is for how the app behaves.
                 if (!hideChrome) {
                     Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-                        WalletConfigGear(active = tab == WalletTab.Config) {
-                            tab  = WalletTab.Config
-                            mode = WalletMode.Idle
+                        com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility {
+                            WalletConfigGear(active = tab == WalletTab.Config) {
+                                tab  = WalletTab.Config
+                                mode = WalletMode.Idle
+                            }
                         }
                     }
                 }
@@ -351,6 +356,7 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
                 },
             )
         }
+    }
     }
 }
 

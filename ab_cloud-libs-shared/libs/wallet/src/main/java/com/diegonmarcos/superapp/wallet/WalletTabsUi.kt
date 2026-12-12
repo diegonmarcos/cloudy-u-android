@@ -103,13 +103,16 @@ internal fun WalletBottomNav(
 ) {
     val entries = nav.islandEntries()
     // The island is the fleet's, in the fleet's colours: nothing about it is the wallet's to set.
-    BottomNavIsland(
-        entries = entries,
-        selectedId = nav.bottomSections().firstOrNull { walletTabOf(it.id) == selected }?.id,
-        onSelect = { entry -> walletTabOf(entry.id)?.let(onSelect) ?: onOpenMe() },
-        modifier = modifier,
-        collapsed = collapsed,
-    )
+    // #2099 the island leaves with the rest of the chrome (the shared hide state) and gives its row to the content.
+    com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility {
+        BottomNavIsland(
+            entries = entries,
+            selectedId = nav.bottomSections().firstOrNull { walletTabOf(it.id) == selected }?.id,
+            onSelect = { entry -> walletTabOf(entry.id)?.let(onSelect) ?: onOpenMe() },
+            modifier = modifier,
+            collapsed = collapsed,
+        )
+    }
 }
 
 /**
