@@ -154,6 +154,13 @@ android {
         }
     }
 
+    // #2099 ModeNavVisibleTest renders the real mode nav under Robolectric: it needs this app's resources and the framework.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     buildFeatures {
         viewBinding = true
         buildConfig = true
@@ -231,6 +238,18 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // The real org.json: android.jar's copy is a stub that throws on the JVM.
     testImplementation("org.json:json:20240303")
+    // #2099 the mode nav is rendered and measured under Robolectric through the compose test rule (the fleet's bottom-nav test setup).
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation(platform("androidx.compose:compose-bom:2025.11.01"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+}
+
+// #2099 Robolectric downloads android-all itself at test time, outside Gradle's repositories: it asks Google's Maven Central
+// mirror like every Gradle repositories block (1_cicd/src/scripts/cloud-android-maven-mirror-guard.py).
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+    systemProperty("robolectric.dependency.repo.id", "MavenCentralGoogleMirror")
 }
 
 // #1908 the Scanner engines now live in libs:scanner: its JVM suite (detection, warp, filters, sizing, PDF round-trip, converters)
