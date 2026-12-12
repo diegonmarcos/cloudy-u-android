@@ -182,6 +182,6 @@ class InboxesReport2093Test : KitPageHarness() {
     @Test fun `the view draws a pure fixture`() {
         showKit { Column(Modifier.verticalScroll(rememberScrollState())) { InboxesDashView(tables(), System.currentTimeMillis()) } }
         compose.waitForIdle()
-        assertTrue(allTexts().any { it == "Inbox" })
+        assertTrue("the Mail folder row is the drawer label: name, two spaces, count", allTexts().any { it.startsWith("Inbox  (") })
     }
 }

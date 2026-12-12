@@ -11,7 +11,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import com.diegonmarcos.superapp.uikit.KitAppRowColors
+import com.diegonmarcos.superapp.uikit.KitChatChannelRow
 import com.diegonmarcos.superapp.uikit.KitChatRow
+import com.diegonmarcos.superapp.uikit.KitDialerRecentRow
+import com.diegonmarcos.superapp.uikit.KitMailFolderRow
+import com.diegonmarcos.superapp.uikit.KitMessengerRoomRow
 import com.diegonmarcos.superapp.uikit.KitChatRowColors
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -149,12 +154,22 @@ internal fun InboxesDashView(tables: List<InboxesReport.Table>, now: Long, onOpe
                     val unread = g.rows.filter { it.unread > 0 }
                     if (unread.isEmpty()) Text("no unread", color = NotifCard.meta, fontSize = NotifCard.metaSp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                     for (r in unread) {
-                        // the fleet's one chat row (libs:ui-kit KitChatRow, the row Cloud SuperIntel's own Topics list draws), in the app's accent
-                        KitChatRow(
-                            name = r.label, avatar = glyphOf(r.kind), avatarColor = accent.copy(alpha = 0.18f), time = if (r.newestTs > 0L) unreadAge(r.newestTs, now) else "",
-                            line = "", unread = r.unread, onClick = { onOpen(r.target) }, modifier = Modifier.testTag(BoardReportTags.row(t.id, g.name, r.label)),
-                            colors = KitChatRowColors(title = NotifCard.title, meta = NotifCard.meta, badge = accent, onBadge = Color(0xFF0B0B10), avatarText = accent),
-                        )
+                        val tag = Modifier.testTag(BoardReportTags.row(t.id, g.name, r.label))
+                        val age = if (r.newestTs > 0L) unreadAge(r.newestTs, now) else ""
+                        val rc = KitAppRowColors(title = NotifCard.title, meta = NotifCard.meta, badge = accent, onBadge = Color(0xFF0B0B10), accent = accent)
+                        // #2093 each app's OWN row (libs:ui-kit KitAppRows, metrics pinned to the app's source): Cloud Mail's folder row, Cloud Dialer's Recents row,
+                        // Messenger's (Element X) room row, Cloud Chat's channel row; Cloud SI keeps KitChatRow, the very row its Topics list draws
+                        when (t.id) {
+                            "cloud-mail" -> KitMailFolderRow(r.label, r.unread, 0, { onOpen(r.target) }, rc, tag, age)
+                            "cloud-dialer" -> KitDialerRecentRow(r.label, g.name, age, r.unread, { onOpen(r.target) }, rc, tag)
+                            "cloud-matrix" -> KitMessengerRoomRow(r.label, age, g.name, r.unread, { onOpen(r.target) }, rc, tag)
+                            "cloud-chat" -> KitChatChannelRow(r.label, glyphOf(r.kind), r.unread, { onOpen(r.target) }, rc, tag, time = age)
+                            else -> KitChatRow(
+                                name = r.label, avatar = glyphOf(r.kind), avatarColor = accent.copy(alpha = 0.18f), time = age,
+                                line = "", unread = r.unread, onClick = { onOpen(r.target) }, modifier = tag,
+                                colors = KitChatRowColors(title = NotifCard.title, meta = NotifCard.meta, badge = accent, onBadge = Color(0xFF0B0B10), avatarText = accent),
+                            )
+                        }
                     }
                 }
             }
@@ -218,11 +233,18 @@ internal object MeBoardTags {
     fun mock(id: String) = "board:me:mock:$id"
     fun note(id: String) = "board:me:note:$id"
     const val rings = "board:me:health:rings"
+    /** #2094 Cloud Me's Tracked screen sections as tags (Cloud Me: me:tracked:rings / goals / ring:<id> / browse:<page>), drawn by the board under board:me:health:*. */
+    const val goals = "board:me:health:goals"
+    const val browseLabel = "board:me:health:browse-label"
+    fun browse(page: String) = "board:me:health:browse:$page"
     fun metric(id: String) = "board:me:health:metric:$id"
     fun noData(id: String) = "board:me:health:nodata:$id"
     const val navPlace = "board:me:nav:place"
     const val navMap = "board:me:nav:map"
     fun category(name: String) = "board:me:money:category:$name"
+    /** #2094 Cloud Me's Money > Statements as a section of the board (Cloud Me: the table money-statement-<month>). */
+    const val statement = "board:me:money:statement"
+    fun statementRow(i: Int) = "board:me:money:statement:$i"
     fun recent(name: String) = "board:me:media:recent:$name"
     fun thumb(name: String) = "board:me:media:thumb:$name"
 }
@@ -263,7 +285,7 @@ internal fun MeTrackersView(tables: List<MeBoard.Table>, onOpen: (String) -> Uni
                 }
                 if (t.note.isNotBlank()) Text(t.note, color = pal.dim, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 6.dp).testTag(MeBoardTags.note(id)))
                 when (val d = t.dash) {
-                    is MeBoard.HealthDash -> HealthDashView(d, pal)
+                    is MeBoard.HealthDash -> HealthDashView(d, pal, onOpen)
                     is MeBoard.NavDash -> NavDashView(d, pal)
                     is MeBoard.MoneyDash -> MoneyDashView(d, pal)
                     is MeBoard.MediaDash -> MediaDashView(d, pal)
@@ -285,7 +307,7 @@ private fun metricNum(m: MeBoard.HealthMetric, v: Double?): String = if (v == nu
 
 /** Health > Tracked as Cloud Me draws it: goal rings, mini rings, then a tile per metric with its 7-day sparkline. */
 @Composable
-private fun HealthDashView(h: MeBoard.HealthDash, pal: TrackerPalette) {
+private fun HealthDashView(h: MeBoard.HealthDash, pal: TrackerPalette, onOpen: (String) -> Unit) {
     val by = h.metrics.associateBy { it.id }
     val trio = listOf("steps", "active", "calories").mapNotNull { by[it] }
     if (trio.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 12.dp).testTag(MeBoardTags.rings), verticalAlignment = Alignment.CenterVertically) {
@@ -302,12 +324,26 @@ private fun HealthDashView(h: MeBoard.HealthDash, pal: TrackerPalette) {
         }
     }
     val minis = listOf("sleep", "water", "distance").mapNotNull { by[it] }.filter { it.hasData }
-    if (minis.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+    if (minis.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 12.dp).testTag(MeBoardTags.goals)) {
         for (m in minis) MiniRing(m.progress, MetricColor.of(m.id), m.label, "${metricNum(m, m.today)} ${m.unit}", Modifier.weight(1f).testTag(MeBoardTags.metric("ring:" + m.id)), pal)
     }
     h.metrics.chunked(2).forEach { pair ->
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (m in pair) HealthTile(m, pal, Modifier.weight(1f))
+            if (pair.size == 1) Box(Modifier.weight(1f))
+        }
+    }
+    // the last section of Cloud Me's Tracked screen: Browse, one card per tracker page (tap = that page in Cloud Me)
+    Text("Browse", color = pal.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp).testTag(MeBoardTags.browseLabel))
+    MeBoard.BROWSE.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (b in pair) {
+                val shape = RoundedCornerShape(14.dp)
+                Column(Modifier.weight(1f).clip(shape).background(pal.track).border(1.dp, pal.outline, shape).clickable { onOpen(b.target) }.padding(12.dp).testTag(MeBoardTags.browse(b.page))) {
+                    MetricHead(MetricColor.of(b.color), b.label, "", pal)
+                    Text(b.what, color = pal.dim, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 6.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
             if (pair.size == 1) Box(Modifier.weight(1f))
         }
     }
@@ -387,6 +423,18 @@ private fun MoneyDashView(m: MeBoard.MoneyDash, pal: TrackerPalette) {
             Box(Modifier.size(9.dp).clip(CircleShape).background(CATEGORY_COLORS[i % CATEGORY_COLORS.size]))
             Text(c.first, color = pal.ink, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp).weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("%.2f %s".format(java.util.Locale.US, c.second, m.currency).trim(), color = pal.dim, fontSize = 13.sp, maxLines = 1)
+        }
+    }
+    // Cloud Me's Money > Statements: the month's lines, date | merchant / category | amount | the day's total
+    if (m.statement.isNotEmpty()) {
+        Text("STATEMENT ${m.month} (${m.currency})", color = pal.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp).testTag(MeBoardTags.statement))
+        m.statement.forEachIndexed { i, r ->
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp).testTag(MeBoardTags.statementRow(i)), verticalAlignment = Alignment.CenterVertically) {
+                Text(r.date.takeLast(5), color = pal.dim, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(44.dp))
+                Text(r.merchant, color = pal.ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text("%.2f".format(java.util.Locale.US, r.amount), color = pal.ink, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(52.dp))
+                Text("%.2f".format(java.util.Locale.US, r.dayTotal), color = pal.dim, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(56.dp))
+            }
         }
     }
 }

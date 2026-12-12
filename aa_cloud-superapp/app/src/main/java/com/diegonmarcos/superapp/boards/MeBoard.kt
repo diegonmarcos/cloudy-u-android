@@ -24,6 +24,19 @@ object MeBoard {
     }
     data class Board(val source: Source, val tables: List<Decl>)
 
+    /** #2094 One Browse tile of Cloud Me's Health > Tracked screen (HealthTracked.kt BROWSE): the tracker page, its colour key, its label and what it holds; a tap opens that page in Cloud Me. */
+    data class Browse(val page: String, val color: String, val label: String, val what: String) {
+        val target: String get() = "extapp:cloud-me#page:pers/$page"
+    }
+    /** The Browse tiles exactly as Cloud Me's Tracked screen lists them (pinned by MeBoard2094Test W1 against HealthTracked.kt and build.json). */
+    val BROWSE: List<Browse> = listOf(
+        Browse("activities", "steps", "Activities", "Steps, active minutes, distance, calories, sessions"),
+        Browse("hr", "heart", "HR & HRV", "Resting HR, HRV and heart-rate zones"),
+        Browse("sleep", "sleep", "Sleep", "Hours, stages per night, sleep debt"),
+        Browse("bodycomp", "weight", "Body comp", "Weight, body fat, LBM and FFMI"),
+        Browse("workout", "active", "Workout plan", "Your plan, weekly goal and history"),
+    )
+
     /** One row: [target] non-blank = a tap opens it. */
     data class Row(val label: String, val value: String, val target: String = "")
     /** One table: [mock] = the published dataset says mock (the header shows [Decl.mockLabel]); [note] = why there are no data rows; [dash] = the dashboard (#2094) drawn from Cloud Me's live values. */
@@ -48,7 +61,10 @@ object MeBoard {
     data class HealthDash(val status: String, val asOf: String, val why: String, val metrics: List<HealthMetric>) : Dash
     data class NavDash(val place: String, val sinceMs: Long, val moves: Int, val stops: Int, val sleeps: Int, val distanceM: Long, val steps: Long, val windowDays: Int,
                        val points: List<Pair<Double, Double>>, val dailyDates: List<String>, val dailyKm: List<Double?>, val sleepH: List<Double?>, val source: String) : Dash
-    data class MoneyDash(val currency: String, val month: String, val monthTotal: Double, val days: List<Pair<String, Double>>, val categories: List<Pair<String, Double>>, val asOf: String) : Dash
+    data class MoneyDash(val currency: String, val month: String, val monthTotal: Double, val days: List<Pair<String, Double>>, val categories: List<Pair<String, Double>>, val asOf: String,
+                         val statement: List<StatementRow> = emptyList()) : Dash
+    /** #2094 One line of Cloud Me's Money > Statements table (date, merchant / category, amount, the day's total), newest first. */
+    data class StatementRow(val date: String, val merchant: String, val amount: Double, val dayTotal: Double)
     data class MediaDash(val images: Int, val videos: Int, val days: List<Pair<String, Int>>, val recent: List<RecentMedia>, val source: String) : Dash
     /** One newest item: [thumb] is the base64 JPEG Cloud Me made from MediaStore (blank = none, the row then shows its kind as text). */
     data class RecentMedia(val name: String, val video: Boolean, val added: Long, val thumb: String = "")
@@ -185,10 +201,22 @@ object MeBoard {
     private fun moneyTable(d: Decl, data: JSONObject, live: JSONObject?, mock: Boolean): Table {
         val l = live?.takeIf { it.has("days") }
         val dash = if (l != null) MoneyDash(l.optString("currency"), l.optString("month"), l.optDouble("month_total"),
-            arr(l.optJSONArray("days")).map { it.optString("date") to it.optDouble("total") }, arr(l.optJSONArray("categories")).map { it.optString("category") to it.optDouble("total") }, l.optString("as_of"))
+            arr(l.optJSONArray("days")).map { it.optString("date") to it.optDouble("total") }, arr(l.optJSONArray("categories")).map { it.optString("category") to it.optDouble("total") }, l.optString("as_of"), statement(data))
         else moneyFromRows(data)
         return if (dash == null) Table(d, emptyList(), mock = mock, note = "no data: the Money dataset has no rows (source: Cloud Me > Pers > Trackers > Money)")
         else Table(d, emptyList(), mock = mock, dash = dash)
+    }
+
+    /** The latest month of the published rows as Cloud Me's Statements page lists them: date, `merchant / category`, amount and the day's total, newest first. */
+    fun statement(data: JSONObject): List<StatementRow> {
+        val rows = arr(data.optJSONArray("rows")).filter { it.optString("date").length >= 10 }
+        if (rows.isEmpty()) return emptyList()
+        val month = rows.maxOf { it.getString("date").take(7) }
+        val byDay = rows.groupBy { it.getString("date") }.mapValues { (_, v) -> v.sumOf { it.optDouble("amount", 0.0) } }
+        return rows.filter { it.getString("date").startsWith(month) }.sortedByDescending { it.getString("date") }.map { r ->
+            StatementRow(r.getString("date"), listOf(r.optString("merchant"), r.optString("category")).filter { it.isNotBlank() }.joinToString(" / "),
+                r.optDouble("amount", 0.0), r.optDouble("daily_total", byDay.getValue(r.getString("date"))))
+        }
     }
 
     fun moneyFromRows(data: JSONObject): MoneyDash? {
@@ -198,7 +226,7 @@ object MeBoard {
         val month = rows.maxOf { it.getString("date").take(7) }
         val inMonth = rows.filter { it.getString("date").startsWith(month) }
         return MoneyDash(data.optString("currency"), month, inMonth.sumOf { it.optDouble("amount", 0.0) }, byDay.map { it.key to it.value },
-            inMonth.groupBy { it.optString("category").ifBlank { "Other" } }.mapValues { (_, v) -> v.sumOf { it.optDouble("amount", 0.0) } }.entries.sortedByDescending { it.value }.map { it.key to it.value }, byDay.last().key)
+            inMonth.groupBy { it.optString("category").ifBlank { "Other" } }.mapValues { (_, v) -> v.sumOf { it.optDouble("amount", 0.0) } }.entries.sortedByDescending { it.value }.map { it.key to it.value }, byDay.last().key, statement(data))
     }
 
     private fun mediaTable(d: Decl, data: JSONObject, live: JSONObject?): Table {

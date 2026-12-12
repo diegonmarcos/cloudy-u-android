@@ -41,12 +41,12 @@ import kotlin.math.roundToInt
 @Config(sdk = [34], application = Application::class, qualifiers = "w412dp-h3600dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InboxesRowShot2093Test : KitPageHarness() {
-    private val accent = Color(0xFF4DB6AC)
+    private val accent = Color(0xFFFFB74D)
     private val now = 1_800_000_000_000L
-    private val table = InboxesReport.Table("cloud-chat", "Cloud Chat", "extapp:cloud-chat",
-        listOf(InboxesReport.Group("Engineering", "team", listOf(InboxesReport.Row("Town Square", 1342, now - 3_600_000L, "channel", "extapp:cloud-chat#page:channel/h/eng/town-square")), "extapp:cloud-chat")),
+    private val table = InboxesReport.Table("cloud-superintel", "Cloud SI", "extapp:cloud-superintel",
+        listOf(InboxesReport.Group("Engineering", "group", listOf(InboxesReport.Row("Town Square", 1342, now - 3_600_000L, "topic", "extapp:cloud-superintel#page:topic/eng/town-square")), "extapp:cloud-superintel")),
         now, "", "test", true)
-    private val rowTag = BoardReportTags.row("cloud-chat", "Engineering", "Town Square")
+    private val rowTag = BoardReportTags.row("cloud-superintel", "Engineering", "Town Square")
     private val card = RoundedCornerShape(14.dp)
 
     /** Every pixel equal, except the card's two bottom corners: outside the rounded clip they show the window's gradient, which differs by a shade at two heights of the screen. */
@@ -81,7 +81,7 @@ class InboxesRowShot2093Test : KitPageHarness() {
                 Column(Modifier.fillMaxWidth().clip(card).background(Color(0xFF1B1B22)).border(1.dp, Color(0xFF34343F), card)) {
                     Box(Modifier.fillMaxWidth().height(40.dp))   // the board's row sits under its header: keep the card's top border and rounded corners off the compared row
                     KitChatRow(
-                        name = "Town Square", avatar = "#", avatarColor = accent.copy(alpha = 0.18f), time = com.diegonmarcos.superapp.launcher.unreadAge(now - 3_600_000L, now), line = "", unread = 1342 + extraUnread, onClick = {},
+                        name = "Town Square", avatar = "T", avatarColor = accent.copy(alpha = 0.18f), time = com.diegonmarcos.superapp.launcher.unreadAge(now - 3_600_000L, now), line = "", unread = 1342 + extraUnread, onClick = {},
                         modifier = Modifier.testTag("std-row"),
                         colors = KitChatRowColors(title = com.diegonmarcos.superapp.launcher.NotifCard.title, meta = com.diegonmarcos.superapp.launcher.NotifCard.meta, badge = accent, onBadge = Color(0xFF0B0B10), avatarText = accent),
                     )

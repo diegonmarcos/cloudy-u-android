@@ -99,7 +99,10 @@ class MeBoard2094Test : KitPageHarness() {
                 JSONArray((0 until a.length()).map { JSONObject().put("id", a.getJSONObject(it).getString("id")).put("goal", a.getJSONObject(it).getDouble("goal")).put("unit", a.getJSONObject(it).getString("unit")) }) })
                 .also { if (withLive) it.put("live", liveHealth()) })
             "nav" -> answer("nav", JSONObject().also { if (withLive) it.put("live", liveNav()) })
-            "money" -> answer("money", JSONObject().put("mock", true).put("label", "Mock data").put("currency", "EUR").also { if (withLive) it.put("live", liveMoney()) }, mock = true)
+            "money" -> answer("money", JSONObject().put("mock", true).put("label", "Mock data").put("currency", "EUR").put("rows", JSONArray()
+                .put(JSONObject().put("date", "2026-10-31").put("merchant", "Mercado Central").put("category", "Groceries").put("amount", 31.8).put("daily_total", 41.7))
+                .put(JSONObject().put("date", "2026-10-31").put("merchant", "Cafe Luna").put("category", "Food").put("amount", 9.9).put("daily_total", 41.7))
+                .put(JSONObject().put("date", "2026-10-30").put("merchant", "Fuel Station 24").put("category", "Transport").put("amount", 47.3).put("daily_total", 47.3))).also { if (withLive) it.put("live", liveMoney()) }, mock = true)
             else -> answer("media", JSONObject().put("target", "extapp:cloud-gallery").also { if (withLive) it.put("live", liveMedia()) })
         })
     }
@@ -247,5 +250,83 @@ class MeBoard2094Test : KitPageHarness() {
         assertTrue("the board picture is blank (${seen.size} colours)", seen.size > 12)
         // Cloud Me's card fill is the surface colour of colors.xml
         assertTrue("the Cloud Me card colour is drawn", seen.contains(0xFF16101F.toInt()))
+    }
+
+    // ── W: the whole screen against Cloud Me's own screens (#2094) ──
+    private fun meSrc(rel: String) = File(me, rel).readText()
+
+    /** What Cloud Me's Health > Tracked screen holds, section by section, that the board lacks. [tracked] = HealthTracked.kt, [metricsJson] = health_tracked.json, [build] = Cloud Me build.json. */
+    private fun screenViolations(tracked: String, metricsJson: String, build: String, drawn: Set<String>): List<String> {
+        val bad = ArrayList<String>()
+        val tags = Regex("""testTag\("me:tracked:(\w+)(?::([^"$]+))?""").findAll(tracked).map { it.groupValues[1] to it.groupValues[2] }.toSet()
+        if (tags.none { it.first == "rings" }) bad += "Cloud Me's Tracked screen no longer has the rings card (the comparison is stale)"
+        if (tags.any { it.first == "rings" } && MeBoardTags.rings !in drawn) bad += "the board has no rings card"
+        if (tags.any { it.first == "goals" } && MeBoardTags.goals !in drawn) bad += "the board has no goals (mini rings) card"
+        val triples = Regex("""Triple\("(\w+)", "(\w+)", "([^"]*)"\)""").findAll(tracked.substringAfter("private val BROWSE").substringBefore("\n)")).map { Triple(it.groupValues[1], it.groupValues[2], it.groupValues[3]) }.toList()
+        if (triples != MeBoard.BROWSE.map { Triple(it.page, it.color, it.what) }) bad += "Browse tiles differ: Cloud Me ${triples.map { it.first }} vs board ${MeBoard.BROWSE.map { it.page }}"
+        for (b in MeBoard.BROWSE) {
+            val label = Regex(""""id": "${b.page}",\s*"label": "([^"]+)"""").find(build)?.groupValues?.get(1)
+            if (label != b.label) bad += "Browse label of ${b.page}: Cloud Me '$label' vs board '${b.label}'"
+            if (MeBoardTags.browse(b.page) !in drawn) bad += "the board draws no Browse tile for ${b.page}"
+        }
+        val ids = Regex(""""id":\s*"(\w+)"""").findAll(metricsJson.substringAfter("\"metrics\"")).map { it.groupValues[1] }.toList()
+        for (id in ids) if (MeBoardTags.metric(id) !in drawn) bad += "the board draws no tile for the Tracked metric $id"
+        return bad
+    }
+
+    private fun drawnTags(): Set<String> {
+        val ids = Regex(""""id":\s*"(\w+)"""").findAll(meSrc("data/health/health_tracked.json").substringAfter("\"metrics\"")).map { it.groupValues[1] }.toList()
+        val all = listOf(MeBoardTags.rings, MeBoardTags.goals, MeBoardTags.browseLabel, MeBoardTags.statement) + MeBoard.BROWSE.map { MeBoardTags.browse(it.page) } + ids.map { MeBoardTags.metric(it) }
+        return all.filter { runCatching { node(it) }.isSuccess }.toSet()
+    }
+
+    @Test fun `W1 the Health board holds every section and metric of Cloud Me's Tracked screen`() {
+        render(true)
+        val tracked = meSrc("app/src/main/java/com/diegonmarcos/cloudme/health/HealthTracked.kt")
+        val json = meSrc("data/health/health_tracked.json"); val build = meSrc("build.json")
+        val drawn = drawnTags()
+        assertEquals(emptyList<String>(), screenViolations(tracked, json, build, drawn))
+        // planted: a Browse tile Cloud Me gained, a section the board lost, a metric the board does not draw
+        assertTrue(screenViolations(tracked.replace("Triple(\"workout\"", "Triple(\"extra\", \"steps\", \"More\"),\n    Triple(\"workout\""), json, build, drawn).isNotEmpty())
+        assertTrue(screenViolations(tracked, json, build, drawn - MeBoardTags.goals).isNotEmpty())
+        assertTrue(screenViolations(tracked, json, build, drawn - MeBoardTags.browse("sleep")).isNotEmpty())
+        assertTrue(screenViolations(tracked, json, build, drawn - MeBoardTags.metric("water")).isNotEmpty())
+        assertTrue(screenViolations(tracked, json.replace("{\"id\": \"water\"", "{\"id\": \"hydration\"}, {\"id\": \"water\""), build, drawn).isNotEmpty())
+    }
+
+    @Test fun `W2 a Browse tile opens that page in Cloud Me`() {
+        render(true)
+        for (b in MeBoard.BROWSE) {
+            opened.clear(); compose.onNodeWithTag(MeBoardTags.browse(b.page), useUnmergedTree = true).performClick(); compose.waitForIdle()
+            assertEquals("extapp:cloud-me#page:pers/${b.page}", opened.single())
+        }
+    }
+
+    @Test fun `W3 Money holds Cloud Me's Analytics and Statements sections`() {
+        render(true)
+        // Analytics: By category and By day (the daily bars are drawn from the same published days)
+        val analytics = meSrc("data/ui/pers/trackers-top/trk-money/trk-money-analytics.json")
+        assertTrue(analytics.contains("\"By category\"") && analytics.contains("\"By day\""))
+        assertNotNull(runCatching { node(MeBoardTags.category("Groceries")) }.getOrNull())
+        // Statements: the columns of Cloud Me's table, date | merchant / category | amount | daily total, newest first
+        val st = meSrc("data/ui/pers/trackers-top/trk-money/trk-money-statements.json")
+        val cols = JSONArray(st).let { a -> (0 until a.length()).map { a.getJSONObject(it).optJSONArray("columns") }.first { it != null }!! }
+        assertEquals(listOf("Date", "Merchant / category", "Amount", "Daily total"), (0 until cols.length()).map { cols.getString(it) })
+        assertNotNull(runCatching { node(MeBoardTags.statement) }.getOrNull())
+        val first = texts(MeBoardTags.statementRow(0))
+        assertTrue(first, first.contains("10-31") && first.contains("Mercado Central / Groceries") && first.contains("31.80") && first.contains("41.70"))
+        assertTrue(texts(MeBoardTags.statementRow(2)).contains("Fuel Station 24 / Transport"))
+        // planted: a board that lost the statement rows is caught by the same lookup
+        assertNull(runCatching { node(MeBoardTags.statementRow(3)) }.getOrNull())
+    }
+
+    @Test fun `W4 the statement is the latest month of the published rows, nothing summed away`() {
+        val rows = JSONArray().put(JSONObject().put("date", "2026-11-30").put("merchant", "Old").put("category", "Food").put("amount", 1.0))
+            .put(JSONObject().put("date", "2026-12-02").put("merchant", "A").put("category", "Food").put("amount", 2.0))
+            .put(JSONObject().put("date", "2026-12-02").put("merchant", "B").put("category", "Leisure").put("amount", 3.0))
+        val st = MeBoard.statement(JSONObject().put("rows", rows))
+        assertEquals(listOf("A / Food", "B / Leisure"), st.map { it.merchant })
+        assertEquals(listOf(5.0, 5.0), st.map { it.dayTotal })
+        assertTrue(MeBoard.statement(JSONObject()).isEmpty())
     }
 }
