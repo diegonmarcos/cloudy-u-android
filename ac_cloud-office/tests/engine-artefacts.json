@@ -2,7 +2,7 @@
   "_doc": "WHAT THE ENGINE BUILD HANDS THE SHELL, WHETHER COLLABORA'S OWN APK CONTAINS IT, AND WHETHER ANYTHING WE CHANGE NEEDS THE MISSING HALF. This file is the evidence behind a0_docs/eng-specs/cloud-office-prebuilt-engine-reuse.md and is read by two testers. `artefacts` answers the 2026-09-10 question: can the engine be extracted out of the official APK we used to mirror, instead of built? An APK carries a RUNTIME payload; the engine also hands the shell a LINK-TIME payload — static archives and headers — and an APK has never carried either, so the answer there is no. `separation` answers the 2026-09-11 question, which is the one that decides the money: the link-time half is only needed to RELINK the shell's own native library, and nothing the owner has asked for touches a line of C++. Every row is checked against live upstream, so if either answer stops being true the tester turns red rather than the recommendation quietly going stale.",
   "apk": {
     "_doc": "The artefact ac_cloud-sheets mirrored until commit 05b0c6c15. sha256 is NOT verified here — that would mean downloading 267 MB. This test range-fetches the ZIP central directory only (~600 KB). The sha256 is recorded so the pin is not lost from the repository.",
-    "url": "https://www.collaboraoffice.com/downloads/fdroid/repo/collabora-office-mobile-26.04.3.1-155-release-arm64-v8a-2026-09-03.apk",
+    "url": "https://pkgs.collaboraoffice.com/downloads/fdroid/repo/collabora-office-mobile-26.04.3.1-155-release-arm64-v8a-2026-09-03.apk",
     "sha256": "b7ab381de96f429c2e762d0e54ee0fac7db03ad2fecfede9f4c558c767d18513",
     "size": 267216449,
     "version_name": "26.04.3.1",
