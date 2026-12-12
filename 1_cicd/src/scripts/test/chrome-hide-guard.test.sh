@@ -2,8 +2,10 @@
 # chrome-hide-guard.test -- #2099: prove cloud-android-chrome-hide-guard.py is GREEN on the real tree and on a synthetic fleet that
 # draws its chrome through the shared libs, and goes RED, NAMING the rule, on every planted defect: a lib that lost the one hide
 # state (CH0), an app with no shared hide owner (CH1), an app drawing a top bar / FAB / bottom bar / tab row / toolbar of its own
-# (CH2, comments excepted), a lost wrapper, its own hide motion (CH3), a View shell reserving room it never releases (CH4), and a
-# stale or miscounted known_offenders entry (CH5). A guard only ever watched passing proves nothing.
+# (CH2, comments excepted), a lost wrapper, its own hide motion (CH3), a View shell reserving room it never releases (CH4), a
+# stale or miscounted known_offenders entry (CH5), #2099 a View shell that never feeds the island the window's touch (CH6), and an app
+# with its own scroll-to-hide step or reveal instead of the lib's one gesture machine (CH7), plus the machine's own wiring in the lib
+# (CH0). A guard only ever watched passing proves nothing.
 # python3 and coreutils only; no network, no build.
 set -uo pipefail
 
@@ -73,7 +75,8 @@ fresh; mutate "$T/$L/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeSc
 fresh; rm "$T/$L/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt"; red "the hide state file is gone" CH0
 
 fresh; mutate "$T/$FIX/app/src/main/kotlin/Main.kt" "NavBarBottomHost(" "OwnBar("; red "an app whose bottom bar is not the shared host" CH1
-fresh; printf 'fun shell(nav: BottomNavIslandView) { nav.collapseOnScrollIn(content) }\n' > "$T/$FIX/app/src/main/kotlin/Main.kt"; green "a View shell on the shared island with collapseOnScrollIn"
+TOUCH='override fun dispatchTouchEvent(ev: MotionEvent): Boolean { nav.onWindowTouch(ev); return super.dispatchTouchEvent(ev) }'
+fresh; printf 'fun shell(nav: BottomNavIslandView) { nav.collapseOnScrollIn(content) }\n%s\n' "$TOUCH" > "$T/$FIX/app/src/main/kotlin/Main.kt"; green "a View shell on the shared island with collapseOnScrollIn, the window's touch fed to it"
 fresh; printf 'fun shell(nav: BottomNavIslandView) { }\n' > "$T/$FIX/app/src/main/kotlin/Main.kt"; red "a View shell that never hands its content to the island" CH1
 
 for w in "TopAppBar(" "CenterAlignedTopAppBar(" "LargeTopAppBar(" "FloatingActionButton(" "ExtendedFloatingActionButton(" "NavigationBar(" "BottomAppBar(" "TabRow(" "ScrollableTabRow("; do
@@ -112,11 +115,40 @@ fresh; printf 'fun page() { FloatingActionButton(onClick) }\n' > "$T/$FIX/app/sr
 fresh; printf 'fun x(bar: View) { slideTopBar(bar, away) }\n' > "$T/$FIX/app/src/main/kotlin/Own.kt"; red "an app hides its top bar by its own function" CH3
 fresh; printf 'fun x() { nav.onHiddenChange = { away -> bar.animate().translationY(if (away) -9f else 0f) } }\n' > "$T/$FIX/app/src/main/kotlin/Own.kt"; red "an app wires its own hide callback" CH3
 
-SHELL='fun shell(nav: BottomNavIslandView) { nav.collapseOnScrollIn(c); ShellBottomNav.configure(nav, mode, findViewById(R.id.fragment_container)) }'
+SHELL="fun shell(nav: BottomNavIslandView) { nav.collapseOnScrollIn(c); ShellBottomNav.configure(nav, mode, findViewById(R.id.fragment_container)) }
+$TOUCH"
 LAYOUT='<FrameLayout android:id="@+id/fragment_container" android:paddingTop="40dp" android:paddingBottom="92dp"/>'
 fresh; printf '%s\n' "$SHELL" > "$T/$FIX/app/src/main/kotlin/Main.kt"; printf '%s\n' "$LAYOUT" > "$T/$FIX/app/src/main/res/layout/m.xml"; green "a container's reserved room is handed to the island"
 fresh; printf '%s\n' "$SHELL" > "$T/$FIX/app/src/main/kotlin/Main.kt"; printf '<FrameLayout android:id="@+id/overlay_container" android:paddingBottom="92dp"/>\n' > "$T/$FIX/app/src/main/res/layout/m.xml"; red "a second container reserves room the island never releases" CH4
 fresh; printf '%s\n' "$SHELL" > "$T/$FIX/app/src/main/kotlin/Main.kt"; printf '<FrameLayout android:paddingBottom="92dp" android:id="@+id/detail_container"/>\n' > "$T/$FIX/app/src/main/res/layout/m.xml"; red "attribute order does not hide a reserved band" CH4
+
+# #2099 CH6: a View shell on the shared island feeds it the window's touch, or the island cannot tell a held drag's reversal from a new gesture
+fresh; printf 'fun shell(nav: BottomNavIslandView) { nav.collapseOnScrollIn(content) }\n' > "$T/$FIX/app/src/main/kotlin/Main.kt"; red "a View shell that never feeds the island the window's touch" CH6
+fresh; printf 'fun shell(nav: BottomNavIslandView) { nav.collapseOnScrollIn(content) }\n// nav.onWindowTouch(ev) is fed elsewhere\n' > "$T/$FIX/app/src/main/kotlin/Main.kt"; red "a comment naming the touch feed is not a feed" CH6
+
+# #2099 CH7: the gesture rule is the lib's one state machine; an app's own step or reveal is a finding (comments excepted)
+OWN="$T/$FIX/app/src/main/kotlin/Own.kt"
+fresh; printf 'fun x(dy: Int) { nav.collapsed = collapseFor(nav.collapsed, dy.toFloat()) }\n' > "$OWN"; red "an app steps the machine with collapseFor itself" CH7
+fresh; printf 'fun x(c: BottomNavCollapse, d: Float) { val r = chromeGestureStep(policy, c.state, d, true, 1, 1) }\n' > "$OWN"; red "an app runs chromeGestureStep itself" CH7
+fresh; printf 'fun x(c: Any, d: Float) { val s = chromeScrollStep(policy, state, d, true) }\n' > "$OWN"; red "an app runs chromeScrollStep itself" CH7
+fresh; printf 'val l = View.OnScrollChangeListener { _, _, scrollY, _, oldScrollY -> island.collapsed = scrollY > oldScrollY }\n' > "$OWN"; red "an app writes the island's collapse from a scroll listener" CH7
+fresh; printf 'override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset { pills.hidden = available.y < 0f; return Offset.Zero }\n' > "$OWN"; red "an app hides its pills from a nested-scroll delta" CH7
+fresh; printf 'fun x(v: View) { v.chromeHideState().hidden = true }\n' > "$OWN"; red "an app writes the window's hide state" CH7
+fresh; printf 'override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) { if (dy < 0) bottomBar.show() else bottomBar.hide() }\n' > "$OWN"; red "an app reveals its bar on any upward delta (the SuperApp's old defect)" CH7
+fresh; printf 'fun x(delta: Float) { if (delta < 0f) toolbar.animate().translationY(0f) }\n' > "$OWN"; red "an app slides its toolbar back on any upward delta" CH7
+fresh; printf 'fun x(dy: Int) { if (dy < 0) fab.isVisible = true }\n' > "$OWN"; red "an app shows its FAB on any upward delta" CH7
+fresh; printf 'fun x(dy: Int) { if (dy < 0) collapse.restore() }\n' > "$OWN"; red "an app restores the shared collapse on any upward delta" CH7
+fresh; printf '// once: if (dy < 0) bottomBar.show() and nav.collapsed = collapseFor(nav.collapsed, dy)\nfun x() { island.collapsed = true }\n' > "$OWN"; green "prose about a reveal, and a fixed collapse (Camera's icons-only island), are not an own scroll-hide"
+fresh; printf 'fun x(dy: Int) { if (dy < 0) list.smoothScrollBy(0, dy) }\n' > "$OWN"; green "an upward delta that moves no bar is not a reveal"
+
+# #2099 CH0: the lib's one gesture machine, and both of the island's channels and both watchers going through it
+GI="$T/$L/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt"
+fresh; mutate "$GI" "hideStep { gestures.onScrollDelta(delta) }" "run { collapsed = collapseFor(collapsed, delta) }"; red "the island's View channel reveals on any upward delta again" CH0
+fresh; mutate "$GI" "hideStep { gestures.onPreScroll(available, source) }" "run { collapsed = collapseFor(collapsed, -available.y) }"; red "the island's Compose channel reveals on any upward delta again" CH0
+fresh; mutate "$GI" "android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> hideStep { touch.onUp() }" "android.view.MotionEvent.ACTION_UP -> hideStep { touch.onUp() }"; red "the island never ends a cancelled gesture" CH0
+fresh; mutate "$T/$L/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt" "latch != NO_GESTURE && latch == gesture) return ChromeGestureStep(state, latch)" "false) return ChromeGestureStep(state, latch)"; red "the machine forgets which gesture hid the bars" CH0
+fresh; mutate "$T/$L/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt" "public class ChromeTouchWatch(" "public class OwnTouchWatch("; red "the shared finger watcher is gone" CH0
+fresh; mutate "$T/$L/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt" "val watch = ChromeTouchWatch(collapse)" "val watch = OwnWatch(collapse)"; red "the Compose chrome watches the finger with a copy of its own" CH0
 
 # the ratchet
 ledger() { python3 - "$T/$DATA" "$FIX" "$1" "$2" <<'PY'

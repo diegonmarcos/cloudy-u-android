@@ -86,34 +86,26 @@ public fun ChromeBarVisibility(
  * consumes nothing. The watcher is what makes the machine independent of how a page scrolls (a Fragment, a WebView, a View list):
  * the finger LIFTING is the release (HIDDEN becomes SHRUNK), and a finger dragging DOWN the screen is a scroll up, which restores
  * DEFAULT even when the page has nothing left to scroll and so reports no delta, but only on a NEW gesture: the touch that hid the
- * bars cannot bring them back (chromeGestureStep); the finger must lift first.
+ * bars cannot bring them back (chromeGestureStep); the finger must lift first. #2099 the watching itself is the lib's ONE
+ * [ChromeTouchWatch], the same one a View shell's island is fed through ([BottomNavIslandView.onWindowTouch]).
  */
 public fun Modifier.chromeScroll(collapse: BottomNavCollapse): Modifier =
     this.nestedScroll(collapse).pointerInput(collapse) {
         val slop = viewConfiguration.touchSlop
+        val watch = ChromeTouchWatch(collapse)
         awaitPointerEventScope {
-            var down = false
-            var startX = 0f
-            var startY = 0f
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull() ?: continue
                 when {
-                    event.changes.none { it.pressed } -> { if (down) { collapse.onFinger(false); collapse.onRelease() }; down = false }
+                    event.changes.none { it.pressed } -> watch.onUp()
                     // #1483 a NEW finger-down while the watcher still thinks one is down: the previous lift never reached this box (an
                     // embedded View list - Cloud Dialer's Fossify pager - takes the stream with requestDisallowInterceptTouchEvent and
                     // its UP is dispatched past the Compose pass). Without this, the next gesture counted as the one that hid the bars
-                    // and they never came back. Close the lost gesture first, then start the new one.
-                    down && change.pressed && !change.previousPressed -> {
-                        collapse.onFinger(false); collapse.onRelease()
-                        collapse.onFinger(true); startX = change.position.x; startY = change.position.y
-                    }
-                    !down -> { down = true; collapse.onFinger(true); startX = change.position.x; startY = change.position.y }
-                    else -> {
-                        val dy = change.position.y - startY
-                        val dx = change.position.x - startX
-                        if (dy > slop && dy > kotlin.math.abs(dx)) collapse.onGestureUp()
-                    }
+                    // and they never came back. ChromeTouchWatch.onDown closes the lost gesture first, then starts the new one.
+                    watch.fingerDown && change.pressed && !change.previousPressed -> watch.onDown(change.position.x, change.position.y)
+                    !watch.fingerDown -> watch.onDown(change.position.x, change.position.y)
+                    else -> watch.onMove(change.position.x, change.position.y, slop)
                 }
             }
         }

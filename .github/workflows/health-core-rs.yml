@@ -1,7 +1,9 @@
 # #1955 C health-core (ab_cloud-libs-shared/libs/health-core-rs/rust): the Rust check logic of Cloud C3 Health and X-ray.
 # Two jobs on every push that touches the crate: the cargo suite (unit tests, the phased prober against local sockets, the c3-report/v1
 # contract over the shared fixtures), then the mutation proof: cargo-mutants over the graph, the redactor and the budget, gated on NO
-# surviving mutant (a missed or timed-out mutant fails the job and is listed). std only: no registry crate, no lock to keep.
+# surviving mutant (a missed or timed-out mutant fails the job and is listed). The core is std only apart from the TLS phase (#1978, feature `tls`:
+# rustls with the ring provider and the webpki-roots, tested against local rustls servers with rcgen certificates); the std-only build
+# (`--no-default-features`) is tested too. The crate carries no lock file: the fleet engines lock it in their own workspace.
 name: "Test -> health-core (cargo test + cargo-mutants gate)"
 
 on:
@@ -29,8 +31,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: cargo test
+      - name: cargo test (default features: the rustls TLS phase against local TLS servers)
         run: cargo test -- --nocapture
+      - name: cargo test --no-default-features (std only: https is reported "tls: not served")
+        run: cargo test --no-default-features -- --nocapture
 
   mutants:
     needs: test

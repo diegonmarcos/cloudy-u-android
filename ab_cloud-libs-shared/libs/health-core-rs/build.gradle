@@ -1,4 +1,4 @@
-// libs:health-core-rs (#1955 C A1): Cloud C3's health engine on the phone. The check logic is the Rust crate ./rust (health-core, std only:
+// libs:health-core-rs (#1955 C A1): Cloud C3's health engine on the phone. The check logic is the Rust crate ./rust (health-core, std only apart from the rustls TLS phase of the prober (#1978):
 // c3-report/v1 envelope, dependency graph and root cause, redact, diff, budget, merge, phased prober, mesh matrix); this module is the thin
 // JNI layer (Cargo.toml + src/*.rs) and the Kotlin API (HealthCore). Kotlin makes no check decision.
 //
