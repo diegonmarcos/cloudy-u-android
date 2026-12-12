@@ -1,29 +1,27 @@
 package com.diegonmarcos.superapp.bottomnav
 
 import android.view.View
-import org.robolectric.RuntimeEnvironment
-import com.google.android.material.appbar.AppBarLayout
+import android.view.ViewGroup
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** #2099 an XML toolbar follows the fleet's scroll-hide setting: it scrolls away and returns under Hide, and stays put under every other policy. */
+/**
+ * #2099 an XML toolbar follows the fleet's scroll-hide setting: it scrolls away and returns under Hide, and stays put under every other policy.
+ * The layout params here are a stand-in with AppBarLayout.LayoutParams' public `scrollFlags` field (the lib has no Material dependency).
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ChromeAppBar2099Test {
-    private val hide = AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL or AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS
+    class BarParams : ViewGroup.MarginLayoutParams(-1, 56) { @JvmField var scrollFlags: Int = 0 }
 
-    private fun toolbar(): View {
-        val ctx = android.view.ContextThemeWrapper(RuntimeEnvironment.getApplication(), com.google.android.material.R.style.Theme_Material3_DayNight)
-        val bar = AppBarLayout(ctx)
-        val tb = View(ctx)
-        bar.addView(tb, AppBarLayout.LayoutParams(-1, 56))
-        return tb
-    }
+    private val hide = 0x1 or 0x4   // SCROLL_FLAG_SCROLL | SCROLL_FLAG_ENTER_ALWAYS, the values AppBarLayout.LayoutParams declares
 
-    private fun flags(v: View) = (v.layoutParams as AppBarLayout.LayoutParams).scrollFlags
+    private fun toolbar(): View = View(RuntimeEnvironment.getApplication()).also { it.layoutParams = BarParams() }
+    private fun flags(v: View) = (v.layoutParams as BarParams).scrollFlags
 
     @Test fun `scroll-hide on lets the toolbar scroll away and return`() {
         val tb = toolbar(); ChromeAppBar.follow(tb, ChromeScrollPolicy.Hide)
@@ -38,10 +36,10 @@ class ChromeAppBar2099Test {
         assertEquals("the Shrink policy never moves a toolbar either", 0, flags(tb))
     }
 
-    @Test fun `a toolbar outside an AppBarLayout is left alone`() {
-        val ctx = RuntimeEnvironment.getApplication()
-        val v = View(ctx)
+    @Test fun `a view without scroll flags is left alone`() {
+        val v = View(RuntimeEnvironment.getApplication()).also { it.layoutParams = ViewGroup.LayoutParams(-1, 56) }
         ChromeAppBar.follow(v, ChromeScrollPolicy.Hide)
-        assertEquals(null, v.layoutParams)
+        assertEquals(56, v.layoutParams.height)
+        ChromeAppBar.follow(View(RuntimeEnvironment.getApplication()), ChromeScrollPolicy.Hide)
     }
 }

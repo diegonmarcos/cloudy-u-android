@@ -68,7 +68,7 @@
     },
     {
       "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeAppBar.kt",
-      "needle": "if (policy == ChromeScrollPolicy.Hide) AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL",
+      "needle": "if (policy == ChromeScrollPolicy.Hide) SCROLL or ENTER_ALWAYS else 0",
       "why": "an XML toolbar hides on scroll only under the Hide policy and stays put when the owner turns scroll-hide off"
     }
   ],
