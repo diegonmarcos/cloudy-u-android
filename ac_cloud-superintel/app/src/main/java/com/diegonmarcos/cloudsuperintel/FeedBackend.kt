@@ -226,6 +226,38 @@ class FeedBackend(
 
     override fun download(file: ChatFile): ByteArray = api.file(file.id)
 
+    /**
+     * #2103 P2 (interim, until FCM) the background receive: ONE long-poll read ([waitS] seconds) from the durable cursor. Returns the items
+     * new to this device that are not mine, as posts (oldest first); everything read is persisted, so the screen shows it on open. A first
+     * run on a device with no copy yet only takes the baseline (the history is not "new"). Never notifies by itself: the caller does.
+     */
+    fun pull(waitS: Int): List<ChatPost> {
+        if (bearer().first.isBlank()) return emptyList()
+        val first = synchronized(lock) { byId.isEmpty() && cursor == 0L }
+        val page = api.read(synchronized(lock) { cursor }, if (first) 0 else waitS, if (first) 500 else 200)
+        val got = ingest(page.items)
+        synchronized(lock) { cursor = maxOf(cursor, page.cursor) }
+        down = ""
+        persist()
+        if (first) { if (!store.baselined) { channelsNow().forEach { store.setRead(it.id, it.total) }; store.baselined = true }; return emptyList() }
+        return got.filter { (i, known) -> !known && i.kind != "owner" }.map { post(it.first) }
+    }
+
+    /** #2103 P2 the name a notification shows for a feed chat: the direct chat's label, or "<group> <topic label>". */
+    fun titleOf(channelId: String): String {
+        if (channelId == DM_ID) return decl.dmLabel
+        val g = group ?: return decl.dmLabel
+        val t = topicOf(channelId) ?: return g.gn
+        val label = g.topics.firstOrNull { it.t == t }?.l ?: synchronized(lock) { byId.values.firstOrNull { it.topic == t }?.topicLabel } ?: t
+        return "${g.gn} $label"
+    }
+
+    /** #2103 P2 the topic key of a feed chat (null for the direct chat or a channel that is not the feed's): a notification opens that topic. */
+    fun topicKey(channelId: String): String? = if (channelId.startsWith(FEED_PREFIX)) topicOf(channelId) else null
+
+    /** #2103 P2 the group key the feed's topics belong to. */
+    fun groupKey(): String = group?.g.orEmpty()
+
     /** true when [id] (a post or file id) is one of the feed's items. */
     fun owns(id: String): Boolean = synchronized(lock) { byId.containsKey(id) }
 

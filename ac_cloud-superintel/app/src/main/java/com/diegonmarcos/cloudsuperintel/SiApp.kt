@@ -15,5 +15,7 @@ class SiApp : Application() {
         super.onCreate()
         runCatching { FleetBoot.start(this) }
         runCatching { val d = TopicsDecl.baked; FleetFeedPair.ensure(FleetTransport.router, BuildConfig.FEED_PUBLIC_URL, BuildConfig.FEED_MESH_URL, d.feedPath) }
+        // #2103 P2 (interim, until FCM) the C3 Bot feed is read in the background and new messages are notified with the app closed
+        runCatching { TopicsReceiveWorker.schedule(this) }
     }
 }

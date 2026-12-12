@@ -39,9 +39,11 @@ fun TopicsHost(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val model = remember(app) {
         val decl = TopicsDecl.baked
-        val notifier = TopicsNotifier(app)
+        val feed = FeedBackend.create(app, decl)
+        // #2103 P2 a notification opens its own chat (the feed's DM or topic, or the Cloud Chat conversation)
+        val notifier = TopicsNotifier(app, com.diegonmarcos.cloudsuperintel.TopicsReceiveWorker.linkOf(feed))
         TopicsModel(
-            CompositeBackend(FeedBackend.create(app, decl), MattermostBackend(app), decl), decl, scope,
+            CompositeBackend(feed, MattermostBackend(app), decl), decl, scope,
             cache = TopicsFileCache(app), notify = notifier::post,
         )
     }

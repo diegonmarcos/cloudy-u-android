@@ -165,7 +165,7 @@ class FeedBackendTest {
         assertEquals("The $bot feed did not answer", FeedBackend.line(bot, java.io.IOException("reset")))
         val all = listOf(l(401, "x"), l(401, """{"error":"unauthorized","detail":"fleet bearer required"}"""), l(401, """{"ok":false,"error":"unauthorized"}"""), l(503, """{"error":"not_configured"}"""), l(0))
         assertEquals("every fault is its own sentence", all.size, all.toSet().size)
-        assertFalse(all.any { it.contains("tok") })
+        assertFalse("no sentence carries a credential", all.any { it.contains("Bearer ") || it.contains("C3BOT_FEED_TOKEN") })
     }
 
     /** #2103 RC3: the edge's 302 to the sign-in page is the "bearer missing" signal, never "the feed did not answer". */

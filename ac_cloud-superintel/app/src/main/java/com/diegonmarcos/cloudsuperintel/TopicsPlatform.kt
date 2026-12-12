@@ -27,23 +27,49 @@ class TopicsFileCache(ctx: Context) : TopicsCache {
 /**
  * #2092 NOTIFICATIONS of a new message that is not on screen. Posts only while the app is not in the foreground and the notification
  * permission is granted (libs:perms row `notifications`, granted on Configs > Perms; nothing is asked here). One notification per chat,
- * replaced by its newest message; a tap opens the app.
+ * replaced by its newest message. #2103 P2 a tap opens THAT chat ([link], the fleet's `page:` row link Topics already opens), and the
+ * chats' notifications are grouped under one summary.
  */
-class TopicsNotifier(private val ctx: Context) {
+class TopicsNotifier(private val ctx: Context, private val linkOf: (String) -> String = { "" }) {
     fun post(title: String, sender: String, text: String, channelId: String) {
         if (TopicsForeground.on) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (!nm.areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.topics_title), NotificationManager.IMPORTANCE_DEFAULT))
-        val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
+        val link = runCatching { linkOf(channelId) }.getOrDefault("")
+        val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (link.isNotEmpty()) putExtra(com.diegonmarcos.superapp.devtools.PageLink.EXTRA, link)
+        }
         val pi = open?.let { PendingIntent.getActivity(ctx, channelId.hashCode(), it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
         val n = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(ctx.applicationInfo.icon).setContentTitle(title.ifEmpty { sender })
             .setContentText(if (title.isEmpty()) text else "$sender: $text").setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setAutoCancel(true).setContentIntent(pi).build()
+            .setAutoCancel(true).setContentIntent(pi).setGroup(GROUP).build()
         nm.notify(channelId.hashCode(), n)
+        val summary = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(ctx.applicationInfo.icon).setContentTitle(ctx.getString(R.string.topics_title))
+            .setGroup(GROUP).setGroupSummary(true).setAutoCancel(true).build()
+        nm.notify(SUMMARY_ID, summary)
     }
 
-    companion object { const val CHANNEL = "si_topics" }
+    companion object {
+        const val CHANNEL = "si_topics"
+        const val GROUP = "si_topics_chats"
+        const val SUMMARY_ID = 0x51_70_1C
+    }
+}
+
+/**
+ * #2103 P2 the `page:` link a notification of [channelId] opens (SiOpen's row link contract, the same the SuperApp's Inboxes board sends):
+ * the C3 Bot direct chat, a C3 Bot topic (its group and topic keys), or any other Cloud Chat conversation by its channel id. Pure.
+ */
+object TopicsLinks {
+    fun of(channelId: String, feedDmId: String, feedTopicKey: (String) -> String?, feedGroup: String): String {
+        val l = com.diegonmarcos.superapp.devtools.PageLink
+        if (channelId == feedDmId) return l.build(SiOpen.DM)
+        val t = feedTopicKey(channelId)
+        if (t != null && feedGroup.isNotEmpty()) return l.build(SiOpen.TOPIC, feedGroup, t)
+        return l.build(SiOpen.CHAT, channelId)
+    }
 }
 
 /** #2092 true while the app is on screen (the host sets it from the lifecycle): a message that arrives then is drawn, not notified. */

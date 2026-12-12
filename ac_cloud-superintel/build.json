@@ -708,6 +708,15 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {
+        "id": "topics-receive",
+        "metered": "allowed",
+        "max_attempts": 3,
+        "store": "feed-items",
+        "why": "#2103 P2 (interim, until the FCM wake): TopicsReceiveWorker reads the C3 Bot feed every 15 min with one 20 s long-poll from the durable cursor and notifies new messages with the app closed; a few KB per run, so any network."
+      }
+    ],
     "stores": [
       {
         "id": "engine-usage",
