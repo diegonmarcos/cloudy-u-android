@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
@@ -34,6 +35,8 @@ import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -105,6 +108,7 @@ internal fun IconPillStrip(
                         .defaultMinSize(minWidth = TAB_MIN_WIDTH)
                         .heightIn(min = TAB_HEIGHT)
                         .clip(CircleShape)
+                        .then(if (page.enabled) Modifier else Modifier.alpha(UNAVAILABLE_ALPHA))
                         .then(if (on) Modifier.background(colors.selectedFill, CircleShape).border(tokens.tabsPillStroke, colors.selectedStroke, CircleShape) else Modifier)
                         .clickable(interactionSource = source, indication = FleetIndication) {
                             if (on) onReselect(page) else onSelect(page)
@@ -114,6 +118,7 @@ internal fun IconPillStrip(
                             selected = on
                             contentDescription = page.label
                             collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = i, columnSpan = 1)
+                            if (!page.enabled) { disabled(); page.unavailableReason?.let { stateDescription = it } }
                         }
                         .padding(horizontal = if (on) 12.dp else 8.dp)
                         .testTag(PageTabsTags.tab(page.id)),

@@ -38,6 +38,8 @@ import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -266,6 +268,7 @@ private fun Pill(
         Modifier
             .padding(with(density) { marginPx.toDp() })
             .then(if (plan.pillPx > 0f) Modifier.width(with(density) { plan.pillPx.toDp() }) else Modifier)
+            .then(if (page.enabled) Modifier else Modifier.alpha(UNAVAILABLE_ALPHA))
             .background(fill, shape)
             .border(stroke, line, shape)
             // Keyboard / D-pad / switch focus only: touch never focuses a pill, so it never shows.
@@ -281,6 +284,7 @@ private fun Pill(
                 // out letter by letter) and never the drawn ellipsis.
                 contentDescription = page.label
                 collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
+                if (!page.enabled) { disabled(); page.unavailableReason?.let { stateDescription = it } }
             }
             .padding(horizontal = with(density) { padHPx.toDp() }, vertical = padV)
             .testTag(PageTabsTags.tab(page.id)),

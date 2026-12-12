@@ -130,6 +130,10 @@ public data class NavPage(
     val separatorBefore: Boolean = false,
     /** True (`emoji_only`): the strip chip draws NO glyph, only its label (an emoji + text label). Additive and opt-in; the declared [icon] stays (the icon guards still hold it). */
     val emojiOnly: Boolean = false,
+    /** False (#2099 CAM4) = declared but unavailable right now (a mode the device cannot run): drawn dimmed, spoken as disabled, still listed; a tap does not select it. */
+    val enabled: Boolean = true,
+    /** Why an unavailable page is unavailable: its spoken state, and the toast [PageTabsView] shows on a tap. Optional. */
+    val unavailableReason: String? = null,
 ) {
     /** The tab that actually renders when this one is selected, walked all the way down. */
     public fun leaf(): NavPage = pages.firstOrNull()?.leaf() ?: this
@@ -370,3 +374,6 @@ public fun NavDecl.islandEntries(
 
 /** One item as a View-based host declares it: a stable id, its label, and a drawable resource id. */
 public data class BottomNavViewItem(val id: String, val label: String, val icon: Int)
+
+/** The alpha of a declared-but-unavailable page (dimmed, listed, not selectable). */
+public const val UNAVAILABLE_ALPHA: Float = 0.38f

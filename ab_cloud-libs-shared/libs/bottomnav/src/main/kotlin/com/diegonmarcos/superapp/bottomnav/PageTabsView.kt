@@ -40,15 +40,26 @@ public class PageTabsView @JvmOverloads constructor(
     internal var insets: WindowInsets? by mutableStateOf(null)
     public var onSelect: (NavPage) -> Unit = {}
     public var onReselect: (NavPage) -> Unit = {}
+    /**
+     * #2099 CAM4 a tap on a page that is not [NavPage.enabled]: the page is dimmed, never selected ([onSelect] is not called), and its
+     * [NavPage.unavailableReason], when it has one, is toasted. The host may add to it (log, a sheet); it need not.
+     */
+    public var onUnavailable: (NavPage) -> Unit = {}
+
+    private fun tapped(page: NavPage, then: (NavPage) -> Unit) {
+        if (page.enabled) { then(page); return }
+        page.unavailableReason?.takeIf { it.isNotBlank() }?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
+        onUnavailable(page)
+    }
 
     @Composable
     override fun Content() {
         PageTabsImpl(
             pages = pages,
             selectedId = selectedId,
-            onSelect = { onSelect(it) },
+            onSelect = { tapped(it, onSelect) },
             modifier = Modifier,
-            onReselect = { onReselect(it) },
+            onReselect = { tapped(it, onReselect) },
             underTopChrome = underTopChrome,
             insets = insets,
             surface = surface,
