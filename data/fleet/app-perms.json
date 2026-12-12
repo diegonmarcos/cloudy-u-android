@@ -606,10 +606,15 @@
     "media_video",
     "storage_read",
     "storage_write",
-    "all_files"
+    "all_files",
+    "coarse_location"
    ],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "apk_variance": {
+    "coarse_location": "The built APK asks for it (merged from the Gallery fork tree materialised at build time); the repo's own manifest cannot show it.",
+    "phone_state": "The repo manifest asks for READ_PHONE_STATE; the published build does not carry it (fork materialisation drops it), so the check skips this row."
+   }
   },
   "com.diegonmarcos.morpheus": {
    "needs": [],

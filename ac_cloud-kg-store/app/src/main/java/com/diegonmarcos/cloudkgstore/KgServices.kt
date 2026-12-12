@@ -25,9 +25,9 @@ object KgBearer {
 
     fun token(ctx: Context): String? = reader(ctx).takeIf { it.isNotBlank() }
 
-    private fun read(ctx: Context): String = runCatching {
+    private fun read(ctx: Context): String = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, "fleet.bearer") { runCatching {
         ctx.contentResolver.call(Uri.parse("content://$ACCOUNT_AUTHORITY"), "secret", "fleet.bearer", null)
-    }.getOrNull()?.takeIf { it.getBoolean("ok") }?.getString("value").orEmpty().trim()
+    }.getOrNull() }?.takeIf { it.getBoolean("ok") }?.getString("value").orEmpty().trim()
 }
 
 /**

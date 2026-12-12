@@ -516,6 +516,10 @@
   },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
+    "apk_variance": {
+      "coarse_location": "The built APK asks for it (merged from the Gallery fork tree materialised at build time); the repo's own manifest cannot show it.",
+      "phone_state": "The repo manifest asks for READ_PHONE_STATE; the published build does not carry it (fork materialisation drops it), so the check skips this row."
+    },
     "needs": [
       "notifications",
       "fine_location",
@@ -524,7 +528,8 @@
       "media_video",
       "storage_read",
       "storage_write",
-      "all_files"
+      "all_files",
+      "coarse_location"
     ],
     "helpers": [],
     "first_run": "libs:perms"

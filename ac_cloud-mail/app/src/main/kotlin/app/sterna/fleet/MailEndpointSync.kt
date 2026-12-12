@@ -30,9 +30,9 @@ object MailEndpointSync {
 
     fun pull(ctx: Context, wiring: FleetEndpointWiring, accounts: List<StoredAccount>, now: Long = System.currentTimeMillis()): Outcome {
         if (!accountInstalled(ctx)) return Outcome.AccountMissing
-        val reply = runCatching {
+        val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, MailEndpointsContract.GRANT_ENDPOINTS) { runCatching {
             ctx.contentResolver.call(Uri.parse("content://${MailEndpointsContract.AUTHORITY}"), MailEndpointsContract.METHOD, null, null)
-        }.getOrNull() ?: return Outcome.Refused("no answer")
+        }.getOrNull() } ?: return Outcome.Refused("no answer")
         if (!reply.getBoolean(MailEndpointsContract.KEY_OK)) return Outcome.Refused("not granted")
         val published = MailEndpointsContract.parse(reply.getString(MailEndpointsContract.KEY_JSON).orEmpty())
             ?: return Outcome.Refused("unreadable")

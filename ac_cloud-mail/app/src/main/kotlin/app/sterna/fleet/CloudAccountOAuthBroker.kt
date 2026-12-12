@@ -25,7 +25,9 @@ import kotlinx.coroutines.withContext
 class CloudAccountOAuthBroker(private val ctx: Context) : OAuthDeviceBroker, OAuthCodeBroker {
     private fun call(method: String, arg: String): android.os.Bundle? {
         if (!MailEndpointSync.accountInstalled(ctx)) return null
-        return runCatching { ctx.contentResolver.call(Uri.parse("content://${FleetEndpointsContract.AUTHORITY}"), method, arg, null) }.getOrNull()
+        return com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, MailOAuthContract.GRANT_REQUEST) {
+            runCatching { ctx.contentResolver.call(Uri.parse("content://${FleetEndpointsContract.AUTHORITY}"), method, arg, null) }.getOrNull()
+        }
     }
 
     override suspend fun start(email: String, host: String, deviceEndpoint: String, tokenEndpoint: String, clientId: String, scope: String): DeviceAuthorization =

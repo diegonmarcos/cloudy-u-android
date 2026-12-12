@@ -4,6 +4,7 @@
     android:targetSandboxVersion="2"
     tools:ignore="SelectedPhotoAccess, ProtectedPermissions">
 
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Required to query Android Advanced Protection Mode (AAPM) state on Android 16+ -->

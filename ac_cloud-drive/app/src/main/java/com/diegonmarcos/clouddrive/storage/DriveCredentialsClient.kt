@@ -116,7 +116,9 @@ class DriveCredentialsClient(private val transport: Transport) {
         fun of(ctx: Context): DriveCredentialsClient = DriveCredentialsClient(object : Transport {
             private val app = ctx.applicationContext
             override fun call(method: String, arg: String?): Reply {
-                val b: Bundle? = app.contentResolver.call(Uri.parse("content://${Wire.AUTHORITY}"), method, arg, null)
+                val b: Bundle? = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(app, com.diegonmarcos.superapp.fleetendpoints.DriveCredentialsContract.GRANT_READ) {
+                    app.contentResolver.call(Uri.parse("content://${Wire.AUTHORITY}"), method, arg, null)
+                }
                 return when {
                     b == null -> Reply(false, null, "Cloud Account returned nothing")
                     b.getBoolean(Wire.KEY_OK) -> Reply(true, b.getString(Wire.KEY_JSON), null)

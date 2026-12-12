@@ -35,9 +35,9 @@ object MailAccountSync {
 
     fun pull(ctx: Context, store: AccountStore): Outcome {
         if (!accountInstalled(ctx)) return Outcome.AccountMissing
-        val reply = runCatching {
+        val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, MailAccountsContract.GRANT_READ) { runCatching {
             ctx.contentResolver.call(Uri.parse("content://${MailAccountsContract.AUTHORITY}"), MailAccountsContract.METHOD, null, null)
-        }.getOrNull() ?: return Outcome.Refused("Cloud Account did not answer: update it or open it once")
+        }.getOrNull() } ?: return Outcome.Refused("Cloud Account did not answer: update it or open it once")
         if (!reply.getBoolean(MailAccountsContract.KEY_OK)) return Outcome.Refused(MailAccountsContract.refusal(reply.getString(MailAccountsContract.KEY_ERROR)))
         val p = MailAccountsContract.parse(reply.getString(MailAccountsContract.KEY_JSON))
             ?: return Outcome.Refused("Cloud Account answered something that is not a mail account list: update Cloud Mail")

@@ -283,7 +283,8 @@
     "media_video",
     "storage_read",
     "storage_write",
-    "all_files"
+    "all_files",
+    "coarse_location"
    ],
    "helpers": []
   },
