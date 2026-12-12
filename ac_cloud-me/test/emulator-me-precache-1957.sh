@@ -71,7 +71,11 @@ wlog | grep -E "^CACHE_(PAGE|TOTAL|FETCH|HARVEST|VERSION|PROGRESS)" > "$OUT/cach
 $T adb shell "du -sk $CACHE; du -sk $CACHE/*" > "$OUT/cache-du.txt" 2>&1 || true
 TOT=$(grep "^CACHE_TOTAL" "$OUT/cache-report.txt" | tail -1); echo "after ${el}s: $TOT" | tee "$OUT/total.txt"; cat "$OUT/cache-du.txt"
 P=$(echo "$TOT" | sed -n 's/.*pages=\([0-9]*\).*/\1/p'); C=$(echo "$TOT" | sed -n 's/.* complete=\([0-9]*\).*/\1/p')
-B=$(echo "$TOT" | sed -n 's/.* bytes=\([0-9]*\) .*/\1/p'); MAXB=$((512 * 1024 * 1024)); [ -n "$B" ] && [ "$B" -lt "$MAXB" ] && ok "1d: the cache is under max_cache_mb: $B bytes" || fail "1d: cache bytes ${B:-?} not under $MAXB"
+# #2028/#1980 owner policy (accepted 2026-12-12): Personal's permanent copy is about 1.3 GB, so the cache is NOT held under max_cache_mb any more (evict_by_size false):
+# 1d asserts that nothing was evicted for size, not that the cache stays under a cap. The app logs every size deletion as CACHE_WIPE trim ...
+B=$(echo "$TOT" | sed -n 's/.* bytes=\([0-9]*\) .*/\1/p'); MAXB=$((512 * 1024 * 1024))
+TRIMS=$(liveall | grep -ac "CloudMeWeb: CACHE_WIPE trim " || true)
+[ -n "$B" ] && [ "$B" -gt 0 ] && [ "${TRIMS:-0}" = 0 ] && ok "1d: nothing was evicted for size (0 CACHE_WIPE trim lines); the cache holds $B bytes (declared max_cache_mb $MAXB is not a cap under evict_by_size false)" || fail "1d: cache bytes ${B:-?}, $TRIMS size eviction(s) logged (want bytes > 0 and 0 evictions)"
 # owner decision 2026-11-27: the two lecole-42 pages point at PRIVATE repos (404 for everyone); they count as known-missing until the owner makes them public
 KNOWN_MISSING="${KNOWN_MISSING:-pj-lecole42-curriculum pj-lecole42-dev}"
 INC=$(grep '^CACHE_PAGE.*complete=no' "$OUT/cache-report.txt" | sed -n 's/^CACHE_PAGE page=\([^ ]*\) .*/\1/p' | sort -u)
@@ -86,7 +90,21 @@ X=$(grep -vc '^https://diegonmarcos.github.io' "$OUT/personal-urls.txt"); echo "
 # 2. age one page past ttl_days; restart; only it is refetched
 AGED=$(echo "$PAGES" | awk '$2!="personal"{print $2; exit}'); AURL=$(echo "$PAGES" | awk -v a="$AGED" '$2==a{print $3}')
 lit="url=$(printf '%s' "$AURL" | sed 's/:/\\:/')"
-old=$(( ($(date +%s) - 8 * 86400) * 1000 ))
+# the page's documents age past ttl_days (declared in build.json, 30 under #2028; 7 before): assets are permanent and never age, only documents do
+TTL_DAYS=$(python3 -I - "$HERE/../build.json" <<'PY' 2>/dev/null
+import json, sys
+def walk(o):
+    if isinstance(o, dict):
+        if "ttl_days" in o and "evict_by_size" in o: print(int(o["ttl_days"])); raise SystemExit
+        for v in o.values(): walk(v)
+    elif isinstance(o, list):
+        for v in o: walk(v)
+try: walk(json.load(open(sys.argv[1])))
+except FileNotFoundError: pass
+PY
+)
+TTL_DAYS="${TTL_DAYS:-30}"; echo "ttl_days=$TTL_DAYS"
+old=$(( ($(date +%s) - (TTL_DAYS + 1) * 86400) * 1000 ))
 $T adb shell "m=\$(grep -lxF '$lit' $CACHE/$AGED/*.meta | head -1); sed -i 's/^fetchedAt=.*/fetchedAt=$old/' \"\$m\"; grep fetchedAt \"\$m\"" | tee "$OUT/aged.txt"
 # the first run's logcat lines can still arrive after the restart (a delayed reader): only lines of a NEW process count (run 46101594609 ended this wait at once on the first run's CACHE_TOTAL)
 OLDPID=$(liveall | grep -a "CloudMeWeb: CACHE_TOTAL" | tail -1 | awk '{print $3}')
@@ -94,10 +112,21 @@ newlines() { liveall | grep -a "CloudMeWeb: CACHE_" | awk -v o="${OLDPID:-0}" '$
 $T adb shell am force-stop "$ME"; clear_log; launch
 for _ in $(seq 1 60); do grep -q "^CACHE_TOTAL" <<<"$(newlines)" && break; sleep 5; done
 newlines | grep -E "^CACHE_FETCH|^CACHE_TOTAL" | tee "$OUT/restart-fetch.txt"
-grep -q "^CACHE_FETCH page=$AGED action=refetch result=replaced" "$OUT/restart-fetch.txt" && ok "2a: the aged page $AGED was refetched and replaced" || fail "2a: $AGED not refetched+replaced"
-NS=$(grep -c "^CACHE_FETCH .*action=skip" "$OUT/restart-fetch.txt"); NO=$(grep "^CACHE_FETCH" "$OUT/restart-fetch.txt" | grep -v "page=$AGED " | grep -vc "action=skip" ; true)
-for k in $KNOWN_MISSING; do grep -q "^CACHE_FETCH page=$k action=fill result=failed" "$OUT/restart-fetch.txt" && NO=$((NO - 1)); done   # a known-missing page is tried again, it stays missing
-[ "$NO" = 0 ] && [ "$NS" -gt 0 ] && ok "2b: every other page ($NS) was skipped (fresh, complete)" || fail "2b: $NO other page(s) were fetched again"
+# 2a/2b count page DOCUMENTS only (one CACHE_FETCH outcome per page; the pager can log a page twice, so pages are counted once): assets are permanent and never fetched again
+grep -q "^CACHE_FETCH page=$AGED action=refetch result=replaced" "$OUT/restart-fetch.txt" && ok "2a: the aged page $AGED had its documents refetched and replaced" || fail "2a: $AGED not refetched+replaced"
+grep "^CACHE_FETCH" "$OUT/restart-fetch.txt" | sed -n 's/^CACHE_FETCH page=\([^ ]*\) action=\([a-z]*\) result=\([^ ]*\).*/\1 \2 \3/p' | sort -u > "$OUT/restart-docs.txt"
+NS=$(awk -v a="$AGED" '$1!=a && $2=="skip"' "$OUT/restart-docs.txt" | cut -d' ' -f1 | sort -u | grep -c .)
+NO=$(awk -v a="$AGED" '$1!=a && $2!="skip"' "$OUT/restart-docs.txt" | cut -d' ' -f1 | sort -u | grep -c .)
+for k in $KNOWN_MISSING; do grep -qx "$k fill failed" "$OUT/restart-docs.txt" && NO=$((NO - 1)); done   # a known-missing page is tried again, it stays missing
+[ "$NO" = 0 ] && [ "$NS" -gt 0 ] && ok "2b: every other page ($NS documents) was skipped (fresh, complete)" || fail "2b: $NO other page(s) had their documents fetched again"
+# 2c: still nothing evicted after the restart and the refetch (a replaced document may differ by a few bytes, the permanent assets stay)
+NEWTOT=$(newlines | grep "^CACHE_TOTAL" | tail -1); NB=$(echo "$NEWTOT" | sed -n 's/.* bytes=\([0-9]*\) .*/\1/p')
+TRIMS2=$(liveall | grep -ac "CloudMeWeb: CACHE_WIPE trim " || true)
+if [ -n "$NB" ] && [ -n "$B" ]; then
+    [ "${TRIMS2:-0}" = 0 ] && [ $((NB * 100)) -ge $((B * 99)) ] && ok "2c: nothing evicted by the restart or the refetch: $NB bytes after, $B before" || fail "2c: cache $NB bytes after the restart against $B before, $TRIMS2 size eviction(s) logged"
+else
+    [ "${TRIMS2:-0}" = 0 ] && ok "2c: no size eviction logged after the restart (no CACHE_TOTAL of the second run to compare bytes)" || fail "2c: $TRIMS2 size eviction(s) logged after the restart"
+fi
 
 # 3. airplane mode: Personal with every image, then three other pages
 $T adb shell cmd connectivity airplane-mode enable; $T adb shell svc wifi disable; $T adb shell svc data disable; sleep 5
