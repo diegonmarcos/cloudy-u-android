@@ -84,6 +84,11 @@ fresh; printf '<com.google.android.material.tabs.TabLayout android:id="@+id/tabs
 fresh; printf '<com.google.android.material.floatingactionbutton.FloatingActionButton android:id="@+id/f"/>\n' > "$T/$FIX/app/src/main/res/layout/a.xml"; red "an app inflates a FloatingActionButton" CH2
 fresh; printf '<!-- the old BottomNavigationView is gone -->\n<FrameLayout/>\n' > "$T/$FIX/app/src/main/res/layout/a.xml"; green "an XML comment naming a widget is not a finding"
 
+# a call wrapped in the lib's ChromeBarVisibility is clean without any ledger; an unwrapped second call in the same file is not
+fresh; printf 'import x.TopAppBar\nfun page() { ChromeBarVisibility { TopAppBar(a) } }\n' > "$T/$FIX/app/src/main/kotlin/Page.kt"; green "a TopAppBar call inside ChromeBarVisibility (import lines are not calls)"
+fresh; printf 'fun page() { ChromeBarVisibility { TopAppBar(a) }\n TopAppBar(b) }\n' > "$T/$FIX/app/src/main/kotlin/Page.kt"; red "one wrapped and one bare TopAppBar in a file" CH2
+fresh; printf 'fun page() { ChromeBarVisibility { LargeTopAppBar(a) }\n FloatingActionButton(onClick) }\n' > "$T/$FIX/app/src/main/kotlin/Page.kt"; red "a bare FAB next to a wrapped top bar" CH2
+
 # a wrapper that holds, and the same wrapper after its needle is lost
 wrap() { python3 - "$T/$DATA" "$FIX" <<'PY'
 import json, sys

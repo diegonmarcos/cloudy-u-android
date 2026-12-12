@@ -103,41 +103,17 @@
       },
       "why": "every Bitwarden screen draws its top bar and FAB through BitwardenScaffold, which wraps them in the lib's ChromeBarVisibility",
       "covers_all": true
-    },
-    "ac_cloud-nav": {
-      "files": {
-        "ac_cloud-nav/app/src/main/java/com/diegonmarcos/cloudnav/tracker/DayScreen.kt": [
-          "ChromeBarVisibility("
-        ]
-      },
-      "why": "the Day page's add button is a floating button inside the lib's ChromeBarVisibility: it leaves with the bars"
-    },
-    "ac_cloud-dialer": {
-      "files": {
-        "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sms/SmsUi.kt": [
-          "ChromeBarVisibility("
-        ]
-      },
-      "why": "the SMS list's new-message button is a floating button inside the lib's ChromeBarVisibility"
     }
   },
   "known_offenders": {
     "ac_cloud-camera": {
       "owner": true,
       "widget_files": 1,
-      "reason": "Cloud Camera draws its mode bar and top controls itself, outside the shared hide owner (no NavBarBottomHost / island host in its sources); migrated by the Cloud Camera session of #2099, then this entry is dropped."
+      "reason": "Cloud Camera keeps its own mode bar pinned (#2099 CAM, owner decision recorded by the Camera session) and draws one MaterialToolbar layout (more_settings.xml) outside the shared hide owner; the entry is dropped or lowered when the Camera session migrates it."
     },
     "ac_cloud-dialer": {
       "widget_files": 4,
-      "reason": "Fossify Phone fork: four secondary activities (dialpad, conference, speed dial, settings) draw a MaterialToolbar of their own, outside the shell's chrome; the shell's own FAB is already on the shared hide (wrapped). Migration of the four toolbars is open under #2099."
-    },
-    "ac_cloud-gallery": {
-      "widget_files": 49,
-      "reason": "Cloud Gallery's secondary screens (collection, private folder, date format, settings and the like) each draw a Material TopAppBar / LargeTopAppBar of their own, outside the shared first row; the home shell is on the shared scaffold. Migration is open under #2099."
-    },
-    "ac_cloud-mail": {
-      "widget_files": 14,
-      "reason": "Cloud Mail's secondary screens (scheduled sends, mail by sender, mini browser, assigned and the like) draw a Material TopAppBar of their own; the inbox shell is on the shared scaffold. Migration is open under #2099."
+      "reason": "Fossify Phone fork: four secondary View activities (dialpad, conference, speed dial, settings) inflate a MaterialToolbar from XML layouts of their own; they sit outside the shell's Compose chrome and have no shared hide owner, so XML cannot be wrapped. Migration to a Compose top bar is open under #2099. The SMS new-message button is already inside ChromeBarVisibility."
     }
   }
 }

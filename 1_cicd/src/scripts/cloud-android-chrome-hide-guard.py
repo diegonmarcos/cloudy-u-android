@@ -18,7 +18,8 @@ DECLARATION  1_cicd/src/data/chrome-hide.json
        in known_offenders (owner: true)
   CH2  no app draws top-bar / floating-button / bottom-bar widgets of its own (TopAppBar family, MaterialToolbar, FAB family,
        BottomNavigationView, NavigationBar, NavigationRail, BottomAppBar, TabLayout, TabRow family) outside the shared libs,
-       comments blanked first. An app whose scaffold wraps them in the lib's ChromeBarVisibility is named in `wrapped`
+       comments blanked first. A Kotlin call counts only when it is not inside the lib's ChromeBarVisibility (a file with as many
+       ChromeBarVisibility uses as widget calls is clean); layout XML has no wrapper. An app whose scaffold wraps them in the lib's ChromeBarVisibility is named in `wrapped`
        (its needles held). Any other app with hits is an offender and must be in known_offenders with the exact file count
   CH3  no app writes its own hide motion: slideTopBar( / onHiddenChange = / a ViewPropertyAnimator on a bar's translationY by
        its own `away` state. The motion is the lib's (slideChromeBar)
@@ -106,6 +107,20 @@ def code(path):
     return blank(read(path), path.endswith(".xml"))
 
 
+CALL = None
+
+
+def offends(path, c):
+    """a file with a widget of its own: every Kotlin/Java CALL of one must sit in the lib's ChromeBarVisibility (imports and prose do not count);
+    layout XML has no such wrapper, so any widget there is a finding"""
+    if path.endswith(".xml"):
+        return bool(WIDGETS.search(c))
+    body = "\n".join(l for l in c.splitlines() if not l.lstrip().startswith("import "))
+    calls = len(re.findall(WIDGETS.pattern.rsplit("|androidx", 1)[0] + r"(?=\s*[({])", body))
+    wrapped = len(re.findall(r"\bChromeBarVisibility\b", body))
+    return calls > wrapped
+
+
 def main(root):
     errors = []
 
@@ -115,7 +130,8 @@ def main(root):
     data = json.load(open(os.path.join(root, DATA)))
     nav = json.load(open(os.path.join(root, NAVSHAPE)))
     exempt = set(nav.get("exempt", {})) | set((nav.get("web", {}).get("apps") or {}))
-    widgets = re.compile(data["widgets"])
+    global WIDGETS
+    WIDGETS = widgets = re.compile(data["widgets"])
     own_motion = re.compile(data["own_motion"])
     owner_marks = data["owner_markers"]
     offenders = data["known_offenders"]
@@ -154,7 +170,7 @@ def main(root):
                 red("CH1", "%s declares ui.bottom_nav but no shared hide owner draws it (NavBarBottomHost / NavBarBottom, or BottomNavIslandView + collapseOnScrollIn)" % app)
 
         # CH2 widgets outside the shared libs
-        hits = sorted(rel(p) for p, c in files.items() if widgets.search(c))
+        hits = sorted(rel(p) for p, c in files.items() if offends(p, c))
         wr = data["wrapped"].get(app)
         if hits and wr:
             covered = True
