@@ -16,7 +16,7 @@ bj0 = json.load(open(A + 'build.json'))
 me0 = json.load(open(root + '/ac_cloud-me/build.json'))
 OLD = [t for t in json.load(open(A + 'test/data/me-row-before-2058.json'))['tiles'] if not t.get('separator')]
 DRAW = {f[:-4] for f in os.listdir(A + 'app/src/main/res/drawable') if f.endswith('.xml')}
-WANT = {'Me - Lnktree': 'Lnktree', 'Me - Buro': 'Buro', 'Me - Vault': 'Vault', 'Me - Data': 'Data', 'Me - Configs': 'Configs', 'Me - Connect': 'Profile'}   # #2086 labels spaced around the dash
+WANT = {'Me - Lnktree': 'Lnktree', 'Me - Buro': 'Buro', 'Me - Vault': 'Vault', 'Me - Data': 'Data', 'Me - Configs': 'Configs', 'Me - Profile': 'Profile'}   # #2086 labels spaced around the dash
 OWNER_REMOVED = {'myduties': '#2086 owner order: the Me-Invent. tile and its rule left the Me row'}
 
 def ids(n):
@@ -43,7 +43,7 @@ def check(n, bj, me):
     def page_of(sec): return next((names[i] for i, p in enumerate(pages) if sec in p), None)
     if n == 'M1':
         got = ['|' if t.get('separator') else t.get('label') for t in row]
-        if got != ['Me - Lnktree', 'Me - Buro', 'Me - Vault', 'Me - Data', 'Me - Configs', 'Me - Connect']: f.append('the row reads %s' % got)
+        if got != ['Me - Lnktree', 'Me - Buro', 'Me - Vault', 'Me - Data', 'Me - Configs', 'Me - Profile']: f.append('the row reads %s' % got)
         icons = [t.get('icon') for t in tiles]
         if len(set(icons)) != len(icons): f.append('two tiles share an icon: %s' % icons)
         f += ['icon %s has no drawable' % i for i in icons if i not in DRAW]
@@ -70,10 +70,18 @@ def check(n, bj, me):
             if h is None: f.append('%s (%s) is neither a tile nor an alias: its target %s is lost' % (o['id'], o['label'], o['target'])); continue
             hs, _ = target(h.get('target'))
             if page_of(hs) is None or page_of(hs) != page_of(s): f.append('%s (%s, section %s on bar page %s) is replaced by %s, which opens bar page %s' % (o['id'], o['label'], s, page_of(s), h['id'], page_of(hs)))
+    elif n == 'M4':
+        want = ['Me - ' + x for x in names]
+        got = [t.get('label') for t in tiles]
+        if got != want: f.append('the Me row %s does not equal Cloud Me\'s bottom nav %s (ui.bottom_nav_paging.names order)' % (got, want))
+        last = tiles[-1] if tiles else {}
+        if page_of((target(last.get('target'))[0])) != names[-1]: f.append('the last tile opens bar page %s, not %s' % (page_of(target(last.get('target'))[0]), names[-1]))
+        if 'myconnect' not in last.get('aliases', []): f.append('the Connect id is no longer an alias of the last tile (deep link lost)')
+        if last.get('icon') != 'ic_account_circle': f.append('the Profile tile wears %s, not the catalog profile glyph ic_account_circle' % last.get('icon'))
     return f
 
 fails = 0
-for n, t in (('M1', 'the Me row is the five bar-page tiles then Me-Invent., each with its own icon'), ('M2', 'each tile opens a declared Cloud Me page on its own bar page; Me-Vault on Secrets'), ('M3', 'every pre-#2058 Me tile target is still reachable (tile or alias on the same bar page)')):
+for n, t in (('M1', 'the Me row is the five bar-page tiles then Me-Invent., each with its own icon'), ('M2', 'each tile opens a declared Cloud Me page on its own bar page; Me-Vault on Secrets'), ('M3', 'every pre-#2058 Me tile target is still reachable (tile or alias on the same bar page)'), ('M4', 'the Me row equals Cloud Me\'s declared bottom nav, in order (#2091)')):
     r = check(n, bj0, me0); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r)))); fails += bool(r)
 print('== mutants: each must turn its check red ==')
 tile = lambda bj, i: [t for s in bj['ui']['sections'] if s['id'] == 'cloud' for g in s['tile_groups'] if g['title'] == 'Me' for t in g['tiles'] if t.get('id') == i][0]
@@ -92,6 +100,10 @@ mut('Me-Lnktree loses the Me-Pers alias', 'M3', lambda b, m: tile(b, 'me').__set
 mut('Me-LLC becomes an alias of Me-Vault', 'M3', lambda b, m: (tile(b, 'myburo').__setitem__('aliases', []), tile(b, 'myvault').__setitem__('aliases', ['myllc'])))
 mut('the removed rule comes back (#2086)', 'M1', lambda b, m: row(b).append({'id': 'me-sep-1', 'label': '|', 'separator': True}))
 mut('Cloud Me drops Prof > Professional (an old target)', 'M3', lambda b, m: [s['pages'].remove(p) for s in m['ui']['sections'] if s['id'] == 'prof' for p in list(s['pages']) if p['id'] == 'prof-professional'])
+mut('Cloud Me adds a seventh bar page', 'M4', lambda b, m: (m['ui']['bottom_nav_paging']['pages'].append(['x']), m['ui']['bottom_nav_paging']['names'].append('Extra')))
+mut('Cloud Me renames Profile to Account', 'M4', lambda b, m: m['ui']['bottom_nav_paging']['names'].__setitem__(5, 'Account'))
+mut('the Me row keeps Me - Connect as the last tile', 'M4', lambda b, m: tile(b, 'myprofile').__setitem__('label', 'Me - Connect'))
+mut('the Profile tile loses the myconnect alias', 'M4', lambda b, m: tile(b, 'myprofile').__setitem__('aliases', []))
 print('== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)
 PY
