@@ -31,9 +31,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: cargo test (default features: the rustls TLS phase against local TLS servers)
+      - name: "cargo test (default features, the rustls TLS phase against local TLS servers)"
         run: cargo test -- --nocapture
-      - name: cargo test --no-default-features (std only: https is reported "tls: not served")
+      - name: "cargo test --no-default-features (std only, https is reported as not served)"
         run: cargo test --no-default-features -- --nocapture
 
   mutants:
