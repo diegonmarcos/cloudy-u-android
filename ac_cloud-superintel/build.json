@@ -590,7 +590,9 @@
       "_doc": "#2092 the C3 Bot's direct delivery (no Mattermost): c3-public-api serves the relay feed behind the fleet bearer. #2103 Cloud SI reads path under the fleet catalogue's `service` (ac_cloud-account/build.json::fleet_endpoints, baked as FEED_PUBLIC_URL and FEED_MESH_URL) through the fleet's shared transport (libs:fleet-endpoints FleetHttp.routed over EndpointRouter): the mesh address first, the c3-pvt public address as fallback, the bearer on both legs, no redirect followed; public_base (the older edge route) is tried last. The bearer is Cloud Account's App credential fleet.bearer. The Cloud Chat (Mattermost) channels stay a separate, optional source: only they ever show the mattermost.login note.",
       "service": "c3-public-api",
       "public_base": "https://api.diegonmarcos.com/pub",
-      "path": "/c3bot/feed"
+      "path": "/c3bot/feed",
+      "_doc_max_file_bytes": "#2103 P5 the largest attachment the feed stores: the relay's MAX_FILE (infra-ops_c3bot-relay feed.js) and c3-public-api's MAX_FILE_BYTES are 5 MB, so a C3 Bot chat refuses a bigger file before sending it; other chats keep TopicsFiles.MAX_SEND.",
+      "max_file_bytes": 5242880
     },
     "dm": {
       "user": "c3-bot",
@@ -753,6 +755,24 @@
         "refetch_cost": "One feed read per 500 items (the relay keeps 2000).",
         "invalidation": "Replaced whenever the feed delivers new or changed items.",
         "survives_update": true
+      },
+      {
+        "id": "topics-outbox",
+        "label": "Topics outbox",
+        "path": "files/si-topics-outbox.json",
+        "what": "#2103 P3 Messages written in Topics that their server has not taken yet (TopicsOutbox): shown as not sent and sent again by themselves.",
+        "refetch_cost": "Not refetchable: the owner's unsent words.",
+        "invalidation": "An entry goes when its server takes it or the owner discards it.",
+        "survives_update": true
+      },
+      {
+        "id": "topics-preview",
+        "label": "Topics media preview",
+        "path": "cache/topics-preview",
+        "what": "#2103 P5 The one video or audio attachment the in-app player is playing (TopicsMedia.cacheFile), replaced per file.",
+        "refetch_cost": "One attachment download.",
+        "invalidation": "Replaced at every preview; Android may clear it.",
+        "survives_update": false
       },
       {
         "id": "topics-cache",

@@ -41,6 +41,15 @@
     <string name="topics_reply_to">Replying to %1$s</string>
     <string name="topics_attach_failed">Could not send the file</string>
     <string name="topics_download_failed">Could not download the file</string>
+    <string name="topics_load_older">Load older messages</string>
+    <string name="topics_sending">Sending…</string>
+    <string name="topics_not_sent">Not sent: retrying by itself</string>
+    <string name="topics_retry">Retry now</string>
+    <string name="topics_discard">Discard</string>
+    <string name="topics_file_expired">Expired: the server no longer keeps this file</string>
+    <string name="topics_file_too_big">%1$s is over the %2$d MB this chat accepts</string>
+    <string name="topics_preview_open">Save / Open with</string>
+    <string name="topics_preview_loading">Loading…</string>
     <string name="topics_copy">Copy</string>
     <string name="topics_empty">No messages yet</string>
     <string name="topics_no_chats">No chats in this folder</string>

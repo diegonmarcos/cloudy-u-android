@@ -23,18 +23,23 @@ object TopicsAssembler {
         decl: TopicsDecl, channels: List<ChatChannel>, dm: ChatChannel?, posts: Map<String, List<ChatPost>>,
         names: Map<String, String>, me: String, reads: Map<String, Long>, totals: Map<String, Long> = emptyMap(), note: String = "", meName: String = "",
         others: List<ChatChannel> = emptyList(), sourceNotes: Map<String, String> = emptyMap(), offline: Boolean = false,
+        /** #2103 P3 the outbox (shown in its chat as mine, with its state) and the chats that may have older messages. */
+        pending: List<TopicsOutbox.Item> = emptyList(), older: Set<String> = emptySet(),
     ): TopicsData {
         val all = channels + listOfNotNull(dm) + others
         val total = all.associate { it.id to (totals[it.id] ?: it.total) }
-        val msgs = posts.mapValues { (c, ps) ->
-            ps.filter { !it.system }.map { TopicMessage(it.id, c, names[it.userId] ?: it.userId.take(6), it.message, it.atMs, it.userId == me, it.poll, it.replyTo, it.reactions, it.files) }.sortedBy { it.atMs }
+        val sent = posts.mapValues { (c, ps) ->
+            ps.filter { !it.system }.map { TopicMessage(it.id, c, names[it.userId] ?: it.userId.take(6), it.message, it.atMs, it.userId == me, it.poll, it.replyTo, it.reactions, it.files) }
         }
+        val waiting = pending.groupBy { it.channelId }.mapValues { (c, os) -> os.map { o -> TopicMessage(o.id, c, meName.ifEmpty { me }, o.text, o.atMs, true, replyTo = o.replyTo, pending = o.state) } }
+        val msgs = (sent.keys + waiting.keys).associateWith { c -> (sent[c].orEmpty() + waiting[c].orEmpty()).sortedBy { it.atMs } }
         return TopicsData(
             decl, DmChat(dm?.id, decl.dmLabel), TopicGroups.derive(channels.map { ChannelInfo(it.id, it.name, it.purpose) }, decl),
             last = msgs.mapNotNull { (c, ms) -> ms.lastOrNull()?.let { c to LastPost(it.sender, it.text, it.atMs) } }.toMap(),
             unread = reads.mapNotNull { (c, read) -> total[c]?.let { c to (it - read).coerceAtLeast(0L).toInt() } }.toMap(),
             messages = msgs, totals = total.mapValues { it.value.toInt() }.filterValues { it > 0 }, note = note, meName = meName,
             others = others.map { OtherChat(it.id, it.title.ifEmpty { it.name }, it.kind, it.source) }, sourceNotes = sourceNotes, offline = offline,
+            older = older,
         )
     }
 }
@@ -56,6 +61,9 @@ class TopicsModel(
     private val now: () -> Long = System::currentTimeMillis,
     /** #2103 P1c how long to wait before retry [n] (0-based) while a source is down: 2 s doubling to 5 min; reset by a network change. */
     private val retryDelayMs: (Int) -> Long = { n -> minOf(300_000L, 2_000L shl n.coerceIn(0, 8)) },
+    /** #2103 P3 where the outbox survives a restart (null = memory only). */
+    private val outboxStore: TopicsCache? = null,
+    private val newId: () -> String = { java.util.UUID.randomUUID().toString() },
 ) {
     var data: TopicsData by mutableStateOf(TopicsAssembler.initial(decl))
         private set
@@ -73,6 +81,9 @@ class TopicsModel(
     private val reads = mutableMapOf<String, Long>()
     private val totals = mutableMapOf<String, Long>()
     private var open = emptySet<String>()
+    /** #2103 P3 the messages written but not yet taken by their server, and how many posts each chat shows (raised by [loadOlder]). */
+    private val outbox = mutableListOf<TopicsOutbox.Item>()
+    private val limits = mutableMapOf<String, Int>()
     private var live: AutoCloseable? = null
     private var wasDown = false
     /** #2103 P1c the streams the open [live] serves ([ChatBackend.liveKey]); the started flag, and the one pending retry. */
@@ -81,7 +92,7 @@ class TopicsModel(
     @Volatile private var retryJob: Job? = null
     @Volatile private var retryN = 0
 
-    fun start() { started = true; scope.launch { restore(); refresh() } }
+    fun start() { started = true; scope.launch { restore(); restoreOutbox(); refresh() } }
 
     fun stop() { started = false; retryJob?.cancel(); retryJob = null; live?.close(); live = null; liveKey = null; save() }
 
@@ -97,10 +108,12 @@ class TopicsModel(
      * launch and is up now gets its long-poll without reopening the screen), and while any source is down the next refresh is scheduled
      * with backoff. RC3: start() used to connect once, so a feed down at launch stayed down until the screen was reopened.
      */
-    private fun afterRefresh() {
+    private fun afterRefresh(flush: Boolean = true) {
         if (!started) return
         ensureLive()
-        val degraded = synchronized(lock) { me.isEmpty() || note.isNotEmpty() || sourceNotes.isNotEmpty() }
+        // #2103 P3 an outbox message that was not taken is sent again after every successful refresh, and keeps the retry going
+        if (flush && synchronized(lock) { me.isNotEmpty() && outbox.any { it.state == TopicsOutbox.FAILED } }) flushOutbox()
+        val degraded = synchronized(lock) { me.isEmpty() || note.isNotEmpty() || sourceNotes.isNotEmpty() || outbox.any { it.state == TopicsOutbox.FAILED } }
         if (!degraded) { retryN = 0; retryJob?.cancel(); retryJob = null; return }
         if (retryJob?.isActive == true) return
         val wait = retryDelayMs(retryN++)
@@ -114,10 +127,82 @@ class TopicsModel(
         scope.launch(io) { channelIds.forEach { c -> runCatching { backend.markRead(c) } } }
     }
 
-    /** Posts [text] to [channelId]; the thread shows it when the server has taken it (and the live frame for it is ignored as a duplicate). */
+    /**
+     * Posts [text] to [channelId]. #2103 P3 through the OUTBOX: the thread shows it at once as "sending"; when the server takes it the
+     * outbox entry gives way to the server's post (the live frame for it is ignored as a duplicate); when it fails it stays as "not sent"
+     * (saved, so a restart keeps it) and is sent again when a source comes back, on a network change and with the refresh backoff.
+     */
     fun send(channelId: String, text: String, replyTo: String = "") {
-        scope.launch(io) { runCatching { backend.send(channelId, text, replyTo) }.onSuccess { add(it, mine = true) } }
+        val o = TopicsOutbox.Item("out-" + newId(), channelId, text, replyTo, now(), 0, TopicsOutbox.SENDING)
+        synchronized(lock) { outbox += o }
+        saveOutbox(); publish()
+        scope.launch(io) { deliver(o) }
     }
+
+    private fun deliver(o: TopicsOutbox.Item) {
+        val r = runCatching { backend.send(o.channelId, o.text, o.replyTo) }
+        synchronized(lock) {
+            val i = outbox.indexOfFirst { it.id == o.id }
+            if (i >= 0) { if (r.isSuccess) outbox.removeAt(i) else outbox[i] = outbox[i].copy(attempts = outbox[i].attempts + 1, state = TopicsOutbox.FAILED) }
+        }
+        saveOutbox()
+        r.onSuccess { add(it, mine = true) }
+        publish()
+        if (r.isFailure && started) afterRefresh(flush = false)
+    }
+
+    /** #2103 P3 sends every outbox message that is not on its way again (oldest first). */
+    fun flushOutbox() {
+        val due = synchronized(lock) {
+            outbox.filter { it.state == TopicsOutbox.FAILED }.also { d -> d.forEach { o -> outbox[outbox.indexOf(o)] = o.copy(state = TopicsOutbox.SENDING) } }
+        }
+        if (due.isEmpty()) return
+        saveOutbox(); publish()
+        scope.launch(io) { due.forEach { deliver(it) } }
+    }
+
+    /** #2103 P3 drops a message that was not sent (the owner gives up on it). */
+    fun discard(outboxId: String) {
+        synchronized(lock) { outbox.removeAll { it.id == outboxId && it.state == TopicsOutbox.FAILED } }
+        saveOutbox(); publish()
+    }
+
+    /** The outbox as it is now (tests, the screen). */
+    fun outboxNow(): List<TopicsOutbox.Item> = synchronized(lock) { outbox.toList() }
+
+    private fun restoreOutbox() {
+        val kept = TopicsOutbox.decode(runCatching { outboxStore?.read() }.getOrNull())
+        if (kept.isEmpty()) return
+        // a message that was "sending" when the app stopped is not known to be taken: it is retried like a failed one
+        synchronized(lock) { kept.forEach { k -> if (outbox.none { it.id == k.id }) outbox += k.copy(state = TopicsOutbox.FAILED) } }
+        publish()
+    }
+
+    private fun saveOutbox() {
+        val s = outboxStore ?: return
+        val json = TopicsOutbox.encode(synchronized(lock) { outbox.toList() })
+        runCatching { s.write(json) }
+    }
+
+    /**
+     * #2103 P3 LOAD OLDER: [channelIds] show [OLDER_PAGE] more of their history (the feed's from its durable copy on the phone, Cloud Chat's
+     * from the server). A chat that returned fewer than it was asked for has no older messages and loses its "Load older" row.
+     */
+    fun loadOlder(channelIds: List<String>) {
+        scope.launch(io) {
+            for (c in channelIds) {
+                val want = synchronized(lock) { (limits[c] ?: limitOf(c)) + OLDER_PAGE }
+                val got = runCatching { backend.posts(c, want) }.getOrNull() ?: continue
+                synchronized(lock) { limits[c] = want; posts[c] = got.sortedBy { it.atMs } }
+            }
+            publish()
+        }
+    }
+
+    private fun limitOf(c: String): Int = synchronized(lock) { limits[c] } ?: if (others.any { it.id == c }) PER_OTHER else perChannel
+
+    /** The chats whose thread is as long as it was asked to be: there may be older messages. */
+    private fun olderNow(): Set<String> = posts.filter { (c, ps) -> ps.size >= (limits[c] ?: limitOf(c)) }.keys
 
     /** #2092 Sends [bytes] as the file [name] (with [caption] under it) to [channelId]; [onDone] says whether the server took it. */
     fun attach(channelId: String, name: String, bytes: ByteArray, caption: String = "", replyTo: String = "", onDone: (Boolean) -> Unit = {}) {
@@ -128,9 +213,19 @@ class TopicsModel(
         }
     }
 
-    /** #2092 The bytes of an attachment ([onDone] gets null when it cannot be fetched). */
+    /** #2092 The bytes of an attachment ([onDone] gets null when it cannot be fetched). #2103 P5 a file its server no longer keeps is shown as expired. */
     fun download(file: ChatFile, onDone: (ByteArray?) -> Unit) {
-        scope.launch(io) { onDone(runCatching { backend.download(file) }.getOrNull()) }
+        scope.launch(io) {
+            val r = runCatching { backend.download(file) }
+            val code = (r.exceptionOrNull() as? com.diegonmarcos.superapp.chat.FeedException)?.code
+            if (code == 404 || code == 410) { markExpired(file.id); publish() }
+            onDone(r.getOrNull())
+        }
+    }
+
+    private fun markExpired(fileId: String) = synchronized(lock) {
+        for ((c, list) in posts) if (list.any { p -> p.files.any { it.id == fileId } })
+            posts[c] = list.map { p -> if (p.files.none { it.id == fileId }) p else p.copy(files = p.files.map { if (it.id == fileId) it.copy(expired = true) else it }) }
     }
 
     /** #2092 Puts my reaction [emoji] on [postId], or takes it back when I already had it: shown at once, put back if the server refuses. */
@@ -209,7 +304,7 @@ class TopicsModel(
         val plain = runCatching { backend.myChannels() }.getOrDefault(emptyList())
             .filter { it.id !in skip && TopicGroups.parseMarker(it.purpose, decl.prefix, decl.version) == null }.sortedByDescending { it.total }.take(MAX_OTHERS)
         val ids = own.map { it.id } + listOfNotNull(direct?.id) + plain.map { it.id }
-        val loaded = ids.associateWith { c -> runCatching { backend.posts(c, if (c in plain.map { p -> p.id }) PER_OTHER else perChannel) }.getOrDefault(emptyList()) }
+        val loaded = ids.associateWith { c -> runCatching { backend.posts(c, synchronized(lock) { limits[c] } ?: if (c in plain.map { p -> p.id }) PER_OTHER else perChannel) }.getOrDefault(emptyList()) }
         val unknown = loaded.values.flatten().map { it.userId }.filter { it !in names }.toSet()
         val got = if (unknown.isEmpty()) emptyMap() else runCatching { backend.usernames(unknown) }.getOrDefault(emptyMap())
         synchronized(lock) {
@@ -335,7 +430,7 @@ class TopicsModel(
     private fun publish() {
         data = synchronized(lock) {
             if (me.isEmpty()) TopicsAssembler.initial(decl, note, sourceNotes)
-            else TopicsAssembler.build(decl, channels, dm, posts.toMap(), names.toMap(), me, reads.toMap(), totals.toMap(), note, meName, others, sourceNotes, offline)
+            else TopicsAssembler.build(decl, channels, dm, posts.toMap(), names.toMap(), me, reads.toMap(), totals.toMap(), note, meName, others, sourceNotes, offline, outbox.toList(), olderNow())
         }
     }
 
@@ -343,5 +438,7 @@ class TopicsModel(
         /** #2092 how many plain Cloud Chat conversations the list loads (the most active), and how many newest posts of each. */
         const val MAX_OTHERS = 40
         const val PER_OTHER = 30
+        /** #2103 P3 how many more messages one "Load older" shows. */
+        const val OLDER_PAGE = 60
     }
 }

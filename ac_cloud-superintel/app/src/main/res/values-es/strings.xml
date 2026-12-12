@@ -27,6 +27,15 @@
     <string name="topics_reply_to">Respondiendo a %1$s</string>
     <string name="topics_attach_failed">No se pudo enviar el archivo</string>
     <string name="topics_download_failed">No se pudo descargar el archivo</string>
+    <string name="topics_load_older">Cargar mensajes anteriores</string>
+    <string name="topics_sending">Enviando…</string>
+    <string name="topics_not_sent">No enviado: se reintenta solo</string>
+    <string name="topics_retry">Reintentar ahora</string>
+    <string name="topics_discard">Descartar</string>
+    <string name="topics_file_expired">Caducado: el servidor ya no guarda este archivo</string>
+    <string name="topics_file_too_big">%1$s supera los %2$d MB que acepta este chat</string>
+    <string name="topics_preview_open">Guardar / Abrir con</string>
+    <string name="topics_preview_loading">Cargando…</string>
     <string name="topics_copy">Copiar</string>
     <string name="topics_empty">Aún no hay mensajes</string>
     <string name="topics_no_chats">No hay chats en esta carpeta</string>

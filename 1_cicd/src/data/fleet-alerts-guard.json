@@ -173,8 +173,8 @@
     {
       "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/TopicsPlatform.kt",
       "kind": "domain_messages",
-      "notify_calls": 1,
-      "why": "Cloud SI Topics (#2092): a new C3 Bot or Cloud Chat message while the app is off screen - the user's messages, not an alert about the fleet."
+      "notify_calls": 2,
+      "why": "Cloud SI Topics (#2092): a new C3 Bot or Cloud Chat message while the app is off screen - the user's messages, not an alert about the fleet. #2103 P2: the second post is the group summary the per-chat message notifications are bundled under (same channel, same messages)."
     },
     {
       "path": "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sms/SmsNotifier.kt",

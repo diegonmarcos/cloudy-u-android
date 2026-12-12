@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -78,11 +79,22 @@ import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.TopicMessage
 import com.diegonmarcos.cloudsuperintel.TopicsData
 import com.diegonmarcos.cloudsuperintel.TopicsView
+import com.diegonmarcos.cloudsuperintel.TopicsMedia
 import java.time.ZoneId
 
 /** Test tags of the Topics screen (Robolectric/Compose tests and the nav walk read them). */
 object TopicsTags {
     const val SCREEN = "topics_screen"
+    /** #2103 P3/P5 load older, the outbox, the in-app media preview. */
+    const val LOAD_OLDER = "topics_load_older"
+    const val PREVIEW = "topics_preview"
+    const val PREVIEW_OPEN = "topics_preview_open"
+    const val PREVIEW_CLOSE = "topics_preview_close"
+    fun pending(id: String) = "topics_pending_$id"
+    fun retry(id: String) = "topics_retry_$id"
+    fun discard(id: String) = "topics_discard_$id"
+    fun expired(id: String) = "topics_expired_$id"
+    fun thumb(id: String) = "topics_thumb_$id"
     const val SEARCH = "topics_search"
     const val NOTE = "topics_note"
     const val RAIL = "topics_rail"
@@ -140,6 +152,12 @@ fun TopicsScreen(
     onReact: (postId: String, emoji: String) -> Unit = { _, _ -> },
     onAttach: (channelId: String) -> Unit = {},
     onOpenFile: (ChatFile) -> Unit = {},
+    /** #2103 P3 show older messages of these chats; send the outbox again; drop a message that was not sent. */
+    onLoadOlder: (channelIds: List<String>) -> Unit = {},
+    onRetry: () -> Unit = {},
+    onDiscard: (outboxId: String) -> Unit = {},
+    /** #2103 P5 the bytes of an attachment for the in-app preview ([done] gets null when they cannot be fetched). */
+    onFileBytes: (file: ChatFile, done: (ByteArray?) -> Unit) -> Unit = { _, done -> done(null) },
 ) {
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     // #2093 a row tap of the SuperApp's Inboxes board: open that chat / group (and its topic) once, then forget the ask
@@ -158,7 +176,7 @@ fun TopicsScreen(
             else -> emptyList()
         })
     }
-    val acts = ThreadActions(onReply, onReact, onAttach, onOpenFile)
+    val acts = ThreadActions(onReply, onReact, onAttach, onOpenFile, onLoadOlder, onRetry, onDiscard, onFileBytes)
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(TopicsTags.SCREEN)) {
         when {
             group != null -> GroupScreen(data, group, onSend, onVote, { openKey = null }, nowMs, zone, acts, startTopic = ask?.takeIf { it.key == group.g }?.topic)
@@ -173,6 +191,8 @@ fun TopicsScreen(
 private class ThreadActions(
     val reply: (channelId: String, text: String, replyTo: String) -> Unit, val react: (postId: String, emoji: String) -> Unit,
     val attach: (channelId: String) -> Unit, val openFile: (ChatFile) -> Unit,
+    val loadOlder: (List<String>) -> Unit = {}, val retry: () -> Unit = {}, val discard: (String) -> Unit = {},
+    val fileBytes: (ChatFile, (ByteArray?) -> Unit) -> Unit = { _, d -> d(null) },
 )
 
 // ───────────────────────────── chat list ─────────────────────────────
@@ -402,6 +422,14 @@ private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, targ
     Column(modifier.fillMaxSize().testTag(TopicsTags.PANE)) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), state = state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (msgs.isEmpty()) item { Text(stringResource(R.string.topics_empty), Modifier.fillMaxWidth().padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            // #2103 P3 the chats of this pane that may have older messages: one row loads the next page of each
+            val olderOf = (msgs.map { it.channelId } + listOfNotNull(target)).distinct().filter { it in data.older }
+            if (olderOf.isNotEmpty()) item(key = "load-older") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.topics_load_older), Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)
+                        .clickable { acts.loadOlder(olderOf) }.padding(horizontal = 14.dp, vertical = 6.dp).testTag(TopicsTags.LOAD_OLDER), color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
+                }
+            }
             var lastDay = ""
             for (m in msgs) {
                 val day = TopicsView.dayLabel(m.atMs, nowMs, zone, today = today)
@@ -438,6 +466,7 @@ private fun Bubble(
 ) {
     val time = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.ofEpochMilli(m.atMs).atZone(zone))
     var menu by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<ChatFile?>(null) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
         Column(
@@ -452,14 +481,21 @@ private fun Bubble(
             }
             if (m.poll != null) PollBody(m.id, m.poll, me, { onVote(m.id, it) })   // #2087 a c3-bot poll
             else Text(m.text, if (m.text.isEmpty()) Modifier.height(0.dp) else Modifier, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
-            for (f in m.files) Row(
-                Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f)).clickable { acts?.openFile?.invoke(f) }.padding(horizontal = 10.dp, vertical = 6.dp).testTag(TopicsTags.file(m.id)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("\uD83D\uDCCE ", fontSize = 15.sp)
-                Column {
-                    Text(f.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(fileSize(f.size), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            for (f in m.files) {
+                // #2103 P5 an image small enough is shown inline; a tap previews image, video and audio in the app (Save / Open with stays there)
+                if (!f.expired && TopicsMedia.kind(f.mime, f.name) == TopicsMedia.IMAGE && f.size in 1..TopicsMedia.INLINE_MAX) InlineImage(f, acts)
+                Row(
+                    Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f))
+                        .clickable(enabled = !f.expired) { if (TopicsMedia.kind(f.mime, f.name) == TopicsMedia.OTHER) acts?.openFile?.invoke(f) else preview = f }
+                        .padding(horizontal = 10.dp, vertical = 6.dp).testTag(TopicsTags.file(m.id)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(TopicsMedia.glyph(TopicsMedia.kind(f.mime, f.name)) + " ", fontSize = 15.sp)
+                    Column {
+                        Text(f.name, color = if (f.expired) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (f.expired) Text(stringResource(R.string.topics_file_expired), Modifier.testTag(TopicsTags.expired(m.id)), color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                        else Text(fileSize(f.size), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                    }
                 }
             }
             if (m.reactions.isNotEmpty()) Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -470,13 +506,74 @@ private fun Bubble(
                     color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp,
                 )
             }
+            // #2103 P3 an outbox message says where it is: on its way, or not sent (sent again by itself; Retry now / Discard)
+            if (m.pending.isNotEmpty()) Row(Modifier.align(Alignment.End).testTag(TopicsTags.pending(m.id)), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(if (m.pending == com.diegonmarcos.cloudsuperintel.TopicsOutbox.FAILED) R.string.topics_not_sent else R.string.topics_sending),
+                    color = if (m.pending == com.diegonmarcos.cloudsuperintel.TopicsOutbox.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                if (m.pending == com.diegonmarcos.cloudsuperintel.TopicsOutbox.FAILED) {
+                    Text(stringResource(R.string.topics_retry), Modifier.clickable { acts?.retry?.invoke() }.padding(4.dp).testTag(TopicsTags.retry(m.id)), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                    Text(stringResource(R.string.topics_discard), Modifier.clickable { acts?.discard?.invoke(m.id) }.padding(4.dp).testTag(TopicsTags.discard(m.id)), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                }
+            }
             Text(time, Modifier.align(Alignment.End), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            preview?.let { f -> MediaPreview(f, acts, { preview = null }) }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.topics_reply)) }, { menu = false; onReply() }, Modifier.testTag(TopicsTags.menuReply(m.id)))
                 Row(Modifier.padding(horizontal = 8.dp)) {
                     for ((name, ch) in TopicsView.QUICK_REACTIONS) Text(ch, Modifier.clickable { menu = false; acts?.react?.invoke(m.id, name) }.padding(6.dp).testTag(TopicsTags.menuReact(m.id, name)), fontSize = 20.sp)
                 }
                 DropdownMenuItem({ Text(stringResource(R.string.topics_copy)) }, { menu = false; clipboard.setText(androidx.compose.ui.text.AnnotatedString(m.text)) }, Modifier.testTag(TopicsTags.menuCopy(m.id)))
+            }
+        }
+    }
+}
+
+/** #2103 P5 an image attachment drawn inline (fetched once per message while it is on screen; nothing while it loads or when it cannot be read). */
+@Composable
+private fun InlineImage(f: ChatFile, acts: ThreadActions?) {
+    var img by remember(f.id) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(f.id) { acts?.fileBytes?.invoke(f) { b -> img = b?.let { TopicsMedia.decode(it, 720)?.asImageBitmap() } } }
+    img?.let { androidx.compose.foundation.Image(it, f.name, Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).testTag(TopicsTags.thumb(f.id)), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth) }
+}
+
+/**
+ * #2103 P5 THE IN-APP PREVIEW of an attachment: an image full size, a video or an audio file in a player with its controls. "Save / Open
+ * with" keeps the former action (saved to Downloads, opened by another app); a file that cannot be fetched says so.
+ */
+@Composable
+private fun MediaPreview(f: ChatFile, acts: ThreadActions?, onClose: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var bytes by remember(f.id) { mutableStateOf<ByteArray?>(null) }
+    var failed by remember(f.id) { mutableStateOf(false) }
+    LaunchedEffect(f.id) { acts?.fileBytes?.invoke(f) { b -> if (b == null) failed = true else bytes = b } }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxSize().background(Color.Black).padding(12.dp).testTag(TopicsTags.PREVIEW)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(f.name, Modifier.weight(1f), color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.topics_preview_open), Modifier.clickable { acts?.openFile?.invoke(f) }.padding(8.dp).testTag(TopicsTags.PREVIEW_OPEN), color = Color.White, fontSize = 14.sp)
+                Text("\u2715", Modifier.clickable { onClose() }.padding(8.dp).testTag(TopicsTags.PREVIEW_CLOSE), color = Color.White, fontSize = 18.sp)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val b = bytes
+                when {
+                    failed -> Text(stringResource(R.string.topics_download_failed), color = Color.White)
+                    b == null -> Text(stringResource(R.string.topics_preview_loading), color = Color.White)
+                    TopicsMedia.kind(f.mime, f.name) == TopicsMedia.IMAGE -> {
+                        val img = remember(b) { TopicsMedia.decode(b, 2048)?.asImageBitmap() }
+                        if (img != null) androidx.compose.foundation.Image(img, f.name, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                        else Text(stringResource(R.string.topics_download_failed), color = Color.White)
+                    }
+                    else -> {
+                        val file = remember(b) { TopicsMedia.cacheFile(ctx, f, b) }
+                        if (file == null) Text(stringResource(R.string.topics_download_failed), color = Color.White)
+                        else androidx.compose.ui.viewinterop.AndroidView({ c ->
+                            android.widget.VideoView(c).apply {
+                                setMediaController(android.widget.MediaController(c).also { it.setAnchorView(this) })
+                                setVideoPath(file.path); setOnPreparedListener { it.start() }
+                            }
+                        }, Modifier.fillMaxWidth().height(if (TopicsMedia.kind(f.mime, f.name) == TopicsMedia.AUDIO) 120.dp else 360.dp), onRelease = { it.stopPlayback() })
+                    }
+                }
             }
         }
     }

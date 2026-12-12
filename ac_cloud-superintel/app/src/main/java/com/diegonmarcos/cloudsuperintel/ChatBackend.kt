@@ -21,7 +21,9 @@ object Sources {
 data class ChatReaction(val emoji: String, val count: Int, val mine: Boolean)
 
 /** #2092 An attachment of a post (its bytes come from [ChatBackend.download]). */
-data class ChatFile(val id: String, val name: String, val size: Long, val mime: String)
+data class ChatFile(val id: String, val name: String, val size: Long, val mime: String,
+    /** #2103 P5 the server no longer keeps the bytes (the feed keeps its newest files only): shown as expired, never opened. */
+    val expired: Boolean = false)
 
 data class ChatPost(
     val id: String, val channelId: String, val userId: String, val message: String, val atMs: Long, val system: Boolean = false, val poll: MattermostPoll? = null,

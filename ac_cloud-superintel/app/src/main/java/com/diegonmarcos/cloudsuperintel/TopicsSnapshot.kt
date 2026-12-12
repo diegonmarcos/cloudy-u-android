@@ -48,12 +48,12 @@ object TopicsSnapshots {
 
     private fun post(p: ChatPost) = JSONObject().put("id", p.id).put("c", p.channelId).put("u", p.userId).put("m", p.message).put("at", p.atMs).put("sys", p.system).put("re", p.replyTo)
         .put("rx", JSONArray(p.reactions.map { JSONObject().put("e", it.emoji).put("n", it.count).put("me", it.mine) }))
-        .put("fl", JSONArray(p.files.map { JSONObject().put("id", it.id).put("n", it.name).put("s", it.size).put("t", it.mime) }))
+        .put("fl", JSONArray(p.files.map { JSONObject().put("id", it.id).put("n", it.name).put("s", it.size).put("t", it.mime).put("x", it.expired) }))
         .also { o -> p.poll?.let { o.put("poll", poll(it)) } }
     private fun post(o: JSONObject) = ChatPost(
         o.getString("id"), o.getString("c"), o.optString("u"), o.optString("m"), o.optLong("at"), o.optBoolean("sys"), o.optJSONObject("poll")?.let { poll(it) }, o.optString("re"),
         o.optJSONArray("rx")?.objs().orEmpty().map { ChatReaction(it.getString("e"), it.optInt("n", 1), it.optBoolean("me")) },
-        o.optJSONArray("fl")?.objs().orEmpty().map { ChatFile(it.getString("id"), it.optString("n"), it.optLong("s"), it.optString("t")) },
+        o.optJSONArray("fl")?.objs().orEmpty().map { ChatFile(it.getString("id"), it.optString("n"), it.optLong("s"), it.optString("t"), it.optBoolean("x")) },
     )
 
     private fun poll(p: MattermostPoll) = JSONObject().put("id", p.pollId).put("tg", p.telegramPollId ?: JSONObject.NULL).put("q", p.question).put("o", JSONArray(p.options)).put("mu", p.multiple).put("cl", p.closed)

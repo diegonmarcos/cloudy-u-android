@@ -173,7 +173,8 @@ class FeedBackend(
                 votes = p.chosen.filter { it in p.options.indices }.associateWith { listOf(meName) }, actionIds = p.options.indices.map { "a$it" },
             )
         }
-        val files = i.file?.takeIf { !it.expired }?.let { listOf(ChatFile(i.id, it.name, it.size, it.mime)) }.orEmpty()
+        // #2103 P5 an expired file stays on its message, marked as such (it used to vanish from the thread)
+        val files = i.file?.let { listOf(ChatFile(i.id, it.name, it.size, it.mime, it.expired)) }.orEmpty()
         return ChatPost(i.id, channelOf(i), if (i.kind == "owner") meId else i.from, i.text, i.atMs, false, poll, i.replyTo.orEmpty(), i.reactions.map { ChatReaction(it, 1, true) }, files)
     }
 
@@ -224,7 +225,14 @@ class FeedBackend(
         return post(item)
     }
 
-    override fun download(file: ChatFile): ByteArray = api.file(file.id)
+    /** #2103 P5 a file the relay no longer keeps (404/410) is marked expired on its item (kept in the durable copy) before the failure is passed on. */
+    override fun download(file: ChatFile): ByteArray = try { api.file(file.id) } catch (e: FeedException) {
+        if (e.code == 404 || e.code == 410) {
+            synchronized(lock) { byId[file.id]?.let { i -> i.file?.let { f -> byId[file.id] = i.copy(file = f.copy(expired = true)) } } }
+            persist()
+        }
+        throw e
+    }
 
     /**
      * #2103 P2 (interim, until FCM) the background receive: ONE long-poll read ([waitS] seconds) from the durable cursor. Returns the items

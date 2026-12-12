@@ -13,9 +13,9 @@ import android.provider.OpenableColumns
 import androidx.core.app.NotificationCompat
 import java.io.File
 
-/** #2092 The offline copy of the Topics data: one JSON file in the app's private storage. */
-class TopicsFileCache(ctx: Context) : TopicsCache {
-    private val f = File(ctx.filesDir, "si-topics-cache.json")
+/** #2092 The offline copy of the Topics data: one JSON file in the app's private storage. #2103 P3 the outbox uses the same writer under [name]. */
+class TopicsFileCache(ctx: Context, name: String = "si-topics-cache.json") : TopicsCache {
+    private val f = File(ctx.filesDir, name)
     override fun read(): String? = runCatching { if (f.exists()) f.readText() else null }.getOrNull()
     override fun write(json: String) {
         val tmp = File(f.path + ".tmp")
@@ -77,14 +77,36 @@ object TopicsForeground { @Volatile var on = false }
 
 /** #2092 Files: the name and bytes of a picked document, and saving a downloaded attachment to the phone's Downloads. */
 object TopicsFiles {
+    /** The largest file sent to a Cloud Chat conversation. */
     const val MAX_SEND = 20 * 1024 * 1024
+    const val OUTBOX_FILE = "si-topics-outbox.json"
+
+    /**
+     * #2103 P5 ONE size limit per destination, the same as its server's: a C3 Bot chat takes what the feed stores
+     * (build.json::topics.feed.max_file_bytes, the relay's MAX_FILE and c3-public-api's MAX_FILE_BYTES: 5 MB); any other chat [MAX_SEND].
+     */
+    fun maxFor(channelId: String, decl: TopicsDecl): Int =
+        if (channelId.startsWith(FeedBackend.FEED_PREFIX) && decl.feedMaxFileBytes > 0) decl.feedMaxFileBytes else MAX_SEND
+
+    sealed interface Picked {
+        data class Ok(val name: String, val bytes: ByteArray) : Picked
+        data class TooBig(val name: String, val size: Long, val max: Int) : Picked
+        data object Unreadable : Picked
+    }
+
+    /** The display name and bytes of [uri], or why not: over [max] (the size is checked before the bytes are read when the provider says it). */
+    fun pick(ctx: Context, uri: Uri, max: Int): Picked = runCatching {
+        var name = "file"; var size = -1L
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) { name = c.getString(0) ?: "file"; if (!c.isNull(1)) size = c.getLong(1) }
+        }
+        if (size > max) return Picked.TooBig(name, size, max)
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return Picked.Unreadable
+        if (bytes.size > max) Picked.TooBig(name, bytes.size.toLong(), max) else Picked.Ok(name, bytes)
+    }.getOrDefault(Picked.Unreadable)
 
     /** The display name and bytes of [uri]; null when it cannot be read or is over [MAX_SEND]. */
-    fun read(ctx: Context, uri: Uri): Pair<String, ByteArray>? = runCatching {
-        val name = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "file"
-        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-        if (bytes.size > MAX_SEND) null else name to bytes
-    }.getOrNull()
+    fun read(ctx: Context, uri: Uri): Pair<String, ByteArray>? = (pick(ctx, uri, MAX_SEND) as? Picked.Ok)?.let { it.name to it.bytes }
 
     /** Saves [bytes] as [name] in Downloads and returns where it is (a content Uri) to open; null on failure. */
     fun save(ctx: Context, name: String, mime: String, bytes: ByteArray): Uri? = runCatching {

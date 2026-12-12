@@ -45,6 +45,7 @@ fun TopicsHost(modifier: Modifier = Modifier) {
         TopicsModel(
             CompositeBackend(feed, MattermostBackend(app), decl), decl, scope,
             cache = TopicsFileCache(app), notify = notifier::post,
+            outboxStore = TopicsFileCache(app, TopicsFiles.OUTBOX_FILE),   // #2103 P3 the outbox survives a restart
         )
     }
     DisposableEffect(model) {
@@ -67,15 +68,20 @@ fun TopicsHost(modifier: Modifier = Modifier) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val to = pickFor; pickFor = ""
         if (uri != null && to.isNotEmpty()) {
-            val f = TopicsFiles.read(app, uri)
-            if (f == null) Toast.makeText(app, R.string.topics_attach_failed, Toast.LENGTH_SHORT).show()
-            else model.attach(to, f.first, f.second) { ok -> if (!ok) android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(app, R.string.topics_attach_failed, Toast.LENGTH_SHORT).show() } }
+            // #2103 P5 one size limit per destination, the same as its server's (a C3 Bot chat: the feed's)
+            when (val f = TopicsFiles.pick(app, uri, TopicsFiles.maxFor(to, TopicsDecl.baked))) {
+                is TopicsFiles.Picked.TooBig -> Toast.makeText(app, app.getString(R.string.topics_file_too_big, f.name, f.max / 1_048_576), Toast.LENGTH_LONG).show()
+                TopicsFiles.Picked.Unreadable -> Toast.makeText(app, R.string.topics_attach_failed, Toast.LENGTH_SHORT).show()
+                is TopicsFiles.Picked.Ok -> model.attach(to, f.name, f.bytes) { ok -> if (!ok) android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(app, R.string.topics_attach_failed, Toast.LENGTH_SHORT).show() } }
+            }
         }
     }
     TopicsScreen(
         model.data, onSend = { c, t -> model.send(c, t) }, onOpen = model::opened, onVote = model::vote, modifier = modifier,
         onReply = { c, t, r -> model.send(c, t, r) }, onReact = model::react,
         onAttach = { c -> pickFor = c; picker.launch("*/*") },
+        onLoadOlder = model::loadOlder, onRetry = model::flushOutbox, onDiscard = model::discard,
+        onFileBytes = { f, done -> model.download(f) { b -> android.os.Handler(android.os.Looper.getMainLooper()).post { done(b) } } },
         onOpenFile = { f ->
             model.download(f) { bytes ->
                 val uri = bytes?.let { TopicsFiles.save(app, f.name, f.mime, it) }

@@ -14,6 +14,8 @@ data class TopicMessage(
     val id: String, val channelId: String, val sender: String, val text: String, val atMs: Long, val mine: Boolean, val poll: MattermostPoll? = null,
     /** #2092 the id of the message this one answers ("" = none), its reactions and its attachments. */
     val replyTo: String = "", val reactions: List<ChatReaction> = emptyList(), val files: List<ChatFile> = emptyList(),
+    /** #2103 P3 an outbox message not yet taken by its server: [TopicsOutbox.SENDING] or [TopicsOutbox.FAILED] ("" = delivered). */
+    val pending: String = "",
 )
 
 /** #2092 A conversation of Cloud Chat that is no topic of a group: a direct chat, a group DM, a private or public channel. */
@@ -42,6 +44,8 @@ data class TopicsData(
     val sourceNotes: Map<String, String> = emptyMap(),
     /** #2092 true while the data is the saved copy (offline cache) and not yet confirmed by a source. */
     val offline: Boolean = false,
+    /** #2103 P3 the chats whose loaded messages may not be all of them (a "Load older" row is drawn at the top of their thread). */
+    val older: Set<String> = emptySet(),
 )
 
 /** One row of the chat list. [openId] is the group id, or the DM's key. */
