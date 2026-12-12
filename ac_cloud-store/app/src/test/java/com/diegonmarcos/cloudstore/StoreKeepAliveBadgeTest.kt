@@ -10,6 +10,7 @@ import com.diegonmarcos.superapp.core.FleetHost
 import com.diegonmarcos.superapp.updater.BatchForeground
 import com.diegonmarcos.superapp.updater.BatchForegroundService
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -32,9 +33,13 @@ class StoreKeepAliveBadgeTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private val nm get() = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val defaultLines = BatchForeground.statusLines
+    private val defaultFields = BatchForeground.cardFields
+
+    @Before fun plainLines() { BatchForeground.cardFields = null }   // StoreStages (another class in this JVM) may have wired the fields
 
     @After fun restore() {
         BatchForeground.statusLines = defaultLines
+        BatchForeground.cardFields = defaultFields
         while (BatchForeground.isHeld()) BatchForeground.end(app)
     }
 
