@@ -69,7 +69,7 @@ fun rememberAppPerms(
     val scope = rememberCoroutineScope()
     val own = remember(tick, local, resumes) { AppPerms.own(ctx, activity) }
     val helpers = remember(tick, local, resumes) { AppPerms.helpers(ctx) }
-    val install = remember(tick) { AppPerms.installItems(ctx) }
+    val install = remember(tick, local, resumes) { AppPerms.installItems(ctx) }
     // #2104 the vault / fleet grants of this app: rows of its own page, asked in the background, never a jump to Cloud Account
     val grantRows = remember(tick, local, resumes) { VaultGrants.items(ctx, highlight) }
     val items = own.map { PermsView.item(it.entry, it.status, it.entry.id in highlight) } +
