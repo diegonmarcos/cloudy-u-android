@@ -261,8 +261,12 @@ object Fleet {
             // (401) and cloud-infra-desktop-termux-boot (403) both vanished.
             // Installed + unreachable registry stays an honest error: there we
             // genuinely cannot tell whether an update is waiting.
+            // #2101 (phone: "cloud-terminal-nix failed at refresh · not published (HTTP 403)" while its release asset was published):
+            // an app whose registry package does not exist reached this branch only because its release probe missed once. Ask the
+            // release again before blaming the registry, and when it still misses, say what the RELEASE answered.
             installed?.let {
                 if (e.code == 404) State.Installed(it.versionName, it.versionCode, it.sha.take(12), it.bytes)
+                else if (app.releaseUrl.isNotBlank()) releaseStatus(app, it) ?: State.Error(releaseThenRegistry(releaseAsset(app), e.code))
                 else State.Error(registryFailure(e.code))
             } ?: State.Missing()
         } catch (t: Throwable) {
@@ -297,6 +301,17 @@ object Fleet {
      * next step either way. Reaching this branch at all already means the
      * release asset did not answer, so neither channel is serving this app.
      */
+    /**
+     * #2101 What to say when the release probe missed AND the registry refused: the release is the channel (an app with no registry
+     * package, Cloud Terminal Nix, always gets a registry 401/403), so its answer leads. Pure, tested (FleetReleaseFirstTest).
+     */
+    internal fun releaseThenRegistry(release: ReleaseAsset?, registryCode: Int): String = when {
+        release == null -> "check failed: the release asset did not answer (network) and the registry refused (HTTP $registryCode)"
+        release.ok -> "release asset published but its size and digest could not be read (HTTP ${release.status}); try again"
+        release.status == 404 -> "not published on the release yet (HTTP 404), and no registry package (HTTP $registryCode)"
+        else -> "release asset refused (HTTP ${release.status}), and no registry package (HTTP $registryCode)"
+    }
+
     private fun registryFailure(code: Int): String = when (code) {
         401, 403 ->
             "not published (HTTP $code): no release asset, and its registry " +
@@ -400,10 +415,15 @@ object Fleet {
      */
     private fun releaseStatus(app: App, installed: Installed?): State? {
         if (app.releaseUrl.isBlank()) return null
-        val size = releaseSize(app)
-        if (size < 0) return null
+        val probe = releaseAsset(app)?.takeIf { it.ok } ?: return null
+        val declared = probe.bytes
+        // #2101 a published asset served without a Content-Length is still published: its digest sidecar decides; only an asset with
+        // neither a size nor a digest falls through to the registry
+        val digest = releaseSha256(app)
+        if (declared < 0 && digest == null) return null
+        val size = declared.coerceAtLeast(0L)
         val i = installed ?: return State.Missing(size)
-        releaseSha256(app)?.let { remote ->
+        digest?.let { remote ->
             return if (i.sha.equals(remote, ignoreCase = true)) {
                 State.Installed(i.versionName, i.versionCode, i.sha.take(12), size)
             } else {
