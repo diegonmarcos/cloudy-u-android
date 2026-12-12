@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned | served-unbridged | served-no-restore | superapp-scroll-unmeasured | superapp-island-folds | superapp-topbar-stays | superapp-room-kept | superapp-pills-stay'
+        description: 'wiki-unbridged | wiki-no-restore | store-unbridged | store-no-restore | drive-unbridged | drive-bar-pinned | drive-no-restore | c3-unbridged | c3-no-restore | mail-unbridged | mail-pool-keeps-chrome | watchdog-unbridged | watchdog-menu-pinned | morpheus-unbridged | morpheus-tabs-pinned | served-unbridged | served-no-restore | superapp-scroll-unmeasured | superapp-island-folds | superapp-topbar-stays | superapp-room-kept | superapp-pills-stay | superapp-reveal-mid-drag'
         required: true
 permissions:
   contents: read
@@ -122,7 +122,7 @@ jobs:
               # because the island hooks its own parent when a host names no content, so dropping the app's collapseOnScrollIn call survives
               "superapp-scroll-unmeasured": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="WebPageScrollCollapse2045Test",
                   test="scrolling the web page down hides both shell bars and scrolling back up shows them",
-                  edits=[(ISLAND, "        collapsed = collapseFor(collapsed, (now - collapseOffset).toFloat())\n", "        collapsed = collapsed\n")]),
+                  edits=[(ISLAND, "        if (policyInForce == ChromeScrollPolicy.Hide) hideStep { gestures.onScrollDelta(delta) } else collapsed = collapseFor(collapsed, delta)\n", "        Unit\n")]),
               # the View shell's island folds to its icons under Hide instead of leaving (the code before #2045's lib change)
               "superapp-island-folds": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="WebPageScrollCollapse2045Test",
                   test="scrolling the web page down hides both shell bars and scrolling back up shows them",
@@ -139,6 +139,12 @@ jobs:
               "superapp-pills-stay": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="ChromeRoomRelease2099Test",
                   test="hiding the bars gives their room to the page and pulls the pills, showing them restores both",
                   edits=[(PAGETABS, "    HideWithChrome {\n", "    run {\n")]),
+              # #2099 the island's two scroll channels go back to the stateless rule (collapseFor): the bars come back during the same held
+              # drag when it reverses (the owner's report; every other fleet app keeps them hidden until a new gesture)
+              "superapp-reveal-mid-drag": dict(dir="aa_cloud-superapp", run=ENGINE, gradle="8.14", cls="HeldDragReversal2099Test",
+                  test="a held drag on a View page reversed keeps the bars hidden, a new touch scrolling up brings them back",
+                  edits=[(ISLAND, "hideStep { gestures.onScrollDelta(delta) }", "collapsed = collapseFor(collapsed, delta)"),
+                         (ISLAND, "hideStep { gestures.onPreScroll(available, source) }", "collapsed = collapseFor(collapsed, -available.y)")]),
           }
           leg = LEGS.get(sys.argv[1]) or sys.exit("unknown mutation %s" % sys.argv[1])
           for path, old, new in leg["edits"]:

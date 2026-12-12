@@ -47,6 +47,9 @@ import androidx.core.view.WindowInsetsCompat
  *    fleet default) decides what [collapsed] does: under Hide the island slides away entirely ([hidden]) on a downward scroll and comes
  *    back on an upward one, as the bars of every Compose shell do; under Shrink / Pinned it folds to its icons as before. [onHiddenChange]
  *    hands the state to the host's own top bar (the SuperApp's toolbar island), so both bars leave and return together.
+ *  - #2099 under Hide the hide follows the lib's ONE gesture rule ([BottomNavCollapse] / [chromeGestureStep], the Compose shells' own):
+ *    the touch that hid the bars cannot bring them back by reversing; they return on a scroll up in a LATER gesture. The host feeds the
+ *    window's touch through [onWindowTouch] (one call in its Activity's dispatchTouchEvent); it writes no hide logic of its own.
  */
 public class BottomNavIslandView @JvmOverloads constructor(
     context: Context,
@@ -55,7 +58,7 @@ public class BottomNavIslandView @JvmOverloads constructor(
 
     public var items: List<BottomNavViewItem> by mutableStateOf(emptyList())
     public var selectedId: String? by mutableStateOf(null)
-    /** The SCROLL state: a downward scroll sets it, an upward one clears it. Under the Hide policy it hides the island ([hidden]). */
+    /** The SCROLL state: a downward scroll sets it, an upward one clears it (under Hide, only in a later gesture: #2099). Under the Hide policy it hides the island ([hidden]). */
     public var collapsed: Boolean by mutableStateOf(false)
     /**
      * #2099 the host's TOP bar (SuperApp's toolbar island): the island owns the one hide state, so this bar leaves upward and
@@ -140,17 +143,65 @@ public class BottomNavIslandView @JvmOverloads constructor(
                 available: androidx.compose.ui.geometry.Offset,
                 source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
             ): androidx.compose.ui.geometry.Offset {
-                collapsed = collapseFor(collapsed, -available.y)   // y goes negative as the content travels down
+                // #2099 under Hide the lib's ONE gesture machine decides (a reversal in the touch that hid the bars keeps them away);
+                // the fold of Shrink / Pinned keeps [collapseFor]. y goes negative as the content travels down.
+                if (policyInForce == ChromeScrollPolicy.Hide) hideStep { gestures.onPreScroll(available, source) }
+                else collapsed = collapseFor(collapsed, -available.y)
                 return androidx.compose.ui.geometry.Offset.Zero
             }
+
+            override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                gestures.onPreFling(available)   // the finger is up: the gesture ends, its fling still belongs to it
+                return androidx.compose.ui.unit.Velocity.Zero
+            }
         }
+
+    // ── #2099 the ONE scroll-hide gesture rule, the lib's: the island does not keep a copy ───────────────────────────────
+    //
+    // Under the Hide policy the island's [collapsed] follows libs:bottomnav's gesture machine ([BottomNavCollapse] /
+    // [chromeGestureStep]), the same one every Compose shell's chrome runs: a downward scroll hides the bars and LATCHES them for the
+    // rest of that touch (a reversal while the finger is still down, or that gesture's fling, does not bring them back); they come back
+    // only on a scroll up in a LATER gesture (the finger lifted, then a new touch). The touch reaches it through [onWindowTouch] and
+    // the lib's one finger watcher ([ChromeTouchWatch]), the same one [chromeScroll] feeds.
+
+    /** The lib's gesture machine, under Hide (its policy is only consulted when [policyInForce] is Hide). */
+    private val gestures = BottomNavCollapse().apply { policy = ChromeScrollPolicy.Hide }
+    private val touch = ChromeTouchWatch(gestures)
+    private val touchSlop: Float by lazy { android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat() }
+
+    /**
+     * #2099 the window's raw touch, for the gesture rule: the host Activity calls this from its dispatchTouchEvent (before super, so
+     * every touch in the window is seen, whichever view takes it). It observes only and never consumes. A finger-down starts a
+     * gesture, ACTION_UP / ACTION_CANCEL ends it, and a finger dragging down the screen is a scroll up (a reveal on a new gesture only).
+     */
+    public fun onWindowTouch(ev: android.view.MotionEvent) {
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> hideStep { touch.onDown(ev.x, ev.y) }
+            android.view.MotionEvent.ACTION_MOVE -> hideStep { touch.onMove(ev.x, ev.y, touchSlop) }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> hideStep { touch.onUp() }
+        }
+    }
+
+    /**
+     * One step of the machine under Hide, mirrored into [collapsed] when the machine moved. A host that brought the bars back itself
+     * ([collapsed] = false) restores the machine first, so the next downward scroll hides them again.
+     */
+    private inline fun hideStep(step: () -> Unit) {
+        val hide = policyInForce == ChromeScrollPolicy.Hide
+        if (hide && !collapsed && gestures.hidden) gestures.restore()
+        val was = gestures.hidden
+        step()
+        if (hide && gestures.hidden != was) collapsed = gestures.hidden
+    }
 
     /** One scroll event, from either channel: re-measure the offset and apply the rule once. */
     private fun onContentScrolled() {
         val content = collapseContent ?: return
         val now = scrolledOffset(content)
         if (android.os.SystemClock.uptimeMillis() < releaseSettlesAt) { collapseOffset = now; return }
-        collapsed = collapseFor(collapsed, (now - collapseOffset).toFloat())
+        val delta = (now - collapseOffset).toFloat()
+        // #2099 under Hide the lib's ONE gesture machine decides ([hideStep]); the fold of Shrink / Pinned keeps [collapseFor]
+        if (policyInForce == ChromeScrollPolicy.Hide) hideStep { gestures.onScrollDelta(delta) } else collapsed = collapseFor(collapsed, delta)
         collapseOffset = now
     }
 
@@ -310,7 +361,11 @@ public class BottomNavIslandView @JvmOverloads constructor(
         val clearance = insetsOverride ?: WindowInsets(0, 0, 0, (dispatchedBottom - roomBelow).coerceAtLeast(0))
         // #2045 Hide (the fleet default): the island leaves on a downward scroll; Shrink / Pinned keep the fold to icons
         val policy = scrollPolicy ?: currentScrollPolicy()
-        androidx.compose.runtime.SideEffect { policyInForce = policy }
+        androidx.compose.runtime.SideEffect {
+            // #2099 a policy change starts the gesture machine afresh; switching scroll-hide ON shows the bars, so the machine and the
+            // island agree (a fold left by Shrink is not a hide the machine latched)
+            if (policyInForce != policy) { policyInForce = policy; gestures.restore(); if (policy == ChromeScrollPolicy.Hide) collapsed = false }
+        }
         val away = collapsed && policy == ChromeScrollPolicy.Hide
         androidx.compose.runtime.LaunchedEffect(away) { applyHidden(away) }
         androidx.compose.animation.AnimatedVisibility(

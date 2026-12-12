@@ -945,6 +945,9 @@ open class ShellActivity : AppCompatActivity(),
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN || ev.actionMasked == android.view.MotionEvent.ACTION_UP)
             Trace.i(TAG, "touch ${ev.actionMasked} x=${ev.x} y=${ev.y} detector=$admitted")
         if (admitted) navSwipeGesture.onTouchEvent(strokeAwareEvent(ev))
+        // #2099 the window's touch feeds the lib's one scroll-hide gesture rule (observe only): a held drag that hid the bars keeps them
+        // away until the finger lifts, as in every other fleet app
+        if (::bottomNav.isInitialized) bottomNav.onWindowTouch(ev)
         return super.dispatchTouchEvent(ev)
     }
 

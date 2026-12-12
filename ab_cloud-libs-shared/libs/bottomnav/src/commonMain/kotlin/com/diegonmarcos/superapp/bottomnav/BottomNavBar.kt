@@ -560,6 +560,46 @@ public class BottomNavCollapse : NestedScrollConnection {
 }
 
 /**
+ * #2099 THE finger watcher of the chrome's scroll-hide, the one every host that sees the raw touch feeds: the Compose chrome
+ * ([chromeScroll]'s pointer watcher) and a View shell's island ([BottomNavIslandView.onWindowTouch], fed by the Activity's
+ * dispatchTouchEvent). It drives the ONE machine ([BottomNavCollapse] / [chromeGestureStep]): a finger-down starts a gesture, the lift
+ * ends it (ACTION_UP / ACTION_CANCEL, the Compose pointer-up), and a finger dragging DOWN the screen past the slop is a scroll up, which
+ * reveals the bars only on a gesture that did not hide them. So a held drag that hides the bars cannot bring them back by reversing:
+ * they stay away until the finger lifts and a NEW gesture scrolls up. Observes only.
+ */
+public class ChromeTouchWatch(private val collapse: BottomNavCollapse) {
+    private var down = false
+    private var startX = 0f
+    private var startY = 0f
+
+    /** A finger is on the page, as this watcher saw it. */
+    public val fingerDown: Boolean get() = down
+
+    /**
+     * A finger went down at ([x], [y]). #1483 a down while one is already down is a lost lift (an embedded View list took the stream
+     * and its UP never reached the watcher): that gesture is closed first, or the next gesture would count as the one that hid the bars.
+     */
+    public fun onDown(x: Float, y: Float) {
+        if (down) onUp()
+        down = true; collapse.onFinger(true); startX = x; startY = y
+    }
+
+    /** The finger moved to ([x], [y]); [slop] is the platform's touch slop, in the same units. A move with no down seen starts one. */
+    public fun onMove(x: Float, y: Float, slop: Float) {
+        if (!down) { onDown(x, y); return }
+        val dy = y - startY
+        val dx = x - startX
+        if (dy > slop && dy > kotlin.math.abs(dx)) collapse.onGestureUp()
+    }
+
+    /** The finger lifted, or the gesture was cancelled: it ends here (its fling still belongs to it), the next touch is a new gesture. */
+    public fun onUp() {
+        if (down) { collapse.onFinger(false); collapse.onRelease() }
+        down = false
+    }
+}
+
+/**
  * The chrome's scroll states (spec: three-state machine). DEFAULT: every bar full. HIDDEN: a downward drag is in progress, ALL bars
  * (first row, second row, bottom nav, side rail) are away. SHRUNK: the finger lifted after a downward scroll, the first row stays
  * away and the second row, bottom nav and rail return shrunk (non-selected names hidden). Any upward scroll goes back to DEFAULT.

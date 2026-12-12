@@ -24,6 +24,8 @@ object ShellBottomNav {
     /**
      * #2045 [topBar] (the toolbar island) follows the island's [BottomNavIslandView.hidden]: a downward scroll of any page in [content]
      * (a web page's WebView included) slides both bars away under the fleet's scroll-hide policy, an upward one brings both back.
+     * #2099 the gesture rule is the lib's alone (the bars return only on a scroll up in a later touch); ShellActivity feeds it the window's
+     * touch through [BottomNavIslandView.onWindowTouch] and nothing in this app decides a hide or a reveal.
      */
     fun configure(nav: BottomNavIslandView, mode: String, content: ViewGroup, topBar: android.view.View? = null, vararg rooms: ViewGroup?) {
         nav.items = items(nav.context, mode)
