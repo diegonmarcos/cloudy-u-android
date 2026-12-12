@@ -25,6 +25,14 @@ DECLARATION  1_cicd/src/data/chrome-hide.json
        its own `away` state. The motion is the lib's (slideChromeBar)
   CH4  a View shell's content hosts reserve the bars' room in XML (a fixed android:paddingBottom on a *container view); each
        such container id is handed to the island (ShellBottomNav.configure) so the room is released while the bars are away
+  CH6  #2099 a View shell that hands its content to the shared island (collapseOnScrollIn) feeds the window's touch to the island's
+       gesture rule (`.onWindowTouch(`, from its Activity's dispatchTouchEvent): without it the island cannot tell a held drag's
+       reversal from a new gesture
+  CH7  #2099 no app implements its own scroll-to-hide step or reveal: the gesture rule (hide on a downward scroll, held hidden for the
+       rest of that touch, revealed only by a scroll up in a later gesture) is libs:bottomnav's one state machine (BottomNavCollapse /
+       chromeGestureStep, ChromeTouchWatch), read by the View island and the Compose chrome alike. Each regex of
+       chrome-hide.json::own_reveal (an app calling the machine's step functions, writing a collapse or the window's hide state from a
+       scroll value, or revealing a bar on an upward delta) is a finding in an app's Kotlin/Java, comments blanked
 
   `wrapped` names the files that wrap their widgets in the lib's ChromeBarVisibility (needles held); `covers_all` = a scaffold that
   every screen of the app draws its bars through, so the app's other files with widgets are covered by it
@@ -141,6 +149,7 @@ def main(root):
     global WIDGETS
     WIDGETS = widgets = re.compile(data["widgets"])
     own_motion = re.compile(data["own_motion"])
+    own_reveal = [(r["id"], re.compile(r["regex"]), r["why"]) for r in data["own_reveal"]]
     owner_marks = data["owner_markers"]
     offenders = data["known_offenders"]
 
@@ -202,6 +211,20 @@ def main(root):
         for p, c in files.items():
             if not p.endswith(".xml") and own_motion.search(c):
                 red("CH3", "%s writes its own hide motion (the lib's slideChromeBar owns it)" % rel(p))
+
+        # CH6 a View shell on the shared island feeds it the window's touch (the gesture rule needs the finger)
+        if "collapseOnScrollIn(" in text and ".onWindowTouch(" not in text:
+            red("CH6", "%s hands its content to the shared island (collapseOnScrollIn) but never feeds it the window's touch (.onWindowTouch( "
+                       "from its Activity's dispatchTouchEvent): the bars would come back during the same held drag" % app)
+
+        # CH7 no scroll-to-hide step or reveal of its own: the gesture rule is the lib's one state machine
+        for p, c in files.items():
+            if p.endswith(".xml"):
+                continue
+            for rid, rx, why in own_reveal:
+                m = rx.search(c)
+                if m:
+                    red("CH7", "%s:%d implements its own scroll-to-hide (%s: `%s`): %s" % (rel(p), c.count("\n", 0, m.start()) + 1, rid, m.group(0).strip()[:80], why))
 
         # CH4 the room a View shell reserves in XML is released
         if "BottomNavIslandView" in text:

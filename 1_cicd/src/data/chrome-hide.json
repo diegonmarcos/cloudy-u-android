@@ -1,5 +1,5 @@
 {
-  "_doc": "#2099 THE chrome hide ledger, read by 1_cicd/src/scripts/cloud-android-chrome-hide-guard.py (a step of nav-shape-guard.yml, mutation-tested by 1_cicd/src/scripts/test/chrome-hide-guard.test.sh). Owner rule: a swipe down hides the top bar, its child-page pills and floating buttons and the bottom bar TOGETHER and releases their room to the content, a swipe up brings them back; the state is the shared libs' (libs:bottomnav ChromeHideState / chromeHidden / HideWithChrome / ChromeBarVisibility, BottomNavIslandView.releaseContentRoom, ui-nav-bars NavBarBottomHost's slot), on by default, no per-app code. Rules CH0-CH5 in the script header. known_offenders is the ratchet: each entry is an app that still draws chrome outside the shared libs, with the reason and the exact count of files with its own widgets; migrating an app deletes (or lowers) its entry in the same commit, and an entry that no longer holds fails as stale.",
+  "_doc": "#2099 THE chrome hide ledger, read by 1_cicd/src/scripts/cloud-android-chrome-hide-guard.py (a step of nav-shape-guard.yml, mutation-tested by 1_cicd/src/scripts/test/chrome-hide-guard.test.sh). Owner rule: a swipe down hides the top bar, its child-page pills and floating buttons and the bottom bar TOGETHER and releases their room to the content, a swipe up brings them back; the state is the shared libs' (libs:bottomnav ChromeHideState / chromeHidden / HideWithChrome / ChromeBarVisibility, BottomNavIslandView.releaseContentRoom, ui-nav-bars NavBarBottomHost's slot), on by default, no per-app code. Rules CH0-CH7 in the script header (#2099 CH6: a View shell on the shared island feeds it the window's touch; CH7: no app implements its own scroll-to-hide step or reveal, own_reveal lists the signatures). known_offenders is the ratchet: each entry is an app that still draws chrome outside the shared libs, with the reason and the exact count of files with its own widgets; migrating an app deletes (or lowers) its entry in the same commit, and an entry that no longer holds fails as stale.",
   "lib": [
     {
       "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt",
@@ -70,6 +70,36 @@
       "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeAppBar.kt",
       "needle": "if (policy == ChromeScrollPolicy.Hide) SCROLL or ENTER_ALWAYS else 0",
       "why": "an XML toolbar hides on scroll only under the Hide policy and stays put when the owner turns scroll-hide off"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt",
+      "needle": "latch != NO_GESTURE && latch == gesture) return ChromeGestureStep(state, latch)",
+      "why": "#2099 the gesture rule: an upward scroll of the touch that hid the bars keeps them hidden"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt",
+      "needle": "public class ChromeTouchWatch(",
+      "why": "#2099 the one finger watcher (finger down starts a gesture, the lift ends it) every host feeds"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt",
+      "needle": "val watch = ChromeTouchWatch(collapse)",
+      "why": "#2099 the Compose chrome watches the finger through the shared watcher"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "needle": "hideStep { gestures.onScrollDelta(delta) }",
+      "why": "#2099 the View island's measured scroll goes through the lib's gesture machine under Hide (no stateless reveal)"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "needle": "hideStep { gestures.onPreScroll(available, source) }",
+      "why": "#2099 the View island's Compose-page scroll goes through the lib's gesture machine under Hide (no stateless reveal)"
+    },
+    {
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "needle": "android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> hideStep { touch.onUp() }",
+      "why": "#2099 the island ends a gesture on the finger's lift or cancel, through the shared watcher"
     }
   ],
   "owner_markers": {
@@ -116,5 +146,27 @@
       "widget_files": 1,
       "reason": "Cloud Camera keeps its own mode bar pinned (#2099 CAM, owner decision recorded by the Camera session) and draws one MaterialToolbar layout (more_settings.xml) outside the shared hide owner; the entry is dropped or lowered when the Camera session migrates it."
     }
-  }
+  },
+  "own_reveal": [
+    {
+      "id": "machine-step",
+      "regex": "\\b(?:collapseFor|chromeScrollStep|chromeScrollOnDelta|chromeScrollOnRelease|chromeGestureStep)\\s*\\(",
+      "why": "an app steps the chrome's scroll machine itself; the shared bars (BottomNavIslandView, NavChromeScroll / BottomNavCollapse) own it"
+    },
+    {
+      "id": "collapse-from-scroll",
+      "regex": "\\.(?:collapsed|hidden)\\s*=\\s*[^\\n;]*\\b(?:delta|dy|dyConsumed|available\\.y|scrollY|oldScrollY|oldY|velocityY)\\b",
+      "why": "an app writes a bar's collapse or hide state from a scroll value; feed the scroll to the shared bars instead"
+    },
+    {
+      "id": "window-hide-write",
+      "regex": "\\bchromeHideState\\(\\)\\.hidden\\s*=",
+      "why": "an app writes the window's one hide state; only the shared island and NavChromeScroll write it"
+    },
+    {
+      "id": "reveal-on-upward-delta",
+      "regex": "\\b(?:dy|delta|dyConsumed|available\\.y|velocityY)\\s*<\\s*0f?\\b[^\\n]*(?:\\.show\\(\\)|isVisible\\s*=\\s*true|View\\.VISIBLE|translationY\\(\\s*0f?\\s*\\)|(?:hidden|collapsed)\\s*=\\s*false|\\.restore\\(\\))",
+      "why": "an app reveals a bar on any upward delta (the SuperApp's #2099 defect: the bars came back during the same held drag)"
+    }
+  ]
 }
