@@ -26,6 +26,7 @@ import org.bouncycastle.asn1.x500.style.IETFUtils
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier
 import org.bouncycastle.cert.X509CertificateHolder
 import org.bouncycastle.cert.jcajce.JcaCertStore
+import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cms.CMSProcessableByteArray
 import org.bouncycastle.cms.CMSSignedData
 import org.bouncycastle.cms.CMSSignedDataGenerator
@@ -140,7 +141,7 @@ object PdfDigitalSignature {
             val cms = CMSSignedData(CMSProcessableByteArray(sig.getSignedContent(pdf)), sig.getContents(pdf))
             val signer = cms.signerInfos.signers.firstOrNull() ?: return base.copy(problem = "no signer in the signature")
             val holder = cms.certificates.getMatches(signer.sid as org.bouncycastle.util.Selector<X509CertificateHolder>).firstOrNull() ?: return base.copy(problem = "the signer's certificate is not in the signature")
-            val intact = runCatching { signer.verify(JcaSimpleSignerInfoVerifierBuilder().setProvider(provider).build(holder)) }.getOrDefault(false)
+            val intact = runCatching { signer.verify(JcaSimpleSignerInfoVerifierBuilder().setProvider(provider).build(JcaX509CertificateConverter().setProvider(provider).getCertificate(holder).publicKey)) }.getOrDefault(false)
             val at = sig.signDate?.time ?: Date()
             base.copy(signer = commonName(holder), intact = intact, certificateInDate = holder.isValidOn(at), selfSigned = holder.subject == holder.issuer)
         } catch (e: Exception) {
