@@ -68,4 +68,62 @@ object FleetHttp {
         val c = client.newBuilder().connectTimeout(connectMs.toLong(), TimeUnit.MILLISECONDS).readTimeout(readMs.toLong(), TimeUnit.MILLISECONDS).build()
         return c.newCall(request(method, url, headers, body)).execute().use { Reply(it.code, it.body?.string().orEmpty(), it.header("Location").orEmpty()) }
     }
+
+    /** #2103 What [routed] got back: the raw bytes (a file survives), the `Location` of a redirect left alone, and the leg that answered (null = not a fleet endpoint, one plain leg). */
+    class RoutedReply(val code: Int, val body: ByteArray, val location: String, val route: EndpointRoute?)
+
+    /** #2103 The client of [routed]: never follows a redirect, wears only the per-hop bearer interceptor (the legs are planned by [routed] itself). */
+    fun legClient(router: EndpointRouter = FleetTransport.router, bearers: FleetBearers = FleetTransport.bearers): OkHttpClient =
+        OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).addNetworkInterceptor(FleetBearerInterceptor(router, bearers)).build()
+
+    private val legShared: OkHttpClient by lazy { legClient() }
+
+    /**
+     * #2103 One exchange for a service whose MESH gate wants the caller's own credential too (c3-public-api's C3 Bot feed: the bearer
+     * is checked on both legs). The legs are the router's plan for [url], mesh first while the mesh answers, then public:
+     * - the caller's [headers] (its `Authorization`) ride EVERY leg; [FleetBearerInterceptor] still adds the fleet bearer on the exact
+     *   public origin only and strips it on the mesh host;
+     * - a redirect is never followed (a sign-in page is not the answer): a 3xx is returned with its `Location`;
+     * - a leg moves on to the next when it fails at the transport (any failure for an [idempotent] call, else only one the server
+     *   cannot have seen), when it answers a 5xx, and on the MESH leg when it answers anything but 2xx (a mesh 4xx or 3xx is a mesh
+     *   name that is not the service, or its gate; the public leg decides). The last leg's answer is returned as it is;
+     * - an [java.io.IOException] when no leg answered.
+     * A [url] that is not a registered fleet endpoint is one plain leg with the same rules. The router learns each leg's outcome (the
+     * Status rows and the error report say how the service was reached).
+     */
+    fun routed(
+        method: String, url: String, headers: Map<String, String>, body: ByteArray?, contentType: String?, connectMs: Int, readMs: Int,
+        idempotent: Boolean = method == "GET" || method == "HEAD",
+        router: EndpointRouter = FleetTransport.router, client: OkHttpClient = legShared,
+    ): RoutedReply {
+        val c = client.newBuilder().connectTimeout(connectMs.toLong(), TimeUnit.MILLISECONDS).readTimeout(readMs.toLong(), TimeUnit.MILLISECONDS).build()
+        val target = url.toHttpUrlOrNull() ?: throw java.io.IOException("not a URL")
+        fun once(u: String): RoutedReply {
+            val rb = when {
+                body != null -> body.toRequestBody(contentType?.toMediaType())
+                method == "GET" || method == "HEAD" -> null
+                else -> ByteArray(0).toRequestBody(null)
+            }
+            val req = Request.Builder().url(u).method(method, rb).also { b -> headers.forEach { (k, v) -> b.header(k, v) } }.build()
+            return c.newCall(req).execute().use { RoutedReply(it.code, it.body?.bytes() ?: ByteArray(0), it.header("Location").orEmpty(), null) }
+        }
+        val (handle, routes) = router.plan(target) ?: return once(url)
+        var error: java.io.IOException? = null
+        for ((i, route) in routes.withIndex()) {
+            val last = i == routes.lastIndex
+            val leg = router.rebase(handle, route, target).toString()
+            val r = try {
+                once(leg)
+            } catch (e: java.io.IOException) {
+                router.failed(handle, route, last, e)
+                if (last || !(idempotent || EndpointRouter.neverReached(e))) throw e
+                error = e; continue
+            }
+            val moveOn = !last && (r.code >= 500 || (route == EndpointRoute.MESH && r.code !in 200..299))
+            if (moveOn) { router.failed(handle, route, false, java.io.IOException("the ${route.name.lowercase()} leg answered HTTP ${r.code}")); continue }
+            router.succeeded(handle, route)
+            return RoutedReply(r.code, r.body, r.location, route)
+        }
+        throw error ?: java.io.IOException("no route to the endpoint")
+    }
 }

@@ -67,6 +67,10 @@ apply from: "$rootDir/../ab_cloud-libs-shared/libs/fleet-urls.gradle"
 if (!buildJson.ui?.bottom_nav || !buildJson.ui?.sections)
     throw new GradleException("build.json::ui.bottom_nav / ui.sections missing — the island would draw nothing (#868)")
 // #2083 the Topics section's data (build.json::topics: default group, DM, folders, marker grammar) rides in the ONE baked sections blob, as that section's `data` (NavDecl ignores it): no second base64 BuildConfig field (runtime-data guard D3).
+// #2103 the C3 Bot feed's service in the fleet catalogue: both of its addresses are baked from there, never typed here.
+def feedService = (buildJson.topics?.feed?.service ?: '') as String
+if (!feedService || !fleetMeshUrl(feedService) || !fleetUrl(feedService))
+    throw new GradleException("build.json::topics.feed.service '${feedService}' is not a fleet catalogue service with a mesh and a public address (ac_cloud-account/build.json::fleet_endpoints) (#2103)")
 def uiSectionsB64    = b64(buildJson.ui.sections.collect { it.id == 'topics' ? it + [data: buildJson.topics] : it })
 def uiBottomNav      = buildJson.ui.bottom_nav.join(',')
 def uiDefaultSection = (buildJson.ui.default_section ?: buildJson.ui.bottom_nav[0]).toString()
@@ -98,7 +102,8 @@ android {
         buildConfigField "String", "LOG_SINK_STREAM",    "\"${logSinkStream}\""
         buildConfigField "String", "UI_SECTIONS_B64",    "\"${uiSectionsB64}\""
         buildConfigField "String", "CHAT_MESH_URL",      "\"${fleetMeshUrl('mattermost')}\""   // #2083 the chat's mesh address when the fleet catalogue declares a `mattermost` service (mesh first), else blank: libs:chat's public default
-        buildConfigField "String", "FEED_MESH_URL",      "\"${fleetMeshUrl('c3-public-api')}\""   // #2092 the C3 Bot feed's mesh address (c3-public-api in the fleet catalogue), tried before build.json::topics.feed.public_base
+        buildConfigField "String", "FEED_MESH_URL",      "\"${fleetMeshUrl(feedService)}\""   // #2092 the C3 Bot feed's mesh address (build.json::topics.feed.service in the fleet catalogue), the mesh leg of the shared transport
+        buildConfigField "String", "FEED_PUBLIC_URL",    "\"${fleetUrl(feedService)}\""   // #2103 its public address in the same catalogue (the c3-pvt tier), the fallback leg; topics.feed.public_base is tried after it
         buildConfigField "String", "UI_BOTTOM_NAV",      "\"${uiBottomNav}\""
         buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
         buildConfigField "String", "AI_GATEWAY_URL",     "\"${aiGatewayUrl}\""

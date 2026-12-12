@@ -80,3 +80,25 @@ object TopicsFiles {
         }
     }
 }
+
+/**
+ * #2103 P1c the "the network changed" signal of the Topics screen: a source that is down is retried at once when the default network's
+ * transports change (Wi-Fi, mobile, the mesh VPN up or down) or it comes back after a loss. The first report (the network that is there
+ * when the screen opens) is not a change. Same comparison as libs:fleet-endpoints-android NetworkChangeWatch, whose single process
+ * callback belongs to the fleet transport.
+ */
+object TopicsNetwork {
+    fun watch(ctx: Context, onChange: () -> Unit): AutoCloseable {
+        val cm = ctx.applicationContext.getSystemService(android.net.ConnectivityManager::class.java) ?: return AutoCloseable { }
+        var last: String? = null
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onLost(network: android.net.Network) { last = ""; onChange() }
+            override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
+                val now = com.diegonmarcos.superapp.fleetendpoints.android.NetworkChangeWatch.signature(caps)
+                val was = last; last = now
+                if (was != null && was != now) onChange()
+            }
+        }
+        return if (runCatching { cm.registerDefaultNetworkCallback(cb) }.isSuccess) AutoCloseable { runCatching { cm.unregisterNetworkCallback(cb) } } else AutoCloseable { }
+    }
+}

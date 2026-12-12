@@ -11,7 +11,7 @@ import com.diegonmarcos.superapp.chat.FeedPoll
 class FakeFeed : C3BotFeedApi {
     val items = mutableListOf<FeedItem>()
     var head = 0L
-    var down: FeedException? = null
+    @Volatile var down: FeedException? = null
     val sent = mutableListOf<Triple<String, String?, String?>>()   // text, topic, replyTo
     val sentFiles = mutableListOf<List<Any?>>()   // name, mime, bytes, caption, topic, replyTo
     val answers = mutableListOf<Pair<String, List<Int>>>()
@@ -25,7 +25,9 @@ class FakeFeed : C3BotFeedApi {
     fun poll(id: String, topic: String, chosen: List<Int> = emptyList(), multiple: Boolean = false) =
         add(FeedItem(0, id, 100L + head, 1, "poll", "group", "-100", 27, topic, topic, "c3-bot", "Deploy?", poll = FeedPoll(id, null, "Deploy?", listOf("Approve", "Deny", "Later"), multiple, chosen)))
 
+    val reads = java.util.concurrent.CopyOnWriteArrayList<Long>()
     override fun read(after: Long, waitS: Int, limit: Int): FeedPage {
+        reads += after
         down?.let { throw it }
         val got = items.filter { it.seq > after }.sortedBy { it.seq }.take(limit)
         if (got.isEmpty() && waitS > 0) Thread.sleep(40)   // a long-poll with nothing new waits
@@ -45,6 +47,11 @@ class MemStore : FeedStore {
     override fun reads(): Map<String, Long> = map
     override fun setRead(channelId: String, n: Long) { map[channelId] = n }
     override var baselined: Boolean = false
+    /** #2103 the durable copy, through the real codec (what a restart reads back). */
+    override var cursor: Long = 0L
+    var itemsJson: String? = null
+    override fun items(): List<FeedItem> = FeedItemsCodec.decode(itemsJson)
+    override fun saveItems(items: List<FeedItem>) { itemsJson = FeedItemsCodec.encode(items) }
 }
 
 class MemCache(var json: String? = null) : TopicsCache {

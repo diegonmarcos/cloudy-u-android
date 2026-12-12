@@ -8,6 +8,8 @@ import com.diegonmarcos.superapp.chat.MattermostPolls
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -52,6 +54,8 @@ class TopicsModel(
     private val cache: TopicsCache? = null,
     private val notify: (title: String, sender: String, text: String, channelId: String) -> Unit = { _, _, _, _ -> },
     private val now: () -> Long = System::currentTimeMillis,
+    /** #2103 P1c how long to wait before retry [n] (0-based) while a source is down: 2 s doubling to 5 min; reset by a network change. */
+    private val retryDelayMs: (Int) -> Long = { n -> minOf(300_000L, 2_000L shl n.coerceIn(0, 8)) },
 ) {
     var data: TopicsData by mutableStateOf(TopicsAssembler.initial(decl))
         private set
@@ -71,10 +75,37 @@ class TopicsModel(
     private var open = emptySet<String>()
     private var live: AutoCloseable? = null
     private var wasDown = false
+    /** #2103 P1c the streams the open [live] serves ([ChatBackend.liveKey]); the started flag, and the one pending retry. */
+    private var liveKey: String? = null
+    @Volatile private var started = false
+    @Volatile private var retryJob: Job? = null
+    @Volatile private var retryN = 0
 
-    fun start() { scope.launch { restore(); refresh(); startLive() } }
+    fun start() { started = true; scope.launch { restore(); refresh() } }
 
-    fun stop() { live?.close(); live = null; save() }
+    fun stop() { started = false; retryJob?.cancel(); retryJob = null; live?.close(); live = null; liveKey = null; save() }
+
+    /** #2103 P1c the network changed (Wi-Fi, mobile, the mesh VPN): a source that is down is tried again now, the backoff starts over. */
+    fun networkChanged() {
+        if (!started) return
+        retryN = 0; retryJob?.cancel(); retryJob = null
+        scope.launch { refresh() }
+    }
+
+    /**
+     * #2103 P1c after every refresh while the screen is open: the live streams follow the sources that are up (a feed that was down at
+     * launch and is up now gets its long-poll without reopening the screen), and while any source is down the next refresh is scheduled
+     * with backoff. RC3: start() used to connect once, so a feed down at launch stayed down until the screen was reopened.
+     */
+    private fun afterRefresh() {
+        if (!started) return
+        ensureLive()
+        val degraded = synchronized(lock) { me.isEmpty() || note.isNotEmpty() || sourceNotes.isNotEmpty() }
+        if (!degraded) { retryN = 0; retryJob?.cancel(); retryJob = null; return }
+        if (retryJob?.isActive == true) return
+        val wait = retryDelayMs(retryN++)
+        retryJob = scope.launch { delay(wait); retryJob = null; if (started) refresh() }
+    }
 
     /** The channels now on screen (a group's topics, or the direct chat): their posts count as read. */
     fun opened(channelIds: List<String>) {
@@ -160,6 +191,7 @@ class TopicsModel(
                 runCatching { load(link.meId, link.meName) }.onFailure { synchronized(lock) { note = "The chat server did not answer"; sourceNotes = backend.notes() }; publish() }
             }
         }
+        afterRefresh()
     }
 
     @Volatile private var note = ""
@@ -212,6 +244,16 @@ class TopicsModel(
         runCatching { c.write(TopicsSnapshots.encode(snap)) }
     }
 
+    /** Opens the live streams, or reopens them when the set of sources that are up changed since they were opened. */
+    private fun ensureLive() {
+        if (synchronized(lock) { me.isEmpty() }) return
+        val key = backend.liveKey()
+        if (live != null && key == liveKey) return
+        live?.let { runCatching { it.close() } }; live = null
+        liveKey = key
+        startLive()
+    }
+
     private fun startLive() {
         if (live != null || synchronized(lock) { me.isEmpty() }) return
         live = runCatching {
@@ -226,6 +268,9 @@ class TopicsModel(
     }
 
     private fun onLink(up: Boolean) {
+        // #2103 P1c the note follows the live state (a stream that drops says so at once, and the note goes when it is back)
+        synchronized(lock) { sourceNotes = backend.notes() }
+        publish()
         if (!up) { wasDown = true; return }
         if (wasDown) scope.launch { refresh() }
     }

@@ -18,7 +18,9 @@
         <package android:name="com.diegonmarcos.cloudaccount" />
     </queries>
 
+    <!-- #2103 SiApp starts the fleet endpoints (FleetBoot: Cloud Account's published mesh/public pairs on the shared transport). -->
     <application
+        android:name=".SiApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

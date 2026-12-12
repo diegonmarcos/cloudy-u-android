@@ -17,7 +17,7 @@ class C3BotFeedTest {
     private class Seen { val calls = java.util.concurrent.CopyOnWriteArrayList<Triple<String, String, String>>() }   // method, path+query, authorization
 
     /** A one-thread HTTP/1.1 server on a loopback port (the JVM's own sockets: the Android test classpath has no HttpServer). */
-    private fun server(status: Int, body: String, seen: Seen = Seen()): Pair<String, Seen> {
+    private fun server(status: Int, body: String, seen: Seen = Seen(), extra: String = ""): Pair<String, Seen> {
         val s = ServerSocket(0, 10, java.net.InetAddress.getByName("127.0.0.1")); servers += s
         Thread {
             while (!s.isClosed) {
@@ -29,7 +29,7 @@ class C3BotFeedTest {
                     while (true) { val h = r.readLine() ?: break; if (h.isEmpty()) break; if (h.startsWith("Authorization:", true)) auth = h.substringAfter(":").trim() }
                     seen.calls += Triple(first.getOrElse(0) { "" }, first.getOrElse(1) { "" }, auth)
                     val b = body.toByteArray()
-                    it.getOutputStream().apply { write("HTTP/1.1 $status X\r\nContent-Type: application/json\r\nContent-Length: ${b.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(b); flush() }
+                    it.getOutputStream().apply { write("HTTP/1.1 $status X\r\n${extra}Content-Type: application/json\r\nContent-Length: ${b.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(b); flush() }
                 }
             }
         }.also { it.isDaemon = true }.start()
@@ -64,17 +64,49 @@ class C3BotFeedTest {
         assertEquals(3, C3BotFeedClient(listOf(dead, pub)) { "t" }.read(0).items.size); assertEquals(1, seen.calls.size)
     }
 
-    @Test fun aFiveHundredFromTheMeshFallsThroughButAFourHundredStops() {
+    @Test fun aFiveHundredFromTheFirstBaseFallsThrough() {
         val (mesh, meshSeen) = server(502, "{}"); val (pub, pubSeen) = server(200, page)
         C3BotFeedClient(listOf(mesh, pub)) { "t" }.read(0); assertEquals(1, meshSeen.calls.size); assertEquals(1, pubSeen.calls.size)
+    }
+
+    /** #2103 RC2: a 4xx from the first base (the mesh name answered by something that is not the service, or its gate) no longer strands the client. */
+    @Test fun aFourHundredFromTheFirstBaseFallsThroughButTheLastBasesRefusalIsFinal() {
         val (refuse, _) = server(401, "{}"); val (pub2, pub2Seen) = server(200, page)
-        try { C3BotFeedClient(listOf(refuse, pub2)) { "t" }.read(0); fail("a refused bearer is not retried elsewhere") } catch (e: FeedException) { assertEquals(401, e.code) }
-        assertTrue(pub2Seen.calls.isEmpty())
+        assertEquals(3, C3BotFeedClient(listOf(refuse, pub2)) { "t" }.read(0).items.size)
+        assertEquals("the bearer rides the fallback too", "Bearer t", pub2Seen.calls.single().third)
+        val (a, _) = server(503, "{}"); val (b, _) = server(401, """{"ok":false,"error":"unauthorized"}""")
+        try { C3BotFeedClient(listOf(a, b)) { "t" }.read(0); fail("the last base refused") } catch (e: FeedException) { assertEquals(401, e.code); assertTrue(e.body.contains("unauthorized")) }
+    }
+
+    @Test fun whenTheLastBaseDoesNotAnswerTheEarlierRefusalIsTheError() {
+        val (refuse, _) = server(401, """{"error":"unauthorized","detail":"fleet bearer required"}""")
+        try { C3BotFeedClient(listOf(refuse, "http://127.0.0.1:1/c3bot/feed")) { "t" }.read(0); fail() } catch (e: FeedException) { assertEquals(401, e.code); assertTrue(e.body.contains("fleet bearer required")) }
+    }
+
+    /** #2103 RC3: a 302 to the sign-in page is never followed (it read as a feed that did not answer); it is the "bearer missing" signal. */
+    @Test fun aRedirectToSignInIsNeverFollowedAndSaysSo() {
+        val (signIn, signInSeen) = server(200, "<html>sign in</html>")
+        val (edge, edgeSeen) = server(302, "", extra = "Location: $signIn\r\n")
+        try { C3BotFeedClient(listOf(edge)) { "t" }.read(0); fail("a redirect is not the feed") } catch (e: FeedException) {
+            assertEquals(302, e.code); assertTrue(e.signIn); assertEquals(signIn, e.location)
+        }
+        assertEquals(1, edgeSeen.calls.size); assertTrue("the sign-in page was never fetched", signInSeen.calls.isEmpty())
+    }
+
+    /** #2103 P1b: the client goes through the transport it is given (the fleet's shared one in the app), with the bearer on every exchange. */
+    @Test fun theGivenTransportCarriesEveryCallWithTheBearer() {
+        val seen = mutableListOf<Triple<String, String, String?>>()
+        val t = FeedTransport { m, u, h, b, ct, _ -> seen += Triple(m, u, h["Authorization"]); assertEquals(b != null, ct != null); FeedReply(200, """{"ok":true,"id":"own-1","items":[]}""".toByteArray()) }
+        val c = C3BotFeedClient(listOf("https://edge.invalid/c3-public-api/c3bot/feed"), t) { "tok-9" }
+        c.read(4, 0, 10); c.send("hi", null, null, "own-1"); c.sendFile("a.txt", "text/plain", ByteArray(2), "", null, null, "own-2")
+        assertEquals(listOf("GET", "POST", "POST"), seen.map { it.first })
+        assertEquals("https://edge.invalid/c3-public-api/c3bot/feed?after=4&wait=0&limit=10", seen[0].second)
+        assertTrue(seen.all { it.third == "Bearer tok-9" })
     }
 
     @Test fun noBearerMeansNoRequestAtAll() {
         val (url, seen) = server(200, page)
-        try { C3BotFeedClient(listOf(url)) { "" }.read(0); fail() } catch (e: FeedException) { assertEquals(401, e.code) }
+        try { C3BotFeedClient(listOf(url)) { "" }.read(0); fail() } catch (e: FeedException) { assertEquals(401, e.code); assertTrue(e.missingBearer) }
         assertTrue(seen.calls.isEmpty())
     }
 

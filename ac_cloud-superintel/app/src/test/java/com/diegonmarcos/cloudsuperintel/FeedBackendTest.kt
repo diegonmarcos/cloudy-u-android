@@ -150,4 +150,72 @@ class FeedBackendTest {
         val held = com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract.Credential("fleet.bearer", "tok", "from Cloud Account")
         assertEquals("from Cloud Account", FeedBackend.deliveryLine(held))
     }
+
+    // ── #2103 P1c: the note names the real fault, the cursor and the items survive a restart ──
+
+    @Test fun theEdgeTheServiceTheRelayAndTheNetworkAreDifferentSentences() {
+        val bot = decl.botName
+        fun l(code: Int, body: String = "", location: String = "") = FeedBackend.line(bot, FeedException(code, "x", body, location))
+        assertEquals("The $bot feed refused the fleet bearer", l(401, "<html>Unauthorized</html>"))
+        assertEquals("The $bot feed service refused the fleet bearer", l(401, """{"error":"unauthorized","detail":"fleet bearer required (edge: X-Auth-User; mesh: Authorization: Bearer)"}"""))
+        assertTrue(l(401, """{"ok":false,"error":"unauthorized"}""").contains("server fault"))
+        assertTrue(l(503, """{"error":"not_configured","missing":["C3BOT_FEED_TOKEN"]}""").contains("no relay token configured"))
+        assertTrue(l(502, """{"error":"relay_unreachable"}""").contains("could not reach the relay"))
+        assertEquals("The $bot feed did not answer", l(0))
+        assertEquals("The $bot feed did not answer", FeedBackend.line(bot, java.io.IOException("reset")))
+        val all = listOf(l(401, "x"), l(401, """{"error":"unauthorized","detail":"fleet bearer required"}"""), l(401, """{"ok":false,"error":"unauthorized"}"""), l(503, """{"error":"not_configured"}"""), l(0))
+        assertEquals("every fault is its own sentence", all.size, all.toSet().size)
+        assertFalse(all.any { it.contains("tok") })
+    }
+
+    /** #2103 RC3: the edge's 302 to the sign-in page is the "bearer missing" signal, never "the feed did not answer". */
+    @Test fun aRedirectToSignInSaysTheBearerIsMissingOrNotAccepted() {
+        api.down = FeedException(302, "x", "", "https://auth.example.invalid/?rd=feed")
+        val line = (backend().connect() as ChatBackend.Link.Down).line
+        assertTrue(line.contains("sign-in page")); assertTrue(line.contains("bearer is missing or not accepted")); assertFalse(line.contains("did not answer"))
+        api.down = FeedException(401, "No fleet bearer", missingBearer = true)
+        assertEquals(FeedBackend.NOT_DELIVERED, (backend().connect() as ChatBackend.Link.Down).line)
+    }
+
+    @Test fun theCursorAndTheItemsSurviveARestartSoTheNextReadAsksOnlyForWhatIsNew() {
+        api.text("m1", "one", "running"); api.text("m2", "two", null)
+        backend().connect()
+        assertEquals(2L, store.cursor)
+        api.text("m3", "three", "running")
+        api.reads.clear()
+        val again = backend()
+        assertEquals("the restored copy shows before the network answers", listOf("one", "two").toSet(), (again.publicChannels() + again.directChannel(decl.dmUser)!!).flatMap { again.posts(it.id, 10) }.map { it.message }.toSet())
+        again.connect()
+        assertEquals("the read starts at the saved cursor", 2L, api.reads.first())
+        val running = again.publicChannels().first { it.name == decl.channelName(decl.groups[0].g, "running") }
+        assertEquals(listOf("one", "three"), again.posts(running.id, 10).map { it.message })
+    }
+
+    @Test fun aCursorWithoutItsItemsStartsOverAtZero() {
+        store.cursor = 50L
+        api.text("m1", "one", null)
+        backend().connect()
+        assertEquals(0L, api.reads.first())
+    }
+
+    @Test fun theDurableCopyKeepsEveryFieldAndRejectsGarbage() {
+        api.poll("p1", "approvals", chosen = listOf(1)); api.add(fileItem("f1", null)); api.text("m1", "hi", "running")
+        val items = api.items.map { if (it.id == "m1") it.copy(reactions = listOf("tada"), replyTo = "p1") else it }
+        assertEquals(items, FeedItemsCodec.decode(FeedItemsCodec.encode(items)))
+        assertTrue(FeedItemsCodec.decode("{nope").isEmpty()); assertTrue(FeedItemsCodec.decode(null).isEmpty()); assertTrue(FeedItemsCodec.decode("""{"v":9,"items":[]}""").isEmpty())
+    }
+
+    @Test fun theLiveLoopNotesAFaultAndClearsItWhenTheFeedIsBack() {
+        val b = backend(); b.connect()
+        api.down = FeedException(503, "x", """{"error":"not_configured"}""")
+        val sawDown = java.util.concurrent.atomic.AtomicBoolean(false); val sawUp = java.util.concurrent.atomic.AtomicBoolean(false)
+        val live = b.live({ }, { if (it) sawUp.set(true) else sawDown.set(true) })
+        val t0 = System.currentTimeMillis()
+        while (b.note().isEmpty() && System.currentTimeMillis() - t0 < 5_000) Thread.sleep(10)
+        assertTrue(b.note().contains("no relay token configured"))
+        api.down = null
+        while (b.note().isNotEmpty() && System.currentTimeMillis() - t0 < 10_000) Thread.sleep(10)
+        live.close()
+        assertEquals("", b.note()); assertTrue(sawDown.get() && sawUp.get())
+    }
 }

@@ -199,4 +199,55 @@ class TopicsSourcesTest {
         assertEquals(snap, TopicsSnapshots.decode(TopicsSnapshots.encode(snap)))
         assertNull(TopicsSnapshots.decode("{not json")); assertNull(TopicsSnapshots.decode(null)); assertNull(TopicsSnapshots.decode("""{"v":9,"me":"x","channels":[]}"""))
     }
+
+    // ── #2103 P1c: a source that is down at start recovers while the screen stays open ──
+
+    private fun waitFor(what: String, ms: Long = 5_000, ok: () -> Boolean) {
+        val t0 = System.currentTimeMillis()
+        while (!ok()) { if (System.currentTimeMillis() - t0 > ms) throw AssertionError("timed out: $what"); Thread.sleep(10) }
+    }
+
+    /** Planted defect (RC3): start() connected once, so a feed that was down at launch stayed down until the screen was reopened. */
+    @Test fun aFeedDownAtStartThenUpDeliversWithoutReopeningAndItsLivePollStarts() {
+        feedApi.down = com.diegonmarcos.superapp.chat.FeedException(0, "x")
+        val m = TopicsModel(CompositeBackend(feed(), Chat(ChatBackend.Link.Up("me", "diego"), decl), decl), decl, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, retryDelayMs = { 30L })
+        m.start()
+        assertEquals("The ${decl.botName} feed did not answer", m.data.sourceNotes[Sources.FEED])
+        feedApi.text("m1", "arrived later", "running"); feedApi.down = null
+        waitFor("the retry brings the feed in") { m.data.messages.values.flatten().any { it.text == "arrived later" } }
+        waitFor("the feed note goes") { m.data.sourceNotes[Sources.FEED] == null }
+        feedApi.text("m2", "live now", "running")
+        waitFor("the feed's long-poll was started by the recovery, not by a reopen") { m.data.messages.values.flatten().any { it.text == "live now" } }
+        m.stop()
+    }
+
+    @Test fun withOnlyTheFeedAsASourceItRecoversToo() {
+        feedApi.down = com.diegonmarcos.superapp.chat.FeedException(503, "x", """{"error":"not_configured"}""")
+        val m = TopicsModel(CompositeBackend(feed(), Chat(ChatBackend.Link.Down(mmNote), decl), decl), decl, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, retryDelayMs = { 30L })
+        m.start()
+        assertTrue(m.data.groups.single().waiting); assertTrue(m.data.note.contains("no relay token configured"))
+        feedApi.text("m1", "hello", null); feedApi.down = null
+        waitFor("the feed comes up") { !m.data.groups.single().waiting && m.data.messages.values.flatten().any { it.text == "hello" } }
+        assertEquals(mmNote, m.data.sourceNotes[Sources.CHAT])
+        m.stop()
+    }
+
+    @Test fun aNetworkChangeRetriesAtOnceInsteadOfWaitingForTheBackoff() {
+        feedApi.down = com.diegonmarcos.superapp.chat.FeedException(0, "x")
+        val m = TopicsModel(CompositeBackend(feed(), Chat(ChatBackend.Link.Up("me", "diego"), decl), decl), decl, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, retryDelayMs = { 600_000L })
+        m.start()
+        feedApi.text("m1", "after the network change", "running"); feedApi.down = null
+        m.networkChanged()
+        waitFor("the network change retried", 3_000) { m.data.messages.values.flatten().any { it.text == "after the network change" } }
+        m.stop()
+    }
+
+    @Test fun afterStopNothingRetries() {
+        feedApi.down = com.diegonmarcos.superapp.chat.FeedException(0, "x")
+        val m = TopicsModel(CompositeBackend(feed(), Chat(ChatBackend.Link.Down(mmNote), decl), decl), decl, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, retryDelayMs = { 20L })
+        m.start(); m.stop()
+        val n = feedApi.reads.size
+        Thread.sleep(200)
+        assertEquals(n, feedApi.reads.size)
+    }
 }

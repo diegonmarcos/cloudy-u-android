@@ -45,7 +45,12 @@ fun TopicsHost(modifier: Modifier = Modifier) {
             cache = TopicsFileCache(app), notify = notifier::post,
         )
     }
-    DisposableEffect(model) { model.start(); onDispose { model.stop() } }
+    DisposableEffect(model) {
+        model.start()
+        // #2103 P1c a source that is down is retried at once when the network changes
+        val net = com.diegonmarcos.cloudsuperintel.TopicsNetwork.watch(app) { model.networkChanged() }
+        onDispose { net.close(); model.stop() }
+    }
     val owner = generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<LifecycleOwner>().firstOrNull()
     DisposableEffect(owner) {
         if (owner == null) return@DisposableEffect onDispose { }

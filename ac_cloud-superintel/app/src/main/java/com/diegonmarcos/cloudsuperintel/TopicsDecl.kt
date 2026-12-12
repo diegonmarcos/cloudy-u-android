@@ -22,8 +22,10 @@ data class TopicsDecl(
     val prefix: String, val version: Int, val channelPattern: String,
     val dmUser: String, val dmLabel: String, val dmFolders: List<String>,
     val folders: List<TopicFolder>, val groups: List<DefaultGroup>,
-    /** #2092 the direct C3 Bot feed: [feedPublicBase] (the edge route, mesh first is the build's) and [feedPath] (appended to either base). */
+    /** #2092 the direct C3 Bot feed: [feedPublicBase] (the older edge route, tried last) and [feedPath] (appended to every base). */
     val feedPublicBase: String = "", val feedPath: String = "",
+    /** #2103 the feed's service in the fleet catalogue: its mesh and public addresses are baked from there (FEED_MESH_URL, FEED_PUBLIC_URL). */
+    val feedService: String = "",
 ) {
     /** #2092 The bot's name as the notes say it (the default group's name, else the direct chat's label): declared, never spelled in Kotlin. */
     val botName: String get() = groups.firstOrNull()?.gn ?: dmLabel
@@ -47,7 +49,7 @@ data class TopicsDecl(
             }
             val feed = o.optJSONObject("feed")
             TopicsDecl(m.getString("prefix"), m.getInt("v"), m.optString("channel_pattern", "{g}--{t}"), dm.getString("user"), dm.optString("label", dm.getString("user")), dm.optJSONArray("folders").strings(), folders, groups,
-                feed?.optString("public_base").orEmpty(), feed?.optString("path").orEmpty())
+                feed?.optString("public_base").orEmpty(), feed?.optString("path").orEmpty(), feed?.optString("service").orEmpty())
         }.getOrDefault(EMPTY)
 
         /** The Topics section's `data` of the baked ui.sections array (build.json::topics). */

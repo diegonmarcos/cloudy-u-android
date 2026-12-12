@@ -587,7 +587,8 @@
       "channel_pattern": "{g}--{t}"
     },
     "feed": {
-      "_doc": "#2092 the C3 Bot's direct delivery (no Mattermost): c3-public-api serves the relay feed behind the fleet bearer. Cloud SI reads path under the mesh address of the fleet's c3-public-api service first (FEED_MESH_URL, from the fleet catalogue), then public_base (the edge route). The bearer is Cloud Account's App credential fleet.bearer. The Cloud Chat (Mattermost) channels stay a separate, optional source: only they ever show the mattermost.login note.",
+      "_doc": "#2092 the C3 Bot's direct delivery (no Mattermost): c3-public-api serves the relay feed behind the fleet bearer. #2103 Cloud SI reads path under the fleet catalogue's `service` (ac_cloud-account/build.json::fleet_endpoints, baked as FEED_PUBLIC_URL and FEED_MESH_URL) through the fleet's shared transport (libs:fleet-endpoints FleetHttp.routed over EndpointRouter): the mesh address first, the c3-pvt public address as fallback, the bearer on both legs, no redirect followed; public_base (the older edge route) is tried last. The bearer is Cloud Account's App credential fleet.bearer. The Cloud Chat (Mattermost) channels stay a separate, optional source: only they ever show the mattermost.login note.",
+      "service": "c3-public-api",
       "public_base": "https://api.diegonmarcos.com/pub",
       "path": "/c3bot/feed"
     },
@@ -730,9 +731,18 @@
         "id": "feed-state",
         "label": "Topics read state",
         "path": "files/si-feed-state.json",
-        "what": "How many C3 Bot feed items of each chat were seen (the feed has no server-side read state).",
+        "what": "How many C3 Bot feed items of each chat were seen (the feed has no server-side read state), and #2103 the feed cursor (the last item read), so a restart reads on from there.",
         "refetch_cost": "Not refetchable: starts again at the current history.",
-        "invalidation": "Kept; replaced as chats are read.",
+        "invalidation": "Kept; replaced as chats are read and as the feed is read.",
+        "survives_update": true
+      },
+      {
+        "id": "feed-items",
+        "label": "C3 Bot feed items",
+        "path": "files/si-feed-items.json",
+        "what": "#2103 The durable copy of the C3 Bot feed (the newest 2000 items, the feed's own shape; FeedItemsCodec): the chats show at once after a restart and the cursor reads on from them.",
+        "refetch_cost": "One feed read per 500 items (the relay keeps 2000).",
+        "invalidation": "Replaced whenever the feed delivers new or changed items.",
         "survives_update": true
       },
       {

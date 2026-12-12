@@ -73,6 +73,8 @@ interface ChatBackend {
     /** #2092 The bytes of an attachment of a post. */
     fun download(file: ChatFile): ByteArray = error("This attachment cannot be downloaded")
     fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable
+    /** #2103 P1c which live streams [live] would open now: the model restarts the live streams when it changes (a source that came up later). */
+    fun liveKey(): String = ""
 }
 
 /**

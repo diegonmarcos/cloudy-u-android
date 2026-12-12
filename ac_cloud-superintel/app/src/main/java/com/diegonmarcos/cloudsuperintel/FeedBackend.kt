@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudsuperintel
 import android.content.Context
 import com.diegonmarcos.superapp.chat.C3BotFeedApi
 import com.diegonmarcos.superapp.chat.C3BotFeedClient
+import com.diegonmarcos.superapp.chat.C3BotFeedJson
 import com.diegonmarcos.superapp.chat.FeedException
 import com.diegonmarcos.superapp.chat.FeedFile
 import com.diegonmarcos.superapp.chat.FeedItem
@@ -18,11 +19,22 @@ interface FeedStore {
     fun setRead(channelId: String, n: Long)
     /** true once the first full load set every chat's baseline (the history before this install is not "unread"). */
     var baselined: Boolean
+    /** #2103 P1c the feed cursor (the last seq read): a restart reads on from here instead of from 0. */
+    var cursor: Long
+        get() = 0L
+        set(value) {}
+    /** #2103 P1c/P3 the durable copy of the feed items (the cursor is only meaningful with them): what a restart shows before the network answers. */
+    fun items(): List<FeedItem> = emptyList()
+    fun saveItems(items: List<FeedItem>) {}
 }
 
-/** [FeedStore] over one JSON file in the app's private storage (files/si-feed-state.json; no preferences store, nothing secret in it). */
+/**
+ * [FeedStore] over JSON files in the app's private storage (files/si-feed-state.json for the read state and the cursor, files/si-feed-items.json
+ * for the items, written whole through a temp file; no preferences store, nothing secret in either).
+ */
 class PrefsFeedStore(ctx: Context) : FeedStore {
     private val f = java.io.File(ctx.filesDir, "si-feed-state.json")
+    private val itemsFile = java.io.File(ctx.filesDir, "si-feed-items.json")
     private val lock = Any()
     private fun load(): JSONObject = runCatching { JSONObject(f.readText()) }.getOrDefault(JSONObject())
     private fun save(o: JSONObject) { runCatching { f.writeText(o.toString()) } }
@@ -31,6 +43,27 @@ class PrefsFeedStore(ctx: Context) : FeedStore {
     override var baselined: Boolean
         get() = synchronized(lock) { load().optBoolean("baselined") }
         set(v) { synchronized(lock) { save(load().put("baselined", v)) } }
+    override var cursor: Long
+        get() = synchronized(lock) { load().optLong("cursor") }
+        set(v) { synchronized(lock) { save(load().put("cursor", v)) } }
+    override fun items(): List<FeedItem> = synchronized(lock) { FeedItemsCodec.decode(runCatching { itemsFile.readText() }.getOrNull()) }
+    override fun saveItems(items: List<FeedItem>) = synchronized(lock) {
+        runCatching {
+            val tmp = java.io.File(itemsFile.path + ".tmp"); tmp.writeText(FeedItemsCodec.encode(items))
+            if (!tmp.renameTo(itemsFile)) { itemsFile.writeText(tmp.readText()); tmp.delete() }
+        }; Unit
+    }
+}
+
+/** #2103 The durable copy of the feed items: `{"v":1,"items":[<the feed's own item shape>]}`; anything unreadable is an empty copy, never a crash. */
+object FeedItemsCodec {
+    fun encode(items: List<FeedItem>): String = JSONObject().put("v", 1).put("items", org.json.JSONArray(items.map { C3BotFeedJson.toJson(it) })).toString()
+    fun decode(json: String?): List<FeedItem> = runCatching {
+        val o = JSONObject(json ?: return emptyList())
+        if (o.optInt("v") != 1) return emptyList()
+        val a = o.optJSONArray("items") ?: return emptyList()
+        (0 until a.length()).mapNotNull { runCatching { C3BotFeedJson.item(a.getJSONObject(it)) }.getOrNull() }.filter { it.id.isNotEmpty() }
+    }.getOrDefault(emptyList())
 }
 
 /**
@@ -56,7 +89,19 @@ class FeedBackend(
     private val lock = Any()
     private val byId = LinkedHashMap<String, FeedItem>()
     private var cursor = 0L
-    private var down = ""
+    @Volatile private var down = ""
+
+    init {
+        // #2103 P1c the durable copy: the items and the cursor survive a restart (a cursor without its items would hide the history, so it starts at 0)
+        val kept = runCatching { store.items() }.getOrDefault(emptyList())
+        synchronized(lock) { kept.sortedBy { it.seq }.forEach { byId[it.id] = it }; cursor = if (kept.isEmpty()) 0L else runCatching { store.cursor }.getOrDefault(0L) }
+    }
+
+    /** #2103 Writes the items (the newest [MAX_KEEP]) and the cursor; never throws. */
+    private fun persist() {
+        val (items, c) = synchronized(lock) { byId.values.sortedBy { it.seq }.takeLast(MAX_KEEP) to cursor }
+        runCatching { store.saveItems(items); store.cursor = c }
+    }
 
     private val group get() = decl.groups.firstOrNull()
 
@@ -72,18 +117,25 @@ class FeedBackend(
         val (tok, missing) = bearer()
         if (tok.isBlank()) { down = missing.ifBlank { NOT_DELIVERED }; return ChatBackend.Link.Down(down) }
         return try {
-            val page = api.read(synchronized(lock) { cursor }, 0, 500)
-            ingest(page.items); synchronized(lock) { cursor = maxOf(cursor, page.cursor) }
+            // #2103 read every page the cursor is behind (a restart after a long time away), not just the first 500
+            var pages = 0
+            do {
+                val page = api.read(synchronized(lock) { cursor }, 0, 500)
+                ingest(page.items); synchronized(lock) { cursor = maxOf(cursor, page.cursor) }
+                pages++
+            } while (page.items.size >= 500 && page.cursor < page.head && pages < MAX_CATCHUP_PAGES)
+            persist()
             if (!store.baselined) { channelsNow().forEach { store.setRead(it.id, it.total) }; store.baselined = true }
             down = ""
             ChatBackend.Link.Up(meId, meName)
-        } catch (e: FeedException) {
-            down = if (e.code in 400..499) "The ${decl.botName} feed refused the fleet bearer" else "The ${decl.botName} feed did not answer"
-            ChatBackend.Link.Down(down)
         } catch (e: Exception) {
-            down = "The ${decl.botName} feed did not answer"; ChatBackend.Link.Down(down)
+            down = line(decl.botName, e)
+            ChatBackend.Link.Down(down)
         }
     }
+
+    /** #2103 P1c the one sentence the feed's note shows right now ("" while it is up): the live loop updates it too. */
+    fun note(): String = down
 
     private fun ingest(items: List<FeedItem>): List<Pair<FeedItem, Boolean>> = synchronized(lock) {
         items.sortedBy { it.seq }.map { i -> val known = byId.containsKey(i.id); byId[i.id] = i; i to known }
@@ -188,10 +240,13 @@ class FeedBackend(
                     val before = channelsNow().map { it.id }.toSet()
                     val got = ingest(page.items)
                     synchronized(lock) { cursor = maxOf(cursor, page.cursor) }
+                    down = ""
+                    if (got.isNotEmpty()) persist()
                     if (channelsNow().any { it.id !in before }) onEvent(ChatLive.ChannelsChanged)
                     for ((i, known) in got) { val p = post(i); onEvent(if (known) ChatLive.Edited(p) else ChatLive.Posted(p)) }
                 } catch (e: Exception) {
                     if (closed.get()) break
+                    down = line(decl.botName, e)
                     onState(false); attempt++
                     runCatching { sleep(minOf(30_000L, 1_000L shl attempt.coerceIn(0, 5))) }
                 }
@@ -205,6 +260,34 @@ class FeedBackend(
         const val DM_ID = "feed:direct"
         const val FEED_PREFIX = "feed:"
         const val LONG_POLL_S = 20
+        /** #2103 how many items the durable copy keeps (the relay keeps 2000) and how many 500-item pages a reconnect catches up. */
+        const val MAX_KEEP = 2000
+        const val MAX_CATCHUP_PAGES = 8
+
+        /**
+         * #2103 P1c WHO refused, as one sentence (RC3: every 4xx used to read as a refused bearer). The edge and the two servers answer in
+         * different shapes: the edge's sign-in redirect means the bearer is missing or not accepted; the edge's own 401/403 is a refused
+         * bearer; c3-public-api's gate says "fleet bearer required"; the relay's `{ok:false,error:unauthorized}` is the server hop's token
+         * (a server fault, the phone's bearer was accepted); 503 not_configured and 502 relay_unreachable are server faults; no answer is
+         * the network. Never a credential: the servers return none.
+         */
+        fun line(bot: String, e: Throwable): String {
+            if (e !is FeedException || e.code == 0) return "The $bot feed did not answer"
+            if (e.missingBearer) return NOT_DELIVERED
+            if (e.signIn) return "The fleet edge answered with its sign-in page instead of the $bot feed: the fleet bearer is missing or not accepted. Cloud Account files it from the vault on its next vault Connect"
+            val o = runCatching { JSONObject(e.body) }.getOrNull()
+            val err = o?.optString("error").orEmpty()
+            return when {
+                e.code == 401 && o != null && o.has("ok") && !o.optBoolean("ok") && err == "unauthorized" ->
+                    "The $bot relay refused the feed service's token: a server fault (the phone's fleet bearer was accepted)"
+                e.code in 401..403 && o?.optString("detail").orEmpty().contains("fleet bearer required") -> "The $bot feed service refused the fleet bearer"
+                e.code in 401..403 -> "The $bot feed refused the fleet bearer"
+                e.code == 503 && err == "not_configured" -> "The $bot feed service has no relay token configured: a server fault"
+                e.code == 502 && err == "relay_unreachable" -> "The $bot feed service could not reach the relay: a server fault"
+                e.code in 500..599 -> "The $bot feed answered HTTP ${e.code}: a server fault"
+                else -> "The $bot feed answered HTTP ${e.code}"
+            }
+        }
 
         /** The type of a file the owner attaches, from its name (the picker hands over a name and bytes only). */
         fun mimeOf(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
@@ -221,13 +304,17 @@ class FeedBackend(
         fun deliveryLine(c: AppCredentialsContract.Credential): String =
             if (!c.present && c.line == AppCredentialsContract.missing("The fleet bearer")) NOT_DELIVERED else c.line
 
-        /** The real feed: the fleet bearer from Cloud Account, mesh address first (when the fleet catalogue declares one), then the public edge. */
+        /**
+         * The real feed: the fleet bearer from Cloud Account; #2103 every call over the fleet's shared transport ([FleetFeedTransport]): the
+         * catalogue's c3-public-api pair mesh first, then its c3-pvt public address, then the older edge route ([TopicsDecl.feedPublicBase]).
+         */
         fun create(ctx: Context, decl: TopicsDecl): FeedBackend {
             val bearer = {
                 AccountClient.credential(ctx, BEARER_ID, "The fleet bearer").let { it.value to deliveryLine(it) }
             }
-            val bases = listOf(BuildConfig.FEED_MESH_URL, decl.feedPublicBase).filter { it.isNotBlank() }.map { it.trimEnd('/') + decl.feedPath }
-            return FeedBackend(C3BotFeedClient(bases) { bearer().first }, decl, PrefsFeedStore(ctx), bearer)
+            FleetFeedPair.ensure(com.diegonmarcos.superapp.fleetendpoints.FleetTransport.router, BuildConfig.FEED_PUBLIC_URL, BuildConfig.FEED_MESH_URL, decl.feedPath)
+            val bases = FleetFeedPair.bases(BuildConfig.FEED_PUBLIC_URL, decl.feedPublicBase, decl.feedPath)
+            return FeedBackend(C3BotFeedClient(bases, FleetFeedTransport()) { bearer().first }, decl, PrefsFeedStore(ctx), bearer)
         }
     }
 }

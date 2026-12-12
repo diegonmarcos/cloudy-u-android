@@ -281,12 +281,14 @@ class AccountVault(context: Context) {
             25 to mapOf("com.diegonmarcos.cloudme" to listOf("cred.git.github_token", "cred.git.deploy_key", "cred.git.ssh_key")),
             // #2091 P3 Cloud Me becomes the owner of the credential stores: it takes the whole export once (vault.migrate), signature-gated and revocable.
             26 to mapOf("com.diegonmarcos.cloudme" to listOf(com.diegonmarcos.superapp.profile.VaultMigration.GRANT)),
+            // #2103 Cloud SI reads the published endpoint pairs (not secrets) so its C3 Bot feed rides the shared transport, mesh first (FleetBoot).
+            27 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf(FleetEndpointsContract.GRANT_ENDPOINTS)),
         )
         const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
         const val KEYBOARD_PACKAGE = "com.diegonmarcos.cloudkeyboard"
         const val VAULT_PACKAGE = "com.diegonmarcos.cloudvault"
         const val MAIL_PACKAGE = "com.diegonmarcos.comms.mail"
-        const val SEED_VERSION = 26
+        const val SEED_VERSION = 27
         val DEFAULT_GRANTS: Map<String, List<String>> = DEFAULT_GRANTS_BY_VERSION.values
             .fold(emptyMap<String, List<String>>()) { acc, m -> acc + m.mapValues { (k, v) -> acc[k].orEmpty() + v } }
 

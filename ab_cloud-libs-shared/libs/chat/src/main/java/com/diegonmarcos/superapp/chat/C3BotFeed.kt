@@ -49,6 +49,20 @@ object C3BotFeedJson {
         )
     }
 
+    /** #2103 The item as the feed writes it ([item] reads it back unchanged): the app's durable copy of the feed is stored in this shape. */
+    fun toJson(i: FeedItem): JSONObject {
+        val o = JSONObject().put("seq", i.seq).put("id", i.id).put("ts", i.atMs).put("rev", i.rev).put("kind", i.kind).put("surface", i.surface)
+            .put("chat_id", i.chatId).put("thread_id", i.threadId ?: JSONObject.NULL).put("from", i.from).put("text", i.text)
+        i.topic?.let { o.put("topic", it) }; i.topicLabel?.let { o.put("topic_label", it) }; i.replyTo?.let { o.put("reply_to", it) }
+        i.poll?.let { p ->
+            o.put("poll", JSONObject().put("poll_id", p.pollId).put("telegram_poll_id", p.telegramPollId ?: "").put("question", p.question)
+                .put("options", JSONArray(p.options)).put("multiple", p.multiple).put("chosen", JSONArray(p.chosen)))
+        }
+        i.file?.let { f -> o.put("file", JSONObject().put("name", f.name).put("size", f.size).put("mime", f.mime).put("caption", f.caption).put("expired", f.expired)) }
+        if (i.reactions.isNotEmpty()) o.put("reactions", JSONArray(i.reactions))
+        return o
+    }
+
     /** `{ok, head, cursor, items:[...]}`; a malformed item is skipped, never an exception for the rest. */
     fun page(json: String): FeedPage {
         val o = JSONObject(json)
@@ -73,21 +87,78 @@ interface C3BotFeedApi {
     fun react(id: String, emoji: String, on: Boolean)
 }
 
-/** The error of a feed call: [code] is the HTTP status, 0 for "no base answered". */
-class FeedException(val code: Int, message: String) : IOException(message)
+/**
+ * The error of a feed call: [code] is the HTTP status, 0 for "no base answered". [body] is the start of the server's own answer (its error
+ * shape names who refused: the edge, c3-public-api or the relay; never a credential, the servers return none) and [location] the target
+ * of a redirect that was not followed (the edge's sign-in page when the bearer is missing or not accepted).
+ */
+class FeedException(
+    val code: Int, message: String, val body: String = "", val location: String = "",
+    /** #2103 the bearer is not on the phone: no request was made (the delivery state, never a server refusal). */
+    val missingBearer: Boolean = false,
+) : IOException(message) {
+    /** #2103 A 3xx: the edge sent the sign-in page instead of the feed (no bearer, or one it does not accept). Never followed. */
+    val signIn: Boolean get() = code in 300..399
+}
+
+/** #2103 One feed exchange as the transport answered it: a redirect is never followed, so a 3xx arrives here with its [location]. */
+class FeedReply(val code: Int, val body: ByteArray, val location: String = "")
 
 /**
- * BLOCKS. [bases] are the feed endpoints in order, mesh first then the public one (`.../c3bot/feed` without the trailing path); a network
- * failure or a 5xx moves to the next base, a 4xx (a refused bearer) stops: the next base would refuse it too. [bearer] is read per call
- * (Cloud Account delivers it; nothing here stores or logs it).
+ * #2103 How the feed client reaches one base. The app hands the fleet's shared transport (libs:fleet-endpoints `FleetHttp.routed`: mesh
+ * first through `EndpointRouter`, the public leg as fallback); [PlainFeedTransport] is one direct leg. Either way the caller's headers (the
+ * bearer) go on every leg and a redirect is NEVER followed. BLOCKS; an [IOException] when nothing answered.
  */
-class C3BotFeedClient(private val bases: List<String>, private val bearer: () -> String) : C3BotFeedApi {
+fun interface FeedTransport {
+    fun exchange(method: String, url: String, headers: Map<String, String>, body: ByteArray?, contentType: String?, readTimeoutMs: Int): FeedReply
+}
+
+/** #2103 One direct leg over HttpURLConnection, redirects off (HttpURLConnection follows them by default and would read a sign-in page). */
+object PlainFeedTransport : FeedTransport {
+    override fun exchange(method: String, url: String, headers: Map<String, String>, body: ByteArray?, contentType: String?, readTimeoutMs: Int): FeedReply {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.instanceFollowRedirects = false
+            c.requestMethod = method; c.connectTimeout = 8_000; c.readTimeout = readTimeoutMs
+            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            if (body != null) {
+                c.doOutput = true; c.setFixedLengthStreamingMode(body.size)
+                if (contentType != null) c.setRequestProperty("Content-Type", contentType)
+                c.outputStream.use { it.write(body) }
+            }
+            val code = c.responseCode
+            val bytes = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes() } ?: ByteArray(0)
+            return FeedReply(code, bytes, c.getHeaderField("Location").orEmpty())
+        } finally { c.disconnect() }
+    }
+}
+
+/**
+ * BLOCKS. [bases] are the feed endpoints in order (`.../c3bot/feed` without the trailing path): the fleet catalogue's c3-public-api
+ * address first (the [transport] takes it mesh first, public second), then any further edge route. A network failure, a 5xx, and a 3xx
+ * or 4xx of any base but the last move to the next one; the last base's answer is final (and when the last base did not answer at all,
+ * the earlier base's HTTP refusal is the error, since it names the fault). [bearer] is read per call and sent as `Authorization: Bearer`
+ * on every base and every leg (the mesh gate checks it too); nothing here stores or logs it. No redirect is ever followed.
+ */
+class C3BotFeedClient(
+    private val bases: List<String>,
+    private val transport: FeedTransport = PlainFeedTransport,
+    private val bearer: () -> String,
+) : C3BotFeedApi {
     private fun <T> over(path: String, f: (String) -> T): T {
-        var last: Throwable = FeedException(0, "No feed address is declared")
-        for (b in bases.map { it.trim().trimEnd('/') }.filter { it.isNotEmpty() }) {
-            try { return f(b + path) } catch (e: FeedException) { if (e.code in 400..499) throw e; last = e } catch (e: IOException) { last = e }
+        val list = bases.map { it.trim().trimEnd('/') }.filter { it.isNotEmpty() }
+        if (list.isEmpty()) throw FeedException(0, "No feed address is declared")
+        var refusal: FeedException? = null
+        var last: Throwable? = null
+        for ((i, b) in list.withIndex()) {
+            val isLast = i == list.lastIndex
+            try { return f(b + path) } catch (e: FeedException) {
+                if (isLast || e.missingBearer) throw e
+                if (e.code !in 500..599 && e.code != 0) refusal = e
+                last = e
+            } catch (e: IOException) { last = e }
         }
-        throw if (last is FeedException) last else FeedException(0, "The feed did not answer")
+        throw refusal ?: (last as? FeedException) ?: FeedException(0, "The feed did not answer")
     }
 
     /** GET feed?after=&wait=: items changed after [after] (long-poll [waitS] seconds when none). */
@@ -129,16 +200,14 @@ class C3BotFeedClient(private val bases: List<String>, private val bearer: () ->
 
     private fun exec(url: String, method: String, body: String?, readTimeoutMs: Int, raw: ByteArray? = null): ByteArray {
         val tok = bearer()
-        if (tok.isBlank()) throw FeedException(401, "No fleet bearer")
-        val c = URL(url).openConnection() as HttpURLConnection
-        try {
-            c.requestMethod = method; c.connectTimeout = 8_000; c.readTimeout = readTimeoutMs
-            c.setRequestProperty("Accept", "application/json"); c.setRequestProperty("Authorization", "Bearer $tok")
-            if (raw != null) { c.doOutput = true; c.setFixedLengthStreamingMode(raw.size); c.setRequestProperty("Content-Type", "application/octet-stream"); c.outputStream.use { it.write(raw) } }
-            else if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/json"); c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) } }
-            val code = c.responseCode
-            if (code !in 200..299) throw FeedException(code, "Feed HTTP $code")
-            return c.inputStream.use { it.readBytes() }
-        } finally { c.disconnect() }
+        if (tok.isBlank()) throw FeedException(401, "No fleet bearer", missingBearer = true)
+        val headers = mapOf("Accept" to "application/json", "Authorization" to "Bearer $tok")
+        val r = when {
+            raw != null -> transport.exchange(method, url, headers, raw, "application/octet-stream", readTimeoutMs)
+            body != null -> transport.exchange(method, url, headers, body.toByteArray(Charsets.UTF_8), "application/json", readTimeoutMs)
+            else -> transport.exchange(method, url, headers, null, null, readTimeoutMs)
+        }
+        if (r.code !in 200..299) throw FeedException(r.code, "Feed HTTP ${r.code}", r.body.toString(Charsets.UTF_8).take(300), r.location)
+        return r.body
     }
 }

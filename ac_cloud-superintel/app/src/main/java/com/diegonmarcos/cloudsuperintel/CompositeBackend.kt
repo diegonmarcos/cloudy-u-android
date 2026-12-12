@@ -28,10 +28,15 @@ class CompositeBackend(private val feed: FeedBackend, private val chat: ChatBack
         }
     }
 
+    /** #2103 P1c the feed's note is its CURRENT one (its live loop updates it), so a fault that starts or ends after the connect shows. */
     override fun notes(): Map<String, String> = buildMap {
-        if (!feedUp && feedLine.isNotEmpty()) put(Sources.FEED, feedLine)
+        val f = feed.note().ifEmpty { if (!feedUp) feedLine else "" }
+        if (f.isNotEmpty()) put(Sources.FEED, f)
         if (!chatUp && chatLine.isNotEmpty()) put(Sources.CHAT, chatLine)
     }
+
+    /** #2103 P1c the streams [live] opens: a source that was down at the last live start and is up now changes it, so the model restarts live. */
+    override fun liveKey(): String = "feed=$feedUp;chat=$chatUp"
 
     private fun isFeed(channelId: String) = channelId.startsWith(FeedBackend.FEED_PREFIX)
     private fun of(channelId: String): ChatBackend = if (isFeed(channelId)) feed else chat
