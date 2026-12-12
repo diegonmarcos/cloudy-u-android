@@ -77,6 +77,11 @@ interface ChatBackend {
     fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable
     /** #2103 P1c which live streams [live] would open now: the model restarts the live streams when it changes (a source that came up later). */
     fun liveKey(): String = ""
+    /** #2103 P6 edit my post's text (returns it as the server has it) and delete my post; a source without the route says so. */
+    fun edit(postId: String, text: String): ChatPost = error("Editing is not available in this chat")
+    fun delete(postId: String): Unit = error("Deleting is not available in this chat")
+    /** #2103 P8 the server's search over the whole history (newest first); a source without one answers nothing. */
+    fun search(terms: String): List<ChatPost> = emptyList()
 }
 
 /**
@@ -137,6 +142,9 @@ class MattermostBackend(private val ctx: Context) : ChatBackend {
     }
 
     override fun download(file: ChatFile): ByteArray = session().client.fileBytes(file.id)
+    override fun edit(postId: String, text: String): ChatPost = post(session().client.patchPost(postId, text))
+    override fun delete(postId: String) { session().client.deletePost(postId) }
+    override fun search(terms: String): List<ChatPost> = session().client.searchPosts(teamId, terms).map { post(it) }
 
     /** Every conversation of mine: a direct chat is titled with the other person's username, others with their display name. */
     override fun myChannels(): List<ChatChannel> {

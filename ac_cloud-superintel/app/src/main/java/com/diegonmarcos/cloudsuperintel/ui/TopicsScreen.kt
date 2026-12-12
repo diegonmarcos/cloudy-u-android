@@ -95,6 +95,17 @@ object TopicsTags {
     fun discard(id: String) = "topics_discard_$id"
     fun expired(id: String) = "topics_expired_$id"
     fun thumb(id: String) = "topics_thumb_$id"
+    /** #2103 P6-P8 edit, delete, forward, start a direct chat, the server search. */
+    fun menuEdit(id: String) = "topics_menu_edit_$id"
+    fun menuDelete(id: String) = "topics_menu_delete_$id"
+    fun menuForward(id: String) = "topics_menu_forward_$id"
+    fun forwardTo(channelId: String) = "topics_forward_to_$channelId"
+    const val EDIT_INPUT = "topics_edit_input"
+    const val EDIT_SAVE = "topics_edit_save"
+    const val NEW_DM = "topics_new_dm"
+    const val NEW_DM_INPUT = "topics_new_dm_input"
+    const val NEW_DM_OPEN = "topics_new_dm_open"
+    const val SERVER_SEARCH = "topics_server_search"
     const val SEARCH = "topics_search"
     const val NOTE = "topics_note"
     const val RAIL = "topics_rail"
@@ -158,6 +169,12 @@ fun TopicsScreen(
     onDiscard: (outboxId: String) -> Unit = {},
     /** #2103 P5 the bytes of an attachment for the in-app preview ([done] gets null when they cannot be fetched). */
     onFileBytes: (file: ChatFile, done: (ByteArray?) -> Unit) -> Unit = { _, done -> done(null) },
+    /** #2103 P6 edit / delete my message, forward a message to another chat; P7 open a direct chat by username; P8 search the server. */
+    onEdit: (postId: String, text: String) -> Unit = { _, _ -> },
+    onDelete: (postId: String) -> Unit = {},
+    onForward: (postId: String, toChannelId: String) -> Unit = { _, _ -> },
+    onStartDm: (username: String) -> Unit = {},
+    onServerSearch: (query: String, done: (List<MessageHit>) -> Unit) -> Unit = { _, done -> done(emptyList()) },
 ) {
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     // #2093 a row tap of the SuperApp's Inboxes board: open that chat / group (and its topic) once, then forget the ask
@@ -176,13 +193,13 @@ fun TopicsScreen(
             else -> emptyList()
         })
     }
-    val acts = ThreadActions(onReply, onReact, onAttach, onOpenFile, onLoadOlder, onRetry, onDiscard, onFileBytes)
+    val acts = ThreadActions(onReply, onReact, onAttach, onOpenFile, onLoadOlder, onRetry, onDiscard, onFileBytes, onEdit, onDelete, onForward, messengerTargets(data))
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(TopicsTags.SCREEN)) {
         when {
             group != null -> GroupScreen(data, group, onSend, onVote, { openKey = null }, nowMs, zone, acts, startTopic = ask?.takeIf { it.key == group.g }?.topic)
             dm != null -> DirectScreen(data, onSend, onVote, { openKey = null }, nowMs, zone, acts)
             other != null -> OtherScreen(data, other, onSend, onVote, { openKey = null }, nowMs, zone, acts)
-            else -> ChatListScreen(data, { openKey = it }, nowMs, zone)
+            else -> ChatListScreen(data, { openKey = it }, nowMs, zone, onStartDm, onServerSearch)
         }
     }
 }
@@ -193,20 +210,46 @@ private class ThreadActions(
     val attach: (channelId: String) -> Unit, val openFile: (ChatFile) -> Unit,
     val loadOlder: (List<String>) -> Unit = {}, val retry: () -> Unit = {}, val discard: (String) -> Unit = {},
     val fileBytes: (ChatFile, (ByteArray?) -> Unit) -> Unit = { _, d -> d(null) },
+    val edit: (String, String) -> Unit = { _, _ -> }, val delete: (String) -> Unit = {}, val forward: (String, String) -> Unit = { _, _ -> },
+    val targets: List<Pair<String, String>> = emptyList(),
 )
+
+/** #2103 P6 the chats a message can be forwarded to (pure, [com.diegonmarcos.cloudsuperintel.TopicsMessenger.targets]). */
+private fun messengerTargets(d: TopicsData): List<Pair<String, String>> = com.diegonmarcos.cloudsuperintel.TopicsMessenger.targets(d)
 
 // ───────────────────────────── chat list ─────────────────────────────
 
 @Composable
-private fun ChatListScreen(d: TopicsData, onOpen: (String) -> Unit, nowMs: Long, zone: ZoneId) {
+private fun ChatListScreen(
+    d: TopicsData, onOpen: (String) -> Unit, nowMs: Long, zone: ZoneId,
+    onStartDm: (String) -> Unit = {}, onServerSearch: (String, (List<MessageHit>) -> Unit) -> Unit = { _, done -> done(emptyList()) },
+) {
     var folder by rememberSaveable { mutableStateOf(TopicsView.FOLDER_ALL) }
     var query by rememberSaveable { mutableStateOf("") }
     val all = remember(d) { TopicsView.rows(d) }
     val shown = TopicsView.inFolder(all, folder).filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
-    val hits = remember(d, query) { TopicsView.searchMessages(d, query) }
+    // #2103 P8 the server's hits for the query (asked on demand), after the local ones, without repeating a message
+    var serverHits by remember(query) { mutableStateOf<List<MessageHit>?>(null) }
+    val local = remember(d, query) { TopicsView.searchMessages(d, query) }
+    val hits = local + serverHits.orEmpty().filter { h -> local.none { it.message.id == h.message.id } }
+    var newDm by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         SearchField(query) { query = it }
         FolderTabs(d, all, folder) { folder = it }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(R.string.topics_new_dm), Modifier.clickable { newDm = true }.padding(vertical = 6.dp).testTag(TopicsTags.NEW_DM), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+            if (query.trim().length >= 2) Text(stringResource(R.string.topics_server_search), Modifier.clickable { onServerSearch(query) { serverHits = it } }.padding(vertical = 6.dp).testTag(TopicsTags.SERVER_SEARCH), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+        }
+        if (newDm) {
+            var who by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { newDm = false },
+                confirmButton = { TextButton({ newDm = false; onStartDm(who) }, Modifier.testTag(TopicsTags.NEW_DM_OPEN)) { Text(stringResource(R.string.topics_new_dm_open)) } },
+                dismissButton = { TextButton({ newDm = false }) { Text(stringResource(R.string.topics_cancel)) } },
+                title = { Text(stringResource(R.string.topics_new_dm)) },
+                text = { androidx.compose.material3.OutlinedTextField(who, { who = it }, Modifier.testTag(TopicsTags.NEW_DM_INPUT), singleLine = true, label = { Text(stringResource(R.string.topics_new_dm_who)) }) },
+            )
+        }
         if (d.note.isNotEmpty()) Text(d.note, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag(TopicsTags.NOTE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         // #2092 a source that is down says so here, next to its own chats: the Cloud Chat login note never sits on the C3 Bot entries.
         for ((src, line) in d.sourceNotes) if (line != d.note) Text(
@@ -467,6 +510,8 @@ private fun Bubble(
     val time = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.ofEpochMilli(m.atMs).atZone(zone))
     var menu by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<ChatFile?>(null) }
+    var editing by remember { mutableStateOf(false) }
+    var forwarding by remember { mutableStateOf(false) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
         Column(
@@ -523,7 +568,33 @@ private fun Bubble(
                     for ((name, ch) in TopicsView.QUICK_REACTIONS) Text(ch, Modifier.clickable { menu = false; acts?.react?.invoke(m.id, name) }.padding(6.dp).testTag(TopicsTags.menuReact(m.id, name)), fontSize = 20.sp)
                 }
                 DropdownMenuItem({ Text(stringResource(R.string.topics_copy)) }, { menu = false; clipboard.setText(androidx.compose.ui.text.AnnotatedString(m.text)) }, Modifier.testTag(TopicsTags.menuCopy(m.id)))
+                // #2103 P6 forward any message; edit and delete my own (the server of its chat says when it cannot)
+                if (m.pending.isEmpty()) DropdownMenuItem({ Text(stringResource(R.string.topics_forward)) }, { menu = false; forwarding = true }, Modifier.testTag(TopicsTags.menuForward(m.id)))
+                if (m.mine && m.pending.isEmpty() && m.poll == null) {
+                    DropdownMenuItem({ Text(stringResource(R.string.topics_edit)) }, { menu = false; editing = true }, Modifier.testTag(TopicsTags.menuEdit(m.id)))
+                    DropdownMenuItem({ Text(stringResource(R.string.topics_delete)) }, { menu = false; acts?.delete?.invoke(m.id) }, Modifier.testTag(TopicsTags.menuDelete(m.id)))
+                }
             }
+            if (editing) {
+                var text by remember(m.id) { mutableStateOf(m.text) }
+                AlertDialog(
+                    onDismissRequest = { editing = false },
+                    confirmButton = { TextButton({ editing = false; if (text.isNotBlank() && text != m.text) acts?.edit?.invoke(m.id, text) }, Modifier.testTag(TopicsTags.EDIT_SAVE)) { Text(stringResource(R.string.topics_save)) } },
+                    dismissButton = { TextButton({ editing = false }) { Text(stringResource(R.string.topics_cancel)) } },
+                    title = { Text(stringResource(R.string.topics_edit)) },
+                    text = { androidx.compose.material3.OutlinedTextField(text, { text = it }, Modifier.testTag(TopicsTags.EDIT_INPUT)) },
+                )
+            }
+            if (forwarding) AlertDialog(
+                onDismissRequest = { forwarding = false },
+                confirmButton = { TextButton({ forwarding = false }) { Text(stringResource(R.string.topics_cancel)) } },
+                title = { Text(stringResource(R.string.topics_forward)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        for ((label, c) in acts?.targets.orEmpty()) Text(label, Modifier.fillMaxWidth().clickable { forwarding = false; acts?.forward?.invoke(m.id, c) }.padding(vertical = 10.dp).testTag(TopicsTags.forwardTo(c)), fontSize = 15.sp)
+                    }
+                },
+            )
         }
     }
 }

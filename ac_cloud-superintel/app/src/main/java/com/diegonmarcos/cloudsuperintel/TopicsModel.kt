@@ -213,6 +213,61 @@ class TopicsModel(
         }
     }
 
+    /** #2103 P6 edits my post [postId] to [text]: shown at once, put back when the server refuses; [onDone] says which. */
+    fun edit(postId: String, text: String, onDone: (Boolean) -> Unit = {}) {
+        val before = replacePost(postId) { it.copy(message = text) } ?: return onDone(false)
+        publish()
+        scope.launch(io) {
+            val r = runCatching { backend.edit(postId, text) }
+            r.onSuccess { p -> replacePost(postId) { p } }.onFailure { replacePost(postId) { before } }
+            publish(); onDone(r.isSuccess)
+        }
+    }
+
+    /** #2103 P6 deletes my post [postId]: gone at once, put back when the server refuses; [onDone] says which. */
+    fun delete(postId: String, onDone: (Boolean) -> Unit = {}) {
+        val removed = synchronized(lock) {
+            posts.entries.firstNotNullOfOrNull { (c, l) -> l.firstOrNull { it.id == postId }?.let { c to it } }?.also { (c, _) -> posts[c] = posts[c].orEmpty().filter { it.id != postId } }
+        } ?: return onDone(false)
+        publish()
+        scope.launch(io) {
+            val r = runCatching { backend.delete(postId) }
+            if (r.isFailure) { synchronized(lock) { posts[removed.first] = (posts[removed.first].orEmpty() + removed.second).sortedBy { it.atMs } }; publish() }
+            onDone(r.isSuccess)
+        }
+    }
+
+    /** #2103 P6 forwards the text of [postId] (and the names of its files) to [toChannelId], through the outbox like any message. */
+    fun forward(postId: String, toChannelId: String) {
+        val p = synchronized(lock) { postOf(postId) } ?: return
+        val who = synchronized(lock) { names[p.userId] ?: p.userId }
+        val body = listOf(p.message, p.files.joinToString(", ") { it.name }).filter { it.isNotBlank() }.joinToString("\n")
+        if (body.isNotBlank()) send(toChannelId, TopicsMessenger.forwarded(who, body))
+    }
+
+    /** #2103 P7 opens (creates when missing) the direct chat with [username] on Cloud Chat; [onDone] gets its channel id, null when there is no such user. */
+    fun startDm(username: String, onDone: (String?) -> Unit = {}) {
+        val u = username.trim().removePrefix("@")
+        if (u.isEmpty()) return onDone(null)
+        scope.launch(io) {
+            val c = runCatching { backend.directChannel(u) }.getOrNull()
+            if (c != null) refresh()
+            onDone(c?.id)
+        }
+    }
+
+    /** #2103 P8 the server's search over the whole history (Cloud Chat), as hits that open their chat; nothing when no source can search. */
+    fun searchServer(query: String, onDone: (List<MessageHit>) -> Unit) {
+        if (query.trim().length < 2) return onDone(emptyList())
+        scope.launch(io) {
+            val found = runCatching { backend.search(query.trim()) }.getOrDefault(emptyList()).filter { !it.system }
+            val unknown = found.map { it.userId }.filter { synchronized(lock) { it !in names } }.toSet()
+            if (unknown.isNotEmpty()) runCatching { backend.usernames(unknown) }.getOrNull()?.let { synchronized(lock) { names += it } }
+            val d = data
+            onDone(found.map { p -> TopicsMessenger.hit(d, p, synchronized(lock) { names[p.userId] } ?: p.userId.take(6), p.userId == synchronized(lock) { me }) })
+        }
+    }
+
     /** #2092 The bytes of an attachment ([onDone] gets null when it cannot be fetched). #2103 P5 a file its server no longer keeps is shown as expired. */
     fun download(file: ChatFile, onDone: (ByteArray?) -> Unit) {
         scope.launch(io) {

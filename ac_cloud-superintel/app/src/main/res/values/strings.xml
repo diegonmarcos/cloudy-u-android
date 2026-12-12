@@ -41,6 +41,17 @@
     <string name="topics_reply_to">Replying to %1$s</string>
     <string name="topics_attach_failed">Could not send the file</string>
     <string name="topics_download_failed">Could not download the file</string>
+    <string name="topics_new_dm">New direct chat</string>
+    <string name="topics_new_dm_who">Cloud Chat username</string>
+    <string name="topics_new_dm_open">Open chat</string>
+    <string name="topics_server_search">Search the server</string>
+    <string name="topics_forward">Forward</string>
+    <string name="topics_edit">Edit</string>
+    <string name="topics_delete">Delete</string>
+    <string name="topics_save">Save</string>
+    <string name="topics_cancel">Cancel</string>
+    <string name="topics_action_failed">The server did not take it: %1$s</string>
+    <string name="topics_no_user">No Cloud Chat user %1$s</string>
     <string name="topics_load_older">Load older messages</string>
     <string name="topics_sending">Sending…</string>
     <string name="topics_not_sent">Not sent: retrying by itself</string>

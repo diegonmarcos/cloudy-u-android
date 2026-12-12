@@ -82,6 +82,12 @@ fun TopicsHost(modifier: Modifier = Modifier) {
         onAttach = { c -> pickFor = c; picker.launch("*/*") },
         onLoadOlder = model::loadOlder, onRetry = model::flushOutbox, onDiscard = model::discard,
         onFileBytes = { f, done -> model.download(f) { b -> android.os.Handler(android.os.Looper.getMainLooper()).post { done(b) } } },
+        // #2103 P6-P8 edit / delete my message (the server's refusal is said), forward, a new direct chat by username, the server search
+        onEdit = { id, t -> model.edit(id, t) { ok -> if (!ok) onMain { Toast.makeText(app, app.getString(R.string.topics_action_failed, app.getString(R.string.topics_edit)), Toast.LENGTH_SHORT).show() } } },
+        onDelete = { id -> model.delete(id) { ok -> if (!ok) onMain { Toast.makeText(app, app.getString(R.string.topics_action_failed, app.getString(R.string.topics_delete)), Toast.LENGTH_SHORT).show() } } },
+        onForward = model::forward,
+        onStartDm = { u -> model.startDm(u) { id -> onMain { if (id == null) { Toast.makeText(app, app.getString(R.string.topics_no_user, u), Toast.LENGTH_SHORT).show() } else { com.diegonmarcos.cloudsuperintel.SiOpen.row = com.diegonmarcos.cloudsuperintel.SiOpen.Row(com.diegonmarcos.cloudsuperintel.TopicsView.OTHER_PREFIX + id) } } } },
+        onServerSearch = { q, done -> model.searchServer(q) { hits -> onMain { done(hits) } } },
         onOpenFile = { f ->
             model.download(f) { bytes ->
                 val uri = bytes?.let { TopicsFiles.save(app, f.name, f.mime, it) }
@@ -92,3 +98,6 @@ fun TopicsHost(modifier: Modifier = Modifier) {
         },
     )
 }
+
+/** Runs [f] on the main thread (the model answers on its IO thread). */
+private fun onMain(f: () -> Unit) { android.os.Handler(android.os.Looper.getMainLooper()).post(f) }

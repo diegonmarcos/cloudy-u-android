@@ -27,6 +27,17 @@
     <string name="topics_reply_to">Respondiendo a %1$s</string>
     <string name="topics_attach_failed">No se pudo enviar el archivo</string>
     <string name="topics_download_failed">No se pudo descargar el archivo</string>
+    <string name="topics_new_dm">Nuevo chat directo</string>
+    <string name="topics_new_dm_who">Usuario de Cloud Chat</string>
+    <string name="topics_new_dm_open">Abrir chat</string>
+    <string name="topics_server_search">Buscar en el servidor</string>
+    <string name="topics_forward">Reenviar</string>
+    <string name="topics_edit">Editar</string>
+    <string name="topics_delete">Eliminar</string>
+    <string name="topics_save">Guardar</string>
+    <string name="topics_cancel">Cancelar</string>
+    <string name="topics_action_failed">El servidor no lo aceptó: %1$s</string>
+    <string name="topics_no_user">No existe el usuario de Cloud Chat %1$s</string>
     <string name="topics_load_older">Cargar mensajes anteriores</string>
     <string name="topics_sending">Enviando…</string>
     <string name="topics_not_sent">No enviado: se reintenta solo</string>

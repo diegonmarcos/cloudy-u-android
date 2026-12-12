@@ -160,6 +160,20 @@ class MattermostClient(private val serverUrl: String, private val token: String)
             if (fileIds.isNotEmpty()) put("file_ids", JSONArray(fileIds))   // #2092 attachments uploaded with [uploadFile]
         }.toString())))
 
+    /** #2103 P6 PUT /api/v4/posts/{id}/patch — edit my post's text; returns the post as the server now has it. */
+    fun patchPost(postId: String, message: String): MattermostPost =
+        MattermostJson.post(JSONObject(sendJson("PUT", "/api/v4/posts/$postId/patch", JSONObject().put("message", message).toString())))
+
+    /** #2103 P6 DELETE /api/v4/posts/{id} — delete my post. */
+    fun deletePost(postId: String) {
+        sendJson("DELETE", "/api/v4/posts/$postId", "")
+    }
+
+    /** #2103 P8 POST /api/v4/teams/{team}/posts/search — the server's search over the whole history of the team, newest first. */
+    fun searchPosts(teamId: String, terms: String, perPage: Int = 60): List<MattermostPost> =
+        MattermostJson.posts(sendJson("POST", "/api/v4/teams/$teamId/posts/search", JSONObject().put("terms", terms).put("is_or_search", false).put("page", 0).put("per_page", perPage).toString()))
+            .sortedByDescending { it.createAt }
+
     /** #2092 POST /api/v4/reactions — react to a post as [userId]. */
     fun addReaction(userId: String, postId: String, emoji: String) {
         sendJson("POST", "/api/v4/reactions", JSONObject().put("user_id", userId).put("post_id", postId).put("emoji_name", emoji).toString())

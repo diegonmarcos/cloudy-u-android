@@ -162,7 +162,8 @@ class FeedBackend(
 
     /** The C3 Bot's channels: the DM is returned by [directChannel], so this lists the group's topics only. */
     override fun publicChannels(): List<ChatChannel> = channelsNow().filter { it.id != DM_ID }
-    override fun directChannel(username: String): ChatChannel? = channelsNow().firstOrNull { it.id == DM_ID }
+    /** #2103 P7 only the bot's own direct chat is the feed's: any other username is Cloud Chat's to open. */
+    override fun directChannel(username: String): ChatChannel? = if (username != decl.dmUser) null else channelsNow().firstOrNull { it.id == DM_ID }
     override fun readCounts(): Map<String, Long> = store.reads()
     override fun join(channelId: String) {}
 
