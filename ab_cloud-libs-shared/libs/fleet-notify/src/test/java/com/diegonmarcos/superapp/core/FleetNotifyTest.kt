@@ -196,7 +196,7 @@ class FleetNotifyTest {
     /** #2101 no FleetNotify channel is IMPORTANCE_NONE: Android raises it to LOW for a foreground service, the root cause of the phone shot. */
     @Test fun noBlockedChannelIsLeft() {
         val src = listOf("src/main/java/com/diegonmarcos/superapp/core/FleetNotify.kt", "libs/fleet-notify/src/main/java/com/diegonmarcos/superapp/core/FleetNotify.kt")
-            .map(::java.io.File).firstOrNull { it.exists() }?.readText() ?: return
+            .map { java.io.File(it) }.firstOrNull { it.exists() }?.readText() ?: return
         assertFalse(src.contains("IMPORTANCE_NONE"))
         assertFalse(src.contains("fun hiddenChannel("))
     }

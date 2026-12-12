@@ -649,49 +649,49 @@ private fun PdfPageItem(
                         }
                     }
                 }
-            }
-            LaunchedEffect(bmp) { shown = IntSize(bmp.width, bmp.height) }
-            val ps = selPage
-            if (editing && selecting && ps != null && selGlyphs.isNotEmpty()) {
-                // #2059 drag across the text to select it, then drag either handle to widen or narrow the selection.
-                val chosen = selA?.let { a -> PdfSelection.range(selGlyphs, a, selB ?: a) }.orEmpty()
-                val handles = PdfSelection.handles(chosen)
-                fun px(p: PdfPoint, w: Float, h: Float): Offset { val (u, v) = PdfGeometry.toDisplay(p, ps); return Offset(u * w, v * h) }
-                fun glyphAt(o: Offset, w: Float, h: Float): Int = PdfSelection.nearest(selGlyphs, PdfGeometry.toPdf(o.x / w, o.y / h, ps))
-                Canvas(
-                    Modifier.matchParentSize().testTag(PdfViewerTags.select(index)).pointerInput(index, selGlyphs) {
-                        var grab = 0
-                        detectDragGestures(
-                            onDragStart = { at ->
-                                val w = size.width.toFloat(); val h = size.height.toFloat()
-                                val a = selA; val b = selB
-                                val hs = if (a != null) PdfSelection.handles(PdfSelection.range(selGlyphs, a, b ?: a)) else null
-                                val reach = KitDensity.glyph.toPx() * 1.5f
-                                val startAt = hs?.let { px(it.first, w, h) }; val endAt = hs?.let { px(it.second, w, h) }
-                                when {
-                                    endAt != null && (endAt - at).getDistance() <= reach -> { selA = minOf(a!!, b ?: a); selB = maxOf(a, b ?: a); grab = 2 }
-                                    startAt != null && (startAt - at).getDistance() <= reach -> { selA = minOf(a!!, b ?: a); selB = maxOf(a, b ?: a); grab = 1 }
-                                    else -> { val i = glyphAt(at, w, h); selA = i; selB = i; grab = 2 }
-                                }
-                            },
-                            onDrag = { change, _ ->
-                                val i = glyphAt(change.position, size.width.toFloat(), size.height.toFloat())
-                                if (grab == 1) selA = i else selB = i
-                            },
-                        )
-                    },
-                ) {
-                    for (g in chosen) {
-                        val p0 = px(PdfPoint(g.x0, g.y0), size.width, size.height); val p1 = px(PdfPoint(g.x1, g.y1), size.width, size.height)
-                        drawRect(MARK_PREVIEW, topLeft = Offset(minOf(p0.x, p1.x), minOf(p0.y, p1.y)), size = Size(kotlin.math.abs(p1.x - p0.x), kotlin.math.abs(p1.y - p0.y)))
-                    }
-                    if (handles != null) {
-                        val r = KitDensity.small.toPx()
-                        drawCircle(HANDLE, r, px(handles.first, size.width, size.height))
-                        drawCircle(HANDLE, r, px(handles.second, size.width, size.height))
+                val ps = selPage
+                if (editing && selecting && ps != null && selGlyphs.isNotEmpty()) {
+                    // #2059 drag across the text to select it, then drag either handle to widen or narrow the selection.
+                    val chosen = selA?.let { a -> PdfSelection.range(selGlyphs, a, selB ?: a) }.orEmpty()
+                    val handles = PdfSelection.handles(chosen)
+                    fun px(p: PdfPoint, w: Float, h: Float): Offset { val (u, v) = PdfGeometry.toDisplay(p, ps); return Offset(u * w, v * h) }
+                    fun glyphAt(o: Offset, w: Float, h: Float): Int = PdfSelection.nearest(selGlyphs, PdfGeometry.toPdf(o.x / w, o.y / h, ps))
+                    Canvas(
+                        Modifier.matchParentSize().testTag(PdfViewerTags.select(index)).pointerInput(index, selGlyphs) {
+                            var grab = 0
+                            detectDragGestures(
+                                onDragStart = { at ->
+                                    val w = size.width.toFloat(); val h = size.height.toFloat()
+                                    val a = selA; val b = selB
+                                    val hs = if (a != null) PdfSelection.handles(PdfSelection.range(selGlyphs, a, b ?: a)) else null
+                                    val reach = KitDensity.glyph.toPx() * 1.5f
+                                    val startAt = hs?.let { px(it.first, w, h) }; val endAt = hs?.let { px(it.second, w, h) }
+                                    when {
+                                        endAt != null && (endAt - at).getDistance() <= reach -> { selA = minOf(a!!, b ?: a); selB = maxOf(a, b ?: a); grab = 2 }
+                                        startAt != null && (startAt - at).getDistance() <= reach -> { selA = minOf(a!!, b ?: a); selB = maxOf(a, b ?: a); grab = 1 }
+                                        else -> { val i = glyphAt(at, w, h); selA = i; selB = i; grab = 2 }
+                                    }
+                                },
+                                onDrag = { change, _ ->
+                                    val i = glyphAt(change.position, size.width.toFloat(), size.height.toFloat())
+                                    if (grab == 1) selA = i else selB = i
+                                },
+                            )
+                        },
+                    ) {
+                        for (g in chosen) {
+                            val p0 = px(PdfPoint(g.x0, g.y0), size.width, size.height); val p1 = px(PdfPoint(g.x1, g.y1), size.width, size.height)
+                            drawRect(MARK_PREVIEW, topLeft = Offset(minOf(p0.x, p1.x), minOf(p0.y, p1.y)), size = Size(kotlin.math.abs(p1.x - p0.x), kotlin.math.abs(p1.y - p0.y)))
+                        }
+                        if (handles != null) {
+                            val r = KitDensity.small.toPx()
+                            drawCircle(HANDLE, r, px(handles.first, size.width, size.height))
+                            drawCircle(HANDLE, r, px(handles.second, size.width, size.height))
+                        }
                     }
                 }
             }
+            LaunchedEffect(bmp) { shown = IntSize(bmp.width, bmp.height) }
         } else {
             Box(Modifier.fillMaxWidth().height(KitDensity.avatar * 4))
         }
