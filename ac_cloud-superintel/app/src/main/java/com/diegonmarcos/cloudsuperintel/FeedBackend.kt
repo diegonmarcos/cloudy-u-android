@@ -81,6 +81,8 @@ class FeedBackend(
     private val bearer: () -> Pair<String, String>,
     private val idGen: () -> String = { UUID.randomUUID().toString() },
     private val sleep: (Long) -> Unit = { Thread.sleep(it) },
+    /** #2103 P3/P4/P8 the feed's server halves (older history, read marks, search); null = only what the phone holds. */
+    private val history: FeedHistoryApi? = api as? FeedHistoryApi,
 ) : ChatBackend {
     /** Who I am in the feed (the composite sets these to the chat account's when it is signed in, so polls list one voter name). */
     @Volatile var meId: String = "me"
@@ -89,6 +91,8 @@ class FeedBackend(
     private val lock = Any()
     private val byId = LinkedHashMap<String, FeedItem>()
     private var cursor = 0L
+    /** #2103 P3 the oldest seq the server said has nothing before it (no more "Load older" round trips for it). */
+    @Volatile private var noOlderBefore = -1L
     @Volatile private var down = ""
 
     init {
@@ -179,8 +183,23 @@ class FeedBackend(
         return ChatPost(i.id, channelOf(i), if (i.kind == "owner") meId else i.from, i.text, i.atMs, false, poll, i.replyTo.orEmpty(), i.reactions.map { ChatReaction(it, 1, true) }, files)
     }
 
-    override fun posts(channelId: String, limit: Int): List<ChatPost> =
-        synchronized(lock) { byId.values.filter { channelOf(it) == channelId } }.sortedBy { it.atMs }.takeLast(limit).map { post(it) }
+    override fun posts(channelId: String, limit: Int): List<ChatPost> {
+        // #2103 P3 the server's older history once the phone's copy of this chat runs out ("Load older"): pages before the
+        // oldest seq held, a few at most per call; a failure keeps what the phone has.
+        var pages = 0
+        while (pages < OLDER_PAGES_MAX) {
+            val (mine, oldest) = synchronized(lock) { byId.values.count { channelOf(it) == channelId } to (byId.values.minOfOrNull { it.seq } ?: 0L) }
+            if (mine >= limit || oldest <= 1L || noOlderBefore == oldest) break
+            val page = runCatching { history?.older(oldest, OLDER_PAGE_SIZE) }.getOrNull() ?: break
+            pages++
+            if (page.items.isEmpty()) { noOlderBefore = oldest; break }
+            ingest(page.items); persist()
+        }
+        return synchronized(lock) { byId.values.filter { channelOf(it) == channelId } }.sortedBy { it.atMs }.takeLast(limit).map { post(it) }
+    }
+
+    /** #2103 P8 the feed's own server search (the whole stored feed, not only the phone's copy). */
+    override fun search(terms: String): List<ChatPost> = history?.search(terms, SEARCH_LIMIT)?.map { post(it) } ?: emptyList()
 
     override fun send(channelId: String, text: String, replyTo: String): ChatPost {
         val id = "own-" + idGen()
@@ -197,6 +216,9 @@ class FeedBackend(
 
     override fun markRead(channelId: String) {
         store.setRead(channelId, channelsNow().firstOrNull { it.id == channelId }?.total ?: return)
+        // #2103 P4 the server keeps the same mark per chat, so another device (or a reinstall) starts from it; best effort.
+        val newest = synchronized(lock) { byId.values.filter { channelOf(it) == channelId }.maxByOrNull { it.seq } } ?: return
+        runCatching { history?.markRead(if (newest.surface == "group") newest.chatId else null, if (newest.surface == "group") newest.threadId else null, newest.seq) }
     }
 
     /** The poll's buttons toggle like Cloud Chat's: pressing an option I hold takes it back; a single-choice poll moves the vote. */
@@ -304,6 +326,11 @@ class FeedBackend(
         /** #2103 how many items the durable copy keeps (the relay keeps 2000) and how many 500-item pages a reconnect catches up. */
         const val MAX_KEEP = 2000
         const val MAX_CATCHUP_PAGES = 8
+        /** #2103 P3 "Load older": at most this many server pages of [OLDER_PAGE_SIZE] items per call. */
+        const val OLDER_PAGES_MAX = 4
+        const val OLDER_PAGE_SIZE = 200
+        /** #2103 P8 how many hits the feed's server search returns. */
+        const val SEARCH_LIMIT = 50
 
         /**
          * #2103 P1c WHO refused, as one sentence (RC3: every 4xx used to read as a refused bearer). The edge and the two servers answer in
@@ -355,7 +382,9 @@ class FeedBackend(
             }
             FleetFeedPair.ensure(com.diegonmarcos.superapp.fleetendpoints.FleetTransport.router, BuildConfig.FEED_PUBLIC_URL, BuildConfig.FEED_MESH_URL, decl.feedPath)
             val bases = FleetFeedPair.bases(BuildConfig.FEED_PUBLIC_URL, decl.feedPublicBase, decl.feedPath)
-            return FeedBackend(C3BotFeedClient(bases, FleetFeedTransport()) { bearer().first }, decl, PrefsFeedStore(ctx), bearer)
+            val transport = FleetFeedTransport()
+            return FeedBackend(C3BotFeedClient(bases, transport) { bearer().first }, decl, PrefsFeedStore(ctx), bearer,
+                history = FeedHistoryClient(bases, transport) { bearer().first })
         }
     }
 }

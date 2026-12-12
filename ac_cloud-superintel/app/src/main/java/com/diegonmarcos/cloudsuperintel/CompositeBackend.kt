@@ -66,10 +66,12 @@ class CompositeBackend(private val feed: FeedBackend, private val chat: ChatBack
     override fun react(postId: String, emoji: String, on: Boolean) { if (feed.owns(postId)) feed.react(postId, emoji, on) else chat.react(postId, emoji, on) }
     override fun attach(channelId: String, name: String, bytes: ByteArray, caption: String, replyTo: String): ChatPost = of(channelId).attach(channelId, name, bytes, caption, replyTo)
     override fun download(file: ChatFile): ByteArray = if (feed.owns(file.id)) feed.download(file) else chat.download(file)
-    /** #2103 P6/P8 edit and delete go to the post's source (the feed has no such route yet: it says so); the search is Cloud Chat's server search. */
+    /** #2103 P6/P8 edit and delete go to the post's source (the feed has no such route yet: it says so); the search asks both servers (the feed's own search, Cloud Chat's), newest first. */
     override fun edit(postId: String, text: String): ChatPost = if (feed.owns(postId)) feed.edit(postId, text) else chat.edit(postId, text)
     override fun delete(postId: String) { if (feed.owns(postId)) feed.delete(postId) else chat.delete(postId) }
-    override fun search(terms: String): List<ChatPost> = if (chatUp) runCatching { chat.search(terms) }.getOrDefault(emptyList()) else emptyList()
+    override fun search(terms: String): List<ChatPost> =
+        ((if (feedUp) runCatching { feed.search(terms) }.getOrDefault(emptyList()) else emptyList()) +
+            (if (chatUp) runCatching { chat.search(terms) }.getOrDefault(emptyList()) else emptyList())).sortedByDescending { it.atMs }
 
     /** Both live streams; a source that cannot start does not stop the other; the state is "up" while any is. */
     override fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable {

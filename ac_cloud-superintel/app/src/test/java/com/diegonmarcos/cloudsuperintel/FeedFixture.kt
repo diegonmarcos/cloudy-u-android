@@ -8,7 +8,7 @@ import com.diegonmarcos.superapp.chat.FeedPage
 import com.diegonmarcos.superapp.chat.FeedPoll
 
 /** #2092 A fake relay feed (what c3-public-api serves) and the in-memory pieces the feed backend needs. */
-class FakeFeed : C3BotFeedApi {
+class FakeFeed : C3BotFeedApi, FeedHistoryApi {
     val items = mutableListOf<FeedItem>()
     var head = 0L
     @Volatile var down: FeedException? = null
@@ -40,6 +40,24 @@ class FakeFeed : C3BotFeedApi {
     }
     override fun file(id: String): ByteArray = files[id] ?: throw FeedException(404, "no file")
     override fun react(id: String, emoji: String, on: Boolean) { if (refuse) throw FeedException(500, "x"); reacts += Triple(id, emoji, on) }
+
+    /** #2103 P3/P4/P8 the server halves, as the relay answers them. [serverOnly] are items the relay holds that [read] never returned to the phone. */
+    val serverOnly = mutableListOf<FeedItem>()
+    val olderCalls = java.util.concurrent.CopyOnWriteArrayList<Long>()
+    val marks = java.util.concurrent.CopyOnWriteArrayList<Triple<String?, Int?, Long>>()
+    var searchCalls = 0
+    override fun older(before: Long, limit: Int): FeedPage {
+        olderCalls += before
+        down?.let { throw it }
+        val all = (items + serverOnly).filter { it.seq < before }.sortedBy { it.seq }
+        val got = all.takeLast(limit)
+        return FeedPage(got, got.firstOrNull()?.seq ?: before, head)
+    }
+    override fun search(q: String, limit: Int): List<FeedItem> {
+        searchCalls++
+        return (items + serverOnly).filter { it.text.contains(q, ignoreCase = true) }.sortedByDescending { it.seq }.take(limit)
+    }
+    override fun markRead(chatId: String?, threadId: Int?, seq: Long) { marks += Triple(chatId, threadId, seq) }
 }
 
 class MemStore : FeedStore {
