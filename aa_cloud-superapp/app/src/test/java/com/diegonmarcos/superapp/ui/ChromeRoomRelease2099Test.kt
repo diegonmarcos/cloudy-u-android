@@ -15,7 +15,7 @@ import androidx.fragment.app.FragmentActivity
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.bottomnav.BottomNavIslandView
 import com.diegonmarcos.superapp.bottomnav.NavPage
-import com.diegonmarcos.superapp.bottomnav.PageTabsImpl
+import com.diegonmarcos.superapp.bottomnav.PageTabs
 import com.diegonmarcos.superapp.bottomnav.PageTabsTags
 import com.diegonmarcos.superapp.launcher.Sections
 import org.junit.Assert.assertEquals
@@ -73,7 +73,7 @@ class ChromeRoomRelease2099Test {
             ShellBottomNav.configure(nav, Sections.defaultMode(), content, topBar, overlay)
             nav.selectedId = Sections.bottomNav().first().id
             val strip = ComposeView(themed).apply {
-                setContent { PageTabsImpl(pages, "app", {}, modifier = Modifier, onReselect = {}, underTopChrome = false, insets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) }
+                setContent { PageTabs(pages, "app", {}, underTopChrome = false, flushTop = true) }
             }
             content.addView(strip, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             compose.activity.setContentView(FrameLayout(themed).apply {
