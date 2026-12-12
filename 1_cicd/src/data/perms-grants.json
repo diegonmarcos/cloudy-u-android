@@ -1,0 +1,146 @@
+{
+ "_doc": "#2104 the vault/fleet grants an app can hold in Cloud Account, one catalogue. build.json::perms.grants lists ids; the guard (P13) expands them into the app-perms dataset (label, why) the app's own Perms page draws as Grant rows and asks at first run, and fails when an app's code uses a grant it does not declare. `signals` are code patterns of the app's own source that mean it reads that grant; `via_libs` maps a linked shared lib to the grants its code reads.",
+ "grants": {
+  "fleet.endpoints": {
+   "label": "Fleet endpoints",
+   "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers.",
+   "signals": [
+    "FleetBoot\\b",
+    "FleetEndpointsContract",
+    "GRANT_ENDPOINTS",
+    "FleetEndpointsPublisher",
+    "fleet\\.endpoints"
+   ]
+  },
+  "fleet.bearer": {
+   "label": "Fleet bearer",
+   "why": "The bearer token for the public fallback route, used when the mesh is not reachable.",
+   "signals": [
+    "FleetBearer\\b",
+    "GRANT_BEARER",
+    "fleet\\.bearer"
+   ]
+  },
+  "mail.endpoints": {
+   "label": "Mail endpoints",
+   "why": "The mail servers' mesh and public addresses Cloud Account holds.",
+   "signals": [
+    "MailEndpointsContract",
+    "mail\\.endpoints"
+   ]
+  },
+  "mail.accounts": {
+   "label": "Mail accounts",
+   "why": "The mail accounts filed in Cloud Account, so the app signs in without retyping them.",
+   "signals": [
+    "MailAccountsContract",
+    "MailAccountSync",
+    "\"mail\\.accounts\""
+   ]
+  },
+  "mail.oauth": {
+   "label": "Mail sign-in (OAuth)",
+   "why": "Lets Cloud Account run the mail provider's OAuth grant on this app's behalf, in the background.",
+   "signals": [
+    "MailOAuthContract",
+    "CloudAccountOAuthBroker"
+   ]
+  },
+  "drive.credentials": {
+   "label": "Drive credentials",
+   "why": "The storage remotes and keys (rclone, SSH, mounts) filed in Cloud Account, for sync and backup.",
+   "signals": [
+    "DriveCredentialsClient",
+    "DriveCredentialsContract",
+    "drive\\.credentials",
+    "DriveCredentialsContract\\.GRANTS"
+   ]
+  },
+  "drive.rclone": {
+   "label": "Drive rclone remotes",
+   "why": "The rclone remote configuration filed in Cloud Account, for cloud sync.",
+   "signals": [
+    "GRANT_RCLONE",
+    "DriveCredentialsContract\\.GRANTS"
+   ]
+  },
+  "ssh.private": {
+   "label": "SSH private key",
+   "why": "The SSH private key filed in Cloud Account, for git and server sync.",
+   "signals": [
+    "GRANT_SSH_PRIVATE",
+    "DriveCredentialsContract\\.GRANTS"
+   ]
+  },
+  "drive.mounts": {
+   "label": "Drive mounts",
+   "why": "The mount definitions filed in Cloud Account.",
+   "signals": [
+    "GRANT_MOUNTS",
+    "DriveCredentialsContract\\.GRANTS"
+   ]
+  },
+  "drive.write": {
+   "label": "Drive write-back",
+   "why": "Stores or removes a remote or mount in Cloud Account from the app.",
+   "signals": [
+    "DriveCredentialsContract\\.GRANTS",
+    "DriveCredentialsContract\\.GRANT_WRITE"
+   ]
+  },
+  "drive.unison": {
+   "label": "Unison profiles",
+   "why": "The Unison sync profiles filed in Cloud Account.",
+   "signals": [
+    "GRANT_UNISON",
+    "DriveCredentialsContract\\.GRANTS"
+   ]
+  },
+  "sim.secrets": {
+   "label": "SIM PIN and PUK",
+   "why": "Keeps the SIM PIN and PUK in the Cloud Account vault, never in the app.",
+   "signals": [
+    "SimSecret",
+    "sim\\.secrets"
+   ]
+  },
+  "account.export": {
+   "label": "Profile export",
+   "why": "Takes the one-shot copy of the Cloud Account profile (name, email, avatar).",
+   "signals": [
+    "AccountData\\.fetch",
+    "AccountClient\\.profile",
+    "account\\.export"
+   ]
+  },
+  "autocomplete.read": {
+   "label": "Autocomplete data",
+   "why": "Reads the autofill and autocomplete data Cloud Account publishes, for the keyboard and the browser.",
+   "signals": [
+    "AutocompleteContract",
+    "autocomplete\\.read",
+    "AutocompleteStore"
+   ]
+  },
+  "cred.*": {
+   "label": "App credentials",
+   "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one.",
+   "signals": [
+    "AppCredentialsContract",
+    "AccountClient\\.credential",
+    "AccountClient\\.secret"
+   ]
+  }
+ },
+ "via_libs": {
+  "keyboard": [
+   "autocomplete.read"
+  ],
+  "autofill": [
+   "autocomplete.read"
+  ]
+ },
+ "account_exempt": [
+  "ac_cloud-account"
+ ]
+}

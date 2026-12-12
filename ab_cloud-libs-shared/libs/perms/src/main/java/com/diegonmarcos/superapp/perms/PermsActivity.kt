@@ -52,7 +52,7 @@ class PermsActivity : ComponentActivity() {
         val feature = intent.getStringExtra(EXTRA_FEATURE).orEmpty()
         val ids = intent.getStringArrayExtra(EXTRA_IDS)?.toSet().orEmpty()
         // #1372 the gate never opens on a phone where nothing is missing (it would only say so)
-        if (feature == FIRST_RUN && AppPerms.missingOwn(this).isEmpty() && AppPerms.missingHelpers(this).isEmpty()) { finish(); return }
+        if (feature == FIRST_RUN && AppPerms.missingOwn(this).isEmpty() && AppPerms.missingHelpers(this).isEmpty() && ManifestPerms.missingRuntime(this).isEmpty()) { finish(); return }
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 if (feature == FIRST_RUN) Gate(ids, tick) else Page(feature, ids, tick)

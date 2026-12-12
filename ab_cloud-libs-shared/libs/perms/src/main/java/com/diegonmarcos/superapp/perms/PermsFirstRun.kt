@@ -31,6 +31,8 @@ object PermsFirstRun {
                 if (activity is PermsActivity) return
                 app.unregisterActivityLifecycleCallbacks(this)
                 if (!fromLauncher(activity.intent) || suppressed(activity)) return
+                // #2104 the vault grants are asked in the background on the first launch and after an update that adds one: no screen, no jump
+                Thread { runCatching { VaultGrants.requestMissing(app) } }.start()
                 val ids = neverAsked(activity)
                 if (ids.isEmpty()) return
                 PermAskLog.markAskedIds(activity, ids)
@@ -48,7 +50,7 @@ object PermsFirstRun {
     /** The catalogue ids this app declares, missing on this device and never shown to the user (own first, then helpers'). */
     fun neverAsked(ctx: Context): List<String> {
         val asked = PermAskLog.askedIds(ctx)
-        return (AppPerms.missingOwn(ctx).map { it.id } + AppPerms.missingHelpers(ctx).map { it.entry.id }).distinct().filter { it !in asked }
+        return (AppPerms.missingOwn(ctx).map { it.id } + AppPerms.missingHelpers(ctx).map { it.entry.id } + ManifestPerms.missingRuntime(ctx).map { it.id }).distinct().filter { it !in asked }
     }
 
     fun fromLauncher(i: Intent?): Boolean = i != null && i.action == Intent.ACTION_MAIN && i.hasCategory(Intent.CATEGORY_LAUNCHER)

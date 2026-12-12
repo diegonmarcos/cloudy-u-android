@@ -70,20 +70,33 @@ fun rememberAppPerms(
     val own = remember(tick, local, resumes) { AppPerms.own(ctx, activity) }
     val helpers = remember(tick, local, resumes) { AppPerms.helpers(ctx) }
     val install = remember(tick) { AppPerms.installItems(ctx) }
+    // #2104 the vault / fleet grants of this app: rows of its own page, asked in the background, never a jump to Cloud Account
+    val grantRows = remember(tick, local, resumes) { VaultGrants.items(ctx, highlight) }
     val items = own.map { PermsView.item(it.entry, it.status, it.entry.id in highlight) } +
-        helpers.map { PermsView.helperItem(it.helper, it.entry, it.status, it.entry.id in highlight, AppPerms.helperName(ctx, it.helper)) } + install + extra
+        helpers.map { PermsView.helperItem(it.helper, it.entry, it.status, it.entry.id in highlight, AppPerms.helperName(ctx, it.helper)) } + grantRows + install + extra
     // #1513 back from pairing or Settings: a held adb-only grant wakes the feature that waits on it (no polling, resume only).
     LaunchedEffect(resumes, tick) {
         own.filter { it.entry.kind == PermKind.ADB_ONLY && it.entry.permission.isNotEmpty() && AdbGrant.held(ctx, it.entry.permission) }
             .forEach { AdbGrant.onHeld?.invoke(ctx, it.entry.permission) }
     }
     val entries = own.associate { it.entry.id to it.entry }
+    val manifestRows = install.filter { it.kind == PermItemKind.RUNTIME && it.action == PermAction.GRANT }.map { it.id }.toSet()
     val helperRows = helpers.associateBy { "${it.helper.pkg}:${it.entry.id}" }
     val extraIds = extra.map { it.id }.toSet()
 
     fun request(ids: List<String>) {
         // #1519 one combined request (fine + coarse location together on API 31+); a permanent denial opens its settings page
-        PermsRequest.requestVia(ctx, ids.mapNotNull { entries[it] }, activity) { ask.launch(it) }
+        val grantIds = ids.filter { it.startsWith(VaultGrants.ROW_PREFIX) }
+        if (grantIds.isNotEmpty()) scope.launch {
+            withContext(Dispatchers.IO) { grantIds.forEach { VaultGrants.request(ctx, it.removePrefix(VaultGrants.ROW_PREFIX)) } }
+            PermAskLog.markAskedIds(ctx, grantIds); local++
+        }
+        val raw = ids.filter { it !in entries && it in manifestRows }
+        val route = PermsRequest.requestVia(ctx, ids.mapNotNull { entries[it] }, activity) { ask.launch((it.toList() + raw).toTypedArray()) }
+        // #2104 manifest rows with no catalogue entry (a dangerous permission the catalogue does not know): asked in the same dialog
+        if (raw.isNotEmpty() && route != PermsRequest.Route.DIALOG) {
+            PermAskLog.markAsked(ctx, raw); PermAskLog.markAskedIds(ctx, raw); PermsRequest.markLaunch(); ask.launch(raw.toTypedArray())
+        }
     }
     // #1513 the adb grant row: channel armed = grant now and read it back; else copy the line and open the pairing flow.
     fun adbGrant(i: PermItem) {
@@ -106,6 +119,7 @@ fun rememberAppPerms(
     fun actOn(i: PermItem) {
         when {
             i.id in extraIds -> onExtra(i)
+            i.id.startsWith(VaultGrants.ROW_PREFIX) -> request(listOf(i.id))
             i.permKind == PermKind.ADB_ONLY && i.permission.isNotEmpty() -> adbGrant(i)
             i.kind == PermItemKind.HELPER -> helperRows[i.id]?.let { AppPerms.openHelper(ctx, it) }
             i.action == PermAction.GRANT -> request(listOf(i.id))
@@ -161,25 +175,8 @@ fun AppPermsSection(
 /** The helper's launcher label when it is installed, else its canonical name in words. */
 internal fun AppPerms.helperName(ctx: Context, h: HelperNeed): String = Perms.appLabel(ctx, h.pkg, h.label)
 
-/** The install-time (normal) permissions Android granted with the app, in plain words; catalogue rows excluded. */
-internal fun AppPerms.installItems(ctx: Context): List<PermItem> {
-    val info = runCatching {
-        @Suppress("DEPRECATION") ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS)
-    }.getOrNull() ?: return emptyList()
-    val names = info.requestedPermissions ?: return emptyList()
-    val flags = info.requestedPermissionsFlags
-    val catalogued = Perms.catalogue(ctx).entries.map { it.permission }.toSet()
-    return names.mapIndexedNotNull { i, name ->
-        if (name in catalogued) return@mapIndexedNotNull null
-        val pi = runCatching { ctx.packageManager.getPermissionInfo(name, 0) }.getOrNull() ?: return@mapIndexedNotNull null
-        @Suppress("DEPRECATION") val base = pi.protectionLevel and PermissionInfo.PROTECTION_MASK_BASE
-        val granted = flags != null && i < flags.size && (flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0
-        if (base != PermissionInfo.PROTECTION_NORMAL || !granted) return@mapIndexedNotNull null
-        val label = pi.loadLabel(ctx.packageManager).toString().takeIf { it.isNotBlank() && it != name }
-            ?: name.substringAfterLast('.').lowercase().replace('_', ' ')
-        PermItem(name, label.replaceFirstChar { it.uppercase() }, "Granted when the app was installed", "check", PermItemKind.INSTALL, PermState.GRANTED)
-    }.distinctBy { it.title }.sortedBy { it.title }
-}
+/** #2104 every merged-manifest permission the catalogue rows do not draw (normal, dangerous, signature, undefined here). */
+internal fun AppPerms.installItems(ctx: Context): List<PermItem> = ManifestPerms.items(ctx)
 
 internal fun Context.findActivity(): Activity? {
     var c: Context? = this

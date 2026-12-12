@@ -120,7 +120,9 @@ object PermsRequest {
         val next = after(result, { p -> activity?.shouldShowRequestPermissionRationale(p) ?: false }, elapsed, PermsWifiScan.locationOn(ctx))
         val cat = Perms.catalogue(ctx).entries
         when (next) {
+            // #2104 a manifest permission the catalogue does not know: its App info page is the only way left
             is Next.AppSettings -> cat.firstOrNull { it.permission == next.permission }?.let { PermsSettings.open(ctx, it) }
+                ?: PermsPages.openAppInfo(ctx, ctx.packageName)
             Next.LocationSettings -> cat.firstOrNull { it.id == "location_services" }?.let { PermsSettings.open(ctx, it) }
             Next.Done -> {}
         }

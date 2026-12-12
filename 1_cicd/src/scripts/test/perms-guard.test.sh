@@ -17,9 +17,13 @@ import json, sys
 p = json.load(open(sys.argv[1])); p["pending_page"] = {}; p["pending_page_max"] = 0; p["not_android"] = {}
 op = p["one_place"]; op["baseline"] = {}; op["baseline_max"] = 0; op["forks"] = {}; op["min_files"] = 1; op["allow"] = op["allow"] + ["a/PermsPage.kt"]
 op["exceptions"] = [{"path": "ac_cloud-a/app/src/main/java/a/bg/", "tokens": ["appops set"], "why": "acts on other apps through the shell broker"}]
+aj = p["account_jump"]; aj["tolerated"] = {}; aj["pending"] = {}; aj["tolerated_max"] = 0; aj["min_files"] = 1
+p["reasons_asset"] = "reasons.json"
 json.dump(p, open(sys.argv[1], "w"))
 PY
   cp "$REPO/fleet-private-data/perms-catalogue.json" "$r/fleet-private-data/"
+  cp "$REPO/1_cicd/src/data/perms-grants.json" "$r/1_cicd/src/data/"
+  echo '{"android.permission.INTERNET": "Opens network connections."}' > "$r/reasons.json"
   # ac_cloud-a: a Compose app on the shared scaffold that runs git in cld.termux and posts notifications
   mkdir -p "$r/ac_cloud-a/app/src/main/java/a" "$r/ac_cloud-termux/app/src/main/java/t"
   echo 'buildJson.modules.each { name, _spec -> include ":${name}" }' > "$r/ac_cloud-a/settings.gradle"
@@ -80,7 +84,7 @@ r="$(mk)"; jset "$r/ac_cloud-termux/build.json" 'del d["modules"]["libs:perms"]'
 r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'del d["perms"]'; expect "P0 an app without a perms block is red" 1 "$r"
 r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["needs"].append("no_such_grant")'; regen "$r"; expect "an unknown catalogue id is red" 1 "$r"
 r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["first_run"]="own:Missing.kt"'; regen "$r"; expect "P6 first_run own:<file> naming no file is red" 1 "$r"
-r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["first_run"]="own:A.kt"'; regen "$r"; expect "P6 first_run own:<file> naming a real file is green" 0 "$r"
+r="$(mk)"; printf 'class A { fun f() { NotificationCompat.Builder(c, "x"); TermuxGitWire.run(c); PermsActivity.intent(c, "first-run", emptyList()) } }\n' > "$r/$A/java/a/A.kt"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["first_run"]="own:A.kt"'; regen "$r"; expect "P6 first_run own:<file> naming a real file is green" 0 "$r"
 r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["ui"]={"general":{"perms":[{"permissions":["android.permission.INTERNET"]}]}}'; expect "P5 an app's own Perms section missing a manifest permission is red" 1 "$r"
 r="$(mk)"; jset "$r/1_cicd/src/data/perms-guard.json" 'd["pending_page"]={"ac_cloud-a":"a fork that asks in its own screens"}; d["pending_page_max"]=1'; expect "a pending app that links libs:perms must leave the list (red)" 1 "$r"
 r="$(mk)"; jset "$r/ac_cloud-termux/build.json" 'del d["modules"]["libs:perms"]'; jset "$r/1_cicd/src/data/perms-guard.json" 'd["pending_page"]={"ac_cloud-termux":"a fork that asks in its own screens"}; d["pending_page_max"]=0'; expect "the pending list growing past its max is red" 1 "$r"
@@ -131,5 +135,52 @@ PY
 }
 r="$(mk)"; bt "$r"; addfine "$r" ""; expect "P8 a lib-capped fine_location the app needs without an override is red" 1 "$r"
 r="$(mk)"; bt "$r"; addfine "$r" ' tools:remove="android:maxSdkVersion"'; expect "P8 the same with tools:remove on the app's declaration is green" 0 "$r"
+# P9 (#2104): the merged manifest against the Perms page (a catalogue row, a covered family or a reason row), both sides.
+RS=reasons.json
+addperm() { sed -i "s#<application/>#<uses-permission android:name=\"$2\" /><application/>#" "$1/$A/AndroidManifest.xml"; }
+r="$(mk)"; addperm "$r" android.permission.VIBRATE; expect "P9 a manifest permission with no Perms page row (no reason) is red" 1 "$r"
+r="$(mk)"; addperm "$r" android.permission.VIBRATE; jset "$r/$RS" 'd["android.permission.VIBRATE"]="Vibrates for notifications."'; expect "P9 the same with its reason row is green" 0 "$r"
+r="$(mk)"; jset "$r/$RS" 'd["android.permission.VIBRATE"]="Vibrates for notifications."'; expect "P9 a reason row no manifest asks for is red (both sides)" 1 "$r"
+r="$(mk)"; addperm "$r" 'com.x.permission.RUN_COMMAND'; jset "$r/$RS" 'd["*.permission.RUN_COMMAND"]="Runs a command in the terminal."'; expect "P9 a custom permission matched by a *suffix reason is green" 0 "$r"
+r="$(mk)"; addperm "$r" android.permission.health.READ_STEPS; expect "P3 a Health Connect permission needs the health_connect row declared (red)" 1 "$r"
+r="$(mk)"; mkdir -p "$r/ab_cloud-libs-shared/libs/lib2/src/main"; echo '<manifest><uses-permission android:name="android.permission.NFC" /></manifest>' > "$r/ab_cloud-libs-shared/libs/lib2/src/main/AndroidManifest.xml"; jset "$r/ac_cloud-a/build.json" 'd["modules"]["libs:lib2"]={}'; expect "P9 a permission merged in from a linked lib with no reason is red" 1 "$r"
+# P10 (#2104): no jump to Cloud Account for a permission or grant.
+r="$(mk)"; printf 'class B { fun g(c: Context) = c.startActivity(AccountLaunch.intent().putExtra("page", "grants")) }
+' > "$r/$A/java/a/B.kt"; expect "P10 an app launching Cloud Account's grants page is red" 1 "$r"
+r="$(mk)"; printf 'class B { fun g(c: Context) = c.startActivity(Intent("com.diegonmarcos.cloudaccount.OPEN").setPackage("com.diegonmarcos.cloudaccount")) }
+' > "$r/$A/java/a/B.kt"; expect "P10 a raw cloudaccount.OPEN intent in an app is red" 1 "$r"
+r="$(mk)"; printf 'class B { val a = AccountHandoff.openAt(c, "vault", "grants") }
+' > "$r/$A/java/a/B.kt"; expect "P10 a handoff open into Cloud Account is red" 1 "$r"
+r="$(mk)"; printf 'class B { val m = "Cloud Account has not granted this app: Account > Secrets" }
+' > "$r/$A/java/a/B.kt"; expect "P10 text sending the person to Account > Secrets is red" 1 "$r"
+r="$(mk)"; mkdir -p "$r/$A/res/values"; echo '<resources><string name="x">Allow it under Secrets in Cloud Account.</string></resources>' > "$r/$A/res/values/strings.xml"; expect "P10 a strings.xml line sending the person to Cloud Account is red" 1 "$r"
+r="$(mk)"; printf 'class B { val a = rememberAccountLauncher() }
+' > "$r/$A/java/a/B.kt"; expect "P10 the shared top-bar Account action (navigation) is green" 0 "$r"
+r="$(mk)"; printf 'class B { val m = "Grant it on Configs > Perms" }
+' > "$r/$A/java/a/B.kt"; expect "P10 text pointing at the app's own Perms page is green" 0 "$r"
+r="$(mk)"; printf 'class B { fun g(c: Context) = c.startActivity(Intent("x").setPackage(ACCOUNT_PKG)) }
+' > "$r/$A/java/a/B.kt"; jset "$r/1_cicd/src/data/perms-guard.json" 'd["account_jump"]["tolerated"]={"ac_cloud-a/app/src/main/java/a/B.kt":"opens the sign-in provider page, not a permission or a grant"}; d["account_jump"]["tolerated_max"]=1'; expect "P10 a tolerated non-grant launch with a reason is green" 0 "$r"
+r="$(mk)"; jset "$r/1_cicd/src/data/perms-guard.json" 'd["account_jump"]["tolerated"]={"ac_cloud-a/app/src/main/java/a/B.kt":"opens the sign-in provider page, not a permission or a grant"}; d["account_jump"]["tolerated_max"]=1'; expect "P10 a tolerated entry that no longer launches must be dropped (red)" 1 "$r"
+r="$(mk)"; printf 'class B { fun g(c: Context) = c.startActivity(Intent("x").setPackage(ACCOUNT_PKG)) }
+' > "$r/$A/java/a/B.kt"; jset "$r/1_cicd/src/data/perms-guard.json" 'd["account_jump"]["tolerated"]={"ac_cloud-a/app/src/main/java/a/B.kt":"x"}; d["account_jump"]["tolerated_max"]=1'; expect "P10 a tolerated entry without a reason is red" 1 "$r"
+r="$(mk)"; printf 'class B { fun g(c: Context) = c.startActivity(AccountLaunch.intent().putExtra(EXTRA_GRANT, "x")) }
+' > "$r/$A/java/a/B.kt"; jset "$r/1_cicd/src/data/perms-guard.json" 'd["account_jump"]["pending"]={"ac_cloud-a/app/src/main/java/a/B.kt":"another ticket owns this file and drops the launch"}'; expect "P10 a pending file of another ticket is covered but green" 0 "$r"
+r="$(mk)"; jset "$r/1_cicd/src/data/perms-guard.json" 'd["account_jump"]["min_files"]=50'; expect "P10 a guard that scans nothing is red" 1 "$r"
+# P12 (#2104): every runtime / special id has a request path in the app's own code.
+r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["first_run"]="own:A.kt"'; regen "$r"; expect "P12 own first run that asks nothing is red" 1 "$r"
+r="$(mk)"; printf 'class A { fun f(a: Activity) = a.requestPermissions(arrayOf("x"), 1) }
+' > "$r/$A/java/a/A.kt"; jset "$r/1_cicd/src/data/perms-guard.json" 'd["one_place"]["allow"]=d["one_place"]["allow"]+["ac_cloud-a/app/src/main/java/a/A.kt"]'; jset "$r/ac_cloud-a/build.json" 'd["perms"]["first_run"]="own:A.kt"'; regen "$r"; expect "P12 own first run whose file asks is green" 0 "$r"
+# P13 (#2104): vault / fleet grants are declared, listed on the Perms page and asked from the app.
+r="$(mk)"; printf 'class B { val b = FleetBearer.token(c) }
+' > "$r/$A/java/a/B.kt"; expect "P13 code using the fleet.bearer grant without perms.grants is red" 1 "$r"
+r="$(mk)"; printf 'class B { val b = FleetBearer.token(c) }
+' > "$r/$A/java/a/B.kt"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["grants"]=["fleet.bearer"]'; regen "$r"; expect "P13 the same with the grant declared is green" 0 "$r"
+r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["grants"]=["no.such.grant"]'; regen "$r"; expect "P13 a grant id outside the catalogue is red" 1 "$r"
+r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["grants"]=["fleet.bearer"]'; regen "$r"; jset "$r/data/fleet/app-perms.json" 'd["apps"]["com.x.a"]["grants"]=[]'; expect "P13 a dataset entry that lost its grants (stale) is red" 1 "$r"
+r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["grants"]=["fleet.bearer"]'; regen "$r"; python3 - "$r" <<'PY'
+import json,sys; d=json.load(open(sys.argv[1]+"/data/fleet/app-perms.json")); g=d["apps"]["com.x.a"]["grants"][0]; assert g["label"] and g["why"], g
+PY
+echo "  ok   P13 the dataset carries each grant's label and why (the Perms row's text)"
+r="$(mk)"; mkdir -p "$r/ab_cloud-libs-shared/libs/keyboard/src/main"; echo 'plugins {}' > "$r/ab_cloud-libs-shared/libs/keyboard/build.gradle"; jset "$r/ac_cloud-a/build.json" 'd["modules"]["libs:keyboard"]={"dir":"../ab_cloud-libs-shared/libs/keyboard"}'; expect "P13 a linked lib that reads a grant (keyboard, autocomplete.read) needs it declared (red)" 1 "$r"
 rm -f "${OUT:?}"
 [ "$fails" -eq 0 ] && echo "perms-guard.test: all green" || { echo "perms-guard.test: $fails FAILED"; exit 1; }

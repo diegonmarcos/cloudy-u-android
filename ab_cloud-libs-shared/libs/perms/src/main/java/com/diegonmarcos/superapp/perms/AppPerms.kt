@@ -19,7 +19,10 @@ import org.json.JSONObject
  */
 data class HelperNeed(val pkg: String, val label: String, val needs: List<String>, val why: String)
 
-data class AppPermsDecl(val needs: List<String>, val firstRun: String, val helpers: List<HelperNeed>, val declared: Boolean) {
+/** #2104 one vault/fleet grant this app holds in Cloud Account (build.json::perms.grants, expanded by the guard from the grant catalogue). */
+data class GrantDecl(val id: String, val label: String, val why: String)
+
+data class AppPermsDecl(val needs: List<String>, val firstRun: String, val helpers: List<HelperNeed>, val declared: Boolean, val grants: List<GrantDecl> = emptyList()) {
     companion object {
         /** The runtime dataset (shared/app-perms), never an asset. */
         const val DATASET = "app-perms"
@@ -37,7 +40,9 @@ data class AppPermsDecl(val needs: List<String>, val firstRun: String, val helpe
                 val h = hs.getJSONObject(i)
                 HelperNeed(h.getString("package"), h.optString("label", h.getString("package")), strings(h.optJSONArray("needs")), h.optString("why"))
             }
-            return AppPermsDecl(strings(o.optJSONArray("needs")), o.optString("first_run", "libs:perms"), helpers, declared = true)
+            val gs = o.optJSONArray("grants")
+            val grants = if (gs == null) emptyList() else (0 until gs.length()).map { i -> gs.getJSONObject(i).let { g -> GrantDecl(g.getString("id"), g.optString("label", g.getString("id")), g.optString("why")) } }
+            return AppPermsDecl(strings(o.optJSONArray("needs")), o.optString("first_run", "libs:perms"), helpers, declared = true, grants = grants)
         }
     }
 }
@@ -55,6 +60,11 @@ object AppPerms {
             FleetData.get(app, AppPermsDecl.DATASET) { AppPermsDecl.forPackage(it, app.packageName) }
         }.getOrNull()?.also { cached = it } ?: AppPermsDecl.NONE
     }
+
+    /** #2104 [pkg]'s declaration from the runtime dataset (Cloud Account checks a grant request against it); null when not served. */
+    fun declFor(ctx: Context, pkg: String): AppPermsDecl? = runCatching {
+        FleetData.get(ctx.applicationContext, AppPermsDecl.DATASET) { AppPermsDecl.forPackage(it, pkg) }
+    }.getOrNull()
 
     /** This app's rows: the declared needs (catalogue order); an app with no declaration gets every applicable entry. */
     fun own(ctx: Context, activity: android.app.Activity? = null): List<PermsActivity.Row> {

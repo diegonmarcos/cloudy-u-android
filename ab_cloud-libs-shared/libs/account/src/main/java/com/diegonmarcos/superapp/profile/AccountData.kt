@@ -276,7 +276,8 @@ object AccountData {
                 METHOD_GRANT_STATE, METHOD_GRANT_SELF -> {
                     val who = caller(ctx)
                     val vault = AccountVault(ctx)
-                    if (arg.isNullOrBlank() || arg !in SELF_SERVE[who].orEmpty()) error("no self-serve grant $arg for $who")
+                    // #2104 self-serve = the pairs in SELF_SERVE, or a grant the app's OWN declaration names (the app-perms dataset: perms.grants)
+                    if (arg.isNullOrBlank() || arg.length > 80 || !(arg in SELF_SERVE[who].orEmpty() || declares(ctx, who, arg))) error("no self-serve grant $arg for $who")
                     else {
                         if (method == METHOD_GRANT_SELF) vault.grants.grant(who, arg)
                         Bundle().apply { putBoolean(KEY_OK, true); putBoolean(KEY_HELD, vault.grants.allow(who, arg)) }
@@ -353,6 +354,10 @@ object AccountData {
         }
 
         private fun caller(ctx: Context): String = callerResolver(ctx)
+
+        /** #2104 the dataset the app's own declaration comes from: `grants` ids (all apps) or the #2102 `vault_grants` form. Null/false when not served. */
+        private fun declares(ctx: Context, who: String, grant: String): Boolean =
+            who != ctx.packageName && com.diegonmarcos.superapp.perms.AppPerms.declFor(ctx, who)?.grants?.any { it.id == grant } == true
 
         private fun secretFor(ctx: Context, caller: String, path: String?): Bundle {
             if (path.isNullOrBlank()) return error("no key")

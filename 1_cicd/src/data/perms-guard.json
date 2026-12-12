@@ -409,5 +409,39 @@
     "_doc": "#1547 forks whose applicationId is not in build.json or their Gradle file (a Gradle property or a BuildTimeConfig constant): the real package, the key of the app's entry in the app-perms dataset.",
     "ac_cloud-dialer": "com.diegonmarcos.comms.dialer",
     "ac_cloud-matrix": "com.diegonmarcos.comms.matrix"
-  }
+  },
+  "account_jump": {
+    "_doc": "#2104 no app other than Cloud Account launches Cloud Account (or another app) for a permission or a vault grant, and no user-facing text sends the person to Cloud Account to allow something: every app asks for and shows its permissions and grants on its OWN Configs > Perms page (libs:perms, perms.grants), and Cloud Account only serves the vault values in the background. `launch` = code that starts Cloud Account; `text` = prose that sends the person there for a grant. `allow` = paths that may launch it for navigation (the shared Account top-bar action, Cloud Account itself); `tolerated` = a launch that is not a permission or grant (sign-in / identity / editor hand-off), each with its reason, may only shrink; `pending` = another ticket's file that still launches and is dropped when that ticket lands (not a stale check).",
+    "launch": [
+      "AccountLaunch\\.(intent|open)\\(",
+      "setPackage\\([^)]*(ACCOUNT_PKG|ACCOUNT_PACKAGE|cloudaccount|AccountLaunch\\.PKG|AutofillSot\\.PKG|CLOUD_ACCOUNT_PACKAGE)",
+      "cloudaccount\\.OPEN",
+      "AccountHandoff\\.(open|openAt|openOrInstall)\\(",
+      "putExtra\\(\\s*EXTRA_GRANT"
+    ],
+    "text": [
+      "(?i)Account\\s*(>|\\u203a)\\s*(Secrets|Vault)",
+      "(?i)under Secrets in Cloud Account",
+      "(?i)Secrets in Cloud Account",
+      "(?i)Cloud Account (has not|did not|hasn.t|has no) (granted|allowed|opened|share)",
+      "(?i)Account, Secrets, grants",
+      "(?i)grant (it )?in Cloud Account"
+    ],
+    "allow": [
+      "ac_cloud-account/",
+      "ab_cloud-libs-shared/libs/account",
+      "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt"
+    ],
+    "tolerated": {
+      "ac_cloud-matrix/features/login/impl/src/main/kotlin/io/element/android/features/login/impl/screens/onboarding/OnBoardingView.kt": "opens the Matrix sign-in provider page in Cloud Account (an identity hand-off), not a permission or a vault grant",
+      "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/connect/ConnectScreen.kt": "the OAuth browser trip Cloud Account runs for the handle it holds (the PKCE verifier lives there): a sign-in, the grant itself is mail.oauth on the Perms page",
+      "ac_cloud-mail/app/src/main/kotlin/app/sterna/fleet/MailAccountSync.kt": "the mail sign-in link (a provider page), not a permission or a vault grant",
+      "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/ShellActivity.kt": "SuperApp's Account entry and its import-configs page (navigation to the profile), not a permission or a vault grant",
+      "ab_cloud-libs-shared/libs/browser/src/main/java/com/diegonmarcos/superapp/browser/BrowserHostFragment.kt": "opens Cloud Account where autofill profiles and snippets are edited (an editor hand-off), not a permission or a vault grant"
+    },
+    "pending": {},
+    "tolerated_max": 5,
+    "min_files": 200
+  },
+  "reasons_asset": "ab_cloud-libs-shared/libs/perms/src/main/assets/manifest-perm-reasons.json"
 }
