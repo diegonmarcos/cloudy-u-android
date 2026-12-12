@@ -83,6 +83,8 @@ class C3BotFeedTest {
         val c = C3BotFeedClient(listOf(url)) { "t" }
         c.answer("p", listOf(0, 2)); assertEquals("/c3bot/feed/answer", seen.calls.last().second)
         assertEquals("own-1", c.send("hi", "questions", "a", "own-1")); assertEquals("/c3bot/feed/send", seen.calls.last().second)
+        assertEquals("own-1", c.sendFile("a b.png", "image/png", ByteArray(3), "hi there", "questions", "a", "own-2"))
+        assertEquals(Triple("POST", "/c3bot/feed/send/file?id=own-2&filename=a+b.png&mime=image%2Fpng&topic=questions&reply_to=a&caption=aGkgdGhlcmU%3D", "Bearer t"), seen.calls.last())
         c.react("a", "tada", true); assertEquals("/c3bot/feed/react", seen.calls.last().second)
         c.file("f"); assertEquals(Triple("GET", "/c3bot/feed/file/f", "Bearer t"), seen.calls.last())
         assertTrue(seen.calls.all { it.third == "Bearer t" })

@@ -67,6 +67,8 @@ interface C3BotFeedApi {
     /** The owner writes: the DM when [topic] is null, else that group topic (its key); returns the stored item's id. */
     fun send(text: String, topic: String?, replyTo: String?, id: String): String
     fun file(id: String): ByteArray
+    /** The owner sends an attachment ([bytes] as [name], [caption] under it): the DM when [topic] is null, else that group topic; returns the stored item's id. */
+    fun sendFile(name: String, mime: String, bytes: ByteArray, caption: String, topic: String?, replyTo: String?, id: String): String
     /** My reaction [emoji] (a name) on item [id], on or off. */
     fun react(id: String, emoji: String, on: Boolean)
 }
@@ -105,6 +107,16 @@ class C3BotFeedClient(private val bases: List<String>, private val bearer: () ->
         return over("/send") { post(it, b.toString()) }.let { JSONObject(it).optString("id", id) }
     }
 
+    /** POST feed/send/file: the raw bytes with the item fields in the query (the caption is base64, so any text survives the URL). */
+    override fun sendFile(name: String, mime: String, bytes: ByteArray, caption: String, topic: String?, replyTo: String?, id: String): String {
+        fun e(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
+        val q = StringBuilder("?id=${e(id)}&filename=${e(name)}&mime=${e(mime)}")
+        if (topic != null) q.append("&topic=${e(topic)}")
+        if (replyTo != null) q.append("&reply_to=${e(replyTo)}")
+        if (caption.isNotEmpty()) q.append("&caption=${e(java.util.Base64.getEncoder().encodeToString(caption.toByteArray(Charsets.UTF_8)))}")
+        return over("/send/file$q") { exec(it, "POST", null, 60_000, bytes).toString(Charsets.UTF_8) }.let { JSONObject(it).optString("id", id) }
+    }
+
     override fun react(id: String, emoji: String, on: Boolean) {
         over("/react") { post(it, JSONObject().put("id", id).put("emoji", emoji).put("on", on).toString()) }
     }
@@ -115,14 +127,15 @@ class C3BotFeedClient(private val bases: List<String>, private val bearer: () ->
     private fun get(url: String, readTimeoutMs: Int): ByteArray = exec(url, "GET", null, readTimeoutMs)
     private fun post(url: String, body: String): String = exec(url, "POST", body, 20_000).toString(Charsets.UTF_8)
 
-    private fun exec(url: String, method: String, body: String?, readTimeoutMs: Int): ByteArray {
+    private fun exec(url: String, method: String, body: String?, readTimeoutMs: Int, raw: ByteArray? = null): ByteArray {
         val tok = bearer()
         if (tok.isBlank()) throw FeedException(401, "No fleet bearer")
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.requestMethod = method; c.connectTimeout = 8_000; c.readTimeout = readTimeoutMs
             c.setRequestProperty("Accept", "application/json"); c.setRequestProperty("Authorization", "Bearer $tok")
-            if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/json"); c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) } }
+            if (raw != null) { c.doOutput = true; c.setFixedLengthStreamingMode(raw.size); c.setRequestProperty("Content-Type", "application/octet-stream"); c.outputStream.use { it.write(raw) } }
+            else if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/json"); c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) } }
             val code = c.responseCode
             if (code !in 200..299) throw FeedException(code, "Feed HTTP $code")
             return c.inputStream.use { it.readBytes() }

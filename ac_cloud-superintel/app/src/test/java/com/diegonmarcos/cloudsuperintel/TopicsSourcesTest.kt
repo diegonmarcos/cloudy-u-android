@@ -134,14 +134,19 @@ class TopicsSourcesTest {
         assertTrue(m.data.messages.values.flatten().first { it.id == "m1" }.reactions.isEmpty())
     }
 
-    @Test fun attachmentsAreSentToCloudChatAndRefusedOnTheFeedWithoutBreakingAnything() {
+    @Test fun attachmentsAreSentToCloudChatAndToTheFeedAndAFailureIsReported() {
         val chat = Chat(ChatBackend.Link.Up("me", "diego"), decl)
         val m = model(feed(), chat); runBlocking { m.refresh() }; m.start()
         var ok: Boolean? = null
         m.attach("town", "notes.txt", ByteArray(4), "see") { ok = it }
         assertEquals(true, ok); assertEquals(listOf("notes.txt"), chat.attached); assertEquals("notes.txt", m.data.messages["town"]!!.last().files.single().name)
-        ok = null; m.attach(FeedBackend.DM_ID, "x.txt", ByteArray(1)) { ok = it }
-        assertEquals(false, ok)
+        ok = null; m.attach(FeedBackend.DM_ID, "x.txt", ByteArray(1), "cap") { ok = it }
+        assertEquals(true, ok); assertEquals(listOf<Any?>("x.txt", "text/plain", 1, "cap", null, null), feedApi.sentFiles.last())
+        assertEquals("x.txt", m.data.messages[FeedBackend.DM_ID]!!.last().files.single().name)
+        ok = null; m.attach(FeedBackend.FEED_PREFIX + "no-such-topic", "y.bin", ByteArray(1)) { ok = it }
+        assertEquals("a topic the feed does not have refuses", false, ok)
+        feedApi.refuse = true; ok = null; m.attach(FeedBackend.DM_ID, "z.txt", ByteArray(1)) { ok = it }
+        assertEquals("a relay that refuses is reported, nothing shown", false, ok); feedApi.refuse = false
         var got: ByteArray? = null
         m.download(ChatFile("fa", "plan.pdf", 2048, "application/pdf")) { got = it }
         assertEquals("bytes-of-plan.pdf", String(got!!))
