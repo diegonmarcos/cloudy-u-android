@@ -219,7 +219,7 @@ private fun SummaryCard(empty: Boolean, prog: PermsView.Progress, onGrantAll: ((
 private fun GroupBlock(g: PermsView.Group, all: List<PermItem>, onAction: (PermItem) -> Unit, p: PermsPalette, iconOf: (String) -> ImageVector?) {
     var open by rememberSaveable(g.title) { mutableStateOf(!g.collapsed) }
     val ctx = LocalContext.current
-    val head = Modifier.fillMaxWidth().padding(top = PermsType.pad, bottom = 0.dp).heightIn(min = 40.dp)
+    val head = Modifier.fillMaxWidth().padding(top = PermsType.pad, bottom = 0.dp).heightIn(min = if (LocalPermsDense.current) 30.dp else 40.dp)
         .permsTag(PermsTags.group(g.title)).then(if (g.title == PermsView.HELPERS) Modifier.permsTag(PermsTags.HELPERS) else Modifier)
     Row(
         if (g.collapsed) head.clickable(onClickLabel = if (open) "Collapse" else "Expand", role = Role.Button) { open = !open }
