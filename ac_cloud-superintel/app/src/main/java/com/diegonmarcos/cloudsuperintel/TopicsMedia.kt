@@ -36,8 +36,8 @@ object TopicsMedia {
     /** Pure: the power-of-two sample size that brings [w] x [h] to at most [max] on its longest side. */
     fun sampleSize(w: Int, h: Int, max: Int): Int {
         var s = 1
-        while (w / (s * 2) >= max || h / (s * 2) >= max) s *= 2
-        return if (maxOf(w, h) > max) maxOf(s, 1) else 1
+        while (maxOf(w, h) / s > max) s *= 2
+        return s
     }
 
     /** The image in [bytes] decoded with its longest side near [max]; null when it is not an image. */
