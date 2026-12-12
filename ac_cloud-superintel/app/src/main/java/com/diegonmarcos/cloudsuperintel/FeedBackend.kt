@@ -81,8 +81,6 @@ class FeedBackend(
     private val bearer: () -> Pair<String, String>,
     private val idGen: () -> String = { UUID.randomUUID().toString() },
     private val sleep: (Long) -> Unit = { Thread.sleep(it) },
-    /** #2103 P3/P4/P8 the feed's server halves (older history, read marks, search); null = only what the phone holds. */
-    private val history: FeedHistoryApi? = api as? FeedHistoryApi,
 ) : ChatBackend {
     /** Who I am in the feed (the composite sets these to the chat account's when it is signed in, so polls list one voter name). */
     @Volatile var meId: String = "me"
@@ -190,7 +188,7 @@ class FeedBackend(
         while (pages < OLDER_PAGES_MAX) {
             val (mine, oldest) = synchronized(lock) { byId.values.count { channelOf(it) == channelId } to (byId.values.minOfOrNull { it.seq } ?: 0L) }
             if (mine >= limit || oldest <= 1L || noOlderBefore == oldest) break
-            val page = runCatching { history?.older(oldest, OLDER_PAGE_SIZE) }.getOrNull() ?: break
+            val page = runCatching { api.older(oldest, OLDER_PAGE_SIZE) }.getOrNull() ?: break
             pages++
             if (page.items.isEmpty()) { noOlderBefore = oldest; break }
             ingest(page.items); persist()
@@ -199,7 +197,7 @@ class FeedBackend(
     }
 
     /** #2103 P8 the feed's own server search (the whole stored feed, not only the phone's copy). */
-    override fun search(terms: String): List<ChatPost> = history?.search(terms, SEARCH_LIMIT)?.map { post(it) } ?: emptyList()
+    override fun search(terms: String): List<ChatPost> = api.search(terms, SEARCH_LIMIT).map { post(it) }
 
     override fun send(channelId: String, text: String, replyTo: String): ChatPost {
         val id = "own-" + idGen()
@@ -218,7 +216,7 @@ class FeedBackend(
         store.setRead(channelId, channelsNow().firstOrNull { it.id == channelId }?.total ?: return)
         // #2103 P4 the server keeps the same mark per chat, so another device (or a reinstall) starts from it; best effort.
         val newest = synchronized(lock) { byId.values.filter { channelOf(it) == channelId }.maxByOrNull { it.seq } } ?: return
-        runCatching { history?.markRead(if (newest.surface == "group") newest.chatId else null, if (newest.surface == "group") newest.threadId else null, newest.seq) }
+        runCatching { api.markRead(if (newest.surface == "group") newest.chatId else null, if (newest.surface == "group") newest.threadId else null, newest.seq) }
     }
 
     /** The poll's buttons toggle like Cloud Chat's: pressing an option I hold takes it back; a single-choice poll moves the vote. */
@@ -382,9 +380,7 @@ class FeedBackend(
             }
             FleetFeedPair.ensure(com.diegonmarcos.superapp.fleetendpoints.FleetTransport.router, BuildConfig.FEED_PUBLIC_URL, BuildConfig.FEED_MESH_URL, decl.feedPath)
             val bases = FleetFeedPair.bases(BuildConfig.FEED_PUBLIC_URL, decl.feedPublicBase, decl.feedPath)
-            val transport = FleetFeedTransport()
-            return FeedBackend(C3BotFeedClient(bases, transport) { bearer().first }, decl, PrefsFeedStore(ctx), bearer,
-                history = FeedHistoryClient(bases, transport) { bearer().first })
+            return FeedBackend(C3BotFeedClient(bases, FleetFeedTransport()) { bearer().first }, decl, PrefsFeedStore(ctx), bearer)
         }
     }
 }

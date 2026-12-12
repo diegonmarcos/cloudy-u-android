@@ -122,6 +122,65 @@ class C3BotFeedTest {
         assertTrue(seen.calls.all { it.third == "Bearer t" })
     }
 
+    /** #2103 P3/P4/P8 the server halves: older history, search and the read mark go to their routes with the bearer. */
+    @Test fun olderSearchAndReadMarkGoToTheirRoutes() {
+        val (url, seen) = server(200, page)
+        val c = C3BotFeedClient(listOf(url)) { "t" }
+        assertEquals(listOf("a", "p", "f"), c.older(40, 25).items.map { it.id })
+        assertEquals(Triple("GET", "/c3bot/feed?before=40&limit=25", "Bearer t"), seen.calls.last())
+        assertEquals(listOf("a", "p", "f"), c.search("go now & ship", 10).map { it.id })
+        assertEquals(Triple("GET", "/c3bot/feed/search?q=go+now+%26+ship&limit=10", "Bearer t"), seen.calls.last())
+        c.markRead("-100", 6, 7); assertEquals(Triple("POST", "/c3bot/feed/read", "Bearer t"), seen.calls.last())
+        c.markRead(null, null, 3); assertEquals("/c3bot/feed/read", seen.calls.last().second)
+    }
+
+    /** #2103 the server halves over the given transport: the bearer on the mesh leg AND the public fallback, the bodies carry only their fields. */
+    @Test fun theServerHalvesKeepTheBearerOnBothLegsAndFallThrough() {
+        val seen = mutableListOf<Triple<String, String, String?>>()
+        val bodies = mutableListOf<String?>()
+        var meshDown = true
+        val t = FeedTransport { m, u, h, b, _, _ ->
+            seen += Triple(m, u, h["Authorization"]); bodies += b?.toString(Charsets.UTF_8)
+            if (u.startsWith("http://mesh") && meshDown) throw java.io.IOException("no route") else FeedReply(200, page.toByteArray())
+        }
+        val c = C3BotFeedClient(listOf("http://mesh/c3bot/feed", "http://edge/c3bot/feed/"), t) { "tok" }
+        assertEquals(listOf("a", "p", "f"), c.older(40, 25).items.map { it.id })
+        assertEquals(listOf("GET http://mesh/c3bot/feed?before=40&limit=25", "GET http://edge/c3bot/feed?before=40&limit=25"), seen.map { "${it.first} ${it.second}" })
+        assertEquals(listOf("Bearer tok", "Bearer tok"), seen.map { it.third })
+        meshDown = false; seen.clear()
+        c.search("x", 1); assertEquals("http://mesh/c3bot/feed/search?q=x&limit=1", seen.single().second)
+        c.markRead("-100", 6, 7)
+        org.json.JSONObject(bodies.last()!!).let { assertEquals(listOf(7L, "-100", 6), listOf(it.getLong("seq"), it.getString("chat_id"), it.getInt("thread_id"))); assertEquals(3, it.length()) }
+        c.markRead(null, null, 3); org.json.JSONObject(bodies.last()!!).let { assertEquals(3L, it.getLong("seq")); assertEquals(1, it.length()) }
+        assertTrue(seen.all { it.third == "Bearer tok" })
+    }
+
+    /** #2103 no bearer = no request; a sign-in redirect from the last base is the error and is never followed. */
+    @Test fun theServerHalvesSendNothingWithoutTheBearerAndNeverFollowASignIn() {
+        var calls = 0
+        val c = C3BotFeedClient(listOf("http://mesh/f"), FeedTransport { _, _, _, _, _, _ -> calls++; FeedReply(302, ByteArray(0), "https://auth/") }) { "" }
+        try { c.older(1, 1); fail() } catch (e: FeedException) { assertTrue(e.missingBearer) }
+        assertEquals(0, calls)
+        val d = C3BotFeedClient(listOf("http://mesh/f"), FeedTransport { _, _, _, _, _, _ -> calls++; FeedReply(302, ByteArray(0), "https://auth/") }) { "tok" }
+        try { d.search("x", 1); fail() } catch (e: FeedException) { assertTrue(e.signIn); assertEquals("https://auth/", e.location) }
+        assertEquals(1, calls)
+    }
+
+    /** #2103 a reader without the new routes (a fake) keeps compiling: older history says it is not available, search is empty, a mark is a no-op. */
+    @Test fun theNewRoutesHaveSafeDefaultsOnTheInterface() {
+        val api = object : C3BotFeedApi {
+            override fun read(after: Long, waitS: Int, limit: Int) = FeedPage(emptyList(), 0, 0)
+            override fun answer(pollId: String, optionIds: List<Int>) {}
+            override fun send(text: String, topic: String?, replyTo: String?, id: String) = id
+            override fun file(id: String) = ByteArray(0)
+            override fun sendFile(name: String, mime: String, bytes: ByteArray, caption: String, topic: String?, replyTo: String?, id: String) = id
+            override fun react(id: String, emoji: String, on: Boolean) {}
+        }
+        try { api.older(5); fail("older must refuse") } catch (e: FeedException) { assertEquals(0, e.code) }
+        assertTrue(api.search("x").isEmpty())
+        api.markRead(null, null, 1)
+    }
+
     @Test fun mattermostPostsCarryRepliesReactionsAndFiles() {
         val p = MattermostJson.post(org.json.JSONObject("""{"id":"x","channel_id":"c","user_id":"u","message":"m","create_at":5,"root_id":"r0",
             "metadata":{"reactions":[{"user_id":"u1","emoji_name":"tada"},{"user_id":"u2","emoji_name":"tada"}],"files":[{"id":"f1","name":"a.pdf","size":10,"mime_type":"application/pdf"}]}}"""))

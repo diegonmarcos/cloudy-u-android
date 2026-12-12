@@ -8,7 +8,7 @@ import com.diegonmarcos.superapp.chat.FeedPage
 import com.diegonmarcos.superapp.chat.FeedPoll
 
 /** #2092 A fake relay feed (what c3-public-api serves) and the in-memory pieces the feed backend needs. */
-class FakeFeed : C3BotFeedApi, FeedHistoryApi {
+class FakeFeed : C3BotFeedApi {
     val items = mutableListOf<FeedItem>()
     var head = 0L
     @Volatile var down: FeedException? = null

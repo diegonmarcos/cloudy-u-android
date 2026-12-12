@@ -85,6 +85,12 @@ interface C3BotFeedApi {
     fun sendFile(name: String, mime: String, bytes: ByteArray, caption: String, topic: String?, replyTo: String?, id: String): String
     /** My reaction [emoji] (a name) on item [id], on or off. */
     fun react(id: String, emoji: String, on: Boolean)
+    /** #2103 P3 the page of history just older than [before] (oldest first); `cursor` is the oldest seq returned. */
+    fun older(before: Long, limit: Int = 100): FeedPage = throw FeedException(0, "Older history is not available")
+    /** #2103 P8 the server's search over the whole stored feed, newest first. */
+    fun search(q: String, limit: Int = 50): List<FeedItem> = emptyList()
+    /** #2103 P4 my read mark of one chat on the server ([chatId] null = the DM, [threadId] null = General); it never moves back. */
+    fun markRead(chatId: String?, threadId: Int?, seq: Long) {}
 }
 
 /**
@@ -190,6 +196,22 @@ class C3BotFeedClient(
 
     override fun react(id: String, emoji: String, on: Boolean) {
         over("/react") { post(it, JSONObject().put("id", id).put("emoji", emoji).put("on", on).toString()) }
+    }
+
+    /** #2103 P3 GET feed?before=: the history just older than [before] (no wait); same bases, bearer and no-redirect rule as every call. */
+    override fun older(before: Long, limit: Int): FeedPage =
+        C3BotFeedJson.page(over("?before=$before&limit=$limit") { get(it, 20_000).toString(Charsets.UTF_8) })
+
+    /** #2103 P8 GET feed/search?q=: the server's search over the stored feed, newest first. */
+    override fun search(q: String, limit: Int): List<FeedItem> =
+        C3BotFeedJson.page(over("/search?q=${java.net.URLEncoder.encode(q, "UTF-8")}&limit=$limit") { get(it, 20_000).toString(Charsets.UTF_8) }).items
+
+    /** #2103 P4 POST feed/read: my read mark of one chat (the DM when [chatId] is null). */
+    override fun markRead(chatId: String?, threadId: Int?, seq: Long) {
+        val b = JSONObject().put("seq", seq)
+        if (chatId != null) b.put("chat_id", chatId)
+        if (threadId != null) b.put("thread_id", threadId)
+        over("/read") { post(it, b.toString()) }
     }
 
     /** GET feed/file/<id>: the attachment's bytes. */
