@@ -16,6 +16,7 @@ import com.diegonmarcos.superapp.bottomnav.BottomNavIslandView
 import com.diegonmarcos.superapp.bottomnav.BottomNavTags
 import com.diegonmarcos.superapp.bottomnav.ChromeScrollPolicy
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.bottomnav.PageTabsTags
 import com.diegonmarcos.superapp.bottomnav.PageTabsView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -179,7 +180,10 @@ class ModeNavVisibleTest {
     fun `an extension page that cannot run is greyed with the extension reason`() {
         show()
         offer(setOf(CameraMode.CAMERA, CameraMode.VIDEO), CameraMode.CAMERA)
-        compose.runOnUiThread { strip.onSelect(strip.pages.first { it.id == "night" }) }
+        // #2099 CAM4 the strip dims the page itself and a tap on it toasts the reason from the lib
+        assertEquals("the night page is dimmed on the strip", false, strip.pages.first { it.id == "night" }.enabled)
+        compose.onNodeWithTag(PageTabsTags.tab("night"), useUnmergedTree = true).performClick()
+        compose.waitForIdle()
         assertTrue("a greyed page picked a mode: $picked", picked.isEmpty())
         assertEquals(
             compose.activity.getString(R.string.mode_unavailable_extension),

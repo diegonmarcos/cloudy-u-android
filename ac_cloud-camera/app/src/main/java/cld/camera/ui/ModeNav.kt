@@ -136,10 +136,9 @@ class ModeNav(
         // Pinned: under the fleet's default Hide policy `collapsed` slides the island out of sight (#2045).
         island.scrollPolicy = ChromeScrollPolicy.Pinned
         strip.underTopChrome = false
-        strip.onSelect = { page ->
-            val mode = modeOf(page.id)
-            if (page.id in disabledPages) explain(mode) else mode?.let { pick(it) }
-        }
+        // #2099 CAM4 a page the device cannot run is dimmed by the strip itself (NavPage.enabled) and a tap on it toasts its
+        // reason (NavPage.unavailableReason) in the lib; only a usable page reaches onSelect.
+        strip.onSelect = { page -> modeOf(page.id)?.let { pick(it) } }
         strip.onReselect = {}
         strip.visibility = View.GONE
         // Every declared item is on screen before the camera has reported anything.
@@ -187,7 +186,10 @@ class ModeNav(
         // Every declared page, usable or not; with nothing selected the default family's strip stands.
         val pages = (section ?: decl.section(decl.defaultSection.ifBlank { decl.bottomNav.firstOrNull().orEmpty() })
             ?: decl.bottomSections().firstOrNull())?.pages.orEmpty()
-        strip.pages = pages.map { p -> p.copy(label = labelOf(p)) }
+        strip.pages = pages.map { p ->
+            val off = known && p.id in disabledPages
+            p.copy(label = labelOf(p), enabled = !off, unavailableReason = if (off) modeOf(p.id)?.let(reasonOf) else null)
+        }
         strip.selectedId = mode?.let { idOf(it) }
         strip.visibility = if (pages.size >= 2) View.VISIBLE else View.GONE
         onSelected?.invoke(mode)
