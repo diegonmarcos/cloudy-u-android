@@ -1,5 +1,6 @@
 package app.sterna.ui.sync
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,10 +44,10 @@ fun SyncScreen(onBack: () -> Unit, viewModel: SyncViewModel = viewModel()) {
     val now = System.currentTimeMillis()
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = { Text("Sync") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-            )
+            ) }
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = MailMetrics.s16), verticalArrangement = Arrangement.spacedBy(MailMetrics.s4)) {

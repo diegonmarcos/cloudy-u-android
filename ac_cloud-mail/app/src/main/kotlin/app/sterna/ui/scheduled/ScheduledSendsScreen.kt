@@ -1,5 +1,6 @@
 package app.sterna.ui.scheduled
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,14 +59,14 @@ fun ScheduledSendsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = { Text(stringResource(R.string.scheduled_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
                     }
                 },
-            )
+            ) }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->

@@ -1,5 +1,6 @@
 package app.sterna.ui.compose
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import com.diegonmarcos.superapp.perms.rememberPermsResumes
 import com.diegonmarcos.superapp.perms.PermsLink
 import android.text.format.DateUtils
@@ -1302,7 +1303,7 @@ fun ComposeScreen(
         // body text (#26).
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     // The rule itself is [composeTitle], out of here so it can be tested (#96);
                     // this only turns its answer into words.
@@ -1604,7 +1605,7 @@ fun ComposeScreen(
                     }
                   }
                 },
-            )
+            ) }
         },
     ) { padding ->
       Box(Modifier.fillMaxSize().padding(padding)) {

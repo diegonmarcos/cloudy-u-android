@@ -1,5 +1,6 @@
 package app.sterna.ui.browser
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
@@ -189,7 +190,7 @@ private fun MiniBrowserScreen(initialUrl: String, onClose: () -> Unit) {
     Scaffold(
         topBar = {
             Column {
-                TopAppBar(
+                ChromeBarVisibility { TopAppBar(
                     navigationIcon = {
                         IconButton(onClick = onClose) {
                             Icon(
@@ -267,7 +268,7 @@ private fun MiniBrowserScreen(initialUrl: String, onClose: () -> Unit) {
                             ) { menuOpen = false; desktop = false }
                         }
                     },
-                )
+                ) }
                 // Only while something is in flight. A bar pinned at 100% on a finished page is a
                 // permanent line under the toolbar that says nothing.
                 if (progress in 1..99) {

@@ -1,5 +1,6 @@
 package app.sterna.ui.home
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,14 +62,14 @@ fun WebmailScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = { Text(stringResource(R.string.home_webmail)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
                     }
                 },
-            )
+            ) }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {

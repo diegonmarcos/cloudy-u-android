@@ -1,5 +1,6 @@
 package app.sterna.ui.connect
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.content.Intent
 import android.net.Uri
 import com.diegonmarcos.superapp.fleetendpoints.MailOAuthContract
@@ -358,7 +359,7 @@ fun ConnectScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.connect_add_account)) }) },
+        topBar = { ChromeBarVisibility { TopAppBar(title = { Text(stringResource(R.string.connect_add_account)) }) } },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(

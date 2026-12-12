@@ -1,5 +1,6 @@
 package app.sterna.ui.inbox
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -948,7 +949,7 @@ fun InboxScreen(
             topBar = {
                 val topBarStart = app.sterna.ui.JankProbe.begin("inbox.topbar")
                 if (selectionActive) {
-                    TopAppBar(
+                    ChromeBarVisibility { TopAppBar(
                         navigationIcon = {
                             IconButton(onClick = { viewModel.clearSelection() }) {
                                 Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.inbox_cancel_selection))
@@ -1063,11 +1064,11 @@ fun InboxScreen(
                                 }
                             }
                         },
-                    )
+                    ) }
                 } else if (ui.searching) {
                     val focusRequester = remember { FocusRequester() }
                     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-                    TopAppBar(
+                    ChromeBarVisibility { TopAppBar(
                         navigationIcon = {
                             IconButton(onClick = { viewModel.setSearchActive(false) }) {
                                 Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.inbox_close_search))
@@ -1130,9 +1131,9 @@ fun InboxScreen(
                                 Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.search_advanced_toggle))
                             }
                         },
-                    )
+                    ) }
                 } else {
-                    MediumTopAppBar(
+                    ChromeBarVisibility { MediumTopAppBar(
                         title = {
                             Column {
                                 // Both titles are resolved HERE, not in the ViewModel: a ViewModel
@@ -1314,7 +1315,7 @@ fun InboxScreen(
                             }
                         },
                         scrollBehavior = scrollBehavior,
-                    )
+                    ) }
                 }
                 app.sterna.ui.JankProbe.end("inbox.topbar", topBarStart)
             },
@@ -1322,7 +1323,7 @@ fun InboxScreen(
                 // Gmail Dark wears Gmail's Compose button: the outlined pen on the (wallpaper's)
                 // secondary container, in the extended FAB's 16dp-cornered shape.
                 val gmail = LocalAppStyle.current == AppStyle.GMAIL_DARK
-                ExtendedFloatingActionButton(
+                ChromeBarVisibility { ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.inbox_compose)) },
                     // When collapsed (scrolled) only the icon shows, so it must carry the
                     // label; when expanded the text already provides it.
@@ -1337,7 +1338,7 @@ fun InboxScreen(
                     shape = if (gmail) MaterialTheme.shapes.large else FloatingActionButtonDefaults.extendedFabShape,
                     containerColor = if (gmail) MaterialTheme.colorScheme.secondaryContainer else FloatingActionButtonDefaults.containerColor,
                     contentColor = if (gmail) MaterialTheme.colorScheme.onSecondaryContainer else contentColorFor(FloatingActionButtonDefaults.containerColor),
-                )
+                ) }
             },
         ) { padding ->
             val contentStart = app.sterna.ui.JankProbe.begin("inbox.content") // #1952 first-frame probe: Scaffold composes this in its layout pass

@@ -1,5 +1,6 @@
 package app.sterna.ui.snoozed
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,14 +54,14 @@ fun SnoozedScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = { Text(stringResource(R.string.snoozed_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
                     }
                 },
-            )
+            ) }
         },
     ) { padding ->
         if (items.isEmpty()) {

@@ -1,5 +1,6 @@
 package app.sterna.ui.assigned
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,12 +61,12 @@ fun AssignedScreen(onBack: () -> Unit, onOpenEmail: (emailId: String, accountId:
     }
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = { Text(stringResource(R.string.assigned_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
                 },
-            )
+            ) }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

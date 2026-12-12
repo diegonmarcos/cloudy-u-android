@@ -1,5 +1,6 @@
 package app.sterna.ui.outbox
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,14 +99,14 @@ fun OutboxScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = { Text(stringResource(R.string.outbox_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
                     }
                 },
-            )
+            ) }
         },
     ) { padding ->
         if (items.isEmpty() && failedActions.isEmpty() && waitingActions == 0) {

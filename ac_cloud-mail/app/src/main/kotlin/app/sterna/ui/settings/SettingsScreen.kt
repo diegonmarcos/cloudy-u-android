@@ -1,5 +1,6 @@
 package app.sterna.ui.settings
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import com.diegonmarcos.superapp.perms.rememberPermsResumes
 import com.diegonmarcos.superapp.perms.PermsLink
 import app.sterna.BuildConfig
@@ -2715,7 +2716,7 @@ internal fun DetailScaffold(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            ChromeBarVisibility { LargeTopAppBar(
                 title = {
                     // 16dp mirrors the platform's start inset (#146). No maxLines, no overflow,
                     // no softWrap = false: this title is the account address when the name field is
@@ -2731,7 +2732,7 @@ internal fun DetailScaffold(
                     }
                 },
                 scrollBehavior = scrollBehavior,
-            )
+            ) }
         },
         content = content,
     )

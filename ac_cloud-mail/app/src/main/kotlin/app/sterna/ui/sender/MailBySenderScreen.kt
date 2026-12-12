@@ -1,5 +1,6 @@
 package app.sterna.ui.sender
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,7 +103,7 @@ fun MailBySenderScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = { Text(stringResource(R.string.sender_volume_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -112,7 +113,7 @@ fun MailBySenderScreen(
                         )
                     }
                 },
-            )
+            ) }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->

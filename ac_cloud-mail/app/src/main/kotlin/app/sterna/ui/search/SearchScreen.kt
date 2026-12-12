@@ -1,5 +1,6 @@
 package app.sterna.ui.search
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -224,7 +225,7 @@ fun SearchScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 // Dragging down from the title bar opens the panel: an 18 dp handle was not a
                 // usable target. The icon buttons keep their taps, a tap being decided before the
                 // drag slop is crossed.
@@ -248,7 +249,7 @@ fun SearchScreen(
                         )
                     }
                 },
-            )
+            ) }
         },
     ) { padding ->
         // imePadding: the screen gives the keyboard the room it takes instead of being drawn under it.

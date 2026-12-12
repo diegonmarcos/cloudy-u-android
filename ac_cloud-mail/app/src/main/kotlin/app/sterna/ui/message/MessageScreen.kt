@@ -1,5 +1,6 @@
 package app.sterna.ui.message
 
+import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import app.sterna.send.delivery.DeliveryTimeline
 import app.sterna.ui.components.DeliveryTimelineView
 import app.sterna.ui.components.isSentRole
@@ -705,7 +706,7 @@ private fun rememberDisposableViewModelStoreOwner(): ViewModelStoreOwner {
 private fun MessageLoadingScaffold(onBack: () -> Unit, paneMode: Boolean = false) {
     Scaffold(
         topBar = {
-            TopAppBar(
+            ChromeBarVisibility { TopAppBar(
                 title = {
                     Text(
                         stringResource(R.string.message_title_fallback),
@@ -724,7 +725,7 @@ private fun MessageLoadingScaffold(onBack: () -> Unit, paneMode: Boolean = false
                         }
                     }
                 },
-            )
+            ) }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
@@ -749,7 +750,7 @@ private fun MessageTopBar(
     onMove: (Email, String, String?) -> Unit,
     paneMode: Boolean = false,
 ) {
-    TopAppBar(
+    ChromeBarVisibility { TopAppBar(
         // The subject is shown in full inside the message (#44), so the bar has no title — that frees
         // the width for a Follow (star) action.
         title = {},
@@ -770,7 +771,7 @@ private fun MessageTopBar(
                 MessageActions(active, onBack, onReply, onDelete, onArchive, onMove)
             }
         },
-    )
+    ) }
 }
 
 /**
