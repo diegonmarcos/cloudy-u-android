@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- #1411 Configs > SIM / Status: the SIM number (API 33+) and this month's mobile data usage. -->
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+    <!-- #2102 cell info (band, channel, PCI, cell id) of the SIM pages; the fine grant travels with the coarse one. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.CALL_PRIVILEGED" />
@@ -337,6 +340,17 @@
         <receiver
             android:name=".sms.mms.MmsSentReceiver"
             android:exported="false" />
+
+        <!-- #2102 the SIM QR image the Share action hands to the share sheet. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.qr"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/qr_paths" />
+        </provider>
 
         <provider
             android:name=".sms.mms.MmsFileProvider"

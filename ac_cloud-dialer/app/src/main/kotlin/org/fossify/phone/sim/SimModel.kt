@@ -32,7 +32,7 @@ data class SimManual(val values: Map<String, String> = emptyMap()) {
     val renewalDate: String get() = get("renewalDate")
 }
 
-data class SimRow(val label: String, val value: String, val secret: Boolean = false)
+data class SimRow(val label: String, val value: String, val secret: Boolean = false, val heading: Boolean = false)
 
 object SimMask {
     /** Keeps the last [keep] characters, the rest becomes bullets. Short or empty values are fully masked. */

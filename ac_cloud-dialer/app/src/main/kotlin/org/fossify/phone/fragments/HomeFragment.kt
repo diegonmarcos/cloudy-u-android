@@ -1,9 +1,25 @@
 package org.fossify.phone.fragments
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
+import com.diegonmarcos.superapp.themebg.ThemeBackground
+import org.fossify.phone.activities.SimpleActivity
+import org.fossify.phone.nav.WhatsAppBlock
+import org.fossify.phone.sim.SimQrCards
 import android.util.AttributeSet
 import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisibleIf
+import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.underlineText
 import org.fossify.commons.extensions.updateTextColors
@@ -59,6 +75,8 @@ class HomeFragment(
             currentActivity.startCallWithProviderChooser(contact.phoneNumber, contact.displayName)
         }
 
+        // #2102 SIM QR cards + WhatsApp click-to-chat, the components the SIM pages and the Keypad draw.
+        binding.homeSimTools.setContent { HomeSimTools(currentActivity) }
         binding.homeSeeAllCalls.setOnClickListener { openCallHistoryTab() }
         binding.homeMissedCard.setOnClickListener { openCallHistoryTab() }
         binding.homePlaceholderAction.apply {
@@ -168,5 +186,17 @@ class HomeFragment(
                 refreshItems()
             }
         }
+    }
+}
+
+/** #2102 Home's SIM tools: one QR card per active SIM ([SimQrCards]) and the WhatsApp block ([WhatsAppBlock]), with its own number field. */
+@Composable
+private fun HomeSimTools(activity: SimpleActivity) {
+    val dark = ColorUtils.calculateLuminance(activity.getProperBackgroundColor()) < 0.5
+    val c = ThemeBackground.colors(dark)
+    var number by rememberSaveable { mutableStateOf("") }
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SimQrCards(c)
+        WhatsAppBlock(c, number, onNumber = { number = it }, editable = true, onCall = { n -> activity.startCallWithProviderChooser(n, n) })
     }
 }

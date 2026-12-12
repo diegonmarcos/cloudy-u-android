@@ -235,6 +235,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.eventbus)
     implementation(libs.libphonenumber)
+    // #2102 SIM contact / WhatsApp QR codes (QRCodeWriter); the same zxing core the wallet and the SuperApp use. No dependency-verification file in this app.
+    implementation("com.google.zxing:core:3.5.3")
     implementation(libs.geocoder)
     // #1415 libs:crash's SafeEncryptedPrefs (SIM manual fields, PIN/PUK) is compiled against security-crypto
     // compileOnly: the app links it or MasterKey\$Builder is missing at runtime (NoClassDefFoundError, sha-61326f78).

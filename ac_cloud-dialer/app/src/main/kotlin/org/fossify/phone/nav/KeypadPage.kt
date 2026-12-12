@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,6 +57,9 @@ object KeypadPageSpec {
     const val TAG_RESULT = "dialer_keypad_result:"
     /** The typed number and the key digits are the ui-kit title size times this; the letters are the caption size. */
     const val DIGIT_SCALE = 2f
+    const val TAG_WA_OPEN = "dialer_keypad_wa_open"
+    const val TAG_SMS = "dialer_keypad_sms"
+    val RESULTS_MAX_HEIGHT = 160.dp
 }
 
 /** The keypad declaration is the runtime dataset `keypad` (#1547); blank until Cloud Store has served it, then the page. */
@@ -65,15 +73,17 @@ fun KeypadPage(c: ThemeColors, onCall: (String) -> Unit, onFullDialpad: (String)
 private fun KeypadPageBody(spec: KeypadSpec, c: ThemeColors, onCall: (String) -> Unit, onFullDialpad: (String) -> Unit) {
     val ctx = LocalContext.current
     var number by rememberSaveable { mutableStateOf("") }
+    val waIso = rememberWhatsAppIso()
     var contacts by remember { mutableStateOf<List<T9Contact>>(emptyList()) }
     LaunchedEffect(Unit) { contacts = withContext(Dispatchers.IO) { runCatching { ContactCandidates.load(ctx) }.getOrDefault(emptyList()) } }
     val hits = remember(number, contacts) { T9.search(number, contacts, spec) }
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp).testTag(KeypadPageSpec.TAG),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).testTag(KeypadPageSpec.TAG),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+        // #2102 the page scrolls (the WhatsApp block sits under the Call button), so the T9 results take a bounded height.
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = KeypadPageSpec.RESULTS_MAX_HEIGHT)) {
             items(hits, key = { it.contact.name + "|" + it.contact.number }) { h ->
                 KitStoreRowLine(Modifier.testTag(KeypadPageSpec.TAG_RESULT + h.contact.number), onClick = { onCall(h.contact.number) }) {
                     KitStoreName(h.contact.name, Modifier.weight(1f), color = c.ink)
@@ -104,11 +114,27 @@ private fun KeypadPageBody(spec: KeypadSpec, c: ThemeColors, onCall: (String) ->
                 }
             }
         }
-        Box(
-            Modifier.size(60.dp).clip(CircleShape).background(c.accent)
-                .clickable(enabled = number.isNotEmpty(), role = Role.Button) { onCall(number) }.semantics { contentDescription = "Call" },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Filled.Call, contentDescription = null, tint = c.top) }
+        // #2102 Call, with WhatsApp (opens the click-to-chat link) and SMS beside it.
+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(60.dp).clip(CircleShape).background(c.accent)
+                    .clickable(enabled = number.isNotEmpty(), role = Role.Button) { onCall(number) }.semantics { contentDescription = "Call" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Filled.Call, contentDescription = null, tint = c.top) }
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(c.tabStrip).testTag(KeypadPageSpec.TAG_WA_OPEN)
+                    .clickable(enabled = number.isNotEmpty(), role = Role.Button) { WhatsAppLink.build(WhatsAppLink.prefixFor(waIso.value), number, null)?.let { WhatsAppActions.open(ctx, it) } }
+                    .semantics { contentDescription = "Open in WhatsApp" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Filled.Chat, contentDescription = null, tint = c.ink) }
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(c.tabStrip).testTag(KeypadPageSpec.TAG_SMS)
+                    .clickable(enabled = number.isNotEmpty(), role = Role.Button) { WhatsAppActions.sms(ctx, number) }
+                    .semantics { contentDescription = "SMS" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Filled.Sms, contentDescription = null, tint = c.ink) }
+        }
+        WhatsAppBlock(c, number, onNumber = { number = it }, onCall = onCall, isoState = waIso)
         TextButton(onClick = { onFullDialpad(number) }) { Text("Full dialpad (speed dial)", fontSize = KitStoreRow.body) }
     }
 }

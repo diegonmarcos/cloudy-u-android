@@ -32,6 +32,12 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- #2102 the SIM contact QR cards and the WhatsApp click-to-chat block (Compose; the same components the SIM and Keypad pages use) -->
+            <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/home_sim_tools"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
             <!-- Recent calls -->
             <LinearLayout style="@style/HomeCard">
 
