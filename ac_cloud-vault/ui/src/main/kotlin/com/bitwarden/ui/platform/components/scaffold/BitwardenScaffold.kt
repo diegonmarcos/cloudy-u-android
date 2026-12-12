@@ -103,7 +103,8 @@ fun BitwardenScaffold(
                     traversalIndex = TRAVERSAL_INDEX_TOP_APP_BAR
                 },
             ) {
-                topBar()
+                // #2099 the top bar leaves with the fleet's shared hide state and gives its row back to the screen
+                com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility { topBar() }
             }
         },
         bottomBar = {
@@ -136,7 +137,7 @@ fun BitwardenScaffold(
                     traversalIndex = TRAVERSAL_INDEX_FLOATING_ACTION_BUTTON
                 },
             ) {
-                floatingActionButton()
+                com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility { floatingActionButton() }
             }
         },
         floatingActionButtonPosition = floatingActionButtonPosition,

@@ -19,8 +19,8 @@ import com.bitwarden.ui.platform.components.navigation.model.NavigationItem
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
 import com.bitwarden.ui.platform.components.scaffold.model.ScaffoldNavigationData
 import com.diegonmarcos.superapp.bottomnav.BottomNavEntry
-import com.diegonmarcos.superapp.bottomnav.BottomNavHost
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import com.x8bit.bitwarden.BuildConfig
 import com.x8bit.bitwarden.ui.platform.feature.vaultunlockednavbar.model.VaultUnlockedNavBarTab
 
@@ -49,7 +49,9 @@ fun FleetNavScaffold(
     val entries = items.map { item ->
         BottomNavEntry(item.fleetId(), stringResource(item.labelRes), painterResource(item.iconRes))
     }
-    BottomNavHost(
+    // #2099 the fleet's shared bottom-nav host (libs:ui-nav-bars): a downward scroll hides the bar and the screens' top bar / FAB
+    // (BitwardenScaffold reads the same hide state) and the content takes their room; an upward scroll brings them back.
+    NavBarBottomHost(
         entries = entries,
         selectedId = navigationData.selectedNavigationItem?.fleetId(),
         onSelect = { entry -> items.firstOrNull { it.fleetId() == entry.id }?.let(navigationData.onNavigationClick) },
