@@ -105,7 +105,10 @@ PY
 )
 TTL_DAYS="${TTL_DAYS:-30}"; echo "ttl_days=$TTL_DAYS"
 old=$(( ($(date +%s) - (TTL_DAYS + 1) * 86400) * 1000 ))
-$T adb shell "m=\$(grep -lxF '$lit' $CACHE/$AGED/*.meta | head -1); sed -i 's/^fetchedAt=.*/fetchedAt=$old/' \"\$m\"; grep fetchedAt \"\$m\"" | tee "$OUT/aged.txt"
+# the page's main document is stored under the URL the WebView asked for (mySocials pages get ?embed=1 appended), so the match is on the declared URL as a
+# substring (-F, not -x) and every document entry of the page is aged (run 48999537432: an exact-line match found nothing for articles.html?embed=1)
+$T adb shell "for m in \$(grep -lF '$lit' $CACHE/$AGED/*.meta); do sed -i 's/^fetchedAt=.*/fetchedAt=$old/' \"\$m\"; grep fetchedAt \"\$m\"; done" | tee "$OUT/aged.txt"
+[ -s "$OUT/aged.txt" ] && ok "2-pre: the documents of $AGED were aged past ttl_days ($(wc -l < "$OUT/aged.txt") entries)" || fail "2-pre: no stored document of $AGED matched $AURL, nothing was aged"
 # the first run's logcat lines can still arrive after the restart (a delayed reader): only lines of a NEW process count (run 46101594609 ended this wait at once on the first run's CACHE_TOTAL)
 OLDPID=$(liveall | grep -a "CloudMeWeb: CACHE_TOTAL" | tail -1 | awk '{print $3}')
 newlines() { liveall | grep -a "CloudMeWeb: CACHE_" | awk -v o="${OLDPID:-0}" '$3!=o' | sed 's/.*CloudMeWeb: //'; }
