@@ -7,10 +7,13 @@
 # Walk (each step photographed, PNG + uiautomator XML in <out dir>):
 #   W1 page:communication/boards-weather: Notify's strips are titled Cards, Boards, X-Ray Device (the X-Ray pages under the last)
 #   W2 the first table's title line: Summary, the place, 59.914, 10.752 and "updated HH:MM"
-#   W3 the badge part (Persistent Weather badge) draws the Weather lines (and Hourly when the hour leaves a 3-hourly step today)
-#      and no Info line / Tap opens / Button / day-row line
-#   W4 the Map table: the web view on https://www.yr.no/en/map/weather/59.914,10.752 (loaded, its page title names the point)
+#   W3 #2061 removed the badge part: "Persistent Weather badge" is drawn nowhere on the board (any section)
+#   W6 #2106 the sections Tables | Maps | Charts; Tables (shown first) has the metric cards Temperature, Precipitation, Humidity, Wind,
+#      Tides, Swell in that order
+#   W4 #2106 a tap on the Maps section: the Maps table with the web view on https://www.yr.no/en/map/weather/59.914,10.752
 #   W5 the link opens the yr.no page in the browser (an ACTION_VIEW for that URL leaves the app)
+#   W7 #2106 a tap on the Charts section: the three charts (titles and legends) and the sources line; the first-open fetch ran (the
+#      sea part says "No sea data here" or draws the sea legend, never "Sea data not fetched yet" once it settled)
 # Exit 1 on any failed step.
 set -u
 APK=$1; OUT=$2; PKG=com.diegonmarcos.superapp
@@ -59,15 +62,15 @@ echo "screen ${SW}x${SH}"
 dump() { local i; for i in $(seq 1 ${DUMP_TRIES:-8}); do adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -q '<node' "$OUT/ui.xml" && return 0; sleep 5; done; echo "dump failed"; }
 cap() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/$1.png" >/dev/null; dump; cp "$OUT/ui.xml" "$OUT/$1.xml"; }
-# centre of the first node whose text or content-desc starts with $1 (empty when absent)
-centre() { python3 - "$OUT/ui.xml" "$1" <<'PY'
+# centre of the first node whose text or content-desc starts with $1 (equals $1 when $2 = exact; empty when absent)
+centre() { python3 - "$OUT/ui.xml" "$1" "${2:-prefix}" <<'PY'
 import re, sys, html
-xml, want = open(sys.argv[1], encoding="utf-8", errors="ignore").read(), sys.argv[2]
+xml, want, mode = open(sys.argv[1], encoding="utf-8", errors="ignore").read(), sys.argv[2], sys.argv[3]
 for m in re.finditer(r'<node [^>]*>', xml):
     n = m.group(0)
     t = re.search(r' text="([^"]*)"', n); d = re.search(r' content-desc="([^"]*)"', n)
     vals = [html.unescape(x.group(1)) for x in (t, d) if x]
-    if any(v.startswith(want) for v in vals if v):
+    if any((v == want if mode == "exact" else v.startswith(want)) for v in vals if v):
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
         if b:
             x1, y1, x2, y2 = map(int, b.groups())
@@ -83,7 +86,7 @@ PY
 # board still in run 47574453096
 scroll() { adb shell input swipe 70 $((SH * $1 / 100)) 70 $((SH * $2 / 100)) 500; }
 # scroll down until a node starting with $1 sits in the upper part of the screen; prints its centre
-find_text() { local i xy; for i in $(seq 1 14); do dump; xy=$(centre "$1"); if [ -n "$xy" ]; then set -- $xy; [ "$2" -lt $((SH * 70 / 100)) ] && { echo "$1 $2"; return 0; }; fi; scroll 75 40; sleep 1.2; done; return 1; }
+find_text() { local i xy; for i in $(seq 1 14); do dump; xy=$(centre "$1" "${2:-prefix}"); if [ -n "$xy" ]; then set -- $xy; [ "$2" -lt $((SH * 70 / 100)) ] && { echo "$1 $2"; return 0; }; fi; scroll 75 40; sleep 1.2; done; return 1; }
 
 # a live logcat on the host: the first runs (47556799517) lost the emulator within 10 s of the app's start, so the last lines before
 # any such loss are kept here even when the device is gone
@@ -130,63 +133,91 @@ if find_text "Summary" >/dev/null; then
   else echo "::error::W1 Notify's row titles: $(echo "$T" | head -30 | tr '\n' '|')"; fail=1; fi
 else cap 2053-w2-no-summary; echo "::error::W2 no Summary title on the board"; fail=1; fi
 
-# one pass down the board in small steps: each step dumped and photographed; the Map table (W4), its link (W5) and the badge
-# part (W3) are judged on the step that shows them. A dump that fails (the map's web view building its tree) is retried
-# once and the step is still photographed.
-w3=0; w4=0; w5=0
-for i in $(seq 1 40); do
-  scroll 70 52; sleep 2; dump
-  adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/step.png" >/dev/null
-  T=$(texts "$OUT/ui.xml" 2>/dev/null)
-  if [ "$w4" = 0 ] && { echo "$T" | grep -qF "$URL" || echo "$T" | grep -qx "Map"; }; then
-    sleep 20; scroll 60 52; sleep 2; dump
-    adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-w4-map.png" >/dev/null; cp "$OUT/ui.xml" "$OUT/2053-w4-map.xml"
-    T=$(texts "$OUT/ui.xml" 2>/dev/null)
-    echo "$T" | grep -qF "$URL" && echo "ok W4 the map table shows $URL" || echo "W4 note: the URL line is not in this dump"
-    grep -q 'android.webkit.WebView' "$OUT/ui.xml" && echo "ok W4 the web view is on screen" || echo "W4 note: no web view node in the dump"
-    echo "W4 page text: $(echo "$T" | grep -iE '59\.914|Geographical|weather' | head -4 | tr '\n' '|')"
-    w4=1
-  fi
-  xy=$(centre "Open yr.no weather map")
-  if [ "$w5" = 0 ] && [ -n "$xy" ]; then
-    cp "$OUT/step.png" "$OUT/2053-w5-before.png"
-    adb logcat -c || true
-    adb shell input tap $xy; sleep 12
-    adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-w5-link.png" >/dev/null
-    adb logcat -d > "$OUT/logcat-link.txt" 2>/dev/null || true
-    top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | tr -s ' ')
-    echo "top after the link: $top"
-    if grep -q "act=android.intent.action.VIEW dat=https://www.yr.no/" "$OUT/logcat-link.txt" || ! echo "$top" | grep -q "$PKG"; then
-      echo "ok W5 the link opened yr.no outside the app"
-    else echo "::error::W5 the link did not leave the app"; fail=1; fi
-    w5=1
-    adb shell input keyevent KEYCODE_BACK; sleep 4
-    focus | grep -q "$PKG" || { adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 8; }
-    continue
-  fi
-  if [ "$w3" = 0 ] && echo "$T" | grep -qx "Persistent Weather badge"; then
-    # bring the part's title to the upper third: its lines are then on screen with it
-    for j in 1 2 3 4; do
-      xy=$(centre "Persistent Weather badge"); [ -z "$xy" ] && break; set -- $xy; [ "$2" -lt $((SH * 45 / 100)) ] && break
-      scroll 70 45; sleep 2; dump
-    done
-    adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-w3-badge-part.png" >/dev/null; cp "$OUT/ui.xml" "$OUT/2053-w3-badge-part.xml"
-    T=$(texts "$OUT/ui.xml")
-    part=$(echo "$T" | sed -n '/^Persistent Weather badge$/,$p' | head -8)
-    echo "badge part: $(echo "$part" | tr '\n' '|')"
-    # Weather = the badge's title (headline — place) and text (↑ max ↓ min); Hourly = every 3rd hour LEFT TODAY, so after 21:00
-    # the line has no text (the badge's own rule, unchanged): noted, not failed
-    echo "$part" | grep -qE " — Oslo$" && echo "$part" | grep -qE "^↑ -?[0-9]+° +↓ -?[0-9]+°" && echo "ok W3 Weather lines kept (title and text)" \
-      || { echo "::error::W3 the badge part lacks its Weather lines"; fail=1; }
-    echo "$part" | grep -qE "[0-9]{2}h -?[0-9]+°" && echo "ok W3 Hourly line kept" || echo "W3 note: no Hourly text now (no 3-hourly step left today at this hour)"
-    if echo "$part" | grep -qE "^(Info line|Tap opens|Button): |^Sun: Dawn"; then echo "::error::W3 a removed line is still in the badge part"; fail=1; else echo "ok W3 no removed line"; fi
-    w3=1
-  fi
-  [ "$w3" = 1 ] && [ "$w4" = 1 ] && [ "$w5" = 1 ] && break
+# helpers for the #2106 sections: back to the board's top, then tap the section named $1 (the segment label, exact text)
+top_of_board() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do scroll 30 85; done; sleep 2; }
+section() { local xy; top_of_board; xy=$(find_text "$1" exact) || { cap "2106-no-$1"; echo "::error::no $1 section segment"; return 1; }
+  adb shell input tap $xy; sleep 4; echo "tapped section $1 at $xy"; }
+badge_part_seen=0
+note_badge() { echo "$1" | grep -qx "Persistent Weather badge" && badge_part_seen=1; }
+
+# W6 Tables (the first section): the metric cards in order, collected over one pass down
+order=""
+for i in $(seq 1 30); do
+  dump; T=$(texts "$OUT/ui.xml" 2>/dev/null); note_badge "$T"
+  for c in Temperature Precipitation Humidity Wind Tides Swell; do
+    echo "$T" | grep -qx "$c" && ! echo " $order " | grep -q " $c " && order="$order $c"
+  done
+  [ "$(echo $order | wc -w)" -ge 6 ] && break
+  scroll 70 45; sleep 1.5
 done
-[ "$w4" = 1 ] || { echo "::error::W4 the Map table was never seen"; fail=1; }
+adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2106-w6-tables.png" >/dev/null
+if [ "$(echo $order)" = "Temperature Precipitation Humidity Wind Tides Swell" ]; then echo "ok W6 Tables metric cards: $order"
+else echo "::error::W6 Tables metric cards in order: '$order'"; fail=1; fi
+
+# W4 / W5 the Maps section: the map table and its link
+w4=0; w5=0
+if section Maps; then
+  for i in $(seq 1 30); do
+    dump; adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/step.png" >/dev/null
+    T=$(texts "$OUT/ui.xml" 2>/dev/null); note_badge "$T"
+    if [ "$w4" = 0 ] && { echo "$T" | grep -qF "$URL" || grep -q 'android.webkit.WebView' "$OUT/ui.xml"; }; then
+      sleep 20; dump
+      adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-w4-map.png" >/dev/null; cp "$OUT/ui.xml" "$OUT/2053-w4-map.xml"
+      T=$(texts "$OUT/ui.xml" 2>/dev/null)
+      echo "$T" | grep -qx "Maps" && echo "ok W4 the table is titled Maps" || echo "W4 note: the Maps title is not in this dump"
+      grep -q 'android.webkit.WebView' "$OUT/ui.xml" && echo "ok W4 the web view is on screen" || echo "W4 note: no web view node in the dump"
+      echo "W4 page text: $(echo "$T" | grep -iE '59\.914|Geographical|weather' | head -4 | tr '\n' '|')"
+      w4=1
+    fi
+    xy=$(centre "Open yr.no weather map")
+    if [ "$w5" = 0 ] && [ -n "$xy" ]; then
+      cp "$OUT/step.png" "$OUT/2053-w5-before.png"
+      adb logcat -c || true
+      adb shell input tap $xy; sleep 12
+      adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2053-w5-link.png" >/dev/null
+      adb logcat -d > "$OUT/logcat-link.txt" 2>/dev/null || true
+      top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | tr -s ' ')
+      echo "top after the link: $top"
+      if grep -q "act=android.intent.action.VIEW dat=https://www.yr.no/" "$OUT/logcat-link.txt" || ! echo "$top" | grep -q "$PKG"; then
+        echo "ok W5 the link opened yr.no outside the app"
+      else echo "::error::W5 the link did not leave the app"; fail=1; fi
+      w5=1
+      adb shell input keyevent KEYCODE_BACK; sleep 4
+      focus | grep -q "$PKG" || { adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:communication/boards-weather" >/dev/null; sleep 8; }
+    fi
+    [ "$w4" = 1 ] && [ "$w5" = 1 ] && break
+    scroll 70 52; sleep 2
+  done
+fi
+[ "$w4" = 1 ] || { echo "::error::W4 the Maps table was never seen"; fail=1; }
 [ "$w5" = 1 ] || { echo "::error::W5 the link was never seen"; fail=1; }
-[ "$w3" = 1 ] || { echo "::error::W3 the badge part was never seen"; fail=1; }
+
+# W7 the Charts section: titles, legends, sources; the on-demand sea / sunrise fetch has settled
+if section Charts; then
+  sleep 25   # the first-open fetch (sunrise x3 + marine) runs in the background
+  seen=""
+  for i in $(seq 1 25); do
+    dump; T=$(texts "$OUT/ui.xml" 2>/dev/null); note_badge "$T"; seen="$seen
+$T"
+    [ "$i" = 1 ] && { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2106-w7-charts-1.png" >/dev/null; }
+    echo "$T" | grep -q "Open-Meteo Marine" && break
+    scroll 70 40; sleep 1.5
+  done
+  adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$OUT/2106-w7-charts-2.png" >/dev/null
+  miss=""
+  for want in "Temperature and precipitation" "Wind" "Tides, swell and sun" "Temperature °C" "Precipitation mm" "Wind km/h" "Daylight" "Sunrise" "Sunset"; do
+    echo "$seen" | grep -qxF "$want" || miss="$miss|$want"
+  done
+  echo "$seen" | grep -q "Open-Meteo Marine" || miss="$miss|sources line"
+  if [ -z "$miss" ]; then echo "ok W7 the three charts with their legends and the sources line"; else echo "::error::W7 Charts lack $miss"; fail=1; fi
+  if echo "$seen" | grep -qx "Sea data not fetched yet"; then echo "::error::W7 the first-open fetch did not settle (Sea data not fetched yet, Retry: $(echo "$seen" | grep -cx Retry))"; fail=1
+  elif echo "$seen" | grep -qx "Sea level m"; then echo "ok W7 first-open fetch: sea data drawn"
+  elif echo "$seen" | grep -qx "No sea data here"; then echo "ok W7 first-open fetch: no sea data at this point (inland answer)"
+  else echo "W7 note: sea part state not in the dumps"; fi
+else fail=1; fi
+
+# W3 the badge part is gone (#2061) in every section seen
+[ "$badge_part_seen" = 0 ] && echo "ok W3 no badge part on the board" || { echo "::error::W3 the removed badge part is drawn"; fail=1; }
 
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 exit $fail
