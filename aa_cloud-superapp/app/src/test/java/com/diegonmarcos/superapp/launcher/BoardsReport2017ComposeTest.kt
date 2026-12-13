@@ -108,7 +108,7 @@ class BoardsReport2017ComposeTest : com.diegonmarcos.superapp.ui.KitPageHarness(
 
     // ── Mobility ──
     private fun planner(opened: MutableList<String>) = showKit {
-        BoardMobilityBody(Sections.byId("boards")!!.stackByPage["mobility"]!!.single()) { opened += it }
+        BoardMobilityBody(Sections.byId("boards")!!.stackByPage["mobility"]!!.first { it.kind == "board_mobility" }) { opened += it }
     }
 
     @Test fun `Mobility shows From, To, swap, use my location, and every mode says it has no source`() {

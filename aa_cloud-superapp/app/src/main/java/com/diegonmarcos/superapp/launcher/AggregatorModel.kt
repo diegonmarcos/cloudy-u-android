@@ -101,6 +101,8 @@ internal object AggregatorModel {
     val REFRESHABLE_KINDS = setOf(
         "mail_accounts", "chat_matrix", "chat_mattermost", "notification_center", "stats", "class_inbox",
         "board_inbox", "board_unread_report", "board_me_trackers", "board_steps", "board_places", "board_timeline", "board_task_projects",
+        // #2107 the Mobility transit cards re-read their stop and departures on a pull
+        "board_transit",
     )
 
     fun ago(ms: Long): String = when {

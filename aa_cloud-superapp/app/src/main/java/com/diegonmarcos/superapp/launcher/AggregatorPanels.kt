@@ -297,6 +297,8 @@ private fun PanelBody(state: AggregatorState, index: Int, panel: Sections.StackP
         // #2084 the Usage Per App table, moved from Actions > Battery to Notify > Battery (the one BatteryUsageBody)
         "battery_usage_per_app" -> BatteryUsageBody()
         "board_mobility" -> BoardMobilityBody(panel, onOpen)
+        // #2107 the transit cards after the Trip planner: nearest stop of the mode and its next departures (boards/mobility/TransitCard.kt)
+        "board_transit" -> com.diegonmarcos.superapp.boards.mobility.TransitCard.Body(panel.resource, state.pollEpoch, onOpen)
         "cloud_dashboard" -> CloudDashboard(state, panel, actions)
         else -> AggCaption(panel.subtitle.ifBlank { "Coming soon" })
     }

@@ -63,7 +63,7 @@ class BoardsMobility2046ComposeTest : KitPageHarness() {
 
     private fun show(opened: MutableList<String>) = showKit {
         Column(Modifier.fillMaxWidth().background(Color(0xFF101013)).padding(8.dp)) {
-            BoardMobilityBody(Sections.byId("boards")!!.stackByPage["mobility"]!!.single()) { opened += it }
+            BoardMobilityBody(Sections.byId("boards")!!.stackByPage["mobility"]!!.first { it.kind == "board_mobility" }) { opened += it }
         }
     }
 

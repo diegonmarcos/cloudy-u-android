@@ -200,7 +200,8 @@ for pid, dd in (('battery', 'right_battery'), ('network', 'left_network'), ('dev
 if not dev_is_table: probs.append('the Device board does not draw the System dropdown table')
 # Mobility: every mode is declared with NO source (none is approved), and the open-in template names both places
 mob = bd.get('stack_mobility', [])
-if [c['kind'] for c in mob] != ['board_mobility']: probs.append('Mobility is not the trip planner card')
+# #2107 the Trip planner first, then the five transit cards (test-mobility-transit-2107.sh pins them)
+if [c['kind'] for c in mob] != ['board_mobility'] + ['board_transit'] * 5: probs.append('Mobility is not the trip planner card then the five transit cards')
 else:
     if [r['label'] for r in mob[0].get('rows', [])] != ['Bus', 'Train', 'Airplane']: probs.append('Mobility modes %r' % mob[0].get('rows'))
     if any(r.get('value') for r in mob[0].get('rows', [])): probs.append('a Mobility mode names a source nobody approved')

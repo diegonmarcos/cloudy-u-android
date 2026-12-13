@@ -131,8 +131,12 @@ class Boards2017Test {
     }
 
     @Test fun `Mobility declares its three modes with no source and an open-in template`() {
-        val card = boards.stackByPage["mobility"]!!.single()
+        // #2107 the Trip planner stays the first card; the five transit cards follow it (TransitBoard2107Test)
+        val cards = boards.stackByPage["mobility"]!!
+        val card = cards.first()
         assertEquals("board_mobility", card.kind)
+        assertEquals(listOf("city_bus", "city_tram", "bus", "train", "airplane"), cards.drop(1).map { it.resource })
+        assertTrue(cards.drop(1).all { it.kind == "board_transit" })
         assertEquals(listOf("Bus", "Train", "Airplane"), card.rows.map { it.label })
         assertTrue("no mode names a source nobody approved", card.rows.all { it.value.isBlank() })
         assertTrue(card.url.contains("{from}") && card.url.contains("{to}")); assertTrue(card.note.isNotBlank())

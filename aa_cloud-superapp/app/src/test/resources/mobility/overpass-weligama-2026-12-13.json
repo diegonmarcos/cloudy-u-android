@@ -1,0 +1,927 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.4 2390de5a",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-13T12:40:29Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 408503714,
+  "lat": 6.5521000,
+  "lon": 79.9775000,
+  "tags": {
+    "aeroway": "aerodrome",
+    "closest_town": "Kalutara, Sri Lanka",
+    "ele": "3",
+    "iata": "KTY",
+    "icao": "VCCN",
+    "landuse": "military",
+    "military": "airfield",
+    "name": "Katukurunda Airport",
+    "operator": "Sri Lanka Air Force",
+    "size": "small",
+    "source": "wikipedia",
+    "wikidata": "Q7390735",
+    "wikipedia": "en:Katukurunda Airport"
+  }
+},
+{
+  "type": "node",
+  "id": 1139248175,
+  "lat": 6.0220651,
+  "lon": 80.2492172,
+  "tags": {
+    "name": "Unawatuna",
+    "railway": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 1282541156,
+  "lat": 5.9960687,
+  "lon": 80.3242490,
+  "tags": {
+    "aeroway": "aerodrome",
+    "iata": "KCT",
+    "icao": "VCCK",
+    "name": "Koggala Airport",
+    "size": "small"
+  }
+},
+{
+  "type": "node",
+  "id": 1529038304,
+  "lat": 6.0248077,
+  "lon": 80.6007188,
+  "tags": {
+    "amenity": "bus_station",
+    "name": "Yatiyana Bus Stand"
+  }
+},
+{
+  "type": "node",
+  "id": 1529039673,
+  "lat": 6.0515944,
+  "lon": 80.6295154,
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "internet_access": "no",
+    "name": "Puhulwella Bus Stand",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 1619721081,
+  "lat": 6.0547935,
+  "lon": 80.2130442,
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 1685297495,
+  "lat": 5.9636625,
+  "lon": 80.4096817,
+  "tags": {
+    "name": "Kumbalgama",
+    "name:ru": "Кумбалгама",
+    "railway": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 1685576493,
+  "lat": 5.9651656,
+  "lon": 80.3914881,
+  "tags": {
+    "name": "Midigama",
+    "name:ru": "Мидигама",
+    "public_transport": "station",
+    "railway": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 1812140630,
+  "lat": 5.9473799,
+  "lon": 80.5565410,
+  "tags": {
+    "amenity": "bus_station"
+  }
+},
+{
+  "type": "node",
+  "id": 1980792528,
+  "lat": 6.0541870,
+  "lon": 80.1819705,
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "CTB Depot",
+    "operator": "CTB",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 2164965826,
+  "lat": 6.0995623,
+  "lon": 80.4777065,
+  "tags": {
+    "addr:postcode": "81400",
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Akuressa",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 2165130859,
+  "lat": 6.0817162,
+  "lon": 80.5666906,
+  "tags": {
+    "amenity": "bus_station",
+    "internet_access": "no",
+    "name": "Kamburupitiya Bus Station"
+  }
+},
+{
+  "type": "node",
+  "id": 3053064379,
+  "lat": 5.9712914,
+  "lon": 80.3655365,
+  "tags": {
+    "amenity": "bus_station",
+    "name": "Ahangama"
+  }
+},
+{
+  "type": "node",
+  "id": 3092545086,
+  "lat": 5.9566902,
+  "lon": 80.4734963,
+  "tags": {
+    "name": "Mirissa",
+    "railway": "station",
+    "wikidata": "Q17511967"
+  }
+},
+{
+  "type": "node",
+  "id": 3092797789,
+  "lat": 5.9645346,
+  "lon": 80.4572358,
+  "tags": {
+    "name": "Polwathumodara",
+    "railway": "station",
+    "wikidata": "Q7226069"
+  }
+},
+{
+  "type": "node",
+  "id": 4187025379,
+  "lat": 6.0327454,
+  "lon": 80.2401656,
+  "tags": {
+    "name": "Katugoda",
+    "public_transport": "station",
+    "railway": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 5925725459,
+  "lat": 6.0666715,
+  "lon": 80.2246796,
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Karapitiya",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 10778980505,
+  "lat": 5.9650889,
+  "lon": 80.3908588,
+  "tags": {
+    "highway": "bus_stop"
+  }
+},
+{
+  "type": "node",
+  "id": 11534148253,
+  "lat": 6.0866023,
+  "lon": 80.4791209,
+  "tags": {
+    "amenity": "bus_station"
+  }
+},
+{
+  "type": "node",
+  "id": 13683968856,
+  "lat": 5.9941093,
+  "lon": 80.3072789,
+  "tags": {
+    "name": "Habaraduwa",
+    "network": "Sri Lanka Railways",
+    "operator": "Sri Lanka Railways",
+    "public_transport": "station",
+    "railway": "station",
+    "train": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13917997691,
+  "lat": 5.9517633,
+  "lon": 80.5433841,
+  "tags": {
+    "addr:city": "Matara",
+    "addr:postcode": "81000",
+    "addr:street": "Station Road",
+    "name": "Railway Station Matara",
+    "public_transport": "station",
+    "railway": "station",
+    "train": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 27712654,
+  "center": {
+    "lat": 6.8219844,
+    "lon": 79.8881615
+  },
+  "tags": {
+    "aerodrome": "regional",
+    "aerodrome:type": "military/public",
+    "aeroway": "aerodrome",
+    "alt_name": "Colombo International Airport Ratmalana",
+    "closest_town": "Colombo, Sri Lanka",
+    "ele": "5",
+    "iata": "RML",
+    "icao": "VCCC",
+    "is_in:country": "Sri Lanka",
+    "is_in:country_code": "LK",
+    "is_in:district": "Colombo District",
+    "is_in:province": "Western Province",
+    "landuse": "military",
+    "military": "airfield",
+    "name": "Ratmalana Airport",
+    "name:en": "Ratmalana Airport",
+    "name:si": "රත්මලාන ගුවන්තොටුපළ",
+    "name:ta": "இரத்மலானை விமானநிலையம்",
+    "operator": "Airport and Aviation Services (Sri Lanka) Limited",
+    "ref": "RML",
+    "short_name": "SLAF Ratmalana",
+    "size": "medium",
+    "source": "wikipedia",
+    "website": "https://www.airport.lk/rma",
+    "wikidata": "Q1101384",
+    "wikipedia": "en:Ratmalana Airport"
+  }
+},
+{
+  "type": "way",
+  "id": 99090560,
+  "center": {
+    "lat": 8.3033532,
+    "lon": 80.4305249
+  },
+  "tags": {
+    "aeroway": "aerodrome",
+    "ele": "89",
+    "iata": "ACJ",
+    "icao": "VCCA",
+    "is_in": "Anuradhapura, Sri Lanka",
+    "landuse": "military",
+    "military": "airfield",
+    "name": "SLAF Anuradhapura",
+    "operator": "Sri Lanka Air Force",
+    "size": "small",
+    "wikidata": "Q3504937",
+    "wikipedia": "en:Anuradhapura Airport"
+  }
+},
+{
+  "type": "way",
+  "id": 183539977,
+  "center": {
+    "lat": 7.1793689,
+    "lon": 79.8844050
+  },
+  "tags": {
+    "addr:city": "Katunayake",
+    "addr:street": "Katunayake-Veyangoda Road",
+    "aerodrome": "international",
+    "aerodrome:type": "military/public",
+    "aeroway": "aerodrome",
+    "alt_name:ceb": "Tugpahanang Internasyonal sa Kolombo",
+    "alt_name:en": "Colombo International Airport",
+    "alt_name:es": "Aeropuerto Internacional de Colombo",
+    "alt_name:ja": "コロンボ国際空港",
+    "alt_name:tl": "Paliparang Internasyonal ng Kolombo",
+    "ele": "8",
+    "iata": "CMB",
+    "icao": "VCBI",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "internet_access:ssid": "WiFi@BIA",
+    "is_in": "Colombo, Sri Lanka",
+    "is_in:city": "Katunayake",
+    "name": "Bandaranaike International Airport",
+    "name:en": "Bandaranaike International Airport",
+    "name:hi": "भण्डारनायके अन्तर्राष्ट्रीय विमानक्षेत्र",
+    "name:ja": "バンダラナイケ国際空港",
+    "name:ml": "ബണ്ഡാരനായകെ അന്താരാഷ്ട്ര വിമാനത്താവളം",
+    "name:si": "බණ්ඩාරනායක ජාත්‍යන්තර ගුවන්තොටුපළ",
+    "name:ta": "பண்டாரநாயக்க சர்வதேச விமானநிலையம்",
+    "operator": "Airport and Aviation Services (Sri Lanka) Limited",
+    "operator:type": "government",
+    "ref": "CMB",
+    "routing:entrance": "main",
+    "size": "large",
+    "source": "wikipedia",
+    "website": "https://www.airport.lk",
+    "wikidata": "Q60900",
+    "wikipedia": "en:Bandaranaike International Airport"
+  }
+},
+{
+  "type": "way",
+  "id": 191260717,
+  "center": {
+    "lat": 6.2860105,
+    "lon": 81.1241706
+  },
+  "tags": {
+    "aerodrome": "international",
+    "aerodrome:type": "international",
+    "aeroway": "aerodrome",
+    "ele": "48",
+    "iata": "HRI",
+    "icao": "VCRI",
+    "name": "Mattala Rajapaksa International Airport",
+    "name:en": "Mattala Rajapaksa International Airport",
+    "name:si": "මත්තල රාජපක්ෂ ජාත්‍යන්තර ගුවන්තොටුපළ",
+    "name:ta": "மத்தல ராஜபக்ச சர்வதேச விமானநிலையம்",
+    "operator": "Airport & Aviation Services (Sri Lanka) Limited",
+    "ref": "HRI",
+    "size": "large",
+    "start_date": "2013-03-18",
+    "website": "https://www.airport.lk/mria",
+    "wikidata": "Q652678",
+    "wikipedia": "en:Mattala Rajapaksa International Airport"
+  }
+},
+{
+  "type": "way",
+  "id": 297310393,
+  "center": {
+    "lat": 7.9573225,
+    "lon": 80.7291464
+  },
+  "tags": {
+    "aeroway": "aerodrome",
+    "iata": "GIU",
+    "icao": "VCCS",
+    "name": "Sigiriya Air Force Base",
+    "source": "ourairports.com",
+    "wikidata": "Q16900224"
+  }
+},
+{
+  "type": "way",
+  "id": 341169321,
+  "center": {
+    "lat": 6.0360736,
+    "lon": 80.3870309
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Imaduwa Bus station"
+  }
+},
+{
+  "type": "way",
+  "id": 342244016,
+  "center": {
+    "lat": 6.1062088,
+    "lon": 80.3486077
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "bus": "yes",
+    "leisure": "bandstand",
+    "name": "Yakkalamulla bus stand",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 381188901,
+  "center": {
+    "lat": 5.9734870,
+    "lon": 80.4295018
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "transportation",
+    "check_date": "2026-01-15",
+    "name": "Weligama Main Bus Stand"
+  }
+},
+{
+  "type": "way",
+  "id": 385660806,
+  "center": {
+    "lat": 6.2540823,
+    "lon": 81.2347118
+  },
+  "tags": {
+    "aeroway": "aerodrome",
+    "closest_town": "Wirawila, Sri Lanka",
+    "ele": "16",
+    "iata": "WRZ",
+    "icao": "VCCW",
+    "landuse": "military",
+    "military": "airfield",
+    "name": "Weerawila Air Base",
+    "operator": "Sri Lanka Air Force",
+    "size": "small",
+    "wikidata": "Q1931181",
+    "wikipedia": "en:Wirawila Airport"
+  }
+},
+{
+  "type": "way",
+  "id": 401750623,
+  "center": {
+    "lat": 5.9517619,
+    "lon": 80.5434000
+  },
+  "tags": {
+    "addr:city": "Matara",
+    "addr:city:ur": "ماترا",
+    "addr:street": "Station Road",
+    "addr:street:ur": "اسٹیشن روڈ",
+    "building": "train_station",
+    "name": "Matara",
+    "name:ar": "ماتارا",
+    "name:arz": "ماتارا",
+    "name:de": "Matara",
+    "name:es": "Matara",
+    "name:fa": "ماتارا",
+    "name:si": "මාතර",
+    "name:ta": "மாத்தறை",
+    "name:ur": "ماترا",
+    "network": "Sri Lanka Railways",
+    "operator": "Sri Lanka Railways",
+    "phone": "0412222271",
+    "public_transport": "station",
+    "railway": "station",
+    "wikidata": "Q17012222",
+    "wikipedia": "en:Matara railway station"
+  }
+},
+{
+  "type": "way",
+  "id": 401750624,
+  "center": {
+    "lat": 5.9453867,
+    "lon": 80.5141884
+  },
+  "tags": {
+    "addr:city": "Matara",
+    "addr:street": "Welegoda Road",
+    "building": "train_station",
+    "name": "Walgama",
+    "railway": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 401750625,
+  "center": {
+    "lat": 5.9434064,
+    "lon": 80.4957962
+  },
+  "tags": {
+    "addr:city": "Kamburugamuwa",
+    "addr:street": "Kamburugamuwa-Labima Road",
+    "building": "yes",
+    "name": "Kamburugamuwa",
+    "railway": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 408242066,
+  "center": {
+    "lat": 5.9756259,
+    "lon": 80.4295677
+  },
+  "tags": {
+    "building": "train_station",
+    "name": "Weligama",
+    "railway": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 426239894,
+  "center": {
+    "lat": 5.9732443,
+    "lon": 80.3638768
+  },
+  "tags": {
+    "building": "train_station",
+    "name": "Ahangama",
+    "public_transport": "station",
+    "railway": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 475218219,
+  "center": {
+    "lat": 7.7060899,
+    "lon": 81.6775718
+  },
+  "tags": {
+    "aerodrome:type": "regional",
+    "aeroway": "aerodrome",
+    "closest_town": "Batticaloa, Sri Lanka",
+    "ele": "6",
+    "iata": "BTC",
+    "icao": "VCCB",
+    "name": "Batticaloa Airport",
+    "name:en": "Batticaloa Airport",
+    "name:si": "මඩකලපුව ගුවන්තොටුපළ",
+    "name:ta": "மட்டக்களப்பு விமானநிலையம்",
+    "operator": "Airport & Aviation Services (Sri Lanka) Limited",
+    "size": "small",
+    "source": "wikipedia",
+    "website": "https://www.airport.lk/Bati",
+    "wikidata": "Q3522793",
+    "wikipedia": "en:Batticaloa Airport"
+  }
+},
+{
+  "type": "way",
+  "id": 509243990,
+  "center": {
+    "lat": 6.0816850,
+    "lon": 80.5668228
+  },
+  "tags": {
+    "addr:city": "Kamburupitiya",
+    "addr:street": "Matara - Kamburupitiya Road",
+    "amenity": "bus_station",
+    "building": "service",
+    "building:levels": "2",
+    "bus": "yes",
+    "name": "Kamburupitiya Bus Stand",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 588787171,
+  "center": {
+    "lat": 8.5396274,
+    "lon": 81.1809192
+  },
+  "tags": {
+    "aeroway": "aerodrome",
+    "closest_town": "Trincomalee, Sri Lanka",
+    "ele": "2",
+    "iata": "TRR",
+    "icao": "VCCT",
+    "landuse": "military",
+    "military": "airfield",
+    "name": "China Bay Airport",
+    "operator": "Sri Lanka Air Force",
+    "size": "small",
+    "source": "wikipedia",
+    "wikidata": "Q7390732",
+    "wikipedia": "en:China Bay Airport"
+  }
+},
+{
+  "type": "way",
+  "id": 720569393,
+  "center": {
+    "lat": 7.3371168,
+    "lon": 81.6230443
+  },
+  "tags": {
+    "aerodrome:type": "military/public",
+    "aeroway": "aerodrome",
+    "city_served": "Uhana, Sri Lanka",
+    "ele": "46",
+    "iata": "ADP",
+    "icao": "VCCG",
+    "name": "Ampara Airport",
+    "name:en": "Ampara Airport",
+    "name:si": "අම්පාර ගුවන්තොටුපළ",
+    "name:ta": "அம்பாறை விமான நிலையம்",
+    "note": "GOY?, military/authorized civil flights",
+    "operator": "Civil Government / Sri Lankan Military",
+    "size": "small",
+    "source": "wikipedia",
+    "wikidata": "Q7390731",
+    "wikipedia": "en:Ampara Airport"
+  }
+},
+{
+  "type": "way",
+  "id": 897676017,
+  "center": {
+    "lat": 6.5519438,
+    "lon": 79.9797121
+  },
+  "tags": {
+    "aeroway": "aerodrome",
+    "iata": "KTY",
+    "icao": "VCCN",
+    "landuse": "military",
+    "military": "airfield"
+  }
+},
+{
+  "type": "way",
+  "id": 914902433,
+  "center": {
+    "lat": 5.9859530,
+    "lon": 80.3316327
+  },
+  "tags": {
+    "building": "train_station",
+    "name": "Koggala",
+    "public_transport": "station",
+    "railway": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 915756494,
+  "center": {
+    "lat": 5.9865072,
+    "lon": 80.3295036
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Koggala CTB Dippo"
+  }
+},
+{
+  "type": "way",
+  "id": 915756495,
+  "center": {
+    "lat": 5.9864034,
+    "lon": 80.3301693
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Koggala CTB Dippo"
+  }
+},
+{
+  "type": "way",
+  "id": 915756496,
+  "center": {
+    "lat": 5.9864544,
+    "lon": 80.3300423
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Koggala CTB Dippo"
+  }
+},
+{
+  "type": "way",
+  "id": 915756497,
+  "center": {
+    "lat": 5.9863059,
+    "lon": 80.3304457
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Koggala CTB Dippo"
+  }
+},
+{
+  "type": "way",
+  "id": 915756498,
+  "center": {
+    "lat": 5.9861534,
+    "lon": 80.3303882
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Koggala CTB Dippo"
+  }
+},
+{
+  "type": "way",
+  "id": 915756499,
+  "center": {
+    "lat": 5.9862621,
+    "lon": 80.3301192
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Koggala CTB Dippo"
+  }
+},
+{
+  "type": "way",
+  "id": 915756500,
+  "center": {
+    "lat": 5.9863081,
+    "lon": 80.3299784
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Koggala CTB Dippo"
+  }
+},
+{
+  "type": "way",
+  "id": 915756501,
+  "center": {
+    "lat": 5.9860057,
+    "lon": 80.3300522
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Koggala CTB Dippo"
+  }
+},
+{
+  "type": "way",
+  "id": 915756502,
+  "center": {
+    "lat": 5.9856714,
+    "lon": 80.3299229
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "name": "Koggala CTB Dippo"
+  }
+},
+{
+  "type": "way",
+  "id": 916907491,
+  "center": {
+    "lat": 5.9938427,
+    "lon": 80.3079393
+  },
+  "tags": {
+    "addr:city": "Habaraduwa",
+    "amenity": "bus_station",
+    "building": "transportation",
+    "building:levels": "1",
+    "bus": "yes",
+    "name": "Habaraduwa Bus Stand",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 916907494,
+  "center": {
+    "lat": 5.9939594,
+    "lon": 80.3083783
+  },
+  "tags": {
+    "addr:city": "Habaraduwa",
+    "building": "yes",
+    "building:levels": "1",
+    "name": "Railway Station Habaraduwa",
+    "public_transport": "station",
+    "railway": "station",
+    "train": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 921906493,
+  "center": {
+    "lat": 5.9825774,
+    "lon": 80.3404240
+  },
+  "tags": {
+    "building": "train_station",
+    "name": "Kathaluwa",
+    "public_transport": "station",
+    "railway": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 1001142484,
+  "center": {
+    "lat": 6.0329742,
+    "lon": 80.2157428
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Galle Public Bus Station",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 1184249800,
+  "center": {
+    "lat": 5.9952965,
+    "lon": 80.3203231
+  },
+  "tags": {
+    "aeroway": "aerodrome",
+    "barrier": "fence",
+    "ele": "3",
+    "golf:course": "pitch_and_putt",
+    "iata": "KCT",
+    "icao": "VCCK",
+    "name": "Koggala Air Force Base & Golf Club",
+    "operator": "Sri Lankan Airforce",
+    "operator:type": "military",
+    "wikidata": "Q4802366",
+    "wikipedia": "en:Koggala_Airport"
+  }
+},
+{
+  "type": "way",
+  "id": 1257408439,
+  "center": {
+    "lat": 5.9984751,
+    "lon": 80.2801328
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Talpe",
+    "public_transport": "station",
+    "railway": "station",
+    "train": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1332583722,
+  "center": {
+    "lat": 5.9430833,
+    "lon": 80.5486428
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "area": "yes",
+    "bus": "yes",
+    "name:de": "Matara Expressway Busbahnhof",
+    "name:en": "Matara Expressway Bus Stand",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "relation",
+  "id": 18329297,
+  "center": {
+    "lat": 5.9439938,
+    "lon": 80.5493628
+  },
+  "tags": {
+    "amenity": "bus_station",
+    "building": "transportation",
+    "building:levels": "2",
+    "name": "Matara_Bus stand",
+    "type": "multipolygon"
+  }
+}
+
+  ]
+}

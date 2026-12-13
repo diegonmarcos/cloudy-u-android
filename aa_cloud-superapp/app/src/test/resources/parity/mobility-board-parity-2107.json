@@ -1,0 +1,39 @@
+{
+ "_doc": "#2107 field parity (rule 16): the Mobility board as main cfea482ac3 drew it, before the five transit cards were added after it. The Trip planner declaration (stack_mobility[0]) and every part BoardMobilityBody draws must stay exactly as here; TransitBoard2107Test P1 and test-mobility-transit-2107.sh T1 compare against it.",
+ "base": "cfea482ac3",
+ "stack_mobility_before": [
+  {
+   "kind": "board_mobility",
+   "title": "Trip planner",
+   "subtitle": "From, To, bus / train / airplane",
+   "url": "https://www.rome2rio.com/map/{from}/{to}",
+   "note": "Rome2Rio",
+   "rows": [
+    {
+     "label": "Bus",
+     "value": ""
+    },
+    {
+     "label": "Train",
+     "value": ""
+    },
+    {
+     "label": "Airplane",
+     "value": ""
+    }
+   ]
+  }
+ ],
+ "tags_before": [
+  "mobility:from",
+  "mobility:to",
+  "mobility:swap",
+  "mobility:here",
+  "mobility:pick-from",
+  "mobility:pick-to",
+  "mobility:open",
+  "mobility:mode:Bus",
+  "mobility:mode:Train",
+  "mobility:mode:Airplane"
+ ]
+}
