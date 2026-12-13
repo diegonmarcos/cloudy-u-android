@@ -128,14 +128,23 @@ if find_text "Summary" >/dev/null; then
   cp "$OUT/2053-w2-summary.png" "$OUT/2053-w1-notify-rows.png"
   # the row labels: Cards, Boards (row A's label can sit under its scrolled strip, so it is checked on the screenshot), and
   # X-Ray Device directly before the Network chip
-  if echo "$T" | grep -qx "Cards" && echo "$T" | tr '\n' '|' | grep -qE "\|X-Ray Device\|Network\|"; then
-    echo "ok W1 Notify rows: Cards, then X-Ray Device over Network, Mesh, Data, Device, Battery"
+  # the row labels are drawn beside the strips; only X-Ray Device (the #2053 rename) is in the accessibility tree, as the label of
+  # the strip that starts with Network (Cards / Boards are checked on the screenshot)
+  echo "$T" | grep -qx "Cards" || echo "W1 note: the Cards label is not in the dump (see 2053-w1-notify-rows.png)"
+  if echo "$T" | tr '\n' '|' | grep -qE "\|X-Ray Device\|Network\|"; then
+    echo "ok W1 Notify rows: X-Ray Device over Network, Mesh, Data, Device, Battery"
   else echo "::error::W1 Notify's row titles: $(echo "$T" | head -30 | tr '\n' '|')"; fail=1; fi
 else cap 2053-w2-no-summary; echo "::error::W2 no Summary title on the board"; fail=1; fi
 
 # helpers for the #2106 sections: back to the board's top, then tap the section named $1 (the segment label, exact text)
 top_of_board() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do scroll 30 85; done; sleep 2; }
-section() { local xy; top_of_board; xy=$(find_text "$1" exact) || { cap "2106-no-$1"; echo "::error::no $1 section segment"; return 1; }
+# the segment row sits under the Summary block: look for it on screen after small scrolls up, then small scrolls down (a big step
+# skipped it in run 49093141214); tap it once it shows anywhere between the strips and the bottom bar
+on_screen() { local xy; dump; xy=$(centre "$1" exact); [ -n "$xy" ] || return 1; set -- $xy; [ "$2" -gt $((SH * 10 / 100)) ] && [ "$2" -lt $((SH * 90 / 100)) ] && echo "$1 $2"; }
+section() { local i xy=""; top_of_board
+  for i in $(seq 1 12); do xy=$(on_screen "$1") && break; xy=""; scroll 30 50; sleep 1.2; done
+  [ -z "$xy" ] && for i in $(seq 1 30); do xy=$(on_screen "$1") && break; xy=""; scroll 70 52; sleep 1.2; done
+  [ -n "$xy" ] || { cap "2106-no-$1"; echo "::error::no $1 section segment"; return 1; }
   adb shell input tap $xy; sleep 4; echo "tapped section $1 at $xy"; }
 badge_part_seen=0
 note_badge() { echo "$1" | grep -qx "Persistent Weather badge" && badge_part_seen=1; }
