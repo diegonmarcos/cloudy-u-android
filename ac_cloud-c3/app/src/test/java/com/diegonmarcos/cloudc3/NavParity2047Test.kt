@@ -105,7 +105,7 @@ class NavParity2047Test {
     }
 
     @Test
-    fun `#2047 Obsv gains Analytics after Health and Logs; #2105 Matomo and Umami are its data sources, not sub-pages`() {
+    fun `#2047 Obsv gains Analytics after Health and Logs - #2105 Matomo and Umami are its data sources, not sub-pages`() {
         val ops = nav.section("ops")!!
         assertEquals(listOf("ops_health", "obs", "analytics"), ops.pages.map { it.id })
         val an = ops.pages.first { it.id == "analytics" }
