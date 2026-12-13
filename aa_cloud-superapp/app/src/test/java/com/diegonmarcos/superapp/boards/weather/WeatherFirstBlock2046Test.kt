@@ -156,7 +156,7 @@ class WeatherFirstBlock2046Test : KitPageHarness() {
             if (!board.contains("fun PersistentCard() = com.diegonmarcos.superapp.launcher.BoardBadgeBody(WeatherBadgeService.BADGE_ID)"))
                 add("PersistentCard is not BoardBadgeBody(weather)")
             if (!board.contains("persistentCard: @Composable () -> Unit = { PersistentCard() }")) add("the board's default first block is not PersistentCard")
-            val content = board.substringAfter("fun Content(").substringBefore("Forecast(it, m.nowMs, m.zone, m.extras)")
+            val content = board.substringAfter("fun Content(").substringBefore("Forecast(it, m.nowMs, m.zone, m.extras, seaFetch, onRetrySea)")
             if (!content.contains("persistentCard()")) add("Content does not draw the persistent card before the forecast")
             val bb = body.substringAfter("internal fun BoardBadgeBody(")
             if (!bb.contains("BadgeCard(data)")) add("BoardBadgeBody does not draw BadgeCard")

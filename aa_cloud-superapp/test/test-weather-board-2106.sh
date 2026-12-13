@@ -42,7 +42,7 @@ if drawn != want: print("D1 the Tables card draws the metric sections %r" % draw
 # D2
 if "KitSegmented(SECTIONS.map" not in board or "tag = WeatherBoardTags.SECTIONS" not in board: print("D2 the sections are not the shared KitSegmented")
 if "import com.diegonmarcos.superapp.uikit.KitSegmented" not in board: print("D2 KitSegmented is not the ui-kit one")
-if "CHARTS -> WeatherChartsView.Charts(m)" not in board: print("D2 the Charts section does not draw WeatherChartsView")
+if "CHARTS -> WeatherChartsView.Charts(m, seaFetch, onRetrySea)" not in board: print("D2 the Charts section does not draw WeatherChartsView")
 if view.count("OpsTimeChart(") < 3 or "import com.diegonmarcos.superapp.ops.charts.OpsTimeChart" not in view: print("D2 the charts are not the shared OpsTimeChart")
 if re.search(r'\bCanvas\(', view): print("D2 the Charts section draws its own Canvas instead of the shared chart")
 kit = os.path.join(app, "..", "ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/OpsTimeChart.kt")

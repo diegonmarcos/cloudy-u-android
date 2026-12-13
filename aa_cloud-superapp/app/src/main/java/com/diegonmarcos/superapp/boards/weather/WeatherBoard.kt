@@ -55,6 +55,7 @@ import com.diegonmarcos.superapp.notificationcenter.WeatherFace
 import com.diegonmarcos.superapp.notificationcenter.WeatherFixStore
 import com.diegonmarcos.superapp.notificationcenter.WeatherLocation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
@@ -110,6 +111,8 @@ object WeatherBoardTags {
     const val CHARTS = "wxboard:charts"
     const val CHARTS_NONE = "wxboard:charts:none"
     const val SEA_NONE = "wxboard:charts:sea-none"
+    /** #2106 the Retry under "Sea data not fetched yet" (Tables cards and Chart 3). */
+    const val SEA_RETRY = "wxboard:sea-retry"
     fun chart(id: String) = "wxboard:chart:$id"
 }
 
@@ -205,10 +208,29 @@ object WeatherBoard {
     @Composable
     fun Board(modifier: Modifier = Modifier) {
         val ctx = LocalContext.current
-        val model by produceState<Model?>(null) { value = withContext(Dispatchers.IO) { runCatching { read(ctx) }.getOrNull() } }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        var model by remember { mutableStateOf<Model?>(null) }
+        var seaFetch by remember { mutableStateOf(WeatherSea.SeaFetch.IDLE) }
+        // #2106 first-open fetch: sunrise / sea data never fetched -> fetch now, off the main thread, then redraw from the store
+        fun fetchSea() {
+            val m = model ?: return
+            if (seaFetch == WeatherSea.SeaFetch.RUNNING) return
+            val pt = WeatherMap.point(m)
+            if (pt == null) { seaFetch = WeatherSea.SeaFetch.FAILED; return }
+            seaFetch = WeatherSea.SeaFetch.RUNNING
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { runCatching { WeatherSea.fetchNow(ctx, pt.first, pt.second) }.getOrDefault(false) }
+                withContext(Dispatchers.IO) { runCatching { read(ctx) }.getOrNull() }?.let { model = it }
+                seaFetch = if (ok) WeatherSea.SeaFetch.IDLE else WeatherSea.SeaFetch.FAILED
+            }
+        }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            model = withContext(Dispatchers.IO) { runCatching { read(ctx) }.getOrNull() }
+            if (model?.let { WeatherSea.needsFetch(it.extras) } == true) fetchSea()
+        }
         Column(modifier.fillMaxWidth().testTag(WeatherBoardTags.BOARD)) {
             val m = model
-            if (m == null) Cap(stringResource(R.string.wxboard_loading)) else Content(m)
+            if (m == null) Cap(stringResource(R.string.wxboard_loading)) else Content(m, seaFetch = seaFetch, onRetrySea = { fetchSea() })
         }
     }
 
@@ -235,6 +257,8 @@ object WeatherBoard {
         mapView: @Composable (String) -> Unit = { WeatherMap.View(it) },
         afterMap: @Composable () -> Unit = {},
         section: String? = null,
+        seaFetch: WeatherSea.SeaFetch = WeatherSea.SeaFetch.IDLE,
+        onRetrySea: () -> Unit = {},
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NotifCard.gap)) {
             // #2046 0. FIRST: Notify > Persistent cards > Weather itself, the one card both Notify pages draw (BadgeCard over
@@ -249,9 +273,9 @@ object WeatherBoard {
             KitSegmented(SECTIONS.map { it to stringResource(SECTION_LABELS.getValue(it)) }, picked, { picked = it }, tag = WeatherBoardTags.SECTIONS)
             when (picked) {
                 // #2046 Tables: Hourly (next 24 h) and Daily (next 7 days) in the reference layout, from the same MET body
-                TABLES -> m.full?.let { Forecast(it, m.nowMs, m.zone, m.extras) }
+                TABLES -> m.full?.let { Forecast(it, m.nowMs, m.zone, m.extras, seaFetch, onRetrySea) }
                 // #2106 Charts: the meteograms (temperature / precipitation / icons, wind, tides / swell / sun)
-                CHARTS -> WeatherChartsView.Charts(m)
+                CHARTS -> WeatherChartsView.Charts(m, seaFetch, onRetrySea)
                 // #2053 Maps: the Yr weather map, pinned on the board's position, and a link to the site; #2061 twice as high
                 // (WeatherMap.HEIGHT_DP), full width, and the last thing of its section
                 else -> {
@@ -345,7 +369,8 @@ object WeatherBoard {
      * MET Norway's locationforecast publishes no warnings, so no warning pill is drawn (none is invented).
      */
     @Composable
-    private fun Forecast(f: WeatherFull.Full, nowMs: Long, zone: ZoneId, extras: WeatherSea.Extras? = null) {
+    private fun Forecast(f: WeatherFull.Full, nowMs: Long, zone: ZoneId, extras: WeatherSea.Extras? = null,
+                         seaFetch: WeatherSea.SeaFetch = WeatherSea.SeaFetch.IDLE, onRetrySea: () -> Unit = {}) {
         val chips = remember(f, nowMs) { WeatherHourly.chips(f, nowMs, zone) }
         var sel by rememberSaveable { mutableStateOf(0) }
         val pick = sel.coerceIn(0, (chips.size - 1).coerceAtLeast(0))
@@ -391,11 +416,9 @@ object WeatherBoard {
             }
             // #2106 Tides and Swell: Open-Meteo Marine at the forecast point (WeatherSea); inland the cards say there is no sea data
             val sea = extras?.sea?.takeIf { it.hasData }
-            val seaNone = when (extras?.seaState) {
-                null, WeatherSea.SeaState.NOT_FETCHED -> stringResource(R.string.wxboard_sea_pending)
-                WeatherSea.SeaState.ERROR -> stringResource(R.string.wxboard_sea_error, extras?.error ?: WeatherSea.SEA_SOURCE)
-                else -> stringResource(R.string.wxboard_sea_none)
-            }
+            val seaNote = WeatherSea.note(extras, sea != null, seaFetch)
+            val seaNone = WeatherChartsView.seaText(seaNote, extras) ?: stringResource(R.string.wxboard_sea_none)
+            val retry = seaNote == WeatherSea.SeaNote.NOT_FETCHED_RETRY || seaNote == WeatherSea.SeaNote.ERROR_RETRY
             val seaIdx = hours.map { h -> sea?.at(h.epochMs) }
             fun <T> col(v: List<T>?): List<T?> = seaIdx.map { i -> i?.let { v?.getOrNull(it) } }
             val i0 = seaIdx.firstOrNull()
@@ -404,7 +427,7 @@ object WeatherBoard {
                 stringResource(if (isToday) R.string.wxboard_fc_today_tides else R.string.wxboard_fc_day_tides),
                 if (sea == null) seaNone else tides.joinToString("  ·  ") { (if (it.high) "▲ " else "▼ ") + at(it.epochMs, zone) + " " + m2(it.heightM) }
                     .ifBlank { stringResource(R.string.wxboard_fc_not_provided) }) {
-                if (sea == null) Cap(seaNone) else CurveCells("tides", col(sea.level), labels) { v -> v?.let { m2(it) } ?: "—" }
+                if (sea == null) { Cap(seaNone); if (retry) RetryLink(onRetrySea) } else CurveCells("tides", col(sea.level), labels) { v -> v?.let { m2(it) } ?: "—" }
             }
             val dayIdx = if (sea == null) emptyList() else sea.times.indices.filter { Instant.ofEpochMilli(sea.times[it]).atZone(zone).toLocalDate() == date }
             val top = dayIdx.maxByOrNull { sea?.swellH?.getOrNull(it) ?: -1.0 }
@@ -417,7 +440,7 @@ object WeatherBoard {
                         sea.swellDir.getOrNull(t)?.let { stringResource(R.string.wxboard_fc_from, WeatherFull.compass(it)) }).joinToString(", ") } },
                     waveTop?.let { stringResource(R.string.wxboard_fc_waves, m1(it)) },
                 ).joinToString("  ·  ").ifBlank { stringResource(R.string.wxboard_fc_not_provided) }) {
-                if (sea == null) Cap(seaNone)
+                if (sea == null) { Cap(seaNone); if (retry) RetryLink(onRetrySea) }
                 else SwellCells(col(sea.swellH), col(sea.swellPeriod), col(sea.swellDir), col(sea.waveH), labels)
             }
             Cap(stringResource(R.string.wxboard_fc_note, WeatherFull.SOURCE))
@@ -502,6 +525,13 @@ object WeatherBoard {
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { cells() }
             }
         }
+    }
+
+    /** #2106 the Retry of a failed or never-started sea / sunrise fetch, in the board's link style. */
+    @Composable
+    private fun RetryLink(onRetry: () -> Unit) {
+        Text(stringResource(R.string.wxboard_sea_retry), color = BLUE, fontSize = NotifCard.bodySp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 4.dp).clickable { onRetry() }.testTag(WeatherBoardTags.SEA_RETRY))
     }
 
     private fun m1(v: Double): String = String.format(Locale.US, "%.1f m", v)

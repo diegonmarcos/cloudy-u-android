@@ -898,7 +898,8 @@
     <string name="wxboard_fc_from">from %1$s</string>
     <string name="wxboard_fc_waves">waves up to %1$s</string>
     <string name="wxboard_sea_none">No sea data here</string>
-    <string name="wxboard_sea_pending">Sea data not fetched yet (it comes with the next weather refresh)</string>
+    <string name="wxboard_sea_pending">Sea data not fetched yet</string>
+    <string name="wxboard_sea_retry">Retry</string>
     <string name="wxboard_sea_error">Sea data not read: %1$s</string>
     <string name="wxboard_ch_none">No forecast stored yet</string>
     <string name="wxboard_ch_meteo">Temperature and precipitation</string>

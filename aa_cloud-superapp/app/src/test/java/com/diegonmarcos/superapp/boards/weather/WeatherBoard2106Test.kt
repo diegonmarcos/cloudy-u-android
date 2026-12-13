@@ -17,9 +17,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.superapp.daytimelines.WeatherRows
@@ -36,6 +38,7 @@ import com.diegonmarcos.superapp.uikit.KitPartTags
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -48,6 +51,10 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * #2106 Notify > Boards > Weather (owner order), drawn at the owner's phone density (Galaxy A37: 411 dp wide at 420 dpi) from recorded
@@ -58,6 +65,9 @@ import java.time.ZoneId
  *   M1 the metric cards are Temperature, Precipitation, Humidity, Wind, Tides, Swell, top to bottom, with today's figures and their cells
  *   M2 inland (Open-Meteo answers null) the Tides and Swell cards and Chart 3 say "No sea data here"; never fetched says so too
  *   C1 the Charts section draws the three charts (panels, fixed axes, scroll, legend) and names the three sources
+ *   F1 first open: sea / sunrise never fetched -> fetched at once on demand, "Sea data not fetched yet" only while it is in flight
+ *   F2 a failed on-demand fetch keeps the line and adds a Retry; Retry fetches again and the sea data is drawn
+ *   F3 stored data: no fetch on open; the pure decisions (needsFetch, note)
  *   W  screenshots at A37 density: app/build/board-shots/board-2106-weather-charts.png (Charts) and board-2106-weather-tables.png
  */
 @RunWith(RobolectricTestRunner::class)
@@ -80,7 +90,7 @@ class WeatherBoard2106Test : KitPageHarness() {
         NotifyFixtures.install()
         ctx.getSharedPreferences("notify_badge_collapse", Context.MODE_PRIVATE).edit().clear().commit()
     }
-    @After fun restore() { NotifyFixtures.uninstall() }
+    @After fun restore() { NotifyFixtures.uninstall(); WeatherBoard.override = null; WeatherSea.fetcher = null }
 
     private fun model(extras: WeatherSea.Extras? = coast): WeatherBoard.Model {
         val f = WeatherModel.parse(body, now, zone)!!
@@ -240,5 +250,80 @@ class WeatherBoard2106Test : KitPageHarness() {
         shot("board-2106-weather-charts.png")
         show(model(), WeatherBoard.TABLES)
         shot("board-2106-weather-tables.png")
+    }
+
+    // ── #2106 first-open fetch ──────────────────────────────────────
+
+    private fun showBoard() {
+        showKit {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF101013)).padding(8.dp).verticalScroll(rememberScrollState()).testTag("board")) {
+                WeatherBoard.Board()
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun shown(text: String) = compose.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun tideCells() = tags().any { it.startsWith("wxboard:fc:cell:tides:") }
+
+    @Test fun `F1 first open fetches at once, not fetched shows only while in flight`() {
+        val stored = AtomicReference<WeatherSea.Extras?>(null)
+        val gate = CountDownLatch(1); val calls = AtomicInteger()
+        WeatherBoard.override = { model(stored.get()) }
+        WeatherSea.fetcher = { _, la, lo ->
+            assertEquals(lat, la, 1e-6); assertEquals(lon, lo, 1e-6)
+            calls.incrementAndGet(); gate.await(20, TimeUnit.SECONDS); stored.set(coast); true
+        }
+        showBoard()
+        compose.waitUntil(15_000) { calls.get() == 1 }
+        compose.waitUntil(15_000) { shown("Sea data not fetched yet") }
+        assertTrue("no Retry while the fetch is in flight", WeatherBoardTags.SEA_RETRY !in tags())
+        assertFalse(tideCells())
+        gate.countDown()
+        compose.waitUntil(15_000) { tideCells() }
+        assertFalse(shown("Sea data not fetched yet"))
+        assertTrue(WeatherBoardTags.SEA_RETRY !in tags())
+        assertEquals("one fetch per open", 1, calls.get())
+    }
+
+    @Test fun `F2 a failed fetch shows Retry, and Retry fetches again`() {
+        val stored = AtomicReference<WeatherSea.Extras?>(null)
+        val calls = AtomicInteger()
+        WeatherBoard.override = { model(stored.get()) }
+        WeatherSea.fetcher = { _, _, _ -> if (calls.incrementAndGet() == 1) false else { stored.set(coast); true } }
+        showBoard()
+        compose.waitUntil(15_000) { WeatherBoardTags.SEA_RETRY in tags() }
+        assertTrue(shown("Sea data not fetched yet"))
+        assertEquals(1, calls.get())
+        compose.onAllNodesWithTag(WeatherBoardTags.SEA_RETRY, useUnmergedTree = true)[0].performScrollTo().performClick()
+        compose.waitUntil(15_000) { tideCells() }
+        assertEquals(2, calls.get())
+        assertTrue(WeatherBoardTags.SEA_RETRY !in tags())
+        assertFalse(shown("Sea data not fetched yet"))
+    }
+
+    @Test fun `F3 stored data opens without a fetch, and the decisions`() {
+        val calls = AtomicInteger()
+        WeatherBoard.override = { model(coast) }
+        WeatherSea.fetcher = { _, _, _ -> calls.incrementAndGet(); true }
+        showBoard()
+        compose.waitUntil(15_000) { tideCells() }
+        compose.waitForIdle()
+        assertEquals(0, calls.get())
+        // needsFetch: nothing stored, the sea never fetched, or no sunrise day
+        assertTrue(WeatherSea.needsFetch(null))
+        assertTrue(WeatherSea.needsFetch(coast.copy(seaState = WeatherSea.SeaState.NOT_FETCHED, sea = null)))
+        assertTrue(WeatherSea.needsFetch(coast.copy(sun = emptyList())))
+        assertFalse(WeatherSea.needsFetch(coast)); assertFalse(WeatherSea.needsFetch(inland))
+        // note: "not fetched" only in flight (no Retry) or after a failure / no start (Retry)
+        val F = WeatherSea.SeaFetch.values()
+        for (f in F) assertEquals(WeatherSea.SeaNote.OK, WeatherSea.note(coast, true, f))
+        for (f in F) assertEquals(WeatherSea.SeaNote.NO_SEA, WeatherSea.note(inland, false, f))
+        assertEquals(WeatherSea.SeaNote.FETCHING, WeatherSea.note(null, false, WeatherSea.SeaFetch.RUNNING))
+        assertEquals(WeatherSea.SeaNote.NOT_FETCHED_RETRY, WeatherSea.note(null, false, WeatherSea.SeaFetch.FAILED))
+        assertEquals(WeatherSea.SeaNote.NOT_FETCHED_RETRY, WeatherSea.note(null, false, WeatherSea.SeaFetch.IDLE))
+        val err = coast.copy(sea = null, seaState = WeatherSea.SeaState.ERROR, error = "x")
+        assertEquals(WeatherSea.SeaNote.ERROR_RETRY, WeatherSea.note(err, false, WeatherSea.SeaFetch.IDLE))
+        assertEquals(WeatherSea.SeaNote.FETCHING, WeatherSea.note(err, false, WeatherSea.SeaFetch.RUNNING))
     }
 }

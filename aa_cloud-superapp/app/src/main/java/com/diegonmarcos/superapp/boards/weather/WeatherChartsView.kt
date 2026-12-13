@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.boards.weather
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -50,7 +51,7 @@ object WeatherChartsView {
     private fun hm(ms: Long, zone: ZoneId) = Instant.ofEpochMilli(ms).atZone(zone).format(HM)
 
     @Composable
-    fun Charts(m: WeatherBoard.Model) {
+    fun Charts(m: WeatherBoard.Model, seaFetch: WeatherSea.SeaFetch = WeatherSea.SeaFetch.IDLE, onRetrySea: () -> Unit = {}) {
         val p = LocalKitPalette.current
         // one plate in the palette's own surface: the tokens read on it in a light and in a dark theme alike
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surface).padding(8.dp).testTag(WeatherBoardTags.CHARTS),
@@ -94,12 +95,8 @@ object WeatherChartsView {
             // 3. tides, swell, waves, sun
             Title(stringResource(R.string.wxboard_ch_sea))
             val sea = d.sea
-            val noSea = when (m.extras?.seaState) {
-                null, WeatherSea.SeaState.NOT_FETCHED -> stringResource(R.string.wxboard_sea_pending)
-                WeatherSea.SeaState.NO_SEA -> stringResource(R.string.wxboard_sea_none)
-                WeatherSea.SeaState.ERROR -> stringResource(R.string.wxboard_sea_error, m.extras?.error ?: WeatherSea.SEA_SOURCE)
-                WeatherSea.SeaState.OK -> if (sea == null) stringResource(R.string.wxboard_sea_none) else null
-            }
+            val seaNote = WeatherSea.note(m.extras, sea != null, seaFetch)
+            val noSea = seaText(seaNote, m.extras)
             val tide = stringResource(R.string.wxboard_lg_tide); val swell = stringResource(R.string.wxboard_lg_swell)
             val waves = stringResource(R.string.wxboard_lg_wave); val day = stringResource(R.string.wxboard_lg_daylight)
             val rise = stringResource(R.string.wxboard_lg_sunrise); val set = stringResource(R.string.wxboard_lg_sunset)
@@ -130,10 +127,22 @@ object WeatherChartsView {
             ), tag = WeatherBoardTags.chart("sea"))
             if (noSea != null) Text(noSea, color = p.textSecondary, fontSize = KitDensity.caption,
                 modifier = Modifier.padding(start = 4.dp).testTag(WeatherBoardTags.SEA_NONE))
+            if (seaNote == WeatherSea.SeaNote.NOT_FETCHED_RETRY || seaNote == WeatherSea.SeaNote.ERROR_RETRY)
+                Text(stringResource(R.string.wxboard_sea_retry), color = p.accent, fontSize = KitDensity.body, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 4.dp).clickable { onRetrySea() }.testTag(WeatherBoardTags.SEA_RETRY))
 
             Text(stringResource(R.string.wxboard_ch_note, WeatherFull.SOURCE, WeatherSea.SUN_SOURCE, WeatherSea.SEA_SOURCE),
                 color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
         }
+    }
+
+    /** #2106 the line the sea parts show for [note] (null = sea values are drawn). */
+    @Composable
+    fun seaText(note: WeatherSea.SeaNote, extras: WeatherSea.Extras?): String? = when (note) {
+        WeatherSea.SeaNote.OK -> null
+        WeatherSea.SeaNote.FETCHING, WeatherSea.SeaNote.NOT_FETCHED_RETRY -> stringResource(R.string.wxboard_sea_pending)
+        WeatherSea.SeaNote.NO_SEA -> stringResource(R.string.wxboard_sea_none)
+        WeatherSea.SeaNote.ERROR_RETRY -> stringResource(R.string.wxboard_sea_error, extras?.error ?: WeatherSea.SEA_SOURCE)
     }
 
     @Composable

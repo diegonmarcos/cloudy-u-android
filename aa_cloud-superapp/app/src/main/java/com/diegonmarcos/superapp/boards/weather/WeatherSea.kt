@@ -161,8 +161,8 @@ object WeatherSea {
 
     // ── fetch (BackgroundNet job, called by WeatherBadgeService after its forecast) ──
 
-    private fun get(ctx: Context, url: String): String? {
-        val http = BackgroundNet.http(ctx, URL(url), JOB, userInitiated = false)
+    private fun get(ctx: Context, url: String, userInitiated: Boolean = false): String? {
+        val http = BackgroundNet.http(ctx, URL(url), JOB, userInitiated = userInitiated)
         val conn = http.connection.apply {
             requestMethod = "GET"
             connectTimeout = 5_000
@@ -179,16 +179,55 @@ object WeatherSea {
 
     /** Refresh sunrise / sunset for [SUN_DAYS] dates and the marine hours at the forecast point; best effort, never throws. */
     fun refresh(ctx: Context, lat: Double, lon: Double, zone: ZoneId = ZoneId.systemDefault(), nowMs: Long = System.currentTimeMillis()) {
+        fetch(ctx, lat, lon, zone, nowMs, userInitiated = false)
+    }
+
+    /**
+     * #2106 the board's first-open fetch: the board found sunrise or sea data never fetched ([needsFetch]) and asks for it now, on demand,
+     * off the main thread (user initiated, the same job and store as [refresh]). True when the marine answer was read.
+     */
+    fun fetchNow(ctx: Context, lat: Double, lon: Double): Boolean {
+        val seam = fetcher
+        return if (seam != null) seam(ctx, lat, lon) else fetch(ctx, lat, lon, ZoneId.systemDefault(), System.currentTimeMillis(), userInitiated = true)
+    }
+
+    /** Test seam: a Robolectric render supplies its own on-demand fetch. */
+    @Volatile var fetcher: ((Context, Double, Double) -> Boolean)? = null
+
+    /** #2106 the board must fetch on open: nothing stored yet, the sea never fetched, or no sunrise day stored. */
+    fun needsFetch(e: Extras?): Boolean = e == null || e.seaState == SeaState.NOT_FETCHED || e.sun.isEmpty()
+
+    /** The board's on-demand fetch: idle, in flight, or failed (the board then offers a Retry). */
+    enum class SeaFetch { IDLE, RUNNING, FAILED }
+
+    /** What the Tides / Swell cards and Chart 3 say when they have no sea values. */
+    enum class SeaNote { OK, FETCHING, NOT_FETCHED_RETRY, NO_SEA, ERROR_RETRY }
+
+    /**
+     * "Sea data not fetched yet" only while the on-demand fetch is in flight ([SeaNote.FETCHING]) or after it failed or could not start
+     * ([SeaNote.NOT_FETCHED_RETRY], with a Retry); a stored refresh error names its cause with a Retry; inland stays "no sea data here".
+     */
+    fun note(e: Extras?, hasSea: Boolean, fetch: SeaFetch): SeaNote = when {
+        hasSea -> SeaNote.OK
+        e?.seaState == SeaState.NO_SEA -> SeaNote.NO_SEA
+        fetch == SeaFetch.RUNNING -> SeaNote.FETCHING
+        fetch == SeaFetch.FAILED -> SeaNote.NOT_FETCHED_RETRY
+        e?.seaState == SeaState.ERROR -> SeaNote.ERROR_RETRY
+        e?.seaState == SeaState.OK -> SeaNote.NO_SEA
+        else -> SeaNote.NOT_FETCHED_RETRY
+    }
+
+    private fun fetch(ctx: Context, lat: Double, lon: Double, zone: ZoneId, nowMs: Long, userInitiated: Boolean): Boolean =
         runCatching {
             val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
             val sun = (0 until SUN_DAYS).map { today.plusDays(it.toLong()) }
-                .mapNotNull { d -> runCatching { parseSun(get(ctx, sunUrl(lat, lon, d, zone)), d) }.getOrNull() }
-            val seaBody = runCatching { get(ctx, seaUrl(lat, lon)) }.getOrNull()
+                .mapNotNull { d -> runCatching { parseSun(get(ctx, sunUrl(lat, lon, d, zone), userInitiated), d) }.getOrNull() }
+            val seaBody = runCatching { get(ctx, seaUrl(lat, lon), userInitiated) }.getOrNull()
             val err = if (seaBody == null || parseSea(seaBody) == null) "marine-api.open-meteo.com gave no readable answer" else null
             val e = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             if (sun.isNotEmpty()) e.putString("sun", encodeSun(sun))
             if (err == null) e.putString("sea_body", seaBody).remove("sea_error") else e.putString("sea_error", err)
-            e.putLong("saved_ms", nowMs).putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).apply()
-        }
-    }
+            e.putLong("saved_ms", nowMs).putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).commit()
+            err == null
+        }.getOrDefault(false)
 }

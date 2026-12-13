@@ -793,7 +793,8 @@
     <string name="wxboard_fc_from">del %1$s</string>
     <string name="wxboard_fc_waves">olas de hasta %1$s</string>
     <string name="wxboard_sea_none">Aquí no hay datos del mar</string>
-    <string name="wxboard_sea_pending">Datos del mar aún no descargados (llegan con la próxima actualización del tiempo)</string>
+    <string name="wxboard_sea_pending">Datos del mar aún no descargados</string>
+    <string name="wxboard_sea_retry">Reintentar</string>
     <string name="wxboard_sea_error">Datos del mar no leídos: %1$s</string>
     <string name="wxboard_ch_none">Aún no hay previsión guardada</string>
     <string name="wxboard_ch_meteo">Temperatura y precipitación</string>

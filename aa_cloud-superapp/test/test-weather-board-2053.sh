@@ -34,7 +34,7 @@ if not m: print("C2 the first block does not open with the Summary title above t
 for k in ("city(m)", "m.country", "coords(m)", "updatedMs(m)", "R.string.wxboard_summary"):
     if k not in board: print("C2 the Summary title lacks %s" % k)
 # #2106 Tables (the forecast) then Maps then Charts: the map is the last thing of the Maps section
-i_f, i_m = body.find("Forecast(it, m.nowMs, m.zone, m.extras)"), body.find("MapCard(m, mapView)")
+i_f, i_m = body.find("Forecast(it, m.nowMs, m.zone, m.extras, seaFetch, onRetrySea)"), body.find("MapCard(m, mapView)")
 after = re.sub(r"\s+", "", body[i_m:].split("val REMOVED_2061")[0]) if i_m >= 0 else ""
 if not (0 <= i_f < i_m) or not after.startswith("MapCard(m,mapView)afterMap()}}"): print("C3 the Map is not the third and last table (%d %d)" % (i_f, i_m))
 if 'const val SITE = "https://www.yr.no/en/map/weather"' not in wmap or '"%s/%.3f,%.3f", SITE, lat, lon' not in wmap:
@@ -77,7 +77,7 @@ mut "the kept set loses Hourly" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '
 mut "the fixture keeps a day row" "app/app/src/test/resources/parity/weather-board-parity.json" "import sys,json;p=sys.argv[1];d=json.load(open(p));d['items'][2]['status']='kept';json.dump(d,open(p,'w'))"
 mut "the Summary title dropped" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '                SummaryTitle(m)' '')"
 mut "the Summary title loses the country" "app/$D/boards/weather/WeatherBoard.kt" "$(rep 'm.country?.trim()' 'null?.trim()')"
-mut "the map moved above the forecast" "app/$D/boards/weather/WeatherBoard.kt" "import sys;p=sys.argv[1];s=open(p).read();a='                    MapCard(m, mapView)\n';assert a in s;s=s.replace(a,'',1);b='                TABLES -> m.full?.let { Forecast(it, m.nowMs, m.zone, m.extras) }\n';assert b in s;s=s.replace(b,a+b,1);open(p,'w').write(s)"
+mut "the map moved above the forecast" "app/$D/boards/weather/WeatherBoard.kt" "import sys;p=sys.argv[1];s=open(p).read();a='                    MapCard(m, mapView)\n';assert a in s;s=s.replace(a,'',1);b='                TABLES -> m.full?.let { Forecast(it, m.nowMs, m.zone, m.extras, seaFetch, onRetrySea) }\n';assert b in s;s=s.replace(b,a+b,1);open(p,'w').write(s)"
 mut "a part drawn after the map" "app/$D/boards/weather/WeatherBoard.kt" "$(rep '            afterMap()' '            afterMap()\n            Cap(\"x\")')"
 mut "the map ignores our coordinates" "app/$D/boards/weather/WeatherMap.kt" "$(rep '\"%s/%.3f,%.3f\", SITE, lat, lon' '\"%s\", SITE')"
 mut "the map is a hand-built WebView" "app/$D/boards/weather/WeatherMap.kt" "$(rep 'CloudWeb.create(ctx, WebProfile.BROWSER)' 'android.webkit.WebView(ctx)')"
