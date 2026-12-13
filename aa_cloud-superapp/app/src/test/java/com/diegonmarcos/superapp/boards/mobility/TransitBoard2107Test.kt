@@ -221,7 +221,7 @@ class TransitBoard2107Test : KitPageHarness() {
         showPage()
         compose.waitUntil(10_000) { calls.size >= 5 }
         assertEquals("open: each card once, user initiated", Mode.entries.map { it to true }.toSet(), calls.toSet()); assertEquals(5, calls.size)
-        pull++
+        compose.runOnUiThread { pull++; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
         compose.waitUntil(10_000) { calls.size >= 10 }
         assertEquals(5, calls.drop(5).count { it.second })
         repeat(5) { ticks.trySend(Unit) }
