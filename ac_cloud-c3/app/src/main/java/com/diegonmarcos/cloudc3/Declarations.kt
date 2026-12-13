@@ -67,6 +67,9 @@ object Declarations {
         NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64.joinToString(""), BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
     }
 
+    /** #2105 ui.sections as JSON, for the pages that declare more than nav (Obsv > Analytics: its views, sources and headline KPIs). */
+    val uiSectionsJson: JsonElement? by lazy { element(decodeChunks(BuildConfig.UI_SECTIONS_B64)) }
+
     /** The bar's sections, in DECLARED ORDER — the order is load-bearing, it IS the nav order. */
     val tabs: List<NavSection> get() = nav.bottomSections()
     val defaultTab: String get() = nav.default()?.id.orEmpty()

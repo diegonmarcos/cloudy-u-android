@@ -170,7 +170,11 @@ class OrchFragment : PagedFragment() {
  */
 class OpsFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.opsPages
-    override fun pageFragment(pageId: String): Fragment? = null
+    // #2105 Obsv > Analytics is ONE console (Matomo, Umami and Both merged are its data sources, not sub-pages)
+    override fun pageFragment(pageId: String): Fragment? = when (pageId) {
+        "analytics" -> AnalyticsFragment.newInstance()
+        else -> null
+    }
 
     /** A nested page `<page>_<view>`: the view is the rest of its id; the Ops pivot links open the topology views by that view id. */
     override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
@@ -184,9 +188,7 @@ class OpsFragment : PagedFragment() {
         "metrics" -> OpsMapFragment.newInstance("hier_$leafId")
         "alerts" -> OpsMapFragment.newInstance("hier_$leafId")
         "notify" -> OpsMapFragment.newInstance("hier_$leafId")
-        // #2047 Obsv > Analytics: the declared Matomo and Umami reports (data/ops_maps.json analytics.sources)
-        "matomo" -> AnalyticsFragment.newInstance("matomo")
-        "umami" -> AnalyticsFragment.newInstance("umami")
+        // #2047 Obsv > Analytics > Matomo | Umami are gone as pages (#2105): one console, the sources are its selector; the old ids are ui.aliases
         else -> null
     }
 }

@@ -23,7 +23,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudc3.pages.Analytics
-import com.diegonmarcos.cloudc3.pages.AnalyticsBody
+import com.diegonmarcos.cloudc3.pages.AnalyticsConsoleBody
 import com.diegonmarcos.cloudc3.pages.AnalyticsReport
 import com.diegonmarcos.cloudc3.pages.AnalyticsTags
 import com.diegonmarcos.superapp.bottomnav.NavPage
@@ -111,7 +111,7 @@ class Render2047Test {
                     Strip("Network > VPN > Topo (the former Ops > Network)", topo.pages, "net_wgmesh")
                     Strip("Obsv (was Ops)", ops.pages, "analytics")
                     Strip("Obsv > Logs (was Obsv > Obsv)", ops.pages.first { it.id == "obs" }.pages, "obs_logs")
-                    Strip("Obsv > Analytics", ops.pages.first { it.id == "analytics" }.pages, "analytics_matomo")
+                    Strip("Obsv > Analytics views (#2105: one console, Matomo | Umami | Both are its sources)", AnalyticsFixtures.console.views.map { NavPage(it.id, it.label, it.icon) }, "overview")
                 }
             }
         }
@@ -121,50 +121,32 @@ class Render2047Test {
         save("c3-2047-nav.png")
     }
 
-    private val decl by lazy { Analytics.parse(Json.parseToJsonElement(File(FleetFixtures.moduleDir(), "data/ops_maps.json").readText()).jsonObject) }
-
-    private fun matomoFixture(): AnalyticsReport {
-        val src = decl.source("matomo")!!
-        val w = Analytics.Window(LocalDate.of(2026, 11, 28), LocalDate.of(2026, 12, 4))
-        val j = { s: String -> Json.parseToJsonElement(s) }
-        val now = j("""{"nb_visits":412,"nb_uniq_visitors":301,"nb_users":0,"nb_actions":1288,"nb_actions_per_visit":3.1,"max_actions":42,"bounce_count":180,"bounce_rate":"44%","avg_time_on_site":142,"sum_visit_length":58504,"nb_visits_converted":7}""")
-        val prev = j("""{"nb_visits":366,"nb_uniq_visitors":270,"nb_users":0,"nb_actions":1101,"nb_actions_per_visit":3.0,"max_actions":31,"bounce_count":171,"bounce_rate":"47%","avg_time_on_site":120,"sum_visit_length":43920,"nb_visits_converted":4}""")
-        val visits = Json.parseToJsonElement(File(FleetFixtures.moduleDir(), "test/fixtures/matomo-live-2047.json").readText())
-        val vs = Analytics.visits(visits)
-        val kpis = src.kpis.mapIndexed { i, k -> k to (if (i == 0) Analytics.kpiRows(k, now, prev) to null else null to "fixture render: not read in the JVM") }
-        val sites = listOf(Analytics.Site("1", "diegonmarcos.com", ""), Analytics.Site("2", "cloud-me", ""))
-        return AnalyticsReport(sites, null, "1", w, kpis, src.breakdowns.associate { it.id to (Analytics.matomoItems(vs, it.of, 10) to null) }, vs.size,
-            "2 visits active, 5 page views" to null, null to "not read", sites.map { it to (Analytics.kpiRows(src.kpis.first(), now, null) to null) }, "fixture (JVM render)", emptyList())
-    }
+    private val decl get() = AnalyticsFixtures.decl
+    private val endpoints = listOf(Analytics.Endpoint("http://<routes.json private_url>/mcp", false, "mesh"), Analytics.Endpoint("https://<routes.json public_url>/mcp", true, "public"))
 
     @Test fun `the Analytics page renders the declared reports and is captured`() {
-        val src = decl.source("matomo")!!
-        val r = matomoFixture()
+        // #2105 the page is the console: the Matomo source on Overview, then the Audience view (fixture reads, the JVM has no mesh)
+        val st = AnalyticsFixtures.state("matomo", "overview")
         compose.setContent {
-            CloudKitTheme(palette) {
-                Column(Modifier.background(Color(0xFF0B0F14))) {
-                    AnalyticsBody(src, decl, listOf(Analytics.Endpoint("http://<routes.json private_url>/mcp", false, "mesh"), Analytics.Endpoint("https://<routes.json public_url>/mcp", true, "public")),
-                        r, "last7", true, r.window, false, "", "", {}, {}, {}, {}, {}, {})
-                }
-            }
+            CloudKitTheme(palette) { Column(Modifier.background(Color(0xFF0B0F14))) { AnalyticsConsoleBody(decl, AnalyticsFixtures.console, endpoints, st, AnalyticsFixtures.window) } }
         }
-        compose.onNodeWithTag(AnalyticsTags.kpi("infra.matomo.visits")).assertExists()
-        compose.onNodeWithTag(AnalyticsTags.breakdown("countries")).assertExists()
-        compose.onNodeWithTag(AnalyticsTags.range("last30")).assertExists()
-        compose.onNodeWithTag(AnalyticsTags.period("month")).assertExists()
+        compose.onNodeWithTag(AnalyticsTags.kpi("infra.matomo.visits"), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(AnalyticsTags.range("last30"), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(AnalyticsTags.period("month"), useUnmergedTree = true).assertExists()
+        compose.runOnIdle { st.view = "audience" }
+        compose.onNodeWithTag(AnalyticsTags.breakdown("countries"), useUnmergedTree = true).assertExists()
         save("c3-2047-analytics-matomo.png")
     }
 
     @Test fun `the Analytics page states why a source did not answer`() {
-        val src = decl.source("umami")!!
-        val w = Analytics.Window(LocalDate.of(2026, 11, 28), LocalDate.of(2026, 12, 4))
         val why = "no route answered: mesh http://c3-services-mcp.../mcp: UnknownHostException (not on the mesh); public https://.../mcp: no Authelia bearer on this device"
-        val r = AnalyticsReport(emptyList(), why, "", w, src.kpis.map { it to (null to why) }, src.breakdowns.associate { it.id to (null to why) }, null, null to why, null to why, emptyList(), "", listOf(why))
+        val st = AnalyticsFixtures.state("umami", "audience", why = why)
         compose.setContent {
-            CloudKitTheme(palette) { Column(Modifier.background(Color(0xFF0B0F14))) { AnalyticsBody(src, decl, emptyList(), r, "last7", true, w, false, "", "", {}, {}, {}, {}, {}, {}) } }
+            CloudKitTheme(palette) { Column(Modifier.background(Color(0xFF0B0F14))) { AnalyticsConsoleBody(decl, AnalyticsFixtures.console, emptyList(), st, AnalyticsFixtures.window) } }
         }
-        // #2047 Umami cities is served now (infra.umami.metrics type city): its section states why it was not read
-        compose.onNodeWithTag(AnalyticsTags.breakdown("cities")).assertExists()
+        // #2047 Umami cities is served (infra.umami.metrics type city): its section states why it was not read
+        compose.onNodeWithTag(AnalyticsTags.breakdown("cities"), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("${AnalyticsTags.breakdown("cities")}:error", useUnmergedTree = true).assertExists()
         save("c3-2047-analytics-umami-unreachable.png")
     }
 }

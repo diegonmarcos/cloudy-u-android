@@ -258,6 +258,8 @@
         "services": "projects"
       },
       "pages": {
+        "analytics_matomo": "ops/analytics",
+        "analytics_umami": "ops/analytics",
         "public": "containers/all_table",
         "private": "containers/all_table",
         "table": "containers/all_table",
@@ -1528,10 +1530,34 @@
             "label": "Analytics",
             "icon": "ic_p_c3_reports",
             "_doc": "#2047 NEW: the fleet's Matomo and Umami reports (visits, unique visitors, page views, bounce, time on site, top pages, entry and exit pages, referrers, campaigns, countries and cities, devices, browsers and OS, events and goals, real-time visitors), per site, over a declared date range with the previous period beside it. Declared in data/ops_maps.json `analytics`; read through the fleet's MCP route that holds the analytics tokens (cloud-services-mcp, data/routes.json), mesh first then the public route with the bearer; a report the declared tools cannot produce, or a source that does not answer, says why. Body: AnalyticsFragment (pages/AnalyticsScreens.kt) over pages/Analytics.kt.",
-            "pages": [
-              {"id": "analytics_matomo", "label": "Matomo", "icon": "ic_p_c3_reports"},
-              {"id": "analytics_umami", "label": "Umami", "icon": "ic_p_c3_reports"}
-            ]
+            "_doc_2105": "#2105 ONE analytics console: Matomo and Umami are DATA SOURCES of this page, not sub-pages (the former analytics_matomo / analytics_umami pages are ui.aliases.pages to it, and their leaf ids still open it on that source). sources = the source selector (reads = the data/ops_maps.json analytics.sources it loads; Both reads both and merges them: counts add, rates and durations are averaged by visits, pages per visit is merged page views over merged visits, report rows merge by name, countries by ISO code). views = the shared pill strip (libs:ui-nav-bars NavBarTopSecondRow) and the sections each view draws, in order: a panel id (kpis, series, series_table, source_split, summary, realtime, sites_table, not_served) or a breakdown id of data/ops_maps.json. EVERY declared breakdown of every source sits in a view (AnalyticsConsoleTest fails on an orphan). kpis = the six headline cards: where each is read per source (from: <tool>:<field key>, or ratio:a/b), its per-day key (daily: <tool>:<key> on daily_tools answers read with period=day, series:pageviews|sessions on Umami's series, or ratio:a/b) and how two sources merge. daily_tools = the per-day reads of a source that has no series tool. auto_refresh_sec = the Real-time view's auto-refresh. Drawn by AnalyticsFragment with libs:ops charts (OpsCharts, OpsTable): palette tokens only, no monospace.",
+            "default_source": "both",
+            "auto_refresh_sec": 30,
+            "sources": [
+              {"id": "matomo", "label": "Matomo", "reads": ["matomo"]},
+              {"id": "umami", "label": "Umami", "reads": ["umami"]},
+              {"id": "both", "label": "Both (merged)", "reads": ["matomo", "umami"]}
+            ],
+            "views": [
+              {"id": "overview", "label": "Overview", "icon": "insights", "sections": ["kpis", "series", "source_split", "summary"]},
+              {"id": "traffic", "label": "Traffic", "icon": "trending_up", "sections": ["series", "series_table", "local_time", "server_time", "day_of_week", "visit_duration", "pages_per_visit", "visit_count", "days_since_last", "not_served"]},
+              {"id": "content", "label": "Content", "icon": "description", "sections": ["pages", "titles", "entry", "exit", "entry_titles", "exit_titles", "outlinks", "downloads", "site_search", "query", "hostnames"]},
+              {"id": "acquisition", "label": "Acquisition", "icon": "share", "sections": ["channels", "referrers", "referrer_types", "referrer_domains", "websites", "search_engines", "keywords", "socials", "campaigns", "utm_source", "utm_medium", "utm_content", "utm_term"]},
+              {"id": "audience", "label": "Audience", "icon": "public", "sections": ["countries", "cities", "regions", "continents", "languages"]},
+              {"id": "tech", "label": "Tech", "icon": "devices", "sections": ["devices", "browsers", "os", "os_families", "browser_versions", "browser_engines", "brands", "models", "resolutions", "configurations", "screens"]},
+              {"id": "events_goals", "label": "Events & Goals", "icon": "event", "sections": ["events", "event_actions", "event_names", "event_data", "tags", "goals"]},
+              {"id": "realtime", "label": "Real-time", "icon": "bolt", "sections": ["realtime"]},
+              {"id": "sites", "label": "Sites", "icon": "language", "sections": ["sites_table"]}
+            ],
+            "kpis": [
+              {"id": "pageviews", "label": "Page views", "kind": "", "merge": "sum", "from": {"matomo": "infra.matomo.actions:nb_pageviews", "umami": "infra.umami.website_stats:pageviews"}, "daily": {"matomo": "infra.matomo.actions:nb_pageviews", "umami": "series:pageviews"}},
+              {"id": "visitors", "label": "Visitors", "kind": "", "merge": "sum", "from": {"matomo": "infra.matomo.visits:nb_uniq_visitors", "umami": "infra.umami.website_stats:visitors"}, "daily": {"matomo": "infra.matomo.visits:nb_uniq_visitors", "umami": "series:sessions"}},
+              {"id": "visits", "label": "Visits", "kind": "", "merge": "sum", "from": {"matomo": "infra.matomo.visits:nb_visits", "umami": "infra.umami.website_stats:visits"}, "daily": {"matomo": "infra.matomo.visits:nb_visits"}},
+              {"id": "bounce_rate", "label": "Bounce rate", "kind": "percent", "merge": "weighted:visits", "lower_is_better": "true", "from": {"matomo": "infra.matomo.visits:bounce_rate", "umami": "infra.umami.website_stats:bounce_rate"}, "daily": {"matomo": "infra.matomo.visits:bounce_rate"}},
+              {"id": "avg_duration", "label": "Avg visit duration", "kind": "seconds", "merge": "weighted:visits", "from": {"matomo": "infra.matomo.visits:avg_time_on_site", "umami": "infra.umami.website_stats:avg_time_on_site"}, "daily": {"matomo": "infra.matomo.visits:avg_time_on_site"}},
+              {"id": "pages_per_visit", "label": "Pages per visit", "kind": "ratio", "merge": "ratio:pageviews/visits", "from": {"matomo": "ratio:pageviews/visits", "umami": "infra.umami.website_stats:pages_per_visit"}, "daily": {"matomo": "ratio:pageviews/visits"}}
+            ],
+            "daily_tools": {"matomo": ["infra.matomo.visits", "infra.matomo.actions"]}
           }
         ]
       },

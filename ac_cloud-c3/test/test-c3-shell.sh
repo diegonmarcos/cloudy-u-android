@@ -572,7 +572,8 @@ if pids("orch") != ["orch_home", "orch_workflows", "orch_deploys", "orch_gh_rele
 if "observ" in secs: bad.append("the observ section is merged into Ops and Orch (#1942)")
 _ops = (secs.get("ops") or {}).get("pages") or []
 if [p["id"] for p in _ops if p.get("separator_before")] != ["ops_health"]: bad.append("Ops sub-group divider is not before Health")
-if not all(p.get("pages") for p in _ops): bad.append("an Ops page nests no views")
+# #2105 Obsv > Analytics nests no pages: it is one console whose views (and data sources) are declared on the page itself
+if not all(p.get("pages") or p.get("views") for p in _ops): bad.append("an Ops page nests no views")
 if pids("infra") != ["providers", "machines", "serverless", "node_python", "storage", "desktop", "mobile", "gadgets", "api_ai", "api_scraper", "api_endpoints", "domains", "domains_public", "projects"]: bad.append("Infra pages are %s, not the five declared rows (Bare, APIs, Personal, Domains, Projects)" % pids("infra"))
 c3 = ui["carried_c3"]
 topo, infra = c3.get("stack_topology") or [], []

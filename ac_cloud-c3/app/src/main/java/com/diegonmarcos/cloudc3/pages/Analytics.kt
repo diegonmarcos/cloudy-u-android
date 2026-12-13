@@ -356,6 +356,11 @@ class AnalyticsMcp(private val endpoints: List<Analytics.Endpoint>, private val 
     private var seq = 1
     /** Why each endpoint was not used, in order (shown when no endpoint answers). */
     val tried = mutableListOf<String>()
+    /**
+     * #2105 the route that ANSWERED (mesh | public), whatever the tool's upstream said: the phone showed "answered: -" while the public
+     * route was answering every call, because the page only noted a route on a tool success and every tool reported the upstream 401.
+     */
+    val answered: String get() = live?.via.orEmpty()
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 

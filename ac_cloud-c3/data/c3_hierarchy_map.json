@@ -424,11 +424,7 @@
     "devops.caddy.*"
    ]
   },
-  "ops/analytics/matomo": {
-   "api": [],
-   "mcp": []
-  },
-  "ops/analytics/umami": {
+  "ops/analytics": {
    "api": [],
    "mcp": []
   }

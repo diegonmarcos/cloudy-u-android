@@ -105,13 +105,21 @@ class NavParity2047Test {
     }
 
     @Test
-    fun `#2047 Obsv gains Analytics with Matomo and Umami after Health and Logs`() {
+    fun `#2047 Obsv gains Analytics after Health and Logs; #2105 Matomo and Umami are its data sources, not sub-pages`() {
         val ops = nav.section("ops")!!
         assertEquals(listOf("ops_health", "obs", "analytics"), ops.pages.map { it.id })
         val an = ops.pages.first { it.id == "analytics" }
         assertEquals("Analytics", an.label)
-        assertEquals(listOf("analytics_matomo", "analytics_umami"), an.pages.map { it.id })
-        assertEquals(listOf("Matomo", "Umami"), an.pages.map { it.label })
+        // #2105 one console: no sub-page strip; Matomo, Umami and Both are the declared source selector
+        assertEquals(emptyList<String>(), an.pages.map { it.id })
+        val console = com.diegonmarcos.cloudc3.pages.AnalyticsConsole.parse(com.diegonmarcos.cloudc3.pages.AnalyticsConsole.page(ui["sections"]))
+        assertEquals(listOf("matomo", "umami", "both"), console.sources.map { it.id })
+        assertEquals(listOf("Matomo", "Umami"), console.sources.take(2).map { it.label })
+        // the former sub-page ids still land on Obsv > Analytics (deep links, saved tabs)
+        listOf("analytics_matomo", "analytics_umami").forEach {
+            val t = C3Nav.resolve(nav, aliases, it)
+            assertEquals(it, "ops", t?.section); assertEquals(it, "analytics", t?.page)
+        }
     }
 
     @Test
