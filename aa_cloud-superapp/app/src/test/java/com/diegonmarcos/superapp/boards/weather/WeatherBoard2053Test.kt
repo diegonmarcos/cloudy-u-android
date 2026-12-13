@@ -108,12 +108,14 @@ class WeatherBoard2053Test : KitPageHarness() {
 
     private val mapUrls = ArrayList<String>()
 
-    private fun show(m: WeatherBoard.Model, realMap: Boolean = false, afterMap: @androidx.compose.runtime.Composable () -> Unit = {}) {
+    /** #2106 [section]: the graphics section shown; the map tests read the Maps section. */
+    private fun show(m: WeatherBoard.Model, realMap: Boolean = false, section: String = WeatherBoard.MAPS,
+                     afterMap: @androidx.compose.runtime.Composable () -> Unit = {}) {
         mapUrls.clear()
         showKit {
             Column(Modifier.fillMaxWidth().background(Color(0xFF101013)).padding(8.dp).verticalScroll(rememberScrollState()).testTag("board")) {
-                if (realMap) WeatherBoard.Content(m, afterMap = afterMap)                   // the app's own map view
-                else WeatherBoard.Content(m, mapView = { u -> FakeMap(u) }, afterMap = afterMap)
+                if (realMap) WeatherBoard.Content(m, afterMap = afterMap, section = section)                   // the app's own map view
+                else WeatherBoard.Content(m, mapView = { u -> FakeMap(u) }, afterMap = afterMap, section = section)
             }
         }
         compose.waitForIdle()
@@ -217,13 +219,18 @@ class WeatherBoard2053Test : KitPageHarness() {
     }
 
     @Test fun `M1 the third table is the yr no map pinned on our position, with a link to the site`() {
+        // #2106 the forecast is the Tables section, the map the Maps section after it (Tables | Maps | Charts)
+        show(model(), section = WeatherBoard.TABLES)
+        val tablesOrder = tagsUnder("board")
+        assertTrue(tablesOrder.indexOf(WeatherBoardTags.PERSISTENT) in 0 until tablesOrder.indexOf(WeatherBoardTags.FORECAST))
+        assertEquals(listOf(WeatherBoard.TABLES, WeatherBoard.MAPS, WeatherBoard.CHARTS), WeatherBoard.SECTIONS)
         show(model())
         val order = tagsUnder("board")
-        val iP = order.indexOf(WeatherBoardTags.PERSISTENT); val iF = order.indexOf(WeatherBoardTags.FORECAST)
+        val iP = order.indexOf(WeatherBoardTags.PERSISTENT)
         val iM = order.indexOf(WeatherBoardTags.MAP)
         // #2061 the map is the last table: nothing but its own parts after it
         val after = order.drop(iM + 1).filter { it !in setOf(WeatherBoardTags.MAP_VIEW, WeatherBoardTags.MAP_LINK) }
-        assertTrue("order $iP $iF $iM, after the map: $after", iP in 0 until iF && iF < iM && after.isEmpty())
+        assertTrue("order $iP $iM, after the map: $after", iP in 0 until iM && after.isEmpty())
         val want = "https://www.yr.no/en/map/weather/59.914,10.752"
         assertEquals(listOf(want), mapUrls.distinct())
         assertTrue(WeatherBoardTags.MAP_VIEW in order)

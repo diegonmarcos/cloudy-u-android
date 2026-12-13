@@ -89,11 +89,13 @@ class WeatherBoard2061Test : KitPageHarness() {
             fix, WeatherFixStore.FetchError("HTTP 503 from api.met.no", now.toEpochMilli() - 86_400_000L), now.toEpochMilli(), zone, "Norway")
     }
 
-    private fun show(m: WeatherBoard.Model, realMap: Boolean = false, afterMap: @androidx.compose.runtime.Composable () -> Unit = {}) {
+    /** #2106 [section]: the graphics section shown (the map is the Maps section; nothing may follow it there). */
+    private fun show(m: WeatherBoard.Model, realMap: Boolean = false, section: String = WeatherBoard.MAPS,
+                     afterMap: @androidx.compose.runtime.Composable () -> Unit = {}) {
         showKit {
             Column(Modifier.fillMaxWidth().background(Color(0xFF101013)).padding(8.dp).verticalScroll(rememberScrollState()).testTag("board")) {
-                if (realMap) WeatherBoard.Content(m, afterMap = afterMap)
-                else WeatherBoard.Content(m, mapView = { u -> FakeMap(u) }, afterMap = afterMap)
+                if (realMap) WeatherBoard.Content(m, afterMap = afterMap, section = section)
+                else WeatherBoard.Content(m, mapView = { u -> FakeMap(u) }, afterMap = afterMap, section = section)
             }
         }
         compose.waitForIdle()
@@ -169,10 +171,16 @@ class WeatherBoard2061Test : KitPageHarness() {
             val map = compose.onNodeWithTag(mapTag, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
             assertTrue("cached=$cached the link is above the map ($link vs $map)", link < map)
             val kept = listOf(WeatherBoardTags.PERSISTENT, WeatherBoardTags.SUMMARY, WeatherBoardTags.MAP, WeatherBoardTags.MAP_LINK) +
-                (if (cached) listOf(WeatherBoardTags.FORECAST, WeatherBoardTags.MAP_VIEW) else emptyList())
+                (if (cached) listOf(WeatherBoardTags.MAP_VIEW) else emptyList())
             assertEquals("cached=$cached kept parts", emptyList<String>(), kept.filter { it !in t })
-            assertTrue("the persistent card before the forecast before the map",
-                !cached || (t.indexOf(WeatherBoardTags.PERSISTENT) < t.indexOf(WeatherBoardTags.FORECAST) && t.indexOf(WeatherBoardTags.FORECAST) < t.indexOf(WeatherBoardTags.MAP)))
+            assertTrue("the persistent card before the map", t.indexOf(WeatherBoardTags.PERSISTENT) < t.indexOf(WeatherBoardTags.MAP))
+            // #2106 the forecast is kept in Tables, the section before Maps; nothing removed by #2061 is drawn there either
+            show(model(cached), section = WeatherBoard.TABLES)
+            val tt = tags()
+            if (cached) assertTrue("cached=$cached the forecast is in Tables", WeatherBoardTags.FORECAST in tt &&
+                tt.indexOf(WeatherBoardTags.PERSISTENT) < tt.indexOf(WeatherBoardTags.FORECAST))
+            assertEquals("cached=$cached Tables", emptyList<String>(), WeatherBoard.REMOVED_2061.filter { it in tt })
+            assertTrue(WeatherBoard.SECTIONS.indexOf(WeatherBoard.TABLES) < WeatherBoard.SECTIONS.indexOf(WeatherBoard.MAPS))
         }
     }
 

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.R
+import com.diegonmarcos.superapp.uikit.KitSegmented
 import com.diegonmarcos.superapp.daytimelines.Astro
 import com.diegonmarcos.superapp.daytimelines.DayRepo
 import com.diegonmarcos.superapp.launcher.NotifCard
@@ -104,6 +105,12 @@ object WeatherBoardTags {
     /** #2061 the note line the map table drew under the map (removed; the tag only records it) */
     const val MAP_NOTE = "wxboard:map:note"
     const val MAP_NONE = "wxboard:map:none"
+    // #2106 the graphics sections (Tables | Maps | Charts) on the shared segment component, and the Charts section's parts
+    const val SECTIONS = "wxboard:sections"
+    const val CHARTS = "wxboard:charts"
+    const val CHARTS_NONE = "wxboard:charts:none"
+    const val SEA_NONE = "wxboard:charts:sea-none"
+    fun chart(id: String) = "wxboard:chart:$id"
 }
 
 /**
@@ -140,6 +147,8 @@ object WeatherBoard {
         val zone: ZoneId,
         /** #2053 the geocoder's country of the forecast point (null = the geocoder has none). */
         val country: String? = null,
+        /** #2106 sunrise / sunset (MET Norway) and the marine hours (Open-Meteo Marine) the badge service stored; null = never fetched. */
+        val extras: WeatherSea.Extras? = null,
     )
 
     /** Test seam: a Robolectric render supplies its own model (fake source). */
@@ -158,7 +167,8 @@ object WeatherBoard {
         val fix = runCatching { store.load() }.getOrNull()
         val pt = cached?.takeIf { !it.lat.isNaN() && !it.lon.isNaN() }?.let { it.lat to it.lon } ?: fix?.let { it.lat to it.lon }
         val country = pt?.let { (la, lo) -> runCatching { com.diegonmarcos.superapp.notificationcenter.PlaceName.country(ctx, la, lo) }.getOrNull() }
-        return Model(badge, full, cached, fix, runCatching { store.loadError() }.getOrNull(), nowMs, zone, country)
+        val extras = runCatching { WeatherSea.load(ctx) }.getOrNull()
+        return Model(badge, full, cached, fix, runCatching { store.loadError() }.getOrNull(), nowMs, zone, country, extras)
     }
 
     fun age(nowMs: Long, thenMs: Long): String {
@@ -210,6 +220,13 @@ object WeatherBoard {
      * parity/weather-board-parity.json); the Weather badge itself still posts every line and the persistent card on top still
      * shows them. [mapView] draws the map for a URL (the app: [WeatherMap.View]; JVM tests: a recorder). [afterMap] is the
      * tests' mutation seam (a part drawn after the map must turn them red); the app passes nothing there.
+     *
+     * #2106 (owner order) under the Summary block the board's graphics are three sections on the shared segment component (libs:ui-kit
+     * KitSegmented), in this order: Tables (the #2046 Hourly / Daily card: Now, the hour strip, the day chips and the metric cards,
+     * now Temperature, Precipitation, Humidity, Wind, Tides, Swell), Maps (the #2053 / #2061 Map table, renamed; inside it nothing is
+     * drawn after the map, as #2061 ordered) and Charts (new: [WeatherChartsView]). One section is shown at a time; no field is dropped,
+     * each one moved under its section (parity/weather-board-parity.json `sections_2106`, WeatherBoard2106Test). [section] is the first
+     * section shown (null = Tables; the tests pick one); the owner's pick is kept across recompositions.
      */
     @Composable
     fun Content(
@@ -217,6 +234,7 @@ object WeatherBoard {
         persistentCard: @Composable () -> Unit = { PersistentCard() },
         mapView: @Composable (String) -> Unit = { WeatherMap.View(it) },
         afterMap: @Composable () -> Unit = {},
+        section: String? = null,
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NotifCard.gap)) {
             // #2046 0. FIRST: Notify > Persistent cards > Weather itself, the one card both Notify pages draw (BadgeCard over
@@ -226,14 +244,33 @@ object WeatherBoard {
                 SummaryTitle(m)
                 persistentCard()
             }
-            // #2046 then Hourly (next 24 h) and Daily (next 7 days) in the reference layout, from the same MET body
-            m.full?.let { Forecast(it, m.nowMs, m.zone) }
-            // #2053 the third table: the Yr weather map, pinned on the board's position, and a link to the site; #2061 twice as
-            // high (WeatherMap.HEIGHT_DP), full width, and the last part of the board
-            MapCard(m, mapView)
-            afterMap()
+            // #2106 Tables | Maps | Charts, in the order build.json declares (stack_weather[board_weather].sections)
+            var picked by rememberSaveable(section) { mutableStateOf(section ?: TABLES) }
+            KitSegmented(SECTIONS.map { it to stringResource(SECTION_LABELS.getValue(it)) }, picked, { picked = it }, tag = WeatherBoardTags.SECTIONS)
+            when (picked) {
+                // #2046 Tables: Hourly (next 24 h) and Daily (next 7 days) in the reference layout, from the same MET body
+                TABLES -> m.full?.let { Forecast(it, m.nowMs, m.zone, m.extras) }
+                // #2106 Charts: the meteograms (temperature / precipitation / icons, wind, tides / swell / sun)
+                CHARTS -> WeatherChartsView.Charts(m)
+                // #2053 Maps: the Yr weather map, pinned on the board's position, and a link to the site; #2061 twice as high
+                // (WeatherMap.HEIGHT_DP), full width, and the last thing of its section
+                else -> {
+                    MapCard(m, mapView)
+                    afterMap()
+                }
+            }
         }
     }
+
+    /** #2106 the graphics sections, in order (build.json ui.sections[communication].stack_weather[board_weather].sections). */
+    const val TABLES = "tables"
+    const val MAPS = "maps"
+    const val CHARTS = "charts"
+    val SECTIONS: List<String> = listOf(TABLES, MAPS, CHARTS)
+    private val SECTION_LABELS = mapOf(TABLES to R.string.wxboard_sec_tables, MAPS to R.string.wxboard_sec_maps, CHARTS to R.string.wxboard_sec_charts)
+
+    /** #2106 the metric cards of Tables, in order (build.json ... board_weather.metrics); each is a [WeatherBoardTags.section]. */
+    val METRICS: List<String> = listOf("temp", "precip", "humidity", "wind", "tides", "swell")
 
     /**
      * #2061 the parts the board drew after the map, by test tag, removed on the owner's order (listed in the ticket before the
@@ -308,7 +345,7 @@ object WeatherBoard {
      * MET Norway's locationforecast publishes no warnings, so no warning pill is drawn (none is invented).
      */
     @Composable
-    private fun Forecast(f: WeatherFull.Full, nowMs: Long, zone: ZoneId) {
+    private fun Forecast(f: WeatherFull.Full, nowMs: Long, zone: ZoneId, extras: WeatherSea.Extras? = null) {
         val chips = remember(f, nowMs) { WeatherHourly.chips(f, nowMs, zone) }
         var sel by rememberSaveable { mutableStateOf(0) }
         val pick = sel.coerceIn(0, (chips.size - 1).coerceAtLeast(0))
@@ -329,10 +366,22 @@ object WeatherBoard {
             DayChips(chips, pick) { sel = it }
             val first = hours.firstOrNull()
             val beaufort = stringArrayResource(R.array.wxboard_beaufort)
+            val chip = chips.getOrNull(pick)
+            // #2106 the metric cards in the owner's order: Temperature, Precipitation, Humidity, Wind, Tides, Swell (METRICS)
+            Section("temp", "🌡", stringResource(R.string.wxboard_fc_temp), deg(first?.tempC),
+                stringResource(if (isToday) R.string.wxboard_fc_today_highlow else R.string.wxboard_fc_day_highlow),
+                if (chip?.maxC == null && chip?.minC == null) stringResource(R.string.wxboard_fc_not_provided) else "${deg(chip?.maxC)} / ${deg(chip?.minC)}") {
+                CurveCells("temp", hours.map { it.tempC }, labels) { deg(it) }
+            }
             Section("precip", "☔", stringResource(R.string.wxboard_fc_precip), pct(first?.precipPct),
                 stringResource(if (isToday) R.string.wxboard_fc_today_amount else R.string.wxboard_fc_day_amount),
                 sec.dayPrecipMm?.let { String.format(Locale.US, "%.1f mm", it) } ?: stringResource(R.string.wxboard_fc_not_provided)) {
                 PrecipCells(hours, labels)
+            }
+            Section("humidity", "💧", stringResource(R.string.wxboard_fc_humidity), pct(first?.humidityPct),
+                stringResource(if (isToday) R.string.wxboard_fc_today_avg else R.string.wxboard_fc_day_avg),
+                sec.dayHumidityAvgPct?.let { pct(it) } ?: stringResource(R.string.wxboard_fc_not_provided)) {
+                HumidityCells(hours, labels)
             }
             Section("wind", "🌬", stringResource(R.string.wxboard_fc_wind), first?.windKmh?.let { "${Math.round(it)} km/h" } ?: "—",
                 stringResource(if (isToday) R.string.wxboard_fc_today_high else R.string.wxboard_fc_day_high),
@@ -340,10 +389,36 @@ object WeatherBoard {
                     ?: stringResource(R.string.wxboard_fc_not_provided)) {
                 WindCells(hours, labels)
             }
-            Section("humidity", "💧", stringResource(R.string.wxboard_fc_humidity), pct(first?.humidityPct),
-                stringResource(if (isToday) R.string.wxboard_fc_today_avg else R.string.wxboard_fc_day_avg),
-                sec.dayHumidityAvgPct?.let { pct(it) } ?: stringResource(R.string.wxboard_fc_not_provided)) {
-                HumidityCells(hours, labels)
+            // #2106 Tides and Swell: Open-Meteo Marine at the forecast point (WeatherSea); inland the cards say there is no sea data
+            val sea = extras?.sea?.takeIf { it.hasData }
+            val seaNone = when (extras?.seaState) {
+                null, WeatherSea.SeaState.NOT_FETCHED -> stringResource(R.string.wxboard_sea_pending)
+                WeatherSea.SeaState.ERROR -> stringResource(R.string.wxboard_sea_error, extras?.error ?: WeatherSea.SEA_SOURCE)
+                else -> stringResource(R.string.wxboard_sea_none)
+            }
+            val seaIdx = hours.map { h -> sea?.at(h.epochMs) }
+            fun <T> col(v: List<T>?): List<T?> = seaIdx.map { i -> i?.let { v?.getOrNull(it) } }
+            val i0 = seaIdx.firstOrNull()
+            val tides = sea?.let { WeatherCharts.tidesOn(it, date, zone) }.orEmpty()
+            Section("tides", "🌊", stringResource(R.string.wxboard_fc_tides), i0?.let { sea?.level?.getOrNull(it) }?.let { m2(it) } ?: "—",
+                stringResource(if (isToday) R.string.wxboard_fc_today_tides else R.string.wxboard_fc_day_tides),
+                if (sea == null) seaNone else tides.joinToString("  ·  ") { (if (it.high) "▲ " else "▼ ") + at(it.epochMs, zone) + " " + m2(it.heightM) }
+                    .ifBlank { stringResource(R.string.wxboard_fc_not_provided) }) {
+                if (sea == null) Cap(seaNone) else CurveCells("tides", col(sea.level), labels) { v -> v?.let { m2(it) } ?: "—" }
+            }
+            val dayIdx = if (sea == null) emptyList() else sea.times.indices.filter { Instant.ofEpochMilli(sea.times[it]).atZone(zone).toLocalDate() == date }
+            val top = dayIdx.maxByOrNull { sea?.swellH?.getOrNull(it) ?: -1.0 }
+            val waveTop = dayIdx.mapNotNull { sea?.waveH?.getOrNull(it) }.maxOrNull()
+            Section("swell", "🏄", stringResource(R.string.wxboard_fc_swell),
+                i0?.let { i -> sea?.swellH?.getOrNull(i)?.let { h -> m1(h) + (sea?.swellPeriod?.getOrNull(i)?.let { " · " + sec0(it) } ?: "") } } ?: "—",
+                stringResource(if (isToday) R.string.wxboard_fc_today_swell else R.string.wxboard_fc_day_swell),
+                if (sea == null) seaNone else listOfNotNull(
+                    top?.let { t -> sea.swellH.getOrNull(t)?.let { h -> listOfNotNull(m1(h), sea.swellPeriod.getOrNull(t)?.let { sec0(it) },
+                        sea.swellDir.getOrNull(t)?.let { stringResource(R.string.wxboard_fc_from, WeatherFull.compass(it)) }).joinToString(", ") } },
+                    waveTop?.let { stringResource(R.string.wxboard_fc_waves, m1(it)) },
+                ).joinToString("  ·  ").ifBlank { stringResource(R.string.wxboard_fc_not_provided) }) {
+                if (sea == null) Cap(seaNone)
+                else SwellCells(col(sea.swellH), col(sea.swellPeriod), col(sea.swellDir), col(sea.waveH), labels)
             }
             Cap(stringResource(R.string.wxboard_fc_note, WeatherFull.SOURCE))
         }
@@ -425,6 +500,50 @@ object WeatherBoard {
                     Text(dayValue, color = NotifCard.title, fontSize = NotifCard.bodySp, fontWeight = FontWeight.Bold)
                 }
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { cells() }
+            }
+        }
+    }
+
+    private fun m1(v: Double): String = String.format(Locale.US, "%.1f m", v)
+    private fun m2(v: Double): String = String.format(Locale.US, "%.2f m", v)
+    private fun sec0(v: Double): String = String.format(Locale.US, "%.0f s", v)
+
+    /** #2106 a value per hour over a curve (Temperature, Tides), in the Humidity cells' style. */
+    @Composable
+    private fun CurveCells(id: String, vals: List<Double?>, labels: List<String>, text: (Double?) -> String) {
+        val known = vals.filterNotNull()
+        val span = ((known.maxOrNull() ?: 1.0) - (known.minOrNull() ?: 0.0)).coerceAtLeast(0.1)
+        val lo = (known.minOrNull() ?: 0.0) - span * 0.1
+        val hi = (known.maxOrNull() ?: 1.0) + span * 0.1
+        Column(Modifier.horizontalScroll(rememberScrollState())) {
+            Row {
+                for ((i, v) in vals.withIndex()) Text(text(v), color = NotifCard.body, fontSize = NotifCard.metaSp, textAlign = TextAlign.Center,
+                    modifier = Modifier.width(COL_W.dp).testTag(WeatherBoardTags.sectionCell(id, i)))
+            }
+            Canvas(Modifier.width((COL_W * vals.size.coerceAtLeast(1)).dp).height(40.dp)) {
+                val w = size.width / vals.size.coerceAtLeast(1)
+                val pts = vals.withIndex().mapNotNull { (i, v) -> v?.let { Offset(w * (i + 0.5f), (size.height * (1 - (it - lo) / (hi - lo))).toFloat()) } }
+                if (pts.size >= 2) {
+                    val path = Path().apply { moveTo(pts[0].x, pts[0].y); for (p in pts.drop(1)) lineTo(p.x, p.y) }
+                    drawPath(path, BLUE, style = Stroke(width = 4f))
+                }
+            }
+            Row { for (l in labels) Text(l, color = NotifCard.body, fontSize = NotifCard.metaSp, textAlign = TextAlign.Center, modifier = Modifier.width(COL_W.dp)) }
+        }
+    }
+
+    /** #2106 swell per hour: height, the arrow where it goes (the source gives where it comes from), period, then the wave height. */
+    @Composable
+    private fun SwellCells(h: List<Double?>, period: List<Double?>, fromDeg: List<Double?>, wave: List<Double?>, labels: List<String>) {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            for (i in h.indices) Column(Modifier.width(COL_W.dp).testTag(WeatherBoardTags.sectionCell("swell", i)),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(h[i]?.let { String.format(Locale.US, "%.1f", it) } ?: "—", color = NotifCard.title, fontSize = NotifCard.bodySp)
+                Text(if (fromDeg[i] == null) "·" else "↑", color = BLUE, fontSize = 20.sp,
+                    modifier = Modifier.padding(vertical = 4.dp).rotate(((fromDeg[i] ?: 0.0) + 180.0).toFloat()))
+                Text(period[i]?.let { sec0(it) } ?: "—", color = NotifCard.body, fontSize = NotifCard.metaSp)
+                Text(wave[i]?.let { "≈" + String.format(Locale.US, "%.1f", it) } ?: "—", color = BLUE, fontSize = NotifCard.metaSp)
+                Text(labels[i], color = NotifCard.body, fontSize = NotifCard.metaSp)
             }
         }
     }

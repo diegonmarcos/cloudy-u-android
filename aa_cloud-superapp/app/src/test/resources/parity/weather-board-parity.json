@@ -91,5 +91,53 @@
         "status": "removed"
       }
     ]
+  },
+  "sections_2106": {
+    "_doc": "#2106 (owner order 2026-12-13): the board's graphics are three sections on the shared segment component, Tables | Maps | Charts, in that order. REORGANISE, not simplify: every part the board drew before #2106 (main 7807f1c6) is kept and only moved under a section (or kept above them); the metric cards become Temperature, Precipitation, Humidity, Wind, Tides, Swell (three added, none removed). Each item is a test tag as drawn before, with the section that draws it now (always = above the sections). Read by WeatherBoard2106Test, which shows each section and proves every item is drawn there. Entries are only ever added.",
+    "before": "7807f1c6",
+    "sections": ["tables", "maps", "charts"],
+    "metrics_before": ["precip", "wind", "humidity"],
+    "metrics_after": ["temp", "precip", "humidity", "wind", "tides", "swell"],
+    "items": [
+      {"tag": "wxboard:persistent", "section": "always"},
+      {"tag": "wxboard:summary", "section": "always"},
+      {"tag": "wxboard:summary:title", "section": "always"},
+      {"tag": "wxboard:summary:place", "section": "always"},
+      {"tag": "wxboard:summary:coords", "section": "always"},
+      {"tag": "wxboard:summary:updated", "section": "always"},
+      {"tag": "badge-card:weather_today", "section": "always"},
+      {"tag": "wxboard:forecast", "section": "tables"},
+      {"tag": "wxboard:fc:now", "section": "tables"},
+      {"tag": "wxboard:fc:now:temp", "section": "tables"},
+      {"tag": "wxboard:fc:now:condition", "section": "tables"},
+      {"tag": "wxboard:fc:now:feels", "section": "tables"},
+      {"tag": "wxboard:fc:hours", "section": "tables"},
+      {"tag": "wxboard:fc:hour:0", "section": "tables"},
+      {"tag": "wxboard:fc:hour:23", "section": "tables"},
+      {"tag": "wxboard:fc:days", "section": "tables"},
+      {"tag": "wxboard:fc:day-selected:0", "section": "tables"},
+      {"tag": "wxboard:fc:day:1", "section": "tables"},
+      {"tag": "wxboard:fc:day:6", "section": "tables"},
+      {"tag": "wxboard:fc:section:precip", "section": "tables"},
+      {"tag": "wxboard:fc:section-toggle:precip", "section": "tables"},
+      {"tag": "wxboard:fc:section-day:precip", "section": "tables"},
+      {"tag": "wxboard:fc:cell:precip:0", "section": "tables"},
+      {"tag": "wxboard:fc:cell:precip:23", "section": "tables"},
+      {"tag": "wxboard:fc:section:wind", "section": "tables"},
+      {"tag": "wxboard:fc:section-toggle:wind", "section": "tables"},
+      {"tag": "wxboard:fc:section-day:wind", "section": "tables"},
+      {"tag": "wxboard:fc:cell:wind:0", "section": "tables"},
+      {"tag": "wxboard:fc:cell:wind:23", "section": "tables"},
+      {"tag": "wxboard:fc:section:humidity", "section": "tables"},
+      {"tag": "wxboard:fc:section-toggle:humidity", "section": "tables"},
+      {"tag": "wxboard:fc:section-day:humidity", "section": "tables"},
+      {"tag": "wxboard:fc:cell:humidity:0", "section": "tables"},
+      {"tag": "wxboard:fc:cell:humidity:23", "section": "tables"},
+      {"tag": "wxboard:map", "section": "maps"},
+      {"tag": "wxboard:map:link", "section": "maps"},
+      {"tag": "wxboard:map:view", "section": "maps"}
+    ],
+    "texts_before": ["Precipitation", "Wind", "Humidity", "Open yr.no weather map in the browser"],
+    "renamed": {"wxboard_map": {"before": "Map", "after": "Maps"}}
   }
 }

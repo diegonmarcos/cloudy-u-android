@@ -705,7 +705,7 @@
     <string name="wxboard_sum_unknown">desconocido</string>
     <string name="wxboard_sum_updated">actualizado %1$s (%2$s)</string>
     <string name="wxboard_sum_never">aún sin actualizar</string>
-    <string name="wxboard_map">Mapa</string>
+    <string name="wxboard_map">Mapas</string>
     <string name="wxboard_map_none">Aún sin posición: el mapa se abre en la posición del panel cuando la insignia tenga una.</string>
     <string name="wxboard_map_open">Abrir el mapa del tiempo de yr.no en el navegador</string>
     <!-- #2033 Notify > Boards > Markets: the full market data page -->
@@ -777,6 +777,39 @@
     <string name="wxboard_fc_today_avg">Media de hoy</string>
     <string name="wxboard_fc_day_avg">Media del día</string>
     <string name="wxboard_fc_note">De %1$s locationforecast: temperatura, símbolo, precipitación (mm y probabilidad), viento (m/s mostrado en km/h, la flecha indica hacia dónde sopla), humedad. Pasadas unas 60 h la fuente da pasos de 6 horas (cantidades marcadas /6h). La fuente no publica avisos meteorológicos, así que no se muestra ninguno.</string>
+    <!-- #2106 Weather board: Tablas | Mapas | Gráficos, tarjetas Temperatura / Mareas / Oleaje, meteogramas -->
+    <string name="wxboard_sec_tables">Tablas</string>
+    <string name="wxboard_sec_maps">Mapas</string>
+    <string name="wxboard_sec_charts">Gráficos</string>
+    <string name="wxboard_fc_temp">Temperatura</string>
+    <string name="wxboard_fc_today_highlow">Máxima / mínima de hoy</string>
+    <string name="wxboard_fc_day_highlow">Máxima / mínima</string>
+    <string name="wxboard_fc_tides">Mareas</string>
+    <string name="wxboard_fc_today_tides">Mareas de hoy</string>
+    <string name="wxboard_fc_day_tides">Mareas</string>
+    <string name="wxboard_fc_swell">Oleaje</string>
+    <string name="wxboard_fc_today_swell">Mar de fondo máximo de hoy</string>
+    <string name="wxboard_fc_day_swell">Mar de fondo máximo</string>
+    <string name="wxboard_fc_from">del %1$s</string>
+    <string name="wxboard_fc_waves">olas de hasta %1$s</string>
+    <string name="wxboard_sea_none">Aquí no hay datos del mar</string>
+    <string name="wxboard_sea_pending">Datos del mar aún no descargados (llegan con la próxima actualización del tiempo)</string>
+    <string name="wxboard_sea_error">Datos del mar no leídos: %1$s</string>
+    <string name="wxboard_ch_none">Aún no hay previsión guardada</string>
+    <string name="wxboard_ch_meteo">Temperatura y precipitación</string>
+    <string name="wxboard_ch_wind">Viento</string>
+    <string name="wxboard_ch_sea">Mareas, oleaje y sol</string>
+    <string name="wxboard_lg_temp">Temperatura °C</string>
+    <string name="wxboard_lg_precip">Precipitación mm</string>
+    <string name="wxboard_lg_wind">Viento km/h</string>
+    <string name="wxboard_lg_gust">Rachas km/h</string>
+    <string name="wxboard_lg_tide">Nivel del mar m</string>
+    <string name="wxboard_lg_swell">Mar de fondo m</string>
+    <string name="wxboard_lg_wave">Olas m</string>
+    <string name="wxboard_lg_daylight">Luz del día</string>
+    <string name="wxboard_lg_sunrise">Amanecer</string>
+    <string name="wxboard_lg_sunset">Atardecer</string>
+    <string name="wxboard_ch_note">Previsión: %1$s locationforecast. Sol: %2$s sunrise. Mar (mareas, oleaje, olas; flechas = hacia dónde van, etiquetas = periodo): %3$s.</string>
     <string-array name="wxboard_beaufort">
         <item>calma</item>
         <item>ventolina</item>

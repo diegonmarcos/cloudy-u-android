@@ -137,9 +137,11 @@ class WeatherFirstBlock2046Test : KitPageHarness() {
         val order = tagsUnder("board")
         assertEquals(WeatherBoardTags.PERSISTENT, order.first())
         assertTrue(order.indexOf(WeatherBoardTags.FORECAST) > order.indexOf(BadgeCardTags.card(id)))
-        // #2061 nothing after the map: the badge part is gone, the map follows the forecast
+        // #2061 nothing after the map: the badge part is gone; #2106 the map is the Maps section, after Tables (the forecast)
         assertTrue(WeatherBoardTags.card("badge") !in order)
-        assertTrue(order.indexOf(WeatherBoardTags.MAP) > order.indexOf(WeatherBoardTags.FORECAST))
+        val tables = order.indexOf(com.diegonmarcos.superapp.uikit.KitPartTags.segment(WeatherBoardTags.SECTIONS, WeatherBoard.TABLES))
+        val maps = order.indexOf(com.diegonmarcos.superapp.uikit.KitPartTags.segment(WeatherBoardTags.SECTIONS, WeatherBoard.MAPS))
+        assertTrue("sections $tables $maps", tables >= 0 && maps > tables && order.indexOf(WeatherBoardTags.FORECAST) > maps)
     }
 
     @Test fun `W1 mutation - a re-implemented card is caught`() {
@@ -154,7 +156,7 @@ class WeatherFirstBlock2046Test : KitPageHarness() {
             if (!board.contains("fun PersistentCard() = com.diegonmarcos.superapp.launcher.BoardBadgeBody(WeatherBadgeService.BADGE_ID)"))
                 add("PersistentCard is not BoardBadgeBody(weather)")
             if (!board.contains("persistentCard: @Composable () -> Unit = { PersistentCard() }")) add("the board's default first block is not PersistentCard")
-            val content = board.substringAfter("fun Content(").substringBefore("Forecast(it, m.nowMs, m.zone)")
+            val content = board.substringAfter("fun Content(").substringBefore("Forecast(it, m.nowMs, m.zone, m.extras)")
             if (!content.contains("persistentCard()")) add("Content does not draw the persistent card before the forecast")
             val bb = body.substringAfter("internal fun BoardBadgeBody(")
             if (!bb.contains("BadgeCard(data)")) add("BoardBadgeBody does not draw BadgeCard")

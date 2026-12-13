@@ -177,6 +177,9 @@ class WeatherBadgeService : Service() {
         }
         val place = placeName(loc)
         store.saveForecast(WeatherFixStore.Cached(place, loc.lat, loc.lon, body, System.currentTimeMillis()))
+        // #2106 on the same cadence: sunrise / sunset (MET Norway) and the marine hours (Open-Meteo Marine) for Notify > Boards > Weather
+        // (its Tides / Swell cards and Charts); BackgroundNet job WeatherSea.JOB, best effort, never fails the badge
+        com.diegonmarcos.superapp.boards.weather.WeatherSea.refresh(this, loc.lat, loc.lon)
         return WeatherToday(place, loc.lat, loc.lon, f)
     }
 

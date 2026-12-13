@@ -5,6 +5,7 @@
 # #2061 (owner order, owner-named removal recorded in parity/weather-board-parity.json removed_2061): the board draws nothing
 # after the map. B3-B5 now hold that removal: the badge lines and the full source tables are absent from the board, while the
 # badge still builds every line and the parser still reads every key (no data lost at the source).
+# #2106 (owner order) the graphics are Tables | Maps | Charts: the map is the last thing of the Maps section (B4).
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 PASS=0; FAIL=0
@@ -27,7 +28,8 @@ if "for (l in m.badge.lines)" in board: print("B3 the board still draws the badg
 for gone in ("Now(f)", "Hourly(f, m.zone)", "Daily(f, m.zone)", "Source(m)", "for ((concept, key) in f.missing)", "DayTimelinesCard("):
     if gone in board: print("B4 a section removed by #2061 is back: %s" % gone)
 tail = board[board.find("MapCard(m, mapView)"):board.find("val REMOVED_2061")]
-if re.sub(r"\s+", " ", tail.split("/**")[0]).strip() != "MapCard(m, mapView) afterMap() } }":
+# #2106 the map is the last thing of the Maps section, the last branch of the Tables | Maps | Charts switch
+if re.sub(r"\s+", " ", tail.split("/**")[0]).strip() != "MapCard(m, mapView) afterMap() } } } }":
     print("B4 something is drawn after the map")
 if "fun ordered(keys: Set<String>)" not in full or "BLOCKS" not in full or "fun parse(" not in full:
     print("B5 the parser no longer orders and reads every key the source sends")

@@ -84,10 +84,11 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
         compose.onAllNodes(hasAnyAncestor(hasTestTag("root")), useUnmergedTree = true).fetchSemanticsNodes()
             .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.toSet()
 
-    private fun show(m: WeatherBoard.Model, afterMap: @androidx.compose.runtime.Composable () -> Unit = {}) {
+    /** #2106 [section]: the graphics section shown (Tables | Maps | Charts); the afterMap seam is drawn in Maps. */
+    private fun show(m: WeatherBoard.Model, section: String = WeatherBoard.MAPS, afterMap: @androidx.compose.runtime.Composable () -> Unit = {}) {
         showKit {
             Column(Modifier.verticalScroll(rememberScrollState()).testTag("root")) {
-                WeatherBoard.Content(m, mapView = { Box(Modifier.testTag(WeatherBoardTags.MAP_VIEW)) }, afterMap = afterMap)
+                WeatherBoard.Content(m, mapView = { Box(Modifier.testTag(WeatherBoardTags.MAP_VIEW)) }, afterMap = afterMap, section = section)
             }
         }
         compose.waitForIdle()
@@ -103,9 +104,11 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
         val m = model(forecastState())
         assertTrue(m.badge.lines.map { it.id }.containsAll(listOf("title", "text", "hourly", "position", "subtext", "tap")))
         assertEquals(7, m.badge.lines.count { it.id.startsWith(WeatherBadgeLines.ROW) })
-        show(m)
-        assertEquals(emptyList<String>(), drawnBadgeLines(m.badge))
-        assertTrue(WeatherBoardTags.card("badge") !in tags())
+        for (sec in WeatherBoard.SECTIONS) {                      // #2106 in every section
+            show(m, sec)
+            assertEquals(sec, emptyList<String>(), drawnBadgeLines(m.badge))
+            assertTrue(sec, WeatherBoardTags.card("badge") !in tags())
+        }
     }
 
     @Test fun `T2 mutation - a badge line drawn after the map goes red`() {
@@ -117,16 +120,16 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
     @Test fun `T3 the badge keeps its button, the board draws neither it nor the no-data card (2061)`() {
         val m = model(WeatherFace.State.NoLocation(WeatherLocation.Reason.LOCATION_OFF), withBody = false)
         assertTrue(m.badge.lines.any { it.id == WeatherBadgeLines.ACTION })
-        show(m)
-        assertEquals(emptyList<String>(), drawnBadgeLines(m.badge))
-        assertTrue(WeatherBoardTags.NO_DATA !in tags())
+        for (sec in WeatherBoard.SECTIONS) {                      // #2106 in every section
+            show(m, sec)
+            assertEquals(sec, emptyList<String>(), drawnBadgeLines(m.badge))
+            assertTrue(sec, WeatherBoardTags.NO_DATA !in tags())
+        }
     }
 
     @Test fun `T4 the source still carries every field, the board draws none of the source tables (2061)`() {
         val m = model(forecastState())
         val f = m.full!!
-        show(m)
-        val t = tags()
         val want = ArrayList<String>()
         val nowStep = f.now!!
         want += nowStep.instant.keys.map { WeatherBoardTags.now(it) }
@@ -143,10 +146,14 @@ class WeatherBoard2033ComposeTest : KitPageHarness() {
         val hourlyKeys = f.hourly.flatMap { s -> s.instant.keys + s.blocks.flatMap { (b, x) -> (x.details.keys + x.summary.keys).map { "$b.$it" } } }.toSet()
         assertEquals(hourlyKeys, WeatherBoard.hourlyColumns(f).toSet())
         assertTrue(WeatherFull.ordered(nowStep.instant.keys).isNotEmpty() && f.units.isNotEmpty())
-        // ... and the board draws none of the removed tables nor any of their fields (#2061)
-        assertEquals(emptyList<String>(), want.filter { it in t })
-        for (x in listOf("now", "missing", "hourly", "daily", "source")) assertTrue("$x drawn", WeatherBoardTags.card(x) !in t)
-        assertTrue(compose.onAllNodesWithText("not provided by MET Norway", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        assertTrue(compose.onAllNodesWithText("HTTP 503 from api.met.no", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        // ... and the board draws none of the removed tables nor any of their fields (#2061), in any section (#2106)
+        for (sec in WeatherBoard.SECTIONS) {
+            show(m, sec)
+            val t = tags()
+            assertEquals(sec, emptyList<String>(), want.filter { it in t })
+            for (x in listOf("now", "missing", "hourly", "daily", "source")) assertTrue("$sec: $x drawn", WeatherBoardTags.card(x) !in t)
+            assertTrue(sec, compose.onAllNodesWithText("not provided by MET Norway", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            assertTrue(sec, compose.onAllNodesWithText("HTTP 503 from api.met.no", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        }
     }
 }

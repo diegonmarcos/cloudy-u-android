@@ -810,7 +810,7 @@
     <string name="wxboard_sum_unknown">not known</string>
     <string name="wxboard_sum_updated">updated %1$s (%2$s)</string>
     <string name="wxboard_sum_never">not updated yet</string>
-    <string name="wxboard_map">Map</string>
+    <string name="wxboard_map">Maps</string>
     <string name="wxboard_map_none">No position yet: the map opens on the board\'s position once the badge has one.</string>
     <string name="wxboard_map_open">Open yr.no weather map in the browser</string>
     <!-- #2033 Notify > Boards > Markets: the full market data page -->
@@ -882,6 +882,39 @@
     <string name="wxboard_fc_today_avg">Today\'s average</string>
     <string name="wxboard_fc_day_avg">Day\'s average</string>
     <string name="wxboard_fc_note">From %1$s locationforecast: temperature, symbol, precipitation (mm and probability), wind (m/s shown as km/h, arrow = where it blows), humidity. Beyond about 60 h the source steps are 6-hourly (amounts marked /6h). The source publishes no weather warnings, so none is shown.</string>
+    <!-- #2106 Weather board: Tables | Maps | Charts, Temperature / Tides / Swell cards, meteogram charts -->
+    <string name="wxboard_sec_tables">Tables</string>
+    <string name="wxboard_sec_maps">Maps</string>
+    <string name="wxboard_sec_charts">Charts</string>
+    <string name="wxboard_fc_temp">Temperature</string>
+    <string name="wxboard_fc_today_highlow">Today\'s high / low</string>
+    <string name="wxboard_fc_day_highlow">High / low</string>
+    <string name="wxboard_fc_tides">Tides</string>
+    <string name="wxboard_fc_today_tides">Today\'s tides</string>
+    <string name="wxboard_fc_day_tides">Tides</string>
+    <string name="wxboard_fc_swell">Swell</string>
+    <string name="wxboard_fc_today_swell">Today\'s highest swell</string>
+    <string name="wxboard_fc_day_swell">Highest swell</string>
+    <string name="wxboard_fc_from">from %1$s</string>
+    <string name="wxboard_fc_waves">waves up to %1$s</string>
+    <string name="wxboard_sea_none">No sea data here</string>
+    <string name="wxboard_sea_pending">Sea data not fetched yet (it comes with the next weather refresh)</string>
+    <string name="wxboard_sea_error">Sea data not read: %1$s</string>
+    <string name="wxboard_ch_none">No forecast stored yet</string>
+    <string name="wxboard_ch_meteo">Temperature and precipitation</string>
+    <string name="wxboard_ch_wind">Wind</string>
+    <string name="wxboard_ch_sea">Tides, swell and sun</string>
+    <string name="wxboard_lg_temp">Temperature °C</string>
+    <string name="wxboard_lg_precip">Precipitation mm</string>
+    <string name="wxboard_lg_wind">Wind km/h</string>
+    <string name="wxboard_lg_gust">Gust km/h</string>
+    <string name="wxboard_lg_tide">Sea level m</string>
+    <string name="wxboard_lg_swell">Swell m</string>
+    <string name="wxboard_lg_wave">Waves m</string>
+    <string name="wxboard_lg_daylight">Daylight</string>
+    <string name="wxboard_lg_sunrise">Sunrise</string>
+    <string name="wxboard_lg_sunset">Sunset</string>
+    <string name="wxboard_ch_note">Forecast: %1$s locationforecast. Sun: %2$s sunrise. Sea (tides, swell, waves, arrows = where they go, labels = period): %3$s.</string>
     <string-array name="wxboard_beaufort">
         <item>calm</item>
         <item>light air</item>
