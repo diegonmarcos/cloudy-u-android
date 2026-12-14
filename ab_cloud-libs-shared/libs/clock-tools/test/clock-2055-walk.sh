@@ -7,6 +7,8 @@
 #   2055-card-skipped-again Skip next again: Focus's ring moves to tomorrow 22:00
 #   2055-card-gone          Focus switched off on the Alarms page: nothing is on, the card is gone from the shade
 #   2055-notify-background  (SuperApp) Notify > Cards > Background: one row per fleet app with background cards, the Tasks card live
+# Every scene is also ASSERTED from the system's own notification record (PASS/FAIL lines in summary.txt, exit 1 on any FAIL):
+# a walk that only photographs proves nothing.
 # Writes walk-out/shots/2055-*.png, walk-out/summary.txt, walk-out/ui-*.xml, walk-out/notifications-*.txt.
 set -u
 mkdir -p walk-out/shots
@@ -65,6 +67,21 @@ card() {
 shade() { adb shell cmd statusbar expand-notifications; sleep 3; shot "$1"; keep_ui "$1"; card "$1"; }
 collapse() { adb shell cmd statusbar collapse; sleep 1; }
 
+# ── assertions on the card's system record: check LABEL COUNT TITLE TEXT-PART (COUNT -1: any >= 1; TITLE "": not checked) ──
+FAILS=0
+check() {
+  f="walk-out/notifications-$1.txt"
+  c=$(grep -c "tag=clock_next" "$f" 2>/dev/null || true)
+  t=$(grep -A40 "tag=clock_next" "$f" 2>/dev/null | grep -m1 "android.title=" | sed 's/.*String (\(.*\))$/\1/')
+  x=$(grep -A40 "tag=clock_next" "$f" 2>/dev/null | grep -m1 "android.text=" | sed 's/.*String (\(.*\))$/\1/')
+  ok=1
+  [ "$c" = "$2" ] || ok=0
+  [ -z "$3" ] || [ "$t" = "$3" ] || ok=0
+  [ -z "$4" ] || case "$x" in *"$4"*) ;; *) ok=0;; esac
+  if [ $ok = 1 ]; then echo "PASS $1: cards=$c title='$t' text='$x'" | tee -a walk-out/summary.txt
+  else echo "FAIL $1: want cards=$2 title='$3' text~'$4'; got cards=$c title='$t' text='$x'" | tee -a walk-out/summary.txt; FAILS=$((FAILS + 1)); fi
+}
+
 PKG=com.diegonmarcos.cloudagenda
 adb install -r -g tasks.apk || echo "::error::tasks install failed"
 adb shell setprop persist.sys.timezone UTC || true
@@ -78,6 +95,7 @@ open_alarms() { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >
 
 open_alarms
 shade 2055-card-none
+check 2055-card-none 0 '' ''
 collapse
 
 # ── "Gym" 07:00 (one-off) and "Focus" DND on 22:00 every day ──
@@ -90,6 +108,7 @@ tap Save; sleep 2
 adb shell input swipe 540 1200 540 1900 400; sleep 1
 shot 2055-alarms-page; keep_ui alarms-page
 shade 2055-card-shown
+check 2055-card-shown 1 Gym '07:00'
 
 # the card's buttons show once it is expanded: a swipe down on its title (another notification may sit above it), else the
 # last Expand button of the shade (the card is the newest silent one)
@@ -116,10 +135,12 @@ shot 2055-card-expanded; keep_ui card-expanded
 tap "Skip next"; sleep 3
 adb shell cmd statusbar expand-notifications; sleep 3
 shot 2055-card-skipped; keep_ui card-skipped; card 2055-card-skipped
+check 2055-card-skipped 1 Focus '22:00'
 expand_card Focus
 tap "Skip next"; sleep 3
 adb shell cmd statusbar expand-notifications; sleep 3
 shot 2055-card-skipped-again; keep_ui card-skipped-again; card 2055-card-skipped-again
+check 2055-card-skipped-again 1 Focus 'Tomorrow 22:00'
 collapse
 
 # ── Focus switched off: nothing on, the card goes ──
@@ -129,6 +150,7 @@ shot 2055-alarms-skipped; keep_ui alarms-skipped
 tap "" 1 checked; sleep 2
 shot 2055-alarms-all-off; keep_ui alarms-all-off
 shade 2055-card-gone
+check 2055-card-gone 0 '' ''
 collapse
 
 # ── the card is back for the SuperApp's Background section (Focus switched on again) ──
@@ -143,6 +165,7 @@ for m in re.finditer(r'<node\b[^>]*>', x):
 PY
 ); for p in $(echo "$xy" | tr ' ' ',' ); do adb shell input tap ${p/,/ }; sleep 2; done
 card 2055-card-back
+check 2055-card-back 1 '' ''
 
 if [ -f superapp.apk ]; then
   SPKG=com.diegonmarcos.superapp
@@ -167,3 +190,5 @@ PY
   shot 2055-notify-background-more; keep_ui notify-background-more
 fi
 timeout 30 adb logcat -d -v threadtime "*:E" > walk-out/logcat-errors.txt || true
+echo "assertions failed: $FAILS" | tee -a walk-out/summary.txt
+[ "$FAILS" = 0 ]
