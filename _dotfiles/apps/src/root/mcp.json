@@ -9,9 +9,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-cloud-cgc-pub-mcp.app/mcp",
+        "https://c3-cloud-cgc-pub-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/cloud-cgc-pub-mcp/mcp"
+        "https://c3-pvt.diegonmarcos.com/cloud-cgc-pub-mcp/mcp"
       ]
     },
     "cloud-cgc-pvt-mcp": {
@@ -31,9 +31,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-cloud-drive-mcp.app/mcp",
+        "https://c3-cloud-drive-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/cloud-drive-mcp/mcp"
+        "https://c3-pvt.diegonmarcos.com/cloud-drive-mcp/mcp"
       ]
     },
     "cloud-infra-mcp": {
@@ -50,9 +50,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-cloud-mail-mcp.app/mcp",
+        "https://c3-cloud-mail-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/mail-mcp/mcp"
+        "https://c3-pvt.diegonmarcos.com/cloud-mail-mcp/mcp"
       ]
     },
     "cloud-mattermost-mcp": {
@@ -61,9 +61,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-cloud-mattermost-mcp.app/mcp",
+        "https://c3-cloud-mattermost-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/mattermost-mcp/mcp"
+        "https://c3-pvt.diegonmarcos.com/cloud-mattermost-mcp/mcp"
       ]
     },
     "cloud-me-cgc-pvt-mcp": {
@@ -83,9 +83,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-cloud-services-mcp.app/mcp",
+        "https://c3-cloud-services-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/c3-services-mcp/mcp"
+        "https://c3-pvt.diegonmarcos.com/cloud-services-mcp/mcp"
       ]
     },
     "cloud-superapp-mcp": {
@@ -105,7 +105,7 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "http://10.0.0.6:3111/mcp"
+        "http://10.0.0.6:3109/mcp"
       ]
     },
     "cloudy-all-mcp": {
@@ -114,9 +114,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-cloudy-all-mcp.app/mcp",
+        "https://c3-cloudy-all-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/cloudy-all-mcp/mcp"
+        "https://c3-pvt.diegonmarcos.com/cloudy-all-mcp/mcp"
       ]
     },
     "cloudy-android-mcp": {
@@ -136,9 +136,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-cloudy-apps-communication-mcp.app/mcp",
+        "https://c3-cloudy-apps-communication-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/cloudy-apps-communication-mcp/mcp"
+        "https://c3-pvt.diegonmarcos.com/cloudy-apps-communication-mcp/mcp"
       ]
     },
     "cloudy-apps-drive-mcp": {
@@ -149,7 +149,7 @@
         "--mesh",
         "http://10.0.0.6:3109/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/cloudy-apps-drive-mcp/mcp"
+        "https://c3-pvt.diegonmarcos.com/cloudy-apps-drive-mcp/mcp"
       ]
     },
     "cloudy-c3-mcp": {
@@ -166,9 +166,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-cloudy-cgc-pub-mcp.app/mcp",
+        "https://c3-cloudy-cgc-pub-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/cloudy-cgc-pub-mcp/mcp"
+        "https://c3-pvt.diegonmarcos.com/cloudy-cgc-pub-mcp/mcp"
       ]
     },
     "google-personal-mcp": {
@@ -177,9 +177,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-google-personal-mcp.app/mcp",
+        "https://c3-google-personal-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/g-personal/mcp"
+        "https://c3-pvt.diegonmarcos.com/google-personal-mcp/mcp"
       ]
     },
     "google-workspace-mcp": {
@@ -188,9 +188,9 @@
       "args": [
         "${CLAUDE_PROJECT_DIR:-.}/.claude/mcp-connect.mjs",
         "--mesh",
-        "https://c3-google-workspace-mcp.app/mcp",
+        "https://c3-google-workspace-mcp.mesh.diegonmarcos.com/mcp",
         "--public",
-        "https://mcp.diegonmarcos.com/g-workspace/mcp"
+        "https://c3-pvt.diegonmarcos.com/google-workspace-mcp/mcp"
       ]
     }
   }
