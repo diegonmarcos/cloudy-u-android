@@ -124,6 +124,7 @@ class StoreAutoTest {
         }
         StoreAuto.remote = { _, app -> remoteCalls.incrementAndGet(); remotes[app.id] ?: Fleet.State.Installed("1", 1L, "000000000000") }
         StoreAuto.installBudget = { Int.MAX_VALUE }
+        StoreAuto.silentReady = { _, _ -> false }   // #2109 every install prompts unless a test says otherwise
         StoreAuto.selfUpdate = { events += "self" }
         StoreAuto.checkpoint = { _, _ -> }
         // Android's install sheet, accepting: the device then RUNS those bytes.
@@ -139,6 +140,11 @@ class StoreAutoTest {
         server.stop()
         StoreAuto.remote = Fleet::status
         StoreAuto.installBudget = Fleet::unattendedInstallBudget
+        StoreAuto.silentReady = { c, a ->
+            runCatching {
+                com.diegonmarcos.superapp.updater.install.SilentReadiness.assess(c, a.pkg, StoreStages.actionableFor(c, a, null)?.file).silent
+            }.getOrDefault(false)
+        }
         StoreAuto.selfUpdate = { com.diegonmarcos.superapp.updater.Updater.start(it) }
         StoreAuto.checkpoint = { _, _ -> }
         StoreStages.installer = FleetInstall::install
@@ -331,6 +337,51 @@ class StoreAutoTest {
         assertEquals(listOf("install:lib1", "install:lib2", "install:appa"), events.filter { it.startsWith("install:") })
         assertEquals("nothing downloaded twice", 3, totalGets())
         assertEquals("a resume does not refresh", refreshes, remoteCalls.get())
+    }
+
+    @Test
+    fun `2109 an install Android takes with no tap spends no session budget`() {
+        val apps = fleet()
+        // no privileged channel: ONE prompting session per pass; lib2 and appa are updates Cloud Store owns (silent)
+        StoreAuto.installBudget = { 1 }
+        StoreAuto.silentReady = { _, a -> a.id == "lib2" || a.id == "appa" }
+        val first = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_WIFI)
+        assertEquals("the prompting lib1 used the budget, the silent lib2 and appa installed beside it",
+            listOf("install:lib1", "install:lib2", "install:appa"), events.filter { it.startsWith("install:") })
+        assertEquals(StoreAuto.DONE, first.phase)
+        assertNull(first.lastError)
+    }
+
+    @Test
+    fun `2109 past the budget a prompting install waits for the next pass while a silent one after it still installs`() {
+        val apps = fleet()
+        StoreAuto.installBudget = { 1 }
+        StoreAuto.silentReady = { _, a -> a.id == "appa" }
+        val first = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_WIFI)
+        assertEquals(listOf("install:lib1", "install:appa"), events.filter { it.startsWith("install:") })
+        assertEquals("stopped at install, to be resumed", StoreAuto.INSTALL, first.phase)
+        assertEquals(StoreAuto.DOWNLOADED, statusOf(first, "lib2"))
+        assertTrue(first.lastError.orEmpty(), first.lastError.orEmpty().contains("1 install(s) wait for the next pass"))
+        StoreAuto.installBudget = { Int.MAX_VALUE }
+        val next = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_PERIODIC)
+        assertEquals(StoreAuto.DONE, next.phase)
+        assertEquals(listOf("install:lib1", "install:appa", "install:lib2"), events.filter { it.startsWith("install:") })
+    }
+
+    @Test
+    fun `2109 an install judged silent that still waits on a tap spends the budget`() {
+        val apps = fleet()
+        StoreAuto.installBudget = { 1 }
+        StoreAuto.silentReady = { _, a -> a.id == "lib1" }
+        // Android showed lib1's sheet anyway (handed over, unanswered); every other install lands
+        val landing = StoreStages.installer
+        StoreStages.installer = { c, app, v -> if (app.id == "lib1") { events += "install:lib1"; null } else landing(c, app, v) }
+        val first = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_WIFI)
+        assertEquals(first.summary, StoreAuto.PENDING, statusOf(first, "lib1"))
+        assertEquals("the pending session spent the one session of this pass: the prompting lib2 and appa wait",
+            listOf("install:lib1"), events.filter { it.startsWith("install:") })
+        assertEquals(StoreAuto.DOWNLOADED, statusOf(first, "lib2"))
+        assertTrue(first.lastError.orEmpty(), first.lastError.orEmpty().contains("2 install(s) wait for the next pass"))
     }
 
     // ── triggers ─────────────────────────────────────────────────────────────

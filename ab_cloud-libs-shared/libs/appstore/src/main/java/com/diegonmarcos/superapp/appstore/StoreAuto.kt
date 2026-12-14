@@ -149,6 +149,19 @@ object StoreAuto {
     /** Installs one unattended pass may start ([Fleet.unattendedInstallBudget]). */
     @Volatile var installBudget: (Context) -> Int = Fleet::unattendedInstallBudget
 
+    /**
+     * #2109 Android takes this update with NO tap ([com.diegonmarcos.superapp.updater.install.SilentReadiness]: Cloud Store is the
+     * package's installer of record / update owner, the session asks USER_ACTION_NOT_REQUIRED and every Android condition holds). Such
+     * an install opens no session that waits on the owner, so it does not spend [installBudget], whose only reason is the tap-to-confirm
+     * sessions a background pass leaves behind (Android's 50-session cap): the SuperApp and Cloud C3 Webserver, like every fleet app the
+     * Store owns, are no longer held behind three prompting installs per pass.
+     */
+    @Volatile var silentReady: (Context, Fleet.App) -> Boolean = { c, a ->
+        runCatching {
+            com.diegonmarcos.superapp.updater.install.SilentReadiness.assess(c, a.pkg, StoreStages.actionableFor(c, a, null)?.file).silent
+        }.getOrDefault(false)
+    }
+
     /** The host's own update, last: its self-updater (UpdateWorker). */
     @Volatile var selfUpdate: (Context) -> Unit = { Updater.start(it) }
 
@@ -391,6 +404,7 @@ object StoreAuto {
         val go = s.queue.filter { it.kind != HOST && (it.status == DOWNLOADED || it.status == INSTALLING) }
         val budget = installBudget(ctx)
         var started = 0
+        var waiting = 0
         for ((n, item) in go.withIndex()) {
             if (UpdateProgress.cancelRequested) return stop(ctx, s, stopWhy("the rest resume"))
             val app = byId[item.id]
@@ -409,8 +423,9 @@ object StoreAuto {
                 item.status = HELD; item.failedAt = INSTALL; item.error = "install did not finish: ${held.message}"
                 save(ctx, s); continue
             }
-            if (started >= budget) return stop(ctx, s, "${go.size - n} install(s) wait for the next pass: no " +
-                "privileged install channel, and this pass may open $budget install session(s)")
+            // #2109 a silent install spends no session budget; a prompting one past the budget waits (DOWNLOADED) for the next pass
+            val silent = silentReady(ctx, app)
+            if (started >= budget && !silent) { waiting++; continue }
             item.before = code(ctx, app)
             item.status = INSTALLING
             s.current = item.id
@@ -421,7 +436,6 @@ object StoreAuto {
             val st = try { StoreStages.install(ctx, app, remoteOf(item)) } catch (e: Exception) {
                 StoreStages.Stage("error", e.message ?: e.javaClass.simpleName, emptyList(), failedAt = StoreStages.INSTALL)
             }
-            started++
             val after = code(ctx, app)
             when {
                 after != null && after != item.before -> landed(item)
@@ -433,9 +447,13 @@ object StoreAuto {
                 st.id == "installed" -> landed(item)
                 else -> { item.status = PENDING; item.error = "handed to the installer — confirm it on screen" }
             }
+            // #2109 every prompting session spends the budget, and so does one judged silent that still waits on a tap
+            if (!silent || item.status == PENDING) started++
             s.current = null
             save(ctx, s)
         }
+        if (waiting > 0) return stop(ctx, s, "$waiting install(s) wait for the next pass: no " +
+            "privileged install channel, and this pass may open $budget install session(s)")
         UpdateProgress.endBatch()
         s.phase = CLEAR
         s.lastError = null
