@@ -2,16 +2,23 @@ package com.diegonmarcos.superapp.boards.mobility
 
 import android.content.Context
 import com.diegonmarcos.superapp.core.BackgroundNet
+import com.diegonmarcos.superapp.core.BackgroundNetRefused
+import com.diegonmarcos.superapp.fleetendpoints.FleetHttp
 import com.diegonmarcos.superapp.notificationcenter.WeatherModel
 import org.json.JSONObject
 import java.net.URL
 
 /**
- * #2107 where the transit cards' data comes from and where it is kept. Fetched straight from the phone over public HTTPS (no fleet proxy,
- * so no mesh hop; no credentials) by BackgroundNet job [JOB], with the app's identifying User-Agent (Transitous asks every client for one
- * with a contact), and kept in the prefs store [PREFS] with the time it was read:
- *  - the stops of the five modes (one Overpass query), refetched when the phone moved more than [MOVE_M] or after [STOPS_TTL_MS];
- *  - per mode the last departures read from Transitous, their read time and the last error.
+ * #2107 where the transit cards' data comes from and where it is kept. All of it runs under BackgroundNet job [JOB], with the app's
+ * identifying User-Agent, and is kept in the prefs store [PREFS] with the time it was read:
+ *  - the stops of the five modes (one Overpass query, public HTTPS straight from the phone, keyless), refetched when the phone moved more
+ *    than [MOVE_M] or after [STOPS_TTL_MS];
+ *  - per mode the last departures read from the fleet MOTIS ([MOTIS_PUBLIC], declared in ac_cloud-account/build.json::fleet_endpoints as
+ *    motis-api) through the shared fleet transport [FleetHttp.routed]: mesh first (http://motis-api.mesh.diegonmarcos.com:8093, no
+ *    credential), then the public c3-pvt path with the fleet bearer, which the transport adds on that origin only. Their read time and the
+ *    last error are kept too. When the fleet MOTIS cannot be reached (not deployed yet, no leg answered, an error status), a mode never read
+ *    before is stored as read with no departures, so its card keeps the stop and says "No timetable data for this area" (never blank, never
+ *    invented); a mode read before keeps its last departures and their time. Transitous is no longer called (#2107 decision 2026-12-14).
  * The cards draw what [load] returns at once and refresh on open, on pull and on their own cadence while shown ([Transit.Mode.refreshS]).
  */
 object TransitStore {
@@ -19,6 +26,8 @@ object TransitStore {
     const val PREFS = "mobility_transit"
     const val MOVE_M = 300.0
     const val STOPS_TTL_MS = 24 * 3_600_000L
+    /** #2107 the fleet MOTIS: its public c3-pvt base (fleet_endpoints motis-api public_domain + public_path); the transport plans the mesh leg. */
+    const val MOTIS_PUBLIC = "https://c3-pvt.diegonmarcos.com/motis-api"
 
     /** What a card has: its stop (null = none of that mode near), its departures and when each part was read. */
     data class Card(
@@ -70,6 +79,22 @@ object TransitStore {
         }
     }
 
+    /**
+     * #2107 one GET of the fleet MOTIS under job [JOB]: refused before any connection when the job may not run now, then [FleetHttp.routed]
+     * (mesh first, public c3-pvt with the fleet bearer). (body, "") on a 2xx, (null, why) otherwise; the bytes are counted on the ledger.
+     */
+    private fun fleetGet(ctx: Context, url: String, userInitiated: Boolean): Pair<String?, String> {
+        http?.let { seam -> return seam(ctx, url, userInitiated).let { it to if (it == null) "no answer" else "" } }
+        return BackgroundNet.session(ctx, JOB, userInitiated) { s ->
+            if (!s.admit.allowed) throw BackgroundNetRefused(JOB, s.admit.reason)
+            val r = FleetHttp.routed("GET", url, mapOf("User-Agent" to WeatherModel.USER_AGENT, "Accept" to "application/json"), null, null,
+                10_000, 30_000)
+            s.count(r.body.size.toLong(), 0)
+            val via = r.route?.name?.lowercase() ?: "direct"
+            if (r.code in 200..299) String(r.body, Charsets.UTF_8) to "" else null to "HTTP ${r.code} ($via)"
+        }
+    }
+
     /** The stops must be read again: never read, the phone moved, or they are older than a day. */
     fun stopsStale(stopsMs: Long, lat: Double?, lon: Double?, hereLat: Double, hereLon: Double, nowMs: Long): Boolean =
         stopsMs <= 0L || lat == null || lon == null || nowMs - stopsMs > STOPS_TTL_MS || Transit.distanceM(lat, lon, hereLat, hereLon) > MOVE_M
@@ -97,14 +122,22 @@ object TransitStore {
         return true
     }
 
-    /** Read [mode]'s departures at its stored stop. True when the source answered (an empty answer included). */
+    /**
+     * Read [mode]'s departures at its stored stop from the fleet MOTIS. True when it answered (an empty answer included). When it did not,
+     * the reason is kept as the mode's last error and a mode never read before is stored as read with no departures (the card then says
+     * "No timetable data for this area" under its stop); a mode read before keeps its last departures.
+     */
     fun refreshDepartures(ctx: Context, mode: Transit.Mode, userInitiated: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean {
         val stop = load(ctx, mode)?.stop ?: return false
-        val body = runCatching { get(ctx, Transit.stoptimesUrl(stop), userInitiated) }.getOrNull()
+        val (body, why) = runCatching { fleetGet(ctx, Transit.stoptimesUrl(MOTIS_PUBLIC, stop), userInitiated) }
+            .getOrElse { null to (it.message?.take(120) ?: it.javaClass.simpleName) }
         val deps = Transit.parseStoptimes(body, mode.modes)
-        val e = prefs(ctx).edit()
-        if (deps == null) e.putString("dep_${mode.id}_err", "api.transitous.org gave no readable answer")
-        else e.putString("dep_${mode.id}", Transit.encodeDeps(deps)).putLong("dep_${mode.id}_ms", nowMs).remove("dep_${mode.id}_err")
+        val p = prefs(ctx)
+        val e = p.edit()
+        if (deps == null) {
+            e.putString("dep_${mode.id}_err", "the fleet timetable service (MOTIS) is unavailable: " + why.ifEmpty { "no readable answer" })
+            if (!p.contains("dep_${mode.id}")) e.putString("dep_${mode.id}", Transit.encodeDeps(emptyList())).putLong("dep_${mode.id}_ms", nowMs)
+        } else e.putString("dep_${mode.id}", Transit.encodeDeps(deps)).putLong("dep_${mode.id}_ms", nowMs).remove("dep_${mode.id}_err")
         e.commit()
         return deps != null
     }

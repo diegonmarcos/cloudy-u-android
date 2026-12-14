@@ -12,13 +12,15 @@ import java.time.Instant
 
 /**
  * #2107 the transit cards' pure part on answers recorded 2026-12-13 (app/src/test/resources/mobility): the app's own Overpass query at
- * Weligama (5.97 N 80.39 E, the owner's coast) and Berlin Alexanderplatz (52.5219 N 13.4132 E), and Transitous stoptimes at the stops that
- * query selects (Berlin every mode; Weligama answers nothing; Colombo Fort's Lanka Metro Transit buses, scheduled only).
+ * Weligama (5.97 N 80.39 E, the owner's coast) and Berlin Alexanderplatz (52.5219 N 13.4132 E), and MOTIS 2 stoptimes answers at the stops
+ * that query selects (recorded from Transitous before #2107's 2026-12-14 decision took it out of the live path; the fleet MOTIS answers the
+ * same schema: Berlin every mode; Weligama answers nothing; Colombo Fort's Lanka Metro Transit buses, scheduled only).
  *   N  nearest stop per mode (and the planted cases: a subway station, a bus depot, a military field, an unconfirmed airfield, out of range)
  *   W  the time windows: 1 h city, 3 h bus and train, 6 h airplane
  *   P  departure parsing: fields, realtime delay, status (on time / delayed / early / cancelled / scheduled), platform change, mode filter,
  *      empty and broken answers
- *   U  the requests, the walking direction, the stored form
+ *   U  the requests (the fleet MOTIS, never Transitous), the walking direction, the stored form
+ *   A  the Airplane card's airport website: OSM website, else contact:website, else a web search
  */
 class TransitModel2107Test {
     private fun res(n: String) = TransitModel2107Test::class.java.classLoader!!.getResource("mobility/$n")!!.readText()
@@ -166,11 +168,14 @@ class TransitModel2107Test {
     // ── U ──
     @Test fun `U1 requests per mode`() {
         val tram = Transit.nearest(Mode.CITY_TRAM, berlin, bLat, bLon)!!
-        assertEquals("https://api.transitous.org/api/v5/stoptimes?center=52.521945,13.414385&radius=150&n=1&window=3600&mode=TRAM", Transit.stoptimesUrl(tram))
+        assertEquals("https://c3-pvt.diegonmarcos.com/motis-api/api/v6/stoptimes?center=52.521945,13.414385&radius=150&n=1&window=3600&mode=TRAM",
+            Transit.stoptimesUrl(TransitStore.MOTIS_PUBLIC, tram))
+        assertEquals(Transit.stoptimesUrl(TransitStore.MOTIS_PUBLIC, tram), Transit.stoptimesUrl(TransitStore.MOTIS_PUBLIC + "/", tram))
         val air = Transit.nearest(Mode.AIRPLANE, berlin, bLat, bLon)!!
-        assertTrue(Transit.stoptimesUrl(air).endsWith("&radius=3000&n=1&window=21600&mode=AIRPLANE"))
+        assertTrue(Transit.stoptimesUrl(TransitStore.MOTIS_PUBLIC, air).endsWith("&radius=3000&n=1&window=21600&mode=AIRPLANE"))
         val train = Transit.nearest(Mode.TRAIN, berlin, bLat, bLon)!!
-        assertTrue(Transit.stoptimesUrl(train).endsWith("&radius=200&n=1&window=10800&mode=HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN"))
+        assertFalse("Transitous is out of the live path", Transit.stoptimesUrl(TransitStore.MOTIS_PUBLIC, train).contains("transitous"))
+        assertTrue(Transit.stoptimesUrl(TransitStore.MOTIS_PUBLIC, train).endsWith("&radius=200&n=1&window=10800&mode=HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN"))
         val q = Transit.overpassQuery(wLat, wLon)
         assertEquals("[out:json][timeout:25];(node(around:1000,5.97000,80.39000)[highway=bus_stop];node(around:3000,5.97000,80.39000)[railway=tram_stop];" +
             "nwr(around:30000,5.97000,80.39000)[amenity=bus_station];nwr(around:20000,5.97000,80.39000)[railway=station][station!~\"^(funicular|light_rail|miniature|monorail|subway)$\"];" +
@@ -197,5 +202,32 @@ class TransitModel2107Test {
         val d = deps("berlin-train", Mode.TRAIN)
         assertEquals(d, Transit.decodeDeps(Transit.encodeDeps(d)))
         assertEquals(emptyList<Transit.Departure>(), Transit.decodeDeps("not json"))
+        assertEquals("https://www.airport.lk/mria", Transit.decodeStop(Transit.encodeStop(s))!!.website)
+        // a stop stored before the website field reads as none (the card then searches)
+        val old = Transit.encodeStop(s).apply { remove("website") }
+        assertEquals("", Transit.decodeStop(old)!!.website)
+    }
+
+    // ── A ──
+    @Test fun `A1 the airport website - OSM website, contact website, else a web search`() {
+        val hri = Transit.nearest(Mode.AIRPLANE, weligama, wLat, wLon)!!
+        assertEquals("https://www.airport.lk/mria", hri.website); assertTrue(Transit.websiteFromOsm(hri))
+        assertEquals("https://www.airport.lk/mria", Transit.websiteUrl(hri))
+        val ber = Transit.nearest(Mode.AIRPLANE, berlin, bLat, bLon)!!
+        assertEquals("BER", ber.iata); assertEquals("https://ber.berlin-airport.de/", Transit.websiteUrl(ber))
+        // contact:website when website is absent (Leipzig/Halle in the recorded Berlin answer)
+        val lej = berlin.first { it.tags["iata"] == "LEJ" }
+        assertEquals("http://www.leipzig-halle-airport.de", Transit.website(lej.tags))
+        // no website at all (Koggala): a web search for the airport by name and code
+        val kct = weligama.first { it.tags["iata"] == "KCT" && it.type == "node" }
+        assertEquals("", Transit.website(kct.tags))
+        val k = Transit.Stop(Mode.AIRPLANE, "Koggala Airport", kct.lat, kct.lon, 1, 0, "node/${kct.id}", "KCT", "VCCK", false, Transit.website(kct.tags))
+        assertFalse(Transit.websiteFromOsm(k))
+        assertEquals("https://duckduckgo.com/?q=Koggala+Airport+KCT+airport+official+website", Transit.websiteUrl(k))
+        // a bare host gets https, the first of several, and junk is no link
+        assertEquals("https://www.example.org", Transit.website(mapOf("website" to "www.example.org")))
+        assertEquals("https://a.example.org", Transit.website(mapOf("website" to "https://a.example.org; https://b.example.org")))
+        assertEquals("", Transit.website(mapOf("website" to "not a site")))
+        assertEquals("https://c.example.org", Transit.website(mapOf("website" to " ", "contact:website" to "https://c.example.org")))
     }
 }

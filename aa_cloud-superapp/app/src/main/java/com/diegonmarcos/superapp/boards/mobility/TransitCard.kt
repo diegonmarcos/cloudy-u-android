@@ -64,6 +64,7 @@ object TransitTags {
     fun retry(m: String) = "transit:$m:retry"
     fun updated(m: String) = "transit:$m:updated"
     fun sources(m: String) = "transit:$m:sources"
+    fun website(m: String) = "transit:$m:website"
 }
 
 /**
@@ -174,6 +175,12 @@ object TransitCard {
             }, Modifier.testTag(TransitTags.map(m))) { Text(stringResource(R.string.board_transit_map)) }
         })
         if (!s.scheduled) Caption(stringResource(R.string.board_transit_unconfirmed), TransitTags.unconfirmed(m))
+        // #2107 no flight provider: the airport's own site (OpenStreetMap website / contact:website), else a web search for it
+        if (s.mode == Transit.Mode.AIRPLANE) Row(Modifier.fillMaxWidth()) {
+            KitTextButton({ onOpen(Transit.websiteUrl(s)) }, Modifier.testTag(TransitTags.website(m))) {
+                Text(stringResource(if (Transit.websiteFromOsm(s)) R.string.board_transit_website else R.string.board_transit_website_search))
+            }
+        }
     }
 
     private val HM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")

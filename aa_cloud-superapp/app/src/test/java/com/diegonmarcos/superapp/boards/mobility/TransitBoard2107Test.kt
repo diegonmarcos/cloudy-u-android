@@ -57,6 +57,9 @@ import java.util.Collections
  *   B2 Weligama: never blank - the stop and "No timetable data for this area", no tram stop near, the airport with "Departures need a
  *      flight-data provider"
  *   B3 no position: the reason shows; nothing invented
+ *   F1 the fleet MOTIS unavailable (not deployed, no leg answered): only the fleet MOTIS is asked (never Transitous); a mode never read is
+ *      stored as read with no departures and the reason, so its card keeps the stop and says "No timetable data for this area"; a mode read
+ *      before keeps its last departures
  *   R1 refresh: on open (user initiated), on a pull, and on the card's cadence tick (background) - each card once
  *   W  screenshots app/build/board-shots/board-2107-mobility-berlin.png and board-2107-mobility-weligama.png
  */
@@ -93,7 +96,7 @@ class TransitBoard2107Test : KitPageHarness() {
     }
     @After fun restore() {
         MobilityPlaces.locate = realLocate; MobilityPlaces.name = realName
-        TransitStore.override = null; TransitStore.fetcher = null
+        TransitStore.override = null; TransitStore.fetcher = null; TransitStore.http = null
         TransitCard.clock = System::currentTimeMillis; TransitCard.zone = { ZoneId.systemDefault() }; TransitCard.tick = { kotlinx.coroutines.delay(it) }
         TransitCard.lastFix = null
     }
@@ -200,6 +203,9 @@ class TransitBoard2107Test : KitPageHarness() {
         for (m in listOf("city_bus", "bus", "train")) { assertTrue("$m stop", has(TransitTags.stop(m))); assertTrue("$m no data", has(TransitTags.noData(m))) }
         assertTrue(shown("No timetable data for this area.")); assertTrue(shown("Unnamed city bus stop")); assertTrue(shown("Midigama"))
         assertTrue(shown("Mattala Rajapaksa International Airport (HRI)")); assertTrue(shown("Departures need a flight-data provider."))
+        // no flight provider: the airport's own website from OSM
+        assertTrue(has(TransitTags.website("airplane"))); assertTrue(shown("Airport website"))
+        for (m in Mode.entries.filter { it != Mode.AIRPLANE }) assertFalse("$m has no website link", has(TransitTags.website(m.id)))
         // never blank: each card says something of its own
         for (m in Mode.entries) assertTrue("$m blank", tags().any { it.startsWith("transit:${m.id}:") && it != TransitTags.sources(m.id) })
         shot("board-2107-mobility-weligama.png")
@@ -213,6 +219,36 @@ class TransitBoard2107Test : KitPageHarness() {
         compose.waitUntil(10_000) { has(TransitTags.nofix("city_bus")) }
         for (m in Mode.entries) { assertTrue(has(TransitTags.nofix(m.id))); assertFalse(has(TransitTags.head(m.id))) }
         assertTrue(calls.isEmpty())
+    }
+
+    // ── F1 ──
+    @Test fun `F1 the fleet MOTIS unavailable - the stop stays with No timetable data, a read mode keeps its departures`() {
+        val overpass = res("mobility/overpass-weligama-2026-12-13.json")
+        val colombo = res("mobility/st-colombo-city_bus-2026-12-13.json")
+        val asked = Collections.synchronizedList(ArrayList<String>())
+        var motisUp = true
+        TransitStore.http = { _, url, _ -> asked += url; if (url.contains("/interpreter?")) overpass else if (motisUp) colombo else null }
+        ctx.getSharedPreferences(TransitStore.PREFS, 0).edit().clear().commit()
+        assertTrue(TransitStore.refreshStops(ctx, 5.97, 80.39, true, now))
+        assertTrue(TransitStore.refreshDepartures(ctx, Mode.CITY_BUS, true, now))
+        motisUp = false
+        assertFalse(TransitStore.refreshDepartures(ctx, Mode.TRAIN, true, now))
+        assertFalse(TransitStore.refreshDepartures(ctx, Mode.CITY_BUS, true, now + 60_000L))
+        val train = TransitStore.load(ctx, Mode.TRAIN)!!
+        assertEquals("Midigama", train.stop!!.name); assertTrue("read, so the card is never blank", train.depRead); assertTrue(train.departures.isEmpty())
+        assertTrue(train.error!!, train.error!!.startsWith("the fleet timetable service (MOTIS) is unavailable"))
+        val bus = TransitStore.load(ctx, Mode.CITY_BUS)!!
+        assertEquals("the last departures stay", 2, bus.departures.size); assertEquals(now, bus.depMs); assertTrue(bus.error != null)
+        val deps = asked.filter { !it.contains("/interpreter?") }
+        assertEquals(3, deps.size)
+        assertTrue(deps.all { it.startsWith(TransitStore.MOTIS_PUBLIC + "/api/v6/stoptimes?center=") })
+        assertTrue("Transitous is never asked", asked.none { it.contains("transitous") })
+        // the card: its stop and No timetable data for this area, with the reason
+        at(5.97, 80.39); TransitCard.zone = { ZoneId.of("Asia/Colombo") }
+        showPage()
+        compose.waitUntil(10_000) { has(TransitTags.noData("train")) }
+        assertTrue(has(TransitTags.stop("train"))); assertTrue(shown("Midigama")); assertTrue(shown("No timetable data for this area."))
+        assertTrue(has(TransitTags.error("train"))); assertTrue(shown("MOTIS"))
     }
 
     // ── R1 ──

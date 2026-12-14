@@ -435,6 +435,23 @@
         "health": "/health"
       },
       {
+        "id": "motis-api",
+        "kind": "api",
+        "source": "cloud-u-containers/infra-api_motis-api/build.json",
+        "_doc": "#2107 the fleet's own MOTIS timetable service (official image ghcr.io/motis-project/motis, MIT) fed only by open-licence GTFS feeds of its declared region list; the SuperApp's Mobility transit cards read its /api/v6/stoptimes (boards/mobility/TransitStore). Public: the c3-pvt tier, c3-pvt.diegonmarcos.com/motis-api behind the shared gate (fleet bearer). Mesh: motis-api.mesh.diegonmarcos.com:8093 on oci-apps wg0 (owned Hickory row), no credential. Held (build.ship_hold) until oci-apps keeps 15 GB free (#1994): until it ships both legs fail and the cards show their stop and No timetable data for this area. Only the API paths are routed.",
+        "mesh_dns": "motis-api.mesh.diegonmarcos.com",
+        "mesh_port": 8093,
+        "mesh_scheme": "http",
+        "public_domain": "c3-pvt.diegonmarcos.com",
+        "public_path": "/motis-api",
+        "public_scheme": "https",
+        "route_paths": [
+          "/api"
+        ],
+        "policy": "mesh_first",
+        "health": "/api/v1/health"
+      },
+      {
         "id": "capital-stack-finterm-api",
         "kind": "api",
         "source": "cloud-u-containers/user-fin_capital-stack-finterm-api/build.json",

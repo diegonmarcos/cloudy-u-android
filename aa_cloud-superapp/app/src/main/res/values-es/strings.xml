@@ -918,12 +918,14 @@
     <string name="board_transit_window_h">%1$d h</string>
     <string name="board_transit_count">%1$d salidas en las próximas %2$s</string>
     <string name="board_transit_flight_provider">Las salidas necesitan un proveedor de datos de vuelos.</string>
-    <string name="board_transit_flight_provider_note">No existe una fuente gratuita y sin clave de paneles de salidas de aeropuertos; Transitous solo incluye las pocas aerolíneas que publican horarios abiertos, y ninguna para este aeropuerto.</string>
-    <string name="board_transit_flight_partial">Solo aparecen las aerolíneas que publican horarios abiertos (Transitous).</string>
+    <string name="board_transit_flight_provider_note">No existe una fuente gratuita y sin clave de paneles de salidas de aeropuertos y no se usa ninguna de pago; solo llegan al servicio de horarios de la flota las aerolíneas que publican horarios abiertos, y ninguna para este aeropuerto.</string>
+    <string name="board_transit_flight_partial">Solo aparecen las aerolíneas que publican horarios abiertos (feeds GTFS abiertos).</string>
     <string name="board_transit_not_read">Salidas aún no leídas.</string>
     <string name="board_transit_error">La última actualización falló: %1$s</string>
     <string name="board_transit_retry">Reintentar</string>
     <string name="board_transit_updated">Salidas leídas a las %1$s (hace %2$d min)</string>
-    <string name="board_transit_sources">Paradas: © colaboradores de OpenStreetMap (API Overpass). Salidas: Transitous y sus fuentes de datos.</string>
-    <string name="board_transit_sources_open">Fuentes de Transitous</string>
+    <string name="board_transit_sources">Paradas: © colaboradores de OpenStreetMap (API Overpass). Salidas: el servicio de horarios MOTIS propio de la flota, alimentado solo con feeds GTFS de licencia abierta (Lanka Metro Transit, CC BY 4.0).</string>
+    <string name="board_transit_sources_open">Fuentes de horarios</string>
+    <string name="board_transit_website">Web del aeropuerto</string>
+    <string name="board_transit_website_search">Buscar la web del aeropuerto</string>
 </resources>

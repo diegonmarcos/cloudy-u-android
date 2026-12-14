@@ -18,28 +18,31 @@ import kotlin.math.sqrt
  * part. Declared in build.json ui.sections[boards].stack_mobility (kind board_transit, `resource` = [Mode.id], `limit` = the window in
  * minutes) and pinned against [Mode] by test/test-mobility-transit-2107.sh.
  *
- * Sources, all free and keyless, called straight from the phone (no fleet server hop, no credentials):
- *  1. the nearest stop: OpenStreetMap through the Overpass API (ONE query for the five modes, [overpassQuery]); mirrors in [OVERPASS] order,
- *     the next one tried when an instance answers an error page instead of JSON.
- *  2. the departures: Transitous (the MOTIS 2 public API, aggregated GTFS / GTFS-RT, [stoptimesUrl]), around the stop's coordinates and
- *     for the card's modes only. Probed 2026-12-13: Berlin answers every mode with realtime (delays, cancellations, platforms); Sri Lanka
- *     only has Colombo's Lanka Metro Transit buses (no train, no intercity bus, nothing at Weligama 5.97 N 80.39 E): such a card shows
- *     its stop and "No timetable data for this area". Flights: Transitous carries only the few airlines that publish GTFS (e.g. SkyAlps at
- *     BER); no free keyless source of airport departure boards exists, so an airport with none says "Departures need a flight-data
- *     provider". Nothing is ever invented.
+ * Sources:
+ *  1. the nearest stop: OpenStreetMap through the Overpass API (free, keyless, straight from the phone; ONE query for the five modes,
+ *     [overpassQuery]); mirrors in [OVERPASS] order, the next one tried when an instance answers an error page instead of JSON.
+ *  2. the departures: the fleet's own MOTIS (motis-api, MIT, on open-licence GTFS feeds only; [stoptimesUrl] on the base
+ *     [TransitStore.MOTIS_PUBLIC]), reached through the shared fleet transport, mesh first, then the public c3-pvt path with the fleet
+ *     bearer. Transitous is out of the live path (#2107 decision 2026-12-14: its terms require an open-source client and this app has
+ *     none), so no request goes to api.transitous.org. Where the fleet MOTIS has no feed, or cannot be reached, a card keeps its stop and
+ *     says "No timetable data for this area". Flights: no free keyless provider exists and none is signed up; the Airplane card keeps the
+ *     airlines present in the open GTFS feeds, its provider line and a link to the airport's own website ([websiteUrl]). Nothing is ever
+ *     invented.
  */
 object Transit {
     /** Overpass instances, tried in order (the main instance, then the public mirrors). */
     val OVERPASS = listOf("https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter")
-    const val TRANSITOUS = "https://api.transitous.org/api/v5/stoptimes"
-    const val SOURCES_URL = "https://transitous.org/sources/"
+    /** #2107 the departures route of MOTIS 2 (pinned image 2.11.4 serves /api/v6/stoptimes), under the fleet MOTIS base. */
+    const val MOTIS_STOPTIMES = "/api/v6/stoptimes"
+    /** The open GTFS feeds the fleet MOTIS reads, with their licences (CC BY 4.0 needs this attribution link on every card). */
+    const val SOURCES_URL = "https://mobilitydatabase.org/feeds/gtfs/mdb-3490"
     const val OSM_SOURCE = "OpenStreetMap (Overpass API)"
-    const val DEP_SOURCE = "Transitous (MOTIS)"
+    const val DEP_SOURCE = "Fleet MOTIS (open GTFS feeds)"
 
     /**
-     * One card. [searchM] the Overpass radius of its stop, [depRadiusM] the Transitous radius around that stop, [windowMin] the departure
-     * window, [refreshS] the refresh while the board is shown, [modes] the Transitous modes asked for and kept.
+     * One card. [searchM] the Overpass radius of its stop, [depRadiusM] the MOTIS radius around that stop, [windowMin] the departure
+     * window, [refreshS] the refresh while the board is shown, [modes] the MOTIS modes asked for and kept.
      */
     enum class Mode(val id: String, val searchM: Int, val depRadiusM: Int, val windowMin: Int, val refreshS: Int, val modes: List<String>) {
         CITY_BUS("city_bus", 1_000, 250, 60, 60, listOf("BUS")),
@@ -75,6 +78,8 @@ object Transit {
         val icao: String = "",
         /** Airplane: OSM tags it as international, regional or public; false = the nearest civil airfield, scheduled service unconfirmed. */
         val scheduled: Boolean = true,
+        /** #2107 the stop's own website from OSM (`website`, else `contact:website`), "" when OSM has none ([websiteUrl] then searches). */
+        val website: String = "",
     )
 
     /** The query for all five modes around one point (each mode within its own [Mode.searchM]). */
@@ -182,8 +187,24 @@ object Transit {
         }
         val (o, d) = pick
         return Stop(mode, o.name() ?: "", o.lat, o.lon, d.roundToInt(), bearing(lat, lon, o.lat, o.lon), "${o.type}/${o.id}",
-            o.tags["iata"].orEmpty(), o.tags["icao"].orEmpty(), mode != Mode.AIRPLANE || scheduled(o.tags))
+            o.tags["iata"].orEmpty(), o.tags["icao"].orEmpty(), mode != Mode.AIRPLANE || scheduled(o.tags), website(o.tags))
     }
+
+    /** #2107 the OSM website of an element: `website`, else `contact:website`, as an https URL ("" when neither is a usable link). */
+    fun website(t: Map<String, String>): String {
+        val raw = listOfNotNull(t["website"], t["contact:website"]).map { it.split(';').first().trim() }.firstOrNull { it.isNotEmpty() } ?: return ""
+        val u = if (raw.startsWith("http://", true) || raw.startsWith("https://", true)) raw else "https://$raw"
+        return if (Regex("^https?://[^\\s/]+\\.[^\\s/]+.*$", RegexOption.IGNORE_CASE).matches(u)) u else ""
+    }
+
+    /** #2107 the Airplane card's link: the airport's own website from OSM, else a web search for it (name, IATA code, "airport"). */
+    fun websiteUrl(s: Stop): String = s.website.ifBlank {
+        "https://duckduckgo.com/?q=" + URLEncoder.encode(listOf(s.name.ifBlank { s.icao }, s.iata, "airport official website").filter { it.isNotBlank() }
+            .joinToString(" "), "UTF-8")
+    }
+
+    /** True when [websiteUrl] is the airport's own site from OSM (false = a web search). */
+    fun websiteFromOsm(s: Stop): Boolean = s.website.isNotBlank()
 
     /** The maps app link of a stop (any app that handles geo:, the system picks). */
     fun geoUri(s: Stop): String = String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", s.lat, s.lon, s.lat, s.lon,
@@ -194,9 +215,9 @@ object Transit {
 
     // ── departures ───────────────────────────────────────────────────
 
-    /** Transitous stoptimes around [s] for its mode's window (the API returns at least `n`, the window filter is [window]). */
-    fun stoptimesUrl(s: Stop): String = String.format(Locale.US, "%s?center=%.6f,%.6f&radius=%d&n=1&window=%d&mode=%s",
-        TRANSITOUS, s.lat, s.lon, s.mode.depRadiusM, s.mode.windowMin * 60, s.mode.modes.joinToString(","))
+    /** MOTIS stoptimes around [s] for its mode's window on the MOTIS at [base] (the API returns at least `n`, the window filter is [window]). */
+    fun stoptimesUrl(base: String, s: Stop): String = String.format(Locale.US, "%s%s?center=%.6f,%.6f&radius=%d&n=1&window=%d&mode=%s",
+        base.trimEnd('/'), MOTIS_STOPTIMES, s.lat, s.lon, s.mode.depRadiusM, s.mode.windowMin * 60, s.mode.modes.joinToString(","))
 
     enum class Status { ON_TIME, DELAYED, EARLY, CANCELLED, SCHEDULED }
 
@@ -231,7 +252,7 @@ object Transit {
     private fun JSONObject.str(k: String): String = if (isNull(k)) "" else optString(k, "").trim()
 
     /**
-     * A Transitous stoptimes answer: departures of [modes] only (the API's mode filter is not trusted alone), one row per trip, in time
+     * A MOTIS stoptimes answer: departures of [modes] only (the API's mode filter is not trusted alone), one row per trip, in time
      * order. Null on a contract break (not JSON, no `stopTimes`).
      */
     fun parseStoptimes(body: String?, modes: List<String>): List<Departure>? = runCatching {
@@ -265,11 +286,12 @@ object Transit {
 
     fun encodeStop(s: Stop): JSONObject = JSONObject().put("mode", s.mode.id).put("name", s.name).put("lat", s.lat).put("lon", s.lon)
         .put("distance", s.distanceM).put("bearing", s.bearingDeg).put("osm", s.osm).put("iata", s.iata).put("icao", s.icao).put("scheduled", s.scheduled)
+        .put("website", s.website)
 
     fun decodeStop(o: JSONObject?): Stop? = runCatching {
         o ?: return null
         Stop(Mode.of(o.getString("mode"))!!, o.optString("name"), o.getDouble("lat"), o.getDouble("lon"), o.getInt("distance"), o.getInt("bearing"),
-            o.optString("osm"), o.optString("iata"), o.optString("icao"), o.optBoolean("scheduled", true))
+            o.optString("osm"), o.optString("iata"), o.optString("icao"), o.optBoolean("scheduled", true), o.optString("website"))
     }.getOrNull()
 
     fun encodeDeps(deps: List<Departure>): String = JSONArray().apply {
