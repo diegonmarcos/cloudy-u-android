@@ -326,8 +326,9 @@ fun AdbShellPage(modifier: Modifier = Modifier) {
                     })
                 }
             }
-            val why = enab?.entries?.filter { !it.value.enabled }?.joinToString("  ·  ") { "${it.key.label}: ${it.value.why}" }
-            if (!why.isNullOrBlank()) Dim(why)
+            // #2118 follow-up: named apart from the Keep-alive gate's `why` above (same scope: a conflicting declaration broke every build)
+            val actionsWhy = enab?.entries?.filter { !it.value.enabled }?.joinToString("  ·  ") { "${it.key.label}: ${it.value.why}" }
+            if (!actionsWhy.isNullOrBlank()) Dim(actionsWhy)
             busy?.let { Dim("$it...", size = 11) }
             if (note.isNotBlank()) Text(note, fontSize = 11.sp)
             if (testOut.isNotBlank()) SelectionContainer { Text(testOut, fontSize = 10.sp, fontFamily = FontFamily.Monospace) }
