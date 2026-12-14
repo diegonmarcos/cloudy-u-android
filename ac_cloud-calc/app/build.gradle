@@ -147,7 +147,6 @@ def stackExtMap = ["kt": "Kotlin", "xml": "XML (resources/manifest)", "json": "J
         def b = stackStats[label] ?: [files: 0, loc: 0]; b.files += 1; b.loc += loc; stackStats[label] = b
     }
 }
-def stackLanguagesB64 = b64(stackStats)
 
 android {
     namespace 'com.diegonmarcos.cloudcalc'
@@ -196,9 +195,6 @@ android {
         buildConfigField "String", "CALC_ENGINE_ACTION",       "\"${calcEngineAction}\""
         buildConfigField "int",    "CALC_ENGINE_MIN_CONTRACT", "${calcEngineMinContract}"
         manifestPlaceholders = [calcEnginePackage: calcEnginePackage, trackerPackage: trackerPackage]
-        buildConfigField "String", "UI_STACK_LANGUAGES_JSON_B64",  "\"${stackLanguagesB64}\""
-        buildConfigField "String", "UI_STACK_FRAMEWORKS_JSON_B64", "\"${b64([])}\""
-        buildConfigField "String", "UI_STACK_FOLDER_TREE_B64",     "\"${"—".bytes.encodeBase64().toString()}\""
         buildConfigField "long",   "STACK_GRADLE_CONFIG_MS",  "0L"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

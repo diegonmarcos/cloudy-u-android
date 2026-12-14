@@ -459,8 +459,6 @@ if (!(authApplies instanceof Map) || authApplies.isEmpty()) {
     throw new GradleException("build.json::auth.applies must declare the artifact sections Configs ▸ Sign in applies (#587)")
 }
 def authAppliesB64 = b64(authApplies)
-def uiPermissionsRuntimeB64 = b64(buildJson.ui?.permissions?.runtime ?: [])
-def uiPermissionsRolesB64   = b64(buildJson.ui?.permissions?.roles   ?: [])
 def profileDefault   = buildJson.ui?.profile_default ?: [:]
 def profileName      = (profileDefault.name      ?: '').toString()
 def profileEmail     = (profileDefault.email     ?: '').toString()
@@ -469,7 +467,6 @@ def profileCompany   = (profileDefault.company   ?: '').toString()
 def profileLocation  = (profileDefault.location  ?: '').toString()
 def profileWebsite   = (profileDefault.website   ?: '').toString()
 def profileTitles    = (profileDefault.titles    ?: '').toString()
-def profileReposB64  = b64(profileDefault.repos  ?: [])
 def consolidatedCfg  = (profileDefault.consolidated_config ?: '').toString()
 
 // Stack scan — baked into BuildConfig for the About page.
@@ -504,7 +501,6 @@ def stackStats = [:]
         def b = stackStats[label] ?: [files: 0, loc: 0]; b.files += 1; b.loc += loc; stackStats[label] = b
     }
 }
-def stackLanguagesB64 = b64(stackStats)
 def stackDeps = new TreeSet()
 def depPattern = ~/\b(implementation|api|compileOnly|runtimeOnly)\s*[\(\s]\s*['"]([^'":]+:[^'":]+:[^'"]+)['"]/
 [rootDir, new File(repoRoot, "libs")].findAll { it.exists() }.each { root ->
@@ -516,8 +512,6 @@ def depPattern = ~/\b(implementation|api|compileOnly|runtimeOnly)\s*[\(\s]\s*['"
 }
 // The PDF engine's coordinates come from build.json, not a literal, so the scan above cannot see them.
 pdfEngineCoordinates.each { stackDeps.add(it) }
-def stackFrameworksB64 = b64(stackDeps.toList())
-def stackTreeB64 = "—".bytes.encodeBase64().toString()
 
 def buildHistorySecs = []
 try {
@@ -622,8 +616,6 @@ android {
         buildConfigField "String", "UNISON_B64",      "\"${unisonB64}\""
         buildConfigField "String", "UI_ICON_DEFAULT", "\"${uiIconDefault}\""
         buildConfigField "String", "AUTH_APPLIES_B64", "\"${authAppliesB64}\""
-        buildConfigField "String", "UI_PERMISSIONS_RUNTIME_B64", "\"${uiPermissionsRuntimeB64}\""
-        buildConfigField "String", "UI_PERMISSIONS_ROLES_B64",   "\"${uiPermissionsRolesB64}\""
         buildConfigField "String", "UI_PROFILE_NAME",      "\"${profileName}\""
         buildConfigField "String", "UI_PROFILE_EMAIL",     "\"${profileEmail}\""
         buildConfigField "String", "UI_PROFILE_INITIALS",  "\"${profileInitials}\""
@@ -631,11 +623,7 @@ android {
         buildConfigField "String", "UI_PROFILE_LOCATION",  "\"${profileLocation}\""
         buildConfigField "String", "UI_PROFILE_WEBSITE",   "\"${profileWebsite}\""
         buildConfigField "String", "UI_PROFILE_TITLES",    "\"${profileTitles}\""
-        buildConfigField "String", "UI_PROFILE_REPOS_B64", "\"${profileReposB64}\""
         buildConfigField "String", "UI_CONSOLIDATED_CONFIG", "\"${consolidatedCfg}\""
-        buildConfigField "String", "UI_STACK_LANGUAGES_JSON_B64",  "\"${stackLanguagesB64}\""
-        buildConfigField "String", "UI_STACK_FRAMEWORKS_JSON_B64", "\"${stackFrameworksB64}\""
-        buildConfigField "String", "UI_STACK_FOLDER_TREE_B64",     "\"${stackTreeB64}\""
         buildConfigField "long",   "STACK_GRADLE_CONFIG_MS",  "0L"
         buildConfigField "long",   "STACK_BUILD_AVG_SECS",    "${buildAvgSecs}L"
         buildConfigField "long",   "STACK_BUILD_LAST_SECS",   "${buildLastSecs}L"
