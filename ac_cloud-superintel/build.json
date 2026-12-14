@@ -594,6 +594,11 @@
       "_doc_max_file_bytes": "#2103 P5 the largest attachment the feed stores: the relay's MAX_FILE (infra-ops_c3bot-relay feed.js) and c3-public-api's MAX_FILE_BYTES are 5 MB, so a C3 Bot chat refuses a bigger file before sending it; other chats keep TopicsFiles.MAX_SEND.",
       "max_file_bytes": 5242880
     },
+    "wake": {
+      "_doc": "#2092/#2103 the PUSH WAKE over the fleet's own ntfy (UnifiedPush style; no Firebase project, no Google push dependency; the relay's FCM path stays dormant). The c3bot-relay posts one content-free wake (the feed head) to this device's ntfy topic for every new item the owner did not write; TopicsWakeService holds the subscription and runs the existing receive (TopicsReceiveWorker, no wait) on each wake; the 15-minute worker stays as fallback. `service` names the fleet catalogue's ntfy (ac_cloud-account/build.json::fleet_endpoints, baked as WAKE_MESH_URL and WAKE_PUBLIC_URL): the mesh vhost first (no credential), then c3-pvt.diegonmarcos.com/ntfy with the fleet bearer (the edge withholds it from ntfy, infra-obs_ntfy strip_authorization). The topic is Cloud Account's App credential `credential`, filed from the vault's sealed delivery bundle (delivery.appcred.ntfy.wake_topic), never typed, never shown.",
+      "service": "ntfy",
+      "credential": "ntfy.wake_topic"
+    },
     "dm": {
       "user": "c3-bot",
       "label": "C3-bot",
@@ -716,7 +721,14 @@
         "metered": "allowed",
         "max_attempts": 3,
         "store": "feed-items",
-        "why": "#2103 P2 (interim, until the FCM wake): TopicsReceiveWorker reads the C3 Bot feed every 15 min with one 20 s long-poll from the durable cursor and notifies new messages with the app closed; a few KB per run, so any network."
+        "why": "#2103 P2 (the fallback of the ntfy push wake, topics-wake): TopicsReceiveWorker reads the C3 Bot feed every 15 min with one 20 s long-poll from the durable cursor and notifies new messages with the app closed; a wake runs it at once with no wait; a few KB per run, so any network."
+      },
+      {
+        "id": "topics-wake",
+        "metered": "allowed",
+        "max_attempts": 3,
+        "store": "feed-items",
+        "why": "#2092/#2103 the push wake: TopicsWakeService holds one ntfy JSON stream on this device's topic (keepalive every 45 s, a few bytes per wake, no content) and runs the topics-receive job on each wake; any network."
       }
     ],
     "stores": [

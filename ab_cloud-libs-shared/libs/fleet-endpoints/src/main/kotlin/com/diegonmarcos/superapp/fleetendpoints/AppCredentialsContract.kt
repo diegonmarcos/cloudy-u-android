@@ -60,6 +60,8 @@ object AppCredentialsContract {
         Entry("fleet.mesh_token", "Fleet mesh token", "the on-device mesh's bearer token (vault key SUPERAPP_FLEET_TOKEN): Cloud C3 Webserver takes it from here", listOf(PKG_WEBSERVER)),
         // #2092 the fleet bearer the public edge accepts (FLEET_BEARER / AUTHELIA_BEARER_TOKEN): Cloud SI reads the C3 Bot feed (c3-public-api) with it, no Mattermost account.
         Entry("fleet.bearer", "Fleet bearer token", "the bearer token the fleet's public edge accepts (Cloud SI > Topics reads the C3 Bot feed with it)", listOf(PKG_SUPERINTEL)),
+        // #2092/#2103 this device's push-wake topic on the fleet's own ntfy (an unguessable 64-hex value minted in CI, delivered from the vault bundle, never typed): Cloud SI holds the subscription.
+        Entry("ntfy.wake_topic", "Push wake topic", "this device's own topic on the fleet's ntfy (vault key C3BOT_WAKE_TOPIC_<DEVICE>): Cloud SI > Topics is woken there when the C3 Bot writes, no Firebase", listOf(PKG_SUPERINTEL)),
         // The YouTube Music device grant runs in Cloud Account; Cloud Browser's Music page takes the client and the tokens it filed.
         Entry("music.ytmusic.client_id", "YouTube Music client id", "the TVs and Limited Input OAuth client id (Google Cloud console)", listOf(PKG_BROWSER), secret = false),
         Entry("music.ytmusic.client_secret", "YouTube Music client secret", "the secret of that OAuth client", listOf(PKG_BROWSER)),

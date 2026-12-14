@@ -71,6 +71,10 @@ if (!buildJson.ui?.bottom_nav || !buildJson.ui?.sections)
 def feedService = (buildJson.topics?.feed?.service ?: '') as String
 if (!feedService || !fleetMeshUrl(feedService) || !fleetUrl(feedService))
     throw new GradleException("build.json::topics.feed.service '${feedService}' is not a fleet catalogue service with a mesh and a public address (ac_cloud-account/build.json::fleet_endpoints) (#2103)")
+// #2092/#2103 the push wake's ntfy: a fleet catalogue service (mesh vhost first, the c3-pvt public route second), never a URL spelled here.
+def wakeService = (buildJson.topics?.wake?.service ?: '') as String
+if (!wakeService || !fleetMeshUrl(wakeService) || !fleetUrl(wakeService))
+    throw new GradleException("build.json::topics.wake.service '${wakeService}' is not a fleet catalogue service with a mesh and a public address (ac_cloud-account/build.json::fleet_endpoints) (#2103)")
 def uiSectionsB64    = b64(buildJson.ui.sections.collect { it.id == 'topics' ? it + [data: buildJson.topics] : it })
 def uiBottomNav      = buildJson.ui.bottom_nav.join(',')
 def uiDefaultSection = (buildJson.ui.default_section ?: buildJson.ui.bottom_nav[0]).toString()
@@ -104,6 +108,8 @@ android {
         buildConfigField "String", "CHAT_MESH_URL",      "\"${fleetMeshUrl('mattermost')}\""   // #2083 the chat's mesh address when the fleet catalogue declares a `mattermost` service (mesh first), else blank: libs:chat's public default
         buildConfigField "String", "FEED_MESH_URL",      "\"${fleetMeshUrl(feedService)}\""   // #2092 the C3 Bot feed's mesh address (build.json::topics.feed.service in the fleet catalogue), the mesh leg of the shared transport
         buildConfigField "String", "FEED_PUBLIC_URL",    "\"${fleetUrl(feedService)}\""   // #2103 its public address in the same catalogue (the c3-pvt tier), the fallback leg; topics.feed.public_base is tried after it
+        buildConfigField "String", "WAKE_MESH_URL",      "\"${fleetMeshUrl(wakeService)}\""   // #2092/#2103 the push wake's ntfy on the mesh (the hub's mesh-only vhost, no credential)
+        buildConfigField "String", "WAKE_PUBLIC_URL",    "\"${fleetUrl(wakeService)}\""   // #2092/#2103 its c3-pvt public route (the fleet bearer; the edge withholds it from ntfy)
         buildConfigField "String", "UI_BOTTOM_NAV",      "\"${uiBottomNav}\""
         buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
         buildConfigField "String", "AI_GATEWAY_URL",     "\"${aiGatewayUrl}\""

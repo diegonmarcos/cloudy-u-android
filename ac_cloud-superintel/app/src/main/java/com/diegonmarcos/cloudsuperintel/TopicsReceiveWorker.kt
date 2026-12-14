@@ -12,7 +12,8 @@ import com.diegonmarcos.superapp.core.BackgroundNet
 import java.util.concurrent.TimeUnit
 
 /**
- * #2103 P2 (interim, until the FCM wake exists: it needs the owner's Firebase project) BACKGROUND RECEIVE of the C3 Bot feed with the app
+ * #2103 P2 BACKGROUND RECEIVE (the FALLBACK since the push wake over the fleet's own ntfy, TopicsWakeService, runs it at once on a wake; no
+ * Firebase) of the C3 Bot feed with the app
  * closed: every [PERIOD_MIN] minutes (WorkManager's floor) one long-poll read of [WAIT_S] seconds from the durable cursor; every item new to
  * this device and not mine is notified (grouped, one per chat, the tap opens that chat). While the Topics screen is open its own live
  * long-poll runs, so this run does nothing. BackgroundNet job [JOB] (build.json::background_network.jobs: KB per run, any network,
@@ -23,7 +24,9 @@ class TopicsReceiveWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, 
         if (!s.admit.allowed || TopicsForeground.on) return@session Result.success()
         val app = applicationContext
         val decl = TopicsDecl.baked
-        val ok = runCatching { val feed = FeedBackend.create(app, decl); receive(feed, TopicsNotifier(app, linkOf(feed)), WAIT_S) }.isSuccess
+        // #2103 a push wake (TopicsWakeService) asks for no wait: the wake says something new is there
+        val waitS = inputData.getInt(K_WAIT_S, WAIT_S).coerceIn(0, WAIT_S)
+        val ok = runCatching { val feed = FeedBackend.create(app, decl); receive(feed, TopicsNotifier(app, linkOf(feed)), waitS) }.isSuccess
         retryOrStop(ok, runAttemptCount, BackgroundNet.maxAttempts(JOB, 3))
     }
 
@@ -33,6 +36,8 @@ class TopicsReceiveWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, 
         const val JOB = "topics-receive"
         const val PERIOD_MIN = 15L
         const val WAIT_S = 20
+        /** #2103 input key: the long-poll wait of this run (a push wake passes 0). */
+        const val K_WAIT_S = "wait_s"
 
         /** Pure over its parts: one pull, one notification per new item (the newest of a chat replaces the older one); returns how many. */
         fun receive(feed: FeedBackend, notify: (title: String, sender: String, text: String, channelId: String) -> Unit, waitS: Int): Int {

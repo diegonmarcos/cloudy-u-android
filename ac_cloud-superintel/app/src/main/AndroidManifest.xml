@@ -11,6 +11,11 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <!-- #2092 a new C3 Bot or Cloud Chat message while the app is not on screen (libs:perms row "notifications", granted on Configs > Perms). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- #2092/#2103 the push wake over the fleet's own ntfy (no Firebase): one quiet foreground service holds this device's topic
+         subscription (TopicsWakeService, type specialUse), and comes back after a phone restart (TopicsWakeBoot). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Profile at the top right opens Cloud Account (com.diegonmarcos.cloudaccount.OPEN, libs:bottomnav AccountLaunch). -->
@@ -127,5 +132,23 @@
                 <action android:name="com.diegonmarcos.superapp.aiengine.IAiEngine" />
             </intent-filter>
         </service>
+
+        <!-- #2092/#2103 the push wake holder: a content-free wake on this device's ntfy topic runs the feed receive at once. -->
+        <service
+            android:name=".TopicsWakeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Holds the subscription to the fleet's own push server (ntfy) so new C3 Bot messages arrive with the app closed; no Firebase." />
+        </service>
+        <receiver
+            android:name=".TopicsWakeBoot"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

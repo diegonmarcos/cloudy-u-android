@@ -283,12 +283,14 @@ class AccountVault(context: Context) {
             26 to mapOf("com.diegonmarcos.cloudme" to listOf(com.diegonmarcos.superapp.profile.VaultMigration.GRANT)),
             // #2103 Cloud SI reads the published endpoint pairs (not secrets) so its C3 Bot feed rides the shared transport, mesh first (FleetBoot).
             27 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf(FleetEndpointsContract.GRANT_ENDPOINTS)),
+            // #2092/#2103 Cloud SI holds the push wake on this device's ntfy topic (filed from the vault bundle), no Firebase.
+            28 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf("cred.ntfy.wake_topic")),
         )
         const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
         const val KEYBOARD_PACKAGE = "com.diegonmarcos.cloudkeyboard"
         const val VAULT_PACKAGE = "com.diegonmarcos.cloudvault"
         const val MAIL_PACKAGE = "com.diegonmarcos.comms.mail"
-        const val SEED_VERSION = 27
+        const val SEED_VERSION = 28
         val DEFAULT_GRANTS: Map<String, List<String>> = DEFAULT_GRANTS_BY_VERSION.values
             .fold(emptyMap<String, List<String>>()) { acc, m -> acc + m.mapValues { (k, v) -> acc[k].orEmpty() + v } }
 

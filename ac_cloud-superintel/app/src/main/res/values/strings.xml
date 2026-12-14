@@ -58,6 +58,8 @@
     <string name="topics_retry">Retry now</string>
     <string name="topics_discard">Discard</string>
     <string name="topics_edited">edited</string>
+    <string name="topics_wake_channel">C3 Bot push</string>
+    <string name="topics_wake_note">Listening for new C3 Bot messages</string>
     <string name="topics_file_expired">Expired: the server no longer keeps this file</string>
     <string name="topics_file_too_big">%1$s is over the %2$d MB this chat accepts</string>
     <string name="topics_preview_open">Save / Open with</string>

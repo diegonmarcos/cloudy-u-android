@@ -435,6 +435,20 @@
         "health": "/health"
       },
       {
+        "id": "ntfy",
+        "kind": "push",
+        "source": "cloud-u-containers/infra-obs_ntfy/build.json",
+        "_doc": "#2092/#2103 the fleet's own push server, the PUSH WAKE of Cloud SI (UnifiedPush style, no Firebase). Mesh: the hub's mesh-only vhost ntfy.mesh.diegonmarcos.com (TLS on the public *.mesh wildcard, no credential: ntfy answers anonymous read-write on the mesh). Public: the c3-pvt tier c3-pvt.diegonmarcos.com/ntfy behind the shared edge gate (the fleet bearer), and the edge withholds that bearer from ntfy (infra-obs_ntfy proxy.primary.strip_authorization) because ntfy reads any bearer as one of its own tokens. A client subscribes to its own unguessable topic (Cloud Account App credential ntfy.wake_topic, from the vault bundle) at <base>/<topic>/json; the relay publishes a content-free wake there. route_paths / : every topic path is ntfy's.",
+        "mesh_dns": "ntfy.mesh.diegonmarcos.com",
+        "mesh_scheme": "https",
+        "public_domain": "c3-pvt.diegonmarcos.com",
+        "public_path": "/ntfy",
+        "public_scheme": "https",
+        "route_paths": ["/"],
+        "policy": "mesh_first",
+        "health": "/v1/health"
+      },
+      {
         "id": "motis-api",
         "kind": "api",
         "source": "cloud-u-containers/infra-api_motis-api/build.json",
