@@ -615,6 +615,20 @@
         "health": "/me/health"
       },
       {
+        "id": "am-api",
+        "kind": "data",
+        "source": "cloud-u-containers/infra-ai_am-api/build.json",
+        "_doc": "#2098 the Agents Memory API: Cloud Me > Configs > Memory reads entries, ledger, review queue, health and declarations here (read-only on the phone, X-AM-Client android). Mesh first (owned Hickory row, wg0 bind on oci-apps), then the private tier c3-pvt.diegonmarcos.com/am-api behind the shared gate; the service also verifies the Authelia bearer itself.",
+        "mesh_dns": "am-api.mesh.diegonmarcos.com",
+        "mesh_port": 3114,
+        "mesh_scheme": "http",
+        "public_domain": "c3-pvt.diegonmarcos.com",
+        "public_path": "/am-api",
+        "public_scheme": "https",
+        "policy": "mesh_first",
+        "health": "/health"
+      },
+      {
         "id": "vault",
         "kind": "vault",
         "source": "cloud-u-containers/user-vault_vaultwarden/build.json",

@@ -1,0 +1,12 @@
+[
+  {
+    "kind": "note",
+    "title": "Memory",
+    "body": "The Agents Memory framework (#2098): what every agent of the fleet remembers, one folder per repo, read from am-api (mesh first, then c3-pvt with the fleet bearer). Entries, the ledger of who remembered what, the review queue (proposed, disputed, stale), health against the token caps and the declarations the agents obey. Read-only here: agents propose, a desktop or cloud session promotes."
+  },
+  {
+    "kind": "fragment",
+    "id": "memory",
+    "title": "Memory"
+  }
+]

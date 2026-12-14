@@ -189,6 +189,8 @@ private fun PageContent(section: Section, page: Page, modifier: Modifier) {
             "iddd" -> IdddScreen(single.optString("view"), modifier)
             // #1557 Buro > Configs > Import / Export: the USB-C backup surface (SAF).
             "backup" -> BackupScreen(modifier)
+            // #2098 Configs > Memory: the Agents Memory audit page over am-api, read-only on the phone (MemoryScreen.kt).
+            "memory" -> MemoryScreen(modifier)
             "todo" -> AgendaScreen(AgendaMode.TODOS, modifier)
             "tasks" -> TasksScreen(modifier, single.optString("subject"), single.optString("open"))
             "files" -> FilesScreen(single, modifier)

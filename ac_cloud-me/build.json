@@ -2560,6 +2560,12 @@
                 "icon": "build"
               }
             ]
+          },
+          {
+            "id": "memory",
+            "label": "Memory",
+            "icon": "psychology",
+            "_doc": "#2098 P6/P8 the Agents Memory audit page (MemoryScreen.kt): Entries, Ledger, Review, Health, Declarations, read from am-api (Cloud Account's fleet endpoint am-api, mesh first, then c3-pvt with the fleet bearer). Read-only on the phone (owner decision Q8): it sends X-AM-Client android and only GETs."
           }
         ]
       },
