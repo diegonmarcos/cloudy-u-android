@@ -71,7 +71,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 60,
+      "unit_test_sources": 61,
       "workflow": "ship-cloud-account.yml"
     },
     "ac_cloud-account/web": {
@@ -449,7 +449,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 40,
+      "unit_test_sources": 41,
       "workflow": "ship-cloud-superintel.yml"
     },
     "ac_cloud-tasks": {
