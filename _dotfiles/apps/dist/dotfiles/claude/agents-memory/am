@@ -1,0 +1,3 @@
+#!/bin/sh
+# am: the Agents Memory CLI (#2098). See am.mjs / `am help`.
+exec node "$(dirname "$0")/am.mjs" "$@"

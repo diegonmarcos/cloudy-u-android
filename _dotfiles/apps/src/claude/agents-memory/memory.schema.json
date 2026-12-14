@@ -1,0 +1,159 @@
+{
+  "_doc": "THE declaration of the Agents Memory framework (#2098, design 0_claude-sot/docs/agents-memory-framework.md). Scopes, types, front matter, statuses, budgets, writer matrix, expiry, lint, the am-api contract and the semantic index live HERE and nowhere else: am.mjs (CLI and library), the hooks, the plugin fragment (rendered by `am fragment`), cloudy-u-containers _shared/agent-memory.nix and infra-ai_am-api (byte copies checked against this file) and the Cloud Me Memory page all read it. Edit this file, then run `sh 0_claude-sot/deploy-all.sh`; never edit a copy.",
+  "version": 1,
+  "store": {
+    "_doc": "Data lives only in the private repo; rules and tooling live in 0_claude-sot. One folder per repo (owner decision Q1): every entry is <root>/<repo>/<child>/<type>_<slug>.md; '_repo' is the child for a whole repo. Framework scopes use the same two-level shape so every guard and device view keeps working: _owner/_repo, _shared/_repo, _roles/<role>.",
+    "repo": "diegonmarcos/cloud-me-pvt-my-ai",
+    "repo_dir_names": ["cloud-me-pvt-my-ai"],
+    "root": "4___ASSETS___/4.3.Memory",
+    "layout": "4___ASSETS___/4.2.Config/layout.json",
+    "homes": ["home-diego"],
+    "home_profile_file": "profile.json",
+    "index": "memory/MEMORY.md",
+    "entries_view": "memory-entries",
+    "pointer": "../memory-entries/<repo>/<child>/<type>_<slug>.md",
+    "ledger_dir": "_ledger",
+    "index_dir": "_index",
+    "framework_dirs": ["_ledger", "_index"],
+    "owner_rules": "OWNER-RULES.md",
+    "scratch": "a___SESSIONS___/a_sessions/<instance>/scratch/<tag>",
+    "never_in_memory_dir": "memory/ holds MEMORY.md only. Claude Code auto-loads every .md under a subdirectory of the index's directory (measured 2026-07-30: ~4.5k to ~87k tokens)."
+  },
+  "scopes": {
+    "S0": { "label": "owner", "dir": "_owner/_repo", "types": ["user", "feedback"], "indexed": true, "in_every_view": true, "doc": "Facts and standing preferences about the owner and global working rules not already in c3-infra." },
+    "S1": { "label": "repo", "dir": "<repo>/<child>", "types": ["project", "reference", "feedback", "decision"], "indexed": true, "in_every_view": false, "doc": "One folder per repo and child (by-repo layout of #546)." },
+    "S2": { "label": "role", "dir": "_roles/<role>", "types": ["feedback", "reference"], "indexed": true, "in_every_view": false, "doc": "What one role or runtime must know about itself; readable by that role's view only." },
+    "S3": { "label": "session", "dir": "a___SESSIONS___/a_sessions/<instance>/scratch/<tag>", "types": ["feedback", "project", "reference", "user", "decision"], "indexed": false, "in_every_view": false, "doc": "Ephemeral working notes of one session and its subagents; never indexed, promoted only by `am add`." },
+    "S4": { "label": "shared", "dir": "_shared/_repo", "types": ["reference", "decision"], "indexed": true, "in_every_view": true, "doc": "Facts every agent needs that belong to no repo." }
+  },
+  "types": {
+    "feedback": { "doc": "Rules the owner gave or corrected (paraphrased).", "review_after_days": null },
+    "project": { "doc": "Current state of a project or repo.", "review_after_days": 90 },
+    "reference": { "doc": "Where things are and how to reach them (no secrets).", "review_after_days": 90 },
+    "user": { "doc": "Owner profile and preferences. Anything secret goes to the sealed tier.", "review_after_days": null },
+    "decision": { "doc": "Episodic: a decision, its reason, the ticket and the commit.", "review_after_days": null }
+  },
+  "expiry": {
+    "_doc": "Owner decision Q6: the default expiry is 90 days (project and reference). review_after passes -> stale (kept in the index with a [stale] marker); archive_after_stale_days later without a refresh -> archived. Nothing is ever deleted.",
+    "default_review_after_days": 90,
+    "archive_after_stale_days": 60,
+    "migration_clock": "existing entries start their 90-day clock at the migration date (the policy is new, the entries are not stale by it yet)"
+  },
+  "statuses": {
+    "active": { "indexed": true, "marker": "" },
+    "stale": { "indexed": true, "marker": "[stale] " },
+    "proposed": { "indexed": false, "review_queue": true },
+    "disputed": { "indexed": false, "review_queue": true },
+    "superseded": { "indexed": false },
+    "archived": { "indexed": false },
+    "rejected": { "indexed": false }
+  },
+  "frontmatter": {
+    "_doc": "Existing fields name, description, type are kept; every other field is additive with a default so old entries stay valid. Unknown existing keys are preserved verbatim, never rewritten.",
+    "required": ["name", "description", "type"],
+    "fields": ["scope", "repo", "child", "role", "created", "updated", "review_after", "expires", "status", "supersedes", "superseded_by", "author", "session", "source", "ticket", "owner_confirmed", "tags", "sensitivity", "key", "claim", "index_title", "index_prefix", "index_hook"],
+    "defaults": { "status": "active", "sensitivity": "normal", "owner_confirmed": false, "supersedes": [], "tags": [] }
+  },
+  "sensitivity": {
+    "_doc": "Owner decision Q4: secrets and secret-bearing user-profile facts go to the sealed tier, never plaintext. A sealed entry keeps its plaintext front matter (no secret in name or description) and its body is an ASCII-armored age block to the fleet recipients below. Decryption needs the private key, which only the owner's machines and CI hold; am-api never decrypts and serves sealed entries as metadata only.",
+    "tiers": ["normal", "sealed"],
+    "sealed": {
+      "cipher": "age",
+      "armor": true,
+      "recipients": ["age1u575hx8h4t5cgle2uznmyfy75e7cgd02h9t5dax506luz9e05vlqxtd7pq"],
+      "recipients_doc": "the public fleet recipient, same as cloud-me-pvt-vault .sops.yaml",
+      "begin": "-----BEGIN AGE ENCRYPTED FILE-----",
+      "end": "-----END AGE ENCRYPTED FILE-----"
+    }
+  },
+  "budgets": {
+    "_doc": "Index caps per consumer profile, in tokens estimated as ceil(chars / chars_per_token). The interactive index is the generated MEMORY.md; the other views are _index/views/<profile>.md, built from the same entries under their own cap.",
+    "chars_per_token": 4,
+    "profiles": {
+      "interactive": { "index_tokens": 6000, "entry_reads": 5, "view": "index", "scopes": ["S0", "S1", "S2", "S4"], "recent_days": 30, "recent_max": 15 },
+      "lean": { "index_tokens": 1500, "entry_reads": 2, "view": "views/lean.md", "scopes": ["S0", "S4"], "agent_start_budget_tokens": 20000, "agents": ["build", "explore", "general-purpose", "review"] },
+      "ops": { "index_tokens": 1500, "entry_reads": 2, "view": "views/ops.md", "scopes": ["S0", "S4"], "agents": ["ops", "infra"] },
+      "container": { "index_tokens": 6000, "entry_reads": 5, "view": "views/container.md", "scopes": ["S0", "S1", "S2", "S4"], "recent_days": 30, "recent_max": 15 },
+      "phone": { "index_tokens": 0, "entry_reads": 0, "view": null, "scopes": ["S0", "S1", "S2", "S4"] }
+    }
+  },
+  "writers": {
+    "_doc": "Write rules (design section 7). Container agents write only as proposed (decision Q2); the orchestrator or the owner promotes. One writer for every remote client, am-api (decision Q3): no deploy key and no credential in any agent shell. The phone reads but never writes (decision Q8).",
+    "main-session": { "scopes": ["S0", "S1", "S4"], "status": "active", "via": ["am"] },
+    "orchestrator": { "scopes": ["S1", "S2", "S4"], "status": "active", "via": ["am", "am-api"], "may_promote": true },
+    "cloud-session": { "scopes": ["S0", "S1", "S4"], "status": "active", "via": ["am-api"], "may_promote": true },
+    "subagent": { "scopes": ["S3"], "status": "proposed", "via": ["scratch", "MEMORY-PROPOSALS"] },
+    "container": { "scopes": ["S1", "S2", "S4"], "status": "proposed", "via": ["am-api"], "may_promote": false },
+    "lifecycle": { "scopes": ["S0", "S1", "S2", "S4"], "status": "any", "via": ["am-api"], "ops": ["sweep"] },
+    "phone": { "scopes": [], "status": null, "via": [], "read_only": true }
+  },
+  "lifecycle": {
+    "precedence": ["owner_confirmed", "newer", "older"],
+    "duplicate_jaccard": 0.8,
+    "contradiction": "two active entries with the same `key` and different `claim` become disputed, unless one is owner_confirmed: then the other is superseded by it",
+    "dagu_job": "ops_memory-lifecycle",
+    "schedule": "17 3 * * *"
+  },
+  "lint": {
+    "_doc": "secret_pattern is byte-identical to the c3-infra hook no-secrets-commit PAT (test-am.sh checks it). quote_patterns only FLAG for review (attribution plus quotation); they never reject.",
+    "secret_pattern": "(-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{32,}|(password|passwd|secret|api[_-]?key|token)[\"']?\\s*[:=]\\s*[\"'][^\"'$ ]{12,}[\"'])",
+    "secret_allow": {
+      "_doc": "#1291 allowlist, same as the no-secrets-commit hook: dated task folder names (TASK-20260323-04_..., TASK-net-20260508-01_..., task-2026-02-15-...) contain 'sk-' inside the word TASK; only that exact shape is neutralised before matching.",
+      "pattern": "([Tt][Aa][Ss][Kk])-(([a-z]+-)?[0-9]{8}-[0-9]{2}_|[0-9]{4}-[0-9]{2}-[0-9]{2}-)",
+      "replace": "$1_$2"
+    },
+    "quote_patterns": [
+      "\\b(owner|diego|the user|user)\\b[^.\\n]{0,30}\\b(said|says|wrote|writes|asked|told|replied|ordered)\\b[^\\n]{0,20}[\"“][^\"”\\n]{12,}[\"”]",
+      "\\b(owner|user) (order|quote|words)\\b[^\\n]{0,10}:\\s*[\"“]"
+    ],
+    "max_description_chars": 500
+  },
+  "api": {
+    "_doc": "infra-ai_am-api in cloudy-u-containers: the single writer for every remote client and the read API. Mesh first (bound to the oci-apps wg0 address), public c3-pvt fallback behind the fleet bearer (Authelia RS256, verified by the service itself as well as by the edge). Endpoints are at the service root on both routes.",
+    "service": "infra-ai_am-api",
+    "name": "am-api",
+    "host": "oci-apps",
+    "port": 3114,
+    "mesh_url": "http://am-api.mesh.diegonmarcos.com:3114",
+    "public_url": "https://c3-pvt.diegonmarcos.com/am-api",
+    "public_doc": "c3-pvt tier (rules/addressing.md): one site, c3-pvt.diegonmarcos.com/{container}, behind the shared edge gate (Authelia cookie or fleet bearer); handle_path strips /am-api, so the service answers at its own root on both routes.",
+    "bearers": {
+      "fleet": { "doc": "Authelia bearer (cloud sessions, the phone, the owner's tools); RS256 over the Authelia JWKS", "writer": "cloud-session", "read": true },
+      "propose": { "env": "AM_PROPOSE_TOKEN", "doc": "container agents; every write is forced to status proposed", "writer": "container", "read": true },
+      "lifecycle": { "env": "AM_LIFECYCLE_TOKEN", "doc": "the dagu lifecycle job; POST /sweep only", "writer": "lifecycle", "read": true }
+    },
+    "read_only_clients": ["android"],
+    "endpoints": [
+      { "method": "GET", "path": "/health", "auth": "none", "doc": "liveness and store reachability" },
+      { "method": "GET", "path": "/schema", "auth": "read", "doc": "this declaration" },
+      { "method": "GET", "path": "/index", "auth": "read", "doc": "generated index text of ?profile= (interactive default)" },
+      { "method": "GET", "path": "/entries", "auth": "read", "doc": "every entry's front matter and pointer (no bodies), filter ?status= ?scope= ?repo= ?type=" },
+      { "method": "GET", "path": "/entry", "auth": "read", "doc": "one entry ?id=; a sealed entry returns metadata only" },
+      { "method": "GET", "path": "/recall", "auth": "read", "doc": "?q= lexical pointers; ?mode=semantic for the embeddings index (opt-in per consumer profile)" },
+      { "method": "GET", "path": "/ledger", "auth": "read", "doc": "ledger lines, newest first, ?limit= ?author= ?op= ?id=" },
+      { "method": "GET", "path": "/review", "auth": "read", "doc": "the review queue: proposed, disputed, stale" },
+      { "method": "GET", "path": "/health-report", "auth": "read", "doc": "index sizes against caps, orphan pointers, missing entries, duplicates, lint findings, last sync" },
+      { "method": "POST", "path": "/entry", "auth": "write", "doc": "add or update an entry; container bearers always write status proposed" },
+      { "method": "POST", "path": "/promote", "auth": "write", "doc": "proposed -> active (writers with may_promote)" },
+      { "method": "POST", "path": "/reject", "auth": "write", "doc": "proposed -> rejected with a reason (writers with may_promote)" },
+      { "method": "POST", "path": "/supersede", "auth": "write", "doc": "old -> superseded by a new entry" },
+      { "method": "POST", "path": "/rollback", "auth": "write", "doc": "restore an entry body from a previous commit (a superseding write)" },
+      { "method": "POST", "path": "/sweep", "auth": "lifecycle", "doc": "the lifecycle sweep: expiry, archive, contradictions, duplicates" }
+    ]
+  },
+  "semantic": {
+    "_doc": "Owner decision Q5: our own embeddings. The fleet's cloudy-ai-embeddings-api (BAAI/bge-m3, mesh-only on oci-apps) embeds description plus the first lines of every active, non-sealed entry; no third-party egress. Opt-in per consumer profile; the result is the same pointer list as lexical recall.",
+    "service": "cloudy-ai-embeddings-api",
+    "url": "http://cloudy-ai-embeddings-api.mesh.diegonmarcos.com:7997/embeddings",
+    "model": "BAAI/bge-m3",
+    "body_lines": 12,
+    "exclude_sensitivity": ["sealed"],
+    "statuses": ["active", "stale"],
+    "opt_in": { "interactive": true, "container": true, "cloud-session": true, "phone": true, "lean": false, "ops": false }
+  },
+  "hooks": {
+    "session_start": "memory-session-start.sh",
+    "stop": "memory-stop-push.sh",
+    "proposals_fence": "MEMORY-PROPOSALS"
+  }
+}
