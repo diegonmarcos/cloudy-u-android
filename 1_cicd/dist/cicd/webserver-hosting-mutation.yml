@@ -1,0 +1,284 @@
+# #2109 Cloud C3 Webserver hosted by the SuperApp (FleetHost) mutation proof. The behaviour is pinned by HostedServerTest
+# (ac_cloud-c3-webserver: the binding brings the servers up with Server ON and leaves them down with Server OFF, no ADB arm on
+# bind, a binding made again after a kill starts them again), WebserverHostingTest (aa_cloud-superapp: the SuperApp binds at its
+# start, on the Webserver's install / update, and again when the binding dies) and StoreAutoTest (libs:appstore: an install
+# Android takes with no tap spends no session budget, one that still waits on a tap does). Each job runs its suite once on the
+# real tree (GREEN expected), then once per planted mutant: a mutant is CAUGHT only when the suite compiled and the NAMED test
+# failed (read from the JUnit XML); anything else is an error, never a kill. Manual only.
+name: webserver-hosting-mutation
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "all | one of the mutant names below"
+        required: false
+        default: "all"
+permissions:
+  contents: read
+jobs:
+  webserver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Resolve the declared SDK
+        id: tc
+        run: echo "sdk=$(jq -r '.android.compile_sdk' ac_cloud-c3-webserver/build.json)" >> "$GITHUB_OUTPUT"
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-${{ steps.tc.outputs.sdk }} build-tools;${{ steps.tc.outputs.sdk }}.0.0 platform-tools"
+      - name: Gradle caches
+        uses: gradle/actions/setup-gradle@v6
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      - name: Write the mutation driver (kill = the suite compiled AND the named test failed)
+        run: |
+          cat > /tmp/mut.py <<'PY'
+          import argparse, glob, json, os, subprocess, sys, xml.etree.ElementTree as ET
+          ap = argparse.ArgumentParser()
+          for k in ("app", "dir", "cls", "mutants", "only", "run"):
+              ap.add_argument("--" + k, required=True)
+          a = ap.parse_args()
+          def run():
+              for x in glob.glob(a.app + "/**/build/test-results/**/TEST-%s.xml" % a.cls, recursive=True):
+                  os.remove(x)
+              r = subprocess.run(["bash", "-c", a.run], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+              if not glob.glob(a.app + "/**/build/test-results/**/TEST-%s.xml" % a.cls, recursive=True) and any(
+                      w in r.stdout for w in ("Could not resolve", "Could not GET", "Could not HEAD", "Connection reset", "Read timed out")):
+                  print("dependency resolution failed; retrying once")
+                  r = subprocess.run(["bash", "-c", a.run], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+              xs = glob.glob(a.app + "/**/build/test-results/**/TEST-%s.xml" % a.cls, recursive=True)
+              if not xs:
+                  print(r.stdout[-6000:])
+                  return None
+              cases = {c.get("name"): c for c in ET.parse(xs[0]).getroot().iter("testcase")}
+              failed = {n for n, c in cases.items() if c.find("failure") is not None or c.find("error") is not None}
+              return cases, failed
+          base = run()
+          if base is None:
+              print("::error::%s: the real tree produced no result (it did not compile or the class did not run)" % a.cls); sys.exit(1)
+          if base[1]:
+              print("::error::%s: the real tree is RED: %s" % (a.cls, sorted(base[1]))); sys.exit(1)
+          print("real tree GREEN: %s (%d tests)" % (a.cls, len(base[0])))
+          bad = 0
+          for m in json.load(open(a.mutants)):
+              if a.only not in ("all", m["name"]):
+                  continue
+              path = os.path.join(a.dir, m["file"])
+              src = open(path).read()
+              if src.count(m["a"]) != 1:
+                  print("::error::LEG ERROR %s: the anchor is missing or not unique" % m["name"]); bad += 1; continue
+              open(path, "w").write(src.replace(m["a"], m["b"], 1))
+              try:
+                  res = run()
+              finally:
+                  open(path, "w").write(src)
+              if res is None:
+                  print("::error::LEG ERROR %s: no result (the mutant did not compile); not a kill" % m["name"]); bad += 1
+              elif m["test"] not in res[0]:
+                  print("::error::LEG ERROR %s: the named test did not run: %s" % (m["name"], m["test"])); bad += 1
+              elif m["test"] not in res[1]:
+                  print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (m["name"], m["test"])); bad += 1
+              else:
+                  print("KILLED %s by: %s" % (m["name"], m["test"]))
+          sys.exit(1 if bad else 0)
+          PY
+      - name: Real tree GREEN, every mutant RED (HostedServerTest)
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          ONLY: ${{ inputs.name }}
+        run: |
+          set -u
+          cat > /tmp/mutants.json <<'JSON'
+          [
+            {"name": "ws-server-gate-ignored", "test": "the SuperApp's binding leaves the servers down when Server is OFF",
+             "file": "HostedServer.kt", "a": "if (!runCatching { PowerState.serverOn(ctx) }.getOrDefault(false)) {", "b": "if (false) {"},
+            {"name": "ws-server-not-started", "test": "the SuperApp's binding brings the servers up when Server is ON",
+             "file": "HostedServer.kt", "a": "runCatching { engine.start(app) }", "b": "runCatching { false }"},
+            {"name": "ws-adb-arm-on-bind", "test": "no ADB arm happens on bind",
+             "file": "HostedServer.kt", "a": "        started = true\n", "b": "        started = true\n        runCatching { com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.setKeepAlive(ctx, true) }\n"},
+            {"name": "ws-keepalive-service-on-bind", "test": "no ADB arm happens on bind",
+             "file": "HostedServer.kt", "a": "        started = true\n", "b": "        started = true\n        runCatching { KeepAliveStarter.sync(ctx, KeepAliveFlow.Origin.BOOT) }\n"},
+            {"name": "ws-start-once-per-process", "test": "a binding made again after a kill brings the servers up again",
+             "file": "HostedServer.kt", "a": "        if (startedAt == 0L) startedAt = System.currentTimeMillis()\n", "b": "        if (startedAt != 0L) return true\n        startedAt = System.currentTimeMillis()\n"}
+          ]
+          JSON
+          D=ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver
+          CLS=com.diegonmarcos.cloudwebserver.HostedServerTest
+          python3 -I /tmp/mut.py \
+            --app ac_cloud-c3-webserver --dir "$D" --cls "$CLS" --mutants /tmp/mutants.json --only "$ONLY" \
+            --run "cd ac_cloud-c3-webserver && UNIT_TEST_FILTER=$CLS ./build.sh unit"
+
+  superapp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools cmake;3.22.1 ndk;28.0.13004108 ndk;26.1.10909125"
+      - name: Set up Gradle 8.14 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.14"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Cache firestack Go modules + checksum-db tiles
+        uses: actions/cache@v4
+        with:
+          path: ab_cloud-libs-shared/.cache/gomodcache
+          key: firestack-gomodcache-${{ runner.os }}-${{ hashFiles('ab_cloud-libs-shared/libs/firewall/firestack/go.sum') }}
+          restore-keys: firestack-gomodcache-${{ runner.os }}-
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: sops
+      - name: Write the mutation driver (kill = the suite compiled AND the named test failed)
+        run: |
+          cat > /tmp/mut.py <<'PY'
+          import argparse, glob, json, os, subprocess, sys, xml.etree.ElementTree as ET
+          ap = argparse.ArgumentParser()
+          for k in ("app", "dir", "cls", "mutants", "only", "run"):
+              ap.add_argument("--" + k, required=True)
+          a = ap.parse_args()
+          def run():
+              for x in glob.glob(a.app + "/**/build/test-results/**/TEST-%s.xml" % a.cls, recursive=True):
+                  os.remove(x)
+              r = subprocess.run(["bash", "-c", a.run], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+              if not glob.glob(a.app + "/**/build/test-results/**/TEST-%s.xml" % a.cls, recursive=True) and any(
+                      w in r.stdout for w in ("Could not resolve", "Could not GET", "Could not HEAD", "Connection reset", "Read timed out")):
+                  print("dependency resolution failed; retrying once")
+                  r = subprocess.run(["bash", "-c", a.run], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+              xs = glob.glob(a.app + "/**/build/test-results/**/TEST-%s.xml" % a.cls, recursive=True)
+              if not xs:
+                  print(r.stdout[-6000:])
+                  return None
+              cases = {c.get("name"): c for c in ET.parse(xs[0]).getroot().iter("testcase")}
+              failed = {n for n, c in cases.items() if c.find("failure") is not None or c.find("error") is not None}
+              return cases, failed
+          base = run()
+          if base is None:
+              print("::error::%s: the real tree produced no result (it did not compile or the class did not run)" % a.cls); sys.exit(1)
+          if base[1]:
+              print("::error::%s: the real tree is RED: %s" % (a.cls, sorted(base[1]))); sys.exit(1)
+          print("real tree GREEN: %s (%d tests)" % (a.cls, len(base[0])))
+          bad = 0
+          for m in json.load(open(a.mutants)):
+              if a.only not in ("all", m["name"]):
+                  continue
+              path = os.path.join(a.dir, m["file"])
+              src = open(path).read()
+              if src.count(m["a"]) != 1:
+                  print("::error::LEG ERROR %s: the anchor is missing or not unique" % m["name"]); bad += 1; continue
+              open(path, "w").write(src.replace(m["a"], m["b"], 1))
+              try:
+                  res = run()
+              finally:
+                  open(path, "w").write(src)
+              if res is None:
+                  print("::error::LEG ERROR %s: no result (the mutant did not compile); not a kill" % m["name"]); bad += 1
+              elif m["test"] not in res[0]:
+                  print("::error::LEG ERROR %s: the named test did not run: %s" % (m["name"], m["test"])); bad += 1
+              elif m["test"] not in res[1]:
+                  print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (m["name"], m["test"])); bad += 1
+              else:
+                  print("KILLED %s by: %s" % (m["name"], m["test"]))
+          sys.exit(1 if bad else 0)
+          PY
+      - name: Real tree GREEN, every mutant RED (WebserverHostingTest, StoreAutoTest)
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ONLY: ${{ inputs.name }}
+        run: |
+          set -u
+          cat > /tmp/hosting.json <<'JSON'
+          [
+            {"name": "sa-no-rebind-when-the-binding-dies", "test": "the SuperApp binds the Webserver again after a kill",
+             "file": "ab_cloud-libs-shared/libs/fleet-notify/src/main/java/com/diegonmarcos/superapp/core/FleetHost.kt",
+             "a": "if (!host(app, pkg, key)) persist(app) { it - id }", "b": "persist(app) { it - id }"},
+            {"name": "sa-update-not-heard", "test": "a Webserver install or update binds it again",
+             "file": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/fleethost/WebserverHosting.kt",
+             "a": "if (action != Intent.ACTION_PACKAGE_ADDED && action != Intent.ACTION_PACKAGE_REPLACED) return false", "b": "if (action != Intent.ACTION_PACKAGE_ADDED) return false"},
+            {"name": "sa-start-does-not-bind", "test": "the key and the package are the Webserver's own, and the SuperApp's start wires them",
+             "file": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/App.kt",
+             "a": "            com.diegonmarcos.superapp.fleethost.WebserverHosting.ensure(this)\n", "b": ""},
+            {"name": "sa-not-installed-still-binds", "test": "no Webserver installed, nothing is bound",
+             "file": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/fleethost/WebserverHosting.kt",
+             "a": "fun ensure(ctx: Context): Boolean = installed(ctx) && ", "b": "fun ensure(ctx: Context): Boolean = "}
+          ]
+          JSON
+          cat > /tmp/store.json <<'JSON'
+          [
+            {"name": "store-silent-held-to-budget", "test": "2109 an install Android takes with no tap spends no session budget",
+             "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreAuto.kt",
+             "a": "if (started >= budget && !silent)", "b": "if (started >= budget)"},
+            {"name": "store-pending-silent-spends-nothing", "test": "2109 an install judged silent that still waits on a tap spends the budget",
+             "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreAuto.kt",
+             "a": "if (!silent || item.status == PENDING) started++", "b": "if (!silent) started++"},
+            {"name": "store-waiting-never-resumes", "test": "2109 past the budget a prompting install waits for the next pass while a silent one after it still installs",
+             "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreAuto.kt",
+             "a": "if (waiting > 0) return stop(", "b": "if (false) return stop("}
+          ]
+          JSON
+          S=/tmp/mut.py
+          rc=0
+          CLS=com.diegonmarcos.superapp.fleethost.WebserverHostingTest
+          python3 -I "$S" --app aa_cloud-superapp --dir . --cls "$CLS" --mutants /tmp/hosting.json --only "$ONLY" \
+            --run "cd aa_cloud-superapp && UNIT_TEST_FILTER=$CLS bash ./build.sh test" || rc=1
+          CLS=com.diegonmarcos.superapp.apps.StoreAutoTest
+          python3 -I "$S" --app aa_cloud-superapp --dir . --cls "$CLS" --mutants /tmp/store.json --only "$ONLY" \
+            --run "cd aa_cloud-superapp && UNIT_TEST_FILTER=$CLS bash ./build.sh test" || rc=1
+          exit $rc
