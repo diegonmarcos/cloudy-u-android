@@ -57,7 +57,7 @@ out="$(python3 "$GUARD" --assets "$T/base" --manifest "$T/m6.json" 2>&1)" && { b
   || { [[ "$out" == *"now referenced"* ]] && ok "T6 a retained entry a row now names (stale excuse) → red" || { bad "T6 red for the wrong reason"; echo "$out"; }; }
 
 { cat "$T/base"; echo Cloud-Unknown-x86_64.apk.source.old-20003; } > "$T/m7"
-expect 1 "T7 a different unknown .source.old-* orphan (only the named Cloud Search backup is retained) → red" "$T/m7" "Cloud-Unknown-x86_64.apk.source.old-20003"
-grep -q 'Cloud-Search-x86_64.apk.source.old-20003' "$DECL" && ok "T7b the stale Cloud Search backup is retained by name" || bad "T7b retained entry missing"
+expect 1 "T7 a different unknown .source.old-* orphan (no .swap-N/.old-N name is retained any more) → red" "$T/m7" "Cloud-Unknown-x86_64.apk.source.old-20003"
+grep -Eq '\.(swap|old)-[0-9]+"' "$DECL" && bad "T7b a swap/old leftover is retained again (the sweep deletes them)" || ok "T7b no .swap-N/.old-N leftover is retained (release-orphan-sweep deletes them)"
 
 exit "$fail"
