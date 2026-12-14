@@ -14,10 +14,8 @@ class WebserverApp : Application() {
         com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.install(this)
         // #2101 real liveness on the fleet door (`background/card`): the keep-alive service's own state and card, never a guess
         // #2109 while the SuperApp hosts this app (FleetHost, Keep alive OFF) and the keep-alive service does not run, the hosted card answers
-        com.diegonmarcos.superapp.devtools.BackgroundStatus.producer = { ctx ->
-            val now = System.currentTimeMillis()
-            (if (!KeepAliveService.running) HostedServer.statusCard(ctx, now) else null) ?: KeepAliveService.statusCard(ctx.packageName, now)
-        }
+        com.diegonmarcos.superapp.devtools.BackgroundStatus.producer = { ctx -> KeepAliveService.statusCard(ctx.packageName, System.currentTimeMillis())
+            .let { own -> if (own.running) own else HostedServer.statusCard(ctx, own.generated) ?: own } }
         // #2109 the SuperApp binds this app's FleetHost HostService to keep its servers up without Keep alive: Server ON starts them, never ADB
         HostedServer.install()
     }
