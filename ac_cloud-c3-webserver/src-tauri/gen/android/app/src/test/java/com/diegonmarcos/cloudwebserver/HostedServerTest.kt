@@ -35,9 +35,7 @@ class HostedServerTest {
 
     private class Recorder : HostedServer.Engine {
         var starts = 0
-        var releases = 0
         override fun start(ctx: Context): Boolean { starts++; return true }
-        override fun release() { releases++ }
     }
 
     private lateinit var rec: Recorder
@@ -74,7 +72,7 @@ class HostedServerTest {
         assertTrue(HostedServer.started)
         svc.onUnbind(bindIntent())
         assertFalse(HostedServer.hosted)
-        assertEquals("the hosting's end is told to the core", 1, rec.releases)
+        assertEquals("the binding's end starts nothing", 1, rec.starts)
     }
 
     @Test fun `Server never set counts as ON, the declared default`() {
@@ -85,15 +83,18 @@ class HostedServerTest {
         svc.onUnbind(bindIntent())
     }
 
-    @Test fun `the SuperApp's binding leaves the servers down when Server is OFF`() {
+    @Test fun `bind with Server OFF means nothing starts`() {
         power(server = false, keepAlive = false)
         val svc = service()
         svc.onBind(bindIntent())
         assertEquals("Server OFF: nothing is started", 0, rec.starts)
         assertTrue("the hosting is still known (the card says Server is OFF)", HostedServer.hosted)
         assertFalse(HostedServer.started)
+        val app = shadowOf(RuntimeEnvironment.getApplication())
+        assertNull("no service is started (no keep-alive service, no ADB keeper)", app.nextStartedService)
+        assertTrue("no notification", shadowOf(ctx.getSystemService(NotificationManager::class.java)).allNotifications.isEmpty())
         svc.onUnbind(bindIntent())
-        assertEquals("nothing started, nothing to release", 0, rec.releases)
+        assertEquals("the binding's end starts nothing either", 0, rec.starts)
     }
 
     @Test fun `another key is not this app's hosting`() {
@@ -102,7 +103,7 @@ class HostedServerTest {
         assertEquals(0, rec.starts)
     }
 
-    @Test fun `no ADB arm happens on bind`() {
+    @Test fun `bind with Server ON and Keep alive OFF means HTTP only and no ADB`() {
         // Keep alive OFF and the ADB keep-alive OFF, as the owner set them in #2081; Wireless debugging off.
         power(server = true, keepAlive = false)
         ctx.getSharedPreferences("wd_keepalive", Context.MODE_PRIVATE).edit().putBoolean("enabled", false).commit()
@@ -122,8 +123,15 @@ class HostedServerTest {
         val src = listOf("src/main/java/com/diegonmarcos/cloudwebserver/HostedServer.kt", "app/src/main/java/com/diegonmarcos/cloudwebserver/HostedServer.kt")
             .map(::File).first { it.exists() }.readText().lines().filterNot { it.trimStart().let { l -> l.startsWith("*") || l.startsWith("/*") || l.startsWith("//") } }.joinToString("\n")
         for (bad in listOf("ChannelAutoArm", "WirelessDebugKeeper", "AdbOwnerSide", "AdbReadiness", "ChannelOps", "adbdebug", "EmbeddedAdb",
-                "KeepAliveStarter", "startForegroundService", "startService", "adb_wifi")) {
+                "KeepAliveStarter", "startForegroundService", "startService", "adb_wifi", "door")) {
             assertFalse("HostedServer.kt must not reach $bad", src.contains(bad))
+        }
+        // the core's hosted entry binds the HTTP servers and nothing else: no door supervisor pass, nothing of ADB
+        val lib = listOf("../../../../core/src/lib.rs", "../../../core/src/lib.rs").map(::File).first { it.exists() }.readText()
+        val entry = lib.substringAfter("fn Java_com_diegonmarcos_cloudwebserver_HostedServer_nativeHostStart(").substringBefore("\n}\n")
+        assertTrue("the hosted entry starts the servers", entry.contains("start_servers()"))
+        for (bad in listOf("door::", "power::", "adb", "Adb", "keep_alive", "KeepAlive")) {
+            assertFalse("the core's hosted entry must not reach $bad", entry.contains(bad))
         }
         svc.onUnbind(bindIntent())
     }

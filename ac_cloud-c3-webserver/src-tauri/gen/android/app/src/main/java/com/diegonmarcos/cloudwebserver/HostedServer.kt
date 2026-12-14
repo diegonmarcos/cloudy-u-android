@@ -13,12 +13,14 @@ import com.diegonmarcos.superapp.devtools.BackgroundStatus
  * SuperApp, whose process is held at foreground level, now binds this app's FleetHost HostService (libs:fleet-notify, #2101) with
  * [KEY]: the binding holds this process at the SuperApp's level, with no foreground service and no notification of this app.
  *
+ *  - Owner rules: Server OFF = everything under it OFF; every ADB keeper runs only with Server ON AND Keep alive ON; the binding may
+ *    start the HTTP server only when Server is ON and never starts, arms or re-arms ADB or Wireless debugging.
  *  - [onHosted]: the binding arrived. When this app's own Server switch is ON ([PowerState.serverOn], default ON when never set) the
- *    servers come up exactly as the keep-alive service brings them up (the drive, the diagnostics page, the mesh API and its routes, the
- *    embedded sshd and the supervised sshd door, whose rule counts the hosting as Keep alive: door::wanted_hosted). Server OFF: nothing.
- *  - [onReleased]: the binding went; the door stops counting the hosting.
- *  - It NEVER arms ADB: no ChannelAutoArm, no Wireless debugging, no keeper, no KeepAliveStarter. The #2081 gate and the ADB keep-alive
- *    the owner set stay as they are (HostedServerTest proves it, and that this file names none of them).
+ *    HTTP server comes up as the app's window brings it up (the drive, the diagnostics page, the mesh API and its routes, the private
+ *    DNS; the Server's own sshd under its own switch). No door supervisor pass, no keep-alive service. Server OFF: nothing starts.
+ *  - [onReleased]: the binding went; the servers stay while this process lives (the card stops saying hosted).
+ *  - It NEVER touches ADB: no ChannelAutoArm, no Wireless debugging, no keeper, no KeepAliveStarter (HostedServerTest proves it, and that
+ *    this file and the core's hosted entry name none of them).
  *  - [statusCard]: the Notify card (`background/card`) while hosted: running, "serving" or "starting" (BackgroundCards.webserverFields).
  *
  * The SuperApp side is aa_cloud-superapp WebserverHosting (same [KEY]); its binding is made again after either app's update and when
@@ -29,26 +31,18 @@ object HostedServer {
     const val KEY = "webserver.serve"
     private const val TAG = "C3Hosted"
     private const val PORT_APP = 8002
-    private const val PORT_DOOR = 8024
+    private const val PORT_NIX_SSHD = 8024
 
-    /** What brings the servers up and lets the hosting go: the Rust core in the app, a recording fake in the tests. */
-    interface Engine {
+    /** What brings the HTTP server up: the Rust core in the app, a recording fake in the tests. */
+    fun interface Engine {
         fun start(ctx: Context): Boolean
-        fun release()
     }
 
     private external fun nativeHostStart(ctx: Context): Boolean
-    private external fun nativeHostRelease()
 
-    private val native = object : Engine {
-        override fun start(ctx: Context): Boolean {
-            System.loadLibrary("cloud_c3_webserver_lib")
-            return nativeHostStart(ctx)
-        }
-        override fun release() {
-            System.loadLibrary("cloud_c3_webserver_lib")
-            nativeHostRelease()
-        }
+    private val native = Engine { ctx ->
+        System.loadLibrary("cloud_c3_webserver_lib")
+        nativeHostStart(ctx)
     }
 
     @Volatile var engine: Engine = native
@@ -90,13 +84,11 @@ object HostedServer {
         return true
     }
 
-    /** The binding went. The servers stay while this process lives; only the door's rule stops counting the hosting. */
+    /** The binding went. The servers stay while this process lives; the card stops saying hosted. */
     fun onReleased(ctx: Context, key: String) {
         if (key != KEY) return
         hosted = false
-        if (!started) return
         started = false
-        exec(Runnable { runCatching { engine.release() } })
     }
 
     /**
@@ -124,7 +116,7 @@ object HostedServer {
     fun statusCard(ctx: Context, now: Long): BackgroundStatus.Card? {
         if (!hosted) return null
         val ks = com.diegonmarcos.superapp.core.KeepAliveStatus
-        val ports = linkedMapOf(PORT_APP to ks.portUp(PORT_APP), PORT_DOOR to ks.portUp(PORT_DOOR))
+        val ports = linkedMapOf(PORT_APP to ks.portUp(PORT_APP), PORT_NIX_SSHD to ks.portUp(PORT_NIX_SSHD))
         return card(ctx.packageName, now, hosted, runCatching { PowerState.serverOn(ctx) }.getOrDefault(false), ports[PORT_APP] == true,
             ks.portsLine("Ports", ports), ks.meshLine(ks.meshUp()),
             BackgroundCards.clientsOn(PORT_APP, listOf("/proc/net/tcp", "/proc/net/tcp6").map { runCatching { java.io.File(it).readText() }.getOrNull() }),
