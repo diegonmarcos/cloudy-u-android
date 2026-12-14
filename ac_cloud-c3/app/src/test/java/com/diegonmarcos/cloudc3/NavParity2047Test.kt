@@ -107,7 +107,7 @@ class NavParity2047Test {
     @Test
     fun `#2047 Obsv gains Analytics after Health and Logs - #2105 Matomo and Umami are its data sources, not sub-pages`() {
         val ops = nav.section("ops")!!
-        assertEquals(listOf("ops_health", "obs", "analytics"), ops.pages.map { it.id })
+        assertEquals(listOf("ops_health", "obs", "analytics", "alerts"), ops.pages.map { it.id })  // #2119 Alerts appended (AlertsRenderTest: Obsv parity)
         val an = ops.pages.first { it.id == "analytics" }
         assertEquals("Analytics", an.label)
         // #2105 one console: no sub-page strip; Matomo, Umami and Both are the declared source selector

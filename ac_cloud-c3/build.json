@@ -1558,6 +1558,19 @@
               {"id": "pages_per_visit", "label": "Pages per visit", "kind": "ratio", "merge": "ratio:pageviews/visits", "from": {"matomo": "ratio:pageviews/visits", "umami": "infra.umami.website_stats:pages_per_visit"}, "daily": {"matomo": "ratio:pageviews/visits"}}
             ],
             "daily_tools": {"matomo": ["infra.matomo.visits", "infra.matomo.actions"]}
+          },
+          {
+            "id": "alerts",
+            "label": "Alerts",
+            "icon": "ic_p_c3_health",
+            "_doc": "#2119 NEW: the Notify/RSS alert channels, one per fleet Android app (Channels Apps), per website, Pages site and web service (Channels Websites) and the existing infra channels (Channels Infra: VM disk/memory/CPU, Mail health, DNS, SSH/sudo, Backup freshness, Auth log, Releases and every other registry topic, plus Health (targets), the consolidated probe report). The catalogue is GENERATED in cloudy-u-containers (infra-api_cloudy-c3-api gen-alert-channels.ts, from the fleet declarations) and read live from c3-infra-api GET `source` (mesh first, then the public c3-pvt path with the bearer); the copy baked from data/alert_channels.json is the fallback and the declared-app guard (test/test-c3-alert-channels.sh: every app of aa_cloud-superapp/data/constellation-fleet.json has a channel). Each row: name, unread (posts newer than this phone's last read of the channel), last post time, status (up / down / unknown with its reason: the probe state machine for apps and websites, the newest post for infra), posts in 7 days, latency, HTTP, TLS days, newest release, crash reports; a tap opens its messages (`messages`) and marks it read. Drawn by AlertsFragment (pages/AlertsScreens.kt) over pages/Alerts.kt with libs:ops charts (OpsKpiCard, OpsDonut, OpsBarList, OpsDataTable, OpsPanel): palette tokens only, no monospace. Logs > Alerts (the /alerts/* catalog) and Logs > Notify stay where they are (rule 16).",
+            "source": "/alerts/channels",
+            "messages": "/alerts/channels/{id}/messages",
+            "pages": [
+              {"id": "alerts_apps", "label": "Channels Apps", "icon": "ic_p_c3_stack", "section": "apps"},
+              {"id": "alerts_websites", "label": "Channels Websites", "icon": "ic_link_tile", "section": "websites"},
+              {"id": "alerts_infra", "label": "Channels Infra", "icon": "ic_p_c3_health", "section": "infra"}
+            ]
           }
         ]
       },
@@ -2255,6 +2268,7 @@
         "health_dns",
         "health_resources",
         "health_containers",
+        "health_targets",
         "health_report_cloud-health-full-daily",
         "health_report_cloud-health-full-2",
         "health_report_cloud-mail-health-full",
@@ -2284,6 +2298,7 @@
         "health_dns": "DNS resolution checks",
         "health_resources": "VM disk, memory and CPU",
         "health_containers": "Container health checks",
+        "health_targets": "Health (targets) · the hourly probe report of every app, website and web service",
         "health_report_cloud-health-full-daily": "Daily full cloud health report",
         "health_report_cloud-health-full-2": "Secondary full health report",
         "health_report_cloud-mail-health-full": "Mail stack health report",
@@ -2322,6 +2337,7 @@
         "health_dns": "=",
         "health_resources": "=",
         "health_containers": "=",
+        "health_targets": "=",
         "health_report_cloud-health-full-daily": "=",
         "health_report_cloud-health-full-2": "=",
         "health_report_cloud-mail-health-full": "=",

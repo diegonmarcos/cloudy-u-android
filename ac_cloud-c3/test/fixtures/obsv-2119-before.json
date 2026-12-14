@@ -1,0 +1,49 @@
+{
+ "_doc": "#2119 Obsv (ui.sections[ops]) before the Alerts tab, from origin/main 1affb5c26b: every page id and label (nested), the field-parity baseline (rule 16): none may disappear or be renamed.",
+ "pages": [
+  {
+   "id": "ops_health",
+   "label": "Health"
+  },
+  {
+   "id": "ops_health_uptime",
+   "label": "Uptime"
+  },
+  {
+   "id": "ops_health_tests",
+   "label": "Tests"
+  },
+  {
+   "id": "ops_health_health",
+   "label": "Health"
+  },
+  {
+   "id": "obs",
+   "label": "Logs"
+  },
+  {
+   "id": "obs_logs",
+   "label": "Logs"
+  },
+  {
+   "id": "obs_metrics",
+   "label": "Metrics"
+  },
+  {
+   "id": "obs_alerts",
+   "label": "Alerts"
+  },
+  {
+   "id": "obs_notify",
+   "label": "Notify"
+  },
+  {
+   "id": "obs_stack",
+   "label": "Observability"
+  },
+  {
+   "id": "analytics",
+   "label": "Analytics"
+  }
+ ]
+}

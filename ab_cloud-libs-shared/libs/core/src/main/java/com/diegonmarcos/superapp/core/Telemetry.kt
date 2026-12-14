@@ -232,7 +232,8 @@ object Telemetry {
             try {
                 val sw = java.io.StringWriter()
                 throwable.printStackTrace(java.io.PrintWriter(sw))
-                val trace = LogUpload.redact(sw.toString())
+                // #2119 the crash post reaches the app's alert channel: secrets AND personal data out (AlertChannelCore), frames kept
+                val trace = AlertChannelCore.redact(LogUpload.redact(sw.toString()), 200_000)
                 // The trace alone says WHERE it threw, never WHY. The lead-up
                 // is in logcat, and this handler runs BEFORE the runtime logs
                 // the fatal exception, so the two do not overlap — ship both,
@@ -240,13 +241,13 @@ object Telemetry {
                 // Own-process logcat is all an unprivileged uid may read, which
                 // is exactly the process that is dying, so it is the right dump.
                 val logcat = runCatching {
-                    LogUpload.captureAndRedactLogcat(CRASH_LOGCAT_BYTES)
+                    AlertChannelCore.redact(LogUpload.captureAndRedactLogcat(CRASH_LOGCAT_BYTES), CRASH_LOGCAT_BYTES)
                 }.getOrElse { "logcat capture failed: ${it.javaClass.simpleName}: ${it.message}" }
                 postBlocking(
                     ctx,
                     kind = "crash",
                     title = throwable.javaClass.name,
-                    message = throwable.message,
+                    message = throwable.message?.let { AlertChannelCore.redact(it, 1_000) },
                     log = trace + "\n\n--- logcat (own process, newest ${CRASH_LOGCAT_BYTES}B) ---\n" + logcat,
                     meta = deviceMeta(ctx),
                     // The process is already dead on its feet: the user is
@@ -293,7 +294,8 @@ object Telemetry {
         }.toString()
         // A crash is written to this app's own files dir BEFORE any network attempt, so it survives the process dying mid-send:
         // it is removed once delivered, else flushQueue sends it at the next start.
-        val kept = if (kind == "crash") runCatching { TelemetryQueue.enqueue(queueDir(context), payload) }.getOrNull() else null
+        // #2119 an app alert ("alert", AlertChannel) waits in the same offline queue as a crash
+        val kept = if (kind == "crash" || kind == "alert") runCatching { TelemetryQueue.enqueue(queueDir(context), payload) }.getOrNull() else null
         send(urls, payload, connectTimeoutMs, readTimeoutMs)
         kept?.delete()
     }

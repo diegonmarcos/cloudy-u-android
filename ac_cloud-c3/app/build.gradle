@@ -128,6 +128,12 @@ def opsMapsFile = file("../data/ops_maps.json")
 if (!opsMapsFile.exists()) throw new GradleException("missing data/ops_maps.json - the Ops maps would bake empty")
 // #2047 chunked: with the full Matomo/Umami report declaration (analytics) the file passes the 65,535-byte limit of one class-file string constant
 def opsMapsB64Array = chunkedB64(opsMapsFile)
+// #2119 Obsv > Alerts: the alert channel catalogue, a BYTE COPY of cloudy-u-containers infra-api_cloudy-c3-api/src/code/api/alert-channels.json
+// (generated there from the fleet declarations; test/test-c3-alert-channels.sh guards that every declared app has a channel). The live
+// GET /alerts/channels answer wins; this copy is what the pages draw (every status unknown, with the reason) when the API does not answer.
+def alertChannelsFile = file("../data/alert_channels.json")
+if (!alertChannelsFile.exists()) throw new GradleException("missing data/alert_channels.json - Obsv > Alerts would have no fallback catalogue")
+def alertChannelsB64Array = chunkedB64(alertChannelsFile)
 // #1954 Orch > Home: the declared pipeline flow (stages, pipelines); the live status of each stage is folded from the Orch sources.
 def orchFlowFile = file("../data/orch_flow.json")
 if (!orchFlowFile.exists()) throw new GradleException("missing data/orch_flow.json - Orch > Home would bake empty")
@@ -275,6 +281,7 @@ android {
         buildConfigField "String", "PUBLIC_IDENTITIES_B64", "\"${publicIdentitiesB64}\""
         buildConfigField "String[]", "API_PROVIDERS_B64", apiProvidersB64Array
         buildConfigField "String[]", "OPS_MAPS_B64", opsMapsB64Array
+        buildConfigField "String[]", "ALERT_CHANNELS_B64", alertChannelsB64Array
         buildConfigField "String", "ORCH_FLOW_B64", "\"${orchFlowB64}\""
         buildConfigField "String", "MAIL_STACK_B64", "\"${mailStackB64}\""
         buildConfigField "String", "CONTAINER_PROJECTS_B64",  "\"${containerProjectsB64}\""

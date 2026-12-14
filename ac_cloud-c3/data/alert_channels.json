@@ -1,0 +1,4245 @@
+{
+  "_doc": "GENERATED - DO NOT EDIT. #2119 alert channel catalogue, emitted by infra-api_cloudy-c3-api/src/code/gen-alert-channels.ts from the fleet declarations (api/declared-apks.json, every */build.json, infra-obs_ntfy/build.json topics + alert_channels). Regenerate: node gen-alert-channels.ts; test-alert-channels.ts fails on drift and on any declared app or site without a channel.",
+  "version": 1,
+  "ntfy_base": "http://ntfy.mesh.diegonmarcos.com:8090",
+  "rss_base": "https://rss.diegonmarcos.com/feed",
+  "web_base": "https://rss.diegonmarcos.com",
+  "config": {
+    "topic_prefix": {
+      "app": "al-app",
+      "website": "al-web",
+      "pages": "al-web",
+      "web-service": "al-svc"
+    },
+    "topic_pattern": "^al-(app|web|svc)-[a-z0-9-]{1,30}-[0-9a-f]{20}$",
+    "health_report_topic": "health_targets",
+    "probe": {
+      "every_ticks": 5,
+      "down_after": 2,
+      "up_after": 1,
+      "report_every_min": 60,
+      "timeout_ms": 10000,
+      "tls_warn_days": 14,
+      "crash_rate_window_h": 24,
+      "crash_rate_down": 5,
+      "release_repo": "diegonmarcos/cloudy-u-android"
+    },
+    "post": {
+      "dedup_window_s": 3600,
+      "rate_per_hour": 20,
+      "max_body_chars": 2000
+    }
+  },
+  "counts": {
+    "apps": 61,
+    "websites": 96,
+    "infra": 27,
+    "total": 184,
+    "by_kind": {
+      "app": 61,
+      "web-service": 66,
+      "website": 25,
+      "pages": 5,
+      "infra": 27
+    }
+  },
+  "channels": [
+    {
+      "id": "app:c3-morpheus",
+      "section": "apps",
+      "kind": "app",
+      "name": "c3-morpheus",
+      "label": "c3-morpheus",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.morpheus in ac_c3-morpheus - backends: c3-infra-api",
+      "source": "cloudy-u-android ac_c3-morpheus (api/declared-apks.json)",
+      "topic_key": "app:c3-morpheus",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
+          "via": "backend:c3-infra-api"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/C3-Morpheus.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "c3-morpheus"
+        }
+      ]
+    },
+    {
+      "id": "app:c3-watchdog",
+      "section": "apps",
+      "kind": "app",
+      "name": "c3-watchdog",
+      "label": "c3-watchdog",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.watchdog in ac_c3-watchdog - backends: c3-infra-api",
+      "source": "cloudy-u-android ac_c3-watchdog (api/declared-apks.json)",
+      "topic_key": "app:c3-watchdog",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
+          "via": "backend:c3-infra-api"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/C3-Watchdog.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "c3-watchdog"
+        }
+      ]
+    },
+    {
+      "id": "app:c3-watchtower",
+      "section": "apps",
+      "kind": "app",
+      "name": "c3-watchtower",
+      "label": "c3-watchtower",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.watchtower in ac_c3-watchtower - backends: c3-infra-api",
+      "source": "cloudy-u-android ac_c3-watchtower (api/declared-apks.json)",
+      "topic_key": "app:c3-watchtower",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
+          "via": "backend:c3-infra-api"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/C3-WatchTower.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "c3-watchtower"
+        }
+      ]
+    },
+    {
+      "id": "app:capital-stack-finterminal",
+      "section": "apps",
+      "kind": "app",
+      "name": "capital-stack-finterminal",
+      "label": "capital-stack-finterminal",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.capitalfinterm in ad_Capital-Stack-FinTerminal - backends: capital-stack-finterm-api, news",
+      "source": "cloudy-u-android ad_Capital-Stack-FinTerminal (api/declared-apks.json)",
+      "topic_key": "app:capital-stack-finterminal",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://capital-stack-finterm-api.mesh.diegonmarcos.com:8340/health",
+          "via": "backend:capital-stack-finterm-api"
+        },
+        {
+          "kind": "http",
+          "url": "http://news-gdelt.mesh.diegonmarcos.com:3019/health",
+          "via": "backend:news"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Capital-Stack-FinTerminal.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "capital-stack-finterminal"
+        }
+      ]
+    },
+    {
+      "id": "app:cg-omniverse",
+      "section": "apps",
+      "kind": "app",
+      "name": "cg-omniverse",
+      "label": "cg-omniverse",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cgomniverse in ad_CG-Omniverse",
+      "source": "cloudy-u-android ad_CG-Omniverse (api/declared-apks.json)",
+      "topic_key": "app:cg-omniverse",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/CG-Omniverse.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cg-omniverse"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-account",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-account",
+      "label": "cloud-account",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudaccount in ac_cloud-account - backends: authelia, auth-broker, tokens-api, git-proxy-api, vault",
+      "source": "cloudy-u-android ac_cloud-account (api/declared-apks.json)",
+      "topic_key": "app:cloud-account",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
+          "via": "backend:authelia"
+        },
+        {
+          "kind": "http",
+          "url": "http://auth-broker.mesh.diegonmarcos.com:4180/oauth2/google/health",
+          "via": "backend:auth-broker"
+        },
+        {
+          "kind": "http",
+          "url": "http://tokens-api.mesh.diegonmarcos.com:4184/health",
+          "via": "backend:tokens-api"
+        },
+        {
+          "kind": "http",
+          "url": "http://git-proxy-api.mesh.diegonmarcos.com:8123/",
+          "via": "backend:git-proxy-api"
+        },
+        {
+          "kind": "http",
+          "url": "http://vaultwarden.mesh.diegonmarcos.com:8880/alive",
+          "via": "backend:vault"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Account.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-account"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-browser",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-browser",
+      "label": "cloud-browser",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudbrowser in ac_cloud-browser - backends: vault",
+      "source": "cloudy-u-android ac_cloud-browser (api/declared-apks.json)",
+      "topic_key": "app:cloud-browser",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://vaultwarden.mesh.diegonmarcos.com:8880/alive",
+          "via": "backend:vault"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Browser.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-browser"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-c3",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-c3",
+      "label": "cloud-c3",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudc3 in ac_cloud-c3 - backends: c3-infra-api, c3-public-api, authelia, ai-gateway",
+      "source": "cloudy-u-android ac_cloud-c3 (api/declared-apks.json)",
+      "topic_key": "app:cloud-c3",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
+          "via": "backend:c3-infra-api"
+        },
+        {
+          "kind": "http",
+          "url": "http://c3-public-api.mesh.diegonmarcos.com:8087/health",
+          "via": "backend:c3-public-api"
+        },
+        {
+          "kind": "http",
+          "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
+          "via": "backend:authelia"
+        },
+        {
+          "kind": "http",
+          "url": "http://my-ai-api.mesh.diegonmarcos.com:3217/health",
+          "via": "backend:ai-gateway"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-C3.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-c3"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-c3-webserver",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-c3-webserver",
+      "label": "cloud-c3-webserver",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudwebserver in ac_cloud-c3-webserver",
+      "source": "cloudy-u-android ac_cloud-c3-webserver (api/declared-apks.json)",
+      "topic_key": "app:cloud-c3-webserver",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-C3-WebServer.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-c3-webserver"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-calc",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-calc",
+      "label": "cloud-calc",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudcalc in ac_cloud-calc - backends: ai-gateway",
+      "source": "cloudy-u-android ac_cloud-calc (api/declared-apks.json)",
+      "topic_key": "app:cloud-calc",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://my-ai-api.mesh.diegonmarcos.com:3217/health",
+          "via": "backend:ai-gateway"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Calc.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-calc"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-camera",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-camera",
+      "label": "cloud-camera",
+      "group": "Apps",
+      "desc": "cld.camera in ac_cloud-camera",
+      "source": "cloudy-u-android ac_cloud-camera (api/declared-apks.json)",
+      "topic_key": "app:cloud-camera",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Camera.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-camera"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-canvas",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-canvas",
+      "label": "cloud-canvas",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudcanvas in ac_cloud-canvas",
+      "source": "cloudy-u-android ac_cloud-canvas (api/declared-apks.json)",
+      "topic_key": "app:cloud-canvas",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Canvas.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-canvas"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-chat",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-chat",
+      "label": "cloud-chat",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.comms.chat in ac_cloud-chat",
+      "source": "cloudy-u-android ac_cloud-chat (api/declared-apks.json)",
+      "topic_key": "app:cloud-chat",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/cloud-comms-chat.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-chat"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-code",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-code",
+      "label": "cloud-code",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.code in ac_cloud-code - backends: ai-gateway, git-proxy-api",
+      "source": "cloudy-u-android ac_cloud-code (api/declared-apks.json)",
+      "topic_key": "app:cloud-code",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://my-ai-api.mesh.diegonmarcos.com:3217/health",
+          "via": "backend:ai-gateway"
+        },
+        {
+          "kind": "http",
+          "url": "http://git-proxy-api.mesh.diegonmarcos.com:8123/",
+          "via": "backend:git-proxy-api"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Code.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-code"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-contacts",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-contacts",
+      "label": "cloud-contacts",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudcontacts in ac_cloud-contacts",
+      "source": "cloudy-u-android ac_cloud-contacts (api/declared-apks.json)",
+      "topic_key": "app:cloud-contacts",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Contacts.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-contacts"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-dialer",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-dialer",
+      "label": "cloud-dialer",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.comms.dialer in ac_cloud-dialer",
+      "source": "cloudy-u-android ac_cloud-dialer (api/declared-apks.json)",
+      "topic_key": "app:cloud-dialer",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/cloud-comms-dialer.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-dialer"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-drive",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-drive",
+      "label": "cloud-drive",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.clouddrive in ac_cloud-drive - backends: gitea, git-proxy-api, ai-gateway",
+      "source": "cloudy-u-android ac_cloud-drive (api/declared-apks.json)",
+      "topic_key": "app:cloud-drive",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://gitea.mesh.diegonmarcos.com:3002/api/healthz",
+          "via": "backend:gitea"
+        },
+        {
+          "kind": "http",
+          "url": "http://git-proxy-api.mesh.diegonmarcos.com:8123/",
+          "via": "backend:git-proxy-api"
+        },
+        {
+          "kind": "http",
+          "url": "http://my-ai-api.mesh.diegonmarcos.com:3217/health",
+          "via": "backend:ai-gateway"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Drive.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-drive"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-gallery",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-gallery",
+      "label": "cloud-gallery",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.mediacenter in ac_cloud-gallery",
+      "source": "cloudy-u-android ac_cloud-gallery (api/declared-apks.json)",
+      "topic_key": "app:cloud-gallery",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/cloud-gallery.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-gallery"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-keyboard",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-keyboard",
+      "label": "cloud-keyboard",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudkeyboard in ac_cloud-keyboard",
+      "source": "cloudy-u-android ac_cloud-keyboard (api/declared-apks.json)",
+      "topic_key": "app:cloud-keyboard",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Keyboard.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-keyboard"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-kg-store",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-kg-store",
+      "label": "cloud-kg-store",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudkgstore in ac_cloud-kg-store - backends: c3-public-api, c3-infra-api, embeddings-api, cloud-me-api",
+      "source": "cloudy-u-android ac_cloud-kg-store (api/declared-apks.json)",
+      "topic_key": "app:cloud-kg-store",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-public-api.mesh.diegonmarcos.com:8087/health",
+          "via": "backend:c3-public-api"
+        },
+        {
+          "kind": "http",
+          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
+          "via": "backend:c3-infra-api"
+        },
+        {
+          "kind": "http",
+          "url": "http://embeddings-api.mesh.diegonmarcos.com:7997/health",
+          "via": "backend:embeddings-api"
+        },
+        {
+          "kind": "http",
+          "url": "http://cloud-me-api.mesh.diegonmarcos.com:8124/me/health",
+          "via": "backend:cloud-me-api"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-KG-Store.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-kg-store"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-analytics-sink",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-analytics-sink",
+      "label": "cloud-lib-analytics-sink",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.analyticssink in ab_cloud-libs-shared/libs/analytics-sink",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/analytics-sink (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-analytics-sink",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Analytics-Sink.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-analytics-sink"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-cal",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-cal",
+      "label": "cloud-lib-cal",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.cal in ab_cloud-libs-shared/libs/cal",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/cal (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-cal",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Cal.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-cal"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-calc",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-calc",
+      "label": "cloud-lib-calc",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.calc in ab_cloud-libs-shared/libs/calc",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/calc (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-calc",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Calc.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-calc"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-decisions-engine",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-decisions-engine",
+      "label": "cloud-lib-decisions-engine",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.decisionsengine in ab_cloud-libs-shared/libs/decisions-engine",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/decisions-engine (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-decisions-engine",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Decisions-Engine.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-decisions-engine"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-feed",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-feed",
+      "label": "cloud-lib-feed",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.feed in ab_cloud-libs-shared/libs/feed",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/feed (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-feed",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Feed.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-feed"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-fleetconfig",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-fleetconfig",
+      "label": "cloud-lib-fleetconfig",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.fleetconfig in ab_cloud-libs-shared/libs/fleetconfig",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/fleetconfig (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-fleetconfig",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Fleetconfig.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-fleetconfig"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-gh",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-gh",
+      "label": "cloud-lib-gh",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.gh in ab_cloud-libs-shared/libs/gh",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/gh (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-gh",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Gh.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-gh"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-keyboard-engines",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-keyboard-engines",
+      "label": "cloud-lib-keyboard-engines",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudkeyboardlibs in ab_cloud-libs-shared/keyboard-engines",
+      "source": "cloudy-u-android ab_cloud-libs-shared/keyboard-engines (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-keyboard-engines",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Keyboard-Libs.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-keyboard-engines"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-ml-l-image-mlkit",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-ml-l-image-mlkit",
+      "label": "cloud-lib-ml-l-image-mlkit",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.mllimagemlkit in ab_cloud-libs-shared/libs/ml-l-image-mlkit",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/ml-l-image-mlkit (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-ml-l-image-mlkit",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Ml-L-Image-Mlkit.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-ml-l-image-mlkit"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-ml-l-sound-yamnet",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-ml-l-sound-yamnet",
+      "label": "cloud-lib-ml-l-sound-yamnet",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.mllsoundyamnet in ab_cloud-libs-shared/libs/ml-l-sound-yamnet",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/ml-l-sound-yamnet (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-ml-l-sound-yamnet",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Ml-L-Sound-Yamnet.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-ml-l-sound-yamnet"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-mounts-engine",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-mounts-engine",
+      "label": "cloud-lib-mounts-engine",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.mountsengine in ab_cloud-libs-shared/libs/mounts-engine",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/mounts-engine (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-mounts-engine",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Mounts-Engine.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-mounts-engine"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-net-wg",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-net-wg",
+      "label": "cloud-lib-net-wg",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.netwg in ab_cloud-libs-shared/libs/net-wg",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/net-wg (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-net-wg",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Net-Wg.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-net-wg"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-news",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-news",
+      "label": "cloud-lib-news",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.news in ab_cloud-libs-shared/libs/news",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/news (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-news",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-News.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-news"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-ops-engine",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-ops-engine",
+      "label": "cloud-lib-ops-engine",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.opsengine in ab_cloud-libs-shared/libs/ops-engine",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/ops-engine (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-ops-engine",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Ops-Engine.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-ops-engine"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-rclone-engine",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-rclone-engine",
+      "label": "cloud-lib-rclone-engine",
+      "group": "Lib APKs",
+      "desc": "com.diegonmarcos.cloudlib.rcloneengine in ab_cloud-libs-shared/libs/rclone-engine",
+      "source": "cloudy-u-android ab_cloud-libs-shared/libs/rclone-engine (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-rclone-engine",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Rclone-Engine.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-rclone-engine"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-rootfs-nixdroid",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-rootfs-nixdroid",
+      "label": "cloud-lib-rootfs-nixdroid",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudlib.rootfsnixdroid in ac_cloud-nix-on-droid",
+      "source": "cloudy-u-android ac_cloud-nix-on-droid (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-rootfs-nixdroid",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Rootfs-Nixdroid.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-rootfs-nixdroid"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-lib-rootfs-termux",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-lib-rootfs-termux",
+      "label": "cloud-lib-rootfs-termux",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudlib.rootfstermux in ac_cloud-termux",
+      "source": "cloudy-u-android ac_cloud-termux (api/declared-apks.json)",
+      "topic_key": "app:cloud-lib-rootfs-termux",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Lib-Rootfs-Termux.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-lib-rootfs-termux"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-mail",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-mail",
+      "label": "cloud-mail",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.comms.mail in ac_cloud-mail - backends: jmap, authelia",
+      "source": "cloudy-u-android ac_cloud-mail (api/declared-apks.json)",
+      "topic_key": "app:cloud-mail",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://stalwart.mesh.diegonmarcos.com:2080/.well-known/jmap",
+          "via": "backend:jmap"
+        },
+        {
+          "kind": "http",
+          "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
+          "via": "backend:authelia"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/cloud-comms-mail.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-mail"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-matrix",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-matrix",
+      "label": "cloud-matrix",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.comms.matrix in ac_cloud-matrix",
+      "source": "cloudy-u-android ac_cloud-matrix (api/declared-apks.json)",
+      "topic_key": "app:cloud-matrix",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/cloud-comms-matrix.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-matrix"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-me",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-me",
+      "label": "cloud-me",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudme in ac_cloud-me - backends: cloud-me-api",
+      "source": "cloudy-u-android ac_cloud-me (api/declared-apks.json)",
+      "topic_key": "app:cloud-me",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloud-me-api.mesh.diegonmarcos.com:8124/me/health",
+          "via": "backend:cloud-me-api"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Me.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-me"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-media-center",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-media-center",
+      "label": "cloud-media-center",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudmediacenter in ac_cloud-media-center",
+      "source": "cloudy-u-android ac_cloud-media-center (api/declared-apks.json)",
+      "topic_key": "app:cloud-media-center",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/cloud-media-center.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-media-center"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-myterminal",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-myterminal",
+      "label": "cloud-myterminal",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.ide in ac_cloud-myterminal",
+      "source": "cloudy-u-android ac_cloud-myterminal (api/declared-apks.json)",
+      "topic_key": "app:cloud-myterminal",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-MyTerminal.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-myterminal"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-nav",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-nav",
+      "label": "cloud-nav",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudnav in ac_cloud-nav",
+      "source": "cloudy-u-android ac_cloud-nav (api/declared-apks.json)",
+      "topic_key": "app:cloud-nav",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Nav.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-nav"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-news",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-news",
+      "label": "cloud-news",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudnews in ac_cloud-news - backends: news",
+      "source": "cloudy-u-android ac_cloud-news (api/declared-apks.json)",
+      "topic_key": "app:cloud-news",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://news-gdelt.mesh.diegonmarcos.com:3019/health",
+          "via": "backend:news"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-News.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-news"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-notes",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-notes",
+      "label": "cloud-notes",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudnotes in ac_cloud-notes - backends: ai-gateway",
+      "source": "cloudy-u-android ac_cloud-notes (api/declared-apks.json)",
+      "topic_key": "app:cloud-notes",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://my-ai-api.mesh.diegonmarcos.com:3217/health",
+          "via": "backend:ai-gateway"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Notes.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-notes"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-office",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-office",
+      "label": "cloud-office",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudoffice in ac_cloud-office",
+      "source": "cloudy-u-android ac_cloud-office (api/declared-apks.json)",
+      "topic_key": "app:cloud-office",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Office.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-office"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-search",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-search",
+      "label": "cloud-search",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudsearch in ac_cloud-search - backends: cgc-pub-mcp, cgc-pvt-mcp",
+      "source": "cloudy-u-android ac_cloud-search (api/declared-apks.json)",
+      "topic_key": "app:cloud-search",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105/health",
+          "via": "backend:cgc-pub-mcp"
+        },
+        {
+          "kind": "http",
+          "url": "http://cloud-cgc-pvt-mcp.mesh.diegonmarcos.com:3107/health",
+          "via": "backend:cgc-pvt-mcp"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Search.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-search"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-shopping",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-shopping",
+      "label": "cloud-shopping",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudshopping in ac_cloud-shopping",
+      "source": "cloudy-u-android ac_cloud-shopping (api/declared-apks.json)",
+      "topic_key": "app:cloud-shopping",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Shopping.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-shopping"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-store",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-store",
+      "label": "cloud-store",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudstore in ac_cloud-store - backends: c3-infra-api",
+      "source": "cloudy-u-android ac_cloud-store (api/declared-apks.json)",
+      "topic_key": "app:cloud-store",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
+          "via": "backend:c3-infra-api"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Store.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-store"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-superapp",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-superapp",
+      "label": "cloud-superapp",
+      "group": "SuperApp",
+      "desc": "com.diegonmarcos.superapp in aa_cloud-superapp",
+      "source": "cloudy-u-android aa_cloud-superapp (api/declared-apks.json)",
+      "topic_key": "app:cloud-superapp",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-SuperApp.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-superapp"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-superintel",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-superintel",
+      "label": "cloud-superintel",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudsuperintel in ac_cloud-superintel - backends: ai-gateway, cgc-pub-mcp",
+      "source": "cloudy-u-android ac_cloud-superintel (api/declared-apks.json)",
+      "topic_key": "app:cloud-superintel",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://my-ai-api.mesh.diegonmarcos.com:3217/health",
+          "via": "backend:ai-gateway"
+        },
+        {
+          "kind": "http",
+          "url": "http://cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105/health",
+          "via": "backend:cgc-pub-mcp"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-SuperIntel.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-superintel"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-tasks",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-tasks",
+      "label": "cloud-tasks",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudagenda in ac_cloud-tasks - backends: ai-gateway",
+      "source": "cloudy-u-android ac_cloud-tasks (api/declared-apks.json)",
+      "topic_key": "app:cloud-tasks",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://my-ai-api.mesh.diegonmarcos.com:3217/health",
+          "via": "backend:ai-gateway"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Tasks.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-tasks"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-terminal-nix",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-terminal-nix",
+      "label": "cloud-terminal-nix",
+      "group": "Apps",
+      "desc": "cld.termux.nix in ac_cloud-nix-on-droid",
+      "source": "cloudy-u-android ac_cloud-nix-on-droid (api/declared-apks.json)",
+      "topic_key": "app:cloud-terminal-nix",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/cloud-nixdroid.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-terminal-nix"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-terminal-termux",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-terminal-termux",
+      "label": "cloud-terminal-termux",
+      "group": "Apps",
+      "desc": "cld.termux in ac_cloud-termux",
+      "source": "cloudy-u-android ac_cloud-termux (api/declared-apks.json)",
+      "topic_key": "app:cloud-terminal-termux",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/cloud-terminal.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-terminal-termux"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-tools-small-llms",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-tools-small-llms",
+      "label": "cloud-tools-small-llms",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudtoolssmallllms in ac_cloud-tools-small-llms - backends: ai-gateway",
+      "source": "cloudy-u-android ac_cloud-tools-small-llms (api/declared-apks.json)",
+      "topic_key": "app:cloud-tools-small-llms",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://my-ai-api.mesh.diegonmarcos.com:3217/health",
+          "via": "backend:ai-gateway"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Tools-Small-LLMs.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-tools-small-llms"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-vault",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-vault",
+      "label": "cloud-vault",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudvault in ac_cloud-vault - backends: vault",
+      "source": "cloudy-u-android ac_cloud-vault (api/declared-apks.json)",
+      "topic_key": "app:cloud-vault",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://vaultwarden.mesh.diegonmarcos.com:8880/alive",
+          "via": "backend:vault"
+        },
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Vault.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-vault"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-wallet",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-wallet",
+      "label": "cloud-wallet",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudwallet in ac_cloud-wallet",
+      "source": "cloudy-u-android ac_cloud-wallet (api/declared-apks.json)",
+      "topic_key": "app:cloud-wallet",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Wallet.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-wallet"
+        }
+      ]
+    },
+    {
+      "id": "app:cloud-wiki",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-wiki",
+      "label": "cloud-wiki",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudwiki in ac_cloud-wiki",
+      "source": "cloudy-u-android ac_cloud-wiki (api/declared-apks.json)",
+      "topic_key": "app:cloud-wiki",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Wiki.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-wiki"
+        }
+      ]
+    },
+    {
+      "id": "app:hardtech-biomed",
+      "section": "apps",
+      "kind": "app",
+      "name": "hardtech-biomed",
+      "label": "hardtech-biomed",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.hardtechbiomed in ad_Hardtech-BioMed",
+      "source": "cloudy-u-android ad_Hardtech-BioMed (api/declared-apks.json)",
+      "topic_key": "app:hardtech-biomed",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Hardtech-BioMed.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "hardtech-biomed"
+        }
+      ]
+    },
+    {
+      "id": "app:hardtech-cad",
+      "section": "apps",
+      "kind": "app",
+      "name": "hardtech-cad",
+      "label": "hardtech-cad",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.hardtechcad in ad_Hardtech-CAD",
+      "source": "cloudy-u-android ad_Hardtech-CAD (api/declared-apks.json)",
+      "topic_key": "app:hardtech-cad",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Hardtech-CAD.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "hardtech-cad"
+        }
+      ]
+    },
+    {
+      "id": "app:termux-boot",
+      "section": "apps",
+      "kind": "app",
+      "name": "termux-boot",
+      "label": "termux-boot",
+      "group": "Apps",
+      "desc": "cld.termux.nix.boot in a_solutions/ae-tool_termux-boot",
+      "source": "cloudy-u-android a_solutions/ae-tool_termux-boot (api/declared-apks.json)",
+      "topic_key": "app:termux-boot",
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Unix-Termux-Boot.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "termux-boot"
+        }
+      ]
+    },
+    {
+      "id": "svc:alerts-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "alerts-api",
+      "label": "alerts-api",
+      "group": "Infra Apps",
+      "desc": "Security Alert Aggregation API",
+      "source": "cloudy-u-containers bc-obs_alerts-api/build.json containers.app",
+      "topic_key": "svc:alerts-api",
+      "containers": [
+        "alerts-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://alerts-api.mesh.diegonmarcos.com:5050/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:am-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "am-api",
+      "label": "am-api",
+      "group": "Cloud Apps",
+      "desc": "Agents Memory API (#2098): the SINGLE WRITER of the fleet's curated agent memory (cloud-me-pvt-my-ai 4___ASSETS___/4.3.Memory) for every remote client, and its read API. Container agents propose (status proposed), cloud sessions write and p",
+      "source": "cloudy-u-containers infra-ai_am-api/build.json containers.app",
+      "topic_key": "svc:am-api",
+      "containers": [
+        "am-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://am-api.mesh.diegonmarcos.com:3114/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-ai-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-ai-api",
+      "label": "cloudy-ai-api",
+      "group": "Infra Apps",
+      "desc": "AI gateway: /ai/{tokens,embeddings,agents,claude,memory} -> separate backend containers (cloudy-ai-*-api); legacy /<old-name>/ paths kept for one release.",
+      "source": "cloudy-u-containers infra-ai_cloudy-ai-api/build.json containers.app",
+      "topic_key": "svc:cloudy-ai-api",
+      "containers": [
+        "cloudy-ai-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-ai-api.mesh.diegonmarcos.com:4185/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-ai-embeddings-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-ai-embeddings-api",
+      "label": "cloudy-ai-embeddings-api",
+      "group": "Cloud Apps",
+      "desc": "Fleet embeddings + rerank + PDF text server, CPU, mesh-only on oci-apps. OpenAI-compatible POST /embeddings (BAAI/bge-m3) and POST /rerank (BAAI/bge-reranker-v2-m3) served by Infinity, plus POST /pdf (raw application/pdf body to plain text,",
+      "source": "cloudy-u-containers infra-ai_cloudy-ai-embeddings-api/build.json containers.app",
+      "topic_key": "svc:cloudy-ai-embeddings-api",
+      "containers": [
+        "cloudy-ai-embeddings-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-ai-embeddings-api.mesh.diegonmarcos.com:7997/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:jev-sidecar",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "jev-sidecar",
+      "label": "jev-sidecar",
+      "group": "Infra Apps",
+      "desc": "Jev decisions sidecar on oci-apps (#881) — `jev-gate serve`: POST /decide/<use> with {state, questions} on the WireGuard mesh for the sites that cannot carry a gate of their own (Dagu DAGs, journal-ntfy.sh, maddy post-hoc). One OPENROUTER_A",
+      "source": "cloudy-u-containers infra-ai_jev-sidecar/build.json containers.app",
+      "topic_key": "svc:jev-sidecar",
+      "containers": [
+        "jev-sidecar"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://jev-sidecar.mesh.diegonmarcos.com:3110/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:jev-sidecar-go",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "jev-sidecar-go",
+      "label": "jev-sidecar-go",
+      "group": "Infra Apps",
+      "desc": "Go port of jev-gate (the Jev pre-flight gate: agent hooks, decide/outcome/precision and the sidecar `serve` with POST /decide/<use>, POST /outcome/<use>, GET /health, GET /precision), shadow stage: runs next to the Python jev-sidecar on its",
+      "source": "cloudy-u-containers infra-ai_jev-sidecar-go/build.json containers.app",
+      "topic_key": "svc:jev-sidecar-go",
+      "containers": [
+        "jev-sidecar-go"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://jev-sidecar-go.mesh.diegonmarcos.com:3143/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "site:languagetool",
+      "section": "websites",
+      "kind": "website",
+      "name": "languagetool",
+      "label": "languagetool.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "LanguageTool grammar/spell-check HTTP API — rules-only, no n-grams, WG-only sidecar on oci-apps",
+      "source": "cloudy-u-containers infra-ai_languagetool/build.json proxy.primary.domain",
+      "topic_key": "site:languagetool",
+      "containers": [
+        "languagetool"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://languagetool.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "languagetool.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://languagetool.mesh.diegonmarcos.com:8010/v2/check",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:c3-public-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "c3-public-api",
+      "label": "c3-public-api",
+      "group": "Infra Apps",
+      "desc": "C3 Public API — single public-edge listener on oci-analytics. Consolidates http-to-smtp-proxy-api (Bearer-gated /mail/*) and c3-analytics-api passthrough (public /analytics/*). Replaces split listeners across gcp-proxy + oci-analytics so gc",
+      "source": "cloudy-u-containers infra-api_c3-public-api/build.json containers.app",
+      "topic_key": "svc:c3-public-api",
+      "containers": [
+        "c3-public-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-public-api.mesh.diegonmarcos.com:8087/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:c3-public-go-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "c3-public-go-api",
+      "label": "c3-public-go-api",
+      "group": "Infra Apps",
+      "desc": "Go port of c3-public-api (public API: analytics passthrough, Bearer-gated mail bridge with the delivery ledger, SuperApp config artifact, Profile > Connect with mailed one-time codes), shadow stage: runs next to the Node container on its ow",
+      "source": "cloudy-u-containers infra-api_c3-public-go-api/build.json containers.app",
+      "topic_key": "svc:c3-public-go-api",
+      "containers": [
+        "c3-public-go-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-public-go-api.mesh.diegonmarcos.com:8099/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-drive-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-drive-mcp",
+      "label": "cloud-drive-mcp",
+      "group": "Infra Apps",
+      "desc": "Drive MCP server — one facade over every storage unit: repos, files, photos, sync, scrapes, S3 and conversion",
+      "source": "cloudy-u-containers infra-api_cloud-drive-mcp/build.json containers.app",
+      "topic_key": "svc:cloud-drive-mcp",
+      "containers": [
+        "cloud-drive-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://drive-mcp.mesh.diegonmarcos.com:3109/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-infra-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-infra-mcp",
+      "label": "cloud-infra-mcp",
+      "group": "Infra Apps",
+      "desc": "C3 MCP Server — Cloud Control Center MCP transport (stdio + HTTP)",
+      "source": "cloudy-u-containers infra-api_cloud-infra-mcp/build.json containers.app",
+      "topic_key": "svc:cloud-infra-mcp",
+      "containers": [
+        "cloud-infra-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-infra-mcp.mesh.diegonmarcos.com:3100/mcp",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-mail-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-mail-mcp",
+      "label": "cloud-mail-mcp",
+      "group": "Infra Apps",
+      "desc": "Mail MCP server — IMAP/SMTP/Admin via Stalwart REST API",
+      "source": "cloudy-u-containers infra-api_cloud-mail-mcp/build.json containers.app",
+      "topic_key": "svc:cloud-mail-mcp",
+      "containers": [
+        "cloud-mail-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://mail-mcp.mesh.diegonmarcos.com:3103/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-mattermost-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-mattermost-mcp",
+      "label": "cloud-mattermost-mcp",
+      "group": "Infra Apps",
+      "desc": "Mattermost MCP server — chat tools via HTTP transport",
+      "source": "cloudy-u-containers infra-api_cloud-mattermost-mcp/build.json containers.app",
+      "topic_key": "svc:cloud-mattermost-mcp",
+      "containers": [
+        "cloud-mattermost-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://mattermost-mcp.mesh.diegonmarcos.com:3102/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-me-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-me-api",
+      "label": "cloud-me-api",
+      "group": "Cloud Apps",
+      "desc": "Cloud Me API: read-only, authenticated read path to the owner's private cloud-me-* repos. The service holds one READ-ONLY deploy key per repo server-side, keeps a shallow clone of each declared repo, and serves declared JSON datasets (and f",
+      "source": "cloudy-u-containers infra-api_cloud-me-api/build.json containers.app",
+      "topic_key": "svc:cloud-me-api",
+      "containers": [
+        "cloud-me-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloud-me-api.mesh.diegonmarcos.com:8124/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-me-go-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-me-go-api",
+      "label": "cloud-me-go-api",
+      "group": "Cloud Apps",
+      "desc": "Go port of cloud-me-api (read-only, authenticated read path to the owner's private cloud-me-* repos: git deploy-key sync, file gate, builtin fleet datasets, autocomplete rows), shadow stage: runs next to the Node container on its own port, ",
+      "source": "cloudy-u-containers infra-api_cloud-me-go-api/build.json containers.app",
+      "topic_key": "svc:cloud-me-go-api",
+      "containers": [
+        "cloud-me-go-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloud-me-go-api.mesh.diegonmarcos.com:8134/me/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-services-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-services-mcp",
+      "label": "cloud-services-mcp",
+      "group": "Infra Apps",
+      "desc": "C3 Services MCP Server — service API gateway MCP transport (stdio + HTTP)",
+      "source": "cloudy-u-containers infra-api_cloud-services-mcp/build.json containers.app",
+      "topic_key": "svc:cloud-services-mcp",
+      "containers": [
+        "cloud-services-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-services-mcp.mesh.diegonmarcos.com:3101/mcp",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-superapp-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-superapp-mcp",
+      "label": "cloud-superapp-mcp",
+      "group": "Infra Apps",
+      "desc": "MCP + HTTP faces over the Android constellation's on-device debug API (libs:devtools AppDebugServer, behind the SuperApp mesh gateway), reached over ssh. lib-api/lib-mcp shared, one module per app under mcps-apps/, one server process.",
+      "source": "cloudy-u-containers infra-api_cloud-superapp-mcp/build.json containers.app",
+      "topic_key": "svc:cloud-superapp-mcp",
+      "containers": [
+        "cloud-superapp-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://superapp-mcp.mesh.diegonmarcos.com:3113/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-vault-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-vault-mcp",
+      "label": "cloud-vault-mcp",
+      "group": "Infra Apps",
+      "desc": "MCP server — READ-ONLY personal data access (vault metadata, identity, comms, media, finance, health)",
+      "source": "cloudy-u-containers infra-api_cloud-vault-mcp/build.json containers.app",
+      "topic_key": "svc:cloud-vault-mcp",
+      "containers": [
+        "cloud-vault-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://vault-mcp.mesh.diegonmarcos.com:3111/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-all-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-all-api",
+      "label": "cloudy-all-api",
+      "group": "Infra Apps",
+      "desc": "C3 Services REST API — service API gateway Fastify API",
+      "source": "cloudy-u-containers infra-api_cloudy-all-api/build.json containers.app",
+      "topic_key": "svc:cloudy-all-api",
+      "containers": [
+        "cloudy-all-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-all-api.mesh.diegonmarcos.com:8082/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-all-go-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-all-go-api",
+      "label": "cloudy-all-go-api",
+      "group": "Infra Apps",
+      "desc": "Go port of cloudy-all-api (the C3 Services gateway: service catalogue and reach/spec/proxy routes over the derived peer map, Matomo, Syncthing, Mailu, ntfy, Ollama and Radicale wrappers, Swagger UI with the generated OpenAPI document), shad",
+      "source": "cloudy-u-containers infra-api_cloudy-all-go-api/build.json containers.app",
+      "topic_key": "svc:cloudy-all-go-api",
+      "containers": [
+        "cloudy-all-go-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-all-go-api.mesh.diegonmarcos.com:8096/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-all-go-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-all-go-mcp",
+      "label": "cloudy-all-go-mcp",
+      "group": "Infra Apps",
+      "desc": "Go port of cloudy-all-mcp (fleet MCP router: list_servers, list_tools, call over stateless Streamable HTTP, mesh-first with public bearer fallback, 60 s tool cache), shadow stage: runs next to the TypeScript container on its own port and co",
+      "source": "cloudy-u-containers infra-api_cloudy-all-go-mcp/build.json containers.app",
+      "topic_key": "svc:cloudy-all-go-mcp",
+      "containers": [
+        "cloudy-all-go-mcp",
+        "cloudy-all-parity-sampler"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-all-go-mcp.mesh.diegonmarcos.com:3140/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-all-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-all-mcp",
+      "label": "cloudy-all-mcp",
+      "group": "Infra Apps",
+      "desc": "Fleet MCP router (#2110): the ONE server agents load. tools/list = search_tools, describe_tool, call_tool, list_servers over a generated catalogue (src/catalogue, TOOLS.md); the old list_tools/call stay callable; GET /probe = deployed healt",
+      "source": "cloudy-u-containers infra-api_cloudy-all-mcp/build.json containers.app",
+      "topic_key": "svc:cloudy-all-mcp",
+      "containers": [
+        "cloudy-all-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-all-mcp.mesh.diegonmarcos.com:3112/mcp",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-apps-communication-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-apps-communication-mcp",
+      "label": "cloudy-apps-communication-mcp",
+      "group": "Infra Apps",
+      "desc": "Mail MCP server — IMAP/SMTP/Admin via Stalwart REST API",
+      "source": "cloudy-u-containers infra-api_cloudy-apps-communication-mcp/build.json containers.app",
+      "topic_key": "svc:cloudy-apps-communication-mcp",
+      "containers": [
+        "cloudy-apps-communication-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-apps-communication-mcp.mesh.diegonmarcos.com:3103/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-apps-drive-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-apps-drive-mcp",
+      "label": "cloudy-apps-drive-mcp",
+      "group": "Infra Apps",
+      "desc": "Drive MCP server — one facade over every storage unit: repos, files, photos, sync, scrapes, S3 and conversion",
+      "source": "cloudy-u-containers infra-api_cloudy-apps-drive-mcp/build.json containers.app",
+      "topic_key": "svc:cloudy-apps-drive-mcp",
+      "containers": [
+        "cloudy-apps-drive-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-apps-drive-mcp.mesh.diegonmarcos.com:3109/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-c3-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-c3-api",
+      "label": "cloudy-c3-api",
+      "group": "Infra Apps",
+      "desc": "C3 REST API — Cloud Control Center Fastify API",
+      "source": "cloudy-u-containers infra-api_cloudy-c3-api/build.json containers.app",
+      "topic_key": "svc:cloudy-c3-api",
+      "containers": [
+        "cloudy-c3-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-c3-api.mesh.diegonmarcos.com:8081/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-drive-git-proxy-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-drive-git-proxy-api",
+      "label": "cloudy-drive-git-proxy-api",
+      "group": "Infra Apps",
+      "desc": "Git Proxy API — Authelia-fronted read path to GitHub so the phone holds NO GitHub credential (#647, route 3 of #646's fallback chain). The caller authenticates to US with the Authelia bearer it already has; this service holds the GitHub tok",
+      "source": "cloudy-u-containers infra-api_cloudy-drive-git-proxy-api/build.json containers.app",
+      "topic_key": "svc:cloudy-drive-git-proxy-api",
+      "containers": [
+        "cloudy-drive-git-proxy-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-drive-git-proxy-api.mesh.diegonmarcos.com:8123/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-drive-git-proxy-go-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-drive-git-proxy-go-api",
+      "label": "cloudy-drive-git-proxy-go-api",
+      "group": "Infra Apps",
+      "desc": "Go port of cloudy-drive-git-proxy-api (Authelia-fronted read path to GitHub: repos, tarball, git clone/fetch, commits/runs feeds, mesh release-asset mirror), shadow stage: runs next to the Node container on its own port, outside every reque",
+      "source": "cloudy-u-containers infra-api_cloudy-drive-git-proxy-go-api/build.json containers.app",
+      "topic_key": "svc:cloudy-drive-git-proxy-go-api",
+      "containers": [
+        "cloudy-drive-git-proxy-go-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-drive-git-proxy-go-api.mesh.diegonmarcos.com:8133/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:google-personal-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "google-personal-mcp",
+      "label": "google-personal-mcp",
+      "group": "Infra Apps",
+      "desc": "Google Personal Account MCP server — Gmail (IMAP/SMTP via App Password) for personal Google accounts, multi-account",
+      "source": "cloudy-u-containers infra-api_google-personal-mcp/build.json containers.app",
+      "topic_key": "svc:google-personal-mcp",
+      "containers": [
+        "google-personal-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://g-personal-mcp.mesh.diegonmarcos.com:3106/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:google-workspace-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "google-workspace-mcp",
+      "label": "google-workspace-mcp",
+      "group": "Infra Apps",
+      "desc": "Google Workspace MCP server — Gmail, Calendar, Drive, Docs, Sheets via HTTP transport",
+      "source": "cloudy-u-containers infra-api_google-workspace-mcp/build.json containers.app",
+      "topic_key": "svc:google-workspace-mcp",
+      "containers": [
+        "google-workspace-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://g-workspace-mcp.mesh.diegonmarcos.com:3104/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:motis-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "motis-api",
+      "label": "motis-api",
+      "group": "Cloud Apps",
+      "desc": "#2107 the fleet's own MOTIS 2 timetable service (official image, MIT) on open-licence GTFS / GTFS-RT feeds only: the SuperApp Mobility board's departures (/api/v6/stoptimes). Mesh motis-api.mesh.diegonmarcos.com:8093, public c3-pvt.diegonma",
+      "source": "cloudy-u-containers infra-api_motis-api/build.json containers.app",
+      "topic_key": "svc:motis-api",
+      "containers": [
+        "motis-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://motis-api.mesh.diegonmarcos.com:8093/api/v1/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:gitea",
+      "section": "websites",
+      "kind": "website",
+      "name": "gitea",
+      "label": "git.diegonmarcos.com",
+      "group": "Infra Apps",
+      "desc": "Self-hosted Git service",
+      "source": "cloudy-u-containers infra-dat_gitea/build.json proxy.primary.domain",
+      "topic_key": "site:gitea",
+      "containers": [
+        "gitea"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://git.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "git.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://gitea.mesh.diegonmarcos.com:3002/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:wireguard-mesh",
+      "section": "websites",
+      "kind": "website",
+      "name": "wireguard-mesh",
+      "label": "mesh.diegonmarcos.com",
+      "group": "Infra Apps",
+      "desc": "Read-only data-driven control panel for the WireGuard mesh + wstunnel TCP/443 fallback. Mimics Headscale's UI shape but holds zero state and exposes zero mutations — pure observability over the existing declarative VPN data (cloud-data-topo",
+      "source": "cloudy-u-containers infra-net_wireguard-mesh/build.json proxy.primary.domain",
+      "topic_key": "site:wireguard-mesh",
+      "containers": [
+        "wireguard-mesh"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://mesh.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "mesh.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://wireguard-mesh.mesh.diegonmarcos.com:8084/",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "site:wireguard-mesh-ws-tunnel",
+      "section": "websites",
+      "kind": "website",
+      "name": "wireguard-mesh-ws-tunnel",
+      "label": "vpn.diegonmarcos.com",
+      "group": "Infra Apps",
+      "desc": "WireGuard-over-TCP/443 fallback for hostile networks (airport / hotel / corporate guest Wi-Fi blocking UDP). Sibling to bb-net_wireguard-mesh (the panel) — this folder owns the wstunnel-server that terminates WSS on gcp-proxy and forwards U",
+      "source": "cloudy-u-containers infra-net_wireguard-mesh-ws-tunnel/build.json proxy.primary.domain",
+      "topic_key": "site:wireguard-mesh-ws-tunnel",
+      "containers": [
+        "wireguard-mesh-ws-tunnel"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://vpn.diegonmarcos.com/",
+          "via": "public"
+        },
+        {
+          "kind": "tls",
+          "host": "vpn.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://wireguard-mesh-ws-tunnel.mesh.diegonmarcos.com:8080/",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-spec",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-spec",
+      "label": "cloud-spec",
+      "group": "Infra Apps",
+      "desc": "Unified Cloud Documentation Portal",
+      "source": "cloudy-u-containers infra-obs_cloud-spec/build.json containers.app",
+      "topic_key": "svc:cloud-spec",
+      "containers": [
+        "cloud-spec"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-spec.mesh.diegonmarcos.com:3080/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:dagu",
+      "section": "websites",
+      "kind": "website",
+      "name": "dagu",
+      "label": "workflows.diegonmarcos.com",
+      "group": "Infra Apps",
+      "desc": "Dagu - Lightweight DAG-based workflow scheduler",
+      "source": "cloudy-u-containers infra-obs_dagu/build.json proxy.primary.domain",
+      "topic_key": "site:dagu",
+      "containers": [
+        "dagu"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://workflows.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "workflows.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://dagu.mesh.diegonmarcos.com:8070/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:dbgate",
+      "section": "websites",
+      "kind": "website",
+      "name": "dbgate",
+      "label": "db.diegonmarcos.com",
+      "group": "Infra Apps",
+      "desc": "DBGate - Universal database manager for all cloud databases",
+      "source": "cloudy-u-containers infra-obs_dbgate/build.json proxy.primary.domain",
+      "topic_key": "site:dbgate",
+      "containers": [
+        "dbgate"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://db.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "db.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://dbgate.mesh.diegonmarcos.com:8086/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:matomo",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "matomo",
+      "label": "matomo",
+      "group": "Infra Apps",
+      "desc": "Matomo hybrid analytics (oci-apps)",
+      "source": "cloudy-u-containers infra-obs_matomo/build.json containers.app",
+      "topic_key": "svc:matomo",
+      "containers": [
+        "matomo",
+        "matomo-hybrid"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://matomo.mesh.diegonmarcos.com:8080/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:ntfy",
+      "section": "websites",
+      "kind": "website",
+      "name": "ntfy",
+      "label": "rss.diegonmarcos.com",
+      "group": "Infra Apps",
+      "desc": "Push notification server",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json proxy.primary.domain",
+      "topic_key": "site:ntfy",
+      "containers": [
+        "capital-stack-news-github-rss-api",
+        "capital-stack-news-rss-api",
+        "ntfy",
+        "syslog-bridge"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://rss.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "rss.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://ntfy.mesh.diegonmarcos.com:8090/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:ntfy-go",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "ntfy-go",
+      "label": "ntfy-go",
+      "group": "Infra Apps",
+      "desc": "Go port of the six ntfy Python sidecars (syslog-bridge, rss-gateway, github-rss, notify-broker, digest, topic-scanner) as ONE static binary, shadow stage: runs next to the Python sidecars on its own ports and containers, every sender in dry",
+      "source": "cloudy-u-containers infra-obs_ntfy-go/build.json containers.app",
+      "topic_key": "svc:ntfy-go",
+      "containers": [
+        "ntfy-go",
+        "ntfy-go-github-rss",
+        "ntfy-go-notify-broker",
+        "ntfy-go-rss-gateway",
+        "ntfy-go-syslog-bridge",
+        "ntfy-go-topic-scanner"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://ntfy-go-rss-gateway.mesh.diegonmarcos.com:8091/feed/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:openobserve",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "openobserve",
+      "label": "openobserve",
+      "group": "Infra Apps",
+      "desc": "OpenObserve - single-binary observability platform (logs + traces + metrics + RUM). Replaces LGTM stack.",
+      "source": "cloudy-u-containers infra-obs_openobserve/build.json containers.app",
+      "topic_key": "svc:openobserve",
+      "containers": [
+        "openobserve"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://openobserve.mesh.diegonmarcos.com:5080/healthz",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:umami",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "umami",
+      "label": "umami",
+      "group": "Infra Apps",
+      "desc": "Umami Analytics - lightweight privacy-focused web analytics",
+      "source": "cloudy-u-containers infra-obs_umami/build.json containers.app",
+      "topic_key": "svc:umami",
+      "containers": [
+        "umami",
+        "umami-db",
+        "umami-setup"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://umami.mesh.diegonmarcos.com:3006/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:c3-execd",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "c3-execd",
+      "label": "c3-execd",
+      "group": "Infra Apps",
+      "desc": "Go sidecar for cloud-infra-mcp / cloudy-c3-api / superapp-mcp: loopback exec with timeouts, pooled native SSH (x/crypto/ssh), policy-gated Docker unix-socket client and an audit log. Shadow stage: runs beside the Node helpers (shared/libs/e",
+      "source": "cloudy-u-containers infra-ops_c3-execd/build.json containers.app",
+      "topic_key": "svc:c3-execd",
+      "containers": [
+        "c3-execd"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3-execd.mesh.diegonmarcos.com:4187/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:c3bot-relay",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "c3bot-relay",
+      "label": "c3bot-relay",
+      "group": "Infra Apps",
+      "desc": "c3bot-relay (#1579): Telegram <-> c3 relay on the c3-bot (Bot A, ONE token). Primary ingestion is webhook mode via the public c3-pub route /c3bot-webhook (secret_token checked). While the webhook is unhealthy the relay calls deleteWebhook a",
+      "source": "cloudy-u-containers infra-ops_c3bot-relay/build.json containers.app",
+      "topic_key": "svc:c3bot-relay",
+      "containers": [
+        "c3bot-relay"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3bot-relay.mesh.diegonmarcos.com:3119/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:c3bot-relay-go",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "c3bot-relay-go",
+      "label": "c3bot-relay-go",
+      "group": "Infra Apps",
+      "desc": "Go port of c3bot-relay (Telegram <-> c3 relay: WebSocket /ws, SSE /events, long-poll /poll, POST /send, /claim lease, webhook + getUpdates failover), shadow stage: runs next to the Node container on its own port, own container and own state",
+      "source": "cloudy-u-containers infra-ops_c3bot-relay-go/build.json containers.app",
+      "topic_key": "svc:c3bot-relay-go",
+      "containers": [
+        "c3bot-relay-go",
+        "c3bot-relay-parity-sampler"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://c3bot-relay-go.mesh.diegonmarcos.com:3129/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "site:authelia",
+      "section": "websites",
+      "kind": "website",
+      "name": "authelia",
+      "label": "auth.diegonmarcos.com",
+      "group": "Infra Apps",
+      "desc": "SSO and 2FA authentication portal",
+      "source": "cloudy-u-containers infra-sec_authelia/build.json proxy.primary.domain",
+      "topic_key": "site:authelia",
+      "containers": [
+        "authelia",
+        "authelia-redis",
+        "postlite-authelia"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://auth.diegonmarcos.com/",
+          "via": "public"
+        },
+        {
+          "kind": "tls",
+          "host": "auth.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:caddy",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "caddy",
+      "label": "caddy",
+      "group": "Infra Apps",
+      "desc": "Caddy reverse proxy + security dashboard (gcp-proxy, wg0 bind)",
+      "source": "cloudy-u-containers infra-sec_caddy/build.json containers.app",
+      "topic_key": "svc:caddy",
+      "containers": [
+        "caddy"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://caddy.mesh.diegonmarcos.com:443/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:caddy-public",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "caddy-public",
+      "label": "caddy-public",
+      "group": "Infra Apps",
+      "desc": "Caddy public-edge L7 allowlist on oci-analytics. Terminates TLS on :8443, serves ONLY the declared-public allowlist (build-caddy-public.json: gh-pages, no-auth subdomains, well-known, explicit public_paths), and FORWARDS everything else to ",
+      "source": "cloudy-u-containers infra-sec_caddy-public/build.json containers.app",
+      "topic_key": "svc:caddy-public",
+      "containers": [
+        "caddy-public"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://caddy-public.mesh.diegonmarcos.com:443/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-ai-tokens-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-ai-tokens-api",
+      "label": "cloudy-ai-tokens-api",
+      "group": "Infra Apps",
+      "desc": "Fleet token engine: lists, generates, reveals and revokes every fleet bearer token (fleet ft_ tokens and adopted Authelia JWTs); introspect-proxy asks it before accepting a Bearer, so a revoked token stops working within 60 seconds. Public ",
+      "source": "cloudy-u-containers infra-sec_cloudy-ai-tokens-api/build.json containers.app",
+      "topic_key": "svc:cloudy-ai-tokens-api",
+      "containers": [
+        "cloudy-ai-tokens-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-ai-tokens-api.mesh.diegonmarcos.com:4184/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-ai-tokens-go-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-ai-tokens-go-api",
+      "label": "cloudy-ai-tokens-go-api",
+      "group": "Infra Apps",
+      "desc": "Go port of cloudy-ai-tokens-api (the fleet token engine: AES-256-GCM sealed token values, HMAC lookup index, verifier and owner API, audit trail), shadow stage: own sqlite file, own port, outside every request path (ticket #1877). Parity ha",
+      "source": "cloudy-u-containers infra-sec_cloudy-ai-tokens-go-api/build.json containers.app",
+      "topic_key": "svc:cloudy-ai-tokens-go-api",
+      "containers": [
+        "cloudy-ai-tokens-go-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-ai-tokens-go-api.mesh.diegonmarcos.com:4188/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "site:crowdsec",
+      "section": "websites",
+      "kind": "website",
+      "name": "crowdsec",
+      "label": "crowdsec.diegonmarcos.com",
+      "group": "Infra Apps",
+      "desc": "CrowdSec behavioral IDS/IPS engine — DORMANT placeholder (Cloudflare-off fallback). Container runs but detects/remediates nothing: empty acquisition, online API (CAPI) disabled, no bouncers wired.",
+      "source": "cloudy-u-containers infra-sec_crowdsec/build.json proxy.primary.domain",
+      "topic_key": "site:crowdsec",
+      "containers": [
+        "crowdsec"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://crowdsec.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "crowdsec.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://crowdsec.mesh.diegonmarcos.com:8088/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:introspect-proxy",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "introspect-proxy",
+      "label": "introspect-proxy",
+      "group": "Infra Apps",
+      "desc": "OIDC token introspection sidecar for Caddy Bearer auth",
+      "source": "cloudy-u-containers infra-sec_introspect-proxy/build.json containers.app",
+      "topic_key": "svc:introspect-proxy",
+      "containers": [
+        "introspect-proxy"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://introspect-proxy.mesh.diegonmarcos.com:4182/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:introspect-proxy-go",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "introspect-proxy-go",
+      "label": "introspect-proxy-go",
+      "group": "Infra Apps",
+      "desc": "Go port of introspect-proxy (Caddy forward_auth Bearer check), shadow stage: runs next to the Python container on its own port, outside the request path, and logs a periodic decision comparison against it (ticket #1872)",
+      "source": "cloudy-u-containers infra-sec_introspect-proxy-go/build.json containers.app",
+      "topic_key": "svc:introspect-proxy-go",
+      "containers": [
+        "introspect-proxy-go"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://introspect-proxy-go.mesh.diegonmarcos.com:4186/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:mcp-oauth",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "mcp-oauth",
+      "label": "mcp-oauth",
+      "group": "Infra Apps",
+      "desc": "MCP OAuth 2.1 authorization server for mcp.diegonmarcos.com (option 31.1, approved 2026-10-28): RFC 8414/9728 discovery, RFC 7591 DCR, /authorize behind Authelia, PKCE S256 /token, opaque tokens introspected by introspect-proxy",
+      "source": "cloudy-u-containers infra-sec_mcp-oauth/build.json containers.app",
+      "topic_key": "svc:mcp-oauth",
+      "containers": [
+        "mcp-oauth"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://mcp-oauth.mesh.diegonmarcos.com:4191/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:mcp-oauth-go",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "mcp-oauth-go",
+      "label": "mcp-oauth-go",
+      "group": "Infra Apps",
+      "desc": "Go port of mcp-oauth (MCP OAuth 2.1 authorization server: RFC 8414/9728 discovery, RFC 7591 registration, PKCE S256 authorization code with signed consent form, refresh rotation, RFC 7662 introspection), shadow stage: own sqlite file, own p",
+      "source": "cloudy-u-containers infra-sec_mcp-oauth-go/build.json containers.app",
+      "topic_key": "svc:mcp-oauth-go",
+      "containers": [
+        "mcp-oauth-go"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://mcp-oauth-go.mesh.diegonmarcos.com:4189/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:steel-browser",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "steel-browser",
+      "label": "steel-browser",
+      "group": "Infra Apps",
+      "desc": "Steel Browser — owner-authorized ethical-hacking/security-testing headless browser (own services only). Private mesh, token-gated via a Caddy bearer sidecar, declared target allowlist enforced in the c3 MCP layer. Apache-2.0.",
+      "source": "cloudy-u-containers infra-sec_steel-browser/build.json containers.app",
+      "topic_key": "svc:steel-browser",
+      "containers": [
+        "steel-browser",
+        "steel-browser-auth"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://steel-browser.mesh.diegonmarcos.com:3000/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:zap",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "zap",
+      "label": "zap",
+      "group": "Infra Apps",
+      "desc": "OWASP ZAP — owner-authorized ethical-hacking/security scanner (own services only), headless daemon. Private mesh (bound to wg0), native API-key auth from vault, declared allowlist enforced as ZAP context/scope and in the c3 MCP layer. Apach",
+      "source": "cloudy-u-containers infra-sec_zap/build.json containers.app",
+      "topic_key": "svc:zap",
+      "containers": [
+        "zap"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://zap.mesh.diegonmarcos.com:8086/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-cgc-pub-mcp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-cgc-pub-mcp",
+      "label": "cloud-cgc-pub-mcp",
+      "group": "Infra Apps",
+      "desc": "Cloud CGC Pub MCP — Code Graph Context: infra knowledge, specs, docs, semantic code search",
+      "source": "cloudy-u-containers user-ai_cloud-cgc-pub-mcp/build.json containers.app",
+      "topic_key": "svc:cloud-cgc-pub-mcp",
+      "containers": [
+        "cloud-cgc-pub-mcp",
+        "cloud-cgc-pvt-mcp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105/mcp",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloud-me-cgc-pvt-graph-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloud-me-cgc-pvt-graph-api",
+      "label": "cloud-me-cgc-pvt-graph-api",
+      "group": "Cloud Apps",
+      "desc": "SurrealDB Hybrid Knowledge Graph - Infrastructure topology + vector search",
+      "source": "cloudy-u-containers user-ai_cloud-me-cgc-pvt-graph-api/build.json containers.app",
+      "topic_key": "svc:cloud-me-cgc-pvt-graph-api",
+      "containers": [
+        "cloud-me-cgc-pvt-graph-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloud-me-cgc-pvt-graph-api.mesh.diegonmarcos.com:8001/",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-ai-agents-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-ai-agents-api",
+      "label": "cloudy-ai-agents-api",
+      "group": "Cloud Apps",
+      "desc": "my-ai API on oci-apps — one polyglot container: OpenAI /v1 + Ollama /api + Anthropic /v1/messages mimic backed by OpenRouter (no Claude subscription, no metered Anthropic key), with a vendored Headroom (Apache-2.0) compression hop and a sav",
+      "source": "cloudy-u-containers user-ai_cloudy-ai-agents-api/build.json containers.app",
+      "topic_key": "svc:cloudy-ai-agents-api",
+      "containers": [
+        "cloud-agi-goose",
+        "cloudy-ai-agents-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-ai-agents-api.mesh.diegonmarcos.com:3217/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-ai-claude-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-ai-claude-api",
+      "label": "cloudy-ai-claude-api",
+      "group": "Cloud Apps",
+      "desc": "Claude superset API on oci-apps — one polyglot container: OpenAI /v1 + Ollama /api + Anthropic /v1/messages mimic backed by the subscription `claude` CLI (no metered key), with a vendored Headroom (Apache-2.0) compression hop and a savings ",
+      "source": "cloudy-u-containers user-ai_cloudy-ai-claude-api/build.json containers.app",
+      "topic_key": "svc:cloudy-ai-claude-api",
+      "containers": [
+        "cloud-agi-claude",
+        "cloudy-ai-claude-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://my-ai-claude-api.mesh.diegonmarcos.com:3117/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-ai-memory-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-ai-memory-api",
+      "label": "cloudy-ai-memory-api",
+      "group": "Cloud Apps",
+      "desc": "Central SQLite store of all Claude Code session transcripts — push/list/fetch so a session started on one device can be resumed from any other. WG-only sidecar on oci-apps; Node 22 built-in node:sqlite (phone-portable, no native deps).",
+      "source": "cloudy-u-containers user-ai_cloudy-ai-memory-api/build.json containers.app",
+      "topic_key": "svc:cloudy-ai-memory-api",
+      "containers": [
+        "cloudy-ai-memory-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-ai-memory-api.mesh.diegonmarcos.com:3108/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-cgc-pub-graph-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-cgc-pub-graph-api",
+      "label": "cloudy-cgc-pub-graph-api",
+      "group": "Cloud Apps",
+      "desc": "SurrealDB Hybrid Knowledge Graph - Infrastructure topology + vector search",
+      "source": "cloudy-u-containers user-ai_cloudy-cgc-pub-graph-api/build.json containers.app",
+      "topic_key": "svc:cloudy-cgc-pub-graph-api",
+      "containers": [
+        "cloudy-cgc-pub-graph-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-cgc-pub-graph-api.mesh.diegonmarcos.com:8002/",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:hermes-agent",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "hermes-agent",
+      "label": "hermes-agent",
+      "group": "Cloud Apps",
+      "desc": "Nous Research Hermes Agent (autonomous, persistent-memory AI agent) on oci-apps. Messaging gateway (Telegram live, Mattermost scaffolded) backed by claude-superset-api (subscription CLI, no metered key). WG-internal, never public.",
+      "source": "cloudy-u-containers user-ai_hermes-agent/build.json containers.app",
+      "topic_key": "svc:hermes-agent",
+      "containers": [
+        "cloud-agi-hermes",
+        "hermes-agent"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://hermes-agent.mesh.diegonmarcos.com:8642/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:openclaw",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "openclaw",
+      "label": "openclaw",
+      "group": "Cloud Apps",
+      "desc": "OpenClaw (MIT, github.com/openclaw/openclaw) on oci-apps — the open-source personal agent gateway, as a fourth fleet agent next to hermes, goose and claude. Upstream's own image, unmodified. Its gateway listens on 127.0.0.1 only (host netwo",
+      "source": "cloudy-u-containers user-ai_openclaw/build.json containers.app",
+      "topic_key": "svc:openclaw",
+      "containers": [
+        "cloud-agi-openclaw",
+        "openclaw"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://openclaw.mesh.diegonmarcos.com:18789/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:chat-mattermost",
+      "section": "websites",
+      "kind": "website",
+      "name": "chat-mattermost",
+      "label": "chat.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Mattermost team chat (TE 11.x ESR) with ntfy bridge and C3 command bot",
+      "source": "cloudy-u-containers user-comm_chat-mattermost/build.json proxy.primary.domain",
+      "topic_key": "site:chat-mattermost",
+      "containers": [
+        "chat-mattermost",
+        "mattermost",
+        "mattermost-bots",
+        "mattermost-postgres"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://chat.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "chat.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://mattermost.mesh.diegonmarcos.com:8065/api/v4/system/ping",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:chat-mattermost-go",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "chat-mattermost-go",
+      "label": "chat-mattermost-go",
+      "group": "Cloud Apps",
+      "desc": "Go port of the Mattermost ntfy bridge and C3 command bot (ntfy-bridge.py in chat-mattermost: bootstrap, ntfy to channel bridge, /c3 slash command, C3 bot over websocket), shadow stage: follows the ntfy stream and serves the /c3 handler read",
+      "source": "cloudy-u-containers user-comm_chat-mattermost-go/build.json containers.app",
+      "topic_key": "svc:chat-mattermost-go",
+      "containers": [
+        "chat-mattermost-go",
+        "mattermost-bots-go"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://mattermost-bots-go.mesh.diegonmarcos.com:8897/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "site:cloud-webmail",
+      "section": "websites",
+      "kind": "website",
+      "name": "cloud-webmail",
+      "label": "webmail.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Cloud Webmail — Stalwart-native JMAP webmail with multi-account/multi-server (webmail.diegonmarcos.com); OUR build of bulwarkmail/webmail 1.9.2. Replaces SnappyMail.",
+      "source": "cloudy-u-containers user-comm_cloud-webmail/build.json proxy.primary.domain",
+      "topic_key": "site:cloud-webmail",
+      "containers": [
+        "cloud-webmail"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://webmail.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "webmail.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://webmail.mesh.diegonmarcos.com:3000/api/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:matrix-continuwuity",
+      "section": "websites",
+      "kind": "website",
+      "name": "matrix-continuwuity",
+      "label": "matrix.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Continuwuity Matrix homeserver (maintained conduwuit fork, Rust/RocksDB) — central hub for chat bridges. Federation enabled via .well-known delegation over :443.",
+      "source": "cloudy-u-containers user-comm_matrix-continuwuity/build.json proxy.primary.domain",
+      "topic_key": "site:matrix-continuwuity",
+      "containers": [
+        "continuwuity",
+        "matrix-continuwuity"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://matrix.diegonmarcos.com/",
+          "via": "public"
+        },
+        {
+          "kind": "tls",
+          "host": "matrix.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://matrix-continuwuity.mesh.diegonmarcos.com:8008/_matrix/client/versions",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:matrix-element",
+      "section": "websites",
+      "kind": "website",
+      "name": "matrix-element",
+      "label": "messenger.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Element Web — browser Matrix client for the Continuwuity homeserver. Served at messenger.diegonmarcos.com behind Authelia 2FA.",
+      "source": "cloudy-u-containers user-comm_matrix-element/build.json proxy.primary.domain",
+      "topic_key": "site:matrix-element",
+      "containers": [
+        "matrix-element"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://messenger.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "messenger.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://matrix-element.mesh.diegonmarcos.com:8083/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:matrix-mautrix-whatsapp",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "matrix-mautrix-whatsapp",
+      "label": "matrix-mautrix-whatsapp",
+      "group": "Cloud Apps",
+      "desc": "mautrix-whatsapp bridge (appservice) for the Continuwuity homeserver. WG-only, no public route. Links a WhatsApp account via QR into Matrix.",
+      "source": "cloudy-u-containers user-comm_matrix-mautrix-whatsapp/build.json containers.app",
+      "topic_key": "svc:matrix-mautrix-whatsapp",
+      "containers": [
+        "matrix-mautrix-whatsapp",
+        "mautrix-whatsapp"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://matrix-mautrix-whatsapp.mesh.diegonmarcos.com:29318/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:maddy",
+      "section": "websites",
+      "kind": "website",
+      "name": "maddy",
+      "label": "mail.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Maddy Mail Server (mail.diegonmarcos.com)",
+      "source": "cloudy-u-containers user-comm_tools-maddy/build.json proxy.primary.domain",
+      "topic_key": "site:maddy",
+      "containers": [
+        "maddy"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://mail.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "mail.diegonmarcos.com"
+        }
+      ]
+    },
+    {
+      "id": "site:stalwart",
+      "section": "websites",
+      "kind": "website",
+      "name": "stalwart",
+      "label": "jmap.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Stalwart Mail Server — JMAP webmail backend (jmap.diegonmarcos.com)",
+      "source": "cloudy-u-containers user-comm_tools-stalwart/build.json proxy.primary.domain",
+      "topic_key": "site:stalwart",
+      "containers": [
+        "stalwart",
+        "stalwart-sorter"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://jmap.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "jmap.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "https://stalwart.mesh.diegonmarcos.com:2443/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-browser-headless",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-browser-headless",
+      "label": "cloudy-browser-headless",
+      "group": "Project Apps",
+      "desc": "Headless browser for agents: official Playwright image (Apache-2.0, not browserless/SSPL) plus a small Node server implementing the shared headless-api JSON command API (open/wait/eval/click/type/scroll/html/text/readable (markdown|json|xml",
+      "source": "cloudy-u-containers user-data_cloudy-browser-headless/build.json containers.app",
+      "topic_key": "svc:cloudy-browser-headless",
+      "containers": [
+        "cloudy-browser-headless"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-browser-headless.mesh.diegonmarcos.com:3118/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:cloudy-browser-scrapper-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "cloudy-browser-scrapper-api",
+      "label": "cloudy-browser-scrapper-api",
+      "group": "Project Apps",
+      "desc": "Unified scrapers API (Instagram / Pinterest / LinkedIn / generic crawl) — retires crawlee-cloud. Lean single-container FastAPI, on-demand, flat-JSON output.",
+      "source": "cloudy-u-containers user-data_cloudy-browser-scrapper-api/build.json containers.app",
+      "topic_key": "svc:cloudy-browser-scrapper-api",
+      "containers": [
+        "cloudy-browser-scrapper-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://cloudy-browser-scrapper-api.mesh.diegonmarcos.com:3020/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:capital-stack-finterm-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "capital-stack-finterm-api",
+      "label": "capital-stack-finterm-api",
+      "group": "Project Apps",
+      "desc": "Fincept Terminal backend (capital-stack-finterminal-api) — REST + WebSocket over DataHub, 35 data connectors, 7 analytics, 17 brokers, 6 investor personas, MCP tools",
+      "source": "cloudy-u-containers user-fin_capital-stack-finterm-api/build.json containers.app",
+      "topic_key": "svc:capital-stack-finterm-api",
+      "containers": [
+        "capital-stack-finterm-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://capital-stack-finterm-api.mesh.diegonmarcos.com:8340/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:capital-stack-finterminal-web",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "capital-stack-finterminal-web",
+      "label": "capital-stack-finterminal-web",
+      "group": "Project Apps",
+      "desc": "Capital-Stack-FinTerminal web (#1351, design 3.5): the FinTerm pages of the SvelteKit webapps site served as static files behind the shared c3-pvt gate (Authelia 2FA session or fleet bearer) at c3-pvt.diegonmarcos.com/capital-stack-fintermi",
+      "source": "cloudy-u-containers user-fin_capital-stack-finterminal-web/build.json containers.app",
+      "topic_key": "svc:capital-stack-finterminal-web",
+      "containers": [
+        "capital-stack-finterminal-web"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://capital-stack-finterminal-web.mesh.diegonmarcos.com:8341/healthz",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:photoprism",
+      "section": "websites",
+      "kind": "website",
+      "name": "photoprism",
+      "label": "photos.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "PhotoPrism AI-powered photo management (oci-flex-1)",
+      "source": "cloudy-u-containers user-media_photoprism/build.json proxy.primary.domain",
+      "topic_key": "site:photoprism",
+      "containers": [
+        "photoprism",
+        "photoprism_app",
+        "photoprism_mariadb",
+        "photoprism_rclone"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://photos.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "photos.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://photoprism.mesh.diegonmarcos.com:3013/api/v1/status",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:playlist-syncer",
+      "section": "websites",
+      "kind": "website",
+      "name": "playlist-syncer",
+      "label": "playlist.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Spotube — bidirectional Spotify <-> YouTube Music playlist sync (playlist.diegonmarcos.com). Self-hosted Soundiiz alternative.",
+      "source": "cloudy-u-containers user-media_playlist-syncer/build.json proxy.primary.domain",
+      "topic_key": "site:playlist-syncer",
+      "containers": [
+        "playlist-syncer"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://playlist.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "playlist.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://playlist-syncer.mesh.diegonmarcos.com:8090/api/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:capital-stack-news-gdelt-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "capital-stack-news-gdelt-api",
+      "label": "capital-stack-news-gdelt-api",
+      "group": "Cloud Apps",
+      "desc": "GDELT News Aggregator — Fastify API with SQLite cache",
+      "source": "cloudy-u-containers user-news_capital-stack-news-gdelt-api/build.json containers.app",
+      "topic_key": "svc:capital-stack-news-gdelt-api",
+      "containers": [
+        "capital-stack-news-gdelt-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://capital-stack-news-gdelt-api.mesh.diegonmarcos.com:3019/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "svc:capital-stack-news-gdelt-go-api",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "capital-stack-news-gdelt-go-api",
+      "label": "capital-stack-news-gdelt-go-api",
+      "group": "Cloud Apps",
+      "desc": "Go port of capital-stack-news-gdelt-api (GDELT news aggregator: fetch worker + SQLite cache + read API /news/articles /timeline /tone /topics), shadow stage: runs next to the Node container on its own port and its own cache, outside every r",
+      "source": "cloudy-u-containers user-news_capital-stack-news-gdelt-go-api/build.json containers.app",
+      "topic_key": "svc:capital-stack-news-gdelt-go-api",
+      "containers": [
+        "capital-stack-news-gdelt-go-api"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://capital-stack-news-gdelt-go-api.mesh.diegonmarcos.com:3142/health",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "site:calendar-radicale",
+      "section": "websites",
+      "kind": "website",
+      "name": "calendar-radicale",
+      "label": "cal.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Radicale CalDAV server (calendars only) — cal.diegonmarcos.com",
+      "source": "cloudy-u-containers user-prod_calendar-radicale/build.json proxy.primary.domain",
+      "topic_key": "site:calendar-radicale",
+      "containers": [
+        "calendar-radicale"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://cal.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "cal.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://calendar.mesh.diegonmarcos.com:5232/.web/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:cloud-notes-sync",
+      "section": "websites",
+      "kind": "website",
+      "name": "cloud-notes-sync",
+      "label": "notes-sync.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Cloud Notes sync server: Yjs documents (Hocuspocus) and the HTTP delta API at notes-sync.diegonmarcos.com behind the edge gate (fleet Bearer or Authelia). Built by cloud-u-android ship-cloud-notes.yml (ghcr.io/diegonmarcos/cloud-notes-sync)",
+      "source": "cloudy-u-containers user-prod_cloud-notes-sync/build.json proxy.primary.domain",
+      "topic_key": "site:cloud-notes-sync",
+      "containers": [
+        "cloud-notes-sync"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://notes-sync.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "notes-sync.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://cloud-notes-sync.mesh.diegonmarcos.com:8098/healthz",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:cloud-notes-web",
+      "section": "websites",
+      "kind": "website",
+      "name": "cloud-notes-web",
+      "label": "notes.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Cloud Notes web: the notes app (Miro + Notion + Obsidian) served as static files at notes.diegonmarcos.com behind the edge gate (Authelia 2FA or fleet Bearer). Built by cloud-u-android ship-cloud-notes.yml (ghcr.io/diegonmarcos/cloud-notes-",
+      "source": "cloudy-u-containers user-prod_cloud-notes-web/build.json proxy.primary.domain",
+      "topic_key": "site:cloud-notes-web",
+      "containers": [
+        "cloud-notes-web"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://notes.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "notes.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://cloud-notes-web.mesh.diegonmarcos.com:8097/healthz",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:code-server",
+      "section": "websites",
+      "kind": "website",
+      "name": "code-server",
+      "label": "ide.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "VS Code IDE (ide.diegonmarcos.com)",
+      "source": "cloudy-u-containers user-prod_code-server/build.json proxy.primary.domain",
+      "topic_key": "site:code-server",
+      "containers": [
+        "code-server"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://ide.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "ide.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "https://code-server.mesh.diegonmarcos.com:8443/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:contacts-radicale",
+      "section": "websites",
+      "kind": "website",
+      "name": "contacts-radicale",
+      "label": "contacts.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Radicale CardDAV server (contacts / address books) — contacts.diegonmarcos.com",
+      "source": "cloudy-u-containers user-prod_contacts-radicale/build.json proxy.primary.domain",
+      "topic_key": "site:contacts-radicale",
+      "containers": [
+        "contacts-radicale"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://contacts.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "contacts.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://contacts.mesh.diegonmarcos.com:5233/.web/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:etherpad",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "etherpad",
+      "label": "etherpad",
+      "group": "Cloud Apps",
+      "desc": "Etherpad collaborative editor",
+      "source": "cloudy-u-containers user-prod_etherpad/build.json containers.app",
+      "topic_key": "svc:etherpad",
+      "containers": [
+        "etherpad",
+        "etherpad_app",
+        "etherpad_postgres"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://etherpad.mesh.diegonmarcos.com:3012/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:filebrowser",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "filebrowser",
+      "label": "filebrowser",
+      "group": "Cloud Apps",
+      "desc": "FileBrowser web file manager (NEW - not deployed yet)",
+      "source": "cloudy-u-containers user-prod_filebrowser/build.json containers.app",
+      "topic_key": "svc:filebrowser",
+      "containers": [
+        "filebrowser",
+        "filebrowser_app"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://filebrowser.mesh.diegonmarcos.com:3015/health",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:grist",
+      "section": "websites",
+      "kind": "website",
+      "name": "grist",
+      "label": "sheets.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Grist spreadsheet/database (sheets.diegonmarcos.com)",
+      "source": "cloudy-u-containers user-prod_grist/build.json proxy.primary.domain",
+      "topic_key": "site:grist",
+      "containers": [
+        "grist",
+        "grist_app"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://sheets.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "sheets.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://grist.mesh.diegonmarcos.com:3011/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:hedgedoc",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "hedgedoc",
+      "label": "hedgedoc",
+      "group": "Cloud Apps",
+      "desc": "Collaborative markdown editor",
+      "source": "cloudy-u-containers user-prod_hedgedoc/build.json containers.app",
+      "topic_key": "svc:hedgedoc",
+      "containers": [
+        "hedgedoc",
+        "hedgedoc_app",
+        "hedgedoc_postgres"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://hedgedoc.mesh.diegonmarcos.com:3018/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:send",
+      "section": "websites",
+      "kind": "website",
+      "name": "send",
+      "label": "send.diegonmarcos.com",
+      "group": "Project Apps",
+      "desc": "Send — self-hosted end-to-end encrypted ephemeral file sharing (timvisee/send, Firefox Send fork). Files encrypted client-side; server sees only ciphertext. Links self-destruct after configured downloads or time.",
+      "source": "cloudy-u-containers user-prod_send/build.json proxy.primary.domain",
+      "topic_key": "site:send",
+      "containers": [
+        "send",
+        "send_app",
+        "send_redis"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://send.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "send.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://send.mesh.diegonmarcos.com:3016/__lbheartbeat__",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "site:vaultwarden",
+      "section": "websites",
+      "kind": "website",
+      "name": "vaultwarden",
+      "label": "vault.diegonmarcos.com",
+      "group": "Cloud Apps",
+      "desc": "Bitwarden password manager",
+      "source": "cloudy-u-containers user-vault_vaultwarden/build.json proxy.primary.domain",
+      "topic_key": "site:vaultwarden",
+      "containers": [
+        "vaultwarden"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://vault.diegonmarcos.com/",
+          "via": "wg_only"
+        },
+        {
+          "kind": "tls",
+          "host": "vault.diegonmarcos.com"
+        },
+        {
+          "kind": "http",
+          "url": "http://vaultwarden.mesh.diegonmarcos.com:8880/alive",
+          "via": "derived-mesh-name"
+        }
+      ]
+    },
+    {
+      "id": "pages:landpage",
+      "section": "websites",
+      "kind": "pages",
+      "name": "landpage",
+      "label": "diegonmarcos.com, www.diegonmarcos.com",
+      "group": "Pages sites",
+      "desc": "Landing page + WKD (Web Key Directory for PGP)",
+      "source": "cloudy-u-containers user-web_front-end/build.json proxy.github_pages_proxies",
+      "topic_key": "pages:landpage",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://diegonmarcos.com/"
+        },
+        {
+          "kind": "tls",
+          "host": "diegonmarcos.com"
+        }
+      ]
+    },
+    {
+      "id": "pages:linktree",
+      "section": "websites",
+      "kind": "pages",
+      "name": "linktree",
+      "label": "linktree.diegonmarcos.com",
+      "group": "Pages sites",
+      "desc": "GitHub Pages site linktree",
+      "source": "cloudy-u-containers user-web_front-end/build.json proxy.github_pages_proxies",
+      "topic_key": "pages:linktree",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://linktree.diegonmarcos.com/"
+        },
+        {
+          "kind": "tls",
+          "host": "linktree.diegonmarcos.com"
+        }
+      ]
+    },
+    {
+      "id": "pages:nexus",
+      "section": "websites",
+      "kind": "pages",
+      "name": "nexus",
+      "label": "nexus.diegonmarcos.com",
+      "group": "Pages sites",
+      "desc": "GitHub Pages site nexus",
+      "source": "cloudy-u-containers user-web_front-end/build.json proxy.github_pages_proxies",
+      "topic_key": "pages:nexus",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://nexus.diegonmarcos.com/"
+        },
+        {
+          "kind": "tls",
+          "host": "nexus.diegonmarcos.com"
+        }
+      ]
+    },
+    {
+      "id": "pages:suite",
+      "section": "websites",
+      "kind": "pages",
+      "name": "suite",
+      "label": "suite.diegonmarcos.com",
+      "group": "Pages sites",
+      "desc": "GitHub Pages site suite",
+      "source": "cloudy-u-containers user-web_front-end/build.json proxy.github_pages_proxies",
+      "topic_key": "pages:suite",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://suite.diegonmarcos.com/"
+        },
+        {
+          "kind": "tls",
+          "host": "suite.diegonmarcos.com"
+        }
+      ]
+    },
+    {
+      "id": "pages:mymaps",
+      "section": "websites",
+      "kind": "pages",
+      "name": "mymaps",
+      "label": "maps.diegonmarcos.com",
+      "group": "Pages sites",
+      "desc": "GitHub Pages site mymaps",
+      "source": "cloudy-u-containers user-web_front-end/build.json proxy.github_pages_proxies",
+      "topic_key": "pages:mymaps",
+      "probes": [
+        {
+          "kind": "http",
+          "url": "https://maps.diegonmarcos.com/"
+        },
+        {
+          "kind": "tls",
+          "host": "maps.diegonmarcos.com"
+        }
+      ]
+    },
+    {
+      "id": "infra:dev_commits",
+      "section": "infra",
+      "kind": "infra",
+      "name": "dev_commits",
+      "label": "Commits",
+      "group": "dev",
+      "desc": "Push/commit events",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "dev_commits",
+      "probes": []
+    },
+    {
+      "id": "infra:dev_pull-requests",
+      "section": "infra",
+      "kind": "infra",
+      "name": "dev_pull-requests",
+      "label": "Pull Requests",
+      "group": "dev",
+      "desc": "PR open/close/merge events",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "dev_pull-requests",
+      "probes": []
+    },
+    {
+      "id": "infra:dev_releases",
+      "section": "infra",
+      "kind": "infra",
+      "name": "dev_releases",
+      "label": "Releases & Tags",
+      "group": "dev",
+      "desc": "Issues, releases, tags, forks",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "dev_releases",
+      "probes": []
+    },
+    {
+      "id": "infra:deploy_containers",
+      "section": "infra",
+      "kind": "infra",
+      "name": "deploy_containers",
+      "label": "GHCR",
+      "group": "deploy",
+      "desc": "Container restarts, image pulls",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "deploy_containers",
+      "probes": []
+    },
+    {
+      "id": "infra:deploy_ship",
+      "section": "infra",
+      "kind": "infra",
+      "name": "deploy_ship",
+      "label": "Ship",
+      "group": "deploy",
+      "desc": "build.sh ship / GHA deploys",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "deploy_ship",
+      "probes": []
+    },
+    {
+      "id": "infra:deploy_dagu",
+      "section": "infra",
+      "kind": "infra",
+      "name": "deploy_dagu",
+      "label": "Dagu",
+      "group": "deploy",
+      "desc": "Dagu DAG run failures",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "deploy_dagu",
+      "probes": []
+    },
+    {
+      "id": "infra:health_mesh",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_mesh",
+      "label": "Mesh",
+      "group": "health",
+      "desc": "WireGuard mesh connectivity",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_mesh",
+      "probes": []
+    },
+    {
+      "id": "infra:health_endpoints",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_endpoints",
+      "label": "Endpoints",
+      "group": "health",
+      "desc": "HTTP service endpoint checks",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_endpoints",
+      "probes": []
+    },
+    {
+      "id": "infra:health_dns",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_dns",
+      "label": "DNS",
+      "group": "health",
+      "desc": "DNS resolution checks",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_dns",
+      "probes": []
+    },
+    {
+      "id": "infra:health_resources",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_resources",
+      "label": "Resources",
+      "group": "health",
+      "desc": "VM disk/memory/CPU usage",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_resources",
+      "probes": []
+    },
+    {
+      "id": "infra:health_containers",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_containers",
+      "label": "Containers",
+      "group": "health",
+      "desc": "Docker container health",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_containers",
+      "probes": []
+    },
+    {
+      "id": "infra:health_targets",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_targets",
+      "label": "Health (targets)",
+      "group": "health",
+      "desc": "#2119 one consolidated report of the catalogue probes: every app, website and web service (HTTP status, TLS, latency, app backends, newest release, crash rate)",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_targets",
+      "probes": []
+    },
+    {
+      "id": "infra:logs_journal",
+      "section": "infra",
+      "kind": "infra",
+      "name": "logs_journal",
+      "label": "Journal (low priority)",
+      "group": "health",
+      "desc": "Sub-threshold journal warnings and systemd unit-file lint from journal-ntfy (priority 2, de-duplicated); health_resources keeps threshold events (#2111)",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "logs_journal",
+      "probes": []
+    },
+    {
+      "id": "infra:ops_backups",
+      "section": "infra",
+      "kind": "infra",
+      "name": "ops_backups",
+      "label": "Backups",
+      "group": "ops",
+      "desc": "Backup freshness status",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "ops_backups",
+      "probes": []
+    },
+    {
+      "id": "infra:ops_reports",
+      "section": "infra",
+      "kind": "infra",
+      "name": "ops_reports",
+      "label": "Summaries",
+      "group": "ops",
+      "desc": "Daily/weekly summaries",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "ops_reports",
+      "probes": []
+    },
+    {
+      "id": "infra:sec_audit",
+      "section": "infra",
+      "kind": "infra",
+      "name": "sec_audit",
+      "label": "Audit",
+      "group": "sec",
+      "desc": "Auth log analysis & brute-force detection",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "sec_audit",
+      "probes": []
+    },
+    {
+      "id": "infra:sec_tls",
+      "section": "infra",
+      "kind": "infra",
+      "name": "sec_tls",
+      "label": "TLS",
+      "group": "sec",
+      "desc": "TLS certificate expiry warnings",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "sec_tls",
+      "probes": []
+    },
+    {
+      "id": "infra:sec_connections",
+      "section": "infra",
+      "kind": "infra",
+      "name": "sec_connections",
+      "label": "Connections",
+      "group": "sec",
+      "desc": "SSH/sudo/connection events across VMs",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "sec_connections",
+      "probes": []
+    },
+    {
+      "id": "infra:sec_yara",
+      "section": "infra",
+      "kind": "infra",
+      "name": "sec_yara",
+      "label": "YARA",
+      "group": "sec",
+      "desc": "YARA malware scanner alerts & status",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "sec_yara",
+      "probes": []
+    },
+    {
+      "id": "infra:health_report_cloud-health-full-daily",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_report_cloud-health-full-daily",
+      "label": "Health — Daily Full",
+      "group": "health",
+      "desc": "Daily full cloud health report",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_report_cloud-health-full-daily",
+      "probes": []
+    },
+    {
+      "id": "infra:health_report_cloud-health-full-2",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_report_cloud-health-full-2",
+      "label": "Health — Full #2",
+      "group": "health",
+      "desc": "Secondary full cloud health report",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_report_cloud-health-full-2",
+      "probes": []
+    },
+    {
+      "id": "infra:health_report_cloud-mail-health-full",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_report_cloud-mail-health-full",
+      "label": "Mail Health",
+      "group": "health",
+      "desc": "Full mail-stack health report",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_report_cloud-mail-health-full",
+      "probes": []
+    },
+    {
+      "id": "infra:health_report_cloud-sec-data-report",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_report_cloud-sec-data-report",
+      "label": "Security — Data",
+      "group": "health",
+      "desc": "Security data report",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_report_cloud-sec-data-report",
+      "probes": []
+    },
+    {
+      "id": "infra:health_report_cloud-sec-network-report",
+      "section": "infra",
+      "kind": "infra",
+      "name": "health_report_cloud-sec-network-report",
+      "label": "Security — Network",
+      "group": "health",
+      "desc": "Security network report",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "health_report_cloud-sec-network-report",
+      "probes": []
+    },
+    {
+      "id": "infra:cloud-sa-notifications",
+      "section": "infra",
+      "kind": "infra",
+      "name": "cloud-sa-notifications",
+      "label": "Advisories",
+      "group": "advisory",
+      "desc": "Out-of-band install and repair notices (Cloud C3 advisory scope)",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "cloud-sa-notifications",
+      "probes": []
+    },
+    {
+      "id": "infra:fleet_advisory",
+      "section": "infra",
+      "kind": "infra",
+      "name": "fleet_advisory",
+      "label": "Fleet advisory",
+      "group": "advisory",
+      "desc": "Fleet-wide advisories (Cloud C3 advisory scope)",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "fleet_advisory",
+      "probes": []
+    },
+    {
+      "id": "infra:infra_mail-health",
+      "section": "infra",
+      "kind": "infra",
+      "name": "infra_mail-health",
+      "label": "Mail health",
+      "group": "health",
+      "desc": "Mail stack health checks",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "infra_mail-health",
+      "probes": []
+    }
+  ],
+  "skipped": [
+    {
+      "id": "svc:cloudy-mail-http-to-smtp-api",
+      "source": "cloudy-u-containers infra-api_cloudy-mail-http-to-smtp-api/build.json",
+      "why": "service disabled (enabled: false)"
+    },
+    {
+      "id": "svc:cloud-builder-x",
+      "source": "cloudy-u-containers infra-bld_cloud-builder-x/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:gha-runner",
+      "source": "cloudy-u-containers infra-bld_gha-runner/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:cloudflare-worker",
+      "source": "cloudy-u-containers infra-cloud_cloudflare-worker/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:gcloud",
+      "source": "cloudy-u-containers infra-cloud_gcloud/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:google-apps-script-personal",
+      "source": "cloudy-u-containers infra-cloud_google-apps-script-personal/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:google-apps-script-workspace",
+      "source": "cloudy-u-containers infra-cloud_google-apps-script-workspace/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:backup-borg",
+      "source": "cloudy-u-containers infra-dat_backup-borg/build.json",
+      "why": "service disabled (enabled: false)"
+    },
+    {
+      "id": "svc:backup-bup",
+      "source": "cloudy-u-containers infra-dat_backup-bup/build.json",
+      "why": "service disabled (enabled: false)"
+    },
+    {
+      "id": "svc:postlite",
+      "source": "cloudy-u-containers infra-db_postlite/build.json",
+      "why": "service disabled (enabled: false)"
+    },
+    {
+      "id": "svc:redis",
+      "source": "cloudy-u-containers infra-db_redis/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:cloudflared",
+      "source": "cloudy-u-containers infra-net_cloudflared/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:hickory-dns",
+      "source": "cloudy-u-containers infra-net_hickory-dns/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:unbound-dns64",
+      "source": "cloudy-u-containers infra-net_unbound-dns64/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:wireguard-public",
+      "source": "cloudy-u-containers infra-net_wireguard-public/build.json",
+      "why": "service disabled (enabled: false)"
+    },
+    {
+      "id": "svc:configs-sync",
+      "source": "cloudy-u-containers infra-obs_configs-sync/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:reports",
+      "source": "cloudy-u-containers infra-obs_reports/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:agents-tmp-reaper",
+      "source": "cloudy-u-containers infra-ops_agents-tmp-reaper/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:disk-janitor",
+      "source": "cloudy-u-containers infra-ops_disk-janitor/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:auth-broker",
+      "source": "cloudy-u-containers infra-sec_auth-broker/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:auth-broker-go",
+      "source": "cloudy-u-containers infra-sec_auth-broker-go/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:caddy-l4-image",
+      "source": "cloudy-u-containers infra-sec_caddy-l4-image/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:db-agent",
+      "source": "cloudy-u-containers user-ai_db-agent/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:mail-puller",
+      "source": "cloudy-u-containers user-comm_mail-puller/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:revealmd",
+      "source": "cloudy-u-containers user-prod_revealmd/build.json",
+      "why": "service disabled (enabled: false)"
+    }
+  ]
+}

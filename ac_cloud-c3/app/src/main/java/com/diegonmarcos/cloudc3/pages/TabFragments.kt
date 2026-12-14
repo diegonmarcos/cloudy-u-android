@@ -188,9 +188,17 @@ class OpsFragment : PagedFragment() {
         "metrics" -> OpsMapFragment.newInstance("hier_$leafId")
         "alerts" -> OpsMapFragment.newInstance("hier_$leafId")
         "notify" -> OpsMapFragment.newInstance("hier_$leafId")
+        // #2119 Obsv > Alerts > Channels Apps | Channels Websites | Channels Infra: the section is the declared page's `section`
+        "apps" -> alertsPage(leafId)
+        "websites" -> alertsPage(leafId)
+        "infra" -> alertsPage(leafId)
         // #2047 Obsv > Analytics > Matomo | Umami are gone as pages (#2105): one console, the sources are its selector; the old ids are ui.aliases
         else -> null
     }
+
+    /** #2119 the page's declared `section` (build.json ui.sections[ops] pages[alerts]) picks what the Alerts page lists. */
+    private fun alertsPage(leafId: String): Fragment? =
+        Alerts.decl(Declarations.uiSectionsJson).pages.firstOrNull { it.id == leafId }?.let { AlertsFragment.newInstance(it.section) }
 }
 
 /**

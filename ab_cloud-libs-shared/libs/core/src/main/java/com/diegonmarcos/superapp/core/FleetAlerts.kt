@@ -116,6 +116,8 @@ object FleetAlerts {
         // #894 A Store / update alert stays in the app that did the work; the SuperApp drops it.
         if (StoreNotifyGate.isStoreAlert(alert.dedupeKey))
             return if (StoreNotifyGate.mayPost(ctx) && postLocally(ctx, alert)) Delivery.LOCAL else Delivery.DROPPED
+        // #2119 an app's WARN / ERROR alert (sync failure, service error) also goes to ITS alert channel: redacted, de-duplicated, queued offline
+        if (alert.severity == WARN || alert.severity == ERROR) runCatching { AlertChannel.post(ctx, alert.title, alert.text, alert.severity) }
         if (call(ctx, authority, METHOD_RAISE, alert.toBundle())) return Delivery.SUPERAPP
         return if (postLocally(ctx, alert)) Delivery.LOCAL else Delivery.DROPPED
     }

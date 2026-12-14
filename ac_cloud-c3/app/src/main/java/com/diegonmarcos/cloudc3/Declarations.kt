@@ -153,6 +153,8 @@ object Declarations {
 
     /** data/ops_maps.json (#1480): the Ops maps, and the wg-mesh snapshot (data/mesh.json) the Network map reads. */
     val opsMaps: JsonObject by lazy { element(decodeChunks(BuildConfig.OPS_MAPS_B64)) as? JsonObject ?: JsonObject(emptyMap()) }
+    /** #2119 the alert channel catalogue (data/alert_channels.json, generated in cloudy-u-containers), Obsv > Alerts' fallback. */
+    val alertChannels: JsonObject? by lazy { element(decodeChunks(BuildConfig.ALERT_CHANNELS_B64)) as? JsonObject }
     /** data/mail_stack.json (#1926): the Ops > Mail tables and the two declared topologies with their probe bindings. */
     val mailStack: com.diegonmarcos.cloudc3.pages.MailStack.Decl by lazy {
         com.diegonmarcos.cloudc3.pages.MailStack.parseDecl(decode(BuildConfig.MAIL_STACK_B64))

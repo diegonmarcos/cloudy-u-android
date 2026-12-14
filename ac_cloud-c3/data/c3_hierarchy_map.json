@@ -427,6 +427,9 @@
   "ops/analytics": {
    "api": [],
    "mcp": []
-  }
+  },
+  "ops/alerts/apps": {"api": ["/alerts/channels", "/alerts/channels/:/messages"], "mcp": []},
+  "ops/alerts/websites": {"api": ["/alerts/channels/:/synthetic"], "mcp": []},
+  "ops/alerts/infra": {"api": ["/alerts/channels/probe"], "mcp": []}
  }
 }

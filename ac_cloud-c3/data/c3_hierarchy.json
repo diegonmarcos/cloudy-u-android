@@ -2845,6 +2845,37 @@
      "label": "Analytics",
      "api": [],
      "mcp": []
+    },
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "children": [
+      {
+       "id": "apps",
+       "label": "Channels Apps",
+       "api": [
+        "/alerts/channels",
+        "/alerts/channels/:/messages"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "websites",
+       "label": "Channels Websites",
+       "api": [
+        "/alerts/channels/:/synthetic"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "infra",
+       "label": "Channels Infra",
+       "api": [
+        "/alerts/channels/probe"
+       ],
+       "mcp": []
+      }
+     ]
     }
    ]
   },
