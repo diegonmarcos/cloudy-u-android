@@ -496,28 +496,28 @@ object Declarations {
     )
     val configs: ConfigsDecl by lazy { ConfigsDecl(pagesOf(nav, "configs")) }
     /** #1333 Configs > General: the anchor row and the Perms list (ui.general), parsed by configs/GeneralDecl. */
-    val general: com.diegonmarcos.clouddrive.configs.GeneralDecl.General by lazy { com.diegonmarcos.clouddrive.configs.GeneralDecl.parse(decode(BuildConfig.UI_GENERAL_B64)) }
+    val general: com.diegonmarcos.clouddrive.configs.GeneralDecl.General by lazy { com.diegonmarcos.clouddrive.configs.GeneralDecl.parse(decl("decl-general")) }
     /** #1149 the former Sync pages are bottom-nav sections now: [SYNC_SECTIONS], in nav order. */
-    val sync: SyncDecl by lazy { parseSync(decode(BuildConfig.UI_SYNC_B64), nav.sections.filter { it.id in SYNC_SECTIONS }.map { PageDecl(it.id, it.label, it.icon) }) }
+    val sync: SyncDecl by lazy { parseSync(decl("decl-sync"), nav.sections.filter { it.id in SYNC_SECTIONS }.map { PageDecl(it.id, it.label, it.icon) }) }
     /** #1149 Git > Cloud's public list (ui.sync.cloud_list) and Git > Me's extra hosts (ui.sync.git_hosts). */
     /** #1934 the unified repo control sheet (build.json ui.git_control_sheet): tabs, groups, controls, presets; libs:git-ui parses and draws it. */
     val controlSheet: JsonObject by lazy { runCatching { element(BuildConfig.UI_GIT_SHEET_JSON) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap()) }
-    val cloudList: GitHostsDecl.CloudListDecl by lazy { GitHostsDecl.parseCloud(decode(BuildConfig.UI_SYNC_B64)) }
-    val gitHosts: List<GitHostsDecl.GitHostDecl> by lazy { GitHostsDecl.parseHosts(decode(BuildConfig.UI_SYNC_B64)) }
+    val cloudList: GitHostsDecl.CloudListDecl by lazy { GitHostsDecl.parseCloud(decl("decl-sync")) }
+    val gitHosts: List<GitHostsDecl.GitHostDecl> by lazy { GitHostsDecl.parseHosts(decl("decl-sync")) }
     /** #1679 ui.sync.git.auto_cloned_cleanup: the folders the retired seed cloned by itself (More ▸ Remove auto-cloned copies). */
-    val autoClonedCleanup: com.diegonmarcos.clouddrive.sync.AutoClonedCleanup.Decl by lazy { runCatching { com.diegonmarcos.clouddrive.sync.AutoClonedCleanup.parse(decode(BuildConfig.UI_SYNC_B64)) }.getOrDefault(com.diegonmarcos.clouddrive.sync.AutoClonedCleanup.Decl()) }
+    val autoClonedCleanup: com.diegonmarcos.clouddrive.sync.AutoClonedCleanup.Decl by lazy { runCatching { com.diegonmarcos.clouddrive.sync.AutoClonedCleanup.parse(decl("decl-sync")) }.getOrDefault(com.diegonmarcos.clouddrive.sync.AutoClonedCleanup.Decl()) }
     /** #1216 the provider lines of Mounts > FUSE and Configs > Mounts (ui.sync.mounts.providers), in declared order. */
-    val mountProviders: List<MountProviderDecl> by lazy { parseMountProviders(decode(BuildConfig.UI_SYNC_B64)) }
+    val mountProviders: List<MountProviderDecl> by lazy { parseMountProviders(decl("decl-sync")) }
     /** #1216 the connection kinds Configs > Fsync lists (ui.sync.config_fsync.connection_kinds). */
-    val fsyncConnectionKinds: List<String> by lazy { parseFsyncKinds(decode(BuildConfig.UI_SYNC_B64)) }
+    val fsyncConnectionKinds: List<String> by lazy { parseFsyncKinds(decl("decl-sync")) }
     /** The Provider column's declared host -> provider map (ui.sync.providers). */
-    val providers: GitHostsDecl.ProvidersDecl by lazy { GitHostsDecl.parseProviders(decode(BuildConfig.UI_SYNC_B64)) }
+    val providers: GitHostsDecl.ProvidersDecl by lazy { GitHostsDecl.parseProviders(decl("decl-sync")) }
     /** #1149 every section the shell can show: the bottom-nav ones plus the ones the top bar opens (AI, Configs). */
     fun routable(id: String): Boolean = nav.section(id) != null
-    val files: FilesDecl by lazy { parseFiles(decode(BuildConfig.UI_FILES_B64)) }
+    val files: FilesDecl by lazy { parseFiles(decl("decl-files")) }
     /** #1537 Manage's volume sources (ui.manage) and the places of the deleted Home's routes (ui.legacy_routes). */
-    val manage: ManageDecl by lazy { parseManage(decode(BuildConfig.UI_MANAGE_B64)) }
-    val legacyRoutes: List<LegacyRoute> by lazy { parseLegacyRoutes(decode(BuildConfig.UI_LEGACY_B64)) }
+    val manage: ManageDecl by lazy { parseManage(decl("decl-manage")) }
+    val legacyRoutes: List<LegacyRoute> by lazy { parseLegacyRoutes(declLegacyRoutes()) }
     /** Where a (tab, page) route lands now: an old Home id goes to its new place (ui.legacy_routes), anything else is unchanged. A route naming a page matches that page first, then the whole old tab. */
     fun resolveRoute(tab: String, page: String, routes: List<LegacyRoute> = legacyRoutes): Pair<String, String> {
         val hit = routes.firstOrNull { it.tab == tab && it.page.isNotBlank() && it.page == page } ?: routes.firstOrNull { it.tab == tab && it.page.isBlank() }
@@ -547,12 +547,37 @@ object Declarations {
     val remotes: List<RemoteDecl> by lazy { parseRemotes(decode(BuildConfig.RCLONE_REMOTES_B64)) }
     val rcloneJobs: List<RcloneJobDecl> by lazy { parseRcloneJobs(decode(BuildConfig.RCLONE_JOBS_B64)) }
     /** #587 build.json::auth.applies → artifact section id → the key inside it that a drive sign-in applies. */
-    val authApplies: Map<String, String> by lazy { parseAuthApplies(decode(BuildConfig.AUTH_APPLIES_B64)) }
+    val authApplies: Map<String, String> by lazy { parseAuthApplies(decl("decl-auth-applies")) }
     /** #629 the same block's `credential_id`: the id the VAULT-delivered credential is held under. */
-    val authCredentialIds: Map<String, String> by lazy { parseAuthCredentialIds(decode(BuildConfig.AUTH_APPLIES_B64)) }
+    val authCredentialIds: Map<String, String> by lazy { parseAuthCredentialIds(decl("decl-auth-applies")) }
 
     /** build.json::mount_keeper (the mount lifetime policy), decoded once; parsed by mounts/MountPolicy. */
-    val mountKeeperJson: String by lazy { decode(BuildConfig.MOUNT_KEEPER_B64) }
+    val mountKeeperJson: String by lazy { decl("decl-mount-keeper") }
+
+    // ── #1562 the SERVED declarations (cold-start seed + served dataset) ────
+
+    /**
+     * Set once per process by [DeclInit] (a ContentProvider, so it runs before any Activity, Service or Worker): the application context the served declarations
+     * are read with. Null only in a plain JVM test, where the `drive.seed.dir` system property names the seed folder instead.
+     */
+    @Volatile var appContext: android.content.Context? = null
+    private val declCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * #1562 one declaration (sync, files, manage, general, legacy-routes, mount-keeper, auth-applies) as JSON text: the SERVED dataset of Cloud Store
+     * (app/com.diegonmarcos.clouddrive/decl-*, last-known-good behind it) when it exists and is an object, else the bundled cold-start SEED (assets/seed/, a
+     * byte copy of the served file that DeclSeedTest pins to build.json). "" when neither is readable (the parsers answer their empty declaration, never a crash).
+     * Read once per process: a served update is applied at the next start, so a screen never changes shape under the user.
+     */
+    fun decl(dataset: String): String = declCache.getOrPut(dataset) {
+        val ctx = appContext
+        val parse = { t: String -> check(element(t) is JsonObject) { "not an object" }; t }
+        if (ctx != null) com.diegonmarcos.superapp.fleetdata.ServedDecl.get(ctx, dataset, "seed/$dataset.json", own = true, parse = parse).value.orEmpty()
+        else System.getProperty("drive.seed.dir")?.let { dir -> runCatching { java.io.File(dir, "$dataset.json").readText() }.getOrNull() }.orEmpty()
+    }
+
+    /** ui.legacy_routes is a list; its served dataset wraps it as {"schemaVersion":1,"routes":[...]}. */
+    fun declLegacyRoutes(): String = ((element(decl("decl-legacy-routes")) as? JsonObject)?.get("routes") ?: JsonArray(emptyList())).toString()
 
     fun decode(b64: String): String = if (b64.isBlank()) "" else runCatching { String(Base64.getDecoder().decode(b64), Charsets.UTF_8) }.getOrDefault("")
 

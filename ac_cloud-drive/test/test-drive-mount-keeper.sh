@@ -48,7 +48,7 @@ chk "permission card on Sync > Mounts" grep -q 'MountKeeperCard()' "$SRC/sync/Rc
 
 echo "── K5 declarative ──"
 chk "build.json::mount_keeper" python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["mount_keeper"]; assert d["enabled"] and d["backoff_max_seconds"]>=d["backoff_initial_seconds"]>0' "$APP/build.json"
-chk "baked as MOUNT_KEEPER_B64" grep -q 'MOUNT_KEEPER_B64' "$APP/app/build.gradle"
+chk "served as decl-mount-keeper (seeded, not baked)" bash -c "grep -q 'decl(\"decl-mount-keeper\")' '$SRC/Declarations.kt' && test -s '$APP/app/src/main/assets/seed/decl-mount-keeper.json' && ! grep -q 'MOUNT_KEEPER_B64' '$APP/app/build.gradle'"
 if grep -rnE 'stopService\(|MountKeeper\.stop\(' "$SRC" --include=*Activity.kt; then fail "an Activity stops the keeper"; else pass "no Activity stops the keeper"; fi
 
 echo "── K6 engine held while mounts are on ──"

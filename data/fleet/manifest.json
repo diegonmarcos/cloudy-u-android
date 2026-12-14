@@ -251,7 +251,14 @@
       "vr-filters"
     ],
     "com.diegonmarcos.clouddrive": [
-      "agents"
+      "agents",
+      "decl-sync",
+      "decl-files",
+      "decl-manage",
+      "decl-general",
+      "decl-legacy-routes",
+      "decl-mount-keeper",
+      "decl-auth-applies"
     ],
     "com.diegonmarcos.comms.dialer": [
       "call_providers",

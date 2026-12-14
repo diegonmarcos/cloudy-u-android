@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    {
+      "tab": "home",
+      "page": "home_apps",
+      "to": {
+        "tab": "manage",
+        "page": "local_apps"
+      }
+    },
+    {
+      "tab": "home",
+      "page": "manage",
+      "to": {
+        "tab": "manage",
+        "page": "overview"
+      }
+    },
+    {
+      "tab": "home",
+      "to": {
+        "tab": "manage",
+        "page": "overview"
+      }
+    },
+    {
+      "tab": "manage",
+      "page": "apps",
+      "to": {
+        "tab": "manage",
+        "page": "local_apps"
+      }
+    },
+    {
+      "tab": "manage",
+      "page": "data",
+      "to": {
+        "tab": "manage",
+        "page": "local_data"
+      }
+    }
+  ]
+}

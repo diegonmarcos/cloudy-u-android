@@ -391,7 +391,7 @@ want_pages = {
     "id": ["IDs", "DD", "Autocomplete", "Wallet", "Account IDs", "PayCards", "Autofill", "Account"],   # #2091 Account IDs, PayCards, Autofill added
     "secrets": ["Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates", "Provider keys", "Fleet keys", "Tokens", "Grants", "Entries", "Import"],   # #2091
     "money": ["Pay Cards"],
-    "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Fleet", "Devices"],
+    "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Fleet", "Devices", "Memory"],   # #2098 Memory appended (declared page_order)
     "me-profile": ["Connect", "Sync"],   # #2091 Fleet, Devices, Profile added   # #2050 correction: Buro's Configs row is bottom-nav page 4
     "buro": ["Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
 }

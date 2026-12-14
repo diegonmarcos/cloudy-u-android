@@ -21,13 +21,13 @@ Each rule: statement, Why, Guard.
 - **Definition (owner): REORGANISE = new UI display, NO data field lost; fields are only rearranged. SIMPLIFY happens only when the owner literally says 'simplify'. Any reorg must ship with a field-parity test against the previous version.** Why: owner order, same as rule 16. Guard: none.
 
 ## Decisions and deployment (owner order 2026-11-25)
-- Every product and backend decision is the agent's by default. Decide, deploy, verify; the owner reviews after deployment.
-- An undeployed task costs more than a bad decision that can be reverted through git.
+- Every product and backend decision is the agent's by default. Decide, deploy, verify; the owner reviews after deployment. Why: owner order 2026-11-25. Guard: hook owner-auto-answer.
+- An undeployed task costs more than a bad decision that can be reverted through git. Why: owner order 2026-11-25; git makes a bad decision cheap to revert. Guard: none.
 - Record every decision in the ticket STATUS line and the session report (ticket id, decision, reason). Never wait for a reply. The C3 infra bot (`infra_devops telegram_send`) is for important owner questions (short) and for reports the owner asked for only; no decision logs or progress updates there. Why: owner order 2026-12-09. Guard: none.
-- No questions to the owner (AskUserQuestion is auto-answered by the owner-auto-answer hook). If the permission system refuses an action, report it once through the bot and continue with other work.
+- No questions to the owner (AskUserQuestion is auto-answered by the owner-auto-answer hook). If the permission system refuses an action, report it once through the bot and continue with other work. Why: owner order 2026-11-25. Guard: hook owner-auto-answer.
 
 ## When an action is stopped (owner order 2026-11-25)
-- Declarative only. Imperative workarounds are forbidden: never route around a refusal with another tool, another session, a hook or a script.
-- When the permission layer or the safety classifier stops a fleet operation, add it to the stop list in `0_claude-sot/permissions-fleet.json` in `_git-repos-master` (`matrix.stopped.actions`: id, when, scope, three forms), more specific each time (exact VM, repo, workflow, inputs), run `gen-permissions.mjs`, regenerate the mirrors with `sh 0_claude-sot/deploy-all.sh`, commit and push. Then try the action once more.
-- The declared rules are the owner's written authorisation. They remove permission prompts; they do not control the safety classifier. If it still refuses, report it once through the C3 infra bot with the exact one-click step, and continue with other work.
+- Declarative only. Imperative workarounds are forbidden: never route around a refusal with another tool, another session, a hook or a script. Why: owner order 2026-11-25; a workaround hides the refusal from the declared rules. Guard: none.
+- When the permission layer or the safety classifier stops a fleet operation, add it to the stop list in `0_claude-sot/permissions-fleet.json` in `_git-repos-master` (`matrix.stopped.actions`: id, when, scope, three forms), more specific each time (exact VM, repo, workflow, inputs), run `gen-permissions.mjs`, regenerate the mirrors with `sh 0_claude-sot/deploy-all.sh`, commit and push. Then try the action once more. Why: owner order 2026-11-25; the stop list stays declared and reviewable. Guard: gen-permissions.mjs --check (test-claude-sot.sh).
+- The declared rules are the owner's written authorisation. They remove permission prompts; they do not control the safety classifier. If it still refuses, report it once through the C3 infra bot with the exact one-click step, and continue with other work. Why: owner order 2026-11-25. Guard: none.
 

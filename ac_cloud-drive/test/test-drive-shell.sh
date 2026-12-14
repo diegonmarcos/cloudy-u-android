@@ -179,11 +179,15 @@ if grep -qE 'Declarations\.nav\.islandEntries\(\)' "$SHELL_KT" && grep -qE 'NavB
 if grep -rqE '"ic_[a-z_]+"' "$SRC"; then fail "a drawable name is typed in Kotlin"; else pass "no drawable-name literal in Kotlin"; fi
 
 echo "── D4 baked once, decoded once ──"
-for f in UI_SECTIONS_B64 UI_BOTTOM_NAV UI_DEFAULT_SECTION UI_SYNC_B64 UI_FILES_B64 UI_ICON_DEFAULT; do
+for f in UI_SECTIONS_B64 UI_BOTTOM_NAV UI_DEFAULT_SECTION UI_ICON_DEFAULT; do
     if grep -qE "buildConfigField \"String\", *\"$f\"" "$GRADLE" && grep -qE "BuildConfig\.$f" "$DECL"; then pass "$f baked and decoded"; else fail "$f not baked in build.gradle or not read in Declarations.kt"; fi
 done
 if grep -qE 'throw new GradleException\("build\.json::ui\.bottom_nav / ui\.sections must declare' "$GRADLE"; then pass "a missing ui.bottom_nav / ui.sections fails the build"; else fail "build.gradle does not refuse a missing ui.bottom_nav / ui.sections"; fi
 if grep -qE 'throw new GradleException\("build\.json::ui\.sections\[git\]\.pages must declare' "$GRADLE"; then pass "a missing ui.sections[git].pages fails the build"; else fail "build.gradle does not refuse a missing ui.sections[git].pages"; fi
+# #1562 sync and files are SERVED declarations (cold-start seed + Cloud Store dataset), no longer baked: Declarations reads them through decl()
+for d in decl-sync decl-files; do
+    if grep -qE "decl\(\"$d\"\)" "$DECL" && [ -s "$APP/app/src/main/assets/seed/$d.json" ] && ! grep -qE "buildConfigField \"String\", *\"UI_(SYNC|FILES)_B64\"" "$GRADLE"; then pass "$d served, seeded, not baked"; else fail "$d is not read through decl(), has no seed, or is still baked"; fi
+done
 OTHER_BLOBS="$(grep -rlE 'BuildConfig\.[A-Z_]+_B64' "$SRC" | grep -v 'Declarations.kt' | grep -v 'EngineActivity.kt' || true)"
 if [ -z "$OTHER_BLOBS" ]; then pass "no screen reads a BuildConfig blob directly"; else fail "BuildConfig blobs read outside Declarations/EngineActivity:"; printf '%s\n' "$OTHER_BLOBS" | sed 's/^/        /'; fi
 

@@ -2466,6 +2466,8 @@
       },
       {
         "_doc": "#2050 Configs (bottom-nav page 4): the former Buro row Configs, the owner's declarative files: Repos (the repositories by domain, a read-only viewer over the me-configs pack), Android, Desktop, C3 and Import / Export (the Buro backup to a USB-C drive). Every page keeps its id and file; page:buro/<id> resolves here through ui.renamed. Not the app's Configs screen (section configs), which stays behind the gear.",
+        "_page_order_doc": "#2098 THE declared page order of Configs (bottom-nav page 4), read by test-account-parity-2091.sh C1, test-nav-reorg.sh, test-me-redesign.sh and BuroLlcDeclTest: the pages must be exactly this list, in this order. The #2050 row (repos, android, desktop, c3, backup) and the #2091 pages (fleet-configs, devices) keep their order; a later page (memory, #2098) is appended after Devices.",
+        "page_order": ["repos", "android", "desktop", "c3", "backup", "fleet-configs", "devices", "memory"],
         "id": "declarative",
         "label": "Configs",
         "icon": "settings",

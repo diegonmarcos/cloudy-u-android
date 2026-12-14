@@ -116,6 +116,11 @@ class HostedServerTest {
         assertFalse("the ADB keep-alive stays OFF", ctx.getSharedPreferences("wd_keepalive", Context.MODE_PRIVATE).getBoolean("enabled", false))
         assertFalse("the ChannelAutoArm gate stays OFF", ctx.getSharedPreferences("adb_shell", Context.MODE_PRIVATE).getBoolean("auto_arm", false))
         assertEquals("Wireless debugging is not turned on", 0, Settings.Global.getInt(ctx.contentResolver, "adb_wifi_enabled", 0))
+        // #2118 the ONE ADB gate (ChannelAutoArm: Server ON AND Keep alive ON) says OFF after the bind, in the build that links it (ADB owner)
+        runCatching { Class.forName("com.diegonmarcos.superapp.adbdebug.ChannelAutoArm") }.getOrNull()?.let { c ->
+            val gate = c.getField("INSTANCE").get(null)
+            assertEquals("the ADB gate stays OFF with Keep alive OFF", false, c.getMethod("enabled", Context::class.java).invoke(gate, ctx))
+        }
         assertNull("no service is started (no keep-alive service, no ADB keeper)", app.nextStartedService)
         val nm = ctx.getSystemService(NotificationManager::class.java)
         assertTrue("no notification (no pairing prompt, no card of this app)", shadowOf(nm).allNotifications.isEmpty())

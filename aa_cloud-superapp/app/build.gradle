@@ -295,7 +295,6 @@ def uiNotificationCenterB64  = uiNotificationCenterJson.bytes.encodeBase64().toS
 // it. Whether a listed app is INSTALLED is not in here and cannot be: that is a
 // question for the device, asked at render time.
 def uiAiRoutingPeersJson = groovy.json.JsonOutput.toJson(buildJson.ui.ai_routing_peers ?: [])
-def uiAiRoutingPeersB64  = uiAiRoutingPeersJson.bytes.encodeBase64().toString()
 // Configs → About → Network → IPC Contract: the inter-app mesh roster. Source of
 // truth = build.json::ui.app_mesh, read by DevControlFragment.collectAppMesh.
 // Its own blob for the same reason ui.ai_routing_peers is one. Same division of
@@ -933,7 +932,6 @@ android {
         buildConfigField "String", "UI_LAUNCHER_SETTINGS_B64", "\"${uiLauncherSettingsB64}\""
         buildConfigField "String", "UI_CONTROL_PANEL_B64", "\"${uiControlPanelB64}\""
         buildConfigField "String", "UI_NOTIFICATION_CENTER_B64", "\"${uiNotificationCenterB64}\""
-        buildConfigField "String", "UI_AI_ROUTING_PEERS_B64", "\"${uiAiRoutingPeersB64}\""
         buildConfigField "String", "UI_APP_MESH_B64",         "\"${uiAppMeshB64}\""
         buildConfigField "String", "UI_PAGES_B64",            "\"${uiPagesB64}\""
         buildConfigField "String", "UI_APP_URLS_B64",         "\"${uiAppUrlsB64}\""

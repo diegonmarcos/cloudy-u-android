@@ -75,7 +75,9 @@ def check(n, T):
     elif n == 'M4':
         d = sec(bj, 'declarative')
         want = [i for i in fx['configs_pages_before'] if i != 'me-profile']
-        if [p['id'] for p in d['pages']] != want: f.append('Configs pages are %s, want %s' % ([p['id'] for p in d['pages']], want))
+        # #2098 the order is declared (page_order); every page Configs had keeps its place, later pages come after them
+        _ids = [p['id'] for p in d['pages']]
+        if _ids != d.get('page_order') or _ids[:len(want)] != want: f.append('Configs pages are %s, want the declared page_order %s starting with %s' % (_ids, d.get('page_order'), want))
         for i, ids in fx['sections_before'].items():
             s = sec(bj, i)
             if not s or [p['id'] for p in s['pages']] != ids: f.append('section %s changed' % i)

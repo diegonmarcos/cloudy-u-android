@@ -85,7 +85,10 @@ class BuroLlcDeclTest {
         assertEquals(listOf("paycards"), ids(sections.getValue("money").getJSONArray("pages")))
         // #2050 correction: Buro's Configs row (the declarative files) is bottom-nav page 4, the app's Configs screen is off the bar
         // #2098 Memory added at the end of Configs; every earlier page kept in order
-        assertEquals(listOf("repos", "android", "desktop", "c3", "backup", "fleet-configs", "devices", "memory"), ids(sections.getValue("declarative").getJSONArray("pages")))
+        val decl = sections.getValue("declarative")
+        val order = decl.getJSONArray("page_order").let { a -> (0 until a.length()).map { a.getString(it) } }
+        assertEquals(order, ids(decl.getJSONArray("pages")))
+        assertEquals(listOf("repos", "android", "desktop", "c3", "backup", "fleet-configs", "devices"), order.take(7))
         for (gone in listOf("ids", "paycards", "logins", "certs", "account", "repos", "backup")) assertFalse("$gone left Buro (#2050)", gone in flat)
     }
 
