@@ -94,6 +94,15 @@ object TopicsTags {
     fun retry(id: String) = "topics_retry_$id"
     fun discard(id: String) = "topics_discard_$id"
     fun expired(id: String) = "topics_expired_$id"
+    /** #2103 P9 the header's More (the chat info), the encryption sheet, its switch, the link code, the pasted code and its send button. */
+    const val MORE = "topics_more"
+    const val E2E_SHEET = "topics_e2e_sheet"
+    const val E2E_SWITCH = "topics_e2e_switch"
+    const val E2E_SAFETY = "topics_e2e_safety"
+    const val E2E_LINK_QR = "topics_e2e_link_qr"
+    const val E2E_LINK_INPUT = "topics_e2e_link_input"
+    const val E2E_LINK_SEND = "topics_e2e_link_send"
+    const val E2E_LINK_SCAN = "topics_e2e_link_scan"
     /** #2103 P6 the "edited" mark of a message. */
     fun edited(id: String) = "topics_edited_$id"
     fun thumb(id: String) = "topics_thumb_$id"
@@ -177,6 +186,11 @@ fun TopicsScreen(
     onForward: (postId: String, toChannelId: String) -> Unit = { _, _ -> },
     onStartDm: (username: String) -> Unit = {},
     onServerSearch: (query: String, done: (List<MessageHit>) -> Unit) -> Unit = { _, done -> done(emptyList()) },
+    /** #2103 P9 a chat's end-to-end state, its switch, the device link (send the history keys to a new device's code) and the code scanner. */
+    onE2e: (channelId: String, done: (com.diegonmarcos.cloudsuperintel.E2eInfo?) -> Unit) -> Unit = { _, done -> done(null) },
+    onSetE2e: (channelId: String, on: Boolean, done: (com.diegonmarcos.cloudsuperintel.E2eInfo?) -> Unit) -> Unit = { _, _, done -> done(null) },
+    onLinkDevice: (code: String, done: (String) -> Unit) -> Unit = { _, done -> done("") },
+    onScanLink: (done: (String?) -> Unit) -> Unit = { done -> done(null) },
 ) {
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     // #2093 a row tap of the SuperApp's Inboxes board: open that chat / group (and its topic) once, then forget the ask
@@ -195,7 +209,8 @@ fun TopicsScreen(
             else -> emptyList()
         })
     }
-    val acts = ThreadActions(onReply, onReact, onAttach, onOpenFile, onLoadOlder, onRetry, onDiscard, onFileBytes, onEdit, onDelete, onForward, messengerTargets(data))
+    val acts = ThreadActions(onReply, onReact, onAttach, onOpenFile, onLoadOlder, onRetry, onDiscard, onFileBytes, onEdit, onDelete, onForward, messengerTargets(data),
+        onE2e, onSetE2e, onLinkDevice, onScanLink)
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(TopicsTags.SCREEN)) {
         when {
             group != null -> GroupScreen(data, group, onSend, onVote, { openKey = null }, nowMs, zone, acts, startTopic = ask?.takeIf { it.key == group.g }?.topic)
@@ -214,6 +229,10 @@ private class ThreadActions(
     val fileBytes: (ChatFile, (ByteArray?) -> Unit) -> Unit = { _, d -> d(null) },
     val edit: (String, String) -> Unit = { _, _ -> }, val delete: (String) -> Unit = {}, val forward: (String, String) -> Unit = { _, _ -> },
     val targets: List<Pair<String, String>> = emptyList(),
+    val e2e: (String, (com.diegonmarcos.cloudsuperintel.E2eInfo?) -> Unit) -> Unit = { _, d -> d(null) },
+    val setE2e: (String, Boolean, (com.diegonmarcos.cloudsuperintel.E2eInfo?) -> Unit) -> Unit = { _, _, d -> d(null) },
+    val linkDevice: (String, (String) -> Unit) -> Unit = { _, d -> d("") },
+    val scanLink: ((String?) -> Unit) -> Unit = { d -> d(null) },
 )
 
 /** #2103 P6 the chats a message can be forwarded to (pure, [com.diegonmarcos.cloudsuperintel.TopicsMessenger.targets]). */
@@ -368,7 +387,7 @@ private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) ->
 
 /** The header pill: back, the "# Topic" title with "N messages" under it, and the menu. */
 @Composable
-private fun HeaderPill(title: String, count: String, onBack: () -> Unit) {
+private fun HeaderPill(title: String, count: String, onBack: () -> Unit, onMore: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).testTag(TopicsTags.HEADER), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack, Modifier.testTag(TopicsTags.BACK)) { Icon(Icons.Outlined.ChevronLeft, stringResource(R.string.topics_back)) }
         Row(Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -377,7 +396,7 @@ private fun HeaderPill(title: String, count: String, onBack: () -> Unit) {
                 Text(count, Modifier.testTag(TopicsTags.HEADER_COUNT), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             }
         }
-        IconButton({}, Modifier.padding(start = 4.dp)) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.topics_more)) }
+        IconButton(onMore, Modifier.padding(start = 4.dp).testTag(TopicsTags.MORE)) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.topics_more)) }
     }
 }
 
@@ -452,8 +471,11 @@ private fun DirectScreen(d: TopicsData, onSend: (String, String) -> Unit, onVote
 @Composable
 private fun OtherScreen(d: TopicsData, o: com.diegonmarcos.cloudsuperintel.OtherChat, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId, acts: ThreadActions) {
     val msgs = d.messages[o.channelId].orEmpty()
+    var info by remember(o.channelId) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        HeaderPill(o.title, if (msgs.size == 1) "1 message" else "${d.totals[o.channelId] ?: msgs.size} messages", onBack)
+        // #2103 P9 the header's More opens the chat info: end-to-end encryption (opt-in per chat), the safety number, the device link
+        HeaderPill(o.title, if (msgs.size == 1) "1 message" else "${d.totals[o.channelId] ?: msgs.size} messages", onBack, onMore = { info = true })
+        if (info) E2eSheet(o.channelId, acts) { info = false }
         ThreadPane(msgs, emptyMap(), o.channelId, { t, r -> if (r.isEmpty()) onSend(o.channelId, t) else acts.reply(o.channelId, t, r) }, d.meName, onVote, nowMs, zone, acts, Modifier.weight(1f), d)
     }
 }
@@ -563,7 +585,7 @@ private fun Bubble(
                 }
             }
             // #2103 P6 an edited message says so beside its time (the feed keeps every earlier text on the relay)
-            Text(if (m.edited) stringResource(R.string.topics_edited) + " " + time else time, Modifier.align(Alignment.End).then(if (m.edited) Modifier.testTag(TopicsTags.edited(m.id)) else Modifier),
+            Text((if (m.encrypted) "\uD83D\uDD12 " else "") + (if (m.edited) stringResource(R.string.topics_edited) + " " + time else time), Modifier.align(Alignment.End).then(if (m.edited) Modifier.testTag(TopicsTags.edited(m.id)) else Modifier),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             preview?.let { f -> MediaPreview(f, acts, { preview = null }) }
             DropdownMenu(menu, { menu = false }) {
@@ -689,4 +711,59 @@ private fun Composer(enabled: Boolean, onSend: (String) -> Unit, onAttach: () ->
             else Icon(Icons.Outlined.Mic, stringResource(R.string.topics_voice), tint = MaterialTheme.colorScheme.onPrimary)
         }
     }
+}
+
+/**
+ * #2103 P9 THE CHAT INFO SHEET of a Cloud Chat conversation: end-to-end encryption, OFF by default and switched on here per chat (only a
+ * direct or group chat of people, no bot, every person with a device key; the sentence says which rule holds), the safety number to compare
+ * with the other person, and the device link: this device's code as a QR (a new device shows it) and, on an existing device, the code
+ * scanned or pasted to re-share the history keys. Losing every device loses the encrypted history: the switch says so.
+ */
+@Composable
+private fun E2eSheet(channelId: String, acts: ThreadActions, onClose: () -> Unit) {
+    var info by remember(channelId) { mutableStateOf<com.diegonmarcos.cloudsuperintel.E2eInfo?>(null) }
+    var loaded by remember(channelId) { mutableStateOf(false) }
+    var code by remember { mutableStateOf("") }
+    var linkLine by remember { mutableStateOf("") }
+    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    LaunchedEffect(channelId) { acts.e2e(channelId) { i -> main.post { info = i; loaded = true } } }
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClose) { Text(stringResource(R.string.topics_close)) } },
+        title = { Text(stringResource(R.string.topics_e2e_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).testTag(TopicsTags.E2E_SHEET), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val i = info
+                when {
+                    !loaded -> Text(stringResource(R.string.topics_e2e_loading))
+                    i == null -> Text(stringResource(R.string.topics_e2e_unavailable))
+                    else -> {
+                        Text(i.reason, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                        if (i.available) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.topics_e2e_switch), Modifier.weight(1f))
+                            androidx.compose.material3.Switch(i.encrypted, { on -> acts.setE2e(channelId, on) { n -> main.post { info = n ?: i } } }, Modifier.testTag(TopicsTags.E2E_SWITCH))
+                        }
+                        if (i.safetyNumber.isNotEmpty()) {
+                            Text(stringResource(R.string.topics_e2e_safety), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(i.safetyNumber, Modifier.testTag(TopicsTags.E2E_SAFETY), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 14.sp)
+                        }
+                        if (i.linkCode.isNotEmpty()) {
+                            Text(stringResource(R.string.topics_e2e_link_this), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            com.diegonmarcos.cloudsuperintel.TopicsQr.bitmap(i.linkCode)?.let { b ->
+                                androidx.compose.foundation.Image(b.asImageBitmap(), i.linkCode, Modifier.size(180.dp).align(Alignment.CenterHorizontally).testTag(TopicsTags.E2E_LINK_QR))
+                            }
+                            Text(stringResource(R.string.topics_e2e_link_other), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            androidx.compose.material3.OutlinedTextField(code, { code = it }, Modifier.fillMaxWidth().testTag(TopicsTags.E2E_LINK_INPUT), singleLine = true,
+                                label = { Text(stringResource(R.string.topics_e2e_link_code)) })
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton({ acts.scanLink { c -> main.post { if (c != null) code = c } } }, Modifier.testTag(TopicsTags.E2E_LINK_SCAN)) { Text(stringResource(R.string.topics_e2e_link_scan)) }
+                                TextButton({ acts.linkDevice(code) { l -> main.post { linkLine = l } } }, Modifier.testTag(TopicsTags.E2E_LINK_SEND), enabled = code.isNotBlank()) { Text(stringResource(R.string.topics_e2e_link_send)) }
+                            }
+                            if (linkLine.isNotEmpty()) Text(linkLine, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
+        },
+    )
 }

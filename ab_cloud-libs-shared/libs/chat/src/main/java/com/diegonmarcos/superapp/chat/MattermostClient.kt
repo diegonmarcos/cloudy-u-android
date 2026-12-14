@@ -153,16 +153,40 @@ class MattermostClient(private val serverUrl: String, private val token: String)
     fun postsSince(channelId: String, sinceMs: Long): List<MattermostPost> =
         MattermostJson.posts(getJson("/api/v4/channels/$channelId/posts?since=$sinceMs"))
 
-    /** POST /api/v4/posts. */
-    fun createPost(channelId: String, message: String, rootId: String = "", fileIds: List<String> = emptyList()): MattermostPost =
+    /** POST /api/v4/posts. #2103 P9 [props] (the end-to-end envelope, a device-link bundle) ride the post's props. */
+    fun createPost(channelId: String, message: String, rootId: String = "", fileIds: List<String> = emptyList(), props: JSONObject? = null): MattermostPost =
         MattermostJson.post(JSONObject(sendJson("POST", "/api/v4/posts", JSONObject().put("channel_id", channelId).put("message", message).apply {
             if (rootId.isNotEmpty()) put("root_id", rootId)   // #2092 a reply
             if (fileIds.isNotEmpty()) put("file_ids", JSONArray(fileIds))   // #2092 attachments uploaded with [uploadFile]
+            if (props != null) put("props", props)
         }.toString())))
 
-    /** #2103 P6 PUT /api/v4/posts/{id}/patch — edit my post's text; returns the post as the server now has it. */
-    fun patchPost(postId: String, message: String): MattermostPost =
-        MattermostJson.post(JSONObject(sendJson("PUT", "/api/v4/posts/$postId/patch", JSONObject().put("message", message).toString())))
+    /** #2103 P6 PUT /api/v4/posts/{id}/patch — edit my post's text; returns the post as the server now has it. #2103 P9 an encrypted
+     *  post's edit carries a NEW envelope in [props]. */
+    fun patchPost(postId: String, message: String, props: JSONObject? = null): MattermostPost =
+        MattermostJson.post(JSONObject(sendJson("PUT", "/api/v4/posts/$postId/patch", JSONObject().put("message", message).apply { if (props != null) put("props", props) }.toString())))
+
+    /** #2103 P9 GET /api/v4/posts/{id} — one post (an edit needs its chat). */
+    fun post(postId: String): MattermostPost = MattermostJson.post(JSONObject(getJson("/api/v4/posts/$postId")))
+
+    /** #2103 P9 GET /api/v4/channels/{id} — one channel (its type decides whether it may be end-to-end encrypted). */
+    fun channel(channelId: String): MattermostChannel = MattermostJson.channel(JSONObject(getJson("/api/v4/channels/$channelId")))
+
+    /** #2103 P9 GET /api/v4/channels/{id}/members — the user ids of a channel's members (up to 200, a person-to-person chat has far fewer). */
+    fun channelMemberIds(channelId: String): List<String> {
+        val a = JSONArray(getJson("/api/v4/channels/$channelId/members?page=0&per_page=200"))
+        return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("user_id")?.takeIf { s -> s.isNotEmpty() } }
+    }
+
+    /** #2103 P9 POST /api/v4/users/ids — the users with their bot flag and props (their published device keys). */
+    fun users(ids: Collection<String>): List<MattermostUser> =
+        if (ids.isEmpty()) emptyList() else MattermostJson.users(sendJson("POST", "/api/v4/users/ids", JSONArray(ids.toList()).toString()))
+
+    /** #2103 P9 PUT /api/v4/users/me/patch — sets one of my user props, keeping the others (the patch replaces the whole props map). */
+    fun setMyProp(key: String, value: String) {
+        val props = JSONObject(); me().props.forEach { (k, v) -> props.put(k, v) }; props.put(key, value)
+        sendJson("PUT", "/api/v4/users/me/patch", JSONObject().put("props", props).toString())
+    }
 
     /** #2103 P6 DELETE /api/v4/posts/{id} — delete my post. */
     fun deletePost(postId: String) {

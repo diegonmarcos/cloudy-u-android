@@ -15,6 +15,9 @@ data class MattermostUser(
     val id: String,
     val username: String,
     val email: String,
+    /** #2103 P9 a bot account (a chat with a bot stays readable) and the user props (the published device keys live in props.c3e2e_devices). */
+    val isBot: Boolean = false,
+    val props: Map<String, String> = emptyMap(),
 )
 
 /** /api/v4/users/me/teams entry. */
@@ -69,6 +72,9 @@ data class MattermostPost(
     val reactions: List<MattermostReaction> = emptyList(),
     /** #2092 attached files (metadata.files). */
     val files: List<MattermostFile> = emptyList(),
+    /** #2103 P9 the end-to-end envelope (props.c3e2e, raw JSON, "" = a plain post) and a device-link re-share bundle (props.c3e2e_reshare). */
+    val e2e: String = "",
+    val reshare: String = "",
 )
 
 /** #2092 one user's reaction: [emoji] is the server's emoji name (`thumbsup`). */

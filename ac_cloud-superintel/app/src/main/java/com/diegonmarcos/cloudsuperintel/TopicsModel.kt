@@ -29,7 +29,7 @@ object TopicsAssembler {
         val all = channels + listOfNotNull(dm) + others
         val total = all.associate { it.id to (totals[it.id] ?: it.total) }
         val sent = posts.mapValues { (c, ps) ->
-            ps.filter { !it.system }.map { TopicMessage(it.id, c, names[it.userId] ?: it.userId.take(6), it.message, it.atMs, it.userId == me, it.poll, it.replyTo, it.reactions, it.files, edited = it.edited) }
+            ps.filter { !it.system }.map { TopicMessage(it.id, c, names[it.userId] ?: it.userId.take(6), it.message, it.atMs, it.userId == me, it.poll, it.replyTo, it.reactions, it.files, edited = it.edited, encrypted = it.encrypted) }
         }
         val waiting = pending.groupBy { it.channelId }.mapValues { (c, os) -> os.map { o -> TopicMessage(o.id, c, meName.ifEmpty { me }, o.text, o.atMs, true, replyTo = o.replyTo, pending = o.state) } }
         val msgs = (sent.keys + waiting.keys).associateWith { c -> (sent[c].orEmpty() + waiting[c].orEmpty()).sortedBy { it.atMs } }
@@ -257,6 +257,15 @@ class TopicsModel(
     }
 
     /** #2103 P8 the server's search over the whole history (Cloud Chat), as hits that open their chat; nothing when no source can search. */
+    /** #2103 P9 the chat's end-to-end state (null = this chat never encrypts: the C3 Bot feed), read off the main thread. */
+    fun e2e(channelId: String, onDone: (E2eInfo?) -> Unit) { scope.launch(io) { onDone(runCatching { backend.e2e(channelId) }.getOrNull()) } }
+
+    /** #2103 P9 switch the chat's encryption on (only where allowed: no bot, every person has a device key) or off. */
+    fun setE2e(channelId: String, on: Boolean, onDone: (E2eInfo?) -> Unit) { scope.launch(io) { onDone(runCatching { backend.setE2e(channelId, on) }.getOrNull()) } }
+
+    /** #2103 P9 the device link: the history keys are re-shared to the new device whose code was scanned or pasted. */
+    fun linkDevice(code: String, onDone: (String) -> Unit) { scope.launch(io) { onDone(runCatching { backend.linkDevice(code) }.getOrElse { "The device link could not be sent" }) } }
+
     fun searchServer(query: String, onDone: (List<MessageHit>) -> Unit) {
         if (query.trim().length < 2) return onDone(emptyList())
         scope.launch(io) {

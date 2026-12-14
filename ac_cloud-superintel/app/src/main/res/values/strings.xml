@@ -58,6 +58,17 @@
     <string name="topics_retry">Retry now</string>
     <string name="topics_discard">Discard</string>
     <string name="topics_edited">edited</string>
+    <string name="topics_close">Close</string>
+    <string name="topics_e2e_title">End-to-end encryption</string>
+    <string name="topics_e2e_loading">Reading the members of this chat…</string>
+    <string name="topics_e2e_unavailable">The C3 Bot chats stay readable: they are never end-to-end encrypted</string>
+    <string name="topics_e2e_switch">Encrypt new messages in this chat</string>
+    <string name="topics_e2e_safety">Safety number (compare it with the other person)</string>
+    <string name="topics_e2e_link_this">This device\'s link code (show it to an existing device)</string>
+    <string name="topics_e2e_link_other">Link a new device: send it the history keys</string>
+    <string name="topics_e2e_link_code">The new device\'s link code</string>
+    <string name="topics_e2e_link_scan">Scan its QR</string>
+    <string name="topics_e2e_link_send">Send the keys</string>
     <string name="topics_wake_channel">C3 Bot push</string>
     <string name="topics_wake_note">Listening for new C3 Bot messages</string>
     <string name="topics_file_expired">Expired: the server no longer keeps this file</string>

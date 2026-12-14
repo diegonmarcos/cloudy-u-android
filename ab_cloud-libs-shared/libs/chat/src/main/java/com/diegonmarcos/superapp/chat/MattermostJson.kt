@@ -27,6 +27,8 @@ object MattermostJson {
         files = o.optJSONObject("metadata")?.optJSONArray("files")?.let { f ->
             (0 until f.length()).mapNotNull { f.optJSONObject(it) }.map { MattermostFile(it.optString("id"), it.optString("name"), it.optLong("size"), it.optString("mime_type")) }.filter { it.id.isNotEmpty() }
         }.orEmpty(),
+        e2e = o.optJSONObject("props")?.optJSONObject("c3e2e")?.toString().orEmpty(),
+        reshare = o.optJSONObject("props")?.optJSONObject("c3e2e_reshare")?.toString().orEmpty(),
     )
 
     /** The `{order:[ids], posts:{id:post}}` of a posts listing, oldest first (the server sends newest first). */
@@ -37,7 +39,14 @@ object MattermostJson {
             .mapNotNull { byId.optJSONObject(it) }.map { post(it) }.sortedBy { it.createAt }
     }
 
-    fun user(json: String): MattermostUser = JSONObject(json).let { MattermostUser(it.optString("id"), it.optString("username"), it.optString("email")) }
+    fun user(json: String): MattermostUser = userOf(JSONObject(json))
+
+    /** #2103 P9 a user with its bot flag and its string props (the device keys are props.c3e2e_devices). */
+    fun userOf(it: JSONObject): MattermostUser = MattermostUser(it.optString("id"), it.optString("username"), it.optString("email"), it.optBoolean("is_bot"),
+        it.optJSONObject("props")?.let { p -> p.keys().asSequence().associateWith { k -> p.optString(k) } }.orEmpty())
+
+    /** #2103 P9 `POST /users/ids` answer with every user's bot flag and props. */
+    fun users(json: String): List<MattermostUser> { val a = JSONArray(json); return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { userOf(it) } }
 
     /** `POST /users/ids` answer: user id to username. */
     fun usernames(json: String): Map<String, String> {

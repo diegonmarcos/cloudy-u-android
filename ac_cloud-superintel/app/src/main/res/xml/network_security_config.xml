@@ -13,6 +13,7 @@
         <domain includeSubdomains="false">c3-public-api.mesh.diegonmarcos.com</domain>
         <domain includeSubdomains="false">embeddings-api.mesh.diegonmarcos.com</domain>
         <domain includeSubdomains="false">my-ai-api.mesh.diegonmarcos.com</domain>
+        <domain includeSubdomains="false">ntfy.mesh.diegonmarcos.com</domain>
         <!-- END fleet-mesh-cleartext -->
         <domain includeSubdomains="false">localhost</domain>
         <domain includeSubdomains="false">127.0.0.1</domain>

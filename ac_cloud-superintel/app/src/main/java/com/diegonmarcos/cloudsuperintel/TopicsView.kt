@@ -18,6 +18,8 @@ data class TopicMessage(
     val pending: String = "",
     /** #2103 P6 edited after sending: the bubble says so. */
     val edited: Boolean = false,
+    /** #2103 P9 arrived end-to-end encrypted: the bubble shows a lock. */
+    val encrypted: Boolean = false,
 )
 
 /** #2092 A conversation of Cloud Chat that is no topic of a group: a direct chat, a group DM, a private or public channel. */

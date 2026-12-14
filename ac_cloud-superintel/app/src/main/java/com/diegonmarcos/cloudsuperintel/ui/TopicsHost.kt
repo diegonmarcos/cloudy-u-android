@@ -76,6 +76,12 @@ fun TopicsHost(modifier: Modifier = Modifier) {
             }
         }
     }
+    // #2103 P9 the device link's scanner: a photo of the new device's QR, read back to its code
+    var scanDone by remember { mutableStateOf<((String?) -> Unit)?>(null) }
+    val scanner = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp ->
+        val done = scanDone; scanDone = null
+        done?.invoke(bmp?.let { com.diegonmarcos.cloudsuperintel.TopicsQr.decode(it) })
+    }
     TopicsScreen(
         model.data, onSend = { c, t -> model.send(c, t) }, onOpen = model::opened, onVote = model::vote, modifier = modifier,
         onReply = { c, t, r -> model.send(c, t, r) }, onReact = model::react,
@@ -88,6 +94,11 @@ fun TopicsHost(modifier: Modifier = Modifier) {
         onForward = model::forward,
         onStartDm = { u -> model.startDm(u) { id -> onMain { if (id == null) { Toast.makeText(app, app.getString(R.string.topics_no_user, u), Toast.LENGTH_SHORT).show() } else { com.diegonmarcos.cloudsuperintel.SiOpen.row = com.diegonmarcos.cloudsuperintel.SiOpen.Row(com.diegonmarcos.cloudsuperintel.TopicsView.OTHER_PREFIX + id) } } } },
         onServerSearch = { q, done -> model.searchServer(q) { hits -> onMain { done(hits) } } },
+        // #2103 P9 end-to-end encryption per chat (opt-in), the safety number, the device link
+        onE2e = { c, done -> model.e2e(c, done) },
+        onSetE2e = { c, on, done -> model.setE2e(c, on, done) },
+        onLinkDevice = { code, done -> model.linkDevice(code, done) },
+        onScanLink = { done -> scanDone = done; runCatching { scanner.launch(null) }.onFailure { scanDone = null; done(null) } },
         onOpenFile = { f ->
             model.download(f) { bytes ->
                 val uri = bytes?.let { TopicsFiles.save(app, f.name, f.mime, it) }

@@ -69,6 +69,10 @@ class CompositeBackend(private val feed: FeedBackend, private val chat: ChatBack
     /** #2103 P6/P8 edit and delete go to the post's source (the feed: the relay's /feed/edit and /feed/delete, own items only); the search asks both servers (the feed's own search, Cloud Chat's), newest first. */
     override fun edit(postId: String, text: String): ChatPost = if (feed.owns(postId)) feed.edit(postId, text) else chat.edit(postId, text)
     override fun delete(postId: String) { if (feed.owns(postId)) feed.delete(postId) else chat.delete(postId) }
+    /** #2103 P9 end-to-end state and switch go to the chat's source (the feed answers null: the C3 Bot chats stay readable); the device link is Cloud Chat's. */
+    override fun e2e(channelId: String): E2eInfo? = of(channelId).e2e(channelId)
+    override fun setE2e(channelId: String, on: Boolean): E2eInfo? = of(channelId).setE2e(channelId, on)
+    override fun linkDevice(code: String): String = if (chatUp) chat.linkDevice(code) else "Cloud Chat is not connected: the device link needs it"
     override fun search(terms: String): List<ChatPost> =
         ((if (feedUp) runCatching { feed.search(terms) }.getOrDefault(emptyList()) else emptyList()) +
             (if (chatUp) runCatching { chat.search(terms) }.getOrDefault(emptyList()) else emptyList())).sortedByDescending { it.atMs }

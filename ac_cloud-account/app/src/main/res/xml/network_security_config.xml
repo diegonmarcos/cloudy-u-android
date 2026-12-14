@@ -49,6 +49,7 @@
         <domain includeSubdomains="false">motis-api.mesh.diegonmarcos.com</domain>
         <domain includeSubdomains="false">my-ai-api.mesh.diegonmarcos.com</domain>
         <domain includeSubdomains="false">news-gdelt.mesh.diegonmarcos.com</domain>
+        <domain includeSubdomains="false">ntfy.mesh.diegonmarcos.com</domain>
         <domain includeSubdomains="false">stalwart.mesh.diegonmarcos.com</domain>
         <domain includeSubdomains="false">tokens-api.mesh.diegonmarcos.com</domain>
         <domain includeSubdomains="false">vaultwarden.mesh.diegonmarcos.com</domain>
