@@ -11,6 +11,8 @@
 #   2. rename   <name>      -> <name>.old-<pid>
 #   3. rename   <name>.swap-<pid> -> <name>   (step 3 failing renames the old asset back)
 #   4. delete   <name>.old-<pid>
+# A Ship cancelled between steps 1 and 4 leaves a <name>.swap-<pid> or <name>.old-<pid> behind: before each upload the run
+# deletes the exact-name siblings (<name>.swap-<digits> / <name>.old-<digits>) of a pid other than its own and logs each.
 # GitHub has no atomic asset swap; the remaining gap is steps 2-3, two API round trips.
 # Sidecars (<name>.sha256) are swapped the same way, the APK first and the sidecar last.
 # #1783 P5 EQUAL CONTENT IS NOT A NEW VERSION: a file whose sha256 equals the `digest` GitHub reports for the asset of that
@@ -18,21 +20,30 @@
 # Fail-open: no digest on the old asset (or the lookup failing) means upload as before. SWAP_FORCE=1 uploads regardless.
 #
 # USAGE  cloud-android-release-swap.sh <tag> <file>...      (GH_TOKEN / gh auth as for `gh release upload`)
-# ENV    SWAP_REPO=<owner/repo> (default: the cwd repo)
+# ENV    SWAP_REPO=<owner/repo> (default: the cwd repo)   SWAP_SFX=<digits> (tests only: this run's suffix instead of the pid)
 set -eu
 TAG="${1:?usage: cloud-android-release-swap.sh <tag> <file>...}"; shift
 [ $# -gt 0 ] || { echo "release-swap: no files" >&2; exit 2; }
 REPO="${SWAP_REPO:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT INT TERM
-SFX="$$"
+SFX="${SWAP_SFX:-$$}"
 
 _id() { gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$1\") | .id" | head -n1; }
 _digest() { gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$1\") | .digest // empty" 2>/dev/null | head -n1 || true; }
+_list() { gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | "\(.id) \(.name)"' 2>/dev/null || true; }
 _rename() { gh api -X PATCH "repos/$REPO/releases/assets/$1" -f name="$2" >/dev/null; }
 
 for f in "$@"; do
     name="$(basename "$f")"; tmpn="$name.swap-$SFX"; oldn="$name.old-$SFX"
     [ -f "$f" ] || { echo "release-swap: no such file $f" >&2; exit 2; }
+    # sweep leftovers of cancelled runs: strictly <name>.swap-<digits> / <name>.old-<digits>, never this run's $SFX
+    _list | while read -r sid sn; do
+        case "$sn" in "$name".swap-*|"$name".old-*) ;; *) continue ;; esac
+        sx="${sn##*-}"
+        case "$sx" in ''|*[!0-9]*) continue ;; esac
+        { [ "$sn" = "$name.swap-$sx" ] || [ "$sn" = "$name.old-$sx" ]; } && [ "$sx" != "$SFX" ] || continue
+        if gh api -X DELETE "repos/$REPO/releases/assets/$sid" >/dev/null; then echo "release-swap: swept stale $sn from $TAG"; else echo "release-swap: could not sweep $sn (harmless)" >&2; fi
+    done
     if [ "${SWAP_FORCE:-0}" != 1 ]; then
         want="sha256:$(sha256sum "$f" | cut -d' ' -f1)"; have="$(_digest "$name")"
         if [ -n "$have" ] && [ "$have" = "$want" ]; then

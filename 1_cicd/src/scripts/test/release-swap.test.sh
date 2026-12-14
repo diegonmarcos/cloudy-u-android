@@ -28,11 +28,13 @@ elif a[0] == "api" and a[1] == "-X" and a[2] == "PATCH":
     if n in [v["name"] for v in st["assets"].values()]: sys.exit(1)
     st["assets"][i]["name"] = n; save(); log("RENAME %s" % n)
 elif a[0] == "api" and a[1] == "-X" and a[2] == "DELETE":
-    del st["assets"][a[3].rsplit("/", 1)[1]]; save(); log("DELETE")
+    d = st["assets"].pop(a[3].rsplit("/", 1)[1]); save(); log("DELETE " + d["name"])
 elif a[0] == "api" and ".digest" in " ".join(a):
     n = re.search(r'name==\\"([^"\\]+)\\"', " ".join(a)) or re.search(r'name=="([^"]+)"', " ".join(a))
     for i, v in st["assets"].items():
         if v["name"] == n.group(1) and v.get("digest"): print(v["digest"])
+elif a[0] == "api" and "\\(.id)" in " ".join(a):
+    for i, v in st["assets"].items(): print(i, v["name"])
 elif a[0] == "api":
     n = re.search(r'name=="([^"]+)"', " ".join(a)).group(1)
     for i, v in st["assets"].items():
@@ -107,6 +109,27 @@ sh "$SW" tag "$W/app.apk" >/dev/null 2>&1
 echo "{\"next\":10,\"assets\":{\"1\":{\"name\":\"app.apk\",\"body\":\"stale\",\"digest\":\"$DG\"}}}" > "$W/state.json"; : > "$W/log"
 SWAP_FORCE=1 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1
 [ "$(body app.apk)" = new-bytes ] && ok "SWAP_FORCE=1 uploads even when the digest matches" || fail "SWAP_FORCE did not force"
+
+# leftovers of cancelled runs: <name>.swap-<digits> / <name>.old-<digits> are swept per file before the upload
+names() { python3 -c 'import json,sys;print(",".join(sorted(v["name"] for v in json.load(open(sys.argv[1]))["assets"].values())))' "$W/state.json"; }
+# stale siblings + decoys: another file's sibling, a non-digit suffix, a name that merely contains "swap"
+seed() { echo '{"next":10,"assets":{"1":{"name":"app.apk","body":"old-bytes"},"2":{"name":"app.apk.swap-111","body":"x"},"3":{"name":"app.apk.old-222","body":"x"},"4":{"name":"myswap.apk","body":"real"},"5":{"name":"other.apk.swap-333","body":"x"},"6":{"name":"app.apk.swap-abc","body":"x"},"8":{"name":"xapp.apk.swap-9","body":"x"},"9":{"name":"app.apk.swap-1.bak","body":"x"}}}' > "$W/state.json"; : > "$W/log"; }
+sweep_run() { seed; SWAP_SFX=4242 sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; }
+sweep_run "$SW"
+! grep -q 'app.apk.swap-111\|app.apk.old-222' <<<"$(names)" && ok "stale .swap-N and .old-N siblings of the file are deleted" || fail "stale siblings remain: $(names)"
+grep -q 'swept stale app.apk.swap-111' "$W/out" && grep -q 'swept stale app.apk.old-222' "$W/out" && ok "each sweep is logged" || fail "sweep not logged: $(cat "$W/out")"
+[ "$(names)" = "$(printf '%s' "app.apk,app.apk.swap-abc,app.apk.swap-1.bak,myswap.apk,other.apk.swap-333,xapp.apk.swap-9" | tr ',' '\n' | sort | paste -sd,)" ] && [ "$(body app.apk)" = new-bytes ] && ok "myswap.apk, other files' siblings, non-digit suffixes and lookalikes are never deleted" || fail "wrong survivors: $(names)"
+# the run's own temp survives the sweep (unchanged file: nothing else touches the release)
+DG="sha256:$(sha256sum "$W/app.apk" | cut -d' ' -f1)"
+seed; python3 -c 'import json,sys;s=json.load(open(sys.argv[1]));s["assets"]["1"]["digest"]=sys.argv[2];s["assets"]["7"]={"name":"app.apk.swap-4242","body":"own"};json.dump(s,open(sys.argv[1],"w"))' "$W/state.json" "$DG"
+SWAP_SFX=4242 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1
+case ",$(names)," in *,app.apk.swap-4242,*) ok "the current run's own .swap-<its suffix> survives the sweep";; *) fail "own temp deleted: $(names)";; esac
+# mutants: each must turn a case red
+mut() { sed "$2" "$SW" > "$W/mut-$1.sh"; cmp -s "$SW" "$W/mut-$1.sh" && { fail "mutant $1 did not change the script"; return 1; }; return 0; }
+mut nosweep 's|^    _list \| while|    true \| while|' && { sweep_run "$W/mut-nosweep.sh"; case ",$(names)," in *,app.apk.swap-111,*) ok "mutant: no sweep leaves the stale siblings (red)";; *) fail "mutant nosweep not caught";; esac; }
+mut own 's|\[ "\$sx" != "\$SFX" \]|true|' && { seed; python3 -c 'import json,sys;s=json.load(open(sys.argv[1]));s["assets"]["1"]["digest"]=sys.argv[2];s["assets"]["7"]={"name":"app.apk.swap-4242","body":"own"};json.dump(s,open(sys.argv[1],"w"))' "$W/state.json" "$DG"; SWAP_SFX=4242 sh "$W/mut-own.sh" tag "$W/app.apk" >/dev/null 2>&1; case ",$(names)," in *,app.apk.swap-4242,*) fail "mutant own not caught";; *) ok "mutant: sweeping the own suffix deletes the live temp (red)";; esac; }
+mut broad 's|"\$name".swap-\*\|"\$name".old-\*|*swap*\|*old*|; s|\[ "\$sn" = "\$name.swap-\$sx" \] \|\| \[ "\$sn" = "\$name.old-\$sx" \]|true|; s|case "\$sx" in .*) continue ;; esac|true|' && { sweep_run "$W/mut-broad.sh"; case ",$(names)," in *,myswap.apk,*) fail "mutant broad not caught";; *) ok "mutant: a loose swap match deletes myswap.apk (red)";; esac; }
+mut strict 's|case "\$sx" in .*) continue ;; esac|true|' && { sweep_run "$W/mut-strict.sh"; case ",$(names)," in *,app.apk.swap-abc,*) fail "mutant strict not caught";; *) ok "mutant: dropping the digits check deletes a non-digit suffix (red)";; esac; }
 
 echo
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#1783 atomic release swap): held =="; exit 0; }

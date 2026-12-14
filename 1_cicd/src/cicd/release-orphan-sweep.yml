@@ -1,0 +1,38 @@
+# Release orphan sweep.
+#
+# cloud-android-release-swap.sh uploads <name>.swap-<pid> and renames the live asset to <name>.old-<pid>; a Ship cancelled
+# between those steps leaves one of them on the release. The swap script sweeps the siblings of the files it ships, but an
+# app that rarely ships keeps its leftover for weeks, and the release orphan guard (fleet-manifest-guard) lists it as retained.
+# This sweeps the whole release daily: it deletes ONLY assets named ^.+\.(swap|old)-[0-9]+$ and keeps any younger than two
+# hours (a Ship may be mid-swap). The deleting code is 1_cicd/src/scripts/cloud-android-release-orphan-sweep.sh, tested by
+# 1_cicd/src/scripts/test/release-orphan-sweep.test.sh.
+name: release orphan sweep
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'release tag to sweep'
+        default: latest
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-orphan-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The sweep deletes only .swap-N / .old-N assets
+        run: bash 1_cicd/src/scripts/test/release-orphan-sweep.test.sh
+      - name: Delete the leftover temporary assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SWAP_REPO: ${{ github.repository }}
+        run: sh 1_cicd/dist/scripts/cloud-android-release-orphan-sweep.sh "${{ inputs.tag || 'latest' }}"
