@@ -5,7 +5,7 @@
 #  3. COLD: delete that page's cache directory, open it again, time it (the WebView's own network), wait for the background fill.
 #  4. SWAP: tamper one page's cached HTML on disk (differs from live), open it: it paints from the cache, then LIVE_CHECK changed>=1 and LIVE_SWAPPED, and the cache holds the live body again.
 #  5. AIRPLANE: three pages must still show their copy (no MAINFRAME_ERROR, pixels not blank).
-# Usage: emulator-me-cache-1951.sh ME_APK OUT_DIR. Writes OUT_DIR/timings.md, cache-report.txt, cache-1951-*.png. Exit 1 on any failed assertion.
+# Usage: emulator-me-cache-1951.sh ME_APK OUT_DIR. Writes OUT_DIR/timings.md, cache-report.txt, disk.txt, logcat-live.txt, cache-1951-*.png. Exit 1 on any failed assertion.
 set -uo pipefail
 ME_APK="$1"; OUT="$2"; mkdir -p "$OUT"
 T="timeout 120"; ME=com.diegonmarcos.cloudme; rc=0; WARM_MAX_MS="${WARM_MAX_MS:-1500}"
@@ -23,7 +23,13 @@ wake() { $T adb shell svc power stayon true; $T adb shell input keyevent KEYCODE
 launcher() { $T adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$1" | tail -1 | tr -d '\r'; }
 open_route() { wake; $T adb shell am start -W -n "$(launcher "$ME")" -f 0x14000000 --es shortcut_action "$1" >/dev/null; }
 for op in GET_USAGE_STATS SYSTEM_ALERT_WINDOW MANAGE_EXTERNAL_STORAGE; do $T adb shell appops set "$ME" "$op" allow; done   # #1957 no REQUEST_INSTALL_PACKAGES: the in-app updater replaced the CI APK with the published release mid-walk
-wlog() { $T adb logcat -d -v threadtime -v epoch -s CloudMeWeb:V; }
+wlog() { $T adb logcat -d -v threadtime -v epoch -s CloudMeWeb:V; }   # the window of one open: measure() clears the ring buffer right before it
+# #1951 FAIL 1 (run 48999539495): the 2 MB ring buffer wrapped during the 14-min startup job and CACHE_TOTAL was gone. The job's report is read
+# from a FILTERED logcat written ON THE DEVICE, as the #1957 walk does (its tag, crashes, process deaths); `adb logcat -c` never touches it.
+LIVE_DEV=/data/local/tmp/cm-live-1951.txt
+$T adb shell "rm -f $LIVE_DEV; nohup logcat -v threadtime -f $LIVE_DEV -s CloudMeWeb:V AndroidRuntime:E ActivityManager:I WorkManager:V >/dev/null 2>&1 &"
+livegrep() { $T adb shell "grep -a -E '$1' $LIVE_DEV" | tr -d '\r'; }
+diskstate() { echo "== $1 $(date +%T)"; $T adb shell "df -k /data | tail -1; du -sk /data/data/$ME/cache/lnktree-cache /data/data/$ME/cache /data/data/$ME/app_webview 2>&1" | tr -d '\r'; } >> "$OUT/disk.txt"   # #1951 the store's size and the free space, dated
 shot() { $T adb exec-out screencap -p > "$OUT/cache-1951-$1.png"; echo "shot $1"; }
 
 # the pages: every https web page of Pers and Prof, from the page declarations
@@ -42,8 +48,10 @@ echo "$PAGES" > "$OUT/pages.txt"; echo "pages: $(echo "$PAGES" | wc -l)"
 # 1. prefetch of all pages
 $T adb logcat -c
 open_route "page:configs/general"
-for i in $(seq 1 "${TOTAL_POLLS:-540}"); do grep -q "CACHE_TOTAL" <<<"$(wlog)" && break; sleep 5; done   # #1957 the startup job covers every file of every page: up to 45 min, warm opens are measured after it
-wlog | grep -E "CACHE_PAGE|CACHE_TOTAL" | sed 's/.*CloudMeWeb: //' | sort -u > "$OUT/cache-report.txt"
+diskstate "start"
+for i in $(seq 1 "${TOTAL_POLLS:-540}"); do livegrep "CloudMeWeb: CACHE_TOTAL" | grep -q . && break; [ $((i % 24)) = 0 ] && diskstate "wait $i"; sleep 5; done   # #1957 the startup job covers every file of every page: up to 45 min, warm opens are measured after it
+diskstate "after the startup job"
+livegrep "CloudMeWeb: (CACHE_PAGE|CACHE_TOTAL)" | sed 's/.*CloudMeWeb: //' | sort -u > "$OUT/cache-report.txt"
 cat "$OUT/cache-report.txt"
 $T adb shell "du -sk /data/data/$ME/cache/lnktree-cache; du -sk /data/data/$ME/cache/lnktree-cache/*" > "$OUT/cache-du.txt" 2>&1 || true
 grep -q CACHE_TOTAL "$OUT/cache-report.txt" && ok "1: the prefetch of all pages finished" || fail "1: no CACHE_TOTAL within the wait"
@@ -76,6 +84,7 @@ while read -r sec id url <&3; do
         if [ "$wms" -ge 0 ] && [ "$wms" -lt 6000 ]; then ok "2s: $id warm first paint ${wms} ms, source=$wsrc (service worker or WebView, not the app cache)"; else fail "2s: $id warm ${wms} ms source=$wsrc"; fi
     fi
 done 3<<<"$PAGES" > "$OUT/walk.log" 2>&1
+diskstate "after the warm pass"
 # pass 2, COLD: the app is stopped, the page's cache copy AND the WebView's own data (HTTP cache, service workers) are gone; then the background fill is awaited
 while read -r sec id url <&3; do
     [ -n "$id" ] || continue
@@ -114,5 +123,6 @@ done
 $T adb shell cmd connectivity airplane-mode disable; $T adb shell svc wifi enable; $T adb shell svc data enable
 
 $T adb logcat -d > "$OUT/logcat.txt"; wlog | sed 's/.*CloudMeWeb: //' > "$OUT/cloudmeweb.log"
+diskstate "end"; $T adb shell cat "$LIVE_DEV" | tr -d '\r' > "$OUT/logcat-live.txt"   # the whole walk's app log (device-side file)
 { echo; echo "cache (from the prefetch report):"; echo; cat "$OUT/cache-report.txt"; } >> "$OUT/timings.md"
 echo "rc=$rc" | tee -a "$OUT/verdict.txt"; exit $rc
