@@ -231,7 +231,7 @@ EVAL="$(body "$WD/WdKeeper.kt" 'fun evaluate(')"
 # T13
 if grep -q 'WdKeeper\.start(app)' <<<"$SYNC" && python3 -c '
 import sys; b=sys.argv[1]
-i=b.find("if (!Prefs.enabled(app))"); seg=b[i:b.find("return", i)] if i!=-1 else ""
+i=b.find("if (!ChannelAutoArm.enabled(app))"); seg=b[i:b.find("return", i)] if i!=-1 else ""
 sys.exit(0 if "WdKeeper.stop(app)" in seg else 1)' "$SYNC"; then
   ok "T13 sync() starts the shared keeper when armed and stops it when the switch is off"
 else

@@ -302,7 +302,7 @@ fun AdbShellPage(modifier: Modifier = Modifier) {
             val parentWhy = ChannelAutoArm.disabledReason(parentOn, ChannelAutoArm.parentName)
             if (ChannelAutoArm.hostSwitch == null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DenseButton((if (autoArm) "Keep wireless debugging alive: ON" else "Keep wireless debugging alive: OFF") + (if (parentWhy.isEmpty()) "" else " ($parentWhy)"),
+                    DenseButton("Keep wireless debugging alive · " + (if (autoArm) "Keep armed: ON" else "Keep armed: OFF") + (if (parentWhy.isEmpty()) "" else " ($parentWhy)"),
                         primary = autoArm && parentWhy.isEmpty(), enabled = parentWhy.isEmpty(),
                         onClick = { autoArm = !autoArm; ChannelAutoArm.set(ctx, autoArm) })
                     Dim(if (parentWhy.isNotEmpty()) "$parentWhy: every keeper is stopped whatever this switch says." else if (autoArm) "Re-arms the channel after a reboot and when Wireless debugging is available." else "Never connects by itself and never turns Wireless debugging on; use Reconnect.")
