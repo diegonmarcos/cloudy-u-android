@@ -44,7 +44,7 @@ class BuroPackLoader1561Test {
     @Before fun clean() { File(ctx.filesDir, "buro-packs").deleteRecursively() }
 
     private fun sqlite(datasets: Map<String, String>, schema: Int = 1): ByteArray {
-        val f = File.createTempFile("pk", ".sqlite", ctx.cacheDir); f.delete()
+        val f = File.createTempFile("pk-", ".sqlite", ctx.cacheDir); f.delete()
         val db = SQLiteDatabase.openOrCreateDatabase(f, null)
         db.execSQL("CREATE TABLE dataset(name TEXT PRIMARY KEY, json TEXT, sha256 TEXT)")
         db.execSQL("CREATE TABLE _meta(k TEXT PRIMARY KEY, v TEXT)")
@@ -144,7 +144,7 @@ class BuroPackLoader1561Test {
         val k = BuildConfig.BURO_PACK_VERIFY_KEY
         assertTrue("build.json buro.pack_verify_key must be wired", k.isNotBlank())
         val pub = KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(Base64.decode(k, Base64.NO_WRAP)))
-        assertEquals("Ed25519", pub.algorithm)
+        assertEquals("Ed25519", (pub as java.security.interfaces.EdECKey).params.name)   // the JDK names the algorithm EdDSA; the curve is what pins Ed25519
     }
 
     // ---- me-secrets: sealed to a device key, as encrypt_to_devices writes it ----
