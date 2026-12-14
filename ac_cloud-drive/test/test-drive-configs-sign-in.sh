@@ -161,8 +161,8 @@ PYTHON
 
 echo "── S4 what a sign-in yields is declared and dispatched both ways ──"
 s4 "$BJ" "$APPLY" && pass "auth.applies ↔ DriveAuthApply.plan dispatch, both directions" || fail "declaration and dispatch disagree (see above)"
-grep -q 'buildConfigField "String", "AUTH_APPLIES_B64"' "$GRADLE" && grep -q 'BuildConfig.AUTH_APPLIES_B64' "$SRC/Declarations.kt" && grep -q 'Declarations.authApplies' "$APPLY" \
-    && pass "auth.applies baked once, decoded once by Declarations, read by DriveAuthApply" || fail "AUTH_APPLIES_B64 not baked, not decoded in Declarations, or not read"
+! grep -q 'AUTH_APPLIES_B64' "$GRADLE" && grep -q 'decl("decl-auth-applies")' "$SRC/Declarations.kt" && [ -s "$(dirname "$GRADLE")/src/main/assets/seed/decl-auth-applies.json" ] && grep -q 'Declarations.authApplies' "$APPLY" \
+    && pass "auth.applies served as decl-auth-applies (seeded, not baked), decoded once by Declarations, read by DriveAuthApply" || fail "auth.applies is still baked, not served through Declarations, or not read"
 grep -q 'throw new GradleException("build.json::auth.applies' "$GRADLE" && pass "a missing declaration is a hard build error" || fail "gradle tolerates a missing auth.applies"
 
 echo "── S5 the apply writes only through the engines' stores ──"

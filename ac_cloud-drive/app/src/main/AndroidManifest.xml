@@ -371,6 +371,12 @@
              fleet's loopback AppDebugServer (127.0.0.1:38090+, fleet Bearer) before
              Application.onCreate — same init trick as libs:devtools' DebugInitProvider.
              Not exported and not a real provider: onCreate is the whole point. -->
+        <!-- #1562 hands Declarations its context before any entry point reads a served declaration -->
+        <provider
+            android:name=".DeclInit"
+            android:authorities="${applicationId}.declinit"
+            android:exported="false"
+            android:initOrder="100" />
         <provider
             android:name=".debugapi.DriveDebugApiProvider"
             android:authorities="${applicationId}.drivedebugapi"

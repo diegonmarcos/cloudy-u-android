@@ -94,11 +94,12 @@ if grep -nE '"android\.(permission|settings)\.' "$SRC/configs/GeneralPerms.kt" "
 else pass "no permission name or settings action in the Kotlin"; fi
 
 echo "── G7 baked, read, status order ──"
-py "baked as UI_GENERAL_B64, read by Declarations.general, status mapping checks the SDK window before granted" "$SRC" <<'PY'
+py "served as decl-general (seeded, not baked), read by Declarations.general, status mapping checks the SDK window before granted" "$SRC" <<'PY'
 import re, sys
 app, src = sys.argv[1], sys.argv[2]
-assert "UI_GENERAL_B64" in open(app + "/app/build.gradle").read(), "not baked"
-assert "BuildConfig.UI_GENERAL_B64" in open(src + "/Declarations.kt").read(), "Declarations does not read it"
+assert "UI_GENERAL_B64" not in open(app + "/app/build.gradle").read(), "still baked"
+assert open(app + "/app/src/main/assets/seed/decl-general.json").read().strip(), "no seed"
+assert 'decl("decl-general")' in open(src + "/Declarations.kt").read(), "Declarations does not read it"
 d = open(src + "/configs/GeneralDecl.kt").read()
 m = d.split("fun status(", 1)[1]
 order = [m.index(k) for k in ("e.minSdk", "e.maxSdk", "e.oem", "e.requiresPackage", '"declared"', "granted == true")]

@@ -1,6 +1,7 @@
 {
  "_doc": "#1547 THE baseline of the runtime-data guard (cloud-android-runtime-data-guard.py): everything that is still baked into an APK, listed so a NEW baked JSON, gradle asset injection or BuildConfig base64 field fails CI. It only shrinks: migrate a dataset to the fleet data framework (libs:fleet-data-client, providers Cloud Store / Cloud Account), then drop its line here and lower the ceilings. json: path -> tier (1 personal -> Cloud Account personal/, 2 fleet/infra -> Cloud Account fleet/, 3 app defaults -> Cloud Store, 4 static reference -> Cloud Store pack or seed, mock = removed from release builds) and its target provider. The phase-2 order is in ticket #1547.",
  "seed_allowlist": {
+  "ac_cloud-drive/app/src/main/assets/seed/": "#1562 cold-start SEEDS of Cloud Drive's declarations (sync, files, manage, general, legacy routes, mount keeper, auth applies): each a byte copy of the served dataset data/fleet/app/com.diegonmarcos.clouddrive/decl-*.json, which Cloud Store serves and which ALWAYS overrides the seed once present. Drive must show its shell, Files, Sync and Mounts pages on the first run, offline and with no Cloud Store installed. build.json stays the source: tools/gen-decl-seeds.py derives both copies and DeclSeedTest pins them. Public declarations, no secret, no personal data.",
   "ac_cloud-vault/app/src/main/assets/fido2_privileged_community.json": "#1562 owner-delegated decision 2026-12-14: the FIDO2 privileged-browser allow-list (which browsers may use passkeys with Cloud Vault) is a SECURITY allow-list and must not depend on a fetch: it stays bundled and is the authority offline and on first run. Public browser package names and signing fingerprints only, no secret, no personal data.",
   "ac_cloud-vault/app/src/main/assets/fido2_privileged_google.json": "#1562 owner-delegated decision 2026-12-14: the FIDO2 privileged-browser allow-list (which browsers may use passkeys with Cloud Vault) is a SECURITY allow-list and must not depend on a fetch: it stays bundled and is the authority offline and on first run. Public browser package names and signing fingerprints only, no secret, no personal data.",
   "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json": "#1562 cold-start SEED of the shared AI design (composer controls, sizes, hooks, MCP buckets): the AI pages must draw on the first run, offline and with no Cloud Store installed. A byte copy of the served shared dataset data/fleet/ai-design.json (Cloud Store serves it to every AI app), which ALWAYS overrides it once present; AiServedSeedTest pins the copy and the manifest entry. No secret, no personal data.",
@@ -31,7 +32,7 @@
  },
  "json_max": 59,
  "gradle_max": 22,
- "b64_max": 257,
+ "b64_max": 250,
  "buildconfig_b64_reasons": {"ac_cloud-me/app/build.gradle": "5 -> 7 (2026-12-04, recorded after the fact): UI_BOTTOM_NAV_PAGING_B64 (#2043 4bd8c158e, the bottom nav in pages; libs:bottomnav NavDecl.fromBuildConfig takes the paging as a BuildConfig string) and UI_EXTERNAL_LINKS_B64 (#2035 f7c60fc75d, which links of an embedded page go to Android) both landed on 2026-12-02 without a baseline change. Both are app UI declarations read at start-up, like UI_SECTIONS_B64 beside them; moving them to the fleet data framework goes with the other five (ticket #1547 phase 2)."},
  "mock_files": [
   "shop.json",
@@ -326,7 +327,7 @@
   "ac_cloud-canvas/app/build.gradle": 1,
   "ac_cloud-contacts/app/build.gradle": 5,
   "ac_cloud-dialer/app/build.gradle.kts": 1,
-  "ac_cloud-drive/app/build.gradle": 21,
+  "ac_cloud-drive/app/build.gradle": 14,
   "ac_cloud-gallery/app/build.gradle.kts": 1,
   "ac_cloud-keyboard/app/build.gradle": 1,
   "ac_cloud-kg-store/app/build.gradle": 5,

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "start_on_app_open": true,
+  "restore_on_boot": true,
+  "restore_on_update": true,
+  "autoconnect_declared": false,
+  "health_interval_seconds": 60,
+  "backoff_initial_seconds": 5,
+  "backoff_max_seconds": 300,
+  "wake_lock_during_transfers": true,
+  "wake_lock_max_minutes": 30,
+  "notification_channel": "mount-keeper",
+  "oem_battery_guides": [
+    {
+      "manufacturer": "samsung",
+      "title": "Samsung: Never sleeping apps",
+      "steps": "Settings > Battery > Background usage limits > Never sleeping apps > add Cloud Drive. Then App info > Battery > Unrestricted.",
+      "intent_component": "com.samsung.android.lool/com.samsung.android.sm.battery.ui.BatteryActivity"
+    }
+  ]
+}
