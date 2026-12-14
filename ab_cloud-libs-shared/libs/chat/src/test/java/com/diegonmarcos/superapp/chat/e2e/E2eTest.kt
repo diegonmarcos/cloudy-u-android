@@ -93,13 +93,13 @@ class E2eTest {
         assertEquals("off by default", Envelope.PLACEHOLDER != messenger(me, dir, on = false).outgoing("ch", "x").message, true)
         assertFalse(messenger(me, dir, on = false).decision("ch").encrypted); assertTrue(messenger(me, dir, on = false).decision("ch").available)
         assertTrue(messenger(me, dir).decision("ch").encrypted)
-        // a bot member keeps the chat readable, even when switched on
+        // a bot member keeps the chat readable (it cannot be switched on; see aChatSwitchedOnNeverDowngradesToPlainText for a bot joining later)
         val withBot = Dir("G", members(me, you, bot, bots = setOf("c3-bot")))
-        assertEquals("x", messenger(me, withBot).outgoing("ch", "x").message)
-        assertTrue(messenger(me, withBot).decision("ch").reason.contains("bot"))
+        assertEquals("x", messenger(me, withBot, on = false).outgoing("ch", "x").message)
+        assertTrue(messenger(me, withBot).decision("ch").reason.contains("bot")); assertFalse(messenger(me, withBot).decision("ch").available)
         // a person without a device key keeps it readable
         val noKey = Dir("D", members(me) + Member("you", "you", false, emptyList()))
-        assertEquals("x", messenger(me, noKey).outgoing("ch", "x").message)
+        assertEquals("x", messenger(me, noKey, on = false).outgoing("ch", "x").message); assertFalse(messenger(me, noKey).decision("ch").available)
         // public and private channels never; the C3 Bot feed never, even switched on, and its posts are never opened
         assertFalse(messenger(me, Dir("O", members(me, you))).decision("ch").available)
         assertFalse(messenger(me, Dir("P", members(me, you))).decision("ch").available)
@@ -108,6 +108,21 @@ class E2eTest {
         // switching on where it is not available is refused
         val m = E2eMessenger(me.keys, withBot, E2eOptIn.Memory())
         assertFalse(m.set("ch", true).encrypted)
+    }
+
+    @Test fun aChatSwitchedOnNeverDowngradesToPlainText() {
+        val me = Dev("me"); val you = Dev("you"); val bot = Dev("c3-bot")
+        // a bot joined after the switch: the send is refused, never sent in plain
+        val dir = Dir("G", members(me, you, bot, bots = setOf("c3-bot")))
+        try { messenger(me, dir).outgoing("ch", "secret"); fail("downgraded to plain text") } catch (e: E2eMessenger.Refused) { assertTrue(e.message!!.contains("bot")) }
+        // the members cannot be read: refused too
+        val broken = object : E2eDirectory {
+            override fun channelType(channelId: String) = "D"
+            override fun members(channelId: String): List<Member> = throw java.io.IOException("offline")
+        }
+        try { E2eMessenger(me.keys, broken, E2eOptIn.Memory().also { it.set("ch", true) }).outgoing("ch", "secret"); fail("sent while blind") } catch (e: E2eMessenger.Refused) { }
+        // switched off: the same broken directory sends plain (nothing was promised)
+        assertEquals("hello", E2eMessenger(me.keys, broken, E2eOptIn.Memory()).outgoing("ch", "hello").message)
     }
 
     @Test fun theSafetyNumberIsStableUnderKeyOrderAndChangesWithAKey() {
