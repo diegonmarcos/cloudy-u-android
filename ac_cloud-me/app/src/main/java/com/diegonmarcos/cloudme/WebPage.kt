@@ -145,6 +145,7 @@ fun WebPage(block: JSONObject, modifier: Modifier = Modifier, pageId: String = b
             var swapScrollY = -1   // #1951 the scroll position kept across a live swap
             val make = {
                 fresh = true
+                if (cached) PrefetchGate.hold(System.currentTimeMillis(), 10_000)   // #1951 from the WebView's creation (the main frame is intercepted before onPageStarted): background store work waits
                 // a fleet page (APP_PAGE, #1371); bundled pages come from the https asset origin, so they fetch their own
                 // stylesheets and data same-origin with no file:// access at all
                 CloudWeb.create(ctx, WebProfile.APP_PAGE).apply { WebDebug1980.armIfRequested(ctx); setBackgroundColor(0xFF0B0414.toInt()); WebDarkMode.apply(settings); if (cached) LnktreeSw.block(this, url) }   // #1957 the site's service worker is off: the app cache answers   // #1938 readable in the dark theme: the site's own scheme, else algorithmic darkening

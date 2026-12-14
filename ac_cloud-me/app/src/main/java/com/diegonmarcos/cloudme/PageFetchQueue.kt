@@ -84,6 +84,7 @@ class PagePrefetcher(
 object PageFetch {
     fun default(ctx: android.content.Context, sectionId: String): suspend (String) -> Result<Unit> = { pageId ->
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            PrefetchGate.waitIdle(15_000)   // #1951 the page on screen paints first: the pager's store checks (a 1.3 GB copy) wait until it has loaded
             runCatching {
                 val stack = Sections.stack(ctx, sectionId, pageId)
                 val cfg = LnktreeCache.config

@@ -90,6 +90,7 @@ object LnktreeCache {
     fun intercept(ctx: Context, pageId: String, pageUrl: String, req: WebResourceRequest): WebResourceResponse? {
         val cfg = config
         if (!cfg.caches(pageId) || req.method != "GET") return null
+        val t0 = android.os.SystemClock.elapsedRealtime()
         val u = req.url.toString()
         val base = java.net.URI(pageUrl)
         val target = runCatching { java.net.URI(u) }.getOrNull() ?: return null
@@ -118,7 +119,7 @@ object LnktreeCache {
         if (served != null && reply == null) android.util.Log.w("CloudMeWeb", "INTERCEPT_REJECTED page=$pageId url=$u status=${served.status} bytes=${served.body.length()} main=$isMain action=network")
         if (CacheKey.normalize(u) == CacheKey.normalize(pageUrl)) {
             // #1947 the walk reads this: where the main frame came from; the offline note reads offlineSince
-            android.util.Log.i("CloudMeWeb", "MAINFRAME_SOURCE page=$pageId source=${if (reply == null) "webview-network" else served?.source} strategy=${cfg.strategy}")
+            android.util.Log.i("CloudMeWeb", "MAINFRAME_SOURCE page=$pageId source=${if (reply == null) "webview-network" else served?.source} strategy=${cfg.strategy} lookup_ms=${android.os.SystemClock.elapsedRealtime() - t0}")   // #1951 lookup_ms: the cache's own time on this main frame
             if (reply != null && served?.source == "offline-cache") offlineSince[pageId] = served.fetchedAt else offlineSince.remove(pageId)
         }
         return reply?.let { WebResourceResponse(it.mime, it.encoding, it.status, it.reason, it.headers, it.body) }
@@ -146,6 +147,7 @@ object LnktreeCache {
         if (!refreshing.add("$pageId $url")) return
         background.execute {
             try {
+                PrefetchGate.waitIdle(15_000)   // #1951 the page on screen paints first: its background completion starts once it has loaded
                 // #2028 everything here goes through the one fetch path: nothing on a metered network, each page a declared number of times a day,
                 // no URL twice within ttl_days. Only the refill after an explicit pull-down ([user]) may run on a metered network.
                 val a = auto(ctx)
@@ -268,6 +270,14 @@ object LnktreePrefetchScheduler {
 
     /** #2038 3a the background job, one-off and periodic, is stopped (a running fill ends at its next request). */
     fun cancel(ctx: Context) { val wm = WorkManager.getInstance(ctx.applicationContext); wm.cancelUniqueWork(UNIQUE); wm.cancelUniqueWork(UNIQUE + "-periodic") }
+
+    /**
+     * #1951 the start-up job runs once per APP start (process), not once per activity creation: a deep link, a launcher shortcut or a configuration change
+     * recreates MainActivity, and each recreation re-enqueued the finished job, which re-planned all 61 pages over the whole 1.3 GB store (and spent the
+     * pages' attempts_per_page_per_day) while the page just opened was painting (walk 48999539495: warm opens 1.6-5.1 s).
+     */
+    private val startedInProcess = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun scheduleOnStart(ctx: Context) { if (startedInProcess.compareAndSet(false, true)) schedule(ctx) }
 
     /** Never blocks start-up: enqueueing is all that happens here, the planning and the downloads run in the worker. */
     fun schedule(ctx: Context, trigger: String = "start") {

@@ -318,13 +318,10 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
     }
 
     private fun readOwn(pageId: String, url: String): CacheEntry? = runCatching {
-        val meta = metaFile(pageId, url).takeIf { it.isFile } ?: return null
         val body = bodyFile(pageId, url).takeIf { it.isFile } ?: return null
-        val p = Properties().apply { meta.inputStream().use { load(it) } }
-        CacheEntry(p.getProperty("url"), p.getProperty("mime", "application/octet-stream"),
-            p.getProperty("enc")?.takeIf { it.isNotEmpty() }, p.getProperty("status", "200").toInt(),
-            p.getProperty("fetchedAt").toLong(), body, p.getProperty("reason"))
-            .takeUnless { e -> policy?.let { c -> e.status != 200 && e.reason != null && (e.reason in c.liftedMarks() || (e.reason == "fetch-failed" && c.retryFailedAfterMs > 0 && clock() - e.fetchedAt > c.retryFailedAfterMs)) } == true }   // #2028 a mark whose cap is gone, or a failure old enough to try again
+        // #1951 the in-memory index: a meta file unchanged on disk (same inode, mtime, size) is not opened and parsed again
+        MetaIndex.entry(metaFile(pageId, url), body)
+            ?.takeUnless { e -> policy?.let { c -> e.status != 200 && e.reason != null && (e.reason in c.liftedMarks() || (e.reason == "fetch-failed" && c.retryFailedAfterMs > 0 && clock() - e.fetchedAt > c.retryFailedAfterMs)) } == true }   // #2028 a mark whose cap is gone, or a failure old enough to try again
     }.getOrNull()
 
     /** #2028 the declaration the store reads marks and permanence by ([AutoFetch] and the app set it); null = the rules before #2028. A staging or shared store reads its parent's. */
@@ -452,7 +449,7 @@ class LnktreeCacheStore(val root: File, private val clock: () -> Long = System::
     fun paintable(pageId: String, url: String): Boolean {
         val e = get(pageId, url) ?: return false
         if (!e.mime.contains("html", ignoreCase = true)) return true
-        return RefScan.critical(runCatching { String(e.body.readBytes(), Charsets.UTF_8) }.getOrDefault(""), url).all { get(pageId, it) != null }
+        return MetaIndex.critical(e.body, url) { runCatching { String(e.body.readBytes(), Charsets.UTF_8) }.getOrDefault("") }.all { get(pageId, it) != null }
     }
 
     /**
@@ -1538,6 +1535,50 @@ object SwPolicy {
         if (e.status != 200) return null
         return Served(e.mime, e.encoding, e.status, e.body, "sw-cache", e.fetchedAt)
     }
+}
+
+/**
+ * #1951 the store's in-memory index (warm opens 1.6-5.1 s with the 1.3 GB copy, walk 48999539495): every lookup used to open and parse the page's
+ * `.meta` file again, and every paintable check read the whole stored HTML and scanned it, for each request of an open page, each page the pager
+ * and the startup job judged, and each file of a page's manifest. A parsed meta and a page's list of stylesheets and scripts are kept in memory,
+ * keyed by path and valid while the file on disk is the same one (one stat: inode, modification time, size). Every store writes by
+ * rename into place, so a replaced file is a new inode and is read again; a removed one is absent. Nothing is ever served from memory that the
+ * disk no longer holds: the entry's body is still the file on disk.
+ */
+object MetaIndex {
+    private class Hit<T>(val stamp: List<Any?>, val value: T)
+    private val metas = java.util.concurrent.ConcurrentHashMap<String, Hit<CacheEntry>>()
+    private val crit = java.util.concurrent.ConcurrentHashMap<String, Hit<List<String>>>()
+    const val MAX = 200_000
+
+    /** (inode, mtime, size) of [f]; null = no such file. An inode the file system does not report makes the stamp never match (always read). */
+    private fun stamp(f: File): List<Any?>? = runCatching {
+        val a = java.nio.file.Files.readAttributes(f.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java)
+        if (!a.isRegularFile) null else listOf(a.fileKey() ?: Any(), a.lastModifiedTime(), a.size())
+    }.getOrNull()
+
+    private fun <T> cached(map: java.util.concurrent.ConcurrentHashMap<String, Hit<T>>, f: File, key: String, read: () -> T): T? {
+        val st = stamp(f) ?: run { map.remove(key); return null }
+        map[key]?.let { if (it.stamp == st) return it.value }
+        val v = read()
+        if (map.size >= MAX) map.clear()
+        map[key] = Hit(st, v)
+        return v
+    }
+
+    /** The entry [meta] describes, its body at [body]; null = no meta file. */
+    fun entry(meta: File, body: File): CacheEntry? = cached(metas, meta, meta.path) {
+        val p = Properties().apply { meta.inputStream().use { load(it) } }
+        CacheEntry(p.getProperty("url"), p.getProperty("mime", "application/octet-stream"),
+            p.getProperty("enc")?.takeIf { it.isNotEmpty() }, p.getProperty("status", "200").toInt(),
+            p.getProperty("fetchedAt").toLong(), body, p.getProperty("reason"))
+    }
+
+    /** The stylesheets and scripts the stored HTML [body] of [url] names ([RefScan.critical]); [text] reads it when it changed. */
+    fun critical(body: File, url: String, text: () -> String): List<String> =
+        cached(crit, body, body.path + " " + url) { RefScan.critical(text(), url) } ?: RefScan.critical(text(), url)
+
+    fun clear() { metas.clear(); crit.clear() }
 }
 
 /** A bounded most-recently-used holder: the oldest entry is [onEvict]ed when [max] is exceeded. */

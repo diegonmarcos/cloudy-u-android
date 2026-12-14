@@ -175,7 +175,7 @@ class MainActivity : AppCompatActivity() {
         // interval on a fresh install.
         Updater.start(this)
         // #1323 pages with no valid cache entry are downloaded in the background (WorkManager, off the UI thread).
-        LnktreePrefetchScheduler.schedule(this)
+        LnktreePrefetchScheduler.scheduleOnStart(this)   // #1951 once per app start, not per activity creation
         UpdateProgress.setListener { state -> runOnUiThread { handleUpdateState(state) } }
     }
 
