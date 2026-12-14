@@ -4,6 +4,7 @@ import android.content.Context
 import com.diegonmarcos.superapp.settings.AccountVault
 import com.diegonmarcos.superapp.settings.ConfigsPrefs
 import org.json.JSONObject
+import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
@@ -24,11 +25,19 @@ import javax.crypto.spec.SecretKeySpec
  *
  * The raw envelope has no root `schema_version` on purpose: an older build that reads the file directly refuses it (unknown schema 0)
  * instead of landing a header as an empty import (#585).
+ *
+ * The UPLOAD (Account ▸ Drift ▸ Upload L, cloud-vault Shared/configs/profile-local.json) is sealed the same way under its own header
+ * [KIND_LOCAL] ("cloud-vault-local|1" as AAD, so an L can never be taken for an S): [sealLocal], keyed by [sealingPassphrase] (the filed
+ * fleet.bearer, which is the vault's own value, first). Its `meta` is the L file's `_meta` (file, source, sha256, at), never a value; the
+ * vault's local.py opens it with the same bearer (#2097).
  */
 object BundleSeal {
     const val KIND = "cloud-vault-bundle"
     const val VERSION = 1
     const val WRAPPER = "sealed"
+    /** The phone's sealed upload (profile-local.json): same primitives, its own header. */
+    const val KIND_LOCAL = "cloud-vault-local"
+    private val LOCAL_META = listOf("file", "source", "sha256", "at")
     private const val KDF = "pbkdf2-hmac-sha256"
 
     /** False since the emitter was switched (#2097): a plaintext bundle from a vault route (server fetch, forge file) is refused. */
@@ -73,9 +82,29 @@ object BundleSeal {
         return Result.Open(if (schema != null) JSONObject().put("schema", schema).put("bundle", bundle) else bundle)
     }
 
+    /**
+     * What an upload is sealed with: the filed `fleet.bearer` (the vault's delivery.appcred.fleet.bearer, landed from the bundle, so the
+     * vault opens it) first, then the stored Authelia bearer; null when the phone holds neither.
+     */
+    fun sealingPassphrase(ctx: Context?): String? {
+        ctx ?: return null
+        val app = ctx.applicationContext
+        return listOfNotNull(
+            runCatching { AppCredentialsStore.get(AccountVault(app), "fleet.bearer") }.getOrNull(),
+            runCatching { ConfigsPrefs(app).autheliaToken }.getOrNull(),
+        ).map { it.trim() }.firstOrNull { it.isNotEmpty() }
+    }
+
+    /** The sealed upload of the L file [doc] (`{_meta, body, ...}`): the envelope plus `meta` = its `_meta`. [salt]/[iv] for the test vector only. */
+    fun sealLocal(doc: JSONObject, pass: String, salt: ByteArray = random(16), iv: ByteArray = random(12)): JSONObject {
+        val m = doc.getJSONObject("_meta")
+        val meta = JSONObject().apply { LOCAL_META.forEach { put(it, m.optString(it)) } }
+        return seal(doc.toString(), pass, salt, iv, kind = KIND_LOCAL).put("meta", meta)
+    }
+
     /** The plaintext, or null on a wrong passphrase, damage, a foreign header or an unreasonable cost. */
-    fun decrypt(env: JSONObject, pass: String): String? = try {
-        if (env.optString("kind") != KIND || env.optInt("v", 0) != VERSION || env.optString("kdf") != KDF) null
+    fun decrypt(env: JSONObject, pass: String, kind: String = KIND): String? = try {
+        if (env.optString("kind") != kind || env.optInt("v", 0) != VERSION || env.optString("kdf") != KDF) null
         else {
             val iter = env.optInt("iter", 0)
             if (iter < 100_000 || iter > 5_000_000) null
@@ -83,7 +112,7 @@ object BundleSeal {
                 val spec = PBEKeySpec(pass.toCharArray(), unb64(env.getString("salt")), iter, 256)
                 val key = try { SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded, "AES") } finally { spec.clearPassword() }
                 val c = Cipher.getInstance("AES/GCM/NoPadding").apply {
-                    init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, unb64(env.getString("iv")))); updateAAD(aad())
+                    init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, unb64(env.getString("iv")))); updateAAD(aad(kind))
                 }
                 String(c.doFinal(unb64(env.getString("ct"))), Charsets.UTF_8)
             }
@@ -91,15 +120,16 @@ object BundleSeal {
     } catch (e: Exception) { null }
 
     /** The sealer the JVM suite uses for fixtures (the emitter is emit.py; same bytes). */
-    fun seal(plain: String, pass: String, salt: ByteArray, iv: ByteArray, iter: Int = 200_000): JSONObject {
+    fun seal(plain: String, pass: String, salt: ByteArray, iv: ByteArray, iter: Int = 200_000, kind: String = KIND): JSONObject {
         val spec = PBEKeySpec(pass.toCharArray(), salt, iter, 256)
         val key = try { SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded, "AES") } finally { spec.clearPassword() }
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv)); updateAAD(aad()) }
-        return JSONObject().put("kind", KIND).put("v", VERSION).put("kdf", KDF).put("iter", iter)
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv)); updateAAD(aad(kind)) }
+        return JSONObject().put("kind", kind).put("v", VERSION).put("kdf", KDF).put("iter", iter)
             .put("salt", b64(salt)).put("iv", b64(iv)).put("ct", b64(c.doFinal(plain.toByteArray(Charsets.UTF_8))))
     }
 
-    private fun aad() = "$KIND|$VERSION".toByteArray()
+    private fun aad(kind: String = KIND) = "$kind|$VERSION".toByteArray()
+    private fun random(n: Int) = ByteArray(n).also { SecureRandom().nextBytes(it) }
     private fun b64(b: ByteArray) = Base64.getEncoder().encodeToString(b)
     private fun unb64(s: String) = Base64.getDecoder().decode(s)
 }

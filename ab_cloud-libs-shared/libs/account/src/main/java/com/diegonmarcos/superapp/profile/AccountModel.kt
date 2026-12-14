@@ -215,20 +215,32 @@ class AccountModel(private val ctx: Context, val store: AccountStore) {
         return "✓ local edits discarded".also { changed(it) }
     }
 
-    /** What an upload commits: the saved L's file, its target and its message. Null when there is no saved L. */
+    /**
+     * Why an upload cannot be made now, or null when it can: no saved L, or (#2097) no credential to seal it with — the upload is
+     * committed SEALED ([BundleSeal.sealLocal]), never in plaintext.
+     */
+    fun uploadBlocker(): String? = when {
+        savedLocal() == null -> "✗ no saved local copy to upload"
+        BundleSeal.sealingPassphrase(ctx) == null -> "✗ upload refused: the copy is sealed before it leaves the phone and this phone holds no fleet bearer (or Authelia bearer) to seal it with — connect first"
+        else -> null
+    }
+
+    /** What an upload commits: the saved L's file SEALED (#2097), its target and its message. Null when [uploadBlocker] says why not. */
     fun uploadPlan(device: String): Triple<UploadTarget, ByteArray, String>? {
         val l = savedLocal() ?: return null
+        val pass = BundleSeal.sealingPassphrase(ctx) ?: return null
         val cs = com.diegonmarcos.cloudlib.auth.AuthDeclaration.configSource
         val target = UploadTarget(cs.gitRepo, upload.optString("path"), cs.gitRef)
         val differ = diff(FilePair("LS", Slot.L, Slot.S)).count { it.kind != AccountDrift.Kind.SAME }
         val message = upload.optString("message").replace("{device}", device.ifBlank { "this phone" }).replace("{fields}", differ.toString())
-        return Triple(target, (l.json().toString(2) + "\n").toByteArray(), message)
+        return Triple(target, (BundleSeal.sealLocal(l.json(), pass).toString(2) + "\n").toByteArray(), message)
     }
 
     /** UPLOAD L → SERVER with [token] (used for this request only). BLOCKS: call on IO. */
     fun upload(token: String, device: String): String {
         if (dirty) save()
-        val (target, bytes, message) = uploadPlan(device) ?: return "✗ no saved local copy to upload".also { changed(it) }
+        uploadBlocker()?.let { return it.also { changed(it) } }
+        val (target, bytes, message) = uploadPlan(device) ?: return (uploadBlocker() ?: "✗ no saved local copy to upload").also { changed(it) }
         // ForgeClient replaced AccountUpload (cloud-account redesign 5.3): same contents API, the
         // GitHub forge (Bearer) on auth.config_source.git.repo; a stale sha is refetched and retried once.
         val client = ForgeClient(ForgeClient.Forge("github", upload.optString("api").substringBefore("/repos/").ifBlank { "https://api.github.com" }, target.repo, ForgeClient.Auth.BEARER), token)

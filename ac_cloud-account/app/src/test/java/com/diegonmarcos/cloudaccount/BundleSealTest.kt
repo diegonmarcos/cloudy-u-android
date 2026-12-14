@@ -64,6 +64,49 @@ class BundleSealTest {
         assertEquals(JSONObject(vector).getString("ct"), again.getString("ct"))
     }
 
+    /** local.py's own output for salt=bytes(0..15), iv=bytes(0..11), this passphrase and [localDoc] (vault test-local-check.sh pins the same ct). */
+    private val localVectorCt = "ocuiLebcP5YkfUF0cvHeYQ5ugXLqPbfVzxCmItssz3kJzMhsfsTgMfLsKFKUAjbz3WnwAERWlfWptDD1+njJidG5ztLCpWUsgGhs/uaptLWRjweo+uNmIOrPxVeKkpx15olYN5mDwA1gYEwNqCoD/rD44Q5f8RPP1f/ZlvTdCjLsFndwgcpAdJRICT7yQSCgdfGaVJG30EHsWvwR2T6w0/c0Zw3ArpWb2LPcQMJWADhHqw0prRkQZMkCrrNo5BhCp2xhdjyN8j+o00vUyvLQb7wod0PZJQeFf2Sp/xbNWO8HfYnzSg9DY4+e8XQggWfR"
+    private fun localDoc() = JSONObject()
+        .put("_meta", JSONObject().put("file", "L").put("source", "edited on this phone").put("sha256", "0".repeat(64)).put("at", "2026-12-14T00:00:00+00:00"))
+        .put("body", JSONObject().put("about", JSONObject().put("profile", JSONObject().put("name", "fixture"))))
+    private fun localVector() = JSONObject().put("kind", BundleSeal.KIND_LOCAL).put("v", 1).put("kdf", "pbkdf2-hmac-sha256").put("iter", 200000)
+        .put("salt", "AAECAwQFBgcICQoLDA0ODw==").put("iv", "AAECAwQFBgcICQoL").put("ct", localVectorCt)
+
+    @Test fun `the sealed upload - local_py's vector opens here, the Kotlin seal makes the same bytes, and an L is never an S`() {
+        val text = BundleSeal.decrypt(localVector(), pass, BundleSeal.KIND_LOCAL)!!
+        val got = JSONObject(text)
+        assertEquals("L", got.getJSONObject("_meta").getString("file"))
+        assertEquals("fixture", got.getJSONObject("body").getJSONObject("about").getJSONObject("profile").getString("name"))
+        val again = BundleSeal.seal(text, pass, ByteArray(16) { it.toByte() }, ByteArray(12) { it.toByte() }, kind = BundleSeal.KIND_LOCAL)
+        assertEquals(localVectorCt, again.getString("ct"))
+        // headers are bound: an L does not open as an S, an S does not open as an L
+        assertNull(BundleSeal.decrypt(localVector(), pass))
+        assertNull(BundleSeal.decrypt(localVector().put("kind", BundleSeal.KIND), pass))
+        assertNull(BundleSeal.decrypt(JSONObject(vector), pass, BundleSeal.KIND_LOCAL))
+        assertNull(BundleSeal.decrypt(localVector(), "not-the-bearer", BundleSeal.KIND_LOCAL))
+    }
+
+    @Test fun `sealLocal carries only the L meta in the clear, random salt and iv, and round-trips`() {
+        val d = localDoc().put("apps", JSONObject().put("mail", JSONObject().put("status", "reachable")))
+        val a = BundleSeal.sealLocal(d, pass); val b = BundleSeal.sealLocal(d, pass)
+        assertEquals(setOf("kind", "v", "kdf", "iter", "salt", "iv", "ct", "meta"), a.keys().asSequence().toSet())
+        assertEquals(setOf("file", "source", "sha256", "at"), a.getJSONObject("meta").keys().asSequence().toSet())
+        assertEquals("L", a.getJSONObject("meta").getString("file"))
+        assertFalse("fresh salt per seal", a.getString("salt") == b.getString("salt"))
+        assertFalse("fresh iv per seal", a.getString("iv") == b.getString("iv"))
+        assertFalse(a.toString().contains("fixture")); assertFalse(a.toString().contains(pass))
+        assertEquals(d.toString(), BundleSeal.decrypt(a, pass, BundleSeal.KIND_LOCAL))
+    }
+
+    @Test fun `the sealing passphrase is the filed fleet bearer first, then the Authelia bearer, none when nothing is held`() {
+        assertNull(BundleSeal.sealingPassphrase(ctx))
+        assertNull(ConfigsPrefs(ctx).setAutheliaCredential("owner@example.org", "the-authelia-bearer"))
+        assertEquals("the-authelia-bearer", BundleSeal.sealingPassphrase(ctx))
+        assertTrue(com.diegonmarcos.superapp.profile.AppCredentialsStore.put(AccountVault(ctx), "fleet.bearer", pass))
+        assertEquals(pass, BundleSeal.sealingPassphrase(ctx))
+        assertNull(BundleSeal.sealingPassphrase(null))
+    }
+
     @Test fun `a Kotlin seal round-trips and the sealed text holds no plaintext value`() {
         val text = BundleSeal.seal(doc().toString(), pass, ByteArray(16) { 7 }, ByteArray(12) { 9 }).toString()
         assertFalse(text.contains(mesh)); assertFalse(text.contains(pass)); assertFalse(text.contains("schema_version"))

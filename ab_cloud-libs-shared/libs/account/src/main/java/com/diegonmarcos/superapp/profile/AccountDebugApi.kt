@@ -132,7 +132,7 @@ object AccountDebugApi {
             "upload" -> {
                 val device = VaultCockpit.selectedDevice(ctx)
                 if (q["dry"] == "1") {
-                    val plan = m.uploadPlan(device) ?: return JSONObject().put("result", "✗ no saved local copy")
+                    val plan = m.uploadPlan(device) ?: return JSONObject().put("result", m.uploadBlocker() ?: "✗ no saved local copy")
                     JSONObject().put("repo", plan.first.repo).put("path", plan.first.path).put("branch", plan.first.branch)
                         .put("bytes", plan.second.size).put("message", plan.third)
                 } else {

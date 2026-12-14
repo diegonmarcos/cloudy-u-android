@@ -139,10 +139,28 @@ class AccountModelTest {
     @Test fun `the upload plan commits the saved L file to the declared path`() {
         val m = model()
         m.landServer(server, "x")
-        val (target, bytes, message) = m.uploadPlan("galaxy")!!
-        assertEquals(AccountModel.upload.optString("path"), target.path)
-        assertEquals("L", JSONObject(String(bytes)).getJSONObject("_meta").getString("file"))
-        assertTrue("galaxy" in message)
+        // #2097 the upload is sealed before it leaves the phone: without a bearer to seal with there is no plan, and the reason is said
+        com.diegonmarcos.superapp.settings.ConfigsPrefs.factory = { it.getSharedPreferences("model_upload_test", android.content.Context.MODE_PRIVATE) }
+        try {
+            ctx.getSharedPreferences("model_upload_test", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+            assertEquals(null, m.uploadPlan("galaxy"))
+            assertTrue(m.uploadBlocker()!!.contains("sealed"))
+            val pass = "fixture-bearer-2097"
+            assertEquals(null, com.diegonmarcos.superapp.settings.ConfigsPrefs(ctx).setAutheliaCredential("owner@example.org", pass))
+            assertEquals(null, m.uploadBlocker())
+            val (target, bytes, message) = m.uploadPlan("galaxy")!!
+            assertEquals(AccountModel.upload.optString("path"), target.path)
+            val env = JSONObject(String(bytes))
+            assertEquals(BundleSeal.KIND_LOCAL, env.getString("kind"))
+            assertEquals("L", env.getJSONObject("meta").getString("file"))
+            assertFalse("no plaintext body leaves the phone", env.has("body") || env.has("_meta"))
+            assertFalse("no value in the sealed bytes", "tok-server-value" in String(bytes) || "Acme" in String(bytes))
+            val opened = JSONObject(BundleSeal.decrypt(env, pass, BundleSeal.KIND_LOCAL)!!)
+            assertEquals("L", opened.getJSONObject("_meta").getString("file"))
+            assertEquals(env.getJSONObject("meta").getString("sha256"), opened.getJSONObject("_meta").getString("sha256"))
+            assertEquals(AccountDrift.sha256(opened.getJSONObject("body")), opened.getJSONObject("_meta").getString("sha256"))
+            assertTrue("galaxy" in message)
+        } finally { com.diegonmarcos.superapp.settings.ConfigsPrefs.factory = null }
     }
 
     @Test fun `the runtime snapshot files observed values at their paths and lists what was observed`() {
