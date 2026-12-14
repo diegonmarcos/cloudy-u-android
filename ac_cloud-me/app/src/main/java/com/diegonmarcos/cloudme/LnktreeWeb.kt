@@ -82,7 +82,7 @@ object LnktreeCache {
             val app = ctx.applicationContext; val st = store(app)
             AutoFetch(config, FetchLedger(File(st.root, FetchLedger.FILE)), st, { NetState.unmetered(app) },
                 { u, onChunk -> HttpFetch.get(u, 10_000, 20_000, config, onChunk, if (config.streamToDisk) st.spool else null) { android.util.Log.w("CloudMeWeb", it) } },
-                { android.util.Log.i("CloudMeWeb", it) }, { st.root.usableSpace }, { NetState.kind(app) }).also { auto = it }
+                { android.util.Log.i("CloudMeWeb", it) }, { FreeSpace.of(st.root) }, { NetState.kind(app) }).also { auto = it }
         }
     }
 
@@ -211,6 +211,7 @@ class LnktreePrefetchWorker(ctx: Context, params: WorkerParameters) : CoroutineW
         try {
             if (!s.admit.allowed) {
                 android.util.Log.i("CloudMeWeb", "CACHE_PROGRESS done=0 job=$job skipped=bgnet:${s.admit.reason}")
+                LnktreePrefetchScheduler.skipped()
                 return Result.success()
             }
             return work()
@@ -233,6 +234,7 @@ class LnktreePrefetchWorker(ctx: Context, params: WorkerParameters) : CoroutineW
         val trigger = inputData.getString("trigger") ?: "start"
         auto.closedBy()?.let { why ->
             android.util.Log.i("CloudMeWeb", "CACHE_PROGRESS done=0 pages=${all.size} trigger=$trigger skipped=$why bytes_today=${auto.ledger.spentToday()}")
+            LnktreePrefetchScheduler.skipped()
             return@withContext Result.success()
         }
         val before = auto.ledger.spentToday()
@@ -277,7 +279,10 @@ object LnktreePrefetchScheduler {
      * pages' attempts_per_page_per_day) while the page just opened was painting (walk 48999539495: warm opens 1.6-5.1 s).
      */
     private val startedInProcess = java.util.concurrent.atomic.AtomicBoolean(false)
-    fun scheduleOnStart(ctx: Context) { if (startedInProcess.compareAndSet(false, true)) schedule(ctx) }
+    fun scheduleOnStart(ctx: Context) { if (startedInProcess.compareAndSet(false, true) || startSkipped.getAndSet(false)) schedule(ctx) }
+    /** #1951 a start-up run the gate skipped (low storage, metered, BackgroundNet) did nothing: the next activity creation of the process enqueues it again. */
+    private val startSkipped = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun skipped() = startSkipped.set(true)
 
     /** Never blocks start-up: enqueueing is all that happens here, the planning and the downloads run in the worker. */
     fun schedule(ctx: Context, trigger: String = "start") {

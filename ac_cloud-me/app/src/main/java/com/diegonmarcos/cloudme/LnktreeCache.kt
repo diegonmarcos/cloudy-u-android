@@ -1545,6 +1545,15 @@ object SwPolicy {
  * rename into place, so a replaced file is a new inode and is read again; a removed one is absent. Nothing is ever served from memory that the
  * disk no longer holds: the entry's body is still the file on disk.
  */
+/**
+ * #1951 the free storage of the volume holding [dir], measured on its nearest EXISTING ancestor: `File.usableSpace` is 0 for a path that does not exist,
+ * and on a fresh install the store directory does not exist until the first file is written, so the background gate read 0 free bytes, closed as
+ * low-storage and the start-up job skipped (walks 48999539495 / 49207229473: no store after a 45-min wait, the warm pass ran while pages were filled).
+ */
+object FreeSpace {
+    fun of(dir: java.io.File): Long = generateSequence(dir.absoluteFile) { it.parentFile }.firstOrNull { it.exists() }?.usableSpace ?: 0L
+}
+
 object MetaIndex {
     private class Hit<T>(val stamp: List<Any?>, val value: T)
     private val metas = java.util.concurrent.ConcurrentHashMap<String, Hit<CacheEntry>>()
