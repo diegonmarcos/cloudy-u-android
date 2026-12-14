@@ -6,3 +6,4 @@ ceee2ae8be5f89ef42e97d833c8e15f428480892:ab_cloud-libs-shared/libs/fleetconfig-m
 ceee2ae8be5f89ef42e97d833c8e15f428480892:ac_cloud-mail/app/src/test/kotlin/app/sterna/fleet/MailEndpointSyncTest.kt:generic-api-key:55
 ceee2ae8be5f89ef42e97d833c8e15f428480892:ac_cloud-mail/app/src/test/kotlin/app/sterna/ui/settings/AccountEndpointsSectionTest.kt:generic-api-key:62
 ceee2ae8be5f89ef42e97d833c8e15f428480892:ac_cloud-mail/core/data/src/test/kotlin/app/sterna/core/data/account/FleetEndpointWiringTest.kt:generic-api-key:22
+8e6e3598ad55a031879010a5ac405ec1a7cd8810:ac_cloud-me/build.json:generic-api-key:3
