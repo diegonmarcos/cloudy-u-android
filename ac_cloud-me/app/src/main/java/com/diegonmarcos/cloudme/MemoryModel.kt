@@ -55,7 +55,7 @@ object MemoryModel {
 
     private fun JSONObject.str(k: String): String? = if (isNull(k) || !has(k)) null else optString(k)
     private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }
-    private fun JSONObject.map(): Map<String, String> = keys().asSequence().associateWith { k -> if (isNull(k)) "" else opt(k).toString() }
+    private fun JSONObject.map(): Map<String, String> = keys().asSequence().associateWith { k -> if (isNull(k)) "" else opt(k)?.toString().orEmpty() }
 
     fun entry(o: JSONObject) = Entry(
         id = o.optString("id"), pointer = o.optString("pointer"), scope = o.optString("scope"), repo = o.optString("repo"),
