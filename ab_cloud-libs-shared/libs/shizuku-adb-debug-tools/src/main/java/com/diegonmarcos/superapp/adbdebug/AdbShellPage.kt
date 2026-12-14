@@ -299,13 +299,13 @@ fun AdbShellPage(modifier: Modifier = Modifier) {
             // with the reason while the parent service is off, whether a keeper runs, and the last re-arm with who did it (audit log).
             var autoArm by remember { mutableStateOf(ChannelAutoArm.keepAlive(ctx)) }
             val parentOn = remember(autoArm) { ChannelAutoArm.parentOn(ctx) }
-            val why = ChannelAutoArm.disabledReason(parentOn, ChannelAutoArm.parentName)
+            val parentWhy = ChannelAutoArm.disabledReason(parentOn, ChannelAutoArm.parentName)
             if (ChannelAutoArm.hostSwitch == null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DenseButton((if (autoArm) "Keep wireless debugging alive: ON" else "Keep wireless debugging alive: OFF") + (if (why.isEmpty()) "" else " ($why)"),
-                        primary = autoArm && why.isEmpty(), enabled = why.isEmpty(),
+                    DenseButton((if (autoArm) "Keep wireless debugging alive: ON" else "Keep wireless debugging alive: OFF") + (if (parentWhy.isEmpty()) "" else " ($parentWhy)"),
+                        primary = autoArm && parentWhy.isEmpty(), enabled = parentWhy.isEmpty(),
                         onClick = { autoArm = !autoArm; ChannelAutoArm.set(ctx, autoArm) })
-                    Dim(if (why.isNotEmpty()) "$why: every keeper is stopped whatever this switch says." else if (autoArm) "Re-arms the channel after a reboot and when Wireless debugging is available." else "Never connects by itself and never turns Wireless debugging on; use Reconnect.")
+                    Dim(if (parentWhy.isNotEmpty()) "$parentWhy: every keeper is stopped whatever this switch says." else if (autoArm) "Re-arms the channel after a reboot and when Wireless debugging is available." else "Never connects by itself and never turns Wireless debugging on; use Reconnect.")
                 }
             } else Dim("Auto-connect follows Configs > Keep Wireless debugging on (" + (if (autoArm) "on" else "off") + ").")
             val last = remember(autoArm) { runCatching { WdKeeper.audit(ctx).lastRearm() }.getOrNull() }
