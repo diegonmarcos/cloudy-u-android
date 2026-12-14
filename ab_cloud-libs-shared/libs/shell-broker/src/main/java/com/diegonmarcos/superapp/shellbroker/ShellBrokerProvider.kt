@@ -32,7 +32,8 @@ class ShellBrokerProvider : ContentProvider() {
             val hook = ShellBroker.keeperHook ?: return reply(ShellWire.encode(ShellResult.Failed("no keeper on this owner")))
             val now = runCatching { hook(ctx, if (method == "keeper_set") arg == "1" else null) }.getOrNull()
                 ?: return reply(ShellWire.encode(ShellResult.Failed("keeper failed")))
-            return reply("{\"keeper\":$now}")
+            val o = runCatching { org.json.JSONObject(ShellBroker.keeperDetail?.invoke(ctx) ?: "{}") }.getOrDefault(org.json.JSONObject())
+            return reply(o.put("keeper", now).toString())
         }
         if (method == ShellWire.M_AUDIT || method == ShellWire.M_CALLERS) {
             val who = CallerId.of(ctx, uid, callingPackage) ?: return reply(ShellWire.encode(ShellResult.Denied("unknown caller")))

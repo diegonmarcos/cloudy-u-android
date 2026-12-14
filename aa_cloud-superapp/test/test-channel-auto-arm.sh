@@ -4,7 +4,8 @@
 #   A2  SuperApp's Configs switch (Keep Wireless debugging on) declares the same default
 #   A3  every implicit caller of the embedded connect goes through autoArm (gated); raw autoConnect( is explicit-only
 #   A4  both boot receivers consult ChannelAutoArm; PrivilegedPlaneWorker and HostShell.reconnect return before connecting
-#   A5  ChannelAutoArm.resolve honours the stored choice over the declared default; SuperApp plugs its one switch in
+#   A5  ChannelAutoArm.resolve honours the stored choice over the declared default; SuperApp's one switch IS the gate's store (#2118:
+#       WirelessDebugKeeper.Prefs reads ChannelAutoArm.keepAlive, and the SuperApp sets no host switch that would be a second store)
 # Then each violation is planted in a scratch copy and must turn a check red.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
@@ -50,7 +51,9 @@ ok(re.search(r"ACTION_BOOT_COMPLETED\)\s*\{\s*if \(ChannelAutoArm\.enabled\(cont
 ok(re.search(r"fun reconnect\([^)]*\)[^{]*\{\s*if \(!ChannelAutoArm\.enabled\(ctx\)\) return", hs) is not None, "A4 HostShell.reconnect returns before keepWirelessDebuggingOn when off", "A4 HostShell.reconnect arms without the switch")
 pw = src("ab_cloud-libs-shared/libs/adb-shell-core/src/main/java/com/diegonmarcos/superapp/system/PrivilegedPlaneWorker.kt")
 ok(pw.find("ChannelAutoArm.enabled(ctx)") != -1 and pw.find("ChannelAutoArm.enabled(ctx)") < pw.find("for (attempt in 1..ATTEMPTS)"), "A4 PrivilegedPlaneWorker checks the switch before its connect loop", "A4 PrivilegedPlaneWorker connects before checking the switch")
-ok("ChannelAutoArm.hostSwitch" in src(SIDE) and "WirelessDebugKeeper.Prefs.enabled" in src(SIDE), "A5 SuperApp plugs its one switch into ChannelAutoArm", "A5 SuperApp App.onCreate does not set ChannelAutoArm.hostSwitch")
+ok(not re.search(r"(?m)^[^/\n]*ChannelAutoArm\.hostSwitch\s*=", src(SIDE)) and "WirelessDebugKeeper.Prefs.enabled" in src(SIDE)
+   and "fun enabled(ctx: Context): Boolean = ChannelAutoArm.keepAlive(ctx)" in src("ab_cloud-libs-shared/libs/adb-shell-core/src/main/java/com/diegonmarcos/superapp/system/WirelessDebugKeeper.kt"),
+   "A5 SuperApp's one switch is the gate's own store", "A5 SuperApp plugs a second store into ChannelAutoArm (hostSwitch) or the keeper switch is not the gate's store")
 ok(re.search(r"fun resolve\(stored: Boolean\?, json: String\?\): Boolean = stored \?: declaredDefault\(json\)", src(LIB+"ChannelAutoArm.kt")) is not None, "A5 stored choice wins over the declared default", "A5 ChannelAutoArm.resolve changed")
 sys.exit(fails)
 PY

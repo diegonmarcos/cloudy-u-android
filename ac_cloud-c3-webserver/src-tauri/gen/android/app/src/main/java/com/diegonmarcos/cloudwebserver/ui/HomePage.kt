@@ -11,6 +11,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.uikit.KitDensity
 import androidx.compose.material3.Text
@@ -147,12 +148,16 @@ fun PowerCard(st: JSONObject, bump: () -> Unit) {
 
 /** A switch as one table row: state dot, label, ON/OFF, the compact toggle at the right; the explanation is the caption below. */
 @Composable
-fun SwitchRow(label: String, on: Boolean, note: String, tag: String, onSet: (Boolean) -> Unit) {
+fun SwitchRow(label: String, on: Boolean, note: String, tag: String, disabledWhy: String = "", onSet: (Boolean) -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitDensity.rowPadH, vertical = Dense.ROW_V), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { DRow2(label, if (on) "ON" else "OFF", on) }
+            // #2118 a child switch under an OFF parent is greyed: it shows its position, says why, and does not act.
+            Box(Modifier.weight(1f).alpha(if (disabledWhy.isEmpty()) 1f else 0.45f)) { DRow2(label, (if (on) "ON" else "OFF") + (if (disabledWhy.isEmpty()) "" else " · $disabledWhy"), on && disabledWhy.isEmpty()) }
             val ctx = LocalContext.current
-            DAct(if (on) "Turn OFF" else "Turn ON", tag) { if (UiMode.edit) onSet(!on) else toast(ctx, "View only: switch Mode to Edit to change this") }
+            DAct(if (on) "Turn OFF" else "Turn ON", tag) {
+                if (disabledWhy.isNotEmpty()) toast(ctx, disabledWhy)
+                else if (UiMode.edit) onSet(!on) else toast(ctx, "View only: switch Mode to Edit to change this")
+            }
         }
         DNote(note)
     }

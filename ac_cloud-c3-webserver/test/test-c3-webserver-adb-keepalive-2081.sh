@@ -5,8 +5,8 @@
 # re-armed Wireless debugging: the Wi-Fi trust prompt with every keep-alive OFF.
 #   K1 the manifest names WebserverApp as the Application; WebserverApp.onCreate calls AdbOwnerSide.install.
 #   K2 the owner's AdbOwnerSide.install calls AdbReadinessOwner.installAtProcessStart(ctx).
-#   K3 installAtProcessStart runs install() and mirrors WirelessDebugKeeper.Prefs.enabled into ChannelAutoArm.storeOwn.
-#   K4 WirelessDebugKeeper.Prefs.setEnabled mirrors every write into ChannelAutoArm.storeOwn.
+#   K3 installAtProcessStart runs install(), the #2118 migration of stale armed prefs, and brings the keepers in line (apply).
+#   K4 WirelessDebugKeeper.Prefs keeps no store of its own (#2118): it reads ChannelAutoArm.keepAlive and writes ChannelAutoArm.set.
 #   K5 ChannelAutoArm.storeOwn writes the gate's own store (PREFS/KEY) unconditionally, never through hostSet.
 # Each check is proven red by a planted defect on a copy of the sources (mutation self-test below).
 set -eu
@@ -42,10 +42,12 @@ def check(t):
     b = body(t["side"], "fun install(ctx: Context)")
     if not (b and "AdbReadinessOwner.installAtProcessStart(ctx)" in b): e.append("K2 AdbOwnerSide.install does not call installAtProcessStart(ctx)")
     b = body(t["owner"], "fun installAtProcessStart(")
-    if not (b and re.search(r"\binstall\(\)", b) and re.search(r"ChannelAutoArm\.storeOwn\(ctx, WirelessDebugKeeper\.Prefs\.enabled\(ctx\)\)", b)):
-        e.append("K3 installAtProcessStart does not install() and mirror the switch into ChannelAutoArm.storeOwn")
+    if not (b and re.search(r"\binstall\(\)", b) and "ChannelAutoArm.migrate(ctx)" in b and "ChannelAutoArm.apply(ctx)" in b):
+        e.append("K3 installAtProcessStart does not install(), migrate the stale prefs and apply the gate")
     b = body(t["keeper"], "fun setEnabled(")
-    if not (b and "ChannelAutoArm.storeOwn(ctx, on)" in b): e.append("K4 WirelessDebugKeeper.Prefs.setEnabled does not mirror into ChannelAutoArm.storeOwn")
+    if not (b and "ChannelAutoArm.set(ctx, on)" in b): e.append("K4 WirelessDebugKeeper.Prefs.setEnabled does not write the one store (ChannelAutoArm.set)")
+    m = re.search(r"fun enabled\(ctx: Context\): Boolean = ([^\n]+)", t["keeper"])
+    if not (m and m.group(1).strip() == "ChannelAutoArm.keepAlive(ctx)"): e.append("K4 WirelessDebugKeeper.Prefs.enabled reads a store of its own")
     b = body(t["arm"], "fun storeOwn(")
     if not (b and "getSharedPreferences(PREFS" in b and "putBoolean(KEY, on)" in b and "hostSet" not in b): e.append("K5 ChannelAutoArm.storeOwn does not write the gate's own store directly")
     return e
@@ -56,8 +58,9 @@ MUT = [
     ("K1", "man", 'android:name=".WebserverApp"', 'android:name=".OtherApp"'),
     ("K1", "app", "AdbOwnerSide.install(this)", "Unit"),
     ("K2", "side", "AdbReadinessOwner.installAtProcessStart(ctx)", "AdbReadinessOwner.install()"),
-    ("K3", "owner", "ChannelAutoArm.storeOwn(ctx, WirelessDebugKeeper.Prefs.enabled(ctx))", "Unit"),
-    ("K4", "keeper", "ChannelAutoArm.storeOwn(ctx, on)", "Unit"),
+    ("K3", "owner", "ChannelAutoArm.migrate(ctx)", "Unit"),
+    ("K4", "keeper", "ChannelAutoArm.set(ctx, on)", "Unit"),
+    ("K4", "keeper", "fun enabled(ctx: Context): Boolean = ChannelAutoArm.keepAlive(ctx)", 'fun enabled(ctx: Context): Boolean = ctx.getSharedPreferences("wd_keepalive", 0).getBoolean("enabled", false)'),
     ("K5", "arm", "putBoolean(KEY, on)", "putBoolean(KEY, true)"),
 ]
 for tag, key, a, b in MUT:

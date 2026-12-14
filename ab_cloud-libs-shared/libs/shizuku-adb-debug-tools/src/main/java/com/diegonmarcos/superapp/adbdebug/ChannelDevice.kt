@@ -264,7 +264,9 @@ class DeviceConnectExecutor(private val ctx: Context, private val explicit: Bool
     override fun run(step: StepId): StepResult = when (step) {
         StepId.DEV_OPTIONS -> StepResult(false, "off; nothing in the app can turn it on")
         StepId.WIRELESS_DEBUG -> {
-            val r = WirelessDebugging.set(app, true)
+            // #2118 an implicit run (explicit = false) is a keeper write: refused while the ONE gate is off.
+            val r = WirelessDebugging.set(app, true, why = if (explicit) com.diegonmarcos.superapp.shellclient.AdbWifiWrite.Why.OWNER_TAP
+                else com.diegonmarcos.superapp.shellclient.AdbWifiWrite.Why.KEEPER)
             if (r.ok) StepResult(true, "turned on via ${r.channel}")
             else {
                 // No grant to write it: open the exact settings toggle for the person.

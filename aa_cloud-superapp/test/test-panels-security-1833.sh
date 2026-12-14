@@ -244,7 +244,9 @@ pc = json.load(open(os.path.join(root, own, 'build.json'))).get('privileged_chan
 if not pc or pc.get('default_on') is not False: probs.append('ADB owner %s does not declare privileged_channel.default_on false' % own)
 ro = open(os.path.join(L, 'adb-shell-core/src/main/java/com/diegonmarcos/superapp/system/AdbReadinessOwner.kt')).read()
 if 'wireKeepAlive()' not in ro.split('fun install()')[1].split('}')[0]: probs.append('AdbReadinessOwner.install does not wire the one keep-alive switch')
-if 'ChannelAutoArm.hostSet' not in ro or 'ChannelAutoArm.hostSwitch' not in ro: probs.append('the owner does not install both host hooks')
+# #2118 one store: the owner clears both host hooks (no second store) and makes the gate drive the keeper lifecycle
+wk = ro.split('fun wireKeepAlive()')[1].split('\n    }')[0] if 'fun wireKeepAlive()' in ro else ''
+if 'ChannelAutoArm.hostSet = null' not in wk or 'ChannelAutoArm.hostSwitch = null' not in wk or 'ChannelAutoArm.lifecycle = ' not in wk: probs.append('the owner does not wire the one store (host hooks cleared, lifecycle installed)')
 sa = open(os.path.join(L, 'shizuku-adb-debug-tools/src/main/java/com/diegonmarcos/superapp/adbdebug/ServerAutoStart.kt')).read()
 if 'DeviceConnectExecutor(app, explicit = mayPair(reason))' not in sa: probs.append('the auto-start chain may post pairing')
 if 'fun mayRun(reason: String, keepAliveOn: Boolean): Boolean = reason == "button" || keepAliveOn' not in sa: probs.append('implicit gate changed')

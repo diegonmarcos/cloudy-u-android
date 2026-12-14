@@ -111,11 +111,17 @@ fun SummaryTable(h: HomeData) {
                 }
             }
         }
-        val allKa = pw?.optBoolean("keep_alive") == true && h.live.keepAlive != false
+        // #2118 Keep Alive All governs the servers' keep-alive. It turns the ADB keep-alive OFF with them, but never ON: turning it on
+        // silently armed the Wireless debugging keeper, which re-armed it on every new Wi-Fi network (Android's trust dialog). The ADB
+        // keep-alive is turned on only from its own switch (ADB table below).
+        val allKa = pw?.optBoolean("keep_alive") == true
         DActMsg(if (allKa) "Keep Alive All: turn OFF" else "Keep Alive All: turn ON", "c3_master_keep_alive", HomeModel.keepAliveMsg(pw, h.live) + (if (kept.isEmpty()) "" else " · $kept")) {
             edit(ctx) {
                 h.setPower("keep_alive", !allKa)
-                if (h.live.owner) { runCatching { AdbOwnerSide.setKeepAlive(ctx, !allKa) }; kept = "ADB keep-alive ${if (!allKa) "ON" else "OFF"}" }
+                if (h.live.owner) {
+                    if (allKa) { runCatching { AdbOwnerSide.setKeepAlive(ctx, false) }; kept = "ADB keep-alive OFF" }
+                    else kept = "ADB keep-alive unchanged (its own switch)"
+                }
                 h.bump()
             }
         }
@@ -256,7 +262,10 @@ fun AdbTable(h: HomeData, tick: Int) {
     val up = adb?.takeIf { it.has("server_up") && !it.isNull("server_up") }?.optBoolean("server_up")
     AdbOwnerSide.HomeStatus(tick, h.open) {
         if (h.live.owner) {
-            SwitchRow("Keep alive", h.live.keepAlive == true, "ON lets the app bring the ADB server up by itself (app start, boot, a command that finds it down); OFF never starts it or asks for Wireless debugging pairing by itself. Tapping Start still may", "c3_adb_keep_alive") { to ->
+            // #2118 the toggle shows its position; greyed with the reason while Server (its parent) is off; caption = keeper running + last re-arm.
+            SwitchRow("Keep wireless debugging alive", h.live.switchOn ?: (h.live.keepAlive == true), "ON lets the app bring the ADB server up by itself (app start, boot, a command that finds it down) and keeps Wireless debugging on; OFF never starts it, never turns Wireless debugging on and never asks for pairing by itself. Tapping Start still may. " +
+                HomeModel.adbKeepAliveNote(h.live) { java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(it)) },
+                "c3_adb_keep_alive", disabledWhy = if (h.live.parentOn == false) "Server is off" else "") { to ->
                 runCatching { AdbOwnerSide.setKeepAlive(ctx, to) }; h.bump()
             }
             DActs {

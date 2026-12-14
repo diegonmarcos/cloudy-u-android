@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
+import com.diegonmarcos.superapp.shellclient.AdbWifiWrite
 
 /**
  * Wireless Debugging, ON and OFF, from inside the app.
@@ -63,8 +64,14 @@ object WirelessDebugging {
      * it on.
      *
      * Blocking (binding Shizuku does). Call off the main thread.
+     *
+     * #2118 [why] = OWNER_TAP for a person's tap; KEEPER for every implicit caller (keeper tick, automatic connect run), which may
+     * write a 1 only while the ONE gate (ChannelAutoArm.enabled: parent service ON AND Keep alive ON) is on.
      */
-    fun set(ctx: Context, on: Boolean, busy: Boolean = false): Result {
+    fun set(ctx: Context, on: Boolean, busy: Boolean = false, why: AdbWifiWrite.Why = AdbWifiWrite.Why.OWNER_TAP): Result {
+        val gate = why != AdbWifiWrite.Why.KEEPER || !on || ChannelAutoArm.enabled(ctx)
+        if (!AdbWifiWrite.allowed(on, why, gate)) return Result(false, "refused",
+            "Keep alive is off (or its parent service is): nothing turns Wireless debugging on by itself. Turn it on from its switch.", isOn(ctx))
         if (!on && busy) return Result(false, "refused",
             "An install is in flight and it may be using this channel. " +
             "Turning Wireless Debugging off now could leave it half-finished. " +
@@ -81,9 +88,7 @@ object WirelessDebugging {
         // the thing that is off.
         if (ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
             PackageManager.PERMISSION_GRANTED) {
-            val wrote = runCatching {
-                Settings.Global.putInt(ctx.contentResolver, ADB_WIFI_ENABLED, want)
-            }.getOrElse { false }
+            val wrote = AdbWifiWrite.put(ctx, on, why, gate)
             if (isOn(ctx) == on) return Result(true, "self (WRITE_SECURE_SETTINGS)",
                 "$ADB_WIFI_ENABLED=$want (${if (wrote) "accepted" else "rejected but state agrees"})",
                 on)
@@ -109,10 +114,10 @@ object WirelessDebugging {
                 "and flip it in system settings; pairing once from there grants the " +
                 "permission and this toggle works directly from then on.",
                 isOn(ctx))
-        val out = channel.exec(ctx, "settings put global $ADB_WIFI_ENABLED $want")
+        val out = AdbWifiWrite.command(on, why, gate)?.let { channel.exec(ctx, it) }
         val after = isOn(ctx)
         return Result(after == on, channel.name(),
-            "settings put global $ADB_WIFI_ENABLED $want → " +
+            "shell write $ADB_WIFI_ENABLED=$want → " +
                 ((out ?: "no output").trim().ifBlank { "ok" }),
             after)
     }

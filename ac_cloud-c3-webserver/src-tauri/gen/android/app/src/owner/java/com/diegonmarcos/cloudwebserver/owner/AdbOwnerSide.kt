@@ -61,9 +61,37 @@ object AdbOwnerSide {
      * (adb-shell-one-place: the page is the only place that connects), drawn below; the Status card's Connect re-checks. Never throws.
      */
     fun install(ctx: Context) {
+        // #2118 the PARENT of every ADB keeper is this app's Server switch: Server OFF = every keeper, re-arm, network callback,
+        // background job, foreground service and auto-pairing stopped and gated, whatever Keep alive says. Wired before the gate is read.
+        com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.parentName = "Server"
+        com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.parentSwitch = { c -> com.diegonmarcos.cloudwebserver.PowerState.serverOn(c) }
         // #2081 at process start (WebserverApp), not only when the activity opens: the keep-alive gate is wired in every process.
         runCatching { com.diegonmarcos.superapp.system.AdbReadinessOwner.installAtProcessStart(ctx) }
+        runCatching { watchParent(ctx.applicationContext) }
     }
+
+    @Volatile private var parentWatch: android.os.FileObserver? = null
+
+    /**
+     * #2118 Server flipped (this page, the API, the fleet MCP: the Rust side rewrites power.json): bring every keeper in line at once,
+     * so turning Server OFF stops all of them right away.
+     */
+    @Suppress("DEPRECATION")
+    @Synchronized private fun watchParent(app: Context) {
+        if (parentWatch != null) return
+        val dir = app.getExternalFilesDir(null) ?: return
+        var last = com.diegonmarcos.cloudwebserver.PowerState.serverOn(app)
+        parentWatch = object : android.os.FileObserver(dir.path, android.os.FileObserver.CLOSE_WRITE or android.os.FileObserver.MOVED_TO) {
+            override fun onEvent(event: Int, path: String?) {
+                if (path != "power.json") return
+                val now = com.diegonmarcos.cloudwebserver.PowerState.serverOn(app)
+                if (now != last) { last = now; onParentChanged(app) }
+            }
+        }.also { it.startWatching() }
+    }
+
+    /** #2118 the parent switch changed: every keeper follows the gate (parent ON AND Keep alive ON) now. */
+    fun onParentChanged(ctx: Context) { runCatching { com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.apply(ctx) } }
 
     /**
      * #1713 where every field of the previous Server tab went (rule 16, held by test-c3-webserver-adb-subpages.sh): the card
@@ -79,10 +107,19 @@ object AdbOwnerSide {
     fun HomeStatus(tick: Int, open: (String, String?) -> Unit, extra: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {}) = AdbHomeStatus(tick, open, extra)
 
     /** #1834 Home's Summary and ADB table read the REAL state: the keep-alive switch and an echo round trip. Blocking: call off the main thread. */
-    fun readLive(ctx: Context): com.diegonmarcos.cloudwebserver.ui.AdbLive = com.diegonmarcos.cloudwebserver.ui.AdbLive(
-        true, runCatching { com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.enabled(ctx) }.getOrNull(),
-        runCatching { com.diegonmarcos.superapp.adbdebug.ChannelReader.read(ctx).serverRunning }.getOrNull(),
-    )
+    fun readLive(ctx: Context): com.diegonmarcos.cloudwebserver.ui.AdbLive {
+        val arm = com.diegonmarcos.superapp.adbdebug.ChannelAutoArm
+        // #2118 the toggle's real state: switch position, parent, keepers running, last re-arm and who (the keeper audit log).
+        val last = runCatching { com.diegonmarcos.superapp.adbdebug.WdKeeper.audit(ctx).lastRearm() }.getOrNull()
+        return com.diegonmarcos.cloudwebserver.ui.AdbLive(
+            true, runCatching { arm.enabled(ctx) }.getOrNull(),
+            runCatching { com.diegonmarcos.superapp.adbdebug.ChannelReader.read(ctx).serverRunning }.getOrNull(),
+            switchOn = runCatching { arm.keepAlive(ctx) }.getOrNull(),
+            parentOn = runCatching { arm.parentOn(ctx) }.getOrNull(),
+            running = runCatching { com.diegonmarcos.superapp.system.WirelessDebugKeeper.running() || com.diegonmarcos.superapp.adbdebug.WdKeeper.running() }.getOrNull(),
+            lastRearmAt = last?.at ?: 0L, lastRearmBy = last?.by.orEmpty(),
+        )
+    }
     /** The ADB keep-alive switch (ChannelAutoArm: the one the lib page draws and every implicit start asks, #1834). */
     fun setKeepAlive(ctx: Context, on: Boolean) = com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.set(ctx, on)
     /** The lib's own Start / Stop server actions (explicit, so they may offer pairing). Blocking. */

@@ -33,6 +33,9 @@ import java.util.concurrent.TimeUnit
  *  - a ContentObserver on `adb_wifi_enabled` (every change goes in the audit log, an OFF is re-armed);
  *  - a Wi-Fi-available callback (Android clears the setting on a drop or a BSSID change; the network coming back re-arms);
  *  - BOOT_COMPLETED (the boot receivers call [start]) and a 15-minute WorkManager pass as the backstop under all of them.
+ * #2118 the switch is the ONE gate [ChannelAutoArm.enabled] (parent service ON AND Keep alive ON, default OFF): OFF stops the service,
+ * cancels the backstop AND unregisters the observer and the Wi-Fi callback, so a new network never leads to a write while it is off.
+ * No armed pref of its own: the gate is the only store ([ChannelAutoArm.migrate] removed the old wd_keeper/armed).
  * Who re-arms is [WdKeeperLeader]'s call, from each app's heartbeat claim, so two apps never fight. The write itself is
  * [HostShell.keepWirelessDebuggingOn] (WRITE_SECURE_SETTINGS), the decisions are [WdKeeperCore].
  */
@@ -57,6 +60,8 @@ object WdKeeper {
 
     private val pool by lazy { Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "wd-keeper").apply { isDaemon = true } } }
     @Volatile private var hooked = false
+    @Volatile private var observer: ContentObserver? = null
+    @Volatile private var netCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var routed = false
     @Volatile private var lastNetworkEventAt = 0L
     @Volatile private var wifiEvent: Boolean? = null
@@ -85,7 +90,6 @@ object WdKeeper {
         // #1709 app start / boot receiver: Local server profile brings its server up (async, single-flight), keeper armed or not.
         LocalServerAutoStart.request(app, "app-start")
         if (!armed(app)) { stop(app); return }
-        p(app).edit().putBoolean(KEY_ARMED, true).apply()
         heartbeat(app)
         hook(app)
         registerRoute(app)
@@ -99,11 +103,22 @@ object WdKeeper {
         kick(app, "start", 0)
     }
 
+    /** #2118 everything [start] set up goes away at once: service, backstop job, setting observer, Wi-Fi callback. */
     fun stop(ctx: Context) {
         val app = ctx.applicationContext
-        p(app).edit().putBoolean(KEY_ARMED, false).apply()
         WdKeeperService.stop(app)
         runCatching { WorkManager.getInstance(app).cancelUniqueWork(WORK) }
+        unhook(app)
+    }
+
+    /** True while the observer and the Wi-Fi callback are registered (the keeper is running in this process). */
+    fun running(): Boolean = hooked
+
+    @Synchronized
+    private fun unhook(app: Context) {
+        observer?.let { o -> runCatching { app.contentResolver.unregisterContentObserver(o) } }
+        netCallback?.let { c -> runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(c) } }
+        observer = null; netCallback = null; hooked = false
     }
 
     fun kick(ctx: Context, trigger: String, delayMs: Long = EVENT_DELAY_MS) {
@@ -174,19 +189,20 @@ object WdKeeper {
                             val cause = WdKeeperCore.guessCause(wifiConnected(app), net, SystemClock.elapsedRealtime(), mine && on == 1)
                             audit(app).add(WdAuditLog.Entry(now, on == 1, wifiConnected(app), cause.label, if (mine && on == 1) p(app).getString("self_write_by", null) ?: app.packageName else "-"))
                         }
-                        kick(app, if (on == 1) "setting-on" else "setting-off")
+                        if (armed(app)) kick(app, if (on == 1) "setting-on" else "setting-off")
                         // #1709 Wireless debugging became available: bring the Local server profile's server up (async, single-flight).
                         if (on == 1) LocalServerAutoStart.request(app, "wireless-debugging-on")
                     }
-                })
+                }.also { observer = it })
         }.onFailure { Log.w(TAG, "setting observer: ${it.message}") }
         runCatching {
             app.getSystemService(ConnectivityManager::class.java).registerNetworkCallback(
                 NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
                 object : ConnectivityManager.NetworkCallback() {
-                    override fun onAvailable(network: Network) { lastNetworkEventAt = System.currentTimeMillis(); wifiEvent = true; kick(app, "wifi-available") }
+                    // #2118 a new network with the gate off is never a write (the callback is also unregistered by stop()).
+                    override fun onAvailable(network: Network) { lastNetworkEventAt = System.currentTimeMillis(); wifiEvent = true; if (armed(app)) kick(app, "wifi-available") }
                     override fun onLost(network: Network) { lastNetworkEventAt = System.currentTimeMillis(); wifiEvent = false }
-                })
+                }.also { netCallback = it })
         }.onFailure { Log.w(TAG, "network callback: ${it.message}") }
     }
 
@@ -217,7 +233,7 @@ object WdKeeper {
 
     /** This app's claim, answered to a peer by [AdbStatusProvider]. A killed process has a stale heartbeat, which is how it drops out. */
     fun claimBundle(ctx: Context): Bundle = Bundle().apply {
-        putBoolean(KEY_ARMED, armed(ctx) && p(ctx).getBoolean(KEY_ARMED, false))
+        putBoolean(KEY_ARMED, armed(ctx) && hooked)
         putBoolean(KEY_CAN_WRITE, HostShell.canWriteSecureSettings(ctx))
         putLong(KEY_HEARTBEAT, p(ctx).getLong(KEY_HEARTBEAT, 0L))
     }
@@ -263,7 +279,7 @@ object WdKeeper {
 /** The backstop: Doze defers it, so it is only the floor under the observer, the Wi-Fi callback and the service. */
 class WdKeeperWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
-        if (WdKeeper.armed(applicationContext)) WdKeeper.start(applicationContext)
+        if (WdKeeper.armed(applicationContext)) WdKeeper.start(applicationContext) else WdKeeper.stop(applicationContext)
         return Result.success()
     }
 }

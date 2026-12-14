@@ -55,7 +55,7 @@ class WdKeeperService : Service() {
                 val on = (ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive
                 val nextDelayMs = if (on) PERIOD_MS else KeepAlivePolicy.SCREEN_OFF_MS   // #1487 never below 30 s
                 Thread.sleep(nextDelayMs)
-                if (!WdKeeper.armed(ctx)) { stopSelf(); return }
+                if (!WdKeeper.armed(ctx)) { WdKeeper.stop(ctx); stopSelf(); return }   // #2118 gate off: unregister everything too
                 runCatching { WdKeeper.evaluate(ctx, "service") }.onFailure { Log.w(TAG, "beat failed: ${it.javaClass.simpleName}") }
             }
         } catch (_: InterruptedException) { }

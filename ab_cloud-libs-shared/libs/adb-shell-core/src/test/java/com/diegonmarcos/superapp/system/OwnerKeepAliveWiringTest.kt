@@ -2,6 +2,7 @@ package com.diegonmarcos.superapp.system
 
 import com.diegonmarcos.superapp.adbdebug.ChannelAutoArm
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -10,11 +11,15 @@ import org.junit.Test
  * default while the SuperApp showed the keep-alive OFF, and the pairing notification kept coming.
  */
 class OwnerKeepAliveWiringTest {
+    /** #2118 ONE store: the gate's own. No host switch (a second store, and pointing it at Prefs would read itself); the gate drives
+     *  the keeper lifecycle instead, so every flip (owner page, a client's keeper_set, the parent switch) starts or stops the keepers. */
     @Test fun theOwnerWiresOneKeepAliveSwitch() {
-        ChannelAutoArm.hostSwitch = null
-        ChannelAutoArm.hostSet = null
+        ChannelAutoArm.hostSwitch = { true }
+        ChannelAutoArm.hostSet = { _, _ -> }
+        ChannelAutoArm.lifecycle = null
         AdbReadinessOwner.wireKeepAlive()
-        assertNotNull("the gate must read the owner's keeper switch", ChannelAutoArm.hostSwitch)
-        assertNotNull("the owner's page must write the same switch", ChannelAutoArm.hostSet)
+        assertNull("no second store: the gate reads its own", ChannelAutoArm.hostSwitch)
+        assertNull("no second store: the gate writes its own", ChannelAutoArm.hostSet)
+        assertNotNull("the gate drives the keeper lifecycle", ChannelAutoArm.lifecycle)
     }
 }

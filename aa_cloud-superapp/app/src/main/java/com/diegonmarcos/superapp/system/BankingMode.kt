@@ -64,7 +64,10 @@ object BankingMode {
         when (item) {
             "developer_options" -> global(ctx, item, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, on) { SecurityControls.devOptionsOn(it) }
             "usb_debugging" -> global(ctx, item, Settings.Global.ADB_ENABLED, on) { SecurityControls.usbDebuggingOn(it) }
-            "wireless_debugging" -> global(ctx, item, "adb_wifi_enabled", on) { SecurityControls.wirelessDebugging(it).state }
+            // #2118 the mode turns Wireless debugging OFF and, on leaving, puts back the value the OWNER had (the captured snapshot): a 1
+            // only when the owner had it on, so it never turns on what the owner had off. Never the generic Settings.Global writer:
+            // AdbWifiWrite is the only writer of the key.
+            "wireless_debugging" -> wireless(ctx, item, on)
             // The server rides on debugging: it closes with it. Switching it back on is the keep-alive's reconnect, never a pairing.
             "adb_shell" -> if (on) DeviceWrite(true, "back through the keep-alive's reconnect; this mode never pairs", verify = false)
                            else DeviceWrite(false, "closes with USB and wireless debugging")
@@ -78,6 +81,13 @@ object BankingMode {
             }
         }
     }.getOrElse { DeviceWrite(false, "${it.javaClass.simpleName}: ${it.message}", link(item)) }
+
+    private fun wireless(ctx: Context, item: String, on: Boolean): DeviceWrite {
+        if (!SecurityControls.canWrite(ctx)) return DeviceWrite(false, SecurityControls.NO_CHANNEL, link(item))
+        val r = WirelessDebuggingSwitch.set(ctx, on, com.diegonmarcos.superapp.shellclient.AdbWifiWrite.Why.OWNER_STATE_RESTORE) {
+            com.diegonmarcos.superapp.adbside.AdbSide.keeperEffective(ctx) }
+        return DeviceWrite(r.ok, "${r.channel}: ${r.detail}", if (r.ok) "" else link(item))
+    }
 
     private fun global(ctx: Context, item: String, key: String, on: Boolean, read: (Context) -> Boolean?): DeviceWrite {
         if (!SecurityControls.canWrite(ctx)) return DeviceWrite(false, SecurityControls.NO_CHANNEL, link(item))

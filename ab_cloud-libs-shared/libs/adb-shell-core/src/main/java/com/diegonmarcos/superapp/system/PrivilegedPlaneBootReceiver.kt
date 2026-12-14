@@ -13,7 +13,8 @@ import androidx.work.WorkManager
  */
 class PrivilegedPlaneBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        // #2118 boot and an app update both bring the keepers in line with the ONE gate (the state survives both).
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         if (com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.enabled(context)) WorkManager.getInstance(context).enqueue(
             OneTimeWorkRequestBuilder<PrivilegedPlaneWorker>().build()
         )

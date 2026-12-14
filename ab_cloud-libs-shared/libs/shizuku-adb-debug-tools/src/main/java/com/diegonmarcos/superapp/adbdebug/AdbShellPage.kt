@@ -294,15 +294,23 @@ fun AdbShellPage(modifier: Modifier = Modifier) {
                 StateDot((conn?.dot() ?: Dot.UNKNOWN).color())
                 Text((conn?.title() ?: "Reading") + (facts?.let { f -> ChannelState.route(f)?.let { " via $it" } } ?: ""), fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
-            // Keep the channel armed: the app's declared default (build.json::privileged_channel.default_on) until the user flips it.
-            var autoArm by remember { mutableStateOf(ChannelAutoArm.enabled(ctx)) }
+            // Keep the channel armed: the app's declared default (build.json::privileged_channel.default_on, OFF) until the user flips it.
+            // #2118 THE one "Keep wireless debugging alive" toggle (one store, every app's toggle reads and writes it): its position, greyed
+            // with the reason while the parent service is off, whether a keeper runs, and the last re-arm with who did it (audit log).
+            var autoArm by remember { mutableStateOf(ChannelAutoArm.keepAlive(ctx)) }
+            val parentOn = remember(autoArm) { ChannelAutoArm.parentOn(ctx) }
+            val why = ChannelAutoArm.disabledReason(parentOn, ChannelAutoArm.parentName)
             if (ChannelAutoArm.hostSwitch == null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DenseButton(if (autoArm) "Keep armed: ON" else "Keep armed: OFF", primary = autoArm,
+                    DenseButton((if (autoArm) "Keep wireless debugging alive: ON" else "Keep wireless debugging alive: OFF") + (if (why.isEmpty()) "" else " ($why)"),
+                        primary = autoArm && why.isEmpty(), enabled = why.isEmpty(),
                         onClick = { autoArm = !autoArm; ChannelAutoArm.set(ctx, autoArm) })
-                    Dim(if (autoArm) "Re-arms the channel after a reboot and when Wireless debugging is available." else "Never connects by itself; use Reconnect.")
+                    Dim(if (why.isNotEmpty()) "$why: every keeper is stopped whatever this switch says." else if (autoArm) "Re-arms the channel after a reboot and when Wireless debugging is available." else "Never connects by itself and never turns Wireless debugging on; use Reconnect.")
                 }
             } else Dim("Auto-connect follows Configs > Keep Wireless debugging on (" + (if (autoArm) "on" else "off") + ").")
+            val last = remember(autoArm) { runCatching { WdKeeper.audit(ctx).lastRearm() }.getOrNull() }
+            Dim("Keeper " + (if (WdKeeper.running()) "running" else "stopped") + " · last re-arm " +
+                (last?.let { WdKeeper.ago(it.at) + " by " + it.by } ?: "never"))
             val enab = facts?.let { ChannelActions.enablement(it) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 for (a in ChannelAction.values()) {

@@ -39,14 +39,30 @@ object AdbSide {
 
     /** The keep-alive switch is the owner's: read its REAL state over the broker (keeper_get), flip it there (keeper_set); only when the owner is
      *  unreachable does a write fall back to opening the owner's page and a read say off. */
-    private fun keeper(ctx: Context, set: Boolean?): Boolean? = runCatching {
+    private fun keeper(ctx: Context, set: Boolean?): Boolean? = keeperReply(ctx, set)?.getBoolean("keeper")
+
+    /** #2118 the owner's whole reply: the switch (`keeper`) plus its real state (parent_on, effective, running, last re-arm and who). */
+    private fun keeperReply(ctx: Context, set: Boolean?): org.json.JSONObject? = runCatching {
         val raw = ShellClient.over(ctx).transport.call(if (set == null) "keeper_get" else "keeper_set", if (set == true) "1" else "0", emptyMap())
-        raw?.let { org.json.JSONObject(it).takeIf { o -> o.has("keeper") }?.getBoolean("keeper") }
+        raw?.let { org.json.JSONObject(it).takeIf { o -> o.has("keeper") } }
     }.getOrNull()
+
+    /** #2118 the gate a client's implicit write of Wireless debugging asks: the owner's effective Keep alive (parent ON AND switch ON). */
+    fun keeperEffective(ctx: Context): Boolean = keeperReply(ctx, null)?.let { it.optBoolean("effective", it.getBoolean("keeper")) } ?: false
     fun keeperEnabled(ctx: Context): Boolean = keeper(ctx, null) ?: false
     fun setKeeper(ctx: Context, on: Boolean) { if (keeper(ctx, on) == null) ShellClient.openArmPage(ctx) }
-    fun keeperRows(ctx: Context): List<Pair<String, String>> =
-        listOf("keep-alive (owner)" to (keeper(ctx, null)?.let { if (it) "on" else "off" } ?: "owner unreachable"))
+    fun keeperRows(ctx: Context): List<Pair<String, String>> {
+        val r = keeperReply(ctx, null) ?: return listOf("keep-alive (owner)" to "owner unreachable")
+        val at = r.optLong("last_rearm_at", 0L)
+        return listOf(
+            "keep-alive (owner)" to (if (r.getBoolean("keeper")) "on" else "off"),
+            // #2118 the real state: the parent service, the effective gate, whether the keepers run, the last re-arm and who did it.
+            "parent (${r.optString("parent", "Server")})" to (if (!r.has("parent_on")) "unknown" else if (r.optBoolean("parent_on")) "on" else "off"),
+            "effective" to (if (!r.has("effective")) "unknown" else if (r.optBoolean("effective")) "on" else "off: " + r.optString("disabled_reason").ifBlank { "Keep alive is off" }),
+            "keeper running" to (if (!r.has("running")) "unknown" else r.optBoolean("running").toString()),
+            "last re-arm" to (if (at <= 0L) "never" else java.util.Date(at).toString() + " by " + r.optString("last_rearm_by").ifBlank { "-" }),
+        )
+    }
 
     /** Configs > Network > ADB Shell (and its tabs): a page that opens the owner's. */
     fun page(pageId: String): Fragment = AdbOwnerLinkFragment.newInstance()

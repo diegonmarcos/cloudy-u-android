@@ -19,6 +19,7 @@ object AdbReadinessOwner {
             if (set != null) WirelessDebugKeeper.Prefs.setEnabled(ctx, set)
             WirelessDebugKeeper.Prefs.enabled(ctx)
         }
+        ShellBroker.keeperDetail = { ctx -> keeperDetailJson(ctx) }
         AdbReadiness.install()
     }
 
@@ -35,11 +36,31 @@ object AdbReadinessOwner {
      */
     @Synchronized fun installAtProcessStart(ctx: android.content.Context) {
         install()
-        runCatching { com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.storeOwn(ctx, WirelessDebugKeeper.Prefs.enabled(ctx)) }
+        // #2118 the stale armed prefs go OFF once (ChannelAutoArm.migrate), then every keeper follows the ONE gate in this process.
+        runCatching { com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.migrate(ctx) }
+        runCatching { com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.apply(ctx) }
+    }
+
+    /**
+     * #2118 ONE store: ChannelAutoArm's own. No host switch / host set any more (WirelessDebugKeeper.Prefs reads and writes that store),
+     * and the gate drives the keeper lifecycle: every flip (owner page, keeper_set from a client, the parent switch) runs sync().
+     */
+    /** #2118 the toggle's real state for every app's Configs row: parent, effective gate, keepers running, last re-arm and who. */
+    fun keeperDetailJson(ctx: android.content.Context): String {
+        val arm = com.diegonmarcos.superapp.adbdebug.ChannelAutoArm
+        val last = runCatching { com.diegonmarcos.superapp.adbdebug.WdKeeper.audit(ctx).lastRearm() }.getOrNull()
+        return org.json.JSONObject()
+            .put("parent_on", arm.parentOn(ctx)).put("parent", arm.parentName)
+            .put("effective", arm.enabled(ctx))
+            .put("disabled_reason", arm.disabledReason(arm.parentOn(ctx), arm.parentName))
+            .put("running", WirelessDebugKeeper.running() || com.diegonmarcos.superapp.adbdebug.WdKeeper.running())
+            .put("last_rearm_at", last?.at ?: 0L).put("last_rearm_by", last?.by ?: "")
+            .toString()
     }
 
     fun wireKeepAlive() {
-        com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.hostSwitch = { c -> WirelessDebugKeeper.Prefs.enabled(c) }
-        com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.hostSet = { c, on -> WirelessDebugKeeper.Prefs.setEnabled(c, on) }
+        com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.hostSwitch = null
+        com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.hostSet = null
+        com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.lifecycle = { c -> WirelessDebugKeeper.sync(c, WirelessDebugKeepAlive.Trigger.SWITCHED_ON) }
     }
 }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
+import com.diegonmarcos.superapp.shellclient.AdbWifiWrite
 import com.diegonmarcos.superapp.shellclient.ShellClient
 import com.diegonmarcos.superapp.shellclient.ShellResult
 
@@ -28,11 +29,18 @@ object WirelessDebuggingSwitch {
 
     fun isOn(ctx: Context): Boolean = runCatching { Settings.Global.getInt(ctx.contentResolver, KEY, 0) == 1 }.getOrDefault(false)
 
-    /** Blocking (the broker call): call off the main thread. */
-    fun set(ctx: Context, on: Boolean): Result {
+    /**
+     * Blocking (the broker call): call off the main thread. #2118 [why] OWNER_TAP = a person's tap on this app's screen;
+     * OWNER_STATE_RESTORE = a mode putting back the owner's own captured value; KEEPER = any other implicit write, which may write a 1
+     * only while the owner's effective Keep alive ([gateOn]) is on.
+     */
+    fun set(ctx: Context, on: Boolean, why: AdbWifiWrite.Why = AdbWifiWrite.Why.OWNER_TAP, gateOn: () -> Boolean = { false }): Result {
         val want = if (on) 1 else 0
+        val gate = why != AdbWifiWrite.Why.KEEPER || !on || gateOn()
+        if (!AdbWifiWrite.allowed(on, why, gate)) return Result(false, "refused",
+            "Keep alive is off on the ADB owner: nothing turns Wireless debugging on by itself.", isOn(ctx))
         if (ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
-            val wrote = runCatching { Settings.Global.putInt(ctx.contentResolver, KEY, want) }.getOrElse { false }
+            val wrote = AdbWifiWrite.put(ctx, on, why, gate)
             if (isOn(ctx) == on) return Result(true, "self (WRITE_SECURE_SETTINGS)", "$KEY=$want (${if (wrote) "accepted" else "rejected but state agrees"})", on)
         }
         val app = ctx.applicationContext
@@ -40,8 +48,9 @@ object WirelessDebuggingSwitch {
         if (st == null || !st.armed) return Result(false, "none",
             "No way to write this setting: WRITE_SECURE_SETTINGS is not granted to this app and the ADB shell is down. " +
             "Use \"Open Wireless Debugging\" and flip it in system settings.", isOn(ctx))
-        val out = (ShellClient.exec(app, "settings put global $KEY $want") as? ShellResult.Ok)?.let { it.stdout + it.stderr }
+        val cmd = AdbWifiWrite.command(on, why, gate) ?: return Result(false, "refused", "Keep alive is off", isOn(ctx))
+        val out = (ShellClient.exec(app, cmd) as? ShellResult.Ok)?.let { it.stdout + it.stderr }
         val after = isOn(ctx)
-        return Result(after == on, st.channel, "settings put global $KEY $want -> " + ((out ?: "no output").trim().ifBlank { "ok" }), after)
+        return Result(after == on, st.channel, "shell write $KEY=$want -> " + ((out ?: "no output").trim().ifBlank { "ok" }), after)
     }
 }

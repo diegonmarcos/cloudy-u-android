@@ -87,3 +87,29 @@ object WdKeeperLeader {
 
     fun isLeader(self: String, claims: List<Claim>, now: Long, ttl: Long = TTL_MS): Boolean = elect(claims, now, ttl) == self
 }
+
+/**
+ * #2118 the lifecycle every keeper follows, pure: the ONE gate is [ChannelAutoArm.effective] (parent service ON AND Keep alive ON).
+ * Gate on: the keepers run (foreground service, network callback, setting observer, WorkManager jobs). Gate off: all of them stop
+ * and unregister at once, and a network change, a boot or a tick writes nothing.
+ */
+object KeeperLifecycle {
+    enum class Step { START, STOP, STAY_RUNNING, STAY_STOPPED }
+
+    fun step(running: Boolean, parentOn: Boolean, keepAliveOn: Boolean): Step {
+        val on = ChannelAutoArm.effective(parentOn, keepAliveOn)
+        return when {
+            on && running -> Step.STAY_RUNNING
+            on -> Step.START
+            running -> Step.STOP
+            else -> Step.STAY_STOPPED
+        }
+    }
+
+    /** What a Wi-Fi change makes the keeper do: [facts.armed] is only the host's background allowance; the gate decides first. */
+    fun onNetworkChange(parentOn: Boolean, keepAliveOn: Boolean, facts: WdKeeperCore.Facts): WdKeeperCore.Action =
+        WdKeeperCore.decide(facts.copy(armed = facts.armed && ChannelAutoArm.effective(parentOn, keepAliveOn)))
+
+    /** A write of 1 happens only on [WdKeeperCore.Action.REARM]. */
+    fun writes(a: WdKeeperCore.Action): Boolean = a == WdKeeperCore.Action.REARM
+}

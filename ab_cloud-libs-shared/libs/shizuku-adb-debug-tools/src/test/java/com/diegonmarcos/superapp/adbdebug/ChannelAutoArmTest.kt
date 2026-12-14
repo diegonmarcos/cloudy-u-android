@@ -16,10 +16,11 @@ class ChannelAutoArmTest {
         assertTrue(ChannelAutoArm.declaredDefault("""{"default_on":true}"""))
     }
 
-    @Test fun anAppThatDeclaresNothingKeepsTheOldBehaviour() {
-        assertTrue(ChannelAutoArm.declaredDefault(null))
-        assertTrue(ChannelAutoArm.declaredDefault("{}"))
-        assertTrue(ChannelAutoArm.declaredDefault("not json"))
+    /** #2118 default OFF: an app that declares nothing (or garbage) never arms by itself; before, the no-block default was ON. */
+    @Test fun anAppThatDeclaresNothingNeverArms() {
+        assertFalse(ChannelAutoArm.declaredDefault(null))
+        assertFalse(ChannelAutoArm.declaredDefault("{}"))
+        assertFalse(ChannelAutoArm.declaredDefault("not json"))
     }
 
     @Test fun theUsersExplicitChoiceBeatsTheDefault() {
@@ -31,15 +32,15 @@ class ChannelAutoArmTest {
         assertFalse(ChannelAutoArm.resolve(false, on))
     }
 
-    /** SuperApp ships OFF, read from its own build.json. Since #1512 the Store and Account are shell-broker clients with no block: the no-block default (on) applies. */
+    /** SuperApp ships OFF, read from its own build.json. Since #1512 the Store and Account are shell-broker clients with no block: #2118 the no-block default is OFF. */
     @Test fun defaultPerApp() {
         val repo = generateSequence(File("").absoluteFile) { it.parentFile }.firstOrNull { File(it, "aa_cloud-superapp/build.json").exists() }
         assumeTrue("not run from a full checkout", repo != null)
         fun def(app: String) = ChannelAutoArm.declaredDefault(
             JSONObject(File(repo, "$app/build.json").readText()).optJSONObject("privileged_channel")?.toString())
         assertFalse(def("aa_cloud-superapp"))
-        assertTrue(def("ac_cloud-store"))
-        assertEquals(true, def("ac_cloud-account"))
+        assertFalse(def("ac_cloud-store"))
+        assertEquals(false, def("ac_cloud-account"))
         // #1833 the ADB owner declares OFF: without the block its implicit triggers ran the chain to the pairing prompt.
         assertFalse(def("ac_cloud-c3-webserver"))
     }
@@ -49,6 +50,6 @@ class ChannelAutoArmTest {
         assertFalse(ChannelAutoArm.resolveWithHost(false, true, """{"default_on":true}"""))
         assertTrue(ChannelAutoArm.resolveWithHost(true, false, """{"default_on":false}"""))
         assertFalse(ChannelAutoArm.resolveWithHost(null, null, """{"default_on":false}"""))
-        assertTrue(ChannelAutoArm.resolveWithHost(null, null, "{}"))
+        assertFalse(ChannelAutoArm.resolveWithHost(null, null, "{}"))
     }
 }

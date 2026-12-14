@@ -3,7 +3,13 @@ package com.diegonmarcos.cloudwebserver.ui
 import org.json.JSONObject
 
 /** #1834 what the ADB owner side reads live (null = not readable: this build links no ADB channel, or not read yet). */
-data class AdbLive(val owner: Boolean, val keepAlive: Boolean?, val roundTrip: Boolean?)
+/** [keepAlive] = the EFFECTIVE ADB keep-alive (parent Server ON AND the switch ON, #2118), the real state the lights show. */
+data class AdbLive(
+    val owner: Boolean, val keepAlive: Boolean?, val roundTrip: Boolean?,
+    /** #2118 the switch position, the parent (Server), whether a keeper runs, the last re-arm and who did it (keeper audit log). */
+    val switchOn: Boolean? = null, val parentOn: Boolean? = null, val running: Boolean? = null,
+    val lastRearmAt: Long = 0L, val lastRearmBy: String = "",
+)
 
 /** #1834 the three status lights of a Summary row: on/off, keep-alive on/off, healthy (a real probe answered). null = unknown, drawn muted. */
 data class Lights(val on: Boolean?, val keepAlive: Boolean?, val healthy: Boolean?, val disabled: Boolean = false)
@@ -194,6 +200,12 @@ object HomeModel {
         val s = if (pw == null) "Server ?" else if (!pw.optBoolean("server")) "Server OFF" else if (pw.optBoolean("running")) "Server ON, running" else "Server ON, starting"
         return "$s · ADB server " + when (bool(adb, "server_up")) { true -> "answering"; false -> "not answering"; null -> "not probed" }
     }
+
+    /** #2118 the ADB Keep alive row's caption: why it is greyed, whether a keeper runs, the last re-arm and who did it. */
+    fun adbKeepAliveNote(live: AdbLive, fmt: (Long) -> String): String =
+        (if (live.parentOn == false) "Server is off: every ADB keeper is stopped whatever this switch says. " else "") +
+            "Keeper " + (when (live.running) { true -> "running"; false -> "stopped"; null -> "unknown" }) +
+            " · last re-arm " + (if (live.lastRearmAt <= 0L) "never" else fmt(live.lastRearmAt) + " by " + live.lastRearmBy.ifBlank { "-" })
 
     fun keepAliveMsg(pw: JSONObject?, live: AdbLive): String =
         "Keep alive ${if (pw == null) "?" else if (pw.optBoolean("keep_alive")) "ON" else "OFF"} (pages, API, sshd) · ADB keep-alive " + (live.keepAlive?.let { if (it) "ON" else "OFF" } ?: "n/a here")

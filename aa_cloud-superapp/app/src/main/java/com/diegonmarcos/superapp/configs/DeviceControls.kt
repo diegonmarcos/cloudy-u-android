@@ -252,10 +252,13 @@ object DeviceControls {
             read = { ctx -> WirelessDebuggingSwitch.isOn(ctx) },
             probe = { ctx -> SecurityControls.wirelessDebugging(ctx) },
             set = { ctx, on ->
-                // The keep-alive follows the owner's hand: switching debugging
-                // off here must not be undone by the watchdog a minute later,
-                // and switching it on here is asking for it to stay on.
-                AdbSide.setKeeper(ctx, on)
+                // The keep-alive follows the owner's hand when it is turned OFF:
+                // switching debugging off here must not be undone by the watchdog
+                // a minute later. #2118 switching it ON here no longer arms the
+                // keep-alive: that silently armed the keeper, which then re-armed
+                // Wireless debugging on every new Wi-Fi network (Android's trust
+                // dialog). The keep-alive is turned on only from its own switch.
+                if (!on) AdbSide.setKeeper(ctx, false)
                 val r = WirelessDebuggingSwitch.set(ctx, on)
                 Verdict(r.ok, "${r.channel}: ${r.detail}")
             },
@@ -275,8 +278,10 @@ object DeviceControls {
             read = { ctx -> AdbSide.keeperEnabled(ctx) },
             set = { ctx, on ->
                 AdbSide.setKeeper(ctx, on)
+                // #2118 the real state beside the switch: parent service, effective gate, keepers running, last re-arm and who.
                 Verdict(AdbSide.keeperEnabled(ctx) == on,
-                    "Keep-alive is " + fmt(AdbSide.keeperEnabled(ctx)))
+                    "Keep-alive is " + fmt(AdbSide.keeperEnabled(ctx)) + " · " +
+                        AdbSide.keeperRows(ctx).drop(1).joinToString(" · ") { "${it.first}: ${it.second}" })
             },
         ),
 

@@ -30,6 +30,7 @@ object AdbOwnerSide {
     /** #1834 no ADB channel here: nothing to read, nothing to switch. */
     fun readLive(ctx: Context): com.diegonmarcos.cloudwebserver.ui.AdbLive = com.diegonmarcos.cloudwebserver.ui.AdbLive(false, null, null)
     fun setKeepAlive(ctx: Context, on: Boolean) {}
+    fun onParentChanged(ctx: Context) {}
     fun startServer(ctx: Context): String = why
     fun stopServer(ctx: Context): String = why
 }

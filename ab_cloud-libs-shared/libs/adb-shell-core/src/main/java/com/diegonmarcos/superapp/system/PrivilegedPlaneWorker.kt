@@ -85,8 +85,8 @@ class PrivilegedPlaneWorker(ctx: Context, params: WorkerParameters) : Worker(ctx
     }
 
     private fun enableWirelessDebugging(ctx: Context) {
-        // The owner's keep-alive switch decides whether this app turns it on.
-        if (!WirelessDebugKeeper.Prefs.enabled(ctx)) {
+        // The owner's keep-alive switch decides whether this app turns it on. #2118 the ONE gate: parent service ON AND Keep alive ON.
+        if (!com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.enabled(ctx)) {
             Log.i(TAG, "keep-alive off - leaving adb_wifi_enabled as the owner set it")
             return
         }
@@ -96,10 +96,9 @@ class PrivilegedPlaneWorker(ctx: Context, params: WorkerParameters) : Worker(ctx
             Log.i(TAG, "WRITE_SECURE_SETTINGS not granted yet - cannot flip adb_wifi_enabled; relying on it being on")
             return
         }
-        runCatching {
-            Settings.Global.putInt(ctx.contentResolver, ADB_WIFI_ENABLED, 1)
-            Log.i(TAG, "adb_wifi_enabled=1")
-        }.onFailure { Log.w(TAG, "adb_wifi_enabled write failed: ${it.message}") }
+        val wrote = com.diegonmarcos.superapp.shellclient.AdbWifiWrite.put(ctx, true, com.diegonmarcos.superapp.shellclient.AdbWifiWrite.Why.KEEPER,
+            com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.enabled(ctx))
+        Log.i(TAG, "$ADB_WIFI_ENABLED=1 written: $wrote")
     }
 
     companion object {

@@ -101,3 +101,31 @@ class WirelessDebugKeepAliveTest {
             assertTrue(t.name, WirelessDebugKeepAlive.shouldTick(t, lastNeedsOwner = true))
     }
 }
+
+/** #2118 WirelessDebugKeeper: every trigger (a new Wi-Fi network above all) with the ONE gate off writes nothing and reconnects nothing. */
+class WirelessDebugKeeperGateTest {
+    private class Phone : WirelessDebugKeepAlive.Device {
+        val calls = mutableListOf<String>()
+        override fun wirelessDebuggingOn() = false
+        override fun onWifi() = true
+        override fun enableWirelessDebugging() { calls += "enable" }
+        override fun channelAnswers() = false
+        override fun dropChannel() { calls += "drop" }
+        override fun reconnect(): Pair<Boolean, String> { calls += "reconnect"; return false to "x" }
+    }
+
+    @Test fun aNetworkChangeWithTheGateOffWritesNothing() {
+        for ((parent, keep) in listOf(true to false, false to true, false to false)) {
+            val p = Phone()
+            val o = WirelessDebugKeepAlive.tick(com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.effective(parent, keep), p)
+            assertEquals("parent=$parent keep=$keep", emptyList<String>(), p.calls)
+            assertEquals(WirelessDebugKeepAlive.CAUSE_OFF, o.cause)
+        }
+    }
+
+    @Test fun theGateOnStillReArms() {
+        val p = Phone()
+        WirelessDebugKeepAlive.tick(com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.effective(true, true), p)
+        assertTrue(p.calls.contains("enable"))
+    }
+}

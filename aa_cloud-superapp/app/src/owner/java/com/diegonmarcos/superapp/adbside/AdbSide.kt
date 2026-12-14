@@ -39,7 +39,8 @@ object AdbSide {
     /** Process start (Application.onCreate): every owner hook the old App.kt installed, in the same order. [inFrame] opens the in-shell ADB page. */
     fun install(app: Application, inFrame: (Context) -> Boolean) {
         // ONE auto-arm switch: Configs > Keep Wireless debugging on (default build.json::privileged_channel.default_on = off).
-        ChannelAutoArm.hostSwitch = { c -> WirelessDebugKeeper.Prefs.enabled(c) }
+        // #2118 its one store is ChannelAutoArm's own (WirelessDebugKeeper.Prefs reads and writes it); AdbReadinessOwner.install wires
+        // the lifecycle. No host switch: pointing it at Prefs would read itself.
         // #1513 the keeper's self-grant of WRITE_SECURE_SETTINGS goes through the shell broker (allowlisted for exactly that grant).
         HostShell.grantRunner = { c, cmd -> ShellBroker.exec(c, ShellBroker.SELF, cmd) }
         HostShell.channelReady = { c -> AdbReadiness.check(c).usable }
@@ -85,6 +86,8 @@ object AdbSide {
     fun keeperEnabled(ctx: Context): Boolean = WirelessDebugKeeper.Prefs.enabled(ctx)
     fun setKeeper(ctx: Context, on: Boolean) = WirelessDebugKeeper.Prefs.setEnabled(ctx, on)
     fun keeperRows(ctx: Context): List<Pair<String, String>> = WirelessDebugKeeper.Status.rows(ctx)
+    /** #2118 the effective gate (parent ON AND Keep alive ON). */
+    fun keeperEffective(ctx: Context): Boolean = ChannelAutoArm.enabled(ctx)
 
     /** Configs > Network > ADB Shell and its four tabs ([pageId] = adb-shell | adb-status | adb-term | adb-perms | adb-all). */
     fun page(pageId: String): Fragment =

@@ -19,6 +19,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.diegonmarcos.superapp.core.FleetAlerts
+import com.diegonmarcos.superapp.adbdebug.ChannelAutoArm
 import com.diegonmarcos.superapp.adbdebug.EmbeddedAdbChannel
 import com.diegonmarcos.superapp.adbdebug.WirelessDebugging
 import com.diegonmarcos.superapp.configs.AdbOwnerHost
@@ -56,14 +57,16 @@ class WirelessDebugKeeper(ctx: Context, params: WorkerParameters) : Worker(ctx, 
         val trigger = runCatching { Trigger.valueOf(inputData.getString(KEY_TRIGGER) ?: "") }
             .getOrDefault(Trigger.PERIODIC)
         if (!WirelessDebugKeepAlive.shouldTick(trigger, Status.needsOwner(ctx))) return Result.success()
+        // #2118 the ONE gate (parent service ON AND Keep alive ON), read live on every tick, never a cached or separate pref.
+        val gate = { ChannelAutoArm.enabled(ctx) }
 
-        var o = WirelessDebugKeepAlive.tick(Prefs.enabled(ctx), RealDevice(ctx))
+        var o = WirelessDebugKeepAlive.tick(gate(), RealDevice(ctx))
         // adbd and its mDNS advert take a few seconds to appear after a re-arm.
         for (attempt in 1 until ATTEMPTS) {
             if (o.ready || o.needsOwner || isStopped ||
                 o.cause == WirelessDebugKeepAlive.CAUSE_OFF || o.cause == WirelessDebugKeepAlive.CAUSE_NO_WIFI) break
             Thread.sleep(RETRY_GAP_MS * attempt)
-            o = WirelessDebugKeepAlive.tick(Prefs.enabled(ctx), RealDevice(ctx))
+            o = WirelessDebugKeepAlive.tick(gate(), RealDevice(ctx))
         }
         Log.i(TAG, "tick[$trigger]: $o")
         if (o.cause != WirelessDebugKeepAlive.CAUSE_OFF) Status.record(ctx, o)
@@ -86,7 +89,7 @@ class WirelessDebugKeeper(ctx: Context, params: WorkerParameters) : Worker(ctx, 
             }
         }.getOrDefault(true)
         override fun enableWirelessDebugging() {
-            Log.i(TAG, "re-arm: ${WirelessDebugging.set(ctx, true)}")
+            Log.i(TAG, "re-arm: ${WirelessDebugging.set(ctx, true, why = com.diegonmarcos.superapp.shellclient.AdbWifiWrite.Why.KEEPER)}")
             // AdbDebuggingManager rejects on its own handler thread; give it
             // the time to do so before the caller re-reads.
             Thread.sleep(SETTLE_MS)
@@ -96,20 +99,18 @@ class WirelessDebugKeeper(ctx: Context, params: WorkerParameters) : Worker(ctx, 
         override fun reconnect() = EmbeddedAdbChannel.autoArm(ctx)
     }
 
-    /** The owner's switch. Default declared in build.json (`default_on` on the
-     *  control's own entry), so the shipped behaviour is data. */
+    /**
+     * The owner's switch. #2118 NOT a store of its own any more: the Keep alive position lives in ChannelAutoArm's one store (default
+     * OFF, build.json::privileged_channel.default_on), which every keeper and every app's toggle reads and writes. The old
+     * wd_keepalive/enabled pref was migrated and deleted by ChannelAutoArm.migrate.
+     */
     object Prefs {
-        private const val FILE = "wd_keepalive"
-        private const val KEY_ENABLED = "enabled"
-
-        fun enabled(ctx: Context): Boolean = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .getBoolean(KEY_ENABLED, AdbOwnerHost.declaredFlag(WirelessDebugKeeper.CONTROL_ID, "default_on"))
+        /** The switch position (what the toggle shows); the gate itself is ChannelAutoArm.enabled (parent ON AND this). */
+        fun enabled(ctx: Context): Boolean = ChannelAutoArm.keepAlive(ctx)
 
         fun setEnabled(ctx: Context, on: Boolean) {
-            ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, on).apply()
-            // #2081 the gate's own store holds the same value, so an unwired process cannot re-arm on a stale legacy ON.
-            com.diegonmarcos.superapp.adbdebug.ChannelAutoArm.storeOwn(ctx, on)
-            WirelessDebugKeeper.sync(ctx, Trigger.SWITCHED_ON)
+            ChannelAutoArm.set(ctx, on)   // the one store; its lifecycle hook runs sync() below
+            if (ChannelAutoArm.lifecycle == null) WirelessDebugKeeper.sync(ctx, Trigger.SWITCHED_ON)
         }
     }
 
@@ -138,6 +139,10 @@ class WirelessDebugKeeper(ctx: Context, params: WorkerParameters) : Worker(ctx, 
             fun at(k: String) = s.getLong(k, 0L).let { if (it == 0L) "never" else java.util.Date(it).toString() }
             return listOf(
                 "keepalive" to Prefs.enabled(ctx).toString(),
+                // #2118 the parent service and the effective gate (parent ON AND Keep alive ON), and whether the keepers run.
+                "parent_on" to ChannelAutoArm.parentOn(ctx).toString(),
+                "effective" to ChannelAutoArm.enabled(ctx).toString(),
+                "keeper_running" to (WirelessDebugKeeper.running() || com.diegonmarcos.superapp.adbdebug.WdKeeper.running()).toString(),
                 "channel_ready" to EmbeddedAdbChannel.isReady(ctx).toString(),
                 "needs_owner" to s.getBoolean("needs_owner", false).toString(),
                 "last_tick" to at("last_tick_at"),
@@ -163,16 +168,30 @@ class WirelessDebugKeeper(ctx: Context, params: WorkerParameters) : Worker(ctx, 
         private const val ALERT_KEY = "wireless_debug_off"
 
         @Volatile private var callbacksRegistered = false
+        @Volatile private var netCallback: ConnectivityManager.NetworkCallback? = null
+        @Volatile private var observer: ContentObserver? = null
+
+        /** #2118 true while this keeper's Wi-Fi callback and setting observer are registered. */
+        fun running(): Boolean = callbacksRegistered
+
+        @Synchronized
+        private fun unregisterCallbacks(app: Context) {
+            netCallback?.let { c -> runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(c) } }
+            observer?.let { o -> runCatching { app.contentResolver.unregisterContentObserver(o) } }
+            netCallback = null; observer = null; callbacksRegistered = false
+        }
 
         /** Bring scheduling in line with the switch. Called from App.onCreate,
          *  the boot receiver and the switch itself. */
         fun sync(ctx: Context, trigger: Trigger) { AdbOwnerHost.profile("system", "wdkeeper") {
             val app = ctx.applicationContext
             val wm = WorkManager.getInstance(app)
-            if (!Prefs.enabled(app)) {
+            // #2118 the ONE gate: OFF (Keep alive off, or its parent service off) stops and unregisters every keeper at once.
+            if (!ChannelAutoArm.enabled(app)) {
                 wm.cancelUniqueWork(UNIQUE_NAME)
                 wm.cancelUniqueWork(TICK_NAME)
                 cancelNotice(app)
+                unregisterCallbacks(app)
                 com.diegonmarcos.superapp.adbdebug.WdKeeper.stop(app)
                 return@profile
             }
@@ -186,7 +205,7 @@ class WirelessDebugKeeper(ctx: Context, params: WorkerParameters) : Worker(ctx, 
         } }
 
         private fun kick(ctx: Context, trigger: Trigger, delayS: Long = EVENT_DELAY_S) {
-            if (!Prefs.enabled(ctx)) return
+            if (!ChannelAutoArm.enabled(ctx)) return
             // APPEND, never REPLACE: a replaced tick's thread keeps running,
             // and two overlapping ticks would drop the channel the other just
             // rebuilt. Queued after a healthy pass, a tick is one probe.
@@ -206,8 +225,8 @@ class WirelessDebugKeeper(ctx: Context, params: WorkerParameters) : Worker(ctx, 
                 cm.registerNetworkCallback(
                     NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
                     object : ConnectivityManager.NetworkCallback() {
-                        override fun onAvailable(network: Network) = kick(app, Trigger.NETWORK_AVAILABLE)
-                    })
+                        override fun onAvailable(network: Network) = kick(app, Trigger.NETWORK_AVAILABLE)   // kick() asks the gate
+                    }.also { netCallback = it })
             }.onFailure { Log.w(TAG, "network callback: ${it.message}") }
             runCatching {
                 app.contentResolver.registerContentObserver(
@@ -219,7 +238,7 @@ class WirelessDebugKeeper(ctx: Context, params: WorkerParameters) : Worker(ctx, 
                             kick(app, if (WirelessDebugging.isOn(app)) Trigger.SETTING_ON
                                       else Trigger.SETTING_CLEARED)
                         }
-                    })
+                    }.also { observer = it })
             }.onFailure { Log.w(TAG, "setting observer: ${it.message}") }
         }
 

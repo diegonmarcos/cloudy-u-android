@@ -102,11 +102,13 @@ CALLBACKS="$(body "$KEEPER" 'private fun registerCallbacks(')"
 
 # T1
 n_tick=$(grep -c 'WirelessDebugKeepAlive\.tick(' <<<"$DOWORK")
-n_gated=$(grep -c 'WirelessDebugKeepAlive\.tick(Prefs\.enabled(ctx)' <<<"$DOWORK")
+# #2118 the gate is the ONE switch ChannelAutoArm.enabled (parent service ON AND Keep alive ON), read live through gate().
+n_gated=$(grep -c 'WirelessDebugKeepAlive\.tick(gate()' <<<"$DOWORK")
+grep -q 'val gate = { ChannelAutoArm.enabled(ctx) }' <<<"$DOWORK" || n_gated=0
 if [ "$n_tick" -ge 1 ] && [ "$n_tick" -eq "$n_gated" ]; then
   ok "T1 every tick in doWork is gated by the owner's switch ($n_gated/$n_tick)"
 else
-  bad "T1 doWork ticks without Prefs.enabled ($n_gated of $n_tick gated) — the switch would be decorative"
+  bad "T1 doWork ticks without the ChannelAutoArm.enabled gate ($n_gated of $n_tick gated) — the switch would be decorative"
 fi
 
 # T2
@@ -130,10 +132,10 @@ fi
 # T4
 if python3 -c '
 import sys; b=sys.argv[1]
-i=b.find("if (!Prefs.enabled(app))"); seg=b[i:b.find("return", i)] if i!=-1 else ""
-need=["cancelUniqueWork(UNIQUE_NAME)","cancelUniqueWork(TICK_NAME)","cancelNotice(app)"]
+i=b.find("if (!ChannelAutoArm.enabled(app))"); seg=b[i:b.find("return", i)] if i!=-1 else ""
+need=["cancelUniqueWork(UNIQUE_NAME)","cancelUniqueWork(TICK_NAME)","cancelNotice(app)","unregisterCallbacks(app)"]
 sys.exit(0 if seg and all(n in seg for n in need) else 1)' "$SYNC"; then
-  ok "T4 switching off cancels the periodic pass, queued ticks and the notice"
+  ok "T4 switching off cancels the periodic pass, queued ticks, the notice and unregisters the callbacks"
 else
   bad "T4 the OFF branch of sync() leaves the watchdog (or its notice) running"
 fi
@@ -166,7 +168,7 @@ fi
 # T8
 if python3 -c '
 import sys; b=sys.argv[1]
-g=b.find("WirelessDebugKeeper.Prefs.enabled(ctx)"); p=b.find("Settings.Global.putInt")
+g=b.find("ChannelAutoArm.enabled(ctx)"); p=b.find("AdbWifiWrite.put(")
 sys.exit(0 if g!=-1 and p!=-1 and g<p else 1)' "$(body "$PPW" 'private fun enableWirelessDebugging')"; then
   ok "T8a PrivilegedPlaneWorker's write honours the keep-alive switch"
 else
@@ -190,15 +192,18 @@ fi
 if python3 -c '
 import sys,re; s=sys.argv[1]
 m=re.search(r"\"wireless_debugging\" to Control\((.*?)\n        \),", s, re.S)
-sys.exit(0 if m and "AdbSide.setKeeper(ctx, on)" in m.group(1) else 1)' "$(code "$CONTROLS")"; then
-  ok "T10 switching Wireless debugging from the panel moves the keep-alive with it"
+# #2118 OFF moves the keep-alive OFF with it; ON never arms it (that armed the keeper, which re-armed on every new Wi-Fi network).
+sys.exit(0 if m and "if (!on) AdbSide.setKeeper(ctx, false)" in m.group(1) and "AdbSide.setKeeper(ctx, on)" not in m.group(1) else 1)' "$(code "$CONTROLS")"; then
+  ok "T10 switching Wireless debugging OFF from the panel moves the keep-alive OFF; ON never arms it"
 else
-  bad "T10 the panel's Wireless debugging switch leaves the keep-alive behind — the watchdog undoes the owner's OFF"
+  bad "T10 the panel's Wireless debugging switch leaves the keep-alive behind on OFF, or arms it on ON"
 fi
 
 # T11
 decl=$(jq -r '[.ui.control_panel.groups[].controls[]? | select(.id=="wireless_debugging_keepalive") | .default_on | type] | join(",")' "$BJ")
-if [ "$decl" = "boolean" ] && grep -q 'declaredFlag(WirelessDebugKeeper.CONTROL_ID, "default_on")' <<<"$(code "$KEEPER")" \
+# #2118 the switch's one store is ChannelAutoArm (default build.json::privileged_channel.default_on, which must agree with the control's)
+same=$(jq -r '[.ui.control_panel.groups[].controls[]? | select(.id=="wireless_debugging_keepalive") | .default_on][0] == (.privileged_channel.default_on // false)' "$BJ")
+if [ "$decl" = "boolean" ] && [ "$same" = "true" ] && grep -q 'fun enabled(ctx: Context): Boolean = ChannelAutoArm.keepAlive(ctx)' <<<"$(code "$KEEPER")" \
    && grep -q 'CONTROL_ID = "wireless_debugging_keepalive"' <<<"$(code "$KEEPER")"; then
   ok "T11 the switch is declared once in build.json with a boolean default_on, and that is what the keeper reads"
 else

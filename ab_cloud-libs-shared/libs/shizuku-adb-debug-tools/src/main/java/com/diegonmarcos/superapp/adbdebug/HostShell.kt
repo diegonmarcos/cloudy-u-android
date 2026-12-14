@@ -107,13 +107,13 @@ object HostShell {
     fun canWriteSecureSettings(ctx: Context): Boolean =
         ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    /** Flip `adb_wifi_enabled` back on when this app may. True when it is (now) on. */
+    /** Flip `adb_wifi_enabled` back on when this app may. True when it is (now) on. #2118 only while the ONE gate is ON. */
     fun keepWirelessDebuggingOn(ctx: Context): Boolean {
         if (!canWriteSecureSettings(ctx)) return false
+        val gate = ChannelAutoArm.enabled(ctx)
         return runCatching {
-            if (Settings.Global.getInt(ctx.contentResolver, ADB_WIFI_ENABLED, 0) != 1)
-                Settings.Global.putInt(ctx.contentResolver, ADB_WIFI_ENABLED, 1)
-            true
+            Settings.Global.getInt(ctx.contentResolver, ADB_WIFI_ENABLED, 0) == 1 ||
+                com.diegonmarcos.superapp.shellclient.AdbWifiWrite.put(ctx, true, com.diegonmarcos.superapp.shellclient.AdbWifiWrite.Why.KEEPER, gate)
         }.getOrDefault(false)
     }
 

@@ -109,6 +109,10 @@ object ShellBroker {
     /** #1682 the owner's keep-alive switch as the provider's keeper_get / keeper_set reach it: [set] null = read; returns the switch now. Installed by the owner side. */
     @Volatile var keeperHook: ((Context, Boolean?) -> Boolean)? = null
 
+    /** #2118 the keep-alive's real state beside the switch (JSON object: parent_on, parent, effective, running, last_rearm_at,
+     *  last_rearm_by), merged into the keeper_get / keeper_set reply; `keeper` stays the switch position for older clients. */
+    @Volatile var keeperDetail: ((Context) -> String)? = null
+
     /** #1512 The stdin door ([BrokerCore.execStdin]): [input] is the client's descriptor, read for at most [size] bytes into the cache spool. */
     fun execStdin(ctx: Context, caller: String, cmd: String, input: java.io.InputStream, size: Long,
                   timeoutMs: Long = ShellWire.STDIN_DEFAULT_TIMEOUT_MS): ShellResult =
