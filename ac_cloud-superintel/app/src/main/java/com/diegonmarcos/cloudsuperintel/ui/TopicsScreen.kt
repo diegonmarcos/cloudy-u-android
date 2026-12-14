@@ -94,6 +94,8 @@ object TopicsTags {
     fun retry(id: String) = "topics_retry_$id"
     fun discard(id: String) = "topics_discard_$id"
     fun expired(id: String) = "topics_expired_$id"
+    /** #2103 P6 the "edited" mark of a message. */
+    fun edited(id: String) = "topics_edited_$id"
     fun thumb(id: String) = "topics_thumb_$id"
     /** #2103 P6-P8 edit, delete, forward, start a direct chat, the server search. */
     fun menuEdit(id: String) = "topics_menu_edit_$id"
@@ -560,7 +562,9 @@ private fun Bubble(
                     Text(stringResource(R.string.topics_discard), Modifier.clickable { acts?.discard?.invoke(m.id) }.padding(4.dp).testTag(TopicsTags.discard(m.id)), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 }
             }
-            Text(time, Modifier.align(Alignment.End), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            // #2103 P6 an edited message says so beside its time (the feed keeps every earlier text on the relay)
+            Text(if (m.edited) stringResource(R.string.topics_edited) + " " + time else time, Modifier.align(Alignment.End).then(if (m.edited) Modifier.testTag(TopicsTags.edited(m.id)) else Modifier),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             preview?.let { f -> MediaPreview(f, acts, { preview = null }) }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.topics_reply)) }, { menu = false; onReply() }, Modifier.testTag(TopicsTags.menuReply(m.id)))

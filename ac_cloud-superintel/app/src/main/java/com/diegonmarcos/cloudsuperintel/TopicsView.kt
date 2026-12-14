@@ -16,6 +16,8 @@ data class TopicMessage(
     val replyTo: String = "", val reactions: List<ChatReaction> = emptyList(), val files: List<ChatFile> = emptyList(),
     /** #2103 P3 an outbox message not yet taken by its server: [TopicsOutbox.SENDING] or [TopicsOutbox.FAILED] ("" = delivered). */
     val pending: String = "",
+    /** #2103 P6 edited after sending: the bubble says so. */
+    val edited: Boolean = false,
 )
 
 /** #2092 A conversation of Cloud Chat that is no topic of a group: a direct chat, a group DM, a private or public channel. */

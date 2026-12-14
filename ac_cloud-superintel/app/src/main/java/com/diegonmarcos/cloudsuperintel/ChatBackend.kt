@@ -29,6 +29,8 @@ data class ChatPost(
     val id: String, val channelId: String, val userId: String, val message: String, val atMs: Long, val system: Boolean = false, val poll: MattermostPoll? = null,
     /** #2092 the post this one replies to ("" = none). */
     val replyTo: String = "", val reactions: List<ChatReaction> = emptyList(), val files: List<ChatFile> = emptyList(),
+    /** #2103 P6 the author edited it after sending (the feed keeps every earlier text; Cloud Chat marks edit_at). */
+    val edited: Boolean = false,
 )
 
 /** [kind] is `channel` (public), `private`, `dm`, `group` (a group DM) or `feed` (the C3 Bot feed's chats); [title] is the name to show ("" = [name]). */

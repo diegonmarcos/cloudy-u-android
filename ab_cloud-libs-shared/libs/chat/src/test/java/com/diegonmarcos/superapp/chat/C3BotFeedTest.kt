@@ -51,6 +51,48 @@ class C3BotFeedTest {
         val f = p.items[2]; assertNull(f.threadId); assertEquals("d.md", f.file!!.name); assertEquals(listOf("tada"), f.reactions); assertEquals("a", f.replyTo)
     }
 
+    /** #2103 P6 the relay's edit, tombstone and multi-reactor fields parse, survive the durable copy, and an older relay's names-only reactions read as mine. */
+    @Test fun editedDeletedAndMultiReactorItemsParseAndRoundTrip() {
+        val j = """{"ok":true,"head":4,"cursor":4,"items":[
+            {"seq":3,"id":"own1","ts":100,"rev":3,"kind":"owner","surface":"dm","chat_id":"1","thread_id":null,"from":"me","text":"third",
+             "edited_at":300,"versions":[{"rev":1,"ts":100,"text":"first"},{"rev":2,"ts":200,"text":"second"}],
+             "reactions":["eyes","tada"],"reactors":[{"emoji":"eyes","by":["me","c3:abc123"]},{"emoji":"tada","by":["c3-bot"]}]},
+            {"seq":4,"id":"own2","ts":110,"rev":2,"kind":"owner","surface":"dm","chat_id":"1","thread_id":null,"from":"me","text":"",
+             "versions":[{"rev":1,"ts":110,"text":"gone"}],"deleted":true,"deleted_at":400,"deleted_by":"me"},
+            {"seq":2,"id":"old","ts":90,"rev":2,"kind":"text","surface":"dm","chat_id":"1","thread_id":null,"from":"c3-bot","text":"x","reactions":["heart"]}]}"""
+        val p = C3BotFeedJson.page(j)
+        val e = p.items[0]
+        assertEquals(300L, e.editedAtMs); assertEquals(listOf("first", "second"), e.versions.map { it.text })
+        assertEquals(listOf("me", "c3:abc123"), e.reactorsOf("eyes")); assertEquals(listOf("c3-bot"), e.reactorsOf("tada"))
+        val d = p.items[1]
+        assertTrue(d.deleted); assertEquals(400L, d.deletedAtMs); assertEquals("me", d.deletedBy); assertEquals("gone", d.versions.single().text)
+        assertEquals(listOf("me"), p.items[2].reactorsOf("heart"))
+        assertEquals(listOf(FeedReactor("heart", listOf("me"))), p.items[2].allReactors())
+        for (i in p.items) assertEquals(i, C3BotFeedJson.item(C3BotFeedJson.toJson(i)))
+        assertNull(p.items[2].editedAtMs); assertTrue(!p.items[2].deleted)
+    }
+
+    @Test fun editAndDeletePostToTheirRoutesWithTheBearer() {
+        val (url, seen) = server(200, """{"ok":true,"changed":true}""")
+        val c = C3BotFeedClient(listOf(url)) { "tok-e" }
+        c.edit("own1", "fixed"); c.delete("own1")
+        assertEquals(listOf(Triple("POST", "/c3bot/feed/edit", "Bearer tok-e"), Triple("POST", "/c3bot/feed/delete", "Bearer tok-e")), seen.calls.toList())
+        // the relay refuses someone else's item: the refusal reaches the caller, never a silent success
+        val (u403, _) = server(403, """{"ok":false,"error":"only the author may edit or delete this item"}""")
+        try { C3BotFeedClient(listOf(u403)) { "tok-e" }.edit("bot1", "x"); fail("a refused edit passed") } catch (e: FeedException) { assertEquals(403, e.code) }
+        // an api without the routes says so instead of pretending
+        val bare = object : C3BotFeedApi {
+            override fun read(after: Long, waitS: Int, limit: Int) = FeedPage(emptyList(), 0, 0)
+            override fun answer(pollId: String, optionIds: List<Int>) {}
+            override fun send(text: String, topic: String?, replyTo: String?, id: String) = id
+            override fun file(id: String) = ByteArray(0)
+            override fun sendFile(name: String, mime: String, bytes: ByteArray, caption: String, topic: String?, replyTo: String?, id: String) = id
+            override fun react(id: String, emoji: String, on: Boolean) {}
+        }
+        try { bare.edit("x", "y"); fail("edit without a route") } catch (e: FeedException) { assertEquals(0, e.code) }
+        try { bare.delete("x"); fail("delete without a route") } catch (e: FeedException) { assertEquals(0, e.code) }
+    }
+
     @Test fun readAsksTheFirstBaseWithTheBearerAndTheCursor() {
         val (url, seen) = server(200, page)
         val r = C3BotFeedClient(listOf(url)) { "tok-1" }.read(5, 20, 100)

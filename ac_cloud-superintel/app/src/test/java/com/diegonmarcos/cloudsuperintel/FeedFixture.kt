@@ -58,6 +58,24 @@ class FakeFeed : C3BotFeedApi {
         return (items + serverOnly).filter { it.text.contains(q, ignoreCase = true) }.sortedByDescending { it.seq }.take(limit)
     }
     override fun markRead(chatId: String?, threadId: Int?, seq: Long) { marks += Triple(chatId, threadId, seq) }
+
+    /** #2103 P6 the relay's edit and delete: the author only (the owner's items), versions kept, a tombstone on delete; a new seq each. */
+    val edits = java.util.concurrent.CopyOnWriteArrayList<Pair<String, String>>()
+    val deletes = java.util.concurrent.CopyOnWriteArrayList<String>()
+    override fun edit(id: String, text: String) {
+        if (refuse) throw FeedException(500, "x")
+        val i = items.firstOrNull { it.id == id } ?: throw FeedException(404, "no such item")
+        if (i.from != FeedItem.ME && i.kind != "owner") throw FeedException(403, "only the author")
+        edits += id to text
+        add(i.copy(text = text, rev = i.rev + 1, editedAtMs = 999L, versions = i.versions + com.diegonmarcos.superapp.chat.FeedVersion(i.rev, i.atMs, i.text)))
+    }
+    override fun delete(id: String) {
+        if (refuse) throw FeedException(500, "x")
+        val i = items.firstOrNull { it.id == id } ?: throw FeedException(404, "no such item")
+        if (i.from != FeedItem.ME && i.kind != "owner") throw FeedException(403, "only the author")
+        deletes += id
+        add(i.copy(text = "", rev = i.rev + 1, deleted = true, deletedAtMs = 999L, deletedBy = FeedItem.ME, versions = i.versions + com.diegonmarcos.superapp.chat.FeedVersion(i.rev, i.atMs, i.text)))
+    }
 }
 
 class MemStore : FeedStore {

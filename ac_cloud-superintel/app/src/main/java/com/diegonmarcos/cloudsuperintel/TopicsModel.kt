@@ -29,7 +29,7 @@ object TopicsAssembler {
         val all = channels + listOfNotNull(dm) + others
         val total = all.associate { it.id to (totals[it.id] ?: it.total) }
         val sent = posts.mapValues { (c, ps) ->
-            ps.filter { !it.system }.map { TopicMessage(it.id, c, names[it.userId] ?: it.userId.take(6), it.message, it.atMs, it.userId == me, it.poll, it.replyTo, it.reactions, it.files) }
+            ps.filter { !it.system }.map { TopicMessage(it.id, c, names[it.userId] ?: it.userId.take(6), it.message, it.atMs, it.userId == me, it.poll, it.replyTo, it.reactions, it.files, edited = it.edited) }
         }
         val waiting = pending.groupBy { it.channelId }.mapValues { (c, os) -> os.map { o -> TopicMessage(o.id, c, meName.ifEmpty { me }, o.text, o.atMs, true, replyTo = o.replyTo, pending = o.state) } }
         val msgs = (sent.keys + waiting.keys).associateWith { c -> (sent[c].orEmpty() + waiting[c].orEmpty()).sortedBy { it.atMs } }

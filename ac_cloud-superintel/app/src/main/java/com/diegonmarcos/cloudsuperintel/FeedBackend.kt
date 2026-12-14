@@ -178,7 +178,10 @@ class FeedBackend(
         }
         // #2103 P5 an expired file stays on its message, marked as such (it used to vanish from the thread)
         val files = i.file?.let { listOf(ChatFile(i.id, it.name, it.size, it.mime, it.expired)) }.orEmpty()
-        return ChatPost(i.id, channelOf(i), if (i.kind == "owner") meId else i.from, i.text, i.atMs, false, poll, i.replyTo.orEmpty(), i.reactions.map { ChatReaction(it, 1, true) }, files)
+        // #2103 P6 reactions are multi-reactor (the owner, sessions, the c3-bot): the count is every reactor, mine = the owner is one.
+        // A tombstone stays in the store (the relay keeps it for the audit trail) and is a system post, which no thread shows.
+        val reactions = i.allReactors().filter { it.by.isNotEmpty() }.map { ChatReaction(it.emoji, it.by.size, FeedItem.ME in it.by) }
+        return ChatPost(i.id, channelOf(i), if (i.kind == "owner") meId else i.from, i.text, i.atMs, i.deleted, poll, i.replyTo.orEmpty(), reactions, files, edited = i.editedAtMs != null)
     }
 
     override fun posts(channelId: String, limit: Int): List<ChatPost> {
@@ -232,7 +235,37 @@ class FeedBackend(
     override fun react(postId: String, emoji: String, on: Boolean) {
         val item = synchronized(lock) { byId[postId] } ?: error("no such item")
         api.react(postId, emoji, on)
-        synchronized(lock) { byId[postId] = item.copy(reactions = if (on) (item.reactions + emoji).distinct() else item.reactions - emoji) }
+        // #2103 P6 only my own reactor changes; every other reactor on that emoji stays
+        val rs = item.allReactors().map { r -> if (r.emoji == emoji) r.copy(by = if (on) (r.by + FeedItem.ME).distinct() else r.by - FeedItem.ME) else r }
+            .let { l -> if (on && l.none { it.emoji == emoji }) l + com.diegonmarcos.superapp.chat.FeedReactor(emoji, listOf(FeedItem.ME)) else l }.filter { it.by.isNotEmpty() }
+        synchronized(lock) { byId[postId] = item.copy(reactions = rs.map { it.emoji }, reactors = rs) }
+    }
+
+    /**
+     * #2103 P6 edit my own feed message: the relay keeps every earlier text (its versions) and refuses anyone else's item; the phone's copy
+     * follows at once (the next read brings the relay's own copy with its new seq). A c3-bot message is never editable from the app.
+     */
+    override fun edit(postId: String, text: String): ChatPost {
+        val item = synchronized(lock) { byId[postId] } ?: error("no such item")
+        if (item.kind != "owner") error("Only your own messages can be edited")
+        if (item.deleted) error("This message was deleted")
+        api.edit(postId, text)
+        val now = System.currentTimeMillis()
+        val next = item.copy(text = text, editedAtMs = now, versions = item.versions + com.diegonmarcos.superapp.chat.FeedVersion(item.rev, item.editedAtMs ?: item.atMs, item.text),
+            file = item.file?.copy(caption = text))
+        synchronized(lock) { byId[postId] = next }
+        persist()
+        return post(next)
+    }
+
+    /** #2103 P6 delete my own feed message: a tombstone on the relay (nothing is hard-deleted there), hidden on every device. */
+    override fun delete(postId: String) {
+        val item = synchronized(lock) { byId[postId] } ?: error("no such item")
+        if (item.kind != "owner") error("Only your own messages can be deleted")
+        api.delete(postId)
+        synchronized(lock) { byId[postId] = item.copy(deleted = true, deletedAtMs = System.currentTimeMillis(), deletedBy = FeedItem.ME, text = "",
+            versions = item.versions + com.diegonmarcos.superapp.chat.FeedVersion(item.rev, item.editedAtMs ?: item.atMs, item.text)) }
+        persist()
     }
 
     /** #2092 The owner sends a file to the DM or a group topic through the feed; the item is shown at once as mine with its file. */

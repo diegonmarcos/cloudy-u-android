@@ -13,6 +13,12 @@ import java.net.URL
  */
 data class FeedFile(val name: String, val size: Long, val mime: String, val caption: String, val expired: Boolean = false)
 
+/** #2103 P6 one emoji on an item and who reacted with it (`me` = the owner, a session tag, `c3-bot`), in first-reaction order. */
+data class FeedReactor(val emoji: String, val by: List<String>)
+
+/** #2103 P6 an earlier text of an edited or deleted item ([rev] it had, [atMs] when that text was written). */
+data class FeedVersion(val rev: Int, val atMs: Long, val text: String)
+
 data class FeedPoll(val pollId: String, val telegramPollId: String?, val question: String, val options: List<String>, val multiple: Boolean, val chosen: List<Int>)
 
 /**
@@ -23,9 +29,28 @@ data class FeedItem(
     val seq: Long, val id: String, val atMs: Long, val rev: Int, val kind: String, val surface: String, val chatId: String,
     val threadId: Int?, val topic: String?, val topicLabel: String?, val from: String, val text: String,
     val replyTo: String? = null, val poll: FeedPoll? = null, val file: FeedFile? = null,
-    /** The emoji names I reacted with (the feed's only reactor is the owner). */
+    /** The emoji names with at least one reactor (what an older relay sent: the owner's own reactions). */
     val reactions: List<String> = emptyList(),
-)
+    /** #2103 P6 every reactor per emoji; empty from an older relay, where [reactions] are the owner's. */
+    val reactors: List<FeedReactor> = emptyList(),
+    /** #2103 P6 when the item was last edited (null = never) and every earlier text, oldest first (the relay keeps them all). */
+    val editedAtMs: Long? = null,
+    val versions: List<FeedVersion> = emptyList(),
+    /** #2103 P6 a tombstone: the author deleted it; the relay keeps it (text moved into [versions]) and every reader hides it. */
+    val deleted: Boolean = false,
+    val deletedAtMs: Long? = null,
+    val deletedBy: String? = null,
+) {
+    /** #2103 P6 who reacted with [emoji]: the relay's reactors, else (an older relay) the owner when the name is listed. */
+    fun reactorsOf(emoji: String): List<String> = reactors.firstOrNull { it.emoji == emoji }?.by ?: if (emoji in reactions) listOf(ME) else emptyList()
+    /** Every emoji with its reactors, from either shape. */
+    fun allReactors(): List<FeedReactor> = reactors.ifEmpty { reactions.map { FeedReactor(it, listOf(ME)) } }
+
+    companion object {
+        /** How the relay names the owner as author and as reactor. */
+        const val ME = "me"
+    }
+}
 
 data class FeedPage(val items: List<FeedItem>, val cursor: Long, val head: Long)
 
@@ -46,6 +71,12 @@ object C3BotFeedJson {
             },
             file = f?.let { FeedFile(it.optString("name"), it.optLong("size"), it.optString("mime"), it.optString("caption"), it.optBoolean("expired")) },
             reactions = o.optJSONArray("reactions").strings(),
+            reactors = o.optJSONArray("reactors").let { a -> if (a == null) emptyList() else (0 until a.length()).mapNotNull { k -> a.optJSONObject(k)?.let { r -> FeedReactor(r.optString("emoji"), r.optJSONArray("by").strings()) } }.filter { it.emoji.isNotEmpty() } },
+            editedAtMs = if (o.isNull("edited_at") || !o.has("edited_at")) null else o.optLong("edited_at"),
+            versions = o.optJSONArray("versions").let { a -> if (a == null) emptyList() else (0 until a.length()).mapNotNull { k -> a.optJSONObject(k)?.let { v -> FeedVersion(v.optInt("rev"), v.optLong("ts"), v.optString("text")) } } },
+            deleted = o.optBoolean("deleted"),
+            deletedAtMs = if (o.isNull("deleted_at") || !o.has("deleted_at")) null else o.optLong("deleted_at"),
+            deletedBy = o.optString("deleted_by").ifEmpty { null },
         )
     }
 
@@ -60,6 +91,12 @@ object C3BotFeedJson {
         }
         i.file?.let { f -> o.put("file", JSONObject().put("name", f.name).put("size", f.size).put("mime", f.mime).put("caption", f.caption).put("expired", f.expired)) }
         if (i.reactions.isNotEmpty()) o.put("reactions", JSONArray(i.reactions))
+        if (i.reactors.isNotEmpty()) o.put("reactors", JSONArray(i.reactors.map { JSONObject().put("emoji", it.emoji).put("by", JSONArray(it.by)) }))
+        i.editedAtMs?.let { o.put("edited_at", it) }
+        if (i.versions.isNotEmpty()) o.put("versions", JSONArray(i.versions.map { JSONObject().put("rev", it.rev).put("ts", it.atMs).put("text", it.text) }))
+        if (i.deleted) o.put("deleted", true)
+        i.deletedAtMs?.let { o.put("deleted_at", it) }
+        i.deletedBy?.let { o.put("deleted_by", it) }
         return o
     }
 
@@ -91,6 +128,10 @@ interface C3BotFeedApi {
     fun search(q: String, limit: Int = 50): List<FeedItem> = emptyList()
     /** #2103 P4 my read mark of one chat on the server ([chatId] null = the DM, [threadId] null = General); it never moves back. */
     fun markRead(chatId: String?, threadId: Int?, seq: Long) {}
+    /** #2103 P6 edit my own item [id] to [text] (the relay keeps every earlier text). */
+    fun edit(id: String, text: String): Unit = throw FeedException(0, "Editing is not available on this feed")
+    /** #2103 P6 delete my own item [id]: the relay keeps a tombstone, every reader hides it. */
+    fun delete(id: String): Unit = throw FeedException(0, "Deleting is not available on this feed")
 }
 
 /**
@@ -212,6 +253,16 @@ class C3BotFeedClient(
         if (chatId != null) b.put("chat_id", chatId)
         if (threadId != null) b.put("thread_id", threadId)
         over("/read") { post(it, b.toString()) }
+    }
+
+    /** #2103 P6 POST feed/edit: my own item's new text (the relay refuses anyone else's item with 403). */
+    override fun edit(id: String, text: String) {
+        over("/edit") { post(it, JSONObject().put("id", id).put("text", text).toString()) }
+    }
+
+    /** #2103 P6 POST feed/delete: my own item becomes a tombstone (nothing is hard-deleted on the relay). */
+    override fun delete(id: String) {
+        over("/delete") { post(it, JSONObject().put("id", id).toString()) }
     }
 
     /** GET feed/file/<id>: the attachment's bytes. */
