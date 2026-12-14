@@ -60,9 +60,16 @@ class E2eMessenger(
 
     fun safetyNumber(channelId: String): String = SafetyNumber.of(dir.members(channelId))
 
-    /** A message to send: sealed to every device of every member when the chat is encrypted, else the plain text. */
+    /**
+     * A message to send: sealed to every device of every member when the chat is encrypted, else the plain text. FAILS CLOSED: a chat
+     * switched on is never sent in plain text, not when its members cannot be read and not when the policy no longer allows it (a bot
+     * joined, a person has no key): the send is refused with the reason ([Refused]).
+     */
     fun outgoing(channelId: String, text: String, files: List<SealedFile> = emptyList()): Outgoing {
-        val d = decision(channelId)
+        val on = optIn.isOn(channelId) && !isFeed(channelId)
+        val d = runCatching { ChannelPolicy.decide(dir.channelType(channelId), dir.members(channelId), on, isFeed(channelId)) }
+            .getOrElse { if (on) throw Refused("The members of this encrypted chat could not be read, so the message was not sent (never in plain text)") else return Outgoing(text, null, null) }
+        if (on && !d.encrypted) throw Refused("This chat is set to end-to-end encryption but cannot be encrypted now: ${d.reason}. The message was not sent in plain text")
         if (!d.encrypted) return Outgoing(text, null, null)
         val recipients = LinkedHashMap<String, ByteArray>()
         for (m in dir.members(channelId)) for (k in m.devices) recipients[k.id] = k.pubBytes()
@@ -107,6 +114,9 @@ class E2eMessenger(
 
     /** A bundle found in my own direct chat: its keys join the archive when it is for this device; returns how many. */
     fun acceptReshare(bundle: JSONObject): Int = runCatching { DeviceLink.accept(bundle, keys.ring()).also { keys.remember(it) }.size }.getOrDefault(0)
+
+    /** A send refused so an encrypted chat never leaks plain text; the message says why. */
+    class Refused(message: String) : IllegalStateException(message)
 
     companion object {
         const val CANNOT = "Cannot decrypt this message on this device"

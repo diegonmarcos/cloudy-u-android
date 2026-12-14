@@ -90,7 +90,7 @@ class DeviceCacheDisk(private val ctx: Context, private val static: () -> CacheS
     override fun folderSpecs(): List<CacheManagerModel.FolderSpec> = CacheManagerModel.bucketSpecs(ctx.dataDir, ctx.cacheDir, ctx.codeCacheDir, ctx.filesDir, ctx.getExternalFilesDir(null), ctx.externalCacheDir)
     override fun folder(spec: CacheManagerModel.FolderSpec, seen: MutableSet<Any>): CacheManagerModel.Bucket = CacheManagerModel.scan(spec, seen)
     override fun android(): Triple<Long, Long, Long>? = androidStats(ctx)
-    override fun store(): CacheScan.StoreTotals { val s = LnktreeCache.store(ctx); return CacheScan.StoreTotals(s.totalBytes(), s.shared?.totalBytes() ?: 0L, s.root.usableSpace) }
+    override fun store(): CacheScan.StoreTotals { val s = LnktreeCache.store(ctx); return CacheScan.StoreTotals(s.totalBytes(), s.shared?.totalBytes() ?: 0L, FreeSpace.of(s.root)) }
     /** #2038 data/no_backup: the one writer of it in this app is libs:updater's ApkCache; its declared rule is read from the library's own BuildConfig. */
     override fun stores(): List<CacheManagerModel.NamedStore> {
         val u = com.diegonmarcos.superapp.updater.BuildConfig.APK_CACHE_DIR

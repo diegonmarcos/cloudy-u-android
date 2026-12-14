@@ -119,14 +119,16 @@ jobs:
           set -u
           cat > /tmp/mutants.json <<'JSON'
           [
-            {"name": "ws-server-gate-ignored", "test": "the SuperApp's binding leaves the servers down when Server is OFF",
+            {"name": "ws-server-gate-ignored", "test": "bind with Server OFF means nothing starts",
              "file": "HostedServer.kt", "a": "if (!runCatching { PowerState.serverOn(ctx) }.getOrDefault(false)) {", "b": "if (false) {"},
             {"name": "ws-server-not-started", "test": "the SuperApp's binding brings the servers up when Server is ON",
              "file": "HostedServer.kt", "a": "runCatching { engine.start(app) }", "b": "runCatching { false }"},
-            {"name": "ws-adb-arm-on-bind", "test": "no ADB arm happens on bind",
+            {"name": "ws-adb-arm-on-bind", "test": "bind with Server ON and Keep alive OFF means HTTP only and no ADB",
              "file": "HostedServer.kt", "a": "        started = true\n", "b": "        started = true\n        runCatching { com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.setKeepAlive(ctx, true) }\n"},
-            {"name": "ws-keepalive-service-on-bind", "test": "no ADB arm happens on bind",
+            {"name": "ws-keepalive-service-on-bind", "test": "bind with Server ON and Keep alive OFF means HTTP only and no ADB",
              "file": "HostedServer.kt", "a": "        started = true\n", "b": "        started = true\n        runCatching { KeepAliveStarter.sync(ctx, KeepAliveFlow.Origin.BOOT) }\n"},
+            {"name": "ws-door-pass-on-bind", "test": "bind with Server ON and Keep alive OFF means HTTP only and no ADB",
+             "file": "../../../../../../../../../../core/src/lib.rs", "a": "    let ok = start_servers().is_ok();\n    bridge::note_service(&mut env, Some(&ctx));\n", "b": "    let ok = start_servers().is_ok();\n    bridge::note_service(&mut env, Some(&ctx));\n    let _ = c3_webserver::door::sync(false, false);\n"},
             {"name": "ws-start-once-per-process", "test": "a binding made again after a kill brings the servers up again",
              "file": "HostedServer.kt", "a": "        if (startedAt == 0L) startedAt = System.currentTimeMillis()\n", "b": "        if (startedAt != 0L) return true\n        startedAt = System.currentTimeMillis()\n"}
           ]
