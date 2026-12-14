@@ -308,7 +308,12 @@ step_unit() {
   log "Unit: gradle :app:testDebugUnitTest ($project)"
   _resolve_signing
   _resolve_ssh_key
-  (cd "$SCRIPT_DIR/$project" && chmod +x gradlew && in_nix ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest)
+  # #2109 UNIT_TEST_FILTER=<class pattern> narrows the run to one suite (CI: webserver-hosting-mutation), as the other apps' build.sh do.
+  if [ -n "${UNIT_TEST_FILTER:-}" ]; then
+    (cd "$SCRIPT_DIR/$project" && chmod +x gradlew && in_nix ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest --tests "$UNIT_TEST_FILTER")
+  else
+    (cd "$SCRIPT_DIR/$project" && chmod +x gradlew && in_nix ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest)
+  fi
 }
 
 step_build() {

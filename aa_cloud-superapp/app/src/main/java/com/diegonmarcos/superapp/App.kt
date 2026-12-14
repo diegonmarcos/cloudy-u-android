@@ -56,6 +56,10 @@ class App : Application(), WorkManagerConfiguration.Provider {
         if (android.os.Build.VERSION.SDK_INT < 28 || android.app.Application.getProcessName() == packageName) runCatching {
             com.diegonmarcos.superapp.core.FleetHost.Hub.onLost = { c, pkg -> com.diegonmarcos.superapp.core.BackgroundApps.hubRetract(c, pkg, null) }
             com.diegonmarcos.superapp.core.FleetHost.Hub.restore(this)
+            // #2109 Cloud C3 Webserver is hosted by the SuperApp itself (no request: with Keep alive OFF it has no process to ask from):
+            // bound at every start of this process (and so after this app's update and at boot), again on its own install / update.
+            com.diegonmarcos.superapp.fleethost.WebserverHosting.register(this)
+            com.diegonmarcos.superapp.fleethost.WebserverHosting.ensure(this)
         }
         // #1728 the X-Ray App > Performance benchmarks of this app
         runCatching { com.diegonmarcos.superapp.xray.SuperAppBenchmarks.register() }

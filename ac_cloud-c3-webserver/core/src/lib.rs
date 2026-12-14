@@ -1,12 +1,14 @@
 //! cloud-c3-webserver's native core (#1682 P1). The Rust server crate (HTTP drive, diagnostics page, private DNS, the
 //! admin API under /__app__, the embedded sshd, the roots of #1677) is started in-process, exactly as the Tauri host
 //! started it; the UI is now the native Kotlin / Compose app, which reads the same loopback admin API the web shell
-//! read (`http://127.0.0.1:<runtime.port>/__app__/api/...`). This file is the whole binding: five JNI entry points.
+//! read (`http://127.0.0.1:<runtime.port>/__app__/api/...`). This file is the whole binding: seven JNI entry points.
 //!
 //!   MainActivity.nativeAttach -> port     bind the servers (idempotent), install the Android bridge on the activity
 //!   MainActivity.nativeDetach             the activity is going away: forget it (the service Context stays)
 //!   KeepAliveService.nativeStart -> ok    the keep-alive foreground service brings the servers up (boot, update)
 //!   KeepAliveService.nativeStop           Stop on the notification: Server OFF, every listener released
+//!   HostedServer.nativeHostStart -> ok    #2109 the SuperApp bound this app (FleetHost) and Server is ON: the same servers, no service
+//!   HostedServer.nativeHostRelease        #2109 the SuperApp's binding went: the door no longer counts the hosting
 //!   Core.nativeUiSections -> json         build.json::ui.sections, the Compose shell's nav declaration
 //!
 //! Nothing here binds a new socket or changes an address: the servers bind exactly what build.json::runtime / serving
@@ -98,6 +100,36 @@ pub extern "system" fn Java_com_diegonmarcos_cloudwebserver_KeepAliveService_nat
         eprintln!("c3-webserver: ssh door not started: {}", e);
     }
     ok as jni::sys::jboolean
+}
+
+/// #2109 HostedServer.kt: the SuperApp bound this app's FleetHost HostService (its process is held at the SuperApp's level, no foreground
+/// service, no notification of this app) and the Server switch is ON. The servers come up exactly as KeepAliveService.nativeStart brings
+/// them up, with the application Context standing in for the service's (the SSH door's sender and the mesh hooks need one), and the door's
+/// rule counts the hosting as Keep alive (door::wanted_hosted), so the fleet MCP's sshd door comes up too. Nothing here touches ADB: the
+/// ADB keep-alive (ChannelAutoArm, #2081) stays whatever the owner set.
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_com_diegonmarcos_cloudwebserver_HostedServer_nativeHostStart(
+    mut env: jni::JNIEnv,
+    _this: jni::objects::JObject,
+    ctx: jni::objects::JObject,
+) -> jni::sys::jboolean {
+    let ok = start_servers().is_ok();
+    c3_webserver::door::set_superapp_hosted(true);
+    bridge::note_service(&mut env, Some(&ctx));
+    if let Err(e) = c3_webserver::door::sync(false, false) {
+        eprintln!("c3-webserver: ssh door not started (hosted): {}", e);
+    }
+    ok as jni::sys::jboolean
+}
+
+/// #2109 the SuperApp's binding went (its process stopped, or it released the hosting): the door's rule stops counting the hosting. No
+/// supervisor pass runs here: the door the hosting opened stays until the next event (a switch change, the next start) decides again, so a
+/// SuperApp restart does not drop the fleet MCP's way in.
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_com_diegonmarcos_cloudwebserver_HostedServer_nativeHostRelease(_env: jni::JNIEnv, _this: jni::objects::JObject) {
+    c3_webserver::door::set_superapp_hosted(false);
 }
 
 /// #1502 Stop on the foreground notification: Server OFF, every listener released (the service then ends itself).

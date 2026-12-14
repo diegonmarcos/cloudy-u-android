@@ -18,6 +18,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::Read;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -38,6 +39,30 @@ pub enum Action {
 /// Is the door wanted? Server OFF never; otherwise the door's own switch when the owner set one, else Keep alive.
 pub fn wanted(sw: power::Switches, explicit: Option<bool>) -> bool {
     sw.server && explicit.unwrap_or(sw.keep_alive)
+}
+
+/// #2109 the SuperApp holds this app's process (its FleetHost binding, HostedServer.kt) and Server is ON. The hosting stands in for
+/// Keep alive in the door's rule, so the sshd door the fleet MCP dials comes up with the servers while Keep alive (the foreground
+/// service, and with it the ADB keep-alive the owner turned OFF in #2081) stays OFF. Never stored: it lives as long as the binding.
+static SUPERAPP_HOSTED: AtomicBool = AtomicBool::new(false);
+
+pub fn set_superapp_hosted(on: bool) {
+    SUPERAPP_HOSTED.store(on, Ordering::SeqCst);
+}
+
+pub fn superapp_hosted() -> bool {
+    SUPERAPP_HOSTED.load(Ordering::SeqCst)
+}
+
+/// #2109 [`wanted`] with the SuperApp's hosting: Server OFF never; the door's own switch when the owner set one; else Keep alive OR the
+/// hosting. With `hosted` false it is exactly [`wanted`].
+pub fn wanted_hosted(sw: power::Switches, explicit: Option<bool>, hosted: bool) -> bool {
+    sw.server && explicit.unwrap_or(sw.keep_alive || hosted)
+}
+
+/// The rule against the live state and the live hosting (the supervisor, the Server card and the SSHd page all read this one).
+fn wanted_now(st: &power::State) -> bool {
+    wanted_hosted(st.sw, st.ssh_door, superapp_hosted())
 }
 
 /// The supervisor's rule. `recent_start`: a start was sent a moment ago and the sshd may still be coming up (no second start).
@@ -81,7 +106,7 @@ const START_GRACE: Duration = Duration::from_secs(90);
 pub fn sync_with(send: &dyn Fn(Cmd) -> Result<(), String>, up: bool, recent_start: bool, force_stop: bool, reapply: bool) -> Result<Action, String> {
     let _g = LOCK.lock().map_err(|_| "poisoned".to_string())?;
     let st = power::current();
-    let act = decide(wanted(st.sw, st.ssh_door), up, st.ssh_owned, force_stop, recent_start, reapply);
+    let act = decide(wanted_now(&st), up, st.ssh_owned, force_stop, recent_start, reapply);
     match act {
         Action::Start => send(Cmd::Start(mesh_only(&st)))?,
         Action::Stop => send(Cmd::Stop)?,
@@ -523,11 +548,12 @@ pub fn summary() -> Value {
     let st = power::current();
     let sup = supervised();
     let p = probe(sup.port);
-    let want = wanted(st.sw, st.ssh_door);
+    let want = wanted_now(&st);
     let asked = LAST_START.lock().map(|l| l.map(|t| t.elapsed() < START_GRACE).unwrap_or(false)).unwrap_or(false);
     let real = p.up && !p.banner.is_empty();
     json!({
         "port": sup.port, "wanted": want, "explicit": st.ssh_door, "owned": st.ssh_owned, "up": real, "mesh_only": mesh_only(&st),
+        "superapp_hosted": superapp_hosted(),
         "state": state_of(true, real, 0, want && asked), "via": "Cloud Terminal Nix-on-Droid (mesh_sshd)",
     })
 }
@@ -535,7 +561,7 @@ pub fn summary() -> Value {
 /// The SSHd page's data: every declared door and every other port that answers with an SSH banner, live.
 pub fn doors_json() -> Value {
     let st = power::current();
-    let want = wanted(st.sw, st.ssh_door);
+    let want = wanted_now(&st);
     let asked = LAST_START.lock().map(|l| l.map(|t| t.elapsed() < START_GRACE).unwrap_or(false)).unwrap_or(false);
     let mut declared_ports = vec![];
     let mut rows = vec![];
@@ -623,7 +649,7 @@ pub fn doors_json() -> Value {
         json!({"id": d.id, "port": d.port, "wanted": hosted_wanted(&st, d), "listening": up, "engine_running": crate::sshd::running()})
     }).collect();
     json!({"doors": rows, "other": other, "hosted": hosted, "wanted": want, "explicit": st.ssh_door, "keep_alive": st.sw.keep_alive, "server": st.sw.server,
-           "mesh_only": mesh_only(&st), "mesh_only_explicit": st.mesh_only, "mesh_cidrs": cfg().mesh.cidrs})
+           "superapp_hosted": superapp_hosted(), "mesh_only": mesh_only(&st), "mesh_only_explicit": st.mesh_only, "mesh_cidrs": cfg().mesh.cidrs})
 }
 
 /// POST {door, op}: `start` / `stop` set the supervised door's own switch (and act now), `follow` hands it back to Keep alive.
@@ -708,6 +734,22 @@ mod tests {
         for ka in [false, true] {
             assert!(!wanted(Switches { server: false, keep_alive: ka }, Some(true)), "Server OFF closes the door whatever its own switch says");
         }
+    }
+
+    #[test]
+    fn the_superapps_hosting_stands_in_for_keep_alive_and_nothing_else() {
+        // #2109 every switch combination: without the hosting the rule is exactly `wanted`; with it, Keep alive OFF still opens the
+        // door, an explicit OFF still beats it and Server OFF still closes it.
+        for s in ALL {
+            for ex in [None, Some(true), Some(false)] {
+                assert_eq!(wanted_hosted(s, ex, false), wanted(s, ex), "{:?} {:?}", s, ex);
+                assert_eq!(wanted_hosted(s, ex, true), s.server && ex.unwrap_or(true), "{:?} {:?}", s, ex);
+            }
+        }
+        assert!(wanted_hosted(Switches { server: true, keep_alive: false }, None, true), "hosted, Keep alive OFF: the door is wanted");
+        assert!(!wanted_hosted(Switches { server: true, keep_alive: false }, None, false), "not hosted, Keep alive OFF: it is not");
+        assert!(!wanted_hosted(Switches { server: true, keep_alive: false }, Some(false), true), "the door's own OFF beats the hosting");
+        assert!(!wanted_hosted(Switches { server: false, keep_alive: false }, None, true), "Server OFF closes it whatever the hosting");
     }
 
     #[test]
