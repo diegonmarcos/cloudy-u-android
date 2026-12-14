@@ -90,7 +90,10 @@ while read -r sec id url <&3; do
     [ -n "$id" ] || continue
     $T adb shell am force-stop "$ME"; $T adb shell "rm -rf $CACHE/$id /data/data/$ME/app_webview"
     measure "$sec" "$id" cold; cms=$MS; csrc=$SRC; sleep 2; { [ "$id" = personal ] || [ "$id" = prof-professional ]; } && shot "cold-$id"
-    for _ in $(seq 1 30); do grep -q "LIVE_CHECK page=$id " <<<"$(wlog)" && break; sleep 2; done
+    # #1951 FAIL 5 (run 48999539495): under cache_ttl no LIVE_CHECK is ever written (a cache_then_live line), so this wait was blind and the next page's
+    # force-stop killed the refill of this one; Personal (deleted here) reached the airplane step with no stored main frame. Wait for the open's fill result.
+    for _ in $(seq 1 90); do grep -qE "LIVE_CHECK page=$id |CACHE_FETCH page=$id .*trigger=open" <<<"$(wlog)" && break; sleep 2; done
+    wlog | grep -E "CACHE_FETCH page=$id .*trigger=open" | sed 's/.*CloudMeWeb: //' | cut -c1-300 >> "$OUT/cold-refill.txt"
     read -r wms wsrc < "$OUT/warm-$id.txt"
     echo "| $sec | $id | $wms | $wsrc | $cms | $csrc |" | tee -a "$OUT/timings.md"
 done 3<<<"$PAGES" >> "$OUT/walk.log" 2>&1
