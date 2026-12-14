@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,24 +43,43 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.diegonmarcos.superapp.fleetdata.FleetData
+import com.diegonmarcos.superapp.wallet.QrcodesData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.BufferedReader
 
 /**
- * Self-contained native QR gallery. Reads assets/qrcodes/qrcodes.json
- * (same single source of truth the linktree project uses). Drawn over the business card as a
+ * Self-contained native QR gallery. Reads the served personal dataset `personal/qrcodes` (#1562: tier 1, Cloud Account's encrypted
+ * private route, last-known-good offline; NEVER an APK asset). It shows a loading state until the dataset is read, and a plain
+ * "not served yet" state (never a crash) when Cloud Account has not served it. Same single source of truth the linktree project uses. Drawn over the business card as a
  * full-screen layer (it was a full-screen Dialog); a tapped code goes full screen over it.
  */
 @Composable
 fun QrGallery(onClose: () -> Unit) {
     val ctx = LocalContext.current
-    val manifest = remember { loadManifest(ctx) }
+    // #1562 async loading state: null = still reading, Loaded(null) = not served, Loaded(json) = served (re-read when Cloud Account updates it)
+    val loaded by produceState<Loaded?>(null, ctx) {
+        value = withContext(Dispatchers.IO) { Loaded(loadManifest(ctx)) }
+        FleetData.observe(ctx, QrcodesData.DATASET) { runCatching { JSONObject(it) }.getOrNull() }.collect { m -> if (m != null) value = Loaded(m) }
+    }
     var fullScreen by remember { mutableStateOf<Triple<String, String, Palette>?>(null) }
     BackHandler { if (fullScreen != null) fullScreen = null else onClose() }
 
+    val state = loaded
+    if (state == null) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            Text("Loading QR codes…", color = colorResource(R.color.wallet_text), textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 48.dp).clickable { onClose() })
+        }
+        return
+    }
+    val manifest = state.manifest
     if (manifest == null) {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            Text("qrcodes.json missing in assets", color = colorResource(R.color.wallet_error), textAlign = TextAlign.Center,
+            Text("QR codes are not served yet. They come from Cloud Account (personal data); open it once while signed in, then come back.",
+                color = colorResource(R.color.wallet_error), textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 48.dp).clickable { onClose() })
         }
         return
@@ -127,10 +147,10 @@ private fun QrCard(
     }
 }
 
-private fun loadManifest(ctx: Context): JSONObject? = runCatching {
-    ctx.assets.open("qrcodes/qrcodes.json").bufferedReader().use(BufferedReader::readText)
-        .let(::JSONObject)
-}.getOrNull()
+/** The reading outcome: [manifest] null = Cloud Account has not served the dataset (yet). */
+private class Loaded(val manifest: JSONObject?)
+
+private fun loadManifest(ctx: Context): JSONObject? = QrcodesData.manifestText(ctx)?.let { t -> runCatching { JSONObject(t) }.getOrNull() }
 
 private fun resolvePayload(spec: JSONObject, manifest: JSONObject): String {
     val source = spec.optJSONObject("source") ?: return spec.optString("id")

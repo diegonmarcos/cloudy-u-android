@@ -92,10 +92,11 @@ class AiModelTabs(tabs: JSONObject, snapshot: JSONObject) {
 
         fun parse(tabs: String, snapshot: String) = AiModelTabs(JSONObject(tabs), JSONObject(snapshot))
 
+        /** #1562 the served tabs and snapshot (each the lib's seed asset until Cloud Store serves it; a served copy that does not parse keeps the seed). */
         fun load(ctx: Context): AiModelTabs {
-            fun text(p: String) = ctx.assets.open(p).bufferedReader().use { it.readText() }
-            val tabs = JSONObject(text(TABS_ASSET))
-            return AiModelTabs(tabs, JSONObject(text(tabs.getString("snapshot"))))
+            val tabs = AiServed.value(ctx, AiServed.TABS) { JSONObject(it) }
+            val snapshot = AiServed.value(ctx, AiServed.SNAPSHOT) { JSONObject(it) }
+            return AiModelTabs(tabs, snapshot)
         }
 
         /** One entry of the snapshot (`tabs.<id>[]`). */

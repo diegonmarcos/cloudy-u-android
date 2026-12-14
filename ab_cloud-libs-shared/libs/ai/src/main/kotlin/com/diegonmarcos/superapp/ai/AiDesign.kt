@@ -166,10 +166,13 @@ class AiDesign private constructor(private val root: JSONObject) {
 
         @Volatile private var cached: AiDesign? = null
 
-        /** The design from the lib's merged assets, parsed once per process. */
+        /** The served design (#1562; the lib's seed asset until Cloud Store serves it), parsed once per process and again after [invalidate]. */
         fun load(ctx: Context): AiDesign = cached ?: synchronized(this) {
-            cached ?: parse(ctx.assets.open(ASSET).bufferedReader().use { it.readText() }).also { cached = it }
+            cached ?: AiServed.value(ctx, AiServed.DESIGN) { parse(it) }.also { cached = it; AiServed.watch(ctx) }
         }
+
+        /** #1562 drops the parsed copy so the next [load] reads the served dataset (called when Cloud Store announces an update). */
+        fun invalidate() { cached = null }
 
         /** The shared task mapping (assets/ai/ai-tasks.json). */
         fun parseTasks(text: String): List<AiTask> = JSONObject(text).getJSONArray("tasks").objs().map {
@@ -177,7 +180,7 @@ class AiDesign private constructor(private val root: JSONObject) {
         }
 
         fun loadTasks(ctx: Context): List<AiTask> = runCatching {
-            parseTasks(ctx.assets.open(TASKS_ASSET).bufferedReader().use { it.readText() })
+            AiServed.value(ctx, AiServed.TASKS) { parseTasks(it) }
         }.getOrDefault(emptyList())
 
         private fun JSONArray.objs() = (0 until length()).map { getJSONObject(it) }

@@ -86,7 +86,7 @@ class AiCatalogue private constructor(root: JSONObject, sharedTasks: List<AiTask
 
         fun parse(text: String, sharedTasks: List<AiTask>) = AiCatalogue(JSONObject(text), sharedTasks)
 
-        fun load(ctx: Context): AiCatalogue = parse(ctx.assets.open(ASSET).bufferedReader().use { it.readText() }, AiDesign.loadTasks(ctx))
+        fun load(ctx: Context): AiCatalogue = AiDesign.loadTasks(ctx).let { tasks -> AiServed.value(ctx, AiServed.CATALOGUE) { parse(it, tasks) } }
 
         private fun JSONArray.objs() = (0 until length()).map { getJSONObject(it) }
     }

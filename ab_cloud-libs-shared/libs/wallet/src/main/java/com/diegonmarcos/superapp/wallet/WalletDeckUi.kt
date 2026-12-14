@@ -311,9 +311,10 @@ private fun WalletDeckCard(
     onInfoTap: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    val resolved = remember(card.id, card.kind) {
+    val contact by QrcodesData.live(ctx)   // #1562 async: the served contact replaces the plain card once Cloud Account serves it
+    val resolved = remember(card.id, card.kind, contact) {
         if (card.kind == "vcard" || card.kind == "vcard_imported") {
-            val q = QrcodesData.contact(ctx)
+            val q = contact
             if (q != null) card.copy(
                 brand   = q.displayName,
                 tagline = if (card.kind == "vcard") "Profile Card" else "vCard 3.0",
@@ -435,7 +436,8 @@ private fun GenericCardView(
 @Composable
 private fun VcardQr(card: WalletStore.Card) {
     val ctx     = LocalContext.current
-    val payload = remember(card.id) { QrcodesData.contact(ctx)?.let(::vcardPayload).orEmpty() }
+    val contact by QrcodesData.live(ctx)
+    val payload = remember(card.id, contact) { contact?.let(::vcardPayload).orEmpty() }
     val sizePx  = 256
     val bitmap  = remember(payload) {
         if (payload.isBlank()) return@remember null

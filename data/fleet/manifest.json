@@ -196,6 +196,36 @@
       "consumers": [
         "*"
       ]
+    },
+    "ai-design": {
+      "tier": 3,
+      "consumers": [
+        "*"
+      ]
+    },
+    "ai-tasks": {
+      "tier": 3,
+      "consumers": [
+        "*"
+      ]
+    },
+    "ai-catalogue": {
+      "tier": 3,
+      "consumers": [
+        "*"
+      ]
+    },
+    "model-tabs": {
+      "tier": 3,
+      "consumers": [
+        "*"
+      ]
+    },
+    "models-snapshot": {
+      "tier": 3,
+      "consumers": [
+        "*"
+      ]
     }
   },
   "apps": {

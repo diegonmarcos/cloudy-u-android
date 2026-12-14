@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "_doc": "THE MODEL CATALOGUE'S TABS AS DATA (libs:ai, AiModelTabs). `layout` is the page's tab rows under a header, in order; `tabs` declares, per tab id, its label and the RULES that fill it from OpenRouter's model metadata (architecture.input_modalities / output_modalities, supported_parameters, the images / videos / embeddings lists). tools/gen-model-snapshot.py applies the rules to the live API (or a saved copy) and writes assets/ai/models-snapshot.json, the baked snapshot every tab shows offline; run it at refresh time, never by hand-editing the snapshot. `search` is the live OpenRouter model search box: one GET of `url` on demand (no key needed to list), debounced, cached for `ttl_minutes`, no background polling. `image_flow` is the image in / image out routing: the Image tab's chat-capable entries are the automatic pick, `intent` the prompt verbs that ask for a picture. The guard test-model-snapshot (tools/gen-model-snapshot.py --check, AiModelTabsTest) fails when a tab is empty or an entry carries placeholder text.",
   "snapshot": "ai/models-snapshot.json",
   "search": {

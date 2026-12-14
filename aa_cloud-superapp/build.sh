@@ -22,7 +22,7 @@
 # ║   waydroid-install build + install APK into running Waydroid session ║
 # ║   emulator     boot arm64 AVD (full-fidelity test; then `ship` to it) ║
 # ║   gh-release  attach APK to GitHub Release (release.gh_release)   ║
-# ║   sync-qrcodes  pull qrcodes.json from front/linktree → assets/    ║
+# ║   sync-qrcodes  pull qrcodes.json from front/linktree → private served copy║
 # ║   sync-net      cherry-pick wireguard-android tunnel/ → libs/net/  ║
 # ║                                                                  ║
 # ║ NEVER bypass this script for build operations.                    ║
@@ -892,21 +892,24 @@ step_gh_release() {
   fi
 }
 
-# ─── Sync the bundled QR manifest from the front/linktree project ──
-# `assets/qrcodes/qrcodes.json` is the SOLE asset the in-app QR gallery
-# reads (parsed by QrGalleryDialog.kt). It is the same JSON the linktree
-# web project owns, treated as canonical source-of-truth. This command
-# refreshes the bundled copy from the local front clone — declarative
-# (one knob: FRONT_REPO env / default sibling path), idempotent, and
-# leaves a clear diff in `git status` for review before committing.
+# ─── Sync the QR manifest from the front/linktree project ──
+# #1562 the QR manifest (personal contact data, tier 1) is NO LONGER an APK asset: Cloud Wallet reads it at runtime from Cloud Account
+# (dataset personal/qrcodes). The linktree project still owns the source; this command refreshes the PRIVATE served copy,
+# cloud-me-pvt-configs fleet-data/1/personal/qrcodes.json (schemaVersion added, content otherwise byte-for-byte), from the local front clone.
+# One knob each: FRONT_REPO and CONFIGS_REPO (default sibling paths). Idempotent; the diff is left in that repo's `git status`.
 step_sync_qrcodes() {
   local src="${FRONT_REPO:-$HOME/git/front-diegonmarcos}/a-Portals/linktree/src/typescript/qrcode/qrcodes.json"
-  local dst="$SCRIPT_DIR/app/src/main/assets/qrcodes/qrcodes.json"
+  local dst="${CONFIGS_REPO:-$HOME/git/cloud-me-pvt-configs}/fleet-data/1/personal/qrcodes.json"
   [ -f "$src" ] || { errlog "sync-qrcodes: source not found: $src (set FRONT_REPO if your front clone lives elsewhere)"; exit 1; }
-  mkdir -p "$(dirname "$dst")"
-  cp "$src" "$dst"
-  log "sync-qrcodes: $(basename "$dst") ← $(realpath --relative-to="$SCRIPT_DIR" "$src" 2>/dev/null || echo "$src") ($(wc -c < "$dst") B)"
-  log "  review with: git -C $SCRIPT_DIR diff -- app/src/main/assets/qrcodes/qrcodes.json"
+  [ -d "$(dirname "$dst")" ] || { errlog "sync-qrcodes: private target dir not found: $(dirname "$dst") (set CONFIGS_REPO)"; exit 1; }
+  python3 - "$src" "$dst" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+d = {"schemaVersion": 1, **{k: v for k, v in d.items() if k != "schemaVersion"}}
+open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+PY
+  log "sync-qrcodes: $(basename "$dst") ← $src ($(wc -c < "$dst") B)"
+  log "  review with: git -C \"$(dirname "$dst")\" diff -- qrcodes.json"
 }
 
 # ─── Sync the WireGuard tunnel engine from ac_net-wireguard ─────────

@@ -1,6 +1,11 @@
 {
  "_doc": "#1547 THE baseline of the runtime-data guard (cloud-android-runtime-data-guard.py): everything that is still baked into an APK, listed so a NEW baked JSON, gradle asset injection or BuildConfig base64 field fails CI. It only shrinks: migrate a dataset to the fleet data framework (libs:fleet-data-client, providers Cloud Store / Cloud Account), then drop its line here and lower the ceilings. json: path -> tier (1 personal -> Cloud Account personal/, 2 fleet/infra -> Cloud Account fleet/, 3 app defaults -> Cloud Store, 4 static reference -> Cloud Store pack or seed, mock = removed from release builds) and its target provider. The phase-2 order is in ticket #1547.",
  "seed_allowlist": {
+  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json": "#1562 cold-start SEED of the shared AI design (composer controls, sizes, hooks, MCP buckets): the AI pages must draw on the first run, offline and with no Cloud Store installed. A byte copy of the served shared dataset data/fleet/ai-design.json (Cloud Store serves it to every AI app), which ALWAYS overrides it once present; AiServedSeedTest pins the copy and the manifest entry. No secret, no personal data.",
+  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-tasks.json": "#1562 cold-start SEED of the shared task mapping (a task is an agent + a model): byte copy of the served shared dataset data/fleet/ai-tasks.json, which always overrides it; AiServedSeedTest pins it. Public tier 3, no secret.",
+  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-catalogue.json": "#1562 cold-start SEED of the shared Model and Task Catalogues (subpages and tasks): byte copy of the served shared dataset data/fleet/ai-catalogue.json, which always overrides it; AiServedSeedTest pins it. Cloud Code's resolver reads the same file at this path. Public tier 3, no secret.",
+  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json": "#1562 cold-start SEED of the Model Catalogue's tabs (layout, labels, rules): byte copy of the served shared dataset data/fleet/model-tabs.json, which always overrides it; AiServedSeedTest pins it. Public tier 3, no secret.",
+  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/models-snapshot.json": "#1562 cold-start SEED of the OpenRouter models snapshot the Model Catalogue lists before its live search answers: byte copy of the served shared dataset data/fleet/models-snapshot.json, which always overrides it; AiServedSeedTest pins it. Public prices and ids only, no secret.",
    "ab_cloud-libs-shared/libs/perms/src/main/assets/manifest-perm-reasons.json": "#2104 the SEED of the Perms page's reason column: one plain-language line per merged-manifest permission the catalogue does not draw (INTERNET, WAKE_LOCK, FOREGROUND_SERVICE_*...). Standard Android permission names and fleet-signature permission names only, no secret and no app data; the fleet perms guard (P9) compares it with every app's merged manifest in both directions, so it cannot drift, and a missing line falls back to the platform's own permission description.",
   "_doc": "Tier-4 STATIC reference data that may stay bundled as a SEED the runtime provider overrides: path or dir/ prefix -> reason (at least 20 characters). Empty in phase 1: the tier-4 files are baselined below and move to Cloud Store packs in phase 2.",
   "ac_cloud-wiki/app/src/main/assets/chronos/runtime.json": "#1830 the BOOTSTRAP of the runtime clone of the content repo: which repository and ref the app clones (#1867 Projects-Library-KG, whose generated wiki.json is the wiki's pages), its refresh modes and the CDN-to-APK rewrites the cloned pages need. It is read before any clone exists, so it cannot itself come from the clone or a served dataset; regen-chronos.py writes it from tools/chronos-pin.json, it holds no secret and no content.",
@@ -22,7 +27,7 @@
  "aa_cloud-superapp/app/src/main/assets/seed/me-board.json": "Cold-start seed (#1477, runtime-data guard D3): a byte copy of the served tier-3 shared dataset me-board (data/fleet/me-board.json), the declared tables and source of Notify > Boards > Me (#2090), so it is complete on a first run and before Cloud Store serves it. It replaces the UI_ME_BOARD_B64 BuildConfig field; both files are generated from build.json by aa_cloud-superapp/data/gen-ui-datasets.py and its check (runtime-data-guard.yml) fails on any drift.",
  "ab_cloud-libs-shared/libs/appstore/src/main/assets/store-catalogue.json": "Tier-4 static reference seed (#1791): the Store's own app list (one row per package, each with category, licence, Play Integrity tier, game dimension, source and icon) that every Search > Phone page filters. The pages must list apps offline and on first run, not stay empty while a runtime dataset is unserved (the bug it fixes); the list holds public app metadata and no secret, and the dispatchable icon check keeps its URLs live."
  },
- "json_max": 68,
+ "json_max": 61,
  "gradle_max": 22,
  "b64_max": 306,
  "buildconfig_b64_reasons": {"ac_cloud-me/app/build.gradle": "5 -> 7 (2026-12-04, recorded after the fact): UI_BOTTOM_NAV_PAGING_B64 (#2043 4bd8c158e, the bottom nav in pages; libs:bottomnav NavDecl.fromBuildConfig takes the paging as a BuildConfig string) and UI_EXTERNAL_LINKS_B64 (#2035 f7c60fc75d, which links of an embedded page go to Android) both landed on 2026-12-02 without a baseline change. Both are app UI declarations read at start-up, like UI_SECTIONS_B64 beside them; moving them to the fleet data framework goes with the other five (ticket #1547 phase 2)."},
@@ -32,30 +37,6 @@
   "backlog-fixture.json"
  ],
  "json": {
-  "aa_cloud-superapp/app/src/main/assets/qrcodes/qrcodes.json": {
-   "tier": 1,
-   "target": "account personal/qrcodes"
-  },
-  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-catalogue.json": {
-   "tier": 3,
-   "target": "store app/<pkg>/ai-catalogue"
-  },
-  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json": {
-   "tier": 3,
-   "target": "store app/<pkg>/ai-design"
-  },
-  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-tasks.json": {
-   "tier": 3,
-   "target": "store app/<pkg>/ai-tasks"
-  },
-  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json": {
-   "tier": 3,
-   "target": "store app/<pkg>/model-tabs"
-  },
-  "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/models-snapshot.json": {
-   "tier": 3,
-   "target": "store app/<pkg>/models-snapshot"
-  },
   "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/protocol-cases.json": {
    "tier": 3,
    "target": "store app/<pkg>/protocol-cases"
@@ -291,10 +272,6 @@
   "ac_cloud-vault/app/src/main/assets/fido2_privileged_google.json": {
    "tier": 4,
    "target": "store pack/fido2_privileged_google (downloadable data pack or seed)"
-  },
-  "ac_cloud-wallet/app/src/main/assets/qrcodes/qrcodes.json": {
-   "tier": 1,
-   "target": "account personal/qrcodes"
   },
   "ac_cloud-wallet/app/src/main/assets/wallet.json": {
    "tier": 1,

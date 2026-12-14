@@ -65,6 +65,8 @@ dependencies {
     implementation project(':libs:core')
     // #531/#533 the wallet's top-level tabs are the fleet's ONE bottom nav (Compose island).
     implementation project(':libs:bottomnav')
+    // #1562 the vCard contact (personal/qrcodes, tier 1) is read from Cloud Account at runtime, never baked into the APK.
+    implementation project(':libs:fleet-data-client')
 
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.fragment:fragment-ktx:1.8.5'

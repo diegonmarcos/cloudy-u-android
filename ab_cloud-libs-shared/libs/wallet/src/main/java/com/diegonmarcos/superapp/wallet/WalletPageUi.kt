@@ -41,9 +41,10 @@ internal fun WalletFullPage(card: WalletStore.Card, onBack: () -> Unit) {
     // label here too. WalletCardView is rendered with isExpanded=true
     // below, which inflates the full multi-line identity inside the
     // card body via QrcodesData.fullCardTagline().
-    val resolved = remember(card.id, card.kind) {
+    val contact by QrcodesData.live(ctx)   // #1562 async: the served contact replaces the plain card once Cloud Account serves it
+    val resolved = remember(card.id, card.kind, contact) {
         if (card.kind == "vcard" || card.kind == "vcard_imported") {
-            val q = QrcodesData.contact(ctx)
+            val q = contact
             if (q != null) {
                 card.copy(
                     brand   = q.displayName,

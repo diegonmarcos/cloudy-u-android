@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "_doc": "THE SHARED AI DESIGN (libs:ai): the one source of the chat's look and of its composer, taken from Cloud Code's AI page. Compose reads it through AiDesign (every size here is px on the web and dp/sp in Compose, 1:1); Cloud Code (HTML) reads it through tools/resolve-targets.py, which copies this whole file into targets.gen.json chat.design, and src/cloud/chat/view.js sets each `metrics` entry as the CSS custom property --ai-<key with dashes> on the chat panel, so cloud.scss restates no number. Nothing else in the fleet draws a chat: an app only declares which composer controls it enables and its config bar's first state (Kotlin apps: assets/ai/composer.json, Cloud Code: nav.json::chat.composer).",
   "version": 1,
   "metrics": {

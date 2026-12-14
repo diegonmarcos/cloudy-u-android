@@ -71,7 +71,8 @@ fun AiModelCatalogue(
     val ctx = LocalContext.current
     // Close, Back and a pick end the page: the chat's own page flag, or the host's own way out when it shows the catalogue outside the chat.
     val done = { chat.page = ""; onClose?.invoke(); Unit }
-    val data = remember { runCatching { AiModelTabs.load(ctx) }.getOrNull() }
+    val liveTabs by AiServed.rememberLive(ctx, { runCatching { AiModelTabs.load(ctx) }.getOrNull() }) { AiModelTabs.load(ctx) }
+    val data = liveTabs   // a plain local so the null check below smart-casts
     val c = theme.colors
     val t = theme.type
     val m = theme.metrics
@@ -206,7 +207,7 @@ private const val DIM = 0.45f
 @Composable
 fun AiTaskCatalogue(chat: AiChatState, theme: AiTheme, decl: AiComposerDecl, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    val cat = remember { runCatching { AiCatalogue.load(ctx) }.getOrNull() }
+    val cat by AiServed.rememberLive(ctx, { runCatching { AiCatalogue.load(ctx) }.getOrNull() }) { AiCatalogue.load(ctx) }
     val c = theme.colors
     val t = theme.type
     val m = theme.metrics

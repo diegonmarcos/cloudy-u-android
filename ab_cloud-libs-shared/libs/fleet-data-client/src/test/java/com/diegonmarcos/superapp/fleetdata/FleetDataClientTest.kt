@@ -85,4 +85,21 @@ class FleetDataClientTest {
         assertEquals(Ed25519Check.Verdict.Valid, Ed25519Check.verify(b64.encodeToString(kp.public.encoded), msg, b64.encodeToString(sig)))
         assertEquals(Ed25519Check.Verdict.Invalid, Ed25519Check.verify(b64.encodeToString(kp.public.encoded), "bye".toByteArray(), b64.encodeToString(sig)))
     }
+
+    // ---- #1562 cold-start seed: the served dataset always overrides the bundled seed ----
+    @Test fun seedAnswersUntilAServedCopyExistsThenTheServedOneAlwaysWins() {
+        assertEquals(ServedDecl.resolve<Int>(null, 3), Seeded.Seed(3))
+        assertEquals(ServedDecl.resolve(7, 3), Seeded.Served(7))
+        assertEquals(ServedDecl.resolve<Int>(null, null), Seeded.Empty)
+        assertTrue(ServedDecl.resolve(7, 3).isServed); assertFalse(ServedDecl.resolve<Int>(null, 3).isServed)
+        assertNull(Seeded.Empty.value)
+    }
+
+    @Test fun aRefusedServedCopyFallsBackToTheSeedNotToNothing() {
+        // schemaVersion 9 is refused by the reader: served = null, so the seed still answers
+        val reader = FleetDataReader(src(mapOf("shared/x" to """{"schemaVersion":9,"n":1}""")), MemLkg())
+        assertEquals(Seeded.Seed(7), ServedDecl.resolve(reader.get("x", null, parse), parse(good)))
+        val ok = FleetDataReader(src(mapOf("shared/x" to good.replace("7", "8"))), MemLkg())
+        assertEquals(Seeded.Served(8), ServedDecl.resolve(ok.get("x", null, parse), parse(good)))
+    }
 }
