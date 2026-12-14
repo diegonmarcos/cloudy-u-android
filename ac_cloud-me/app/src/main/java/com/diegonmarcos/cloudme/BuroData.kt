@@ -13,9 +13,9 @@ import android.content.Context
  * signature (libs:fleet-data-client [com.diegonmarcos.superapp.fleetdata.Ed25519Check]), keeps a
  * last-known-good copy, and for me-secrets decrypts on-device with a Keystore key. Access is gated
  * entirely by GitHub: only the owner's login (or a granted collaborator) can read; anyone else who
- * signs in sees [BuroState.NoAccess]. The default [source] here is owner-pending: it reports
- * [BuroState.SignedOut] until a GitHub App client_id is wired into build.json and the live loader is
- * installed, so every screen renders its sign-in state and nothing fabricates data.
+ * signs in sees [BuroState.NoAccess]. #1561: the live loader is [BuroPackLoader] (installed by [App]); it reads with the sign-in Cloud Me
+ * already holds (no GitHub App, no client id) and verifies against the key pinned in build.json (buro.pack_verify_key). The default
+ * [source] below is only the signed-out fallback a test or a build without the loader sees; nothing fabricates data.
  */
 sealed interface BuroState {
     /** No GitHub session yet — show "Sign in with GitHub". */
@@ -24,21 +24,27 @@ sealed interface BuroState {
     /** Signed in, but the login cannot read the owner's private packs. */
     data class NoAccess(val reason: String) : BuroState
     /** The pack is here. [json] is the decrypted (for secrets) dataset text. [fromCache] = last-known-good. */
-    data class Ready(val json: String, val fromCache: Boolean) : BuroState
+    data class Ready(val json: String, val fromCache: Boolean, val datasets: Map<String, String> = emptyMap()) : BuroState
     data class Error(val message: String) : BuroState
 }
 
 /** Loads one named pack (me-secrets, me-iddd, me-financial, me-portfolio, me-configs, me-events). */
 fun interface BuroSource {
+    /** The phone's own X25519 key for sealed packs (me-secrets). Null until the phone has generated and PUBLISHED one; a sealed pack then stays [BuroState.NoAccess]. */
+    @Volatile var deviceKey: DeviceKey? = null
+
     fun load(ctx: Context, pack: String): BuroState
 }
 
 object BuroData {
-    /** The reason shown while the GitHub App is not yet wired (owner creates it + notes its client_id). */
-    const val PENDING = "Sign in with GitHub to read your private Buro data. (The GitHub App is being set up.)"
+    /** Shown while no GitHub sign-in is available: Buro reads the private packs with the sign-in Cloud Me already holds (Profile > Connect). */
+    const val PENDING = "Sign in with GitHub (Profile > Connect) to read your private Buro data."
 
     /** Swappable so a live loader (libs:gh + libs:fleet-data-client) or a test fake can replace the default. */
     @Volatile var source: BuroSource = BuroSource { _, _ -> BuroState.SignedOut }
+
+    /** The phone's own X25519 key for sealed packs (me-secrets). Null until the phone has generated and PUBLISHED one; a sealed pack then stays [BuroState.NoAccess]. */
+    @Volatile var deviceKey: DeviceKey? = null
 
     fun load(ctx: Context, pack: String): BuroState = runCatching { source.load(ctx, pack) }
         .getOrElse { BuroState.Error(it.message ?: "load failed") }

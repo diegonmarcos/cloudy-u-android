@@ -301,6 +301,8 @@ if (ghEngineFleet == null) {
     throw new GradleException("build.json::engines.gh.fleet '${ghEngineDecl.fleet}' is not in the constellation fleet manifest ($fleetAppsFile) — GitHub WebAuth would bind a package no Store row installs.")
 }
 def ghEnginePackage = ghEngineFleet.package.toString()
+// #1561 the PUBLIC ed25519 key the Buro packs are verified against (SPKI DER, minted in CI by the vault's buro-signing-keygen); a trust anchor, not data.
+def buroPackVerifyKey = (buildJson.buro?.pack_verify_key ?: '').toString()
 def calEngineAction  = calEngineDecl.action.toString().replace('{package}', calEnginePackage)
 def calEngineMinContract = calEngineDecl.min_contract as int
 if (calEngineMinContract < 1) {
@@ -345,6 +347,7 @@ android {
         buildConfigField "String", "UI_LNKTREE_CACHE_B64", "\"${uiLnktreeCacheB64}\""
         buildConfigField "String", "UI_PROFILE_NAME",  "\"${profile.name ?: ''}\""
         buildConfigField "String", "UI_PROFILE_EMAIL", "\"${profile.email ?: ''}\""
+        buildConfigField "String", "BURO_PACK_VERIFY_KEY", "\"${buroPackVerifyKey}\""
         buildConfigField "String", "CAL_ENGINE_PACKAGE",      "\"${calEnginePackage}\""
         buildConfigField "String", "CAL_ENGINE_ACTION",       "\"${calEngineAction}\""
         buildConfigField "int",    "CAL_ENGINE_MIN_CONTRACT", "${calEngineMinContract}"
