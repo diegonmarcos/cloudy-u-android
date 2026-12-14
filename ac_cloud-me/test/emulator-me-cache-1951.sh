@@ -49,7 +49,7 @@ echo "$PAGES" > "$OUT/pages.txt"; echo "pages: $(echo "$PAGES" | wc -l)"
 $T adb logcat -c
 open_route "page:configs/general"
 diskstate "start"
-for i in $(seq 1 "${TOTAL_POLLS:-540}"); do livegrep "CloudMeWeb: CACHE_TOTAL" | grep -q . && break; [ $((i % 24)) = 0 ] && diskstate "wait $i"; sleep 5; done   # #1957 the startup job covers every file of every page: up to 45 min, warm opens are measured after it
+for i in $(seq 1 "${TOTAL_POLLS:-540}"); do grep -q . <<<"$(livegrep "CloudMeWeb: CACHE_TOTAL")" && break; [ $((i % 24)) = 0 ] && diskstate "wait $i"; sleep 5; done   # #1957 the startup job covers every file of every page: up to 45 min, warm opens are measured after it
 diskstate "after the startup job"
 livegrep "CloudMeWeb: (CACHE_PAGE|CACHE_TOTAL)" | sed 's/.*CloudMeWeb: //' | sort -u > "$OUT/cache-report.txt"
 cat "$OUT/cache-report.txt"
