@@ -10,6 +10,16 @@
     "db_engine": null
   },
   {
+    "name": "am-api",
+    "service": "am-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "am-api.mesh.diegonmarcos.com:3114",
+    "port": 3114,
+    "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
     "name": "cloudy-ai-api",
     "service": "cloudy-ai-api",
     "vm": "oci-A1-f_0",
@@ -53,8 +63,8 @@
     "name": "c3-public-go-api",
     "service": "c3-public-go-api",
     "vm": "oci-A1-f_0",
-    "private_dns": "c3-public-go-api:8097",
-    "port": 8097,
+    "private_dns": "c3-public-go-api:8100",
+    "port": 8100,
     "protocol": "http",
     "category": "app",
     "db_engine": null
@@ -90,11 +100,31 @@
     "db_engine": null
   },
   {
+    "name": "cloudy-all-go-api",
+    "service": "cloudy-all-go-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-all-go-api:8096",
+    "port": 8096,
+    "protocol": "http",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
     "name": "cloudy-all-go-mcp",
     "service": "cloudy-all-go-mcp",
     "vm": "oci-A1-f_0",
     "private_dns": "cloudy-all-go-mcp:3140",
     "port": 3140,
+    "protocol": "http",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-all-parity-sampler",
+    "service": "cloudy-all-go-mcp",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-all-parity-sampler:3141",
+    "port": 3141,
     "protocol": "http",
     "category": "obs",
     "db_engine": null
@@ -107,6 +137,16 @@
     "port": 8133,
     "protocol": "http",
     "category": "app",
+    "db_engine": null
+  },
+  {
+    "name": "motis-api",
+    "service": "motis-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "motis-api.mesh.diegonmarcos.com:8093",
+    "port": 8093,
+    "protocol": "http",
+    "category": "data",
     "db_engine": null
   },
   {
@@ -405,6 +445,16 @@
     "vm": "oci-A1-f_0",
     "private_dns": "c3bot-relay-go:3129",
     "port": 3129,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "c3bot-relay-parity-sampler",
+    "service": "c3bot-relay-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "c3bot-relay-parity-sampler:3149",
+    "port": 3149,
     "protocol": "http",
     "category": "sec",
     "db_engine": null
