@@ -30,9 +30,6 @@ sealed interface BuroState {
 
 /** Loads one named pack (me-secrets, me-iddd, me-financial, me-portfolio, me-configs, me-events). */
 fun interface BuroSource {
-    /** The phone's own X25519 key for sealed packs (me-secrets). Null until the phone has generated and PUBLISHED one; a sealed pack then stays [BuroState.NoAccess]. */
-    @Volatile var deviceKey: DeviceKey? = null
-
     fun load(ctx: Context, pack: String): BuroState
 }
 
