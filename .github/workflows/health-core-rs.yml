@@ -39,7 +39,7 @@ jobs:
   mutants:
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: ab_cloud-libs-shared/libs/health-core-rs/rust
@@ -48,10 +48,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-mutants
         run: cargo install --locked cargo-mutants
-      - name: cargo mutants on graph, redact, budget (no surviving mutant)
+      - name: cargo mutants on graph, redact, budget, cert, tls (no surviving mutant)
         run: |
           set +e
-          cargo mutants --no-shuffle -f src/graph.rs -f src/redact.rs -f src/budget.rs --timeout 20
+          cargo mutants --no-shuffle -f src/graph.rs -f src/redact.rs -f src/budget.rs -f src/cert.rs -f src/tls.rs --timeout 20
           rc=$?
           set -e
           for f in caught missed timeout unviable; do
