@@ -81,7 +81,7 @@ fun MemoryScreen(modifier: Modifier = Modifier) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(modifier.fillMaxSize().background(MemC.bg).testTag("memory-screen")) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            MemoryModel.TABS.forEachIndexed { i, t -> Chip(t, i == tab) { tab = i } }
+            MemoryModel.TABS.forEachIndexed { i, t -> Chip(t, i == tab, onClick = { tab = i }) }
         }
         Text("Read-only on the phone: agents propose, a desktop or cloud session promotes (#2098).", color = MemC.dim, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp))
         Box(Modifier.fillMaxSize()) {
@@ -181,8 +181,8 @@ private fun EntriesTab() {
 private fun FilterRow(label: String, options: List<String>, sel: String?, onSel: (String?) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, color = MemC.dim, fontSize = 11.sp, modifier = Modifier.width(44.dp).padding(top = 5.dp))
-        Chip("all", sel == null) { onSel(null) }
-        options.forEach { o -> Chip(o, sel == o) { onSel(if (sel == o) null else o) } }
+        Chip("all", sel == null, onClick = { onSel(null) })
+        options.forEach { o -> Chip(o, sel == o, onClick = { onSel(if (sel == o) null else o) }) }
     }
 }
 
