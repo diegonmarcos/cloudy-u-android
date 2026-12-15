@@ -94,7 +94,7 @@ def s5(f):
     g = code(f["bg"])
     c = body(g, "BackgroundCard"); l = body(g, "BackgroundCardsList")
     bad = need("BackgroundCard", c, ["NotifyCard(\n        ShadeCard.BACKGROUND,", "enabled = c.running,", "title = c.title,",
-        "rows = (listOf(c.text) + c.lines).filter { it.isNotBlank() }.map { textRow(it) },", "BadgeCollapse.setStage(ctx, BackgroundTags.stageKey(id), s)"])
+        "rows = (listOf(c.text) + c.lines).filter { it.isNotBlank() }.map { textRow(it) } + listOfNotNull(c.graphic?.let { graphicRow(it, \"bg:graphic:$id\") }),", "BadgeCollapse.setStage(ctx, BackgroundTags.stageKey(id), s)"])
     bad += need("BackgroundCardsList", l, ["for (c in cards) androidx.compose.runtime.key(c.decl.id) { BackgroundCard(c) }", "NotifyBackground.cards(decls, live, media, listenerConnected"])
     return bad
 
