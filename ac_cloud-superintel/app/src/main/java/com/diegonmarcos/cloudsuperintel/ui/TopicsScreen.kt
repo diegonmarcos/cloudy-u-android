@@ -113,6 +113,13 @@ object TopicsTags {
     fun forwardTo(channelId: String) = "topics_forward_to_$channelId"
     const val EDIT_INPUT = "topics_edit_input"
     const val EDIT_SAVE = "topics_edit_save"
+    /** #2103 P6 the thread view of a reply chain: its dialog, the "N replies" chip, the menu entry, its reply field and send. */
+    const val THREAD = "topics_thread"
+    const val THREAD_INPUT = "topics_thread_input"
+    const val THREAD_SEND = "topics_thread_send"
+    const val THREAD_CLOSE = "topics_thread_close"
+    fun threadChip(id: String) = "topics_thread_chip_$id"
+    fun menuThread(id: String) = "topics_menu_thread_$id"
     const val NEW_DM = "topics_new_dm"
     const val NEW_DM_INPUT = "topics_new_dm_input"
     const val NEW_DM_OPEN = "topics_new_dm_open"
@@ -486,6 +493,7 @@ private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, targ
     LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) state.scrollToItem(msgs.size) }
     val today = stringResource(R.string.topics_today)
     var replying by remember { mutableStateOf<TopicMessage?>(null) }
+    var threadOf by remember { mutableStateOf<TopicMessage?>(null) }
     Column(modifier.fillMaxSize().testTag(TopicsTags.PANE)) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), state = state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (msgs.isEmpty()) item { Text(stringResource(R.string.topics_empty), Modifier.fillMaxWidth().padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -501,7 +509,7 @@ private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, targ
             for (m in msgs) {
                 val day = TopicsView.dayLabel(m.atMs, nowMs, zone, today = today)
                 if (day != lastDay) { lastDay = day; item(key = "day-$day-${m.id}") { DayChip(day) } }
-                item(key = m.id) { Bubble(m, tags[m.channelId], zone, me, onVote, TopicsView.repliedTo(data, m), acts, { replying = m }) }
+                item(key = m.id) { Bubble(m, tags[m.channelId], zone, me, onVote, TopicsView.repliedTo(data, m), acts, { replying = m }, TopicsView.replyCount(data, m), { threadOf = m }) }
             }
             item { Spacer(Modifier.height(4.dp)) }
         }
@@ -515,6 +523,28 @@ private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, targ
             }
         }
         Composer(target != null, { t -> send(t, replying?.id.orEmpty()); replying = null }, { target?.let(acts.attach) })
+    }
+    // #2103 P6 the thread view: the root and every answer to it, oldest first, with a field that answers the thread
+    threadOf?.let { t ->
+        val chain = TopicsView.replyThread(data, t)
+        var text by remember(t.id) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { threadOf = null },
+            modifier = Modifier.testTag(TopicsTags.THREAD),
+            confirmButton = { TextButton({ threadOf = null }, Modifier.testTag(TopicsTags.THREAD_CLOSE)) { Text(stringResource(R.string.topics_thread_close)) } },
+            title = { Text(stringResource(R.string.topics_thread)) },
+            text = {
+                Column {
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (m in chain) Bubble(m, null, zone, me, onVote, TopicsView.repliedTo(data, m), acts, {}, 0, { threadOf = m })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.OutlinedTextField(text, { text = it }, Modifier.weight(1f).testTag(TopicsTags.THREAD_INPUT))
+                        TextButton({ if (text.isNotBlank()) { send(text, chain.last().id); text = "" } }, Modifier.testTag(TopicsTags.THREAD_SEND)) { Text(stringResource(R.string.topics_send)) }
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -530,6 +560,7 @@ private fun DayChip(text: String) {
 private fun Bubble(
     m: TopicMessage, topicTag: String?, zone: ZoneId, me: String = "", onVote: (String, List<Int>) -> Unit = { _, _ -> },
     quoted: TopicMessage? = null, acts: ThreadActions? = null, onReply: () -> Unit = {},
+    replies: Int = 0, onThread: () -> Unit = {},
 ) {
     val time = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.ofEpochMilli(m.atMs).atZone(zone))
     var menu by remember { mutableStateOf(false) }
@@ -575,6 +606,9 @@ private fun Bubble(
                     color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp,
                 )
             }
+            // #2103 P6 a message with answers says how many; a tap opens the thread view
+            if (replies > 0) Text(if (replies == 1) stringResource(R.string.topics_reply_one) else stringResource(R.string.topics_replies, replies),
+                Modifier.padding(top = 4.dp).clickable { onThread() }.padding(vertical = 4.dp).testTag(TopicsTags.threadChip(m.id)), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             // #2103 P3 an outbox message says where it is: on its way, or not sent (sent again by itself; Retry now / Discard)
             if (m.pending.isNotEmpty()) Row(Modifier.align(Alignment.End).testTag(TopicsTags.pending(m.id)), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(if (m.pending == com.diegonmarcos.cloudsuperintel.TopicsOutbox.FAILED) R.string.topics_not_sent else R.string.topics_sending),
@@ -590,6 +624,7 @@ private fun Bubble(
             preview?.let { f -> MediaPreview(f, acts, { preview = null }) }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.topics_reply)) }, { menu = false; onReply() }, Modifier.testTag(TopicsTags.menuReply(m.id)))
+                if (replies > 0 || m.replyTo.isNotEmpty()) DropdownMenuItem({ Text(stringResource(R.string.topics_thread)) }, { menu = false; onThread() }, Modifier.testTag(TopicsTags.menuThread(m.id)))
                 Row(Modifier.padding(horizontal = 8.dp)) {
                     for ((name, ch) in TopicsView.QUICK_REACTIONS) Text(ch, Modifier.clickable { menu = false; acts?.react?.invoke(m.id, name) }.padding(6.dp).testTag(TopicsTags.menuReact(m.id, name)), fontSize = 20.sp)
                 }

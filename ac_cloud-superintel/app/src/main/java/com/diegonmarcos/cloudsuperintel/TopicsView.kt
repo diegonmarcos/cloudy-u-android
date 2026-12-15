@@ -124,6 +124,31 @@ object TopicsView {
     fun repliedTo(d: TopicsData, m: TopicMessage): TopicMessage? =
         if (m.replyTo.isEmpty()) null else d.messages[m.channelId]?.firstOrNull { it.id == m.replyTo }
 
+    /** #2103 P6 The top of the reply chain [m] belongs to (itself when it answers nothing or its parent is not loaded). Loop-proof. */
+    fun threadRoot(d: TopicsData, m: TopicMessage): TopicMessage {
+        val all = d.messages[m.channelId].orEmpty().associateBy { it.id }
+        var cur = m; val seen = hashSetOf(m.id)
+        while (cur.replyTo.isNotEmpty()) { val up = all[cur.replyTo] ?: break; if (!seen.add(up.id)) break; cur = up }
+        return cur
+    }
+
+    /** #2103 P6 The thread view of [m]: its root first, then every message that answers it, directly or through another reply, oldest first. */
+    fun replyThread(d: TopicsData, m: TopicMessage): List<TopicMessage> {
+        val root = threadRoot(d, m)
+        val all = d.messages[m.channelId].orEmpty()
+        val ids = hashSetOf(root.id); var grew = true
+        while (grew) { grew = false; for (x in all) if (x.replyTo in ids && ids.add(x.id)) grew = true }
+        return listOf(root) + all.filter { it.id in ids && it.id != root.id }.sortedBy { it.atMs }
+    }
+
+    /** #2103 P6 How many messages answer [m], directly or through another reply (the "N replies" chip of a bubble; 0 = no chip). */
+    fun replyCount(d: TopicsData, m: TopicMessage): Int {
+        val all = d.messages[m.channelId].orEmpty()
+        val ids = hashSetOf(m.id); var grew = true
+        while (grew) { grew = false; for (x in all) if (x.replyTo in ids && ids.add(x.id)) grew = true }
+        return ids.size - 1
+    }
+
     /** #2092 The quick emoji of the reaction row, as the server's emoji names with the character they draw. */
     val QUICK_REACTIONS: List<Pair<String, String>> = listOf("thumbsup" to "\uD83D\uDC4D", "heart" to "\u2764\uFE0F", "joy" to "\uD83D\uDE02", "tada" to "\uD83C\uDF89", "eyes" to "\uD83D\uDC40", "white_check_mark" to "\u2705")
 

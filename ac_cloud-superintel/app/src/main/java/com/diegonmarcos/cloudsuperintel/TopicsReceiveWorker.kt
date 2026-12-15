@@ -40,13 +40,17 @@ class TopicsReceiveWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, 
         const val K_WAIT_S = "wait_s"
 
         /** Pure over its parts: one pull, one notification per new item (the newest of a chat replaces the older one); returns how many. */
-        fun receive(feed: FeedBackend, notify: (title: String, sender: String, text: String, channelId: String) -> Unit, waitS: Int): Int {
+        fun receive(feed: FeedBackend, notify: (title: String, sender: String, text: String, channelId: String) -> Unit, waitS: Int): Int =
+            receiveWith(feed, { t, s, x, c, _ -> notify(t, s, x, c) }, waitS)
+
+        /** As [receive], the notification also told the id of the post (the reply action of the notification answers THAT post). */
+        fun receiveWith(feed: FeedBackend, notify: (title: String, sender: String, text: String, channelId: String, postId: String) -> Unit, waitS: Int): Int {
             val fresh = feed.pull(waitS)
-            for (p in fresh) notify(feed.titleOf(p.channelId), feed.usernames(setOf(p.userId))[p.userId] ?: p.userId, p.message.ifEmpty { p.files.firstOrNull()?.name.orEmpty() }, p.channelId)
+            for (p in fresh) notify(feed.titleOf(p.channelId), feed.usernames(setOf(p.userId))[p.userId] ?: p.userId, p.message.ifEmpty { p.files.firstOrNull()?.name.orEmpty() }, p.channelId, p.id)
             return fresh.size
         }
 
-        fun receive(feed: FeedBackend, notifier: TopicsNotifier, waitS: Int): Int = receive(feed, notifier::post, waitS)
+        fun receive(feed: FeedBackend, notifier: TopicsNotifier, waitS: Int): Int = receiveWith(feed, notifier::post, waitS)
 
         /** The `page:` link of a feed chat ([TopicsLinks]): the direct chat, its topic, or the conversation's own id. */
         fun linkOf(feed: FeedBackend): (String) -> String = { c -> TopicsLinks.of(c, FeedBackend.DM_ID, feed::topicKey, feed.groupKey()) }

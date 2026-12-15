@@ -38,6 +38,11 @@
     <string name="topics_offline">Offline copy: showing what was last loaded</string>
     <string name="topics_messages">Messages</string>
     <string name="topics_reply">Reply</string>
+    <string name="topics_mark_read">Mark as read</string>
+    <string name="topics_thread">Thread</string>
+    <string name="topics_replies">%1$d replies</string>
+    <string name="topics_reply_one">1 reply</string>
+    <string name="topics_thread_close">Close</string>
     <string name="topics_reply_to">Replying to %1$s</string>
     <string name="topics_attach_failed">Could not send the file</string>
     <string name="topics_download_failed">Could not download the file</string>

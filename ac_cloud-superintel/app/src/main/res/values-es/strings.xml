@@ -24,6 +24,11 @@
     <string name="topics_offline">Copia sin conexión: se muestra lo último cargado</string>
     <string name="topics_messages">Mensajes</string>
     <string name="topics_reply">Responder</string>
+    <string name="topics_mark_read">Marcar como leído</string>
+    <string name="topics_thread">Hilo</string>
+    <string name="topics_replies">%1$d respuestas</string>
+    <string name="topics_reply_one">1 respuesta</string>
+    <string name="topics_thread_close">Cerrar</string>
     <string name="topics_reply_to">Respondiendo a %1$s</string>
     <string name="topics_attach_failed">No se pudo enviar el archivo</string>
     <string name="topics_download_failed">No se pudo descargar el archivo</string>

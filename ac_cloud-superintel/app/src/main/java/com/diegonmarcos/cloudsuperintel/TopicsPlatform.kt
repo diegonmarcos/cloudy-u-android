@@ -31,7 +31,7 @@ class TopicsFileCache(ctx: Context, name: String = "si-topics-cache.json") : Top
  * chats' notifications are grouped under one summary.
  */
 class TopicsNotifier(private val ctx: Context, private val linkOf: (String) -> String = { "" }) {
-    fun post(title: String, sender: String, text: String, channelId: String) {
+    fun post(title: String, sender: String, text: String, channelId: String, postId: String = "") {
         if (TopicsForeground.on) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (!nm.areNotificationsEnabled()) return
@@ -44,8 +44,10 @@ class TopicsNotifier(private val ctx: Context, private val linkOf: (String) -> S
         val pi = open?.let { PendingIntent.getActivity(ctx, channelId.hashCode(), it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
         val n = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(ctx.applicationInfo.icon).setContentTitle(title.ifEmpty { sender })
             .setContentText(if (title.isEmpty()) text else "$sender: $text").setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setAutoCancel(true).setContentIntent(pi).setGroup(GROUP).build()
-        nm.notify(channelId.hashCode(), n)
+            .setAutoCancel(true).setContentIntent(pi).setGroup(GROUP)
+        // #2103 P2 two actions on the notification: Reply (inline text, sent to THAT chat as a reply to the post) and Mark as read
+        n.addAction(TopicsNotifyActions.replyAction(ctx, channelId, postId)).addAction(TopicsNotifyActions.markReadAction(ctx, channelId))
+        nm.notify(channelId.hashCode(), n.build())
         val summary = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(ctx.applicationInfo.icon).setContentTitle(ctx.getString(R.string.topics_title))
             .setGroup(GROUP).setGroupSummary(true).setAutoCancel(true).build()
         nm.notify(SUMMARY_ID, summary)
