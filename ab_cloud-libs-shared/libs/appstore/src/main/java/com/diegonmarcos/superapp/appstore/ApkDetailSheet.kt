@@ -71,7 +71,7 @@ object ApkDetailSheet {
     private val cLink = 0xFFB794F6.toInt()
 
     /** What the release-asset probe found (the HEAD probe, the sha256 sidecar, the .source commit). */
-    private class Release(val asset: Fleet.ReleaseAsset?, val sha256: String?, val commit: String?)
+    private class Release(val asset: Fleet.ReleaseAsset?, val sha256: String?, val commit: String?, val compileSeconds: Long? = null)
 
     /** The "Check exact version" run: fetching, failed, or the candidate's versionCode. */
     private sealed class Verify {
@@ -96,8 +96,9 @@ object ApkDetailSheet {
         var release by remember(app.id) { mutableStateOf<Release?>(null) }
         LaunchedEffect(app.id) {
             if (app.releaseUrl.isNotBlank()) release = withContext(Dispatchers.IO) {
+                val side = runCatching { BuiltFrom.fetchReleaseSidecar(app.abiReleaseUrl) }.getOrNull()
                 Release(runCatching { Fleet.releaseAsset(app) }.getOrNull(), runCatching { Fleet.releaseSha256(app) }.getOrNull(),
-                    runCatching { BuiltFrom.fetchReleaseCommit(app.abiReleaseUrl) }.getOrNull())
+                    side?.commit, side?.compileSeconds)
             }
         }
         var verify by remember(app.id) { mutableStateOf<Verify?>(null) }
@@ -127,6 +128,11 @@ object ApkDetailSheet {
             Column(Modifier.fillMaxWidth().height(sdp(StoreDensity.SHEET)).verticalScroll(rememberScrollState())) {
                 InstalledCard(installed)
                 AvailableCard(app, state, installed, release, verify, verifyExact)
+                // #2121 the duration of this app's last CI build (Actions run start to the publish stamp), from the release's .source sidecar.
+                Card {
+                    BlockTitle("Build")
+                    Kv("Compiling time", if (app.releaseUrl.isBlank()) "—" else if (release == null) "reading…" else BuiltFrom.compileTime(release?.compileSeconds))
+                }
 
                 // Direct install + App settings, in the order and wording appstore-fleet-actions.json
                 // declares. App settings only for an INSTALLED package: Android's page for an absent

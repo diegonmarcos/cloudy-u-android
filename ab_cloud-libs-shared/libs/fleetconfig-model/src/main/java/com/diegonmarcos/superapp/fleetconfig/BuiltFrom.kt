@@ -25,6 +25,20 @@ object BuiltFrom {
         return line2.takeIf { FULL.matches(it) }
     }
 
+    private val COMPILE = Regex("""^compile_seconds=(\d{1,9})$""")
+
+    /** #2121 line 3 of a `.source` sidecar (`compile_seconds=N`, stamped by the publish gate from the Actions run start): N, else null. */
+    fun compileSecondsFromSidecar(text: String?): Long? =
+        text?.lines()?.drop(2)?.firstNotNullOfOrNull { COMPILE.find(it.trim())?.groupValues?.get(1)?.toLongOrNull() }
+
+    /** "Compiling time" text for [seconds]: "754 s" becomes "12 min 34 s"; "—" when the build recorded none. */
+    fun compileTime(seconds: Long?): String = when {
+        seconds == null || seconds < 0 -> "—"
+        seconds < 60 -> "$seconds s"
+        seconds < 3600 -> "${seconds / 60} min ${seconds % 60} s"
+        else -> "${seconds / 3600} h ${seconds % 3600 / 60} min ${seconds % 60} s"
+    }
+
     /** The sha a build baked into its versionName, or null. */
     fun shaFromVersionName(versionName: String?): String? =
         versionName?.let { IN_VERSION.find(it.lowercase())?.groupValues?.get(1) }
@@ -49,8 +63,11 @@ object BuiltFrom {
         return "https://github.com/$repo/commit/$sha"
     }
 
-    /** Network: GET `<assetUrl>.source` (the release asset's URL) and read line 2. Null on any failure. */
-    fun fetchReleaseCommit(assetUrl: String): String? = runCatching {
+    /** What the `.source` sidecar of a release asset says. */
+    data class Sidecar(val commit: String?, val compileSeconds: Long?)
+
+    /** Network: GET `<assetUrl>.source` (the release asset's URL) and read line 2 (commit) and line 3 (compile seconds). Null on any failure. */
+    fun fetchReleaseSidecar(assetUrl: String): Sidecar? = runCatching {
         if (assetUrl.isBlank()) return null
         val c = java.net.URL("$assetUrl.source").openConnection() as java.net.HttpURLConnection
         c.instanceFollowRedirects = true
@@ -58,6 +75,9 @@ object BuiltFrom {
         c.readTimeout = 10_000
         val body = if (c.responseCode in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null
         c.disconnect()
-        commitFromSidecar(body)
+        if (body == null) null else Sidecar(commitFromSidecar(body), compileSecondsFromSidecar(body))
     }.getOrNull()
+
+    /** Network: GET `<assetUrl>.source` (the release asset's URL) and read line 2. Null on any failure. */
+    fun fetchReleaseCommit(assetUrl: String): String? = fetchReleaseSidecar(assetUrl)?.commit
 }

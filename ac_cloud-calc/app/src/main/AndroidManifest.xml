@@ -41,6 +41,8 @@
     <!-- #1550 libs:bluetooth declares ACCESS_FINE_LOCATION with maxSdkVersion=30; strip that cap from the merged manifest so
          precise location is requestable on API 31+ (owner SM-A376B / API 36 was stuck on Approximate). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:remove="android:maxSdkVersion" />
+    <!-- #2120 Finance > Exchange: the coarse fix that names the country (and so the source currency); asked by Cloud Calc itself. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.BODY_SENSORS" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />

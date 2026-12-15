@@ -50,4 +50,25 @@ class StoreBuiltFromTest {
             BuiltFrom.commitUrl("https://github.com/o/r/releases/download/t/a.apk", sha))
         assertNull(BuiltFrom.commitUrl("https://github.com/o/r/releases/download/t/a.apk", null))
     }
+
+    // #2121 line 3 of the sidecar: the CI compile time shown as "Compiling time" in every app's About
+    @Test fun compileSecondsIsReadFromLine3() {
+        assertEquals(754L, BuiltFrom.compileSecondsFromSidecar("deadbeef\n$sha\ncompile_seconds=754\n"))
+        assertEquals(sha, BuiltFrom.commitFromSidecar("deadbeef\n$sha\ncompile_seconds=754\n"))
+    }
+
+    @Test fun oldSidecarsHaveNoCompileTime() {
+        assertNull(BuiltFrom.compileSecondsFromSidecar("deadbeef\n$sha\n"))
+        assertNull(BuiltFrom.compileSecondsFromSidecar("deadbeef\n"))
+        assertNull(BuiltFrom.compileSecondsFromSidecar("deadbeef\n$sha\ncompile_seconds=abc"))
+        assertNull(BuiltFrom.compileSecondsFromSidecar("compile_seconds=5\n$sha"))
+        assertNull(BuiltFrom.compileSecondsFromSidecar(null))
+    }
+
+    @Test fun compileTimeReadsInWords() {
+        assertEquals("—", BuiltFrom.compileTime(null))
+        assertEquals("42 s", BuiltFrom.compileTime(42))
+        assertEquals("12 min 34 s", BuiltFrom.compileTime(754))
+        assertEquals("1 h 2 min 3 s", BuiltFrom.compileTime(3723))
+    }
 }

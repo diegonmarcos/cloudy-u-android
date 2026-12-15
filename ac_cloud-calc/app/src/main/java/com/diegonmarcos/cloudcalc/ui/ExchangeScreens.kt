@@ -99,11 +99,13 @@ object ExchangeTags {
     fun targetAmount(code: String) = "ex_target_amount_$code"
     fun targetRate(code: String) = "ex_target_rate_$code"
     fun remove(code: String) = "ex_remove_$code"
-    /** #2079 a target card's AC. */
-    fun clear(code: String) = "ex_clear_$code"
     fun pickerItem(code: String) = "ex_pick_$code"
     fun pickerNoRate(code: String) = "ex_pick_norate_$code"
 }
+
+/** #2120 prefs: the location permission was asked once; the user picked the source by hand (the location no longer sets it). */
+private const val GEO_ASKED = "exchange_geo_asked"
+private const val SOURCE_MANUAL = "exchange_source_manual"
 
 /** Which chip opened the picker. */
 private sealed interface Pick {
@@ -118,7 +120,7 @@ private sealed interface Pick {
  * Everything a user picks persists; the rates are the engine's mid-market table, cached with their time.
  */
 @Composable
-fun ExchangeMode(mode: Declarations.Mode) {
+fun ExchangeMode(mode: Declarations.Mode, geoCurrency: (Context) -> String? = { com.diegonmarcos.cloudcalc.ExchangeGeo.currency(it) }) {
     val api = LocalCalcApi.current
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("cloud_calc", Context.MODE_PRIVATE) }
@@ -160,6 +162,18 @@ fun ExchangeMode(mode: Declarations.Mode) {
     }
 
     fun edit(next: Exchange.State) { state = next; store.save(next) }
+
+    // #2120 the source currency follows the country the phone is in, until the user picks one by hand.
+    var geoOk by remember { mutableStateOf(com.diegonmarcos.cloudcalc.ExchangeGeo.granted(ctx)) }
+    val geoAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { geoOk = it.values.any { v -> v } }
+    LaunchedEffect(Unit) {
+        if (!geoOk && !prefs.getBoolean(GEO_ASKED, false)) { prefs.edit().putBoolean(GEO_ASKED, true).apply(); runCatching { geoAsk.launch(com.diegonmarcos.cloudcalc.ExchangeGeo.PERMISSIONS) } }
+    }
+    LaunchedEffect(geoOk, reading) {
+        if (!geoOk || reading || prefs.getBoolean(SOURCE_MANUAL, false)) return@LaunchedEffect
+        val cur = withContext(Dispatchers.IO) { runCatching { geoCurrency(ctx) }.getOrNull() } ?: return@LaunchedEffect
+        if (cur != state.source && !prefs.getBoolean(SOURCE_MANUAL, false) && (cur == spec.base || cur in table.perBase)) edit(Exchange.setSource(state, cur))
+    }
 
     /** Box [i] becomes the input (it keeps the value it showed); a box already the input is left alone. */
     fun activate(i: Int) {
@@ -204,15 +218,18 @@ fun ExchangeMode(mode: Declarations.Mode) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(CalcMetrics.gutter)) {
         ExchangeCard(Modifier.testTag(ExchangeTags.SOURCE_CARD), active = state.active == 0) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // #2120 AC lives on this first field only; the label and the currency sit beside the right-aligned amount.
                 Column {
-                    Text(stringResource(R.string.ex_you_convert), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.ex_you_convert), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ClearButton(Modifier.testTag(ExchangeTags.CLEAR)) { clear(0) }
+                    }
                     CurrencyChip(state.source, Modifier.testTag(ExchangeTags.SOURCE_CODE)) { pick = Pick.Source }
                 }
                 AmountField(
                     boxText(0), { type(0, it) }, { activate(0) }, state.active == 0,
                     MaterialTheme.typography.headlineMedium, Modifier.weight(1f).padding(start = CalcMetrics.gutter).testTag(ExchangeTags.AMOUNT),
                 )
-                ClearButton(Modifier.testTag(ExchangeTags.CLEAR)) { clear(0) }
             }
         }
         HorizontalDivider(Modifier.padding(vertical = CalcMetrics.gutter), color = MaterialTheme.colorScheme.outline)
@@ -231,7 +248,6 @@ fun ExchangeMode(mode: Declarations.Mode) {
                     rateLine = Exchange.rateLine(from, to, Exchange.rate(table.perBase, from, to), locale, spec.rateSignificant),
                     onPick = { pick = Pick.Target(i) },
                     onRemove = { edit(Exchange.removeTarget(state, code)) },
-                    onClear = { clear(i + 1) },
                 )
             }
             Spacer(Modifier.size(CalcMetrics.gap))
@@ -290,7 +306,7 @@ fun ExchangeMode(mode: Declarations.Mode) {
             onDismiss = { pick = null },
             onPick = { code ->
                 when (p) {
-                    Pick.Source -> edit(Exchange.setSource(state, code))
+                    Pick.Source -> { prefs.edit().putBoolean(SOURCE_MANUAL, true).apply(); edit(Exchange.setSource(state, code)) }
                     is Pick.Target -> edit(Exchange.setTarget(state, p.index, code))
                     Pick.Add -> edit(Exchange.addTarget(state, code, spec.maxTargets))
                 }
@@ -322,7 +338,6 @@ private fun ExchangeCard(modifier: Modifier = Modifier, active: Boolean = false,
 @Composable
 private fun TargetCard(
     code: String, amountText: String, onAmount: (String) -> Unit, onFocus: () -> Unit, active: Boolean, rateLine: String, onPick: () -> Unit, onRemove: () -> Unit,
-    onClear: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { v -> if (v != SwipeToDismissBoxValue.Settled) { onRemove(); true } else false })
@@ -332,9 +347,8 @@ private fun TargetCard(
                 CurrencyChip(code, Modifier.testTag(ExchangeTags.targetCode(code)), onLongClick = { menu = true }, onClick = onPick)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     AmountField(amountText, onAmount, onFocus, active, MaterialTheme.typography.titleLarge, Modifier.fillMaxWidth().testTag(ExchangeTags.targetAmount(code)))
-                    Text(rateLine, Modifier.testTag(ExchangeTags.targetRate(code)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(rateLine, Modifier.testTag(ExchangeTags.targetRate(code)), style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, textAlign = TextAlign.End)
                 }
-                ClearButton(Modifier.testTag(ExchangeTags.clear(code)), onClear)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.ex_remove)) }, onClick = { menu = false; onRemove() }, modifier = Modifier.testTag(ExchangeTags.remove(code)))
                 }
@@ -352,7 +366,7 @@ private fun AmountField(value: String, onChange: (String) -> Unit, onFocus: () -
         modifier = modifier.onFocusChanged { if (it.isFocused) onFocus() }.semantics { selected = active },
         textStyle = style.copy(
             color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.End, fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.End, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum",
         ),
         singleLine = true,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),

@@ -99,6 +99,13 @@ done
 
 BJ="$ROOT/$APP/build.json"
 log() { printf '[publish-gate] %s\n' "$1"; }
+# compile_seconds <ISO-8601 UTC start> <now epoch>: whole seconds between them, empty when the start does not parse or lies ahead.
+compile_seconds() {
+    [ -n "$1" ] || return 0
+    _e="$(date -u -d "$1" +%s 2>/dev/null)" || return 0
+    [ -n "$_e" ] && [ "$2" -ge "$_e" ] 2>/dev/null && echo $(( $2 - _e ))
+    return 0
+}
 
 # Emit a step output AND echo it, so the same script is readable in a local
 # shell and consumable by `if: steps.gate.outputs.skip != 'true'`.
@@ -209,6 +216,11 @@ stamp)
     # Store's Installed/Available built-from disagreed for one build.
     COMMIT="${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD)}"
     printf '%s\n%s\n' "$IDENTITY" "$COMMIT" > "$tmp/$ASSET.source"
+    # #2121 line 3 = how long this CI run has been going (Actions run start -> now, the stamp is the last step): the Store's
+    # About shows it as "Compiling time". Optional: no API answer = no line, and nothing reads it as required.
+    _started="$(gh api "repos/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-0}" --jq .run_started_at 2>/dev/null || true)"
+    _secs="$(compile_seconds "$_started" "$(date -u +%s)")"
+    if [ -n "$_secs" ]; then printf 'compile_seconds=%s\n' "$_secs" >> "$tmp/$ASSET.source"; fi
     if ! _verify_source "$tmp/$ASSET.source"; then
         rm -rf "$tmp"; log "refusing to stamp $ASSET.source: it would name no real commit"; exit 1
     fi

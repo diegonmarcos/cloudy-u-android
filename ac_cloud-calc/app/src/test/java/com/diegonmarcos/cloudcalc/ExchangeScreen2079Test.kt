@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -132,16 +133,46 @@ class ExchangeScreen2079Test {
         assertEquals(0, prefs.getInt("exchange_active", -1))
     }
 
-    @Test fun `AC on a target card makes that box the input and clears it`() {
+    @Test fun `AC exists on the first field only, the target cards carry none`() {
         launch()
         waitText(ExchangeTags.targetAmount("USD"), "9.27")
-        compose.onNodeWithTag(ExchangeTags.clear("EUR"), useUnmergedTree = true).performClick()
-        compose.onNodeWithTag(ExchangeTags.targetAmount("EUR"), useUnmergedTree = true).assertIsSelected()
-        waitText(ExchangeTags.AMOUNT, "—")
-        assertEquals(2, prefs.getInt("exchange_active", -1))
-        // typing again converts from the cleared box
+        assertEquals(1, compose.onAllNodesWithText("AC", useUnmergedTree = true).fetchSemanticsNodes().size)
+        compose.onNodeWithTag(ExchangeTags.CLEAR, useUnmergedTree = true).assertExists()
+        // a target box can still be the input: typing there converts from it
         compose.onNodeWithTag(ExchangeTags.targetAmount("EUR"), useUnmergedTree = true).performTextReplacement("50")
         waitText(ExchangeTags.AMOUNT, "5,000.00")
+    }
+
+    private fun launchGeo(country: String?) {
+        compose.setContent { CalcTheme { CompositionLocalProvider(LocalCalcApi provides engine) { ExchangeMode(mode) { ExchangeGeo.currencyForCountry(country) } } } }
+    }
+
+    @Test fun `with the location permission the source currency follows the country`() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        launchGeo("BR")
+        waitText(ExchangeTags.SOURCE_CODE, "BRL")
+    }
+
+    @Test fun `a source picked by hand is never overwritten by the location`() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        prefs.edit().putBoolean("exchange_source_manual", true).commit()
+        launchGeo("BR")
+        Thread.sleep(500)
+        compose.onNodeWithTag(ExchangeTags.SOURCE_CODE, useUnmergedTree = true).assertTextContains("INR")
+    }
+
+    @Test fun `a country maps to its currency and an unknown one to none`() {
+        assertEquals("BRL", ExchangeGeo.currencyForCountry("br"))
+        assertEquals("EUR", ExchangeGeo.currencyForCountry("FR"))
+        assertEquals("USD", ExchangeGeo.currencyForCountry("US"))
+        assertEquals(null, ExchangeGeo.currencyForCountry(""))
+        assertEquals(null, ExchangeGeo.currencyForCountry(null))
+        assertEquals(null, ExchangeGeo.currencyForCountry("ZZ"))
+    }
+
+    @Test fun `the amounts are right-aligned with tabular figures`() {
+        val src = java.io.File("src/main/java/com/diegonmarcos/cloudcalc/ui/ExchangeScreens.kt").readText()
+        assertTrue(src.contains("TextAlign.End") && src.contains("fontFeatureSettings = \"tnum\""))
     }
 
     @Test fun `typing draws the thousands marks and keeps the value plain`() {

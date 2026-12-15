@@ -80,6 +80,22 @@ s_check "$GATE" && ok "check compares line 1 only" || bad "check compares the co
 cmp -s <(sed 1d 1_cicd/dist/scripts/cloud-android-publish-gate.sh) "$GATE" \
     && ok "dist mirror equals source" || bad "dist/scripts copy drifted from the source the CI runs"
 
+echo "── C compile_seconds (#2121: line 3 of the sidecar, shown as the Store's Compiling time) ──"
+s_compile() {
+    [ "$(_code "$1" | grep -cF "printf 'compile_seconds=%s\n' \"\$_secs\" >> \"\$tmp/\$ASSET.source\"")" -eq 1 ] &&
+    [ "$(_code "$1" | grep -cF 'actions/runs/${GITHUB_RUN_ID:-0}')" -eq 1 ]
+}
+s_compile "$GATE" && ok "stamp appends compile_seconds from the Actions run start, after line 2" || bad "stamp does not record the compile time"
+_cs() { sed -n '/^compile_seconds()/,/^}/p' "$GATE" > "$TMP/cs.sh"; sh -c ". $TMP/cs.sh; compile_seconds \"\$1\" \"\$2\"" _ "$1" "$2"; }
+T0="$(date -u -d 2026-12-15T10:00:00Z +%s)"
+[ "$(_cs 2026-12-15T10:00:00Z $((T0+754)))" = "754" ] && ok "12m34s run = 754" || bad "duration wrong"
+[ -z "$(_cs garbage $T0)" ] && ok "unparseable start = no line" || bad "garbage start gave a number"
+[ -z "$(_cs '' $T0)" ] && ok "empty start = no line" || bad "empty start gave a number"
+[ -z "$(_cs 2026-12-15T10:00:00Z $((T0-5)))" ] && ok "start in the future = no line" || bad "negative duration written"
+verify "$GATE" "$(mk three "$IDENT" "$HEAD_SHA" "compile_seconds=754")" && ok "a 3-line sidecar still passes verify-source (line 2 only)" || bad "line 3 broke verify-source"
+mut_c() { local copy="$TMP/gate-c.sh"; sed -E 's/compile_seconds=%s/x=%s/' "$GATE" > "$copy"; cmp -s "$GATE" "$copy" && { bad "MUT compile: did not apply"; return; }; s_compile "$copy" && bad "MUT compile: still green" || ok "MUT compile line renamed: red"; }
+mut_c
+
 echo "── M mutation proof ──"
 # mut <label> <check-fn> <sed-expr>
 mut() {
