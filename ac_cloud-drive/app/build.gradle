@@ -631,7 +631,7 @@ android {
             includeAndroidResources = true
             all {
                 // #1562 the served declarations: a plain JVM test reads the cold-start seeds from the module's own folder
-                systemProperty 'drive.seed.dir', "${projectDir}/src/main/assets/seed"
+                systemProperty 'clouddrive.seed.dir', "${projectDir}/src/main/assets/seed"
                 testLogging {
                     events 'failed'
                     exceptionFormat 'full'

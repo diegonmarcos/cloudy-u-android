@@ -558,7 +558,7 @@ object Declarations {
 
     /**
      * Set once per process by [DeclInit] (a ContentProvider, so it runs before any Activity, Service or Worker): the application context the served declarations
-     * are read with. Null only in a plain JVM test, where the `drive.seed.dir` system property names the seed folder instead.
+     * are read with. Null only in a plain JVM test, where the `clouddrive.seed.dir` system property names the seed folder instead.
      */
     @Volatile var appContext: android.content.Context? = null
     private val declCache = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -573,7 +573,7 @@ object Declarations {
         val ctx = appContext
         val parse = { t: String -> check(element(t) is JsonObject) { "not an object" }; t }
         if (ctx != null) com.diegonmarcos.superapp.fleetdata.ServedDecl.get(ctx, dataset, "seed/$dataset.json", own = true, parse = parse).value.orEmpty()
-        else System.getProperty("drive.seed.dir")?.let { dir -> runCatching { java.io.File(dir, "$dataset.json").readText() }.getOrNull() }.orEmpty()
+        else System.getProperty("clouddrive.seed.dir")?.let { dir -> runCatching { java.io.File(dir, "$dataset.json").readText() }.getOrNull() }.orEmpty()
     }
 
     /** ui.legacy_routes is a list; its served dataset wraps it as {"schemaVersion":1,"routes":[...]}. */
