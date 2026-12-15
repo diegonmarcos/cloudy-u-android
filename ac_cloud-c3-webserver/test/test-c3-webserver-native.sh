@@ -289,7 +289,7 @@ m_socket()       { ed "$1/$KDIR/Core.kt" 'private const val LIB' 'private val s 
     private const val LIB'; }
 m_core_bind()    { ed "$1/core/src/lib.rs" 'pub fn admin_port() -> u16 {' 'pub fn open() { let _ = std::net::TcpListener::bind("0.0.0.0:1"); }
 pub fn admin_port() -> u16 {'; }
-m_route_drop()   { sed -i 's/Api\.SSHD/"\/x"/g' "$1/$KDIR/ui/SshdPage.kt" "$1/$KDIR/ui/HomePage.kt" "$1/$KDIR/ui/StatusPage.kt" && ! grep -rq 'Api\.SSHD' "$1/$KDIR"; }
+m_route_drop()   { sed -i 's/Api\.SSHD/"\/x"/g' "$1/$KDIR/ui/SshdPage.kt" "$1/$KDIR/ui/HomePage.kt" "$1/$KDIR/ui/StatusPage.kt" "$1/$KDIR/ServiceStatus.kt" && ! grep -rq 'Api\.SSHD' "$1/$KDIR"; }
 m_fleet_inline() { ed "$1/$KDIR/ui/Shell.kt" 'page != null && isFleetConfigsPage(page) -> FleetConfigsPageBody(' 'page != null && isFleetConfigsPage(page) -> NotThere(' && ed "$1/$KDIR/ui/Shell.kt" 'else -> FleetConfigsPageBody(' 'else -> NotThere('; }
 m_bottom_drift() { jed "$1/build.json" 'd["ui"]["bottom_nav"]=["pages","api","home","adb_shell","sshd"]'; }
 m_subs_drift()   { jed "$1/build.json" 'd["ui"]["sections"][0]["pages"][2]["label"]="Sites"'; }
