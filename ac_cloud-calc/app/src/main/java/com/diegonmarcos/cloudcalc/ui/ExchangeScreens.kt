@@ -165,9 +165,10 @@ fun ExchangeMode(mode: Declarations.Mode, geoCurrency: (Context) -> String? = { 
 
     // #2120 the source currency follows the country the phone is in, until the user picks one by hand.
     var geoOk by remember { mutableStateOf(com.diegonmarcos.cloudcalc.ExchangeGeo.granted(ctx)) }
-    val geoAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { geoOk = it.values.any { v -> v } }
+    // asked through libs:perms (the one place that asks, P7); coarse and fine location are declared in build.json::perms and on the Perms page
+    val geoAsk = com.diegonmarcos.superapp.perms.rememberRawPermAsk { geoOk = it.values.any { v -> v } }
     LaunchedEffect(Unit) {
-        if (!geoOk && !prefs.getBoolean(GEO_ASKED, false)) { prefs.edit().putBoolean(GEO_ASKED, true).apply(); runCatching { geoAsk.launch(com.diegonmarcos.cloudcalc.ExchangeGeo.PERMISSIONS) } }
+        if (!geoOk && !prefs.getBoolean(GEO_ASKED, false)) { prefs.edit().putBoolean(GEO_ASKED, true).apply(); runCatching { geoAsk(com.diegonmarcos.cloudcalc.ExchangeGeo.PERMISSIONS) } }
     }
     LaunchedEffect(geoOk, reading) {
         if (!geoOk || reading || prefs.getBoolean(SOURCE_MANUAL, false)) return@LaunchedEffect
