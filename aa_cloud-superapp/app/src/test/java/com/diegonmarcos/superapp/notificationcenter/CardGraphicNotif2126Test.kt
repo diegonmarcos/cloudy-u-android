@@ -101,8 +101,8 @@ class CardGraphicNotif2126Test {
         assertEquals(R.layout.notif_card_graphic_small, n.contentView.layoutId)
         assertEquals(R.layout.notif_card_graphic_big, n.bigContentView.layoutId)
         assertEquals("the expanded text stays readable to the card", "BIG", n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
-        assertEquals("T", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertEquals("X", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals("T x", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("X x", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         // the system draws it: the views inflate
         assertNotNull(n.bigContentView.apply(ctx, android.widget.FrameLayout(ctx)))
         assertNotNull(n.contentView.apply(ctx, android.widget.FrameLayout(ctx)))

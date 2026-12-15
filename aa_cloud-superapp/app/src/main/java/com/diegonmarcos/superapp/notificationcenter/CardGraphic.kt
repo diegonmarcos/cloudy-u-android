@@ -52,12 +52,12 @@ object CardGraphic {
     fun encode(g: G): String = when (g) {
         is Bar -> buildString {
             append("bar\t").append(clean(g.left)).append('\t').append(clean(g.right)).append('\t').append(clean(g.tag))
-            for (s in g.segments) append("\nseg\t").append(String.format(Locale.US, "%.5f", s.frac)).append('\t').append(s.color)
+            for (s in g.segments) append("\nseg\t").append(s.frac.toString()).append('\t').append(s.color)
         }
         is Columns -> buildString {
             append("columns\t").append(clean(g.tag))
             for (c in g.cols) append("\ncol\t").append(clean(c.label)).append('\t').append(clean(c.top)).append('\t')
-                .append(String.format(Locale.US, "%.5f", c.frac)).append('\t').append(c.color)
+                .append(c.frac.toString()).append('\t').append(c.color)
         }
     }
 
