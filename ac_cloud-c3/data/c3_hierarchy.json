@@ -2785,7 +2785,7 @@
        "mcp": []
       },
       {
-       "id": "probe_service",
+       "id": "probe_svc",
        "label": "Probe service",
        "api": [],
        "mcp": []

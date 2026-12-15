@@ -19,16 +19,16 @@ bad = []
 b = json.load(open(os.path.join(root, "build.json")))
 ops = [s for s in b["ui"]["sections"] if s["id"] == "ops"][0]
 h = [p for p in ops["pages"] if p["id"] == "ops_health"][0]
-want = ["ops_health_uptime", "ops_health_tests", "ops_health_health", "ops_health_probe_url", "ops_health_probe_ip", "ops_health_probe_service", "ops_health_probe_api", "ops_health_checks", "ops_health_metrics"]
+want = ["ops_health_uptime", "ops_health_tests", "ops_health_health", "ops_health_probe_url", "ops_health_probe_ip", "ops_health_probe_svc", "ops_health_probe_api", "ops_health_checks", "ops_health_metrics"]
 if [p["id"] for p in h["pages"]] != want or h["pages"][2]["label"] != "Probes":
     bad.append("P1 Health does not declare Uptime | Tests | Probes | Ping URL | Ping IP | Probe service | Probe API | Checks | Metrics")
 for p in h["pages"]:
-    if p["id"].startswith("ops_health_probe_") and p.get("probe") != p["id"].removeprefix("ops_health_probe_"):
+    if p["id"].startswith("ops_health_probe_") and p.get("probe") != {"svc": "service"}.get(p["id"].removeprefix("ops_health_probe_"), p["id"].removeprefix("ops_health_probe_")):
         bad.append("P1 %s does not declare its probe mode" % p["id"])
 tf = open(os.path.join(root, "TabFragments.kt")).read()
 sc = open(os.path.join(root, "ProbesScreens.kt")).read()
 pm = open(os.path.join(root, "Probes.kt")).read()
-for k, m in (("url", "URL"), ("ip", "IP"), ("service", "SERVICE"), ("api", "API")):
+for k, m in (("url", "URL"), ("ip", "IP"), ("svc", "SERVICE"), ("api", "API")):
     if not re.search(r'^\s*"probe_%s" -> ProbesFragment\.newInstance\(Probes\.%s\)$' % (k, m), tf, re.M): bad.append("P2 probe_%s is not dispatched to ProbesFragment" % k)
 if not re.search(r'^\s*"checks" -> ChecksFragment\.newInstance\(\)$', tf, re.M): bad.append("P2 checks is not dispatched to ChecksFragment")
 if not re.search(r'^\s*"health" -> HealthDebugFragment\.newInstance\(\)$', tf, re.M): bad.append("P6 the old Health page lost its fragment")

@@ -63,7 +63,7 @@ object Probes {
             if (jsonPath.isNotBlank()) {
                 val eq = jsonEquals.trim()
                 // the expected value is JSON when it parses (true, 3, "x"), else the plain text
-                val v = if (eq.isEmpty()) null else runCatching { json.parseToJsonElement(eq).toString() }.getOrElse { "\"${esc(eq)}\"" }
+                val v = if (eq.isEmpty()) null else if (Regex("""true|false|null|-?\d+(\.\d+)?""").matches(eq)) eq else "\"${esc(eq.removeSurrounding("\""))}\""
                 parts += "\"expect_json\":{\"path\":\"${esc(jsonPath.trim())}\"${if (v != null) ",\"equals\":$v" else ""}}"
             }
         }

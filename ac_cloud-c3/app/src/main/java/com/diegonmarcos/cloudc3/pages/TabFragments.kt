@@ -185,7 +185,7 @@ class OpsFragment : PagedFragment() {
         // #2119 Health > Probes: Ping URL | Ping IP | Probe service | Probe API (one console, the mode is the declared `probe`), and Checks (Tests data)
         "probe_url" -> ProbesFragment.newInstance(Probes.URL)
         "probe_ip" -> ProbesFragment.newInstance(Probes.IP)
-        "probe_service" -> ProbesFragment.newInstance(Probes.SERVICE)
+        "probe_svc" -> ProbesFragment.newInstance(Probes.SERVICE)
         "probe_api" -> ProbesFragment.newInstance(Probes.API)
         "checks" -> ChecksFragment.newInstance()
         // #2119 Metrics (now under Health), Observability = the ntfy centre, Alerts and Notify (now under Alerts) are `ops_health_metrics` / `alerts_stack` / `alerts_alerts` / `alerts_notify` (the old obs_* ids are ui.aliases)

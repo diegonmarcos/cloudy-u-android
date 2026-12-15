@@ -88,7 +88,8 @@ class AlertsRenderTest {
     private fun texts(): List<String> = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
         .fetchSemanticsNodes().flatMap { n -> n.config[SemanticsProperties.Text].map { it.text } }
 
-    private fun shot(name: String) {
+    /** Best effort, as AnalyticsConsoleRenderTest.save: the PNG is an artifact, never an assertion (a capture that cannot reach idle must not hide the field asserts). */
+    private fun shot(name: String) = runCatching {
         val out = File(dir, "app/build/c3-1983").apply { mkdirs() }
         java.io.FileOutputStream(File(out, name)).use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -147,7 +148,9 @@ class AlertsRenderTest {
         val now = walk(ops["pages"] as JsonArray, mutableMapOf())
         // #2119 the one declared rename: Health > Health is Probes (the id, so every deep link and the `health` alias, is unchanged)
         val renamed = mapOf("ops_health_health" to "Probes")
-        val lost = (before["pages"] as JsonArray).map { it as JsonObject }.filter { now[(it["id"] as JsonPrimitive).content] != (renamed[(it["id"] as JsonPrimitive).content] ?: (it["label"] as JsonPrimitive).content) }
+        // the four moved pages took their new parent's prefix (the shell guard); the old ids are ui.aliases, the labels are unchanged
+        val movedIds = mapOf("obs_metrics" to "ops_health_metrics", "obs_stack" to "alerts_stack", "obs_alerts" to "alerts_alerts", "obs_notify" to "alerts_notify")
+        val lost = (before["pages"] as JsonArray).map { it as JsonObject }.filter { val id = (it["id"] as JsonPrimitive).content; now[movedIds[id] ?: id] != (renamed[id] ?: (it["label"] as JsonPrimitive).content) }
         assertTrue("Obsv pages lost or renamed: $lost", lost.isEmpty())
         // the Logs pages MOVED, none removed: Metrics under Health, Observability (ntfy centre), Alerts and Notify under Alerts
         fun parentOf(id: String): String? = (ops["pages"] as JsonArray).map { it as JsonObject }.flatMap { g -> ((g["pages"] as? JsonArray).orEmpty()).map { (g["id"] as JsonPrimitive).content to (it as JsonObject) } }

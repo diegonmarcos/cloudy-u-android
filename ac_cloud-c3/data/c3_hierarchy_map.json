@@ -433,7 +433,7 @@
   "ops/alerts/infra": {"api": ["/alerts/channels/probe"], "mcp": []},
   "ops/ops_health/probe_url": {"api": ["/tests/probe/run", "/tests/probe/targets"], "mcp": []},
   "ops/ops_health/probe_ip": {"api": [], "mcp": []},
-  "ops/ops_health/probe_service": {"api": [], "mcp": []},
+  "ops/ops_health/probe_svc": {"api": [], "mcp": []},
   "ops/ops_health/probe_api": {"api": [], "mcp": []},
   "ops/ops_health/checks": {"api": ["/tests/checks"], "mcp": []}
  }

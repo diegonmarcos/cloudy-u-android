@@ -1503,7 +1503,7 @@
                 "_doc": "#2119 Probes by IP: TCP reachability and connect latency of a mesh or fleet IP and port (kind=ip)."
               },
               {
-                "id": "ops_health_probe_service",
+                "id": "ops_health_probe_svc",
                 "label": "Probe service",
                 "icon": "ic_p_c3_health",
                 "probe": "service",

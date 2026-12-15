@@ -197,7 +197,7 @@ class OrchOpsReorgTest {
         val ops = nav.section("ops")!!
         assertEquals("#2047 Ops is labelled Obsv", "Obsv", ops.label)
         assertEquals("#2119 Probes (was Health), the four probe modes, Checks and Metrics (moved from Logs)",
-            listOf("ops_health_uptime", "ops_health_tests", "ops_health_health", "ops_health_probe_url", "ops_health_probe_ip", "ops_health_probe_service", "ops_health_probe_api", "ops_health_checks", "obs_metrics"),
+            listOf("ops_health_uptime", "ops_health_tests", "ops_health_health", "ops_health_probe_url", "ops_health_probe_ip", "ops_health_probe_svc", "ops_health_probe_api", "ops_health_checks", "ops_health_metrics"),
             ops.pages.first { it.id == "ops_health" }.pages.map { it.id })
         assertEquals("Probes", ops.pages.first { it.id == "ops_health" }.pages.first { it.id == "ops_health_health" }.label)
         val topo = nav.section("network")!!.pages.first { it.id == "vpn" }.pages.first { it.id == "net" }
