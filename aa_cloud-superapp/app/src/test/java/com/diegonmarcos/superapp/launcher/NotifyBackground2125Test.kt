@@ -9,6 +9,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
 /**
@@ -18,6 +21,8 @@ import java.io.File
  *   B2 the card Notify draws for the Webserver has a row for each of Server, Pages, Api, Sshd, Adb-shell (the shade card's fields)
  *   B3 the card built for Android carries every declared Webserver field (a dropped line is red, rule 16)
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class NotifyBackground2125Test {
     private fun ids(json: String, key: String?): List<String> {
         val o = JSONObject(json)
