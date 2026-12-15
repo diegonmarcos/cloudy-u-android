@@ -12754,6 +12754,13 @@
               "type": "toggle",
               "label": "Make it Persistent",
               "default": true
+            },
+            {
+              "key": "allowance_gb",
+              "type": "choice",
+              "label": "Monthly mobile data allowance (GB)",
+              "options": ["5", "10", "20", "30", "50", "100", "200"],
+              "default": "30"
             }
           ]
         },
@@ -12923,6 +12930,13 @@
                 "60"
               ],
               "default": "30"
+            },
+            {
+              "key": "goal_km",
+              "type": "choice",
+              "label": "Daily walking goal (km)",
+              "options": ["1", "2", "3", "5", "8", "10"],
+              "default": "3"
             }
           ]
         },

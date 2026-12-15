@@ -42,6 +42,8 @@ object BadgeCardData {
         val albumArt: android.graphics.Bitmap? = null,
         /** #1894 the Media badge while nothing plays: buds status, the three buttons and the last track; null while playing (the badge is then as before). */
         val idle: com.diegonmarcos.superapp.media.IdleMediaBadge.Model? = null,
+        /** #2126 the graphic the badge's notification carries ([CardGraphic.EXTRA]): the bar or columns the card draws too; null = none. */
+        val graphic: CardGraphic.G? = null,
     )
 
     /** Test seam: a JVM/Robolectric render has no running services, so it supplies the data a phone would have. */
@@ -73,7 +75,8 @@ object BadgeCardData {
             }
         fun data(headline: String, sub: String, progress: Float?, lines: List<Line>) = Data(
             b, b.label, headline, sub, progress, lines, live, note, n?.`when` ?: 0L, n?.contentIntent,
-            n?.let { BadgeModel.of(it) }.orEmpty(), ex?.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty())
+            n?.let { BadgeModel.of(it) }.orEmpty(), ex?.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty(),
+            graphic = CardGraphic.decode(ex?.getString(CardGraphic.EXTRA)))
         return when (b.card.kind) {
             "level" -> {
                 val lv = batteryLevel(ctx)

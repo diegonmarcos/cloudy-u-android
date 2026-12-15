@@ -2008,6 +2008,11 @@ open class ShellActivity : AppCompatActivity(),
                 com.diegonmarcos.superapp.datamanager.DataUsageDialog()
                     .show(supportFragmentManager, com.diegonmarcos.superapp.datamanager.DataUsageDialog.TAG)
             }
+            // #2127 the Data card's tap: Android's "Data usage details" for this phone (Day / Week / Month, by category).
+            actionType == "open_data_details" -> runCatching {
+                com.diegonmarcos.superapp.launcher.DataDetailsDialog()
+                    .show(supportFragmentManager, com.diegonmarcos.superapp.launcher.DataDetailsDialog.TAG)
+            }
             actionType == "reapply_mail_rules" -> reapplyMailRules(anchor)
             // Configs → Keyboard now hands off to the standalone Cloud-Keyboard
             // app via extapp:cloud-keyboard (ui.external_apps[cloud-keyboard]);

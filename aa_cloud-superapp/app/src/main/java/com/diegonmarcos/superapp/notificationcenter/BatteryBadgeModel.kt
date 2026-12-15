@@ -23,6 +23,21 @@ object BatteryBadgeModel {
 
     fun card(r: BatteryReport): Card = Card(title = title(r), text = collapsed(r), expanded = expanded(r))
 
+    /**
+     * #2126 the Battery card's graphic while on battery: the time spent on battery since the last charge (coloured) against the
+     * estimated time left at the average power since that charge (grey), captioned "On battery 3:12" and "~5:40 left at avg 1.2 W".
+     * Null while on power or with no level: the card then keeps its text only.
+     */
+    fun graphic(r: BatteryReport): CardGraphic.Bar? {
+        val x = r.reading
+        if (x.onPower || x.levelPct !in 0..100) return null
+        val since = r.since ?: return null
+        val left = r.toEmptyAtAvgMs ?: r.toEmptyMs
+        val avg = r.sinceAvgW?.let { " at avg " + String.format(Locale.US, "%.1f W", Math.abs(it)) }.orEmpty()
+        return CardGraphic.batteryTime(since.onBatteryMs, left, "On battery ${BatteryRows.fmtHm(since.onBatteryMs)}",
+            if (left != null) "~${BatteryRows.fmtHm(left)} left$avg" else "time left: learning\u2026")
+    }
+
     // ── the headline ─────────────────────────────────────────────────────
 
     fun title(r: BatteryReport): String {

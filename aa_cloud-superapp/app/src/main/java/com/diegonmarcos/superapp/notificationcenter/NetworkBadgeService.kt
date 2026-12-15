@@ -273,6 +273,8 @@ class NetworkBadgeService : Service() {
                 Act.MORE -> R.drawable.ic_act_more
             }, a.label, pi))
         }
+        // #2126 the green / red mesh bar in the notification, read back by the Notify card
+        CardGraphicNotif.attach(this, b, NetworkBadgeModel.graphic(s), card.title, card.text, card.expanded)
         return NotifyGroups.attach(this, b, BADGE_ID).build()
             .apply { if (pinned) flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }
     }

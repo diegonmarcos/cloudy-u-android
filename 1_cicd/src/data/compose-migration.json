@@ -634,6 +634,8 @@
         "FloatingNavService / ScreensaverService draw in their own overlay windows — ComposeView there needs a lifecycle + saved-state owner set on the root view",
         "Robolectric tests BottomNavSelectedPillTest / ShellBottomNavCollapseTest inflate activity_main"
       ],
+      "exclude": ["app/src/main/res/layout/notif_card_graphic_small.xml", "app/src/main/res/layout/notif_card_graphic_big.xml"],
+      "exclude_reason": "#2126 notification RemoteViews layouts (the custom content of a persistent card that carries a graphic): the notification shade inflates them in the system process, so they cannot be Compose and are not a screen.",
       "baseline": {
         "view_screens": 1,
         "layout_xml": 4,

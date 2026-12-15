@@ -128,6 +128,9 @@ def walk(root, rel_dirs, excludes):
                 dirnames[:] = []
                 continue
             for name in sorted(filenames):
+                # an exclude may also name one file (#2126: notification RemoteViews layouts)
+                if os.path.join(relpath, name) in excludes:
+                    continue
                 yield os.path.join(relpath, name)
 
 

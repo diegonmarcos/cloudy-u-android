@@ -69,6 +69,8 @@ internal object BadgeCardTags {
     /** The subtitle of a section (a shade group id). */
     fun section(groupId: String) = "badge-section:$groupId"
     fun progress(id: String) = "badge-card-progress:$id"
+    /** #2126 the graphic (bar or columns) of a persistent card, read back from its notification. */
+    fun graphic(id: String) = "badge-card-graphic:$id"
     /** One action button of a card (an icon button); [actionId] is the id the badge's own notification action carries. */
     fun action(id: String, actionId: String) = "badge-card-action:$id:$actionId"
     fun actions(id: String) = "badge-card-actions:$id"
@@ -280,6 +282,7 @@ internal fun BadgeCardBody(
         progress = d.progress, progressTag = BadgeCardTags.progress(d.badge.id), accent = accent,
         subText = if (!d.subText.startsWith("Cloud SA - ")) d.subText else "", subTextTag = BadgeCardTags.subText(d.badge.id),
         lines = d.lines, quotes = d.badge.card.kind == "quotes",
+        graphic = d.graphic, graphicTag = BadgeCardTags.graphic(d.badge.id),
     )
     if (d.badge.card.kind == "media") rows += padded { MediaHubLine(d.badge.id) }
     d.idle?.let { m -> rows += padded { IdleMediaRow(d.badge.id, m, hostView) } }
@@ -290,6 +293,8 @@ internal fun BadgeCardBody(
             WeatherDetail(d)
         }
     }
+    // #2126 the forecast's vertical bars (one per day), the same graphic the Weather notification carries.
+    if (weather) d.graphic?.let { rows += graphicRow(it, BadgeCardTags.graphic(d.badge.id)) }
     // #2060 / #2088 THE notification-centre card (NotifyCard, ShadeCard.kt): the same composable as All and Background
     NotifyCard(
         view,

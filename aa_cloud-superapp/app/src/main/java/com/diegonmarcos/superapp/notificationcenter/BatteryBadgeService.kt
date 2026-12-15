@@ -163,12 +163,12 @@ class BatteryBadgeService : Service() {
             DataWidgetRuntime.scheduleNext(app, BatteryBadgeService::class.java, NOTIF_ID, REFRESH_MS)
             if (!canPost(app)) return
             ensureChannel(app)
-            runCatching { NotifyGate.postCtx(app, NOTIF_ID, build(app, BatteryBadgeModel.card(report))) }
+            runCatching { NotifyGate.postCtx(app, NOTIF_ID, build(app, BatteryBadgeModel.card(report), BatteryBadgeModel.graphic(report))) }
         }
 
         // ── drawing ──────────────────────────────────────────────────────
 
-        private fun build(ctx: Context, card: BatteryBadgeModel.Card): Notification {
+        private fun build(ctx: Context, card: BatteryBadgeModel.Card, graphic: CardGraphic.Bar? = null): Notification {
             val pinned = BadgeServices.pinned(ctx, BADGE_ID)
             val open = PendingIntent.getActivity(
                 ctx, RC_OPEN,
@@ -179,6 +179,8 @@ class BatteryBadgeService : Service() {
                 .setStyle(NotificationCompat.BigTextStyle().bigText(card.expanded))
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .apply { if (pinned) setDeleteIntent(BadgeServices.repostOnDismiss(ctx, NOTIF_ID, BatteryBadgeService::class.java)) }
+            // #2126 the time on battery against the time left, as a bar in the notification (and on the Notify card)
+            CardGraphicNotif.attach(ctx, b, graphic, card.title, card.text, card.expanded)
             return NotifyGroups.attach(ctx, b, BADGE_ID).build()
                 .apply { if (pinned) flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }
         }

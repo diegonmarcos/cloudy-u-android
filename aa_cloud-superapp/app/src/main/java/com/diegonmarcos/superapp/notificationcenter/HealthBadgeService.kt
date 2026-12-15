@@ -125,10 +125,18 @@ class HealthBadgeService : Service() {
                             .putExtra(HealthGrantActivity.EXTRA_BOARD, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)))
             }
+            // #2126 kilometres walked today against the daily goal (the badge's goal_km option, default 3 km), as a bar
+            .let { nb ->
+                val bigText = (listOf(second) + (f?.lines.orEmpty() + listOfNotNull(age, failure.takeIf { it.isNotBlank() }?.let { "Last refresh failed: $it" }))).joinToString("\n")
+                CardGraphicNotif.attach(this, nb, HealthBadgeModel.graphic(f, goalKm()), f?.title ?: HealthBadgeModel.TITLE, second, bigText)
+            }
             .let { NotifyGroups.attach(this, it, BADGE_ID) } // #777 group G1
             .build()
             .apply { if (pinned) flags = flags or android.app.Notification.FLAG_NO_CLEAR or android.app.Notification.FLAG_ONGOING_EVENT }
     }
+
+    /** The owner's daily walking goal in km: the badge's `goal_km` option, default [CardGraphic.DEFAULT_GOAL_KM]. */
+    private fun goalKm(): Double = CardGraphic.goalKm(badge()?.let { runCatching { BadgeCustomization.text(this, it, "goal_km") }.getOrNull() })
 
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

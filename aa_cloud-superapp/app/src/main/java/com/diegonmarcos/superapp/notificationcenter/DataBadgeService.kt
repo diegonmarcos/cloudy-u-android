@@ -65,6 +65,10 @@ class DataBadgeService : Service() {
         /** The shell's home-action id that shows the Data Manager (Configs > About > Data Usage). */
         const val OPEN_ACTION = "action:open_data_manager"
 
+        /** #2127 the shell's action that shows the Data usage details (launcher/DataDetailsDialog). */
+        const val DETAILS_ACTION = "action:open_data_details"
+        private const val RC_DETAILS = 0x4445
+
         private const val ACTION_REFRESH = "com.diegonmarcos.superapp.network.DATA_REFRESH"
         private const val RC_GRANT = 0x4441
         private const val RC_REFRESH = 0x4442
@@ -180,11 +184,15 @@ class DataBadgeService : Service() {
         val card = DataBadgeModel.card(s)
         val pinned = BadgeServices.pinned(ctx, BADGE_ID)
         val open = openDataManager(ctx)
-        val b = FleetNotify.dataWidgetBuilder(ctx, R.drawable.ic_stat_notify, card.title, listOf(card.text), open,
+        // #2127 the card's tap opens the Data usage details view (Day / Week / Month, by category); the Data Manager button stays
+        val details = openDetails(ctx)
+        val b = FleetNotify.dataWidgetBuilder(ctx, R.drawable.ic_stat_notify, card.title, listOf(card.text), details,
                 channelId = CHANNEL_ID, pinned = pinned, color = 0xFF0A0A0A.toInt(), subText = "Cloud SA - Data")
             .setStyle(NotificationCompat.BigTextStyle().bigText(card.expanded))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE) // what the owner uses stays off the lockscreen
             .apply { if (pinned) setDeleteIntent(BadgeServices.repostOnDismiss(ctx, NOTIF_ID, DataBadgeService::class.java)) }
+        // #2126 mobile data used so far this month against the monthly allowance (the badge's allowance_gb option, default 30 GB)
+        if (s.hasAccess) CardGraphicNotif.attach(ctx, b, CardGraphic.dataAllowance(s.month.mobile, allowanceGb(ctx)), card.title, card.text, card.expanded)
         for (a in card.actions) {
             val pi = when (a.act) {
                 // #1274 both grants open the Permissions page (libs:perms) on the entry, never a settings page from here.
@@ -208,6 +216,17 @@ class DataBadgeService : Service() {
         return NotifyGroups.attach(ctx, b, BADGE_ID).build()
             .apply { if (pinned) flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }
     }
+
+        /** The owner's monthly allowance in GB: the Data badge's `allowance_gb` option, default [CardGraphic.DEFAULT_ALLOWANCE_GB]. */
+        internal fun allowanceGb(ctx: Context): Double = CardGraphic.allowanceGb(
+            BadgeServices.declared.firstOrNull { it.id == BADGE_ID }?.let { runCatching { BadgeCustomization.text(ctx, it, "allowance_gb") }.getOrNull() })
+
+        private fun openDetails(ctx: Context): PendingIntent = PendingIntent.getActivity(
+            ctx, RC_DETAILS,
+            Intent(ctx, MainActivity::class.java)
+                .putExtra("shortcut_action", DETAILS_ACTION)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
         private fun openDataManager(ctx: Context): PendingIntent = PendingIntent.getActivity(
             ctx, RC_OPEN,

@@ -26,7 +26,15 @@ object WeatherModel {
         val rainPct: Int?,
         /** local hour-of-day → temperature, for the rest of today. */
         val hours: List<Pair<Int, Double>>,
+        /** #2126 the forecast days from today on (up to [DAYS]), each with its highest and lowest air temperature; empty when unparsed. */
+        val days: List<Day> = emptyList(),
     )
+
+    /** One forecast day: the local [date] and the highest and lowest air temperature the source gives for it. */
+    data class Day(val date: java.time.LocalDate, val maxC: Double, val minC: Double)
+
+    /** How many days the Weather card's vertical bars show. */
+    const val DAYS = 7
 
     /** api.met.no URL; coordinates trimmed to 4 decimals as MET asks (cache friendliness). */
     fun apiUrl(lat: Double, lon: Double): String = String.format(Locale.US,
@@ -44,6 +52,7 @@ object WeatherModel {
         var current: Double? = null
         var rain: Int? = null
         val todayTemps = ArrayList<Pair<Int, Double>>()
+        val perDay = java.util.TreeMap<java.time.LocalDate, MutableList<Double>>()
         for (i in 0 until ts.length()) {
             val e = ts.getJSONObject(i)
             val t = Instant.parse(e.getString("time"))
@@ -53,6 +62,7 @@ object WeatherModel {
             if (current == null) current = temp
             val local = t.atZone(zone)
             if (local.toLocalDate() == today) todayTemps += local.hour to temp
+            perDay.getOrPut(local.toLocalDate()) { ArrayList() } += temp
             if (t.isBefore(horizon)) {
                 val p = precipProbability(data)
                 if (p != null) rain = maxOf(rain ?: 0, p)
@@ -60,7 +70,8 @@ object WeatherModel {
         }
         val cur = current ?: return null
         val temps = todayTemps.map { it.second }.ifEmpty { listOf(cur) }
-        Forecast(cur, temps.max(), temps.min(), rain, todayTemps)
+        val days = perDay.entries.take(DAYS).map { (d, t) -> Day(d, t.max(), t.min()) }
+        Forecast(cur, temps.max(), temps.min(), rain, todayTemps, days)
     }.getOrNull()
 
     /** next_1_hours carries it in the Nordics; elsewhere next_6_hours does. */
@@ -71,6 +82,14 @@ object WeatherModel {
                 return Math.round(d.getDouble("probability_of_precipitation")).toInt().coerceIn(0, 100)
         }
         return null
+    }
+
+    /** #2126 the Weather card's vertical bars: one column per forecast day (its maximum on top, "Today" for [today]); null with fewer than two days. */
+    fun graphic(f: Forecast, today: java.time.LocalDate): CardGraphic.Columns? {
+        if (f.days.size < 2) return null
+        return CardGraphic.forecast(f.days.map { d ->
+            CardGraphic.Day(if (d.date == today) "Today" else d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.US), d.maxC, d.minC)
+        })
     }
 
     /** Dense badge head: "18° · 💧40%"; the drop is omitted when the source has no probability. */

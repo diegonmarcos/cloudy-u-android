@@ -237,10 +237,14 @@ internal fun textRows(
     subTextTag: String? = null,
     lines: List<com.diegonmarcos.superapp.notificationcenter.BadgeCardData.Line> = emptyList(),
     quotes: Boolean = false,
+    graphic: com.diegonmarcos.superapp.notificationcenter.CardGraphic.G? = null,
+    graphicTag: String? = null,
 ): List<CardRow> {
     val out = mutableListOf<CardRow>()
     if (sub.isNotBlank()) out.add(textRow(sub))
     if (progress != null) out.add(progressRow(progress, progressTag, accent))
+    // #2126 the graphic the badge's notification carries (a bar, or the forecast's columns), after the text it illustrates
+    if (graphic != null) out.add(graphicRow(graphic, graphicTag))
     if (subText.isNotBlank()) out.add(textRow(subText, NotifCard.meta, subTextTag, meta = true))
     if (quotes) { if (lines.isNotEmpty()) out.add(quotesRow(lines)) }
     else for (l in lines) out.add(if (l.mono) monoRow(l) else labelRow(l))

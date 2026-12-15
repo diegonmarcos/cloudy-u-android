@@ -89,6 +89,18 @@ object NetworkBadgeModel {
         else -> "Tunnel up, off mesh"
     }
 
+    /**
+     * #2126 the Mesh card's graphic: one bar, one segment per hub peer, green while its handshake is fresh ([WgLink.FRESH_MS]),
+     * red when it is not (every segment red while the tunnel is down; with no peer at all, one segment of the link's colour).
+     */
+    fun graphic(s: Snapshot): com.diegonmarcos.superapp.notificationcenter.CardGraphic.Bar {
+        val l = link(s)
+        val fresh = s.peers.map { s.connected && it.lastHandshakeMs > 0L && s.nowMs - it.lastHandshakeMs in -WgLink.SKEW_MS until WgLink.FRESH_MS }
+        val left = when { !s.connected -> "Disconnected"; l.onMesh -> "On mesh"; else -> "Off mesh" }
+        val right = if (s.peers.isEmpty()) "no peers" else "${fresh.count { it }} of ${fresh.size} peers answering"
+        return com.diegonmarcos.superapp.notificationcenter.CardGraphic.mesh(l.onMesh, fresh, left, right)
+    }
+
     fun alwaysOnLabel(s: Snapshot) = "Always On: " + if (s.alwaysOn) "ON" else "OFF"
 
     fun toggleLabel(s: Snapshot) = if (s.connected) "Disconnect" else "Connect"

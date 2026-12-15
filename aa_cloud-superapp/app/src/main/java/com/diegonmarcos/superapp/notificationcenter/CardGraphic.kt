@@ -1,0 +1,145 @@
+package com.diegonmarcos.superapp.notificationcenter
+
+import java.util.Locale
+
+/**
+ * #2126 the graphic of a persistent card: ONE model, two renderings. A producer states its graphic here and
+ * [CardGraphicNotif] draws it in the Android notification (a custom layout with a bar or columns, like Saily's
+ * "1 GB left out of 5 GB": the coloured used part, the grey remaining part); the Notify card reads the SAME text back
+ * from the posted notification's extras ([EXTRA], [decode]) and draws it with Compose. Notify > Cards is a replica of
+ * the notification centre plus our additions, so the card has no graphic of its own: what the notification carries is
+ * what the card draws, and a notification without one leaves the card as it was.
+ *
+ * Pure (no Android types) so every figure and the codec are unit tested on the JVM.
+ */
+object CardGraphic {
+
+    /** The notification extra that carries [encode]d text. */
+    const val EXTRA = "com.diegonmarcos.superapp.CARD_GRAPHIC"
+
+    /** One coloured part of a bar: [frac] of the whole bar (0..1), ARGB [color]. What no segment covers is the grey track. */
+    data class Seg(val frac: Float, val color: Int)
+
+    /** One vertical column: [label] under it, [top] over it, [frac] 0..1 of the chart height, ARGB [color]. */
+    data class Col(val label: String, val top: String, val frac: Float, val color: Int)
+
+    sealed interface G { val tag: String }
+
+    /** A horizontal bar: coloured [segments], the grey remainder, [left] and [right] captions under the ends. */
+    data class Bar(val segments: List<Seg>, val left: String, val right: String, override val tag: String = "bar") : G
+
+    /** Vertical columns (one per forecast day). */
+    data class Columns(val cols: List<Col>, override val tag: String = "columns") : G
+
+    const val GREEN = 0xFF3DDC97.toInt()
+    const val RED = 0xFFFF5252.toInt()
+    const val AMBER = 0xFFFFB84D.toInt()
+    const val BLUE = 0xFF4DB6FF.toInt()
+    const val TRACK = 0xFF5A5F66.toInt()
+
+    /** The owner's defaults, used when the option is unset or unreadable (build.json declares the same two values). */
+    const val DEFAULT_ALLOWANCE_GB = 30.0
+    const val DEFAULT_GOAL_KM = 3.0
+
+    /** The monthly mobile-data allowance in GB from its customization text ("30"); anything unreadable or not positive is the default. */
+    fun allowanceGb(raw: String?): Double = raw?.trim()?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() } ?: DEFAULT_ALLOWANCE_GB
+
+    /** The daily walking goal in km from its customization text ("3"); anything unreadable or not positive is the default. */
+    fun goalKm(raw: String?): Double = raw?.trim()?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() } ?: DEFAULT_GOAL_KM
+
+    private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
+
+    fun encode(g: G): String = when (g) {
+        is Bar -> buildString {
+            append("bar\t").append(clean(g.left)).append('\t').append(clean(g.right)).append('\t').append(clean(g.tag))
+            for (s in g.segments) append("\nseg\t").append(String.format(Locale.US, "%.5f", s.frac)).append('\t').append(s.color)
+        }
+        is Columns -> buildString {
+            append("columns\t").append(clean(g.tag))
+            for (c in g.cols) append("\ncol\t").append(clean(c.label)).append('\t').append(clean(c.top)).append('\t')
+                .append(String.format(Locale.US, "%.5f", c.frac)).append('\t').append(c.color)
+        }
+    }
+
+    fun decode(s: String?): G? = runCatching {
+        val lines = (s ?: return null).split('\n')
+        val head = lines.first().split('\t')
+        when (head[0]) {
+            "bar" -> Bar(
+                lines.drop(1).map { l -> l.split('\t').let { Seg(it[1].toFloat(), it[2].toInt()) } },
+                head.getOrElse(1) { "" }, head.getOrElse(2) { "" }, head.getOrElse(3) { "bar" })
+            "columns" -> Columns(
+                lines.drop(1).map { l -> l.split('\t').let { Col(it[1], it[2], it[3].toFloat(), it[4].toInt()) } },
+                head.getOrElse(1) { "columns" })
+            else -> null
+        }
+    }.getOrNull()
+
+    // ── the builders: one per persistent card, each a pure function of the figures its card already shows ───────────
+
+    /** One GB as the Data card and Android's own data warning count it: 2^30 bytes. */
+    const val GB_BYTES = 1024.0 * 1024.0 * 1024.0
+
+    /** "9.8 GB" for a byte count, on the same 1024 scale the Data card prints (DataBadgeModel.bytes). */
+    fun gb(bytes: Long): String {
+        val v = bytes.coerceAtLeast(0).toDouble()
+        return when {
+            v >= GB_BYTES -> String.format(Locale.US, "%.1f GB", v / GB_BYTES)
+            v >= 1024.0 * 1024.0 -> String.format(Locale.US, "%.0f MB", v / (1024.0 * 1024.0))
+            else -> String.format(Locale.US, "%.0f KB", v / 1024.0)
+        }
+    }
+
+    /** A used-vs-left bar ([warn]: amber / red as the allowance runs out; off for a goal, where more is better): [used] of [total] (same unit), coloured by how much is gone (blue, amber from 80 %, red from 100 %). */
+    fun usedOfTotal(used: Double, total: Double, left: String, right: String, base: Int, tag: String, warn: Boolean = true): Bar {
+        val f = if (total > 0) (used / total).coerceIn(0.0, 1.0).toFloat() else 0f
+        val color = if (!warn) base else when { total > 0 && used >= total -> RED; f >= 0.8f -> AMBER; else -> base }
+        return Bar(listOf(Seg(f, color)), left, right, tag)
+    }
+
+    /** Data: mobile bytes used so far this month against the monthly allowance (GB, decimal). */
+    fun dataAllowance(usedBytes: Long, allowanceGb: Double): Bar {
+        val total = allowanceGb * GB_BYTES
+        val leftBytes = (total - usedBytes).coerceAtLeast(0.0).toLong()
+        return usedOfTotal(usedBytes.toDouble(), total, "${gb(usedBytes)} used", "${gb(leftBytes)} left of ${trim(allowanceGb)} GB", BLUE, "data")
+    }
+
+    /** MyHealth: kilometres walked today against the daily goal. */
+    fun walk(km: Double, goalKm: Double): Bar {
+        val left = (goalKm - km).coerceAtLeast(0.0)
+        return usedOfTotal(km, goalKm, String.format(Locale.US, "%.2f km walked", km.coerceAtLeast(0.0)),
+            if (km >= goalKm && goalKm > 0) "goal of ${trim(goalKm)} km reached" else String.format(Locale.US, "%.2f km left of %s km", left, trim(goalKm)),
+            0xFFFF6B6B.toInt(), "walk", warn = false)
+    }
+
+    /** Battery: time on battery since the last charge (coloured) against the estimated time left at the average power since then (grey). */
+    fun batteryTime(onBatteryMs: Long, leftMs: Long?, onText: String, leftText: String): Bar {
+        val on = onBatteryMs.coerceAtLeast(0)
+        val total = if (leftMs == null) 0L else on + leftMs.coerceAtLeast(0)
+        val f = if (total > 0) (on.toDouble() / total).toFloat().coerceIn(0f, 1f) else 0f
+        return Bar(listOf(Seg(f, 0xFF4CD964.toInt())), onText, leftText, "battery")
+    }
+
+    /** Mesh: one segment per hub peer, green while its handshake is fresh, red when not; no peer at all is one full segment of the link's colour. */
+    fun mesh(onMesh: Boolean, peersFresh: List<Boolean>, left: String, right: String): Bar {
+        val segs = if (peersFresh.isEmpty()) listOf(Seg(1f, if (onMesh) GREEN else RED))
+        else peersFresh.map { Seg(1f / peersFresh.size, if (it) GREEN else RED) }
+        return Bar(segs, left, right, "mesh")
+    }
+
+    /** One forecast day: [label] ("Mon"), [maxC] and [minC] in degrees. */
+    data class Day(val label: String, val maxC: Double, val minC: Double)
+
+    /** Weather: a vertical bar per forecast day, as tall as its maximum within the span of the maxima, the maximum on top. */
+    fun forecast(days: List<Day>): Columns {
+        if (days.isEmpty()) return Columns(emptyList(), "weather")
+        val hi = days.maxOf { it.maxC }; val lo = days.minOf { it.maxC }
+        val span = (hi - lo).coerceAtLeast(1.0)
+        return Columns(days.map { d ->
+            Col(d.label, String.format(Locale.US, "%.0f°", d.maxC).replace("-0°", "0°"),
+                (0.25 + 0.75 * (d.maxC - lo) / span).toFloat().coerceIn(0.25f, 1f), 0xFF58C4FF.toInt())
+        }, "weather")
+    }
+
+    private fun trim(v: Double): String = if (v == Math.floor(v)) v.toLong().toString() else String.format(Locale.US, "%.1f", v)
+}

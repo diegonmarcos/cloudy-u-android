@@ -16,16 +16,25 @@ object HealthBadgeModel {
     enum class State { DATA, NO_PERMISSION, ERROR, TIMEOUT }
 
     /** [title] is the headline (km with the step count), [text] the second line, [lines] the long-press detail. */
-    data class Face(val state: State, val title: String, val text: String, val lines: List<String>, val grant: Boolean) {
+    data class Face(val state: State, val title: String, val text: String, val lines: List<String>, val grant: Boolean,
+                    /** #2126 kilometres walked today (the value [title] prints), for the card's walked-vs-goal bar; null = unknown. */
+                    val km: Double? = null) {
         fun toJson(): String = JSONObject().put("state", state.name).put("title", title).put("text", text)
-            .put("lines", org.json.JSONArray(lines)).put("grant", grant).toString()
+            .put("lines", org.json.JSONArray(lines)).put("grant", grant).apply { if (km != null) put("km", km) }.toString()
     }
 
     fun faceFromJson(s: String?): Face? = runCatching {
         val o = JSONObject(s ?: return null)
         Face(State.valueOf(o.getString("state")), o.getString("title"), o.getString("text"),
-            o.getJSONArray("lines").let { a -> (0 until a.length()).map { a.getString(it) } }, o.getBoolean("grant"))
+            o.getJSONArray("lines").let { a -> (0 until a.length()).map { a.getString(it) } }, o.getBoolean("grant"),
+            if (o.has("km")) o.getDouble("km") else null)
     }.getOrNull()
+
+    /** #2126 the walked-vs-goal bar of the MyHealth card: today's km against the daily goal; null while the km is unknown. */
+    fun graphic(f: Face?, goalKm: Double): CardGraphic.Bar? {
+        val km = f?.km?.takeIf { f.state == State.DATA } ?: return null
+        return CardGraphic.walk(km, goalKm)
+    }
 
     const val TITLE = "MyHealth"
     const val TIMEOUT_S = 20
@@ -57,7 +66,7 @@ object HealthBadgeModel {
             b.error?.let { add("Partial read: $it") }
         }
         return Face(State.DATA, HealthAgg.kmStepsText(t.km, t.steps, t.estimated), "Resting HR $rhr · Sleep $sleep",
-            detail, missing.isNotEmpty())
+            detail, missing.isNotEmpty(), t.km)
     }
 
     /** "updated 4m ago" for a cached face. */
