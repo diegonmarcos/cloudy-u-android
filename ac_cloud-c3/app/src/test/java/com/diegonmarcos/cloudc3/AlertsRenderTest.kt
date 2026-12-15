@@ -94,17 +94,19 @@ class AlertsRenderTest {
         java.io.FileOutputStream(File(out, name)).use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun eachSubPageDrawsItsPanelsAndOneRowPerChannel() {
-        for (section in listOf("apps", "websites", "infra")) {
-            show(section)
-            val t = tags()
-            for (tag in listOf(AlertsTags.HEADER, AlertsTags.KPIS, AlertsTags.SPLIT, AlertsTags.GROUPS, AlertsTags.TABLE)) assertTrue("$section: no $tag", tag in t)
-            val rows = t.filter { it.startsWith("${AlertsTags.TABLE}:rows:row:") }.map { it.substringAfter(":row:") }.toSet()
-            assertEquals(section, Alerts.inSection(snap, section).map { it.id }.toSet(), rows)
-            assertEquals("the skipped declarations show on Websites only", section == "websites", AlertsTags.SKIPPED in t)
-            shot("alerts-2119-$section.png")
-        }
+    // one test per sub-page: a compose rule takes setContent once per test
+    private fun subPageDrawsItsPanelsAndOneRowPerChannel(section: String) {
+        show(section)
+        val t = tags()
+        for (tag in listOf(AlertsTags.HEADER, AlertsTags.KPIS, AlertsTags.SPLIT, AlertsTags.GROUPS, AlertsTags.TABLE)) assertTrue("$section: no $tag", tag in t)
+        val rows = t.filter { it.startsWith("${AlertsTags.TABLE}:rows:row:") }.map { it.substringAfter(":row:") }.toSet()
+        assertEquals(section, Alerts.inSection(snap, section).map { it.id }.toSet(), rows)
+        assertEquals("the skipped declarations show on Websites only", section == "websites", AlertsTags.SKIPPED in t)
+        shot("alerts-2119-$section.png")
     }
+    @Test fun appsSubPageDrawsItsPanelsAndOneRowPerChannel() = subPageDrawsItsPanelsAndOneRowPerChannel("apps")
+    @Test fun websitesSubPageDrawsItsPanelsAndOneRowPerChannel() = subPageDrawsItsPanelsAndOneRowPerChannel("websites")
+    @Test fun infraSubPageDrawsItsPanelsAndOneRowPerChannel() = subPageDrawsItsPanelsAndOneRowPerChannel("infra")
 
     @Test fun aTapOpensTheChannelWithEveryFieldAndItsMessages() {
         show("apps")
@@ -158,6 +160,6 @@ class AlertsRenderTest {
         assertEquals("ops_health", parentOf("ops_health_metrics"))
         listOf("alerts_stack", "alerts_alerts", "alerts_notify").forEach { assertEquals(it, "alerts", parentOf(it)) }
         assertEquals("Logs keeps only its own page", listOf("obs_logs"), now.keys.filter { parentOf(it) == "obs" })
-        assertEquals(listOf("alerts", "alerts_apps", "alerts_websites", "alerts_infra"), now.keys.filter { it.startsWith("alerts") })
+        assertEquals(listOf("alerts", "alerts_apps", "alerts_websites", "alerts_infra", "alerts_stack", "alerts_alerts", "alerts_notify"), now.keys.filter { it.startsWith("alerts") })
     }
 }
