@@ -321,10 +321,21 @@ object StoreAuto {
         val todo = apps.filter { !it.blocked }
         scanTotal = todo.size
         scanned = 0
+        // #2120 a name that does not resolve is the NETWORK, not 22 broken apps: after DNS_ABORT_AFTER checks in a row that died on DNS the
+        // pass stops with ONE reason and retries on its own, instead of filing every app as "failed at refresh".
+        val firstOfPass = s.queue.size
+        var dnsInARow = 0
         for (app in todo) {
             scanned++
             UpdateProgress.republish()
             val r = try { remote(ctx, app) } catch (e: Exception) { Fleet.State.Error(e.message ?: e.javaClass.simpleName) }
+            dnsInARow = if (r is Fleet.State.Error && dnsDown(r.message)) dnsInARow + 1 else 0
+            if (dnsInARow >= DNS_ABORT_AFTER) {
+                while (s.queue.size > firstOfPass) s.queue.removeAt(s.queue.size - 1)
+                stop(ctx, s, "${(r as Fleet.State.Error).message.removePrefix("check failed: ")} — no app was checked, retrying on its own")
+                runCatching { scheduleRetry(ctx, com.diegonmarcos.superapp.devtools.RetryBackoff.MIN_MS) }
+                return
+            }
             if (app.pkg == ctx.packageName) {
                 if (r is Fleet.State.UpdateAvailable) s.queue += itemOf(app, HOST, r)
                 continue
@@ -499,6 +510,12 @@ object StoreAuto {
         UpdateProgress.endBatch()
         save(ctx, s)
     }
+
+    /** #2120 Consecutive refresh checks that died on a name lookup before the pass stops. */
+    const val DNS_ABORT_AFTER = 3
+
+    /** #2120 Does a check failure say the name did not resolve? (the classified wording, DownloadFailure.DNS_PREFIX) */
+    internal fun dnsDown(message: String?): Boolean = com.diegonmarcos.superapp.updater.source.DownloadFailure.mentionsDns(message)
 
     private fun fail(i: Item, at: String, why: String) { i.status = FAILED; i.failedAt = at; i.error = why }
 

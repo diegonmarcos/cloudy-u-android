@@ -53,7 +53,7 @@ class HostedServerTest {
     }
 
     /** This app's power.json, as the Rust crate writes it (build.json::power.store); null = never written (the defaults). */
-    private fun power(server: Boolean?, keepAlive: Boolean = false) {
+    private fun power(server: Boolean?, keepAlive: Boolean = true) {
         val f = File(ctx.getExternalFilesDir(null), "power.json")
         if (server == null) { f.delete(); return }
         f.parentFile?.mkdirs()
@@ -63,8 +63,8 @@ class HostedServerTest {
     private fun service() = Robolectric.buildService(FleetHost.HostService::class.java).create().get()
     private fun bindIntent() = Intent(HostedServer.KEY)
 
-    @Test fun `the SuperApp's binding brings the servers up when Server is ON`() {
-        power(server = true, keepAlive = false)
+    @Test fun `the SuperApp's binding brings the servers up when Server and Keep alive are ON`() {
+        power(server = true, keepAlive = true)
         val svc = service()
         svc.onBind(bindIntent())
         assertEquals("Server ON: the servers are started once", 1, rec.starts)
@@ -103,9 +103,28 @@ class HostedServerTest {
         assertEquals(0, rec.starts)
     }
 
-    @Test fun `bind with Server ON and Keep alive OFF means HTTP only and no ADB`() {
-        // Keep alive OFF and the ADB keep-alive OFF, as the owner set them in #2081; Wireless debugging off.
+    @Test fun `2120 bind with Server ON and Keep alive OFF means nothing starts and the binding is let go`() {
         power(server = true, keepAlive = false)
+        val svc = service()
+        svc.onBind(bindIntent())
+        assertEquals("Keep alive OFF: parent off, nothing starts", 0, rec.starts)
+        assertFalse(HostedServer.started)
+        assertNull("no service is started", shadowOf(RuntimeEnvironment.getApplication()).nextStartedService)
+        svc.onUnbind(bindIntent())
+        assertEquals(0, rec.starts)
+    }
+
+    @Test fun `2120 control - Server OFF with Keep alive ON also starts nothing`() {
+        power(server = false, keepAlive = true)
+        val svc = service()
+        svc.onBind(bindIntent())
+        assertEquals(0, rec.starts)
+        svc.onUnbind(bindIntent())
+    }
+
+    @Test fun `bind with Server ON and Keep alive ON means HTTP only and no ADB`() {
+        // The ADB keep-alive (its own store) OFF, as the owner set it in #2081; Wireless debugging off.
+        power(server = true, keepAlive = true)
         ctx.getSharedPreferences("wd_keepalive", Context.MODE_PRIVATE).edit().putBoolean("enabled", false).commit()
         ctx.getSharedPreferences("adb_shell", Context.MODE_PRIVATE).edit().putBoolean("auto_arm", false).commit()
         Settings.Global.putInt(ctx.contentResolver, "adb_wifi_enabled", 0)
@@ -170,6 +189,12 @@ class HostedServerTest {
         assertTrue(starting.running)
         assertEquals("starting", starting.state)
         assertTrue(starting.fields.first { it.key == BackgroundCards.Webserver.STATE }.value.startsWith("starting"))
+        // #2120 one line per service, each with its own text
+        val svcLines = mapOf("Server" to "up · pid 1", "Pages" to "up · 3 of 3 serving", "Api" to "up · health ok", "Sshd" to "down · 0 of 1 doors up", "Adb-shell" to "disabled")
+        val withSvc = HostedServer.card("p", now, hosted = true, serverOn = true, up = true, ports = "", mesh = "", clients = null, startedAt = now, services = svcLines)!!
+        for ((k, v) in svcLines) assertEquals(k, v, withSvc.fields.first { it.key == k }.value)
+        assertEquals("no service line is dropped", BackgroundCards.Webserver.SERVICES, withSvc.fields.map { it.key }.filter { it in BackgroundCards.Webserver.SERVICES })
+        assertEquals("a service not read says so, never a made-up status", "not read yet", serving.fields.first { it.key == "Sshd" }.value)
         val off = HostedServer.card("p", now, hosted = true, serverOn = false, up = false, ports = "", mesh = "", clients = null, startedAt = 0)!!
         assertFalse(off.running)
         assertEquals("stopped", off.state)

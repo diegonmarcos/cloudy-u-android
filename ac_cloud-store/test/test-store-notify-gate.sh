@@ -129,8 +129,8 @@ ok("fun allowed" in bf and 'const val UPDATER_CHANNEL = "superapp-updater"' in p
 
 # 3. FleetAlerts and the collector
 fa = rd(LIBS + "core/src/main/java/com/diegonmarcos/superapp/core/FleetAlerts.kt")
-ok("StoreNotifyGate.isStoreAlert(alert.dedupeKey)" in body(fa, "fun raise(", 700) and "StoreNotifyGate.mayPost(ctx) && postLocally" in fa,
-   "FleetAlerts.raise: a Store alert never reaches the SuperApp's collector", "FleetAlerts.raise sends Store alerts to the SuperApp")
+ok("StoreNotifyGate.isStoreAlert(alert.dedupeKey)" in body(fa, "fun raise(", 700) and "StoreNotifyGate.mayPost(ctx)" in body(fa, "fun raise(", 700) and "StoreAlertCard.put(ctx, alert.dedupeKey" in body(fa, "fun raise(", 700),
+   "FleetAlerts.raise: a Store alert never reaches the SuperApp's collector and is never posted by the Store (#2120: a line of its card)", "FleetAlerts.raise sends Store alerts to the SuperApp")
 ok("StoreNotifyGate.isStoreAlert(dedupeKey)" in body(fa, "fun withdraw(", 300), "FleetAlerts.withdraw keeps Store alerts local", "FleetAlerts.withdraw calls the SuperApp for Store alerts")
 pv = rd(SA + "notificationcenter/FleetAlertsProvider.kt")
 ok("StoreNotifyGate.isStoreAlert(a.dedupeKey)" in pv, "the SuperApp's collector refuses Store alerts", "FleetAlertsProvider accepts Store alerts")

@@ -32,6 +32,7 @@ class KeepAliveService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
+        instance = this
         // #1724 Required within 5 s of startForegroundService, even when the gate then refuses; onStartCommand does it again
         // for every later start request (the timeout applies to each one). Never throws.
         enterForeground(listOf("Server and Keep alive are ON", "Starting servers..."))
@@ -61,7 +62,7 @@ class KeepAliveService : Service() {
         androidx.core.app.NotificationCompat.Builder(this, FleetNotify.keepAliveChannel(this))
             .setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle("Cloud C3 WebServer").setOngoing(true).build()
 
-    private fun notification(lines: List<String>, up: Boolean? = null, ports: String = "", mesh: String = ""): Notification {
+    private fun notification(lines: List<String>, up: Boolean? = null, ports: String = "", mesh: String = "", services: Map<String, String> = emptyMap()): Notification {
         val stop = PendingIntent.getService(
             this, 0, Intent(this, KeepAliveService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -77,7 +78,7 @@ class KeepAliveService : Service() {
         val fields = BackgroundCards.webserverFields(
             up, "http://127.0.0.1:$PORT_APP", ports.ifEmpty { "not probed yet" }, mesh.ifEmpty { "not probed yet" },
             BackgroundCards.clientsOn(PORT_APP, listOf("/proc/net/tcp", "/proc/net/tcp6").map { runCatching { java.io.File(it).readText() }.getOrNull() }),
-            if (startedAt > 0) now - startedAt else 0L, since,
+            if (startedAt > 0) now - startedAt else 0L, since, services,
         ) + com.diegonmarcos.superapp.core.BackgroundApps.freeFields(lines.filter { it != ports && it != mesh })   // rule 16: every line kept
         return FleetNotify.keepAliveNotification(this, R.mipmap.ic_launcher, "Cloud C3 WebServer", lines, stop, open,
             cardKind = BackgroundCards.WEBSERVER, cardFields = fields)
@@ -90,8 +91,11 @@ class KeepAliveService : Service() {
         val portsLine = KeepAliveStatus.portsLine("Ports", ports)
         val meshLine = KeepAliveStatus.meshLine(KeepAliveStatus.meshUp())
         val lines = listOf("Server and Keep alive are ON", portsLine, meshLine)
+        // #2120 one line per service with its real status (the Home Summary rows), read once the servers answer
+        val services = ServiceStatus.read(this)
+        lastServices = services
         if (alive) {
-            val n = notification(lines, ports[PORT_APP] == true, portsLine, meshLine)
+            val n = notification(lines, ports[PORT_APP] == true, portsLine, meshLine, services)
             FleetNotify.post(this, NOTIFICATION_ID, n)
             lastCard = com.diegonmarcos.superapp.core.BackgroundApps.fromNotification(n, NOTIFICATION_ID) ?: lastCard
         }
@@ -100,6 +104,7 @@ class KeepAliveService : Service() {
     override fun onDestroy() {
         alive = false
         running = false
+        instance = null
         runCatching { FleetNotify.retractCard(this, NOTIFICATION_ID) }   // #1965 the Background Apps card goes with the service
         super.onDestroy()
     }
@@ -145,6 +150,18 @@ class KeepAliveService : Service() {
         /** #2101 the service object exists in this process (the servers are held): the liveness the fleet door answers. */
         @Volatile var running = false
             private set
+        /** #2120 the service lines of the newest card this service posted (what Android shows; the fleet door compares against it). */
+        @Volatile var lastServices: Map<String, String> = emptyMap()
+            private set
+        @Volatile private var instance: KeepAliveService? = null
+
+        /** #2120 the fleet door read different service lines than the card shows: probe and post the card again (off the main thread, no timer). */
+        fun refresh(fresh: Map<String, String>) {
+            val svc = instance ?: return
+            if (fresh.isEmpty() || fresh == lastServices) return
+            Thread { runCatching { svc.refreshStatus() } }.start()
+        }
+
         /** #2101 the newest card this service published (its keep-alive's "Background Apps" card): what the door answers. */
         @Volatile var lastCard: com.diegonmarcos.superapp.core.BackgroundApps.Card? = null
             private set

@@ -549,6 +549,7 @@ class PackageInstallerReceiver : BroadcastReceiver() {
             deepLink = UpdaterHost.alertLink,
             dedupeKey = "updater:$key",
         ))
+        runCatching { BatchForeground.publishIdle(context) }   // #2120 a line of the SuperApp's Store card, never the Store's own notification
     }
 
     companion object {

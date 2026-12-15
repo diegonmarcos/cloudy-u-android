@@ -94,6 +94,22 @@ class StoreBackgroundCardTest {
         assertFalse(BatchForeground.isHeld())
     }
 
+    /** #2120 the pass summary ("22 failed") is a line of the SuperApp's Store card, never a notification the Store posts. */
+    @Test fun `2120 a Store alert is no Android notification of the Store, the card carries its line`() {
+        wired()
+        val d = com.diegonmarcos.superapp.core.FleetAlerts.raise(app, com.diegonmarcos.superapp.core.FleetAlerts.Alert(
+            "Failures", "22 failed: camera, chat, mail", com.diegonmarcos.superapp.core.FleetAlerts.WARN, dedupeKey = "updater:pass_summary"))
+        assertEquals(com.diegonmarcos.superapp.core.FleetAlerts.Delivery.LOCAL, d)
+        assertTrue("the Store posts nothing", shadowOf(nm).allNotifications.isEmpty())
+        BatchForeground.publishIdle(app)
+        assertTrue("the card carries it: ${lastCard()?.fields}", lastCard()!!.fields.any { it.key == BackgroundCards.Store.STATE && it.value.contains("22 failed") })
+        // control: taking the alert back removes the line
+        com.diegonmarcos.superapp.core.FleetAlerts.withdraw(app, "updater:pass_summary")
+        BatchForeground.publishIdle(app)
+        assertFalse(lastCard()!!.fields.any { it.value.contains("22 failed") })
+        assertTrue(shadowOf(nm).allNotifications.isEmpty())
+    }
+
     // ── #1965 the "Background Apps" card: declared fields and buttons, per-app speed, the silent FGS channel, nothing lost ──
 
     private fun wired() {

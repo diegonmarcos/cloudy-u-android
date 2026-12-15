@@ -114,8 +114,12 @@ object FleetAlerts {
     fun raise(ctx: Context, alert: Alert, authority: String = AUTHORITY): Delivery {
         if (alert.title.isBlank()) return Delivery.DROPPED
         // #894 A Store / update alert stays in the app that did the work; the SuperApp drops it.
-        if (StoreNotifyGate.isStoreAlert(alert.dedupeKey))
-            return if (StoreNotifyGate.mayPost(ctx) && postLocally(ctx, alert)) Delivery.LOCAL else Delivery.DROPPED
+        // #2120 ...and it is never posted as an Android notification of the Store's own: the line is kept for the SuperApp's Cloud Store card
+        if (StoreNotifyGate.isStoreAlert(alert.dedupeKey)) {
+            if (!StoreNotifyGate.mayPost(ctx)) return Delivery.DROPPED
+            StoreAlertCard.put(ctx, alert.dedupeKey, alert.title, alert.text)
+            return Delivery.LOCAL
+        }
         // #2119 an app's WARN / ERROR alert (sync failure, service error) also goes to ITS alert channel: redacted, de-duplicated, queued offline
         if (alert.severity == WARN || alert.severity == ERROR) runCatching { AlertChannel.post(ctx, alert.title, alert.text, alert.severity) }
         if (call(ctx, authority, METHOD_RAISE, alert.toBundle())) return Delivery.SUPERAPP
@@ -125,7 +129,7 @@ object FleetAlerts {
     /** Take back the alert this app raised under [dedupeKey]. */
     fun withdraw(ctx: Context, dedupeKey: String) {
         if (dedupeKey.isBlank()) return
-        if (StoreNotifyGate.isStoreAlert(dedupeKey)) { runCatching { nm(ctx).cancel(dedupeKey, LOCAL_ID) }; return }
+        if (StoreNotifyGate.isStoreAlert(dedupeKey)) { runCatching { nm(ctx).cancel(dedupeKey, LOCAL_ID) }; StoreAlertCard.remove(ctx, dedupeKey); return }
         if (!call(ctx, AUTHORITY, METHOD_WITHDRAW, Bundle().apply { putString(KEY_DEDUPE, dedupeKey) }))
             runCatching { nm(ctx).cancel(dedupeKey, LOCAL_ID) }
     }

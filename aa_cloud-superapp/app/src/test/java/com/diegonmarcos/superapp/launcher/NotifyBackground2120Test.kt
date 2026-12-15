@@ -1,0 +1,69 @@
+package com.diegonmarcos.superapp.launcher
+
+import com.diegonmarcos.superapp.core.BackgroundApps
+import com.diegonmarcos.superapp.core.BackgroundCards
+import com.diegonmarcos.superapp.devtools.BackgroundStatus
+import com.diegonmarcos.superapp.notificationcenter.NotifyBackground
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * #2120 the Webserver is a Background card like Mail and Store, and its card carries one line per service.
+ *   B1 every card app of the hub (Mail, Store, Webserver) is declared in Notify > Cards > Background, in the three places the declaration
+ *      lives (build.json, the cold-start seed, the served dataset), identical in ids and order
+ *   B2 the card Notify draws for the Webserver has a row for each of Server, Pages, Api, Sshd, Adb-shell (the shade card's fields)
+ *   B3 the card built for Android carries every declared Webserver field (a dropped line is red, rule 16)
+ */
+class NotifyBackground2120Test {
+    private fun ids(json: String, key: String?): List<String> {
+        val o = JSONObject(json)
+        val a = if (key == null) o.getJSONArray("cards") else o.getJSONObject("ui").getJSONArray(key)
+        return (0 until a.length()).map { a.getJSONObject(it).getString("id") }
+    }
+
+    private fun read(vararg candidates: String) = candidates.map(::File).first { it.exists() }.readText()
+
+    @Test fun `B1 the Webserver is declared in Background beside Mail and Store, identically everywhere`() {
+        val build = ids(read("../build.json"), "notify_background")
+        val seed = ids(read("src/main/assets/seed/notify-background.json"), null)
+        val served = ids(read("../../data/fleet/notify-background.json"), null)
+        for (id in listOf("cloud-mail", "cloud-c3-webserver", "cloud-store")) assertTrue("$id declared in build.json: $build", id in build)
+        assertEquals("seed = build.json", build, seed)
+        assertEquals("served dataset = build.json", build, served)
+        assertTrue("the Webserver sits between Mail and Store", build.indexOf("cloud-mail") < build.indexOf("cloud-c3-webserver") &&
+            build.indexOf("cloud-c3-webserver") < build.indexOf("cloud-store"))
+    }
+
+    private val pkg = "com.diegonmarcos.cloudwebserver"
+    private val decl = NotifyBackground.Decl("cloud-c3-webserver", "Cloud C3 Webserver", "cloud-c3-webserver", NotifyBackground.SOURCE_SHADE,
+        NotifyBackground.RUN_POSTED, NotifyBackground.IDLE_NOT_RUNNING, listOf(pkg))
+    private val services = mapOf("Server" to "up · pid 1", "Pages" to "up · 3 of 3 serving", "Api" to "down · not answering",
+        "Sshd" to "up · 1 of 1 doors up", "Adb-shell" to "disabled")
+
+    @Test fun `B2 the Notify card has one row per service with its status`() {
+        val fields = BackgroundCards.webserverFields(true, "http://127.0.0.1:8002", "Ports 8002 up", "mesh up", 0, 1_000, "10:00", services)
+        val st = BackgroundStatus.Card("Cloud C3 WebServer", pkg, 8002, true, "serving", "Cloud C3 WebServer",
+            fields.map { BackgroundStatus.Field(it.key, it.value) }, listOf(BackgroundStatus.Action("open", "open", "Open")), 1L)
+        val card = NotifyBackground.fromStatus(decl, pkg, st, { "App not running" }, { _, _ -> emptyList() })
+        assertTrue(card.running)
+        val rows = listOf(card.text) + card.lines
+        for ((k, v) in services) assertTrue("$k row: $rows", rows.contains("$k: $v"))
+        assertEquals("the lines keep the declared order", BackgroundCards.Webserver.SERVICES,
+            rows.mapNotNull { r -> r.substringBefore(":").takeIf { it in BackgroundCards.Webserver.SERVICES } })
+    }
+
+    @Test fun `B3 the Android card carries every declared Webserver field, services included`() {
+        val card = BackgroundApps.Card(pkg, 8002, BackgroundCards.WEBSERVER, "Cloud C3 WebServer", "Cloud C3 WebServer",
+            BackgroundCards.webserverFields(true, "u", "p", "m", null, 0, "", services), emptyList())
+        assertEquals(emptyList<String>(), BackgroundCards.missingFields(card))
+        // a service not read yet still has its line (never a dropped field)
+        val bare = BackgroundApps.Card(pkg, 8002, BackgroundCards.WEBSERVER, "Cloud C3 WebServer", "Cloud C3 WebServer",
+            BackgroundCards.webserverFields(null, "u", "p", "m", null, 0), emptyList())
+        assertEquals(emptyList<String>(), BackgroundCards.missingFields(bare))
+        assertFalse(bare.fields.first { it.key == "Sshd" }.value.isBlank())
+    }
+}

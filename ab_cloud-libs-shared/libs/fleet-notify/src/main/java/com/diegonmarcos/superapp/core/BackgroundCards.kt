@@ -55,6 +55,14 @@ object BackgroundCards {
         const val MESH = "Mesh"
         const val CLIENTS = "Clients"
         const val UPTIME = "Uptime"
+        // #2120 one line per service with its real status (the Home Summary rows: process, port and probe answers, never a proxy)
+        const val SERVER = "Server"
+        const val PAGES = "Pages"
+        const val API = "Api"
+        const val SSHD = "Sshd"
+        const val ADB_SHELL = "Adb-shell"
+        /** The service lines, in the order the card draws them. */
+        val SERVICES = listOf(SERVER, PAGES, API, SSHD, ADB_SHELL)
     }
 
     val DECLARED: Map<String, Spec> = listOf(
@@ -63,7 +71,7 @@ object BackgroundCards {
         Spec(STORE, "Cloud Store", listOf(Store.PROGRESS, Store.APP, Store.SPEED, Store.STATE), listOf(STOP, OPEN)),
         // Route / Next turn / Distance / ETA while the Navigation tab runs a route; Tracking always.
         Spec(NAV, "Cloud Nav", listOf(Nav.ROUTE, Nav.NEXT_TURN, Nav.DISTANCE, Nav.ETA, Nav.TRACKING), listOf(OPEN)),
-        Spec(WEBSERVER, "Cloud C3 WebServer", listOf(Webserver.STATE, Webserver.URL, Webserver.PORTS, Webserver.MESH, Webserver.CLIENTS, Webserver.UPTIME), listOf(STOP, OPEN)),
+        Spec(WEBSERVER, "Cloud C3 WebServer", listOf(Webserver.STATE, Webserver.URL, Webserver.PORTS, Webserver.MESH, Webserver.CLIENTS, Webserver.UPTIME) + Webserver.SERVICES, listOf(STOP, OPEN)),
         Spec(OTHER, "", emptyList(), listOf(STOP)),
     ).associateBy { it.kind }
 
@@ -85,9 +93,11 @@ object BackgroundCards {
     /**
      * The WebServer's fields: [up] the server answered on [port] ([url] what to open), [ports] / [mesh] the existing status lines,
      * [clients] connected clients (null = not readable on this Android: said so, never a made-up 0), [uptimeMs] since start
-     * ([since] the start time, local).
+     * ([since] the start time, local). [services] (#2120): the real status of each service by its [Webserver.SERVICES] key; a service
+     * not read yet says so, so the card always carries one line per service.
      */
-    fun webserverFields(up: Boolean?, url: String, ports: String, mesh: String, clients: Int?, uptimeMs: Long, since: String = ""): List<BackgroundApps.Field> = listOf(
+    fun webserverFields(up: Boolean?, url: String, ports: String, mesh: String, clients: Int?, uptimeMs: Long, since: String = "",
+                        services: Map<String, String> = emptyMap()): List<BackgroundApps.Field> = listOf(
         BackgroundApps.Field(Webserver.STATE, when (up) { true -> "serving"; false -> "starting, port not answering yet"; null -> "starting" }),
         BackgroundApps.Field(Webserver.URL, url),
         BackgroundApps.Field(Webserver.PORTS, ports),
@@ -95,7 +105,7 @@ object BackgroundCards {
         BackgroundApps.Field(Webserver.CLIENTS, clients?.toString() ?: "not readable on this Android"),
         // The card refreshes on events, never on a timer: the start time makes the figure readable later too.
         BackgroundApps.Field(Webserver.UPTIME, uptime(uptimeMs) + if (since.isNotEmpty()) " · since $since" else ""),
-    )
+    ) + Webserver.SERVICES.map { BackgroundApps.Field(it, services[it] ?: "not read yet") }
 
     /**
      * Established TCP connections to local [port], from /proc/net/tcp{,6} text ([tables]); null when no table was readable

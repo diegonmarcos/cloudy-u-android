@@ -723,6 +723,52 @@ class StoreAutoTest {
         assertTrue("a user cancel waits for the next trigger: $scheduled", scheduled.isEmpty())
     }
 
+    // ── #2120 a dead name lookup is the network, not 22 failed apps ──────────
+
+    private fun manyApps(n: Int): List<Fleet.App> = (1..n).map { i ->
+        entry("dns$i", "app").also { installed(ctx, it.pkg, zip("dns$i-v1")); publish("dns$i") }
+    }
+
+    private val dnsMsg = "check failed: DNS: cannot resolve github.com (active resolver: unknown)"
+
+    @Test
+    fun `2120 every check dying on DNS stops the pass with one reason and no failed app`() {
+        val apps = manyApps(8)
+        val scheduled = ArrayList<Long>()
+        StoreAuto.scheduleRetry = { _, d -> scheduled += d }
+        StoreAuto.remote = { _, _ -> remoteCalls.incrementAndGet(); Fleet.State.Error(dnsMsg) }
+        val s = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_PERIODIC)
+        assertEquals("resumable at refresh", StoreAuto.REFRESH, s.phase)
+        assertTrue("no app is filed as failed: ${s.queue.map { it.status }}", s.queue.none { it.status == StoreAuto.FAILED })
+        assertEquals("it stopped after the threshold, not 8 lookups", StoreAuto.DNS_ABORT_AFTER, remoteCalls.get())
+        assertTrue(s.lastError.orEmpty(), s.lastError.orEmpty().contains("DNS: cannot resolve github.com"))
+        assertTrue("it retries on its own: $scheduled", scheduled.isNotEmpty())
+        assertEquals("nothing was downloaded", 0, totalGets())
+    }
+
+    @Test
+    fun `2120 control - one DNS miss between answers is an app error, not a network stop`() {
+        val apps = manyApps(6)
+        StoreAuto.scheduleRetry = { _, _ -> }
+        StoreAuto.remote = { _, app ->
+            remoteCalls.incrementAndGet()
+            if (app.id == "dns2" || app.id == "dns4") Fleet.State.Error(dnsMsg) else remotes[app.id]!!
+        }
+        val s = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_PERIODIC)
+        assertEquals("all six were checked", 6, remoteCalls.get())
+        assertEquals(StoreAuto.FAILED, statusOf(s, "dns2"))
+        assertEquals(StoreAuto.FAILED, statusOf(s, "dns4"))
+    }
+
+    @Test
+    fun `2120 control - a non-DNS check error never stops the pass early`() {
+        val apps = manyApps(6)
+        StoreAuto.scheduleRetry = { _, _ -> }
+        StoreAuto.remote = { _, _ -> remoteCalls.incrementAndGet(); Fleet.State.Error("check failed: HTTP 500") }
+        StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_PERIODIC)
+        assertEquals(6, remoteCalls.get())
+    }
+
     // ── #1551 the confirmation path at the receiver ──────────────────────────
 
     private fun aborted(pkg: String, message: String, session: Int) = Intent()

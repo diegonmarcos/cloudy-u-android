@@ -159,10 +159,12 @@ object PassLedgerStore {
                         severity = if (s.failed.isNotEmpty()) FleetAlerts.WARN else FleetAlerts.INFO,
                         deepLink = UpdaterHost.alertLink, dedupeKey = KEY))
                     save(ctx, s.copy(raised = PassLedger.signature(s)))
+                    runCatching { BatchForeground.publishIdle(ctx) }   // #2120 the summary is a line of the SuperApp's Store card, not a notification
                 }
                 PassLedger.shouldWithdraw(s) -> {
                     FleetAlerts.withdraw(ctx, KEY)
                     save(ctx, s.copy(raised = ""))
+                    runCatching { BatchForeground.publishIdle(ctx) }
                 }
             }
         }
