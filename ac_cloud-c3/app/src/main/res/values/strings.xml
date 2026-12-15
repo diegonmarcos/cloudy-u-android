@@ -223,4 +223,55 @@
     <string name="alerts_topic_held">held by the API (unguessable, not shown)</string>
     <string name="alerts_messages">Messages</string>
     <string name="alerts_no_messages">No message in 7 days</string>
+
+    <!-- #2119 Obsv > Health > Probes (Ping URL | Ping IP | Probe service | Probe API) and Checks -->
+    <string name="probes_retry">Retry</string>
+    <string name="probes_run">Run probe</string>
+    <string name="probes_running">Probing…</string>
+    <string name="probes_port">Port</string>
+    <string name="probes_expect_status">Expected status (blank = any 2xx/3xx)</string>
+    <string name="probes_json_path">JSON field to check (a.b.0.c)</string>
+    <string name="probes_json_equals">Expected value (blank = field exists)</string>
+    <string name="probes_refused">Not sent: %1$s</string>
+    <string name="probes_suggest">Fleet targets (%1$d)</string>
+    <string name="probes_no_suggest">The API listed no target for this mode (type one).</string>
+    <string name="probes_result">Result</string>
+    <string name="probes_history">This session (%1$d)</string>
+    <string name="probes_title_url">Ping by URL</string>
+    <string name="probes_title_ip">Ping by IP</string>
+    <string name="probes_title_service">Probe a service</string>
+    <string name="probes_title_api">Probe an API call</string>
+    <string name="probes_hint_url">HTTP status, latency and TLS days of a fleet URL (mesh names are dialled through the probe VM)</string>
+    <string name="probes_hint_ip">TCP reachability and connect latency of a mesh or fleet address</string>
+    <string name="probes_hint_service">Every catalogue probe of one app, website or web service, judged as the alert engine judges it</string>
+    <string name="probes_hint_api">One API call: method, expected status and an optional JSON field check</string>
+    <string name="probes_target_url">URL (https://…)</string>
+    <string name="probes_target_ip">IP address</string>
+    <string name="probes_target_service">Channel id (app:cloud-c3, svc:…)</string>
+    <string name="probes_target_api">API URL (https://…)</string>
+    <string name="probes_f_state">State</string>
+    <string name="probes_f_reason">Reason</string>
+    <string name="probes_f_http">HTTP status</string>
+    <string name="probes_f_latency">Latency</string>
+    <string name="probes_f_tls">TLS days left</string>
+    <string name="probes_f_checked">Checked</string>
+    <string name="probes_f_checks">Checks</string>
+    <string name="checks_title">Checks (%1$d)</string>
+    <string name="checks_ran">ran %1$s ago, %2$d ms</string>
+    <string name="checks_kpi_total">Checks</string>
+    <string name="checks_kpi_passed">Passed</string>
+    <string name="checks_kpi_failed">Failed</string>
+    <string name="checks_kpi_time">Suite time</string>
+    <string name="checks_split">Pass / fail per suite</string>
+    <string name="checks_failed_short">failed</string>
+    <string name="checks_table">Every check</string>
+    <string name="checks_empty">No check ran</string>
+    <string name="checks_col_time">Time</string>
+    <string name="checks_f_suite">Suite</string>
+    <string name="checks_f_name">Check</string>
+    <string name="checks_f_target">Target</string>
+    <string name="checks_f_passed">Result</string>
+    <string name="checks_f_time">Time</string>
+    <string name="checks_f_details">Details</string>
+    <string name="checks_f_error">Error</string>
 </resources>

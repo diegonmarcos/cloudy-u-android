@@ -2751,7 +2751,7 @@
       },
       {
        "id": "health",
-       "label": "Health",
+       "label": "Probes",
        "api": [
         "/health",
         "/health/status",
@@ -2767,6 +2767,51 @@
        "mcp": [
         "obs.health.cloud*",
         "obs.health.resources_*"
+       ]
+      },
+      {
+       "id": "probe_url",
+       "label": "Ping URL",
+       "api": [
+        "/tests/probe/run",
+        "/tests/probe/targets"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "probe_ip",
+       "label": "Ping IP",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "probe_service",
+       "label": "Probe service",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "probe_api",
+       "label": "Probe API",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "checks",
+       "label": "Checks",
+       "api": [
+        "/tests/checks"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "metrics",
+       "label": "Metrics",
+       "api": [
+        "/metrics/*"
+       ],
+       "mcp": [
+        "obs.debug.metrics"
        ]
       }
      ]
@@ -2797,46 +2842,6 @@
         "obs.debug.db_*",
         "obs.db.prune"
        ]
-      },
-      {
-       "id": "metrics",
-       "label": "Metrics",
-       "api": [
-        "/metrics/*"
-       ],
-       "mcp": [
-        "obs.debug.metrics"
-       ]
-      },
-      {
-       "id": "alerts",
-       "label": "Alerts",
-       "api": [
-        "/alerts/*",
-        "/db/alert/*"
-       ],
-       "mcp": [
-        "obs.db.alert_*"
-       ]
-      },
-      {
-       "id": "notify",
-       "label": "Notify",
-       "api": [
-        "/notify/*"
-       ],
-       "mcp": [
-        "obs.notify.*",
-        "devops.telegram.*"
-       ]
-      },
-      {
-       "id": "stack",
-       "label": "Observability",
-       "api": [
-        "/events"
-       ],
-       "mcp": []
       }
      ]
     },
@@ -2874,6 +2879,36 @@
         "/alerts/channels/probe"
        ],
        "mcp": []
+      },
+      {
+       "id": "stack",
+       "label": "Observability",
+       "api": [
+        "/events"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "alerts",
+       "label": "Alerts",
+       "api": [
+        "/alerts/*",
+        "/db/alert/*"
+       ],
+       "mcp": [
+        "obs.db.alert_*"
+       ]
+      },
+      {
+       "id": "notify",
+       "label": "Notify",
+       "api": [
+        "/notify/*"
+       ],
+       "mcp": [
+        "obs.notify.*",
+        "devops.telegram.*"
+       ]
       }
      ]
     }

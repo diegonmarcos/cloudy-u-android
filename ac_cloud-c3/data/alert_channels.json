@@ -36,14 +36,14 @@
   "counts": {
     "apps": 61,
     "websites": 96,
-    "infra": 27,
-    "total": 184,
+    "infra": 30,
+    "total": 187,
     "by_kind": {
       "app": 61,
       "web-service": 66,
       "website": 25,
       "pages": 5,
-      "infra": 27
+      "infra": 30
     }
   },
   "channels": [
@@ -139,7 +139,9 @@
         {
           "kind": "http",
           "url": "http://capital-stack-finterm-api.mesh.diegonmarcos.com:8340/health",
-          "via": "backend:capital-stack-finterm-api"
+          "via": "backend:capital-stack-finterm-api",
+          "owned": false,
+          "vm": "oci-apps"
         },
         {
           "kind": "http",
@@ -191,7 +193,9 @@
         {
           "kind": "http",
           "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
-          "via": "backend:authelia"
+          "via": "backend:authelia",
+          "owned": false,
+          "vm": "gcp-proxy"
         },
         {
           "kind": "http",
@@ -211,7 +215,9 @@
         {
           "kind": "http",
           "url": "http://vaultwarden.mesh.diegonmarcos.com:8880/alive",
-          "via": "backend:vault"
+          "via": "backend:vault",
+          "owned": false,
+          "vm": "oci-apps"
         },
         {
           "kind": "release",
@@ -237,7 +243,9 @@
         {
           "kind": "http",
           "url": "http://vaultwarden.mesh.diegonmarcos.com:8880/alive",
-          "via": "backend:vault"
+          "via": "backend:vault",
+          "owned": false,
+          "vm": "oci-apps"
         },
         {
           "kind": "release",
@@ -273,7 +281,9 @@
         {
           "kind": "http",
           "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
-          "via": "backend:authelia"
+          "via": "backend:authelia",
+          "owned": false,
+          "vm": "gcp-proxy"
         },
         {
           "kind": "http",
@@ -487,7 +497,9 @@
         {
           "kind": "http",
           "url": "http://gitea.mesh.diegonmarcos.com:3002/api/healthz",
-          "via": "backend:gitea"
+          "via": "backend:gitea",
+          "owned": false,
+          "vm": "oci-apps"
         },
         {
           "kind": "http",
@@ -580,7 +592,9 @@
         {
           "kind": "http",
           "url": "http://cloud-me-api.mesh.diegonmarcos.com:8124/me/health",
-          "via": "backend:cloud-me-api"
+          "via": "backend:cloud-me-api",
+          "owned": false,
+          "vm": "oci-analytics"
         },
         {
           "kind": "release",
@@ -968,7 +982,9 @@
         {
           "kind": "http",
           "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
-          "via": "backend:authelia"
+          "via": "backend:authelia",
+          "owned": false,
+          "vm": "gcp-proxy"
         },
         {
           "kind": "release",
@@ -1015,7 +1031,9 @@
         {
           "kind": "http",
           "url": "http://cloud-me-api.mesh.diegonmarcos.com:8124/me/health",
-          "via": "backend:cloud-me-api"
+          "via": "backend:cloud-me-api",
+          "owned": false,
+          "vm": "oci-analytics"
         },
         {
           "kind": "release",
@@ -1177,7 +1195,9 @@
         {
           "kind": "http",
           "url": "http://cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105/health",
-          "via": "backend:cgc-pub-mcp"
+          "via": "backend:cgc-pub-mcp",
+          "owned": false,
+          "vm": "oci-apps"
         },
         {
           "kind": "http",
@@ -1281,7 +1301,9 @@
         {
           "kind": "http",
           "url": "http://cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105/health",
-          "via": "backend:cgc-pub-mcp"
+          "via": "backend:cgc-pub-mcp",
+          "owned": false,
+          "vm": "oci-apps"
         },
         {
           "kind": "release",
@@ -1401,7 +1423,9 @@
         {
           "kind": "http",
           "url": "http://vaultwarden.mesh.diegonmarcos.com:8880/alive",
-          "via": "backend:vault"
+          "via": "backend:vault",
+          "owned": false,
+          "vm": "oci-apps"
         },
         {
           "kind": "release",
@@ -1535,7 +1559,9 @@
         {
           "kind": "http",
           "url": "http://alerts-api.mesh.diegonmarcos.com:5050/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-analytics"
         }
       ]
     },
@@ -1619,7 +1645,9 @@
         {
           "kind": "http",
           "url": "http://jev-sidecar.mesh.diegonmarcos.com:3110/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1640,7 +1668,9 @@
         {
           "kind": "http",
           "url": "http://jev-sidecar-go.mesh.diegonmarcos.com:3143/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1670,7 +1700,9 @@
         {
           "kind": "http",
           "url": "http://languagetool.mesh.diegonmarcos.com:8010/v2/check",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1712,7 +1744,9 @@
         {
           "kind": "http",
           "url": "http://c3-public-go-api.mesh.diegonmarcos.com:8100/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1733,7 +1767,10 @@
         {
           "kind": "http",
           "url": "http://drive-mcp.mesh.diegonmarcos.com:3109/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "held": true,
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1754,7 +1791,9 @@
         {
           "kind": "http",
           "url": "http://c3-infra-mcp.mesh.diegonmarcos.com:3100/mcp",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1775,7 +1814,10 @@
         {
           "kind": "http",
           "url": "http://mail-mcp.mesh.diegonmarcos.com:3103/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "held": true,
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1796,7 +1838,10 @@
         {
           "kind": "http",
           "url": "http://mattermost-mcp.mesh.diegonmarcos.com:3102/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "held": true,
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1817,7 +1862,9 @@
         {
           "kind": "http",
           "url": "http://cloud-me-api.mesh.diegonmarcos.com:8124/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-analytics"
         }
       ]
     },
@@ -1838,7 +1885,9 @@
         {
           "kind": "http",
           "url": "http://cloud-me-go-api.mesh.diegonmarcos.com:8134/me/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-analytics"
         }
       ]
     },
@@ -1880,7 +1929,9 @@
         {
           "kind": "http",
           "url": "http://superapp-mcp.mesh.diegonmarcos.com:3113/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1901,7 +1952,10 @@
         {
           "kind": "http",
           "url": "http://vault-mcp.mesh.diegonmarcos.com:3111/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "held": true,
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1922,7 +1976,9 @@
         {
           "kind": "http",
           "url": "http://cloudy-all-api.mesh.diegonmarcos.com:8082/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1943,7 +1999,9 @@
         {
           "kind": "http",
           "url": "http://cloudy-all-go-api.mesh.diegonmarcos.com:8096/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -1965,7 +2023,9 @@
         {
           "kind": "http",
           "url": "http://cloudy-all-go-mcp.mesh.diegonmarcos.com:3140/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2091,7 +2151,9 @@
         {
           "kind": "http",
           "url": "http://cloudy-drive-git-proxy-go-api.mesh.diegonmarcos.com:8133/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-analytics"
         }
       ]
     },
@@ -2154,7 +2216,8 @@
         {
           "kind": "http",
           "url": "http://motis-api.mesh.diegonmarcos.com:8093/api/v1/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "held": true
         }
       ]
     },
@@ -2184,7 +2247,9 @@
         {
           "kind": "http",
           "url": "http://gitea.mesh.diegonmarcos.com:3002/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2214,7 +2279,9 @@
         {
           "kind": "http",
           "url": "http://wireguard-mesh.mesh.diegonmarcos.com:8084/",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2244,7 +2311,9 @@
         {
           "kind": "http",
           "url": "http://wireguard-mesh-ws-tunnel.mesh.diegonmarcos.com:8080/",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "gcp-proxy"
         }
       ]
     },
@@ -2265,7 +2334,9 @@
         {
           "kind": "http",
           "url": "http://c3-spec.mesh.diegonmarcos.com:3080/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2295,7 +2366,9 @@
         {
           "kind": "http",
           "url": "http://dagu.mesh.diegonmarcos.com:8070/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2325,7 +2398,9 @@
         {
           "kind": "http",
           "url": "http://dbgate.mesh.diegonmarcos.com:8086/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2347,7 +2422,9 @@
         {
           "kind": "http",
           "url": "http://matomo.mesh.diegonmarcos.com:8080/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2380,7 +2457,9 @@
         {
           "kind": "http",
           "url": "http://ntfy.mesh.diegonmarcos.com:8090/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2406,7 +2485,9 @@
         {
           "kind": "http",
           "url": "http://ntfy-go-rss-gateway.mesh.diegonmarcos.com:8091/feed/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2427,7 +2508,9 @@
         {
           "kind": "http",
           "url": "http://openobserve.mesh.diegonmarcos.com:5080/healthz",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2450,7 +2533,9 @@
         {
           "kind": "http",
           "url": "http://umami.mesh.diegonmarcos.com:3006/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2471,7 +2556,9 @@
         {
           "kind": "http",
           "url": "http://c3-execd.mesh.diegonmarcos.com:4187/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2514,7 +2601,9 @@
         {
           "kind": "http",
           "url": "http://c3bot-relay-go.mesh.diegonmarcos.com:3129/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2546,7 +2635,9 @@
         {
           "kind": "http",
           "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "gcp-proxy"
         }
       ]
     },
@@ -2630,7 +2721,10 @@
         {
           "kind": "http",
           "url": "http://cloudy-ai-tokens-go-api.mesh.diegonmarcos.com:4188/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "held": true,
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2660,7 +2754,9 @@
         {
           "kind": "http",
           "url": "http://crowdsec.mesh.diegonmarcos.com:8088/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2681,7 +2777,9 @@
         {
           "kind": "http",
           "url": "http://introspect-proxy.mesh.diegonmarcos.com:4182/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "gcp-proxy"
         }
       ]
     },
@@ -2702,7 +2800,9 @@
         {
           "kind": "http",
           "url": "http://introspect-proxy-go.mesh.diegonmarcos.com:4186/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "gcp-proxy"
         }
       ]
     },
@@ -2744,7 +2844,10 @@
         {
           "kind": "http",
           "url": "http://mcp-oauth-go.mesh.diegonmarcos.com:4189/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "held": true,
+          "owned": false,
+          "vm": "gcp-proxy"
         }
       ]
     },
@@ -2809,7 +2912,9 @@
         {
           "kind": "http",
           "url": "http://cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105/mcp",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2830,7 +2935,9 @@
         {
           "kind": "http",
           "url": "http://cloud-me-cgc-pvt-graph-api.mesh.diegonmarcos.com:8001/",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2874,7 +2981,9 @@
         {
           "kind": "http",
           "url": "http://my-ai-claude-api.mesh.diegonmarcos.com:3117/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2895,7 +3004,9 @@
         {
           "kind": "http",
           "url": "http://cloudy-ai-memory-api.mesh.diegonmarcos.com:3108/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2916,7 +3027,9 @@
         {
           "kind": "http",
           "url": "http://cloudy-cgc-pub-graph-api.mesh.diegonmarcos.com:8002/",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2938,7 +3051,9 @@
         {
           "kind": "http",
           "url": "http://hermes-agent.mesh.diegonmarcos.com:8642/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2960,7 +3075,9 @@
         {
           "kind": "http",
           "url": "http://openclaw.mesh.diegonmarcos.com:18789/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2993,7 +3110,9 @@
         {
           "kind": "http",
           "url": "http://mattermost.mesh.diegonmarcos.com:8065/api/v4/system/ping",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3015,7 +3134,9 @@
         {
           "kind": "http",
           "url": "http://mattermost-bots-go.mesh.diegonmarcos.com:8897/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3045,7 +3166,9 @@
         {
           "kind": "http",
           "url": "http://webmail.mesh.diegonmarcos.com:3000/api/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3076,7 +3199,9 @@
         {
           "kind": "http",
           "url": "http://matrix-continuwuity.mesh.diegonmarcos.com:8008/_matrix/client/versions",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3106,7 +3231,9 @@
         {
           "kind": "http",
           "url": "http://matrix-element.mesh.diegonmarcos.com:8083/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3128,7 +3255,9 @@
         {
           "kind": "http",
           "url": "http://matrix-mautrix-whatsapp.mesh.diegonmarcos.com:29318/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3226,7 +3355,9 @@
         {
           "kind": "http",
           "url": "http://cloudy-browser-scrapper-api.mesh.diegonmarcos.com:3020/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3247,7 +3378,9 @@
         {
           "kind": "http",
           "url": "http://capital-stack-finterm-api.mesh.diegonmarcos.com:8340/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3301,7 +3434,9 @@
         {
           "kind": "http",
           "url": "http://photoprism.mesh.diegonmarcos.com:3013/api/v1/status",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3331,7 +3466,9 @@
         {
           "kind": "http",
           "url": "http://playlist-syncer.mesh.diegonmarcos.com:8090/api/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3352,7 +3489,9 @@
         {
           "kind": "http",
           "url": "http://capital-stack-news-gdelt-api.mesh.diegonmarcos.com:3019/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3373,7 +3512,9 @@
         {
           "kind": "http",
           "url": "http://capital-stack-news-gdelt-go-api.mesh.diegonmarcos.com:3142/health",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3403,7 +3544,9 @@
         {
           "kind": "http",
           "url": "http://calendar.mesh.diegonmarcos.com:5232/.web/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3433,7 +3576,9 @@
         {
           "kind": "http",
           "url": "http://cloud-notes-sync.mesh.diegonmarcos.com:8098/healthz",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3463,7 +3608,9 @@
         {
           "kind": "http",
           "url": "http://cloud-notes-web.mesh.diegonmarcos.com:8097/healthz",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3523,7 +3670,9 @@
         {
           "kind": "http",
           "url": "http://contacts.mesh.diegonmarcos.com:5233/.web/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3546,7 +3695,9 @@
         {
           "kind": "http",
           "url": "http://etherpad.mesh.diegonmarcos.com:3012/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3568,7 +3719,9 @@
         {
           "kind": "http",
           "url": "http://filebrowser.mesh.diegonmarcos.com:3015/health",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3599,7 +3752,9 @@
         {
           "kind": "http",
           "url": "http://grist.mesh.diegonmarcos.com:3011/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3622,7 +3777,9 @@
         {
           "kind": "http",
           "url": "http://hedgedoc.mesh.diegonmarcos.com:3018/",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3654,7 +3811,9 @@
         {
           "kind": "http",
           "url": "http://send.mesh.diegonmarcos.com:3016/__lbheartbeat__",
-          "via": "mesh-health"
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3684,7 +3843,9 @@
         {
           "kind": "http",
           "url": "http://vaultwarden.mesh.diegonmarcos.com:8880/alive",
-          "via": "derived-mesh-name"
+          "via": "derived-mesh-name",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -3863,6 +4024,42 @@
       "desc": "Dagu DAG run failures",
       "source": "cloudy-u-containers infra-obs_ntfy/build.json",
       "topic": "deploy_dagu",
+      "probes": []
+    },
+    {
+      "id": "infra:ci_gha",
+      "section": "infra",
+      "kind": "infra",
+      "name": "ci_gha",
+      "label": "GHA",
+      "group": "ci",
+      "desc": "#2119 GitHub Actions run status per repo (the dev_gha-status DAG posts here)",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "ci_gha",
+      "probes": []
+    },
+    {
+      "id": "infra:ci_dagu",
+      "section": "infra",
+      "kind": "infra",
+      "name": "ci_dagu",
+      "label": "Dagu",
+      "group": "ci",
+      "desc": "#2119 Dagu DAG run failures (the base config failure handler posts here)",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "ci_dagu",
+      "probes": []
+    },
+    {
+      "id": "infra:ci_repos-commits",
+      "section": "infra",
+      "kind": "infra",
+      "name": "ci_repos-commits",
+      "label": "Repos Commits",
+      "group": "ci",
+      "desc": "#2119 push and branch events of every repo (a copy of dev_commits, which stays the trigger topic of the sync DAGs)",
+      "source": "cloudy-u-containers infra-obs_ntfy/build.json",
+      "topic": "ci_repos-commits",
       "probes": []
     },
     {

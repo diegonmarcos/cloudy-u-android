@@ -278,7 +278,7 @@
         "mail_map": "projects/mail_tables", "mail": "projects/mail", "mail_tables": "projects/mail_tables", "mail_topology_inbound": "projects/mail_topology_inbound", "mail_topology_outbound": "projects/mail_topology_outbound", "mail_topo": "projects/mail",
         "release": "orch/orch_gh_releases",
         "agents": "orch/orch_agents",
-        "observability": "ops/obs_stack",
+        "observability": "ops/alerts_stack",
         "health": "ops/ops_health_health",
         "dagu": "orch/orch_dagu",
         "mesh": "network/net_wgmesh",
@@ -293,7 +293,8 @@
         "orch_orchestration": "containers/all_table",
         "orch_release": "orch/orch_gh_releases",
         "orch_flow": "orch/orch_home",
-        "control": "infra/gadgets", "net": "network/net", "topo": "network/net", "net_wgmesh": "network/net_wgmesh", "net_network": "network/net_network", "net_security": "network/net_security"
+        "control": "infra/gadgets", "net": "network/net", "topo": "network/net", "net_wgmesh": "network/net_wgmesh", "net_network": "network/net_network", "net_security": "network/net_security",
+        "obs_metrics": "ops/ops_health_metrics", "obs_alerts": "ops/alerts_alerts", "obs_notify": "ops/alerts_notify", "obs_stack": "ops/alerts_stack"
       }
     },
     "projects_nav": {
@@ -1462,7 +1463,7 @@
         "id": "ops",
         "label": "Obsv",
         "icon": "ic_robot",
-        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, and its Mail group is Mail-Topo under Projects > Unix > Cloudy > Services > Mail, so Obsv reads Health | Logs | Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Orch bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is obs_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
+        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, and its Mail group is Mail-Topo under Projects > Unix > Cloudy > Services > Mail, so Obsv reads Health | Logs | Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Orch bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is alerts_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
         "pages": [
           {
             "id": "ops_health",
@@ -1483,9 +1484,50 @@
               },
               {
                 "id": "ops_health_health",
-                "label": "Health",
+                "label": "Probes",
                 "icon": "ic_p_c3_health",
-                "_doc": "#1942 the old Observ > Health page, kept whole: C3HealthFragment, both the public and the private table with their counts in one view."
+                "_doc": "#1942 the old Observ > Health page, kept whole (C3HealthFragment, both the public and the private table with their counts in one view). #2119 RENAMED Probes (was Health; the id stays, so every deep link and the `health` alias keep resolving); the four probe modes below sit beside it."
+              },
+              {
+                "id": "ops_health_probe_url",
+                "label": "Ping URL",
+                "icon": "ic_link_tile",
+                "probe": "url",
+                "_doc": "#2119 Probes by URL: HTTP status, latency and TLS days of any declared fleet URL (c3-infra-api POST /tests/probe/run kind=url)."
+              },
+              {
+                "id": "ops_health_probe_ip",
+                "label": "Ping IP",
+                "icon": "ic_p_c3_stack",
+                "probe": "ip",
+                "_doc": "#2119 Probes by IP: TCP reachability and connect latency of a mesh or fleet IP and port (kind=ip)."
+              },
+              {
+                "id": "ops_health_probe_service",
+                "label": "Probe service",
+                "icon": "ic_p_c3_health",
+                "probe": "service",
+                "_doc": "#2119 Probes per service: one declared alert-channel target (app backend, website or web service) with its catalogue probes (kind=service)."
+              },
+              {
+                "id": "ops_health_probe_api",
+                "label": "Probe API",
+                "icon": "ic_code",
+                "probe": "api",
+                "_doc": "#2119 API calls: method, URL, expected status and an optional JSON field check (kind=api)."
+              },
+              {
+                "id": "ops_health_checks",
+                "label": "Checks",
+                "icon": "ic_code",
+                "source": "/tests/checks",
+                "_doc": "#2119 the full health checker: every check of the Tests suites (connectivity, dns, tls, routes, containers, wireguard, deploy) as one filterable table with pass/fail, time and detail, pulled from /tests/checks."
+              },
+              {
+                "id": "ops_health_metrics",
+                "label": "Metrics",
+                "icon": "ic_p_c3_workflows",
+                "_doc": "#1495 NEW CATEGORY: /metrics/* and obs.debug.metrics. Data only: OpsMapFragment maps.hier_ops_health_metrics. #2119 MOVED here from Logs (id unchanged)."
               }
             ]
           },
@@ -1498,30 +1540,6 @@
                 "id": "obs_logs",
                 "label": "Logs",
                 "icon": "ic_p_logs"
-              },
-              {
-                "id": "obs_metrics",
-                "label": "Metrics",
-                "icon": "ic_p_c3_workflows",
-                "_doc": "#1495 NEW CATEGORY: /metrics/* and obs.debug.metrics. Data only: OpsMapFragment maps.hier_obs_metrics."
-              },
-              {
-                "id": "obs_alerts",
-                "label": "Alerts",
-                "icon": "ic_p_c3_health",
-                "_doc": "#1495 NEW CATEGORY: /alerts/*, /db/alert/* and the obs.db.alert_* tools. Data only: OpsMapFragment maps.hier_obs_alerts."
-              },
-              {
-                "id": "obs_notify",
-                "label": "Notify",
-                "icon": "mail",
-                "_doc": "#1495 NEW CATEGORY: /notify/*, the obs.notify.* tools and the Telegram bridge. Data only: OpsMapFragment maps.hier_obs_notify."
-              },
-              {
-                "id": "obs_stack",
-                "label": "Observability",
-                "icon": "ic_p_c3_workflows",
-                "_doc": "#648 the SuperApp's Observability tab CARRIED WHOLE: C3StackFragment renders ui.sections[c3].stack_observability — the Index row, the FIVE feed cards (Analytics/github_run_stats, GHA/github_runs, Dagu/dagu_runs, GH Repos/github_commits, Gitea Repos/gitea_commits), the NTFY notification centre (stream=channels, last 5 per channel), and the More row."
               }
             ]
           },
@@ -1563,13 +1581,31 @@
             "id": "alerts",
             "label": "Alerts",
             "icon": "ic_p_c3_health",
-            "_doc": "#2119 NEW: the Notify/RSS alert channels, one per fleet Android app (Channels Apps), per website, Pages site and web service (Channels Websites) and the existing infra channels (Channels Infra: VM disk/memory/CPU, Mail health, DNS, SSH/sudo, Backup freshness, Auth log, Releases and every other registry topic, plus Health (targets), the consolidated probe report). The catalogue is GENERATED in cloudy-u-containers (infra-api_cloudy-c3-api gen-alert-channels.ts, from the fleet declarations) and read live from c3-infra-api GET `source` (mesh first, then the public c3-pvt path with the bearer); the copy baked from data/alert_channels.json is the fallback and the declared-app guard (test/test-c3-alert-channels.sh: every app of aa_cloud-superapp/data/constellation-fleet.json has a channel). Each row: name, unread (posts newer than this phone's last read of the channel), last post time, status (up / down / unknown with its reason: the probe state machine for apps and websites, the newest post for infra), posts in 7 days, latency, HTTP, TLS days, newest release, crash reports; a tap opens its messages (`messages`) and marks it read. Drawn by AlertsFragment (pages/AlertsScreens.kt) over pages/Alerts.kt with libs:ops charts (OpsKpiCard, OpsDonut, OpsBarList, OpsDataTable, OpsPanel): palette tokens only, no monospace. Logs > Alerts (the /alerts/* catalog) and Logs > Notify stay where they are (rule 16).",
+            "_doc": "#2119 NEW: the Notify/RSS alert channels, one per fleet Android app (Channels Apps), per website, Pages site and web service (Channels Websites) and the existing infra channels (Channels Infra: VM disk/memory/CPU, Mail health, DNS, SSH/sudo, Backup freshness, Auth log, Releases and every other registry topic, plus Health (targets), the consolidated probe report). The catalogue is GENERATED in cloudy-u-containers (infra-api_cloudy-c3-api gen-alert-channels.ts, from the fleet declarations) and read live from c3-infra-api GET `source` (mesh first, then the public c3-pvt path with the bearer); the copy baked from data/alert_channels.json is the fallback and the declared-app guard (test/test-c3-alert-channels.sh: every app of aa_cloud-superapp/data/constellation-fleet.json has a channel). Each row: name, unread (posts newer than this phone's last read of the channel), last post time, status (up / down / unknown with its reason: the probe state machine for apps and websites, the newest post for infra), posts in 7 days, latency, HTTP, TLS days, newest release, crash reports; a tap opens its messages (`messages`) and marks it read. Drawn by AlertsFragment (pages/AlertsScreens.kt) over pages/Alerts.kt with libs:ops charts (OpsKpiCard, OpsDonut, OpsBarList, OpsDataTable, OpsPanel): palette tokens only, no monospace. #2119 MOVED here from Logs, nothing removed (rule 16): the ntfy centre (Observability, now alerts_stack), the /alerts/* catalog (alerts_alerts) and Notify (alerts_notify); the old obs_* ids are ui.aliases. Metrics moved to Health; Health > Health is Probes (id unchanged) beside Ping URL | Ping IP | Probe service | Probe API and Checks.",
             "source": "/alerts/channels",
             "messages": "/alerts/channels/{id}/messages",
             "pages": [
               {"id": "alerts_apps", "label": "Channels Apps", "icon": "ic_p_c3_stack", "section": "apps"},
               {"id": "alerts_websites", "label": "Channels Websites", "icon": "ic_link_tile", "section": "websites"},
-              {"id": "alerts_infra", "label": "Channels Infra", "icon": "ic_p_c3_health", "section": "infra"}
+              {"id": "alerts_infra", "label": "Channels Infra", "icon": "ic_p_c3_health", "section": "infra"},
+              {
+                "id": "alerts_stack",
+                "label": "Observability",
+                "icon": "ic_p_c3_workflows",
+                "_doc": "#648 the SuperApp's Observability tab CARRIED WHOLE: C3StackFragment renders ui.sections[c3].stack_observability — the Index row, the FIVE feed cards (Analytics/github_run_stats, GHA/github_runs, Dagu/dagu_runs, GH Repos/github_commits, Gitea Repos/gitea_commits), the NTFY notification centre (stream=channels, last 5 per channel), and the More row.  #2119 MOVED here from Logs (id unchanged)."
+              },
+              {
+                "id": "alerts_alerts",
+                "label": "Alerts",
+                "icon": "ic_p_c3_health",
+                "_doc": "#1495 NEW CATEGORY: /alerts/*, /db/alert/* and the obs.db.alert_* tools. Data only: OpsMapFragment maps.hier_alerts_alerts.  #2119 MOVED here from Logs (id unchanged)."
+              },
+              {
+                "id": "alerts_notify",
+                "label": "Notify",
+                "icon": "mail",
+                "_doc": "#1495 NEW CATEGORY: /notify/*, the obs.notify.* tools and the Telegram bridge. Data only: OpsMapFragment maps.hier_alerts_notify.  #2119 MOVED here from Logs (id unchanged)."
+              }
             ]
           }
         ]

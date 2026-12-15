@@ -11,9 +11,9 @@
  "catalog_pages": [
   "network/vpn/net/security",
   "ops/ops_health/tests",
-  "ops/obs/metrics",
-  "ops/obs/alerts",
-  "ops/obs/notify",
+  "ops/ops_health/metrics",
+  "ops/alerts/alerts",
+  "ops/alerts/notify",
   "configs/plugins"
  ],
  "nodes": {
@@ -266,7 +266,7 @@
     "obs.db.prune"
    ]
   },
-  "ops/obs/metrics": {
+  "ops/ops_health/metrics": {
    "api": [
     "/metrics/*"
    ],
@@ -274,7 +274,7 @@
     "obs.debug.metrics"
    ]
   },
-  "ops/obs/alerts": {
+  "ops/alerts/alerts": {
    "api": [
     "/alerts/*",
     "/db/alert/*"
@@ -283,7 +283,7 @@
     "obs.db.alert_*"
    ]
   },
-  "ops/obs/notify": {
+  "ops/alerts/notify": {
    "api": [
     "/notify/*"
    ],
@@ -292,7 +292,7 @@
     "devops.telegram.*"
    ]
   },
-  "ops/obs/stack": {
+  "ops/alerts/stack": {
    "api": [
     "/events"
    ],
@@ -430,6 +430,11 @@
   },
   "ops/alerts/apps": {"api": ["/alerts/channels", "/alerts/channels/:/messages"], "mcp": []},
   "ops/alerts/websites": {"api": ["/alerts/channels/:/synthetic"], "mcp": []},
-  "ops/alerts/infra": {"api": ["/alerts/channels/probe"], "mcp": []}
+  "ops/alerts/infra": {"api": ["/alerts/channels/probe"], "mcp": []},
+  "ops/ops_health/probe_url": {"api": ["/tests/probe/run", "/tests/probe/targets"], "mcp": []},
+  "ops/ops_health/probe_ip": {"api": [], "mcp": []},
+  "ops/ops_health/probe_service": {"api": [], "mcp": []},
+  "ops/ops_health/probe_api": {"api": [], "mcp": []},
+  "ops/ops_health/checks": {"api": ["/tests/checks"], "mcp": []}
  }
 }

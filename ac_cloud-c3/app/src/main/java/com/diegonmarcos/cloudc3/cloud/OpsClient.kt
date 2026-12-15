@@ -54,6 +54,10 @@ object OpsClient {
     fun get(path: String, bearer: String, what: String): Outcome =
         request("GET", path, bearer, what, null)
 
+    /** #2119 Health > Probes: one probe now (`POST /tests/probe/run`); [json] is built by [com.diegonmarcos.cloudc3.pages.Probes.requestJson]. */
+    fun runProbe(json: String, bearer: String): Outcome =
+        post("/tests/probe/run", bearer, "probe", json)
+
     /** Container-level: the box itself. */
     fun container(vm: String, name: String, action: String, bearer: String): Outcome =
         post("/vms/$vm/containers/$name/$action", bearer, "container $name: $action")

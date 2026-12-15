@@ -38,7 +38,8 @@ class NavParity2047Test {
     private val aliases by lazy { Declarations.parseAliases(ui["aliases"]!!.toString()) }
 
     /** The owner-named renames of #2047 (id -> new label). Nothing else may change a label. */
-    private val RENAMED = mapOf("ops" to "Obsv", "net" to "Topo", "obs" to "Logs", "services" to "Projects", "mail" to "Mail-Topo")
+    private val RENAMED = mapOf("ops" to "Obsv", "net" to "Topo", "obs" to "Logs", "services" to "Projects", "mail" to "Mail-Topo",
+        "ops_health_health" to "Probes" /* #2119: Health > Health is Probes, the id unchanged */)
 
     private data class Old(val section: String, val id: String, val label: String)
     private val old by lazy {

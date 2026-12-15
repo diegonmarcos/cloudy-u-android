@@ -28,8 +28,9 @@ class AlertsModelTest {
         val d = Alerts.decl(sections)
         assertEquals("/alerts/channels", d.source)
         assertEquals("/alerts/channels/{id}/messages", d.messages)
-        assertEquals(listOf("Channels Apps", "Channels Websites", "Channels Infra"), d.pages.map { it.label })
-        assertEquals(listOf("apps", "websites", "infra"), d.pages.map { it.section })
+        assertEquals(listOf("Channels Apps", "Channels Websites", "Channels Infra", "Observability", "Alerts", "Notify"), d.pages.map { it.label })
+        assertEquals("#2119 the three channel pages list a section; the Logs pages that moved here (ntfy centre, Alerts, Notify) list none", listOf("apps", "websites", "infra", "", "", ""), d.pages.map { it.section })
+        assertEquals(listOf("alerts_apps", "alerts_websites", "alerts_infra", "alerts_stack", "alerts_alerts", "alerts_notify"), d.pages.map { it.id })
         assertEquals("/alerts/channels/app%3Acloud-c3/messages", Alerts.messagesPath(d, "app:cloud-c3"))
     }
 

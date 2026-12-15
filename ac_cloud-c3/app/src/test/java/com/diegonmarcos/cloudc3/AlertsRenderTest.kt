@@ -145,8 +145,16 @@ class AlertsRenderTest {
             return out
         }
         val now = walk(ops["pages"] as JsonArray, mutableMapOf())
-        val lost = (before["pages"] as JsonArray).map { it as JsonObject }.filter { now[(it["id"] as JsonPrimitive).content] != (it["label"] as JsonPrimitive).content }
+        // #2119 the one declared rename: Health > Health is Probes (the id, so every deep link and the `health` alias, is unchanged)
+        val renamed = mapOf("ops_health_health" to "Probes")
+        val lost = (before["pages"] as JsonArray).map { it as JsonObject }.filter { now[(it["id"] as JsonPrimitive).content] != (renamed[(it["id"] as JsonPrimitive).content] ?: (it["label"] as JsonPrimitive).content) }
         assertTrue("Obsv pages lost or renamed: $lost", lost.isEmpty())
+        // the Logs pages MOVED, none removed: Metrics under Health, Observability (ntfy centre), Alerts and Notify under Alerts
+        fun parentOf(id: String): String? = (ops["pages"] as JsonArray).map { it as JsonObject }.flatMap { g -> ((g["pages"] as? JsonArray).orEmpty()).map { (g["id"] as JsonPrimitive).content to (it as JsonObject) } }
+            .firstOrNull { (it.second["id"] as JsonPrimitive).content == id }?.first
+        assertEquals("ops_health", parentOf("ops_health_metrics"))
+        listOf("alerts_stack", "alerts_alerts", "alerts_notify").forEach { assertEquals(it, "alerts", parentOf(it)) }
+        assertEquals("Logs keeps only its own page", listOf("obs_logs"), now.keys.filter { parentOf(it) == "obs" })
         assertEquals(listOf("alerts", "alerts_apps", "alerts_websites", "alerts_infra"), now.keys.filter { it.startsWith("alerts") })
     }
 }
