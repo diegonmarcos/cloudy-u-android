@@ -11,7 +11,7 @@ import com.diegonmarcos.superapp.core.FleetHost
  * trust prompt) nothing started its servers, and the phone refused the fleet's doors. Cloud Mail and Cloud Store ask the SuperApp to host
  * them (FleetHost.request, #2101); the Webserver has no running process to ask from, so the SuperApp binds it BY ITSELF: FleetHost.Hub
  * binds `com.diegonmarcos.cloudwebserver`/FleetHost.HostService with [KEY] and BIND_AUTO_CREATE | BIND_IMPORTANT | BIND_ABOVE_CLIENT
- * (fleet signature permission). The Webserver decides what the binding means (its HostedServer, #2120: effective ONLY with its Server
+ * (fleet signature permission). The Webserver decides what the binding means (its HostedServer, #2124: effective ONLY with its Server
  * switch ON AND Keep alive ON, parent off = everything off, and then it asks this hub to let the binding go; ADB is never armed).
  *
  * When it binds: [ensure] at the SuperApp's process start (App.onCreate, main process), which also covers its own update (the

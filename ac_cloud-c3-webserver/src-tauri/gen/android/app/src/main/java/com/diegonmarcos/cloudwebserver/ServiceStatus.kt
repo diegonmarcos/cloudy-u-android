@@ -8,7 +8,7 @@ import com.diegonmarcos.superapp.core.BackgroundCards
 import org.json.JSONObject
 
 /**
- * #2120 THE WEBSERVER CARD'S SERVICE LINES: one line per service (Server, Pages, Api, Sshd, Adb-shell) with its REAL status, the same
+ * #2124 THE WEBSERVER CARD'S SERVICE LINES: one line per service (Server, Pages, Api, Sshd, Adb-shell) with its REAL status, the same
  * rows the Home Summary draws ([HomeModel.summaryRows]: the server's own probes, the health route, the sshd bind state, the ADB
  * server's answer and an echo round trip), never a proxy. Android's notification (the keep-alive card) and Notify > Cards > Background
  * (the fleet door) both call [fields], so the two show the same text. [read] is blocking (loopback HTTP): call it off the main thread.

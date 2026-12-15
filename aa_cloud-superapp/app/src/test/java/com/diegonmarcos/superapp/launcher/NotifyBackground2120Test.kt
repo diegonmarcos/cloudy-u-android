@@ -12,13 +12,13 @@ import org.junit.Test
 import java.io.File
 
 /**
- * #2120 the Webserver is a Background card like Mail and Store, and its card carries one line per service.
+ * #2124 the Webserver is a Background card like Mail and Store, and its card carries one line per service.
  *   B1 every card app of the hub (Mail, Store, Webserver) is declared in Notify > Cards > Background, in the three places the declaration
  *      lives (build.json, the cold-start seed, the served dataset), identical in ids and order
  *   B2 the card Notify draws for the Webserver has a row for each of Server, Pages, Api, Sshd, Adb-shell (the shade card's fields)
  *   B3 the card built for Android carries every declared Webserver field (a dropped line is red, rule 16)
  */
-class NotifyBackground2120Test {
+class NotifyBackground2124Test {
     private fun ids(json: String, key: String?): List<String> {
         val o = JSONObject(json)
         val a = if (key == null) o.getJSONArray("cards") else o.getJSONObject("ui").getJSONArray(key)

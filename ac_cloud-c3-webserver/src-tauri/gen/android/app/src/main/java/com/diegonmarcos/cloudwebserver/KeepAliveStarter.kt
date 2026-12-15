@@ -24,7 +24,7 @@ object KeepAliveStarter {
     /** Start (or stop, when keep-alive is off) the service. Returns the reason it was not started, or null. */
     fun sync(ctx: Context, origin: KeepAliveFlow.Origin): String? = runCatching {
         val allowed = PowerState.serviceAllowed(ctx)
-        // #2120 the SuperApp's FleetHost binding follows the same gate (Server ON AND Keep alive ON): ON asks the SuperApp to hold this
+        // #2124 the SuperApp's FleetHost binding follows the same gate (Server ON AND Keep alive ON): ON asks the SuperApp to hold this
         // process, OFF lets it go, so a switch flipped here takes effect without waiting for the SuperApp's next start
         runCatching { if (allowed) com.diegonmarcos.superapp.core.FleetHost.request(ctx, HostedServer.KEY) else com.diegonmarcos.superapp.core.FleetHost.release(ctx, HostedServer.KEY) }
         val svc = Intent(ctx, KeepAliveService::class.java)

@@ -66,7 +66,7 @@ object StoreStages {
         val speeds = StoreProgressCard.speeds(rows)
         val state = com.diegonmarcos.superapp.core.StoreAlertCard.lines(ctx) + StoreKeepAliveText.lines(progress()?.text, st?.let { StoreAuto.pending(it) }, st?.finishedAt ?: 0L, System.currentTimeMillis(),
             StoreTally.notChecked(false, PhoneAppActions.sourcesOrNull(ctx) == null)
-                ?: st?.takeIf { it.phase == StoreAuto.REFRESH && it.queue.isEmpty() }?.lastError)   // #2120 a pass that could not check anything says why, never "All up to date"
+                ?: st?.takeIf { it.phase == StoreAuto.REFRESH && it.queue.isEmpty() }?.lastError)   // #2124 a pass that could not check anything says why, never "All up to date"
         return (StoreProgressCard.lines(rows, overall, speeds) + state) to StoreProgressCard.fields(rows, overall, speeds, state)
     }
 

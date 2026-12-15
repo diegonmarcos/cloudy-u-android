@@ -91,7 +91,7 @@ class KeepAliveService : Service() {
         val portsLine = KeepAliveStatus.portsLine("Ports", ports)
         val meshLine = KeepAliveStatus.meshLine(KeepAliveStatus.meshUp())
         val lines = listOf("Server and Keep alive are ON", portsLine, meshLine)
-        // #2120 one line per service with its real status (the Home Summary rows), read once the servers answer
+        // #2124 one line per service with its real status (the Home Summary rows), read once the servers answer
         val services = ServiceStatus.read(this)
         lastServices = services
         if (alive) {
@@ -150,12 +150,12 @@ class KeepAliveService : Service() {
         /** #2101 the service object exists in this process (the servers are held): the liveness the fleet door answers. */
         @Volatile var running = false
             private set
-        /** #2120 the service lines of the newest card this service posted (what Android shows; the fleet door compares against it). */
+        /** #2124 the service lines of the newest card this service posted (what Android shows; the fleet door compares against it). */
         @Volatile var lastServices: Map<String, String> = emptyMap()
             private set
         @Volatile private var instance: KeepAliveService? = null
 
-        /** #2120 the fleet door read different service lines than the card shows: probe and post the card again (off the main thread, no timer). */
+        /** #2124 the fleet door read different service lines than the card shows: probe and post the card again (off the main thread, no timer). */
         fun refresh(fresh: Map<String, String>) {
             val svc = instance ?: return
             if (fresh.isEmpty() || fresh == lastServices) return

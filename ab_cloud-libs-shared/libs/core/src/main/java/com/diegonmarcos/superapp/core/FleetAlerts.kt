@@ -114,7 +114,7 @@ object FleetAlerts {
     fun raise(ctx: Context, alert: Alert, authority: String = AUTHORITY): Delivery {
         if (alert.title.isBlank()) return Delivery.DROPPED
         // #894 A Store / update alert stays in the app that did the work; the SuperApp drops it.
-        // #2120 ...and it is never posted as an Android notification of the Store's own: the line is kept for the SuperApp's Cloud Store card
+        // #2124 ...and it is never posted as an Android notification of the Store's own: the line is kept for the SuperApp's Cloud Store card
         if (StoreNotifyGate.isStoreAlert(alert.dedupeKey)) {
             if (!StoreNotifyGate.mayPost(ctx)) return Delivery.DROPPED
             StoreAlertCard.put(ctx, alert.dedupeKey, alert.title, alert.text)

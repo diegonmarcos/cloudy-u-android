@@ -55,7 +55,7 @@ object BackgroundCards {
         const val MESH = "Mesh"
         const val CLIENTS = "Clients"
         const val UPTIME = "Uptime"
-        // #2120 one line per service with its real status (the Home Summary rows: process, port and probe answers, never a proxy)
+        // #2124 one line per service with its real status (the Home Summary rows: process, port and probe answers, never a proxy)
         const val SERVER = "Server"
         const val PAGES = "Pages"
         const val API = "Api"
@@ -93,7 +93,7 @@ object BackgroundCards {
     /**
      * The WebServer's fields: [up] the server answered on [port] ([url] what to open), [ports] / [mesh] the existing status lines,
      * [clients] connected clients (null = not readable on this Android: said so, never a made-up 0), [uptimeMs] since start
-     * ([since] the start time, local). [services] (#2120): the real status of each service by its [Webserver.SERVICES] key; a service
+     * ([since] the start time, local). [services] (#2124): the real status of each service by its [Webserver.SERVICES] key; a service
      * not read yet says so, so the card always carries one line per service.
      */
     fun webserverFields(up: Boolean?, url: String, ports: String, mesh: String, clients: Int?, uptimeMs: Long, since: String = "",
