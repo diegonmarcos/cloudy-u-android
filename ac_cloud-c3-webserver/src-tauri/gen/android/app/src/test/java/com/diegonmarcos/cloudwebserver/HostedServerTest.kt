@@ -103,7 +103,7 @@ class HostedServerTest {
         assertEquals(0, rec.starts)
     }
 
-    @Test fun `2124 bind with Server ON and Keep alive OFF means nothing starts and the binding is let go`() {
+    @Test fun `2125 bind with Server ON and Keep alive OFF means nothing starts and the binding is let go`() {
         power(server = true, keepAlive = false)
         val svc = service()
         svc.onBind(bindIntent())
@@ -114,7 +114,7 @@ class HostedServerTest {
         assertEquals(0, rec.starts)
     }
 
-    @Test fun `2124 control - Server OFF with Keep alive ON also starts nothing`() {
+    @Test fun `2125 control - Server OFF with Keep alive ON also starts nothing`() {
         power(server = false, keepAlive = true)
         val svc = service()
         svc.onBind(bindIntent())
@@ -189,7 +189,7 @@ class HostedServerTest {
         assertTrue(starting.running)
         assertEquals("starting", starting.state)
         assertTrue(starting.fields.first { it.key == BackgroundCards.Webserver.STATE }.value.startsWith("starting"))
-        // #2124 one line per service, each with its own text
+        // #2125 one line per service, each with its own text
         val svcLines = mapOf("Server" to "up · pid 1", "Pages" to "up · 3 of 3 serving", "Api" to "up · health ok", "Sshd" to "down · 0 of 1 doors up", "Adb-shell" to "disabled")
         val withSvc = HostedServer.card("p", now, hosted = true, serverOn = true, up = true, ports = "", mesh = "", clients = null, startedAt = now, services = svcLines)!!
         for ((k, v) in svcLines) assertEquals(k, v, withSvc.fields.first { it.key == k }.value)

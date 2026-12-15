@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * #2124 CLOUD STORE POSTS NO ANDROID NOTIFICATION OF ITS OWN. Its install / update / failure alerts (the pass summary "N failed",
+ * #2125 CLOUD STORE POSTS NO ANDROID NOTIFICATION OF ITS OWN. Its install / update / failure alerts (the pass summary "N failed",
  * "Install done", the install results; [StoreNotifyGate.isStoreAlert] keys) are kept here instead, and the SuperApp's Cloud Store card
  * (the hub card built from the Store's status) shows them as State lines. [FleetAlerts.raise] and [FleetAlerts.withdraw] call this for
  * every Store alert; the Store's card republishes after. Pure storage: [lines] is what the card draws.

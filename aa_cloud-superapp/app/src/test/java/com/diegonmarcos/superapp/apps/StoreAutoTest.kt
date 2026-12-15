@@ -723,7 +723,7 @@ class StoreAutoTest {
         assertTrue("a user cancel waits for the next trigger: $scheduled", scheduled.isEmpty())
     }
 
-    // ── #2124 a dead name lookup is the network, not 22 failed apps ──────────
+    // ── #2125 a dead name lookup is the network, not 22 failed apps ──────────
 
     private fun manyApps(n: Int): List<Fleet.App> = (1..n).map { i ->
         entry("dns$i", "app").also { installed(ctx, it.pkg, zip("dns$i-v1")); publish("dns$i") }
@@ -732,7 +732,7 @@ class StoreAutoTest {
     private val dnsMsg = "check failed: DNS: cannot resolve github.com (active resolver: unknown)"
 
     @Test
-    fun `2124 every check dying on DNS stops the pass with one reason and no failed app`() {
+    fun `2125 every check dying on DNS stops the pass with one reason and no failed app`() {
         val apps = manyApps(8)
         val scheduled = ArrayList<Long>()
         StoreAuto.scheduleRetry = { _, d -> scheduled += d }
@@ -747,7 +747,7 @@ class StoreAutoTest {
     }
 
     @Test
-    fun `2124 control - one DNS miss between answers is an app error, not a network stop`() {
+    fun `2125 control - one DNS miss between answers is an app error, not a network stop`() {
         val apps = manyApps(6)
         StoreAuto.scheduleRetry = { _, _ -> }
         StoreAuto.remote = { _, app ->
@@ -761,7 +761,7 @@ class StoreAutoTest {
     }
 
     @Test
-    fun `2124 control - a non-DNS check error never stops the pass early`() {
+    fun `2125 control - a non-DNS check error never stops the pass early`() {
         val apps = manyApps(6)
         StoreAuto.scheduleRetry = { _, _ -> }
         StoreAuto.remote = { _, _ -> remoteCalls.incrementAndGet(); Fleet.State.Error("check failed: HTTP 500") }

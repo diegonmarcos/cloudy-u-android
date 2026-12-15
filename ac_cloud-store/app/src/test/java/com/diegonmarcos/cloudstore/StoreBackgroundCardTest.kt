@@ -94,8 +94,8 @@ class StoreBackgroundCardTest {
         assertFalse(BatchForeground.isHeld())
     }
 
-    /** #2124 the pass summary ("22 failed") is a line of the SuperApp's Store card, never a notification the Store posts. */
-    @Test fun `2124 a Store alert is no Android notification of the Store, the card carries its line`() {
+    /** #2125 the pass summary ("22 failed") is a line of the SuperApp's Store card, never a notification the Store posts. */
+    @Test fun `2125 a Store alert is no Android notification of the Store, the card carries its line`() {
         wired()
         val d = com.diegonmarcos.superapp.core.FleetAlerts.raise(app, com.diegonmarcos.superapp.core.FleetAlerts.Alert(
             "Failures", "22 failed: camera, chat, mail", com.diegonmarcos.superapp.core.FleetAlerts.WARN, dedupeKey = "updater:pass_summary"))

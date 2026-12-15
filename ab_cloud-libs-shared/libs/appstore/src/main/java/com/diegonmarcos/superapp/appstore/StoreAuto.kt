@@ -321,7 +321,7 @@ object StoreAuto {
         val todo = apps.filter { !it.blocked }
         scanTotal = todo.size
         scanned = 0
-        // #2124 a name that does not resolve is the NETWORK, not 22 broken apps: after DNS_ABORT_AFTER checks in a row that died on DNS the
+        // #2125 a name that does not resolve is the NETWORK, not 22 broken apps: after DNS_ABORT_AFTER checks in a row that died on DNS the
         // pass stops with ONE reason and retries on its own, instead of filing every app as "failed at refresh".
         val firstOfPass = s.queue.size
         var dnsInARow = 0
@@ -511,10 +511,10 @@ object StoreAuto {
         save(ctx, s)
     }
 
-    /** #2124 Consecutive refresh checks that died on a name lookup before the pass stops. */
+    /** #2125 Consecutive refresh checks that died on a name lookup before the pass stops. */
     const val DNS_ABORT_AFTER = 3
 
-    /** #2124 Does a check failure say the name did not resolve? (the classified wording, DownloadFailure.DNS_PREFIX) */
+    /** #2125 Does a check failure say the name did not resolve? (the classified wording, DownloadFailure.DNS_PREFIX) */
     internal fun dnsDown(message: String?): Boolean = com.diegonmarcos.superapp.updater.source.DownloadFailure.mentionsDns(message)
 
     private fun fail(i: Item, at: String, why: String) { i.status = FAILED; i.failedAt = at; i.error = why }

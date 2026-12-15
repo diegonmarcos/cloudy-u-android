@@ -14,7 +14,7 @@ import com.diegonmarcos.superapp.devtools.BackgroundStatus
  * [KEY]: the binding holds this process at the SuperApp's level, with no foreground service and no notification of this app.
  *
  *  - Owner rules: Server OFF = everything under it OFF; every ADB keeper runs only with Server ON AND Keep alive ON; the binding is
- *    effective only when Server is ON AND Keep alive is ON (#2124: parent off = everything off, the binding lets itself go) and never
+ *    effective only when Server is ON AND Keep alive is ON (#2125: parent off = everything off, the binding lets itself go) and never
  *    starts, arms or re-arms ADB or Wireless debugging.
  *  - [onHosted]: the binding arrived. When this app's own Server switch is ON ([PowerState.serverOn], default ON when never set) the
  *    HTTP server comes up as the app's window brings it up (the drive, the diagnostics page, the mesh API and its routes, the private
@@ -70,7 +70,7 @@ object HostedServer {
     fun onHosted(ctx: Context, key: String): Boolean {
         if (key != KEY) return false
         hosted = true
-        // #2124 effective only with Server ON AND Keep alive ON; otherwise nothing starts and the SuperApp is told to let the binding go
+        // #2125 effective only with Server ON AND Keep alive ON; otherwise nothing starts and the SuperApp is told to let the binding go
         if (!runCatching { PowerState.serviceAllowed(ctx) }.getOrDefault(false)) {
             Log.i(TAG, "hosted by the SuperApp; Server or Keep alive is OFF: nothing started, binding released")
             runCatching { FleetHost.release(ctx, KEY) }
