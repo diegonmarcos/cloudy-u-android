@@ -6,7 +6,7 @@
    "aliases": [],
    "endpoint": "https://mcp.diegonmarcos.com/mcp",
    "auth": "none",
-   "api": "",
+   "api": "cloudy-all-go-api",
    "tools_count": 3,
    "tools": []
   },
@@ -55,7 +55,7 @@
    "endpoint": "https://mcp.diegonmarcos.com/c3-infra-mcp/mcp",
    "auth": "two_factor + bearer + mesh only",
    "api": "cloudy-c3-api",
-   "tools_count": 194,
+   "tools_count": 195,
    "tools": [
     {
      "tool": "devops.repo.backlog_list",
@@ -506,9 +506,9 @@
     },
     {
      "tool": "obs.debug.metrics",
-     "tree": "c3_ops obs.metrics.obs_debug_metrics",
-     "route": "/ops/obs/metrics <- /metrics/*",
-     "node": "ops/obs/metrics"
+     "tree": "c3_ops ops_health.metrics.obs_debug_metrics",
+     "route": "/ops/ops_health/metrics <- /metrics/*",
+     "node": "ops/ops_health/metrics"
     },
     {
      "tool": "obs.debug.profile_container",
@@ -596,45 +596,45 @@
     },
     {
      "tool": "obs.notify.send",
-     "tree": "c3_ops obs.notify.obs_notify_send",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.obs_notify_send",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "obs.notify.health_down",
-     "tree": "c3_ops obs.notify.obs_notify_health_down",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.obs_notify_health_down",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "obs.notify.health_recovered",
-     "tree": "c3_ops obs.notify.obs_notify_health_recovered",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.obs_notify_health_recovered",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "obs.notify.cert_expiring",
-     "tree": "c3_ops obs.notify.obs_notify_cert_expiring",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.obs_notify_cert_expiring",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "obs.notify.disk_full",
-     "tree": "c3_ops obs.notify.obs_notify_disk_full",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.obs_notify_disk_full",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "obs.db.alert_state",
-     "tree": "c3_ops obs.alerts.obs_db_alert_state",
-     "route": "/ops/obs/alerts <- /alerts/* /db/alert/*",
-     "node": "ops/obs/alerts"
+     "tree": "c3_ops alerts.alerts.obs_db_alert_state",
+     "route": "/ops/alerts/alerts <- /alerts/* /db/alert/*",
+     "node": "ops/alerts/alerts"
     },
     {
      "tool": "obs.db.alert_update",
-     "tree": "c3_ops obs.alerts.obs_db_alert_update",
-     "route": "/ops/obs/alerts <- /alerts/* /db/alert/*",
-     "node": "ops/obs/alerts"
+     "tree": "c3_ops alerts.alerts.obs_db_alert_update",
+     "route": "/ops/alerts/alerts <- /alerts/* /db/alert/*",
+     "node": "ops/alerts/alerts"
     },
     {
      "tool": "obs.db.prune",
@@ -1043,63 +1043,69 @@
     },
     {
      "tool": "devops.telegram.send",
-     "tree": "c3_ops obs.notify.devops_telegram_send",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_send",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.telegram.send_file",
-     "tree": "c3_ops obs.notify.devops_telegram_send_file",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_send_file",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
+    },
+    {
+     "tool": "devops.telegram.send_poll",
+     "tree": "c3_ops alerts.notify.devops_telegram_send_poll",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.telegram.ask",
-     "tree": "c3_ops obs.notify.devops_telegram_ask",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_ask",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.telegram.chats",
-     "tree": "c3_ops obs.notify.devops_telegram_chats",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_chats",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.telegram.topics",
-     "tree": "c3_ops obs.notify.devops_telegram_topics",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_topics",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.telegram.chat_info",
-     "tree": "c3_ops obs.notify.devops_telegram_chat_info",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_chat_info",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.telegram.topic_create",
-     "tree": "c3_ops obs.notify.devops_telegram_topic_create",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_topic_create",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.telegram.topic_rename",
-     "tree": "c3_ops obs.notify.devops_telegram_topic_rename",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_topic_rename",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.telegram.topic_close",
-     "tree": "c3_ops obs.notify.devops_telegram_topic_close",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_topic_close",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.telegram.topic_reopen",
-     "tree": "c3_ops obs.notify.devops_telegram_topic_reopen",
-     "route": "/ops/obs/notify <- /notify/*",
-     "node": "ops/obs/notify"
+     "tree": "c3_ops alerts.notify.devops_telegram_topic_reopen",
+     "route": "/ops/alerts/notify <- /notify/*",
+     "node": "ops/alerts/notify"
     },
     {
      "tool": "devops.vm.read_file",
