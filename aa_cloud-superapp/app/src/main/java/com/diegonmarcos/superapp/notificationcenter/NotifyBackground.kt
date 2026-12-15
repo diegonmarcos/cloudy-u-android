@@ -71,7 +71,9 @@ object NotifyBackground {
         val rows = st.lines()
         val title = com.diegonmarcos.superapp.core.BackgroundApps.summaryLine(
             com.diegonmarcos.superapp.core.BackgroundApps.Card(pkg, st.id, "", st.app.ifBlank { d.label }, st.title, emptyList())).ifBlank { d.label }
-        return Card(d, true, title, rows.firstOrNull().orEmpty(), rows.drop(1), st.generated, statusButtons(pkg, st))
+        // #2126 P3 the Store's bar (downloaded vs total of the running batch): the same model the shade card carries
+        val g = if (d.id == "cloud-store") CardGraphic.storeDownload(st.fields.firstOrNull { it.key == "Download" }?.value) else null
+        return Card(d, true, title, rows.firstOrNull().orEmpty(), rows.drop(1), st.generated, statusButtons(pkg, st), g)
     }
 
     /**
@@ -93,7 +95,7 @@ object NotifyBackground {
      * of the app, each with its own title); [buttons] the app's own actions.
      */
     data class Card(val decl: Decl, val running: Boolean, val title: String, val text: String, val lines: List<String>,
-                    val whenMs: Long, val buttons: List<Button>)
+                    val whenMs: Long, val buttons: List<Button>, val graphic: CardGraphic.G? = null)
 
     /**
      * Pure: the declared cards, in the declared order, from the shade's [live] cards, the [media] target and whether the

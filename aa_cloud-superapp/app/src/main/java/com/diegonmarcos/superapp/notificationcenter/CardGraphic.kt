@@ -120,6 +120,15 @@ object CardGraphic {
         return Bar(listOf(Seg(f, 0xFF4CD964.toInt())), onText, leftText, "battery")
     }
 
+    /** Store (#2126 P3): bytes downloaded of the running update batch's known total, from the card's "Download" field ("12 MB of 40 MB (12582912/41943040 B)"); null when there is no total. */
+    fun storeDownload(fieldValue: String?): Bar? {
+        val m = Regex("""\((\d+)/(\d+) B\)""").find(fieldValue ?: return null) ?: return null
+        val done = m.groupValues[1].toLongOrNull() ?: return null; val total = m.groupValues[2].toLongOrNull() ?: return null
+        if (total <= 0) return null
+        val f = (done.toDouble() / total).coerceIn(0.0, 1.0).toFloat()
+        return Bar(listOf(Seg(f, BLUE)), "${gb(done)} downloaded", "${gb((total - done).coerceAtLeast(0))} left of ${gb(total)}", "store")
+    }
+
     /** Mesh: one segment per hub peer, green while its handshake is fresh, red when not; no peer at all is one full segment of the link's colour. */
     fun mesh(onMesh: Boolean, peersFresh: List<Boolean>, left: String, right: String): Bar {
         val segs = if (peersFresh.isEmpty()) listOf(Seg(1f, if (onMesh) GREEN else RED))

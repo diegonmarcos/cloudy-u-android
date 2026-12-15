@@ -148,7 +148,7 @@ private fun BackgroundCard(c: NotifyBackground.Card) {
         modifier = Modifier.testTag(BackgroundTags.card(id)),
         headerModifier = Modifier.testTag(BackgroundTags.header(id)),
         trailing = { ShadeCardDot(c.running, tint) },
-        rows = (listOf(c.text) + c.lines).filter { it.isNotBlank() }.map { textRow(it) },
+        rows = (listOf(c.text) + c.lines).filter { it.isNotBlank() }.map { textRow(it) } + listOfNotNull(c.graphic?.let { graphicRow(it, "bg:graphic:$id") }),
         buttons = c.buttons.map { b -> NotifyCardButton(b.label, BackgroundTags.action(id, b.label)) { Haptics.tap(hostView); b.run() } },
         accent = tint,
     )

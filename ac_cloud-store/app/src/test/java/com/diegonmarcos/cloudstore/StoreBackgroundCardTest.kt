@@ -172,3 +172,16 @@ class StoreBackgroundCardTest {
         if (src != null) assertTrue(src.substringAfter("fun end(").substringBefore("inline fun <T> hold").contains("publishIdle(app)"))
     }
 }
+
+/** #2126 P3 the Store card carries a Download field (done and total bytes) only while a batch has a known total. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class StoreDownloadFieldTest {
+    @Test fun `the Download field carries the batch bytes the bar reads`() {
+        val b = JobBoard().apply { queue("pkg.maps", "Maps"); download("pkg.maps", 10, 40) }
+        val f = StoreProgressCard.fields(b.rows(), b.overall(), emptyMap(), emptyList())
+        assertTrue(f.toString(), f.any { it.first == StoreProgressCard.F_DOWNLOAD && it.second.endsWith("(10/40 B)") })
+        val none = StoreProgressCard.fields(emptyList(), JobBoard.Overall(0, 0, 0), emptyMap(), emptyList())
+        assertTrue(none.none { it.first == StoreProgressCard.F_DOWNLOAD })
+    }
+}

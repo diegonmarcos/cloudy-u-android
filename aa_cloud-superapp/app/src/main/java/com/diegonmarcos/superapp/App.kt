@@ -58,6 +58,15 @@ class App : Application(), WorkManagerConfiguration.Provider {
             com.diegonmarcos.superapp.core.FleetHost.Hub.restore(this)
             // #2109 Cloud C3 Webserver is hosted by the SuperApp itself (no request: with Keep alive OFF it has no process to ask from):
             // bound at every start of this process (and so after this app's update and at boot), again on its own install / update.
+            // #2126 P3 the Store card's bar: downloaded vs total of the running update batch, in the shade (the model Notify > Cards reads back)
+            com.diegonmarcos.superapp.core.BackgroundApps.childHook = { c, card, b ->
+                if (card.kind == com.diegonmarcos.superapp.core.BackgroundCards.STORE) {
+                    val g = com.diegonmarcos.superapp.notificationcenter.CardGraphic.storeDownload(card.fields.firstOrNull { it.key == "Download" }?.value)
+                    com.diegonmarcos.superapp.notificationcenter.CardGraphicNotif.attach(c, b, g, listOf(card.app, card.title).filter { it.isNotBlank() }.distinct().joinToString(" · "),
+                        com.diegonmarcos.superapp.core.NotifyCardModel.collapsed(com.diegonmarcos.superapp.core.BackgroundApps.lines(card)),
+                        com.diegonmarcos.superapp.core.NotifyCardModel.bigText(com.diegonmarcos.superapp.core.BackgroundApps.lines(card)))
+                }
+            }
             com.diegonmarcos.superapp.fleethost.WebserverHosting.register(this)
             com.diegonmarcos.superapp.fleethost.WebserverHosting.ensure(this)
         }

@@ -18,6 +18,8 @@ object StoreProgressCard {
     const val F_APP = "App"
     const val F_SPEED = "Speed"
     const val F_STATE = "State"
+    /** #2126 P3 the batch's downloaded bytes of the known total; the "(done/total B)" tail is what the SuperApp's bar graphic reads. */
+    const val F_DOWNLOAD = "Download"
 
     /** #1965 bytes per second from two samples of one row; null without a usable earlier sample. */
     fun speed(prevBytes: Long, prevAt: Long, bytes: Long, now: Long): Long? {
@@ -58,6 +60,8 @@ object StoreProgressCard {
         val out = mutableListOf<Pair<String, String>>()
         out += F_PROGRESS to if (rows.isEmpty()) "no updates running" else totals(rows, overall)
         out += F_SPEED to if (speeds.isEmpty()) "idle" else speedText(speeds.values.sum())
+        val bytes = rows.sumOf { it.bytes }; val total = rows.sumOf { it.total }
+        if (total > 0) out += F_DOWNLOAD to "${FleetIdentity.human(bytes)} of ${FleetIdentity.human(total)} ($bytes/$total B)"
         val queueOrder = rows.filter { it.phase == JobBoard.Phase.QUEUED }.map { it.key }
         val ordered = rows.sortedBy { order(it.phase) }
         ordered.take(MAX_ROWS).forEach { r ->

@@ -72,3 +72,36 @@ class NotifyBackground2125Test {
         assertFalse(bare.fields.first { it.key == "Sshd" }.value.isBlank())
     }
 }
+
+/** #2126 P3 the Store card's bar: downloaded vs total of the running batch, one model for the shade and Notify. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
+class StoreCardGraphic2126Test {
+    private val decl = NotifyBackground.Decl("cloud-store", "Cloud Store", "cloud-store", NotifyBackground.SOURCE_SHADE, NotifyBackground.RUN_POSTED,
+        NotifyBackground.IDLE_NOT_RUNNING, listOf("com.diegonmarcos.cloudstore"))
+
+    private fun st(vararg f: Pair<String, String>) = BackgroundStatus.Card("Cloud Store", "com.diegonmarcos.cloudstore", 1, true, "working", "Cloud Store",
+        f.map { BackgroundStatus.Field(it.first, it.second) }, emptyList(), 1L)
+
+    @Test fun `the bar is downloaded over total, parsed from the Download field`() {
+        val g = com.diegonmarcos.superapp.notificationcenter.CardGraphic.storeDownload("10 MB of 40 MB (10485760/41943040 B)")!!
+        assertEquals(0.25f, g.segments.single().frac, 0.001f)
+        assertEquals("store", g.tag)
+        assertTrue(g.left, g.left.endsWith("downloaded"))
+    }
+
+    @Test fun `no total or no field means no bar`() {
+        assertEquals(null, com.diegonmarcos.superapp.notificationcenter.CardGraphic.storeDownload(null))
+        assertEquals(null, com.diegonmarcos.superapp.notificationcenter.CardGraphic.storeDownload("0 B of 0 B (0/0 B)"))
+        assertEquals(null, com.diegonmarcos.superapp.notificationcenter.CardGraphic.storeDownload("idle"))
+    }
+
+    @Test fun `the Notify Store card carries the bar of the shade card, other cards none`() {
+        val card = NotifyBackground.fromStatus(decl, "p", st("Progress" to "1 app", "Download" to "1 MB of 2 MB (1048576/2097152 B)"), { "x" }, { _, _ -> emptyList() })
+        assertEquals(0.5f, (card.graphic as com.diegonmarcos.superapp.notificationcenter.CardGraphic.Bar).segments.single().frac, 0.001f)
+        val mail = NotifyBackground.fromStatus(decl.copy(id = "cloud-mail"), "p", st("Download" to "1 MB of 2 MB (1048576/2097152 B)"), { "x" }, { _, _ -> emptyList() })
+        assertEquals(null, mail.graphic)
+        val idle = NotifyBackground.fromStatus(decl, "p", st("Progress" to "no updates running"), { "x" }, { _, _ -> emptyList() })
+        assertEquals(null, idle.graphic)
+    }
+}

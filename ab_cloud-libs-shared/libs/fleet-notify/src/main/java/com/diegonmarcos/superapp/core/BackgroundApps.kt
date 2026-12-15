@@ -187,6 +187,9 @@ object BackgroundApps {
     }
 
     /** One app's rich child card in the group: its headline, every field, its buttons with icons, a tap that opens it. */
+    /** #2126 P3 the hub app adds a graphic (a bar) to a child card's builder; null = none. Set by the SuperApp, which owns CardGraphic. */
+    @Volatile var childHook: ((Context, Card, NotificationCompat.Builder) -> Unit)? = null
+
     fun childNotification(ctx: Context, card: Card): Notification {
         val lines = lines(card)
         val b = NotificationCompat.Builder(ctx, hubChannel(ctx))
@@ -210,6 +213,7 @@ object BackgroundApps {
             })
         card.content?.let { b.setContentIntent(it) }
         card.buttons.forEach { b.addAction(iconFor(it.kind), it.label, it.intent) }
+        childHook?.let { h -> runCatching { h(ctx, card, b) } }
         return b.build().apply { flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }
     }
 
