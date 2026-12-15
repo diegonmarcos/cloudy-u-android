@@ -305,18 +305,28 @@
       "group": "Cloudy Private/Observability"
     },
     {
+      "name": "am-api",
+      "url": "http://am-api.mesh.diegonmarcos.com:3114",
+      "group": "Cloudy Private/Other"
+    },
+    {
       "name": "c3-execd",
       "url": "http://c3-execd:4187",
       "group": "Cloudy Private/Other"
     },
     {
       "name": "c3-public-go-api",
-      "url": "http://c3-public-go-api:8097",
+      "url": "http://c3-public-go-api:8100",
       "group": "Cloudy Private/Other"
     },
     {
       "name": "c3bot-relay-go",
       "url": "http://c3bot-relay-go:3129",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "c3bot-relay-parity-sampler",
+      "url": "http://c3bot-relay-parity-sampler:3149",
       "group": "Cloudy Private/Other"
     },
     {
@@ -410,8 +420,18 @@
       "group": "Cloudy Private/Other"
     },
     {
+      "name": "cloudy-all-go-api",
+      "url": "http://cloudy-all-go-api:8096",
+      "group": "Cloudy Private/Other"
+    },
+    {
       "name": "cloudy-all-go-mcp",
       "url": "http://cloudy-all-go-mcp:3140",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "cloudy-all-parity-sampler",
+      "url": "http://cloudy-all-parity-sampler:3141",
       "group": "Cloudy Private/Other"
     },
     {
@@ -492,6 +512,11 @@
     {
       "name": "mcp-oauth-go",
       "url": "http://mcp-oauth-go:4189",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "motis-api",
+      "url": "http://motis-api.mesh.diegonmarcos.com:8093",
       "group": "Cloudy Private/Other"
     },
     {
