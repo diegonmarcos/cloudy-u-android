@@ -121,6 +121,8 @@ $T adb shell cmd connectivity airplane-mode enable; $T adb shell svc wifi disabl
 pip install --quiet pillow >/dev/null 2>&1 || true
 for p in "pers personal" "prof prof-professional" "prof leafy"; do
     set -- $p; measure "$1" "$2" airplane; sleep 4; shot "airplane-$2"
+    # a page may show its own preloader (leafy: LOADING EXPERIENCE) for a few seconds: re-shoot up to 5 times, the pixel bar is unchanged
+    for _ in 1 2 3 4 5; do grep -q '^PASS' <<<"$(python3 "$HERE/render_check.py" pixels "$OUT/cache-1951-airplane-$2.png")" && break; sleep 5; shot "airplane-$2"; done
     if grep -q "MAINFRAME_ERROR page=$2 " <<<"$(wlog)"; then fail "5: $2 shows an error in airplane mode"; else ok "5: $2 opened in airplane mode, first paint ${MS} ms, source=$SRC"; fi
     grep -q '^PASS' <<<"$(python3 "$HERE/render_check.py" pixels "$OUT/cache-1951-airplane-$2.png" | tee -a "$OUT/verdict.txt")" || rc=1
 done
