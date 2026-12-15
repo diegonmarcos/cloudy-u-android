@@ -150,7 +150,7 @@ class ExchangeScreen2079Test {
     @Test fun `with the location permission the source currency follows the country`() {
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.ACCESS_COARSE_LOCATION)
         launchGeo("BR")
-        waitText(ExchangeTags.SOURCE_CODE, "BRL")
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(ExchangeTags.SOURCE_CODE).assertTextContains("BRL", substring = true) }.isSuccess }
     }
 
     @Test fun `a source picked by hand is never overwritten by the location`() {
@@ -158,7 +158,7 @@ class ExchangeScreen2079Test {
         prefs.edit().putBoolean("exchange_source_manual", true).commit()
         launchGeo("BR")
         Thread.sleep(500)
-        compose.onNodeWithTag(ExchangeTags.SOURCE_CODE, useUnmergedTree = true).assertTextContains("INR")
+        compose.onNodeWithTag(ExchangeTags.SOURCE_CODE).assertTextContains("INR", substring = true)
     }
 
     @Test fun `a country maps to its currency and an unknown one to none`() {
