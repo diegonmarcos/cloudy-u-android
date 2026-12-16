@@ -72,7 +72,7 @@ class HierarchyTest {
     fun `the new categories are declared pages with a catalog map`() {
         val ops = Json.parseToJsonElement(File(appDir(), "data/ops_maps.json").readText()).jsonObject["maps"]!!.jsonObject
         val nav = nav()
-        listOf("network" to "net_security", "ops" to "ops_health_tests", "ops" to "ops_health_metrics", "configs" to "plugins")
+        listOf("network" to "net_security", "ops" to "ops_health_tests_suites", "ops" to "ops_health_metrics", "configs" to "plugins")
             .forEach { (sec, page) ->
                 val ids = nav.section(sec)!!.allPages().map { it.id }
                 assertTrue("$page is not declared in $sec", page in ids)
