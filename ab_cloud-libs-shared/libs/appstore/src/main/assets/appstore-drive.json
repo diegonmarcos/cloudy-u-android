@@ -1,0 +1,10 @@
+{
+  "_doc": "#2141 Cloud > Drive > cloud side: where the Store reads the fleet's real CPU / memory / disk and per-container sizes (cloudy-c3-api GET /fleet/resources). Mesh first, no bearer (the API trusts the mesh source ranges itself; the mesh name is the one declared in fleet_endpoints, so the cleartext allowlist of this app is generated for it); the public base is the fallback and is the only leg that gets the fleet bearer. Each base is tried in order with the connect timeout below; the last answer is kept on disk (RemoteCache) and shown, with its time, when every base fails.",
+  "path": "/fleet/resources",
+  "connect_ms": 3000,
+  "read_ms": 30000,
+  "bases": [
+    {"url": "http://c3-infra-api.mesh.diegonmarcos.com:8081", "bearer": false},
+    {"url": "https://c3-pvt.diegonmarcos.com/c3-infra-api", "bearer": true}
+  ]
+}

@@ -44,8 +44,11 @@ import kotlinx.coroutines.withContext
  *  - Commits the commit feed newest first, 30 a page, filtered to the chosen app's folder; a row opens its detail and diff stats.
  *  - Actions the live Actions view: the queue, the running jobs' steps, and each app's latest Ship run with its errors.
  *
- * All reads are [GhActions] (public GitHub API, conditional requests); a failure says which failure it was ([FeedViewer.explain])
- * and a view never draws a failed read as an empty one.
+ * All reads are [GhActions] (GitHub API, conditional requests, persisted in [RemoteCache]); a failure says which failure it was
+ * ([FeedViewer.explain]) and a view never draws a failed read as an empty one.
+ * #2141 The row now lives on the Cloud page's Workflow sub-page ([Workflow]), and EVERY view is stale-while-revalidate ([StoreStale]):
+ * the last answer is drawn at once from disk with "as of HH:MM (age)", refreshed in the background, and a failed refresh (rate limit,
+ * offline, doze) keeps that data and adds a banner with the real error and when the quota refills.
  */
 internal object StoreSubRow {
     const val REPOS = "repos"
@@ -97,6 +100,17 @@ internal object StoreSubRow {
         }
     }
 
+    /**
+     * #2141 THE WORKFLOW SUB-PAGE: the second row (Repos | Commits | Actions) and the open view under it, with the app chip filter. One of the
+     * three is always open here (Actions by default); the row's tags and every view are the ones the second row always had.
+     */
+    @Composable
+    fun Workflow(selected: String?, onSelect: (String?) -> Unit, apps: List<AppRef>) {
+        val id = selected ?: ACTIONS
+        SecondRow(id) { onSelect(it ?: id) }
+        Page(id, apps)
+    }
+
     /** The open view. */
     @Composable
     fun Page(id: String, apps: List<AppRef>) {
@@ -112,16 +126,44 @@ internal object StoreSubRow {
 
     // ── shared bits ──────────────────────────────────────────────────────────
 
-    /** One read: its value, whether it is under way, and the explained failure (never an empty value standing in for one). */
+    /**
+     * One read as a stale-while-revalidate holder ([StoreStale.Shown]): the persisted answer first, then the live one; a failed live read
+     * keeps the data and records the explained error (never an empty value standing in for one).
+     */
     private class Load<T> {
-        var value by mutableStateOf<T?>(null)
-        var error by mutableStateOf<String?>(null)
-        var busy by mutableStateOf(false)
-        suspend fun fetch(f: () -> T) {
-            busy = true
-            withContext(Dispatchers.IO) { runCatching(f) }.fold({ value = it; error = null }, { error = FeedViewer.explain(it) })
-            busy = false
+        var s by mutableStateOf(StoreStale.Shown<T>())
+        val value: T? get() = s.value
+        val error: String? get() = s.error
+        val busy: Boolean get() = s.busy
+        /** [onValue] is called with the data of each stage (persisted, then live) so a view that copies it into its own state follows both. */
+        suspend fun fetch(onValue: (T) -> Unit = {}, f: () -> T) {
+            s = s.copy(busy = true)
+            if (s.value == null) {
+                val c = withContext(Dispatchers.IO) { runCatching { GhActions.reading(true, f) } }.getOrNull()
+                s = StoreStale.cached(s, c)
+                s.value?.let(onValue)
+            }
+            val live = withContext(Dispatchers.IO) { runCatching { GhActions.reading(false, f) } }
+            s = StoreStale.live(s, live, FeedViewer::explain)
+            s.value?.let(onValue)
         }
+    }
+
+    /** A clock that ticks every 15 s so "(5 min ago)" stays true while a view is open. */
+    @Composable
+    private fun rememberNow(): State<Long> {
+        val now = remember { mutableStateOf(nowS()) }
+        LaunchedEffect(Unit) { while (true) { delay(15_000); now.value = nowS() } }
+        return now
+    }
+
+    /** The status line and the non-blocking banner of one [Load]: as-of time and age, and the real error with the last good data kept below. */
+    @Composable
+    private fun Stale(load: Load<*>, tag: String) {
+        val now by rememberNow()
+        val s = load.s
+        if (s.value != null || s.busy) Tx(StoreStale.line(s, now), Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.testTag("$tag:asof"))
+        StoreStale.banner(s, now)?.let { SubNotice(it, true) }
     }
 
     private val MONO = FontFamily.Monospace
@@ -193,7 +235,7 @@ internal object StoreSubRow {
             }
             SubLink("refresh", "store-subrow:repos:refresh") { tick++ }
         }
-        tree.error?.let { SubNotice(it, true) }
+        Stale(tree, "store-subrow:repos")
         if (tree.busy && tree.value == null) SubNotice("loading…")
         tree.value?.let { entries ->
             Tx("${entries.count { it.dir }} folders · ${entries.count { !it.dir }} files", Ink.DIM, StoreDensity.T_CAPTION)
@@ -211,7 +253,7 @@ internal object StoreSubRow {
                     Tx(f, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 2)
                     SubLink("close", "store-subrow:preview:close") { file = null }
                 }
-                preview.error?.let { SubNotice(it, true) }
+                Stale(preview, "store-subrow:preview")
                 if (preview.busy && preview.value == null) SubNotice("loading…")
                 preview.value?.let { p ->
                     Tx("${sizeText(p.size)}${if (p.truncated) " · first ${sizeText(GhActions.PREVIEW_BYTES.toLong())} shown" else ""}", Ink.DIM, StoreDensity.T_CAPTION)
@@ -251,8 +293,7 @@ internal object StoreSubRow {
         // First page (and every refresh), then one more page per "load more".
         LaunchedEffect(dir, tick) {
             page = 1
-            feed.fetch { GhActions.commits(dir, 1) }
-            feed.value?.let { rows.clear(); rows.addAll(it); more = it.size >= 30 }
+            feed.fetch({ rows.clear(); rows.addAll(it); more = it.size >= 30 }) { GhActions.commits(dir, 1) }
         }
         LaunchedEffect(sel) { sel?.let { s -> detail.fetch { GhActions.commitDetail(s) } } }
         val loadMore = remember(dir) { Load<List<GhActions.Commit>>() }
@@ -268,7 +309,7 @@ internal object StoreSubRow {
             Tx("${rows.size} commits · newest first${dir?.let { " · $it" } ?: ""}", Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f))
             SubLink("refresh", "store-subrow:commits:refresh") { tick++ }
         }
-        feed.error?.let { SubNotice(it, true) }
+        Stale(feed, "store-subrow:commits")
         if (feed.busy && rows.isEmpty()) SubNotice("loading…")
         if (!feed.busy && feed.error == null && rows.isEmpty()) SubNotice("No commits for this folder.")
         for (c in rows) RowBox("store-subrow:commit:${c.sha.take(7)}", { sel = if (sel == c.sha) null else c.sha }) {
@@ -278,7 +319,7 @@ internal object StoreSubRow {
             }
             Tx("${GhActions.REPO.substringAfter('/')} · ${c.author} · ${GhActions.ago(now, c.date)} · ${c.date?.let { GhActions.dateTime(it) } ?: "—"}", Ink.DIM, StoreDensity.T_CAPTION, lines = 1)
             if (sel == c.sha) {
-                detail.error?.let { SubNotice(it, true) }
+                Stale(detail, "store-subrow:commit")
                 if (detail.busy && detail.value == null) SubNotice("loading…")
                 detail.value?.let { d ->
                     if (d.commit.message.contains('\n')) Tx(d.commit.message.substringAfter('\n').trim(), Ink.WHITE, StoreDensity.T_CAPTION, modifier = Modifier.padding(top = sdp(StoreDensity.S4)))
@@ -300,7 +341,7 @@ internal object StoreSubRow {
     // ── Actions ──────────────────────────────────────────────────────────────
 
     private class Snap(val queued: List<GhActions.Run>, val running: List<Pair<GhActions.Run, List<GhActions.Job>>>,
-                       val latest: Map<String, GhActions.Run>, val at: Long)
+                       val latest: Map<String, GhActions.Run>)
 
     @Composable
     private fun ActionsView(apps: List<AppRef>) {
@@ -317,7 +358,7 @@ internal object StoreSubRow {
                     val running = GhActions.runsByStatus("in_progress")
                     val jobs = running.take(10).map { r -> r to GhActions.jobs(r.id) }
                     val recent = GhActions.recentRuns(1) + GhActions.recentRuns(2)
-                    Snap(GhActions.queueOrder(queued), jobs, GhActions.latestByWorkflow(recent), nowS())
+                    Snap(GhActions.queueOrder(queued), jobs, GhActions.latestByWorkflow(recent))
                 }
                 delay(REFRESH_MS)
             }
@@ -325,12 +366,13 @@ internal object StoreSubRow {
         LaunchedEffect(Unit) { while (true) { delay(1000); clock.value = nowS() } }
 
         val snap = load.value
+        val now by rememberNow()
         Row(Modifier.fillMaxWidth()) {
-            Tx(if (snap == null) "reading Actions…" else "live · updated ${GhActions.dateTime(snap.at)} · refreshes every ${REFRESH_MS / 1000} s",
-                Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f))
-            SubLink("refresh", "store-subrow:actions:refresh") { reload++ }
+            Tx(if (snap == null) "reading Actions…" else "${StoreStale.line(load.s, now)} · refreshes every ${REFRESH_MS / 1000} s",
+                Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f).testTag("store-subrow:actions:asof"))
+            SubLink("refresh", "store-subrow:actions:refresh") { GhActions.clearBlock(); reload++ }
         }
-        load.error?.let { SubNotice(it + if (snap != null) " (showing the last good read)" else "", true) }
+        StoreStale.banner(load.s, now)?.let { SubNotice(it, true) }
         if (snap == null) return
         QueueSection(snap, clock, open)
         RunningSection(snap, clock, open)
@@ -440,7 +482,7 @@ internal object StoreSubRow {
                 }
             }
         }
-        got.error?.let { SubNotice(it, true) }
+        Stale(got, "store-subrow:errors")
         if (got.busy && got.value == null) SubNotice("reading the failed jobs…")
         for ((j, step, lines) in got.value.orEmpty()) {
             Tx("${j.name} · failed step: $step", RED, StoreDensity.T_CAPTION, bold = true, modifier = Modifier.padding(top = sdp(StoreDensity.S4)))

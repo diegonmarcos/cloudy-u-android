@@ -268,8 +268,6 @@ object GhActions {
 
     // ── network ──────────────────────────────────────────────────────────────
 
-    private val etags = ConcurrentHashMap<String, Pair<String, String>>()
-
     /** #2140 the scoped GitHub read token, from the host (Cloud Account's app credential). Blank = anonymous. */
     @Volatile var githubToken: () -> String = { "" }
     @Volatile private var lastLimit: Int? = null
@@ -290,22 +288,63 @@ object GhActions {
     /** What the last read spent: authenticated or anonymous, and GitHub's own remaining / limit when it said. */
     fun quotaLine(): String = (if (lastAuthed) "authenticated" else "anonymous") + (if (lastLimit != null) ", ${lastRemaining ?: "?"} of $lastLimit requests left" else "")
 
-    /** One GET of [url] on the GitHub API, conditional on the last ETag; a 304 answers from memory. Throws [SourceResolver.HttpStatus] / [IOException]. */
+    /** The clock (epoch seconds); a test pins it. */
+    @Volatile var clock: () -> Long = { System.currentTimeMillis() / 1000 }
+
+    /** A value and the time (epoch seconds) its OLDEST ingredient was confirmed by GitHub: what a view prints as "as of HH:MM". */
+    class Stamped<T>(val value: T, val at: Long)
+
+    /** [reading] with cacheOnly asked for a url that has never been fetched on this device. */
+    class NotCached(val url: String) : IOException("not cached yet: $url")
+
+    private class Read(val cacheOnly: Boolean) { var oldest: Long? = null; fun saw(t: Long) { oldest = minOf(oldest ?: t, t) } }
+    private val current = ThreadLocal<Read?>()
+
+    /**
+     * #2141 Run [f] (one or many [get]s) and stamp the result. [cacheOnly] answers every read from the persistent [RemoteCache] and never
+     * touches the network (throws [NotCached] when a read was never made): the instant first paint of a view. Otherwise reads go out
+     * conditionally and the stamp is the oldest confirmation among them.
+     */
+    fun <T> reading(cacheOnly: Boolean, f: () -> T): Stamped<T> {
+        val r = Read(cacheOnly); val prev = current.get(); current.set(r)
+        try { val v = f(); return Stamped(v, r.oldest ?: clock()) } finally { current.set(prev) }
+    }
+
+    /** A quota refusal remembered until GitHub's own reset time, so a view that keeps refreshing does not hammer a closed door. */
+    private class Blocked(val until: Long, val authed: Boolean, val error: SourceResolver.HttpStatus)
+    @Volatile private var blocked: Blocked? = null
+    private fun hasToken() = runCatching { githubToken() }.getOrDefault("").isNotBlank()
+
+    /** Forget the remembered quota refusal (a new credential, the refresh button). */
+    fun clearBlock() { blocked = null }
+
+    /**
+     * One GET of [url] on the GitHub API, conditional on the persisted ETag ([RemoteCache]); a 304 answers from the cache and moves its
+     * fetch time. Throws [SourceResolver.HttpStatus] / [IOException]; whatever failed, the previous answer stays cached for the views.
+     */
     fun get(url: String): String {
+        val rd = current.get()
+        val prev = RemoteCache.get(url)
+        if (rd?.cacheOnly == true) { prev ?: throw NotCached(url); rd.saw(prev.fetchedAt); return prev.body }
+        blocked?.let { b ->
+            if (clock() < b.until && b.authed == hasToken()) throw b.error
+            blocked = null
+        }
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.instanceFollowRedirects = true; c.connectTimeout = 10_000; c.readTimeout = 15_000
             c.setRequestProperty("Accept", "application/vnd.github+json")
             c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
             authorize(c)
-            val prev = etags[url]
-            if (prev != null) c.setRequestProperty("If-None-Match", prev.first)
+            if (prev?.etag != null) c.setRequestProperty("If-None-Match", prev.etag)
             val code = c.responseCode
             noteQuota(c)
-            if (code == 304 && prev != null) return prev.second
+            val now = clock()
+            if (code == 304 && prev != null) { RemoteCache.touch(url, now); rd?.saw(now); return prev.body }
             if (code !in 200..299) throw failure(c, code, url)
             val body = c.inputStream.bufferedReader().use { it.readText() }
-            c.getHeaderField("ETag")?.let { if (etags.size > 300) etags.clear(); etags[url] = it to body }
+            RemoteCache.put(url, c.getHeaderField("ETag"), body, now)
+            rd?.saw(now)
             return body
         } finally { c.disconnect() }
     }
@@ -313,8 +352,10 @@ object GhActions {
     private fun failure(c: HttpURLConnection, code: Int, url: String): SourceResolver.HttpStatus {
         val why = runCatching { JSONObject(c.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()).optString("message") }.getOrNull()?.takeIf { it.isNotEmpty() }
         val quota = code == 429 || code == 403 && (c.getHeaderField("Retry-After") != null || c.getHeaderField("X-RateLimit-Remaining") == "0")
-        return SourceResolver.HttpStatus(code, url, if (why == null) "HTTP $code from $url" else "HTTP $code from $url — $why", quota,
+        val e = SourceResolver.HttpStatus(code, url, if (why == null) "HTTP $code from $url" else "HTTP $code from $url — $why", quota,
             c.getHeaderField("X-RateLimit-Reset")?.toLongOrNull())
+        if (quota && e.resetEpoch != null && e.resetEpoch > clock()) blocked = Blocked(e.resetEpoch, lastAuthed, e)
+        return e
     }
 
     /** The error lines of one job's log, streamed; throws when GitHub will not serve the log to this reader (it needs a token). */

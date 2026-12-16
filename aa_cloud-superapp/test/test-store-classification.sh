@@ -235,7 +235,10 @@ else:
     phone_keys = {"name", "id", "label", "pkg", "category", "source", "icon", "apps", "tiers", "games", "categories", "verdict", "meaning", "tier", "basis", "note"}
     # #2131 GhActions / StoreSubRow are the Cloud page's second row (Repos, Commits, Actions): a reader of GitHub's Actions, commits and
     # contents APIs of their own, not of the declared feeds, so the API's own keys and the tab labels are theirs; exempt in those two files only.
-    sub_row = ("GhActions.kt", "StoreSubRow.kt")
+    # #2141 the same for the Cloud page's sub-pages: Drive reads the c3 API's own keys (/fleet/resources), the caches store raw answers, and the
+    # sub-page row names its pages; none of them reads a declared feed.
+    sub_row = ("GhActions.kt", "StoreSubRow.kt", "StoreCloudNav.kt", "StoreStale.kt", "RemoteCache.kt", "ReleasesCache.kt",
+               "DriveModel.kt", "DriveCloud.kt", "DrivePhone.kt", "DrivePage.kt")
     leaked = sorted({"%s: %r" % (fn, w) for fn, t in store_files.items()
                      for w in owned if '"%s"' % w in t and fn not in sub_row
                      and not (fn == "SourceResolver.kt" and w in err_keys)

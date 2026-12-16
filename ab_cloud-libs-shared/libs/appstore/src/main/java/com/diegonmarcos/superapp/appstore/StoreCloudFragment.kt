@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.withContext
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.updater.BootstrapInstall
@@ -83,6 +84,9 @@ class StoreCloudFragment : KitComposeFragment() {
     /** #2131 the second row's open view ("repos" / "commits" / "actions"), or null for the group's list. */
     private var subOpen by mutableStateOf<String?>(null)
     private val subApps by lazy { StoreSubRow.appRefs(fleet) }
+    /** #2141 the Cloud page's top sub-page: Releases (this page as it always was), Workflow (the second row) or Drive (Overview | Processes). */
+    private var cloudPage by mutableStateOf(StoreCloudNav.RELEASES)
+    private val drive = DriveState()
     /** #1744 bumped whenever an adopt attempt ends, so rows and detail views re-read the installer. */
     private var adoptTick by mutableIntStateOf(0)
 
@@ -234,6 +238,10 @@ class StoreCloudFragment : KitComposeFragment() {
     private val stages = mutableStateMapOf<String, StoreStages.Stage>()
     /** Apps whose network check is in flight (their meta line says "checking…"). */
     private val checking = mutableStateMapOf<String, Boolean>()
+    /** #2141 when each app's status was last confirmed (epoch s): restored from [ReleasesCache] at open, then moved by every successful check. */
+    private val stateAt = mutableStateMapOf<String, Long>()
+    /** #2141 an app whose last re-check failed: its error (its previous status stays on screen); cleared by its next good check. */
+    private val recheckErrors = mutableStateMapOf<String, String>()
     private val expanded = mutableStateMapOf<String, Boolean>()
     private var tab by mutableIntStateOf(0)
     /** #1405 the Ventoy tab is open (it is drawn by [ventoy], not a group's rows). */
@@ -353,6 +361,7 @@ class StoreCloudFragment : KitComposeFragment() {
     override fun Content() {
         val ctx = LocalContext.current
         val scroll = rememberScrollState()
+        remember(ctx) { RemoteCache.ensure(ctx) }   // #2141 the persistent cache of every remote view
         DisposableEffect(Unit) {
             composed = true
             progress.attach()
@@ -398,11 +407,17 @@ class StoreCloudFragment : KitComposeFragment() {
             scrollTarget = null
         }
 
+        // #2141 the last known statuses are drawn at once from disk, with their time; the live pass below replaces them as it answers.
+        LaunchedEffect(Unit) {
+            val r = withContext(kotlinx.coroutines.Dispatchers.IO) { ReleasesCache.restore() } ?: return@LaunchedEffect
+            for ((id, st) in r.states) if (states[id] == null) { states[id] = st; stateAt[id] = r.at }
+        }
         val pane = StorePages.fleetDataPane
-        if (fleetOpen && pane != null) {
+        if (cloudPage == StoreCloudNav.RELEASES && fleetOpen && pane != null) {
             // The Fleet Data pane scrolls itself (tabs + lazy grid), so it takes the rest of the page after the caption and strip
             // instead of sitting inside the page scroll (a lazy list cannot measure in unbounded height). Same padding as the other tabs.
             Column(Modifier.fillMaxSize().padding(sdp(StoreDensity.S12))) {
+                StoreCloudNav.Bar(cloudPage) { cloudPage = it }
                 StoreCaption((tabs.map { "${it.rows.size} ${it.label}" } + "superapp is the fleet manager").joinToString(" · "))
                 TabBar()
                 pane(STORE_AUTHORITY, Modifier.weight(1f).fillMaxWidth())
@@ -414,17 +429,18 @@ class StoreCloudFragment : KitComposeFragment() {
             // tab strip names this subpage, both from their one declaration in
             // build.json. A third copy here is how the old "Constellation
             // AppStore" heading outlived the rename it described.
+            // #2141 the top sub-pages. Releases is this page as it always was; Workflow is the #2131 second row; Drive is new.
+            StoreCloudNav.Bar(cloudPage) { cloudPage = it }
             val openFeed = feedOpen
-            if (openFeed != null) StoreFeedPanels.Page(openFeed, onBack = { feedOpen = null }) else {
+            if (cloudPage == StoreCloudNav.WORKFLOW) StoreSubRow.Workflow(subOpen, { subOpen = it }, subApps)
+            else if (cloudPage == StoreCloudNav.DRIVE) DrivePage.Content(drive, fleet.map { it.pkg }.toSet())
+            else if (openFeed != null) StoreFeedPanels.Page(openFeed, onBack = { feedOpen = null }) else {
+            ReleasesStale()
             StoreCaption((tabs.map { "${it.rows.size} ${it.label}" } + "superapp is the fleet manager").joinToString(" · "))
             TabBar()
-            // #2131 the second row under the group tabs: Repos | Commits | Actions. None open = the page below as ever.
-            StoreSubRow.SecondRow(subOpen) { subOpen = it }
-            val sub = subOpen
             // Each blurb is data beside its group, so the caption naming the out-of-process engines moves
             // with the engines. (#896.3: Apps Mesh left this page for Access, so every tab is a group.)
-            if (sub != null) StoreSubRow.Page(sub, subApps)
-            else if (ventoyOpen && ventoyBar >= 0) ventoy.Content(ctx)
+            if (ventoyOpen && ventoyBar >= 0) ventoy.Content(ctx)
             else if (shown != null) FleetPage(ctx, shown.rows, shown.blurb, shown.id == libConsumers.optString("group"), shown.buildTimeLibs)
             }
         }
@@ -510,6 +526,22 @@ class StoreCloudFragment : KitComposeFragment() {
                 KIND_SEPARATOR -> Unit
                 else -> { ventoyOpen = false; fleetOpen = false; if (tab != k) { tab = k; filter = 0 } }
             }
+        }
+    }
+
+    /** #2141 Releases' as-of line and the non-blocking banner of the apps whose re-check failed (their last known status stays in their rows). */
+    @Composable
+    private fun ReleasesStale() {
+        var now by remember { mutableStateOf(System.currentTimeMillis() / 1000) }
+        LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(15_000); now = System.currentTimeMillis() / 1000 } }
+        val oldest = stateAt.values.minOrNull()
+        val busy = checking.isNotEmpty()
+        if (oldest != null || busy) Text(StoreStale.asOf(now, oldest) + if (busy) " · refreshing…" else if (recheckErrors.isNotEmpty()) " · refresh failed" else "",
+            color = Ink.DIM.ink(), fontSize = StoreDensity.T_CAPTION.sp, modifier = Modifier.testTag("store-releases:asof"))
+        if (recheckErrors.isNotEmpty()) {
+            val first = recheckErrors.entries.first()
+            Text("${recheckErrors.size} app(s) could not be re-checked, so their last known status is shown (${first.key}: ${first.value}).",
+                color = 0xFFED8936.toInt().ink(), fontSize = StoreDensity.T_CAPTION.sp, modifier = Modifier.testTag("store-releases:banner"))
         }
     }
 
@@ -1078,13 +1110,22 @@ class StoreCloudFragment : KitComposeFragment() {
         // #1517 One pass at a time, per-app checks cached for a short TTL and de-duplicated in flight; a check reads metadata only.
         StoreChecks.pass(list) { app ->
             try {
-                val st = StoreChecks.status(ctx, app, force)
+                val fresh = StoreChecks.status(ctx, app, force)
+                // #2141 a failed check never replaces a status that is already known: the known one stays, the error goes to the banner.
+                val prev = states[app.id]
+                val keep = ReleasesCache.keep(prev, fresh)
+                val st = if (keep) prev!! else fresh
+                if (!keep) ReleasesCache.record(app.id, fresh)
                 val stg = StoreStages.stage(ctx, app, st)
                 val at = publishedAtOf(app, st)
+                val nowS = System.currentTimeMillis() / 1000
                 // A filtered-out app still has a state worth recording, and it has no row to post to.
-                main.post { at?.let { publishedAt[app.id] = it }; states[app.id] = st; stages[app.id] = stg; checking.remove(app.id) }
+                main.post {
+                    at?.let { publishedAt[app.id] = it }; states[app.id] = st; stages[app.id] = stg; checking.remove(app.id)
+                    if (keep) recheckErrors[app.label] = (fresh as Fleet.State.Error).message else { recheckErrors.remove(app.label); stateAt[app.id] = nowS }
+                }
             } catch (t: Throwable) {
-                main.post { checking.remove(app.id) }
+                main.post { checking.remove(app.id); recheckErrors[app.label] = t.message ?: t.javaClass.simpleName }
             }
         }
     }

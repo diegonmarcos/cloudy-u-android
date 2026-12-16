@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.appstore
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -38,8 +39,53 @@ class StoreSubRowParityTest {
         for (piece in listOf("TabBar()", "StoreFeedPanels.Buttons { feedOpen = it }", "FleetPage(ctx, shown.rows", "ventoy.Content(ctx)",
             "StoreFeedPanels.Page(openFeed", "pane(STORE_AUTHORITY", "StoreActivityPanel(", "StoreTally.Area(", "StoreBar.Bar(StoreBar.Verbs("))
             assertTrue("Cloud page piece removed: $piece", s.contains(piece))
-        // the second row sits right under the first
-        assertTrue(s.indexOf("StoreSubRow.SecondRow(subOpen)") > s.indexOf("            TabBar()"))
+    }
+
+    /**
+     * #2141 RELEASES IS THE OLD CLOUD PAGE, UNCHANGED. The second row moved out of it into Workflow; nothing else left. Every function the page had
+     * before the sub-page row (origin/main 592932da) must still be declared in StoreCloudFragment, in the same file.
+     */
+    @Test fun releasesKeepsEveryBlockTheCloudPageHad() {
+        val s = src("StoreCloudFragment.kt")
+        val previousFunctions = listOf("fleetObjects", "applicationOf", "shelfOf", "headingOf", "palette", "onResume", "confirmDowngrade", "Content", "TabBar",
+            "hostsStoreProvider", "openDetail", "FleetPage", "RetiredSection", "inFilter", "FleetList", "tallyItems", "summaryOf", "rowUi", "FleetRow", "buildOf",
+            "nextUpdateLine", "MigrationArea", "ErrorArea", "dnsPageIntent", "openDnsPage", "FleetDetail", "appNames", "runtimeCallers", "BuildTimeLibs", "SectionHeading",
+            "isCollapsed", "setCollapsed", "GroupHeader", "current", "adoptAll", "checkAll", "publishedAtOf", "human", "next", "runStage", "rowAction", "saveToDownloads",
+            "publishApk", "dimmed", "clearFreed", "stageVerb", "stop", "updateAll", "downloadAll", "installMissing", "openReplacement", "openApp")
+        for (f in previousFunctions) assertTrue("Cloud page function removed: $f", Regex("""fun $f\b""").containsMatchIn(s))
+        // the first row and its group strip are drawn exactly where they were: under the caption, before the page below
+        assertTrue(s.lastIndexOf("StoreCaption((tabs.map") < s.lastIndexOf("            TabBar()"))
+        assertTrue(s.lastIndexOf("            TabBar()") < s.indexOf("FleetPage(ctx, shown.rows"))
+        // the status read of every app is still the one pass
+        assertTrue(s.contains("StoreChecks.status(ctx, app, force)"))
+    }
+
+    @Test fun theTopRowIsReleasesWorkflowDriveAndEachPageIsReachable() {
+        assertEquals(listOf("Releases", "Workflow", "Drive"), StoreCloudNav.PAGES.map { it.second })
+        assertEquals(listOf("releases", "workflow", "drive"), StoreCloudNav.PAGES.map { it.first })
+        val s = src("StoreCloudFragment.kt")
+        assertTrue(s.contains("StoreCloudNav.Bar(cloudPage)"))
+        assertTrue("Workflow shows the second row", s.contains("StoreSubRow.Workflow(subOpen"))
+        assertTrue("Drive shows the processes page", s.contains("DrivePage.Content(drive"))
+        assertTrue("the top row sits above the first row", s.indexOf("StoreCloudNav.Bar(cloudPage) { cloudPage = it }\n            val openFeed") < s.lastIndexOf("            TabBar()"))
+        assertFalse("the second row left the Releases page", s.contains("StoreSubRow.SecondRow("))
+    }
+
+    @Test fun workflowKeepsEveryFeatureOfTheSecondRow() {
+        val s = src("StoreSubRow.kt")
+        for (piece in listOf("ReposView()", "CommitsView()", "ActionsView(apps)", "ScopeChips(apps)", "QueueSection(", "RunningSection(", "AppsSection(", "RunErrors(",
+            "store-subrow:scope:all", "store-subrow:actions:refresh", "store-subrow:repos:refresh", "store-subrow:commits:refresh", "store-subrow:commits:more",
+            "store-subrow:preview:open", "store-subrow:commit:open", "store-subrow:run:open", "tap for errors", "load more", "open on GitHub", "refresh"))
+            assertTrue("Workflow lost: $piece", s.contains(piece))
+    }
+
+    /** #2141 EVERY remote view is stale-while-revalidate: its reads go through GhActions.reading (disk first, then live), and none draws a bare error. */
+    @Test fun everyWorkflowViewReadsThroughTheStoredCopy() {
+        val s = src("StoreSubRow.kt")
+        assertTrue(s.contains("GhActions.reading(true, f)") && s.contains("GhActions.reading(false, f)"))
+        assertEquals("Repos tree, file preview, commits, commit detail, queue/run snapshot, failed jobs: six views, six Stale lines", 6,
+            Regex("""Stale\((tree|preview|feed|detail|got), "store-subrow""").findAll(s).count() + (if (s.contains("StoreStale.banner(load.s, now)")) 1 else 0))
+        assertFalse("no view draws a bare error any more", Regex("""\.error\?\.let \{ SubNotice""").containsMatchIn(s))
     }
 
     @Test fun theFeedDeclarationsAreStillServedAndReadable() {
