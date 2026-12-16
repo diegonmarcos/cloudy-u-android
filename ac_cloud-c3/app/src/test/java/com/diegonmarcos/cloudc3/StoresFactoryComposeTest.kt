@@ -56,7 +56,7 @@ class StoresFactoryComposeTest {
         val feed = ShipProgress.parse(File(dir, "test/fixtures/ship-progress-answer.json").readText().replace("an-a", "svc-a").replace("an-b", "svc-b").replace("an-c", "old-svc"))!!
         val hosts = listOf(StoresFactory.Host("oci-apps", "oci-apps", StoresFactory.HostKind.VM), StoresFactory.Host("oci-mail", "oci-mail", StoresFactory.HostKind.VM),
             StoresFactory.Host("oci-analytics", "oci-analytics", StoresFactory.HostKind.VM), StoresFactory.Host("samsung-a37", "samsung-a37", StoresFactory.HostKind.PHONE))
-        val decls = listOf(StoresFactory.Decl("svc-a", "ghcr.io/x/svc-a", "all"), StoresFactory.Decl("svc-b", "ghcr.io/x/svc-b", "oci-analytics"), StoresFactory.Decl("svc-c", "ghcr.io/x/svc-c", "oci-apps"))
+        val decls = listOf(StoresFactory.Decl("svc-a", "ghcr.io/x/svc-a", "all"), StoresFactory.Decl("svc-a", "ghcr.io/x/svc-a", "samsung-a37"), StoresFactory.Decl("svc-b", "ghcr.io/x/svc-b", "oci-analytics"), StoresFactory.Decl("svc-c", "ghcr.io/x/svc-c", "oci-apps"))
         val running = mapOf<String, List<StoresFactory.Running>?>("oci-analytics" to listOf(StoresFactory.Running("svc-a", "latest", "Up 2 hours")), "oci-apps" to emptyList(), "oci-mail" to null)
         return FactoryData(feed, error, 1_000L, false, hosts, decls, running, emptyList(), "")
     }
