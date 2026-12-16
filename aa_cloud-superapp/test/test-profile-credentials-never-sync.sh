@@ -486,18 +486,19 @@ for i in sorted(MESH):
     chk("fd0c:1d00::9/64" in addr, f"{i}: Address carries the wg0 identity fd0c:1d00::9")
     chk("fd0c:1d01::9/64" in addr, f"{i}: Address carries the wg-public identity fd0c:1d01::9")
     peers = {q["name"]: q for q in p["peers"]}
-    chk(set(peers) == {"gcp-proxy", "oci-analytics"}, f"{i}: both meshes present as two peers")
-    g, o = peers["gcp-proxy"], peers["oci-analytics"]
-    chk(g["endpoint"].endswith(":443"), f"{i}: gcp-proxy uses udp/443, not the filtered 51820")
-    # The prefix that causes the 14-30s stall if it goes to the wrong peer.
-    chk("fd0c:1d00::/64" in g["allowed_ips"], f"{i}: fd0c:1d00::/64 routes to gcp-proxy")
-    chk("fd0c:1d00" not in o["allowed_ips"], f"{i}: fd0c:1d00 is NOT handed to oci-analytics")
+    # #2124: the wg0 hub moved to oci-analytics and gcp-proxy is standby, so the vault profile is ONE peer carrying both meshes.
+    chk(set(peers) == {"oci-analytics"}, f"{i}: the one hub peer (oci-analytics) carries both meshes")
+    o = peers["oci-analytics"]
+    chk(o["endpoint"].endswith(":51821"), f"{i}: oci-analytics endpoint is the wg-public port")
+    chk("fd0c:1d00::/64" in o["allowed_ips"], f"{i}: fd0c:1d00::/64 (the wg0 mesh) routes to the hub")
+    chk("fd0c:1d01::/64" in o["allowed_ips"], f"{i}: fd0c:1d01::/64 (wg-public) routes to the hub")
     chk("1.1.1.1" not in p["dns"] and "1.0.0.1" not in p["dns"], f"{i}: DNS is mesh-only")
 
 # split vs full must actually differ, or the matrix is decoration.
 for fam in ("v4", "v6"):
     chk("0.0.0.0/0" not in json.dumps(byid[f"{fam}-split"]), f"{fam}-split routes no default v4")
-    chk("0.0.0.0/0" in json.dumps(byid[f"{fam}-full"]), f"{fam}-full routes the default v4")
+    full = json.dumps(byid[f"{fam}-full"])  # the excluded-route split writes the default as 0.0.0.0/1 + 128.0.0.0/8 ... (#523)
+    chk("0.0.0.0/0" in full or "0.0.0.0/1" in full, f"{fam}-full routes the default v4")
 
 # ── #614 the two PUBLIC-VPN import-templates, in the SEPARATE (unguarded)
 #    block so the vault-locked mesh block above stays exactly the guard's four ──
@@ -527,6 +528,7 @@ print(f"TALLY {len(P)} {len(F)}")
 PY
 )
 echo "$MATRIX" | grep -v '^TALLY '
+echo "$MATRIX" | grep -q '^TALLY ' || { bad "T11c: the matrix script crashed (a crash is a failure, never a skipped check)"; MATRIX="TALLY 0 0"; }
 TALLY=$(echo "$MATRIX" | awk '/^TALLY /{print $2" "$3}')
 PASS=$((PASS + ${TALLY% *})); FAIL=$((FAIL + ${TALLY#* }))
 

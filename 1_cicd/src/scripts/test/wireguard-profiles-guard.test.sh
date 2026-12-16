@@ -176,13 +176,13 @@ def drop_profile(profile_id):
 
 if action == "flip_allowed":
     replace_unique(
-        '"allowed_ips": "0.0.0.0/0, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96"',
+        '"allowed_ips": "fd0c:1d00::/64, 0.0.0.0/0, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96"',
         '"allowed_ips": "0.0.0.0/0, ::/0"')
 elif action == "flip_endpoint":
     replace_line_after(
         '"id": "v4-split"',
-        '"endpoint": "35.226.147.64:443"',
-        '              "endpoint": "35.226.147.64:51820",')
+        '"endpoint": "129.151.228.66:51821"',
+        '              "endpoint": "129.151.228.66:51820",')
 elif action == "flip_address":
     # #522: the v6 profiles' Address in the v4 profiles' order, which is what
     # the old shared interface_address exported. Same set, different FIRST
@@ -206,13 +206,12 @@ elif action == "empty_full_dns":
 elif action == "shuffle_allowed":
     # Same routes, same set, different order and one double space — the
     # normalised comparison must NOT see this as drift. The anchor legitimately
-    # appears twice (v4-split and v6-split both give oci-analytics the same
-    # three routes), so every occurrence is shuffled.
-    old = '"allowed_ips": "10.1.0.0/24, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96"'
+    # appears twice (v6-split's oci-analytics peer), so every occurrence is shuffled.
+    old = '"allowed_ips": "10.0.0.0/24, fd0c:1d00::/64, 10.1.0.0/24, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96"'
     if text.count(old) < 1:
         sys.exit("shuffle anchor not found in %s" % path)
     text = text.replace(
-        old, '"allowed_ips": "2603:c026:c104:8f00:ff9b::/96, 10.1.0.0/24,  fd0c:1d01::/64"')
+        old, '"allowed_ips": "2603:c026:c104:8f00:ff9b::/96, 10.1.0.0/24,  fd0c:1d01::/64, fd0c:1d00::/64, 10.0.0.0/24"')
 elif action == "drop_profile":
     drop_profile("v4-split")
 elif action == "add_redacted_key":
@@ -301,7 +300,7 @@ expect_caught "a v6-full allowed_ips regression to ::/0 is caught" \
 SB="$(sandbox flip-endpoint)"
 mutate flip_endpoint "$SB/aa_cloud-superapp/build.json"
 expect_caught "an endpoint change is caught" \
-    "v4-split peer gcp-proxy ENDPOINT differs" "$SB" "$DIST_FIXTURE" check
+    "v4-split peer oci-analytics ENDPOINT differs" "$SB" "$DIST_FIXTURE" check
 
 # ── a peer set that stops matching is caught, in both directions ───
 SB="$(sandbox drop-profile)"

@@ -8737,21 +8737,12 @@
           "dns": "10.0.0.1, 10.1.0.1",
           "peers": [
             {
-              "name": "gcp-proxy",
-              "mesh": "wg0",
-              "comment": "gcp-proxy - wg0 hub (udp/443 REDIRECT->51820 survives port filtering)",
-              "public_key": "vV/phXUwnCjxACQ5Df11Uw47BzJaK4r85jPYMu2HmDc=",
-              "endpoint": "35.226.147.64:443",
-              "allowed_ips": "10.0.0.0/24, fd0c:1d00::/64",
-              "persistent_keepalive": "25"
-            },
-            {
               "name": "oci-analytics",
               "mesh": "wg-public",
               "comment": "oci-analytics - wg-public hub (+NAT64 prefix so DNS64 answers route in-mesh)",
               "public_key": "Bnyf83VpvGY4BjcjQEXgutNEzx9OXMltHIcKNh7cKkc=",
               "endpoint": "129.151.228.66:51821",
-              "allowed_ips": "10.1.0.0/24, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96",
+              "allowed_ips": "10.0.0.0/24, fd0c:1d00::/64, 10.1.0.0/24, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96, ::/0",
               "persistent_keepalive": "25"
             }
           ],
@@ -8764,21 +8755,12 @@
           "dns": "10.0.0.1, 10.1.0.1",
           "peers": [
             {
-              "name": "gcp-proxy",
-              "mesh": "wg0",
-              "comment": "gcp-proxy - all IPv4 internet (gcp-proxy has no v6 egress) + wg0 mesh v6. IPv4 default is 0.0.0.0/0 MINUS this peer's own endpoint 35.226.147.64/32 (excluded-route split): a literal 0.0.0.0/0 would route the handshake into the tunnel it is establishing (#523).\n# fd0c:1d00::/64 MUST be listed here even though v6 egress goes to\n# oci-analytics: it is more specific than the other peer's ::/0, so mesh v6\n# reaches the hub directly instead of being handed to oci-analytics (which\n# drops it - this phone's allowed source there is fd0c:1d01::9, not fd0c:1d00::9).",
-              "public_key": "vV/phXUwnCjxACQ5Df11Uw47BzJaK4r85jPYMu2HmDc=",
-              "endpoint": "35.226.147.64:443",
-              "allowed_ips": "0.0.0.0/3, 32.0.0.0/7, 34.0.0.0/8, 35.0.0.0/9, 35.128.0.0/10, 35.192.0.0/11, 35.224.0.0/15, 35.226.0.0/17, 35.226.128.0/20, 35.226.144.0/23, 35.226.146.0/24, 35.226.147.0/26, 35.226.147.65/32, 35.226.147.66/31, 35.226.147.68/30, 35.226.147.72/29, 35.226.147.80/28, 35.226.147.96/27, 35.226.147.128/25, 35.226.148.0/22, 35.226.152.0/21, 35.226.160.0/19, 35.226.192.0/18, 35.227.0.0/16, 35.228.0.0/14, 35.232.0.0/13, 35.240.0.0/12, 36.0.0.0/6, 40.0.0.0/5, 48.0.0.0/4, 64.0.0.0/2, 128.0.0.0/1, fd0c:1d00::/64",
-              "persistent_keepalive": "25"
-            },
-            {
               "name": "oci-analytics",
               "mesh": "wg-public",
               "comment": "oci-analytics - wg-public mesh + ALL IPv6 (it has v6 egress + NAT64)",
               "public_key": "Bnyf83VpvGY4BjcjQEXgutNEzx9OXMltHIcKNh7cKkc=",
               "endpoint": "129.151.228.66:51821",
-              "allowed_ips": "10.1.0.0/24, fd0c:1d01::/64, ::/0",
+              "allowed_ips": "0.0.0.0/1, 128.0.0.0/8, 129.0.0.0/9, 129.128.0.0/12, 129.144.0.0/14, 129.148.0.0/15, 129.150.0.0/16, 129.151.0.0/17, 129.151.128.0/18, 129.151.192.0/19, 129.151.224.0/22, 129.151.228.0/26, 129.151.228.64/31, 129.151.228.67/32, 129.151.228.68/30, 129.151.228.72/29, 129.151.228.80/28, 129.151.228.96/27, 129.151.228.128/25, 129.151.229.0/24, 129.151.230.0/23, 129.151.232.0/21, 129.151.240.0/20, 129.152.0.0/13, 129.160.0.0/11, 129.192.0.0/10, 130.0.0.0/7, 132.0.0.0/6, 136.0.0.0/5, 144.0.0.0/4, 160.0.0.0/3, 192.0.0.0/2, fd0c:1d00::/64, 10.1.0.0/24, fd0c:1d01::/64, ::/0",
               "persistent_keepalive": "25"
             }
           ],
@@ -8791,21 +8773,12 @@
           "dns": "fd0c:1d01::1, 10.1.0.1",
           "peers": [
             {
-              "name": "gcp-proxy",
-              "mesh": "wg0",
-              "comment": "gcp-proxy - v4 endpoint: dead on v6-only wifi (harmless), works on dual-stack",
-              "public_key": "vV/phXUwnCjxACQ5Df11Uw47BzJaK4r85jPYMu2HmDc=",
-              "endpoint": "35.226.147.64:443",
-              "allowed_ips": "10.0.0.0/24, fd0c:1d00::/64",
-              "persistent_keepalive": "25"
-            },
-            {
               "name": "oci-analytics",
               "mesh": "wg-public",
               "comment": "oci-analytics - wg-public hub (+NAT64 prefix so DNS64 answers route in-mesh)",
               "public_key": "Bnyf83VpvGY4BjcjQEXgutNEzx9OXMltHIcKNh7cKkc=",
               "endpoint": "[2603:c026:c104:8f00:0:c704:63b:6eee]:51821",
-              "allowed_ips": "10.1.0.0/24, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96",
+              "allowed_ips": "10.0.0.0/24, fd0c:1d00::/64, 10.1.0.0/24, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96",
               "persistent_keepalive": "25"
             }
           ],
@@ -8818,21 +8791,12 @@
           "dns": "fd0c:1d01::1, 10.1.0.1",
           "peers": [
             {
-              "name": "gcp-proxy",
-              "mesh": "wg0",
-              "comment": "gcp-proxy - mesh reach when dual-stack; dead on v6-only wifi (harmless)",
-              "public_key": "vV/phXUwnCjxACQ5Df11Uw47BzJaK4r85jPYMu2HmDc=",
-              "endpoint": "35.226.147.64:443",
-              "allowed_ips": "10.0.0.0/24, fd0c:1d00::/64",
-              "persistent_keepalive": "25"
-            },
-            {
               "name": "oci-analytics",
               "mesh": "wg-public",
               "comment": "oci-analytics - ALL IPv4 traffic; DNS64/NAT64 reaches IPv4-only sites over v6. The v6 side is deliberately two specific prefixes, never ::/0: the mesh (fd0c:1d01::/64, which is also the DNS64 resolver fd0c:1d01::1) and the NAT64 prefix that resolver synthesises into - CUSTOM here, not the well-known 64:ff9b::/96",
               "public_key": "Bnyf83VpvGY4BjcjQEXgutNEzx9OXMltHIcKNh7cKkc=",
               "endpoint": "[2603:c026:c104:8f00:0:c704:63b:6eee]:51821",
-              "allowed_ips": "0.0.0.0/0, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96",
+              "allowed_ips": "fd0c:1d00::/64, 0.0.0.0/0, fd0c:1d01::/64, 2603:c026:c104:8f00:ff9b::/96",
               "persistent_keepalive": "25"
             }
           ],
@@ -9532,7 +9496,7 @@
         }
       ]
     },
-    "_doc_wireguard_default": "Seeds the Configs/WireGuard form on first run. The phone is a single-tunnel mesh spoke (Android allows one active WG profile) carrying TWO peers / two meshes — gcp-proxy wg0 (10.0.0.0/24) and oci-analytics wg-public (10.1.0.0/24), mirrored from vault/.../wireguard/termux-public/config. The network-popup Mesh section probes each peer's hub (.1 of its allowed_ips) as a separate light. peer.public_key IS seeded — WireGuard PUBLIC keys are non-secret (the hubs' public identity, already in the public cloud repo). interface_private_key + peer.preshared_key are NOT seeded (the private key is the credential — Pillar 7): generate via the in-app Generate Keypair button, or import the merged .conf / paste manually. All values are FIRST-RUN defaults, user-editable at runtime via WireGuardFragment (Add/Remove Peer; persisted in WireGuardPrefs). ALIGNED WITH THE VAULT, which is the config that demonstrably works on phones — this block had drifted into handing out three defects at once: gcp-proxy on udp/51820 (a filterable port; the hub redirects udp/443 to it precisely so the tunnel survives carrier port filtering), MTU 1280 (below the 1380 the working profiles use), and 1.1.1.1/1.0.0.1 in the resolver list (a mesh-only-DNS policy violation — a public resolver in the list means mesh names resolve off-mesh, or not at all). It now matches ui.wireguard_profiles, which was already vault-aligned; the two must not disagree, since one seeds the form and the other is what the export writes. oci-analytics stays on :51821, which is its real listen port.",
+    "_doc_wireguard_default": "Seeds the Configs/WireGuard form on first run. The phone is a single-tunnel mesh spoke (Android allows one active WG profile) carrying TWO peers / two meshes — oci-analytics wg0 (10.0.0.0/24; the wg0 hub moved from gcp-proxy, now standby, in #2124, #2129 follows it so the wstunnel relay route, which names the oci-analytics wg0 key, reaches a default peer) and oci-analytics wg-public (10.1.0.0/24), mirrored from vault/.../wireguard/termux-public/config. The network-popup Mesh section probes each peer's hub (.1 of its allowed_ips) as a separate light. peer.public_key IS seeded — WireGuard PUBLIC keys are non-secret (the hubs' public identity, already in the public cloud repo). interface_private_key + peer.preshared_key are NOT seeded (the private key is the credential — Pillar 7): generate via the in-app Generate Keypair button, or import the merged .conf / paste manually. All values are FIRST-RUN defaults, user-editable at runtime via WireGuardFragment (Add/Remove Peer; persisted in WireGuardPrefs). ALIGNED WITH THE VAULT, which is the config that demonstrably works on phones — this block had drifted into handing out three defects at once: gcp-proxy on udp/51820 (a filterable port; the hub redirects udp/443 to it precisely so the tunnel survives carrier port filtering), MTU 1280 (below the 1380 the working profiles use), and 1.1.1.1/1.0.0.1 in the resolver list (a mesh-only-DNS policy violation — a public resolver in the list means mesh names resolve off-mesh, or not at all). It now matches ui.wireguard_profiles, which was already vault-aligned; the two must not disagree, since one seeds the form and the other is what the export writes. oci-analytics stays on :51821, which is its real listen port.",
     "wireguard_default": {
       "tunnel_name": "wg-mesh",
       "interface_address": "10.0.0.9/24, 10.1.0.9/24",
@@ -9541,11 +9505,11 @@
       "interface_mtu": "1380",
       "peers": [
         {
-          "name": "gcp-proxy",
+          "name": "oci-analytics",
           "mesh": "wg0",
-          "public_key": "vV/phXUwnCjxACQ5Df11Uw47BzJaK4r85jPYMu2HmDc=",
+          "public_key": "ugc3YpOgw9DokiM8yqT0uADF8UUkSTGad9WSODX1kC0=",
           "preshared_key": "",
-          "endpoint": "35.226.147.64:443",
+          "endpoint": "129.151.228.66:51820",
           "allowed_ips": "10.0.0.0/24",
           "persistent_keepalive": "25"
         },
