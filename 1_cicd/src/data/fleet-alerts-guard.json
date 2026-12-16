@@ -83,8 +83,8 @@
     {
       "path": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/floatingnav/FloatingNavService.kt",
       "kind": "badge",
-      "notify_calls": 2,
-      "why": "G2 Quick Actions badge: the floating button host's foreground notification (bare re-post + swipe re-post)."
+      "notify_calls": 3,
+      "why": "G2 Quick Actions badge: the floating button host's foreground notification (bare re-post + swipe re-post + the #2145 re-post when the last player changes; all three post the same badge)."
     },
     {
       "path": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/floatingnav/MediaProxy.kt",

@@ -27,6 +27,7 @@ import com.diegonmarcos.superapp.MainActivity
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.network.NetworkBadgeModel
 import com.diegonmarcos.superapp.network.MeshTransport
+import com.diegonmarcos.superapp.core.BackgroundNet
 import com.diegonmarcos.superapp.network.NetworkBadgeModel.Act
 import com.diegonmarcos.superapp.network.FleetDns
 import com.diegonmarcos.superapp.network.WgState
@@ -248,12 +249,15 @@ class NetworkBadgeService : Service() {
         runCatching { hubExec.execute {
             for (b in com.diegonmarcos.superapp.BuildConfig.UI_C3_OPS_MESH_BASES.split(',').map { it.trim().trimEnd('/') }.filter { it.isNotEmpty() }) {
                 val body = runCatching {
-                    val c = java.net.URL(b + path).openConnection() as java.net.HttpURLConnection
+                    // #2132 BackgroundNet job JOB_MESH_HUB_READ (build.json::background_network.jobs): refused with no network before any
+                    // connection, and its bytes are counted in the ledger (Configs > Cache & Data > Data use).
+                    val http = BackgroundNet.http(this, java.net.URL(b + path), JOB_MESH_HUB_READ, userInitiated = false)
+                    val c = http.connection
                     try {
                         c.connectTimeout = 3_000; c.readTimeout = timeout; c.instanceFollowRedirects = false
                         c.setRequestProperty("Accept", "application/json")
-                        if (c.responseCode in 200..299) c.inputStream.bufferedReader().use { it.readText() }.take(2_000_000) else null
-                    } finally { c.disconnect() }
+                        if (c.responseCode in 200..299) http.input().bufferedReader().use { it.readText() }.take(2_000_000) else null
+                    } finally { http.close() }
                 }.getOrNull() ?: continue
                 val read = com.diegonmarcos.superapp.network.MeshMembers.parseHub(body, hubVms, System.currentTimeMillis()) ?: continue
                 hubRead = read; requestRefresh(); return@execute
@@ -338,6 +342,8 @@ class NetworkBadgeService : Service() {
     }
 
     companion object {
+        /** #2132 the hub `wg show` read of the Mesh persistent card; declared in build.json::background_network.jobs. */
+        const val JOB_MESH_HUB_READ = "mesh-hub-read"
         const val NOTIF_ID = 7716
         const val CHANNEL_ID = "network_mesh"
         /** This badge's id in build.json::ui.notification_center.producers. */
