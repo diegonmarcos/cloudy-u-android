@@ -411,3 +411,10 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
     systemProperty("robolectric.dependency.repo.id", "MavenCentralGoogleMirror")
 }
+
+// #2140 libs:bottomnav (through ui-nav-bars and libs:core as well) `api`s the Account client, whose sources :network already compiles
+// (network/build.gradle.kts): the project copies are compiled against by their consumers but must not be packaged a second time (R8: type defined multiple times).
+configurations.configureEach {
+    exclude(module = "fleet-endpoints-android")
+    exclude(module = "fleet-endpoints")
+}
