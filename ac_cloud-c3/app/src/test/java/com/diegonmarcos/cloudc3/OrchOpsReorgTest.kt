@@ -133,8 +133,8 @@ class OrchOpsReorgTest {
 
     @Test
     fun `#1954 one GH Releases page - the Release page is merged in, its id is an alias, both bodies are modes of the one page`() {
-        val pages = nav.section("stores")!!.pages
-        assertEquals("exactly one releases page", listOf("stores_gh_releases"), pages.filter { it.id.contains("release") || it.label.contains("Release") }.map { it.id })
+        val pages = nav.section("stores")!!.allPages()
+        assertEquals("exactly one GH Releases page (#2151: Releases is the top page that holds it, with Binaries and GHCR)", listOf("stores_gh_releases"), pages.filter { it.id.contains("gh_release") || it.label.contains("GH Release") }.map { it.id })
         assertNull("the second releases page is back", pages.firstOrNull { it.id == "orch_release" })
         assertEquals(Target("stores", "stores_gh_releases"), C3Nav.resolve(nav, aliases, "orch_release"))
         assertEquals(Target("stores", "stores_gh_releases"), C3Nav.resolve(nav, aliases, "release"))
