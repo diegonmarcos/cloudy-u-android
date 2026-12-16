@@ -604,6 +604,8 @@ def wgIfListenPort  = (wgDefault.interface_listen_port    ?: '').toString()
 def wgIfMtu         = (wgDefault.interface_mtu            ?: '').toString()
 def wgPeersJson     = groovy.json.JsonOutput.toJson(wgDefault.peers ?: [])
 def wgPeersB64      = wgPeersJson.bytes.encodeBase64().toString()
+// #2136 the declared fleet identity of each peer (name, mesh, status) the Mesh card's rows are named from
+def wgFleetPeersB64 = groovy.json.JsonOutput.toJson(buildJson.ui.wireguard_fleet_peers ?: [:]).bytes.encodeBase64().toString()
 
 // The four EXPORTABLE profiles, baked as one base64 JSON blob. Kept apart
 // from wgDefault above on purpose: this block is render-only — it is never
@@ -994,6 +996,7 @@ android {
         buildConfigField "String", "UI_WG_INTERFACE_LISTEN_PORT",    "\"${wgIfListenPort}\""
         buildConfigField "String", "UI_WG_INTERFACE_MTU",            "\"${wgIfMtu}\""
         buildConfigField "String", "UI_WG_PEERS_JSON_B64",           "\"${wgPeersB64}\""
+        buildConfigField "String", "UI_WG_FLEET_PEERS_JSON_B64",     "\"${wgFleetPeersB64}\""
         buildConfigField "String", "UI_WG_PROFILES_JSON_B64",        "\"${wgProfilesB64}\""
         buildConfigField "String", "UI_WG_EXTERNAL_PROFILES_JSON_B64", "\"${wgExternalB64}\""
         // Stack scan results — bakes the source-of-truth at build time so

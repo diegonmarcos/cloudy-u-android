@@ -31,6 +31,22 @@ object CardGraphic {
     /** Vertical columns (one per forecast day). */
     data class Columns(val cols: List<Col>, override val tag: String = "columns") : G
 
+    /**
+     * One peer's line of a [PeerRows] graphic: [color] is the status dot, [name] the fleet name, [note] "(retired)" / "(standby)" or "",
+     * [age] the last handshake age ("7 s", "never"), [spark] the rx+tx rate over the last 30 to 60 minutes, each point 0..1 of the peer's own peak.
+     */
+    data class PeerLine(val name: String, val note: String, val age: String, val color: Int, val spark: List<Float>)
+
+    /** #2136 One row per peer (status dot, name, handshake age, traffic sparkline). Collapsed it keeps the first [COLLAPSED_MAX] and "+N" for the rest. */
+    data class PeerRows(val peers: List<PeerLine>, override val tag: String = "peers") : G {
+        fun shown(max: Int): List<PeerLine> = peers.take(max)
+        fun hidden(max: Int): Int = (peers.size - max).coerceAtLeast(0)
+    }
+
+    /** How many peer lines the collapsed card draws; the rest is "+N". */
+    const val COLLAPSED_MAX = 3
+
+    const val GREY = 0xFF9AA0A6.toInt()
     const val GREEN = 0xFF3DDC97.toInt()
     const val RED = 0xFFFF5252.toInt()
     const val AMBER = 0xFFFFB84D.toInt()
@@ -61,6 +77,11 @@ object CardGraphic {
             for (c in g.cols) append("\ncol\t").append(clean(c.label)).append('\t').append(clean(c.top)).append('\t')
                 .append(c.frac.toString()).append('\t').append(c.color)
         }
+        is PeerRows -> buildString {
+            append("peers\t").append(clean(g.tag))
+            for (p in g.peers) append("\npeer\t").append(clean(p.name)).append('\t').append(clean(p.note)).append('\t').append(clean(p.age))
+                .append('\t').append(p.color).append('\t').append(p.spark.joinToString(","))
+        }
     }
 
     fun decode(s: String?): G? = runCatching {
@@ -73,6 +94,10 @@ object CardGraphic {
             "columns" -> Columns(
                 lines.drop(1).map { l -> l.split('\t').let { Col(it[1], it[2], it[3].toFloat(), it[4].toInt()) } },
                 head.getOrElse(1) { "columns" })
+            "peers" -> PeerRows(
+                lines.drop(1).map { l -> l.split('\t').let { f ->
+                    PeerLine(f[1], f[2], f[3], f[4].toInt(), f.getOrElse(5) { "" }.split(',').filter { it.isNotEmpty() }.map { it.toFloat() }) } },
+                head.getOrElse(1) { "peers" })
             else -> null
         }
     }.getOrNull()
@@ -154,6 +179,12 @@ object CardGraphic {
         val segs = if (peersFresh.isEmpty()) listOf(Seg(1f, if (onMesh) GREEN else RED))
         else peersFresh.map { Seg(1f / peersFresh.size, if (it) GREEN else RED) }
         return Bar(segs, left, right, "mesh")
+    }
+
+    /** A sparkline's points from rates (bytes/s): each 0..1 of the series' own peak; all zero when nothing moved. */
+    fun spark(rates: List<Double>): List<Float> {
+        val peak = rates.maxOrNull() ?: return emptyList()
+        return rates.map { if (peak > 0.0) (it / peak).coerceIn(0.0, 1.0).toFloat() else 0f }
     }
 
     /** One forecast day: [label] ("Mon"), [maxC] and [minC] in degrees. */

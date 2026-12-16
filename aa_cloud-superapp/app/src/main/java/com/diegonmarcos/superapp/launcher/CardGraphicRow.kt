@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.launcher
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,6 +38,20 @@ internal const val GRAPHIC_COLUMNS_DP = 64
 internal fun graphicRow(g: CardGraphic.G, tag: String?): CardRow = {
     val t = if (tag != null) Modifier.testTag(tag) else Modifier
     when (g) {
+        // #2136 one row per peer: status dot, fleet name (+ grey "(retired)"), handshake age, traffic sparkline
+        is CardGraphic.PeerRows -> Column(Modifier.fillMaxWidth().padding(start = NotifCard.pad, end = NotifCard.pad, top = 10.dp).then(t)) {
+            for (p in g.peers) Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(Color(p.color)))
+                Text(p.name, color = NotifCard.body, fontSize = NotifCard.metaSp, fontFamily = NotifCard.font, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).weight(1f, fill = false))
+                if (p.note.isNotEmpty()) Text(p.note, color = Color(CardGraphic.GREY), fontSize = NotifCard.metaSp, fontFamily = NotifCard.font,
+                    maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+                Box(Modifier.weight(1f))
+                Text(p.age, color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = NotifCard.font, maxLines = 1,
+                    modifier = Modifier.padding(end = 8.dp))
+                sparkline(p.spark, Color(p.color))
+            }
+        }
         is CardGraphic.Bar -> Column(Modifier.fillMaxWidth().padding(start = NotifCard.pad, end = NotifCard.pad, top = 10.dp).then(t)) {
             Row(Modifier.fillMaxWidth().height(GRAPHIC_BAR_DP.dp).clip(CircleShape).background(Color(CardGraphic.TRACK))) {
                 var used = 0f
@@ -59,6 +77,19 @@ internal fun graphicRow(g: CardGraphic.G, tag: String?): CardRow = {
                     .clip(RoundedCornerShape(9.dp)).background(Color(c.color)))
                 Text(c.label, color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = NotifCard.font, maxLines = 1)
             }
+        }
+    }
+}
+
+/** #2136 the traffic sparkline of a peer row: one thin bar per sample, as tall as its share of the peer's own peak; a hairline when nothing moved. */
+@androidx.compose.runtime.Composable
+internal fun sparkline(spark: List<Float>, color: Color) {
+    Canvas(Modifier.width(72.dp).height(16.dp)) {
+        if (spark.isEmpty()) { drawRect(color.copy(alpha = 0.35f), Offset(0f, size.height - 1f), Size(size.width, 1f)); return@Canvas }
+        val slot = size.width / spark.size
+        spark.forEachIndexed { i, v ->
+            val bh = (size.height * v.coerceIn(0f, 1f)).coerceAtLeast(1f)
+            drawRect(color, Offset(slot * i + slot * 0.15f, size.height - bh), Size(slot * 0.7f, bh))
         }
     }
 }

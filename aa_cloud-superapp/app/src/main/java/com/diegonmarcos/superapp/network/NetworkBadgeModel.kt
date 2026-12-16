@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.network
 
+import com.diegonmarcos.superapp.notificationcenter.CardGraphic
 import java.util.Locale
 
 /**
@@ -21,6 +22,16 @@ object NetworkBadgeModel {
         val lastHandshakeMs: Long,
         val rx: Long,
         val tx: Long,
+        /** #2136 the fleet host this peer resolved to ([FleetPeers.resolve]); "" = not a declared fleet peer. */
+        val fleetName: String = "",
+        /** #2136 the WireGuard mesh it belongs to ("wg0", "wg-public"); "" = unknown. */
+        val mesh: String = "",
+        /** #2136 [FleetPeers.ACTIVE], [FleetPeers.STANDBY] or [FleetPeers.RETIRED], as declared. */
+        val status: String = FleetPeers.ACTIVE,
+        /** #2136 the newest handshake seen since this process started (0 = never): tells "was up and dropped" from "never up" when the engine reports none. */
+        val lastSeenMs: Long = 0L,
+        /** #2136 rx+tx bytes per second over the last 30 to 60 minutes, oldest first (PeerHistory). */
+        val rates: List<Double> = emptyList(),
     )
 
     data class Snapshot(
@@ -89,16 +100,53 @@ object NetworkBadgeModel {
         else -> "Tunnel up, off mesh"
     }
 
+    /** A handshake older than this on a running tunnel is a peer that was up and dropped (red); between [WgLink.FRESH_MS] and this it is stale (amber). */
+    const val DROP_MS = 600_000L
+
+    /** The newest handshake known for [p]: the engine's, else the one this process saw. */
+    private fun seen(p: PeerRow): Long = if (p.lastHandshakeMs > 0L) p.lastHandshakeMs else p.lastSeenMs
+
     /**
-     * #2126 the Mesh card's graphic: one bar, one segment per hub peer, green while its handshake is fresh ([WgLink.FRESH_MS]),
-     * red when it is not (every segment red while the tunnel is down; with no peer at all, one segment of the link's colour).
+     * #2136 the status dot of one peer: grey for a declared retired / standby peer (never red) and for one that never handshook or whose
+     * tunnel is down; green while its handshake is fresh; amber when it is stale; red when it was up and dropped.
      */
-    fun graphic(s: Snapshot): com.diegonmarcos.superapp.notificationcenter.CardGraphic.Bar {
+    fun dotColor(s: Snapshot, p: PeerRow): Int {
+        if (p.status != FleetPeers.ACTIVE) return CardGraphic.GREY
+        val hs = seen(p)
+        if (hs <= 0L || !s.connected) return CardGraphic.GREY
+        val age = s.nowMs - hs
+        return when {
+            p.lastHandshakeMs > 0L && age in -WgLink.SKEW_MS until WgLink.FRESH_MS -> CardGraphic.GREEN
+            age < DROP_MS -> CardGraphic.AMBER
+            else -> CardGraphic.RED
+        }
+    }
+
+    /** "7 s", "3 min", "never": how long ago the peer last handshook. */
+    fun ageText(s: Snapshot, p: PeerRow): String = seen(p).let { if (it <= 0L) "never" else WgLink.ago((s.nowMs - it).coerceAtLeast(0L)) }
+
+    /** The name a row prints: the fleet name, else the configured name; a name two peers share (one hub on two meshes) gets its mesh. */
+    fun rowNames(peers: List<PeerRow>): List<String> {
+        val base = peers.map { p -> p.fleetName.ifBlank { p.name.ifBlank { "peer" } } }
+        return peers.mapIndexed { i, p -> if (p.mesh.isNotBlank() && base.count { it == base[i] } > 1) "${base[i]} · ${p.mesh}" else base[i] }
+    }
+
+    /**
+     * #2136 the Mesh card's graphic: one row per peer (status dot, fleet name, handshake age, traffic sparkline). With no peer at all it is the
+     * single bar of the link's colour as before.
+     */
+    fun graphic(s: Snapshot): CardGraphic.G {
+        if (s.peers.isNotEmpty()) {
+            val names = rowNames(s.peers)
+            return CardGraphic.PeerRows(s.peers.mapIndexed { i, p ->
+                CardGraphic.PeerLine(
+                    name = names[i], note = if (p.status == FleetPeers.ACTIVE) "" else "(${p.status})",
+                    age = ageText(s, p), color = dotColor(s, p), spark = CardGraphic.spark(p.rates))
+            }, "mesh")
+        }
         val l = link(s)
-        val fresh = s.peers.map { s.connected && it.lastHandshakeMs > 0L && s.nowMs - it.lastHandshakeMs in -WgLink.SKEW_MS until WgLink.FRESH_MS }
         val left = when { !s.connected -> "Disconnected"; l.onMesh -> "On mesh"; else -> "Off mesh" }
-        val right = if (s.peers.isEmpty()) "no peers" else "${fresh.count { it }} of ${fresh.size} peers answering"
-        return com.diegonmarcos.superapp.notificationcenter.CardGraphic.mesh(l.onMesh, fresh, left, right)
+        return CardGraphic.mesh(l.onMesh, emptyList(), left, "no peers")
     }
 
     fun alwaysOnLabel(s: Snapshot) = "Always On: " + if (s.alwaysOn) "ON" else "OFF"

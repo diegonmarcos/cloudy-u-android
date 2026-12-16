@@ -5,6 +5,8 @@
 #   G2 each declared card's owner calls its declared source AND attaches it with CardGraphicNotif.attach
 #   G3 the Battery, MyHealth and AI builders return a non-null Bar (a card without a figure still draws its track)
 #   G4 the AI fetch tries the declared mesh origins with no bearer before the public leg
+#   G5 (#2136) the Mesh card declares kind peer_rows, builds one PeerLine per peer with its sparkline, samples the tunnel counters in the
+#      card's own refresh, and the codec, the notification renderer and the Notify card each draw the rows AND the sparkline
 #   M  every mutant (a card's declaration deleted, its attach removed, its source call removed, a builder made nullable) turns G1-G4 RED
 # The check is `check_root DIR`; the mutation half copies the few files it reads into a scratch dir, breaks ONE thing and requires a failure.
 set -u
@@ -55,6 +57,24 @@ if os.path.isfile(cli):
     c = '\n'.join(l for l in open(cli).read().split('\n') if not l.strip().startswith(('*', '//', '/*')))
     if not (0 <= c.find('mesh.get(') < c.find('fleet.get(') < c.find('plain.get(')): out.append('G4 the legs are not mesh, fleet, public in that order')
     if c.count('Authorization') != 1: out.append('G4 the bearer must be added in exactly one (the public) leg')
+nm = code('network/NetworkBadgeModel.kt') or ''
+ns = code('notificationcenter/NetworkBadgeService.kt') or ''
+if decl.get('network_mesh', {}).get('kind') != 'peer_rows': out.append('G5 network_mesh must declare kind peer_rows')
+for tok, why in (('CardGraphic.PeerRows(', 'builds no peer rows'), ('CardGraphic.PeerLine(', 'builds no peer line'),
+                 ('spark = CardGraphic.spark(', 'gives the rows no sparkline'), ('dotColor(s, p)', 'gives the rows no status dot')):
+    if tok not in nm: out.append(f'G5 the Mesh model {why}')
+for tok, why in (('history.record(', 'never samples the tunnel counters'), ('rates = history.rates(', 'never hands the rates to the rows')):
+    if tok not in ns: out.append(f'G5 the Mesh service {why}')
+ph = code('network/PeerHistory.kt') or ''
+if 'fun rates(' not in ph or 'fun record(' not in ph: out.append('G5 PeerHistory (the ring buffer) is missing')
+cg = code('notificationcenter/CardGraphic.kt') or ''
+if '"peers" -> PeerRows(' not in cg or 'is PeerRows -> buildString' not in cg: out.append('G5 the codec does not carry peer rows')
+cn = code('notificationcenter/CardGraphicNotif.kt') or ''
+if 'is PeerRows -> drawPeers(' not in cn: out.append('G5 the notification draws no peer rows')
+if cn.count('drawSpark(') < 2: out.append('G5 the notification draws no sparkline')
+cr = code('launcher/CardGraphicRow.kt') or ''
+if 'is CardGraphic.PeerRows ->' not in cr: out.append('G5 the Notify card draws no peer rows')
+if cr.count('sparkline(') < 2: out.append('G5 the Notify card draws no sparkline')
 print('\n'.join(out))
 PY
 }
@@ -69,9 +89,10 @@ trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/ab_cloud-libs-shared/libs/ai-usage/src/main/kotlin/com/diegonmarcos/superapp/notificationcenter"
 cp "$APP/../ab_cloud-libs-shared/libs/ai-usage/src/main/kotlin/com/diegonmarcos/superapp/notificationcenter/AiUsageClient.kt" "$T/ab_cloud-libs-shared/libs/ai-usage/src/main/kotlin/com/diegonmarcos/superapp/notificationcenter/"
 mut() {   # $1 = name, $2 = python that edits W (the scratch app dir) in place
-    W="$T/aa_cloud-superapp"; rm -rf "$W"; mkdir -p "$W/$NCDIR/notificationcenter"
+    W="$T/aa_cloud-superapp"; rm -rf "$W"; mkdir -p "$W/$NCDIR/notificationcenter" "$W/$NCDIR/network" "$W/$NCDIR/launcher"
     cp "$APP/build.json" "$W/"
-    ( cd "$APP/$NCDIR" && cp App.kt "$W/$NCDIR/" && cp notificationcenter/*.kt "$W/$NCDIR/notificationcenter/" )
+    ( cd "$APP/$NCDIR" && cp App.kt "$W/$NCDIR/" && cp notificationcenter/*.kt "$W/$NCDIR/notificationcenter/" \
+        && cp network/NetworkBadgeModel.kt network/PeerHistory.kt "$W/$NCDIR/network/" && cp launcher/CardGraphicRow.kt "$W/$NCDIR/launcher/" )
     python3 - "$W" "$2" <<'PY' || { bad "$1: mutation target missing"; return; }
 import sys, json, re
 w, spec = sys.argv[1], sys.argv[2]
@@ -101,6 +122,18 @@ mut "Weather source call renamed" 'rename|notificationcenter/WeatherBadgeService
 mut "Battery builder made nullable" 'rename|notificationcenter/BatteryBadgeModel.kt|fun graphic(r: BatteryReport): CardGraphic.Bar {'
 mut "AI builder made nullable" 'rename|notificationcenter/AiBadgeGraphic.kt|fun graphic(snap: AiUsageModel.Snapshot?, nowMs: Long, note: String, budgetUsd: Double): CardGraphic.Bar {'
 mut "AI fetch loses the mesh origins" 'rename|notificationcenter/AiBadgeService.kt|meshBases = BuildConfig.UI_C3_OPS_MESH_BASES'
+# #2136 the Mesh card's per-peer rows and sparkline: dropping a row, the sparkline, the sampling or a renderer must fail
+mut "Mesh peer rows dropped"        'rename|network/NetworkBadgeModel.kt|CardGraphic.PeerRows('
+mut "Mesh peer line dropped"        'rename|network/NetworkBadgeModel.kt|CardGraphic.PeerLine('
+mut "Mesh sparkline dropped"        'rename|network/NetworkBadgeModel.kt|spark = CardGraphic.spark('
+mut "Mesh status dot dropped"       'rename|network/NetworkBadgeModel.kt|dotColor(s, p)'
+mut "Mesh sampling removed"         'rename|notificationcenter/NetworkBadgeService.kt|history.record('
+mut "Mesh rates not handed to rows" 'rename|notificationcenter/NetworkBadgeService.kt|rates = history.rates('
+mut "Codec drops the peer rows"     'rename|notificationcenter/CardGraphic.kt|"peers" -> PeerRows('
+mut "Notification drops the rows"   'rename|notificationcenter/CardGraphicNotif.kt|is PeerRows -> drawPeers('
+mut "Notification drops the sparkline" 'drop|notificationcenter/CardGraphicNotif.kt|drawSpark('
+mut "Notify card drops the rows"    'rename|launcher/CardGraphicRow.kt|is CardGraphic.PeerRows ->'
+mut "Notify card drops the sparkline" 'drop|launcher/CardGraphicRow.kt|sparkline('
 
 echo "== $PASS passed, $FAIL failed =="
 [ "$FAIL" -eq 0 ]

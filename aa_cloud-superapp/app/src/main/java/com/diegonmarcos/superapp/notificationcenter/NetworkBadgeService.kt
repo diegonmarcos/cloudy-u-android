@@ -73,6 +73,17 @@ class NetworkBadgeService : Service() {
     private var upSince = 0L
     private var upExact = false
     private var note = ""
+    /** #2136 per-peer byte counters, one sample per refresh the card already makes; and the declared fleet peers the rows are named from. */
+    private val history = com.diegonmarcos.superapp.network.PeerHistory()
+    private val fleet: List<com.diegonmarcos.superapp.network.FleetPeers.Known> by lazy {
+        val declared = runCatching {
+            com.diegonmarcos.superapp.network.FleetPeers.parse(String(android.util.Base64.decode(com.diegonmarcos.superapp.BuildConfig.UI_WG_FLEET_PEERS_JSON_B64, android.util.Base64.DEFAULT)))
+        }.getOrDefault(emptyList())
+        // ui.wireguard_default's own peers (name, key, endpoint) back the declaration up
+        declared + runCatching { WgState.prefs(this).presetPeers() }.getOrDefault(emptyList()).map {
+            com.diegonmarcos.superapp.network.FleetPeers.Known(it.name, "", com.diegonmarcos.superapp.network.FleetPeers.hostOf(it.endpoint), it.publicKey)
+        }.filter { it.name.isNotBlank() }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -181,11 +192,18 @@ class NetworkBadgeService : Service() {
 
         val rows = prefs.peers().map { p ->
             val st = runCatching { stats?.peer(Key.fromBase64(p.publicKey)) }.getOrNull()
+            val hs = st?.latestHandshakeEpochMillis() ?: 0L
+            if (st != null) history.record(p.publicKey, now, st.rxBytes(), st.txBytes(), hs) // the card's own refresh is the only sampler
+            val known = com.diegonmarcos.superapp.network.FleetPeers.resolve(p.publicKey, p.endpoint, fleet)
             NetworkBadgeModel.PeerRow(
                 name = p.name.ifBlank { p.publicKey.take(8).let { if (it.isEmpty()) "" else "$it…" } },
                 endpoint = p.endpoint, allowedIps = p.allowedIps,
-                lastHandshakeMs = st?.latestHandshakeEpochMillis() ?: 0L,
+                lastHandshakeMs = hs,
                 rx = st?.rxBytes() ?: 0L, tx = st?.txBytes() ?: 0L,
+                fleetName = known?.name.orEmpty(), mesh = known?.mesh.orEmpty(),
+                status = known?.status ?: com.diegonmarcos.superapp.network.FleetPeers.ACTIVE,
+                lastSeenMs = history.lastSeen(p.publicKey),
+                rates = history.rates(p.publicKey, now),
             )
         }
         return NetworkBadgeModel.Snapshot(
@@ -273,7 +291,7 @@ class NetworkBadgeService : Service() {
                 Act.MORE -> R.drawable.ic_act_more
             }, a.label, pi))
         }
-        // #2126 the green / red mesh bar in the notification, read back by the Notify card
+        // #2126 / #2136 the per-peer rows with their sparkline in the notification, read back by the Notify card
         CardGraphicNotif.attach(this, b, NetworkBadgeModel.graphic(s), card.title, card.text, card.expanded)
         return NotifyGroups.attach(this, b, BADGE_ID).build()
             .apply { if (pinned) flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }

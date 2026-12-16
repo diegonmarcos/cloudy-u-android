@@ -19,7 +19,7 @@ import java.time.LocalDate
  *   G2 Data: used so far against the monthly allowance (default 30 GB, configurable), amber from 80 %, red when gone
  *   G3 MyHealth: walked against the daily goal (default 3 km, configurable)
  *   G4 Battery: time on battery against the time left at the average power since the last charge
- *   G5 Mesh: one green / red segment per hub peer; the link's own colour with none
+ *   G5 Mesh: one row per peer (#2136); the bar of the link's own colour with none
  *   G6 Weather: a vertical bar per forecast day, taller for the warmer day, today labelled
  */
 class CardGraphicTest {
@@ -90,16 +90,18 @@ class CardGraphicTest {
         assertEquals(CardGraphic.RED, CardGraphic.mesh(false, emptyList(), "", "").segments.single().color)
     }
 
-    @Test fun `G5 the mesh snapshot becomes the bar`() {
+    @Test fun `G5 the mesh snapshot becomes one row per peer (#2136), the bar only without peers`() {
         val now = 1_000_000L
         fun peer(hs: Long) = NetworkBadgeModel.PeerRow("p", "e", "a", hs, 0, 0)
-        val on = NetworkBadgeModel.graphic(NetworkBadgeModel.Snapshot(true, true, "wg", peers = listOf(peer(now - 10_000), peer(0)), nowMs = now))
-        assertEquals(listOf(CardGraphic.GREEN, CardGraphic.RED), on.segments.map { it.color })
-        assertEquals("On mesh", on.left); assertEquals("1 of 2 peers answering", on.right)
-        val stale = NetworkBadgeModel.graphic(NetworkBadgeModel.Snapshot(true, true, "wg", peers = listOf(peer(now - 600_000)), nowMs = now))
-        assertEquals(listOf(CardGraphic.RED), stale.segments.map { it.color }); assertEquals("Off mesh", stale.left)
-        val down = NetworkBadgeModel.graphic(NetworkBadgeModel.Snapshot(true, false, "wg", peers = listOf(peer(now - 1_000)), nowMs = now))
-        assertEquals(listOf(CardGraphic.RED), down.segments.map { it.color }); assertEquals("Disconnected", down.left)
+        val on = NetworkBadgeModel.graphic(NetworkBadgeModel.Snapshot(true, true, "wg", peers = listOf(peer(now - 10_000), peer(0)), nowMs = now)) as CardGraphic.PeerRows
+        assertEquals(listOf(CardGraphic.GREEN, CardGraphic.GREY), on.peers.map { it.color })
+        assertEquals(listOf("10 s", "never"), on.peers.map { it.age })
+        val stale = NetworkBadgeModel.graphic(NetworkBadgeModel.Snapshot(true, true, "wg", peers = listOf(peer(now - 600_000)), nowMs = now)) as CardGraphic.PeerRows
+        assertEquals(listOf(CardGraphic.RED), stale.peers.map { it.color })
+        val down = NetworkBadgeModel.graphic(NetworkBadgeModel.Snapshot(true, false, "wg", peers = listOf(peer(now - 1_000)), nowMs = now)) as CardGraphic.PeerRows
+        assertEquals(listOf(CardGraphic.GREY), down.peers.map { it.color })
+        val none = NetworkBadgeModel.graphic(NetworkBadgeModel.Snapshot(true, false, "wg", nowMs = now)) as Bar
+        assertEquals(listOf(CardGraphic.RED), none.segments.map { it.color }); assertEquals("Disconnected", none.left); assertEquals("no peers", none.right)
     }
 
     @Test fun `G6 a vertical bar per forecast day`() {
