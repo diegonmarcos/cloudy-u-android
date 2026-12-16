@@ -128,7 +128,7 @@ object BodyBatteryModel {
     fun endLevel(sleepMin: Long?, napMin: Long, steps: Long?, carryIn: Double, p: Params = Params()): Double {
         val charged = sleepMin?.let { charged(it, napMin, p) } ?: 0
         val start = Math.min(p.maxLevel, carryIn + charged)
-        val used = (steps?.let { stepPoints(it, p) } ?: 0L) + p.baseline
+        val used = (steps?.let { stepPoints(it, p) } ?: 0) + p.baseline
         return (start - used).coerceAtLeast(0.0)
     }
 
