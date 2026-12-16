@@ -11,7 +11,9 @@ fn tlv(d: &[u8]) -> Option<(u8, &[u8], &[u8])> {
     } else {
         let n = (l0 & 0x7f) as usize;
         if n == 0 || n > 4 || d.len() < 2 + n { return None; }
-        (d[2..2 + n].iter().fold(0usize, |a, b| (a << 8) | *b as usize), 2 + n)
+        // `+`, not `|`: (a << 8) has no bit below 8 set, so `|`, `^` and `+` are the same value and a mutation of `|` to `^` could
+        // never be told apart by any test; `+` is the form every mutation of which a test can see.
+        (d[2..2 + n].iter().fold(0usize, |a, b| (a << 8) + *b as usize), 2 + n)
     };
     let end = hdr.checked_add(len)?;
     if d.len() < end { return None; }
@@ -85,6 +87,51 @@ mod tests {
         assert_eq!(parse_time(0x17, b"491231235959Z"), Some(2_524_607_999));
         assert_eq!(parse_time(0x17, b"500101000000Z"), Some(-631_152_000), "UTCTime YY >= 50 is 19YY");
         assert_eq!(parse_time(0x18, b"20240229120000Z"), Some(1_709_208_000), "a leap day");
+    }
+
+    #[test]
+    fn a_year_before_zero_march_converts_through_the_negative_era() {
+        // Jan/Feb count to the previous civil year, so year 0000 January is year -1 inside the algorithm (era -1)
+        assert_eq!(parse_time(0x18, b"00000101000000Z"), Some(-62_167_219_200), "0000-01-01");
+        assert_eq!(parse_time(0x18, b"00000229000000Z"), Some(-62_162_121_600), "0000-02-29, year 0 is a leap year");
+        assert_eq!(parse_time(0x18, b"00000301000000Z"), Some(-62_162_035_200), "0000-03-01");
+    }
+
+    #[test]
+    fn minute_and_second_bounds_are_exact() {
+        assert_eq!(parse_time(0x18, b"19700101002959Z"), Some(29 * 60 + 59), "minute 59 and second 59 are valid");
+        assert_eq!(parse_time(0x18, b"19700101000060Z"), Some(60), "second 60 (a leap second) is valid");
+        assert_eq!(parse_time(0x18, b"19700101000061Z"), None, "second 61");
+        assert_eq!(parse_time(0x18, b"19700101006000Z"), None, "minute 60 with second 0");
+        assert_eq!(parse_time(0x18, b"19700101230000Z"), Some(23 * 3600), "hour 23 is valid");
+    }
+
+    #[test]
+    fn der_lengths_are_exact_at_the_short_and_long_form_boundaries() {
+        // 0x80 is the indefinite-length marker, never a 128-byte short form
+        let mut d = vec![0x30, 0x80];
+        d.extend(vec![0u8; 128]);
+        assert_eq!(tlv(&d), None, "0x80 is indefinite, not length 128");
+        assert_eq!(tlv(&[0x30, 0x80, 0, 0]), None, "zero length-of-length bytes");
+        // the largest short form
+        let mut d = vec![0x04, 0x7f];
+        d.extend(vec![7u8; 127]);
+        let (t, c, r) = tlv(&d).unwrap();
+        assert_eq!((t, c.len(), r.len()), (0x04, 127, 0));
+        // length-of-length 4 is the widest accepted, 5 is refused even with the data present
+        assert_eq!(tlv(&[0x04, 0x84, 0, 0, 0, 1, 0xaa, 0xbb]), Some((0x04, &[0xaa][..], &[0xbb][..])));
+        assert_eq!(tlv(&[0x04, 0x85, 0, 0, 0, 0, 1, 0xaa]), None, "five length bytes");
+        // a header that ends exactly at the end of the data is an empty element, one byte short is not an element
+        assert_eq!(tlv(&[0x04, 0x81, 0x00]), Some((0x04, &[][..], &[][..])), "n=1, header only");
+        assert_eq!(tlv(&[0x04, 0x83, 0, 0, 0]), Some((0x04, &[][..], &[][..])), "n=3, header only");
+        assert_eq!(tlv(&[0x04, 0x81]), None, "n=1, length byte missing");
+        assert_eq!(tlv(&[0x04, 0x83, 0, 0]), None, "n=3, one length byte missing");
+        // a multi-byte length keeps its high byte: 0x012c = 300
+        let mut d = vec![0x04, 0x82, 0x01, 0x2c];
+        d.extend(vec![1u8; 300]);
+        d.push(9);
+        let (_, c, r) = tlv(&d).unwrap();
+        assert_eq!((c.len(), r), (300, &[9u8][..]));
     }
 
     #[test]
