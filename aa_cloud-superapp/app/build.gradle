@@ -513,9 +513,6 @@ def c3OpsMeshBases     = ((c3Ops.mesh_bases ?: []) as List).collect { it.toStrin
 def linktreeFile     = file("../data/linktree.json")
 def linktreeJson     = leanJson(linktreeFile, "{\"slides\":[]}")
 def linktreeB64      = linktreeJson.bytes.encodeBase64().toString()
-// Phone > WebApps (#1466, #2148): the web version of each phone app, data/phone-webapps.json, drawn natively by GroupedTilesFragment.
-def phoneWebappsFile = file("../data/phone-webapps.json")
-def phoneWebappsB64  = leanJson(phoneWebappsFile, "{\"groups\":[]}").bytes.encodeBase64().toString()
 // Mail accounts come straight from build.json — fully
 // declarative; no external snapshot. Keeps the data-driven contract.
 def mailAccountsJson = groovy.json.JsonOutput.toJson(buildJson.ui.mail_accounts ?: [])
@@ -971,7 +968,6 @@ android {
         buildConfigField "String", "UI_C3_OPS_BASE_URL", "\"${c3OpsBaseUrl}\""
         buildConfigField "String", "UI_C3_OPS_MESH_BASES", "\"${c3OpsMeshBases}\""
         buildConfigField "String", "LINKTREE_JSON_B64",     "\"${linktreeB64}\""
-        buildConfigField "String", "PHONE_WEBAPPS_B64",     "\"${phoneWebappsB64}\""
         buildConfigField "String", "FLEET_AGENTS_B64",      "\"${fleetAgentsB64}\""
 
         buildConfigField "String", "MAIL_ACCOUNTS_B64",     "\"${mailAccountsB64}\""

@@ -21,6 +21,13 @@
         "com.diegonmarcos.superapp"
       ]
     },
+    "phone-webapps": {
+      "tier": 3,
+      "consumers": [
+        "com.diegonmarcos.superapp"
+      ],
+      "source": "aa_cloud-superapp/data/phone-webapps.json"
+    },
     "me-board": {
       "tier": 3,
       "consumers": [

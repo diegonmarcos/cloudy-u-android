@@ -50,6 +50,7 @@ class App : Application(), WorkManagerConfiguration.Provider {
         // on the very first inflation.
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         super.onCreate()
+        com.diegonmarcos.superapp.launcher.Sections.appContext = this
         // #2101 the SuperApp keeps Cloud Mail and Cloud Store alive by binding them (FleetHost): they post no notification of their own.
         // Main process only: bind again every hosting live before this process stopped; a hosted process that dies loses its hub card
         // until it is recreated by the binding and publishes again.

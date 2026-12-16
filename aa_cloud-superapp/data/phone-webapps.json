@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "_doc": "Phone > WebApps (#1466): the web version of each phone app declared in build.json ui.sections[phone].phone_app_groups (same packages, same groups; test-phone-webapps.sh keeps them equal). `url` = the app's https web address, opened in the embedded browser (libs:web-core CloudWeb); null = no known web version, the tile is drawn GREYED and disabled. Data, not code: add a line to add an app. cloudy-h-webapps-mob generates its phone-apps/ source from this file (scripts/gen-phone-apps.mjs, drift-checked).",
   "groups": [
     {

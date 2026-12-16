@@ -730,6 +730,20 @@ object Sections {
      *  down to 12,260. The gzip magic is the switch rather than a flag,
      *  because the dozen blobs still baked plain must keep decoding and the
      *  next one to approach the wall should need no change on this side. */
+    /** The app context for the runtime datasets read below: set by [App] at start; the process's own application otherwise. */
+    @Volatile var appContext: Context? = null
+    private fun datasetContext(): Context? = appContext ?: runCatching {
+        Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null) as? Context
+    }.getOrNull()
+
+    /** #1477 (runtime-data guard D3) Phone > WebApps' declaration: the shared tier-3 dataset phone-webapps served by Cloud Store (FleetData),
+     *  until then its byte-identical cold-start seed `seed/phone-webapps.json`. No longer a BuildConfig field. Null when there is no context. */
+    private fun phoneWebAppsJson(): String? {
+        val app = datasetContext()?.applicationContext ?: return null
+        return runCatching { com.diegonmarcos.superapp.fleetdata.FleetData.get(app, "phone-webapps") { it } }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: runCatching { app.assets.open("seed/phone-webapps.json").bufferedReader().use { it.readText() } }.getOrNull()
+    }
+
     fun unbake(b64: String): String {
         val raw = Base64.decode(b64, Base64.NO_WRAP)
         if (raw.size < 2 || raw[0] != 0x1f.toByte() || raw[1] != 0x8b.toByte())
@@ -1048,11 +1062,11 @@ object Sections {
              *  APKs' Kotlin/Wasm web builds (Cloud ▸ WebApps, #2148): it is the Cloud ▸ Apps page ITSELF, group for group (same titles, glyphs,
              *  order, folders, tiles), narrowed to the listed apps, each tile keeping its Apps label and glyph and opening the app's web build
              *  `<web_base><app id>/` instead of the app. A group left with no tile is not drawn. */
-            /** Phone ▸ WebApps (#1466, #2148): data/phone-webapps.json (baked as PHONE_WEBAPPS_B64), one group per phone-app group, one tile per
+            /** Phone ▸ WebApps (#1466, #2148): data/phone-webapps.json (the shared dataset phone-webapps, #1477: served, else the byte-identical seed), one group per phone-app group, one tile per
              *  app, in the file's order. An app with a url opens it in the embedded browser; one with none is [AggTile.comingSoon]: greyed and
              *  disabled, the signal that it has no known web version. Each tile carries the app's own icon asset. */
             fun phoneWebAppGroups(): List<TileGroup> {
-                val d = runCatching { org.json.JSONObject(unbake(BuildConfig.PHONE_WEBAPPS_B64)) }.getOrNull() ?: return emptyList()
+                val d = runCatching { org.json.JSONObject(phoneWebAppsJson() ?: return emptyList()) }.getOrNull() ?: return emptyList()
                 val gs = d.optJSONArray("groups") ?: return emptyList()
                 return (0 until gs.length()).mapNotNull { gi ->
                     val g = gs.getJSONObject(gi); val apps = g.optJSONArray("apps") ?: return@mapNotNull null

@@ -1,0 +1,580 @@
+{
+  "schemaVersion": 1,
+  "_doc": "Phone > WebApps (#1466): the web version of each phone app declared in build.json ui.sections[phone].phone_app_groups (same packages, same groups; test-phone-webapps.sh keeps them equal). `url` = the app's https web address, opened in the embedded browser (libs:web-core CloudWeb); null = no known web version, the tile is drawn GREYED and disabled. Data, not code: add a line to add an app. cloudy-h-webapps-mob generates its phone-apps/ source from this file (scripts/gen-phone-apps.mjs, drift-checked).",
+  "groups": [
+    {
+      "title": "Primary",
+      "apps": [
+        {
+          "pkg": "com.google.android.apps.maps",
+          "label": "Maps",
+          "url": "https://maps.google.com"
+        },
+        {
+          "pkg": "app.organicmaps",
+          "label": "Organic Maps",
+          "url": null
+        },
+        {
+          "pkg": "com.sec.android.app.camera",
+          "label": "Camera",
+          "url": null
+        },
+        {
+          "pkg": "com.adsk.sketchbook",
+          "label": "SketchBook",
+          "url": null
+        },
+        {
+          "pkg": "com.imageline.FLM",
+          "label": "FL Studio Mobile",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.inputmethod.latin",
+          "label": "Gboard",
+          "url": null
+        },
+        {
+          "pkg": "com.sec.android.app.popupcalculator",
+          "label": "Calculator",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.apps.translate",
+          "label": "Translate",
+          "url": "https://translate.google.com"
+        }
+      ]
+    },
+    {
+      "title": "Communication",
+      "apps": [
+        {
+          "pkg": "com.google.android.gm",
+          "label": "Gmail",
+          "url": "https://mail.google.com"
+        },
+        {
+          "pkg": "com.Slack",
+          "label": "Slack",
+          "url": "https://app.slack.com"
+        },
+        {
+          "pkg": "com.whatsapp.w4b",
+          "label": "WhatsApp Business",
+          "url": "https://web.whatsapp.com"
+        },
+        {
+          "pkg": "org.telegram.messenger",
+          "label": "Telegram",
+          "url": "https://web.telegram.org"
+        },
+        {
+          "pkg": "org.thoughtcrime.securesms",
+          "label": "Signal",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.apps.tachyon",
+          "label": "Google Meet",
+          "url": null
+        },
+        {
+          "pkg": "com.samsung.android.dialer",
+          "label": "Samsung Phone",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.contacts",
+          "label": "Google Contacts",
+          "url": "https://contacts.google.com"
+        }
+      ]
+    },
+    {
+      "title": "Data",
+      "apps": [
+        {
+          "pkg": "com.google.android.apps.docs",
+          "label": "Google Drive",
+          "url": "https://drive.google.com"
+        },
+        {
+          "pkg": "com.sec.android.app.myfiles",
+          "label": "My Files",
+          "url": null
+        },
+        {
+          "pkg": "com.rarlab.rar",
+          "label": "RAR",
+          "url": null
+        },
+        {
+          "pkg": "com.viscouspot.gitsync",
+          "label": "Git Sync",
+          "url": null
+        },
+        {
+          "pkg": "com.github.android",
+          "label": "GitHub",
+          "url": null
+        },
+        {
+          "pkg": "com.brave.browser",
+          "label": "Brave",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.apps.photos",
+          "label": "Google Photos",
+          "url": "https://photos.google.com"
+        },
+        {
+          "pkg": "md.obsidian",
+          "label": "Obsidian",
+          "url": null
+        },
+        {
+          "pkg": "com.rhmsoft.edit",
+          "label": "QuickEdit",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.calendar",
+          "label": "Google Calendar",
+          "url": "https://calendar.google.com"
+        },
+        {
+          "pkg": "com.google.android.apps.tasks",
+          "label": "Google Tasks",
+          "url": null
+        },
+        {
+          "pkg": "co.mangotechnologies.clickup",
+          "label": "ClickUp",
+          "url": "https://app.clickup.com"
+        },
+        {
+          "pkg": "com.sec.android.app.clockpackage",
+          "label": "Clock",
+          "url": null
+        },
+        {
+          "pkg": "com.x8bit.bitwarden",
+          "label": "Bitwarden",
+          "url": "https://vault.bitwarden.com"
+        },
+        {
+          "pkg": "com.beemdevelopment.aegis",
+          "label": "Aegis",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.apps.walletnfcrel",
+          "label": "Google Wallet",
+          "url": "https://wallet.google.com"
+        },
+        {
+          "pkg": "com.google.android.apps.docs.editors.docs",
+          "label": "Google Docs",
+          "url": "https://docs.google.com"
+        },
+        {
+          "pkg": "com.google.android.apps.docs.editors.sheets",
+          "label": "Google Sheets",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.apps.docs.editors.slides",
+          "label": "Google Slides",
+          "url": "https://docs.google.com/presentation"
+        },
+        {
+          "pkg": "com.adobe.reader",
+          "label": "Adobe Acrobat",
+          "url": null
+        }
+      ]
+    },
+    {
+      "title": "Me",
+      "apps": [
+        {
+          "pkg": "com.sec.android.app.shealth",
+          "label": "Samsung Health",
+          "url": null
+        },
+        {
+          "pkg": "com.strava",
+          "label": "Strava",
+          "url": "https://www.strava.com"
+        },
+        {
+          "pkg": "com.fatsecret.android",
+          "label": "FatSecret",
+          "url": "https://www.fatsecret.com"
+        },
+        {
+          "pkg": "com.urbandroid.sleep",
+          "label": "Sleep as Android",
+          "url": null
+        },
+        {
+          "pkg": "com.garmin.android.apps.connectmobile",
+          "label": "Garmin Connect",
+          "url": null
+        },
+        {
+          "pkg": "com.instagram.android",
+          "label": "Instagram",
+          "url": "https://www.instagram.com"
+        },
+        {
+          "pkg": "com.instagram.barcelona",
+          "label": "Threads",
+          "url": "https://www.threads.net"
+        },
+        {
+          "pkg": "com.facebook.katana",
+          "label": "Facebook",
+          "url": "https://www.facebook.com"
+        },
+        {
+          "pkg": "com.linkedin.android",
+          "label": "LinkedIn",
+          "url": "https://www.linkedin.com"
+        },
+        {
+          "pkg": "com.pinterest",
+          "label": "Pinterest",
+          "url": "https://www.pinterest.com"
+        },
+        {
+          "pkg": "com.bereal.ft",
+          "label": "BeReal",
+          "url": null
+        },
+        {
+          "pkg": "com.tinder",
+          "label": "Tinder",
+          "url": "https://tinder.com"
+        },
+        {
+          "pkg": "com.bumble.app",
+          "label": "Bumble",
+          "url": "https://bumble.com"
+        },
+        {
+          "pkg": "co.hinge.app",
+          "label": "Hinge",
+          "url": null
+        },
+        {
+          "pkg": "com.memrise.android.memrisecompanion",
+          "label": "Memrise",
+          "url": "https://www.memrise.com"
+        },
+        {
+          "pkg": "mobi.eup.easygerman",
+          "label": "Todaii German",
+          "url": null
+        },
+        {
+          "pkg": "es.gob.interior.policia.midni",
+          "label": "miDNI",
+          "url": null
+        }
+      ]
+    },
+    {
+      "title": "Services · City",
+      "apps": [
+        {
+          "pkg": "es.bancosantander.apps",
+          "label": "Santander",
+          "url": "https://www.bancosantander.es"
+        },
+        {
+          "pkg": "com.revolut.revolut",
+          "label": "Revolut",
+          "url": "https://app.revolut.com"
+        },
+        {
+          "pkg": "com.paypal.android.p2pmobile",
+          "label": "PayPal",
+          "url": "https://www.paypal.com"
+        },
+        {
+          "pkg": "com.binance.dev",
+          "label": "Binance",
+          "url": "https://www.binance.com"
+        },
+        {
+          "pkg": "com.btg.pactual.digital.mobile",
+          "label": "BTG Pactual",
+          "url": "https://www.btgpactual.com"
+        },
+        {
+          "pkg": "com.fusionmedia.investing",
+          "label": "Investing.com",
+          "url": "https://www.investing.com"
+        },
+        {
+          "pkg": "com.xe.currency",
+          "label": "XE Currency",
+          "url": "https://www.xe.com"
+        },
+        {
+          "pkg": "com.amazon.mShop.android.shopping",
+          "label": "Amazon",
+          "url": "https://www.amazon.com"
+        },
+        {
+          "pkg": "de.dhl.paket",
+          "label": "DHL Paket",
+          "url": null
+        },
+        {
+          "pkg": "com.ebay.kleinanzeigen",
+          "label": "Kleinanzeigen",
+          "url": null
+        },
+        {
+          "pkg": "com.urbansportsclub",
+          "label": "Urban Sports Club",
+          "url": "https://urbansportsclub.com"
+        },
+        {
+          "pkg": "com.medantapatient.app",
+          "label": "Medanta",
+          "url": "https://www.medanta.org"
+        },
+        {
+          "pkg": "com.downdogapp",
+          "label": "Down Dog",
+          "url": "https://www.downdogapp.com"
+        },
+        {
+          "pkg": "com.motosumo.app",
+          "label": "Motosumo",
+          "url": "https://motosumo.com"
+        },
+        {
+          "pkg": "de.is24.android",
+          "label": "ImmoScout24",
+          "url": "https://www.immobilienscout24.de"
+        },
+        {
+          "pkg": "com.wggesucht.android",
+          "label": "WG-Gesucht",
+          "url": null
+        },
+        {
+          "pkg": "com.indeed.android.jobsearch",
+          "label": "Indeed",
+          "url": "https://www.indeed.com"
+        },
+        {
+          "pkg": "com.ubercab",
+          "label": "Uber",
+          "url": "https://www.uber.com"
+        },
+        {
+          "pkg": "com.trafi.whitelabel.bvg",
+          "label": "BVG Fahrinfo",
+          "url": null
+        },
+        {
+          "pkg": "com.thetrainline",
+          "label": "Trainline",
+          "url": null
+        },
+        {
+          "pkg": "com.ryanair.cheapflights",
+          "label": "Ryanair",
+          "url": null
+        },
+        {
+          "pkg": "com.rome2rio.www.rome2rio",
+          "label": "Rome2Rio",
+          "url": null
+        },
+        {
+          "pkg": "com.comuto",
+          "label": "BlaBlaCar",
+          "url": null
+        },
+        {
+          "pkg": "com.nomadmania.presentation",
+          "label": "NomadMania",
+          "url": "https://nomadmania.com"
+        },
+        {
+          "pkg": "com.booking",
+          "label": "Booking.com",
+          "url": null
+        }
+      ]
+    },
+    {
+      "title": "Services · Leisure",
+      "apps": [
+        {
+          "pkg": "com.google.android.apps.magazines",
+          "label": "Google News",
+          "url": "https://news.google.com"
+        },
+        {
+          "pkg": "com.devhd.feedly",
+          "label": "Feedly",
+          "url": "https://feedly.com"
+        },
+        {
+          "pkg": "de.eventim.mobile.app.Android",
+          "label": "Eventim",
+          "url": "https://www.eventim.de"
+        },
+        {
+          "pkg": "com.codekarussell.rausgegangen",
+          "label": "Rausgegangen",
+          "url": null
+        },
+        {
+          "pkg": "com.meetup",
+          "label": "Meetup",
+          "url": null
+        },
+        {
+          "pkg": "com.spotify.music",
+          "label": "Spotify",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.youtube",
+          "label": "YouTube",
+          "url": null
+        },
+        {
+          "pkg": "com.shazam.android",
+          "label": "Shazam",
+          "url": null
+        },
+        {
+          "pkg": "com.aspiro.tidal",
+          "label": "Tidal",
+          "url": "https://listen.tidal.com"
+        },
+        {
+          "pkg": "com.werewolfapps.online",
+          "label": "Werewolf Online",
+          "url": null
+        }
+      ]
+    },
+    {
+      "title": "AGI",
+      "apps": [
+        {
+          "pkg": "com.anthropic.claude",
+          "label": "Claude",
+          "url": "https://claude.ai"
+        },
+        {
+          "pkg": "ai.perplexity.app.android",
+          "label": "Perplexity",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.apps.bard",
+          "label": "Gemini",
+          "url": "https://gemini.google.com"
+        },
+        {
+          "pkg": "com.foxdebug.acode",
+          "label": "Acode",
+          "url": null
+        },
+        {
+          "pkg": "com.termux",
+          "label": "Termux",
+          "url": null
+        },
+        {
+          "pkg": "com.google.android.googlequicksearchbox",
+          "label": "Google",
+          "url": "https://www.google.com"
+        }
+      ]
+    },
+    {
+      "title": "Setup",
+      "apps": [
+        {
+          "pkg": "com.android.settings",
+          "label": "Settings",
+          "url": null
+        },
+        {
+          "pkg": "com.samsung.android.oneconnect",
+          "label": "SmartThings",
+          "url": null
+        },
+        {
+          "pkg": "com.samsung.android.goodlock",
+          "label": "Good Lock",
+          "url": null
+        },
+        {
+          "pkg": "eu.faircode.netguard",
+          "label": "NetGuard",
+          "url": null
+        },
+        {
+          "pkg": "com.wireguard.android",
+          "label": "WireGuard",
+          "url": null
+        },
+        {
+          "pkg": "com.android.vending",
+          "label": "Play Store",
+          "url": "https://play.google.com/store"
+        },
+        {
+          "pkg": "org.fdroid.fdroid",
+          "label": "F-Droid",
+          "url": "https://f-droid.org"
+        },
+        {
+          "pkg": "moe.shizuku.privileged.api",
+          "label": "Shizuku",
+          "url": null
+        },
+        {
+          "pkg": "org.kde.kdeconnect_tp",
+          "label": "KDE Connect",
+          "url": null
+        },
+        {
+          "pkg": "com.mobidia.android.mdm",
+          "label": "Data Monitor",
+          "url": null
+        },
+        {
+          "pkg": "com.ubnt.usurvey",
+          "label": "WiFiman",
+          "url": null
+        },
+        {
+          "pkg": "com.digibites.accubattery",
+          "label": "AccuBattery",
+          "url": null
+        }
+      ]
+    },
+    {
+      "title": "Projects",
+      "apps": []
+    }
+  ]
+}

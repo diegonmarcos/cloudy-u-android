@@ -68,13 +68,8 @@ jobs:
           stat -c '%s %n' "unison-${VER}-linux-aarch64-musl-static/bin/unison"
 
       - name: Publish the immutable release asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VER: ${{ steps.pin.outputs.version }}
-          REV: ${{ inputs.revision }}
-        run: |
-          TAG="unison-static-${VER}-${REV}"
-          gh release create "$TAG" "out/unison-${VER}-linux-aarch64-musl-static.tar.gz" \
-            --latest=false \
-            --target "$GITHUB_SHA" --title "Unison ${VER} static arm64 (${REV})" \
-            --notes "Built from bcpierce00/unison v${VER} on Alpine musl, static, by build-unison-static.yml. Pinned by sha256 in unison-binary.json."
+        uses: ./.github/actions/publish-ghcr
+        with:
+          kind: release
+          tag: unison-static-${{ steps.pin.outputs.version }}-${{ inputs.revision }}
+          file: out/unison-${{ steps.pin.outputs.version }}-linux-aarch64-musl-static.tar.gz

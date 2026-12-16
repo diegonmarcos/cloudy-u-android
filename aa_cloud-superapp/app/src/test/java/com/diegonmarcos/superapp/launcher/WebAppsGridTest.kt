@@ -94,7 +94,14 @@ class WebAppsGridTest : KitPageHarness() {
         compose.onNodeWithTag(GroupedTilesFragment.TAG_LIST).assertExists()
         assertEquals("banner bounds", appsBanner, compose.onNodeWithTag(GroupedTilesFragment.groupTag("Quickmarks")).getUnclippedBoundsInRoot())
         assertEquals("'${first.title}' title bounds", appsTitle, compose.onNodeWithTag(GroupedTilesFragment.groupTag(first.title)).getUnclippedBoundsInRoot())
-        assertEquals("tile bounds (same cell, same size, same place)", appsTile, compose.onNodeWithTag(GroupedTilesFragment.tileTag(tile.target)).getUnclippedBoundsInRoot())
+        val webTile = compose.onNodeWithTag(GroupedTilesFragment.tileTag(tile.target)).getUnclippedBoundsInRoot()
+        // Same cell, same place: left, top and width are identical. The height is identical too, except for the one line #571 adds to an Apps tile
+        // whose app is not on the phone ("not installed", a state a web build tile does not have): then the Apps tile is that line taller, never shorter.
+        assertEquals("tile left (same cell, same place)", appsTile.left, webTile.left)
+        assertEquals("tile top (same cell, same place)", appsTile.top, webTile.top)
+        assertEquals("tile width (same cell, same size)", appsTile.right - appsTile.left, webTile.right - webTile.left)
+        if (Sections.extappMissing(compose.activity, appsTarget)) assertTrue("an Apps tile whose app is missing is taller by its placeholder line only", appsTile.bottom > webTile.bottom)
+        else assertEquals("tile bounds (same cell, same size, same place)", appsTile, webTile)
         for (extra in listOf("Actions", "All Apps", "Smart Folders")) compose.onAllNodesWithTag(GroupedTilesFragment.groupTag(extra)).assertCountEquals(0)
         compose.onAllNodesWithTag(GroupedTilesFragment.TAG_RECENT_EMPTY).assertCountEquals(0)
         // source: ONE strip call site draws every page's groups, and nothing switches the style for the page's own groups

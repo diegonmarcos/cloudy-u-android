@@ -152,18 +152,19 @@ jobs:
     needs: [build-go, build-unison]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/actions
+            1_cicd/dist/scripts
       - uses: actions/download-artifact@v4
         with:
           path: assets
           merge-multiple: true
 
       - name: Publish the immutable release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REV: ${{ inputs.revision }}
-        run: |
-          ls -l assets
-          gh release create "engines-16k-${REV}" assets/* -R "$GITHUB_REPOSITORY" \
-            --latest=false \
-            --target "$GITHUB_SHA" --title "Engines 16 KB (${REV})" \
-            --notes "gh, rclone and unison x86_64 built from the upstream source tags with 16 KB page alignment by build-engines-16k.yml. Pinned by sha256 in gh-binary.json, rclone-binary.json and unison-binary.json."
+        uses: ./.github/actions/publish-ghcr
+        with:
+          kind: release
+          tag: engines-16k-${{ inputs.revision }}
+          file: assets/*

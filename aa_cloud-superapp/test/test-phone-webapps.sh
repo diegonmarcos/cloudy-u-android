@@ -4,7 +4,7 @@
 #   T2 WebApps is the native page (facet, drawn from this file like Cloud ▸ Apps), no_subtabs, no site address, no url, no per-app list in build.json (#2148)
 #   T3 data/phone-webapps.json holds exactly the packages of phone_app_groups, each once, in the same groups
 #   T4 every url is https or null (null = greyed, disabled tile); none carries credentials or a query secret
-#   T5 the page is routed by the generic page-groups branch (no phone-specific Kotlin) and PHONE_WEBAPPS_B64 bakes this file
+#   T5 the page is routed by the generic page-groups branch (no phone-specific Kotlin) and the phone-webapps dataset serves this file (seed byte copy)
 #   T6 every app with a url has ITS OWN icon asset (assets/webapp-icons/<pkg>.png, source + licence in phone-webapp-icons.json), no two apps share an image, the apps with no icon are the declared letter tiles
 #   M  mutants: a shared globe, a missing asset, a missing licence, the old site pane all turn it red
 set -uo pipefail
@@ -45,8 +45,9 @@ case "$(grep '^DECL' <<<"$out")" in "DECL ok") ok "T2 Phone WebApps is the nativ
 case "$(grep '^SAME' <<<"$out")" in "SAME ok") ok "T3 phone-webapps.json == phone_app_groups (packages and groups)";; *) bad "T3 $(grep '^SAME' <<<"$out")";; esac
 case "$(grep '^URLS' <<<"$out")" in "URLS ok"*) ok "T4 $(grep '^URLS' <<<"$out" | cut -d' ' -f2-)";; *) bad "T4 $(grep '^URLS' <<<"$out")";; esac
 SEC="$APP/app/src/main/java/com/diegonmarcos/superapp/launcher"
-grep -qF 'if (g.optBoolean("phone_webapps", false)) return@flatMap phoneWebAppGroups()' "$SEC/Sections.kt" && grep -qF 'section.tileGroupsByPage[page.id].orEmpty().isNotEmpty() ->' "$SEC/LauncherNavController.kt" && grep -qF 'PHONE_WEBAPPS_B64' "$APP/app/build.gradle" \
-  && ok "T5 routed by the page-groups branch, baked as PHONE_WEBAPPS_B64" || bad "T5 the page-groups route or the bake is gone"
+grep -qF 'if (g.optBoolean("phone_webapps", false)) return@flatMap phoneWebAppGroups()' "$SEC/Sections.kt" && grep -qF 'section.tileGroupsByPage[page.id].orEmpty().isNotEmpty() ->' "$SEC/LauncherNavController.kt" && ! grep -q 'PHONE_WEBAPPS_B64' "$APP/app/build.gradle" && grep -qF 'seed/phone-webapps.json' "$SEC/Sections.kt" \
+  && cmp -s "$D" "$APP/app/src/main/assets/seed/phone-webapps.json" && grep -q '"phone-webapps"' "$APP/../data/fleet/manifest.json" \
+  && ok "T5 routed by the page-groups branch, read as the phone-webapps dataset (seed byte-identical, no BuildConfig bake: runtime-data guard D3)" || bad "T5 the page-groups route, the seed copy or the dataset declaration is gone"
 # mutation: dropping the page / an app / making a url insecure must go red
 M="$(mktemp -d)"; trap 'rm -rf "$M"' EXIT
 python3 - "$D" "$M/d.json" <<'PY'
