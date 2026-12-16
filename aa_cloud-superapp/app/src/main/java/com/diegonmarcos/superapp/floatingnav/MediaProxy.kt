@@ -69,11 +69,18 @@ class MediaProxy(private val ctx: Context) {
             if (!LastMediaSession.isHeldSource(c.packageName)) continue
             if (watched.keys.any { it.sessionToken == c.sessionToken }) continue
             val cb = object : MediaController.Callback() {
-                override fun onPlaybackStateChanged(state: PlaybackState?) { LastMediaSession.save(ctx, c); refresh() }
-                override fun onMetadataChanged(metadata: MediaMetadata?) { LastMediaSession.save(ctx, c); refresh() }
+                override fun onPlaybackStateChanged(state: PlaybackState?) { saveLast(c); refresh() }
+                override fun onMetadataChanged(metadata: MediaMetadata?) { saveLast(c); refresh() }
             }
             runCatching { c.registerCallback(cb, mainHandler); watched[c] = cb }
         }
+    }
+
+    /** #2145 record the session; when the last player of Tidal / Spotify changed, the Quick Actions Play button (which names it) is redrawn. */
+    private fun saveLast(c: MediaController) {
+        val before = LastMediaSession.lastPackage(ctx)
+        LastMediaSession.save(ctx, c)
+        if (LastMediaSession.lastPackage(ctx) != before) FloatingNavService.repostQuickActions(ctx)
     }
 
     private fun unwatch() {
@@ -140,6 +147,10 @@ class MediaProxy(private val ctx: Context) {
         val pkg = MediaLaunchers.lastPlayer(LastMediaSession.load(ctx)?.pkg,
             sessions.map { it.packageName to (it.playbackState?.state == PlaybackState.STATE_PLAYING) })
         val c = sessions.firstOrNull { it.packageName == pkg }
+        if (pkg == null && LastMediaSession.lastPackage(ctx) == null) { // #2145 nothing to resume: say why, never silently do nothing
+            mainHandler.post { runCatching { android.widget.Toast.makeText(ctx, com.diegonmarcos.superapp.media.PlayLast.NONE, android.widget.Toast.LENGTH_LONG).show() } }
+            return
+        }
         if (!LastMediaSession.resume(ctx, c) && pkg != null) runCatching { c?.transportControls?.play() }
         lastKey = null
         mainHandler.postDelayed({ refresh() }, 500)
@@ -211,7 +222,7 @@ class MediaProxy(private val ctx: Context) {
             return
         }
         ensureChannel()
-        LastMediaSession.save(ctx, c) // survive the player being backgrounded or killed
+        saveLast(c) // survive the player being backgrounded or killed
         val md = c.metadata
         val title = md?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() } ?: "Now playing"
         val artist = md?.getString(MediaMetadata.METADATA_KEY_ARTIST)

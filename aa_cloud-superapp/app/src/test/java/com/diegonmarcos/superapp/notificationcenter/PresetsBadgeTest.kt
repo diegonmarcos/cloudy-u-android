@@ -74,7 +74,7 @@ class PresetsBadgeTest {
         assertEquals("Sandbox: <guest> · Theme: <cloud>", on.text)
     }
 
-    @Test fun `the notification carries the state and the five actions, and its body opens Presets`() {
+    @Test fun `the notification carries the state and the seven actions, and its body opens Presets`() {
         PresetModes.select(app, "focus", shell = null)
         val n = PresetsBadge.build(app)
         val focus = LauncherModes.load().first { it.id == "focus" }.label
@@ -82,13 +82,13 @@ class PresetsBadgeTest {
         val now = PresetState.now(app)
         assertTrue(text(n), text(n).contains(LauncherProfiles.loadFromBuildConfig().first { it.id == now.sandbox }.label))
         assertTrue(text(n), text(n).contains(LauncherThemes.loadFromBuildConfig().first { it.id == now.theme }.label))
-        assertEquals(listOf("Presets", "Mode off", "Next mode", "Next sandbox", "Next theme"), n.actions.map { it.title.toString() })
-        assertEquals(listOf("presets", "mode-off", "next-mode", "next-sandbox", "next-theme"), BadgeModel.of(n).map { it.id })
+        assertEquals(listOf("DND", "Saver", "Presets", "Mode off", "Next mode", "Next sandbox", "Next theme"), n.actions.map { it.title.toString() })
+        assertEquals(listOf("dnd", "powersave", "presets", "mode-off", "next-mode", "next-sandbox", "next-theme"), BadgeModel.of(n).map { it.id })
         val body = shadowOf(n.contentIntent)
         assertTrue(body.isActivityIntent)
         assertEquals(ComponentName(app, MainActivity::class.java), body.savedIntent.component)
         assertEquals(PresetsBadge.PAGE, body.savedIntent.getStringExtra("shortcut_action"))
-        for (a in n.actions.drop(1)) {
+        for (a in n.actions.drop(3)) {
             val pi = shadowOf(a.actionIntent)
             assertTrue("${a.title} is not a broadcast", pi.isBroadcastIntent)
             assertEquals(ComponentName(app, PresetsBadgeReceiver::class.java), pi.savedIntent.component)

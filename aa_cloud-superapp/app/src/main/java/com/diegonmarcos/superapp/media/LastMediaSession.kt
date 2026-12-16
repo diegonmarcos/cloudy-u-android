@@ -71,6 +71,9 @@ object LastMediaSession {
     fun budsName(ctx: Context): String? = p(ctx).getString("buds", null)
     fun rememberBuds(ctx: Context, name: String) { if (budsName(ctx) != name) p(ctx).edit().putString("buds", name).apply() }
 
+    /** #2145 the last Tidal / Spotify package recorded, read without the art (cheap enough for a notification build); null when none. */
+    fun lastPackage(ctx: Context): String? = p(ctx).getString("pkg", null)?.takeIf(::isHeldSource)
+
     fun load(ctx: Context): Last? {
         val sp = p(ctx)
         val pkg = sp.getString("pkg", null) ?: return null

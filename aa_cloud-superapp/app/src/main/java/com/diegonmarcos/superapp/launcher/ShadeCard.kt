@@ -252,7 +252,9 @@ internal fun textRows(
 }
 
 /** One action of a card: its label, its icon (0: the label's initial in the circle) and what a tap does. */
-internal data class NotifyCardButton(val label: String, val tag: String, @androidx.annotation.DrawableRes val icon: Int = 0, val onClick: () -> Unit)
+internal data class NotifyCardButton(val label: String, val tag: String, @androidx.annotation.DrawableRes val icon: Int = 0,
+    /** #2145 a mode's real state (null = not a toggle): filled while true. [enabled] false dims the button and [note] is its reason. */
+    val active: Boolean? = null, val enabled: Boolean = true, val note: String = "", val onClick: () -> Unit)
 
 /** The card's actions, as the Persistents badge card has always drawn them: an icon in a tinted circle, the label under it. */
 @Composable
@@ -262,15 +264,20 @@ private fun NotifyCardButtons(buttons: List<NotifyCardButton>, accent: Color, mo
     Row(modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         for (a in buttons) Column(
             Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = a.label }
-                .clickable(onClick = a.onClick)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    contentDescription = a.label + (a.active?.let { if (it) ", on" else ", off" } ?: "") + (if (a.note.isNotEmpty()) ", ${a.note}" else "")
+                }
+                .alpha(if (a.enabled) 1f else 0.4f)
+                .clickable(enabled = a.enabled, onClick = a.onClick)
                 .padding(vertical = 4.dp)
                 .testTag(a.tag),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(accent.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+            val on = a.active == true
+            Box(Modifier.size(40.dp).clip(CircleShape).background(if (on) accent else accent.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
                 if (a.icon != 0) androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(BadgeActionIcon.resolve(ctx, a.icon)), null,
-                    tint = accent, modifier = Modifier.size(22.dp))
+                    tint = if (on) NotifCard.surface else accent, modifier = Modifier.size(22.dp))
                 else Text(a.label.trim().take(1).uppercase(), color = accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = NotifCard.font)
             }
             Text(a.label, color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = NotifCard.font,

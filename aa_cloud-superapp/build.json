@@ -13297,14 +13297,11 @@
           "target": "calc"
         },
         {
-          "label": "DND",
-          "target": "dnd"
-        },
-        {
-          "label": "Saver",
-          "target": "powersave"
+          "label": "Play",
+          "target": "media:playlast"
         }
       ],
+      "_doc_moved_2145": "#2145 DND (target dnd) and Saver (target powersave) moved from this Quick Actions row to the Presets card (notificationcenter/PresetsBadge.kt actions), first two icons, with their real on/off state; same targets and behaviour. Play (media:playlast) resumes the last Tidal/Spotify session on record (media/PlayLast.kt), disabled with the reason when none. Quick Actions = 4 icons, Presets = 7 (MediaStyle draws at most 5 buttons in the shade; the Notify card draws every action).",
       "contexts": [
         {
           "id": "default",

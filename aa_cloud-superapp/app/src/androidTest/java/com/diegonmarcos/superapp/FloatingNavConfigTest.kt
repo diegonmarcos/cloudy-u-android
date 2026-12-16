@@ -77,17 +77,17 @@ class FloatingNavConfigTest {
         }
     }
 
-    @Test fun actionsLine_lightScreensaverCalcThenDndSaver() {
+    @Test fun actionsLine_lightScreensaverCalcThenPlay() {
         val labels = cfg.actions.map { it.label }
-        assertEquals(listOf("Light", "Screensaver", "Calc", "DND", "Saver"), labels)
-        // Collapsed notification shows the first 3; expanded shows all 5.
+        // #2145 DND and Saver moved to the Presets card; Play resumes the last Tidal/Spotify.
+        assertEquals(listOf("Light", "Screensaver", "Calc", "Play"), labels)
+        // Collapsed notification shows the first 3; expanded shows all 4.
         assertEquals(3, cfg.compactActionCount)
         assertTrue("expanded view shows more than the compact count",
             cfg.actions.size > cfg.compactActionCount)
         val byLabel = cfg.actions.associateBy { it.label }
         assertEquals("torch", byLabel["Light"]?.target)
-        assertEquals("dnd", byLabel["DND"]?.target)
-        assertEquals("powersave", byLabel["Saver"]?.target)
+        assertEquals("media:playlast", byLabel["Play"]?.target)
     }
 
     @Test fun toggleContract_startsOnlyWhenOverlayGranted() {

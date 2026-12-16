@@ -466,7 +466,7 @@ private fun IdleMediaRow(id: String, m: com.diegonmarcos.superapp.media.IdleMedi
  * list is [BadgeCardData.Data.actions], read from the notification itself: this function has no list of its own.
  */
 private fun actionButtons(d: BadgeCardData.Data, hostView: android.view.View): List<NotifyCardButton> = d.actions.map { a ->
-    NotifyCardButton(a.label, BadgeCardTags.action(d.badge.id, a.id), icon = a.icon) {
+    NotifyCardButton(a.label, BadgeCardTags.action(d.badge.id, a.id), icon = a.icon, active = a.active, enabled = a.enabled, note = a.note) {
         Haptics.tap(hostView)
         // #1672 the Media badge drives the SAME session as the Media Island: MediaHub picks the target at tap
         // time (#1648 Tidal / Spotify rule) and falls back to a media key; it never throws.

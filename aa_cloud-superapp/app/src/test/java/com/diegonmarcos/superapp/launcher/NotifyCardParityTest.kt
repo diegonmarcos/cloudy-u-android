@@ -125,10 +125,10 @@ class NotifyCardParityTest {
     }
 
     @Test
-    fun `Quick Actions shows five icon buttons and KDE its five and its info`() {
+    fun `Quick Actions shows four icon buttons and KDE its five and its info`() {
         val qa = orderedBadges(ctx).first { it.id == "floating_nav_quick_actions" }
         nm().notify(1, FloatingNavService.quickActionsNotification(ctx, FloatingNavConfig.get()))
-        assertEquals(5, BadgeCardData.read(ctx, qa).actions.size)
+        assertEquals(4, BadgeCardData.read(ctx, qa).actions.size)
         val kde = orderedBadges(ctx).first { it.id == "kde_status" }
         KdeConnectManager.init(ctx)
         nm().notify(2, KdeStatusNotifier.build(ctx))
@@ -136,5 +136,32 @@ class NotifyCardParityTest {
         assertEquals(listOf("share", "desktop", "ping", "connect", "find"), d.actions.map { it.id })
         assertTrue("KDE info line (plugins/paired/identity) missing: '${d.subText}'", d.subText.contains("plugins"))
         assertTrue(d.headline.startsWith("Cloud SA - KDE"))
+    }
+
+    /** #2145 field parity of the two cards before and after the move: every action of the 2026-12 baseline is still on one of them. */
+    @Test
+    fun `DND and Save Energy moved to Presets, nothing else lost, Play added`() {
+        val before = mapOf(
+            "floating_nav_quick_actions" to listOf("light", "screensaver", "calc", "dnd", "saver"),
+            "presets_state" to listOf("presets", "mode-off", "next-mode", "next-sandbox", "next-theme"),
+        )
+        val qaN = FloatingNavService.quickActionsNotification(ctx, FloatingNavConfig.get())
+        val prN = com.diegonmarcos.superapp.notificationcenter.PresetsBadge.build(ctx)
+        val qa = BadgeModel.of(qaN).map { it.id }
+        val pr = BadgeModel.of(prN).map { it.id }
+        assertEquals(listOf("light", "screensaver", "calc", "play"), qa)
+        assertEquals(listOf("dnd", "powersave", "presets", "mode-off", "next-mode", "next-sandbox", "next-theme"), pr)
+        val after = (qa + pr).map { if (it == "powersave") "saver" else it }.toSet()
+        for ((card, ids) in before) for (id in ids) assertTrue("$card/$id is on neither card after the move", id in after)
+        // the moved two show a real state (never absent), the others are plain buttons
+        val acts = BadgeModel.of(prN)
+        assertTrue(acts[0].active != null && acts[1].active != null)
+        assertTrue(acts.drop(2).all { it.active == null })
+        // Play is disabled with a reason while nothing was played, and names the app once something was
+        val play = BadgeModel.of(qaN).last()
+        assertTrue(!play.enabled && play.note.isNotBlank())
+        ctx.getSharedPreferences("last_media_session", Context.MODE_PRIVATE).edit().putString("pkg", "com.aspiro.tidal").commit()
+        val on = BadgeModel.of(FloatingNavService.quickActionsNotification(ctx, FloatingNavConfig.get())).last()
+        assertTrue(on.enabled && on.label == "Play Tidal" && on.id == "play")
     }
 }

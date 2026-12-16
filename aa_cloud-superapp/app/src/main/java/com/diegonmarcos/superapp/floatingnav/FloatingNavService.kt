@@ -625,12 +625,30 @@ class FloatingNavService : Service() {
         /** The (up to five) buttons: the notification's action row and the Notify card's icon row. */
         internal fun quickActions(ctx: Context, cfg: FloatingNavConfig): List<com.diegonmarcos.superapp.notificationcenter.BadgeModel.Action> =
             cfg.actions.take(5).map {
-                com.diegonmarcos.superapp.notificationcenter.BadgeModel.Action(it.target, actionIcon(it.target), it.label, actionPi(ctx, it.target))
+                if (it.target == com.diegonmarcos.superapp.media.PlayLast.TARGET) playAction(ctx, it.label)
+                else com.diegonmarcos.superapp.notificationcenter.BadgeModel.Action(it.target, actionIcon(it.target), it.label, actionPi(ctx, it.target))
             }
+
+        /** #2145 Play: names the app it resumes (the last Tidal / Spotify session on record), disabled with the reason when none. */
+        internal fun playAction(ctx: Context, label: String): com.diegonmarcos.superapp.notificationcenter.BadgeModel.Action {
+            val p = com.diegonmarcos.superapp.media.PlayLast.plan(label, com.diegonmarcos.superapp.media.LastMediaSession.lastPackage(ctx))
+            return com.diegonmarcos.superapp.notificationcenter.BadgeModel.Action("play", R.drawable.ic_nav_play,
+                if (p.enabled) p.label else "${p.label}: none yet", actionPi(ctx, com.diegonmarcos.superapp.media.PlayLast.TARGET),
+                enabled = p.enabled, note = p.note)
+        }
+
+        /** #2145 re-post the Quick Actions notification (the last player changed). */
+        internal fun repostQuickActions(ctx: Context) {
+            if (!quickActionsShown(ctx)) return
+            runCatching {
+                com.diegonmarcos.superapp.notificationcenter.NotifyGate.post(
+                    ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager, null, NOTIF_ID, quickActionsNotification(ctx, FloatingNavConfig.get()), force = true)
+            }
+        }
 
         /** PendingIntent for a notification action - routed through the invisible NavActionActivity so tapping it ALSO
          *  closes the notification shade (a service PendingIntent would leave the shade open). */
-        private fun actionPi(ctx: Context, target: String): PendingIntent = PendingIntent.getActivity(
+        internal fun actionPi(ctx: Context, target: String): PendingIntent = PendingIntent.getActivity(
             ctx, target.hashCode(),
             Intent(ctx, NavActionActivity::class.java)
                 .putExtra(NavActionActivity.EXTRA_TARGET, target)
@@ -652,6 +670,7 @@ class FloatingNavService : Service() {
             "calc" -> R.drawable.ic_nav_calc
             "dnd" -> R.drawable.ic_nav_dnd
             "powersave" -> R.drawable.ic_nav_powersave
+            com.diegonmarcos.superapp.media.PlayLast.TARGET -> R.drawable.ic_nav_play
             "lock" -> R.drawable.ic_nav_lock
             else -> R.drawable.ic_nav_search
         }

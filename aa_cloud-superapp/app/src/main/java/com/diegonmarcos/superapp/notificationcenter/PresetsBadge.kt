@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * #1720 The persistent "Presets" badge of Notify > Actions: the current Mode, Sandbox and Theme, read from the single state
- * source ([PresetState]) and nothing else, with five quick actions: Presets (show: opens Quick actions > Presets), Mode off,
+ * source ([PresetState]) and nothing else, with quick actions: DND, Saver (live state, moved here from Quick Actions), Presets (show: opens Quick actions > Presets), Mode off,
  * Next mode, Next sandbox, Next theme (change). A sandbox and a theme are never "off": each group always holds exactly one.
  *
  * A DATA WIDGET like Battery or AI: an ongoing notification posted with plain notify ([FleetNotify.dataWidgetBuilder] through
@@ -115,15 +115,33 @@ object PresetsBadge {
             .apply { if (pinned) setDeleteIntent(BadgeServices.repostOnDismiss(ctx, NOTIF_ID, PresetsBadgeService::class.java)) }
         if (showActions) {
             BadgeModel.add(b, actions(ctx, open))
-            // the action-row layout of the Quick Actions and KDE badges: no media session, three buttons compact, five expanded
+            // the action-row layout of the Quick Actions and KDE badges: no media session, three buttons compact, the template draws at most five expanded (the Notify card draws all seven)
             b.setStyle(androidx.media.app.NotificationCompat.MediaStyle().setShowActionsInCompactView(0, 1, 2))
         }
         return NotifyGroups.attach(ctx, b, BADGE_ID).build()
             .apply { if (pinned) flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }
     }
 
-    /** The five buttons: the notification's action row AND the Notify card's icon row (one declaration, [BadgeModel]). */
+    /**
+     * #2145 the REAL state of the two system modes the first buttons toggle: Do Not Disturb (the interruption filter is not
+     * ALL) and the battery saver (PowerManager.isPowerSaveMode). Null when the system will not say; never a proxy.
+     */
+    fun dndOn(ctx: Context): Boolean? = runCatching {
+        (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).currentInterruptionFilter
+            .let { it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN && it != NotificationManager.INTERRUPTION_FILTER_ALL }
+    }.getOrNull()
+
+    fun saverOn(ctx: Context): Boolean? = runCatching {
+        (ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isPowerSaveMode
+    }.getOrNull()
+
+    /** The seven buttons: the notification's action row AND the Notify card's icon row (one declaration, [BadgeModel]). The
+     *  first two moved here from Quick Actions (#2145): same targets, same behaviour, now with their live state. */
     fun actions(ctx: Context, open: PendingIntent): List<BadgeModel.Action> = listOf(
+        BadgeModel.Action("dnd", R.drawable.ic_nav_dnd, "DND", com.diegonmarcos.superapp.floatingnav.FloatingNavService.actionPi(ctx, "dnd"),
+            active = dndOn(ctx) ?: false),
+        BadgeModel.Action("powersave", R.drawable.ic_nav_powersave, "Saver", com.diegonmarcos.superapp.floatingnav.FloatingNavService.actionPi(ctx, "powersave"),
+            active = saverOn(ctx) ?: false),
         BadgeModel.Action("presets", R.drawable.ic_act_open, "Presets", open),
         BadgeModel.Action("mode-off", R.drawable.ic_act_power, "Mode off", PresetsBadgeReceiver.pi(ctx, ACT_MODE_OFF)),
         BadgeModel.Action("next-mode", R.drawable.ic_act_refresh, "Next mode", PresetsBadgeReceiver.pi(ctx, ACT_MODE_NEXT)),
@@ -179,6 +197,15 @@ object PresetsBadge {
     private fun track(app: Context) {
         val a = app.applicationContext as? Application ?: return
         if (!tracking.compareAndSet(false, true)) return
+        // #2145 the two mode buttons show the system's real state: redraw when it changes (process-scoped, idle cost nil)
+        val redraw = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) { refresh(context) }
+        }
+        for (change in listOf(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED, android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+            runCatching {
+                androidx.core.content.ContextCompat.registerReceiver(a, redraw, android.content.IntentFilter(change),
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+            }
         a.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) { if (activity is ShellActivity) live = WeakReference(activity) }
             override fun onActivityStarted(activity: Activity) { if (activity is ShellActivity) live = WeakReference(activity) }
