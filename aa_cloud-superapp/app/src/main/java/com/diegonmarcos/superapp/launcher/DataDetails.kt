@@ -233,7 +233,10 @@ class DataDetailsDialog : DialogFragment() {
 
     override fun onCreateView(inflater: LayoutInflater, c: ViewGroup?, s: Bundle?): View = ComposeView(inflater.context).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        setContent { DataDetailsScreen(onClose = { dismiss() }) }
+        setContent {
+            // #2129 hosted under CloudKitTheme (the density guard: a bare Material root gets 24.sp text and 48dp controls)
+            com.diegonmarcos.superapp.uikit.CloudKitTheme(com.diegonmarcos.superapp.ui.LauncherPalette.kit(context)) { DataDetailsScreen(onClose = { dismiss() }) }
+        }
     }
 
     companion object { const val TAG = "data_details_dialog" }
