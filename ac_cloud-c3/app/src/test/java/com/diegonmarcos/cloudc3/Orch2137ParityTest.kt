@@ -101,11 +101,12 @@ class Orch2137ParityTest {
         assertEquals(flowOld["stages"]!!.jsonArray.map { it.jsonObject.s("id") }, flowNew["stages"]!!.jsonArray.map { it.jsonObject.s("id") })
         for ((i, st) in flowOld["stages"]!!.jsonArray.withIndex()) {
             val n = flowNew["stages"]!!.jsonArray[i].jsonObject
-            assertEquals(st.jsonObject.s("label"), n.s("label")); assertEquals(st.jsonObject.s("from"), n.s("from"))
+            assertEquals(st.jsonObject.s("label"), n.s("label")); assertEquals(st.jsonObject["from"], n["from"])
             assertEquals(st.jsonObject.s("open")!!.ren(), n.s("open"))
         }
         assertEquals(flowOld["pipelines"], flowNew["pipelines"])
-        for (k in flowOld.keys - setOf("stages", "pipelines")) assertEquals("flow field $k", flowOld[k], flowNew[k])
+        for (k in flowOld.keys - setOf("stages", "pipelines", "_doc")) assertEquals("flow field $k", flowOld[k], flowNew[k])
+        assertTrue("the flow doc is kept", !flowNew["_doc"]?.jsonPrimitive?.content.isNullOrBlank())
     }
 
     private fun leaves(n: JsonObject, prefix: String, out: MutableMap<String, JsonObject>) {
