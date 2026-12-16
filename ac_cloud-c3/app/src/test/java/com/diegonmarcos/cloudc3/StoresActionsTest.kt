@@ -78,7 +78,7 @@ class StoresActionsTest {
     private fun req(k: Kind) = StoresActions.Request(k, "oci-apps", "oci-apps", "svc-a")
     private fun refusal(code: String) = Outcome(false, false, "refused ($code): m", errorCode = code)
 
-    @Test fun `deploy latest goes through c3-store; a gate refusal is final and never falls through to a dispatch`() = runBlocking {
+    @Test fun `deploy latest goes through c3-store, a gate refusal is final and never falls through to a dispatch`() = runBlocking {
         val f = Fake(Outcome(true, false, "accepted", runId = 7)); assertTrue(StoresActions.run(req(Kind.DEPLOY_LATEST), false, f, "k").ok); assertEquals(listOf("install:oci-apps:svc-a:false"), f.calls)
         for (code in listOf("consent_required", "nothing_to_install", "dispatch_failed", "not_dispatchable", "rate_limited", "unauthorized", "idempotency_key_required")) {
             val g = Fake(refusal(code)); val o = StoresActions.run(req(Kind.DEPLOY_LATEST), false, g, "k")
