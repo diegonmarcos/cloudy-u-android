@@ -45,6 +45,12 @@
   },
   "posters": [
     {
+      "path": "ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ShipPages.kt",
+      "kind": "progress",
+      "notify_calls": 1,
+      "why": "#2137 Cloud C3 Stores > Builds / Installs: one determinate progress notification for the Ship run being watched (services done of total, failed count, a refusal named; silent LOW channel, setOnlyAlertOnce), replaced by its terminal Ship finished / failed line on the same id when the run ends, posted only while a Stores progress page is visible. A per-job progress indicator the user opened, not an alert about the fleet - the ExtInstallNotifier pattern (Cloud Store install progress parity)."
+    },
+    {
       "path": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/extinstall/ExtInstallNotifier.kt",
       "kind": "progress",
       "notify_calls": 1,
