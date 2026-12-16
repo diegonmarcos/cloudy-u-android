@@ -27,6 +27,7 @@
 
     <domain-config cleartextTrafficPermitted="true">
         <!-- BEGIN fleet-mesh-cleartext (generated from ac_cloud-account/build.json::fleet_endpoints by 1_cicd/src/scripts/cloud-android-fleet-nsc.py; do not edit) -->
+        <domain includeSubdomains="false">c3-infra-api.mesh.diegonmarcos.com</domain>
         <domain includeSubdomains="false">c3-services-mcp.mesh.diegonmarcos.com</domain>
         <!-- END fleet-mesh-cleartext -->
         <domain includeSubdomains="true">localhost</domain>
@@ -44,8 +45,7 @@
         <domain>10.0.0.9</domain>
         <domain>10.0.0.10</domain>
 
-        <!-- #2137 the C3 ops client's mesh legs (build.json::ui.c3_ops.mesh_urls): the mesh name and oci-apps on wg-public. -->
-        <domain>cloudy-c3-api.mesh.diegonmarcos.com</domain>
+        <!-- #2137 the C3 ops client's mesh legs (build.json::ui.c3_ops.mesh_urls): oci-apps on wg-public (the mesh name is in the generated block above). -->
         <domain>10.1.0.4</domain>
 
         <!-- The mesh's own DNS names (*.app): the AI panel's gateway (my-ai-api.mesh.diegonmarcos.com) and every other

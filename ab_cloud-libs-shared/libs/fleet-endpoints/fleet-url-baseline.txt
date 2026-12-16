@@ -57,6 +57,7 @@ ac_cloud-browser/build.json	ui.browser.addons.*.fleet.services.headless.bases.*	
 ac_cloud-browser/build.json	ui.browser.addons.*.fleet.services.scrapper_api.bases.*	pending	#1856 Scrapper tab: scrapper API base URLs (mesh first), called by libs:browser FleetScrapper; not yet routed through libs:fleet-endpoints
 ac_cloud-browser/build.json	ui.browser.addons.*.remote.endpoint	pending	Web scraper remote crawl (POST /scrape/crawl on the scrapper API mesh name since f61487ff5); not yet routed through libs:fleet-endpoints
 ac_cloud-c3/build.json	ui.c3_ops.base_url	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
+ac_cloud-c3/build.json	ui.c3_ops.mesh_urls.*	pending	request endpoint read from build config (#2137 mesh legs, no bearer, then the public route); its consumer does the mesh-then-public order itself and is not yet routed through libs:fleet-endpoints
 ac_cloud-c3/build.json	ui.carried_c3.pages.*.dagu_default_server	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
 ac_cloud-c3/build.json	ui.ntfy.web_base_url	link	web link to the ntfy page
 ac_cloud-chat/build.json	analytics.matomo.endpoint	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints

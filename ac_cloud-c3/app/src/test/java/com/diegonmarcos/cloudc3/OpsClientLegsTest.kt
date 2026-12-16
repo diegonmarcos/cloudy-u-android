@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class OpsClientLegsTest {
-    private val csv = "http://cloudy-c3-api.mesh.diegonmarcos.com:8081,http://10.1.0.4:8081,http://10.0.0.6:8081"
+    private val csv = "http://c3-infra-api.mesh.diegonmarcos.com:8081,http://10.1.0.4:8081,http://10.0.0.6:8081"
     private val pub = "https://c3-pvt.diegonmarcos.com/c3-infra-api"
     private val legs = OpsClient.legs(pub, csv)
 
@@ -33,7 +33,7 @@ class OpsClientLegsTest {
         }
 
     @Test fun `legs are the mesh name, 10_1_0_4, 10_0_0_6, then the public route with the bearer`() {
-        assertEquals(listOf("mesh cloudy-c3-api.mesh.diegonmarcos.com:8081", "mesh 10.1.0.4:8081", "mesh 10.0.0.6:8081", "public"), legs.map { it.name })
+        assertEquals(listOf("mesh c3-infra-api.mesh.diegonmarcos.com:8081", "mesh 10.1.0.4:8081", "mesh 10.0.0.6:8081", "public"), legs.map { it.name })
         assertEquals(listOf(false, false, false, true), legs.map { it.bearer })
         assertEquals("https://c3-pvt.diegonmarcos.com/c3-infra-api", legs.last().base)
     }
@@ -42,7 +42,7 @@ class OpsClientLegsTest {
         val rec = Rec()
         val o = run(bearer = "", rec = rec) { l -> if (l.base.contains("10.1.0.4")) Raw(200, "{\"ok\":1}") else throw java.net.SocketTimeoutException() }
         assertTrue(o is Outcome.Ok)
-        assertEquals(listOf("mesh cloudy-c3-api.mesh.diegonmarcos.com:8081", "mesh 10.1.0.4:8081"), rec.calls.map { it.first })
+        assertEquals(listOf("mesh c3-infra-api.mesh.diegonmarcos.com:8081", "mesh 10.1.0.4:8081"), rec.calls.map { it.first })
         assertTrue("a mesh leg carries no token", rec.calls.all { it.third == null })
         assertEquals("http://10.1.0.4:8081/ship/progress", rec.calls.last().second)
     }
@@ -64,7 +64,7 @@ class OpsClientLegsTest {
         val o = run(bearer = "") { throw java.net.UnknownHostException() } as Outcome.Failed
         assertEquals(Kind.NO_TOKEN, o.kind)
         val first = o.message.lineSequence().first()
-        for (h in listOf("cloudy-c3-api.mesh.diegonmarcos.com", "10.1.0.4", "10.0.0.6", "public: NO_TOKEN")) assertTrue("$h in: $first", first.contains(h))
+        for (h in listOf("c3-infra-api.mesh.diegonmarcos.com", "10.1.0.4", "10.0.0.6", "public: NO_TOKEN")) assertTrue("$h in: $first", first.contains(h))
         assertTrue(first.contains("UnknownHostException"))
     }
 
