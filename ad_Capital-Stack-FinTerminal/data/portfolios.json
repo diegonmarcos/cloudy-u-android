@@ -43,8 +43,9 @@
    "url": "https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-{etf}.xlsx"
   },
   "ishares_page": {
-   "label": "BlackRock iShares product page, exposure breakdown by geography (% of market value)",
-   "url": "https://www.ishares.com/us/products/{id}/{slug}"
+   "label": "BlackRock iShares fund holdings file, weights summed by issuing country (% of market value); the product page's geography bar lists only the ten largest countries since 2026-12",
+   "url": "https://www.ishares.com/us/products/{id}/{slug}",
+   "holdings_url": "https://www.ishares.com/us/products/{id}/{slug}/latest-holdings.csv"
   },
   "imf": {
    "label": "IMF World Economic Outlook DataMapper, GDP at current prices, USD bn (NGDPD)",

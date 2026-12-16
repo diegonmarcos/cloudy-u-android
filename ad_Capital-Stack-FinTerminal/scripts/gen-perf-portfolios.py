@@ -18,7 +18,7 @@ Kinds of portfolio (declaration `kind`):
   funds         the declared funds, equal weight
   union         the declared member portfolios, each at the same weight, its members at their default-scheme weights inside it
 """
-import datetime, html, io, json, os, re, sys, urllib.request, zipfile
+import csv, datetime, html, io, json, os, re, sys, urllib.request, zipfile
 from xml.etree import ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -229,25 +229,35 @@ def build_dm(decl, g):
 
 
 def ishares_geography(decl, s):
-    url = decl["publishers"]["ishares_page"]["url"].replace("{id}", s["id_ishares"]).replace("{slug}", s["slug"])
-    t = html.unescape(get(url).decode("utf-8", "replace"))
-    i = t.index('"geography":{"name":"geography"')
-    seg = t[i:i + 20000]
-    as_of = re.search(r'"asOf":\{"name":"asOf".*?"value":(\d{8})', seg).group(1)
-    vals = json.loads(re.search(r'"fund":\{"name":"fund".*?"value":(\[[^\]]*\])', seg).group(1))
-    names = json.loads(re.search(r'"type":\{"name":"type".*?"value":(\[[^\]]*\])', seg).group(1))
+    """An iShares fund's weight by issuing country, summed from the fund's published holdings file (`Location` x `Weight (%)`).
+
+    The product page's geography breakdown used to list every country; since 2026-12 it lists the ten largest and one "Other" bar
+    (56.6 % for EMB), which cannot carry a country weight. The holdings file the same page links (latest-holdings.csv) is complete."""
+    pub = decl["publishers"]["ishares_page"]
+    url = pub["holdings_url"].replace("{id}", s["id_ishares"]).replace("{slug}", s["slug"])
+    rows = list(csv.reader(io.StringIO(get(url).decode("utf-8-sig", "replace"))))
+    as_of = ""
+    for r in rows:
+        m = re.fullmatch(r"([A-Za-z]{3}) (\d{1,2}), (\d{4})", r[1].strip()) if len(r) > 1 and r[0].startswith("Fund Holdings as of") else None
+        if m:
+            as_of = "%s-%02d-%02d" % (m.group(3), MONTHS[m.group(1)], int(m.group(2)))
+    hi = next(i for i, r in enumerate(rows) if r and r[0] == "Name" and "Location" in r and "Weight (%)" in r)
+    li, wi = rows[hi].index("Location"), rows[hi].index("Weight (%)")
     by_name = {}
     for cc, c in decl["countries"].items():
         for n in [c["name"]] + c.get("alias", []):
             by_name[n.lower()] = cc
     out, other = {}, 0.0
-    for n, v in zip(names, vals):
-        cc = by_name.get(n.lower())
+    for r in rows[hi + 1:]:
+        w = fnum(r[wi].replace(",", "")) if len(r) > wi else None
+        if w is None:
+            continue
+        cc = by_name.get(r[li].strip().lower())
         if cc:
-            out[cc] = out.get(cc, 0.0) + float(v)
+            out[cc] = out.get(cc, 0.0) + w
         else:
-            other += float(v)
-    return url, "%s-%s-%s" % (as_of[:4], as_of[4:6], as_of[6:]), out, round(other, 2)
+            other += w
+    return url, as_of, out, round(other, 2)
 
 
 def build_em(decl, g):
