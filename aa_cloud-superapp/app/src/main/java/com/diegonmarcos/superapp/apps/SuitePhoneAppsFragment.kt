@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -152,6 +153,8 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
         val entries: List<Entry>,
         val folders: List<Folder>,
         val links: List<Link> = emptyList(),
+        /** #2146 (build.json `icon_obj`): the drawable of the real-object icon that stands for the group (compass, toolbox, ...); declared per group, never chosen in code. */
+        val iconObj: String = "",
     )
     /** Resolved app payload — populated after LauncherApps lookup so
      *  both the plain-grid tile and the folder-dialog tile can launch
@@ -217,7 +220,7 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
                     }
                 }
                 val linkList = parseLinks(o.optJSONArray("links"))
-                out.add(Group(title, entryList, folderList, linkList))
+                out.add(Group(title, entryList, folderList, linkList, o.optString("icon_obj").trim()))
             }
             out
         }.getOrDefault(emptyList())
@@ -411,7 +414,7 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
             anyRendered = true
             item(key = "g:${group.title}") {
                 Column {
-                    PhoneSubhead(group.title)
+                    GroupHeading(group.title, group.iconObj)
                     // Packages first, then folder tiles, on ONE line — so the folder cards flow naturally as the
                     // next cell after the last app.
                     TileStrip(SuitePhoneAppsFragment.strip(group.title)) {
@@ -419,7 +422,7 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
                         for (a in packageTiles) item(key = "t:${a.pkg}") { AppTile(a) }
                         for ((folder, contents) in folderTiles) item(key = "f:${folder.label}") {
                             // #1956 the face is the drawable of the Cloud page tile the folder mirrors (icon_res, the declared Cloud icon); only a folder without one shows the 2x2 preview of its members
-                            FolderTile(folder.label, contents, null, folder.iconRes) {
+                            FolderTile(folder.label, contents, null, folder.iconRes, if (folder.iconRes == "ic_p_folder") group.iconObj else "") {
                                 if (folder.opensFolder.isNotEmpty()) openAllAppsFolder(folder.opensFolder) else open = SuiteOpen(folder.label, contents, folder.links)
                             }
                         }
@@ -602,11 +605,23 @@ private fun LinkTile(link: SuitePhoneAppsFragment.Link) {
     }
 }
 
+/** #2146 A group heading with the group's declared real-object icon (build.json `icon_obj`, a full-colour drawable, never tinted) before the title; no icon declared (or not found) = the plain heading. */
+@Composable
+private fun GroupHeading(title: String, iconObj: String) {
+    val ctx = LocalContext.current
+    val res = remember(iconObj) { if (iconObj.isBlank()) 0 else ctx.resources.getIdentifier(iconObj, "drawable", ctx.packageName) }
+    if (res == 0) { PhoneSubhead(title); return }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+        Image(painterResource(res), contentDescription = null, modifier = Modifier.padding(start = 4.dp).size(40.dp).testTag("suitephone:groupobj:$title"))
+        PhoneSubhead(title, Modifier.padding(start = 0.dp))
+    }
+}
+
 /** Folder tile rendered in-line with the package grid — same fixed cell as a single-app tile so it slots seamlessly.
  *  Shows a 2×2 preview of the first four members (a not-installed member shows the placeholder glyph rather than a
  *  blank slot, which would claim the folder has fewer than four apps); a tap opens the sheet with every app. */
 @Composable
-private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? = null, iconRes: String = "", onOpen: () -> Unit) {
+private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? = null, iconRes: String = "", objectRes: String = "", onOpen: () -> Unit) {
     val ctx = LocalContext.current
     val p = LocalKitPalette.current
     val cell = 52.dp
@@ -617,7 +632,10 @@ private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? =
         Box(Modifier.size(cell).clip(RoundedCornerShape(16.dp)).background(p.surface)
             .border(1.dp, p.hairline, RoundedCornerShape(16.dp)).padding(5.dp)) {
             val faceRes = remember(iconRes) { if (iconRes.isBlank()) 0 else ctx.resources.getIdentifier(iconRes, "drawable", ctx.packageName) }
-            if (cover?.icon != null) AppIcon(cover.icon, cell - 10.dp)
+            val objRes = remember(objectRes) { if (objectRes.isBlank()) 0 else ctx.resources.getIdentifier(objectRes, "drawable", ctx.packageName) }
+            // #2146 a tile that would show the generic folder glyph shows its group's declared real-object icon instead (full colour, never tinted)
+            if (objRes != 0) Image(painterResource(objRes), contentDescription = null, modifier = Modifier.size(cell - 10.dp))
+            else if (cover?.icon != null) AppIcon(cover.icon, cell - 10.dp)
             else if (faceRes != 0) Icon(painterResource(faceRes), contentDescription = null, tint = p.textPrimary, modifier = Modifier.size(cell - 10.dp))
             else Column {
                 for (r in 0..1) Row {

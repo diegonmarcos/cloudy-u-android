@@ -1,0 +1,121 @@
+# #2146 Phone Quickmarks object-icon mutation runs: each leg applies ONE deliberate break to the group declaration (aa_cloud-superapp/build.json
+# phone_app_groups[].icon_obj), to the drawable/SVG files or to the page code and runs the SuperApp JVM suite, whose named Quickmarks2146Test test
+# must catch it. The suite is RED (expected); the JOB is green only when the verdict step reads that test as failed in the XML (KILLED).
+# A survivor, or a test that never ran, fails the job. Manual only.
+name: quickmarks-2146-mutation
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'obj-dropped | folder-icon | duplicate-object | file-missing | svg-missing | code-hardcodes'
+        required: true
+permissions:
+  contents: read
+env:
+  WORK_DIR: aa_cloud-superapp
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the dispatch input against the allow-list
+        env:
+          M: ${{ inputs.name }}
+        run: |
+          case "$M" in
+            obj-dropped|folder-icon|duplicate-object|file-missing|svg-missing|code-hardcodes) ;;
+            *) echo "::error::unknown mutation"; exit 2 ;;
+          esac
+      - name: Apply the mutation
+        env:
+          M: ${{ inputs.name }}
+        run: |
+          python3 -I - "$M" <<'PY'
+          import json, os, sys
+          m = sys.argv[1]
+          A = 'aa_cloud-superapp/app/src/main/'
+          P = 'aa_cloud-superapp/build.json'
+          K = A + 'java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt'
+          if m == 'svg-missing': os.remove(A + 'svg/quickmarks-objects/compass.svg'); sys.exit(0)
+          if m == 'file-missing': os.remove(A + 'res/drawable/ic_qm_obj_toolbox.xml'); sys.exit(0)
+          if m == 'code-hardcodes':
+              s = open(K).read()
+              t = s.replace('o.optString("icon_obj").trim()', '"ic_qm_obj_compass"')
+              assert s != t
+              open(K, 'w').write(t); sys.exit(0)
+          s = open(P).read()
+          # only the phone_app_groups array is rewritten; the rest of build.json stays byte-identical (other suites read it as text)
+          i = s.index('"phone_app_groups": [') + len('"phone_app_groups": ')
+          ph, j = json.JSONDecoder().raw_decode(s, i)
+          g = lambda t: [x for x in ph if x['title'] == t][0]
+          if m == 'obj-dropped': g('Data').pop('icon_obj')
+          elif m == 'folder-icon': g('Me')['icon_obj'] = 'ic_p_folder'
+          elif m == 'duplicate-object': g('Setup')['icon_obj'] = g('AGI')['icon_obj']
+          out = json.dumps(ph, indent=2, ensure_ascii=False).replace('\n', '\n        ')
+          open(P, 'w').write(s[:i] + out + s[j:])
+          PY
+          git diff --stat
+          test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools cmake;3.22.1 ndk;28.0.13004108 ndk;26.1.10909125"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.14"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      - name: JVM unit tests (RED expected; the verdict step reads the XML)
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" || true
+      - name: Verdict (KILLED = the named test failed)
+        env:
+          M: ${{ inputs.name }}
+        run: |
+          C=Quickmarks2146Test
+          case "$M" in
+            obj-dropped)      N="every quickmarks group declares an object icon" ;;
+            folder-icon)      N="no quickmarks group falls back to the folder icon" ;;
+            duplicate-object) N="every group has its own distinct object" ;;
+            file-missing)     N="every declared object icon exists as a drawable with a source svg" ;;
+            svg-missing)      N="every declared object icon exists as a drawable with a source svg" ;;
+            code-hardcodes)   N="the page reads the icon from the declaration and not from code" ;;
+            *) echo "::error::unknown mutation"; exit 2 ;;
+          esac
+          X="$(find aa_cloud-superapp/app/build -path '*test-results*' -name "TEST-*.$C.xml" | head -1)"
+          [ -n "$X" ] || { echo "::error::LEG ERROR $M: no result for $C (did not compile or run); not a kill"; exit 1; }
+          python3 -I - "$X" "$N" "$M" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          path, want, leg = sys.argv[1:]
+          cases = {c.get("name"): c for c in ET.parse(path).getroot().iter("testcase")}
+          failed = sorted(n for n, c in cases.items() if c.find("failure") is not None or c.find("error") is not None)
+          print("failed tests:", failed)
+          if want not in cases: print("::error::LEG ERROR %s: the named test did not run: %s" % (leg, want)); sys.exit(1)
+          if want not in failed: print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (leg, want)); sys.exit(1)
+          print("KILLED %s by: %s" % (leg, want))
+          PY
