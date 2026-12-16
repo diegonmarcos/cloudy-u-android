@@ -334,7 +334,7 @@ internal object StoreSubRow {
                 }
             }
         }
-        loadMore.error?.let { SubNotice(it, true) }
+        StoreStale.banner(loadMore.s, now)?.let { SubNotice(it, true) }
         if (more && rows.isNotEmpty()) SubLink(if (loadMore.busy) "loading…" else "load more", "store-subrow:commits:more") { if (!loadMore.busy) wantMore++ }
     }
 
