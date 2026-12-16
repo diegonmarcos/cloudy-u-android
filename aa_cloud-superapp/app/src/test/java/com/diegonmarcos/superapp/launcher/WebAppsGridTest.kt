@@ -44,7 +44,7 @@ class WebAppsGridTest : KitPageHarness() {
     @Test fun `G1 every Cloud APK web build is there with its Apps label, glyph and link`() {
         assertEquals("one group", 1, groups.size)
         assertEquals("exactly the Cloud APK web builds", expected.map { "webapp-${it.first}" }, tiles.map { it.id })
-        val apps = cloud.tileGroups.flatMap { it.destinations }.filter { it.target.startsWith("extapp:") && '#' !in it.target }.associateBy { it.target.removePrefix("extapp:") }
+        val apps = cloud.tileGroups.flatMap { it.destinations }.filter { it.target.startsWith("extapp:") && '#' !in it.target }.groupBy { it.target.removePrefix("extapp:") }.mapValues { it.value.first() }   // an app may have several tiles (Account and Profile): the grid takes the FIRST, as Sections does
         for ((app, label, icon) in expected) {
             val t = tiles.first { it.id == "webapp-$app" }
             assertEquals("$app label", label, t.label)
