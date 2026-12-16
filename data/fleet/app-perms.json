@@ -363,6 +363,11 @@
      "id": "fleet.bearer",
      "label": "Fleet bearer",
      "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
     }
    ]
   },
