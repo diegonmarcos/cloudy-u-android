@@ -35,9 +35,11 @@ DATA = "1_cicd/src/data/guard-triggers.json"
 CICD = "1_cicd/src/cicd"
 BEG = "    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──"
 END = "    # ── end MANAGED-GUARD-TRIGGERS ──"
-# #763 load: a guard never cancels a RUNNING run of its own on a push (the running one finishes, only the newest pending run
-# follows, so a burst of pushes skips intermediate commits instead of killing every guard before it ends); a pull request
-# still supersedes its own earlier run. A guard that already writes its own top-level `concurrency:` keeps it.
+# Superseded runs are cancelled (owner order 2026-12-16): a newer push to the same ref cancels the older commit's
+# still-waiting or running run of this guard, so a burst of pushes cannot queue hundreds of check runs and starve the
+# account's runner pool (cloudy-u-android had ~181 waiting and blocked fleet deploys). Only checks are cancelled; a Ship or
+# deploy workflow never carries this block (1_cicd/src/scripts/cloud-android-cancel-superseded-guard.py enforces both
+# directions). A guard that already writes its own top-level `concurrency:` keeps it.
 CBEG = "# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──"
 CEND = "# ── end MANAGED-GUARD-CONCURRENCY ──"
 
@@ -72,7 +74,7 @@ def strip_managed(lines):
 def concurrency_block(name):
     stem = name[:-4] if name.endswith(".yml") else name
     return [CBEG, "concurrency:", f"  group: {stem}-${{{{ github.ref }}}}",
-            "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}", CEND, ""]
+            "  cancel-in-progress: true", CEND, ""]
 
 
 def push_block(lines):

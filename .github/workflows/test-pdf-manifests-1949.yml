@@ -15,6 +15,11 @@ on:
       - '.github/workflows/test-pdf-manifests-1949.yml'
 permissions:
   contents: read
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+concurrency:
+  group: test-pdf-manifests-1949-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   manifests:
     runs-on: ubuntu-latest

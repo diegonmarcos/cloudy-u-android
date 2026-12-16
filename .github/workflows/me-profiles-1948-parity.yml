@@ -17,6 +17,11 @@ on:
         required: false
 permissions:
   contents: read
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+concurrency:
+  group: me-profiles-1948-parity-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   parity:
     runs-on: ubuntu-latest

@@ -56,9 +56,10 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
 concurrency:
-  group: test-cloud-nav-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: test-cloud-nav-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ui-render-test:

@@ -25,6 +25,11 @@ permissions:
   contents: read
 env:
   WORK_DIR: ac_cloud-drive
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+concurrency:
+  group: drive-topnav-fresh-tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   mutate:
     runs-on: ubuntu-latest

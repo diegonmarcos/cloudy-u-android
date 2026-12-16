@@ -22,11 +22,11 @@ on:
 permissions:
   contents: write
 
-# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+# Exempt from cancel-superseded (owner order 2026-12-16): on a push to main this guard regenerates derived files and pushes a commit
+# (the IPC registry refresh), so a newer push must not cancel it mid-push. Listed with this reason in 1_cicd/src/data/cancel-superseded.json.
 concurrency:
   group: mesh-membership-guard-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-# ── end MANAGED-GUARD-CONCURRENCY ──
+  cancel-in-progress: false
 
 jobs:
   mesh-membership:

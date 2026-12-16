@@ -7,11 +7,11 @@ on:
     - cron: '23 */12 * * *'
   workflow_dispatch:
 
-# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+# Exempt from cancel-superseded (owner order 2026-12-16): this workflow pushes submodule-pointer commits to main (also on its schedule),
+# so a newer push must not cancel it. Listed with this reason in 1_cicd/src/data/cancel-superseded.json.
 concurrency:
   group: sync-submodules-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-# ── end MANAGED-GUARD-CONCURRENCY ──
+  cancel-in-progress: false
 
 jobs:
   sync:

@@ -29,9 +29,10 @@ on:
         default: ""
 permissions:
   contents: read
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
 concurrency:
   group: background-apps-1965-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   plan:
     runs-on: ubuntu-latest

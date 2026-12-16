@@ -21,6 +21,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+concurrency:
+  group: me-trackers-2089-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   trackers:
     runs-on: ubuntu-latest

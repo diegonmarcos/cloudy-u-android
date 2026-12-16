@@ -269,6 +269,15 @@
         "aa_cloud-superapp/build.json"
       ]
     },
+    "cancel-superseded-guard.yml": {
+      "_doc": "Reads only every workflow's triggers and concurrency (.github/workflows), its allow-list, itself and its tester.",
+      "paths": [
+        ".github/workflows/**",
+        "1_cicd/src/data/cancel-superseded.json",
+        "1_cicd/src/scripts/cloud-android-cancel-superseded-guard.py",
+        "1_cicd/src/scripts/test/cancel-superseded-guard.test.sh"
+      ]
+    },
     "workflow-header-fence-guard.yml": {
       "_doc": "The managed paths: header module and its tester.",
       "paths": [

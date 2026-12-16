@@ -66,9 +66,10 @@ permissions:
 # per-sha group never superseded anything, so every push stacked a 20-app emulator
 # matrix and the queue starved the account's hosted runners for hours (#1198).
 # A manual dispatch gets its own group (run_id) and is never cancelled by a push.
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
 concurrency:
-  group: test-nav-runtime-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  group: test-nav-runtime-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   plan:

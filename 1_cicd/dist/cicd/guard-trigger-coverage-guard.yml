@@ -33,9 +33,10 @@ permissions:
 
 # A push burst runs one coverage check and keeps only the newest pending one; a running
 # check is never cancelled by a push (it takes strace over every filtered guard).
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
 concurrency:
   group: guard-trigger-coverage-guard-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   coverage:

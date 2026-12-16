@@ -1,0 +1,13 @@
+{
+  "_doc": "Workflows that are push-triggered, are NOT Ship workflows, and still must NOT cancel a superseded run, each with the reason. Owner order 2026-12-16: a newer commit on main cancels the older commits' still-waiting or running CHECK runs (guards, tests, lint, emulator tests) so waiting runs cannot starve the account's runner pool; a Ship or deploy workflow is never cancelled. cloud-android-cancel-superseded-guard.py requires every entry here to exist, to be push-triggered and to carry no cancel-in-progress: true, and requires every other non-Ship push-triggered workflow to cancel.",
+  "exempt": {
+    "build-nixdroid-bootstrap.yml": "publishes the nix-on-droid bootstrap zip as a GitHub release asset; a publish is never cancelled mid-flight",
+    "hardtech-cad-models.yml": "derives CAD render views and commits them back to main (contents: write); cancelling would drop a commit",
+    "generated-up-to-date.yml": "regenerates the derived files and pushes a commit to main (rebase-and-retry); a cancelled run would leave main stale",
+    "mesh-membership-guard.yml": "on a push to main it regenerates the IPC registry and device-access dataset and pushes a commit; must finish",
+    "test-ai-model-registry.yml": "its scheduled refresh commits the re-read model registries to main (contents: write) and shares the ref group with pushes",
+    "screenshot-baseline.yml": "uploads the screenshot baseline as a release asset (publish-ghcr) and runs on a schedule; a publish is never cancelled",
+    "sync-submodules.yml": "pushes submodule-pointer commits to main, on push and on its schedule; cancelling would drop a commit",
+    "leak-scan.yml": "fleet-emitted from the cloud-infra source (header: edit there, never here); its group is per commit sha by design, so it never supersedes. Follow-up in cloud-infra"
+  }
+}

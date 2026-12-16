@@ -18,9 +18,10 @@ on:
 permissions:
   contents: read
   actions: read
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
 concurrency:
-  group: test-bgnet-metered-emulator
-  cancel-in-progress: false
+  group: test-bgnet-metered-emulator-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   metered:
     runs-on: ubuntu-latest

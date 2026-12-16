@@ -1,0 +1,46 @@
+name: "cancel-superseded guard — a newer push cancels older checks, never a Ship or deploy"
+
+# WHY THIS WORKFLOW EXISTS.
+# ~181 runs waiting on this repo starved the account's runner capacity and blocked fleet deploys in
+# cloudy-t-infra for hours. Every push-triggered check (guard, test, lint, leak scan, emulator test)
+# now carries `concurrency: {group: <workflow>-${{ github.ref }}, cancel-in-progress: true}`, so a newer
+# commit on main cancels the still-waiting or running run of the older one. Ship workflows (APK build,
+# publish, release) and anything that publishes or pushes commits never cancel; those are the
+# `exempt` entries of 1_cicd/src/data/cancel-superseded.json, each with its reason.
+#
+# This guard fails when a non-Ship push-triggered workflow lacks cancel-in-progress (and is not
+# allow-listed with a reason), and when a Ship workflow or an allow-listed publisher has it. Its
+# tester plants each way of breaking that and requires red.
+
+on:
+  push:
+    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
+    paths:
+      - ".github/workflows/**"
+      - "1_cicd/src/cicd/cancel-superseded-guard.yml"
+      - "1_cicd/src/data/cancel-superseded.json"
+      - "1_cicd/src/scripts/cloud-android-cancel-superseded-guard.py"
+      - "1_cicd/src/scripts/test/cancel-superseded-guard.test.sh"
+    # ── end MANAGED-GUARD-TRIGGERS ──
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: cancel-superseded-guard-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  cancel-superseded:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The guard still fails on each way the cancel policy is broken
+        run: bash 1_cicd/src/scripts/test/cancel-superseded-guard.test.sh
+      - name: Every push-triggered check cancels a superseded run; no Ship or publisher does
+        run: python3 1_cicd/src/scripts/cloud-android-cancel-superseded-guard.py .

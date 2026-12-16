@@ -9,6 +9,11 @@ on:
       - '.github/workflows/me-repos-1980-mutation.yml'
 permissions:
   contents: read
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+concurrency:
+  group: me-repos-1980-mutation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   icons:
     runs-on: ubuntu-latest

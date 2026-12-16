@@ -37,6 +37,7 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
 concurrency:
   group: c3-webserver-adb-owner-verify-${{ github.ref }}
   cancel-in-progress: true

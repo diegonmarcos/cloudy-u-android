@@ -21,6 +21,7 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
 concurrency:
   group: readme-check-${{ github.ref }}
   cancel-in-progress: true
