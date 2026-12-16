@@ -31,6 +31,7 @@ class GhActionsCacheTest {
         while (!s.isClosed) {
             try {
                 s.accept().use { c ->
+                    if (mode == "drop") return@use   // an unreachable server: the connection ends with no answer (a deterministic IOException)
                     val r = c.getInputStream().bufferedReader()
                     var inm: String? = null
                     while (true) { val l = r.readLine() ?: break; if (l.isEmpty()) break; if (l.startsWith("If-None-Match:", ignoreCase = true)) inm = l.substringAfter(':').trim() }
@@ -98,7 +99,7 @@ class GhActionsCacheTest {
 
     @Test fun offlineKeepsTheStoredDataToo() {
         GhActions.reading(false) { GhActions.get(url) }
-        server!!.close(); server = null
+        mode = "drop"
         try { GhActions.reading(false) { GhActions.get(url) }; fail("offline must surface") } catch (e: java.io.IOException) { assertFalse(e is GhActions.NotCached) }
         assertEquals("""{"hello":"world"}""", GhActions.reading(true) { GhActions.get(url) }.value)
     }
