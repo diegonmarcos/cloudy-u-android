@@ -44,6 +44,10 @@
         <domain>10.0.0.9</domain>
         <domain>10.0.0.10</domain>
 
+        <!-- #2137 the C3 ops client's mesh legs (build.json::ui.c3_ops.mesh_urls): the mesh name and oci-apps on wg-public. -->
+        <domain>cloudy-c3-api.mesh.diegonmarcos.com</domain>
+        <domain>10.1.0.4</domain>
+
         <!-- The mesh's own DNS names (*.app): the AI panel's gateway (my-ai-api.mesh.diegonmarcos.com) and every other
              mesh service the fleet names that way. -->
         <domain includeSubdomains="true">app</domain>

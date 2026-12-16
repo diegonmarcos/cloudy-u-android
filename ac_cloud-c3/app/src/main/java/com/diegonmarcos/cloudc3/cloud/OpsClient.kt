@@ -22,8 +22,8 @@ import java.net.URL
  * are the two things the infrastructure actually distinguishes: the container
  * is the box, the service is what systemd runs inside it.
  *
- * EVERY CALL IS AUTHENTICATED. These routes sit behind Caddy's forward_auth on
- * c3-pvt.diegonmarcos.com/c3-infra-api, so an Authelia bearer is mandatory. The
+ * #2137 MESH FIRST (see [legs]): the mesh legs need no token. The PUBLIC route sits behind Caddy's forward_auth on
+ * c3-pvt.diegonmarcos.com/c3-infra-api, so there an Authelia bearer is mandatory. The
  * token is the one libs:ops already keeps for Dagu ([com.diegonmarcos.superapp
  * .ops.dagu.DaguPrefs]) — reused rather than re-collected, because a second
  * place to paste the same token is a second place for it to go stale.
@@ -133,63 +133,107 @@ object OpsClient {
     private fun post(path: String, bearer: String, what: String, json: String? = null): Outcome =
         request("POST", path, bearer, what, json)
 
-    private fun request(method: String, path: String, bearer: String, what: String, json: String?): Outcome {
-        val base = BuildConfig.C3_OPS_BASE_URL.trimEnd('/')
-        if (base.isEmpty()) {
+    /** One way to reach the API: [base] (no trailing slash), whether it takes the Authelia bearer (the public route) or none (the mesh). */
+    data class Leg(val name: String, val base: String, val bearer: Boolean)
+
+    /** What one HTTP exchange returned; a transport that could not connect throws instead. */
+    data class Raw(val code: Int, val body: String)
+
+    /**
+     * #2137 Rule 13, mesh first, public bearer fallback. The mesh legs ([meshCsv] = build.json::ui.c3_ops.mesh_urls: the mesh name, then wg-public
+     * 10.1.0.4, then wg0 10.0.0.6) carry NO Authorization header: the server trusts the WireGuard source address. Only then the public c3-pvt
+     * route (forward_auth), with the bearer.
+     */
+    fun legs(publicBase: String, meshCsv: String): List<Leg> =
+        meshCsv.split(',').map { it.trim().trimEnd('/') }.filter { it.isNotEmpty() }
+            .map { Leg("mesh ${it.substringAfter("://")}", it, false) } +
+            listOfNotNull(publicBase.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { Leg("public", it, true) })
+
+    private fun request(method: String, path: String, bearer: String, what: String, json: String?): Outcome =
+        chain(legs(BuildConfig.C3_OPS_BASE_URL, BuildConfig.C3_OPS_MESH_URLS), method, path, bearer, what, json) { leg, url, m, tok, body ->
+            send(leg, url, m, tok, body)
+        }
+
+    /**
+     * Try [legs] in order; the first 2xx wins. A GET moves to the next leg on any failure; a POST only when the leg could not be reached
+     * (a mesh answer that is an error is final: the action may have run, so it is never repeated on the public route). When no leg works,
+     * the first line of the failure names EVERY leg and its own error (not just the last), the kind is the last leg's.
+     */
+    internal fun chain(
+        legs: List<Leg>, method: String, path: String, bearer: String, what: String, json: String?,
+        send: (Leg, String, String, String?, String?) -> Raw,
+    ): Outcome {
+        if (legs.isEmpty()) {
             return fail(Kind.NOT_CONFIGURED,
                 "No ops endpoint in this build (build.json::ui.c3_ops.base_url is empty).")
         }
-        if (bearer.isBlank()) {
-            return fail(Kind.NO_TOKEN,
-                "No Authelia token on this device. Configs → Profile → Config import, or the " +
-                "Dagu login, supplies one; these routes are behind forward_auth and cannot be " +
-                "called without it.")
+        val seen = mutableListOf<Pair<Leg, Outcome.Failed>>()
+        for (leg in legs) {
+            val out: Outcome = if (leg.bearer && bearer.isBlank()) {
+                Outcome.Failed(Kind.NO_TOKEN,
+                    "No Authelia token on this device. Configs → Profile → Config import, or the " +
+                    "Dagu login, supplies one; the public route is behind forward_auth and cannot be " +
+                    "called without it.")
+            } else {
+                val url = leg.base + path
+                Log.i(TAG, "$method $url (${if (leg.bearer) "token ${bearer.length} chars, not logged" else "no token, mesh"})")
+                try { classify(send(leg, url, method, bearer.takeIf { leg.bearer }, json), bearer.takeIf { leg.bearer }, what) }
+                catch (t: Throwable) {
+                    Log.w(TAG, "network failure on ${leg.name}: ${t.javaClass.simpleName}")
+                    Outcome.Failed(Kind.NETWORK, "Could not reach $url — ${t.javaClass.simpleName}")
+                }
+            }
+            if (out is Outcome.Ok) { Log.i(TAG, "answered via ${leg.name}"); return out }
+            out as Outcome.Failed
+            seen += leg to out
+            if (method == "POST" && out.kind != Kind.NETWORK && leg !== legs.last() && !(leg.bearer)) return fail(out.kind, out.message)
         }
+        val last = seen.last().second
+        val line = seen.joinToString(" | ") { (l, f) -> "${l.name}: ${f.kind.name} ${f.message.lineSequence().first().take(120)}" }
+        return fail(last.kind, line + "\n" + seen.joinToString("\n") { (l, f) -> "[${l.name}] ${f.message}" })
+    }
 
-        val url = base + path
-        Log.i(TAG, "$method $url (token ${bearer.length} chars, not logged)")
+    private fun send(leg: Leg, url: String, method: String, bearer: String?, json: String?): Raw {
         var conn: HttpURLConnection? = null
-        val code: Int
-        val body: String
         try {
             conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 doOutput = method == "POST"
-                connectTimeout = 8_000
+                connectTimeout = if (leg.bearer) 8_000 else 4_000   // a dead mesh leg must not hold the next one for long
                 readTimeout = 30_000          // start/update can be slow
                 instanceFollowRedirects = false
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("Authorization", "Bearer $bearer")
+                if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
                 setRequestProperty("User-Agent", "Cloud-SuperApp-C3Ops/1")
             }
             if (method == "POST") conn.outputStream.use {
                 it.write(json?.toByteArray(Charsets.UTF_8) ?: ByteArray(0))
             }
-            code = conn.responseCode
+            val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        } catch (t: Throwable) {
-            Log.w(TAG, "network failure: ${t.javaClass.simpleName}")
-            return fail(Kind.NETWORK, "Could not reach $url — ${t.javaClass.simpleName}")
+            return Raw(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
         } finally {
             conn?.disconnect()
         }
+    }
 
-        val snippet = body.take(200).replace(bearer, "«token»")
+    internal fun classify(raw: Raw, bearer: String?, what: String): Outcome {
+        val code = raw.code
+        val snippet = (if (bearer.isNullOrBlank()) raw.body else raw.body.replace(bearer, "«token»")).take(200)
         Log.i(TAG, "HTTP $code for $what")
         return when {
             // A redirect here is the login page, same as the config route.
-            code in 300..399 -> fail(Kind.UNAUTHORIZED,
+            code in 300..399 -> Outcome.Failed(Kind.UNAUTHORIZED,
                 "HTTP $code — redirected to a login page. The Authelia token is missing or expired.")
-            code == 401 -> fail(Kind.UNAUTHORIZED, "HTTP 401 — token rejected (bad or expired).\n$snippet")
-            code == 403 -> fail(Kind.FORBIDDEN, "HTTP 403 — token accepted but not allowed to do this.\n$snippet")
-            code == 404 -> fail(Kind.NOT_FOUND,
+            code == 401 -> Outcome.Failed(Kind.UNAUTHORIZED, "HTTP 401 — token rejected (bad or expired).\n$snippet")
+            code == 403 -> Outcome.Failed(Kind.FORBIDDEN, "HTTP 403 — token accepted but not allowed to do this.\n$snippet")
+            code == 404 -> Outcome.Failed(Kind.NOT_FOUND,
                 "HTTP 404 — the API knows no such VM/container for this path. Check the vm and " +
                 "name recorded in data/services_*.json.\n$snippet")
-            code >= 500 -> fail(Kind.SERVER, "HTTP $code — the ops API errored.\n$snippet")
-            code !in 200..299 -> fail(Kind.SERVER, "HTTP $code.\n$snippet")
-            else -> Outcome.Ok("✓ $what" + if (snippet.isBlank()) "" else "\n$snippet", body)
+            code >= 500 -> Outcome.Failed(Kind.SERVER, "HTTP $code — the ops API errored.\n$snippet")
+            code !in 200..299 -> Outcome.Failed(Kind.SERVER, "HTTP $code.\n$snippet")
+            else -> Outcome.Ok("✓ $what" + if (snippet.isBlank()) "" else "\n$snippet", raw.body)
         }
     }
 
