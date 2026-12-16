@@ -41,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * The Quick Actions card (5 icon buttons) and the KDE card (5 buttons + the sub-text info line) drawn by the real
+ * The Quick Actions card (4 icon buttons) and the KDE card (5 buttons + the sub-text info line) drawn by the real
  * BadgeCard from the real notification the badge posts, with that notification rendered by the platform template
  * below it. Evidence: app/build/configs-screens/notify-cards-quickactions.png and notify-cards-kde.png.
  */
@@ -78,18 +78,18 @@ class NotifyCardsShotTest : KitPageHarness() {
         val cfg = FloatingNavConfig.get()
         val qa = FloatingNavService.quickActionsNotification(ctx, cfg)
         frame("floating_nav_quick_actions", qa, "notify-cards-quickactions.png",
-            qa.actions.map { com.diegonmarcos.superapp.notificationcenter.BadgeModel.idOf(it.title.toString()) })
+            com.diegonmarcos.superapp.notificationcenter.BadgeModel.of(qa).map { it.id })
         KdeConnectManager.init(ctx)
         frame("kde_status", KdeStatusNotifier.build(ctx), "notify-cards-kde.png", listOf("share", "desktop", "ping", "connect", "find"))
     }
 
-    /** #1720 The Presets badge of Notify > Actions: its card (five icon buttons, the mode / sandbox / theme) next to its notification. */
+    /** #1720 The Presets badge of Notify > Actions: its card (seven icon buttons, the mode / sandbox / theme) next to its notification. */
     @Test
     fun `render the Presets card next to its notification`() {
         com.diegonmarcos.superapp.notificationcenter.PresetsBadge.inline = true
         com.diegonmarcos.superapp.settings.PresetModes.select(ctx, "focus", shell = null)
         frame("presets_state", com.diegonmarcos.superapp.notificationcenter.PresetsBadge.build(ctx), "notify-cards-presets.png",
-            listOf("presets", "mode-off", "next-mode", "next-sandbox", "next-theme"))
+            listOf("dnd", "powersave", "presets", "mode-off", "next-mode", "next-sandbox", "next-theme"))
         // the ship workflow uploads app/build/board-shots: the evidence travels with the run
         File(System.getProperty("user.dir"), "build/configs-screens/notify-cards-presets.png")
             .copyTo(File(System.getProperty("user.dir"), "build/board-shots/notify-badge-presets.png").apply { parentFile?.mkdirs() }, overwrite = true)
