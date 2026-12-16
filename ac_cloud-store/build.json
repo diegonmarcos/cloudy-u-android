@@ -316,19 +316,29 @@
             "icon": "account_tree",
             "pages": [
               {
-                "id": "repos",
-                "label": "Repos",
-                "icon": "folder_open"
+                "id": "apps",
+                "label": "Apps",
+                "icon": "apps"
               },
               {
-                "id": "commits",
-                "label": "Commits",
+                "id": "running",
+                "label": "Running",
+                "icon": "play_circle"
+              },
+              {
+                "id": "builds",
+                "label": "Builds",
+                "icon": "build"
+              },
+              {
+                "id": "commit",
+                "label": "Commit",
                 "icon": "commit"
               },
               {
-                "id": "actions",
-                "label": "Actions",
-                "icon": "play_circle"
+                "id": "repos",
+                "label": "Repos",
+                "icon": "folder_open"
               }
             ]
           },

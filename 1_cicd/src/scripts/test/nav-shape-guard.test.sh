@@ -428,7 +428,19 @@ sp_mutate "N15 a Cloud page builds a Role.Tab row"        "$SPLIB/StoreSubRow.kt
 sp_mutate "N15 a Cloud page calls TabRow"                 "$SPLIB/StoreCloudFragment.kt" "s=s.replace('private class Tab(','private fun t() { TabRow(0) {} }\n    private class Tab(',1)" "N15 $SPLIB/StoreCloudFragment.kt: draws its own tab row"
 sp_mutate "N15 the in-page nav row comes back"            "$SPLIB/StoreCloudNav.kt"      "s=s.replace('internal object StoreCloudNav {','internal object StoreCloudNav {\n    val tag = \"store-cloudnav\"',1)" "N15 $SPLIB/StoreCloudNav.kt: draws its own tab row"
 sp_mutate "N15 Workflow is no longer declared"            "ac_cloud-store/build.json"    "d=json.loads(s); c=[x for x in d['ui']['sections'] if x['id']=='cloud'][0]; c['pages']=[p for p in c['pages'] if p['id']!='workflow']; s=json.dumps(d)" "N15 ac_cloud-store/build.json: ui.sections[cloud].pages is"
-sp_mutate "N15 Actions is dropped from Workflow"          "ac_cloud-store/build.json"    "d=json.loads(s); c=[x for x in d['ui']['sections'] if x['id']=='cloud'][0]; [p.update(pages=[q for q in p['pages'] if q['id']!='actions']) for p in c['pages'] if p['id']=='workflow']; s=json.dumps(d)" "N15 ac_cloud-store/build.json: ui.sections[cloud].pages is"
+sp_mutate "N15 Running is dropped from Workflow"          "ac_cloud-store/build.json"    "d=json.loads(s); c=[x for x in d['ui']['sections'] if x['id']=='cloud'][0]; [p.update(pages=[q for q in p['pages'] if q['id']!='running']) for p in c['pages'] if p['id']=='workflow']; s=json.dumps(d)" "N15 ac_cloud-store/build.json: ui.sections[cloud].pages is"
+# every must_hold needle of store_pages: removing it from the source goes red (the parity pin has teeth)
+mapfile -t SPH < <(python3 - "$ROOT/$DATA" <<'PY'
+import json, sys
+for h in json.load(open(sys.argv[1]))["store_pages"]["must_hold"]:
+    print(h["file"] + "\t" + repr(h["needle"]) + "\t" + h["needle"])
+PY
+)
+[ "${#SPH[@]}" -ge 8 ] || fail "store_pages.must_hold lists only ${#SPH[@]} entries"
+for line in "${SPH[@]}"; do
+    IFS=$'\t' read -r hf hneedle hraw <<<"$line"
+    sp_mutate "N15 the source loses \`$hraw\`" "$hf" "s=s.replace($hneedle,'XXGONE')" "no longer carries \`$hraw\`"
+done
 # a comment that only MENTIONS the forbidden widget stays green (the guard reads code, not prose)
 sp_stage; echo '// the old Role.Tab row and TabRow(…) are gone' >> "$SP/$SPLIB/StoreStale.kt"; out="$(sp_run)"; rc=$?
 [ "$rc" -eq 0 ] && ok "N15 a comment naming Role.Tab stays green" || { fail "N15 a comment tripped the guard"; printf '%s\n' "$out" | tail -3; }

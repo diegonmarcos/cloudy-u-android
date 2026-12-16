@@ -64,14 +64,14 @@ class StoreSubRowParityTest {
     @Test fun theCloudSubPagesAreDeclaredNotDrawn() {
         assertEquals(listOf("Releases", "Workflow", "Drive"), StoreCloudNav.PAGES.map { it.second })
         assertEquals(listOf("releases", "workflow", "drive"), StoreCloudNav.PAGES.map { it.first })
-        assertEquals(listOf("repos", "commits", "actions"), StoreCloudNav.WORKFLOW_PAGES.map { it.first })
+        assertEquals(listOf("apps", "running", "builds", "commit", "repos"), StoreCloudNav.WORKFLOW_PAGES.map { it.first })
         assertEquals(listOf("overview", "processes"), StoreCloudNav.DRIVE_PAGES.map { it.first })
         val ui = org.json.JSONObject(File("../../../ac_cloud-store/build.json").readText()).getJSONObject("ui")
         val cloud = (0 until ui.getJSONArray("sections").length()).map { ui.getJSONArray("sections").getJSONObject(it) }.first { it.getString("id") == "cloud" }
         val pages = cloud.getJSONArray("pages")
         assertEquals(listOf("releases", "workflow", "drive"), (0 until pages.length()).map { pages.getJSONObject(it).getString("id") })
         fun kids(i: Int) = pages.getJSONObject(i).optJSONArray("pages")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }.orEmpty()
-        assertEquals(listOf("repos", "commits", "actions"), kids(1)); assertEquals(listOf("overview", "processes"), kids(2))
+        assertEquals(listOf("apps", "running", "builds", "commit", "repos"), kids(1)); assertEquals(listOf("overview", "processes"), kids(2))
         val f = src("StoreCloudFragment.kt")
         assertTrue("the page follows the host's navigation through StorePages", f.contains("StorePages.observe(StoreCloudNav.SECTION"))
         assertTrue(f.contains("StoreSubRow.Page(cloudPage") && f.contains("DrivePage.Content(drive"))
@@ -81,15 +81,55 @@ class StoreSubRowParityTest {
 
     /** Old deep links keep working: a container or an alias opens its leaf, anything unknown opens Releases. */
     @Test fun aliasesResolveToTheirLeaf() {
-        assertEquals("actions", StoreCloudNav.resolve("workflow")); assertEquals("overview", StoreCloudNav.resolve("drive"))
-        for (id in listOf("releases", "repos", "commits", "actions", "overview", "processes")) assertEquals(id, StoreCloudNav.resolve(id))
+        assertEquals("apps", StoreCloudNav.resolve("workflow")); assertEquals("overview", StoreCloudNav.resolve("drive"))
+        for (id in listOf("releases", "apps", "running", "builds", "commit", "repos", "overview", "processes")) assertEquals(id, StoreCloudNav.resolve(id))
+        // the #2131 ids still open their successor: Commits is Commit, Actions is Running
+        assertEquals("commit", StoreCloudNav.resolve("commits")); assertEquals("running", StoreCloudNav.resolve("actions"))
         assertEquals("releases", StoreCloudNav.resolve(null)); assertEquals("releases", StoreCloudNav.resolve("nonsense"))
-        assertEquals("actions", StoreCloudPages.resolve("workflow"))
+        assertEquals("apps", StoreCloudPages.resolve("workflow"))
+    }
+
+    /**
+     * #2141 THE MAPPING of every #2131 view onto the Workflow pages, and the Commits TABLE. The previous parity test pinned strings that were
+     * not the table, so removing it passed. This one pins what the owner sees: the declared Commits feed TABLE (StoreFeedTable: sort, group,
+     * filter; the feed page) is drawn by Workflow > Commit, and every view of the old second row has a home.
+     */
+    @Test fun everyOldViewHasAHomeAndTheCommitsTableIsInCommit() {
+        val sub = src("StoreSubRow.kt")
+        val mapping = mapOf(
+            "Repos (tree, file preview)" to "REPOS -> ReposView()",
+            "Commits (feed, detail, diff stats)" to "COMMIT -> { CommitTable(); CommitsView() }",
+            "Commits TABLE (the declared feed, sortable, groupable, filterable)" to "StoreFeedPanels.Page(\"commits\", onBack = {}, back = false)",
+            "Actions > queue and running jobs" to "RUNNING -> { QueueSection(snap, clock, open); RunningSection(snap, clock, open) }",
+            "Actions > per-app latest Ship run, with errors" to "AppsSection(apps, snap, clock, open)",
+            "Builds (new feed with filters)" to "BUILDS -> BuildsSection(apps, snap, open)")
+        for ((what, needle) in mapping) assertTrue("$what lost its home: $needle", sub.contains(needle))
+        val table = src("StoreFeedTable.kt")
+        for (f in listOf("fun sort(", "fun group(", "fun filter(", "fun columns(", "fun categories(", "fun Table(")) assertTrue("the feed table lost $f", table.contains(f))
+        val panels = src("StoreFeedPanels.kt")
+        assertTrue(panels.contains("StoreFeedTable.Table(feed, l.entries"))
+        assertTrue("the Commits and CI-CD tables still open from Releases' feed buttons", src("StoreCloudFragment.kt").contains("StoreFeedPanels.Buttons { feedOpen = it }"))
+        // columns of the table, unchanged
+        assertEquals(listOf("Repo", "Time", "Name", "Description"), Regex("""Col\(Key\.\w+, "([^"]+)", Kind\.\w+\)""").findAll(table).map { it.groupValues[1] }.take(4).toList())
+    }
+
+    @Test fun theBuildsFeedFiltersByStatusWorkflowAndDate() {
+        fun run(id: Long, status: String, concl: String?, wf: String, created: Long) = GhActions.Run(id, id, "Ship", "t", status, concl, "push", "abcdef0", ".github/workflows/$wf", created, created + 5, created + 60, "u")
+        val runs = listOf(run(1, "completed", "success", "ship-a.yml", 1000), run(2, "completed", "failure", "ship-b.yml", 2000), run(3, "in_progress", null, "ship-a.yml", 3000),
+            run(4, "queued", null, "ship-b.yml", 4000), run(5, "completed", "cancelled", "ship-a.yml", 500))
+        assertEquals(listOf(4L, 3L, 2L, 1L, 5L), GhActions.filterBuilds(runs, GhActions.BuildStatus.ALL, null, 0).map { it.id })
+        assertEquals(listOf(2L, 5L), GhActions.filterBuilds(runs, GhActions.BuildStatus.FAILED, null, 0).map { it.id }.sortedBy { it })
+        assertEquals(listOf(1L), GhActions.filterBuilds(runs, GhActions.BuildStatus.SUCCESS, null, 0).map { it.id })
+        assertEquals(listOf(3L), GhActions.filterBuilds(runs, GhActions.BuildStatus.RUNNING, null, 0).map { it.id })
+        assertEquals(listOf(4L), GhActions.filterBuilds(runs, GhActions.BuildStatus.QUEUED, null, 0).map { it.id })
+        assertEquals(listOf(3L, 1L, 5L), GhActions.filterBuilds(runs, GhActions.BuildStatus.ALL, "ship-a.yml", 0).map { it.id })
+        assertEquals(listOf(4L, 3L), GhActions.filterBuilds(runs, GhActions.BuildStatus.ALL, null, 2500).map { it.id })
+        assertEquals(setOf("ship-a.yml", "ship-b.yml"), GhActions.lastSuccessByWorkflow(runs + run(6, "completed", "success", "ship-b.yml", 100)).keys)
     }
 
     @Test fun workflowKeepsEveryFeatureOfTheSecondRow() {
         val s = src("StoreSubRow.kt")
-        for (piece in listOf("ReposView()", "CommitsView()", "ActionsView(apps)", "ScopeChips(apps)", "QueueSection(", "RunningSection(", "AppsSection(", "RunErrors(",
+        for (piece in listOf("ReposView()", "CommitsView()", "ActionsView(apps, id)", "ScopeChips(apps)", "QueueSection(", "RunningSection(", "AppsSection(", "RunErrors(",
             "store-subrow:scope:all", "store-subrow:actions:refresh", "store-subrow:repos:refresh", "store-subrow:commits:refresh", "store-subrow:commits:more",
             "store-subrow:preview:open", "store-subrow:commit:open", "store-subrow:run:open", "tap for errors", "load more", "open on GitHub", "refresh"))
             assertTrue("Workflow lost: $piece", s.contains(piece))
@@ -110,7 +150,7 @@ class StoreSubRowParityTest {
     }
 
     @Test fun theSecondRowHasExactlyReposCommitsActions() {
-        assertEquals(listOf("Repos", "Commits", "Actions"), StoreSubRow.TABS.map { it.second })
-        assertEquals(listOf("repos", "commits", "actions"), StoreSubRow.TABS.map { it.first })
+        assertEquals(listOf("Apps", "Running", "Builds", "Commit", "Repos"), StoreSubRow.TABS.map { it.second })
+        assertEquals(listOf("apps", "running", "builds", "commit", "repos"), StoreSubRow.TABS.map { it.first })
     }
 }

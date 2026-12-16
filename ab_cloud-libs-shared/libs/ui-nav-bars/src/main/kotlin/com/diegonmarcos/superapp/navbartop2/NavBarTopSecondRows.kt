@@ -153,7 +153,7 @@ public fun NavBarTopSecondRows(
                     Text("|", Modifier.testTag(SecondRowGroupTags.divider(g.id)), color = palette.inkDim)
                     Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                         g.pages.forEachIndexed { i, page ->
-                            val on = page.id == selectedId || page.id in selectedIds
+                            val on = page.isOn(selectedId) || page.id in selectedIds
                             // A declared boundary inside the row (`separator_before`): a "|" like the label's.
                             if (i > 0 && page.separatorBefore) Text("|", color = palette.inkDim)
                             SecondRowTab(
@@ -215,7 +215,7 @@ private fun GroupIndex(
             ) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     group.pages.forEach { p ->
-                        val on = p.id == selectedId
+                        val on = p.isOn(selectedId)
                         Text(
                             p.label,
                             Modifier.fillMaxWidth().clickable(role = Role.Button) { open = false; onSelect(p) }

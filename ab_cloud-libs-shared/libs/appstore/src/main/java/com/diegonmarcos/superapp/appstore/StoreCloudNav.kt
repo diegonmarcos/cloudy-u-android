@@ -15,22 +15,29 @@ internal object StoreCloudNav {
     const val RELEASES = "releases"
     const val WORKFLOW = "workflow"
     const val DRIVE = "drive"
+    const val APPS = "apps"
+    const val RUNNING = "running"
+    const val BUILDS = "builds"
+    const val COMMIT = "commit"
     const val REPOS = "repos"
-    const val COMMITS = "commits"
-    const val ACTIONS = "actions"
     const val OVERVIEW = "overview"
     const val PROCESSES = "processes"
 
     /** The top-level sub-pages in order: id to label. */
     val PAGES: List<Pair<String, String>> = listOf(RELEASES to "Releases", WORKFLOW to "Workflow", DRIVE to "Drive")
     /** The leaves of each container, in order. */
-    val WORKFLOW_PAGES: List<Pair<String, String>> = listOf(REPOS to "Repos", COMMITS to "Commits", ACTIONS to "Actions")
+    val WORKFLOW_PAGES: List<Pair<String, String>> = listOf(APPS to "Apps", RUNNING to "Running", BUILDS to "Builds", COMMIT to "Commit", REPOS to "Repos")
     val DRIVE_PAGES: List<Pair<String, String>> = listOf(OVERVIEW to "Overview", PROCESSES to "Processes")
 
-    /** The page that renders for any declared id or old alias: the containers open Actions (Workflow) and Overview (Drive). Unknown = Releases. */
+    /**
+     * The page that renders for any declared id or old alias (#2131's ids keep working): the containers open Apps (Workflow) and Overview (Drive);
+     * the old Commits view is Commit, the old Actions view is Running (its queue and jobs) with its per-app section now Apps. Unknown = Releases.
+     */
     fun resolve(id: String?): String = when (id) {
-        RELEASES, REPOS, COMMITS, ACTIONS, OVERVIEW, PROCESSES -> id
-        WORKFLOW -> ACTIONS
+        RELEASES, APPS, RUNNING, BUILDS, COMMIT, REPOS, OVERVIEW, PROCESSES -> id
+        WORKFLOW -> APPS
+        "commits" -> COMMIT
+        "actions" -> RUNNING
         DRIVE -> OVERVIEW
         else -> RELEASES
     }

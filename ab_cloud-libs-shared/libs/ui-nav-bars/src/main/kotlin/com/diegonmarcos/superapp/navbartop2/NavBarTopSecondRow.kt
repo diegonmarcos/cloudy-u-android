@@ -153,6 +153,13 @@ public val LocalSubPageRequests = staticCompositionLocalOf<SubPageRequests?> { n
 internal fun NavPage.holds(id: String): Boolean = this.id == id || pages.any { it.holds(id) }
 
 /**
+ * #2141 THE ONE SELECTION RULE of every strip: a tab is highlighted when it is the selected page OR a container whose descendant is the selected
+ * one (Workflow while its Running leaf is shown), so a container is marked at its own level while its leaf is marked at the level below.
+ * Same default for every app and page; an app passes only the selected id (leaf or container).
+ */
+internal fun NavPage.isOn(selectedId: String?): Boolean = selectedId != null && holds(selectedId)
+
+/**
  * THE second top row of every app (#1154): the sub-pages of the bottom nav's page as small tabs. The free width is
  * shared SpaceEvenly, so one tab sits centred and several have equal gaps between them and to both borders. The
  * selected tab is a rounded rectangle with a neutral ink fill and a bold ink label ([SecondRowTone], #1852); every tab shows its
@@ -238,9 +245,9 @@ public fun NavBarTopSecondRow(
             if (i > 0 && page.separatorBefore) Text("|", Modifier.testTag("secondrow_sep_" + page.id), color = palette.inkDim)
             androidx.compose.foundation.layout.Box(Modifier.onGloballyPositioned { c -> tabX[page.id] = c.positionInParent().x.toInt() }) {
             SecondRowTab(
-                page, i, shown.size, page.id == selectedId,
+                page, i, shown.size, page.isOn(selectedId),
                 // #1159 at rest EVERY tab shows its name; scrolled down only the selected one does, and the tab is shorter.
-                named = !compact || page.id == selectedId,
+                named = !compact || page.isOn(selectedId),
                 palette = palette, tabHeight = tabHeight, tab = tab, iconFor = iconFor,
                 onClick = { if (page.id == selectedId) onReselect(page) else onSelect(page) },
             )

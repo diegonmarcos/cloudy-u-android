@@ -227,7 +227,7 @@ private fun PageTabsContent(
                         softWrap = false,
                     )
                 }
-                val on = page.id == selectedId
+                val on = selectedId != null && page.carries(selectedId)   // #2141 a container is on while one of its pages is shown
                 val slotModifier = if (plan.scrollable) Modifier else Modifier.width(with(density) { slot.toDp() })
                 Box(slotModifier, contentAlignment = Alignment.Center) {
                     Pill(page, labels[i], i, on, plan, margin, padH, tokens, colors, { px, c -> styleAt(px, c) }, onSelect, onReselect)
@@ -364,3 +364,6 @@ public object PageTabsTags {
     /** The glyph of an icon-pill tab ([PageTabs] with `iconFor`); present for every tab. */
     public fun icon(id: String): String = "pagetabs_icon_$id"
 }
+
+/** #2141 [id] is this page or sits anywhere below it: the selection rule of every strip (a container is highlighted while its leaf is shown). */
+private fun NavPage.carries(id: String): Boolean = this.id == id || pages.any { it.carries(id) }

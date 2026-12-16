@@ -847,6 +847,11 @@ def check_store_pages(root, spec, bad):
     if got != {k: list(v) for k, v in want.items()}:
         bad.append(f"N15 {sp['build']}: ui.sections[{sp['section']}].pages is {got} but the shared top navigation must declare {want} "
                    f"(sub-pages are declared, not drawn by the page)")
+    # the features each Workflow sub-page keeps (the parity pin): a needle that is gone from its file is a removed function, button or table
+    for h in sp.get("must_hold", []):
+        hp = os.path.join(root, h["file"])
+        if not os.path.isfile(hp) or h["needle"] not in blank_comments(read(hp)):
+            bad.append(f"N15 {h['file']}: no longer carries `{h['needle']}` — {h['why']}")
     src = os.path.join(root, sp["lib"])
     for p in walk(src, (".kt",)):
         rel = os.path.relpath(p, root)

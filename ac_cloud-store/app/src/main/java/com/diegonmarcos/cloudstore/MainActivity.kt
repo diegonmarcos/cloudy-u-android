@@ -35,6 +35,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.compose.AndroidFragment
 import com.diegonmarcos.superapp.appstore.StoreCloudFragment
 import com.diegonmarcos.superapp.appstore.StorePages
+import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.appstore.StoreImport
 import com.diegonmarcos.superapp.appstore.StorePhoneFragment
 import com.diegonmarcos.superapp.updater.Updater
@@ -141,7 +142,12 @@ class MainActivity : AppCompatActivity() {
             // in the mode it declares or the user chose in Configs > About (one row, two rows, side menu); the page below reads the
             // choice (Phone and Search from StorePages).
             val pageBody: @androidx.compose.runtime.Composable () -> Unit = {
-            Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+            // #2141 a container page (Cloud's Workflow, Drive) draws the strip of its own pages with the shared bar, exactly as the other apps do
+            // (Cloud C3's nested pages): the container is highlighted above, the open leaf here.
+            val kids = section?.takeIf { it.id == TAB_CLOUD }?.let { sec -> sec.path(pageOf(sec)).firstOrNull()?.pages.orEmpty() }.orEmpty()
+            if (kids.size > 1 && section != null) NavBarTopSecondRow(pages = kids, selectedId = pageOf(section), onSelect = { choose(section.id, it.id) }, underTopChrome = false)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 val shown = Modifier.fillMaxSize()
                 val hidden = Modifier.size(0.dp)
                 AndroidFragment<StoreCloudFragment>(if (selected == TAB_CLOUD) shown else hidden)
@@ -151,6 +157,7 @@ class MainActivity : AppCompatActivity() {
                 if (selected == TAB_TORRENT) TorrentPage()
                 if (selected == TAB_ACCESS) section?.let { AccessPage(pageOf(it)) }
                 if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it)) }
+            }
             }
             }
             if (section != null && section.pages.size > 1) {

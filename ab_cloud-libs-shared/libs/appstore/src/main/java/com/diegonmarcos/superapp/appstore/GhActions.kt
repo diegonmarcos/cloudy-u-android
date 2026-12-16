@@ -162,6 +162,35 @@ object GhActions {
         return out
     }
 
+    /** #2141 the Builds feed's status classes. */
+    enum class BuildStatus(val label: String) { ALL("All"), SUCCESS("Success"), FAILED("Error"), RUNNING("Running"), QUEUED("Queued") }
+
+    fun buildStatusOf(r: Run): BuildStatus = when {
+        r.status == "in_progress" -> BuildStatus.RUNNING
+        r.status == "queued" || r.status == "waiting" || r.status == "pending" -> BuildStatus.QUEUED
+        r.conclusion == "success" -> BuildStatus.SUCCESS
+        r.conclusion == "failure" || r.conclusion == "timed_out" || r.conclusion == "startup_failure" || r.conclusion == "cancelled" -> BuildStatus.FAILED
+        else -> BuildStatus.ALL
+    }
+
+    /**
+     * The builds feed: [runs] newest first, narrowed by status, workflow file (null = every workflow) and a date floor ([sinceEpoch], 0 = no floor).
+     * A "cancelled" run is an Error (it built nothing), a run still going is Running, one waiting for a runner is Queued.
+     */
+    fun filterBuilds(runs: List<Run>, status: BuildStatus, workflow: String?, sinceEpoch: Long): List<Run> =
+        runs.filter { r ->
+            (status == BuildStatus.ALL || buildStatusOf(r) == status) &&
+                (workflow == null || r.path.substringAfterLast('/') == workflow) &&
+                (sinceEpoch <= 0 || (r.createdAt ?: 0L) >= sinceEpoch)
+        }.sortedByDescending { it.createdAt ?: 0L }
+
+    /** The latest SUCCESSFUL run per workflow file out of [runs] (newest first). */
+    fun lastSuccessByWorkflow(runs: List<Run>): Map<String, Run> {
+        val out = LinkedHashMap<String, Run>()
+        for (r in runs) if (r.status == "completed" && r.conclusion == "success") out.putIfAbsent(r.path.substringAfterLast('/'), r)
+        return out
+    }
+
     private val ERROR_LINE = Regex("""##\[error\]|\bFAILURE\b|\bFAILED\b|^e: |\berror:|Exception\b|What went wrong|Execution failed|\bERROR\b""")
     private val STAMP = Regex("""^\d{4}-\d\d-\d\dT[\d:.]+Z\s?""")
 

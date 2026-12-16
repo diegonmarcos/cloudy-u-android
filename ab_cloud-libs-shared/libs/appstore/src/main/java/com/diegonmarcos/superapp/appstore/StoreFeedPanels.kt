@@ -84,13 +84,29 @@ object StoreFeedPanels {
     /** Reads [feed] off the main thread (cached for a minute). Never throws: a failure is the answer's [Loaded.error]. */
     private suspend fun read(feed: FeedViewer.Feed, force: Boolean): Loaded {
         val now = System.currentTimeMillis()
-        cache[feed.id]?.takeIf { !force && now - it.at < TTL_MS }?.let { return it }
+        cache[feed.id]?.takeIf { !force && it.error == null && now - it.at < TTL_MS }?.let { return it }
         val l = withContext(Dispatchers.IO) {
+            // #2141 stale-while-revalidate: the last good rows (this run's, else the copy on disk) stay on screen beside the real error of a failed refresh
+            val last = cache[feed.id]?.takeIf { it.entries.isNotEmpty() } ?: stored(feed.id)
             runCatching { FeedViewer.load(feed) }
-                .fold({ Loaded(it, null) }, { Loaded(emptyList(), FeedViewer.explain(it)) })
+                .fold({ Loaded(it, null).also { ok -> store(feed.id, ok) } }, { Loaded(last?.entries.orEmpty(), FeedViewer.explain(it), last?.at ?: now) })
         }
         cache[feed.id] = l
         return l
+    }
+
+    private fun store(id: String, l: Loaded) {
+        val a = org.json.JSONArray()
+        for (e in l.entries) a.put(org.json.JSONObject().put("r", e.ref).put("t", e.title).put("s", e.subtitle).put("l", e.link).put("x", e.state))
+        RemoteCache.put("feed-$id", null, a.toString(), l.at / 1000)
+    }
+
+    /** The persisted rows of one feed (with the time they were read), or null. Read first when this run has none. */
+    private fun stored(id: String): Loaded? = RemoteCache.get("feed-$id")?.let { e ->
+        runCatching {
+            val a = org.json.JSONArray(e.body)
+            Loaded((0 until a.length()).map { i -> a.getJSONObject(i).let { o -> FeedViewer.Entry(o.optString("r"), o.optString("t"), o.optString("s"), o.optString("l"), o.optString("x")) } }, null, e.fetchedAt * 1000)
+        }.getOrNull()
     }
 
     /** The Cloud page's feed buttons, one per declared feed (Commits, CI-CD), drawn with the action buttons above the status row.
@@ -105,11 +121,11 @@ object StoreFeedPanels {
 
     /** One feed as a full page of its own (opened from [Buttons]): a Back row, then the whole feed with its tally line. */
     @Composable
-    fun Page(feedId: String, onBack: () -> Unit) {
+    fun Page(feedId: String, onBack: () -> Unit, back: Boolean = true) {
         val ctx = LocalContext.current
         val feed = remember(ctx, feedId) { FeedViewer.feeds(ctx).firstOrNull { it.id == feedId } }
         Column(Modifier.fillMaxWidth().testTag(pageTag(feedId)), verticalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S4))) {
-            Text("‹ Back to Cloud", color = Ink.BLUE_FILL.ink(), fontSize = StoreDensity.T_BODY.sp, fontWeight = FontWeight.Bold,
+            if (back) Text("‹ Back to Cloud", color = Ink.BLUE_FILL.ink(), fontSize = StoreDensity.T_BODY.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable { onBack() }.testTag(BACK_TAG).padding(vertical = sdp(StoreDensity.S6)))
             if (feed == null) Text("No feed is declared.", color = Ink.DIM.ink(), fontSize = StoreDensity.T_CAPTION.sp)
             else {
@@ -126,6 +142,8 @@ object StoreFeedPanels {
         var open by remember(feed.id) { mutableStateOf(true) }
         var loaded by remember(feed.id) { mutableStateOf<Loaded?>(cache[feed.id]) }
         var reload by remember(feed.id) { mutableStateOf(0) }
+        // the stored copy is drawn at once, the live read replaces it (and a failed one keeps it, see read)
+        LaunchedEffect(feed.id) { if (loaded == null) loaded = stored(feed.id) }
         LaunchedEffect(feed.id, reload, on) { if (on) loaded = read(feed, force = reload > 0) }
         val opener = remember(ctx) { FeedViewer.opener(ctx) }
         val l = loaded
@@ -142,10 +160,12 @@ object StoreFeedPanels {
                 !on -> Text("${feed.label} is off. Turn it on in Settings > Configs > Sources.", color = Ink.DIM.ink(),
                     fontSize = StoreDensity.T_CAPTION.sp, modifier = Modifier.padding(pad))
                 l == null -> Text("loading…", color = Ink.DIM.ink(), fontSize = StoreDensity.T_CAPTION.sp, modifier = Modifier.padding(pad))
-                l.error != null -> Text(l.error, color = Ink.DIM.ink(), fontSize = StoreDensity.T_CAPTION.sp, modifier = Modifier.padding(pad))
+                l.error != null && l.entries.isEmpty() -> Text(l.error, color = Ink.DIM.ink(), fontSize = StoreDensity.T_CAPTION.sp, modifier = Modifier.padding(pad))
                 l.entries.isEmpty() -> Text("Nothing in this feed.", color = Ink.DIM.ink(), fontSize = StoreDensity.T_CAPTION.sp, modifier = Modifier.padding(pad))
                 else -> {
                     // The tally line over the table, then the sortable / groupable / filterable columns (StoreFeedTable).
+                    l.error?.let { err -> Text("Showing the last good read, as of ${StoreStale.clockText(l.at / 1000)} (${GhActions.ago(System.currentTimeMillis() / 1000, l.at / 1000)}). $err", color = 0xFFED8936.toInt().ink(),
+                        fontSize = StoreDensity.T_CAPTION.sp, modifier = Modifier.padding(horizontal = pad).testTag(tag(feed.id) + ":banner")) }
                     Text(summary(feed, l.entries), color = Ink.DIM.ink(), fontSize = StoreDensity.T_CAPTION.sp,
                         modifier = Modifier.padding(horizontal = pad))
                     StoreFeedTable.Table(feed, l.entries, Modifier.padding(horizontal = pad), open = opener)

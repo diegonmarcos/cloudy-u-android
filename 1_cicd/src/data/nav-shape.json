@@ -64,6 +64,10 @@
     "card_call": "NavUiConfigCard(",
     "scaffold_call": "NavBarTopFirstRowScaffold(",
     "must_hold": [
+      {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt", "needle": "page, i, shown.size, page.isOn(selectedId),", "why": "#2141 a container tab is highlighted while one of its leaves is shown (every app, every page)"},
+      {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt", "needle": "internal fun NavPage.isOn(selectedId: String?): Boolean = selectedId != null && holds(selectedId)", "why": "#2141 the one selection rule: the page itself or a container holding the selected page"},
+      {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt", "needle": "val on = page.isOn(selectedId) || page.id in selectedIds", "why": "#2141 the grouped rows use the same selection rule"},
+      {"file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt", "needle": "val on = selectedId != null && page.carries(selectedId)", "why": "#2141 PageTabs marks a container while one of its pages is shown"},
         {
             "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
             "needle": ".background(palette.island, shape)",
@@ -344,10 +348,62 @@
     "_doc": "#2141 N15: Cloud Store's Cloud section declares its sub-pages for the shared top navigation; libs:appstore draws no tab row of its own (StoreTabs, the lib's strip builder used as the fallback for a host that draws no strips, is the only place a tab is built).",
     "build": "ac_cloud-store/build.json",
     "section": "cloud",
-    "pages": {"releases": [], "workflow": ["repos", "commits", "actions"], "drive": ["overview", "processes"]},
+    "pages": {"releases": [], "workflow": ["apps", "running", "builds", "commit", "repos"], "drive": ["overview", "processes"]},
     "lib": "ab_cloud-libs-shared/libs/appstore/src/main",
     "forbidden": ["Role\\.Tab\\b", "\\bTabRow\\b", "\\bScrollableTabRow\\b", "\\bPrimaryTabRow\\b", "\\bTabLayout\\b", "store-cloudnav"],
-    "allowed_files": ["StoreBar.kt"]
+    "allowed_files": ["StoreBar.kt"],
+    "must_hold": [
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreSubRow.kt",
+                "needle": "COMMIT -> { CommitTable(); CommitsView() }",
+                "why": "Workflow > Commit shows the Commits TABLE (sortable, groupable, filterable) and the commit detail list"
+          },
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreSubRow.kt",
+                "needle": "StoreFeedPanels.Page(\"commits\", onBack = {}, back = false)",
+                "why": "the Commit page draws the declared Commits feed table"
+          },
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreSubRow.kt",
+                "needle": "REPOS -> ReposView()",
+                "why": "Workflow > Repos keeps the repo tree and file preview"
+          },
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreSubRow.kt",
+                "needle": "APPS, RUNNING, BUILDS -> ActionsView(apps, id)",
+                "why": "Apps, Running and Builds are the old Actions view's sections plus the builds feed"
+          },
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreSubRow.kt",
+                "needle": "RUNNING -> { QueueSection(snap, clock, open); RunningSection(snap, clock, open) }",
+                "why": "Running keeps the live queue and the running jobs"
+          },
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreSubRow.kt",
+                "needle": "BUILDS -> BuildsSection(apps, snap, open)",
+                "why": "Builds is the feed of builds with status, app, workflow and date filters"
+          },
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreFeedTable.kt",
+                "needle": "fun sort(rows: List<Row>, col: Col, descending: Boolean)",
+                "why": "the feed table sorts by every column"
+          },
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreFeedTable.kt",
+                "needle": "fun group(rows: List<Row>, byRepo: Boolean)",
+                "why": "the feed table groups by repo"
+          },
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreFeedTable.kt",
+                "needle": "fun filter(feed: FeedViewer.Feed, rows: List<Row>, selected: Collection<String>)",
+                "why": "the feed table filters by category"
+          },
+          {
+                "file": "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreFeedPanels.kt",
+                "needle": "fun Page(feedId: String, onBack: () -> Unit, back: Boolean = true)",
+                "why": "the feed page (the Commits and CI-CD tables) opens from Releases' feed buttons and from Workflow > Commit"
+          }
+    ]
   },
   "duplicate_page_ids": {
     "_doc": "#1199 apps whose build.json::ui still reuses a page id under two parents (N12). Debt, not an exemption: the breadcrumb resolves such an id to its first owner. Each entry names the duplicated ids; fix the app (unique ids, legacy aliases for stored routes) and delete the entry.",
