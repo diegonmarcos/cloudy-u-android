@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'obj-dropped | folder-icon | duplicate-object | file-missing | svg-missing | code-hardcodes | tile-glyph'
+        description: 'obj-dropped | folder-icon | duplicate-object | file-missing | svg-missing | code-hardcodes | tile-glyph | group-object | heading-object | tile-frame'
         required: true
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
           M: ${{ inputs.name }}
         run: |
           case "$M" in
-            obj-dropped|folder-icon|duplicate-object|file-missing|svg-missing|code-hardcodes|tile-glyph) ;;
+            obj-dropped|folder-icon|duplicate-object|file-missing|svg-missing|code-hardcodes|tile-glyph|group-object|heading-object|tile-frame) ;;
             *) echo "::error::unknown mutation"; exit 2 ;;
           esac
       - name: Apply the mutation
@@ -41,16 +41,21 @@ jobs:
           A = 'aa_cloud-superapp/app/src/main/'
           P = 'aa_cloud-superapp/build.json'
           K = A + 'java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt'
-          if m == 'svg-missing': os.remove(A + 'svg/quickmarks-objects/compass.svg'); sys.exit(0)
-          if m == 'file-missing': os.remove(A + 'res/drawable/ic_qm_obj_toolbox.xml'); sys.exit(0)
-          if m == 'tile-glyph':
+          if m == 'svg-missing': os.remove(A + 'svg/quickmarks-objects/camera.svg'); sys.exit(0)
+          if m == 'file-missing': os.remove(A + 'res/drawable/ic_qm_obj_rack.xml'); sys.exit(0)
+          if m in ('tile-glyph', 'group-object', 'heading-object', 'tile-frame'):
               s = open(K).read()
-              t = s.replace('LocalGroupObject provides group.iconObj', 'LocalGroupObject provides ""')
+              t = {
+                  'tile-glyph': lambda: s.replace('LocalFolderObject provides folder.iconObj', 'LocalFolderObject provides ""'),
+                  'group-object': lambda: s.replace('LocalFolderObject provides folder.iconObj', 'LocalGroupObject provides group.title'),
+                  'heading-object': lambda: s.replace('PhoneSubhead(group.title)', 'GroupHeading(group.title); PhoneSubhead(group.title)'),
+                  'tile-frame': lambda: s.replace('Image(painterResource(objRes), contentDescription = null, modifier = Modifier.size(cell))', 'Image(painterResource(objRes), contentDescription = null, modifier = Modifier.size(cell).background(p.surface).border(1.dp, p.hairline))'),
+              }[m]()
               assert s != t
               open(K, 'w').write(t); sys.exit(0)
           if m == 'code-hardcodes':
               s = open(K).read()
-              t = s.replace('o.optString("icon_obj").trim()', '"ic_qm_obj_compass"')
+              t = s.replace('fo.optString("icon_obj").trim()', '"ic_qm_obj_compass"')
               assert s != t
               open(K, 'w').write(t); sys.exit(0)
           s = open(P).read()
@@ -58,9 +63,10 @@ jobs:
           i = s.index('"phone_app_groups": [') + len('"phone_app_groups": ')
           ph, j = json.JSONDecoder().raw_decode(s, i)
           g = lambda t: [x for x in ph if x['title'] == t][0]
-          if m == 'obj-dropped': g('Data').pop('icon_obj')
-          elif m == 'folder-icon': g('Me')['icon_obj'] = 'ic_p_folder'
-          elif m == 'duplicate-object': g('Setup')['icon_obj'] = g('AGI')['icon_obj']
+          fo = lambda gt, l: [f for f in g(gt)['folders'] if f['label'] == l][0]
+          if m == 'obj-dropped': fo('Data', 'Vault').pop('icon_obj')
+          elif m == 'folder-icon': fo('Me', 'Me-Buro')['icon_obj'] = 'ic_p_folder'
+          elif m == 'duplicate-object': fo('Setup', 'About')['icon_obj'] = fo('AGI', 'AI')['icon_obj']
           out = json.dumps(ph, indent=2, ensure_ascii=False).replace('\n', '\n        ')
           open(P, 'w').write(s[:i] + out + s[j:])
           PY
@@ -110,13 +116,16 @@ jobs:
         run: |
           C=Quickmarks2146Test
           case "$M" in
-            obj-dropped)      N="every quickmarks group declares an object icon" ;;
-            folder-icon)      N="no quickmarks group falls back to the folder icon" ;;
-            duplicate-object) N="every group has its own distinct object" ;;
+            obj-dropped)      N="every quickmarks folder declares its own object icon" ;;
+            folder-icon)      N="no quickmarks folder falls back to the folder icon" ;;
+            duplicate-object) N="every folder has its own distinct object" ;;
             file-missing)     N="every declared object icon exists as a drawable with a source svg" ;;
             svg-missing)      N="every declared object icon exists as a drawable with a source svg" ;;
-            tile-glyph)       N="every folder tile shows its group object and never the folder glyph" ;;
-            code-hardcodes)   N="the page reads the icon from the declaration and not from code" ;;
+            tile-glyph)       N="the page reads each folder icon from its declaration and not from code" ;;
+            group-object)     N="every folder tile shows its own object and never the group object or the folder glyph" ;;
+            heading-object)   N="group headings are plain text with no object" ;;
+            tile-frame)       N="a folder tile draws its object alone with no frame or background behind it" ;;
+            code-hardcodes)   N="the page reads each folder icon from its declaration and not from code" ;;
             *) echo "::error::unknown mutation"; exit 2 ;;
           esac
           X="$(find aa_cloud-superapp/app/build -path '*test-results*' -name "TEST-*.$C.xml" | head -1)"
