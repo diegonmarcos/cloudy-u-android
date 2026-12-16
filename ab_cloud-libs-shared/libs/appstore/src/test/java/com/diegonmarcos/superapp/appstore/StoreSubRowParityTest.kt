@@ -101,7 +101,7 @@ class StoreSubRowParityTest {
             "Commits (feed, detail, diff stats)" to "COMMIT -> { CommitTable(); CommitsView() }",
             "Commits TABLE (the declared feed, sortable, groupable, filterable)" to "StoreFeedPanels.Page(\"commits\", onBack = {}, back = false)",
             "Actions > queue and running jobs" to "RUNNING -> { QueueSection(snap, clock, open); RunningSection(snap, clock, open) }",
-            "Actions > per-app latest Ship run, with errors" to "AppsSection(apps, snap, clock, open)",
+            "Actions > per-app latest Ship run, with errors" to "AppsSection(apps, snap, shipRows, clock, open)",
             "Builds (new feed with filters)" to "BUILDS -> BuildsSection(apps, snap, open)")
         for ((what, needle) in mapping) assertTrue("$what lost its home: $needle", sub.contains(needle))
         val table = src("StoreFeedTable.kt")
