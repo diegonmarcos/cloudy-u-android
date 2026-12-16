@@ -421,18 +421,18 @@
       },
       {
        "provider": "Tencent",
-       "id": "tencent/hy3",
-       "name": "Hy3",
-       "params": "MoE 295B / 21B",
-       "params_est": false,
+       "id": "tencent/hy4",
+       "name": "Hy4",
+       "params": "undisclosed",
+       "params_est": true,
        "license": "Tencent Hunyuan Community",
        "license_est": true,
        "snapshot": {
         "unit": "tokens",
-        "in": 0.132,
-        "out": 0.528,
-        "floor_in": 0.132,
-        "floor_out": 0.528
+        "in": 0.417,
+        "out": 1.2505,
+        "floor_in": 0.417,
+        "floor_out": 1.2505
        }
       }
      ]
