@@ -56,6 +56,14 @@ class Quickmarks2146Test {
         assertTrue("no object drawable is named in Kotlin", !k.contains("ic_qm_obj_"))
     }
 
+    @Test fun `every folder tile shows its group object and never the folder glyph`() {
+        val k = File(app, "app/src/main/java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt").readText()
+        assertTrue(k.contains("LocalGroupObject provides group.iconObj"))
+        assertTrue("the object is drawn before any other face", k.indexOf("if (objRes != 0) Image(") in 1 until k.indexOf("else if (cover?.icon != null)"))
+        val noObject = phone.filter { g -> objs(g.optJSONArray("folders")).isNotEmpty() && g.optString("icon_obj").isBlank() }.map { it.getString("title") }
+        assertEquals(emptyList<String>(), noObject)
+    }
+
     @Test fun `every group and folder declared before is still present`() {
         val before = JSONObject(File(app, "test/data/phone-quickmarks-before-1956.json").readText()).getJSONObject("folders")
         val labels = phone.flatMap { g -> objs(g.optJSONArray("folders")).map { g.getString("title") + "/" + it.getString("label") } }.toSet()

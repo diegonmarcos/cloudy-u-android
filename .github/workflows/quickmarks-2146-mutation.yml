@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       name:
-        description: 'obj-dropped | folder-icon | duplicate-object | file-missing | svg-missing | code-hardcodes'
+        description: 'obj-dropped | folder-icon | duplicate-object | file-missing | svg-missing | code-hardcodes | tile-glyph'
         required: true
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
           M: ${{ inputs.name }}
         run: |
           case "$M" in
-            obj-dropped|folder-icon|duplicate-object|file-missing|svg-missing|code-hardcodes) ;;
+            obj-dropped|folder-icon|duplicate-object|file-missing|svg-missing|code-hardcodes|tile-glyph) ;;
             *) echo "::error::unknown mutation"; exit 2 ;;
           esac
       - name: Apply the mutation
@@ -39,6 +39,11 @@ jobs:
           K = A + 'java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt'
           if m == 'svg-missing': os.remove(A + 'svg/quickmarks-objects/compass.svg'); sys.exit(0)
           if m == 'file-missing': os.remove(A + 'res/drawable/ic_qm_obj_toolbox.xml'); sys.exit(0)
+          if m == 'tile-glyph':
+              s = open(K).read()
+              t = s.replace('LocalGroupObject provides group.iconObj', 'LocalGroupObject provides ""')
+              assert s != t
+              open(K, 'w').write(t); sys.exit(0)
           if m == 'code-hardcodes':
               s = open(K).read()
               t = s.replace('o.optString("icon_obj").trim()', '"ic_qm_obj_compass"')
@@ -106,6 +111,7 @@ jobs:
             duplicate-object) N="every group has its own distinct object" ;;
             file-missing)     N="every declared object icon exists as a drawable with a source svg" ;;
             svg-missing)      N="every declared object icon exists as a drawable with a source svg" ;;
+            tile-glyph)       N="every folder tile shows its group object and never the folder glyph" ;;
             code-hardcodes)   N="the page reads the icon from the declaration and not from code" ;;
             *) echo "::error::unknown mutation"; exit 2 ;;
           esac

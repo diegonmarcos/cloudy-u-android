@@ -423,8 +423,8 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
                         for (a in packageTiles) item(key = "t:${a.pkg}") { AppTile(a) }
                         for ((folder, contents) in folderTiles) item(key = "f:${folder.label}") {
                             // #1956 the face is the drawable of the Cloud page tile the folder mirrors (icon_res, the declared Cloud icon); only a folder without one shows the 2x2 preview of its members
-                            // #2146 a folder tile that would show the generic folder glyph gets its group's declared object (read by FolderTile from LocalGroupObject)
-                            CompositionLocalProvider(LocalGroupObject provides (if (folder.iconRes == "ic_p_folder") group.iconObj else "")) {
+                            // #2146 EVERY folder tile of a group shows the group's declared real-object icon (read by FolderTile from LocalGroupObject); no folder glyph on a tile
+                            CompositionLocalProvider(LocalGroupObject provides group.iconObj) {
                                 FolderTile(folder.label, contents, null, folder.iconRes) {
                                     if (folder.opensFolder.isNotEmpty()) openAllAppsFolder(folder.opensFolder) else open = SuiteOpen(folder.label, contents, folder.links)
                                 }
@@ -609,7 +609,7 @@ private fun LinkTile(link: SuitePhoneAppsFragment.Link) {
     }
 }
 
-/** #2146 The object drawable a folder tile of the group in composition falls back to when it would draw the generic folder glyph ("" = none). */
+/** #2146 The group's declared object drawable, the face of every folder tile of the group in composition ("" = the group declares none). */
 private val LocalGroupObject = androidx.compose.runtime.compositionLocalOf { "" }
 
 /** #2146 A group heading with the group's declared real-object icon (build.json `icon_obj`, a full-colour drawable, never tinted) before the title; no icon declared (or not found) = the plain heading. */
