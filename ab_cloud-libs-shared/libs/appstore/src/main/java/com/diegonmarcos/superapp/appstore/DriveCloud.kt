@@ -15,7 +15,7 @@ import java.net.URL
 internal object DriveCloud {
     /** #2141 the declaration is a served fleet dataset (data/fleet/appstore-drive.json), never baked in the APK. */
     const val DATASET = "appstore-drive"
-    const val KEY = "drive:cloud"
+    const val KEY = "drive-cloud"
 
     class Base(val url: String, val bearer: Boolean)
     class Decl(val path: String, val bases: List<Base>, val connectMs: Int, val readMs: Int)

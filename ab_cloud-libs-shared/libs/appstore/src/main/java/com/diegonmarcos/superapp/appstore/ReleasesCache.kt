@@ -10,7 +10,7 @@ import org.json.JSONObject
  * with its error: [keep] says when the previous status stands, and the page shows the error beside it. An Error state is never persisted.
  */
 internal object ReleasesCache {
-    const val KEY = "releases:states"
+    const val KEY = "releases-states"
 
     class Restored(val states: Map<String, Fleet.State>, val at: Long)
 

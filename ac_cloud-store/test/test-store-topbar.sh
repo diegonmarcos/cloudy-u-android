@@ -88,7 +88,7 @@ u = (json.load(open(sys.argv[1])).get('tests') or {}).get('unit') or {}
 sys.exit(0 if u.get('task') == 'storeUnitTests' and u.get('enabled') is True and ':libs:bottomnav:testDebugUnitTest' in open(sys.argv[1].replace('build.json', 'build.gradle')).read() else 1)
 PY
   local n=0 t
-  for t in 'hamburger opens the drawer' 'AI opens an anchored panel' 'Settings lists exactly the declared entries' 'Account launches Cloud Account by its OPEN intent' "Configs calls the host's callback"; do
+  for t in 'hamburger opens the drawer' 'AI opens an anchored panel' 'Settings lists exactly the declared entries' 'launches Cloud Account by its OPEN intent' "Configs calls the host's callback"; do
     grep -q "$t" "$TS" && n=$((n+1)) || echo "    AppTopBarTest lost: $t"
   done
   [ "$n" -eq 5 ] && ok "T6 AppTopBarTest drives the drawer, the AI panel, the Settings entries, the Account intent and Configs" || bad "T6 AppTopBarTest is missing a case ($n/5)"
@@ -131,7 +131,7 @@ $APP/StoreDrawer.kt|s.replace('nav.bottomSections().forEach', 'listOf<NavSection
 $APP/StoreDrawer.kt|s.replace('Eyebrow("Store")', 'Eyebrow("Cloud")')
 ac_cloud-store/app/build.gradle|s.replace('"UI_TOP_BAR_B64"', '"UI_TOP_BAR"')
 ac_cloud-store/app/build.gradle|s.replace('libs/ai/ai-gateway.gradle', 'libs/ai/none.gradle')
-$BN/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBarTest.kt|s.replace('Account launches Cloud Account by its OPEN intent', 'Account is tested elsewhere')
+$BN/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBarTest.kt|s.replace('launches Cloud Account by its OPEN intent', 'is tested elsewhere')
 MUT
 
 echo "== RESULT(Cloud Store adopts AppTopBar): $PASS passed, $FAIL failed =="
