@@ -52,7 +52,12 @@ object HealthBoardReader {
         val sleep: Map<LocalDate, Night> = emptyMap(),
         val heightM: Double? = null,
         val error: String? = null,
+        /** #2142 every sleep session of the window (start, end, minutes asleep), so a card can tell the night from a daytime nap. */
+        val sleepSpans: List<SleepSpan> = emptyList(),
     )
+
+    /** One sleep session: [asleepMin] minutes asleep between [start] and [end]. */
+    data class SleepSpan(val start: Instant, val end: Instant, val asleepMin: Long)
 
     suspend fun read(context: Context, days: Int = 30, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): Raw =
         withContext(Dispatchers.IO) {
@@ -87,12 +92,18 @@ object HealthBoardReader {
                 nights(recs.map { r -> SessionIn(r.endTime.atZone(zone).toLocalDate(), r.startTime, r.endTime, r.stages.map { StageIn(it.startTime, it.endTime, it.stage) }) })
                     .filterKeys { it >= first && it <= today }
             }
+            val sessions = guarded(SLEEP, emptyList<SessionIn>()) {
+                val range = TimeRangeFilter.between(first.minusDays(1).atStartOfDay(zone).toInstant(), today.plusDays(1).atStartOfDay(zone).toInstant())
+                c.readRecords(ReadRecordsRequest(SleepSessionRecord::class, range, pageSize = 500)).records
+                    .map { r -> SessionIn(r.endTime.atZone(zone).toLocalDate(), r.startTime, r.endTime, r.stages.map { StageIn(it.startTime, it.endTime, it.stage) }) }
+            }
             val height = guarded(HEIGHT, null as Double?) {
                 c.readRecords(ReadRecordsRequest(HeightRecord::class, TimeRangeFilter.before(Instant.now()), ascendingOrder = false, pageSize = 1))
                     .records.firstOrNull()?.height?.inMeters
             }
             Raw(if (STEPS in granted || DISTANCE in granted || RESTING_HR in granted || SLEEP in granted) Status.READY else Status.NEEDS_PERMISSION,
-                granted, steps, dist, rhr, sleep, height, err)
+                granted, steps, dist, rhr, sleep, height, err,
+                sessions.map { SleepSpan(it.start, it.end, asleepMinutes(it)) })
         }
 
     data class StageIn(val start: Instant, val end: Instant, val type: Int)
@@ -117,6 +128,12 @@ object HealthBoardReader {
             }
             Night(deep, rem, light, awake, staged)
         }
+
+    /** Minutes asleep in one session (the stage rules of [nights]); a session with no stages counts its whole span. */
+    fun asleepMinutes(s: SessionIn): Long =
+        if (s.stages.isEmpty()) minutes(s.start, s.end)
+        else s.stages.filter { it.type == SleepSessionRecord.STAGE_TYPE_DEEP || it.type == SleepSessionRecord.STAGE_TYPE_REM ||
+            it.type == SleepSessionRecord.STAGE_TYPE_LIGHT || it.type == SleepSessionRecord.STAGE_TYPE_SLEEPING }.sumOf { minutes(it.start, it.end) }
 
     private fun minutes(a: Instant, b: Instant): Long = ((b.epochSecond - a.epochSecond) / 60).coerceAtLeast(0)
 }

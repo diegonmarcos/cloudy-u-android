@@ -75,10 +75,11 @@ class HealthBadgeService : Service() {
         scope.launch {
             val t0 = android.os.SystemClock.elapsedRealtime()
             val read = kotlinx.coroutines.withTimeoutOrNull(HealthBadgeModel.TIMEOUT_S * 1000L) {
-                com.diegonmarcos.superapp.boards.readHealthBoard(applicationContext, days = 1)
+                // today plus the carry-over days Body Battery chains from (#2142, bb_carry_days)
+                com.diegonmarcos.superapp.boards.readHealthBoard(applicationContext, days = bbParams().carryDays.toInt().coerceIn(0, 6) + 1)
             }
             android.util.Log.i("MyHealthCard", "read ${if (read == null) "TIMEOUT" else "done"} in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
-            val face = HealthBadgeModel.face(read)
+            val face = HealthBadgeModel.face(read, bbParams())
             // A failed refresh keeps showing the last good values (marked with their age) instead of replacing them.
             val failed = face.state == HealthBadgeModel.State.ERROR || face.state == HealthBadgeModel.State.TIMEOUT
             val cached = cached()
@@ -113,7 +114,7 @@ class HealthBadgeService : Service() {
             .apply { if (pinned) setDeleteIntent(BadgeServices.repostOnDismiss(this@HealthBadgeService, NOTIF_ID)) }
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE) // health data stays off the lockscreen
             .apply {
-                val detail = (f?.lines.orEmpty() + listOfNotNull(age, failure.takeIf { it.isNotBlank() }?.let { "Last refresh failed: $it" }))
+                val detail = detailLines(f, age, failure)
                 if (detail.isNotEmpty()) setStyle(NotificationCompat.BigTextStyle().bigText((listOf(second) + detail).joinToString("\n")))
             }
             // Tap = Boards > MyHealth; with a missing grant, the button runs the same Health Connect dialog the board uses.
@@ -125,15 +126,25 @@ class HealthBadgeService : Service() {
                             .putExtra(HealthGrantActivity.EXTRA_BOARD, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)))
             }
-            // #2126 kilometres walked today against the daily goal (the badge's goal_km option, default 3 km), as a bar
+            // #2126 kilometres walked today against the daily goal (the badge's goal_km option, default 3 km), as a bar - the FIRST graphic;
+            // #2142 Body Battery (sleep + steps estimate) is the second
             .let { nb ->
-                val bigText = (listOf(second) + (f?.lines.orEmpty() + listOfNotNull(age, failure.takeIf { it.isNotBlank() }?.let { "Last refresh failed: $it" }))).joinToString("\n")
-                CardGraphicNotif.attach(this, nb, HealthBadgeModel.graphic(f, goalKm()), f?.title ?: HealthBadgeModel.TITLE, second, bigText)
+                val bigText = (listOf(second) + detailLines(f, age, failure)).joinToString("\n")
+                CardGraphicNotif.attach(this, nb, CardGraphic.Stack(listOf(HealthBadgeModel.graphic(f, goalKm()), HealthBadgeModel.bodyBattery(f, bbParams(), System.currentTimeMillis()))),
+                    f?.title ?: HealthBadgeModel.TITLE, second, bigText)
             }
             .let { NotifyGroups.attach(this, it, BADGE_ID) } // #777 group G1
             .build()
             .apply { if (pinned) flags = flags or android.app.Notification.FLAG_NO_CLEAR or android.app.Notification.FLAG_ONGOING_EVENT }
     }
+
+    /** The expanded detail: the face's own lines (unchanged), the age, a failed refresh, then the Body Battery lines (#2142). */
+    private fun detailLines(f: HealthBadgeModel.Face?, age: String?, failure: String): List<String> =
+        f?.lines.orEmpty() + listOfNotNull(age, failure.takeIf { it.isNotBlank() }?.let { "Last refresh failed: $it" }) +
+            HealthBadgeModel.bodyBatteryLines(f, bbParams(), System.currentTimeMillis())
+
+    /** Body Battery's constants: the badge's `bb_*` options ([BodyBatteryModel.KEYS]), each defaulting to the value declared in build.json. */
+    private fun bbParams(): BodyBatteryModel.Params = BodyBatteryModel.params { key -> badge()?.let { BadgeCustomization.text(this, it, key) } }
 
     /** The owner's daily walking goal in km: the badge's `goal_km` option, default [CardGraphic.DEFAULT_GOAL_KM]. */
     private fun goalKm(): Double = CardGraphic.goalKm(badge()?.let { runCatching { BadgeCustomization.text(this, it, "goal_km") }.getOrNull() })

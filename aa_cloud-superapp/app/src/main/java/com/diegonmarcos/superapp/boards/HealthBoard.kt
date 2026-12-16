@@ -36,6 +36,8 @@ data class HealthBoard(
     val rhr: RhrBlock,
     val sleep: SleepBlock,
     val error: String?,
+    /** #2142 every sleep session of the window, for the MyHealth card's Body Battery (main sleep and naps). */
+    val sleepSpans: List<HealthBoardReader.SleepSpan> = emptyList(),
 ) {
     val ready: Boolean get() = status == HealthBoardReader.Status.READY
 }
@@ -102,7 +104,7 @@ object HealthAgg {
         setOf(HealthBoardReader.STEPS, HealthBoardReader.DISTANCE, HealthBoardReader.RESTING_HR, HealthBoardReader.SLEEP) - granted
 
     fun board(raw: HealthBoardReader.Raw, today: LocalDate): HealthBoard =
-        HealthBoard(raw.status, missing(raw.granted), steps(raw, today), rhr(raw, today), sleep(raw, today), raw.error)
+        HealthBoard(raw.status, missing(raw.granted), steps(raw, today), rhr(raw, today), sleep(raw, today), raw.error, raw.sleepSpans)
 
     // ── text ────────────────────────────────────────────────────────
 

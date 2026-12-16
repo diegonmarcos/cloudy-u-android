@@ -62,6 +62,12 @@ class PersistentCardGraphic2129Test {
             assertTrue("$id: ${d.getString("owner")} does not call the declared source ${d.getString("source")}", src.contains(d.getString("source") + "("))
             assertTrue("$id: ${d.getString("owner")} never attaches the graphic (CardGraphicNotif.attach)", src.contains("CardGraphicNotif.attach("))
         }
+        // #2142 / #2143 the extra graphics of a card (`also`) are built by the same owner
+        for (id in listOf("myhealth", "weather_today")) {
+            val d = nc.getJSONObject("card_graphics").getJSONObject(id); val src = code("$dir/${d.getString("owner")}"); val also = d.getJSONArray("also")
+            assertTrue("$id declares no extra graphic", also.length() >= 1)
+            for (k in 0 until also.length()) assertTrue("$id: ${d.getString("owner")} does not call ${also.getJSONObject(k).getString("source")}", src.contains(also.getJSONObject(k).getString("source") + "("))
+        }
         // the builders the attach calls pass: the Battery and AI services pass the model's graphic, never a hard null
         assertTrue(code("$dir/notificationcenter/BatteryBadgeService.kt").contains("BatteryBadgeModel.graphic(report)"))
         assertTrue(code("$dir/notificationcenter/AiBadgeService.kt").contains("graphicCached(app, note)"))

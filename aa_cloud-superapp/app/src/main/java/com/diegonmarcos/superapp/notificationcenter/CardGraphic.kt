@@ -43,6 +43,28 @@ object CardGraphic {
         fun hidden(max: Int): Int = (peers.size - max).coerceAtLeast(0)
     }
 
+    /** One point of a [Series]: [frac] 0..1 of the chart height, [label] under it ("" = none), [mark] over it ("" = none, else the min / max / now figure). */
+    data class Pt(val frac: Float, val label: String, val mark: String = "")
+
+    /**
+     * #2143 an hourly chart: [pts] left to right (a line when [line], else one bar per point), the point at [nowIdx] marked as now (-1 = none),
+     * [left] and [right] captions under it. The same model draws the Weather card's temperature line and rain bars.
+     */
+    data class Series(val pts: List<Pt>, val nowIdx: Int, val color: Int, val line: Boolean, val left: String, val right: String,
+                      override val tag: String = "series") : G
+
+    /**
+     * #2142 / #2143 a card with TWO (or more) graphics: the items in order, the first is the card's original graphic (MyHealth: the km bar, then Body Battery).
+     * Collapsed, a [Columns] item is left out (as before); [Series] items sit side by side, bars stack.
+     */
+    data class Stack(val items: List<G>, override val tag: String = "stack") : G
+
+    /** [items] as one graphic: none = null, one = itself (a card with a single graphic is unchanged), several = a [Stack]. */
+    fun stack(items: List<G?>): G? = items.filterNotNull().let { when (it.size) { 0 -> null; 1 -> it[0]; else -> Stack(it) } }
+
+    /** Separates the encoded items of a [Stack]. */
+    const val ITEM_SEP = "\n\u001E\n"
+
     /** How many peer lines the collapsed card draws; the rest is "+N". */
     const val COLLAPSED_MAX = 3
 
@@ -77,6 +99,12 @@ object CardGraphic {
             for (c in g.cols) append("\ncol\t").append(clean(c.label)).append('\t').append(clean(c.top)).append('\t')
                 .append(c.frac.toString()).append('\t').append(c.color)
         }
+        is Series -> buildString {
+            append("series\t").append(clean(g.tag)).append('\t').append(g.line).append('\t').append(g.color).append('\t').append(g.nowIdx)
+                .append('\t').append(clean(g.left)).append('\t').append(clean(g.right))
+            for (p in g.pts) append("\npt\t").append(p.frac.toString()).append('\t').append(clean(p.label)).append('\t').append(clean(p.mark))
+        }
+        is Stack -> "stack\t" + clean(g.tag) + g.items.joinToString("") { ITEM_SEP + encode(it) }
         is PeerRows -> buildString {
             append("peers\t").append(clean(g.tag))
             for (p in g.peers) append("\npeer\t").append(clean(p.name)).append('\t').append(clean(p.note)).append('\t').append(clean(p.age))
@@ -85,7 +113,12 @@ object CardGraphic {
     }
 
     fun decode(s: String?): G? = runCatching {
-        val lines = (s ?: return null).split('\n')
+        val text = s ?: return null
+        if (text.startsWith("stack\t")) {
+            val parts = text.split(ITEM_SEP)
+            return Stack(parts.drop(1).map { decode(it) ?: return null }, parts[0].split('\t').getOrElse(1) { "stack" })
+        }
+        val lines = text.split('\n')
         val head = lines.first().split('\t')
         when (head[0]) {
             "bar" -> Bar(
@@ -94,6 +127,9 @@ object CardGraphic {
             "columns" -> Columns(
                 lines.drop(1).map { l -> l.split('\t').let { Col(it[1], it[2], it[3].toFloat(), it[4].toInt()) } },
                 head.getOrElse(1) { "columns" })
+            "series" -> Series(
+                lines.drop(1).map { l -> l.split('\t').let { Pt(it[1].toFloat(), it.getOrElse(2) { "" }, it.getOrElse(3) { "" }) } },
+                head[4].toInt(), head[3].toInt(), head[2].toBoolean(), head.getOrElse(5) { "" }, head.getOrElse(6) { "" }, head.getOrElse(1) { "series" })
             "peers" -> PeerRows(
                 lines.drop(1).map { l -> l.split('\t').let { f ->
                     PeerLine(f[1], f[2], f[3], f[4].toInt(), f.getOrElse(5) { "" }.split(',').filter { it.isNotEmpty() }.map { it.toFloat() }, f.getOrElse(6) { "" }) } },

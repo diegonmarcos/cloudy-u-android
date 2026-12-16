@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,15 @@ internal const val GRAPHIC_COLUMNS_DP = 64
 internal fun graphicRow(g: CardGraphic.G, tag: String?): CardRow = {
     val t = if (tag != null) Modifier.testTag(tag) else Modifier
     when (g) {
+        // #2142 / #2143 a card with two graphics: each drawn by its own row, in order (the first is the card's original graphic)
+        is CardGraphic.Stack -> Column(Modifier.fillMaxWidth().then(t)) { for (item in g.items) graphicRow(item, null)() }
+        // #2143 an hourly chart: the notification's own drawing (CardGraphicNotif.render), so the card shows what the notification carries
+        is CardGraphic.Series -> {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val bmp = androidx.compose.runtime.remember(g) { com.diegonmarcos.superapp.notificationcenter.CardGraphicNotif.render(ctx, g, night = true) }
+            androidx.compose.foundation.Image(bmp.asImageBitmap(), contentDescription = g.left + " " + g.right, contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+                modifier = Modifier.fillMaxWidth().padding(start = NotifCard.pad, end = NotifCard.pad, top = 10.dp).then(t))
+        }
         // #2136 one row per peer: status dot, fleet name (+ grey "(retired)"), handshake age, traffic sparkline
         is CardGraphic.PeerRows -> Column(Modifier.fillMaxWidth().padding(start = NotifCard.pad, end = NotifCard.pad, top = 10.dp).then(t)) {
             for (p in g.peers) Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {

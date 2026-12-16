@@ -205,8 +205,8 @@ class WeatherBadgeService : Service() {
             // sit on the lockscreen, which is exactly where a forecast helps.
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .apply { lines.bigText?.let { setStyle(NotificationCompat.BigTextStyle().bigText(it)) } }
-            // #2126 a vertical bar per forecast day in the notification (and on the Notify card)
-            .let { nb -> CardGraphicNotif.attach(this, nb, today?.let { WeatherModel.graphic(it.forecast, java.time.LocalDate.now()) }, title, text, lines.bigText ?: text) }
+            // #2126 a vertical bar per forecast day, #2143 with the hourly temperature line and the hourly rain bars first, in the notification (and on the Notify card)
+            .let { nb -> CardGraphicNotif.attach(this, nb, today?.let { CardGraphic.stack(listOf(WeatherModel.tempChart(it.forecast, ZoneId.systemDefault()), WeatherModel.rainChart(it.forecast, ZoneId.systemDefault()), WeatherModel.graphic(it.forecast, java.time.LocalDate.now()))) }, title, text, lines.bigText ?: text) }
             // Tap = the SOURCE's page for this position, the way Markets opens its ticker page.
             .setContentIntent(BadgeClick.pi(this, BadgeClick.weatherUrl(today?.lat, today?.lon)))
             .let { NotifyGroups.attach(this, it, BADGE_ID) } // #777 group G1

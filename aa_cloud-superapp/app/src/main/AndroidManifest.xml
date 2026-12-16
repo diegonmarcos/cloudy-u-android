@@ -24,6 +24,7 @@
          self-describing: Health Connect only lists an app that declares the permission it is asked for. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
     <!-- Read-only Wi-Fi state for the About page: SSID/BSSID need both
          this AND ACCESS_FINE_LOCATION (Android 10+ scoped Wi-Fi info);

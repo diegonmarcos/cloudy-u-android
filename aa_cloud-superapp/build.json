@@ -12488,13 +12488,16 @@
           ]
         }
       ],
-      "_doc_card_graphics": "#2126 / #2129 The graphic (a two-segment bar with two captions, the forecast's columns, or the Mesh card's per-peer rows with a sparkline) every persistent card carries in BOTH its Android notification (collapsed and expanded) and its Notify card. One entry per persistent system_notification producer: `source` is the pure function that builds it (never null: a card with no figure draws the empty track naming why), `owner` the file that attaches it with CardGraphicNotif.attach, `option` the customization key that sets its total (default declared on the producer). A persistent producer absent from `card_graphics` must be named in `card_graphics_exempt` with its reason; PersistentCardGraphic2129Test enforces both and is mutation-tested (background-cards-mutation.yml).",
+      "_doc_card_graphics": "#2126 / #2129 The graphic (a two-segment bar with two captions, the forecast's columns, or the Mesh card's per-peer rows with a sparkline, hourly series) every persistent card carries in BOTH its Android notification (collapsed and expanded) and its Notify card. One entry per persistent system_notification producer: `source` is the pure function that builds it (never null: a card with no figure draws the empty track naming why), `owner` the file that attaches it with CardGraphicNotif.attach, `option` the customization key that sets its total (default declared on the producer). #2142 / #2143 a card may carry TWO or more graphics: the entry names the first, `also` lists the others (each with its own `source`, built by the same owner and passed to CardGraphicNotif.attach inside a CardGraphic.Stack); dropping one of them fails the guard. A persistent producer absent from `card_graphics` must be named in `card_graphics_exempt` with its reason; PersistentCardGraphic2129Test enforces both and is mutation-tested (background-cards-mutation.yml).",
       "card_graphics": {
         "network_mesh":   {"kind": "peer_rows", "source": "NetworkBadgeModel.graphic", "owner": "notificationcenter/NetworkBadgeService.kt", "what": "#2136 one row per peer: status dot (green fresh, amber stale, grey never or retired, red dropped), fleet name, last handshake age, rx+tx sparkline of the last hour sampled by the card's own refresh; collapsed: first 3 + N"},
         "network_data":   {"kind": "bar", "source": "CardGraphic.dataAllowance", "owner": "notificationcenter/DataBadgeService.kt", "option": "allowance_gb", "what": "mobile data used this month vs the allowance: 16.1 GB used / 13.9 GB left of 30 GB"},
         "battery_status": {"kind": "bar", "source": "BatteryBadgeModel.graphic", "owner": "notificationcenter/BatteryBadgeService.kt", "what": "on battery: time on battery since unplug vs estimated time left; charging or full: charge level vs left to full"},
-        "myhealth":       {"kind": "bar", "source": "HealthBadgeModel.graphic", "owner": "notificationcenter/HealthBadgeService.kt", "option": "goal_km", "what": "km walked today vs the daily goal (default 3 km); the empty track naming why while the km is unknown"},
-        "weather_today":  {"kind": "columns", "source": "WeatherModel.graphic", "owner": "notificationcenter/WeatherBadgeService.kt", "what": "one column per forecast day, the maximum on top"},
+        "myhealth":       {"kind": "bar", "source": "HealthBadgeModel.graphic", "owner": "notificationcenter/HealthBadgeService.kt", "option": "goal_km", "what": "km walked today vs the daily goal (default 3 km); the empty track naming why while the km is unknown (FIRST graphic)",
+                          "also": [{"id": "body_battery", "kind": "bar", "source": "HealthBadgeModel.bodyBattery", "model": "BodyBatteryModel.graphic", "options": "bb_*", "what": "#2142 Body Battery, an estimate from sleep (Health Connect SleepSessionRecord) and steps: level 0-100 now, the day's net and the inputs; the empty track naming what is unknown (sleep never invented)"}]},
+        "weather_today":  {"kind": "columns", "source": "WeatherModel.graphic", "owner": "notificationcenter/WeatherBadgeService.kt", "what": "one column per forecast day, the maximum on top",
+                          "also": [{"id": "temp_hourly", "kind": "series", "source": "WeatherModel.tempChart", "what": "#2143 hourly air temperature, next 24 h, line with min, max and now marked"},
+                                   {"id": "rain_hourly", "kind": "series", "source": "WeatherModel.rainChart", "what": "#2143 hourly rain probability (else mm) as bars on the same hours"}]},
         "ai_usage":       {"kind": "bar", "source": "AiBadgeGraphic.graphic", "owner": "notificationcenter/AiBadgeService.kt", "option": "budget_usd", "what": "Claude weekly quota used vs left (else the OpenRouter month vs the budget, default $20); the empty track naming the real error when nothing was read"}
       },
       "card_graphics_background": {
@@ -12887,7 +12890,7 @@
           "aliases": ["health_activity", "health"],
           "card": {"rank": 2, "kind": "text", "accent": "#FF6B6B"},
           "label": "Health",
-          "subtitle": "Today's steps in km with the step count, resting heart rate and last night's sleep, from the same Health Connect read as Boards > MyHealth. Never estimated; a missing grant shows the reason and a Grant access button. Tap opens Boards > MyHealth.",
+          "subtitle": "Today's steps in km with the step count, resting heart rate and last night's sleep, from the same Health Connect read as Boards > MyHealth. The readings are never estimated; Body Battery (the second graphic) is a labelled estimate from sleep and steps only. A missing grant shows the reason and a Grant access button. Tap opens Boards > MyHealth.",
           "click_target": "page:boards/my-pm",
           "icon": "ic_p_health_activity",
           "surface": "system_notification",
@@ -12949,6 +12952,83 @@
               "label": "Daily walking goal (km)",
               "options": ["1", "2", "3", "5", "8", "10"],
               "default": "3"
+            },
+            {
+              "key": "bb_charge_8h",
+              "type": "choice",
+              "label": "Body Battery: charged by 8 h or more of sleep (points)",
+              "options": ["75", "80", "85"],
+              "default": "80"
+            },
+            {
+              "key": "bb_charge_7h",
+              "type": "choice",
+              "label": "Body Battery: charged by 7 h of sleep (points)",
+              "options": ["60", "65", "70"],
+              "default": "65"
+            },
+            {
+              "key": "bb_charge_6h",
+              "type": "choice",
+              "label": "Body Battery: charged by 6 h of sleep (points)",
+              "options": ["45", "50", "55"],
+              "default": "50"
+            },
+            {
+              "key": "bb_charge_5h",
+              "type": "choice",
+              "label": "Body Battery: charged by 5 h or less of sleep (points)",
+              "options": ["30", "35", "40"],
+              "default": "35"
+            },
+            {
+              "key": "bb_nap_per_30min",
+              "type": "choice",
+              "label": "Body Battery: points per 30 min of daytime nap",
+              "options": ["3", "5", "8"],
+              "default": "5"
+            },
+            {
+              "key": "bb_steps_per_point",
+              "type": "choice",
+              "label": "Body Battery: steps per point used",
+              "options": ["150", "175", "200"],
+              "default": "175"
+            },
+            {
+              "key": "bb_baseline",
+              "type": "choice",
+              "label": "Body Battery: baseline waking drain per day (points)",
+              "options": ["15", "17", "20"],
+              "default": "15"
+            },
+            {
+              "key": "bb_waking_hours",
+              "type": "choice",
+              "label": "Body Battery: waking hours the baseline is spread over",
+              "options": ["14", "16", "18"],
+              "default": "16"
+            },
+            {
+              "key": "bb_default_wake_hour",
+              "type": "choice",
+              "label": "Body Battery: wake-up hour when no sleep is recorded",
+              "options": ["5", "6", "7", "8"],
+              "default": "6"
+            },
+            {
+              "key": "bb_carry_days",
+              "type": "choice",
+              "label": "Body Battery: previous days the carry-over is chained from",
+              "options": ["0", "1", "2", "3"],
+              "default": "2"
+            },
+            {
+              "key": "bb_max_level",
+              "type": "choice",
+              "label": "Body Battery: top of the scale",
+              "options": ["100"],
+              "default": "100"
             }
           ]
         },

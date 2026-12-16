@@ -7,6 +7,8 @@
 #   G4 the AI fetch tries the declared mesh origins with no bearer before the public leg
 #   G5 (#2136) the Mesh card lists every declared member in declared order (hub read, direct vs via hub, gcp-vm relaunching), declares kind peer_rows, builds one PeerLine per peer with its sparkline, samples the tunnel counters in the
 #      card's own refresh, and the codec, the notification renderer and the Notify card each draw the rows AND the sparkline
+#   G6 (#2142 / #2143) a card may carry TWO or more graphics: `also` in card_graphics names MyHealth's Body Battery and Weather's hourly temperature and rain charts; each one's source is built by the card's owner and
+#      passed in a CardGraphic.Stack; the codec, the notification renderer and the Notify card draw the stack and the hourly series; the Body Battery constants are declared (bb_* options) and its model exists
 #   M  every mutant (a card's declaration deleted, its attach removed, its source call removed, a builder made nullable) turns G1-G4 RED
 # The check is `check_root DIR`; the mutation half copies the few files it reads into a scratch dir, breaks ONE thing and requires a failure.
 set -u
@@ -84,6 +86,31 @@ cr = code('launcher/CardGraphicRow.kt') or ''
 if 'SPARK_PITCH_DP.dp.toPx()' not in cr or 'CardGraphic.SPARK_PITCH_DP * d' not in cn: out.append('G5 a sparkline is not drawn with a fixed bar pitch')
 if 'is CardGraphic.PeerRows ->' not in cr: out.append('G5 the Notify card draws no peer rows')
 if cr.count('sparkline(') < 2: out.append('G5 the Notify card draws no sparkline')
+req_also = {'myhealth': ['body_battery'], 'weather_today': ['temp_hourly', 'rain_hourly']}
+for i, ids in req_also.items():
+    have = {a['id'] for a in decl.get(i, {}).get('also', [])}
+    for a in ids:
+        if a not in have: out.append(f'G6 {i} must declare its extra graphic {a}')
+for i, d in decl.items():
+    so = code(d['owner']) or ''
+    for a in d.get('also', []):
+        if a['source'] + '(' not in so: out.append(f'G6 {i}: {d["owner"]} does not call {a["source"]} for {a["id"]}')
+hs = code('notificationcenter/HealthBadgeService.kt') or ''
+if 'CardGraphic.Stack(listOf(HealthBadgeModel.graphic(f, goalKm()), HealthBadgeModel.bodyBattery(' not in hs: out.append('G6 MyHealth must stack the km bar FIRST, then Body Battery')
+if 'bodyBatteryLines(' not in hs: out.append('G6 the expanded MyHealth card carries no Body Battery lines')
+ws = code('notificationcenter/WeatherBadgeService.kt') or ''
+if 'CardGraphic.stack(listOf(WeatherModel.tempChart(' not in ws or 'WeatherModel.rainChart(' not in ws: out.append('G6 the Weather card must stack temperature, rain, then the daily columns')
+hm = code('notificationcenter/HealthBadgeModel.kt') or ''
+if 'fun bodyBattery(f: Face?, p: BodyBatteryModel.Params, nowMs: Long): CardGraphic.Bar {' not in hm: out.append('G6 the Body Battery builder is missing or can return null')
+bm = code('notificationcenter/BodyBatteryModel.kt')
+if bm is None or 'fun compute(' not in bm or 'const val LIMITATION' not in bm: out.append('G6 the Body Battery model or its limitation line is missing')
+mh = [p_ for p_ in nc['producers'] if p_['id'] == 'myhealth']
+keys = {c['key'] for p_ in mh for c in p_.get('customization', [])}
+for k in ('bb_charge_8h', 'bb_charge_7h', 'bb_charge_6h', 'bb_charge_5h', 'bb_nap_per_30min', 'bb_steps_per_point', 'bb_baseline', 'bb_waking_hours', 'bb_default_wake_hour', 'bb_carry_days', 'bb_max_level'):
+    if k not in keys: out.append(f'G6 the Body Battery constant {k} is not declared in build.json')
+if '"stack\\t"' not in cg or 'text.startsWith("stack' not in cg or '"series" -> Series(' not in cg or 'is Series -> buildString' not in cg: out.append('G6 the codec does not carry a stack or an hourly series')
+if 'is Stack -> {' not in cn or 'is Series -> drawSeries(' not in cn: out.append('G6 the notification draws no stack or no hourly series')
+if 'is CardGraphic.Stack ->' not in cr or 'is CardGraphic.Series ->' not in cr: out.append('G6 the Notify card draws no stack or no hourly series')
 print('\n'.join(out))
 PY
 }
@@ -108,6 +135,14 @@ w, spec = sys.argv[1], sys.argv[2]
 kind, a, b = spec.split('|', 2) if spec.count('|') >= 2 else (spec.split('|')[0], spec.split('|')[1], '')
 if kind == 'members':
     p = w + '/build.json'; j = json.load(open(p)); j['ui']['mesh_page']['fleet_peers']['members'].pop(0); json.dump(j, open(p, 'w'))
+elif kind == 'also':
+    p = w + '/build.json'; j = json.load(open(p)); e = j['ui']['notification_center']['card_graphics'][a]
+    e['also'] = [x for x in e['also'] if x['id'] != b]; json.dump(j, open(p, 'w'))
+elif kind == 'optdrop':
+    p = w + '/build.json'; j = json.load(open(p))
+    for pr in j['ui']['notification_center']['producers']:
+        if pr['id'] == 'myhealth': pr['customization'] = [c for c in pr['customization'] if c['key'] != a]
+    json.dump(j, open(p, 'w'))
 elif kind == 'decl':
     p = w + '/build.json'; j = json.load(open(p)); nc = j['ui']['notification_center']
     assert a in nc['card_graphics'] or a in nc['card_graphics_background']
@@ -151,6 +186,26 @@ mut "Hub read not wired"            'rename|notificationcenter/NetworkBadgeServi
 mut "Member path dropped"           'rename|network/NetworkBadgeModel.kt|path = r.path'
 mut "Notification sparkline pitch dropped" 'rename|notificationcenter/CardGraphicNotif.kt|CardGraphic.SPARK_PITCH_DP * d'
 mut "Notify card sparkline pitch dropped"  'rename|launcher/CardGraphicRow.kt|SPARK_PITCH_DP.dp.toPx()'
+
+# #2142 / #2143 two graphics on one card: dropping Body Battery, either Weather chart, the stack or a renderer must fail
+mut "Body Battery declaration removed"   'also|myhealth|body_battery'
+mut "Temperature chart declaration removed" 'also|weather_today|temp_hourly'
+mut "Rain chart declaration removed"     'also|weather_today|rain_hourly'
+mut "Body Battery dropped from the card" 'rename|notificationcenter/HealthBadgeService.kt|HealthBadgeModel.bodyBattery('
+mut "Body Battery lines dropped"         'rename|notificationcenter/HealthBadgeService.kt|bodyBatteryLines('
+mut "Temperature chart dropped from the card" 'rename|notificationcenter/WeatherBadgeService.kt|WeatherModel.tempChart('
+mut "Rain chart dropped from the card"   'rename|notificationcenter/WeatherBadgeService.kt|WeatherModel.rainChart('
+mut "Weather charts no longer stacked first" 'rename|notificationcenter/WeatherBadgeService.kt|CardGraphic.stack(listOf(WeatherModel.tempChart('
+mut "Body Battery builder made nullable" 'rename|notificationcenter/HealthBadgeModel.kt|fun bodyBattery(f: Face?, p: BodyBatteryModel.Params, nowMs: Long): CardGraphic.Bar {'
+mut "Body Battery model removed"         'rename|notificationcenter/BodyBatteryModel.kt|fun compute('
+mut "Body Battery limitation line removed" 'rename|notificationcenter/BodyBatteryModel.kt|const val LIMITATION'
+mut "Body Battery constant undeclared"   'optdrop|bb_steps_per_point|'
+mut "Codec drops the stack"              'rename|notificationcenter/CardGraphic.kt|text.startsWith("stack'
+mut "Codec drops the series"             'rename|notificationcenter/CardGraphic.kt|"series" -> Series('
+mut "Notification drops the stack"       'rename|notificationcenter/CardGraphicNotif.kt|is Stack -> {'
+mut "Notification drops the hourly series" 'rename|notificationcenter/CardGraphicNotif.kt|is Series -> drawSeries('
+mut "Notify card drops the stack"        'rename|launcher/CardGraphicRow.kt|is CardGraphic.Stack ->'
+mut "Notify card drops the hourly series" 'rename|launcher/CardGraphicRow.kt|is CardGraphic.Series ->'
 
 echo "== $PASS passed, $FAIL failed =="
 [ "$FAIL" -eq 0 ]

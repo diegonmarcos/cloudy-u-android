@@ -18,16 +18,18 @@ object HealthBadgeModel {
     /** [title] is the headline (km with the step count), [text] the second line, [lines] the long-press detail. */
     data class Face(val state: State, val title: String, val text: String, val lines: List<String>, val grant: Boolean,
                     /** #2126 kilometres walked today (the value [title] prints), for the card's walked-vs-goal bar; null = unknown. */
-                    val km: Double? = null) {
+                    val km: Double? = null,
+                    /** #2142 what Body Battery was computed from (sleep, naps, steps, wake time, carry-over, why anything is unknown); null = not read. */
+                    val bb: BodyBatteryModel.Input? = null) {
         fun toJson(): String = JSONObject().put("state", state.name).put("title", title).put("text", text)
-            .put("lines", org.json.JSONArray(lines)).put("grant", grant).apply { if (km != null) put("km", km) }.toString()
+            .put("lines", org.json.JSONArray(lines)).put("grant", grant).apply { if (km != null) put("km", km); if (bb != null) put("bb", bb.toJson()) }.toString()
     }
 
     fun faceFromJson(s: String?): Face? = runCatching {
         val o = JSONObject(s ?: return null)
         Face(State.valueOf(o.getString("state")), o.getString("title"), o.getString("text"),
             o.getJSONArray("lines").let { a -> (0 until a.length()).map { a.getString(it) } }, o.getBoolean("grant"),
-            if (o.has("km")) o.getDouble("km") else null)
+            if (o.has("km")) o.getDouble("km") else null, BodyBatteryModel.inputFromJson(o.optJSONObject("bb")))
     }.getOrNull()
 
     /**
@@ -48,6 +50,27 @@ object HealthBadgeModel {
         return CardGraphic.unknown("-- km walked ($why)", "goal ${CardGraphic.trimKm(goalKm)} km", "walk")
     }
 
+    /**
+     * #2142 the second graphic of the card: Body Battery, from the sleep, naps and steps the face read, at [nowMs] (the waking-hours baseline
+     * is prorated to it). ALWAYS present: while sleep or steps are unknown it is the empty track saying which, and why.
+     */
+    fun bodyBattery(f: Face?, p: BodyBatteryModel.Params, nowMs: Long): CardGraphic.Bar {
+        val i = f?.bb
+        if (i != null) return BodyBatteryModel.graphic(BodyBatteryModel.compute(i, nowMs, p))
+        if (f == null) return BodyBatteryModel.graphic(null)
+        val why = when (f.state) {
+            State.NO_PERMISSION -> "needs Health Connect access"
+            State.ERROR -> "read failed"
+            State.TIMEOUT -> "read timed out"
+            State.DATA -> "not read"
+        }
+        return CardGraphic.unknown("Body Battery: sleep and steps unknown ($why)", "from sleep + steps", BodyBatteryModel.TAG)
+    }
+
+    /** The lines Body Battery adds to the expanded card (empty until a read answered with data). */
+    fun bodyBatteryLines(f: Face?, p: BodyBatteryModel.Params, nowMs: Long): List<String> =
+        f?.bb?.let { BodyBatteryModel.lines(BodyBatteryModel.compute(it, nowMs, p), p) } ?: emptyList()
+
     const val TITLE = "MyHealth"
     const val TIMEOUT_S = 20
 
@@ -57,15 +80,16 @@ object HealthBadgeModel {
     }
 
     /** [read] null = the read did not answer within [TIMEOUT_S] seconds. */
-    fun face(read: Read<HealthBoard>?): Face = when (read) {
+    fun face(read: Read<HealthBoard>?, p: BodyBatteryModel.Params = BodyBatteryModel.Params(), today: java.time.LocalDate = java.time.LocalDate.now(),
+             zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Face = when (read) {
         null -> Face(State.TIMEOUT, TITLE, "Health Connect did not answer in $TIMEOUT_S s",
             listOf("The read timed out. It is retried on the next refresh; open Health Connect to check it is running."), false)
         is Read.Unavailable -> Face(if (read.why == Why.NO_PERMISSION) State.NO_PERMISSION else State.ERROR, TITLE,
             read.detail, emptyList(), read.why == Why.NO_PERMISSION)
-        is Read.Ok -> ok(read.value)
+        is Read.Ok -> ok(read.value, p, today, zone)
     }
 
-    private fun ok(b: HealthBoard): Face {
+    private fun ok(b: HealthBoard, p: BodyBatteryModel.Params, today: java.time.LocalDate, zone: java.time.ZoneId): Face {
         val missing = b.missing.map(::permName)
         if (b.status == HealthBoardReader.Status.NEEDS_PERMISSION)
             return Face(State.NO_PERMISSION, TITLE, "Needs read access in Health Connect: " + missing.joinToString(", "),
@@ -78,7 +102,31 @@ object HealthBadgeModel {
             b.error?.let { add("Partial read: $it") }
         }
         return Face(State.DATA, HealthAgg.kmStepsText(t.km, t.steps, t.estimated), "Resting HR $rhr · Sleep $sleep",
-            detail, missing.isNotEmpty(), t.km)
+            detail, missing.isNotEmpty(), t.km, bodyBatteryInput(b, p, today, zone))
+    }
+
+    /**
+     * #2142 the inputs of Body Battery from the SAME Health Connect read: today's main sleep (the longest SleepSessionRecord ending today) and
+     * naps (the other sessions ending today), today's steps, the wake time, and the carry-over (the level the previous [BodyBatteryModel.Params.carryDays]
+     * days drained to). Unknown stays unknown, with the reason (grant state first).
+     */
+    fun bodyBatteryInput(b: HealthBoard, p: BodyBatteryModel.Params, today: java.time.LocalDate, zone: java.time.ZoneId): BodyBatteryModel.Input {
+        val spans = b.sleepSpans.map { BodyBatteryModel.Span(it.start.toEpochMilli(), it.end.toEpochMilli(), it.asleepMin) }
+        val slept = BodyBatteryModel.split(spans, today, zone)
+        val steps = b.steps.today.steps
+        val sleepWhy = when {
+            slept.nightMin != null -> ""
+            HealthBoardReader.SLEEP in b.missing -> "Health Connect sleep access not granted"
+            else -> "no sleep session recorded today"
+        }
+        val stepsWhy = when { steps != null -> ""; HealthBoardReader.STEPS in b.missing -> "steps access not granted"; else -> "no steps recorded today" }
+        val wake = slept.wakeMs ?: today.atTime(p.defaultWakeHour.toInt().coerceIn(0, 23), 0).atZone(zone).toInstant().toEpochMilli()
+        val stepsByDay = b.steps.week.associate { it.date to it.steps }
+        val prev = (p.carryDays.toInt().coerceIn(0, 6) downTo 1).map { n ->
+            val d = today.minusDays(n.toLong()); val s = BodyBatteryModel.split(spans, d, zone)
+            Triple(s.nightMin, s.napMin, stepsByDay[d])
+        }
+        return BodyBatteryModel.Input(slept.nightMin, slept.napMin, steps, wake, slept.wakeMs != null, BodyBatteryModel.carryInto(prev, p), sleepWhy, stepsWhy)
     }
 
     /** "updated 4m ago" for a cached face. */
