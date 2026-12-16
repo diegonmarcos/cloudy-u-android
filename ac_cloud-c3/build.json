@@ -1385,7 +1385,11 @@
             "label": "Factory",
             "icon": "ic_p_c3_stack",
             "pages": [
-              "stores_factory"
+              "stores_factory",
+              "stores_registry",
+              "stores_matrix",
+              "stores_artifact",
+              "stores_host"
             ]
           },
           {
@@ -1430,9 +1434,42 @@
           {
             "id": "stores_factory",
             "datasets": ["factory_floor"],
-            "label": "Factory",
+            "label": "Floor",
             "icon": "ic_p_c3_stack",
-            "_doc": "#2149 the FACTORY FLOOR, the tab's first page: one factory line for containers on VMs and APKs on phones. Stage columns Build, Registry, Fetch, Download, Install, Verify; an artifact is built once, lands in the Registry, then fans out into one card per target host (VM: Fetch is the CI deploy job's trigger because there is no pull agent, Download is the image pull, Install is recreate then healthy; phone: Cloud Store's own check, download and install session, shown as not reported until C3 has a source for that state). Views: Floor, Registry (what was published and which hosts took it), Matrix (services x hosts: green latest build, amber behind, red failed, grey not declared), By artifact (its build then its rollout on every host, its deploys), By host (Catalog, Installed, History). Host bar over all views: every declared host with status, disk free, N behind / N failing. Mapping of the older pages (all stay as pages and ids): Builds and Installs are the floor columns, Home is the floor header, Workflows and Deploy history are the By artifact and History drill-downs, GH Releases and GHCR are the Registry, Dagu and Agents are items on their host. Data: GET /ship/progress, /db/deploy/history, /health/deployed/:vm, the Containers catalog."
+            "_doc": "#2149 the FACTORY FLOOR, the tab's first page: one factory line for containers on VMs and APKs on phones. Stage columns Build, Registry, Fetch, Download, Install, Verify; an artifact is built once, lands in the Registry, then fans out into one card per target host (VM: Fetch is the CI deploy job's trigger because there is no pull agent, Download is the image pull, Install is recreate then healthy; phone: Cloud Store's own check, download and install session, shown as not reported until C3 has a source for that state). Views: Floor, Registry (what was published and which hosts took it), Matrix (services x hosts: green latest build, amber behind, red failed, grey not declared), By artifact (its build then its rollout on every host, its deploys), By host (Catalog, Installed, History). Host bar over all views: every declared host with status, disk free, N behind / N failing. Mapping of the older pages (all stay as pages and ids): Builds and Installs are the floor columns, Home is the floor header, Workflows and Deploy history are the By artifact and History drill-downs, GH Releases and GHCR are the Registry, Dagu and Agents are items on their host. Data: GET /ship/progress, /db/deploy/history, /health/deployed/:vm, the Containers catalog. This page is Floor: the six stage columns with a card per built artifact fanned out per host."
+          },
+          {
+            "id": "stores_registry",
+            "datasets": ["factory_registry"],
+            "label": "Registry",
+            "icon": "ic_code",
+            "_doc": "#2149 the warehouse between Build and Fetch: every published artifact (GHCR image, GitHub Release APK) with the run that pushed it and which hosts took it; links to the GH Releases and GHCR pages."
+          },
+          {
+            "id": "stores_matrix",
+            "datasets": ["factory_matrix"],
+            "label": "Matrix",
+            "icon": "ic_p_c3_workflows",
+            "_doc": "#2149 the fleet matrix: rows = services and apps, columns = every declared host; a cell is the version there, green latest build, amber behind, red failed, grey not declared, dim not read; a tap opens that item on that host in By artifact."
+          },
+          {
+            "id": "stores_artifact",
+            "datasets": ["factory_artifact"],
+            "label": "By artifact",
+            "icon": "ic_p_c3_reports",
+            "_doc": "#2149 drill-down by artifact: its build, then its rollout across every host (Fetch, Download, Install, Verify with times and the gate's reason on a refusal) and its deploys; links to Workflows and Deploy history."
+          },
+          {
+            "id": "stores_host",
+            "datasets": ["factory_host"],
+            "label": "By host",
+            "icon": "ic_p_c3_stack",
+            "_doc": "#2149 drill-down by host (the host picked in the host bar): Catalog = what is declared for it with the desired version, Installed = what actually runs against declared and latest with health, History = every deploy and install; Dagu and Agents are linked as the items that run on a host. Nested pages, drawn by the shared top nav.",
+            "pages": [
+              {"id": "stores_host_catalog", "datasets": ["factory_host_catalog"], "label": "Catalog", "icon": "ic_p_c3_stack", "_doc": "#2149 declared for this host: containers or APKs with the desired version."},
+              {"id": "stores_host_installed", "datasets": ["factory_host_installed"], "label": "Installed", "icon": "ic_p_c3_stack", "_doc": "#2149 actually running or installed, against declared and latest, health, disk free. Phones say not reported until Cloud Store's install-session state has a source."},
+              {"id": "stores_host_history", "datasets": ["factory_host_history"], "label": "History", "icon": "ic_p_c3_stack", "_doc": "#2149 every deploy and install of this host's services: time, step, result, duration, and the Ship runs that targeted it."}
+            ]
           },
           {
             "id": "stores_builds",

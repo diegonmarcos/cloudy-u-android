@@ -90,7 +90,7 @@ class OrchOpsReorgTest {
         assertEquals(listOf("infra", "network", "projects", "home", "containers", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
         assertEquals(
-            listOf("stores_factory", "stores_builds", "stores_installs", "stores_home", "stores_workflows", "stores_deploys", "stores_gh_releases", "stores_ghcr", "stores_dagu", "stores_agents"),
+            listOf("stores_factory", "stores_registry", "stores_matrix", "stores_artifact", "stores_host", "stores_builds", "stores_installs", "stores_home", "stores_workflows", "stores_deploys", "stores_gh_releases", "stores_ghcr", "stores_dagu", "stores_agents"),
             nav.section("stores")!!.pages.map { it.id },
         )
     }
@@ -100,7 +100,7 @@ class OrchOpsReorgTest {
         assertFalse("orch_infrastructure is back in Stores", nav.section("stores")!!.pages.any { it.id == "orch_infrastructure" })
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "orch_infrastructure"))
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "infrastructure"))
-        assertEquals("Stores has the seven #1954 pages, the two #2137 progress pages and the #2149 factory floor", 10, nav.section("stores")!!.pages.size)
+        assertEquals("Stores has the seven #1954 pages, the two #2137 progress pages and the #2149 factory pages (Floor, Registry, Matrix, By artifact, By host)", 14, nav.section("stores")!!.pages.size)
     }
 
     private fun orchSection() = ui()["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
@@ -111,7 +111,7 @@ class OrchOpsReorgTest {
     fun `#1954 every Stores page appears exactly once, in Progress, Pipeline, Registries or CI-CD`() {
         val groups = orchGroups()
         assertEquals(listOf("Factory", "Progress", "Pipeline", "Registries", "CI/CD"), groups.map { it["label"]!!.jsonPrimitive.content })
-        assertEquals(listOf("stores_factory"), groupPages(groups[0]))
+        assertEquals(listOf("stores_factory", "stores_registry", "stores_matrix", "stores_artifact", "stores_host"), groupPages(groups[0]))
         assertEquals(listOf("stores_builds", "stores_installs"), groupPages(groups[1]))
         assertEquals(listOf("stores_home", "stores_workflows", "stores_deploys"), groupPages(groups[2]))
         assertEquals(listOf("stores_gh_releases", "stores_ghcr"), groupPages(groups[3]))

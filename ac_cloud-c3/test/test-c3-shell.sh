@@ -568,7 +568,7 @@ def _kids(pages, i):
 # #2047 the Services tab (#2012) is Projects > Unix > Cloudy > Services, same ids; Mail carries Mail-Topo (the former Ops > Mail)
 if _kids((secs.get("projects") or {}).get("pages"), "prj-unix-cloudy_services") != ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"]: bad.append("Projects > Unix > Cloudy > Services pages are %s (#2012, #2047)" % _kids((secs.get("projects") or {}).get("pages"), "prj-unix-cloudy_services"))
 if _kids((secs.get("projects") or {}).get("pages"), "mail") != ["mail_tables", "mail_topology_inbound", "mail_topology_outbound"]: bad.append("Mail-Topo (mail) lost a page (#2047)")
-if pids("stores") != ["stores_factory", "stores_builds", "stores_installs", "stores_home", "stores_workflows", "stores_deploys", "stores_gh_releases", "stores_ghcr", "stores_dagu", "stores_agents"]: bad.append("Stores pages are %s (#1942, #1954, #2137)" % pids("stores"))
+if pids("stores") != ["stores_factory", "stores_registry", "stores_matrix", "stores_artifact", "stores_host", "stores_builds", "stores_installs", "stores_home", "stores_workflows", "stores_deploys", "stores_gh_releases", "stores_ghcr", "stores_dagu", "stores_agents"]: bad.append("Stores pages are %s (#1942, #1954, #2137)" % pids("stores"))
 if "observ" in secs: bad.append("the observ section is merged into Ops and Stores (#1942)")
 _ops = (secs.get("ops") or {}).get("pages") or []
 if [p["id"] for p in _ops if p.get("separator_before")] != ["ops_health"]: bad.append("Ops sub-group divider is not before Health")

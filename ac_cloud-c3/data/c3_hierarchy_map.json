@@ -201,6 +201,22 @@
    "api": [],
    "mcp": []
   },
+  "stores/factory/stores_registry": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/factory/stores_matrix": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/factory/stores_artifact": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/factory/stores_host": {
+   "api": [],
+   "mcp": []
+  },
   "stores/progress/stores_builds": {
    "api": [
     "/ship/progress"

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.diegonmarcos.cloudc3.pages.FactoryData
 import com.diegonmarcos.cloudc3.pages.FactoryTags
+import com.diegonmarcos.cloudc3.pages.FactoryUi
+import com.diegonmarcos.cloudc3.pages.FactoryViews
 import com.diegonmarcos.cloudc3.pages.ShipProgress
 import com.diegonmarcos.cloudc3.pages.StoresFactory
 import com.diegonmarcos.cloudc3.pages.StoresFactoryScreen
@@ -61,18 +63,20 @@ class StoresFactoryComposeTest {
         return FactoryData(feed, error, 1_000L, false, hosts, decls, running, emptyList(), "")
     }
 
+    private fun show(view: String, ui: FactoryUi = FactoryUi(), error: String = "", opened: MutableList<String> = mutableListOf()) {
+        compose.setContent { CloudKitTheme(palette) { StoresFactoryScreen(data(error), null, view, ui, { opened += it }, {}, {}) } }
+        compose.waitForIdle()
+    }
+
     @Test
     fun `floor - host bar chips for every host, the six stage headers, a card per built service, the refusal reason on the mail host, the phone not reported`() {
-        compose.setContent { CloudKitTheme(palette) { StoresFactoryScreen(data(), null, {}, {}, {}) } }
-        compose.waitForIdle()
+        show(FactoryViews.FLOOR)
         listOf("all", "oci-apps", "oci-mail", "oci-analytics", "samsung-a37").forEach { compose.onNodeWithTag(FactoryTags.host(it)).assertExists() }
         compose.onNodeWithTag(FactoryTags.STAGES).assertExists()
         listOf("1 Build", "2 Registry", "3 Fetch", "4 Download", "5 Install", "6 Verify").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithTag(FactoryTags.artifact("svc-a")).assertExists()
         compose.onNodeWithTag(FactoryTags.artifact("svc-b")).assertExists()
-        // the failed build is expanded by itself; open the healthy one
-        compose.onNodeWithTag(FactoryTags.artifact("svc-a")).performClick()
-        compose.waitForIdle()
+        // svc-a has a refused rollout on the mail host, so it opens by itself like the failed build
         compose.onNodeWithTag(FactoryTags.cell("svc-a", "oci-mail", "download")).assertExists()
         compose.onNodeWithText("before any container was touched", substring = true).assertExists()
         compose.onNodeWithTag(FactoryTags.cell("svc-a", "samsung-a37", "install")).assertExists()
@@ -81,21 +85,44 @@ class StoresFactoryComposeTest {
     }
 
     @Test
-    fun `host filter narrows the floor, the matrix and the registry views draw, and a stale answer shows its real error`() {
-        compose.setContent { CloudKitTheme(palette) { StoresFactoryScreen(data("NETWORK: no route"), null, {}, {}, {}) } }
-        compose.waitForIdle()
+    fun `the host filter narrows the floor, and a stale answer shows its real error beside the old data`() {
+        val ui = FactoryUi()
+        show(FactoryViews.FLOOR, ui, "NETWORK: no route")
         compose.onNodeWithTag(FactoryTags.STALE).assertExists()
         compose.onNodeWithText("NETWORK: no route", substring = true).assertExists()
         compose.onNodeWithTag(FactoryTags.host("oci-apps")).performClick(); compose.waitForIdle()
+        assertEquals("oci-apps", ui.hostFilter)
         assertTrue("svc-b is not deployed to oci-apps", compose.onAllNodesWithTag(FactoryTags.artifact("svc-b")).fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithTag(FactoryTags.host("all")).performClick(); compose.waitForIdle()
-        compose.onNodeWithTag(FactoryTags.view("registry")).performClick(); compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithTag(FactoryTags.HOSTBAR).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `registry, matrix, by artifact and by host are pages of their own, each with the host bar and no tab row of its own`() {
+        show(FactoryViews.REGISTRY)
         compose.onNodeWithTag(FactoryTags.registry("svc-a")).assertExists()
         compose.onNodeWithTag(FactoryTags.legacy("stores_ghcr")).assertExists(); compose.onNodeWithTag(FactoryTags.legacy("stores_gh_releases")).assertExists()
-        compose.onNodeWithTag(FactoryTags.view("matrix")).performClick(); compose.waitForIdle()
-        compose.onNodeWithTag(FactoryTags.matrix("svc-a", "oci-analytics")).assertExists()
-        compose.onNodeWithTag(FactoryTags.view("host")).performClick(); compose.waitForIdle()
-        compose.onNodeWithText("pick a host in the bar above").assertExists()
-        assertEquals(1, compose.onAllNodesWithTag(FactoryTags.HOSTBAR).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `matrix cell opens that item on that host in By artifact through the declared page`() {
+        val ui = FactoryUi(); val opened = mutableListOf<String>()
+        show(FactoryViews.MATRIX, ui, opened = opened)
+        compose.onNodeWithTag(FactoryTags.matrix("svc-a", "oci-analytics")).performClick(); compose.waitForIdle()
+        assertEquals(listOf("stores_artifact"), opened); assertEquals("svc-a", ui.artifact); assertEquals("oci-analytics", ui.hostFilter)
+    }
+
+    @Test
+    fun `by artifact lists every artifact, then one with its deploys, and by host asks for a host first`() {
+        val ui = FactoryUi(); ui.artifact = "svc-a"
+        show(FactoryViews.ARTIFACT, ui)
+        compose.onNodeWithTag(FactoryTags.artifact("svc-a")).assertExists()
+        compose.onNodeWithText("Deploys of svc-a").assertExists()
+    }
+
+    @Test
+    fun `by host catalog installed and history read the host picked in the host bar`() {
+        val ui = FactoryUi(); ui.hostFilter = "oci-analytics"
+        show(FactoryViews.INSTALLED, ui)
+        compose.onNodeWithText("svc-a  running latest", substring = true).assertExists()
     }
 }

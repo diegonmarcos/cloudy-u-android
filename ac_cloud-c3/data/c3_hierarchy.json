@@ -2639,7 +2639,31 @@
      "children": [
       {
        "id": "stores_factory",
-       "label": "Factory",
+       "label": "Floor",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_registry",
+       "label": "Registry",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_matrix",
+       "label": "Matrix",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_artifact",
+       "label": "By artifact",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_host",
+       "label": "By host",
        "api": [],
        "mcp": []
       }

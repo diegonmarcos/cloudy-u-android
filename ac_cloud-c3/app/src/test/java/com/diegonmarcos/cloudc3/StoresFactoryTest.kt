@@ -129,7 +129,7 @@ class StoresFactoryTest {
             assertTrue("$p is mapped into the factory", StoresFactory.PAGE_MAP.containsKey(p))
             assertTrue("$p is still a Stores page", p in now)
         }
-        assertEquals("the factory is the first page", "stores_factory", now.first())
+        assertEquals("the factory pages come first", listOf("stores_factory", "stores_registry", "stores_matrix", "stores_artifact", "stores_host"), now.take(5))
         assertFalse("a mapping that names no place is not a mapping", StoresFactory.PAGE_MAP.values.any { it.isBlank() })
     }
 }

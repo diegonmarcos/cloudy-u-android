@@ -151,7 +151,13 @@ class StoresFragment : PagedFragment() {
     /** #1954 the strip is four declared groups (Progress | Pipeline | Registries | CI/CD), as Infra's rows are. */
     override fun section() = Declarations.nav.section("stores")
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
-        "stores_factory" -> StoresFactoryFragment.newInstance()
+        "stores_factory" -> StoresFactoryFragment.newInstance(FactoryViews.FLOOR)
+        "stores_registry" -> StoresFactoryFragment.newInstance(FactoryViews.REGISTRY)
+        "stores_matrix" -> StoresFactoryFragment.newInstance(FactoryViews.MATRIX)
+        "stores_artifact" -> StoresFactoryFragment.newInstance(FactoryViews.ARTIFACT)
+        "stores_host", "stores_host_catalog" -> StoresFactoryFragment.newInstance(FactoryViews.CATALOG)
+        "stores_host_installed" -> StoresFactoryFragment.newInstance(FactoryViews.INSTALLED)
+        "stores_host_history" -> StoresFactoryFragment.newInstance(FactoryViews.HISTORY)
         "stores_builds" -> StoresBuildsFragment.newInstance()
         "stores_installs" -> StoresInstallsFragment.newInstance()
         "stores_home" -> OrchHomeFragment.newInstance()

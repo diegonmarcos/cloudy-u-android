@@ -64,8 +64,27 @@ data class FactoryData(
     val deploys: List<OrchFlow.Deploy>, val deployError: String,
 )
 
-private val VIEWS = listOf("floor", "registry", "matrix", "artifact", "host")
-private val HOST_TABS = listOf("catalog", "installed", "history")
+/** The page ids of the factory, all declared Stores pages drawn by the shared top nav (build.json::ui.sections stores); [view] is the content a page shows. */
+object FactoryViews {
+    const val FLOOR = "floor"
+    const val REGISTRY = "registry"
+    const val MATRIX = "matrix"
+    const val ARTIFACT = "artifact"
+    const val CATALOG = "catalog"
+    const val INSTALLED = "installed"
+    const val HISTORY = "history"
+    val PAGE_VIEW: Map<String, String> = linkedMapOf(
+        "stores_factory" to FLOOR, "stores_registry" to REGISTRY, "stores_matrix" to MATRIX, "stores_artifact" to ARTIFACT,
+        "stores_host_catalog" to CATALOG, "stores_host_installed" to INSTALLED, "stores_host_history" to HISTORY,
+    )
+}
+
+/** What the factory pages share between them: the host filter of the host bar and the artifact a drill-down is on. One per process (the pages are siblings of one section). */
+class FactoryUi {
+    var hostFilter by mutableStateOf("")
+    var artifact by mutableStateOf("")
+    companion object { val shared = FactoryUi() }
+}
 
 @Composable
 private fun fColor(h: H): Color {
@@ -84,28 +103,18 @@ private fun stGlyph(s: StoresFactory.St): String = when (s) {
     StoresFactory.St.REFUSED -> "!"; StoresFactory.St.NONE -> "-"; StoresFactory.St.UNREPORTED -> "?"
 }
 
-@Composable
-private fun FChip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
-    val p = LocalKitPalette.current
-    Text(label, color = if (selected) p.tileInk else p.textPrimary, fontSize = KitDensity.caption,
-        modifier = Modifier.padding(end = 6.dp).background(if (selected) p.accent else p.surface, RoundedCornerShape(6.dp)).border(1.dp, p.hairline, RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 4.dp).testTag(tag))
-}
-
 private fun fClock(ms: Long) = if (ms <= 0) "" else java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(ms))
 
 /**
- * Stores > Factory (#2149): the host bar and the filter views over ONE factory line. Floor (Build, Registry, Fetch, Download, Install, Verify; one card per artifact,
- * fanned out per host after Registry), Registry (the warehouse), Matrix (services x hosts), By artifact (its build then its rollout everywhere), By host (Catalog,
- * Installed, History). Every older Stores page stays its own page and is linked from the place it maps to ([StoresFactory.PAGE_MAP]).
+ * Stores > Factory (#2149): ONE factory line drawn as declared Stores pages (shared top nav, no tab row of its own): Floor (Build, Registry, Fetch, Download, Install, Verify; one card per
+ * artifact, fanned out per host after Registry), Registry (the warehouse), Matrix (services x hosts), By artifact (its build then its rollout on every host, its deploys), By host with
+ * Catalog, Installed and History as nested pages. The host bar above each page is a filter (the Containers Chip pattern). Every older Stores page stays its own page and is linked from
+ * the place it maps to ([StoresFactory.PAGE_MAP]).
  */
 @Composable
-fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -> Unit, onUrl: (String) -> Unit, onRefresh: () -> Unit) {
+fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, view: String, ui: FactoryUi, onOpen: (String) -> Unit, onUrl: (String) -> Unit, onRefresh: () -> Unit) {
     val p = LocalKitPalette.current
-    var hostFilter by remember { mutableStateOf("") }
-    var view by remember { mutableStateOf("floor") }
-    var artifactSel by remember { mutableStateOf("") }
-    var hostTab by remember { mutableStateOf("catalog") }
+    val hostFilter = ui.hostFilter
     val open = remember { mutableStateMapOf<String, Boolean>() }
     val floor = remember(d.feed, d.hosts, d.decls, d.running) { d.feed?.let { StoresFactory.floor(it, d.hosts, d.decls, d.running) }.orEmpty() }
     val cells = remember(floor, d.running, d.feed) { StoresFactory.matrix(d.hosts, d.decls, floor, d.running, d.feed) }
@@ -120,21 +129,20 @@ fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -
             Text(if (d.loading) "Reading..." else "Refresh", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.clickable(enabled = !d.loading, onClick = onRefresh).padding(6.dp))
         }
         if (d.error.isNotBlank()) Text((if (d.feed != null) "stale since ${fClock(d.at)}: " else "") + "x /ship/progress: ${d.error}", color = p.bad, fontSize = KitDensity.caption, modifier = Modifier.testTag(FactoryTags.STALE))
-        // host bar: All plus every declared host
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 3.dp).testTag(FactoryTags.HOSTBAR)) {
-            FChip("All", hostFilter.isBlank(), FactoryTags.host("all")) { hostFilter = "" }
-            bar.forEach { s ->
-                val disk = s.freeGb?.let { " ${it} GB free" } ?: ""
-                FChip("${orchGlyph(s.health)} ${s.host.label}$disk  ${s.badge()}", hostFilter == s.host.id, FactoryTags.host(s.host.id)) { hostFilter = s.host.id }
+        // host bar: a filter over every page, All plus every declared host (the Containers filter chip pattern)
+        Box(Modifier.testTag(FactoryTags.HOSTBAR)) {
+            ChipRow("Host") {
+                Chip("All", hostFilter.isBlank(), FactoryTags.host("all")) { ui.hostFilter = "" }
+                bar.forEach { s ->
+                    val disk = s.freeGb?.let { " ${it} GB free" } ?: ""
+                    Chip("${orchGlyph(s.health)} ${s.host.label}$disk  ${s.badge()}", hostFilter == s.host.id, FactoryTags.host(s.host.id)) { ui.hostFilter = s.host.id }
+                }
             }
-        }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 3.dp)) {
-            VIEWS.forEach { v -> FChip(when (v) { "floor" -> "Floor"; "registry" -> "Registry"; "matrix" -> "Matrix"; "artifact" -> "By artifact"; else -> "By host" }, view == v, FactoryTags.view(v)) { view = v } }
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             if (d.feed == null && d.error.isBlank()) Text("reading...", color = p.textSecondary, fontSize = KitDensity.caption)
             when (view) {
-                "floor" -> {
+                FactoryViews.FLOOR -> {
                     // the floor header: the six stages with how many artifacts are in each; the declared Home flow is one tap away
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(FactoryTags.STAGES)) {
                         Stage.values().forEach { st ->
@@ -160,9 +168,9 @@ fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -
                             modifier = Modifier.clickable { onOpen("stores_home") }.padding(vertical = 4.dp, horizontal = 2.dp).testTag(FactoryTags.legacy("stores_home")))
                     }
                     if (d.feed != null && shownFloor.isEmpty()) Text("no built artifact in the last ${ShipLiveState.LIMIT} Ship runs" + if (hostFilter.isNotBlank()) " reaches this host" else "", color = p.textSecondary, fontSize = KitDensity.caption)
-                    shownFloor.forEach { a -> ArtifactCard(a, shownHosts.map { it.id }.toSet(), open, onUrl) { artifactSel = a.name; view = "artifact" } }
+                    shownFloor.forEach { a -> ArtifactCard(a, shownHosts.map { it.id }.toSet(), open, onUrl) { ui.artifact = a.name; onOpen("stores_artifact") } }
                 }
-                "registry" -> {
+                FactoryViews.REGISTRY -> {
                     Text("Registry: what the builds published, and which hosts took it", color = p.textSecondary, fontSize = KitDensity.caption)
                     Row {
                         Text("GH Releases", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.clickable { onOpen("stores_gh_releases") }.padding(6.dp).testTag(FactoryTags.legacy("stores_gh_releases")))
@@ -178,7 +186,7 @@ fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -
                         }
                     }
                 }
-                "matrix" -> {
+                FactoryViews.MATRIX -> {
                     Text("services x hosts: green latest build, amber behind, red failed, grey not declared, dim not read. Tap a cell to open that item.", color = p.textSecondary, fontSize = KitDensity.caption)
                     val services = cells.map { it.service }.distinct()
                     Column(Modifier.horizontalScroll(rememberScrollState())) {
@@ -192,7 +200,7 @@ fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -
                                 Text(svc, color = p.textPrimary, fontSize = KitDensity.caption, maxLines = 1, modifier = Modifier.width(120.dp).padding(2.dp))
                                 row.forEach { c ->
                                     Box(Modifier.width(78.dp).padding(1.dp).background(colourOf(c.colour).copy(alpha = if (c.colour == Colour.GREY) 0.35f else 0.28f), RoundedCornerShape(3.dp))
-                                        .clickable { artifactSel = svc; hostFilter = c.host.id; view = "artifact" }.padding(2.dp).testTag(FactoryTags.matrix(svc, c.host.id))) {
+                                        .clickable { ui.artifact = svc; ui.hostFilter = c.host.id; onOpen("stores_artifact") }.padding(2.dp).testTag(FactoryTags.matrix(svc, c.host.id))) {
                                         Text(if (c.colour == Colour.GREY) "" else c.version.ifBlank { c.colour.label }, color = p.textPrimary, fontSize = KitDensity.caption, maxLines = 1)
                                     }
                                 }
@@ -200,38 +208,42 @@ fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -
                         }
                     }
                 }
-                "artifact" -> {
-                    val names = (floor.map { it.name } + d.decls.map { it.name }).distinct().sorted()
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp)) { names.forEach { n -> FChip(n, n == artifactSel, FactoryTags.artifact("pick_$n")) { artifactSel = n } } }
-                    val a = floor.firstOrNull { it.name == artifactSel }
-                    if (artifactSel.isBlank()) Text("pick an artifact: its build, then its rollout across every host", color = p.textSecondary, fontSize = KitDensity.caption)
-                    else if (a == null) {
-                        val dd = d.decls.filter { it.name == artifactSel }
-                        Text("${artifactSel}: not built in the last ${ShipLiveState.LIMIT} Ship runs; declared on ${dd.joinToString(", ") { it.host }.ifBlank { "no host" }}", color = p.textSecondary, fontSize = KitDensity.caption)
+                FactoryViews.ARTIFACT -> {
+                    val sel = ui.artifact
+                    val a = floor.firstOrNull { it.name == sel }
+                    if (sel.isBlank()) {
+                        Text("every built artifact: its build, then its rollout on every host. Tap one to see its deploys.", color = p.textSecondary, fontSize = KitDensity.caption)
+                        shownFloor.forEach { x -> ArtifactCard(x, shownHosts.map { it.id }.toSet(), open, onUrl) { ui.artifact = x.name } }
                     } else {
-                        ArtifactCard(a, d.hosts.map { it.id }.toSet(), open, onUrl, forceOpen = true, onFocus = null)
-                        Text("Deploys of ${a.name}", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.padding(top = 4.dp))
-                        val dep = d.deploys.filter { it.service == a.name }.sortedByDescending { it.tsMillis }
-                        if (d.deployError.isNotBlank()) Text("deploy history unavailable: ${d.deployError}", color = p.warn, fontSize = KitDensity.caption)
-                        dep.take(20).forEach { x -> Text("${if (x.ok) "o" else "x"} ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(x.tsMillis))}  ${x.step}  ${if (x.ok) "ok" else "FAILED"}  ${x.durationMs} ms", color = if (x.ok) p.textSecondary else p.bad, fontSize = KitDensity.caption) }
-                        if (dep.isEmpty() && d.deployError.isBlank()) Text("no deploy recorded for ${a.name}", color = p.textSecondary, fontSize = KitDensity.caption)
-                        Row {
-                            Text("Workflows", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.clickable { onOpen("stores_workflows") }.padding(6.dp).testTag(FactoryTags.legacy("stores_workflows")))
-                            Text("Deploy history", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.clickable { onOpen("stores_deploys") }.padding(6.dp).testTag(FactoryTags.legacy("stores_deploys")))
+                        Text("< all artifacts", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.clickable { ui.artifact = "" }.padding(vertical = 4.dp).testTag(FactoryTags.artifact("all")))
+                        if (a == null) {
+                            val dd = d.decls.filter { it.name == sel }
+                            Text("${sel}: not built in the last ${ShipLiveState.LIMIT} Ship runs; declared on ${dd.joinToString(", ") { it.host }.ifBlank { "no host" }}", color = p.textSecondary, fontSize = KitDensity.caption)
+                        } else {
+                            ArtifactCard(a, shownHosts.map { it.id }.toSet(), open, onUrl, forceOpen = true, onFocus = null)
+                            Text("Deploys of ${a.name}", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.padding(top = 4.dp))
+                            val dep = d.deploys.filter { it.service == a.name }.sortedByDescending { it.tsMillis }
+                            if (d.deployError.isNotBlank()) Text("deploy history unavailable: ${d.deployError}", color = p.warn, fontSize = KitDensity.caption)
+                            dep.take(20).forEach { x -> Text("${if (x.ok) "o" else "x"} ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(x.tsMillis))}  ${x.step}  ${if (x.ok) "ok" else "FAILED"}  ${x.durationMs} ms", color = if (x.ok) p.textSecondary else p.bad, fontSize = KitDensity.caption) }
+                            if (dep.isEmpty() && d.deployError.isBlank()) Text("no deploy recorded for ${a.name}", color = p.textSecondary, fontSize = KitDensity.caption)
+                            Row {
+                                Text("Workflows", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.clickable { onOpen("stores_workflows") }.padding(6.dp).testTag(FactoryTags.legacy("stores_workflows")))
+                                Text("Deploy history", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.clickable { onOpen("stores_deploys") }.padding(6.dp).testTag(FactoryTags.legacy("stores_deploys")))
+                            }
                         }
                     }
                 }
                 else -> {
+                    // By host: Catalog, Installed, History are nested declared pages; the host is the one picked in the host bar
                     val h = d.hosts.firstOrNull { it.id == hostFilter }
-                    if (h == null) Text("pick a host in the bar above", color = p.textSecondary, fontSize = KitDensity.caption)
+                    if (h == null) Text("pick a host in the host bar above", color = p.textSecondary, fontSize = KitDensity.caption)
                     else {
-                        Row(Modifier.horizontalScroll(rememberScrollState())) { HOST_TABS.forEach { t -> FChip(t.replaceFirstChar { it.uppercase() }, hostTab == t, FactoryTags.hostTab(t)) { hostTab = t } } }
                         val mine = d.decls.filter { h in StoresFactory.targetHosts(it, d.hosts) }
                         val live = h.ids.firstNotNullOfOrNull { d.running[it] }
                         val st = bar.firstOrNull { it.host.id == h.id }
                         Text("${h.label}  ${h.kind.name.lowercase()}  ${st?.badge().orEmpty()}  ${st?.freeGb?.let { "$it GB free" } ?: "disk free not read"}${st?.note?.takeIf { it.isNotBlank() }?.let { "  ($it)" } ?: ""}", color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.padding(vertical = 2.dp))
-                        when (hostTab) {
-                            "catalog" -> {
+                        when (view) {
+                            FactoryViews.CATALOG -> {
                                 mine.forEach { x -> Text("${x.name}  ${x.image.ifBlank { "-" }}  desired latest", color = p.textPrimary, fontSize = KitDensity.caption) }
                                 if (mine.isEmpty()) Text("nothing declared for this host", color = p.textSecondary, fontSize = KitDensity.caption)
                                 Row {
@@ -239,7 +251,7 @@ fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -
                                     Text("Agents", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.clickable { onOpen("stores_agents") }.padding(6.dp).testTag(FactoryTags.legacy("stores_agents")))
                                 }
                             }
-                            "installed" -> {
+                            FactoryViews.INSTALLED -> {
                                 if (h.kind == StoresFactory.HostKind.PHONE) Text(StoresFactory.PHONE_NOT_REPORTED, color = p.warn, fontSize = KitDensity.caption)
                                 else if (live == null) Text("host not read: nothing is claimed about what runs", color = p.warn, fontSize = KitDensity.caption)
                                 else {
@@ -332,6 +344,7 @@ class StoresFactoryFragment : KitComposeFragment() {
         val orch = OrchLiveState.shared
         val scope = rememberCoroutineScope()
         val isVisible = visible
+        val view = arguments?.getString(ARG_VIEW) ?: FactoryViews.FLOOR
         LaunchedEffect(isVisible) {
             while (isVisible) {
                 runCatching { ship.refresh(ctx, force = true) }
@@ -342,11 +355,14 @@ class StoresFactoryFragment : KitComposeFragment() {
         val deploys = orch.inputs?.deploys
         val data = FactoryData(ship.feed, ship.error, ship.at, ship.loading, FactoryLive.hosts(), FactoryLive.decls(), FactoryLive.running(),
             deploys?.let { OrchFlow.okOrNull(it) }.orEmpty(), (deploys as? HomeLive.Live.Failed)?.why.orEmpty())
-        StoresFactoryScreen(data, Declarations.orchFlow, { openDeclaredPage(parentFragment as? PagedFragment, activity, it) },
+        StoresFactoryScreen(data, Declarations.orchFlow, view, FactoryUi.shared, { openDeclaredPage(parentFragment as? PagedFragment, activity, it) },
             { (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(it) }) {
             scope.launch { runCatching { ship.refresh(ctx, force = true) }; runCatching { orch.refresh(ctx, force = true) } }
         }
     }
 
-    companion object { fun newInstance() = StoresFactoryFragment() }
+    companion object {
+        const val ARG_VIEW = "factory_view"
+        fun newInstance(view: String = FactoryViews.FLOOR) = StoresFactoryFragment().also { it.arguments = android.os.Bundle().apply { putString(ARG_VIEW, view) } }
+    }
 }
