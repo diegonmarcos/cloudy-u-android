@@ -35,6 +35,9 @@ object StoresHostApi {
     data class HistoryRow(val at: Long, val source: String, val item: String, val what: String, val ok: Boolean?, val durationMs: Long?, val detail: String)
     data class History(val host: String, val note: String, val rows: List<HistoryRow>)
 
+    /** One item of a host's c3-store report (GET /stores/:host/state, #2150): state current | behind | downloading | ready | unknown | error, with the real reason and the download progress. */
+    data class StoreItem(val id: String, val state: String, val reason: String, val download: String)
+
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
     private fun JsonObject.l(k: String): Long? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.let { it.longOrNull ?: it.doubleOrNull?.toLong() }
@@ -58,6 +61,20 @@ object StoresHostApi {
             HistoryRow(i.l("at") ?: 0L, i.s("source"), i.s("item"), i.s("what"), i.b("ok"), i.l("duration_ms"), i.s("detail"))
         }
         History(o.s("host"), o.s("note"), rows)
+    }.getOrNull()
+
+    /** Defensive read of the c3-store state (the report may sit under `report` or at the top): item id to its state, reason and download text; null when it is not a state answer. */
+    fun parseStoreState(text: String): Map<String, StoreItem>? = runCatching {
+        val root = json.parseToJsonElement(text) as JsonObject
+        val rep = (root["report"] as? JsonObject) ?: root
+        val items = (rep["items"] as? JsonArray ?: return null).mapNotNull { it as? JsonObject }
+        items.associate { i ->
+            val dl = i["download"] as? JsonObject
+            val fetch = i["fetch"] as? JsonObject
+            val reason = listOf(i.s("reason"), i.s("detail"), fetch?.s("detail").orEmpty()).firstOrNull { it.isNotBlank() }.orEmpty()
+            val dlText = dl?.let { d -> d.s("state").let { st -> if (st.isBlank() || st == "none") "" else st + (d.l("percent")?.let { " $it%" } ?: "") } }.orEmpty()
+            i.s("id") to StoreItem(i.s("id"), i.s("state"), reason, dlText)
+        }
     }.getOrNull()
 
     /** The memory column: "30.0 MB of 1.0 GB (2.9%)", only the figure when the limit is unknown, "-" when docker gave none. */
@@ -112,6 +129,17 @@ class HostLiveState {
         }
     }
 
+    /** #2150 c3-store's per-item state of each VM host (daemon live on some hosts only: a host without a report is simply absent and says so). */
+    val store = mutableStateMapOf<String, Map<String, StoresHostApi.StoreItem>>()
+    val storeError = mutableStateMapOf<String, String>()
+
+    suspend fun refreshStore(ctx: Context, host: String) {
+        when (val r = ApiFleetLive(ctx.applicationContext).get("/stores/$host/state")) {
+            is FleetLive.Result.Body -> StoresHostApi.parseStoreState(r.text)?.let { store[host] = it; storeError.remove(host) } ?: run { storeError[host] = "/stores/$host/state: unreadable answer" }
+            is FleetLive.Result.Failed -> { store.remove(host); storeError[host] = "no c3-store report: ${r.why}" }
+        }
+    }
+
     val history = mutableStateMapOf<String, StoresHostApi.History>()
     val historyError = mutableStateMapOf<String, String>()
 
@@ -124,7 +152,7 @@ class HostLiveState {
     }
 
     /** Every VM's Installed answer, one after the other (each is one SSH probe on the API, cached there 30 s). */
-    suspend fun refreshInstalledAll(ctx: Context, hosts: List<String>) { for (h in hosts) refreshInstalled(ctx, h) }
+    suspend fun refreshInstalledAll(ctx: Context, hosts: List<String>) { for (h in hosts) { refreshInstalled(ctx, h); refreshStore(ctx, h) } }
 
     companion object { val shared = HostLiveState() }
 }

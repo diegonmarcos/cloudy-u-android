@@ -307,6 +307,7 @@ data class DriftData(
     val installed: Map<String, StoresHostApi.Installed>, val installedError: Map<String, String>,
     val phones: Map<String, PR.Report>, val phoneError: String,
     val history: Map<String, StoresHostApi.History>, val historyError: Map<String, String>,
+    val store: Map<String, Map<String, StoresHostApi.StoreItem>> = emptyMap(),
     val loading: Boolean, val at: Long,
 )
 
@@ -389,7 +390,7 @@ fun StoresDriftScreen(d: DriftData, ui: DriftUi, onOpenHost: (String) -> Unit, o
     val declaredVms = remember(d.hosts) { d.hosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id } }
     val vmRows = remember(d.feed, declaredVms) { d.feed?.let { ShipProgress.vmRows(it, declaredVms) }.orEmpty() }
     val perHost = d.hosts.map { h ->
-        val items = if (h.kind == StoresPipeline.HostKind.VM) StoresPipeline.vmDrift(h, d.installed[h.id], d.decls, d.feed)
+        val items = if (h.kind == StoresPipeline.HostKind.VM) StoresPipeline.vmDrift(h, d.installed[h.id], d.decls, d.feed, d.store[h.id].orEmpty())
         else StoresPipeline.phoneDrift(h, d.phones.entries.firstOrNull { it.key in h.ids }?.value)
         h to items
     }
@@ -618,7 +619,7 @@ class StoresDriftFragment : KitComposeFragment() {
             }
         }
         val data = DriftData(StoresLive.hosts(hostLive.phones.keys), StoresLive.decls(), ship.feed, ship.error, hostLive.installed.toMap(), hostLive.installedError.toMap(),
-            hostLive.phones, hostLive.phoneError, hostLive.history.toMap(), hostLive.historyError.toMap(), ship.loading, ship.at)
+            hostLive.phones, hostLive.phoneError, hostLive.history.toMap(), hostLive.historyError.toMap(), hostLive.store.toMap(), ship.loading, ship.at)
         StoresDriftScreen(data, DriftUi.shared, { host -> scope.launch { runCatching { hostLive.refreshHistory(ctx, host) } } },
             { scope.launch { runCatching { ship.refresh(ctx, force = true) }; runCatching { hostLive.refreshPhones(ctx) } } }, urlOpener(this))
     }

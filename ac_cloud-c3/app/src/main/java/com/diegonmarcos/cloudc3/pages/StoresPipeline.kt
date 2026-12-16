@@ -287,7 +287,7 @@ object StoresPipeline {
     }
 
     /** One VM's drift: every declared service against what the host says it runs (GET /hosts/:host/installed); a host that was not read lists the declared services as not read. */
-    fun vmDrift(host: Host, inst: StoresHostApi.Installed?, decls: List<Decl>, feed: ShipProgress.Feed?): List<DriftItem> {
+    fun vmDrift(host: Host, inst: StoresHostApi.Installed?, decls: List<Decl>, feed: ShipProgress.Feed?, store: Map<String, StoresHostApi.StoreItem> = emptyMap()): List<DriftItem> {
         val behind = feed?.vms?.entries?.firstOrNull { it.key in host.ids }?.value?.behindMain
         if (inst == null || !inst.read) {
             val why = inst?.error?.takeIf { it.isNotBlank() } ?: "host not read"
@@ -308,11 +308,12 @@ object StoresPipeline {
                 failedInFeed(feed, host, svc) -> Drift.FAILED to "the newest deploy of this service on the host failed"
                 cmp && i.runningDigest != i.latestDigest -> Drift.OUTDATED to "running ${i.runningDigest.take(19)}, registry ${i.latestDigest.take(19)}"
                 cmp -> Drift.UP_TO_DATE to "running the registry's digest"
+                store[svc]?.state == "behind" || store[i.name]?.state == "behind" -> Drift.OUTDATED to "c3-store reports it behind the registry"
                 behind != null && behind > 0 -> Drift.OUTDATED to "digest not read; the host deployed ${behind} commit(s) before main"
                 behind == 0L -> Drift.UP_TO_DATE to "digest not read; the host deployed main"
                 else -> Drift.UNKNOWN to "no digest and no deployed-sha comparison"
             }
-            DriftItem(host.id, i.name, svc, "container", st, tag, if (cmp) i.latestDigest.take(19) else "", behind.takeIf { st == Drift.OUTDATED }, bb.takeIf { st == Drift.OUTDATED }, why + (i.note.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""))
+            DriftItem(host.id, i.name, svc, "container", st, tag, if (cmp) i.latestDigest.take(19) else "", behind.takeIf { st == Drift.OUTDATED }, bb.takeIf { st == Drift.OUTDATED }, why + (i.note.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") + (store[svc] ?: store[i.name])?.let { c -> "; c3-store: ${c.state.ifBlank { "?" }}${if (c.reason.isNotBlank()) " (${c.reason})" else ""}${if (c.download.isNotBlank()) ", download ${c.download}" else ""}" }.orEmpty())
         }.sortedWith(compareBy({ driftRank(it.status) }, { it.name }))
     }
 
