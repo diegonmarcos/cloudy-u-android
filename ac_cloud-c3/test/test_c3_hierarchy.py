@@ -69,7 +69,7 @@ class Hierarchy(unittest.TestCase):
         by = {s["id"]: s for s in self.h["sections"]}
         self.assertEqual([g["id"] for g in by["infra"]["children"]], ["bare", "personal", "apis", "domains_row", "projects_row"])
         self.assertEqual([g["id"] for g in by["ops"]["children"]], ["ops_health", "obs", "analytics", "alerts"])  # #2119 Alerts last
-        self.assertEqual([g["id"] for g in by["ops"]["children"][3]["children"]], ["apps", "websites", "infra", "stack", "alerts", "notify"])  # #2119 the Logs pages that moved here
+        self.assertEqual([g["id"] for g in by["ops"]["children"][3]["children"]], ["apps", "websites", "infra"])  # #2152 Alerts is only the three channel pages
         self.assertEqual([g["id"] for g in by["network"]["children"][0]["children"]][:2], ["net", "tiers"])  # #2047 Topo before Tiers
         self.assertEqual([g["id"] for g in by["network"]["children"]], ["vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"])
         # #2047 Services is Projects: the Cloud Me > Proj rows, generated (data/gen_projects_nav.py)
