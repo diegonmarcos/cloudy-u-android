@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "_doc": "#1722 the constituents and weights (%) of the performance portfolios of Capital-Stack-FinTerminal: EQ > Performance (ten factor portfolios, from the funds' published holdings) and FI (the bond groups: government bonds by country under each declared weighting scheme, the rating groups as listed funds). Served at RUNTIME by the fleet data framework (Cloud Store, libs:fleet-data-client), never baked into an APK. Written by ad_Capital-Stack-FinTerminal/scripts/gen-perf-portfolios.py from the declaration data/portfolios.json and the publishers' own files (`source`, `source_url`, `as_of` per portfolio and per scheme); do not edit by hand. `weights` is the constituent's weight in % under each scheme; `symbol` is its symbol at the app's quote source (empty = no listed instrument). No price or performance is stored here.",
- "generated": "2026-12-16T03:05Z",
+ "generated": "2026-12-16T04:23Z",
  "portfolios": {
   "eq-growth": {
    "name": "Growth",
