@@ -89,8 +89,9 @@ class GroupedTilesFragment : KitComposeFragment(), BackHandler {
     override fun Content() {
         val sectionId = arguments?.getString(ARG_SECTION_ID).orEmpty()
         val withSearch = arguments?.getBoolean(ARG_SEARCH) == true && sectionId == "cloud"
+        val pageId = arguments?.getString(ARG_PAGE_ID).orEmpty()
         val click = { id: String -> (activity as? TileGridFragment.TileClickListener)?.onTileClicked(id); Unit }
-        if (!withSearch) { GroupedTilesPage(sectionId, click); return }
+        if (!withSearch) { GroupedTilesPage(sectionId, click, pageId); return }
         // The bar sits directly under the page's tab icons, the results drop over the grid.
         val session = remember { SearchSession(this, SearchEntry.CLOUD_APPS_PAGE).also { search = it } }
         SearchFrame(session, "Search", Modifier.fillMaxSize()) { GroupedTilesPage(sectionId, click) }
@@ -107,6 +108,7 @@ class GroupedTilesFragment : KitComposeFragment(), BackHandler {
     companion object {
         private const val ARG_SECTION_ID = "section_id"
         private const val ARG_SEARCH = "search"
+        private const val ARG_PAGE_ID = "page_id"
 
         const val TAG_LIST = "groupedtiles:list"
         fun groupTag(title: String) = "groupedtiles:group:$title"
@@ -135,10 +137,11 @@ class GroupedTilesFragment : KitComposeFragment(), BackHandler {
         /** [search] puts the SuperApp's search at the top of the page — Cloud ▸ Apps asks for
          *  it; the Home sheet's Cloud tab does not (the sheet carries the same search above its
          *  Cloud | Phone body, for both tabs). */
-        fun newInstance(sectionId: String, search: Boolean = false): GroupedTilesFragment = GroupedTilesFragment().apply {
+        fun newInstance(sectionId: String, search: Boolean = false, pageId: String = ""): GroupedTilesFragment = GroupedTilesFragment().apply {
             arguments = Bundle().apply {
                 putString(ARG_SECTION_ID, sectionId)
                 putBoolean(ARG_SEARCH, search)
+                putString(ARG_PAGE_ID, pageId)
             }
         }
     }
@@ -148,13 +151,17 @@ class GroupedTilesFragment : KitComposeFragment(), BackHandler {
 private class BelowFold(val all: AllApps, val recent: List<Sections.AggTile>)
 
 @Composable
-internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
+internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit, pageId: String = "") {
     val ctx = LocalContext.current
     val section = Sections.byId(sectionId)
-    val menu = sectionId == "cloud"
+    // A page that declares its OWN groups (`tile_groups_<page>`, Cloud ▸ WebApps) is this same grid over those groups only: no
+    // Quickmarks banner, no Actions, no All Apps / Smart Folders, no long-press app menu (those belong to the Apps page).
+    val own = remember(section, pageId) { pageId.takeIf { it.isNotBlank() }?.let { section?.tileGroupsByPage?.get(it) } }
+    val menu = sectionId == "cloud" && own == null
     // #1736 a retired app (appstore-retired-apps.json) never appears in the Cloud list, whatever a declaration says.
     val retired = remember(ctx) { if (menu) runCatching { CloudAppMenu.retiredPackages(ctx) }.getOrDefault(emptySet()) else emptySet() }
-    val groups = remember(section, retired) {
+    val groups = remember(section, retired, own) {
+        if (own != null) return@remember own
         val ext = runCatching { Sections.externalApps() }.getOrDefault(emptyList())
         section?.tileGroups.orEmpty().map { it.copy(tiles = CloudAppMenu.dropRetired(it.tiles, ext, retired)) }
     }
@@ -165,25 +172,27 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
     // Quickmarks + Actions are what the user opens this page for and it is ~30 tiles; All Apps and Smart
     // Folders follow. Computing them off the main thread keeps the tab from freezing on the previous page.
     val below by produceState<BelowFold?>(null, sectionId, epoch) {
-        value = if (sectionId != "cloud") null else withContext(Dispatchers.Default) {
+        value = if (sectionId != "cloud" || own != null) null else withContext(Dispatchers.Default) {
             BelowFold(allApps(ctx, only = com.diegonmarcos.superapp.apps.PhonePageFleet.forContext(ctx)), GroupedTilesFragment.recentTiles(ctx))
         }
     }
     LazyColumn(Modifier.fillMaxSize().testTag(GroupedTilesFragment.TAG_LIST), contentPadding = PaddingValues(TILE_PAGE_PADDING)) {
         // Suite is the only section merging in the generic "All Apps" grid + a "Recently Used" smart folder
         // below its Quickmarks — other users (Home, Labs, Configs, …) keep their plain grouped tiles.
-        if (sectionId == "cloud") item(key = "h:quick") { GroupTitle("Quickmarks") }
+        if (sectionId == "cloud" && own == null) item(key = "h:quick") { GroupTitle("Quickmarks") }
         groups.forEachIndexed { gi, g ->
             item(key = "g:$gi") {
                 Column {
                     GroupTitle(g.title, g.glyph)
-                    TileStrip(g.tiles, click, { folder = it }, menu = menu)
+                    // A page with its own groups (Cloud ▸ WebApps) wraps its cells onto further lines, the Configs layout: seventeen
+                    // icons on one sideways line would hide most of them. Same TileCell, same cell width as Cloud ▸ Apps.
+                    TileStrip(g.tiles, click, { folder = it }, wrap = own != null, menu = menu)
                 }
             }
         }
         // #1860 home shortcuts are no longer drawn here: they are filed into the Phone page's folders (pins/PinnedFolders).
         // ── Actions, after the declared groups ──
-        if (sectionId == "cloud") {
+        if (sectionId == "cloud" && own == null) {
             val actions = GroupedTilesFragment.starActions()
             if (actions.isNotEmpty()) item(key = "g:actions") {
                 Column { GroupTitle("Actions"); TileStrip(actions, click, { folder = it }) }

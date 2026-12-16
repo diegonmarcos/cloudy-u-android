@@ -3075,9 +3075,9 @@
             "id": "webapps",
             "label": "WebApps",
             "icon": "ic_world",
-            "_doc": "The cloud-webapps site index (repo cloud-webapps, published on GitHub Pages) in the app's embedded browser (WebPageFragment) as a pane INSIDE the shell: SuperApp's own Cloud tab strip (App | WebApps | Setup) stays drawn flush under the top row and the WebView starts directly below it. ONE declaration of where it lives: `webapps_base` + `webapps_path` give the page URL. `?embed=1` tells the site it is drawn inside the SuperApp (it hides its own sub-page tab row and auto-scales to one screen), and WebPageFragment appends the user-agent marker ' CloudSuperApp-Embed/1' for the same reason. The pane fills exactly (no floating Back, the system Back walks the page history), pulls to refresh, and says so when it is offline. Guarded by WebAppsEmbedTest, ShellTopInsetGuardTest, WebPagesRenderTest and test-cloud-webapps-tab.sh.",
-            "webapps_base": "https://diegonmarcos.github.io/cloud-webapps",
-            "webapps_path": "?embed=1"
+            "facet": true,
+            "no_subtabs": true,
+            "_doc": "Cloud > WebApps (#2148): a native icon grid of the Kotlin/Wasm web builds of the Cloud APKs (the page's own groups, `tile_groups_webapps` below), drawn by GroupedTilesFragment exactly like Cloud > Apps. A tap opens that app's web build in the SuperApp's embedded browser. It is NOT a web view of the cloud-webapps site (that pane showed the site's own page chrome: a second tab row and an empty body, #2148) and it declares `no_subtabs`: no child pages, no second tab row. Guarded by test-cloud-webapps-tab.sh and WebAppsNoSubtabsTest."
           },
           {
             "id": "configs",
@@ -3193,6 +3193,116 @@
             "label": "Me",
             "icon": "ic_p_c3_workflows",
             "target": "section:cloud"
+          }
+        ],
+        "tile_groups_webapps": [
+          {
+            "_doc": "Cloud > WebApps (#2148): ONLY the Kotlin/Wasm web builds of the Cloud APKs, one icon per app with the Apps page's own label and glyph. A tap opens that app's web build (https://diegonmarcos.github.io/cloud-web/apps/<app-id>/) in the SuperApp's embedded browser (ShellActivity.launchUri -> WebPageFragment). Drawn by GroupedTilesFragment like Cloud > Apps. The page declares no_subtabs and has no child pages. Phone > WebApps is a different page with a different source (data/phone-webapps.json).",
+            "title": "WebApps",
+            "tiles": [
+              {
+                "id": "webapp-cloud-dialer",
+                "label": "Dialer",
+                "icon": "ic_p_dialer",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-dialer/"
+              },
+              {
+                "id": "webapp-cloud-myterminal",
+                "label": "MyTerm.",
+                "icon": "ic_code",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-myterminal/"
+              },
+              {
+                "id": "webapp-cloud-code",
+                "label": "Code",
+                "icon": "ic_ide",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-code/"
+              },
+              {
+                "id": "webapp-cloud-nav",
+                "label": "Navigation",
+                "icon": "ic_nav",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-nav/"
+              },
+              {
+                "id": "webapp-cloud-news",
+                "label": "News",
+                "icon": "ic_rss",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-news/"
+              },
+              {
+                "id": "webapp-cloud-wallet",
+                "label": "Wallet",
+                "icon": "ic_wallet",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-wallet/"
+              },
+              {
+                "id": "webapp-cloud-me",
+                "label": "Me",
+                "icon": "ic_vcard",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-me/"
+              },
+              {
+                "id": "webapp-cloud-browser",
+                "label": "Browser",
+                "icon": "ic_world",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-browser/"
+              },
+              {
+                "id": "webapp-cloud-vault",
+                "label": "Vault",
+                "icon": "ic_vault",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-vault/"
+              },
+              {
+                "id": "webapp-cloud-office",
+                "label": "Office",
+                "icon": "ic_sheets",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-office/"
+              },
+              {
+                "id": "webapp-cloud-camera",
+                "label": "Camera",
+                "icon": "ic_camera",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-camera/"
+              },
+              {
+                "id": "webapp-cloud-notes",
+                "label": "Notes",
+                "icon": "ic_notes",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-notes/"
+              },
+              {
+                "id": "webapp-cloud-search",
+                "label": "Search",
+                "icon": "ic_cloud_search",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-search/"
+              },
+              {
+                "id": "webapp-cloud-tools-small-llms",
+                "label": "Tools",
+                "icon": "ic_tools_small_llms",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-tools-small-llms/"
+              },
+              {
+                "id": "webapp-cloud-store",
+                "label": "Store",
+                "icon": "ic_refresh",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-store/"
+              },
+              {
+                "id": "webapp-cloud-account",
+                "label": "Account",
+                "icon": "ic_p_accounts",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-account/"
+              },
+              {
+                "id": "webapp-cloud-drive",
+                "label": "Drive",
+                "icon": "ic_drive",
+                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-drive/"
+              }
+            ]
           }
         ],
         "tile_groups": [
@@ -3855,7 +3965,8 @@
             "icon": "ic_world",
             "_doc": "Phone > WebApps (#1466): the web version of the phone apps, in the same embedded pane as Cloud > WebApps (WebPageFragment / CloudWeb), at the cloud-webapps route /phone/webapps/. The apps and their URLs are data, data/phone-webapps.json (same packages as phone_app_groups; a null url = no known web version, drawn greyed and disabled); the site's phone-apps source is generated from it (cloudy-h-webapps-mob scripts/gen-phone-apps.mjs). Same ONE address declaration as Cloud > WebApps: webapps_base + webapps_path. Guarded by test-phone-webapps.sh.",
             "webapps_base": "https://diegonmarcos.github.io/cloud-webapps",
-            "webapps_path": "phone/webapps/?embed=1"
+            "webapps_path": "phone/webapps/?embed=1",
+            "no_subtabs": true
           },
           {
             "id": "configs",

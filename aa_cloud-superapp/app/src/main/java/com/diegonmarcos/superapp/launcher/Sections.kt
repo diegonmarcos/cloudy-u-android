@@ -94,6 +94,9 @@ object Sections {
          *     to EXPAND instead — one HomeGroup per TileGroup (Labs uses
          *     this so each sub-title gets its own card). */
         val tileGroups:  List<TileGroup> = emptyList(),
+        /** A page's OWN titled groups (`tile_groups_<page>`, e.g. Cloud ▸ WebApps), keyed by the page id like [tilesByPage]. A page
+         *  with an entry here is drawn by [GroupedTilesFragment] over THESE groups, not over the section-wide [tileGroups]. */
+        val tileGroupsByPage: Map<String, List<TileGroup>> = emptyMap(),
         /** Per-mode stack panels — vertical scroll of collapsable cards.
          *  When a stack_* list is non-empty for the active mode, the
          *  aggregator renders [AggregatorStackFragment] instead of the
@@ -425,6 +428,10 @@ object Sections {
          *  hardcoded in Kotlin — Cloud's `cloud`/`labs`/`c3` are facets while
          *  its `quant`, `circus`, … siblings are ordinary content pages. */
         val facet: Boolean = false,
+        /** True ⇒ this page has NO child pages and NO sub-tab row, whatever the shared nav would add (`no_subtabs` in build.json).
+         *  Cloud ▸ WebApps and Phone ▸ WebApps declare it: the parser drops `sub_pages`/`menu`/`tabs`/`hub_sections` for them, so no
+         *  second tab row can be drawn under the section's own strip. Guarded by WebAppsNoSubtabsTest. */
+        val noSubtabs: Boolean = false,
 
         /** Apps/Admin mode this page SELECTS when opened, declared in
          *  build.json as `mode`. Used to be inferred from the page id — the
@@ -754,9 +761,10 @@ object Sections {
                     val po = pa.getJSONObject(j)
                     val pIcon = po.optString("icon", "").takeIf { it.isNotEmpty() }
                     val subs = mutableListOf<Page>()
+                    val noSubtabs = po.optBoolean("no_subtabs", false)
                     // Two equivalent shapes — sub_pages OR menu.
                     val subArr = po.optJSONArray("sub_pages") ?: po.optJSONArray("menu")
-                    if (subArr != null) {
+                    if (subArr != null && !noSubtabs) {
                         for (k in 0 until subArr.length()) {
                             val so = subArr.getJSONObject(k)
                             val sIcon = so.optString("icon", "").takeIf { it.isNotEmpty() }
@@ -770,6 +778,7 @@ object Sections {
                         subPages = subs,
                         action   = po.optString("action", ""),
                         facet    = po.optBoolean("facet", false),
+                        noSubtabs = noSubtabs,
                         mode     = po.optString("mode", ""),
                         // `webapps_base` + `webapps_path` is the ONE declaration of the web apps' address (Cloud ▸ WebApps).
                         url      = po.optString("url", "").ifBlank {
@@ -785,7 +794,7 @@ object Sections {
                         hiddenOn = po.optJSONArray("hidden_on")?.let { ha -> (0 until ha.length()).map { ha.getString(it) } }.orEmpty(),
                         separator = po.optBoolean("separator", false),
                         separatorBefore = po.optBoolean("separator_before", false),
-                        tabs     = po.optJSONArray("tabs")?.let { ta ->
+                        tabs     = po.optJSONArray("tabs")?.takeUnless { noSubtabs }?.let { ta ->
                             (0 until ta.length()).map { ta.getString(it) }
                         }.orEmpty(),
                         isAction = po.optBoolean("is_action", false),
@@ -793,7 +802,7 @@ object Sections {
                         group    = po.optString("group", ""),
                         subgroup = po.optString("subgroup", ""),
                         settings = po.optJSONArray("settings")?.let { sa -> (0 until sa.length()).map { sa.getString(it) } }.orEmpty(),
-                        hubSections = po.optJSONArray("hub_sections")?.let { ha -> (0 until ha.length()).map { ha.getString(it) } }.orEmpty(),
+                        hubSections = po.optJSONArray("hub_sections")?.takeUnless { noSubtabs }?.let { ha -> (0 until ha.length()).map { ha.getString(it) } }.orEmpty(),
                         hubPages = po.optJSONArray("hub_pages")?.let { ha -> (0 until ha.length()).map { ha.getString(it) } }.orEmpty(),
                         appsFromTileGroup = po.optString("apps_from_tile_group", ""),
                         appsExtraTileIds = po.optJSONArray("apps_extra_tile_ids")?.let { ea ->
@@ -1060,6 +1069,7 @@ object Sections {
                     tilesAdmin      = parseTiles("tiles_admin"),
                     tilesByPage     = parseByPage("tiles_") { parseTiles(it) },
                     tileGroups      = parseTileGroups("tile_groups"),
+                    tileGroupsByPage = parseByPage("tile_groups_") { parseTileGroups(it) },
                     stackShared     = parseStack("stack_shared"),
                     stackApps       = parseStack("stack_apps"),
                     stackAdmin      = parseStack("stack_admin"),

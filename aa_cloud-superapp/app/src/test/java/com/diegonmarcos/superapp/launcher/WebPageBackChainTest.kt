@@ -34,12 +34,12 @@ class WebPageBackChainTest : KitPageHarness() {
     }
 
     private fun shown(id: String): Pair<WebPageFragment, WebView> {
-        val page = SectionPages.pagesFor("cloud", includeHidden = true).first { it.id == id }.factory.invoke()
-        assertTrue("page:cloud/$id is not the embedded browser", page is WebPageFragment)
+        val page = SectionPages.pagesFor("phone", includeHidden = true).first { it.id == id }.factory.invoke()
+        assertTrue("page:phone/$id is not the embedded browser", page is WebPageFragment)
         show(page)
         compose.waitForIdle()
         val web = webViewOf(compose.activity.window.decorView)
-        assertNotNull("no WebView under page:cloud/$id", web)
+        assertNotNull("no WebView under page:phone/$id", web)
         return page as WebPageFragment to web!!
     }
 

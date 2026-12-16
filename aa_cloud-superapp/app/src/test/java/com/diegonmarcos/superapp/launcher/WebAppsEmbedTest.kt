@@ -13,18 +13,19 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * #1062 - Cloud ▸ WebApps is ONE page: the cloud-superapp site embedded in the shell (a WebView pane), not a second native grid.
+ * #1062 #2148 - Phone ▸ WebApps is the cloud-webapps site's phone route embedded in the shell (a WebView pane). Cloud ▸ WebApps is NOT
+ * this pane any more: it is a native icon grid of the Cloud APKs' web builds (WebAppsGridTest).
  *
  *   E1 the page's URL is the one declared (webapps_base + webapps_path), https, with embed=1 and no second url or app list
  *   E2 the WebApps tab hosts a WebView on exactly that URL with the embed user agent and no floating Back
- *   E3 SuperApp's own Cloud strip (App | WebApps | Linktree | Configs) is drawn on WebApps and the WebView starts below it; no page can hide it
+ *   E3 SuperApp's own Phone strip (Apps | WebApps | Configs) is drawn on WebApps and the WebView starts below it; no page can hide it
  *   E4 the page is the section's own tab, so it renders inside the shell content area (below the top row), never a pushed full-screen page
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class WebAppsEmbedTest : KitPageHarness() {
 
-    private val page get() = Sections.byId("cloud")!!.pages.first { it.id == "webapps" }
+    private val page get() = Sections.byId("phone")!!.pages.first { it.id == "webapps" }
 
     private fun webViewIn(v: android.view.View): android.webkit.WebView? =
         if (v is android.webkit.WebView) v
@@ -33,7 +34,7 @@ class WebAppsEmbedTest : KitPageHarness() {
     @Test
     fun `E1 the URL is the one declaration, https, with embed=1`() {
         val url = page.url
-        assertEquals("https://diegonmarcos.github.io/cloud-webapps/?embed=1", url)
+        assertEquals("https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1", url)
         assertTrue("https: $url", url.startsWith("https://"))
         assertTrue("embed=1: $url", WebPageFragment.isEmbed(url))
     }
@@ -41,7 +42,7 @@ class WebAppsEmbedTest : KitPageHarness() {
     @Test
     fun `E2 the WebApps tab is a web view on the declared URL with the embed user agent`() {
         // The tab pane builds its page through this routing (SectionTabsFragment.render -> pageFragment -> SectionPages).
-        val frag = SectionPages.pagesFor("cloud", includeHidden = true).first { it.id == "webapps" }.factory.invoke()
+        val frag = SectionPages.pagesFor("phone", includeHidden = true).first { it.id == "webapps" }.factory.invoke()
         assertTrue("the page routes to the embedded browser: ${frag.javaClass.simpleName}", frag is WebPageFragment)
         show(frag)
         compose.waitForIdle()
@@ -53,8 +54,8 @@ class WebAppsEmbedTest : KitPageHarness() {
     }
 
     @Test
-    fun `E3 the Cloud strip is drawn on WebApps and the WebView starts below it`() {
-        show(SectionTabsFragment.newInstance("cloud", "webapps"))
+    fun `E3 the Phone strip is drawn on WebApps and the WebView starts below it`() {
+        show(SectionTabsFragment.newInstance("phone", "webapps"))
         compose.waitForIdle()
         for (id in listOf("apps", "webapps", "configs")) compose.onNodeWithTag(PageTabsTags.tab(id)).assertExists()
         val strip = compose.onAllNodesWithTag(PageTabsTags.STRIP)[0].fetchSemanticsNode().boundsInWindow
@@ -65,15 +66,16 @@ class WebAppsEmbedTest : KitPageHarness() {
     }
 
     @Test
-    fun `E3b the strip is still drawn on Cloud App`() {
+    fun `E3b the strip is still drawn on Cloud App, and Cloud WebApps is a tab of it`() {
         show(SectionTabsFragment.newInstance("cloud", "apps"))
         compose.onNodeWithTag(PageTabsTags.tab("webapps")).assertExists()
     }
 
     @Test
-    fun `E4 WebApps is a tab pane of the Cloud section, not an action or a pushed page`() {
+    fun `E4 WebApps is a tab pane of the Phone section, not an action or a pushed page`() {
         assertTrue("it has a page URL, so SectionPages routes it to the pane's WebPageFragment", page.url.isNotBlank())
         assertTrue("it is not an action tile", page.action.isBlank())
+        assertEquals("phone's tab order is untouched", listOf("apps", "webapps", "configs"), Sections.byId("phone")!!.pages.map { it.id })
         assertEquals("cloud's tab order is untouched", listOf("apps", "webapps", "configs"), Sections.byId("cloud")!!.pages.map { it.id })
     }
 }

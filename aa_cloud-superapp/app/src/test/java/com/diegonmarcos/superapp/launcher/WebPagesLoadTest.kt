@@ -31,10 +31,10 @@ import org.robolectric.annotation.Config
 class WebPagesLoadTest : KitPageHarness() {
 
     private fun declared(id: String): String =
-        Sections.byId("cloud")!!.allPages.first { it.id == id }.url.also { assertTrue("$id declares no url", it.isNotBlank()) }
+        Sections.byId("phone")!!.allPages.first { it.id == id }.url.also { assertTrue("$id declares no url", it.isNotBlank()) }
 
     private fun pageFor(id: String): Fragment =
-        SectionPages.pagesFor("cloud", includeHidden = true).first { it.id == id }.factory.invoke()
+        SectionPages.pagesFor("phone", includeHidden = true).first { it.id == id }.factory.invoke()
 
     private fun webViewOf(root: View): WebView? {
         if (root is WebView) return root
@@ -44,11 +44,11 @@ class WebPagesLoadTest : KitPageHarness() {
 
     private fun shown(id: String): Pair<WebPageFragment, WebView> {
         val page = pageFor(id)
-        assertTrue("page:cloud/$id is not the embedded browser: ${page.javaClass.simpleName}", page is WebPageFragment)
+        assertTrue("page:phone/$id is not the embedded browser: ${page.javaClass.simpleName}", page is WebPageFragment)
         show(page)
         compose.waitForIdle()
         val web = webViewOf(compose.activity.window.decorView)
-        assertNotNull("no WebView under page:cloud/$id", web)
+        assertNotNull("no WebView under page:phone/$id", web)
         return page as WebPageFragment to web!!
     }
 

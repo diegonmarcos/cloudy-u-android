@@ -24,7 +24,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Cloud ▸ WebApps (the embedded cloud-webapps index: no in-page tab row, the shell's Cloud tab strip drawn under the top row, the WebView below it) and Cloud ▸ Linktree on a REAL emulator WebView (Robolectric cannot render one). Opens each page through
+ * Phone ▸ WebApps (#2148: Cloud ▸ WebApps is now a native icon grid with no WebView, held by WebAppsGridTest; the embedded pane this test renders is the Phone one: the embedded cloud-webapps phone route: no in-page tab row, the shell's Cloud tab strip drawn under the top row, the WebView below it) and Cloud ▸ Linktree on a REAL emulator WebView (Robolectric cannot render one). Opens each page through
  * the same route a tile uses, waits up to 20 s, and writes the evidence to /data/local/tmp/webpage-<name>.{png,txt}:
  * the WebView's on-screen pixels, its measured size, document.readyState, the body's text length, every console line,
  * every load / HTTP error and the final URL. Fails when the body has no text or the WebView's pixels are one colour.
@@ -44,8 +44,8 @@ class WebPagesRenderTest {
 
     // a, b, d, e are GATING and load FIXTURE pages (same URLs, same link structure, served through WebPageFragment.interceptor), so a
     // github.io or linktree outage cannot fail the build. c loads the LIVE linktree and stays non-gating: it is the live smoke test.
-    @Test fun a_webAppsEmbedRenders() { fixtures(); check("webapps", "page:cloud/webapps", night = false, embed = true) }
-    @Test fun b_webAppsEmbedRendersAtNight() { fixtures(); check("webapps-night", "page:cloud/webapps", night = true, embed = true) }
+    @Test fun a_webAppsEmbedRenders() { fixtures(); check("webapps", "page:phone/webapps", night = false, embed = true) }
+    @Test fun b_webAppsEmbedRendersAtNight() { fixtures(); check("webapps-night", "page:phone/webapps", night = true, embed = true) }
     // #1930 the Cloud strip no longer has a Linktree pane: the former page:cloud/lnktree id is a page alias of Apps (the Me-row Lnktree tile opens the site in Cloud Me)
 
     private fun html(body: String, head: String = "") =
@@ -64,7 +64,7 @@ class WebPagesRenderTest {
         WebPageFragment.interceptor = { r ->
             val u = r.url
             when {
-                u.host == "diegonmarcos.github.io" && u.path.orEmpty().trimEnd('/') == "/cloud-webapps" -> page(webapps)
+                u.host == "diegonmarcos.github.io" && u.path.orEmpty().trimEnd('/') in listOf("/cloud-webapps", "/cloud-webapps/phone/webapps") -> page(webapps)
                 u.host == "diegonmarcos.github.io" && u.path.orEmpty().startsWith("/cloud-webapps/") ->
                     page(html("<h1>App page</h1><p>${u.path}</p><p>This page is one step deeper in the history.</p>", "<title>App</title>"))
                 u.host == "linktree.diegonmarcos.com" && u.path.orEmpty().trim('/').isEmpty() -> page(linktree)
@@ -90,7 +90,7 @@ class WebPagesRenderTest {
         val ctx = inst.targetContext
         ctx.startActivity(Intent().setClassName(ctx.packageName, "${ctx.packageName}.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            .putExtra("shortcut_action", "page:cloud/webapps"))
+            .putExtra("shortcut_action", "page:phone/webapps"))
 
         fun web(): WebView? { var w: WebView? = null; resumed()?.let { a -> inst.runOnMainSync { w = findWeb(a.window.decorView) } }; return w }
         fun until(what: String, ms: Long = 20_000, diag: () -> String = { "" }, cond: () -> Boolean) {
@@ -240,7 +240,7 @@ class WebPagesRenderTest {
         var htmlH = -1
         var embedNav = -1; var embedFlag = ""; var embedLinks = -1; var finalUrl = ""
         var islandBottom = -1; var islandShown = false; var stripBottom = -1; var stripTabs = 0
-        val cloudTabLabels = com.diegonmarcos.superapp.launcher.Sections.byId("cloud")!!.pages.map { it.label.lowercase() }
+        val cloudTabLabels = com.diegonmarcos.superapp.launcher.Sections.byId("phone")!!.pages.map { it.label.lowercase() }
         var pageTitle = ""; var groups = -1
         val report = StringBuilder()
         val w = web
@@ -353,7 +353,7 @@ class WebPagesRenderTest {
         assertTrue("[$name] WebView renders blank (one colour)\n$report", colours > 1)
         if (embed) {
             val webTop = IntArray(2).also { a -> inst.runOnMainSync { w!!.getLocationOnScreen(a) } }[1]
-            val declared = com.diegonmarcos.superapp.launcher.Sections.byId("cloud")!!.pages.first { it.id == "webapps" }.url
+            val declared = com.diegonmarcos.superapp.launcher.Sections.byId("phone")!!.pages.first { it.id == "webapps" }.url
             assertTrue("[$name] WebApps loaded $finalUrl, the declared page is $declared\n$report", finalUrl.substringBefore('?').trimEnd('/') == declared.substringBefore('?').trimEnd('/'))
             assertTrue("[$name] the cloud-webapps index lists only $embedLinks links\n$report", embedLinks >= 36)
             assertTrue("[$name] the page still draws its own sub-page tab row (#cwa-nav)\n$report", embedNav == 0 && embedFlag == "1")
@@ -361,8 +361,8 @@ class WebPagesRenderTest {
             assertTrue("[$name] the page (top $webTop px) is not below the SuperApp's top row (bottom $islandBottom px)\n$report", webTop >= islandBottom - 2)
             // The shell's Cloud tab strip is drawn on WebApps, flush under the top row, and the WebView starts below it.
             val minBand = (32 * inst.targetContext.resources.displayMetrics.density).toInt()
-            assertTrue("[$name] no room for the Cloud tab strip between the top row and the WebView ($stripBottom px < $minBand px)\n$report", stripBottom >= minBand)
-            assertTrue("[$name] the Cloud tab labels seen under the top row: $stripTabs of ${cloudTabLabels.size} (${cloudTabLabels.joinToString(" | ")})\n$report",
+            assertTrue("[$name] no room for the Phone tab strip between the top row and the WebView ($stripBottom px < $minBand px)\n$report", stripBottom >= minBand)
+            assertTrue("[$name] the Phone tab labels seen under the top row: $stripTabs of ${cloudTabLabels.size} (${cloudTabLabels.joinToString(" | ")})\n$report",
                 stripTabs == cloudTabLabels.size || stripTabs == 0)
         }
     }
