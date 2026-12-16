@@ -59,7 +59,8 @@ data class HealthUi(
     val lastRun: String = "",
 )
 
-private val HEALTH_TABS = listOf("overview" to "Summary", "table" to "All checks", "lights" to "Lights", "containers" to "Containers", "vms" to "VMs", "mesh" to "Network / Mesh", "more" to "More layers", "profile" to "Profile", "cause" to "Cause")
+/** The views of the Checks report: each is a declared page ui.sections[ops] ops_health_checks_<view> (the ids, in order). */
+val HEALTH_VIEWS = listOf("summary", "table", "lights", "containers", "vms", "mesh", "more", "profile", "cause")
 
 @Composable
 private fun inkOf(s: HealthModel.St): Color {
@@ -275,18 +276,18 @@ private fun AllChecks(ui: HealthUi) {
 
 /** The Health debugger: overview with the root cause and the layer lights, the Lights, Containers, VMs, Mesh, the other layers, the profiler and the cause view. */
 @Composable
-fun HealthScreen(ui: HealthUi, onProbe: () -> Unit, onOpenUrl: (String) -> Unit, initialTab: String = "overview") {
-    var tab by remember { mutableStateOf(initialTab) }
+/* #2152 ONE view per declared page (Checks > Summary | All checks | Lights | ...): the shared navbar draws the strip, this screen draws no tab row. [onView] opens a sibling page by its view id. */
+fun HealthScreen(ui: HealthUi, onProbe: () -> Unit, onOpenUrl: (String) -> Unit, view: String = "summary", onView: (String) -> Unit = {}) {
+    val tab = view
     Column(Modifier.fillMaxSize().testTag(HealthTags.ROOT)) {
         ReportHeader(ui)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
             HChip(HealthTags.PROBE, if (ui.busy) "Probing..." else "Probe now", true) { if (!ui.busy) onProbe() }
-            HEALTH_TABS.forEach { (id, label) -> HChip(HealthTags.tab(id), label, tab == id) { tab = id } }
         }
         if (ui.probedAt.isNotBlank()) HLine("probed ${ui.probedAt}")
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             when (tab) {
-                "overview" -> Overview(ui) { tab = it }
+                "summary", "overview" -> Overview(ui) { onView(it) }
                 "table" -> AllChecks(ui)
                 "lights" -> Lights(ui, onOpenUrl)
                 "containers" -> LayerList(ui, listOf("containers"))

@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
 import android.content.Context
+import android.os.Bundle
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.runtime.Composable
@@ -38,7 +39,7 @@ internal fun deviceVantage(ctx: Context): Pair<Boolean, Boolean?> {
 
 /** Ops > Health > Health (#1955 C): the Health debugger. The old public and private tables are its Lights, every field kept. */
 @Composable
-fun HealthDebugBody(onOpenUrl: (String) -> Unit) {
+fun HealthDebugBody(view: String = "summary", onView: (String) -> Unit = {}, onOpenUrl: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val slice = remember { Declarations.fleet }
@@ -146,7 +147,7 @@ fun HealthDebugBody(onOpenUrl: (String) -> Unit) {
         }
     }
     val lastRun = remember(probedAt, suiteSnap) { listOfNotNull(suiteSnap?.ranAt?.let { "c3 API ${HealthReport.clock(it)}" }, probedAt.takeIf { it.isNotBlank() }?.let { "phone $it" }).joinToString(", ") }
-    HealthScreen(HealthUi(shown, analysis, notes, busy, probedAt, lastRun), onProbe = { probeAll() }, onOpenUrl = onOpenUrl)
+    HealthScreen(HealthUi(shown, analysis, notes, busy, probedAt, lastRun), onProbe = { probeAll() }, onOpenUrl = onOpenUrl, view = view, onView = onView)
 }
 
 class HealthDebugFragment : KitComposeFragment() {
@@ -154,10 +155,15 @@ class HealthDebugFragment : KitComposeFragment() {
 
     @Composable
     override fun Content() {
-        HealthDebugBody { url -> (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(url) }
+        val view = arguments?.getString(ARG_VIEW) ?: "summary"
+        HealthDebugBody(view, onView = { v -> (parentFragment?.parentFragment as? PagedFragment ?: parentFragment as? PagedFragment)?.openPage("ops_health_checks_${if (v == "overview") "summary" else v}") }) { url -> (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(url) }
     }
 
-    companion object { fun newInstance() = HealthDebugFragment() }
+    companion object {
+        private const val ARG_VIEW = "view"
+        /** [view] is one of [HEALTH_VIEWS]: the declared page ops_health_checks_<view>. */
+        fun newInstance(view: String = "summary") = HealthDebugFragment().apply { arguments = Bundle().apply { putString(ARG_VIEW, view) } }
+    }
 }
 
 /** Ops > Health > Tests (#1955 C, #2152): the DECLARED tests first, then X-ray C3 (engines, per VM, per service, full) with the old Tests suites kept under Suites. */
@@ -222,7 +228,7 @@ class XrayFragment : KitComposeFragment() {
                 }
             }
         }
-        XrayScreen(full, vms, services, runNote, initialTab = "declared", declared = { DeclaredTestsBody() },
+        XrayScreen(full, vms, services, runNote, view = arguments?.getString("view") ?: "declared", declared = { DeclaredTestsBody() },
             engines = {
                 EnginesBody(engineItems, runs, runsWhy, subjects = mapOf("xray-vm" to vmIds, "xray-service" to svcNames), onRunSubject = runXray) { e ->
                     val body = EnginesModel.runBody(e.kind)
@@ -255,5 +261,5 @@ class XrayFragment : KitComposeFragment() {
             onRun = runXray, suites = { OpsMapBody(XrayModel.SUITES_MAP) })
     }
 
-    companion object { fun newInstance() = XrayFragment() }
+    companion object { fun newInstance(view: String = "declared") = XrayFragment().apply { arguments = Bundle().apply { putString("view", view) } } }
 }

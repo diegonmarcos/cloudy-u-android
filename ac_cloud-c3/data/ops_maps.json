@@ -397,15 +397,15 @@
         }
       ]
     },
-    "hier_ops_health_tests": {
-      "summary": "Tests: the API routes and MCP tools of this page, from the one hierarchy (data/c3_hierarchy.json, #1495). Old route paths and tool names stay as aliases.",
+    "hier_ops_health_tests_suites": {
+      "summary": "Suites: the API routes and MCP tools of this page, from the one hierarchy (data/c3_hierarchy.json, #1495). Old route paths and tool names stay as aliases.",
       "sections": [
         {
           "title": "cloudy-c3-api routes",
           "rows": [
             {
               "name": "/tests/*",
-              "note": "also /ops/ops_health/tests/tests/*"
+              "note": "also /ops/ops_health/tests/suites/tests/*"
             }
           ]
         },
@@ -413,7 +413,7 @@
           "title": "cloudy-c3-mcp tools",
           "rows": [
             {
-              "name": "c3_ops ops_health.tests.obs_debug_test",
+              "name": "c3_ops ops_health.tests.suites.obs_debug_test",
               "note": "legacy obs.debug.test"
             }
           ]

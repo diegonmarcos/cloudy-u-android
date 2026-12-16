@@ -7,9 +7,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.diegonmarcos.cloudc3.cloud.Services
+import com.diegonmarcos.cloudc3.pages.HEALTH_VIEWS
 import com.diegonmarcos.cloudc3.pages.HealthModel
 import com.diegonmarcos.cloudc3.pages.HealthScreen
 import com.diegonmarcos.cloudc3.pages.HealthTags
@@ -63,14 +65,15 @@ class HealthComposeTest {
 
     @Test fun `the Health screen has every tab, every layer row`() {
         compose.setContent { CloudKitTheme(palette) { HealthScreen(ui(), {}, {}) } }
-        listOf("overview", "table", "lights", "containers", "vms", "mesh", "more", "profile", "cause").forEach { compose.onNodeWithTag(HealthTags.tab(it)).assertExists() }
+        // #2152 no tab row: each view is a declared page, drawn by the shared nav
+        HEALTH_VIEWS.forEach { compose.onNodeWithTag(HealthTags.tab(it)).assertDoesNotExist() }
         compose.onNodeWithTag(HealthTags.PROBE).assertExists()
         HealthModel.LAYERS.forEach { compose.onNodeWithTag(HealthTags.layer(it.id)).assertExists() }
         compose.onNodeWithTag(HealthTags.BANNER).assertExists()
     }
 
     @Test fun `the Lights tab keeps the old row tag on the first and the last service of each scope and the counts`() {
-        compose.setContent { CloudKitTheme(palette) { HealthScreen(ui(), {}, {}, initialTab = "lights") } }
+        compose.setContent { CloudKitTheme(palette) { HealthScreen(ui(), {}, {}, view = "lights") } }
         compose.onNodeWithTag("health_lights_counts").assertExists()
         listOf(pub.first().name, priv.first().name).forEach { compose.onAllNodesWithTag(HealthTags.lightsRow(it)).onFirst().assertExists() }
         compose.onNodeWithTag(HealthTags.scope("Private")).performClick()
@@ -80,25 +83,32 @@ class HealthComposeTest {
     }
 
     @Test fun `the more layers tab says route not served yet for every fleet layer`() {
-        compose.setContent { CloudKitTheme(palette) { HealthScreen(ui(), {}, {}, initialTab = "more") } }
+        compose.setContent { CloudKitTheme(palette) { HealthScreen(ui(), {}, {}, view = "more") } }
         compose.onNodeWithTag(HealthTags.row("edge.fleet_report")).assertExists()
         compose.onNodeWithTag(HealthTags.row("mail.fleet_report")).assertExists()
     }
 
-    @Test fun `X-ray C3 has its four tabs, a run button per VM and the not-served state, and Suites keeps the old Tests page`() {
+    @Test fun `X-ray C3 draws one view per declared page, no tab row, a run button per VM and the not-served state, and Suites keeps the old Tests page`() {
+        val ns = XrayModel.State.NotServed(HealthModel.NOT_SERVED_ROUTE)
+        fun draw(view: String) = compose.setContent {
+            CloudKitTheme(palette) {
+                XrayScreen(XrayItem("full", "X-ray C3 full", "", ns), listOf(XrayItem("oci-apps", "oci-apps", "per-VM X-ray", ns)), listOf(XrayItem("gitea", "gitea", "", ns)), "", { _, _ -> },
+                    suites = { androidx.compose.material3.Text("suites body") }, view = view)
+            }
+        }
+        draw("full")
+        XrayModel.TABS.forEach { compose.onNodeWithTag(XrayTags.tab(it.first)).assertDoesNotExist() }
+        compose.onNodeWithTag(XrayTags.run("full")).assertExists()
+        compose.onNodeWithText(HealthModel.NOT_SERVED_ROUTE).assertExists()
+    }
+
+    @Test fun `X-ray vms and suites views`() {
         val ns = XrayModel.State.NotServed(HealthModel.NOT_SERVED_ROUTE)
         compose.setContent {
             CloudKitTheme(palette) {
-                XrayScreen(XrayItem("full", "X-ray C3 full", "", ns), listOf(XrayItem("oci-apps", "oci-apps", "per-VM X-ray", ns)), listOf(XrayItem("gitea", "gitea", "", ns)), "", { _, _ -> },
-                    suites = { androidx.compose.material3.Text("suites body") })
+                XrayScreen(XrayItem("full", "X-ray C3 full", "", ns), listOf(XrayItem("oci-apps", "oci-apps", "per-VM X-ray", ns)), emptyList(), "", { _, _ -> }, suites = { androidx.compose.material3.Text("suites body") }, view = "vms")
             }
         }
-        XrayModel.TABS.forEach { compose.onNodeWithTag(XrayTags.tab(it.first)).assertExists() }
-        compose.onNodeWithTag(XrayTags.run("full")).assertExists()
-        compose.onNodeWithText(HealthModel.NOT_SERVED_ROUTE).assertExists()
-        compose.onNodeWithTag(XrayTags.tab("vms")).performClick()
         compose.onNodeWithTag(XrayTags.run("oci-apps")).assertExists()
-        compose.onNodeWithTag(XrayTags.tab("suites")).performClick()
-        compose.onNodeWithText("suites body").assertExists()
     }
 }

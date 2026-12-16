@@ -88,17 +88,12 @@ private fun ItemRow(i: XrayItem, kind: String, onRun: () -> Unit, runnable: Bool
  * run request, printed as it came; a route that is not served yet says so instead of showing nothing.
  */
 @Composable
-fun XrayScreen(full: XrayItem, vms: List<XrayItem>, services: List<XrayItem>, runNote: String, onRun: (String, String) -> Unit, suites: @Composable () -> Unit, initialTab: String = "full",
+fun XrayScreen(full: XrayItem, vms: List<XrayItem>, services: List<XrayItem>, runNote: String, onRun: (String, String) -> Unit, suites: @Composable () -> Unit, view: String = "declared",
     engines: @Composable () -> Unit = {}, fedBy: (String) -> List<String> = { emptyList() }, devices: List<XrayItem> = emptyList(),
     declared: @Composable () -> Unit = {}) {
-    var tab by remember { mutableStateOf(initialTab) }
+    // #2152 ONE view per declared page (Tests > Declared | Engines | C3 full | VMs | Services | Suites): the shared navbar draws the strip, no tab row here
+    val tab = view
     Column(Modifier.fillMaxSize().testTag(XrayTags.ROOT)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
-            XrayModel.TABS.forEach { (id, label) ->
-                val n = when (id) { "vms" -> " ${vms.size + devices.size}"; "services" -> " ${services.size}"; else -> "" }
-                XChip(XrayTags.tab(id), label + n, tab == id) { tab = id }
-            }
-        }
         if (runNote.isNotBlank()) XLine(runNote, color = KitStoreRow.UPDATE)
         // the Suites body (the old Tests map page) scrolls itself: it sits outside the tab scroll (a scroll inside a scroll crashes)
         if (tab == "suites") Column(Modifier.fillMaxWidth().weight(1f).testTag(XrayTags.SUITES)) { suites() }

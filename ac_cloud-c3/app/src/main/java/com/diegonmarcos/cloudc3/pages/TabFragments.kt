@@ -183,7 +183,14 @@ class OpsFragment : PagedFragment() {
     }
 
     /** A nested page `<page>_<view>`: the view is the rest of its id; the Ops pivot links open the topology views by that view id. */
-    override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
+    override fun leafFragment(parentId: String, leafId: String): Fragment? {
+        val view = leafId.removePrefix("${parentId}_")
+        // #2152 the third level: the views of Checks and of Tests are declared pages (ui.sections[ops] ops_health_checks_<view>, ops_health_tests_<view>), drawn by the shared nav
+        if (parentId == "ops_health_checks") return if (view in HEALTH_VIEWS) HealthDebugFragment.newInstance(view) else null
+        return opsLeaf(leafId, view)
+    }
+
+    private fun opsLeaf(leafId: String, view: String): Fragment? = when (view) {
         // #2047 the Network group (Mesh WG WS CF1, Routes, Security) is Network > VPN > Topo now: NetworkFragment resolves it.
         // #2047 Mail (Mail-Topo) moved to Projects > Unix > Cloudy > Services > Mail: ProjectsFragment resolves its three pages by kind.
         // #2152 Health is a report: Checks | Uptime | Probes | Tests (the interactive Ping URL / Ping IP / Probe service / Probe API pages are removed; ui.aliases sends their old ids to Probes)
@@ -191,6 +198,9 @@ class OpsFragment : PagedFragment() {
         "uptime" -> UptimeFragment.newInstance()
         "health" -> ProbeRunsFragment.newInstance()
         "tests" -> XrayFragment.newInstance()
+        // #2152 Tests > Declared | Engines | C3 full | VMs | Services | Suites: declared pages (ops_health_tests_<view>), one view each
+        "declared", "engines", "full", "services", "vms" -> XrayFragment.newInstance(view)
+        "suites" -> XrayFragment.newInstance(view)
         "logs" -> OpsLogsFragment()
         "metrics" -> OpsMapFragment.newInstance("hier_$leafId")
         // #2152 Obsv > Alerts keeps ONLY Channels Apps | Channels Websites | Channels Infra: the section is the declared page's `section`

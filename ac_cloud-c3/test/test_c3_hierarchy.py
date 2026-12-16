@@ -115,7 +115,7 @@ class Hierarchy(unittest.TestCase):
             leaf = path.split("/")[-1]
             self.assertIn(path, self.leaves)
             self.assertTrue(any(k.startswith("hier_") and k.endswith(leaf) for k in ops), path)
-            m = re.search(r'"%s" -> (OpsMapFragment\.newInstance\("hier_|InfraSectionFragment\.newInstance\(InfraSections\.|NetViewerFragment\.newInstance\(leafId\)|SubTabsFragment\.newInstance\("net_|XrayFragment\.newInstance\(\))' % re.escape(leaf), tabs)
+            m = re.search(r'"%s" -> (OpsMapFragment\.newInstance\("hier_|InfraSectionFragment\.newInstance\(InfraSections\.|NetViewerFragment\.newInstance\(leafId\)|SubTabsFragment\.newInstance\("net_|XrayFragment\.newInstance\((?:view)?\))' % re.escape(leaf), tabs)
             self.assertIsNotNone(m, path)
             if m.group(1).startswith("XrayFragment"):
                 # #1955 C Tests is X-ray C3: its Suites tab must still be this hier_ catalog map

@@ -2780,10 +2780,64 @@
       {
        "id": "checks",
        "label": "Checks",
-       "api": [
-        "/tests/checks"
-       ],
-       "mcp": []
+       "children": [
+        {
+         "id": "summary",
+         "label": "Summary",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "table",
+         "label": "All checks",
+         "api": [
+          "/tests/checks"
+         ],
+         "mcp": []
+        },
+        {
+         "id": "lights",
+         "label": "Lights",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "containers",
+         "label": "Containers",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "vms",
+         "label": "VMs",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "mesh",
+         "label": "Mesh",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "more",
+         "label": "More layers",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "profile",
+         "label": "Profile",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "cause",
+         "label": "Cause",
+         "api": [],
+         "mcp": []
+        }
+       ]
       },
       {
        "id": "uptime",
@@ -2826,11 +2880,47 @@
       {
        "id": "tests",
        "label": "Tests",
-       "api": [
-        "/tests/*"
-       ],
-       "mcp": [
-        "obs.debug.test"
+       "children": [
+        {
+         "id": "declared",
+         "label": "Declared",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "engines",
+         "label": "Engines",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "full",
+         "label": "C3 full",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "vms",
+         "label": "VMs",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "services",
+         "label": "Services",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "suites",
+         "label": "Suites",
+         "api": [
+          "/tests/*"
+         ],
+         "mcp": [
+          "obs.debug.test"
+         ]
+        }
        ]
       },
       {

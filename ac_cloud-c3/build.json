@@ -1527,6 +1527,17 @@
                 "label": "Checks",
                 "icon": "ic_code",
                 "source": "/tests/checks",
+                "pages": [
+                  {"id": "ops_health_checks_summary", "label": "Summary", "icon": "ic_p_c3_health"},
+                  {"id": "ops_health_checks_table", "label": "All checks", "icon": "ic_code"},
+                  {"id": "ops_health_checks_lights", "label": "Lights", "icon": "ic_link_tile"},
+                  {"id": "ops_health_checks_containers", "label": "Containers", "icon": "ic_p_c3_stack"},
+                  {"id": "ops_health_checks_vms", "label": "VMs", "icon": "ic_p_c3_stack"},
+                  {"id": "ops_health_checks_mesh", "label": "Mesh", "icon": "ic_p_c3_stack"},
+                  {"id": "ops_health_checks_more", "label": "More layers", "icon": "ic_code"},
+                  {"id": "ops_health_checks_profile", "label": "Profile", "icon": "ic_p_c3_workflows"},
+                  {"id": "ops_health_checks_cause", "label": "Cause", "icon": "ic_p_c3_health"}
+                ],
                 "_doc": "#2152 Health is a REPORT ONLY: Checks | Uptime | Probes | Tests. Checks = the summary (counts per layer and state, root cause, top problems) and ONE sortable, filterable table of every check (target, layer, host, kind, last result, latency, since, history). Sources: c3-infra-api GET /tests/checks and GET /health/report, read on the mesh with no token (OpsClient legs); the phone's own vantage checks join the same table."
               },
               {
@@ -1545,6 +1556,14 @@
                 "id": "ops_health_tests",
                 "label": "Tests",
                 "icon": "ic_code",
+                "pages": [
+                  {"id": "ops_health_tests_declared", "label": "Declared", "icon": "ic_code"},
+                  {"id": "ops_health_tests_engines", "label": "Engines", "icon": "ic_robot"},
+                  {"id": "ops_health_tests_full", "label": "C3 full", "icon": "ic_p_c3_health"},
+                  {"id": "ops_health_tests_vms", "label": "VMs", "icon": "ic_p_c3_stack"},
+                  {"id": "ops_health_tests_services", "label": "Services", "icon": "ic_p_c3_stack"},
+                  {"id": "ops_health_tests_suites", "label": "Suites", "icon": "ic_p_c3_workflows"}
+                ],
                 "_doc": "#2152 every DECLARED test script (data/tests_declared.json, derived from the tester registry and the workflow sources): what it covers, script path, last run (time, result, duration, link), history, failing step on red; the X-ray engines and suites of #1495 stay under it."
               },
               {

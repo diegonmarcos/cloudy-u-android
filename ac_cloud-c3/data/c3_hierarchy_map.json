@@ -10,7 +10,7 @@
  ],
  "catalog_pages": [
   "network/vpn/net/security",
-  "ops/ops_health/tests",
+  "ops/ops_health/tests/suites",
   "ops/ops_health/metrics",
   "configs/plugins"
  ],
@@ -275,14 +275,6 @@
     "obs.debug.profile_*"
    ]
   },
-  "ops/ops_health/tests": {
-   "api": [
-    "/tests/*"
-   ],
-   "mcp": [
-    "obs.debug.test"
-   ]
-  },
   "ops/obs/logs": {
    "api": [
     "/logs/search",
@@ -471,11 +463,71 @@
     "devops.telegram.*"
    ]
   },
-  "ops/ops_health/checks": {
+  "ops/ops_health/checks/summary": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/checks/table": {
    "api": [
     "/tests/checks"
    ],
    "mcp": []
+  },
+  "ops/ops_health/checks/lights": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/checks/containers": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/checks/vms": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/checks/mesh": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/checks/more": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/checks/profile": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/checks/cause": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/tests/declared": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/tests/engines": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/tests/full": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/tests/vms": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/tests/services": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/tests/suites": {
+   "api": [
+    "/tests/*"
+   ],
+   "mcp": [
+    "obs.debug.test"
+   ]
   }
  }
 }

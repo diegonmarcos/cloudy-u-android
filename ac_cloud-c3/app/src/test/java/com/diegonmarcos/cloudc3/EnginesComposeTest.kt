@@ -139,16 +139,15 @@ class EnginesComposeTest {
         compose.onNodeWithText("replaces 1_cicd/src/ops/cloud-health-full.sh: ${EnginesModel.REPLACED.first { it.script == "cloud-health-full.sh" }.why}").assertExists()
     }
 
-    @Test fun `the VMs tab lists the three devices after the VMs, with no X-ray run chip and a tappable no-token line`() {
+    @Test fun `the VMs view lists the three devices after the VMs, with no X-ray run chip and a tappable no-token line`() {
         val ns = XrayModel.State.NotServed("n")
         val dev = XrayModel.State.Device(HealthModel.NO_TOKEN_NOTE)
         compose.setContent {
             CloudKitTheme(palette) {
                 XrayScreen(XrayItem("full", "X-ray C3 full", "", ns), listOf(XrayItem("oci-apps", "oci-apps", "per-VM X-ray", ns)), emptyList(), "", { _, _ -> }, { },
-                    devices = listOf("SamsungA37", "SamsungS21", "SurfacePro8").map { XrayItem(it, it, "[app] X-Ray Device", dev, runnable = false) })
+                    devices = listOf("SamsungA37", "SamsungS21", "SurfacePro8").map { XrayItem(it, it, "[app] X-Ray Device", dev, runnable = false) }, view = "vms")
             }
         }
-        compose.onNodeWithTag(XrayTags.tab("vms")).performClick()
         compose.onNodeWithTag(XrayTags.run("oci-apps")).assertExists()
         listOf("SamsungA37", "SamsungS21", "SurfacePro8").forEach {
             compose.onNodeWithTag(XrayTags.state(it)).assertExists()

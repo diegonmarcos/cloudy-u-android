@@ -19,7 +19,7 @@ object XrayModel {
     fun vmFamily(id: String) = "cloud_xray_vm_$id"
     fun serviceFamily(name: String) = "cloud_xray_service_$name"
     fun dataPath(family: String) = "/reports/data/$family"
-    const val SUITES_MAP = "hier_ops_health_tests"
+    const val SUITES_MAP = "hier_ops_health_tests_suites"
 
     /** #1983 X-Ray Device: one report per declared device (a fleet device with a short name; the watch has none). The report is built by the SuperApp's X-Ray (#1985). */
     fun deviceFamily(id: String) = "cloud_xray_device_$id"
