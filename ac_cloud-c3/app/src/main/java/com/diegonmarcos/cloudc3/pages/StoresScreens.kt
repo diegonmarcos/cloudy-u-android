@@ -82,7 +82,7 @@ internal fun sColor(h: H): Color {
 
 /** A thin determinate bar: [fraction] of the width filled. */
 @Composable
-internal fun ProgressBar(fraction: Float, color: Color) {
+internal fun FractionBar(fraction: Float, color: Color) {
     val p = LocalKitPalette.current
     Box(Modifier.fillMaxWidth().height(4.dp).background(p.hairline, RoundedCornerShape(2.dp))) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).background(color, RoundedCornerShape(2.dp)))
@@ -194,7 +194,7 @@ fun StoresQueueScreen(feed: ShipProgress.Feed?, error: String, loading: Boolean,
             Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).border(1.dp, p.hairline, RoundedCornerShape(6.dp)).clickable(enabled = q.job.url.isNotBlank()) { onUrl(q.job.url) }.padding(6.dp)
                 .testTag(StoresTags.queueRow(q.run.number, q.job.id))) {
                 Text("${orchGlyph(q.health)} ${StoresPipeline.queueLine(q)}", color = color, fontSize = KitDensity.caption)
-                if (q.running && q.stepsTotal > 0) ProgressBar(q.stepsDone.toFloat() / q.stepsTotal, color)
+                if (q.running && q.stepsTotal > 0) FractionBar(q.stepsDone.toFloat() / q.stepsTotal, color)
                 Text("runner: ${q.runner}   ${q.run.title.take(70)}   ${ShipProgress.short(q.run.sha)}   ${q.run.event}", color = p.textSecondary, fontSize = KitDensity.caption)
                 if (!q.running) Text("waiting for a runner since ${ShipProgress.dateTime(q.job.createdAt)}", color = p.warn, fontSize = KitDensity.caption)
             }

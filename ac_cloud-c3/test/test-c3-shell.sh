@@ -285,7 +285,12 @@ for tab, cls in (("infra", "InfraFragment"), ("containers", "ContainersFragment"
         declared = [d for d in declared if d not in _pages]
     # #1454 a page that declares pages of its own (Containers: project -> Topology | Table) resolves its NESTED ids through
     # leafFragment(parent, leaf) -> the view is the leaf id after "<parent>_"; the top ids need no fragment of their own.
-    nested = [(p["id"], [q["id"] for q in p["pages"]]) for p in (sec.get("pages") or []) if p.get("pages")]
+    # #2151 Stores nests Releases | Workflow | Deployments: StoresFragment resolves every leaf id in pageFragment (no leafFragment arm), so the declared set is the leaves
+    if tab == "stores":
+        declared = [q["id"] for p in (sec.get("pages") or []) for q in (p.get("pages") or [])]
+        nested = []
+    else:
+        nested = [(p["id"], [q["id"] for q in p["pages"]]) for p in (sec.get("pages") or []) if p.get("pages")]
     if nested:
         views = sorted({lid[len(pid) + 1:] for pid, leaves in nested for lid in leaves if lid.startswith(pid + "_")})
         if any(not lid.startswith(pid + "_") for pid, leaves in nested for lid in leaves):
