@@ -1715,9 +1715,7 @@
     "hub_vm": "gcp-E2-f_0",
     "hub_alias": "gcp-proxy",
     "port": 51820,
-    "endpoints": [
-     "35.226.147.64:443"
-    ],
+    "endpoints": [],
     "peers": [
      {
       "name": "oci-mail",
@@ -1844,9 +1842,8 @@
      "10.0.0.1",
      "10.1.0.1"
     ],
-    "routing": "split",
+    "routing": "full",
     "meshes": [
-     "wg0",
      "wg-public"
     ]
    },
@@ -1859,7 +1856,6 @@
     ],
     "routing": "full",
     "meshes": [
-     "wg0",
      "wg-public"
     ]
    },
@@ -1872,7 +1868,6 @@
     ],
     "routing": "split",
     "meshes": [
-     "wg0",
      "wg-public"
     ]
    },
@@ -1885,7 +1880,6 @@
     ],
     "routing": "full",
     "meshes": [
-     "wg0",
      "wg-public"
     ]
    }
