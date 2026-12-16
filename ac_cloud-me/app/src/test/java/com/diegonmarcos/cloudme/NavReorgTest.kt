@@ -159,7 +159,9 @@ class NavReorgTest {
         assertEquals(ren.getJSONObject("sections").length(), baked.sections.size)
         for ((old, to) in baked.pages) {
             assertTrue("a renamed page is no live page: $old", Sections.byId(old.substringBefore('/'))?.path(old.substringAfter('/')).isNullOrEmpty())
-            assertTrue("$old -> $to", Sections.byId(to.substringBefore('/'))?.path(to.substringAfter('/'))?.isNotEmpty() == true)
+            // #2153 a target may also be a detail view of its section (Profile's views are opened from a row, they are not tabs)
+            assertTrue("$old -> $to", Sections.byId(to.substringBefore('/'))?.path(to.substringAfter('/'))?.isNotEmpty() == true ||
+                Sections.detail(org.robolectric.RuntimeEnvironment.getApplication(), to.substringBefore('/'), to.substringAfter('/')) != null)
         }
         for ((old, to) in baked.sections) { assertEquals("$old is a live section", null, Sections.byId(old)); assertNotNull(to, Sections.byId(to)) }
         assertFalse(LegacyRoutes.Renamed.EMPTY == baked)
