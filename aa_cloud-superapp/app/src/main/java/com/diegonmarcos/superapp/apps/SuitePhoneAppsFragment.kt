@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -422,8 +423,11 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
                         for (a in packageTiles) item(key = "t:${a.pkg}") { AppTile(a) }
                         for ((folder, contents) in folderTiles) item(key = "f:${folder.label}") {
                             // #1956 the face is the drawable of the Cloud page tile the folder mirrors (icon_res, the declared Cloud icon); only a folder without one shows the 2x2 preview of its members
-                            FolderTile(folder.label, contents, null, folder.iconRes, if (folder.iconRes == "ic_p_folder") group.iconObj else "") {
-                                if (folder.opensFolder.isNotEmpty()) openAllAppsFolder(folder.opensFolder) else open = SuiteOpen(folder.label, contents, folder.links)
+                            // #2146 a folder tile that would show the generic folder glyph gets its group's declared object (read by FolderTile from LocalGroupObject)
+                            CompositionLocalProvider(LocalGroupObject provides (if (folder.iconRes == "ic_p_folder") group.iconObj else "")) {
+                                FolderTile(folder.label, contents, null, folder.iconRes) {
+                                    if (folder.opensFolder.isNotEmpty()) openAllAppsFolder(folder.opensFolder) else open = SuiteOpen(folder.label, contents, folder.links)
+                                }
                             }
                         }
                     }
@@ -605,6 +609,9 @@ private fun LinkTile(link: SuitePhoneAppsFragment.Link) {
     }
 }
 
+/** #2146 The object drawable a folder tile of the group in composition falls back to when it would draw the generic folder glyph ("" = none). */
+private val LocalGroupObject = androidx.compose.runtime.compositionLocalOf { "" }
+
 /** #2146 A group heading with the group's declared real-object icon (build.json `icon_obj`, a full-colour drawable, never tinted) before the title; no icon declared (or not found) = the plain heading. */
 @Composable
 private fun GroupHeading(title: String, iconObj: String) {
@@ -621,7 +628,7 @@ private fun GroupHeading(title: String, iconObj: String) {
  *  Shows a 2×2 preview of the first four members (a not-installed member shows the placeholder glyph rather than a
  *  blank slot, which would claim the folder has fewer than four apps); a tap opens the sheet with every app. */
 @Composable
-private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? = null, iconRes: String = "", objectRes: String = "", onOpen: () -> Unit) {
+private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? = null, iconRes: String = "", onOpen: () -> Unit) {
     val ctx = LocalContext.current
     val p = LocalKitPalette.current
     val cell = 52.dp
@@ -632,6 +639,7 @@ private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? =
         Box(Modifier.size(cell).clip(RoundedCornerShape(16.dp)).background(p.surface)
             .border(1.dp, p.hairline, RoundedCornerShape(16.dp)).padding(5.dp)) {
             val faceRes = remember(iconRes) { if (iconRes.isBlank()) 0 else ctx.resources.getIdentifier(iconRes, "drawable", ctx.packageName) }
+            val objectRes = LocalGroupObject.current
             val objRes = remember(objectRes) { if (objectRes.isBlank()) 0 else ctx.resources.getIdentifier(objectRes, "drawable", ctx.packageName) }
             // #2146 a tile that would show the generic folder glyph shows its group's declared real-object icon instead (full colour, never tinted)
             if (objRes != 0) Image(painterResource(objRes), contentDescription = null, modifier = Modifier.size(cell - 10.dp))
