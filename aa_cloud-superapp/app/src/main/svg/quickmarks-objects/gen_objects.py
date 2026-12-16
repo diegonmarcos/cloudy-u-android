@@ -133,10 +133,10 @@ def svg(layers):
         if not d.endswith("Z") and not d.endswith("z") or f == "#00000000": continue
         if isinstance(f, tuple):
             defs.append(f'<linearGradient id="g{i}" gradientUnits="userSpaceOnUse" x1="0" y1="{ybox(d)[0]}" x2="0" y2="{ybox(d)[1]}"><stop offset="0" stop-color="{svg_color(f[1])}"/><stop offset="1" stop-color="{svg_color(f[2])}"/></linearGradient>')
-            body.append(f'<path d="{d}" fill="url(#g{i})"/>')
+            body.append(f'<path d="{d}" fill="url(#g{i})" fill-rule="evenodd"/>')
         else:
             c = svg_color(f)
-            body.append(f'<path d="{d}" fill="{c}"/>' if isinstance(c, str) else f'<path d="{d}" fill="{c[0]}" fill-opacity="{c[1]:.2f}"/>')
+            body.append(f'<path d="{d}" fill="{c}" fill-rule="evenodd"/>' if isinstance(c, str) else f'<path d="{d}" fill="{c[0]}" fill-opacity="{c[1]:.2f}" fill-rule="evenodd"/>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">\n<defs>' + "".join(defs) + "</defs>\n" + "\n".join(body) + "\n</svg>\n")
 
 def xml(layers, name):
@@ -147,16 +147,20 @@ def xml(layers, name):
     for d, f in layers:
         if f == "#00000000" or not d.upper().endswith("Z"): continue
         if isinstance(f, tuple):
-            o += [f'    <path android:pathData="{d}">', '        <aapt:attr name="android:fillColor">',
+            o += [f'    <path android:fillType="evenOdd" android:pathData="{d}">', '        <aapt:attr name="android:fillColor">',
                   f'            <gradient android:type="linear" android:startX="0" android:startY="{ybox(d)[0]}" android:endX="0" android:endY="{ybox(d)[1]}">',
                   f'                <item android:offset="0" android:color="{f[1]}"/>', f'                <item android:offset="1" android:color="{f[2]}"/>',
                   '            </gradient>', '        </aapt:attr>', '    </path>']
         else:
-            o.append(f'    <path android:fillColor="{f}" android:pathData="{d}"/>')
+            o.append(f'    <path android:fillType="evenOdd" android:fillColor="{f}" android:pathData="{d}"/>')
     o.append('</vector>')
     return "\n".join(o) + "\n"
 
 here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, here)
+import folder_objects
+OBJ.update(folder_objects.build(R, E, P, SH, G, W, D))
+for _n in ("backpack", "cabinet", "bulb", "toolbox", "signpost"): OBJ.pop(_n, None)  # group-only objects: headings carry none any more
 res = os.path.normpath(os.path.join(here, "..", "..", "res", "drawable"))
 for name, layers in OBJ.items():
     open(os.path.join(here, name + ".svg"), "w").write(svg(layers))

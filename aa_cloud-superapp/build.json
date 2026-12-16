@@ -3908,13 +3908,13 @@
         {
           "_doc_1916": "#1916 Primary quickmarks: Nav, Camera, Canvas, Keyboard, Calc. Drive, Browser and Wallet MOVED to Data (same folders, same packages). Group order: Data, Communication, Primary, Me, Services City, Services Leisure, AGI, Setup, Projects.",
           "title": "Primary",
-          "icon_obj": "ic_qm_obj_compass",
           "_doc_samsung_camera": "com.sec.android.app.camera is a QUICKMARK, which is what the owner asked for on 2026-09-10 and what two earlier attempts missed. Both of them read 'phone/apps/Tools Primary' as the identically-named grouping on the OTHER phone page: ui.phone_sections[prefix='='] 'Tools · Primary', the auto-classified All-apps taxonomy, whose members are ui.phone_folders and which no hand-written list feeds. This list is the curated one, read by SuitePhoneAppsFragment out of BuildConfig.UI_SUITE_PHONE_GROUPS_B64, and it is the only one an owner can add a shortcut to. Nothing is shared between the two, so a package in one says nothing about the other and a test that only asks 'is the string in build.json' cannot tell them apart. THIS IS AN ADDITION, NOT A MOVE: the same package is also a keyword of ui.phone_folders[prod_utils] and stays there, because All-apps classifies everything installed and Quickmarks is a shortlist — an app on both pages is the normal case, exactly as _doc_acode_is_in_two_places already records for Acode. APPENDED because the owner named no position: SuitePhoneAppsFragment maps this array in declared order and chunks it into rows with no sort anywhere, so array position IS render position. It is last of eight rather than last of seven because miDNI landed in this same list first, from a different request; with UI_PHONE_GRID_COLUMNS = 6 that puts the camera in row two, second tile, and moving it is a one-line reorder here.",
           "_doc_subtypes_1756": "#1756 Phone quickmarks hold ONE tile per All Apps subtype (subtype = the Cloud app the phone app competes with), in the All Apps subtype order of the group's section. The tile is the app already in the previous quickmarks for that role, else the most obvious installed app; a subtype with no phone app is skipped. When two of the previous quickmark apps fall in one subtype both are kept (Mail, Chat, Messenger, Drive, Notes, AI, Terminal, Code, Store, News). The Projects group is unchanged. The full per-subtype lists live in All Apps. Pinned by test-quickmarks-categories-1756.sh.",
           "packages": [],
           "folders": [
             {
               "label": "Nav",
+              "icon_obj": "ic_qm_obj_compass",
               "icon_pkg": "com.diegonmarcos.cloudnav",
               "packages": [
                 {
@@ -3930,6 +3930,7 @@
             },
             {
               "label": "Camera",
+              "icon_obj": "ic_qm_obj_camera",
               "icon_pkg": "cld.camera",
               "packages": [
                 {
@@ -3941,6 +3942,7 @@
             },
             {
               "label": "Canvas",
+              "icon_obj": "ic_qm_obj_easel",
               "icon_pkg": "com.diegonmarcos.cloudcanvas",
               "packages": [
                 {
@@ -3956,6 +3958,7 @@
             },
             {
               "label": "Keyboard",
+              "icon_obj": "ic_qm_obj_keyboard",
               "icon_pkg": "com.diegonmarcos.cloudkeyboard",
               "packages": [
                 {
@@ -3967,6 +3970,7 @@
             },
             {
               "label": "Calc",
+              "icon_obj": "ic_qm_obj_calculator",
               "icon_pkg": "com.diegonmarcos.cloudcalc",
               "packages": [
                 {
@@ -3984,7 +3988,6 @@
         },
         {
           "title": "Communication",
-          "icon_obj": "ic_qm_obj_mailbox",
           "_doc_mail_client": "app.sterna is Sterna Mail (codeberg.org/emon/sterna-mail), the UPSTREAM build — deliberately the upstream and not our cloud-mail rebrand, so this row shows the vanilla client alongside the third-party inboxes. It replaced eu.faircode.email (FairMail) and rs.ltt.android (ltt.rs), both dropped 2026-09-09. It is also what the owner's 'Sternal Mail' means: STERNA, not Stalwart. The fleet does run a Stalwart mail STORE (mail-stalwart.diegonmarcos.com, oci-mail) and that is a server with no Android client of its own, so the only Android app the phrase can name is the one already sitting in this group.",
           "_doc_whatsapp": "'Whatsapp Bussines' is read as the SINGLE app WhatsApp Business (com.whatsapp.w4b), not as WhatsApp plus WhatsApp Business. w4b was already the only WhatsApp id in this group before this edit, consumer com.whatsapp is not declared anywhere in this file, and the owner's other visible rows are one app each.",
           "_doc_dropped": "org.fossify.phone (Fossify Phone) was a visible tile here and is not in the owner's list, so it is gone from this group. It keeps its All-apps classification in ui.phone_folders[prod_phone] — dropping a Quickmark never unclassifies an app.",
@@ -3992,6 +3995,7 @@
           "folders": [
             {
               "label": "Mail",
+              "icon_obj": "ic_qm_obj_mailbox",
               "icon_pkg": "com.diegonmarcos.comms.mail",
               "packages": [
                 {
@@ -4003,6 +4007,7 @@
             },
             {
               "label": "Chat",
+              "icon_obj": "ic_qm_obj_bubble",
               "icon_pkg": "com.diegonmarcos.comms.chat",
               "packages": [
                 {
@@ -4014,6 +4019,7 @@
             },
             {
               "label": "Messenger",
+              "icon_obj": "ic_qm_obj_plane",
               "icon_pkg": "com.diegonmarcos.comms.matrix",
               "packages": [
                 {
@@ -4037,6 +4043,7 @@
             },
             {
               "label": "Dialer",
+              "icon_obj": "ic_qm_obj_telephone",
               "icon_pkg": "com.diegonmarcos.comms.dialer",
               "packages": [
                 {
@@ -4048,6 +4055,7 @@
             },
             {
               "label": "Contacts",
+              "icon_obj": "ic_qm_obj_addressbook",
               "icon_pkg": "com.diegonmarcos.cloudcontacts",
               "packages": [
                 {
@@ -4062,7 +4070,6 @@
         {
           "_doc_1916": "#1916 Data quickmarks: Drive, Browser, Gallery, Notes, Agenda (Tasks), Vault, Wallet, Office. Drive, Browser and Wallet MOVED in from Primary; the Me tile is a Cloud tile with no phone folder.",
           "title": "Data",
-          "icon_obj": "ic_qm_obj_cabinet",
           "_doc_readings": "Three of the owner's names needed resolving to a package. 'MS Notes' is Microsoft OneNote (com.microsoft.office.onenote, already classified in phone_folders[prod_docs]). 'Xplorer' is X-plore File Manager (com.lonelycatgames.Xplore, already in phone_folders[prod_storage]). 'Google Password' RESOLVES TO NO PACKAGE AT ALL and is recorded in sections[id=phone].quickmark_never_installable — see _doc_google_password below.",
           "_doc_google_password": "'Google Password' has NO TILE, and that is now a RESOLVED decision rather than an open question. Google Password Manager is not an installable Android application: it is a surface inside Google Play services, reached through Settings or through a shortcut Chrome creates, and it has no package id of its own to put in this list. Its host package com.google.android.gms is preinstalled and exposes no launch intent, so naming it here would produce a tile that never shows the placeholder and does nothing when tapped — which is why it is listed in sections[id=phone].quickmark_never_installable instead, together with the honest target (https://passwords.google.com) and what it would take to wire that up. The earlier note here asked the owner to 'name the app you meant, or say drop it'; #249 answered it by naming the deep link, so the question is closed and the entry is documented rather than silently absent.",
           "_doc_dropped": "com.sec.android.gallery3d (Samsung Gallery) and com.samsung.android.app.contacts (Samsung Contacts) were visible tiles here and are not in the owner's list — he named the Google equivalents (Google Photos, Google Contacts) instead. Both keep their All-apps classification. The old folder 'Files Editor (IDE)' is gone as a folder: the owner replaced it with 'Others', and its two editors (Acode, QuickEdit) moved to the AI group's Others folder.",
@@ -4070,6 +4077,7 @@
           "folders": [
             {
               "label": "Drive",
+              "icon_obj": "ic_qm_obj_box",
               "icon_pkg": "com.diegonmarcos.clouddrive",
               "packages": [
                 {
@@ -4097,6 +4105,7 @@
             },
             {
               "label": "Browser",
+              "icon_obj": "ic_qm_obj_globe",
               "icon_pkg": "com.diegonmarcos.cloudbrowser",
               "packages": [
                 {
@@ -4108,6 +4117,7 @@
             },
             {
               "label": "Gallery",
+              "icon_obj": "ic_qm_obj_polaroid",
               "icon_pkg": "com.diegonmarcos.mediacenter",
               "packages": [
                 {
@@ -4119,6 +4129,7 @@
             },
             {
               "label": "Notes",
+              "icon_obj": "ic_qm_obj_notepad",
               "icon_pkg": "com.diegonmarcos.cloudnotes",
               "packages": [
                 {
@@ -4134,6 +4145,7 @@
             },
             {
               "label": "Tasks",
+              "icon_obj": "ic_qm_obj_clipboard",
               "icon_pkg": "com.diegonmarcos.cloudagenda",
               "packages": [
                 {
@@ -4157,6 +4169,7 @@
             },
             {
               "label": "Vault",
+              "icon_obj": "ic_qm_obj_safe",
               "icon_pkg": "com.diegonmarcos.cloudvault",
               "packages": [
                 {
@@ -4172,6 +4185,7 @@
             },
             {
               "label": "Wallet",
+              "icon_obj": "ic_qm_obj_wallet",
               "icon_pkg": "com.diegonmarcos.cloudwallet",
               "packages": [
                 {
@@ -4183,6 +4197,7 @@
             },
             {
               "label": "Office",
+              "icon_obj": "ic_qm_obj_printer",
               "icon_pkg": "com.diegonmarcos.cloudoffice",
               "packages": [
                 {
@@ -4208,11 +4223,11 @@
         },
         {
           "title": "Me",
-          "icon_obj": "ic_qm_obj_backpack",
           "packages": [],
           "folders": [
             {
               "label": "Lnktree",
+              "icon_obj": "ic_qm_obj_tree",
               "icon_pkg": "com.diegonmarcos.cloudme",
               "icon_res": "ic_tree",
               "packages": [],
@@ -4226,6 +4241,7 @@
             },
             {
               "label": "Me-Pers",
+              "icon_obj": "ic_qm_obj_locket",
               "icon_pkg": "com.diegonmarcos.cloudme",
               "packages": [
                 {
@@ -4289,6 +4305,7 @@
             },
             {
               "label": "Me-Prof",
+              "icon_obj": "ic_qm_obj_idbadge",
               "icon_pkg": "com.diegonmarcos.cloudme",
               "packages": [
                 {
@@ -4304,6 +4321,7 @@
             },
             {
               "label": "Me-Prj",
+              "icon_obj": "ic_qm_obj_blueprint",
               "icon_pkg": "com.diegonmarcos.cloudme",
               "icon_res": "ic_vcard",
               "packages": [],
@@ -4317,6 +4335,7 @@
             },
             {
               "label": "Me-Buro",
+              "icon_obj": "ic_qm_obj_lamp",
               "icon_pkg": "com.diegonmarcos.cloudme",
               "packages": [
                 {
@@ -4330,11 +4349,11 @@
         },
         {
           "title": "Services · City",
-          "icon_obj": "ic_qm_obj_bus",
           "packages": [],
           "folders": [
             {
               "label": "Money",
+              "icon_obj": "ic_qm_obj_coins",
               "packages": [
                 {
                   "pkg": "es.bancosantander.apps",
@@ -4369,6 +4388,7 @@
             },
             {
               "label": "Shopping",
+              "icon_obj": "ic_qm_obj_cart",
               "icon_pkg": "com.diegonmarcos.cloudshopping",
               "packages": [
                 {
@@ -4388,6 +4408,7 @@
             },
             {
               "label": "Health",
+              "icon_obj": "ic_qm_obj_firstaid",
               "packages": [
                 {
                   "pkg": "com.urbansportsclub",
@@ -4410,6 +4431,7 @@
             },
             {
               "label": "Real Estate",
+              "icon_obj": "ic_qm_obj_house",
               "packages": [
                 {
                   "pkg": "de.is24.android",
@@ -4424,6 +4446,7 @@
             },
             {
               "label": "Jobs & Business",
+              "icon_obj": "ic_qm_obj_briefcase",
               "packages": [
                 {
                   "pkg": "com.indeed.android.jobsearch",
@@ -4438,6 +4461,7 @@
             },
             {
               "label": "City Mobility",
+              "icon_obj": "ic_qm_obj_bus",
               "packages": [
                 {
                   "pkg": "com.ubercab",
@@ -4452,6 +4476,7 @@
             },
             {
               "label": "Transports",
+              "icon_obj": "ic_qm_obj_airplane",
               "packages": [
                 {
                   "pkg": "com.thetrainline",
@@ -4478,6 +4503,7 @@
             },
             {
               "label": "Hotels",
+              "icon_obj": "ic_qm_obj_bell",
               "packages": [
                 {
                   "pkg": "com.booking",
@@ -4490,11 +4516,11 @@
         },
         {
           "title": "Services · Leisure",
-          "icon_obj": "ic_qm_obj_gamepad",
           "packages": [],
           "folders": [
             {
               "label": "News",
+              "icon_obj": "ic_qm_obj_newspaper",
               "icon_pkg": "com.diegonmarcos.cloudnews",
               "packages": [
                 {
@@ -4510,6 +4536,7 @@
             },
             {
               "label": "Events",
+              "icon_obj": "ic_qm_obj_ticket",
               "packages": [
                 {
                   "pkg": "de.eventim.mobile.app.Android",
@@ -4528,6 +4555,7 @@
             },
             {
               "label": "Media Center",
+              "icon_obj": "ic_qm_obj_headphones",
               "icon_pkg": "com.diegonmarcos.cloudmediacenter",
               "packages": [
                 {
@@ -4551,6 +4579,7 @@
             },
             {
               "label": "Social",
+              "icon_obj": "ic_qm_obj_megaphone",
               "_doc": "#1902 Services · Leisure > Social OPENS the All Apps folder media_social (ui.phone_folders, the phone social apps) instead of listing a second copy of them: `opens_folder` is the folder id, the same sheet a tap on that All Apps folder opens (SuitePhoneAppsFragment.openAllAppsFolder). It declares no packages of its own; the face is the same ic_sparkles as the Cloud Social tile at this position.",
               "icon_res": "ic_sparkles",
               "opens_folder": "media_social",
@@ -4558,6 +4587,7 @@
             },
             {
               "label": "Games",
+              "icon_obj": "ic_qm_obj_gamepad",
               "packages": [
                 {
                   "pkg": "com.werewolfapps.online",
@@ -4570,7 +4600,6 @@
         },
         {
           "title": "AGI",
-          "icon_obj": "ic_qm_obj_bulb",
           "_doc_cloud_terminals_removed": "The owner asked to 'remove the Cloud Terminal apps from here keep only: Claude Gemini Termux Nix'. Those two clauses only look contradictory: the Cloud Terminal apps are cld.termux and cld.termux.nix, our own forks (ac_cloud-termux and ac_cloud-nix-on-droid both set applicationId cld.termux, and all three cld.termux* ids are in data/constellation-fleet.json), while the Termux and Nix he keeps are the UPSTREAM third-party builds com.termux and com.termux.nix. So the two that left are exactly the two fleet packages, which _doc_phone_app_groups above had already banned from this list, and the two that stayed are third-party. com.termux is NEW here — the group named only com.termux.nix before, so 'Termux' had no tile of its own at all.",
           "_doc_folders": "Nested folders inside a phone_app_group — render as One-UI-style folder tiles in the same grid as plain packages (2×2 mini-icon preview, tap → modal dialog with the contents at 5 cols). SuitePhoneAppsFragment is the renderer. A folder is skipped only when it is EMPTY of declared entries; it is no longer skipped for having nothing installed, because its contents can now render as placeholders.",
           "_doc_acode_is_in_two_places": "Acode is here AND in ui.phone_folders[prod_terminals] on the All-apps grid. Both are intended and neither is a copy of the other: Quickmarks is the owner's hand-written shortlist, the All-apps grid is the complete classification of everything installed. Do not 'fix' one to match the other.",
@@ -4578,6 +4607,7 @@
           "folders": [
             {
               "label": "AI",
+              "icon_obj": "ic_qm_obj_robot",
               "packages": [
                 {
                   "pkg": "com.anthropic.claude",
@@ -4596,6 +4626,7 @@
             },
             {
               "label": "Code",
+              "icon_obj": "ic_qm_obj_laptop",
               "icon_pkg": "com.diegonmarcos.code",
               "packages": [
                 {
@@ -4607,6 +4638,7 @@
             },
             {
               "label": "Terminal",
+              "icon_obj": "ic_qm_obj_crt",
               "icon_pkg": "cld.termux.nix",
               "packages": [
                 {
@@ -4618,6 +4650,7 @@
             },
             {
               "label": "Search",
+              "icon_obj": "ic_qm_obj_magnifier",
               "icon_pkg": "com.diegonmarcos.cloudsearch",
               "packages": [
                 {
@@ -4631,11 +4664,11 @@
         },
         {
           "title": "Setup",
-          "icon_obj": "ic_qm_obj_toolbox",
           "packages": [],
           "folders": [
             {
               "label": "Launcher",
+              "icon_obj": "ic_qm_obj_rocket",
               "_doc": "#1929 Quick Actions and UI merged into one Launcher folder (Settings, SmartThings, Good Lock: every package kept).",
               "packages": [
                 { "pkg": "com.android.settings", "label": "Settings" },
@@ -4647,6 +4680,7 @@
             },
             {
               "label": "NG Firewall",
+              "icon_obj": "ic_qm_obj_extinguisher",
               "packages": [
                 {
                   "pkg": "eu.faircode.netguard",
@@ -4661,6 +4695,7 @@
             },
             {
               "label": "Store",
+              "icon_obj": "ic_qm_obj_storefront",
               "icon_pkg": "com.diegonmarcos.cloudstore",
               "packages": [
                 {
@@ -4676,6 +4711,7 @@
             },
             {
               "label": "C3",
+              "icon_obj": "ic_qm_obj_rack",
               "icon_pkg": "com.diegonmarcos.cloudc3",
               "packages": [
                 {
@@ -4699,6 +4735,7 @@
             },
             {
               "label": "About",
+              "icon_obj": "ic_qm_obj_book",
               "packages": [
                 {
                   "pkg": "com.digibites.accubattery",
@@ -4711,7 +4748,6 @@
         },
         {
           "title": "Projects",
-          "icon_obj": "ic_qm_obj_signpost",
           "_doc_surface": "QUICKMARKS, and that is the whole point of this group. The owner asked for it 'after Tools Primary and Before Configs', and Configs exists on no other surface — ui.phone_sections (the All Apps taxonomy) has no such section — so the anchor named this array and only this array. It was first built on 2026-09-10 as a '#' section in ui.phone_sections instead, which is the page the owner was not talking about; that section is gone and the folders it held went back where they came from. Position is meaning here: this group sits at index 4, between Tools Primary and Configs, and SuitePhoneAppsFragment.parseGroups preserves array order with no sort anywhere, so the index in this file is the order on the screen.",
           "_doc_loose_tiles": "#1764 The Projects group holds ONE web-shortcut tile, Linktree (`links`, not `packages`): a link entry {label, url, icon} that opens in Cloud Browser and falls back to the default browser. Every app that used to be listed here moved to its real group, none dropped: ClickUp to Data (Agenda), Google Fit to Me (Health), FatSecret to Me (Nutrition), Todaii German to Me (Learning), NomadMania to Services (Mobility & Travel) and the Money folder to Services. `packages` stays declared and empty so every reader keeps its shape.",
           "_doc_google_health": "com.google.android.apps.fitness is Google Fit, read as the owner's 'Google Health'. The other reading is Health Connect (com.google.android.apps.healthdata, known to this repo as libs/health HealthConnectGateway.PROVIDER_PACKAGE), which is a data broker with no interface to open rather than an app you work in. Swap the pkg if that was meant.",

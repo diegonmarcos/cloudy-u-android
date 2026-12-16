@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="50.0" x2="0" y2="82.0"><stop offset="0" stop-color="#F0675A"/><stop offset="1" stop-color="#A12B20"/></linearGradient><linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="0" y1="50.0" x2="0" y2="82.0"><stop offset="0" stop-color="#F0675A"/><stop offset="1" stop-color="#A12B20"/></linearGradient><linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="0" y1="4.0" x2="0" y2="62.0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C2CDDA"/></linearGradient><linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="4.0" x2="0" y2="28.0"><stop offset="0" stop-color="#F4695C"/><stop offset="1" stop-color="#B22A22"/></linearGradient><linearGradient id="g7" gradientUnits="userSpaceOnUse" x1="0" y1="42.0" x2="0" y2="42.0"><stop offset="0" stop-color="#9AE0FF"/><stop offset="1" stop-color="#2F7FD0"/></linearGradient><linearGradient id="g10" gradientUnits="userSpaceOnUse" x1="0" y1="69.0" x2="0" y2="92.0"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#F0541A"/></linearGradient></defs>
+<path d="M24,90A24,3.5 0 1 0 72,90A24,3.5 0 1 0 24,90Z" fill="#000000" fill-opacity="0.18" fill-rule="evenodd"/>
+<path d="M30,50L14,72L14,82L32,68Z" fill="url(#g1)" fill-rule="evenodd"/>
+<path d="M66,50L82,72L82,82L64,68Z" fill="url(#g2)" fill-rule="evenodd"/>
+<path d="M48,4Q72,22 68,62H28Q24,22 48,4Z" fill="url(#g3)" fill-rule="evenodd"/>
+<path d="M48,4Q58,12 63,28H33Q38,12 48,4Z" fill="url(#g4)" fill-rule="evenodd"/>
+<path d="M48,4Q72,22 68,62H56Q62,26 48,4Z" fill="#000000" fill-opacity="0.20" fill-rule="evenodd"/>
+<path d="M37,42A11,11 0 1 0 59,42A11,11 0 1 0 37,42Z" fill="#8A97A6" fill-rule="evenodd"/>
+<path d="M40,42A8,8 0 1 0 56,42A8,8 0 1 0 40,42Z" fill="url(#g7)" fill-rule="evenodd"/>
+<path d="M42.5,39A2.5,2.5 0 1 0 47.5,39A2.5,2.5 0 1 0 42.5,39Z" fill="#FFFFFF" fill-opacity="0.80" fill-rule="evenodd"/>
+<path d="M38,62H58A2,2 0 0 1 60,64V67A2,2 0 0 1 58,69H38A2,2 0 0 1 36,67V64A2,2 0 0 1 38,62Z" fill="#6F7B89" fill-rule="evenodd"/>
+<path d="M38,69H58Q55,82 48,92Q41,82 38,69Z" fill="url(#g10)" fill-rule="evenodd"/>
+<path d="M43,69H53Q51,78 48,84Q45,78 43,69Z" fill="#FFF6C0" fill-rule="evenodd"/>
+</svg>

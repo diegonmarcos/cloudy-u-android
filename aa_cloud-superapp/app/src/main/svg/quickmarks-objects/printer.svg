@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="8.0" x2="0" y2="34.0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDE3EA"/></linearGradient><linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="30.0" x2="0" y2="70.0"><stop offset="0" stop-color="#DCE2E9"/><stop offset="1" stop-color="#8F9BA9"/></linearGradient><linearGradient id="g9" gradientUnits="userSpaceOnUse" x1="0" y1="62.0" x2="0" y2="86.0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6EBF1"/></linearGradient></defs>
+<path d="M10,90A38,4 0 1 0 86,90A38,4 0 1 0 10,90Z" fill="#000000" fill-opacity="0.18" fill-rule="evenodd"/>
+<path d="M26,8H70A2,2 0 0 1 72,10V32A2,2 0 0 1 70,34H26A2,2 0 0 1 24,32V10A2,2 0 0 1 26,8Z" fill="url(#g1)" fill-rule="evenodd"/>
+<path d="M31.2,14H56.8A1.2,1.2 0 0 1 58,15.2V15.3A1.2,1.2 0 0 1 56.8,16.5H31.2A1.2,1.2 0 0 1 30,15.3V15.2A1.2,1.2 0 0 1 31.2,14Z" fill="#B5BFCB" fill-rule="evenodd"/>
+<path d="M31.2,20H64.8A1.2,1.2 0 0 1 66,21.2V21.3A1.2,1.2 0 0 1 64.8,22.5H31.2A1.2,1.2 0 0 1 30,21.3V21.2A1.2,1.2 0 0 1 31.2,20Z" fill="#B5BFCB" fill-rule="evenodd"/>
+<path d="M17,30H79A9,9 0 0 1 88,39V61A9,9 0 0 1 79,70H17A9,9 0 0 1 8,61V39A9,9 0 0 1 17,30Z" fill="url(#g4)" fill-rule="evenodd"/>
+<path d="M15,56H81A7,7 0 0 1 88,63V63A7,7 0 0 1 81,70H15A7,7 0 0 1 8,63V63A7,7 0 0 1 15,56Z" fill="#000000" fill-opacity="0.20" fill-rule="evenodd"/>
+<path d="M16,36H52A2,2 0 0 1 54,38V39A2,2 0 0 1 52,41H16A2,2 0 0 1 14,39V38A2,2 0 0 1 16,36Z" fill="#5B6672" fill-rule="evenodd"/>
+<path d="M68.5,42A3.5,3.5 0 1 0 75.5,42A3.5,3.5 0 1 0 68.5,42Z" fill="#4CAF50" fill-rule="evenodd"/>
+<path d="M76.5,42A3.5,3.5 0 1 0 83.5,42A3.5,3.5 0 1 0 76.5,42Z" fill="#F2B705" fill-rule="evenodd"/>
+<path d="M22,62H74A2,2 0 0 1 76,64V84A2,2 0 0 1 74,86H22A2,2 0 0 1 20,84V64A2,2 0 0 1 22,62Z" fill="url(#g9)" fill-rule="evenodd"/>
+<path d="M27.2,68H68.8A1.2,1.2 0 0 1 70,69.2V69.3A1.2,1.2 0 0 1 68.8,70.5H27.2A1.2,1.2 0 0 1 26,69.3V69.2A1.2,1.2 0 0 1 27.2,68Z" fill="#B5BFCB" fill-rule="evenodd"/>
+<path d="M27.2,74H54.8A1.2,1.2 0 0 1 56,75.2V75.3A1.2,1.2 0 0 1 54.8,76.5H27.2A1.2,1.2 0 0 1 26,75.3V75.2A1.2,1.2 0 0 1 27.2,74Z" fill="#B5BFCB" fill-rule="evenodd"/>
+<path d="M9.5,30H86.5A1.5,1.5 0 0 1 88,31.5V31.5A1.5,1.5 0 0 1 86.5,33H9.5A1.5,1.5 0 0 1 8,31.5V31.5A1.5,1.5 0 0 1 9.5,30Z" fill="#FFFFFF" fill-opacity="0.33" fill-rule="evenodd"/>
+</svg>

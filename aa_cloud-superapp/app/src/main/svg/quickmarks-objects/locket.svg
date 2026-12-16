@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="4.0" x2="0" y2="32.0"><stop offset="0" stop-color="#D9B06A"/><stop offset="1" stop-color="#8A5A12"/></linearGradient><linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="0" y1="4.0" x2="0" y2="32.0"><stop offset="0" stop-color="#D9B06A"/><stop offset="1" stop-color="#8A5A12"/></linearGradient><linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="62.0" x2="0" y2="62.0"><stop offset="0" stop-color="#F7D36B"/><stop offset="1" stop-color="#A8741A"/></linearGradient><linearGradient id="g5" gradientUnits="userSpaceOnUse" x1="0" y1="62.0" x2="0" y2="62.0"><stop offset="0" stop-color="#FFE9A0"/><stop offset="1" stop-color="#D2A02C"/></linearGradient><linearGradient id="g6" gradientUnits="userSpaceOnUse" x1="0" y1="78.0" x2="0" y2="78.0"><stop offset="0" stop-color="#F0554A"/><stop offset="1" stop-color="#B22A22"/></linearGradient></defs>
+<path d="M22,90A26,4 0 1 0 74,90A26,4 0 1 0 22,90Z" fill="#000000" fill-opacity="0.18" fill-rule="evenodd"/>
+<path d="M30,4L35,4L50,30L46,32Z" fill="url(#g1)" fill-rule="evenodd"/>
+<path d="M66,4L61,4L46,30L50,32Z" fill="url(#g2)" fill-rule="evenodd"/>
+<path d="M46,26H50A4,4 0 0 1 54,30V32A4,4 0 0 1 50,36H46A4,4 0 0 1 42,32V30A4,4 0 0 1 46,26Z" fill="#B97E1A" fill-rule="evenodd"/>
+<path d="M20,62A28,28 0 1 0 76,62A28,28 0 1 0 20,62Z" fill="url(#g4)" fill-rule="evenodd"/>
+<path d="M26,62A22,22 0 1 0 70,62A22,22 0 1 0 26,62Z" fill="url(#g5)" fill-rule="evenodd"/>
+<path d="M48,78C34,68 30,58 36,52C41,48 46,51 48,55C50,51 55,48 60,52C66,58 62,68 48,78Z" fill="url(#g6)" fill-rule="evenodd"/>
+<path d="M37,56A3,2 0 1 0 43,56A3,2 0 1 0 37,56Z" fill="#FFFFFF" fill-opacity="0.53" fill-rule="evenodd"/>
+<path d="M30,46A6,10 0 1 0 42,46A6,10 0 1 0 30,46Z" fill="#FFFFFF" fill-opacity="0.27" fill-rule="evenodd"/>
+<path d="M47,87H49A1,1 0 0 1 50,88V89A1,1 0 0 1 49,90H47A1,1 0 0 1 46,89V88A1,1 0 0 1 47,87Z" fill="#8A5A12" fill-rule="evenodd"/>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="86.0" x2="0" y2="86.0"><stop offset="0" stop-color="#7BC96F"/><stop offset="1" stop-color="#3E8E3A"/></linearGradient><linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="0" y1="54.0" x2="0" y2="88.0"><stop offset="0" stop-color="#A8703A"/><stop offset="1" stop-color="#6B4220"/></linearGradient><linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="32.0" x2="0" y2="32.0"><stop offset="0" stop-color="#5EC36A"/><stop offset="1" stop-color="#238A3B"/></linearGradient><linearGradient id="g5" gradientUnits="userSpaceOnUse" x1="0" y1="46.0" x2="0" y2="46.0"><stop offset="0" stop-color="#47AE57"/><stop offset="1" stop-color="#1C7733"/></linearGradient><linearGradient id="g6" gradientUnits="userSpaceOnUse" x1="0" y1="46.0" x2="0" y2="46.0"><stop offset="0" stop-color="#47AE57"/><stop offset="1" stop-color="#1C7733"/></linearGradient><linearGradient id="g7" gradientUnits="userSpaceOnUse" x1="0" y1="50.0" x2="0" y2="50.0"><stop offset="0" stop-color="#4DB45B"/><stop offset="1" stop-color="#1F7F37"/></linearGradient></defs>
+<path d="M18,90A30,4 0 1 0 78,90A30,4 0 1 0 18,90Z" fill="#000000" fill-opacity="0.18" fill-rule="evenodd"/>
+<path d="M20,86A28,6 0 1 0 76,86A28,6 0 1 0 20,86Z" fill="url(#g1)" fill-rule="evenodd"/>
+<path d="M42,88L44,54L52,54L54,88Z" fill="url(#g2)" fill-rule="evenodd"/>
+<path d="M48,70L62,56L64,59L50,74Z" fill="#6B4220" fill-rule="evenodd"/>
+<path d="M22,32A26,26 0 1 0 74,32A26,26 0 1 0 22,32Z" fill="url(#g4)" fill-rule="evenodd"/>
+<path d="M11,46A17,17 0 1 0 45,46A17,17 0 1 0 11,46Z" fill="url(#g5)" fill-rule="evenodd"/>
+<path d="M51,46A17,17 0 1 0 85,46A17,17 0 1 0 51,46Z" fill="url(#g6)" fill-rule="evenodd"/>
+<path d="M33,50A15,15 0 1 0 63,50A15,15 0 1 0 33,50Z" fill="url(#g7)" fill-rule="evenodd"/>
+<path d="M30,24A8,6 0 1 0 46,24A8,6 0 1 0 30,24Z" fill="#FFFFFF" fill-opacity="0.33" fill-rule="evenodd"/>
+<path d="M32.5,40A3.5,3.5 0 1 0 39.5,40A3.5,3.5 0 1 0 32.5,40Z" fill="#F0554A" fill-rule="evenodd"/>
+<path d="M58.5,30A3.5,3.5 0 1 0 65.5,30A3.5,3.5 0 1 0 58.5,30Z" fill="#FFD24A" fill-rule="evenodd"/>
+<path d="M52.5,52A3.5,3.5 0 1 0 59.5,52A3.5,3.5 0 1 0 52.5,52Z" fill="#F0554A" fill-rule="evenodd"/>
+</svg>

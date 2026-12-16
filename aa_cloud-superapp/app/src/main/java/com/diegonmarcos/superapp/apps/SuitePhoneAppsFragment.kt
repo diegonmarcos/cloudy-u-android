@@ -146,7 +146,9 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
      *  [iconRes] (#1769, `icon_res`): the drawable of the Cloud tile at the same position, the face when the Cloud app is not installed or has none.
      *  The data holds phone apps only; since #1936 the Cloud app is neither a member nor the face: the page removes every fleet package ([PhonePageFleet]) and the face is the folder's first installed third-party app. */
     /** [opensFolder] (#1902, build.json `opens_folder`): the id of an All Apps folder (ui.phone_folders) this tile OPENS, instead of listing apps of its own: Services · Leisure's Social opens media_social. A folder with it needs no `packages`. */
-    internal data class Folder(val label: String, val entries: List<Entry>, val iconPkg: String = "", val iconRes: String = "", val opensFolder: String = "", val links: List<Link> = emptyList())
+    internal data class Folder(val label: String, val entries: List<Entry>, val iconPkg: String = "", val iconRes: String = "", val opensFolder: String = "", val links: List<Link> = emptyList(),
+        /** #2146 (build.json `icon_obj`, per folder): the drawable of the real-object icon that IS the folder tile ("ic_qm_obj_camera", ...); declared, never chosen in code. */
+        val iconObj: String = "")
     /** #1764 A web-shortcut tile (build.json `links`): opens [url] in Cloud Browser, else the default browser. [icon] is a drawable name. */
     internal data class Link(val label: String, val url: String, val icon: String)
     internal data class Group(
@@ -154,8 +156,6 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
         val entries: List<Entry>,
         val folders: List<Folder>,
         val links: List<Link> = emptyList(),
-        /** #2146 (build.json `icon_obj`): the drawable of the real-object icon that stands for the group (compass, toolbox, ...); declared per group, never chosen in code. */
-        val iconObj: String = "",
     )
     /** Resolved app payload — populated after LauncherApps lookup so
      *  both the plain-grid tile and the folder-dialog tile can launch
@@ -217,11 +217,11 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
                         val fEntries = parseEntries(fo.optJSONArray("packages"))
                         val opens = fo.optString("opens_folder").trim()
                         val fLinks = parseLinks(fo.optJSONArray("links"))
-                        if (fEntries.isNotEmpty() || opens.isNotEmpty() || fLinks.isNotEmpty()) folderList.add(Folder(fLabel, fEntries, fo.optString("icon_pkg").trim(), fo.optString("icon_res").trim(), opens, fLinks))
+                        if (fEntries.isNotEmpty() || opens.isNotEmpty() || fLinks.isNotEmpty()) folderList.add(Folder(fLabel, fEntries, fo.optString("icon_pkg").trim(), fo.optString("icon_res").trim(), opens, fLinks, fo.optString("icon_obj").trim()))
                     }
                 }
                 val linkList = parseLinks(o.optJSONArray("links"))
-                out.add(Group(title, entryList, folderList, linkList, o.optString("icon_obj").trim()))
+                out.add(Group(title, entryList, folderList, linkList))
             }
             out
         }.getOrDefault(emptyList())
@@ -415,7 +415,7 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
             anyRendered = true
             item(key = "g:${group.title}") {
                 Column {
-                    GroupHeading(group.title, group.iconObj)
+                    PhoneSubhead(group.title)
                     // Packages first, then folder tiles, on ONE line — so the folder cards flow naturally as the
                     // next cell after the last app.
                     TileStrip(SuitePhoneAppsFragment.strip(group.title)) {
@@ -423,8 +423,8 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
                         for (a in packageTiles) item(key = "t:${a.pkg}") { AppTile(a) }
                         for ((folder, contents) in folderTiles) item(key = "f:${folder.label}") {
                             // #1956 the face is the drawable of the Cloud page tile the folder mirrors (icon_res, the declared Cloud icon); only a folder without one shows the 2x2 preview of its members
-                            // #2146 EVERY folder tile of a group shows the group's declared real-object icon (read by FolderTile from LocalGroupObject); no folder glyph on a tile
-                            CompositionLocalProvider(LocalGroupObject provides group.iconObj) {
+                            // #2146 EVERY folder tile shows its OWN declared real-object icon (folder.iconObj, read by FolderTile from LocalFolderObject), alone: no frame behind it
+                            CompositionLocalProvider(LocalFolderObject provides folder.iconObj) {
                                 FolderTile(folder.label, contents, null, folder.iconRes) {
                                     if (folder.opensFolder.isNotEmpty()) openAllAppsFolder(folder.opensFolder) else open = SuiteOpen(folder.label, contents, folder.links)
                                 }
@@ -609,20 +609,8 @@ private fun LinkTile(link: SuitePhoneAppsFragment.Link) {
     }
 }
 
-/** #2146 The group's declared object drawable, the face of every folder tile of the group in composition ("" = the group declares none). */
-private val LocalGroupObject = androidx.compose.runtime.compositionLocalOf { "" }
-
-/** #2146 A group heading with the group's declared real-object icon (build.json `icon_obj`, a full-colour drawable, never tinted) before the title; no icon declared (or not found) = the plain heading. */
-@Composable
-private fun GroupHeading(title: String, iconObj: String) {
-    val ctx = LocalContext.current
-    val res = remember(iconObj) { if (iconObj.isBlank()) 0 else ctx.resources.getIdentifier(iconObj, "drawable", ctx.packageName) }
-    if (res == 0) { PhoneSubhead(title); return }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-        Image(painterResource(res), contentDescription = null, modifier = Modifier.padding(start = 4.dp).size(40.dp).testTag("suitephone:groupobj:$title"))
-        PhoneSubhead(title, Modifier.padding(start = 0.dp))
-    }
-}
+/** #2146 The folder's declared object drawable, the whole face of its tile ("" = the folder declares none: the old framed face). */
+private val LocalFolderObject = androidx.compose.runtime.compositionLocalOf { "" }
 
 /** Folder tile rendered in-line with the package grid — same fixed cell as a single-app tile so it slots seamlessly.
  *  Shows a 2×2 preview of the first four members (a not-installed member shows the placeholder glyph rather than a
@@ -636,14 +624,16 @@ private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? =
     Column(Modifier.width(cellWidth(ctx)).clickable(onClick = onOpen).padding(6.dp)
         .testTag(SuitePhoneAppsFragment.folderTileTag(label)),
         horizontalAlignment = Alignment.CenterHorizontally) {
+        val objectRes = LocalFolderObject.current
+        val objRes = remember(objectRes) { if (objectRes.isBlank()) 0 else ctx.resources.getIdentifier(objectRes, "drawable", ctx.packageName) }
+        // qm2146:frameless-begin #2146 the object IS the tile face: full colour, never tinted, no rounded square / background / border / padding behind it
+        if (objRes != 0) Image(painterResource(objRes), contentDescription = null, modifier = Modifier.size(cell))
+        // qm2146:frameless-end
+        else
         Box(Modifier.size(cell).clip(RoundedCornerShape(16.dp)).background(p.surface)
             .border(1.dp, p.hairline, RoundedCornerShape(16.dp)).padding(5.dp)) {
             val faceRes = remember(iconRes) { if (iconRes.isBlank()) 0 else ctx.resources.getIdentifier(iconRes, "drawable", ctx.packageName) }
-            val objectRes = LocalGroupObject.current
-            val objRes = remember(objectRes) { if (objectRes.isBlank()) 0 else ctx.resources.getIdentifier(objectRes, "drawable", ctx.packageName) }
-            // #2146 a tile that would show the generic folder glyph shows its group's declared real-object icon instead (full colour, never tinted)
-            if (objRes != 0) Image(painterResource(objRes), contentDescription = null, modifier = Modifier.size(cell - 10.dp))
-            else if (cover?.icon != null) AppIcon(cover.icon, cell - 10.dp)
+            if (cover?.icon != null) AppIcon(cover.icon, cell - 10.dp)
             else if (faceRes != 0) Icon(painterResource(faceRes), contentDescription = null, tint = p.textPrimary, modifier = Modifier.size(cell - 10.dp))
             else Column {
                 for (r in 0..1) Row {

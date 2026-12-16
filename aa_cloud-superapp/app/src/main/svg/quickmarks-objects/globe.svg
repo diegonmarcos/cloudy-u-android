@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="46.0" x2="0" y2="46.0"><stop offset="0" stop-color="#6CC4FF"/><stop offset="1" stop-color="#1664C0"/></linearGradient><linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="0" y1="20.0" x2="0" y2="42.0"><stop offset="0" stop-color="#6FD36B"/><stop offset="1" stop-color="#2E8F3F"/></linearGradient><linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="0" y1="42.0" x2="0" y2="72.0"><stop offset="0" stop-color="#5DC45F"/><stop offset="1" stop-color="#2A7F37"/></linearGradient><linearGradient id="g8" gradientUnits="userSpaceOnUse" x1="0" y1="85.0" x2="0" y2="91.0"><stop offset="0" stop-color="#F7D36B"/><stop offset="1" stop-color="#B97E1A"/></linearGradient></defs>
+<path d="M20,90A28,4 0 1 0 76,90A28,4 0 1 0 20,90Z" fill="#000000" fill-opacity="0.18" fill-rule="evenodd"/>
+<path d="M12,46A36,36 0 1 0 84,46A36,36 0 1 0 12,46Z" fill="url(#g1)" fill-rule="evenodd"/>
+<path d="M28,30Q38,20 54,26Q50,38 38,42Q26,42 28,30Z" fill="url(#g2)" fill-rule="evenodd"/>
+<path d="M54,46Q70,42 76,54Q72,70 60,72Q56,60 54,46Z" fill="url(#g3)" fill-rule="evenodd"/>
+<path d="M22,56Q32,52 38,62Q34,72 26,68Z" fill="#3E9E45" fill-rule="evenodd"/>
+<path d="M12,46A36,36 0 1 0 84,46A36,36 0 1 0 12,46Z" fill="#000000" fill-opacity="0.06" fill-rule="evenodd"/>
+<path d="M28,30A8,14 0 1 0 44,30A8,14 0 1 0 28,30Z" fill="#FFFFFF" fill-opacity="0.33" fill-rule="evenodd"/>
+<path d="M46,80H50A2,2 0 0 1 52,82V84A2,2 0 0 1 50,86H46A2,2 0 0 1 44,84V82A2,2 0 0 1 46,80Z" fill="#8A5E2E" fill-rule="evenodd"/>
+<path d="M33,85H63A3,3 0 0 1 66,88V88A3,3 0 0 1 63,91H33A3,3 0 0 1 30,88V88A3,3 0 0 1 33,85Z" fill="url(#g8)" fill-rule="evenodd"/>
+<path d="M48,10A36,36 0 0 1 48,82A18,36 0 0 0 48,10Z" fill="#000000" fill-opacity="0.20" fill-rule="evenodd"/>
+</svg>

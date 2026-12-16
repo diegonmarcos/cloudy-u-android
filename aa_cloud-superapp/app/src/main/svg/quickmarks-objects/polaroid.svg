@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="8.0" x2="0" y2="88.0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DAE0E8"/></linearGradient><linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="0" y1="14.0" x2="0" y2="66.0"><stop offset="0" stop-color="#7CCBFF"/><stop offset="1" stop-color="#DFF3FF"/></linearGradient><linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="0" y1="28.0" x2="0" y2="28.0"><stop offset="0" stop-color="#FFF08A"/><stop offset="1" stop-color="#F2A900"/></linearGradient><linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="38.0" x2="0" y2="66.0"><stop offset="0" stop-color="#4CAF50"/><stop offset="1" stop-color="#1E7A34"/></linearGradient></defs>
+<path d="M16,90A32,4 0 1 0 80,90A32,4 0 1 0 16,90Z" fill="#000000" fill-opacity="0.18" fill-rule="evenodd"/>
+<path d="M18,8H78A4,4 0 0 1 82,12V84A4,4 0 0 1 78,88H18A4,4 0 0 1 14,84V12A4,4 0 0 1 18,8Z" fill="url(#g1)" fill-rule="evenodd"/>
+<path d="M22,14H74A2,2 0 0 1 76,16V64A2,2 0 0 1 74,66H22A2,2 0 0 1 20,64V16A2,2 0 0 1 22,14Z" fill="url(#g2)" fill-rule="evenodd"/>
+<path d="M29,28A7,7 0 1 0 43,28A7,7 0 1 0 29,28Z" fill="url(#g3)" fill-rule="evenodd"/>
+<path d="M20,66L40,38L54,56L62,46L76,66Z" fill="url(#g4)" fill-rule="evenodd"/>
+<path d="M40,38L54,56L46,66L34,66Z" fill="#000000" fill-opacity="0.20" fill-rule="evenodd"/>
+<path d="M64,22L72,22L70,28L62,28Z" fill="#FFFFFF" fill-rule="evenodd"/>
+<path d="M21.5,72H48.5A1.5,1.5 0 0 1 50,73.5V73.5A1.5,1.5 0 0 1 48.5,75H21.5A1.5,1.5 0 0 1 20,73.5V73.5A1.5,1.5 0 0 1 21.5,72Z" fill="#B5BFCB" fill-rule="evenodd"/>
+<path d="M35,2H61A1,1 0 0 1 62,3V11A1,1 0 0 1 61,12H35A1,1 0 0 1 34,11V3A1,1 0 0 1 35,2Z" fill="#FFD24A" fill-opacity="0.80" fill-rule="evenodd"/>
+<path d="M15.5,8H80.5A1.5,1.5 0 0 1 82,9.5V9.5A1.5,1.5 0 0 1 80.5,11H15.5A1.5,1.5 0 0 1 14,9.5V9.5A1.5,1.5 0 0 1 15.5,8Z" fill="#FFFFFF" fill-opacity="0.33" fill-rule="evenodd"/>
+</svg>
