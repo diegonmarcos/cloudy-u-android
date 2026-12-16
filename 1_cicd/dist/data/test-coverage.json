@@ -107,7 +107,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 72,
+      "unit_test_sources": 74,
       "workflow": "ship-cloud-c3.yml"
     },
     "ac_cloud-c3-webserver": {
@@ -431,7 +431,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 19,
+      "unit_test_sources": 20,
       "workflow": "ship-cloud-store.yml"
     },
     "ac_cloud-store/web": {
