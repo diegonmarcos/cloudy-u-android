@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /**
  * #2136 which fleet host a configured WireGuard peer is: the name the Mesh card prints and whether the fleet still uses it.
- * The data is declared (build.json::ui.wireguard_fleet_peers, baked as UI_WG_FLEET_PEERS_JSON_B64, plus the peers of
+ * The data is declared (build.json::ui.mesh_page.fleet_peers, read from the baked UI_MESH_PAGE_B64, plus the peers of
  * ui.wireguard_default the service passes in), never a literal here. A peer is matched by its public key first, then by the
  * host of its endpoint, so an imported config whose peers are named "peer-1" still resolves to "oci-analytics".
  */

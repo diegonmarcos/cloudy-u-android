@@ -76,8 +76,11 @@ class NetworkBadgeService : Service() {
     /** #2136 per-peer byte counters, one sample per refresh the card already makes; and the declared fleet peers the rows are named from. */
     private val history = com.diegonmarcos.superapp.network.PeerHistory()
     private val fleet: List<com.diegonmarcos.superapp.network.FleetPeers.Known> by lazy {
+        // build.json::ui.mesh_page.fleet_peers, read from the baked mesh page declaration (no BuildConfig field of its own)
         val declared = runCatching {
-            com.diegonmarcos.superapp.network.FleetPeers.parse(String(android.util.Base64.decode(com.diegonmarcos.superapp.BuildConfig.UI_WG_FLEET_PEERS_JSON_B64, android.util.Base64.DEFAULT)))
+            com.diegonmarcos.superapp.network.FleetPeers.parse(
+                JSONObject(String(android.util.Base64.decode(com.diegonmarcos.superapp.BuildConfig.UI_MESH_PAGE_B64, android.util.Base64.DEFAULT)))
+                    .getJSONObject("fleet_peers").toString())
         }.getOrDefault(emptyList())
         // ui.wireguard_default's own peers (name, key, endpoint) back the declaration up
         declared + runCatching { WgState.prefs(this).presetPeers() }.getOrDefault(emptyList()).map {

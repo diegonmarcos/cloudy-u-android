@@ -120,7 +120,7 @@ class PeerRowsMesh2136Test {
     // ── R5 ────────────────────────────────────────────────────────────────
 
     @Test fun `R5 every wireguard_default and wireguard_profiles peer is a declared fleet peer, and gcp-proxy is retired`() {
-        val decl = FleetPeers.parse(ui.getJSONObject("wireguard_fleet_peers").toString())
+        val decl = FleetPeers.parse(ui.getJSONObject("mesh_page").getJSONObject("fleet_peers").toString())
         assertTrue(decl.isNotEmpty())
         fun check(o: JSONObject, where: String) {
             val k = FleetPeers.resolve(o.getString("public_key"), o.getString("endpoint"), decl)

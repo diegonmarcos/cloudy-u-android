@@ -8980,6 +8980,14 @@
       "latency_every_ticks": 5,
       "latency_timeout_ms": 1200,
       "log_cap": 1000,
+      "_doc_fleet_peers": "#2136 Which fleet host a configured WireGuard peer is, for the Mesh persistent card's per-peer rows (network/FleetPeers.kt reads it from the baked ui.mesh_page, UI_MESH_PAGE_B64; no BuildConfig field of its own). A peer of the phone's tunnel is matched by its public key, then by the host of its endpoint, so an imported config whose peers are called peer-1 still prints oci-analytics. `status` is active, standby or retired: a standby or retired peer (gcp-proxy, the wg0 hub until #2124) is drawn grey with its status in brackets, never red. oci-analytics appears once per mesh (wg0, wg-public) and its rows then carry the mesh. Public keys are non-secret hub identities; every ui.wireguard_default and ui.wireguard_profiles peer must appear here (PeerRowsMesh2136Test).",
+      "fleet_peers": {
+        "peers": [
+          {"name": "oci-analytics", "mesh": "wg0", "endpoint": "129.151.228.66:51820", "public_key": "ugc3YpOgw9DokiM8yqT0uADF8UUkSTGad9WSODX1kC0=", "status": "active"},
+          {"name": "oci-analytics", "mesh": "wg-public", "endpoint": "129.151.228.66:51821", "public_key": "Bnyf83VpvGY4BjcjQEXgutNEzx9OXMltHIcKNh7cKkc=", "status": "active"},
+          {"name": "gcp-proxy", "mesh": "wg0", "endpoint": "35.226.147.64:443", "public_key": "", "status": "retired"}
+        ]
+      },
       "_doc_reach_hosts": "#1797 Vault, Chat, Mail and Drive join the three #1153 probes at their fleet-declared mesh names: Vault ac_cloud-account build.json mesh_dns (vaultwarden), Chat and Mail ac_cloud-c3/data/containers_declared.json dns (mattermost, webmail), Drive the same file (filebrowser). `reach_labels` names each on the page beside its exact hostname.",
       "reach_hosts": ["authelia.mesh.diegonmarcos.com", "gitea.mesh.diegonmarcos.com", "c3-infra-api.mesh.diegonmarcos.com", "vaultwarden.mesh.diegonmarcos.com", "mattermost.mesh.diegonmarcos.com", "webmail.mesh.diegonmarcos.com", "filebrowser.mesh.diegonmarcos.com"],
       "reach_labels": {"authelia.mesh.diegonmarcos.com": "Authelia", "gitea.mesh.diegonmarcos.com": "Gitea", "c3-infra-api.mesh.diegonmarcos.com": "C3 Infra API", "vaultwarden.mesh.diegonmarcos.com": "Vault", "mattermost.mesh.diegonmarcos.com": "Chat", "webmail.mesh.diegonmarcos.com": "Mail", "filebrowser.mesh.diegonmarcos.com": "Drive"},
@@ -9522,14 +9530,6 @@
           "allowed_ips": "10.1.0.0/24",
           "persistent_keepalive": "25"
         }
-      ]
-    },
-    "_doc_wireguard_fleet_peers": "#2136 Which fleet host a configured WireGuard peer is, for the Mesh persistent card's per-peer rows (network/FleetPeers.kt, baked as BuildConfig.UI_WG_FLEET_PEERS_JSON_B64). A peer of the phone's tunnel is matched by its public key, then by the host of its endpoint, so an imported config whose peers are called peer-1 still prints oci-analytics. `status` is active, standby or retired: a standby or retired peer (gcp-proxy, the wg0 hub until #2124) is drawn grey with its status in brackets, never red. oci-analytics appears once per mesh (wg0, wg-public) and its rows then carry the mesh. Public keys are non-secret hub identities; every wireguard_default and wireguard_profiles peer must appear here (PeerRowsMesh2136Test).",
-    "wireguard_fleet_peers": {
-      "peers": [
-        {"name": "oci-analytics", "mesh": "wg0", "endpoint": "129.151.228.66:51820", "public_key": "ugc3YpOgw9DokiM8yqT0uADF8UUkSTGad9WSODX1kC0=", "status": "active"},
-        {"name": "oci-analytics", "mesh": "wg-public", "endpoint": "129.151.228.66:51821", "public_key": "Bnyf83VpvGY4BjcjQEXgutNEzx9OXMltHIcKNh7cKkc=", "status": "active"},
-        {"name": "gcp-proxy", "mesh": "wg0", "endpoint": "35.226.147.64:443", "public_key": "", "status": "retired"}
       ]
     },
     "_doc_modes": "Global UI mode (Apps <-> Admin). No longer a toolbar toggle: Apps and Admin are ordinary PAGES of the sections that have both, marked \"facet\": true. Opening one sets the mode, so the Home grid, drawer and bottom-nav icon variants (icon_apps/icon_admin) follow the page just opened. Sections with tiles_shared ignore the mode. Persisted via ModePrefs (regular SharedPreferences - not encrypted, it's just a view-pref).",
