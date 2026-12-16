@@ -85,15 +85,16 @@ kotlin_rules() {
   grep -qF 'po.optBoolean("no_subtabs", false)' "$sec" && grep -qF 'if (subArr != null && !noSubtabs)' "$sec" \
     && grep -qF 'po.optJSONArray("tabs")?.takeUnless { noSubtabs }' "$sec" && grep -qF 'po.optJSONArray("hub_sections")?.takeUnless { noSubtabs }' "$sec" \
     || echo "FAIL T5 Sections.kt no longer drops child pages for a no_subtabs page"
-  grep -qF 'parseByPage("tile_groups_") { parsePageGroups(it) }' "$sec" && grep -qF 'byApp[id]?.copy(id = "webapp-$id", target = "$base$id/"' "$sec" || echo "FAIL T5 Sections.kt does not read tile_groups_<page>"
+  grep -qF 'parseByPage("tile_groups_") { parsePageGroups(it) }' "$sec" && grep -qF 'sectionTileGroups.mapNotNull { sg ->' "$sec" && grep -qF 't.copy(target = "$base$app/")' "$sec" \
+    || echo "FAIL T5 Sections.kt does not narrow the Apps groups to the web builds"
   grep -qF 'section.tileGroupsByPage[page.id].orEmpty().isNotEmpty() ->' "$nav" && grep -qF 'GroupedTilesFragment.newInstance(section.id, pageId = page.id)' "$nav" \
     || echo "FAIL T5 the facet router does not draw a page's own groups with GroupedTilesFragment"
-  grep -qF 'wrap = own != null' "$gt" && grep -qF 'if (sectionId == "cloud" && own == null) item(key = "h:quick")' "$gt" \
-    || echo "FAIL T5 GroupedTilesFragment does not draw a page's own groups as the wrapped icon grid"
+  grep -qF 'if (sectionId == "cloud") item(key = "h:quick")' "$gt" && [ "$(grep -c 'TileStrip(g.tiles' "$gt")" = 1 ] && ! grep -E 'TileStrip\(g\.tiles.*(wrap|own)' "$gt" >/dev/null \
+    || echo "FAIL T5 GroupedTilesFragment does not draw a page's own groups with the one Cloud Apps strip"
 }
 
 out="$(checker "$J" "$PW")"; [ -z "$out" ] && ok "T1-T4 the real build.json: App | WebApps | Setup, no_subtabs, 17 web builds with parity, Phone separate" || { while read -r l; do bad "${l#FAIL }"; done <<<"$out"; }
-out="$(kotlin_rules "$SEC" "$NAV" "$GT")"; [ -z "$out" ] && ok "T5 Sections.kt drops child pages for no_subtabs; the grid is routed and drawn like Cloud Apps" || { while read -r l; do bad "${l#FAIL }"; done <<<"$out"; }
+out="$(kotlin_rules "$SEC" "$NAV" "$GT")"; [ -z "$out" ] && ok "T5 Sections.kt drops child pages for no_subtabs; the grid is routed and drawn by the one Cloud Apps strip" || { while read -r l; do bad "${l#FAIL }"; done <<<"$out"; }
 
 # T6 the embedded pane's contract (Phone WebApps is the one site pane left)
 grep -qF 'const val UA_MARKER = " CloudSuperApp-Embed/1"' "$WP" && grep -qF 'if (embed) CloudWeb.appendUserAgent(this, UA_MARKER)' "$WP" \

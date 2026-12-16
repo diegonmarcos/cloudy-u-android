@@ -154,8 +154,8 @@ private class BelowFold(val all: AllApps, val recent: List<Sections.AggTile>)
 internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit, pageId: String = "") {
     val ctx = LocalContext.current
     val section = Sections.byId(sectionId)
-    // A page that declares its OWN groups (`tile_groups_<page>`, Cloud ▸ WebApps) is this same grid over those groups only: no
-    // Quickmarks banner, no Actions, no All Apps / Smart Folders, no long-press app menu (those belong to the Apps page).
+    // A page that declares its OWN groups (`tile_groups_<page>`, Cloud ▸ WebApps) is this same page over those groups: the same
+    // Quickmarks banner, strips and cells. It has no Actions, no All Apps / Smart Folders and no long-press app menu (the Apps page's own).
     val own = remember(section, pageId) { pageId.takeIf { it.isNotBlank() }?.let { section?.tileGroupsByPage?.get(it) } }
     val menu = sectionId == "cloud" && own == null
     // #1736 a retired app (appstore-retired-apps.json) never appears in the Cloud list, whatever a declaration says.
@@ -179,14 +179,13 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit, pageId
     LazyColumn(Modifier.fillMaxSize().testTag(GroupedTilesFragment.TAG_LIST), contentPadding = PaddingValues(TILE_PAGE_PADDING)) {
         // Suite is the only section merging in the generic "All Apps" grid + a "Recently Used" smart folder
         // below its Quickmarks — other users (Home, Labs, Configs, …) keep their plain grouped tiles.
-        if (sectionId == "cloud" && own == null) item(key = "h:quick") { GroupTitle("Quickmarks") }
+        if (sectionId == "cloud") item(key = "h:quick") { GroupTitle("Quickmarks") }
         groups.forEachIndexed { gi, g ->
             item(key = "g:$gi") {
                 Column {
                     GroupTitle(g.title, g.glyph)
-                    // A page with its own groups (Cloud ▸ WebApps) wraps its cells onto further lines, the Configs layout: seventeen
-                    // icons on one sideways line would hide most of them. Same TileCell, same cell width as Cloud ▸ Apps.
-                    TileStrip(g.tiles, click, { folder = it }, wrap = own != null, menu = menu)
+                    // Cloud ▸ WebApps (own groups) is this very strip: same TileStrip, TileCell, cell width, group titles and glyphs.
+                    TileStrip(g.tiles, click, { folder = it }, menu = menu)
                 }
             }
         }

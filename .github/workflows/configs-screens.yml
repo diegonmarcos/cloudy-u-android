@@ -121,6 +121,17 @@ jobs:
           UNIT_TEST_FILTER: "com.diegonmarcos.superapp.launcher.NotifyScreenTest"
         run: bash ./build.sh test
 
+      - name: Render Cloud Apps vs Cloud WebApps vs Phone WebApps side by side (webapps-vs-apps@*.png, #2148)
+        if: always()
+        working-directory: aa_cloud-superapp
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UNIT_TEST_FILTER: "com.diegonmarcos.superapp.launcher.WebAppsGridTest"
+        run: bash ./build.sh test
+
       - name: Render the Weather card (seeded location, and no location) at A37 size
         if: always()
         working-directory: aa_cloud-superapp

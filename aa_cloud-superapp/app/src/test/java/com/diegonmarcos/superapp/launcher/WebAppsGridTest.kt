@@ -1,7 +1,11 @@
 package com.diegonmarcos.superapp.launcher
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import com.diegonmarcos.superapp.bottomnav.PageTabsTags
@@ -13,18 +17,25 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
- * #2148 - Cloud ▸ WebApps is ONLY the Kotlin/Wasm web builds of the Cloud APKs, as the Cloud ▸ Apps icon grid, with no child pages and no
- * second tab row. Phone ▸ WebApps is a different page (the site route phone/webapps/) and declares the same "no child pages".
+ * #2148 - Cloud ▸ WebApps IS the Cloud ▸ Apps page (same groups, titles, glyphs, folders, tile composable and style), narrowed to the Cloud
+ * APKs that have a Kotlin/Wasm web build, each tile opening its web build. No child pages, no second tab row. Phone ▸ WebApps is a different
+ * page (the site route phone/webapps/) and declares the same "no child pages".
  *
- *   G1 field parity with the pre-regression list: all 17 web builds, each with the label and glyph of its Apps tile and its web link
- *   G2 the page is drawn by GroupedTilesFragment from its own group: every icon present, no Quickmarks banner, no Actions, no All Apps
- *   G3 no second tab row: the page itself draws no tab strip, and Sections parses it (and Phone WebApps) with no child pages, no tabs, no hub
- *   G4 Cloud ▸ WebApps and Phone ▸ WebApps are different pages with different sources: no phone-web link in the Cloud grid, Phone keeps its site route
+ *   G1 field parity: all 17 web builds are present, each with the label and glyph of its Apps tile and its web link
+ *   G2 every group of the page is a group of Cloud ▸ Apps (same title, glyph, relative order), every tile an Apps tile with only its target changed
+ *   G3 the page is drawn by the SAME composable as Cloud ▸ Apps (TileStrip / TileCell in GroupedTilesFragment): same banner, group title, tile
+ *      and cell bounds, no Actions / All Apps; and the source has one strip call site, no wrap or style switch for the page's own groups
+ *   G4 no second tab row: the page draws no tab strip, and Sections parses Cloud and Phone WebApps with no child pages, tabs or hub
+ *   G5 Cloud and Phone WebApps are different pages with different sources
+ *   S1 writes build/configs-screens/webapps-vs-apps@{apps,webapps,pre-regression-chips,side-by-side}.png (uploaded by configs-screens.yml)
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h800dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = "w384dp-h832dp-450dpi")
 class WebAppsGridTest : KitPageHarness() {
 
     /** (app id, label, glyph): the Cloud APKs with a Kotlin/Wasm web build (the cloud-webapps site's wasm list, pre-regression). */
@@ -39,57 +50,109 @@ class WebAppsGridTest : KitPageHarness() {
     private val base = "https://diegonmarcos.github.io/cloud-web/apps/"
     private val cloud get() = Sections.byId("cloud")!!
     private val groups get() = cloud.tileGroupsByPage["webapps"].orEmpty()
-    private val tiles get() = groups.flatMap { it.tiles }
+    private fun leaves(g: Sections.TileGroup) = g.tiles.filter { !it.separator }.flatMap { it.destinations }
+    private val tiles get() = groups.flatMap { leaves(it) }
+    private val appsLeaves get() = cloud.tileGroups.flatMap { leaves(it) }
 
     @Test fun `G1 every Cloud APK web build is there with its Apps label, glyph and link`() {
-        assertEquals("one group", 1, groups.size)
-        assertEquals("exactly the Cloud APK web builds", expected.map { "webapp-${it.first}" }, tiles.map { it.id })
-        val apps = cloud.tileGroups.flatMap { it.destinations }.filter { it.target.startsWith("extapp:") && '#' !in it.target }.groupBy { it.target.removePrefix("extapp:") }.mapValues { it.value.first() }   // an app may have several tiles (Account and Profile): the grid takes the FIRST, as Sections does
         for ((app, label, icon) in expected) {
-            val t = tiles.first { it.id == "webapp-$app" }
-            assertEquals("$app label", label, t.label)
-            assertEquals("$app glyph", icon, t.iconName)
-            assertEquals("$app link", "$base$app/", t.target)
-            assertEquals("$app has the label of its Cloud Apps tile", apps[app]!!.label, t.label)
-            assertEquals("$app has the glyph of its Cloud Apps tile", apps[app]!!.iconName, t.iconName)
+            val t = tiles.filter { it.target == "$base$app/" }
+            assertTrue("$app has a web build tile", t.isNotEmpty())
+            val src = appsLeaves.filter { it.target == "extapp:$app" }
+            assertTrue("$app is a Cloud Apps tile", src.isNotEmpty())
+            assertTrue("$app keeps the label and glyph of an Apps tile ($label/$icon)", t.any { w -> src.any { it.label == w.label && it.iconName == w.iconName } })
+            assertEquals("$app first tile", label to icon, t.first().label to t.first().iconName)
         }
+        assertTrue("only web builds of the Cloud APKs", tiles.all { it.target.startsWith(base) && it.target.removePrefix(base).trimEnd('/') in expected.map { e -> e.first } })
+        assertEquals("every one of the apps is on the page", expected.map { it.first }.toSet(), tiles.map { it.target.removePrefix(base).trimEnd('/') }.toSet())
     }
 
-    @Test fun `G2 the page draws every web build icon as the Cloud Apps grid and nothing of the Apps page extras`() {
+    @Test fun `G2 the groups are the Apps groups, narrowed, in the same order, with the same glyphs`() {
+        val apps = cloud.tileGroups
+        var at = -1
+        for (g in groups) {
+            val i = apps.indexOfFirst { it.title == g.title && it.glyph == g.glyph }
+            assertTrue("group '${g.title}' is a Cloud Apps group", i >= 0)
+            assertTrue("group '${g.title}' keeps the Apps order", i > at); at = i
+            for (t in leaves(g)) assertTrue("${t.label} is an Apps tile with only its target changed",
+                apps[i].tiles.flatMap { it.destinations }.any { a -> a.label == t.label && a.iconName == t.iconName && a.tint == t.tint && a.target.startsWith("extapp:") })
+        }
+        assertTrue("several Apps groups survive, not one flat list", groups.size >= 3)
+    }
+
+    @Test fun `G3 the page uses the Cloud Apps composable, banner, group title and tile bounds`() {
+        val first = groups.first()
+        val tile = leaves(first).first()
+        val appsTarget = appsLeaves.first { it.label == tile.label && it.iconName == tile.iconName }.target
+        show(GroupedTilesFragment.newInstance("cloud"))
+        val appsTitle = compose.onNodeWithTag(GroupedTilesFragment.groupTag(first.title)).getUnclippedBoundsInRoot()
+        val appsTile = compose.onNodeWithTag(GroupedTilesFragment.tileTag(appsTarget)).getUnclippedBoundsInRoot()
+        val appsBanner = compose.onNodeWithTag(GroupedTilesFragment.groupTag("Quickmarks")).getUnclippedBoundsInRoot()
+        compose.runOnUiThread { compose.activity.supportFragmentManager.fragments.forEach { compose.activity.supportFragmentManager.beginTransaction().remove(it).commitNow() } }
         show(GroupedTilesFragment.newInstance("cloud", pageId = "webapps"))
         compose.onNodeWithTag(GroupedTilesFragment.TAG_LIST).assertExists()
-        compose.onNodeWithTag(GroupedTilesFragment.groupTag("WebApps")).assertExists()
-        for (t in tiles) compose.onNodeWithTag(GroupedTilesFragment.tileTag(t.target)).assertExists()
-        compose.onAllNodesWithTag(GroupedTilesFragment.groupTag("Quickmarks")).assertCountEquals(0)
-        compose.onAllNodesWithTag(GroupedTilesFragment.groupTag("Actions")).assertCountEquals(0)
-        compose.onAllNodesWithTag(GroupedTilesFragment.groupTag("All Apps")).assertCountEquals(0)
+        assertEquals("banner bounds", appsBanner, compose.onNodeWithTag(GroupedTilesFragment.groupTag("Quickmarks")).getUnclippedBoundsInRoot())
+        assertEquals("'${first.title}' title bounds", appsTitle, compose.onNodeWithTag(GroupedTilesFragment.groupTag(first.title)).getUnclippedBoundsInRoot())
+        assertEquals("tile bounds (same cell, same size, same place)", appsTile, compose.onNodeWithTag(GroupedTilesFragment.tileTag(tile.target)).getUnclippedBoundsInRoot())
+        for (extra in listOf("Actions", "All Apps", "Smart Folders")) compose.onAllNodesWithTag(GroupedTilesFragment.groupTag(extra)).assertCountEquals(0)
         compose.onAllNodesWithTag(GroupedTilesFragment.TAG_RECENT_EMPTY).assertCountEquals(0)
+        // source: ONE strip call site draws every page's groups, and nothing switches the style for the page's own groups
+        val src = File(System.getProperty("user.dir"), "src/main/java/com/diegonmarcos/superapp/launcher/GroupedTilesFragment.kt").readText()
+        assertEquals("one TileStrip call over the groups", 1, Regex("""TileStrip\(g\.tiles""").findAll(src).count())
+        assertFalse("no wrap/size switch for own groups", Regex("""TileStrip\(g\.tiles[^\n]*(wrap|own)""").containsMatchIn(src))
     }
 
-    @Test fun `G3 no second tab row on Cloud or Phone WebApps`() {
+    @Test fun `G4 no second tab row on Cloud or Phone WebApps`() {
         show(GroupedTilesFragment.newInstance("cloud", pageId = "webapps"))
         compose.onAllNodesWithTag(PageTabsTags.STRIP).assertCountEquals(0)
-        for ((sec, expectedFlag) in listOf("cloud" to true, "phone" to true)) {
+        for (sec in listOf("cloud", "phone")) {
             val p = Sections.byId(sec)!!.allPages.first { it.id == "webapps" }
-            assertEquals("$sec/webapps declares no_subtabs", expectedFlag, p.noSubtabs)
+            assertTrue("$sec/webapps declares no_subtabs", p.noSubtabs)
             assertTrue("$sec/webapps has no child pages", p.subPages.isEmpty())
             assertTrue("$sec/webapps has no tab strip of its own", p.tabs.isEmpty())
             assertTrue("$sec/webapps has no hub", p.hubSections.isEmpty())
         }
-        // the Cloud tab row is the section's own, one row of App | WebApps | Setup
         assertEquals(listOf("apps", "webapps", "configs"), cloud.pages.map { it.id })
         assertEquals(listOf("App", "WebApps", "Setup"), cloud.pages.map { it.label })
-        assertTrue("Cloud WebApps is the native grid, not a site pane", cloud.pages.first { it.id == "webapps" }.let { it.url.isBlank() && it.facet })
+        assertTrue("Cloud WebApps is the native page, not a site pane", cloud.pages.first { it.id == "webapps" }.let { it.url.isBlank() && it.facet })
     }
 
-    @Test fun `G4 Cloud WebApps and Phone WebApps are different pages with different sources`() {
+    @Test fun `G5 Cloud WebApps and Phone WebApps are different pages with different sources`() {
         val phone = Sections.byId("phone")!!.pages.first { it.id == "webapps" }
         assertEquals("https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1", phone.url)
-        assertFalse("Phone WebApps is not the native Cloud grid", phone.facet)
-        assertTrue("Phone declares no group of the Cloud grid", Sections.byId("phone")!!.tileGroupsByPage["webapps"].isNullOrEmpty())
-        val phoneApps = Sections.byId("phone")!!.pages.map { it.id }
-        assertEquals(listOf("apps", "webapps", "configs"), phoneApps)
-        assertTrue("every Cloud WebApps link is a Cloud APK web build", tiles.all { it.target.startsWith(base) })
-        assertTrue("the Cloud WebApps page does not carry the phone site route", cloud.pages.first { it.id == "webapps" }.url.isBlank())
+        assertFalse("Phone WebApps is not the native Cloud page", phone.facet)
+        assertTrue(Sections.byId("phone")!!.tileGroupsByPage["webapps"].isNullOrEmpty())
+        assertEquals(listOf("apps", "webapps", "configs"), Sections.byId("phone")!!.pages.map { it.id })
+        assertTrue(tiles.all { it.target.startsWith(base) })
+    }
+
+    private fun snap(): Bitmap {
+        val root = compose.activity.findViewById<View>(android.R.id.content)
+        lateinit var b: Bitmap
+        compose.runOnUiThread {
+            b = Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) }
+        }
+        return b
+    }
+
+    private fun clear() = compose.runOnUiThread {
+        compose.activity.supportFragmentManager.fragments.forEach { compose.activity.supportFragmentManager.beginTransaction().remove(it).commitNow() }
+    }
+
+    @Test fun `S1 side by side screenshots of Cloud Apps, Cloud WebApps and the pre-regression chip grid`() {
+        val out = File(System.getProperty("user.dir"), "build/configs-screens").apply { mkdirs() }
+        show(GroupedTilesFragment.newInstance("cloud")); val apps = snap(); clear()
+        show(GroupedTilesFragment.newInstance("cloud", pageId = "webapps")); val web = snap(); clear()
+        // the #1062 native version before the site pane (596c1935d: the Configs chip grid, fit mode, one chip per web app)
+        show(TileGridFragment.newInstance("WebApps", tiles.map { TileGridFragment.Tile(it.target, it.label, Sections.iconResFor(compose.activity, it.iconName)) },
+            columns = TileGridFragment.CHIP_COLUMNS, fit = true)); val old = snap(); clear()
+        fun png(n: String, b: Bitmap) = File(out, "webapps-vs-apps@$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        png("apps", apps); png("webapps", web); png("pre-regression-chips", old)
+        val w = apps.width + web.width + old.width + 40
+        val side = Bitmap.createBitmap(w, maxOf(apps.height, web.height, old.height), Bitmap.Config.ARGB_8888)
+        Canvas(side).also { c -> c.drawColor(android.graphics.Color.GRAY); c.drawBitmap(apps, 0f, 0f, null); c.drawBitmap(web, apps.width + 20f, 0f, null); c.drawBitmap(old, apps.width + web.width + 40f, 0f, null) }
+        png("side-by-side", side)
+        assertTrue(File(out, "webapps-vs-apps@side-by-side.png").length() > 0)
     }
 }

@@ -3197,7 +3197,7 @@
         ],
         "tile_groups_webapps": [
           {
-            "_doc": "Cloud > WebApps (#2148): ONLY the Kotlin/Wasm web builds of the Cloud APKs, one icon per app listed in `web_builds`. Each tile is that app's OWN Cloud > Apps tile (its label and glyph are declared once, in tile_groups) and a tap opens the app's web build `<web_base><app id>/` in the SuperApp's embedded browser (ShellActivity.launchUri -> WebPageFragment). Drawn by GroupedTilesFragment like Cloud > Apps. The page declares no_subtabs and has no child pages. Phone > WebApps is a different page with a different source (data/phone-webapps.json).",
+            "_doc": "Cloud > WebApps (#2148): the Cloud > Apps page ITSELF (same groups, titles, glyphs, folders, tiles, order and tile style: GroupedTilesFragment over `tile_groups`), narrowed to the Cloud APKs that have a Kotlin/Wasm web build (`web_builds`). Each tile keeps its Apps label and glyph and a tap opens that app's web build `<web_base><app id>/` in the SuperApp's embedded browser (ShellActivity.launchUri -> WebPageFragment). No Actions, no All Apps (those are not web builds). The page declares no_subtabs and has no child pages. Phone > WebApps is a different page with a different source (data/phone-webapps.json).",
             "title": "WebApps",
             "web_base": "https://diegonmarcos.github.io/cloud-web/apps/",
             "web_builds": [

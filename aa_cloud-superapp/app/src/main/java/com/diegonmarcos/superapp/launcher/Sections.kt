@@ -1042,23 +1042,33 @@ object Sections {
 
             val sectionTileGroups = parseTileGroups("tile_groups")
             /** A page's own groups (`tile_groups_<page>`). A group that declares `web_builds` (app ids) and `web_base` is the page of the Cloud
-             *  APKs' Kotlin/Wasm web builds (Cloud ▸ WebApps, #2148): each tile is the app's OWN Cloud ▸ Apps tile (its label and glyph, declared
-             *  once there) with the web build's address as its target `<web_base><app id>/`. An app with no Apps tile draws nothing. */
+             *  APKs' Kotlin/Wasm web builds (Cloud ▸ WebApps, #2148): it is the Cloud ▸ Apps page ITSELF, group for group (same titles, glyphs,
+             *  order, folders, tiles), narrowed to the listed apps, each tile keeping its Apps label and glyph and opening the app's web build
+             *  `<web_base><app id>/` instead of the app. A group left with no tile is not drawn. */
             fun parsePageGroups(arrName: String): List<TileGroup> {
                 val arr = o.optJSONArray(arrName) ?: return emptyList()
-                val byApp = LinkedHashMap<String, AggTile>()
-                fun index(ts: List<AggTile>) { for (t in ts) { if (t.target.startsWith("extapp:") && '#' !in t.target) byApp.putIfAbsent(t.target.removePrefix("extapp:"), t); index(t.children) } }
-                sectionTileGroups.forEach { index(it.tiles) }
-                return (0 until arr.length()).map { j ->
+                return (0 until arr.length()).flatMap { j ->
                     val g = arr.getJSONObject(j)
                     val base = g.optString("web_base", "")
-                    val ids = g.optJSONArray("web_builds")?.let { ia -> (0 until ia.length()).map { ia.getString(it) } }
-                    TileGroup(
-                        title = g.optString("title", ""),
-                        tiles = if (ids == null) parseTilesInline(g.optJSONArray("tiles"))
-                                else ids.mapNotNull { id -> byApp[id]?.copy(id = "webapp-$id", target = "$base$id/", children = emptyList()) },
-                        glyph = g.optString("glyph", ""),
-                    )
+                    val ids = g.optJSONArray("web_builds")?.let { ia -> (0 until ia.length()).map { ia.getString(it) } }?.toSet()
+                    if (ids == null) listOf(TileGroup(g.optString("title", ""), parseTilesInline(g.optJSONArray("tiles")), g.optString("glyph", "")))
+                    else {
+                        fun narrow(ts: List<AggTile>): List<AggTile> = ts.mapNotNull { t ->
+                            val app = t.target.removePrefix("extapp:").takeIf { t.target.startsWith("extapp:") && '#' !in t.target }
+                            when {
+                                t.separator -> t
+                                app != null -> if (app in ids) t.copy(target = "$base$app/") else null
+                                t.children.isNotEmpty() -> narrow(t.children).takeIf { it.any { c -> !c.separator } }?.let { t.copy(children = it) }
+                                else -> null
+                            }
+                        }
+                        sectionTileGroups.mapNotNull { sg ->
+                            // a separator stays only between two kept tiles (a rule at an edge or doubled would be drawn on nothing)
+                            val n = narrow(sg.tiles)
+                            val tiles = n.filterIndexed { i, t -> !t.separator || (i > 0 && !n[i - 1].separator && i < n.size - 1) }
+                            if (tiles.none { !it.separator }) null else sg.copy(tiles = tiles)
+                        }
+                    }
                 }
             }
 
