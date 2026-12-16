@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,6 +60,8 @@ internal object StoreSubRow {
     fun tabTag(id: String) = "store-subrow:$id"
     fun pageTag(id: String) = "store-subrow:page:$id"
     private const val REFRESH_MS = 30_000L
+    /** The per-app Ship list moves slower than the running/queue view. */
+    private const val APPS_CYCLE_MS = 120_000L
 
     private val GREEN = 0xFF68D391.toInt()
     private val RED = 0xFFF56565.toInt()
@@ -332,20 +335,43 @@ internal object StoreSubRow {
             }
         }
         LaunchedEffect(Unit) { while (true) { delay(1000); clock.value = nowS() } }
+        // #2141 Apps: each app's own Ship workflow, cache-first. The persisted rows paint at once; a slow cycle (APPS_CYCLE_MS, and on refresh)
+        // revalidates the ones older than AppShip.TTL_S, one by one, conditionally; a failure only adds a note beside the cached row.
+        val shipRows = remember { mutableStateMapOf<String, AppShip.Row>() }
+        var shipForce by remember { mutableStateOf(0) }
+        if (part == APPS) LaunchedEffect(apps, shipForce) {
+            val files = apps.map { it.workflow }
+            withContext(Dispatchers.IO) { for (f in files) if (f !in shipRows) AppShip.cached(f)?.let { shipRows[f] = it } }
+            var forced = shipForce > 0
+            while (true) {
+                var closed: String? = null
+                for (f in files) {
+                    if (closed != null) { shipRows[f] = AppShip.withError(shipRows[f], closed); continue }
+                    if (!forced && AppShip.fresh(f, nowS())) continue
+                    val row = withContext(Dispatchers.IO) { AppShip.refresh(shipRows[f], f) }
+                    shipRows[f] = row
+                    if (row.error?.startsWith("Rate limit") == true) closed = row.error
+                    else delay(300)   // spread the requests
+                }
+                forced = false
+                delay(APPS_CYCLE_MS)
+            }
+        }
 
         val snap = load.value
         val now by rememberNow()
         Row(Modifier.fillMaxWidth()) {
             Tx(if (snap == null) "reading Actions…" else "${StoreStale.line(load.s, now)} · refreshes every ${REFRESH_MS / 1000} s",
                 Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f).testTag("store-subrow:actions:asof"))
-            SubLink("refresh", "store-subrow:actions:refresh") { GhActions.clearBlock(); reload++ }
+            SubLink("refresh", "store-subrow:actions:refresh") { GhActions.clearBlock(); reload++; shipForce++ }
         }
         StoreStale.banner(load.s, now)?.let { SubNotice(it, true) }
+        if (part == APPS) { AppsSection(apps, snap, shipRows, clock, open); return }
         if (snap == null) return
         when (part) {
             RUNNING -> { QueueSection(snap, clock, open); RunningSection(snap, clock, open) }
             BUILDS -> BuildsSection(apps, snap, open)
-            else -> AppsSection(apps, snap, clock, open)
+            else -> {}
         }
     }
 
@@ -412,12 +438,13 @@ internal object StoreSubRow {
     private fun runWord(r: GhActions.Run) = if (r.status == "completed") r.conclusion ?: "completed" else r.status
 
     @Composable
-    private fun AppsSection(apps: List<AppRef>, snap: Snap, clock: State<Long>, open: (String) -> Unit) {
+    private fun AppsSection(apps: List<AppRef>, snap: Snap?, rows: Map<String, AppShip.Row>, clock: State<Long>, open: (String) -> Unit) {
         val shown = scopeDir?.let { d -> apps.filter { it.dir == d } } ?: apps
         Tx("Apps · latest Ship run (${shown.size})", Ink.WHITE, StoreDensity.T_TITLE, bold = true)
         var errorsOf by remember { mutableStateOf<Long?>(null) }
         for (a in shown) {
-            val r = snap.latest[a.workflow]
+            val row = rows[a.workflow]
+            val r = row?.latest
             val failed = r != null && runColor(r) == RED
             RowBox("store-subrow:app:${a.dir}", {
                 if (failed && r != null) { errorsOf = if (errorsOf == r.id) null else r.id }
@@ -425,21 +452,19 @@ internal object StoreSubRow {
             }) {
                 Row(Modifier.fillMaxWidth()) {
                     Tx(a.label, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 1)
-                    Tx(if (r == null) "no run in the last 200 runs" else runWord(r), runColor(r), StoreDensity.T_CAPTION, bold = true)
+                    Tx(AppShip.headline(row), runColor(r), StoreDensity.T_CAPTION, bold = true)
                 }
                 // #2141 what the app is doing right now: building (its run in progress) or waiting in the queue, and the last successful build
-                val buildingRun = snap.running.firstOrNull { it.first.path.substringAfterLast('/') == a.workflow }?.first
-                val queuedRun = snap.queued.firstOrNull { it.path.substringAfterLast('/') == a.workflow }
-                val ok = snap.lastOk[a.workflow]
+                val buildingRun = snap?.running?.firstOrNull { it.first.path.substringAfterLast('/') == a.workflow }?.first
+                val queuedRun = snap?.queued?.firstOrNull { it.path.substringAfterLast('/') == a.workflow }
                 if (buildingRun != null) Tx("building now · elapsed ${GhActions.duration(buildingRun.startedAt?.let { clock.value - it })} · queued before start ${GhActions.duration(if (buildingRun.createdAt != null && buildingRun.startedAt != null) buildingRun.startedAt - buildingRun.createdAt else null)}",
                     BLUE, StoreDensity.T_CAPTION, bold = true, modifier = Modifier.testTag("store-subrow:app:${a.dir}:building"))
-                if (queuedRun != null) Tx("in queue ${snap.queued.indexOf(queuedRun) + 1} of ${snap.queued.size} · waiting ${GhActions.duration(queuedRun.createdAt?.let { clock.value - it })}",
+                if (queuedRun != null && snap != null) Tx("in queue ${snap.queued.indexOf(queuedRun) + 1} of ${snap.queued.size} · waiting ${GhActions.duration(queuedRun.createdAt?.let { clock.value - it })}",
                     AMBER, StoreDensity.T_CAPTION, bold = true, modifier = Modifier.testTag("store-subrow:app:${a.dir}:queued"))
-                Tx(if (ok == null) "no successful build in the last 200 runs" else
-                    "last successful build ${ok.updatedAt?.let { GhActions.dateTime(it) } ?: "—"} (run #${ok.number}) · queued ${GhActions.duration(if (ok.createdAt != null && ok.startedAt != null) ok.startedAt - ok.createdAt else null)} · built ${GhActions.duration(if (ok.startedAt != null && ok.updatedAt != null) ok.updatedAt - ok.startedAt else null)}",
-                    Ink.DIM, StoreDensity.T_CAPTION, lines = 2, modifier = Modifier.testTag("store-subrow:app:${a.dir}:lastok"))
+                Tx(AppShip.lastOkText(row), Ink.DIM, StoreDensity.T_CAPTION, lines = 2, modifier = Modifier.testTag("store-subrow:app:${a.dir}:lastok"))
                 if (r != null) Tx("#${r.number} · ${GhActions.ago(clock.value, r.updatedAt)} · took ${GhActions.duration(if (r.status == "completed" && r.startedAt != null && r.updatedAt != null) r.updatedAt - r.startedAt else null)} · ${r.event} · ${r.sha.take(7)}" +
                     (if (failed) " · tap for errors" else ""), Ink.DIM, StoreDensity.T_CAPTION, lines = 1)
+                AppShip.note(row)?.let { Tx(it, if (row?.error != null) AMBER else Ink.DIM, StoreDensity.T_CAPTION, lines = 3, modifier = Modifier.testTag("store-subrow:app:${a.dir}:asof")) }
                 if (failed && r != null && errorsOf == r.id) RunErrors(r, open)
             }
         }
@@ -456,8 +481,25 @@ internal object StoreSubRow {
         val now = nowS()
         val appWorkflow = scopeDir?.let { d -> apps.firstOrNull { it.dir == d }?.workflow }
         val since = if (buildDays <= 0) 0L else now - buildDays * 86_400L
-        val workflows = snap.recent.map { it.path.substringAfterLast('/') }.distinct()
-        val rows = GhActions.filterBuilds(snap.recent, buildStatus, buildWorkflow ?: appWorkflow, since)
+        val wf = buildWorkflow ?: appWorkflow
+        // Load more (as on Commit): older pages are appended below, the filters stay; a workflow filter pages that workflow's own runs.
+        val extra = remember(wf) { mutableStateListOf<GhActions.Run>() }
+        var page by remember(wf) { mutableStateOf(if (wf == null) 3 else 1) }
+        var more by remember(wf) { mutableStateOf(true) }
+        val loadMore = remember(wf) { Load<List<GhActions.Run>>() }
+        var wantMore by remember(wf) { mutableStateOf(0) }
+        LaunchedEffect(wantMore) {
+            if (wantMore == 0) return@LaunchedEffect
+            val p = page
+            loadMore.fetch { if (wf == null) GhActions.recentRuns(p) else GhActions.workflowRunsPage(wf, p) }
+            if (loadMore.error == null) loadMore.value?.let { got ->
+                val merged = GhActions.appendPage(snap.recent + extra, got)
+                extra.addAll(merged.drop(snap.recent.size + extra.size)); page = p + 1; more = got.size >= if (wf == null) 100 else 50
+            }
+        }
+        val all = snap.recent + extra
+        val workflows = all.map { it.path.substringAfterLast('/') }.distinct()
+        val rows = GhActions.filterBuilds(all, buildStatus, wf, since)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S4))) {
             Tx("status", Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.padding(top = sdp(StoreDensity.S4)))
             for (st in GhActions.BuildStatus.values()) ScopeChip(st.label, buildStatus == st, "store-subrow:builds:status:${st.name.lowercase()}") { buildStatus = st }
@@ -469,10 +511,10 @@ internal object StoreSubRow {
             ScopeChip("Every workflow", buildWorkflow == null, "store-subrow:builds:workflow:all") { buildWorkflow = null }
             for (w in workflows) ScopeChip(w.removePrefix("ship-").removeSuffix(".yml"), buildWorkflow == w, "store-subrow:builds:workflow:$w") { buildWorkflow = w }
         }
-        Tx("${rows.size} of ${snap.recent.size} builds · newest first" + (appWorkflow?.let { " · app filter: ${it.removePrefix("ship-").removeSuffix(".yml")}" } ?: ""), Ink.DIM, StoreDensity.T_CAPTION)
+        Tx("${rows.size} of ${all.size} builds · newest first" + (appWorkflow?.let { " · app filter: ${it.removePrefix("ship-").removeSuffix(".yml")}" } ?: ""), Ink.DIM, StoreDensity.T_CAPTION)
         var errorsOf by remember { mutableStateOf<Long?>(null) }
         if (rows.isEmpty()) SubNotice("No build matches these filters.")
-        for (r in rows.take(100)) {
+        for (r in rows) {
             val failed = GhActions.buildStatusOf(r) == GhActions.BuildStatus.FAILED
             RowBox("store-subrow:build:${r.id}", { if (failed) errorsOf = if (errorsOf == r.id) null else r.id else open(r.url) }) {
                 Row(Modifier.fillMaxWidth()) {
@@ -484,6 +526,9 @@ internal object StoreSubRow {
                 if (failed && errorsOf == r.id) RunErrors(r, open)
             }
         }
+        StoreStale.banner(loadMore.s, now)?.let { SubNotice(it, true) }
+        if (more) SubLink(if (loadMore.busy) "loading…" else "load more", "store-subrow:builds:more") { if (!loadMore.busy) wantMore++ }
+        else SubNotice("no more builds")
     }
 
     // ── Commit (#2141): the declared Commits feed TABLE (sortable, groupable, filterable) above the commit detail list ──
