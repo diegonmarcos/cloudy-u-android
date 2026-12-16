@@ -9,7 +9,7 @@ import com.diegonmarcos.cloudc3.pages.HealthModel.St
  * A read that failed for want of a token is BLIND with the device-side note (it blames no VM); a read that did not happen is PENDING.
  */
 object HealthPhone {
-    private fun noToken(why: String) = why.startsWith("NO_TOKEN")
+    private fun noToken(why: String) = why.removePrefix("VM unreadable: ").startsWith("NO_TOKEN")
 
     fun vmChecks(vms: List<FleetModel.Vm>, deployed: Map<String, TopologyModel.Deployed>): List<Check> = vms.filter { it.wgIp != null }.map { vm ->
         val id = "vms.docker_ps:${vm.alias}"
