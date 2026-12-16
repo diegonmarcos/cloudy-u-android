@@ -294,7 +294,12 @@ dependencies {
     // provider, receiver, <queries> and the signature permission into this APK.
     implementation(project(":libs:core"))
     // #868 fleet nav patch: the shared bottom island (see FleetNavScaffold.kt).
-    implementation(project(":libs:bottomnav"))
+    implementation(project(":libs:bottomnav")) {
+        // #2140 libs:bottomnav `api`s the Account client, whose sources :network already compiles (see its build.gradle.kts): the project copies are
+        // compiled against but not packaged a second time (R8: type defined multiple times).
+        exclude(module = "fleet-endpoints-android")
+        exclude(module = "fleet-endpoints")
+    }
     // #1352 Configs ▸ General / ▸ About under the Settings rows (FleetConfigsButtons, libs:ui-nav-bars)
     implementation(project(":libs:ui-nav-bars"))
     // #1630 fleet-default Configs tail: Agents, Logcat, X-Ray App register themselves on the shared strip.

@@ -57,7 +57,12 @@ dependencies {
     implementation(project(":annotation"))
     implementation(project(":core"))
     // #2099 the fleet's shared chrome hide state (ChromeBarVisibility) for the scaffold's top bar and FAB
-    implementation(project(":libs:bottomnav"))
+    implementation(project(":libs:bottomnav")) {
+        // #2140 libs:bottomnav `api`s the Account client, whose sources :network already compiles (see its build.gradle.kts): the project copies are
+        // compiled against but not packaged a second time (R8: type defined multiple times).
+        exclude(module = "fleet-endpoints-android")
+        exclude(module = "fleet-endpoints")
+    }
 
     implementation(libs.androidx.appcompat)
     implementation(platform(libs.androidx.compose.bom))
