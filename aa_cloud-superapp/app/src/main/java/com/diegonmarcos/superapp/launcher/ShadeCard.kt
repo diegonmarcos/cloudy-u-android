@@ -253,7 +253,7 @@ internal fun textRows(
 
 /** One action of a card: its label, its icon (0: the label's initial in the circle) and what a tap does. */
 internal data class NotifyCardButton(val label: String, val tag: String, @androidx.annotation.DrawableRes val icon: Int = 0,
-    /** #2145 a mode's real state (null = not a toggle): filled while true. [enabled] false dims the button and [note] is its reason. */
+    /** #2145 a mode's real state (null = not a toggle): filled while true. [enabled] false dims the button (a tap still runs its intent, which says why) and [note] is its reason. */
     val active: Boolean? = null, val enabled: Boolean = true, val note: String = "", val onClick: () -> Unit)
 
 /** The card's actions, as the Persistents badge card has always drawn them: an icon in a tinted circle, the label under it. */
@@ -269,7 +269,7 @@ private fun NotifyCardButtons(buttons: List<NotifyCardButton>, accent: Color, mo
                     contentDescription = a.label + (a.active?.let { if (it) ", on" else ", off" } ?: "") + (if (a.note.isNotEmpty()) ", ${a.note}" else "")
                 }
                 .alpha(if (a.enabled) 1f else 0.4f)
-                .clickable(enabled = a.enabled, onClick = a.onClick)
+                .clickable(onClick = a.onClick)
                 .padding(vertical = 4.dp)
                 .testTag(a.tag),
             horizontalAlignment = Alignment.CenterHorizontally,
