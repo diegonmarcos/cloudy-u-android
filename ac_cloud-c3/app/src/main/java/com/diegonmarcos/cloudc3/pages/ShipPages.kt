@@ -262,9 +262,12 @@ fun ShipInstallsScreen(feed: ShipProgress.Feed?, declaredVms: List<String>, erro
                         if (job.state == "running" && steps > 0) Bar(job.steps.count { it.state != "running" && it.state != "queued" }.toFloat() / steps, color)
                         Text("queued ${ShipProgress.duration(r.queuedS)}  ran ${ShipProgress.duration(r.runS)}  ${job.name}${if (r.stepNow.isNotBlank()) "  ${r.stepNow}" else ""}", color = p.textSecondary, fontSize = KitDensity.caption)
                     }
-                    Text(ShipProgress.shaLine(r), color = if ((r.behindMain ?: 0L) > 0L) p.warn else p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.testTag(ShipTags.sha(r.vm)))
-                    Text(ShipProgress.diskLine(r), color = if (r.gate?.ok == false) p.bad else p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.testTag(ShipTags.disk(r.vm)))
                 }
+                // outside the clickable header: a tag inside a merged (clickable) node is not a node of its own
+                Text(ShipProgress.shaLine(r), color = if ((r.behindMain ?: 0L) > 0L) p.warn else p.textSecondary, fontSize = KitDensity.caption,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp).testTag(ShipTags.sha(r.vm)))
+                Text(ShipProgress.diskLine(r), color = if (r.gate?.ok == false) p.bad else p.textSecondary, fontSize = KitDensity.caption,
+                    modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 4.dp).testTag(ShipTags.disk(r.vm)))
                 r.refusals.forEach { f ->
                     Text("REFUSED (${f.kind}): ${f.reason}", color = p.bad, fontSize = KitDensity.caption, modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, bottom = 3.dp).testTag(ShipTags.refusal(r.vm)))
                 }
