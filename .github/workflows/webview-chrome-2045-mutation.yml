@@ -180,6 +180,9 @@ jobs:
           repository: diegonmarcos/cloud-me-pvt-vault
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
           path: .vault
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
       # fish: Cloud Drive's suite (served-* legs) runs StoreGitFishShellTest, which needs the guest's login shell, as its ship installs it
       - name: Install jq + fish
         run: sudo apt-get update -y && sudo apt-get install -y jq fish
