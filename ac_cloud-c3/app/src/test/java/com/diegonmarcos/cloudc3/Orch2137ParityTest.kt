@@ -47,9 +47,11 @@ class Orch2137ParityTest {
         val old = before["section"]!!.jsonObject
         val out = mutableListOf<String>()
         if (sec.s("label") != "Stores") out += "section label is ${sec.s("label")}"
-        for ((k, v) in old) if (k !in setOf("id", "label", "_doc", "pages", "groups") && sec[k] != v) out += "section field $k changed"
+        for ((k, v) in old) if (k !in setOf("id", "label", "_doc", "pages", "groups", "nav_mode") && sec[k] != v) out += "section field $k changed"
         if (sec.s("_doc").isNullOrBlank()) out += "section _doc lost"
-        val newPages = sec["pages"]!!.jsonArray.map { it.jsonObject }.associateBy { it.s("id")!! }
+        fun flat(a: JsonArray): List<JsonObject> = a.map { it.jsonObject }.flatMap { listOf(it) + (it["pages"]?.jsonArray?.let { n -> flat(n) }.orEmpty()) }
+        // #2151 the pages moved under Releases | Workflow | Deployments (nested): every old page is found anywhere in the tree, with all its fields
+        val newPages = flat(sec["pages"]!!.jsonArray).associateBy { it.s("id")!! }
         for (op in old["pages"]!!.jsonArray.map { it.jsonObject }) {
             val id = op.s("id")!!.ren()
             val np = newPages[id] ?: run { out += "page $id is gone"; null } ?: continue
@@ -59,15 +61,6 @@ class Orch2137ParityTest {
                 else -> if (np[k] != v) out += "$id field $k: $v became ${np[k]}"
             }
         }
-        // the old groups are kept whole and in order (the new Progress group is added before them)
-        val newGroups = sec["groups"]!!.jsonArray.map { it.jsonObject }
-        for (og in old["groups"]!!.jsonArray.map { it.jsonObject }) {
-            val ng = newGroups.firstOrNull { it.s("id") == og.s("id") } ?: run { out += "group ${og.s("id")} is gone"; null } ?: continue
-            if (ng.s("label") != og.s("label") || ng.s("icon") != og.s("icon")) out += "group ${og.s("id")} label or icon changed"
-            if (ng.ids("pages") != og.ids("pages")) out += "group ${og.s("id")} pages ${ng.ids("pages")} != ${og.ids("pages")}"
-        }
-        val order = newGroups.mapNotNull { it.s("id") }.filter { it in old["groups"]!!.jsonArray.map { g -> g.jsonObject.s("id") } }
-        if (order != old["groups"]!!.jsonArray.map { it.jsonObject.s("id")!! }) out += "group order changed: $order"
         return out
     }
 
@@ -122,13 +115,15 @@ class Orch2137ParityTest {
         val newLeaves = mutableMapOf<String, JsonObject>().also { leaves(h, "", it) }
         assertEquals("the section label", "Stores", h.s("label"))
         for ((path, o) in oldLeaves) {
-            val n = newLeaves[path.ren()] ?: error("hierarchy node $path (${path.ren()}) is gone")
+            // #2151 the tree path changed (the groups became nested top pages): a node is found by its page id, the last segment
+            val n = newLeaves.entries.firstOrNull { it.key.substringAfterLast('/') == path.ren().substringAfterLast('/') }?.value ?: error("hierarchy node $path (${path.ren()}) is gone")
             assertEquals("$path label", o.s("label"), n.s("label")); assertEquals("$path api", o["api"], n["api"]); assertEquals("$path mcp", o["mcp"], n["mcp"])
         }
         val map = read("data/c3_hierarchy_map.json").jsonObject["nodes"]!!.jsonObject
-        for ((path, v) in before["map"]!!.jsonObject) assertEquals("map $path", v, map[path.ren()])
-        assertEquals("only the #2137 progress pages and the #2149 factory floor are new", setOf("stores/factory/stores_factory", "stores/factory/stores_registry", "stores/factory/stores_matrix", "stores/factory/stores_artifact", "stores/factory/stores_host/catalog", "stores/factory/stores_host/installed", "stores/factory/stores_host/history", "stores/progress/stores_builds", "stores/progress/stores_installs"), newLeaves.keys - oldLeaves.keys.map { it.ren() }.toSet())
-        assertEquals(listOf("/ship/progress"), newLeaves["stores/progress/stores_builds"]!!["api"]!!.jsonArray.map { it.jsonPrimitive.content })
+        for ((path, v) in before["map"]!!.jsonObject) assertEquals("map $path", v, map.entries.first { it.key.substringAfterLast('/') == path.ren().substringAfterLast('/') }.value)
+        assertEquals("only the #2137 progress pages and the #2151 redesign pages are new", setOf("stores_builds", "stores_installs", "binaries", "commits", "queue", "apps", "drift"),
+            newLeaves.keys.map { it.substringAfterLast('/') }.toSet() - oldLeaves.keys.map { it.ren().substringAfterLast('/') }.toSet())
+        assertEquals(listOf("/ship/progress"), newLeaves.entries.first { it.key.endsWith("/stores_builds") }.value["api"]!!.jsonArray.map { it.jsonPrimitive.content })
     }
 
     @Test
@@ -156,10 +151,10 @@ class Orch2137ParityTest {
         val sec = storesOf(secs)!!
         fun mutate(f: (MutableMap<String, JsonElement>) -> Unit): JsonObject = JsonObject(sec.toMutableMap().also(f))
         val pages = sec["pages"]!!.jsonArray
-        assertTrue("page dropped", lostFields(mutate { it["pages"] = JsonArray(pages.filter { p -> p.jsonObject.s("id") != "stores_ghcr" }) }).any { it.contains("stores_ghcr is gone") })
-        assertTrue("label changed", lostFields(mutate { it["pages"] = JsonArray(pages.map { p -> if (p.jsonObject.s("id") == "stores_dagu") JsonObject(p.jsonObject + ("label" to JsonPrimitive("Dag"))) else p }) }).any { it.contains("stores_dagu field label") })
-        assertTrue("dataset dropped", lostFields(mutate { it["pages"] = JsonArray(pages.map { p -> if (p.jsonObject.s("id") == "stores_workflows") JsonObject(p.jsonObject + ("datasets" to JsonArray(emptyList()))) else p }) }).any { it.contains("datasets") })
-        assertTrue("group dropped", lostFields(mutate { it["groups"] = JsonArray(sec["groups"]!!.jsonArray.filter { g -> g.jsonObject.s("id") != "registries" }) }).any { it.contains("group registries is gone") })
+        fun deep(a: JsonArray, f: (JsonObject) -> JsonObject?): JsonArray = JsonArray(a.mapNotNull { e -> f(e.jsonObject)?.let { o -> if (o["pages"] != null) JsonObject(o + ("pages" to deep(o["pages"]!!.jsonArray, f))) else o } })
+        assertTrue("page dropped", lostFields(mutate { it["pages"] = deep(pages) { p -> if (p.s("id") == "stores_ghcr") null else p } }).any { it.contains("stores_ghcr is gone") })
+        assertTrue("label changed", lostFields(mutate { it["pages"] = deep(pages) { p -> if (p.s("id") == "stores_dagu") JsonObject(p + ("label" to JsonPrimitive("Dag"))) else p } }).any { it.contains("stores_dagu field label") })
+        assertTrue("dataset dropped", lostFields(mutate { it["pages"] = deep(pages) { p -> if (p.s("id") == "stores_workflows") JsonObject(p + ("datasets" to JsonArray(emptyList()))) else p } }).any { it.contains("datasets") })
         assertTrue("section gone", lostFields(null).isNotEmpty())
         assertTrue("label still Orch", lostFields(mutate { it["label"] = JsonPrimitive("Orch") }).any { it.contains("section label") })
     }

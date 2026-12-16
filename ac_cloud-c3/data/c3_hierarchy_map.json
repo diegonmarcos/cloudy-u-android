@@ -197,58 +197,47 @@
    "api": [],
    "mcp": []
   },
-  "stores/factory/stores_factory": {
-   "api": [
-    "/stores",
-    "/stores/*",
-    "/mcp/stores"
-   ],
-   "mcp": []
-  },
-  "stores/factory/stores_registry": {
+  "stores/stores_releases/binaries": {
    "api": [
     "/hosts/:/registry"
    ],
    "mcp": []
   },
-  "stores/factory/stores_matrix": {
+  "stores/stores_workflow/commits": {
    "api": [],
    "mcp": []
   },
-  "stores/factory/stores_artifact": {
+  "stores/stores_workflow/queue": {
    "api": [],
    "mcp": []
   },
-  "stores/factory/stores_host/catalog": {
-   "api": [
-    "/hosts/:/catalog"
-   ],
+  "stores/stores_workflow/apps": {
+   "api": [],
    "mcp": []
   },
-  "stores/factory/stores_host/installed": {
+  "stores/stores_deployments/drift": {
    "api": [
+    "/stores",
+    "/stores/*",
+    "/mcp/stores",
+    "/hosts/:/catalog",
     "/hosts/:/installed",
+    "/hosts/:/history",
     "/fleet/resources"
    ],
    "mcp": []
   },
-  "stores/factory/stores_host/history": {
-   "api": [
-    "/hosts/:/history"
-   ],
-   "mcp": []
-  },
-  "stores/progress/stores_builds": {
+  "stores/stores_workflow/stores_builds": {
    "api": [
     "/ship/progress"
    ],
    "mcp": []
   },
-  "stores/progress/stores_installs": {
+  "stores/stores_deployments/stores_installs": {
    "api": [],
    "mcp": []
   },
-  "stores/pipeline/stores_home": {
+  "stores/stores_workflow/stores_home": {
    "api": [
     "/workflows",
     "/workflows/gha",
@@ -262,15 +251,15 @@
     "obs.debug.report"
    ]
   },
-  "stores/pipeline/stores_workflows": {
+  "stores/stores_workflow/stores_workflows": {
    "api": [],
    "mcp": []
   },
-  "stores/pipeline/stores_deploys": {
+  "stores/stores_deployments/stores_deploys": {
    "api": [],
    "mcp": []
   },
-  "stores/cicd/stores_agents": {
+  "stores/stores_workflow/stores_agents": {
    "api": [],
    "mcp": []
   },
@@ -367,7 +356,7 @@
     "obs.health.resources_*"
    ]
   },
-  "stores/cicd/stores_dagu": {
+  "stores/stores_workflow/stores_dagu": {
    "api": [
     "/workflows/dagu"
    ],
@@ -399,7 +388,7 @@
     "plugin.*"
    ]
   },
-  "stores/registries/stores_gh_releases": {
+  "stores/stores_releases/stores_gh_releases": {
    "api": [
     "/updates"
    ],
@@ -409,7 +398,7 @@
     "devops.repo.*"
    ]
   },
-  "stores/registries/stores_ghcr": {
+  "stores/stores_releases/stores_ghcr": {
    "api": [],
    "mcp": []
   },

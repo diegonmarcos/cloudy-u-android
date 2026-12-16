@@ -33,6 +33,7 @@ object ShipProgress {
     data class Job(
         val id: Long, val kind: String, val vm: String, val name: String, val state: String, val url: String, val createdAt: Long?, val startedAt: Long?,
         val completedAt: Long?, val queuedS: Long?, val runS: Long?, val steps: List<Step>, val stepNow: String, val log: Log?,
+        /** the runner that took the job (GitHub's runner_name), blank until the server reports it */ val runner: String = "",
     )
     data class Run(
         val id: Long, val number: Long, val title: String, val status: String, val conclusion: String, val event: String, val sha: String, val url: String,
@@ -79,7 +80,7 @@ object ShipProgress {
                     Job(j.lng("id") ?: 0, j.str("kind"), j.str("vm"), j.str("name"), j.str("state"), j.str("url"), j.lng("createdAt"), j.lng("startedAt"), j.lng("completedAt"),
                         j.lng("queuedS"), j.lng("runS"),
                         j.arr("steps").map { s -> Step(s.lng("n")?.toInt() ?: 0, s.str("name"), s.str("state"), s.lng("startedAt"), s.lng("completedAt")) },
-                        j.str("stepNow"), log(j["log"].obj()))
+                        j.str("stepNow"), log(j["log"].obj()), j.str("runner"))
                 })
         }
         val vms = o["vms"].obj()?.entries?.mapNotNull { (k, v) ->

@@ -89,10 +89,7 @@ class OrchOpsReorgTest {
     fun `Stores is the second bottom tab with the orchestration pages, Dagu, the release table and the GHCR table`() {
         assertEquals(listOf("infra", "network", "projects", "home", "containers", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
-        assertEquals(
-            listOf("stores_factory", "stores_registry", "stores_matrix", "stores_artifact", "stores_host", "stores_builds", "stores_installs", "stores_home", "stores_workflows", "stores_deploys", "stores_gh_releases", "stores_ghcr", "stores_dagu", "stores_agents"),
-            nav.section("stores")!!.pages.map { it.id },
-        )
+        assertEquals(listOf("stores_releases", "stores_workflow", "stores_deployments"), nav.section("stores")!!.pages.map { it.id })
     }
 
     @Test
@@ -100,37 +97,35 @@ class OrchOpsReorgTest {
         assertFalse("orch_infrastructure is back in Stores", nav.section("stores")!!.pages.any { it.id == "orch_infrastructure" })
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "orch_infrastructure"))
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "infrastructure"))
-        assertEquals("Stores has the seven #1954 pages, the two #2137 progress pages and the #2149 factory pages (Floor, Registry, Matrix, By artifact, By host)", 14, nav.section("stores")!!.pages.size)
+        assertEquals("Stores has the three #2151 top pages", 3, nav.section("stores")!!.pages.size)
     }
 
     private fun orchSection() = ui()["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
-    private fun orchGroups() = orchSection()["groups"]!!.jsonArray.map { it.jsonObject }
-    private fun groupPages(g: JsonObject) = g["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
+    private fun leafIds(pages: List<com.diegonmarcos.superapp.bottomnav.NavPage>): List<String> = pages.flatMap { if (it.pages.isEmpty()) listOf(it.id) else leafIds(it.pages) }
 
     @Test
-    fun `#1954 every Stores page appears exactly once, in Progress, Pipeline, Registries or CI-CD`() {
-        val groups = orchGroups()
-        assertEquals(listOf("Factory", "Progress", "Pipeline", "Registries", "CI/CD"), groups.map { it["label"]!!.jsonPrimitive.content })
-        assertEquals(listOf("stores_factory", "stores_registry", "stores_matrix", "stores_artifact", "stores_host"), groupPages(groups[0]))
-        assertEquals(listOf("stores_builds", "stores_installs"), groupPages(groups[1]))
-        assertEquals(listOf("stores_home", "stores_workflows", "stores_deploys"), groupPages(groups[2]))
-        assertEquals(listOf("stores_gh_releases", "stores_ghcr"), groupPages(groups[3]))
-        assertEquals(listOf("stores_dagu", "stores_agents"), groupPages(groups[4]))
-        val declared = nav.section("stores")!!.pages.map { it.id }
-        val inGroups = groups.flatMap { groupPages(it) }
-        assertEquals("a page is declared once", declared.size, declared.toSet().size)
-        assertEquals("a page is in the groups once", inGroups.size, inGroups.toSet().size)
-        assertEquals("every declared page is in a group and every group page is declared", declared.sorted(), inGroups.sorted())
+    fun `#2151 every Stores page appears exactly once, under Releases, Workflow or Deployments, in the pipeline order`() {
+        val top = nav.section("stores")!!.pages
+        assertEquals(listOf("Releases", "Workflow", "Deployments"), top.map { it.label })
+        assertEquals(listOf("stores_releases_binaries", "stores_gh_releases", "stores_ghcr"), top[0].pages.map { it.id })
+        assertEquals(listOf("stores_workflow_commits", "stores_workflow_queue", "stores_builds", "stores_workflow_apps", "stores_home", "stores_workflows", "stores_dagu", "stores_agents"), top[1].pages.map { it.id })
+        assertEquals(listOf("stores_deployments_drift", "stores_installs", "stores_deploys"), top[2].pages.map { it.id })
+        assertTrue("no groups: the shared nav draws the nesting", orchSection()["groups"] == null)
+        val leaves = leafIds(top)
+        assertEquals("a page is declared once", leaves.size, leaves.toSet().size)
         // a dataset (what a page shows) is on exactly one Stores page: no second page lists the same thing
-        val sets = orchSection()["pages"]!!.jsonArray.map { it.jsonObject }.flatMap { pg -> (pg["datasets"]?.jsonArray.orEmpty()).map { it.jsonPrimitive.content to pg["id"]!!.jsonPrimitive.content } }
-        assertTrue("every Stores page declares what it shows", orchSection()["pages"]!!.jsonArray.all { it.jsonObject["datasets"]?.jsonArray?.isNotEmpty() == true })
+        fun flat(a: kotlinx.serialization.json.JsonArray): List<JsonObject> = a.map { it.jsonObject }.flatMap { listOf(it) + (it["pages"]?.jsonArray?.let { n -> flat(n) }.orEmpty()) }
+        val all = flat(orchSection()["pages"]!!.jsonArray)
+        val leafObjs = all.filter { it["pages"] == null }
+        assertTrue("every Stores page declares what it shows", leafObjs.all { it["datasets"]?.jsonArray?.isNotEmpty() == true })
+        val sets = leafObjs.flatMap { pg -> pg["datasets"]!!.jsonArray.map { it.jsonPrimitive.content to pg["id"]!!.jsonPrimitive.content } }
         assertEquals("a dataset is listed on two Stores pages: " + sets.groupBy({ it.first }, { it.second }).filter { it.value.size > 1 }, sets.size, sets.map { it.first }.toSet().size)
     }
 
     @Test
     fun `#1954 Home is the first of the Pipeline group (#2137 Progress is the group before it), and its flow is declared`() {
-        assertEquals("stores_factory", nav.section("stores")!!.pages.first().id)
-        assertEquals("stores_home", groupPages(orchGroups()[2]).first())
+        assertEquals("stores_releases", nav.section("stores")!!.pages.first().id)
+        assertTrue("Pipeline flow is in Workflow", "stores_home" in nav.section("stores")!!.pages[1].pages.map { it.id })
         val flow = Declarations.orchFlow
         assertEquals(listOf("sources", "workflows", "builds", "registries", "deploys", "running"), flow.stages.map { it.id })
         assertTrue("Home is reachable by id", C3Nav.resolve(nav, aliases, "stores_home") == Target("stores", "stores_home"))

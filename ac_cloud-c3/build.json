@@ -245,7 +245,7 @@
       "section_pages": {"containers": "containers_project"},
       "pages": {
         "machines": "infra_vms", "providers": "infra_vms", "domains": "infra_domains", "domains_public": "infra_domains", "projects": "projects_status",
-        "stores_factory": "stores_runs", "stores_home": "stores_runs", "stores_workflows": "stores_runs", "stores_gh_releases": "stores_runs", "stores_dagu": "dagu_runs",
+        "stores_workflow": "stores_runs", "stores_releases": "stores_runs", "stores_deployments": "stores_runs", "stores_home": "stores_runs", "stores_workflows": "stores_runs", "stores_gh_releases": "stores_runs", "stores_dagu": "dagu_runs",
         "mail": "mail_state", "mail_tables": "mail_state", "mail_topology_inbound": "mail_state", "mail_topology_outbound": "mail_state",
         "ops_health": "ops_uptime", "ops_health_uptime": "ops_uptime", "ops_health_health": "ops_reports", "ops_health_tests": "ops_reports"
       }
@@ -259,6 +259,14 @@
         "services": "projects"
       },
       "pages": {
+        "stores_factory": "stores/stores_deployments_drift",
+        "stores_registry": "stores/stores_releases_binaries",
+        "stores_matrix": "stores/stores_deployments_drift",
+        "stores_artifact": "stores/stores_workflow_apps",
+        "stores_host": "stores/stores_deployments_drift",
+        "stores_host_catalog": "stores/stores_deployments_drift",
+        "stores_host_installed": "stores/stores_deployments_drift",
+        "stores_host_history": "stores/stores_deployments_drift",
         "analytics_matomo": "ops/analytics",
         "analytics_umami": "ops/analytics",
         "public": "containers/all_table",
@@ -1377,162 +1385,126 @@
         "id": "stores",
         "label": "Stores",
         "icon": "ic_p_c3_stack",
-        "_doc": "#2137 RENAMED Stores (was Orch #1942; owner order 2026-12-16): the section id is `stores` and its page ids are `stores_*`; every old id (`orch`, `orch_home`, `orch_workflows`, `orch_deploys`, `orch_gh_releases`, `orch_ghcr`, `orch_dagu`, `orch_agents`, `orch_release`, `orch_flow`, `orch_service`, `orch_infrastructure`, `orch_orchestration`) is an alias in ui.aliases, so a deep link, a saved tab or a launcher shortcut keeps resolving. Stores is the fleet progress watcher (the Cloud Store install-progress idea, for the container fleet) in four groups (the strip rows): Progress = Builds (per service, the Ship build job: queued, building, pushed; queued time and build time measured apart; last successful build; failing step and error lines on red) and Installs (per VM, the Ship deploy runs targeting it: per service pull, recreate, healthy; deployed sha against main; refusals such as the disk-headroom and consent gates as real states with their reason; the VM disk free), both read from c3-infra-api GET /ship/progress (mesh first, public bearer fallback) and refreshed while visible; Pipeline = Home (the flow with live status per stage), Workflows (GHA workflows and their last runs), Deploy history; Registries = GH Releases ([Table | Graph]), GHCR; CI/CD = Dagu, Agents (the static CI/CD flow map is the lower half of Home). Every Orch page and field is kept. What is DEPLOYED lives in Containers (Table: live state, drift, service, compose project, image tags).",
-        "nav_mode": "horizontal_two_rows",
-        "groups": [
-          {
-            "id": "factory",
-            "label": "Factory",
-            "icon": "ic_p_c3_stack",
-            "pages": [
-              "stores_factory",
-              "stores_registry",
-              "stores_matrix",
-              "stores_artifact",
-              "stores_host"
-            ]
-          },
-          {
-            "id": "progress",
-            "label": "Progress",
-            "icon": "ic_p_c3_workflows",
-            "pages": [
-              "stores_builds",
-              "stores_installs"
-            ]
-          },
-          {
-            "id": "pipeline",
-            "label": "Pipeline",
-            "icon": "ic_p_c3_workflows",
-            "pages": [
-              "stores_home",
-              "stores_workflows",
-              "stores_deploys"
-            ]
-          },
-          {
-            "id": "registries",
-            "label": "Registries",
-            "icon": "ic_code",
-            "pages": [
-              "stores_gh_releases",
-              "stores_ghcr"
-            ]
-          },
-          {
-            "id": "cicd",
-            "label": "CI/CD",
-            "icon": "ic_robot",
-            "pages": [
-              "stores_dagu",
-              "stores_agents"
-            ]
-          }
-        ],
+        "_doc": "#2151 REDESIGNED FROM ZERO on the structure of Cloud Store (Cloud: Releases | Workflow | Drive): three top pages drawn by the shared nav (libs:bottomnav), each with second-level sub-pages, no groups and no tab row of its own. Releases = the full list of binaries (Binaries, plus the former GH Releases and GHCR pages). Workflow = the pipeline in order (Commits, Queue, Builds, Apps, plus the former Pipeline flow, Workflows, Dagu and Agents pages). Deployments = per-host drift (Drift, plus the former Installs and Deploy history pages), with the gated action buttons. The #2149 factory floor (Floor, Registry, Matrix, By artifact, By host) is deleted; every page id of every earlier layout is kept or a ui.aliases entry (old to new map in the ticket). Earlier notes: #2137 RENAMED Stores (was Orch #1942; owner order 2026-12-16): the section id is `stores` and its page ids are `stores_*`; every old id (`orch`, `orch_home`, `orch_workflows`, `orch_deploys`, `orch_gh_releases`, `orch_ghcr`, `orch_dagu`, `orch_agents`, `orch_release`, `orch_flow`, `orch_service`, `orch_infrastructure`, `orch_orchestration`) is an alias in ui.aliases, so a deep link, a saved tab or a launcher shortcut keeps resolving. Stores is the fleet progress watcher (the Cloud Store install-progress idea, for the container fleet) in four groups (the strip rows): Progress = Builds (per service, the Ship build job: queued, building, pushed; queued time and build time measured apart; last successful build; failing step and error lines on red) and Installs (per VM, the Ship deploy runs targeting it: per service pull, recreate, healthy; deployed sha against main; refusals such as the disk-headroom and consent gates as real states with their reason; the VM disk free), both read from c3-infra-api GET /ship/progress (mesh first, public bearer fallback) and refreshed while visible; Pipeline = Home (the flow with live status per stage), Workflows (GHA workflows and their last runs), Deploy history; Registries = GH Releases ([Table | Graph]), GHCR; CI/CD = Dagu, Agents (the static CI/CD flow map is the lower half of Home). Every Orch page and field is kept. What is DEPLOYED lives in Containers (Table: live state, drift, service, compose project, image tags).",
         "pages": [
           {
-            "id": "stores_factory",
-            "datasets": ["factory_floor"],
-            "label": "Floor",
-            "icon": "ic_p_c3_stack",
-            "_doc": "#2149 the FACTORY FLOOR, the tab's first page: one factory line for containers on VMs and APKs on phones. Stage columns Build, Registry, Fetch, Download, Install, Verify; an artifact is built once, lands in the Registry, then fans out into one card per target host (VM: Fetch is the CI deploy job's trigger because there is no pull agent, Download is the image pull, Install is recreate then healthy; phone: Cloud Store's own check, download and install session, shown as not reported until C3 has a source for that state). Views: Floor, Registry (what was published and which hosts took it), Matrix (services x hosts: green latest build, amber behind, red failed, grey not declared), By artifact (its build then its rollout on every host, its deploys), By host (Catalog, Installed, History). Host bar over all views: every declared host with status, disk free, N behind / N failing. Mapping of the older pages (all stay as pages and ids): Builds and Installs are the floor columns, Home is the floor header, Workflows and Deploy history are the By artifact and History drill-downs, GH Releases and GHCR are the Registry, Dagu and Agents are items on their host. Data: GET /ship/progress, /db/deploy/history, /health/deployed/:vm, the Containers catalog. This page is Floor: the six stage columns with a card per built artifact fanned out per host."
-          },
-          {
-            "id": "stores_registry",
-            "datasets": ["factory_registry"],
-            "label": "Registry",
+            "id": "stores_releases",
+            "label": "Releases",
             "icon": "ic_code",
-            "_doc": "#2149 the warehouse between Build and Fetch: every published artifact (GHCR image, GitHub Release APK) with the run that pushed it and which hosts took it; links to the GH Releases and GHCR pages."
-          },
-          {
-            "id": "stores_matrix",
-            "datasets": ["factory_matrix"],
-            "label": "Matrix",
-            "icon": "ic_p_c3_workflows",
-            "_doc": "#2149 the fleet matrix: rows = services and apps, columns = every declared host; a cell is the version there, green latest build, amber behind, red failed, grey not declared, dim not read; a tap opens that item on that host in By artifact."
-          },
-          {
-            "id": "stores_artifact",
-            "datasets": ["factory_artifact"],
-            "label": "By artifact",
-            "icon": "ic_p_c3_reports",
-            "_doc": "#2149 drill-down by artifact: its build, then its rollout across every host (Fetch, Download, Install, Verify with times and the gate's reason on a refusal) and its deploys; links to Workflows and Deploy history."
-          },
-          {
-            "id": "stores_host",
-            "datasets": ["factory_host"],
-            "label": "By host",
-            "icon": "ic_p_c3_stack",
-            "_doc": "#2149 drill-down by host (the host picked in the host bar): Catalog = what is declared for it with the desired version, Installed = what actually runs against declared and latest with health, History = every deploy and install; Dagu and Agents are linked as the items that run on a host. Nested pages, drawn by the shared top nav.",
             "pages": [
-              {"id": "stores_host_catalog", "datasets": ["factory_host_catalog"], "label": "Catalog", "icon": "ic_p_c3_stack", "_doc": "#2149 declared for this host: containers or APKs with the desired version."},
-              {"id": "stores_host_installed", "datasets": ["factory_host_installed"], "label": "Installed", "icon": "ic_p_c3_stack", "_doc": "#2149 actually running or installed, against declared and latest, health, disk free. A VM host shows each container's memory (docker stats) from GET /hosts/:host/installed; a phone host shows what Cloud Store reports to the c3 API (#2149 P4: Fetch = its update check, Download with progress and size, Install with the PackageInstaller result, Verify = installed versionCode == built), and says not reported until it has."},
-              {"id": "stores_host_history", "datasets": ["factory_host_history"], "label": "History", "icon": "ic_p_c3_stack", "_doc": "#2149 every deploy and install of this host's services: time, step, result, duration, and the Ship runs that targeted it."}
+              {
+                "id": "stores_releases_binaries",
+                "datasets": ["binaries"],
+                "label": "Binaries",
+                "icon": "ic_code",
+                "_doc": "#2151 the FULL LIST OF BINARIES: every GHCR container image of the fleet (name, tag, newest registry digest, size, last successful build run, date, source sha, and which hosts run it; opening an image lists ALL its tags with digest, size and created date read from the registry) and every GitHub Release asset of the Android, desktop, infra and containers repos (APKs, CLIs, desktop builds: tag, size, sha256 digest, date, the phones that run it). Sortable (newest, name, size), filterable (kind, text). Sources: GHCR anonymously, GitHub releases (5-minute cache, anonymous quota), c3-infra-api GET /hosts/:host/installed and GET /ship/progress."
+              },
+              {
+                "id": "stores_gh_releases",
+                "datasets": ["releases_table", "release_topology"],
+                "label": "GH Releases",
+                "icon": "ic_code",
+                "_doc": "#1954 ONE GH Releases page (the former Release page is merged in; the id stores_release is an alias). [Table | Graph]: Table = per repo (data/repos_declared.json) the GitHub release table: tag, assets, size, updated (each repo loads lazily when opened, GitHubFeed, 15-minute cache, anonymous 60/h quota; OrchRegistryFragment); Graph = the release topology view (the last Ship runs of ui.topology.release, then VM > service > declared vs running image tag; TopologyViewBody(release)). GhReleasesViewerFragment holds the switch."
+              },
+              {
+                "id": "stores_ghcr",
+                "datasets": ["ghcr_packages"],
+                "label": "GHCR",
+                "icon": "ic_p_c3_stack",
+                "_doc": "#1942 the GHCR package table: package, tags, visibility, updated. Packages are derived in the app by OrchRegistries.packages (pages/OrchRegistries.kt) from the fleet images of the Containers document plus cgc-db-<repo> for every registry repo, hubs excluded (#1953; #1954: there is no ghcr_declared.json or generator, the packages are derived in the app); tags are read anonymously, a private package shows as private. No token in the APK."
+              }
             ]
           },
           {
-            "id": "stores_builds",
-            "datasets": ["ship_builds"],
-            "label": "Builds",
+            "id": "stores_workflow",
+            "label": "Workflow",
             "icon": "ic_p_c3_workflows",
-            "_doc": "#2137 container BUILDS per service from the Ship workflow (cloudy-t-infra ship.yml, job Build -> <vm>): queued -> building -> pushed image; queued time (runner wait of the job, plus the wait for a parallel slot) and build time are separate figures; last successful build date per service; on red the failing step and the error lines of the service log. Source c3-infra-api GET /ship/progress (the server reads the runs, jobs and job logs); when the server cannot answer the page keeps the last answer and names the reason (no fabricated state). Refreshes every 15 s while visible; a build running or finishing posts a progress notification (Cloud Store parity)."
+            "pages": [
+              {
+                "id": "stores_workflow_commits",
+                "datasets": ["commits"],
+                "label": "Commits",
+                "icon": "ic_code",
+                "_doc": "#2151 Workflow step 1: the commit feed of the infra (cloudy-t-infra) and containers (cloudy-u-containers) repos, newest first, author, time and title; a tap opens the files with their diff stats and the Ship runs that built the commit. Source: GitHub commits API (anonymous, 5-minute cache; a rate limit is named, never shown as an empty feed)."
+              },
+              {
+                "id": "stores_workflow_queue",
+                "datasets": ["ship_queue"],
+                "label": "Queue",
+                "icon": "ic_p_c3_workflows",
+                "_doc": "#2151 Workflow step 2: the Ship jobs queued or running right now, live (refresh 5 s while active): position in the queue, waiting time, runner (when the API reports it), step progress. Source: c3-infra-api GET /ship/progress."
+              },
+              {
+                "id": "stores_builds",
+                "datasets": ["ship_builds"],
+                "label": "Builds",
+                "icon": "ic_p_c3_workflows",
+                "_doc": "#2137 container BUILDS per service from the Ship workflow (cloudy-t-infra ship.yml, job Build -> <vm>): queued -> building -> pushed image; queued time (runner wait of the job, plus the wait for a parallel slot) and build time are separate figures; last successful build date per service; on red the failing step and the error lines of the service log. Source c3-infra-api GET /ship/progress (the server reads the runs, jobs and job logs); when the server cannot answer the page keeps the last answer and names the reason (no fabricated state). Refreshes every 15 s while visible; a build running or finishing posts a progress notification (Cloud Store parity)."
+              },
+              {
+                "id": "stores_workflow_apps",
+                "datasets": ["ship_apps"],
+                "label": "Apps",
+                "icon": "ic_p_c3_stack",
+                "_doc": "#2151 Workflow step 4: per service (and per APK app Cloud Store reports) building, queued or the last result, and the last successful build date. Sources: /ship/progress and the phones' Cloud Store reports."
+              },
+              {
+                "id": "stores_home",
+                "datasets": ["pipeline_stages", "flow_map"],
+                "label": "Home",
+                "icon": "ic_home",
+                "_doc": "#1954 the CI/CD pipeline flow first: sources -> workflows -> builds -> registries (GHCR/ORAS, GH Releases) -> deploys -> running, each stage with its live last-run status, then the lane matrix (declared pipelines x stages), then the declared CI/CD flow map of data/ops_maps.json (maps.flow, the former Flow page: every row and edge kept). Declared in data/orch_flow.json (baked as ORCH_FLOW_B64), folded by pages/OrchFlow.kt from the sources the other Stores pages read; a stage that cannot be read prints why and is never green."
+              },
+              {
+                "id": "stores_workflows",
+                "datasets": ["gha_workflows"],
+                "label": "Workflows",
+                "icon": "ic_p_c3_workflows",
+                "_doc": "#1954 every GitHub Actions workflow of the pipeline repos (data/orch_flow.json) with its last run and, on a tap, its recent runs; GHA only: the Dagu DAGs stay on the Dagu page."
+              },
+              {
+                "id": "stores_dagu",
+                "datasets": ["dagu_dags"],
+                "label": "Dagu",
+                "icon": "ic_robot",
+                "_doc": "#648 the SuperApp's page:c3/dagu — libs:ops DaguFragment, the native DAG list with per-row Run buttons and the Authelia-bearer login whose server URL pre-fills from ui.sections[c3].pages[dagu].dagu_default_server. The same fragment the Dagu feed card's rows and the More row target."
+              },
+              {
+                "id": "stores_agents",
+                "datasets": ["agents"],
+                "label": "Agents",
+                "icon": "ic_robot",
+                "_doc": "AgentsFragment (#1454): the launchable C3 siblings. Not a topology view."
+              }
+            ]
           },
           {
-            "id": "stores_installs",
-            "datasets": ["ship_installs"],
-            "label": "Installs",
-            "icon": "ic_robot",
-            "_doc": "#2137 per VM (every VM a Ship job names, declared ones listed even when idle) its INSTALLATIONS / DEPLOYMENTS: the Ship runs targeting it (job Deploy -> <vm>), live per-service progress pull -> recreate -> healthy from the job log, the deployed sha against main (commits behind), refusals as states with the gate's own reason (disk headroom SHIP_MIN_FREE_GB, the consent gate, auth plane held, build failed so not deployed), and the VM's disk free (the gate's last reading in GB, the poller's percent). Same source and refresh as Builds."
-          },
-          {
-            "id": "stores_home",
-            "datasets": ["pipeline_stages", "flow_map"],
-            "label": "Home",
-            "icon": "ic_home",
-            "_doc": "#1954 the CI/CD pipeline flow first: sources -> workflows -> builds -> registries (GHCR/ORAS, GH Releases) -> deploys -> running, each stage with its live last-run status, then the lane matrix (declared pipelines x stages), then the declared CI/CD flow map of data/ops_maps.json (maps.flow, the former Flow page: every row and edge kept). Declared in data/orch_flow.json (baked as ORCH_FLOW_B64), folded by pages/OrchFlow.kt from the sources the other Stores pages read; a stage that cannot be read prints why and is never green."
-          },
-          {
-            "id": "stores_workflows",
-            "datasets": ["gha_workflows"],
-            "label": "Workflows",
-            "icon": "ic_p_c3_workflows",
-            "_doc": "#1954 every GitHub Actions workflow of the pipeline repos (data/orch_flow.json) with its last run and, on a tap, its recent runs; GHA only: the Dagu DAGs stay on the Dagu page."
-          },
-          {
-            "id": "stores_deploys",
-            "datasets": ["deploy_history"],
-            "label": "Deploy history",
+            "id": "stores_deployments",
+            "label": "Deployments",
             "icon": "ic_p_c3_reports",
-            "_doc": "#1954 the deploy history of c3-infra-api GET /db/deploy/history (deploy_log: ts, service, step, success, duration_ms, output), newest first, filtered by service."
-          },
-          {
-            "id": "stores_gh_releases",
-            "datasets": ["releases_table", "release_topology"],
-            "label": "GH Releases",
-            "icon": "ic_code",
-            "_doc": "#1954 ONE GH Releases page (the former Release page is merged in; the id stores_release is an alias). [Table | Graph]: Table = per repo (data/repos_declared.json) the GitHub release table: tag, assets, size, updated (each repo loads lazily when opened, GitHubFeed, 15-minute cache, anonymous 60/h quota; OrchRegistryFragment); Graph = the release topology view (the last Ship runs of ui.topology.release, then VM > service > declared vs running image tag; TopologyViewBody(release)). GhReleasesViewerFragment holds the switch."
-          },
-          {
-            "id": "stores_ghcr",
-            "datasets": ["ghcr_packages"],
-            "label": "GHCR",
-            "icon": "ic_p_c3_stack",
-            "_doc": "#1942 the GHCR package table: package, tags, visibility, updated. Packages are derived in the app by OrchRegistries.packages (pages/OrchRegistries.kt) from the fleet images of the Containers document plus cgc-db-<repo> for every registry repo, hubs excluded (#1953; #1954: there is no ghcr_declared.json or generator, the packages are derived in the app); tags are read anonymously, a private package shows as private. No token in the APK."
-          },
-          {
-            "id": "stores_dagu",
-            "datasets": ["dagu_dags"],
-            "label": "Dagu",
-            "icon": "ic_robot",
-            "_doc": "#648 the SuperApp's page:c3/dagu — libs:ops DaguFragment, the native DAG list with per-row Run buttons and the Authelia-bearer login whose server URL pre-fills from ui.sections[c3].pages[dagu].dagu_default_server. The same fragment the Dagu feed card's rows and the More row target."
-          },
-          {
-            "id": "stores_agents",
-            "datasets": ["agents"],
-            "label": "Agents",
-            "icon": "ic_robot",
-            "_doc": "AgentsFragment (#1454): the launchable C3 siblings. Not a topology view."
+            "pages": [
+              {
+                "id": "stores_deployments_drift",
+                "datasets": ["host_drift"],
+                "label": "Drift",
+                "icon": "ic_p_c3_stack",
+                "_doc": "#2151 PER-HOST DRIFT: for each VM of the fleet topology and each phone that reports, every declared service against what is installed or running: up to date, OUTDATED (by how many commits and builds), missing, extra, failed; the host's deploy history and the gate's real refusals (disk headroom, consent, provenance); the only place with gated action buttons (deploy latest, redeploy, roll back, stop, start; phones install via Cloud Store) with confirm, dry run showing the gate decision and the run id. Sources: GET /hosts/:host/installed | history, GET /stores/phone/:host/state, /ship/progress."
+              },
+              {
+                "id": "stores_installs",
+                "datasets": ["ship_installs"],
+                "label": "Installs",
+                "icon": "ic_robot",
+                "_doc": "#2137 per VM (every VM a Ship job names, declared ones listed even when idle) its INSTALLATIONS / DEPLOYMENTS: the Ship runs targeting it (job Deploy -> <vm>), live per-service progress pull -> recreate -> healthy from the job log, the deployed sha against main (commits behind), refusals as states with the gate's own reason (disk headroom SHIP_MIN_FREE_GB, the consent gate, auth plane held, build failed so not deployed), and the VM's disk free (the gate's last reading in GB, the poller's percent). Same source and refresh as Builds."
+              },
+              {
+                "id": "stores_deploys",
+                "datasets": ["deploy_history"],
+                "label": "Deploy history",
+                "icon": "ic_p_c3_reports",
+                "_doc": "#1954 the deploy history of c3-infra-api GET /db/deploy/history (deploy_log: ts, service, step, success, duration_ms, output), newest first, filtered by service."
+              }
+            ]
           }
         ]
       },

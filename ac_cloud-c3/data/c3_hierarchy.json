@@ -2634,76 +2634,53 @@
    "label": "Stores",
    "children": [
     {
-     "id": "factory",
-     "label": "Factory",
+     "id": "stores_releases",
+     "label": "Releases",
      "children": [
       {
-       "id": "stores_factory",
-       "label": "Floor",
-       "api": [
-        "/stores",
-        "/stores/*",
-        "/mcp/stores"
-       ],
-       "mcp": []
-      },
-      {
-       "id": "stores_registry",
-       "label": "Registry",
+       "id": "binaries",
+       "label": "Binaries",
        "api": [
         "/hosts/:/registry"
        ],
        "mcp": []
       },
       {
-       "id": "stores_matrix",
-       "label": "Matrix",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "stores_artifact",
-       "label": "By artifact",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "stores_host",
-       "label": "By host",
-       "children": [
-        {
-         "id": "catalog",
-         "label": "Catalog",
-         "api": [
-          "/hosts/:/catalog"
-         ],
-         "mcp": []
-        },
-        {
-         "id": "installed",
-         "label": "Installed",
-         "api": [
-          "/hosts/:/installed",
-          "/fleet/resources"
-         ],
-         "mcp": []
-        },
-        {
-         "id": "history",
-         "label": "History",
-         "api": [
-          "/hosts/:/history"
-         ],
-         "mcp": []
-        }
+       "id": "stores_gh_releases",
+       "label": "GH Releases",
+       "api": [
+        "/updates"
+       ],
+       "mcp": [
+        "devops.build.*",
+        "devops.release.*",
+        "devops.repo.*"
        ]
+      },
+      {
+       "id": "stores_ghcr",
+       "label": "GHCR",
+       "api": [],
+       "mcp": []
       }
      ]
     },
     {
-     "id": "progress",
-     "label": "Progress",
+     "id": "stores_workflow",
+     "label": "Workflow",
      "children": [
+      {
+       "id": "commits",
+       "label": "Commits",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "queue",
+       "label": "Queue",
+       "api": [],
+       "mcp": []
+      },
       {
        "id": "stores_builds",
        "label": "Builds",
@@ -2713,17 +2690,11 @@
        "mcp": []
       },
       {
-       "id": "stores_installs",
-       "label": "Installs",
+       "id": "apps",
+       "label": "Apps",
        "api": [],
        "mcp": []
-      }
-     ]
-    },
-    {
-     "id": "pipeline",
-     "label": "Pipeline",
-     "children": [
+      },
       {
        "id": "stores_home",
        "label": "Home",
@@ -2747,42 +2718,6 @@
        "mcp": []
       },
       {
-       "id": "stores_deploys",
-       "label": "Deploy history",
-       "api": [],
-       "mcp": []
-      }
-     ]
-    },
-    {
-     "id": "registries",
-     "label": "Registries",
-     "children": [
-      {
-       "id": "stores_gh_releases",
-       "label": "GH Releases",
-       "api": [
-        "/updates"
-       ],
-       "mcp": [
-        "devops.build.*",
-        "devops.release.*",
-        "devops.repo.*"
-       ]
-      },
-      {
-       "id": "stores_ghcr",
-       "label": "GHCR",
-       "api": [],
-       "mcp": []
-      }
-     ]
-    },
-    {
-     "id": "cicd",
-     "label": "CI/CD",
-     "children": [
-      {
        "id": "stores_dagu",
        "label": "Dagu",
        "api": [
@@ -2795,6 +2730,38 @@
       {
        "id": "stores_agents",
        "label": "Agents",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "stores_deployments",
+     "label": "Deployments",
+     "children": [
+      {
+       "id": "drift",
+       "label": "Drift",
+       "api": [
+        "/stores",
+        "/stores/*",
+        "/mcp/stores",
+        "/hosts/:/catalog",
+        "/hosts/:/installed",
+        "/hosts/:/history",
+        "/fleet/resources"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "stores_installs",
+       "label": "Installs",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_deploys",
+       "label": "Deploy history",
        "api": [],
        "mcp": []
       }

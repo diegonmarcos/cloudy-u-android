@@ -35,9 +35,9 @@ object StoresActions {
     data class Request(val kind: Kind, val hostId: String, val hostLabel: String, val item: String, val pkg: String = "")
 
     /** The actions a host kind offers for an item kind (a container on a VM, an APK on a phone). */
-    fun available(host: StoresFactory.HostKind, itemKind: String): List<Kind> = when {
-        host == StoresFactory.HostKind.VM && itemKind == "container" -> listOf(Kind.DEPLOY_LATEST, Kind.REDEPLOY, Kind.ROLLBACK, Kind.STOP, Kind.START)
-        host == StoresFactory.HostKind.PHONE && itemKind == "apk" -> listOf(Kind.INSTALL_VIA_STORE)
+    fun available(host: StoresPipeline.HostKind, itemKind: String): List<Kind> = when {
+        host == StoresPipeline.HostKind.VM && itemKind == "container" -> listOf(Kind.DEPLOY_LATEST, Kind.REDEPLOY, Kind.ROLLBACK, Kind.STOP, Kind.START)
+        host == StoresPipeline.HostKind.PHONE && itemKind == "apk" -> listOf(Kind.INSTALL_VIA_STORE)
         else -> emptyList()
     }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #1953 #1954 #1955 Cloud C3 on an emulator: the screenshots the design lists per ticket, each page opened through the launcher's
 # `shortcut_action` extra (page:<id>), a ui dump beside each shot, scrolled shots taken with a swipe up on the body.
-# Usage: emulator-c3-195x.sh <apk> <out-dir> <ticket: 1953|1954|1955|1968|1969|1971|1972|1982|2149|all>. Run by .github/workflows/c3-195x-emulator.yml.
+# Usage: emulator-c3-195x.sh <apk> <out-dir> <ticket: 1953|1954|1955|1968|1969|1971|1972|1982|2149|2151|all>. Run by .github/workflows/c3-195x-emulator.yml.
 # Exit 1 when the app does not start, a declared label is missing, or it crashes.
 set -u
 APK="$1"; OUT="$2"; T="${3:-all}"
@@ -96,13 +96,12 @@ done 3<<'SHOTS'
 2137 builds stores_builds 8 0 Builds
 2137 installs stores_installs 8 0 Installs
 2137 orch-old-id orch_home 8 0 Pipelines
-2149 factory-floor stores_factory 8 0 Factory,1_Build,2_Registry,3_Fetch,4_Download,5_Install,6_Verify,Pipeline_flow
-2149 factory-registry stores_registry 8 0 Registry:_what_the_builds_published,GH_Releases,GHCR
-2149 factory-matrix stores_matrix 8 0 services_x_hosts
-2149 factory-artifact stores_artifact 8 0 every_built_artifact
-2149 factory-host-catalog stores_host_catalog 8 0 pick_a_host_in_the_host_bar_above
-2149 factory-host-installed stores_host_installed 8 0 pick_a_host_in_the_host_bar_above
-2149 factory-host-history stores_host_history 8 0 pick_a_host_in_the_host_bar_above
+2151 stores-releases stores_releases_binaries 8 0 Binaries
+2151 stores-commits stores_workflow_commits 8 0 Commits
+2151 stores-queue stores_workflow_queue 8 0 Queue
+2151 stores-apps stores_workflow_apps 8 0 Apps
+2151 stores-drift stores_deployments_drift 8 0 Drift
+2151 old-factory-alias stores_factory 8 0 Drift
 1954 service-alias service 8 0 Status,Auth,VM,Project,Type
 1955 mail-strip mail_tables 8 0 Tables,Topology-Inbound,Topology-Outbound,Map:,Path:_Inbound
 1955 mail-map-alias mail_map 8 0 Tables,Path:_Inbound

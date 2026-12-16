@@ -134,8 +134,8 @@ class DeclarationsTest {
         assertEquals("#1454 every project page keeps the Topology | Table switch",
             pageIds("containers").map { listOf("${it}_topology", "${it}_table") },
             nav().section("containers")!!.pages.map { p -> p.pages.map { it.id } })
-        assertEquals("#2149 Stores: Factory (the floor), #2137 Progress (Builds, Installs), #1954 Pipeline (Home, Workflows, Deploy history), Registries (GH Releases, GHCR), CI/CD (Flow, Dagu, Agents)",
-            listOf("stores_factory", "stores_registry", "stores_matrix", "stores_artifact", "stores_host", "stores_builds", "stores_installs", "stores_home", "stores_workflows", "stores_deploys", "stores_gh_releases", "stores_ghcr", "stores_dagu", "stores_agents"), pageIds("stores"))
+        assertEquals("#2151 Stores = Releases | Workflow | Deployments, each with its sub-pages (the factory floor is gone)",
+            listOf("stores_releases", "stores_workflow", "stores_deployments"), pageIds("stores"))
         assertEquals("#1852 Configs is the app's own Build card and Plugins, then General | Perms | About", listOf("build", "plugins", "general", "perms", "about"), pageIds("configs"))
     }
 

@@ -3,7 +3,7 @@ package com.diegonmarcos.cloudc3
 import com.diegonmarcos.cloudc3.pages.StoresActions
 import com.diegonmarcos.cloudc3.pages.StoresActions.Kind
 import com.diegonmarcos.cloudc3.pages.StoresActions.Outcome
-import com.diegonmarcos.cloudc3.pages.StoresFactory
+import com.diegonmarcos.cloudc3.pages.StoresPipeline
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -157,6 +157,6 @@ class StoresActionsTest {
         val client = source("StoresActionClient.kt")
         assertTrue(client.contains("StoreHandoff.intent(ctx.packageName, pkg)"))
         assertFalse("no PackageInstaller session of C3's own", client.contains("PackageInstaller") || client.contains("pm install"))
-        assertNotNull(StoresFactory.PAGE_MAP["stores_installs"])
+        assertNotNull(StoresPipeline.OLD_TO_NEW["stores_installs"])
     }
 }

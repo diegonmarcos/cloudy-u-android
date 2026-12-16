@@ -170,7 +170,14 @@ fun ShipBuildsScreen(feed: ShipProgress.Feed?, error: String, loading: Boolean, 
     val rows = feed?.let { ShipProgress.buildRows(it) }.orEmpty()
     val sum = feed?.let { ShipProgress.buildSummary(it) }
     val filters = listOf("all" to "All", "active" to "Active", "failed" to "Failed", "pushed" to "Pushed", "skipped" to "Skipped", "older" to "Older")
-    val shown = rows.filter {
+    // #2151 builds by time with filters: status (the chips below), service text, workflow (the run's event) and date window; the "N more service(s)" slot-wait rows stay
+    var query by remember { mutableStateOf("") }
+    var workflow by remember { mutableStateOf("all") }
+    var window by remember { mutableStateOf("all") }
+    val entries = feed?.let { StoresPipeline.buildEntries(it) }.orEmpty()
+    val timed = StoresPipeline.filterBuilds(entries, "all", query, workflow, window, System.currentTimeMillis() / 1000).map { it.row }
+    val slotWait = if (query.isBlank() && workflow == "all" && window == "all") rows.filter { Regex("^\\d+ more").containsMatchIn(it.service) } else emptyList()
+    val shown = (slotWait + timed).filter {
         when (filter) {
             "active" -> it.state in setOf(ShipProgress.BuildState.BUILDING, ShipProgress.BuildState.WAITING, ShipProgress.BuildState.QUEUED)
             "failed" -> it.state == ShipProgress.BuildState.FAILED
@@ -206,7 +213,10 @@ fun ShipBuildsScreen(feed: ShipProgress.Feed?, error: String, loading: Boolean, 
                             .clickable { filter = id }.padding(horizontal = 10.dp, vertical = 4.dp).testTag(ShipTags.filter(id)))
                 }
             }
-            Text("${shown.size} of ${rows.size} services (seen in the last ${feed.runs.size} Ship runs)", color = p.textSecondary, fontSize = KitDensity.caption)
+            FilterChips(StoresPipeline.BUILD_WINDOW, window, "builds_window") { window = it }
+            FilterChips(listOf("all" to "Any workflow") + StoresPipeline.workflows(entries).map { it to it }, workflow, "builds_workflow") { workflow = it }
+            QueryField(query, "service") { query = it }
+            Text("${shown.size} of ${rows.size} services (seen in the last ${feed.runs.size} Ship runs), newest first", color = p.textSecondary, fontSize = KitDensity.caption)
         } else if (error.isBlank()) Text("reading...", color = p.textSecondary, fontSize = KitDensity.caption)
         shown.forEach { r ->
             val color = shipColor(r.health)

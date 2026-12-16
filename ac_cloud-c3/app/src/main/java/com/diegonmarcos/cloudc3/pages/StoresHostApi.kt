@@ -31,6 +31,10 @@ object StoresHostApi {
         val host: String, val read: Boolean, val error: String, val hostMemUsed: Long?, val hostMemTotal: Long?, val containersMem: Long?, val items: List<Item>,
     )
 
+    /** One row of GET /hosts/:host/history: a deploy (the deploy log) or a store state change / phone stage outcome, newest first. [ok] null = no verdict. */
+    data class HistoryRow(val at: Long, val source: String, val item: String, val what: String, val ok: Boolean?, val durationMs: Long?, val detail: String)
+    data class History(val host: String, val note: String, val rows: List<HistoryRow>)
+
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
     private fun JsonObject.l(k: String): Long? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.let { it.longOrNull ?: it.doubleOrNull?.toLong() }
@@ -45,6 +49,15 @@ object StoresHostApi {
                 i.s("running_digest"), i.s("latest_digest"), i.s("store_state"), i.s("note"))
         }
         Installed(o.s("host"), o.b("read") ?: false, o.s("error"), o.l("host_mem_used_bytes"), o.l("host_mem_total_bytes"), o.l("containers_mem_bytes"), items)
+    }.getOrNull()
+
+    /** Null when [text] is not a `history` answer. */
+    fun parseHistory(text: String): History? = runCatching {
+        val o = json.parseToJsonElement(text) as JsonObject
+        val rows = (o["items"] as? JsonArray ?: return null).mapNotNull { it as? JsonObject }.map { i ->
+            HistoryRow(i.l("at") ?: 0L, i.s("source"), i.s("item"), i.s("what"), i.b("ok"), i.l("duration_ms"), i.s("detail"))
+        }
+        History(o.s("host"), o.s("note"), rows)
     }.getOrNull()
 
     /** The memory column: "30.0 MB of 1.0 GB (2.9%)", only the figure when the limit is unknown, "-" when docker gave none. */
@@ -98,6 +111,20 @@ class HostLiveState {
             is FleetLive.Result.Failed -> installedError[host] = "/hosts/$host/installed: ${r.why}"
         }
     }
+
+    val history = mutableStateMapOf<String, StoresHostApi.History>()
+    val historyError = mutableStateMapOf<String, String>()
+
+    /** One host's deploy / install history (GET /hosts/:host/history), VM or phone; a failure keeps the last answer and names itself. */
+    suspend fun refreshHistory(ctx: Context, host: String) {
+        when (val r = ApiFleetLive(ctx.applicationContext).get("/hosts/$host/history")) {
+            is FleetLive.Result.Body -> StoresHostApi.parseHistory(r.text)?.let { history[host] = it; historyError.remove(host) } ?: run { historyError[host] = "/hosts/$host/history: unreadable answer" }
+            is FleetLive.Result.Failed -> historyError[host] = "/hosts/$host/history: ${r.why}"
+        }
+    }
+
+    /** Every VM's Installed answer, one after the other (each is one SSH probe on the API, cached there 30 s). */
+    suspend fun refreshInstalledAll(ctx: Context, hosts: List<String>) { for (h in hosts) refreshInstalled(ctx, h) }
 
     companion object { val shared = HostLiveState() }
 }

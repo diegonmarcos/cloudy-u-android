@@ -148,31 +148,23 @@ class ContainersFragment : PagedFragment() {
  */
 class StoresFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.storesPages
-    /** #1954 the strip is four declared groups (Progress | Pipeline | Registries | CI/CD), as Infra's rows are. */
-    override fun section() = Declarations.nav.section("stores")
+    /** #2151 Releases | Workflow | Deployments, each a declared page with its sub-pages, drawn by the shared nav (no groups, no tab row of our own). */
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
-        "stores_factory" -> StoresFactoryFragment.newInstance(FactoryViews.FLOOR)
-        "stores_registry" -> StoresFactoryFragment.newInstance(FactoryViews.REGISTRY)
-        "stores_matrix" -> StoresFactoryFragment.newInstance(FactoryViews.MATRIX)
-        "stores_artifact" -> StoresFactoryFragment.newInstance(FactoryViews.ARTIFACT)
-        "stores_builds" -> StoresBuildsFragment.newInstance()
-        "stores_installs" -> StoresInstallsFragment.newInstance()
-        "stores_home" -> OrchHomeFragment.newInstance()
-        "stores_workflows" -> OrchWorkflowsFragment.newInstance()
-        "stores_deploys" -> OrchDeploysFragment.newInstance()
-        "stores_agents" -> AgentsFragment()
-        "stores_dagu" -> DaguFragment.newInstance()
+        "stores_releases_binaries" -> StoresBinariesFragment.newInstance()
         "stores_gh_releases" -> GhReleasesViewerFragment.newInstance()
         "stores_ghcr" -> OrchRegistryFragment.newInstance(OrchRegistryFragment.KIND_GHCR)
+        "stores_workflow_commits" -> StoresCommitsFragment.newInstance()
+        "stores_workflow_queue" -> StoresQueueFragment.newInstance()
+        "stores_builds" -> StoresBuildsFragment.newInstance()
+        "stores_workflow_apps" -> StoresAppsFragment.newInstance()
+        "stores_home" -> OrchHomeFragment.newInstance()
+        "stores_workflows" -> OrchWorkflowsFragment.newInstance()
+        "stores_dagu" -> DaguFragment.newInstance()
+        "stores_agents" -> AgentsFragment()
+        "stores_deployments_drift" -> StoresDriftFragment.newInstance()
+        "stores_installs" -> StoresInstallsFragment.newInstance()
+        "stores_deploys" -> OrchDeploysFragment.newInstance()
         else -> null
-    }
-
-    /** #2149 By host nests Catalog, Installed and History: the nested page is the view after "stores_host_". */
-    override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
-        "catalog" -> StoresFactoryFragment.newInstance(FactoryViews.CATALOG)
-        "installed" -> StoresFactoryFragment.newInstance(FactoryViews.INSTALLED)
-        "history" -> StoresFactoryFragment.newInstance(FactoryViews.HISTORY)
-        else -> pageFragment(leafId)
     }
 }
 

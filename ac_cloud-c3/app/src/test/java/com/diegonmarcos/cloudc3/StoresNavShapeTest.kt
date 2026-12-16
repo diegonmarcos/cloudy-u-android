@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudc3
 
-import com.diegonmarcos.cloudc3.pages.FactoryViews
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -8,12 +7,13 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #2149 nav shape of the Stores factory: every level of it (Floor, Registry, Matrix, By artifact, By host and its Catalog, Installed, History) is a DECLARED page of the Stores section drawn by the
- * shared top nav (libs:bottomnav through PagedFragment); the factory sources hold no tab row of their own. Each rule is proven red by a planted mutation of the real source text.
+ * #2151 nav shape of Stores, after Cloud Store (Releases | Workflow | Drive): three declared top pages with nested sub-pages, drawn by the shared top nav (libs:bottomnav through
+ * PagedFragment, selection highlighted by the lib's default); the Stores page sources hold no tab row of their own and the declaration has no groups. Each rule is proven red by a planted mutation of the real source text.
  */
 class StoresNavShapeTest {
     private fun appDir(): File {
@@ -22,7 +22,7 @@ class StoresNavShapeTest {
         return dir
     }
     private val pagesDir get() = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages")
-    private val factorySources get() = pagesDir.listFiles { f -> f.name.startsWith("StoresFactory") && f.name.endsWith(".kt") }!!.toList()
+    private val factorySources get() = pagesDir.listFiles { f -> (f.name.startsWith("Stores") || f.name == "ShipPages.kt") && f.name.endsWith(".kt") }!!.toList()
 
     /** What a hand-rolled tab or view-switch row looks like in a factory source: a Compose or View tab widget, the viewer switch, a local Tab composable, or a list of view ids drawn as chips. */
     private val forbidden = listOf(
@@ -33,27 +33,29 @@ class StoresNavShapeTest {
     private fun offenders(src: String): List<String> = forbidden.filter { (_, rx) -> rx.containsMatchIn(blank(src)) }.map { it.first }
 
     @Test
-    fun `the factory sources draw no tab row of their own`() {
-        assertTrue("there are factory sources", factorySources.size >= 2)
+    fun `the Stores page sources draw no tab row of their own`() {
+        assertTrue("there are Stores page sources", factorySources.size >= 5)
         for (f in factorySources) assertEquals(f.name, emptyList<String>(), offenders(f.readText()))
     }
 
     @Test
-    fun `every factory view is a declared Stores page, the sub-pages of By host are nested pages`() {
+    fun `Stores is Releases, Workflow and Deployments with nested pages and no groups, every leaf dispatched`() {
         val ui = Json.parseToJsonElement(File(appDir(), "build.json").readText()).jsonObject["ui"]!!.jsonObject
         val stores = ui["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
+        assertTrue("no groups and no two-row mode: the nesting is the shared nav's", stores["groups"] == null && stores["nav_mode"] == null)
         val top = stores["pages"]!!.jsonArray.map { it.jsonObject }
         fun ids(o: JsonObject) = o["pages"]?.jsonArray?.map { it.jsonObject["id"]!!.jsonPrimitive.content }.orEmpty()
-        val declared = top.map { it["id"]!!.jsonPrimitive.content } + top.flatMap { ids(it) }
-        for ((page, _) in FactoryViews.PAGE_VIEW) assertTrue("$page is declared", page in declared)
-        assertEquals(listOf("stores_host_catalog", "stores_host_installed", "stores_host_history"), ids(top.first { it["id"]!!.jsonPrimitive.content == "stores_host" }))
+        assertEquals(listOf("stores_releases", "stores_workflow", "stores_deployments"), top.map { it["id"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Releases", "Workflow", "Deployments"), top.map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("stores_workflow_commits", "stores_workflow_queue", "stores_builds", "stores_workflow_apps"), ids(top[1]).take(4))
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class StoresFragment").substringBefore("\n}\n")
-        for (page in FactoryViews.PAGE_VIEW.keys) { val key = page.removePrefix("stores_host_"); assertTrue("$page is dispatched (as $key)", dispatch.contains("\"$key\"")) }
+        for (leaf in top.flatMap { ids(it) }) assertTrue("$leaf is dispatched", dispatch.contains("\"$leaf\""))
+        assertFalse("StoresFragment declares no section() of groups", dispatch.contains("override fun section()"))
     }
 
     @Test
     fun `mutation - a tab row, a view switch, a local Tab or a row of view chips planted in a factory source is caught`() {
-        val real = factorySources.first { it.name == "StoresFactoryScreen.kt" }.readText()
+        val real = factorySources.first { it.name == "StoresScreens.kt" }.readText()
         assertEquals(emptyList<String>(), offenders(real))
         assertEquals(listOf("TabRow"), offenders(real + "\nval x = { TabRow(selectedTabIndex = 0) {} }"))
         assertEquals(listOf("TabLayout"), offenders(real + "\nval t = TabLayout(ctx)"))
