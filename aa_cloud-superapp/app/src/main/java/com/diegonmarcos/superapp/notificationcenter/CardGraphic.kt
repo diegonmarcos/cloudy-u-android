@@ -33,9 +33,9 @@ object CardGraphic {
 
     /**
      * One peer's line of a [PeerRows] graphic: [color] is the status dot, [name] the fleet name, [note] "(retired)" / "(standby)" or "",
-     * [age] the last handshake age ("7 s", "never"), [spark] the rx+tx rate over the last 30 to 60 minutes, each point 0..1 of the peer's own peak.
+     * [age] the last handshake age ("7 s", "never"), [spark] the rx+tx rate over the last 30 to 60 minutes, each point 0..1 of the peer's own peak, [path] where the status was read ("direct", "via hub", "hub unread"; "" = not said).
      */
-    data class PeerLine(val name: String, val note: String, val age: String, val color: Int, val spark: List<Float>)
+    data class PeerLine(val name: String, val note: String, val age: String, val color: Int, val spark: List<Float>, val path: String = "")
 
     /** #2136 One row per peer (status dot, name, handshake age, traffic sparkline). Collapsed it keeps the first [COLLAPSED_MAX] and "+N" for the rest. */
     data class PeerRows(val peers: List<PeerLine>, override val tag: String = "peers") : G {
@@ -80,7 +80,7 @@ object CardGraphic {
         is PeerRows -> buildString {
             append("peers\t").append(clean(g.tag))
             for (p in g.peers) append("\npeer\t").append(clean(p.name)).append('\t').append(clean(p.note)).append('\t').append(clean(p.age))
-                .append('\t').append(p.color).append('\t').append(p.spark.joinToString(","))
+                .append('\t').append(p.color).append('\t').append(p.spark.joinToString(",")).append('\t').append(clean(p.path))
         }
     }
 
@@ -96,7 +96,7 @@ object CardGraphic {
                 head.getOrElse(1) { "columns" })
             "peers" -> PeerRows(
                 lines.drop(1).map { l -> l.split('\t').let { f ->
-                    PeerLine(f[1], f[2], f[3], f[4].toInt(), f.getOrElse(5) { "" }.split(',').filter { it.isNotEmpty() }.map { it.toFloat() }) } },
+                    PeerLine(f[1], f[2], f[3], f[4].toInt(), f.getOrElse(5) { "" }.split(',').filter { it.isNotEmpty() }.map { it.toFloat() }, f.getOrElse(6) { "" }) } },
                 head.getOrElse(1) { "peers" })
             else -> null
         }
@@ -186,6 +186,13 @@ object CardGraphic {
         val peak = rates.maxOrNull() ?: return emptyList()
         return rates.map { if (peak > 0.0) (it / peak).coerceIn(0.0, 1.0).toFloat() else 0f }
     }
+
+    /** A sparkline bar is [SPARK_BAR_DP] wide on a [SPARK_PITCH_DP] pitch, whatever the number of samples: two samples are two thin bars, never two blocks. */
+    const val SPARK_BAR_DP = 3
+    const val SPARK_PITCH_DP = 4
+
+    /** The newest points that fit [maxBars] bars. */
+    fun sparkTail(spark: List<Float>, maxBars: Int): List<Float> = spark.takeLast(maxBars.coerceAtLeast(1))
 
     /** One forecast day: [label] ("Mon"), [maxC] and [minC] in degrees. */
     data class Day(val label: String, val maxC: Double, val minC: Double)

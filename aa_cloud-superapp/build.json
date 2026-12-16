@@ -8980,12 +8980,26 @@
       "latency_every_ticks": 5,
       "latency_timeout_ms": 1200,
       "log_cap": 1000,
-      "_doc_fleet_peers": "#2136 Which fleet host a configured WireGuard peer is, for the Mesh persistent card's per-peer rows (network/FleetPeers.kt reads it from the baked ui.mesh_page, UI_MESH_PAGE_B64; no BuildConfig field of its own). A peer of the phone's tunnel is matched by its public key, then by the host of its endpoint, so an imported config whose peers are called peer-1 still prints oci-analytics. `status` is active, standby or retired: a standby or retired peer (gcp-proxy, the wg0 hub until #2124) is drawn grey with its status in brackets, never red. oci-analytics appears once per mesh (wg0, wg-public) and its rows then carry the mesh. Public keys are non-secret hub identities; every ui.wireguard_default and ui.wireguard_profiles peer must appear here (PeerRowsMesh2136Test).",
+      "_doc_fleet_peers": "#2136 Which fleet host a configured WireGuard peer is, for the Mesh persistent card's per-peer rows (network/FleetPeers.kt reads it from the baked ui.mesh_page, UI_MESH_PAGE_B64; no BuildConfig field of its own). A peer of the phone's tunnel is matched by its public key, then by the host of its endpoint, so an imported config whose peers are called peer-1 still prints oci-analytics. `status` is active, standby or retired: a standby or retired peer (gcp-proxy, the wg0 hub until #2124) is drawn grey with its status in brackets, never red. oci-analytics appears once per mesh (wg0, wg-public) and its rows then carry the mesh. Public keys are non-secret hub identities; every ui.wireguard_default and ui.wireguard_profiles peer must appear here (PeerRowsMesh2136Test). #2136 follow-up: `members` is the whole mesh roster in the order the card draws it (`order` is the sort key; the card lists oci-apps, oci-analytics, oci-mail, gcp-vm, surface-pro-8, samsung-s21+, then the rest); `ips` are the member's WireGuard addresses, matched against the hub's wg show; `state` is its lifecycle (active, standby, relaunching, retired): anything but active is drawn grey with that word, and gcp-vm is relaunching (new project, #2135) until its VM is a normal member. `hubs` are the VMs whose wg show the card reads over the mesh with no bearer (hub_read.path of the c3 API, cached cache_s): the phone only peers with the hub, so every other member's handshake and traffic comes from there ('via hub'), the phone's own tunnel peers are read 'direct'.",
       "fleet_peers": {
+        "hubs": ["oci-analytics"],
+        "hub_read": {"path": "/security/wireguard", "cache_s": 300, "timeout_ms": 25000},
         "peers": [
           {"name": "oci-analytics", "mesh": "wg0", "endpoint": "129.151.228.66:51820", "public_key": "ugc3YpOgw9DokiM8yqT0uADF8UUkSTGad9WSODX1kC0=", "status": "active"},
           {"name": "oci-analytics", "mesh": "wg-public", "endpoint": "129.151.228.66:51821", "public_key": "Bnyf83VpvGY4BjcjQEXgutNEzx9OXMltHIcKNh7cKkc=", "status": "active"},
-          {"name": "gcp-proxy", "mesh": "wg0", "endpoint": "35.226.147.64:443", "public_key": "", "status": "retired"}
+          {"name": "gcp-vm", "mesh": "wg0", "endpoint": "35.226.147.64:443", "public_key": "", "status": "relaunching"}
+        ],
+        "members": [
+          {"name": "oci-apps", "order": 10, "kind": "vm", "ips": ["10.0.0.6", "10.1.0.4"], "state": "active"},
+          {"name": "oci-analytics", "order": 20, "kind": "vm", "ips": ["10.0.0.4"], "state": "active"},
+          {"name": "oci-mail", "order": 30, "kind": "vm", "ips": ["10.0.0.3"], "state": "active"},
+          {"name": "gcp-vm", "order": 40, "kind": "vm", "ips": ["10.0.0.1"], "state": "relaunching"},
+          {"name": "surface-pro-8", "order": 50, "kind": "client", "ips": ["10.0.0.5"], "state": "active"},
+          {"name": "samsung-s21+", "order": 60, "kind": "phone", "ips": ["10.0.0.9"], "state": "active"},
+          {"name": "samsung-a37", "order": 70, "kind": "phone", "ips": ["10.0.0.10"], "state": "active"},
+          {"name": "health-runner", "order": 80, "kind": "client", "ips": ["10.0.0.201"], "state": "active"},
+          {"name": "gha-runner", "order": 90, "kind": "client", "ips": ["10.0.0.200"], "state": "active"},
+          {"name": "vault-backup", "order": 100, "kind": "client", "ips": ["10.0.0.202"], "state": "active"}
         ]
       },
       "_doc_reach_hosts": "#1797 Vault, Chat, Mail and Drive join the three #1153 probes at their fleet-declared mesh names: Vault ac_cloud-account build.json mesh_dns (vaultwarden), Chat and Mail ac_cloud-c3/data/containers_declared.json dns (mattermost, webmail), Drive the same file (filebrowser). `reach_labels` names each on the page beside its exact hostname.",

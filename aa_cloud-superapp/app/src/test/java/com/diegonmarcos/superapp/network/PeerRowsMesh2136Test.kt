@@ -119,7 +119,7 @@ class PeerRowsMesh2136Test {
 
     // ── R5 ────────────────────────────────────────────────────────────────
 
-    @Test fun `R5 every wireguard_default and wireguard_profiles peer is a declared fleet peer, and gcp-proxy is retired`() {
+    @Test fun `R5 every wireguard_default and wireguard_profiles peer is a declared fleet peer, and the gcp VM is relaunching`() {
         val decl = FleetPeers.parse(ui.getJSONObject("mesh_page").getJSONObject("fleet_peers").toString())
         assertTrue(decl.isNotEmpty())
         fun check(o: JSONObject, where: String) {
@@ -132,7 +132,7 @@ class PeerRowsMesh2136Test {
         val ps = ui.getJSONObject("wireguard_profiles").getJSONArray("profiles")
         for (i in 0 until ps.length()) { val a = ps.getJSONObject(i).getJSONArray("peers"); for (j in 0 until a.length()) check(a.getJSONObject(j), "profile " + ps.getJSONObject(i).getString("id")) }
         val gcp = FleetPeers.resolve("", "35.226.147.64:443", decl)
-        assertEquals("gcp-proxy", gcp!!.name); assertEquals(FleetPeers.RETIRED, gcp.status)
+        assertEquals("gcp-vm", gcp!!.name); assertEquals("a relaunching VM, not a retired one", FleetPeers.RELAUNCHING, gcp.status)
         assertEquals("peer_rows", ui.getJSONObject("notification_center").getJSONObject("card_graphics").getJSONObject("network_mesh").getString("kind"))
     }
 

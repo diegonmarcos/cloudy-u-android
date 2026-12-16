@@ -75,18 +75,23 @@ class NetworkBadgeService : Service() {
     private var note = ""
     /** #2136 per-peer byte counters, one sample per refresh the card already makes; and the declared fleet peers the rows are named from. */
     private val history = com.diegonmarcos.superapp.network.PeerHistory()
+    /** build.json::ui.mesh_page.fleet_peers, read from the baked mesh page declaration (no BuildConfig field of its own). */
+    private val declJson: JSONObject by lazy {
+        runCatching { JSONObject(String(android.util.Base64.decode(com.diegonmarcos.superapp.BuildConfig.UI_MESH_PAGE_B64, android.util.Base64.DEFAULT))).getJSONObject("fleet_peers") }
+            .getOrDefault(JSONObject())
+    }
     private val fleet: List<com.diegonmarcos.superapp.network.FleetPeers.Known> by lazy {
-        // build.json::ui.mesh_page.fleet_peers, read from the baked mesh page declaration (no BuildConfig field of its own)
-        val declared = runCatching {
-            com.diegonmarcos.superapp.network.FleetPeers.parse(
-                JSONObject(String(android.util.Base64.decode(com.diegonmarcos.superapp.BuildConfig.UI_MESH_PAGE_B64, android.util.Base64.DEFAULT)))
-                    .getJSONObject("fleet_peers").toString())
-        }.getOrDefault(emptyList())
         // ui.wireguard_default's own peers (name, key, endpoint) back the declaration up
-        declared + runCatching { WgState.prefs(this).presetPeers() }.getOrDefault(emptyList()).map {
+        com.diegonmarcos.superapp.network.FleetPeers.parse(declJson.toString()) + runCatching { WgState.prefs(this).presetPeers() }.getOrDefault(emptyList()).map {
             com.diegonmarcos.superapp.network.FleetPeers.Known(it.name, "", com.diegonmarcos.superapp.network.FleetPeers.hostOf(it.endpoint), it.publicKey)
         }.filter { it.name.isNotBlank() }
     }
+    private val roster by lazy { com.diegonmarcos.superapp.network.MeshMembers.parseMembers(declJson.toString()) }
+    private val hubVms by lazy { com.diegonmarcos.superapp.network.MeshMembers.hubVms(declJson.toString()) }
+    /** The hub's last wg show (the c3 API, over the mesh, no bearer), cached with the time it was read; the card never waits for it. */
+    @Volatile private var hubRead: com.diegonmarcos.superapp.network.MeshMembers.HubRead? = null
+    @Volatile private var hubTriedMs = 0L
+    private val hubExec = Executors.newSingleThreadExecutor { r -> Thread(r, "net-badge-hub").apply { isDaemon = true } }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -114,6 +119,7 @@ class NetworkBadgeService : Service() {
         tick?.let(main::removeCallbacks)
         debounce?.let(main::removeCallbacks)
         worker.shutdownNow()
+        hubExec.shutdownNow()
         NotifyGroups.release(this, BADGE_ID)
         super.onDestroy()
     }
@@ -174,6 +180,7 @@ class NetworkBadgeService : Service() {
         if (!canPost(this)) return
         val snap = gather()
         scheduleTick(snap.connected)
+        if (snap.connected) readHubIfDue()
         runCatching {
             NotifyGate.postKept(getSystemService(NOTIFICATION_SERVICE) as NotificationManager, null, NOTIF_ID, build(snap)) // #1844 back after a swipe, VPN up or down
         }
@@ -209,8 +216,14 @@ class NetworkBadgeService : Service() {
                 rates = history.rates(p.publicKey, now),
             )
         }
+        // #2136 every declared member: the phone's own peers read direct, the rest from the hub's wg show; traffic history per member
+        val members = com.diegonmarcos.superapp.network.MeshMembers.merge(roster, rows, hubRead, up, now).map { r ->
+            // a hub-read counter only changes when the hub is read: it is sampled at the time of that read, never at every refresh
+            if (r.bytes != null) history.record("member:" + r.name, if (r.path == com.diegonmarcos.superapp.network.MeshMembers.VIA_HUB) hubRead?.atMs ?: now else now, r.bytes, 0L, r.handshakeMs)
+            r.copy(rates = history.rates("member:" + r.name, now), seenMs = history.lastSeen("member:" + r.name))
+        }
         return NetworkBadgeModel.Snapshot(
-            engineInstalled = installed, connected = up,
+            engineInstalled = installed, connected = up, members = members,
             tunnel = WgState.tunnel.name, profile = prefs.activeProfile,
             addresses = split(prefs.interfaceAddress), dns = split(prefs.interfaceDns),
             peers = rows,
@@ -222,6 +235,30 @@ class NetworkBadgeService : Service() {
             path = if (up) MeshTransport.current(this)?.path?.label.orEmpty() else "",
             pathDetail = if (up) MeshTransport.current(this)?.detail.orEmpty() else "",
         )
+    }
+
+    /** Reads the hub's wg show once per cache window, off the card's worker thread; a fresh answer refreshes the card. Mesh only, no bearer. */
+    private fun readHubIfDue() {
+        val cacheMs = declJson.optJSONObject("hub_read")?.optLong("cache_s", 300L)?.times(1000L) ?: 300_000L
+        val now = System.currentTimeMillis()
+        if (hubVms.isEmpty() || now - hubTriedMs < cacheMs) return
+        hubTriedMs = now
+        val path = declJson.optJSONObject("hub_read")?.optString("path").orEmpty().ifEmpty { "/security/wireguard" }
+        val timeout = declJson.optJSONObject("hub_read")?.optInt("timeout_ms", 25_000) ?: 25_000
+        runCatching { hubExec.execute {
+            for (b in com.diegonmarcos.superapp.BuildConfig.UI_C3_OPS_MESH_BASES.split(',').map { it.trim().trimEnd('/') }.filter { it.isNotEmpty() }) {
+                val body = runCatching {
+                    val c = java.net.URL(b + path).openConnection() as java.net.HttpURLConnection
+                    try {
+                        c.connectTimeout = 3_000; c.readTimeout = timeout; c.instanceFollowRedirects = false
+                        c.setRequestProperty("Accept", "application/json")
+                        if (c.responseCode in 200..299) c.inputStream.bufferedReader().use { it.readText() }.take(2_000_000) else null
+                    } finally { c.disconnect() }
+                }.getOrNull() ?: continue
+                val read = com.diegonmarcos.superapp.network.MeshMembers.parseHub(body, hubVms, System.currentTimeMillis()) ?: continue
+                hubRead = read; requestRefresh(); return@execute
+            }
+        } }
     }
 
     /** The fleet DNS bridge's own state (FleetDnsBridge.stateJson), as one line. */

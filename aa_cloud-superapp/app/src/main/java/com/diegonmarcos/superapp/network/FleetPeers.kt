@@ -13,6 +13,7 @@ object FleetPeers {
     const val ACTIVE = "active"
     const val STANDBY = "standby"
     const val RETIRED = "retired"
+    const val RELAUNCHING = "relaunching"
 
     /** [host]: the endpoint's host without port; [mesh]: the WireGuard mesh it belongs to ("wg0", "wg-public"); [status]: active | standby | retired. */
     data class Known(val name: String, val mesh: String, val host: String, val publicKey: String, val status: String = ACTIVE)

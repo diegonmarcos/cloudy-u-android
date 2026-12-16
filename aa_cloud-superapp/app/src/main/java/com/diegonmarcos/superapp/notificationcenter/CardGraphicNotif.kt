@@ -117,10 +117,11 @@ object CardGraphicNotif {
         }
     }
 
-    /** One line per peer: status dot, name (+ its grey "(retired)"), handshake age, the traffic sparkline; collapsed it is the first three and "+N". */
+    /** One line per member: status dot, name, the path its status comes from (or its lifecycle state), handshake age, the traffic sparkline; collapsed it is the first three and "+N". */
     private fun drawPeers(c: Canvas, g: PeerRows, w: Float, d: Float, textColor: Int, collapsed: Boolean) {
         val rowH = (if (collapsed) PEER_ROW_COLLAPSED_DP else PEER_ROW_DP) * d
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = (if (collapsed) 11f else 12f) * d }
+        val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CardGraphic.GREY; textSize = (if (collapsed) 9f else 10f) * d }
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         val shown = if (collapsed) g.shown(CardGraphic.COLLAPSED_MAX) else g.peers
         shown.forEachIndexed { i, p ->
@@ -128,33 +129,31 @@ object CardGraphicNotif {
             val base = cy + text.textSize * 0.35f
             fill.color = p.color; c.drawCircle(4f * d, cy, 3.5f * d, fill)
             text.color = textColor; text.textAlign = Paint.Align.LEFT
-            val nameW = w * 0.46f
-            val name = fit(p.name, text, if (p.note.isEmpty()) nameW else nameW * 0.7f)
-            c.drawText(name, 12f * d, base, text)
-            if (p.note.isNotEmpty()) {
-                text.color = CardGraphic.GREY
-                c.drawText(p.note, 12f * d + text.measureText(name) + 4f * d, base, text)
-                text.color = textColor
-            }
-            text.textAlign = Paint.Align.RIGHT; c.drawText(p.age, w * 0.66f, base, text)
-            drawSpark(c, p.spark, w * 0.70f, rowH * i + 2f * d, w, rowH * (i + 1) - 2f * d, p.color)
+            c.drawText(fit(p.name, text, w * 0.33f), 12f * d, base, text)
+            // the declared lifecycle word ("(relaunching)") wins the slot over the path
+            small.textAlign = Paint.Align.LEFT
+            c.drawText(fit(p.note.ifEmpty { p.path }, small, w * 0.22f), w * 0.37f, cy + small.textSize * 0.35f, small)
+            text.textAlign = Paint.Align.RIGHT; c.drawText(p.age, w * 0.68f, base, text)
+            drawSpark(c, p.spark, d, w * 0.72f, rowH * i + 2f * d, w, rowH * (i + 1) - 2f * d, p.color)
         }
         val more = g.hidden(CardGraphic.COLLAPSED_MAX)
         if (collapsed && more > 0) {
-            text.color = CardGraphic.GREY; text.textAlign = Paint.Align.LEFT
-            c.drawText("+$more", 12f * d, rowH * shown.size + PEER_MORE_DP * d - 3f * d, text)
+            small.textAlign = Paint.Align.LEFT
+            c.drawText("+$more", 12f * d, rowH * shown.size + PEER_MORE_DP * d - 3f * d, small)
         }
     }
 
-    /** The traffic sparkline: one thin bar per sample, as tall as its share of the peer's own peak, in the dot's colour; a flat hairline when nothing moved. */
-    private fun drawSpark(c: Canvas, spark: List<Float>, x0: Float, y0: Float, x1: Float, y1: Float, color: Int) {
+    /** The traffic sparkline: a baseline, and one thin bar per sample ([CardGraphic.SPARK_BAR_DP] wide on a [CardGraphic.SPARK_PITCH_DP] pitch, newest at the right edge) as tall as its share of the peer's own peak. */
+    private fun drawSpark(c: Canvas, spark: List<Float>, d: Float, x0: Float, y0: Float, x1: Float, y1: Float, color: Int) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        p.alpha = 70; c.drawRect(x0, y1 - 1f * d, x1, y1, p); p.alpha = 255
+        val pitch = CardGraphic.SPARK_PITCH_DP * d
+        val bars = CardGraphic.sparkTail(spark, ((x1 - x0) / pitch).toInt())
         val h = y1 - y0
-        if (spark.isEmpty()) { p.alpha = 90; c.drawRect(x0, y1 - 1f, x1, y1, p); return }
-        val slot = (x1 - x0) / spark.size
-        spark.forEachIndexed { i, v ->
-            val bh = (h * v.coerceIn(0f, 1f)).coerceAtLeast(1f)
-            c.drawRect(x0 + slot * i + slot * 0.15f, y1 - bh, x0 + slot * (i + 1) - slot * 0.15f, y1, p)
+        bars.forEachIndexed { i, v ->
+            val right = x1 - pitch * (bars.size - 1 - i)
+            val bh = (h * v.coerceIn(0f, 1f)).coerceAtLeast(1f * d)
+            c.drawRect(right - CardGraphic.SPARK_BAR_DP * d, y1 - bh, right, y1, p)
         }
     }
 

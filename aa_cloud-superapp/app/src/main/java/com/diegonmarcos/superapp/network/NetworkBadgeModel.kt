@@ -65,6 +65,8 @@ object NetworkBadgeModel {
         val path: String = "",
         /** How that path was reached (the name resolved, the relay address and its source); "" = nothing to add. */
         val pathDetail: String = "",
+        /** #2136 every declared mesh member in declared order (MeshMembers.merge), the rows of the card's graphic; empty = the phone's own peers only. */
+        val members: List<MeshMembers.Row> = emptyList(),
     )
 
     enum class Act { ALWAYS_ON, TOGGLE, MORE }
@@ -131,17 +133,37 @@ object NetworkBadgeModel {
         return peers.mapIndexed { i, p -> if (p.mesh.isNotBlank() && base.count { it == base[i] } > 1) "${base[i]} · ${p.mesh}" else base[i] }
     }
 
+    /** The status dot of a member row: grey for a declared state other than active, an unread hub, no handshake or a tunnel that is down; else green / amber / red by age. */
+    fun dotColor(s: Snapshot, r: MeshMembers.Row): Int {
+        val hs = maxOf(r.handshakeMs, r.seenMs)
+        if (r.state != FleetPeers.ACTIVE || r.path == MeshMembers.HUB_UNREAD || hs <= 0L || !s.connected) return CardGraphic.GREY
+        val age = s.nowMs - hs
+        return when {
+            r.handshakeMs > 0L && age in -WgLink.SKEW_MS until WgLink.FRESH_MS -> CardGraphic.GREEN
+            age < DROP_MS -> CardGraphic.AMBER
+            else -> CardGraphic.RED
+        }
+    }
+
     /**
-     * #2136 the Mesh card's graphic: one row per peer (status dot, fleet name, handshake age, traffic sparkline). With no peer at all it is the
-     * single bar of the link's colour as before.
+     * #2136 the Mesh card's graphic: one row per mesh member (status dot, fleet name, handshake age, the path the status comes from, traffic
+     * sparkline), in declared order; the phone's own peers when no roster is declared. With no peer at all it is the single bar of the link's colour.
      */
     fun graphic(s: Snapshot): CardGraphic.G {
+        if (s.members.isNotEmpty()) {
+            return CardGraphic.PeerRows(s.members.map { r ->
+                CardGraphic.PeerLine(
+                    name = r.name, note = if (r.state == FleetPeers.ACTIVE) "" else "(${r.state})",
+                    age = MeshMembers.ageText(maxOf(r.handshakeMs, r.seenMs), s.nowMs, r.path == MeshMembers.HUB_UNREAD),
+                    color = dotColor(s, r), spark = CardGraphic.spark(r.rates), path = r.path)
+            }, "mesh")
+        }
         if (s.peers.isNotEmpty()) {
             val names = rowNames(s.peers)
             return CardGraphic.PeerRows(s.peers.mapIndexed { i, p ->
                 CardGraphic.PeerLine(
                     name = names[i], note = if (p.status == FleetPeers.ACTIVE) "" else "(${p.status})",
-                    age = ageText(s, p), color = dotColor(s, p), spark = CardGraphic.spark(p.rates))
+                    age = ageText(s, p), color = dotColor(s, p), spark = CardGraphic.spark(p.rates), path = MeshMembers.DIRECT)
             }, "mesh")
         }
         val l = link(s)

@@ -46,6 +46,9 @@ internal fun graphicRow(g: CardGraphic.G, tag: String?): CardRow = {
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).weight(1f, fill = false))
                 if (p.note.isNotEmpty()) Text(p.note, color = Color(CardGraphic.GREY), fontSize = NotifCard.metaSp, fontFamily = NotifCard.font,
                     maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+                // where the status was read: direct, via hub, hub unread
+                if (p.path.isNotEmpty()) Text(p.path, color = Color(CardGraphic.GREY), fontSize = NotifCard.metaSp,
+                    fontFamily = NotifCard.font, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
                 Box(Modifier.weight(1f))
                 Text(p.age, color = NotifCard.meta, fontSize = NotifCard.metaSp, fontFamily = NotifCard.font, maxLines = 1,
                     modifier = Modifier.padding(end = 8.dp))
@@ -81,15 +84,17 @@ internal fun graphicRow(g: CardGraphic.G, tag: String?): CardRow = {
     }
 }
 
-/** #2136 the traffic sparkline of a peer row: one thin bar per sample, as tall as its share of the peer's own peak; a hairline when nothing moved. */
+/** #2136 the traffic sparkline of a peer row: a baseline and one thin bar per sample (fixed width and pitch, newest at the right), as tall as its share of the peer's own peak. */
 @androidx.compose.runtime.Composable
 internal fun sparkline(spark: List<Float>, color: Color) {
     Canvas(Modifier.width(72.dp).height(16.dp)) {
-        if (spark.isEmpty()) { drawRect(color.copy(alpha = 0.35f), Offset(0f, size.height - 1f), Size(size.width, 1f)); return@Canvas }
-        val slot = size.width / spark.size
-        spark.forEachIndexed { i, v ->
+        val pitch = CardGraphic.SPARK_PITCH_DP.dp.toPx(); val bar = CardGraphic.SPARK_BAR_DP.dp.toPx()
+        drawRect(color.copy(alpha = 0.3f), Offset(0f, size.height - 1f), Size(size.width, 1f))
+        val bars = CardGraphic.sparkTail(spark, (size.width / pitch).toInt())
+        bars.forEachIndexed { i, v ->
+            val right = size.width - pitch * (bars.size - 1 - i)
             val bh = (size.height * v.coerceIn(0f, 1f)).coerceAtLeast(1f)
-            drawRect(color, Offset(slot * i + slot * 0.15f, size.height - bh), Size(slot * 0.7f, bh))
+            drawRect(color, Offset(right - bar, size.height - bh), Size(bar, bh))
         }
     }
 }

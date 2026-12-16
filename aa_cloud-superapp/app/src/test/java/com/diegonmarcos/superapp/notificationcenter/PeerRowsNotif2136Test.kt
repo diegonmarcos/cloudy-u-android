@@ -43,13 +43,18 @@ class PeerRowsNotif2136Test {
         assertEquals(3 * 15, CardGraphicNotif.peerHeightDp(three, collapsed = true))
     }
 
-    @Test fun `the sparkline is drawn at the row's right in the dot's colour`() {
+    @Test fun `the sparkline is thin bars on a baseline from the first samples, never blocks`() {
         val d = ctx.resources.displayMetrics.density
-        val bmp = CardGraphicNotif.render(ctx, CardGraphic.PeerRows(listOf(line(1, CardGraphic.GREEN, listOf(1f, 1f, 1f, 1f))), "mesh"), night = false)
-        // the full-height bars occupy the right 30 % of the row; this pixel is the middle of the first bar
-        assertEquals(CardGraphic.GREEN, bmp.getPixel((bmp.width * 0.7375f).toInt(), (15 * d).toInt()))
+        val two = CardGraphicNotif.render(ctx, CardGraphic.PeerRows(listOf(line(1, CardGraphic.GREEN, listOf(1f, 1f))), "mesh"), night = false)
+        val w = two.width
+        val y = (10 * d).toInt()
+        assertEquals("the newest bar is at the right edge", CardGraphic.GREEN, two.getPixel(w - (1.5f * d).toInt(), y))
+        assertEquals("the one before it, one pitch to the left", CardGraphic.GREEN, two.getPixel(w - (5f * d).toInt(), y))
+        assertEquals("a gap between the two bars", 0, two.getPixel(w - (3.5f * d).toInt(), y))
+        assertEquals("nothing to the left of two samples: no block", 0, two.getPixel(w - (30f * d).toInt(), y))
+        assertTrue("the baseline runs under the whole sparkline", two.getPixel(w - (30f * d).toInt(), (17.5f * d).toInt()) != 0)
         val none = CardGraphicNotif.render(ctx, CardGraphic.PeerRows(listOf(line(1, CardGraphic.GREEN, listOf(0f, 0f, 0f, 0f))), "mesh"), night = false)
-        assertEquals("a quiet peer draws a hairline, not a bar", 0, none.getPixel((none.width * 0.7375f).toInt(), (8 * d).toInt()))
+        assertEquals("a quiet peer draws a 1 px bar, not a block", 0, none.getPixel(none.width - (1.5f * d).toInt(), (8 * d).toInt()))
     }
 
     @Test fun `the notification carries the rows and both layouts inflate`() {
