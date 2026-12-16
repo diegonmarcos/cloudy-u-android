@@ -50,7 +50,8 @@ class PeerRowsNotif2136Test {
         val y = (10 * d).toInt()
         assertEquals("the newest bar is at the right edge", CardGraphic.GREEN, two.getPixel(w - (1.5f * d).toInt(), y))
         assertEquals("the one before it, one pitch to the left", CardGraphic.GREEN, two.getPixel(w - (5f * d).toInt(), y))
-        assertEquals("a gap between the two bars", 0, two.getPixel(w - (3.5f * d).toInt(), y))
+        // bars are 3 dp wide on a 4 dp pitch from the right edge: the newest covers [w-3d, w), the one before [w-7d, w-4d), so the pixel at w-4d is the gap
+        assertEquals("a gap between the two bars", 0, two.getPixel(w - (4f * d).toInt(), y))
         assertEquals("nothing to the left of two samples: no block", 0, two.getPixel(w - (30f * d).toInt(), y))
         assertTrue("the baseline runs under the whole sparkline", two.getPixel(w - (30f * d).toInt(), (17.5f * d).toInt()) != 0)
         val none = CardGraphicNotif.render(ctx, CardGraphic.PeerRows(listOf(line(1, CardGraphic.GREEN, listOf(0f, 0f, 0f, 0f))), "mesh"), night = false)
