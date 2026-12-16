@@ -151,6 +151,166 @@
       "glob": "ab_cloud-libs-shared/web/**",
       "reason": "the shared Kotlin/Wasm web root is compiled by the 17 wasm page workflows",
       "ticket": "#1783"
+    },
+    {
+      "glob": "ac_c3-morpheus/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_c3-watchdog/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_c3-watchtower/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-browser/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-c3-webserver/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-calc/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-camera/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-canvas/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-chat/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-code/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-contacts/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-dialer/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-keyboard/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-media-center/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-myterminal/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-nav/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-news/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-notes/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-office/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-search/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-shopping/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-store/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-termux/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-tools-small-llms/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-wallet/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-wiki/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ad_CG-Omniverse/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ad_Capital-Stack-FinTerminal/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ad_Hardtech-BioMed/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ad_Hardtech-CAD/build.json",
+      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ab_cloud-libs-shared/libs/account/**",
+      "reason": "static lib compiled by the Account host and Cloud Me: the provider and the Connect, Sync and Vault source pages (#2140)",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ab_cloud-libs-shared/libs/appstore/**",
+      "reason": "static lib compiled by the Store host: GhActions takes the scoped GitHub token (#2140)",
+      "ticket": "#2140"
     }
   ]
 }
