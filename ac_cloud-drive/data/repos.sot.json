@@ -1546,7 +1546,7 @@
         "cloud-data-my-ai-memory",
         "cloud-me-my-ai"
       ],
-      "doc": "Claude Code's durable state and the source it runs from. ~/.claude symlinks in, not out: a_sessions/<instance>/ holds transcripts, file-history, shell-snapshots and history.jsonl; b_projects/ holds MEMORY.md and memory-entries; a_commits/ snapshots every commit object of every repo here."
+      "doc": "Claude Code's durable state and the source it runs from. ~/.claude symlinks in, not out: a___SESSIONS___/a_sessions/<instance>/ holds transcripts, file-history, shell-snapshots and history.jsonl (session scratch S3 under scratch/<tag>/); 4___ASSETS___/4.3.Memory/ is the Agents Memory store (#541, #546, #2098): one folder per repo (<repo>/<child>/<type>_<slug>.md), the _owner, _shared and _roles scopes, the generated <home>/memory/MEMORY.md index, the append-only _ledger and the generated _index; a_commits/ snapshots every commit object of every repo here. The memory rules and the am tool live in _git-repos-master 0_claude-sot/agents-memory; writes from containers and remote clients go through am-api."
     },
     {
       "name": "cloud-me-pvt-cgc",
