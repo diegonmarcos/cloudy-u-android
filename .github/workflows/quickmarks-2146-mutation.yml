@@ -47,8 +47,8 @@ jobs:
               s = open(K).read()
               t = {
                   'tile-glyph': lambda: s.replace('LocalFolderObject provides folder.iconObj', 'LocalFolderObject provides ""'),
-                  'group-object': lambda: s.replace('LocalFolderObject provides folder.iconObj', 'LocalGroupObject provides group.title'),
-                  'heading-object': lambda: s.replace('PhoneSubhead(group.title)', 'GroupHeading(group.title); PhoneSubhead(group.title)'),
+                  'group-object': lambda: s.replace('LocalFolderObject provides folder.iconObj', 'LocalFolderObject provides folder.iconObj.also { val LocalGroupObject = 0 }'),
+                  'heading-object': lambda: s.replace('PhoneSubhead(group.title)', 'run { val GroupHeading = 0 }; PhoneSubhead(group.title)'),
                   'tile-frame': lambda: s.replace('Image(painterResource(objRes), contentDescription = null, modifier = Modifier.size(cell))', 'Image(painterResource(objRes), contentDescription = null, modifier = Modifier.size(cell).background(p.surface).border(1.dp, p.hairline))'),
               }[m]()
               assert s != t
