@@ -133,7 +133,7 @@ text = open(path, encoding="utf-8").read()
 
 CURATED = "TileStrip(SuitePhoneAppsFragment.strip(group.title)) {"
 USAGE   = "TileStrip(SuitePhoneAppsFragment.strip(title)) { for (a in apps) item(key = \"t:${a.pkg}\") { AppTile(a) } }"
-SMART   = "PhoneAppsFragment.loadSmartFolders(ctx, ourApps)"
+SMART   = "PhoneAppsFragment.loadSmartFolders(ctx, PhonePageFleet.exclude(ourApps))"
 
 if kind == "wrap_curated_rows":
     # THE #260 DEFECT, PUT BACK: the strip replaced by tiles chunked into rows, so a group of thirteen apps draws
