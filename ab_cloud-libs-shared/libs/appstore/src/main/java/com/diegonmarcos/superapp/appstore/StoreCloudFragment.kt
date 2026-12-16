@@ -80,6 +80,9 @@ class StoreCloudFragment : KitComposeFragment() {
 
     /** The feed page open over the Cloud page ("commits" / "cicd"), or null for the fleet list. */
     private var feedOpen by mutableStateOf<String?>(null)
+    /** #2131 the second row's open view ("repos" / "commits" / "actions"), or null for the group's list. */
+    private var subOpen by mutableStateOf<String?>(null)
+    private val subApps by lazy { StoreSubRow.appRefs(fleet) }
     /** #1744 bumped whenever an adopt attempt ends, so rows and detail views re-read the installer. */
     private var adoptTick by mutableIntStateOf(0)
 
@@ -415,9 +418,13 @@ class StoreCloudFragment : KitComposeFragment() {
             if (openFeed != null) StoreFeedPanels.Page(openFeed, onBack = { feedOpen = null }) else {
             StoreCaption((tabs.map { "${it.rows.size} ${it.label}" } + "superapp is the fleet manager").joinToString(" · "))
             TabBar()
+            // #2131 the second row under the group tabs: Repos | Commits | Actions. None open = the page below as ever.
+            StoreSubRow.Strip(subOpen) { subOpen = it }
+            val sub = subOpen
             // Each blurb is data beside its group, so the caption naming the out-of-process engines moves
             // with the engines. (#896.3: Apps Mesh left this page for Access, so every tab is a group.)
-            if (ventoyOpen && ventoyBar >= 0) ventoy.Content(ctx)
+            if (sub != null) StoreSubRow.Page(sub, subApps)
+            else if (ventoyOpen && ventoyBar >= 0) ventoy.Content(ctx)
             else if (shown != null) FleetPage(ctx, shown.rows, shown.blurb, shown.id == libConsumers.optString("group"), shown.buildTimeLibs)
             }
         }

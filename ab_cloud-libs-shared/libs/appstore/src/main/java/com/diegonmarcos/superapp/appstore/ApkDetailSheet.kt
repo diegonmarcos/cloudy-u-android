@@ -101,6 +101,15 @@ object ApkDetailSheet {
                     side?.commit, side?.compileSeconds)
             }
         }
+        // #2131 the Build card's figures: the last SUCCESSFUL Ship run's build time and queued time, from GitHub's job timestamps.
+        var ship by remember(app.id) { mutableStateOf<GhActions.AboutBuild?>(null) }
+        var shipError by remember(app.id) { mutableStateOf<String?>(null) }
+        LaunchedEffect(app.id) {
+            val wf = GhActions.shipWorkflow(app.repoUrl)
+            if (wf == null) ship = GhActions.AboutBuild.NoWorkflow
+            else withContext(Dispatchers.IO) { runCatching { GhActions.aboutBuild(wf) } }
+                .fold({ ship = it }, { shipError = FeedViewer.explain(it) })
+        }
         var verify by remember(app.id) { mutableStateOf<Verify?>(null) }
         /**
          * Fetch the real candidate through the SAME verified pipeline [Fleet.install] uses
@@ -128,10 +137,18 @@ object ApkDetailSheet {
             Column(Modifier.fillMaxWidth().height(sdp(StoreDensity.SHEET)).verticalScroll(rememberScrollState())) {
                 InstalledCard(installed)
                 AvailableCard(app, state, installed, release, verify, verifyExact)
-                // #2121 the duration of this app's last CI build (Actions run start to the publish stamp), from the release's .source sidecar.
+                // #2131 (was #2121's single "Compiling time", which counted the wait for a runner as compile time): the app's last SUCCESSFUL
+                // Ship run, with its two real figures. Build time = the build jobs' completed_at minus started_at, summed; Queued time = the
+                // same jobs' started_at minus created_at (waiting for a runner), summed. Labelled with the run and its date.
                 Card {
                     BlockTitle("Build")
-                    Kv("Compiling time", if (app.releaseUrl.isBlank()) "—" else if (release == null) "reading…" else BuiltFrom.compileTime(release?.compileSeconds))
+                    val b = ship
+                    val ok = (b as? GhActions.AboutBuild.Ok)?.times
+                    val buildText = if (app.releaseUrl.isBlank()) "—" else shipError?.let { "not read: $it" } ?: if (b == null) "reading…" else GhActions.aboutText(b)
+                    Kv("Compiling time", buildText)
+                    Kv("Build time", ok?.let { "${GhActions.duration(it.buildSeconds)} (${it.buildJobs} build job${if (it.buildJobs == 1) "" else "s"}, started to completed, summed)" } ?: "—")
+                    Kv("Queued time", ok?.let { "${GhActions.duration(it.queuedSeconds)} (created to started, waiting for a runner, summed)" } ?: "—")
+                    Kv("Last successful build", ok?.let { "${GhActions.dateTime(it.completedAt)} · run #${it.runNumber}" } ?: "—")
                 }
 
                 // Direct install + App settings, in the order and wording appstore-fleet-actions.json

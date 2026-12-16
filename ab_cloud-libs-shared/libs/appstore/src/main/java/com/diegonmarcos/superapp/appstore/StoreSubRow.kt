@@ -1,0 +1,451 @@
+package com.diegonmarcos.superapp.appstore
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.diegonmarcos.superapp.updater.Fleet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+/**
+ * #2131 THE SECOND ROW of the Cloud page: Repos, Commits, Actions, drawn under the first row (the fleet's group tabs). None selected
+ * is the page as it always was (nothing of the first row or the page below it is replaced or removed); a tap opens that view in
+ * place of the group's list, and a second tap on the same tab closes it again.
+ *
+ *  - Repos   the repo tree (cloudy-u-android) with file preview, rooted at the chosen app's module folder.
+ *  - Commits the commit feed newest first, 30 a page, filtered to the chosen app's folder; a row opens its detail and diff stats.
+ *  - Actions the live Actions view: the queue, the running jobs' steps, and each app's latest Ship run with its errors.
+ *
+ * All reads are [GhActions] (public GitHub API, conditional requests); a failure says which failure it was ([FeedViewer.explain])
+ * and a view never draws a failed read as an empty one.
+ */
+internal object StoreSubRow {
+    const val REPOS = "repos"
+    const val COMMITS = "commits"
+    const val ACTIONS = "actions"
+    /** The second row, in order: id to label. */
+    val TABS: List<Pair<String, String>> = listOf(REPOS to "Repos", COMMITS to "Commits", ACTIONS to "Actions")
+
+    fun tabTag(id: String) = "store-subrow:$id"
+    fun pageTag(id: String) = "store-subrow:page:$id"
+    private const val REFRESH_MS = 30_000L
+
+    private val GREEN = 0xFF68D391.toInt()
+    private val RED = 0xFFF56565.toInt()
+    private val AMBER = 0xFFED8936.toInt()
+    private val BLUE = 0xFF63B3ED.toInt()
+
+    /** The app whose folder the three views are scoped to (null = the whole repo); kept while the row is open. */
+    private var scopeDir by mutableStateOf<String?>(null)
+
+    /** One app of the scope chips: its label, module folder and Ship workflow file. */
+    class AppRef(val label: String, val dir: String, val workflow: String)
+
+    /** The apps with a module folder, one per Ship workflow, in fleet order. */
+    fun appRefs(fleet: List<Fleet.App>): List<AppRef> =
+        fleet.mapNotNull { a ->
+            val dir = GhActions.moduleDir(a.repoUrl) ?: return@mapNotNull null
+            val wf = GhActions.shipWorkflow(a.repoUrl) ?: return@mapNotNull null
+            AppRef(a.label, dir, wf)
+        }.distinctBy { it.workflow }
+
+    /**
+     * The second row. [selected] is the open view's id or null; [onSelect] gets the new one (null closes). Drawn with the Store's own tab
+     * look (the group tab style) but with tags of its own, so the first row's `store-tabs` nodes stay the only ones of that name.
+     */
+    @Composable
+    fun Strip(selected: String?, onSelect: (String?) -> Unit) {
+        val style = rememberStoreControls().groupTab
+        Row(Modifier.fillMaxWidth().padding(bottom = sdp(StoreDensity.S8)).horizontalScroll(rememberScrollState()).testTag("store-subrow")) {
+            for ((id, label) in TABS) {
+                val on = id == selected
+                Box(Modifier.padding(end = sdp(StoreDensity.S8)).storeSurface(style, on).testTag(tabTag(id)).semantics(mergeDescendants = true) { role = Role.Tab }
+                    .tap { onSelect(if (on) null else id) }
+                    .padding(horizontal = sdp(StoreDensity.S12), vertical = sdp(StoreDensity.S6))) {
+                    Text(label, color = (if (on) style.textActive else style.text).ink(), fontSize = StoreDensity.T_BODY.sp,
+                        fontWeight = if (style.bold) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                }
+            }
+        }
+    }
+
+    /** The open view. */
+    @Composable
+    fun Page(id: String, apps: List<AppRef>) {
+        Column(Modifier.fillMaxWidth().testTag(pageTag(id)), verticalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S4))) {
+            ScopeChips(apps)
+            when (id) {
+                REPOS -> ReposView()
+                COMMITS -> CommitsView()
+                ACTIONS -> ActionsView(apps)
+            }
+        }
+    }
+
+    // ── shared bits ──────────────────────────────────────────────────────────
+
+    /** One read: its value, whether it is under way, and the explained failure (never an empty value standing in for one). */
+    private class Load<T> {
+        var value by mutableStateOf<T?>(null)
+        var error by mutableStateOf<String?>(null)
+        var busy by mutableStateOf(false)
+        suspend fun fetch(f: () -> T) {
+            busy = true
+            withContext(Dispatchers.IO) { runCatching(f) }.fold({ value = it; error = null }, { error = FeedViewer.explain(it) })
+            busy = false
+        }
+    }
+
+    private val MONO = FontFamily.Monospace
+
+    @Composable
+    private fun Tx(text: String, color: Int = Ink.WHITE, size: Float = StoreDensity.T_META, bold: Boolean = false, mono: Boolean = false,
+              modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE) {
+        Text(text, color = color.ink(), fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+            fontFamily = if (mono) MONO else null, modifier = modifier, maxLines = lines, overflow = TextOverflow.Ellipsis)
+    }
+
+    @Composable
+    private fun Chip(label: String, on: Boolean, tag: String, onTap: () -> Unit) {
+        Text(label, color = (if (on) Ink.WHITE else Ink.DIM).ink(), fontSize = StoreDensity.T_CAPTION.sp, maxLines = 1,
+            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+            modifier = Modifier.testTag(tag).tap(onTap).background((if (on) Ink.BLUE_FILL else Ink.GREY_FILL).ink())
+                .padding(horizontal = sdp(StoreDensity.S8), vertical = sdp(StoreDensity.S4)))
+    }
+
+    @Composable
+    private fun Link(label: String, tag: String, onTap: () -> Unit) {
+        Tx(label, BLUE, StoreDensity.T_CAPTION, bold = true, modifier = Modifier.testTag(tag).tap(onTap).padding(vertical = sdp(StoreDensity.S4)))
+    }
+
+    @Composable
+    private fun RowBox(tag: String, onTap: (() -> Unit)? = null, content: @Composable () -> Unit) {
+        Column(Modifier.fillMaxWidth().testTag(tag).tap(onTap).background(Ink.CARD.ink())
+            .padding(horizontal = sdp(StoreDensity.S12), vertical = sdp(StoreDensity.S6))) { content() }
+    }
+
+    @Composable
+    private fun Notice(text: String, error: Boolean = false) =
+        Tx(text, if (error) AMBER else Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.padding(vertical = sdp(StoreDensity.S4)))
+
+    /** The scope: All, or one app (its folder for Repos and Commits, its workflow for Actions). */
+    @Composable
+    private fun ScopeChips(apps: List<AppRef>) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S4))) {
+            Chip("All apps", scopeDir == null, "store-subrow:scope:all") { scopeDir = null }
+            for (a in apps) Chip(a.label, scopeDir == a.dir, "store-subrow:scope:${a.dir}") { scopeDir = a.dir }
+        }
+    }
+
+    private fun nowS() = System.currentTimeMillis() / 1000
+
+    // ── Repos ────────────────────────────────────────────────────────────────
+
+    @Composable
+    private fun ReposView() {
+        val ctx = LocalContext.current
+        val open = remember(ctx) { FeedViewer.opener(ctx) }
+        val dir = scopeDir
+        var path by remember(dir) { mutableStateOf(dir.orEmpty()) }
+        var file by remember(dir) { mutableStateOf<String?>(null) }
+        var tick by remember { mutableStateOf(0) }
+        val tree = remember(path, tick) { Load<List<GhActions.TreeEntry>>() }
+        val preview = remember(file) { Load<GhActions.FilePreview>() }
+        LaunchedEffect(path, tick) { tree.fetch { GhActions.tree(path) } }
+        LaunchedEffect(file) { file?.let { f -> preview.fetch { GhActions.file(f) } } }
+
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S4))) {
+            Link(GhActions.REPO.substringAfter('/'), "store-subrow:crumb:root") { path = ""; file = null }
+            var acc = ""
+            for (seg in path.split('/').filter { it.isNotEmpty() }) {
+                acc = if (acc.isEmpty()) seg else "$acc/$seg"
+                val to = acc
+                Tx("/", Ink.DIM, modifier = Modifier.padding(top = sdp(StoreDensity.S4)))
+                Link(seg, "store-subrow:crumb:$to") { path = to; file = null }
+            }
+            Link("refresh", "store-subrow:repos:refresh") { tick++ }
+        }
+        tree.error?.let { Notice(it, true) }
+        if (tree.busy && tree.value == null) Notice("loading…")
+        tree.value?.let { entries ->
+            Tx("${entries.count { it.dir }} folders · ${entries.count { !it.dir }} files", Ink.DIM, StoreDensity.T_CAPTION)
+            if (path.isNotEmpty()) RowBox("store-subrow:up", { path = path.substringBeforeLast('/', ""); file = null }) { Tx("‹ ..", Ink.DIM) }
+            for (e in entries) RowBox("store-subrow:entry:${e.path}", { if (e.dir) { path = e.path; file = null } else file = e.path }) {
+                Row(Modifier.fillMaxWidth()) {
+                    Tx((if (e.dir) "▸ " else "   ") + e.name, if (e.dir) Ink.WHITE else if (file == e.path) BLUE else Ink.WHITE, bold = e.dir, modifier = Modifier.weight(1f), lines = 1)
+                    if (!e.dir) Tx(sizeText(e.size), Ink.DIM, StoreDensity.T_CAPTION)
+                }
+            }
+        }
+        file?.let { f ->
+            RowBox("store-subrow:preview") {
+                Row(Modifier.fillMaxWidth()) {
+                    Tx(f, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 2)
+                    Link("close", "store-subrow:preview:close") { file = null }
+                }
+                preview.error?.let { Notice(it, true) }
+                if (preview.busy && preview.value == null) Notice("loading…")
+                preview.value?.let { p ->
+                    Tx("${sizeText(p.size)}${if (p.truncated) " · first ${sizeText(GhActions.PREVIEW_BYTES.toLong())} shown" else ""}", Ink.DIM, StoreDensity.T_CAPTION)
+                    p.note?.let { Notice(it) }
+                    p.text?.let { txt ->
+                        Column(Modifier.fillMaxWidth().heightIn(max = sdp(StoreDensity.SHEET)).verticalScroll(rememberScrollState())
+                            .horizontalScroll(rememberScrollState()).testTag("store-subrow:preview:text")) {
+                            Tx(txt, Ink.WHITE, StoreDensity.T_CAPTION, mono = true)
+                        }
+                    }
+                    Link("open on GitHub", "store-subrow:preview:open") { open(p.url) }
+                }
+            }
+        }
+    }
+
+    private fun sizeText(b: Long) = when {
+        b < 1024 -> "$b B"
+        b < 1024 * 1024 -> "${b / 1024} KB"
+        else -> "${"%.1f".format(java.util.Locale.ROOT, b / 1048576.0)} MB"
+    }
+
+    // ── Commits ──────────────────────────────────────────────────────────────
+
+    @Composable
+    private fun CommitsView() {
+        val ctx = LocalContext.current
+        val open = remember(ctx) { FeedViewer.opener(ctx) }
+        val dir = scopeDir
+        val rows = remember(dir) { mutableStateListOf<GhActions.Commit>() }
+        var page by remember(dir) { mutableStateOf(0) }
+        var more by remember(dir) { mutableStateOf(true) }
+        var tick by remember(dir) { mutableStateOf(0) }
+        val feed = remember(dir) { Load<List<GhActions.Commit>>() }
+        var sel by remember(dir) { mutableStateOf<String?>(null) }
+        val detail = remember(sel) { Load<GhActions.CommitDetail>() }
+        // First page (and every refresh), then one more page per "load more".
+        LaunchedEffect(dir, tick) {
+            page = 1
+            feed.fetch { GhActions.commits(dir, 1) }
+            feed.value?.let { rows.clear(); rows.addAll(it); more = it.size >= 30 }
+        }
+        LaunchedEffect(sel) { sel?.let { s -> detail.fetch { GhActions.commitDetail(s) } } }
+        val loadMore = remember(dir) { Load<List<GhActions.Commit>>() }
+        var wantMore by remember(dir) { mutableStateOf(0) }
+        LaunchedEffect(wantMore) {
+            if (wantMore == 0) return@LaunchedEffect
+            val next = page + 1
+            loadMore.fetch { GhActions.commits(dir, next) }
+            loadMore.value?.let { rows.addAll(it); page = next; more = it.size >= 30 }
+        }
+        val now = nowS()
+        Row(Modifier.fillMaxWidth()) {
+            Tx("${rows.size} commits · newest first${dir?.let { " · $it" } ?: ""}", Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f))
+            Link("refresh", "store-subrow:commits:refresh") { tick++ }
+        }
+        feed.error?.let { Notice(it, true) }
+        if (feed.busy && rows.isEmpty()) Notice("loading…")
+        if (!feed.busy && feed.error == null && rows.isEmpty()) Notice("No commits for this folder.")
+        for (c in rows) RowBox("store-subrow:commit:${c.sha.take(7)}", { sel = if (sel == c.sha) null else c.sha }) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S6))) {
+                Tx(c.sha.take(7), BLUE, mono = true)
+                Tx(c.title, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 2)
+            }
+            Tx("${GhActions.REPO.substringAfter('/')} · ${c.author} · ${GhActions.ago(now, c.date)} · ${c.date?.let { GhActions.dateTime(it) } ?: "—"}", Ink.DIM, StoreDensity.T_CAPTION, lines = 1)
+            if (sel == c.sha) {
+                detail.error?.let { Notice(it, true) }
+                if (detail.busy && detail.value == null) Notice("loading…")
+                detail.value?.let { d ->
+                    if (d.commit.message.contains('\n')) Tx(d.commit.message.substringAfter('\n').trim(), Ink.WHITE, StoreDensity.T_CAPTION, modifier = Modifier.padding(top = sdp(StoreDensity.S4)))
+                    Tx("${d.files.size} files · +${d.additions} −${d.deletions} · ${d.total} lines changed", GREEN, StoreDensity.T_CAPTION, bold = true,
+                        modifier = Modifier.padding(top = sdp(StoreDensity.S4)))
+                    for (f in d.files.take(40)) Row(Modifier.fillMaxWidth()) {
+                        Tx(f.name, Ink.WHITE, StoreDensity.T_CAPTION, mono = true, modifier = Modifier.weight(1f), lines = 1)
+                        Tx("+${f.additions}", GREEN, StoreDensity.T_CAPTION); Tx(" −${f.deletions}", RED, StoreDensity.T_CAPTION)
+                    }
+                    if (d.files.size > 40) Tx("… ${d.files.size - 40} more files", Ink.DIM, StoreDensity.T_CAPTION)
+                    Link("open on GitHub", "store-subrow:commit:open") { open(d.commit.url) }
+                }
+            }
+        }
+        loadMore.error?.let { Notice(it, true) }
+        if (more && rows.isNotEmpty()) Link(if (loadMore.busy) "loading…" else "load more", "store-subrow:commits:more") { if (!loadMore.busy) wantMore++ }
+    }
+
+    // ── Actions ──────────────────────────────────────────────────────────────
+
+    private class Snap(val queued: List<GhActions.Run>, val running: List<Pair<GhActions.Run, List<GhActions.Job>>>,
+                       val latest: Map<String, GhActions.Run>, val at: Long)
+
+    @Composable
+    private fun ActionsView(apps: List<AppRef>) {
+        val ctx = LocalContext.current
+        val open = remember(ctx) { FeedViewer.opener(ctx) }
+        val load = remember { Load<Snap>() }
+        var reload by remember { mutableStateOf(0) }
+        val clock = remember { mutableStateOf(nowS()) }
+        // Auto-refresh while this view is composed; ETag-conditional, so an unchanged answer spends nothing.
+        LaunchedEffect(reload) {
+            while (true) {
+                load.fetch {
+                    val queued = GhActions.runsByStatus("queued")
+                    val running = GhActions.runsByStatus("in_progress")
+                    val jobs = running.take(10).map { r -> r to GhActions.jobs(r.id) }
+                    val recent = GhActions.recentRuns(1) + GhActions.recentRuns(2)
+                    Snap(GhActions.queueOrder(queued), jobs, GhActions.latestByWorkflow(recent), nowS())
+                }
+                delay(REFRESH_MS)
+            }
+        }
+        LaunchedEffect(Unit) { while (true) { delay(1000); clock.value = nowS() } }
+
+        val snap = load.value
+        Row(Modifier.fillMaxWidth()) {
+            Tx(if (snap == null) "reading Actions…" else "live · updated ${GhActions.dateTime(snap.at)} · refreshes every ${REFRESH_MS / 1000} s",
+                Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f))
+            Link("refresh", "store-subrow:actions:refresh") { reload++ }
+        }
+        load.error?.let { Notice(it + if (snap != null) " (showing the last good read)" else "", true) }
+        if (snap == null) return
+        QueueSection(snap, clock, open)
+        RunningSection(snap, clock, open)
+        AppsSection(apps, snap, clock, open)
+    }
+
+    @Composable
+    private fun QueueSection(snap: Snap, clock: State<Long>, open: (String) -> Unit) {
+        Tx("Queue · ${snap.queued.size} queued · ${snap.running.size} running", Ink.WHITE, StoreDensity.T_TITLE, bold = true)
+        if (snap.queued.isEmpty()) Notice("Nothing is waiting for a runner.")
+        snap.queued.forEachIndexed { i, r ->
+            RowBox("store-subrow:queued:${r.id}", { open(r.url) }) {
+                Row(Modifier.fillMaxWidth()) {
+                    Tx("${i + 1}/${snap.queued.size}", AMBER, bold = true, mono = true)
+                    Tx("  " + r.name, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 1)
+                    Tx("waiting ${GhActions.duration(r.createdAt?.let { clock.value - it })}", AMBER, StoreDensity.T_CAPTION)
+                }
+                Tx("#${r.number} · ${r.title} · ${r.event} · runner: none yet (waiting for a free runner)", Ink.DIM, StoreDensity.T_CAPTION, lines = 2)
+            }
+        }
+    }
+
+    @Composable
+    private fun RunningSection(snap: Snap, clock: State<Long>, open: (String) -> Unit) {
+        Tx("Running", Ink.WHITE, StoreDensity.T_TITLE, bold = true)
+        if (snap.running.isEmpty()) Notice("No run is in progress.")
+        for ((r, jobs) in snap.running) RowBox("store-subrow:running:${r.id}", { open(r.url) }) {
+            Row(Modifier.fillMaxWidth()) {
+                Tx(r.name, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 1)
+                Tx("elapsed ${GhActions.duration(r.startedAt?.let { clock.value - it })}", BLUE, StoreDensity.T_CAPTION)
+            }
+            Tx("#${r.number} · ${r.title} · queued before start ${GhActions.duration(if (r.createdAt != null && r.startedAt != null) r.startedAt - r.createdAt else null)}", Ink.DIM, StoreDensity.T_CAPTION, lines = 2)
+            for (j in jobs) {
+                val live = j.status == "in_progress"
+                Row(Modifier.fillMaxWidth().padding(top = sdp(StoreDensity.S4))) {
+                    Tx(j.name, jobColor(j), StoreDensity.T_CAPTION, bold = true, modifier = Modifier.weight(1f), lines = 1)
+                    Tx(when {
+                        live -> "${GhActions.progress(j)} · ${GhActions.duration(j.startedAt?.let { clock.value - it })}"
+                        j.status == "queued" -> "queued ${GhActions.duration(j.createdAt?.let { clock.value - it })}"
+                        else -> "${j.conclusion ?: j.status} · ${GhActions.duration(if (j.startedAt != null && j.completedAt != null) j.completedAt - j.startedAt else null)}"
+                    }, Ink.DIM, StoreDensity.T_CAPTION)
+                }
+                Tx("runner: ${j.runner ?: "not assigned yet"}", Ink.DIM, StoreDensity.T_MICRO)
+                if (live) for (s in j.steps.filter { it.status == "in_progress" || it.conclusion == "failure" })
+                    Tx("   ▶ ${s.number}. ${s.name} · ${GhActions.duration(s.startedAt?.let { clock.value - it })}", BLUE, StoreDensity.T_MICRO, lines = 1)
+            }
+        }
+    }
+
+    private fun jobColor(j: GhActions.Job) = when {
+        j.conclusion == "failure" -> RED
+        j.status == "in_progress" -> BLUE
+        j.status == "queued" -> AMBER
+        j.conclusion == "success" -> GREEN
+        else -> Ink.DIM
+    }
+
+    private fun runColor(r: GhActions.Run?) = when {
+        r == null -> Ink.DIM
+        r.status == "in_progress" -> BLUE
+        r.status == "queued" || r.status == "waiting" || r.status == "pending" -> AMBER
+        r.conclusion == "success" -> GREEN
+        r.conclusion == "failure" || r.conclusion == "timed_out" || r.conclusion == "startup_failure" -> RED
+        else -> Ink.DIM
+    }
+
+    private fun runWord(r: GhActions.Run) = if (r.status == "completed") r.conclusion ?: "completed" else r.status
+
+    @Composable
+    private fun AppsSection(apps: List<AppRef>, snap: Snap, clock: State<Long>, open: (String) -> Unit) {
+        val shown = scopeDir?.let { d -> apps.filter { it.dir == d } } ?: apps
+        Tx("Apps · latest Ship run (${shown.size})", Ink.WHITE, StoreDensity.T_TITLE, bold = true)
+        var errorsOf by remember { mutableStateOf<Long?>(null) }
+        for (a in shown) {
+            val r = snap.latest[a.workflow]
+            val failed = r != null && runColor(r) == RED
+            RowBox("store-subrow:app:${a.dir}", {
+                if (failed && r != null) { errorsOf = if (errorsOf == r.id) null else r.id }
+                else if (r != null) open(r.url)
+            }) {
+                Row(Modifier.fillMaxWidth()) {
+                    Tx(a.label, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 1)
+                    Tx(if (r == null) "no run in the last 200 runs" else runWord(r), runColor(r), StoreDensity.T_CAPTION, bold = true)
+                }
+                if (r != null) Tx("#${r.number} · ${GhActions.ago(clock.value, r.updatedAt)} · took ${GhActions.duration(if (r.status == "completed" && r.startedAt != null && r.updatedAt != null) r.updatedAt - r.startedAt else null)} · ${r.event} · ${r.sha.take(7)}" +
+                    (if (failed) " · tap for errors" else ""), Ink.DIM, StoreDensity.T_CAPTION, lines = 1)
+                if (failed && r != null && errorsOf == r.id) RunErrors(r, open)
+            }
+        }
+    }
+
+    /** The failed jobs of [r]: the failed step, and the error lines of its log (or, when GitHub withholds the log, its failure annotations). */
+    @Composable
+    private fun RunErrors(r: GhActions.Run, open: (String) -> Unit) {
+        val got = remember(r.id) { Load<List<Triple<GhActions.Job, String, List<String>>>>() }
+        LaunchedEffect(r.id) {
+            got.fetch {
+                GhActions.jobs(r.id).filter { it.conclusion == "failure" }.map { j ->
+                    val lines = try { GhActions.jobLogErrors(j.id) } catch (e: Exception) {
+                        val notes = runCatching { GhActions.jobAnnotations(j.id) }.getOrDefault(emptyList())
+                        val why = if (e is SourceResolver.HttpStatus && (e.code == 401 || e.code == 403 || e.code == 404))
+                            "GitHub serves job logs only to a signed-in reader (HTTP ${e.code}); this app holds no GitHub token, so the failure annotations are shown instead."
+                        else FeedViewer.explain(e)
+                        listOf("(log not read: $why)") + notes
+                    }
+                    Triple(j, GhActions.failedStep(j)?.let { "${it.number}. ${it.name}" } ?: "(no failed step recorded)", lines)
+                }
+            }
+        }
+        got.error?.let { Notice(it, true) }
+        if (got.busy && got.value == null) Notice("reading the failed jobs…")
+        for ((j, step, lines) in got.value.orEmpty()) {
+            Tx("${j.name} · failed step: $step", RED, StoreDensity.T_CAPTION, bold = true, modifier = Modifier.padding(top = sdp(StoreDensity.S4)))
+            for (l in lines) Tx(l, Ink.WHITE, StoreDensity.T_MICRO, mono = true)
+        }
+        Link("open the run on GitHub", "store-subrow:run:open") { open(r.url) }
+    }
+}
