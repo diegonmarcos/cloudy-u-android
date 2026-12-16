@@ -3197,111 +3197,27 @@
         ],
         "tile_groups_webapps": [
           {
-            "_doc": "Cloud > WebApps (#2148): ONLY the Kotlin/Wasm web builds of the Cloud APKs, one icon per app with the Apps page's own label and glyph. A tap opens that app's web build (https://diegonmarcos.github.io/cloud-web/apps/<app-id>/) in the SuperApp's embedded browser (ShellActivity.launchUri -> WebPageFragment). Drawn by GroupedTilesFragment like Cloud > Apps. The page declares no_subtabs and has no child pages. Phone > WebApps is a different page with a different source (data/phone-webapps.json).",
+            "_doc": "Cloud > WebApps (#2148): ONLY the Kotlin/Wasm web builds of the Cloud APKs, one icon per app listed in `web_builds`. Each tile is that app's OWN Cloud > Apps tile (its label and glyph are declared once, in tile_groups) and a tap opens the app's web build `<web_base><app id>/` in the SuperApp's embedded browser (ShellActivity.launchUri -> WebPageFragment). Drawn by GroupedTilesFragment like Cloud > Apps. The page declares no_subtabs and has no child pages. Phone > WebApps is a different page with a different source (data/phone-webapps.json).",
             "title": "WebApps",
-            "tiles": [
-              {
-                "id": "webapp-cloud-dialer",
-                "label": "Dialer",
-                "icon": "ic_p_dialer",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-dialer/"
-              },
-              {
-                "id": "webapp-cloud-myterminal",
-                "label": "MyTerm.",
-                "icon": "ic_code",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-myterminal/"
-              },
-              {
-                "id": "webapp-cloud-code",
-                "label": "Code",
-                "icon": "ic_ide",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-code/"
-              },
-              {
-                "id": "webapp-cloud-nav",
-                "label": "Navigation",
-                "icon": "ic_nav",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-nav/"
-              },
-              {
-                "id": "webapp-cloud-news",
-                "label": "News",
-                "icon": "ic_rss",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-news/"
-              },
-              {
-                "id": "webapp-cloud-wallet",
-                "label": "Wallet",
-                "icon": "ic_wallet",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-wallet/"
-              },
-              {
-                "id": "webapp-cloud-me",
-                "label": "Me",
-                "icon": "ic_vcard",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-me/"
-              },
-              {
-                "id": "webapp-cloud-browser",
-                "label": "Browser",
-                "icon": "ic_world",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-browser/"
-              },
-              {
-                "id": "webapp-cloud-vault",
-                "label": "Vault",
-                "icon": "ic_vault",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-vault/"
-              },
-              {
-                "id": "webapp-cloud-office",
-                "label": "Office",
-                "icon": "ic_sheets",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-office/"
-              },
-              {
-                "id": "webapp-cloud-camera",
-                "label": "Camera",
-                "icon": "ic_camera",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-camera/"
-              },
-              {
-                "id": "webapp-cloud-notes",
-                "label": "Notes",
-                "icon": "ic_notes",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-notes/"
-              },
-              {
-                "id": "webapp-cloud-search",
-                "label": "Search",
-                "icon": "ic_cloud_search",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-search/"
-              },
-              {
-                "id": "webapp-cloud-tools-small-llms",
-                "label": "Tools",
-                "icon": "ic_tools_small_llms",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-tools-small-llms/"
-              },
-              {
-                "id": "webapp-cloud-store",
-                "label": "Store",
-                "icon": "ic_refresh",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-store/"
-              },
-              {
-                "id": "webapp-cloud-account",
-                "label": "Account",
-                "icon": "ic_p_accounts",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-account/"
-              },
-              {
-                "id": "webapp-cloud-drive",
-                "label": "Drive",
-                "icon": "ic_drive",
-                "target": "https://diegonmarcos.github.io/cloud-web/apps/cloud-drive/"
-              }
+            "web_base": "https://diegonmarcos.github.io/cloud-web/apps/",
+            "web_builds": [
+              "cloud-dialer",
+              "cloud-myterminal",
+              "cloud-code",
+              "cloud-nav",
+              "cloud-news",
+              "cloud-wallet",
+              "cloud-me",
+              "cloud-browser",
+              "cloud-vault",
+              "cloud-office",
+              "cloud-camera",
+              "cloud-notes",
+              "cloud-search",
+              "cloud-tools-small-llms",
+              "cloud-store",
+              "cloud-account",
+              "cloud-drive"
             ]
           }
         ],

@@ -1040,6 +1040,28 @@ object Sections {
                 return out
             }
 
+            val sectionTileGroups = parseTileGroups("tile_groups")
+            /** A page's own groups (`tile_groups_<page>`). A group that declares `web_builds` (app ids) and `web_base` is the page of the Cloud
+             *  APKs' Kotlin/Wasm web builds (Cloud ▸ WebApps, #2148): each tile is the app's OWN Cloud ▸ Apps tile (its label and glyph, declared
+             *  once there) with the web build's address as its target `<web_base><app id>/`. An app with no Apps tile draws nothing. */
+            fun parsePageGroups(arrName: String): List<TileGroup> {
+                val arr = o.optJSONArray(arrName) ?: return emptyList()
+                val byApp = LinkedHashMap<String, AggTile>()
+                fun index(ts: List<AggTile>) { for (t in ts) { if (t.target.startsWith("extapp:") && '#' !in t.target) byApp.putIfAbsent(t.target.removePrefix("extapp:"), t); index(t.children) } }
+                sectionTileGroups.forEach { index(it.tiles) }
+                return (0 until arr.length()).map { j ->
+                    val g = arr.getJSONObject(j)
+                    val base = g.optString("web_base", "")
+                    val ids = g.optJSONArray("web_builds")?.let { ia -> (0 until ia.length()).map { ia.getString(it) } }
+                    TileGroup(
+                        title = g.optString("title", ""),
+                        tiles = if (ids == null) parseTilesInline(g.optJSONArray("tiles"))
+                                else ids.mapNotNull { id -> byApp[id]?.copy(id = "webapp-$id", target = "$base$id/", children = emptyList()) },
+                        glyph = g.optString("glyph", ""),
+                    )
+                }
+            }
+
             parsed.add(
                 Section(
                     id              = o.getString("id"),
@@ -1068,8 +1090,8 @@ object Sections {
                     tilesApps       = parseTiles("tiles_apps"),
                     tilesAdmin      = parseTiles("tiles_admin"),
                     tilesByPage     = parseByPage("tiles_") { parseTiles(it) },
-                    tileGroups      = parseTileGroups("tile_groups"),
-                    tileGroupsByPage = parseByPage("tile_groups_") { parseTileGroups(it) },
+                    tileGroups      = sectionTileGroups,
+                    tileGroupsByPage = parseByPage("tile_groups_") { parsePageGroups(it) },
                     stackShared     = parseStack("stack_shared"),
                     stackApps       = parseStack("stack_apps"),
                     stackAdmin      = parseStack("stack_admin"),

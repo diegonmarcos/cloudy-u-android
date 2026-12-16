@@ -44,17 +44,14 @@ EXP = [("cloud-dialer","Dialer","ic_p_dialer"),("cloud-myterminal","MyTerm.","ic
  ("cloud-search","Search","ic_cloud_search"),("cloud-tools-small-llms","Tools","ic_tools_small_llms"),("cloud-store","Store","ic_refresh"),
  ("cloud-account","Account","ic_p_accounts"),("cloud-drive","Drive","ic_drive")]
 groups = cloud.get("tile_groups_webapps") or []
-tiles = [t for g in groups for t in g.get("tiles", [])]
 if len(groups) != 1: bad.append("T3 Cloud WebApps has %d groups, expected 1" % len(groups))
-got = {t.get("id"): t for t in tiles}
+g0 = groups[0] if groups else {}
 base = "https://diegonmarcos.github.io/cloud-web/apps/"
-for app, label, icon in EXP:
-    t = got.get("webapp-" + app)
-    if not t: bad.append("T3 missing web build tile for " + app); continue
-    if t.get("label") != label or t.get("icon") != icon: bad.append("T3 %s label/glyph %r/%r, expected %r/%r" % (app, t.get("label"), t.get("icon"), label, icon))
-    if t.get("target") != base + app + "/": bad.append("T3 %s opens %r" % (app, t.get("target")))
-if len(tiles) != len(EXP): bad.append("T3 %d tiles, expected %d (only the Cloud APK web builds)" % (len(tiles), len(EXP)))
-# each is a real Apps-page tile (same label and glyph as the extapp tile the Apps page draws)
+if g0.get("tiles"): bad.append("T3 the group lists its own tiles (labels and glyphs are the Apps tiles', declared once)")
+if g0.get("web_base") != base: bad.append("T3 web_base is %r, expected %r" % (g0.get("web_base"), base))
+ids = g0.get("web_builds") or []
+if ids != [e[0] for e in EXP]: bad.append("T3 web_builds differ: missing=%s extra=%s" % (sorted({e[0] for e in EXP} - set(ids)), sorted(set(ids) - {e[0] for e in EXP})))
+# each is a real Apps-page tile (the label and glyph the Cloud Apps page draws, which the grid reuses)
 apps = {}
 def walk(ts):
     for t in ts:
@@ -69,7 +66,8 @@ for app, label, icon in EXP:
     elif (a["label"], a["icon"]) != (label, icon): bad.append("T3 %s differs from its Apps tile (%s/%s)" % (app, a["label"], a["icon"]))
 # phone stays a different page
 pu = {a["url"] for g in pw["groups"] for a in g["apps"] if a.get("url")}
-leak = [t["target"] for t in tiles if t.get("target") in pu or "cloud-web/apps/" not in t.get("target", "")]
+links = [(g0.get("web_base", "") + i + "/") for i in ids]
+leak = [u for u in links if u in pu or "cloud-web/apps/" not in u]
 if leak: bad.append("T4 Cloud WebApps shows non-Cloud-APK links: %s" % leak[:3])
 pp = [p for p in phone["pages"] if p["id"] == "webapps"][0]
 if pp.get("no_subtabs") is not True: bad.append("T4 Phone WebApps does not declare no_subtabs")
@@ -87,7 +85,7 @@ kotlin_rules() {
   grep -qF 'po.optBoolean("no_subtabs", false)' "$sec" && grep -qF 'if (subArr != null && !noSubtabs)' "$sec" \
     && grep -qF 'po.optJSONArray("tabs")?.takeUnless { noSubtabs }' "$sec" && grep -qF 'po.optJSONArray("hub_sections")?.takeUnless { noSubtabs }' "$sec" \
     || echo "FAIL T5 Sections.kt no longer drops child pages for a no_subtabs page"
-  grep -qF 'parseByPage("tile_groups_") { parseTileGroups(it) }' "$sec" || echo "FAIL T5 Sections.kt does not read tile_groups_<page>"
+  grep -qF 'parseByPage("tile_groups_") { parsePageGroups(it) }' "$sec" && grep -qF 'byApp[id]?.copy(id = "webapp-$id", target = "$base$id/"' "$sec" || echo "FAIL T5 Sections.kt does not read tile_groups_<page>"
   grep -qF 'section.tileGroupsByPage[page.id].orEmpty().isNotEmpty() ->' "$nav" && grep -qF 'GroupedTilesFragment.newInstance(section.id, pageId = page.id)' "$nav" \
     || echo "FAIL T5 the facet router does not draw a page's own groups with GroupedTilesFragment"
   grep -qF 'wrap = own != null' "$gt" && grep -qF 'if (sectionId == "cloud" && own == null) item(key = "h:quick")' "$gt" \
@@ -128,10 +126,10 @@ mut "M1 a child page row re-added to Cloud WebApps" 'cw["sub_pages"] = [{"id":"a
 mut "M2 no_subtabs dropped from Cloud WebApps" 'cw.pop("no_subtabs")'
 mut "M2b no_subtabs dropped from Phone WebApps" '[p for p in phone["pages"] if p["id"] == "webapps"][0].pop("no_subtabs")'
 mut "M3 the grid replaced by a placeholder" 'cloud.pop("tile_groups_webapps"); cw["placeholder"] = True'
-mut "M3b the grid emptied (page says it is live on the device)" 'cloud["tile_groups_webapps"][0]["tiles"] = []'
-mut "M4 one web build icon lost" 'cloud["tile_groups_webapps"][0]["tiles"].pop(5)'
-mut "M5 Cloud WebApps showing the phone apps" 'u=[a["url"] for g in pw["groups"] for a in g["apps"] if a.get("url")]; [t.update(target=u[i]) for i,t in enumerate(cloud["tile_groups_webapps"][0]["tiles"])]'
-mut "M5b a phone app added to the Cloud grid" 'cloud["tile_groups_webapps"][0]["tiles"].append({"id":"webapp-x","label":"Gmail","icon":"ic_world","target":"https://mail.google.com/"})'
+mut "M3b the grid emptied (page says it is live on the device)" 'cloud["tile_groups_webapps"][0]["web_builds"] = []'
+mut "M4 one web build icon lost" 'cloud["tile_groups_webapps"][0]["web_builds"].pop(5)'
+mut "M5 Cloud WebApps showing the phone apps" 'g=cloud["tile_groups_webapps"][0]; u=[a["url"] for gg in pw["groups"] for a in gg["apps"] if a.get("url")]; g["web_base"]=u[0].rsplit("/",1)[0]+"/"; g["web_builds"]=[x.rstrip("/").rsplit("/",1)[1] for x in u[:17]]'
+mut "M5b a phone app added to the Cloud grid" 'cloud["tile_groups_webapps"][0]["web_builds"].append("gmail")'
 mut "M6 Cloud WebApps back to the site pane" 'cw.pop("facet"); cw["webapps_base"]="https://diegonmarcos.github.io/cloud-webapps"; cw["webapps_path"]="?embed=1"'
 # Kotlin mutants: the parser guard removed / the router branch removed must turn kotlin_rules red
 sed 's/if (subArr != null \&\& !noSubtabs)/if (subArr != null)/' "$SEC" > "$M/Sections.kt"
