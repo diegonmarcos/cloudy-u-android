@@ -1,0 +1,100 @@
+# #2039 (audit #2029 B5) Cloud Mail's metered rule of the background offline fill, mutation runs: each matrix leg applies ONE deliberate
+# break (the IMAP fill's device conditions, the day's metered budget, the mid-pass stop, the JMAP day cap, the continuation) and runs
+# Cloud Mail's JVM suites. A leg is GREEN only when the suite went red on a failure of a #2039 test (MailData2039Test,
+# OfflineSyncWorker2039Test; a compile error does not count). Manual only.
+name: mail-data-2039-mutation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  WORK_DIR: ac_cloud-mail
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [imap-unconditioned, imap-no-day-cap, imap-saver-ignored, imap-no-mid-pass-stop, day-never-resets, jmap-uncapped, continuation-ignores-day]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply mutation ${{ matrix.name }}
+        env:
+          M: ${{ matrix.name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          m = {
+              "imap-unconditioned": ("ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/OfflineCache.kt", '!c.unmetered -> ImapOfflineBudget(minOf(FULL_SYNC_METERED_TEXT_PER_RUN, meteredLeft.coerceAtLeast(0)), 0L)', '!c.unmetered -> ImapOfflineBudget(Int.MAX_VALUE, limit.bytes)'),
+              "imap-no-day-cap": ("ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/OfflineCache.kt", 'minOf(FULL_SYNC_METERED_TEXT_PER_RUN, meteredLeft.coerceAtLeast(0))', 'FULL_SYNC_METERED_TEXT_PER_RUN'),
+              "imap-saver-ignored": ("ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/OfflineCache.kt", '!c.connected || c.batterySaver -> ImapOfflineBudget(0, 0L)', '!c.connected -> ImapOfflineBudget(0, 0L)'),
+              "imap-no-mid-pass-stop": ("ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/OfflineCache.kt", 'if (!metered && !c.unmetered) break', ''),
+              "day-never-resets": ("ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/OfflineCache.kt", '(perDay - (if (storedDay == today) storedUsed else 0))', '(perDay - storedUsed)'),
+              "jmap-uncapped": ("ac_cloud-mail/core/data/src/main/kotlin/app/sterna/core/data/mail/FullSync.kt", 'if (c.connected && !c.unmetered) budget.copy(', 'if (false) budget.copy('),
+              "continuation-ignores-day": ("ac_cloud-mail/app/src/main/kotlin/app/sterna/mail/OfflineSyncWorker.kt", 'pending && !stopped && !(meteredRun && meteredLeft <= 0)', 'pending && !stopped'),
+          }[os.environ["M"]]
+          s = open(m[0]).read()
+          assert s.count(m[1]) == 1, "mutation target missing or not unique"
+          open(m[0], "w").write(s.replace(m[1], m[2], 1))
+          PY
+          git diff --stat
+          test -n "$(git diff --name-only)" || { echo "mutation target missing"; exit 3; }
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+          cache-read-only: true
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      - name: Cache Robolectric android-all (fetched from Maven Central at test time)
+        uses: ./.github/actions/robolectric-cache
+      - name: JVM unit tests (must fail on a test, not on the compiler)
+        id: unit
+        continue-on-error: true
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
+      # the verdict: the suite must have gone red, and on the #2039 test
+      - name: The mutation was caught by a test
+        env:
+          OUTCOME: ${{ steps.unit.outcome }}
+        run: |
+          failed="$(grep -rl "<failure" --include="TEST-*2039*.xml" . 2>/dev/null | grep -v '/\.vault/' || true)"
+          echo "unit step: $OUTCOME"
+          echo "$failed" | sed 's/^/failed suite: /'
+          [ -n "$failed" ] && echo "$failed" | xargs grep -h -o 'testcase name="[^"]*"[^>]*>\s*<failure' | sed 's/ classname.*//' | sort -u | head -20 || true
+          [ "$OUTCOME" = "failure" ] || { echo "::error::MUTANT SURVIVED: the suite stayed green with ${{ matrix.name }} applied"; exit 1; }
+          [ -n "$failed" ] || { echo "::error::the run failed, but not on the #2039 test (a compile or setup error proves nothing)"; exit 1; }
+          echo "mutation ${{ matrix.name }} caught"

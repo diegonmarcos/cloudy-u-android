@@ -92,6 +92,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Parity tests and their mutations (writes JUnit XML)
         run: JUNIT_OUT="$RUNNER_TEMP/clock-1970-parity.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-1970-parity.sh || true
       - name: Verdict from the XML
@@ -256,6 +260,10 @@ jobs:
       MUTANT: ${{ inputs.mutant || 'all' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Check the dispatch input (allow-list)
         run: |
           case "$MUTANT" in
@@ -509,6 +517,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Download the APKs of the Ship runs (run ids allow-listed to digits)
         run: |
           set -eu

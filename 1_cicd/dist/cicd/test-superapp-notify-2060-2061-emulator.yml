@@ -1,0 +1,99 @@
+# #2060 / #2061 emulator walk: aa_cloud-superapp/test/emulator-notify-2060-2061.sh on a shipped SuperApp APK (and a Cloud Tasks APK).
+# #2053 Notify > Boards > Weather and Notify's subsections on a real emulator: the newest green Ship SuperApp x86_64 APK (or the run
+# given), aa_cloud-superapp/test/emulator-weather-board-2053.sh seeds the weather store with a fix (Oslo) and a live MET answer, opens
+# page:communication/boards-weather and photographs the Cards / Boards / X-Ray Device strips, the Summary title line, the Map table
+# (the real yr.no weather map pinned on 59.914,10.752 in the board's web view), the link's hand-off to the browser and the trimmed
+# badge part. Evidence: the `weather-board-2053-evidence` artifact (PNG + uiautomator XML per step, logcat). Runs on a push of the
+# script or this file, or by hand.
+# GPU: the yr.no map is WebGL in a web view; under -gpu swiftshader_indirect the emulator process died ~4 s after the map's
+# renderer started (runs 47556799517, 47563562484), so attempt 1 renders in the guest and attempt 2 uses swangle_indirect.
+name: "Test -> SuperApp Notify Cards one card + Persistents Background group, Weather map 520 dp and nothing below it (emulator, #2060 / #2061)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Ship cloud-superapp run id whose x86_64 APK artifact to test (empty = the newest successful Ship run)"
+        required: false
+        default: ""
+      tasks_run:
+        description: "Ship Cloud Tasks run whose x86_64 debug APK is installed too (digits; empty = none)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  weather-board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      - name: Fetch the SuperApp APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+          TASKS_RUN: ${{ inputs.tasks_run }}
+        run: |
+          set -eu
+          [ -n "$RUN_ID" ] || RUN_ID=$(gh run list -R "$REPO" -w ship-cloud-superapp.yml --status success -L 1 --json databaseId --jq '.[0].databaseId')
+          echo "Ship run: $RUN_ID"
+          name=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --paginate --jq '.artifacts[] | select(.name|startswith("Cloud-SuperApp-x86_64-")) | .name' | head -1)
+          [ -n "$name" ] || { echo "::error::run $RUN_ID has no Cloud-SuperApp-x86_64 artifact"; exit 1; }
+          gh run download "$RUN_ID" -R "$REPO" -n "$name" -D apk/dl
+          find apk/dl -name '*.apk' | head -1 | xargs -I{} cp {} apk/superapp.apk
+          case "$TASKS_RUN" in *[!0-9]*) echo "::error::tasks_run must be digits"; exit 1;; esac
+          if [ -n "$TASKS_RUN" ]; then
+            gh run download "$TASKS_RUN" -R "$REPO" --pattern 'Cloud-Tasks-x86_64-debug-*' -D apk/tasks
+            cp "$(find apk/tasks -name '*.apk' | sort | head -1)" apk/tasks.apk
+          fi
+          ls -l apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator + Notify + Weather walk (attempt 1)
+        id: try1
+        continue-on-error: true
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 4096
+          disable-animations: true
+          script: bash aa_cloud-superapp/test/emulator-notify-2060-2061.sh apk/superapp.apk out apk/tasks.apk
+
+      - name: Boot emulator + Notify + Weather walk (attempt 2)
+        if: steps.try1.outcome != 'success'
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          disable-animations: true
+          script: bash aa_cloud-superapp/test/emulator-notify-2060-2061.sh apk/superapp.apk out apk/tasks.apk
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notify-2060-2061-evidence
+          path: out/
+          if-no-files-found: warn

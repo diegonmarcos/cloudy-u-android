@@ -1,0 +1,179 @@
+# #2059 libs:pdf mutation proof (step 1 strings, step 2 text markup, step 3 forms, step 4 merge/split/extract, step 5 drawn signature, step 6 digital ID and signature check) (the PDF reader and editor Notes, Drive and Camera share). The libs:pdf JVM suite runs once on the
+# real tree (GREEN expected, PdfStringsTest must be in the results), then once per planted mutant (RED expected, one break each).
+# Every mutant compiles, so a red run is a test catching it, never a build error. Fails if the real tree is red or any mutant stays
+# green. Manual only. Mutant lines: name@file@anchor@replacement (the anchor must occur, the first one is replaced).
+name: pdf-2059-mutation
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "all | one of the mutant names below"
+        required: false
+        default: "all"
+permissions:
+  contents: read
+env:
+  WORK_DIR: ac_cloud-drive
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      # Drive's build configures every module, and libs:ai reads the private fleet data at configuration time.
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      - name: Real tree GREEN, every mutant RED
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          ONLY: ${{ inputs.name }}
+        run: |
+          set -u
+          # Drive's build.sh runs `gradle test` (every module); a shim first on PATH narrows it to the libs:pdf suite under proof.
+          real=$(command -v gradle)
+          mkdir -p "$RUNNER_TEMP/pdf-shim"
+          printf '#!/bin/sh\nif [ "$1" = test ]; then shift; exec "%s" :libs:pdf:testDebugUnitTest --rerun "$@"; fi\nexec "%s" "$@"\n' "$real" "$real" > "$RUNNER_TEMP/pdf-shim/gradle"
+          chmod +x "$RUNNER_TEMP/pdf-shim/gradle"
+          export PATH="$RUNNER_TEMP/pdf-shim:$PATH"
+          L=ab_cloud-libs-shared/libs/pdf
+          K=$L/src/main/java/com/diegonmarcos/cloudlib/pdf
+          RESULTS=$L/build/test-results
+          suite() { rm -rf "$RESULTS"; sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" > /tmp/suite.log 2>&1; }
+          sub() { python3 -c 'import sys; p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, "anchor missing: " + a; open(p, "w").write(s.replace(a, b, 1))' "$@"; }
+          suite || { tail -80 /tmp/suite.log; echo "::error::the real tree is RED"; exit 1; }
+          for t in PdfStringsTest PdfMarkupTest PdfEditSessionTest PdfFormsTest PdfPageToolsTest PdfSignatureTest PdfDigitalSignatureTest PdfVisibleTrustTimestampTest PdfSelectionTest PdfSignatureAppearanceTest PdfGeometryTest; do
+            grep -rlq --include='TEST-*.xml' "$t" "$L/build" ac_cloud-drive 2>/dev/null || { echo "::error::$t did not run"; exit 1; }
+          done
+          echo "real tree: GREEN"
+          stayed=0
+          while IFS='@' read -r name f a b; do
+            [ -z "$name" ] && continue
+            [ "$ONLY" != "all" ] && [ "$ONLY" != "$name" ] && continue
+            f=$(eval echo "$f")
+            git checkout -- "$L"
+            sub "$f" "$a" "$b" || { echo "::error::$name: mutation anchor missing"; stayed=$((stayed + 1)); continue; }
+            if suite; then echo "::error::mutant stayed GREEN: $name"; stayed=$((stayed + 1)); else
+              grep -qE '^e: |compile[A-Za-z]*Kotlin FAILED|AAPT: error' /tmp/suite.log && { echo "::error::$name broke the build instead of a test"; stayed=$((stayed + 1)); continue; }
+              echo "RED (caught): $name"; fi
+          done <<'MUTANTS'
+          es-missing-key@$L/src/main/res/values-es/strings.xml@<string name="pdf_no_pages">Este PDF no tiene páginas.</string>@
+          es-placeholder@$L/src/main/res/values-es/strings.xml@Copia guardada: %1$s@Copia guardada
+          es-blank@$L/src/main/res/values-es/strings.xml@<string name="pdf_tool_rotate">Girar</string>@<string name="pdf_tool_rotate"> </string>
+          literal-toast@$K/PdfReaderActivityBase.kt@toast(getString(R.string.pdf_converting))@toast("Converting…")
+          literal-status@$K/PdfReaderActivityBase.kt@showStatus(getString(R.string.pdf_no_pages))@showStatus("This PDF has no pages.")
+          literal-no-matches@$K/PdfReaderActivityBase.kt@if (done) getString(R.string.pdf_no_matches)@if (done) "No matches"
+          label-default@$K/PdfViewer.kt@val rotate: String = "Rotate",@val rotate: String = "Turn",
+          viewer-default@$K/PdfViewer.kt@labels: PdfLabels = rememberPdfLabels(), tsaUrl@labels: PdfLabels = PdfLabels(), tsaUrl
+          label-unmapped@$K/PdfViewer.kt@delete = stringResource(R.string.pdf_tool_delete),@delete = "Delete page",
+          markup-select-corners@$K/PdfMarkup.kt@val left = minOf(a.x, b.x); val right = maxOf(a.x, b.x)@val left = a.x; val right = b.x
+          markup-select-blank@$K/PdfMarkup.kt@it.text.isNotBlank() && @
+          markup-word-gap@$K/PdfMarkup.kt@> h / 4@> h * 4
+          markup-line-order@$K/PdfMarkup.kt@}.sortedByDescending { it.y1 }@}.sortedBy { it.y1 }
+          markup-quad-order@$K/PdfMarkup.kt@listOf(it.x0, it.y1, it.x1, it.y1, it.x0, it.y0, it.x1, it.y0)@listOf(it.x0, it.y0, it.x1, it.y0, it.x0, it.y1, it.x1, it.y1)
+          markup-bounds-pad@$K/PdfMarkup.kt@lines.minOf { it.x0 } - pad,@lines.minOf { it.x0 },
+          markup-underline-y@$K/PdfMarkup.kt@l.y0 + h * 0.08f@l.y0 + h * 0.5f
+          markup-blend@$K/PdfEditSession.kt@gs.setName(COSName.getPDFName("BM"), "Multiply")@gs.setName(COSName.getPDFName("BM"), "Normal")
+          markup-blend-all@$K/PdfEditSession.kt@multiply = kind == PdfMarkupKind.Highlight)@multiply = true)
+          markup-no-quads@$K/PdfEditSession.kt@floats(*PdfMarkup.quadPoints(lines))@floats()
+          markup-empty-adds@$K/PdfEditSession.kt@val rect = PdfMarkup.bounds(lines) ?: return false@val rect = PdfMarkup.bounds(lines) ?: floatArrayOf(0f, 0f, 1f, 1f)
+          markup-no-contents@$K/PdfEditSession.kt@d.setString(COSName.CONTENTS, PdfMarkup.text(lines))@d.setString(COSName.CONTENTS, "")
+          markup-label@$K/PdfViewer.kt@strikeOut = stringResource(R.string.pdf_tool_strike),@strikeOut = "Strikethrough",
+          form-radio-kind@$K/PdfEditSession.kt@f is PDRadioButton -> PdfFormField.Kind.Radio@f is PDRadioButton -> PdfFormField.Kind.Checkbox
+          form-push-kind@$K/PdfEditSession.kt@f is PDPushButton -> PdfFormField.Kind.Other@f is PDPushButton -> PdfFormField.Kind.Checkbox
+          form-label@$K/PdfEditSession.kt@label = f.alternateFieldName.orEmpty()@label = ""
+          form-readonly@$K/PdfEditSession.kt@readOnly = f.isReadOnly@readOnly = false
+          form-required@$K/PdfEditSession.kt@required = f.isRequired,@required = false,
+          form-multiline@$K/PdfEditSession.kt@multiline = (f as? PDTextField)?.isMultiline == true@multiline = false
+          form-choice-options@$K/PdfEditSession.kt@is PDChoice -> runCatching { f.optionsDisplayValues.orEmpty() }@is PDChoice -> runCatching { emptyList<String>() }
+          form-choice-plain@$K/PdfEditSession.kt@if (f is PDChoice) f.value.orEmpty().joinToString(", ") else @
+          form-radio-unknown@$K/PdfEditSession.kt@if (value != "Off" && value !in states) continue@
+          form-radio-as@$K/PdfEditSession.kt@if (value in widgetOnStates(w)) value else "Off"@value
+          form-choice-strict@$K/PdfEditSession.kt@if (value !in allowed && !editable && value.isNotEmpty()) continue@
+          forms-editable-readonly@$K/PdfForms.kt@!f.readOnly && @
+          forms-changes-all@$K/PdfForms.kt@values[f.name]?.takeIf { it != f.value }@values[f.name]
+          forms-required-kind@$K/PdfForms.kt@PdfFormField.Kind.Checkbox, PdfFormField.Kind.Radio -> isOn(value)@PdfFormField.Kind.Radio -> isOn(value)
+          forms-checkbox@$K/PdfForms.kt@if (on) ON else OFF@if (on) "On" else OFF
+          form-label-res@$K/PdfViewer.kt@choose = stringResource(R.string.pdf_choose),@choose = "Choose…",
+          pages-merge-none@$K/PdfEditSession.kt@com.tom_roush.pdfbox.multipdf.PDFMergerUtility().appendDocument(doc, src)@src.numberOfPages
+          pages-extract-order@$K/PdfEditSession.kt@for (i in pages) if (i in 0 until pageCount)@for (i in pages.sorted()) if (i in 0 until pageCount)
+          pages-extract-empty@$K/PdfEditSession.kt@require(out.numberOfPages > 0) { "no page to extract" }@
+          pages-split-first@$K/PdfEditSession.kt@ranges.map { extract(it.toList()) }@ranges.map { extract(listOf(it.first)) }
+          ranges-open-end@$K/PdfRanges.kt@bits[1].ifEmpty { pageCount.toString() }@bits[1].ifEmpty { "1" }
+          ranges-bound@$K/PdfRanges.kt@range.last > pageCount || @
+          ranges-zero-based@$K/PdfRanges.kt@out += (range.first - 1)..(range.last - 1)@out += range
+          ranges-part-name@$K/PdfRanges.kt@"$stem-part${index + 1}-$pages.pdf"@"$stem-part$index-$pages.pdf"
+          pages-label@$K/PdfViewer.kt@merge = stringResource(R.string.pdf_merge),@merge = "Merge…",
+          sig-scale@$K/PdfSignature.kt@else -> minOf(w / iw, h / ih)@else -> maxOf(w / iw, h / ih)
+          sig-flip@$K/PdfSignature.kt@oy + (b[3] - p.y) * scale@oy + (p.y - b[1]) * scale
+          sig-centre@$K/PdfSignature.kt@val oy = y + (h - ih * scale) / 2@val oy = y
+          sig-placement@$K/PdfSignature.kt@val w = pageW * 0.3f@val w = pageW * 0.5f
+          sig-empty@$K/PdfEditSession.kt@if (fitted.isEmpty()) return false@
+          sig-name@$K/PdfEditSession.kt@d.setName(COSName.NAME, SIGNATURE_NAME)@
+          sig-label@$K/PdfViewer.kt@signPlace = stringResource(R.string.pdf_sign_place),@signPlace = "Tap where the signature goes",
+          dsig-subfilter@$K/PdfDigitalSignature.kt@PDSignature.SUBFILTER_ETSI_CADES_DETACHED@PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED
+          dsig-ec-algorithm@$K/PdfDigitalSignature.kt@"EC", "ECDSA" -> "SHA256withECDSA"@"EC", "ECDSA" -> "SHA256withRSA"
+          dsig-whole-file@$K/PdfDigitalSignature.kt@range[2] + range[3] == pdf.size@range[2] + range[3] <= pdf.size
+          dsig-self-signed@$K/PdfDigitalSignature.kt@selfSigned = holder.subject == holder.issuer@selfSigned = false
+          dsig-date@$K/PdfDigitalSignature.kt@certificateInDate = holder.isValidOn(at)@certificateInDate = true
+          dsig-verify-skipped@$K/PdfDigitalSignature.kt@runCatching { signer.verify(JcaSimpleSignerInfoVerifierBuilder().setProvider(provider).build(JcaX509CertificateConverter().setProvider(provider).getCertificate(holder).publicKey)) }@runCatching { true }
+          dsig-not-incremental@$K/PdfDigitalSignature.kt@doc.saveIncremental(out)@doc.save(out)
+          dsig-sign-date@$K/PdfDigitalSignature.kt@sig.setSignDate(now)@sig.setSignDate(Calendar.getInstance().apply { timeInMillis = 0 })
+          dsig-reason@$K/PdfDigitalSignature.kt@if (!reason.isNullOrBlank()) sig.setReason(reason)@
+          checks-appended@$K/PdfDigitalSignature.kt@if (c.intact && !c.coversWholeFile) out.add(Line.Appended)@
+          checks-broken@$K/PdfDigitalSignature.kt@out.add(if (c.intact) Line.Intact else Line.Broken)@out.add(Line.Intact)
+          checks-expired@$K/PdfDigitalSignature.kt@if (!c.certificateInDate) out.add(Line.Expired)@
+          checks-unreadable@$K/PdfDigitalSignature.kt@if (c.problem != null) return listOf(Line.Unreadable)@
+          es-verify-placeholder@$L/src/main/res/values-es/strings.xml@<string name="pdf_verify_signed_at">Firmado %1$s</string>@<string name="pdf_verify_signed_at">Firmado</string>
+          digital-label@$K/PdfViewer.kt@digital = stringResource(R.string.pdf_digital),@digital = "Digital ID…",
+          verify-label@$K/PdfViewer.kt@verifyBroken = stringResource(R.string.pdf_verify_broken),@verifyBroken = "INVALID",
+          sign-image-label@$K/PdfViewer.kt@signImage = stringResource(R.string.pdf_sign_image),@signImage = "Signature image…",
+          sign-image-default@$K/PdfViewer.kt@val signImage: String = "Signature image…",@val signImage: String = "Image…",
+          vis-rect@$K/PdfDigitalSignature.kt@widget.rectangle = PDRectangle(v.x0, v.y0, v.width, v.height)@widget.rectangle = PDRectangle(0f, 0f, 0f, 0f)
+          vis-page@$K/PdfDigitalSignature.kt@val page = doc.getPage(v.page)@val page = doc.getPage(0)
+          vis-lines@$K/PdfSignatureAppearance.kt@        out.add(signer)@
+          vis-default-box@$K/PdfSignatureAppearance.kt@val x1 = size.originX + size.width - margin@val x1 = size.originX + size.width
+          trust-any-root@$K/PdfTrust.kt@if (roots.any { it == signer }) {@if (roots.isNotEmpty()) {
+          trust-empty@$K/PdfTrust.kt@if (roots.isEmpty()) return PdfTrust.NotChecked@
+          ts-imprint@$K/PdfTimestamp.kt@java.security.MessageDigest.isEqual(calc.digest, info.messageImprintDigest)@true
+          ts-time@$K/PdfDigitalSignature.kt@(if (stamp?.valid == true) stamp.at else null) ?: @
+          sel-order@$K/PdfSelection.kt@members.sortedBy { it.x0 }@members.sortedByDescending { it.x0 }
+          sel-clamp@$K/PdfSelection.kt@maxOf(a, b).coerceIn(0, ordered.size - 1)@maxOf(a, b).coerceIn(0, ordered.size - 2)
+          geom-display@$K/PdfGeometry.kt@180 -> (1 - dx) to dy@180 -> dx to dy
+          MUTANTS
+          git checkout -- "$L"
+          [ "$stayed" -eq 0 ] || { echo "::error::$stayed mutant(s) stayed green"; exit 1; }
+          echo "every mutant RED"

@@ -20,6 +20,10 @@ jobs:
         name: [throwing-sources, pill-all-up-to-date, reason-dropped, map-ignored]
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Apply mutation ${{ matrix.name }}
         env:
           M: ${{ matrix.name }}

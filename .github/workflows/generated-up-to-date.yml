@@ -86,6 +86,12 @@ jobs:
           bash 1_cicd/src/scripts/test/version-guard.test.sh
           python3 1_cicd/src/scripts/cloud-android-version-guard-inject.py check .
 
+      # #2132 Every .github/workflows file has a source in 1_cicd/src/cicd (or a reasoned exemption); the tester plants each way of breaking it.
+      - name: Every workflow has a source
+        run: |
+          bash 1_cicd/src/scripts/test/workflow-source-guard.test.sh
+          python3 1_cicd/src/scripts/cloud-android-workflow-source-guard.py .
+
       - name: Regenerate everything from source
         env:
           CLAUDE_SOT_DIR: /nonexistent/claude-source-of-truth

@@ -361,6 +361,7 @@ def doc_trigger(entries):
     return (pos + [f"!{DOC_SCOPE}**/{g}" for g in DOC_GLOBS]
             + [f"{l}/**/{k}/**" for l in libs for k in DOC_KEEP] + neg)
 
+UNMANAGED_PATHS = set(json.load(open(os.path.join(root, "1_cicd/src/data/workflow-sources.json"))).get("paths_unmanaged", {}))
 for wf in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/*.yml"))):
     name = os.path.basename(wf)
     text = open(wf).read()
@@ -368,6 +369,8 @@ for wf in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/*.yml"))):
     start = next((i for i, l in enumerate(lines) if l.strip() == "paths:"), None)
     if start is None:
         continue
+    if name in UNMANAGED_PATHS:
+        continue   # workflow-sources.json::paths_unmanaged: a hand-written trigger the managed header would widen
     end = next((i for i in range(start + 1, len(lines))
                 if lines[i].strip() and not lines[i].startswith("      ")), len(lines))
 
@@ -830,16 +833,11 @@ done
 # it. The stale file is a permanent red for whoever pushes next, who did not
 # rename anything.
 #
-# So: REPORT, never remove. A source-less workflow that is intentional (
+# So: FAIL (#2132, owner order: every workflow has a source), never remove. A source-less workflow that is intentional (
 # enhance-silence-guard.yml, ship-superapp-data-regen.yml) is listed once per
 # run and ignored; one that is residue from a rename is listed the same way and
 # is then obvious. Deleting it is still a human's `git rm`, deliberately.
-for _wf in "$CLOUD_ANDROID_ROOT/.github/workflows/"*.yml; do
-    [ -e "$_wf" ] || continue
-    _b=$(basename "$_wf")
-    [ -e "$CICD_SRC/cicd/$_b" ] || \
-        echo "  NO SOURCE: .github/workflows/$_b has no 1_cicd/src/cicd/$_b — intentional, or residue from a rename that needs 'git rm'"
-done
+python3 "$CICD_SRC/scripts/cloud-android-workflow-source-guard.py" "$CLOUD_ANDROID_ROOT" || exit 1
 
 # scripts folder for GHA (symlink inside .github/workflows)
 [ -e "$CLOUD_ANDROID_ROOT/.github/workflows/scripts" ] || \

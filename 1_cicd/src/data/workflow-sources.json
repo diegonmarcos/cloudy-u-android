@@ -1,0 +1,11 @@
+{
+  "_doc": "Which .github/workflows/*.yml may exist without a source in 1_cicd/src/cicd, and which sourced workflows keep a hand-written paths: filter. Policy read by cloud-android-workflow-source-guard.py (called by the workflow generator, which fails on a violation) and by its tester test/workflow-source-guard.test.sh. A workflow in .github/workflows is a GENERATED copy of 1_cicd/src/cicd/<name>; one with no source is a hand-copied file the generator cannot check for drift (#2147). Every entry carries a reason; an entry that no longer applies is itself a finding.",
+  "no_source": {
+    "leak-scan.yml": "Fleet-emitted: its own header says GENERATED, source cloud-infra _dotfiles/apps/src/github/workflows/leak-scan.yml, emitted to every public repo by cloud-infra 9_others/build.sh fleet. This repo holds a copy, never an original; it runs on every push by design (guard-triggers.json _doc)."
+  },
+  "paths_unmanaged": {
+    "drive-bulk-sheet-tests.yml": "Hand-written narrow trigger (this tester's own files only); the generator's managed paths header would widen it to every Cloud Drive and lib change and run the suite on all of them.",
+    "drive-topnav-fresh-tests.yml": "Hand-written narrow trigger (the #1934 top-nav files only); the managed paths header would widen it to every Cloud Drive and lib change.",
+    "store-ventoy-mutation.yml": "Hand-written narrow trigger (the Ventoy sources and tests only); the managed paths header would widen it to every Cloud Store and lib change."
+  }
+}
