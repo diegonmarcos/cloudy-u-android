@@ -48,6 +48,13 @@ internal class DriveState {
     var fleetOnly by mutableStateOf(true)
     var limit by mutableStateOf(DrivePage.PAGE_ROWS)
     var tick by mutableStateOf(0)
+    /** #2141 what the fleet apps reported about themselves (process/self), and why the others did not; filled by Measure, never by a timer. */
+    var reports by mutableStateOf<Map<String, DriveModel.Report>>(emptyMap())
+    var silent by mutableStateOf<Map<String, String>>(emptyMap())
+    var measuring by mutableStateOf(false)
+    var measuredAt by mutableStateOf<Long?>(null)
+    var terminalBusy by mutableStateOf(false)
+    var terminalNote by mutableStateOf<String?>(null)
     companion object { const val OVERVIEW = "overview"; const val PROCESSES = "processes" }
 }
 
@@ -119,6 +126,55 @@ internal object DrivePage {
         }
     }
 
+    /** The cloud half's status: as-of time, which leg served it, the banner with the real errors, and the user-initiated terminal fallback. */
+    @Composable
+    private fun CloudStatus(ctx: Context, st: DriveState, now: Long) {
+        val c = st.cloud
+        Tx(StoreStale.line(c, now) + (DriveCloud.servedBy?.takeIf { c.value != null }?.let { " · via $it" } ?: ""), Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:asof")))
+        StoreStale.banner(c, now)?.let { Tx(it, AMBER, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:banner"))) }
+        if (c.error != null) {
+            Tx(if (st.terminalBusy) "asking a fleet terminal to fetch it…" else "Fetch via Cloud Terminal", BLUE, StoreDensity.T_CAPTION, bold = true,
+                modifier = Modifier.testTag(tag("cloud:terminal")).tap {
+                    if (!st.terminalBusy) {
+                        st.terminalBusy = true; st.terminalNote = null
+                        kotlin.concurrent.thread(name = "drive-terminal") {
+                            val r = runCatching { DriveCloud.viaTerminal(ctx.applicationContext) }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                r.onSuccess { st.cloud = StoreStale.Shown(it.value, it.at, null, false, false) }
+                                r.onFailure { st.terminalNote = it.message }
+                                st.terminalBusy = false
+                            }
+                        }
+                    }
+                }.padding(vertical = sdp(StoreDensity.S4)))
+            st.terminalNote?.let { Tx(it, RED, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:terminal-note"))) }
+        }
+    }
+
+    /** Measure: ask the fleet apps for their own memory and CPU (on demand: it starts their processes), with who answered and who did not. */
+    @Composable
+    private fun MeasureLine(st: DriveState, fleetPkgs: Set<String>) {
+        val ctx = LocalContext.current
+        Tx(if (st.measuring) "asking the fleet apps…" else "Measure fleet apps", BLUE, StoreDensity.T_CAPTION, bold = true,
+            modifier = Modifier.testTag(tag("measure")).tap {
+                if (!st.measuring) {
+                    st.measuring = true
+                    kotlin.concurrent.thread(name = "drive-measure") {
+                        val m = runCatching { DrivePhone.measure(ctx.applicationContext, fleetPkgs) }
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            m.onSuccess { st.reports = it.reports; st.silent = it.silent; st.measuredAt = System.currentTimeMillis() }
+                            st.measuring = false
+                        }
+                    }
+                }
+            }.padding(vertical = sdp(StoreDensity.S4)))
+        st.measuredAt?.let { at ->
+            Tx("${st.reports.size} of ${fleetPkgs.size} fleet apps reported at ${StoreStale.clockText(at / 1000)}; each app reports itself, no ADB" +
+                if (st.silent.isNotEmpty()) ". No report: " + st.silent.entries.take(4).joinToString("; ") { "${it.key.substringAfterLast('.')} (${it.value})" } + if (st.silent.size > 4) " and ${st.silent.size - 4} more" else "" else "",
+                Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("measured")))
+        }
+    }
+
     // ── Overview ─────────────────────────────────────────────────────────────
 
     @Composable
@@ -148,18 +204,17 @@ internal object DrivePage {
         Tx("Phone", Ink.WHITE, StoreDensity.T_TITLE, bold = true)
         val p = st.phone
         if (p == null) Tx(if (st.phoneBusy) "reading the phone…" else "not read yet", Ink.DIM, StoreDensity.T_CAPTION) else {
-            Tiles(p.tiles)
+            Tiles(p.tiles.map { if (it.id == "phone-cpu") DriveModel.phoneCpuTile(st.reports.values, p.fleetPkgs.size, Runtime.getRuntime().availableProcessors()) else it })
             Tx("Usage access: " + if (p.usageAccess) "granted (storage of every app and last used are read)" else "not granted: other apps' storage and last used need it",
                 if (p.usageAccess) GREEN else AMBER, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("usage-access")))
             if (!p.usageAccess) Tx("Grant usage access", BLUE, StoreDensity.T_CAPTION, bold = true,
                 modifier = Modifier.testTag(tag("usage-grant")).tap { runCatching { ctx.startActivity(DrivePhone.usageAccessIntent(ctx)) } }.padding(vertical = sdp(StoreDensity.S4)))
-            Tx(p.shell.line, if (p.shell.armed) GREEN else AMBER, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("shell-state")))
+            MeasureLine(st, p.fleetPkgs)
             Tx("read ${StoreStale.clockText(p.at / 1000)}", Ink.DIM, StoreDensity.T_MICRO)
         }
         Tx("Cloud (the fleet's VMs)", Ink.WHITE, StoreDensity.T_TITLE, bold = true, modifier = Modifier.padding(top = sdp(StoreDensity.S8)))
         val c = st.cloud
-        Tx(StoreStale.line(c, now), Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:asof")))
-        StoreStale.banner(c, now)?.let { Tx(it, AMBER, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:banner"))) }
+        CloudStatus(ctx, st, now)
         c.value?.let { cloud ->
             Tiles(DriveModel.cloudTiles(cloud))
             for (v in cloud.vms) {
@@ -187,7 +242,7 @@ internal object DrivePage {
     @Composable
     private fun Processes(st: DriveState) {
         val now by rememberNowState()
-        val rows = (st.phone?.rows.orEmpty()) + (st.cloud.value?.rows.orEmpty())
+        val rows = DriveModel.applyReports(st.phone?.rows.orEmpty(), st.reports) + (st.cloud.value?.rows.orEmpty())
         val shown = DriveModel.view(rows, st.run, st.kind, st.column, st.descending, st.fleetOnly)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S12))) {
             Segment("State", DriveModel.RunFilter.values().toList(), st.run, { it.label }, tag("run")) { st.run = it; st.limit = PAGE_ROWS }
@@ -195,12 +250,12 @@ internal object DrivePage {
             Segment("Phone apps", listOf(true, false), st.fleetOnly, { if (it) "Fleet" else "All installed" }, tag("scope")) { st.fleetOnly = it; st.limit = PAGE_ROWS }
         }
         val c = st.cloud
-        Tx(StoreStale.line(c, now), Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:asof")))
-        StoreStale.banner(c, now)?.let { Tx(it, AMBER, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:banner"))) }
+        val ctx = LocalContext.current
+        CloudStatus(ctx, st, now)
         val p = st.phone
-        if (p != null && (!p.usageAccess || !p.shell.armed)) Tx(
-            (if (!p.usageAccess) "Storage and last used of other apps need usage access. " else "") + (if (!p.shell.armed) "State, memory and CPU of other apps need the ADB owner channel: ${p.shell.line}." else ""),
+        if (p != null && !p.usageAccess) Tx("Storage, standby state and last used of other apps need usage access (Overview > Grant usage access).",
             AMBER, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("grants")))
+        if (p != null) MeasureLine(st, p.fleetPkgs)
         Tx("${shown.size} of ${rows.size} apps · sorted by ${st.column.label} ${if (st.descending) "descending" else "ascending"}", Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("count")))
         Column(Modifier.horizontalScroll(rememberScrollState()).testTag(tag("table"))) {
             Row(Modifier.background(Ink.RULE.ink())) {

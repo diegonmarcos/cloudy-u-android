@@ -36,6 +36,9 @@
         <domain includeSubdomains="true">localhost</domain>
         <domain includeSubdomains="true">127.0.0.1</domain>
 
+        <!-- #2141 Drive's cloud legs (data/fleet/appstore-drive.json): oci-apps on wg-public, the only mesh the old config-v4-split profile reaches. -->
+        <domain>10.1.0.4</domain>
+
         <!-- WG mesh — Diego's 10.0.0.x peers per cloud-data mesh.json. -->
         <domain>10.0.0.1</domain>
         <domain>10.0.0.2</domain>

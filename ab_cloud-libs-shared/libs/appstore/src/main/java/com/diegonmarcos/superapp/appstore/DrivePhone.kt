@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Environment
 import android.os.Process
 import android.os.StatFs
@@ -15,26 +14,21 @@ import android.os.storage.StorageManager
 import com.diegonmarcos.superapp.appstore.DriveModel.Cell
 import com.diegonmarcos.superapp.appstore.DriveModel.Kind
 import com.diegonmarcos.superapp.appstore.DriveModel.Run
-import com.diegonmarcos.superapp.shellclient.ShellClient
-import com.diegonmarcos.superapp.shellclient.ShellResult
 
 /**
- * #2141 The phone half of Drive: every installed app with its storage (StorageStatsManager), running state, memory and CPU, and the phone's
- * own three tiles. Blocking; call off the main thread.
+ * #2141 The phone half of Drive: every installed app with its storage, standby state, last use and (for the fleet) memory and CPU, and the phone's
+ * own tiles. Blocking; call off the main thread. NO ADB, no shell: only what Android lets an app read, plus what the fleet apps say about themselves.
  *
- * WHAT NEEDS WHAT (and the page says so, in the cell, never a 0):
- *  - storage of other apps: Usage access (PACKAGE_USAGE_STATS, granted in Settings; [usageAccessIntent] opens its page). Without it only this
- *    app's own sizes are read and every other storage cell says "needs usage access".
- *  - last used: Usage access too (UsageStatsManager).
- *  - running state, memory (PSS) and CPU of OTHER apps: Android shows an app only its own processes, so these come through the SuperApp's
- *    privileged shell door (libs:shell-client: `ps -A -o NAME`, `dumpsys meminfo`, `top -b -n 1 -d 1`; this app's entry in the fleet's shell
- *    allowlist). Door not armed / not allowed = "needs ADB owner channel" in those cells; this app's own row is read in-process either way.
+ *  - storage of every app: StorageStatsManager, which needs Usage access (PACKAGE_USAGE_STATS; libs:perms [com.diegonmarcos.superapp.perms.PermsUsageAccess]
+ *    owns the check and the Settings page). Without it every other app's storage and last used say "needs usage access".
+ *  - state: UsageStatsManager.isAppInactive (the system's own standby verdict: Idle = inactive, Running = active) with Usage access; this app is running.
+ *    A fleet app that answered a [measure] is running by that fact.
+ *  - memory and CPU: Android hides other apps' processes from an app, so each constellation app reports ITSELF over the fleet IPC door
+ *    (`process/self`, devtools ProcessSelf: PSS, RSS, CPU over a short sample). [measure] asks them on demand (a provider call starts the member's
+ *    process, so it is never done on a timer). An app that is not in the fleet cannot report: its cells say so, they are not a 0.
  */
 internal object DrivePhone {
-    /** What the shell door answered, said honestly: [armed] only after a real command ran through it. */
-    class ShellState(val armed: Boolean, val line: String) { companion object { const val GRANT = "ADB owner channel" } }
-
-    class Snapshot(val rows: List<DriveModel.Row>, val tiles: List<DriveModel.Tile>, val usageAccess: Boolean, val shell: ShellState, val at: Long)
+    class Snapshot(val rows: List<DriveModel.Row>, val tiles: List<DriveModel.Tile>, val usageAccess: Boolean, val fleetPkgs: Set<String>, val at: Long)
 
     fun hasUsageAccess(ctx: Context): Boolean = com.diegonmarcos.superapp.perms.PermsUsageAccess.granted(ctx)
 
@@ -42,42 +36,24 @@ internal object DrivePhone {
     fun usageAccessIntent(ctx: Context): Intent = com.diegonmarcos.superapp.perms.PermsUsageAccess.intent(ctx)
 
     private const val NEEDS_USAGE = "usage access"
-    private const val NEEDS_SHELL = ShellState.GRANT
+    private const val NOT_MEASURED = "not measured: tap Measure fleet apps (the app reports itself)"
+    private const val NOT_FLEET = "not readable: Android hides other apps' processes and this app is not in the fleet to report itself"
 
-    private fun sh(ctx: Context, cmd: String): ShellResult =
-        runCatching { ShellClient.over(ctx).exec(cmd, timeoutMs = 25_000L) }.getOrElse { ShellResult.Failed(it.message ?: it.javaClass.simpleName) }
-
-    fun shellStateOf(r: ShellResult): ShellState = when (r) {
-        is ShellResult.Ok -> if (r.success) ShellState(true, "ADB owner channel: up via ${r.source}") else ShellState(false, "ADB owner channel answered exit ${r.exitCode}: ${r.stderr.trim().take(120)}")
-        ShellResult.NeedsArm -> ShellState(false, "ADB owner channel is not armed (arm it in SuperApp)")
-        is ShellResult.Denied -> ShellState(false, "ADB owner channel refused: ${r.reason}")
-        is ShellResult.Failed -> ShellState(false, "ADB owner channel failed: ${r.reason}")
-    }
-
-    /** [fleetPkgs] are the constellation's package names: those rows are the "fleet apps" the table can be narrowed to. */
     fun collect(ctx: Context, fleetPkgs: Set<String>, now: Long = System.currentTimeMillis()): Snapshot {
         val pm = ctx.packageManager
         val usage = hasUsageAccess(ctx)
         val ss = ctx.getSystemService(Context.STORAGE_STATS_SERVICE) as StorageStatsManager
         val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         @Suppress("DEPRECATION")
         val apps = runCatching { pm.getInstalledApplications(PackageManager.GET_META_DATA) }.getOrDefault(emptyList())
 
-        // last used (Usage access): the newest foreground time of each package over the last year
         val last: Map<String, Long> = if (!usage) emptyMap() else runCatching {
-            val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
             usm.queryUsageStats(UsageStatsManager.INTERVAL_YEARLY, now - 365L * 86_400_000L, now).orEmpty()
                 .filter { it.lastTimeUsed > 0 }.groupBy({ it.packageName }, { it.lastTimeUsed }).mapValues { it.value.max() }
         }.getOrDefault(emptyMap())
 
-        // the shell door: one probe decides the state; the three reads follow only when it answered
-        val psR = sh(ctx, "ps -A -o NAME")
-        val door = shellStateOf(psR)
-        val ps = (psR as? ShellResult.Ok)?.takeIf { it.success }?.stdout?.let(DriveModel::parsePs)?.takeIf { it.isNotEmpty() }
-        val pss = if (ps == null) null else ((sh(ctx, "dumpsys meminfo") as? ShellResult.Ok)?.takeIf { it.success }?.stdout?.let(DriveModel::parseMeminfo)?.takeIf { it.isNotEmpty() })
-        val top = if (ps == null) null else ((sh(ctx, "top -b -n 1 -d 1") as? ShellResult.Ok)?.takeIf { it.success }?.stdout?.let(DriveModel::parseTop))
-
-        // own process (readable in-process): PSS of this app's processes
+        // this app's own process, readable in-process
         val own = runCatching {
             val procs = am.runningAppProcesses.orEmpty().filter { it.pkgList?.contains(ctx.packageName) == true }
             if (procs.isEmpty()) null else am.getProcessMemoryInfo(procs.map { it.pid }.toIntArray()).sumOf { it.totalPss.toLong() } * 1024L
@@ -86,47 +62,61 @@ internal object DrivePhone {
         val rows = apps.map { ai ->
             val pkg = ai.packageName
             val isSelf = pkg == ctx.packageName
+            val isFleet = pkg in fleetPkgs
             val sizes = if (usage || isSelf) runCatching {
                 val s = ss.queryStatsForPackage(StorageManager.UUID_DEFAULT, pkg, Process.myUserHandle())
                 Triple(s.appBytes, (s.dataBytes - s.cacheBytes).coerceAtLeast(0), s.cacheBytes)
             }.getOrNull() else null
             fun size(pick: (Triple<Long, Long, Long>) -> Long): Cell<Long> = sizes?.let { Cell.of(pick(it)) } ?: (if (usage || isSelf) Cell.na() else Cell.needs(NEEDS_USAGE))
+            val inactive: Boolean? = if (usage && !isSelf) runCatching { usm.isAppInactive(pkg) }.getOrNull() else null
             val running: Cell<Run> = when {
                 isSelf -> Cell.of(Run.RUNNING)
-                ps != null -> Cell.of(if (pkg in ps) Run.RUNNING else Run.IDLE)
-                else -> Cell.needs(NEEDS_SHELL)
+                inactive != null -> Cell.of(if (inactive) Run.IDLE else Run.RUNNING)
+                else -> Cell.needs(NEEDS_USAGE)
             }
-                        val memory: Cell<Long>; val basis: String
-            when {
-                isSelf && own != null -> { memory = Cell.of(own); basis = "PSS" }
-                pss != null && pss[pkg] != null -> { memory = Cell.of(pss[pkg]!! * 1024L); basis = "PSS" }
-                top != null && top.rssByPkg[pkg] != null -> { memory = Cell.of(top.rssByPkg[pkg]!!); basis = "RSS" }
-                ps != null -> { memory = Cell.na(); basis = "" }   // the door answered and this app has no process (or none it listed): nothing is held
-                else -> { memory = Cell.needs(NEEDS_SHELL); basis = "" }
-            }
-            val cpu: Cell<Double> = when {
-                top != null && top.cpuByPkg[pkg] != null -> Cell.of(top.cpuByPkg[pkg]!!)
-                ps != null || isSelf && top != null -> Cell.na()
-                else -> Cell.needs(NEEDS_SHELL)
-            }
+            val memory: Cell<Long>; val basis: String
+            if (isSelf && own != null) { memory = Cell.of(own); basis = "PSS" }
+            else { memory = Cell.unread(if (isFleet) NOT_MEASURED else NOT_FLEET); basis = "" }
+            val cpu: Cell<Double> = Cell.unread(if (isFleet) NOT_MEASURED else NOT_FLEET)
             val total: Cell<Long> = sizes?.let { Cell.of(it.first + it.second + it.third) } ?: (if (usage || isSelf) Cell.na() else Cell.needs(NEEDS_USAGE))
             DriveModel.Row(
                 id = "phone:$pkg", name = runCatching { pm.getApplicationLabel(ai).toString() }.getOrDefault(pkg), kind = Kind.PHONE, where = pkg,
-                fleet = pkg in fleetPkgs, run = running, stateText = when (running.v) { Run.RUNNING -> "running"; Run.IDLE -> "idle"; null -> "" },
+                fleet = isFleet, run = running,
+                stateText = when (running.v) { Run.RUNNING -> if (isSelf) "this app" else "active (not in standby)"; Run.IDLE -> "inactive (standby)"; null -> "" },
                 total = total, apk = size { it.first }, data = size { it.second }, cache = size { it.third },
                 memory = memory, memBasis = basis, cpu = cpu,
                 lastUsed = if (!usage) Cell.needs(NEEDS_USAGE) else last[pkg]?.let { Cell.of(it) } ?: Cell.na(),
                 note = if ((ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0) "system app" else "")
         }
 
-        // the phone's three tiles
         val data = StatFs(Environment.getDataDirectory().path)
         val storage = DriveModel.tile("phone-storage", "Storage", Kind.PHONE, data.totalBytes - data.availableBytes, data.totalBytes, "internal data partition")
         val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         val memory = DriveModel.tile("phone-memory", "Memory", Kind.PHONE, mi.totalMem - mi.availMem, mi.totalMem, "RAM (available = what the system can give)")
-        val cpuPct = top?.cpuBusyPct
-        val cpu = DriveModel.Tile("phone-cpu", "CPU", Kind.PHONE, null, null, cpuPct, if (cpuPct == null) NEEDS_SHELL else null,
-            if (cpuPct == null) "other apps' processes are not readable without it" else "all cores, one top snapshot")
-        return Snapshot(rows, listOf(storage, memory, cpu), usage, door, now)
+        return Snapshot(rows, listOf(storage, memory, DriveModel.phoneCpuTile(emptyList(), fleetPkgs.size, Runtime.getRuntime().availableProcessors())), usage, fleetPkgs, now)
+    }
+
+    /** What [measure] found: the reports, and per package the reason a member did not answer. */
+    class Measured(val reports: Map<String, DriveModel.Report>, val silent: Map<String, String>)
+
+    /**
+     * Ask every installed fleet app for `process/self` over the fleet IPC door, in parallel, [timeoutMs] each. ON DEMAND ONLY: a provider call starts
+     * the member's process. An app without the door, one that refuses, or one that does not answer in time is listed with that reason, never as 0.
+     */
+    fun measure(ctx: Context, pkgs: Collection<String>, timeoutMs: Long = 8_000L): Measured {
+        val app = ctx.applicationContext
+        val got = java.util.concurrent.ConcurrentHashMap<String, DriveModel.Report>()
+        val silent = java.util.concurrent.ConcurrentHashMap<String, String>()
+        pkgs.distinct().map { pkg ->
+            Thread {
+                runCatching {
+                    if (!com.diegonmarcos.superapp.devtools.FleetIpc.hasDoor(app, pkg)) { silent[pkg] = "not installed or no fleet IPC door"; return@runCatching }
+                    val r = com.diegonmarcos.superapp.devtools.FleetIpc.call(app, pkg, "process/self", timeoutMs = timeoutMs, httpFallback = false)
+                    val rep = if (r.ok) DriveModel.parseReport(r.body) else null
+                    if (rep != null) got[pkg] = rep else silent[pkg] = if (r.ok) "answered, but not with a report (an older build)" else "${r.status} ${r.note}".trim()
+                }.onFailure { silent[pkg] = it.javaClass.simpleName }
+            }.also { it.isDaemon = true; it.start() }
+        }.forEach { it.join(timeoutMs + 3_000) }
+        return Measured(got.toMap(), silent.toMap())
     }
 }

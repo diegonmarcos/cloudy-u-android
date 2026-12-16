@@ -116,40 +116,27 @@ class DriveModelTest {
         assertEquals("1 s ago", DriveModel.cellText(row("l", last = Cell.of(9_000)), Column.LAST_USED, 10_000))
     }
 
-    // ── parsers ──
+    // ── a fleet app's own report (no ADB) ──
 
-    @Test fun meminfoGivesPssPerPackageWithItsProcessesSummed() {
-        val txt = """
-            Applications Memory Usage (in Kilobytes):
-            Total PSS by process:
-                312,456K: system (pid 1203)
-                 98,000K: com.diegonmarcos.cloudmail (pid 4000 / activities)
-                 12,000K: com.diegonmarcos.cloudmail:sync (pid 4100)
-
-            Total PSS by OOM adjustment:
-        """.trimIndent()
-        val m = DriveModel.parseMeminfo(txt)
-        assertEquals(110_000L, m["com.diegonmarcos.cloudmail"]); assertEquals(312_456L, m["system"])
-        assertEquals(setOf("system", "com.diegonmarcos.cloudmail"), DriveModel.parsePs("NAME\nsystem\ncom.diegonmarcos.cloudmail:sync\n"))
+    @Test fun aMembersOwnReportBecomesItsRowsStateMemoryAndCpu() {
+        val rep = DriveModel.parseReport("""{"pkg":"w","pid":4000,"pss_kb":110000,"rss_kb":150000,"cpu_pct":12.5,"sample_ms":401,"at":1000}""")!!
+        assertEquals(110_000L, rep.pssKb); assertEquals(12.5, rep.cpuPct!!, 0.001)
+        val unknown = row("Bravo", Kind.PHONE, Cell.needs("usage access"), mem = Cell.unread("not measured yet"), cpu = Cell.unread("not measured yet"))
+        val out = DriveModel.applyReports(listOf(unknown, rows[1]), mapOf("w" to rep))
+        assertEquals(DriveModel.Run.RUNNING, out[0].run.v)
+        assertEquals(110_000L * 1024, out[0].memory.v); assertEquals("PSS", out[0].memBasis); assertEquals(12.5, out[0].cpu.v!!, 0.001)
+        assertEquals("a cloud row is never touched by a phone report", rows[1].id, out[1].id)
+        assertEquals("not measured yet", DriveModel.cellText(unknown, Column.MEMORY, 0))
+        assertEquals("an unreadable figure says why and is not a zero", "not measured yet", DriveModel.cellText(unknown, Column.CPU, 0))
+        assertNull(DriveModel.parseReport("garbage"))
     }
 
-    @Test fun topGivesThePhoneCpuAndEachPackagesCpuAndResidentSet() {
-        val txt = """
-            Tasks: 801 total,   2 running, 799 sleeping,   0 stopped,   0 zombie
-              Mem:  7.5G total,  7.1G used,  400M free
-            800%cpu 120%user   0%nice  80%sys 600%idle   0%iow   0%irq   0%sirq   0%host
-              PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
-             4000 u0_a123      10 -10 5.0G 210M 90M S  25.0   2.7   1:02.33 com.diegonmarcos.cloudmail
-             4100 u0_a123      20   0 4.0G  60M 30M S   5.0   0.7   0:10.00 com.diegonmarcos.cloudmail:sync
-             1203 system       18  -2 9.0G 400M 100M S   1.5   5.0   9:00.00 system_server
-        """.trimIndent()
-        val t = DriveModel.parseTop(txt)
-        assertEquals(25.0, t.cpuBusyPct!!, 0.001)                 // (800 - 600) / 800
-        assertEquals(30.0, t.cpuByPkg["com.diegonmarcos.cloudmail"]!!, 0.001)
-        assertEquals((210L + 60L) * 1048576L, t.rssByPkg["com.diegonmarcos.cloudmail"])
-        assertNull("a non-package process is not a row", t.cpuByPkg["system_server"])
-        assertEquals(4096L, DriveModel.resBytes("4"))
-        assertNull(DriveModel.resBytes("n/a"))
+    @Test fun thePhoneCpuTileSumsTheReportsAndSaysItIsTheFleetOnly() {
+        val none = DriveModel.phoneCpuTile(emptyList(), 30, 8)
+        assertNull(none.percent); assertTrue(none.detail.contains("not measured"))
+        val t = DriveModel.phoneCpuTile(listOf(DriveModel.Report("a", 1, 1, 40.0, 0), DriveModel.Report("b", 1, 1, 40.0, 0)), 30, 8)
+        assertEquals(10.0, t.percent!!, 0.001)
+        assertTrue(t.detail, t.detail.contains("fleet apps only") && t.detail.contains("2 of 30"))
     }
 
     // ── cloud ──
@@ -215,5 +202,32 @@ class DriveServedDatasetTest {
         assertTrue("mesh first", !d.bases.first().bearer && d.bases.first().url.startsWith("http://"))
         assertTrue("the public leg is the only one that gets the bearer", d.bases.filter { it.bearer }.all { it.url.startsWith("https://") })
         assertEquals(DriveCloud.DATASET, "appstore-drive")
+        // the legs, in the order the phone's WireGuard profile can use them: mesh name, wg-public address, wg0 address (no bearer), then the public route (bearer)
+        assertEquals(listOf("http://c3-infra-api.mesh.diegonmarcos.com:8081", "http://10.1.0.4:8081", "http://10.0.0.6:8081", "https://c3-pvt.diegonmarcos.com/c3-infra-api"), d.bases.map { it.url })
+        assertEquals(listOf(false, false, false, true), d.bases.map { it.bearer })
+        // the fallbacks are fleet terminals over the fleet IPC door, in order, running terminal/exec
+        assertEquals(listOf("cld.termux", "cld.termux.nix"), d.fallbacks.map { it.pkg }); assertTrue(d.fallbacks.all { it.op == "terminal/exec" })
+        // the terminal fetches the no-bearer legs only (a bearer never goes into a shell command line)
+        val cmd = DriveCloud.terminalCommand(d)
+        assertEquals(3, Regex("curl").findAll(cmd).count()); assertTrue(!cmd.contains("c3-pvt") && !cmd.contains("Authorization"))
+        // the nsc lists the address legs in cleartext
+        val nsc = java.io.File("../../../ac_cloud-store/app/src/main/res/xml/network_security_config.xml").readText()
+        assertTrue(nsc.contains("<domain>10.1.0.4</domain>") && nsc.contains("<domain>10.0.0.6</domain>") && nsc.contains("c3-infra-api.mesh.diegonmarcos.com"))
+    }
+
+    @Test fun aTerminalAnswerIsReadFromItsStdoutOnly() {
+        assertEquals("""{"vms":[]}""", DriveCloud.terminalOutput("""{"ok":true,"exit":0,"stdout":"{\"vms\":[]}\n","stderr":""}"""))
+        assertNull(DriveCloud.terminalOutput("""{"ok":false,"exit":22,"stdout":"","stderr":"curl: (22)"}"""))
+        assertNull(DriveCloud.terminalOutput("""{"ok":true,"stdout":"not json"}"""))
+        assertNull(DriveCloud.terminalOutput("garbage"))
+    }
+
+    /** #2141 no ADB: the Drive page reads no shell. */
+    @Test fun theDriveSourcesCallNoShellAndNoAdb() {
+        for (f in listOf("DrivePhone.kt", "DrivePage.kt", "DriveModel.kt", "DriveCloud.kt")) {
+            val t = java.io.File("src/main/java/com/diegonmarcos/superapp/appstore/$f").readText().lines().filter { !it.trimStart().startsWith("*") && !it.trimStart().startsWith("//") && !it.trimStart().startsWith("/*") }.joinToString("\n")
+            for (bad in listOf("ShellClient", "ShellResult", "dumpsys", "ps -A", "top -b", "ADB owner")) assertTrue("$f still uses $bad", !t.contains(bad))
+        }
+        assertTrue(java.io.File("../devtools/src/main/java/com/diegonmarcos/superapp/devtools/ProcessSelf.kt").exists())
     }
 }

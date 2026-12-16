@@ -16,12 +16,14 @@ internal object DriveModel {
     enum class Run(val label: String) { RUNNING("Running"), IDLE("Idle") }
 
     /** One figure of a row: [v] when read, else [needs] names the missing grant, else (both null) it does not apply to this row. */
-    class Cell<T : Comparable<T>>(val v: T? = null, val needs: String? = null) {
+    class Cell<T : Comparable<T>>(val v: T? = null, val needs: String? = null, val why: String? = null) {
         val known get() = v != null
         companion object {
             fun <T : Comparable<T>> of(v: T?): Cell<T> = Cell(v)
             fun <T : Comparable<T>> needs(grant: String): Cell<T> = Cell(null, grant)
             fun <T : Comparable<T>> na(): Cell<T> = Cell()
+            /** The figure exists but this phone has no non-ADB way to read it; [why] is the sentence the cell shows (never a 0). */
+            fun <T : Comparable<T>> unread(why: String): Cell<T> = Cell(null, null, why)
         }
     }
 
@@ -111,13 +113,13 @@ internal object DriveModel {
 
     fun percent(p: Double): String = String.format(Locale.ROOT, "%.1f %%", p)
 
-    fun <T : Comparable<T>> text(c: Cell<T>, fmt: (T) -> String): String = c.v?.let(fmt) ?: c.needs?.let { "needs $it" } ?: DASH
+    fun <T : Comparable<T>> text(c: Cell<T>, fmt: (T) -> String): String = c.v?.let(fmt) ?: c.needs?.let { "needs $it" } ?: c.why ?: DASH
 
     fun cellText(r: Row, c: Column, now: Long, tz: java.util.TimeZone = java.util.TimeZone.getDefault()): String = when (c) {
         Column.NAME -> r.name
         Column.TYPE -> r.kind.label
         Column.STATE -> r.run.v?.let { if (r.stateText.isBlank() || r.stateText.equals(it.label, true)) it.label else "${it.label} · ${r.stateText}" }
-            ?: r.run.needs?.let { "needs $it" } ?: r.stateText.ifBlank { DASH }
+            ?: r.run.needs?.let { "needs $it" } ?: r.run.why ?: r.stateText.ifBlank { DASH }
         Column.TOTAL -> text(r.total, ::bytes)
         Column.APK -> text(r.apk, ::bytes)
         Column.DATA -> text(r.data, ::bytes)
@@ -140,72 +142,32 @@ internal object DriveModel {
     fun tile(id: String, title: String, scope: Kind, used: Long?, total: Long?, detail: String = ""): Tile =
         Tile(id, title, scope, used, total, if (used != null && total != null && total > 0) 100.0 * used / total else null, null, detail)
 
-    // ── phone: shell text -> numbers ────────────────────────────────────────
+    // ── phone: what a fleet app reports about itself (process/self over the fleet IPC door, no ADB) ──
 
-    /** `dumpsys meminfo` -> PSS in KB per package ("Total PSS by process"; a package's processes are summed). */
-    fun parseMeminfo(text: String): Map<String, Long> {
-        val out = HashMap<String, Long>()
-        var inSection = false
-        val line = Regex("""^\s*([\d,]+)K:\s+(\S+)\s+\(pid\s+\d+""")
-        for (l in text.lineSequence()) {
-            if (l.trim().startsWith("Total PSS by process")) { inSection = true; continue }
-            if (!inSection) continue
-            if (l.isBlank()) { if (out.isNotEmpty()) break else continue }
-            val m = line.find(l) ?: if (l.trimStart().startsWith("Total")) break else continue
-            val kb = m.groupValues[1].replace(",", "").toLongOrNull() ?: continue
-            val pkg = m.groupValues[2].substringBefore(':')
-            out[pkg] = (out[pkg] ?: 0L) + kb
-        }
-        return out
+    /** One member's own figures: PSS and RSS in KB, CPU % of one core over the short sample, and when (epoch ms). */
+    class Report(val pkg: String, val pssKb: Long?, val rssKb: Long?, val cpuPct: Double?, val at: Long)
+
+    fun parseReport(body: String): Report? = runCatching {
+        val o = JSONObject(body)
+        fun l(k: String): Long? = if (!o.has(k) || o.isNull(k)) null else o.optLong(k)
+        Report(o.getString("pkg"), l("pss_kb"), l("rss_kb"), if (!o.has("cpu_pct") || o.isNull("cpu_pct")) null else o.optDouble("cpu_pct"), o.optLong("at"))
+    }.getOrNull()
+
+    /** Rows with the members' own reports laid over them: a member that answered is running, and its memory and CPU are its own numbers. */
+    fun applyReports(rows: List<Row>, reports: Map<String, Report>): List<Row> = rows.map { r ->
+        val rep = reports[r.where]?.takeIf { r.kind == Kind.PHONE } ?: return@map r
+        Row(r.id, r.name, r.kind, r.where, r.fleet, Cell.of(Run.RUNNING), "running (answered its own report)", r.total, r.apk, r.data, r.cache,
+            rep.pssKb?.let { Cell.of(it * 1024) } ?: rep.rssKb?.let { Cell.of(it * 1024) } ?: Cell.unread("the app did not report memory"),
+            if (rep.pssKb != null) "PSS" else "RSS",
+            rep.cpuPct?.let { Cell.of(it) } ?: Cell.unread("the app did not report CPU"), r.lastUsed, r.note)
     }
 
-    /** `ps -A -o NAME` -> the packages with a live process (`com.foo:service` counts for com.foo). */
-    fun parsePs(text: String): Set<String> =
-        text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && it != "NAME" }.map { it.substringBefore(':') }.toSet()
-
-    /** One `top -b -n 1` snapshot: the whole phone's CPU, and each package's CPU % and resident set (RSS, bytes). */
-    class Top(val cpuBusyPct: Double?, val cpuByPkg: Map<String, Double>, val rssByPkg: Map<String, Long>)
-
-    fun parseTop(text: String): Top {
-        var busy: Double? = null
-        val cpu = HashMap<String, Double>(); val rss = HashMap<String, Long>()
-        var cols: List<String>? = null
-        for (raw in text.lineSequence()) {
-            val l = raw.trim()
-            if (l.isEmpty()) continue
-            // "800%cpu  35%user   1%nice  20%sys 740%idle   0%iow ..."
-            if (busy == null && l.contains("%cpu")) {
-                val total = Regex("""(\d+)%cpu""").find(l)?.groupValues?.get(1)?.toDoubleOrNull()
-                val idle = Regex("""(\d+)%idle""").find(l)?.groupValues?.get(1)?.toDoubleOrNull()
-                if (total != null && idle != null && total > 0) busy = (100.0 * (total - idle) / total).coerceIn(0.0, 100.0)
-                continue
-            }
-            if (cols == null) {
-                if (l.startsWith("PID ") || l.startsWith("PID\t")) {
-                    // "S[%CPU]" is two columns (state, %CPU) under one heading
-                    cols = l.split(Regex("\\s+")).flatMap { if (it.contains("[%CPU]")) listOf("S", "%CPU") else listOf(it) }
-                }
-                continue
-            }
-            val parts = l.split(Regex("\\s+"), limit = cols.size)
-            if (parts.size < cols.size) continue
-            val iCpu = cols.indexOf("%CPU"); val iRes = cols.indexOf("RES")
-            val iName = cols.indexOfFirst { it == "ARGS" || it == "NAME" || it == "COMMAND" }
-            if (iCpu < 0 || iName < 0) continue
-            val pkg = parts[iName].trim().substringBefore(' ').substringBefore(':')
-            if (pkg.isEmpty() || !pkg.contains('.')) continue
-            parts[iCpu].toDoubleOrNull()?.let { cpu[pkg] = (cpu[pkg] ?: 0.0) + it }
-            if (iRes >= 0) resBytes(parts[iRes])?.let { rss[pkg] = (rss[pkg] ?: 0L) + it }
-        }
-        return Top(busy, cpu, rss)
-    }
-
-    /** top's RES column: "123M", "4.5G", "812K" or plain KB. */
-    fun resBytes(s: String): Long? {
-        val m = Regex("""^([\d.]+)([KMGT]?)$""").find(s.trim()) ?: return null
-        val v = m.groupValues[1].toDoubleOrNull() ?: return null
-        val mult = when (m.groupValues[2]) { "" , "K" -> 1024.0; "M" -> 1048576.0; "G" -> 1073741824.0; else -> 1099511627776.0 }
-        return (v * mult).toLong()
+    /** The phone CPU tile from what was measured: the fleet apps' CPU summed, as a share of every core. Honest label: fleet apps only. */
+    fun phoneCpuTile(reports: Collection<Report>, fleetCount: Int, cores: Int): Tile {
+        val cpu = reports.mapNotNull { it.cpuPct }
+        if (cpu.isEmpty()) return Tile("phone-cpu", "CPU", Kind.PHONE, null, null, null, null, "not measured yet: Android hides other apps' CPU; the fleet apps report their own (Measure fleet apps)")
+        val share = (cpu.sum() / (100.0 * cores.coerceAtLeast(1)) * 100.0).coerceIn(0.0, 100.0)
+        return Tile("phone-cpu", "CPU", Kind.PHONE, null, null, share, null, "fleet apps only: ${cpu.size} of $fleetCount reported, ${String.format(Locale.ROOT, "%.1f", cpu.sum())} % of one core in all, $cores cores")
     }
 
     // ── cloud: /fleet/resources -> rows and tiles ───────────────────────────
