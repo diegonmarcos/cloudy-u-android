@@ -310,6 +310,11 @@
       "group": "Cloudy Private/Other"
     },
     {
+      "name": "antigravity",
+      "url": "http://antigravity.mesh.diegonmarcos.com:8450",
+      "group": "Cloudy Private/Other"
+    },
+    {
       "name": "c3-execd",
       "url": "http://c3-execd:4187",
       "group": "Cloudy Private/Other"
@@ -546,7 +551,7 @@
     },
     {
       "name": "zap",
-      "url": "http://zap.mesh.diegonmarcos.com:8086",
+      "url": "http://zap.mesh.diegonmarcos.com:8102",
       "group": "Cloudy Private/Other"
     },
     {
@@ -561,7 +566,7 @@
     },
     {
       "name": "introspect-proxy",
-      "url": "http://introspect-proxy.mesh.diegonmarcos.com:4182",
+      "url": "http://introspect-proxy.mesh.diegonmarcos.com:4192",
       "group": "Cloudy Private/Security"
     },
     {

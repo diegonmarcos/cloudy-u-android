@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,6 +48,8 @@ class AppProfileViewTest {
     private fun cred(id: String, st: AppProfileContract.State, value: String) = AppProfileContract.Cred(id, "GitHub read token", "token", "read only", "api.github.com", "github.com",
         now - 86_400_000L, now + 86_400_000L, now - 120_000L, now - 3_600_000L, listOf("com.diegonmarcos.cloudstore"), AppProfileContract.fingerprint(value), st)
 
+    private fun loaded() = compose.waitUntil(5000) { compose.onAllNodesWithText("Reading Cloud Account…").fetchSemanticsNodes().isEmpty() }
+
     private fun show(r: AccountClient.ProfileResult) = compose.setContent {
         MaterialTheme { AppProfileView({}, {}, source = { r }, now = { now }) }
     }
@@ -54,7 +57,7 @@ class AppProfileViewTest {
     @Test fun `shows the user, the credential fields, the state and the fingerprint but never the value`() {
         val c = cred("git.github_store_token", AppProfileContract.State.VALID, secret)
         show(AccountClient.ProfileResult(AppProfileContract.Profile("Ada", "ada@x", emptyList(), emptyList(), listOf(c), now - 3_600_000L), ""))
-        compose.waitForIdle()
+        loaded()
         compose.onNodeWithTag(AppProfileTags.USER).assertIsDisplayed()
         compose.onNodeWithText("Connected user: Ada · ada@x").assertIsDisplayed()
         compose.onNodeWithTag(AppProfileTags.state(c.id)).assertIsDisplayed()
@@ -68,14 +71,14 @@ class AppProfileViewTest {
     @Test fun `a missing scoped token reads missing with the owner action`() {
         val c = cred("git.github_store_token", AppProfileContract.State.MISSING, "").copy(note = AppProfileContract.MISSING_SCOPED)
         show(AccountClient.ProfileResult(AppProfileContract.Profile("", "", emptyList(), emptyList(), listOf(c), 0), ""))
-        compose.waitForIdle()
+        loaded()
         compose.onNodeWithText("GitHub read token · MISSING").assertIsDisplayed()
         compose.onNodeWithText(AppProfileContract.MISSING_SCOPED).assertIsDisplayed()
     }
 
     @Test fun `no answer from Cloud Account reads not connected with the reason`() {
         show(AccountClient.ProfileResult(null, "Cloud Account is not installed"))
-        compose.waitForIdle()
+        loaded()
         compose.onNodeWithText("Not connected: Cloud Account is not installed").assertIsDisplayed()
     }
 
@@ -85,10 +88,11 @@ class AppProfileViewTest {
     }
 
     @Test fun `refresh asks again`() {
-        var calls = 0
-        compose.setContent { MaterialTheme { AppProfileView({}, {}, source = { calls++; AccountClient.ProfileResult(null, "x") }, now = { now }) } }
-        compose.waitForIdle()
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        compose.setContent { MaterialTheme { AppProfileView({}, {}, source = { calls.incrementAndGet(); AccountClient.ProfileResult(null, "x") }, now = { now }) } }
+        compose.waitUntil(5000) { calls.get() >= 1 }
         compose.onNodeWithTag(AppProfileTags.REFRESH).performClick(); compose.waitForIdle()
-        assertEquals(2, calls)
+        compose.waitUntil(5000) { calls.get() >= 2 }
+        assertEquals(2, calls.get())
     }
 }

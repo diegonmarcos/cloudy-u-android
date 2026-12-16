@@ -164,6 +164,10 @@ class DriveShellTest {
         compose.setContent { DriveTheme { DriveShell { id, _ -> Text("content:$id") } } }
         compose.onNodeWithTag(TopBarTags.ACCOUNT).performClick()
         compose.waitForIdle()
+        // #2140 Profile shows the in-app credential Profile first; its Cloud Account button launches Cloud Account
+        compose.onNodeWithTag(com.diegonmarcos.superapp.bottomnav.AppProfileTags.ROOT).assertIsDisplayed()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.bottomnav.AppProfileTags.OPEN_ACCOUNT).performClick()
+        compose.waitForIdle()
         val started = shadowOf(compose.activity).nextStartedActivity
         assertEquals(AccountLaunch.ACTION_OPEN, started.action)
         assertEquals(AccountLaunch.PKG, started.`package`)
