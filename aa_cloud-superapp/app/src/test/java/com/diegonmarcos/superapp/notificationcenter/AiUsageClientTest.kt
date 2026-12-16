@@ -89,7 +89,8 @@ class AiUsageClientTest {
         val r = meshFetch("tok", leg("mesh") { AiUsageClient.Reply(401, "") }, plain = leg("plain") { AiUsageClient.Reply(200, "{}") })
         assertEquals(AiUsageClient.Outcome.Ok("{}", "public"), r)
         assertEquals("plain https://api.example.test/c3-infra-api/ai/usage auth=true", calls.last())
-        assertTrue(calls.dropLast(1).all { it.startsWith("mesh ") && it.endsWith("auth=false") })
+        assertEquals(3, calls.count { it.startsWith("mesh ") })
+        assertTrue(calls.filter { it.startsWith("mesh ") || it.startsWith("fleet ") }.all { it.endsWith("auth=false") })
     }
 
     @Test fun `with no mesh answer and no bearer the failure names every real error and never a bare missing bearer`() {
