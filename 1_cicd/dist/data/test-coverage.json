@@ -17,7 +17,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 392,
+      "unit_test_sources": 397,
       "workflow": "ship-cloud-superapp.yml"
     },
     "ab_cloud-libs-shared/keyboard-engines": {
@@ -71,7 +71,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 61,
+      "unit_test_sources": 62,
       "workflow": "ship-cloud-account.yml"
     },
     "ac_cloud-account/web": {
@@ -107,7 +107,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 68,
+      "unit_test_sources": 72,
       "workflow": "ship-cloud-c3.yml"
     },
     "ac_cloud-c3-webserver": {
