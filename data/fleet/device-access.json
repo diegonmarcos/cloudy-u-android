@@ -24,7 +24,7 @@
    "pkg": "com.diegonmarcos.cloudwebserver",
    "app": "c3-webserver",
    "listener": "mesh address (build.json::mesh)",
-   "auth": "Bearer fleet token + mesh peers only",
+   "auth": "mesh peers only (the private mesh is trusted: no bearer, any Authorization header is ignored; owner decision 2026-12-16)",
    "port": 8004,
    "cidrs": [
     "10.0.0.0/24",
@@ -46,7 +46,7 @@
   },
   "mesh": {
    "listener": "mesh address (build.json::mesh)",
-   "auth": "Bearer fleet token + mesh peers only"
+   "auth": "mesh peers only (the private mesh is trusted: no bearer, any Authorization header is ignored; owner decision 2026-12-16)"
   },
   "diag": {
    "listener": "loopback :8003",
