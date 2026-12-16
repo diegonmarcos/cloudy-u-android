@@ -8,12 +8,13 @@ import java.net.URL
 
 /**
  * #2141 The cloud half of Drive: cloudy-c3-api GET /fleet/resources (every VM's real CPU, memory and disk, and every container's state, image,
- * writable layer, volume, memory and CPU), read mesh first and public second ([DECL] declares the bases; only the public one gets the fleet
+ * writable layer, volume, memory and CPU), read mesh first and public second ([DATASET] declares the bases; only the public one gets the fleet
  * bearer, [FeedViewer.fleetBearer]), conditional on the stored ETag and kept on disk in [RemoteCache]. A page shows the last stored answer at
  * once and keeps it, with the real error, when every base fails.
  */
 internal object DriveCloud {
-    const val DECL = "appstore-drive.json"
+    /** #2141 the declaration is a served fleet dataset (data/fleet/appstore-drive.json), never baked in the APK. */
+    const val DATASET = "appstore-drive"
     const val KEY = "drive:cloud"
 
     class Base(val url: String, val bearer: Boolean)
@@ -26,7 +27,8 @@ internal object DriveCloud {
             o.optInt("connect_ms", 3000), o.optInt("read_ms", 30000))
     }
 
-    fun decl(ctx: Context): Decl = ctx.applicationContext.assets.open(DECL).bufferedReader().use { parseDecl(it.readText()) }
+    fun decl(ctx: Context): Decl = com.diegonmarcos.superapp.fleetdata.FleetData.get(ctx.applicationContext, DATASET) { parseDecl(it) }
+        ?: throw IOException("the Drive declaration ($DATASET) is not served on this device yet: Cloud Store's data provider has not answered")
 
     /** The stored answer, no network; [GhActions.NotCached] when none was ever read. */
     fun cached(): GhActions.Stamped<DriveModel.Cloud> {
@@ -54,7 +56,7 @@ internal object DriveCloud {
                 if (failure == null) failure = tagged else failure.addSuppressed(tagged)
             }
         }
-        throw failure ?: IOException("no base declared in $DECL")
+        throw failure ?: IOException("no base declared in $DATASET")
     }
 
     private fun hostOf(url: String) = runCatching { URL(url).host }.getOrDefault(url)

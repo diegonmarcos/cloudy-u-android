@@ -199,3 +199,21 @@ class DriveModelTest {
         assertEquals(listOf("All", "Cloud", "Phone"), KindFilter.values().map { it.label })
     }
 }
+
+/** #2141 the Drive declaration is a served dataset (no APK asset), in the manifest at tier 3, and the real parser accepts the served file. */
+class DriveServedDatasetTest {
+    private val fleet = java.io.File("../../../data/fleet")
+
+    @Test fun theDeclarationIsServedNotBaked() {
+        assertTrue("appstore-drive.json is an APK asset", !java.io.File("src/main/assets/appstore-drive.json").exists())
+        val j = org.json.JSONObject(java.io.File(fleet, "appstore-drive.json").readText())
+        assertEquals(1, j.getInt("schemaVersion"))
+        val m = org.json.JSONObject(java.io.File(fleet, "manifest.json").readText()).getJSONObject("shared").getJSONObject("appstore-drive")
+        assertEquals(3, m.getInt("tier"))
+        val d = DriveCloud.parseDecl(j.toString())
+        assertEquals("/fleet/resources", d.path)
+        assertTrue("mesh first", !d.bases.first().bearer && d.bases.first().url.startsWith("http://"))
+        assertTrue("the public leg is the only one that gets the bearer", d.bases.filter { it.bearer }.all { it.url.startsWith("https://") })
+        assertEquals(DriveCloud.DATASET, "appstore-drive")
+    }
+}
