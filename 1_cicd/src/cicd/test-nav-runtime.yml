@@ -248,11 +248,33 @@ jobs:
           EOF
           chmod +x walk.sh
 
+      # An app's own flows (emulator-walk-*.sh, run on the app's last shard) may drive its build.sh (Cloud Nav's timeline walk is an
+      # instrumented test): build.sh::_resolve_signing reads the ONE shared constellation keystore from $VAULT_DIR and sops-decrypts its
+      # passwords, and has NO fallback key. Without the vault the flow died with "FATAL signing: the ONE shared constellation keystore is
+      # missing at /home/runner/git/cloud-vault/..." (run 49616260734). Same checkout as every Ship workflow (ship-cloud-nav.yml).
+      - name: Checkout vault (shared Android signing key, for the apps' own flows)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install sops (pinned, sha256-checked)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: sops
+
       - name: Boot emulator + walk
         # a hung emulator must not hold a runner for the whole job budget
         timeout-minutes: 90
         uses: reactivecircus/android-emulator-runner@v2
         env:
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          BYPASS_NIX: "1"
           APP: ${{ matrix.app }}
           SHOTS: ${{ github.event_name == 'workflow_dispatch' && inputs.shots || '' }}
           SHARD: ${{ matrix.shard }}
