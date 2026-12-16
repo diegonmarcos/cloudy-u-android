@@ -12502,6 +12502,25 @@
           ]
         }
       ],
+      "_doc_card_graphics": "#2126 / #2129 The graphic (a two-segment bar with two captions, or the forecast's columns) every persistent card carries in BOTH its Android notification (collapsed and expanded) and its Notify card. One entry per persistent system_notification producer: `source` is the pure function that builds it (never null: a card with no figure draws the empty track naming why), `owner` the file that attaches it with CardGraphicNotif.attach, `option` the customization key that sets its total (default declared on the producer). A persistent producer absent from `card_graphics` must be named in `card_graphics_exempt` with its reason; PersistentCardGraphic2129Test enforces both and is mutation-tested (background-cards-mutation.yml).",
+      "card_graphics": {
+        "network_mesh":   {"kind": "bar", "source": "NetworkBadgeModel.graphic", "owner": "notificationcenter/NetworkBadgeService.kt", "what": "one segment per hub peer, green while its handshake is fresh: On mesh / N of M peers answering"},
+        "network_data":   {"kind": "bar", "source": "CardGraphic.dataAllowance", "owner": "notificationcenter/DataBadgeService.kt", "option": "allowance_gb", "what": "mobile data used this month vs the allowance: 16.1 GB used / 13.9 GB left of 30 GB"},
+        "battery_status": {"kind": "bar", "source": "BatteryBadgeModel.graphic", "owner": "notificationcenter/BatteryBadgeService.kt", "what": "on battery: time on battery since unplug vs estimated time left; charging or full: charge level vs left to full"},
+        "myhealth":       {"kind": "bar", "source": "HealthBadgeModel.graphic", "owner": "notificationcenter/HealthBadgeService.kt", "option": "goal_km", "what": "km walked today vs the daily goal (default 3 km); the empty track naming why while the km is unknown"},
+        "weather_today":  {"kind": "columns", "source": "WeatherModel.graphic", "owner": "notificationcenter/WeatherBadgeService.kt", "what": "one column per forecast day, the maximum on top"},
+        "ai_usage":       {"kind": "bar", "source": "AiBadgeGraphic.graphic", "owner": "notificationcenter/AiBadgeService.kt", "option": "budget_usd", "what": "Claude weekly quota used vs left (else the OpenRouter month vs the budget, default $20); the empty track naming the real error when nothing was read"}
+      },
+      "card_graphics_background": {
+        "cloud-store": {"kind": "bar", "source": "CardGraphic.storeDownload", "owner": "App.kt", "card_reader": "notificationcenter/NotifyBackground.kt", "what": "bytes downloaded vs the update batch total"}
+      },
+      "card_graphics_exempt": {
+        "kde_status": "KDE Connect status line, no quantity",
+        "media_now_playing": "a media session card, drawn by the media transport",
+        "floating_nav_quick_actions": "a row of quick actions, no quantity",
+        "presets_state": "the current Mode, Sandbox and Theme, no quantity",
+        "markets_prices": "quote tiles are the card's own graphic"
+      },
       "producers": [
         {
           "id": "kde_status",
@@ -12827,6 +12846,13 @@
               "type": "toggle",
               "label": "Make it Persistent",
               "default": true
+            },
+            {
+              "key": "budget_usd",
+              "type": "choice",
+              "label": "Monthly OpenRouter budget (USD), the bar's fallback when Claude has no weekly window",
+              "options": ["5", "10", "20", "50", "100"],
+              "default": "20"
             }
           ]
         },
@@ -13738,7 +13764,9 @@
     },
     "_doc_c3_ops": "Where the C3 container sheet's Actions tab POSTs. c3-infra-api's operations routes, reached through the same public base the front portal uses. The API distinguishes a CONTAINER from its SERVICE — /vms/{vm}/containers/{name}/{start,stop,restart,update} against /vms/{vm}/services/{service}/{start,stop} — which is why the sheet shows Container Actions and App Actions as two lists rather than one: they are two different operations with different blast radius, and the infrastructure already says so. AUTHENTICATED: this path is behind Caddy forward_auth, so every call carries the Authelia bearer libs:ops already stores for Dagu. Empty base_url disables the Actions tab's network buttons and says so; Infos needs no network at all.",
     "c3_ops": {
-      "base_url": "https://c3-pvt.diegonmarcos.com/c3-infra-api"
+      "base_url": "https://c3-pvt.diegonmarcos.com/c3-infra-api",
+      "_doc_mesh_bases": "#2129 Rule 13 for the AI card (GET /ai/usage): the private mesh origins are read FIRST with NO bearer (the API trusts the mesh source ranges 10.0.0.0/24, 10.1.0.0/24, fd0c:1d00::/64, fd0c:1d01::/64 itself); only the public base_url leg needs the fleet bearer. Order: the mesh name (hickory-dns / unbound-dns64), then oci-apps' wg-public address 10.1.0.4 (the only mesh the old config-v4-split profile still reaches), then its wg0 address 10.0.0.6. Each is dialled with a 3 s connect timeout.",
+      "mesh_bases": ["http://c3-infra-api.mesh.diegonmarcos.com:8081", "http://10.1.0.4:8081", "http://10.0.0.6:8081"]
     }
   },
   "deploy": {

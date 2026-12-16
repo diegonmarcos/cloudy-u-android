@@ -30,10 +30,22 @@ object HealthBadgeModel {
             if (o.has("km")) o.getDouble("km") else null)
     }.getOrNull()
 
-    /** #2126 the walked-vs-goal bar of the MyHealth card: today's km against the daily goal; null while the km is unknown. */
-    fun graphic(f: Face?, goalKm: Double): CardGraphic.Bar? {
-        val km = f?.km?.takeIf { f.state == State.DATA } ?: return null
-        return CardGraphic.walk(km, goalKm)
+    /**
+     * #2126 / #2129 the walked-vs-goal bar of the MyHealth card, ALWAYS present: today's km against the daily goal; while the km is
+     * unknown (no read yet, no grant, an error, no distance recorded) the empty track with captions that say so, so the card
+     * keeps its graphic and never shows 0 as a measurement.
+     */
+    fun graphic(f: Face?, goalKm: Double): CardGraphic.Bar {
+        val km = f?.km?.takeIf { f.state == State.DATA }
+        if (km != null) return CardGraphic.walk(km, goalKm)
+        val why = when (f?.state) {
+            null -> "reading\u2026"
+            State.NO_PERMISSION -> "needs Health Connect access"
+            State.ERROR -> "read failed"
+            State.TIMEOUT -> "read timed out"
+            State.DATA -> "no distance recorded"
+        }
+        return CardGraphic.unknown("-- km walked ($why)", "goal ${CardGraphic.trimKm(goalKm)} km", "walk")
     }
 
     const val TITLE = "MyHealth"

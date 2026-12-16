@@ -505,6 +505,8 @@ def logIngestUrl       = (buildJson.diagnostics?.log_ingest_url ?: '').toString(
 // the Fleet tab's cockpit layout (sections, labels, vault-section mapping, ai token targets).
 def c3Ops              = buildJson.ui.c3_ops ?: [:]
 def c3OpsBaseUrl       = (c3Ops.base_url ?: '').toString()
+// #2129 the private mesh origins of the same API (read with NO bearer, mesh first): comma separated, from build.json::ui.c3_ops.mesh_bases
+def c3OpsMeshBases     = ((c3Ops.mesh_bases ?: []) as List).collect { it.toString() }.join(',')
 // Linktree snapshot — drives Tools aggregator (Apps + Admin modes).
 // Source: front/a-Portals/linktree/src/data/projects.json (snapshot
 // committed in data/linktree.json via data/regen.sh).
@@ -964,6 +966,7 @@ android {
         buildConfigField "String", "CLOUD_SERVICES_B64",    "\"${cloudSvcB64}\""
         buildConfigField "String", "LOG_INGEST_URL",  "\"${logIngestUrl}\""
         buildConfigField "String", "UI_C3_OPS_BASE_URL", "\"${c3OpsBaseUrl}\""
+        buildConfigField "String", "UI_C3_OPS_MESH_BASES", "\"${c3OpsMeshBases}\""
         buildConfigField "String", "LINKTREE_JSON_B64",     "\"${linktreeB64}\""
         buildConfigField "String", "FLEET_AGENTS_B64",      "\"${fleetAgentsB64}\""
 

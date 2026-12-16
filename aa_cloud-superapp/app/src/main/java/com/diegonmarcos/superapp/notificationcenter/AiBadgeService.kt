@@ -171,7 +171,8 @@ class AiBadgeService : Service() {
             val awake = runCatching { (app.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive }.getOrDefault(true)
             if (fetchAllowed(awake)) {
                 lastReadMs = System.currentTimeMillis()
-                val out = runCatching { AiUsageClient.fetch(BuildConfig.UI_C3_OPS_BASE_URL, bearer(app), AiUsageClient.fleetTransport, AiUsageClient.plainTransport) }
+                val out = runCatching { AiUsageClient.fetch(BuildConfig.UI_C3_OPS_BASE_URL, bearer(app), AiUsageClient.fleetTransport, AiUsageClient.plainTransport,
+                    meshBases = BuildConfig.UI_C3_OPS_MESH_BASES.split(',').map { it.trim() }.filter { it.isNotEmpty() }, mesh = AiUsageClient.meshTransport) }
                     .getOrElse { AiUsageClient.Outcome.Failed(it.javaClass.simpleName) }
                 when (out) {
                     is AiUsageClient.Outcome.Ok -> {
@@ -183,7 +184,7 @@ class AiBadgeService : Service() {
                 }
             }
             DataWidgetRuntime.scheduleNext(app, AiBadgeService::class.java, NOTIF_ID, REFRESH_MS)
-            runCatching { NotifyGate.postCtx(app, NOTIF_ID, build(app, drawCached(app, note))) }
+            runCatching { NotifyGate.postCtx(app, NOTIF_ID, build(app, drawCached(app, note), graphicCached(app, note))) }
         }
 
         private fun drawCached(ctx: Context, note: String): AiUsageModel.Card {
@@ -192,9 +193,17 @@ class AiBadgeService : Service() {
             return AiUsageModel.card(snap, p.getLong(KEY_AT, 0L), System.currentTimeMillis(), note)
         }
 
+        /** #2129 the card's graphic from the last good read (or the empty track naming [note]); the budget is the badge's `budget_usd` option. */
+        private fun graphicCached(ctx: Context, note: String): CardGraphic.Bar {
+            val snap = prefs(ctx).getString(KEY_BODY, null)?.let(AiUsageModel::parse)
+            val budget = CardGraphic.budgetUsd(BadgeServices.declared.firstOrNull { it.id == BADGE_ID }
+                ?.let { runCatching { BadgeCustomization.text(ctx, it, "budget_usd") }.getOrNull() })
+            return AiBadgeGraphic.graphic(snap, System.currentTimeMillis(), note, budget)
+        }
+
         // ── drawing ──────────────────────────────────────────────────────────
 
-        private fun build(ctx: Context, card: AiUsageModel.Card): Notification {
+        private fun build(ctx: Context, card: AiUsageModel.Card, graphic: CardGraphic.Bar? = null): Notification {
             val pinned = BadgeServices.pinned(ctx, BADGE_ID)
             val open = PendingIntent.getActivity(ctx, RC_OPEN, openIntent(ctx),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -210,6 +219,8 @@ class AiBadgeService : Service() {
                     if (pinned) setDeleteIntent(BadgeServices.repostOnDismiss(ctx, NOTIF_ID, AiBadgeService::class.java))
                 }
             BadgeModel.add(b, BadgeModel.Action("refresh", R.drawable.ic_act_refresh, "Refresh", refresh))
+            // #2129 the used-vs-left bar of the weekly quota (or the month's budget), in the notification and on the Notify card
+            CardGraphicNotif.attach(ctx, b, graphic, card.title, card.text, styled(card))
             return NotifyGroups.attach(ctx, b, BADGE_ID).build()
                 .apply { if (pinned) flags = flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT }
         }

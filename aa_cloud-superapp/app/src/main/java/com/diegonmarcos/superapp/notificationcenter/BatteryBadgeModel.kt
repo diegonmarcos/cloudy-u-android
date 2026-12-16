@@ -24,17 +24,31 @@ object BatteryBadgeModel {
     fun card(r: BatteryReport): Card = Card(title = title(r), text = collapsed(r), expanded = expanded(r))
 
     /**
-     * #2126 the Battery card's graphic while on battery: the time spent on battery since the last charge (coloured) against the
-     * estimated time left at the average power since that charge (grey), captioned "On battery 3:12" and "~5:40 left at avg 1.2 W".
-     * Null while on power or with no level: the card then keeps its text only.
+     * #2126 / #2129 the Battery card's graphic, ALWAYS present (collapsed and expanded):
+     *  - on battery: the time spent on battery since the last charge (coloured) against the estimated time left at the average
+     *    power since that charge (grey), captioned "On battery 3:12" and "~5:40 left at avg 1.2 W";
+     *  - on power (charging or full): the charge level (coloured) against what is left to full (grey), captioned "Charge 62%"
+     *    and "38% to full · ~0:45 to full (est)" (full: "Full 100%" and "Fully charged");
+     *  - no level, or nothing learned yet: the empty track with the same two captions saying so.
      */
-    fun graphic(r: BatteryReport): CardGraphic.Bar? {
+    fun graphic(r: BatteryReport): CardGraphic.Bar {
         val x = r.reading
-        if (x.onPower || x.levelPct !in 0..100) return null
-        val since = r.since ?: return null
+        if (x.levelPct !in 0..100) return CardGraphic.unknown("Level unknown", "no reading", "battery")
+        if (x.onPower) {
+            val left = 100 - x.levelPct
+            val eta = when {
+                x.full -> "Fully charged"
+                x.charging && (r.toFullSource == FullSource.SYSTEM || r.toFullSource == FullSource.RATE) && r.toFullMs != null ->
+                    "$left% to full · ~${BatteryRows.fmtHm(r.toFullMs!!)} (est)"
+                x.charging -> "$left% to full · estimating…"
+                else -> "$left% to full · plugged in, not charging"
+            }
+            return CardGraphic.batteryCharge(x.levelPct, x.full, (if (x.full) "Full " else "Charge ") + "${x.levelPct}%", eta)
+        }
+        val on = r.since?.onBatteryMs ?: 0L
         val left = r.toEmptyAtAvgMs ?: r.toEmptyMs
         val avg = r.sinceAvgW?.let { " at avg " + String.format(Locale.US, "%.1f W", Math.abs(it)) }.orEmpty()
-        return CardGraphic.batteryTime(since.onBatteryMs, left, "On battery ${BatteryRows.fmtHm(since.onBatteryMs)}",
+        return CardGraphic.batteryTime(on, left, "On battery ${BatteryRows.fmtHm(on)}",
             if (left != null) "~${BatteryRows.fmtHm(left)} left$avg" else "time left: learning\u2026")
     }
 

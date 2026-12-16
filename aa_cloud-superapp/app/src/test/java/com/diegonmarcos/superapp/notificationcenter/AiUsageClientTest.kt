@@ -63,4 +63,45 @@ class AiUsageClientTest {
         assertEquals(AiUsageClient.Outcome.Failed("no ops endpoint in this build"),
             AiUsageClient.fetch("", "tok", leg("fleet") { null }, leg("plain") { null }))
     }
+
+    // ── #2129 rule 13: the mesh is read first with NO bearer; only the public leg needs one ──────────────────────────────
+
+    private val meshes = listOf("http://c3-infra-api.mesh.example:8081/", "http://10.1.0.4:8081", "http://10.0.0.6:8081")
+    private fun meshFetch(bearer: String, mesh: AiUsageClient.Transport, fleet: AiUsageClient.Transport = leg("fleet") { null },
+                          plain: AiUsageClient.Transport = leg("plain") { error("must not be called") }) =
+        AiUsageClient.fetch(base, bearer, fleet, plain, meshes, mesh)
+
+    @Test fun `a device with no fleet bearer reads the AI usage over the mesh`() {
+        val r = meshFetch("", leg("mesh") { AiUsageClient.Reply(200, "{\"ok\":1}") })
+        assertEquals(AiUsageClient.Outcome.Ok("{\"ok\":1}", "mesh"), r)
+        assertEquals(listOf("mesh http://c3-infra-api.mesh.example:8081/ai/usage auth=false"), calls)
+    }
+
+    @Test fun `a dead mesh name falls to the wg-public address, then wg0, and no mesh request carries a bearer`() {
+        var n = 0
+        val r = meshFetch("tok", leg("mesh") { if (++n < 3) throw IOException("unreachable") else AiUsageClient.Reply(200, "{}") })
+        assertEquals(AiUsageClient.Outcome.Ok("{}", "mesh"), r)
+        assertEquals(listOf("mesh http://c3-infra-api.mesh.example:8081/ai/usage auth=false",
+            "mesh http://10.1.0.4:8081/ai/usage auth=false", "mesh http://10.0.0.6:8081/ai/usage auth=false"), calls)
+    }
+
+    @Test fun `the mesh refusing then the public leg with a bearer`() {
+        val r = meshFetch("tok", leg("mesh") { AiUsageClient.Reply(401, "") }, plain = leg("plain") { AiUsageClient.Reply(200, "{}") })
+        assertEquals(AiUsageClient.Outcome.Ok("{}", "public"), r)
+        assertEquals("plain https://api.example.test/c3-infra-api/ai/usage auth=true", calls.last())
+        assertTrue(calls.dropLast(1).all { it.startsWith("mesh ") && it.endsWith("auth=false") })
+    }
+
+    @Test fun `with no mesh answer and no bearer the failure names every real error and never a bare missing bearer`() {
+        val r = meshFetch("", leg("mesh") { throw java.net.ConnectException("refused") }) as AiUsageClient.Outcome.Failed
+        assertEquals("mesh c3-infra-api.mesh.example:8081: ConnectException; mesh 10.1.0.4:8081: ConnectException; " +
+            "mesh 10.0.0.6:8081: ConnectException; no fleet bearer on this device", r.reason)
+        val refused = meshFetch("", leg("mesh") { AiUsageClient.Reply(403, "") }) as AiUsageClient.Outcome.Failed
+        assertTrue(refused.reason, refused.reason.startsWith("mesh c3-infra-api.mesh.example:8081: HTTP 403; mesh 10.1.0.4:8081: HTTP 403"))
+    }
+
+    @Test fun `a public failure after mesh failures carries both`() {
+        val r = meshFetch("sekrit", leg("mesh") { throw IOException("x") }, plain = leg("plain") { AiUsageClient.Reply(500, "sekrit") }) as AiUsageClient.Outcome.Failed
+        assertTrue(r.reason, r.reason.startsWith("mesh ") && r.reason.endsWith("public leg: HTTP 500")); assertTrue(!r.reason.contains("sekrit"))
+    }
 }

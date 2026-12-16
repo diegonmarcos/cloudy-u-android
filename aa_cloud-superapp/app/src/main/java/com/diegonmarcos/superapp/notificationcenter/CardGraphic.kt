@@ -40,6 +40,8 @@ object CardGraphic {
     /** The owner's defaults, used when the option is unset or unreadable (build.json declares the same two values). */
     const val DEFAULT_ALLOWANCE_GB = 30.0
     const val DEFAULT_GOAL_KM = 3.0
+    /** The AI card's monthly spend budget in USD, used when the Claude weekly window is absent (build.json declares the same value). */
+    const val DEFAULT_BUDGET_USD = 20.0
 
     /** The monthly mobile-data allowance in GB from its customization text ("30"); anything unreadable or not positive is the default. */
     fun allowanceGb(raw: String?): Double = raw?.trim()?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() } ?: DEFAULT_ALLOWANCE_GB
@@ -120,6 +122,24 @@ object CardGraphic {
         return Bar(listOf(Seg(f, 0xFF4CD964.toInt())), onText, leftText, "battery")
     }
 
+    /** Battery on power (#2129): the charge level (coloured) against what is left to full (grey), captioned "Charge 62%" and "38% to full · ~0:45 to full (est)". */
+    fun batteryCharge(levelPct: Int, full: Boolean, left: String, right: String): Bar {
+        val f = (levelPct.coerceIn(0, 100) / 100f)
+        return Bar(listOf(Seg(f, if (full) GREEN else AMBER)), left, right, "battery")
+    }
+
+    /** A bar with no coloured part yet (the figure behind it is unknown or still being read): the grey track and the two captions, so the card never loses its graphic. */
+    fun unknown(left: String, right: String, tag: String): Bar = Bar(emptyList(), left, right, tag)
+
+    /** The AI card (#2129): [usedFrac] of the period quota or budget gone (0..1), coloured blue, amber from 80 %, red when spent. */
+    fun aiQuota(usedFrac: Double, left: String, right: String): Bar {
+        val f = usedFrac.coerceIn(0.0, 1.0).toFloat()
+        return Bar(listOf(Seg(f, when { usedFrac >= 1.0 -> RED; f >= 0.8f -> AMBER; else -> 0xFFD97757.toInt() })), left, right, "ai")
+    }
+
+    /** The monthly OpenRouter budget in USD from its customization text ("20"); anything unreadable or not positive is the default. */
+    fun budgetUsd(raw: String?): Double = raw?.trim()?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() } ?: DEFAULT_BUDGET_USD
+
     /** Store (#2126 P3): bytes downloaded of the running update batch's known total, from the card's "Download" field ("12 MB of 40 MB (12582912/41943040 B)"); null when there is no total. */
     fun storeDownload(fieldValue: String?): Bar? {
         val m = Regex("""\((\d+)/(\d+) B\)""").find(fieldValue ?: return null) ?: return null
@@ -149,6 +169,8 @@ object CardGraphic {
                 (0.25 + 0.75 * (d.maxC - lo) / span).toFloat().coerceIn(0.25f, 1f), 0xFF58C4FF.toInt())
         }, "weather")
     }
+
+    fun trimKm(v: Double): String = trim(v)
 
     private fun trim(v: Double): String = if (v == Math.floor(v)) v.toLong().toString() else String.format(Locale.US, "%.1f", v)
 }

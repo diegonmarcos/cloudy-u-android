@@ -156,7 +156,7 @@ object AiUsageModel {
     }
     fun mTokens(t: Long): String = String.format(Locale.US, "%.1fM tok", t / 1_000_000.0)
     private fun spend(s: Spend?): String = s?.let { "${usd(it.usd)} · ${mTokens(it.tokens)}" } ?: "-"
-    internal fun pct(d: Double): String = "${Math.round(d)}%"
+    fun pct(d: Double): String = "${Math.round(d)}%"
 
     fun ago(ms: Long): String {
         val m = ms / 60_000L

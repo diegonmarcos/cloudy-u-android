@@ -46,6 +46,8 @@
         <domain>10.0.0.8</domain>
         <domain>10.0.0.9</domain>
         <domain>10.0.0.10</domain>
+        <!-- wg-public mesh (10.1.0.x): oci-apps, the c3-infra-api mesh port for the AI card (#2129) -->
+        <domain>10.1.0.4</domain>
 
 
         <!-- Home / office LAN typical first-octet pairs. Add more as
