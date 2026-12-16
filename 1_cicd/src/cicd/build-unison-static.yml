@@ -67,9 +67,16 @@ jobs:
           sha256sum "unison-${VER}-linux-aarch64-musl-static.tar.gz" "unison-${VER}-linux-aarch64-musl-static/bin/unison"
           stat -c '%s %n' "unison-${VER}-linux-aarch64-musl-static/bin/unison"
 
+      - name: Name the immutable release tag
+        id: tag
+        env:
+          VER: ${{ steps.pin.outputs.version }}
+          REV: ${{ inputs.revision }}
+        run: echo "tag=unison-static-${VER}-${REV}" >> "$GITHUB_OUTPUT"
+
       - name: Publish the immutable release asset
         uses: ./.github/actions/publish-ghcr
         with:
           kind: release
-          tag: unison-static-${{ steps.pin.outputs.version }}-${{ inputs.revision }}
+          tag: ${{ steps.tag.outputs.tag }}
           file: out/unison-${{ steps.pin.outputs.version }}-linux-aarch64-musl-static.tar.gz
