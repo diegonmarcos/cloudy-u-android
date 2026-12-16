@@ -252,7 +252,7 @@
   {
     "name": "hickory-dns",
     "service": "hickory-dns",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-E2-f_1",
     "private_dns": "hickory-dns.mesh.diegonmarcos.com:53",
     "port": 53,
     "protocol": "udp",
@@ -282,7 +282,7 @@
   {
     "name": "wireguard-mesh-ws-tunnel",
     "service": "wireguard-mesh-ws-tunnel",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-E2-f_1",
     "private_dns": "wireguard-mesh-ws-tunnel:8080",
     "port": 8080,
     "protocol": "http",
@@ -552,7 +552,7 @@
   {
     "name": "authelia-redis",
     "service": "authelia",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "authelia-redis.mesh.diegonmarcos.com:6380",
     "port": 6380,
     "protocol": "tcp",
@@ -562,7 +562,7 @@
   {
     "name": "postlite-authelia",
     "service": "authelia",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "postlite-authelia",
     "port": null,
     "protocol": "tcp",
@@ -572,7 +572,7 @@
   {
     "name": "caddy",
     "service": "caddy",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "caddy.mesh.diegonmarcos.com:443",
     "port": 443,
     "protocol": "https",
@@ -622,9 +622,9 @@
   {
     "name": "introspect-proxy",
     "service": "introspect-proxy",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "introspect-proxy.mesh.diegonmarcos.com:4182",
-    "port": 4182,
+    "vm": "oci-A1-f_0",
+    "private_dns": "introspect-proxy.mesh.diegonmarcos.com:4192",
+    "port": 4192,
     "protocol": "http",
     "category": "sec",
     "db_engine": null
@@ -632,7 +632,7 @@
   {
     "name": "introspect-proxy-go",
     "service": "introspect-proxy-go",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "introspect-proxy-go:4186",
     "port": 4186,
     "protocol": "http",
@@ -652,7 +652,7 @@
   {
     "name": "mcp-oauth-go",
     "service": "mcp-oauth-go",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "mcp-oauth-go:4189",
     "port": 4189,
     "protocol": "http",
@@ -683,10 +683,20 @@
     "name": "zap",
     "service": "zap",
     "vm": "oci-A1-f_0",
-    "private_dns": "zap.mesh.diegonmarcos.com:8086",
-    "port": 8086,
+    "private_dns": "zap.mesh.diegonmarcos.com:8102",
+    "port": 8102,
     "protocol": "http",
     "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "antigravity",
+    "service": "antigravity",
+    "vm": "oci-A1-f_0",
+    "private_dns": "antigravity.mesh.diegonmarcos.com:8450",
+    "port": 8450,
+    "protocol": "http",
+    "category": "agi",
     "db_engine": null
   },
   {

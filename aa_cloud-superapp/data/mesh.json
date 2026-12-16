@@ -25,7 +25,7 @@
     },
     {
       "name": "oci-E2-f_1",
-      "role": "spoke",
+      "role": "hub",
       "alias": "oci-analytics",
       "public_ip": "129.151.228.66",
       "wg_ip": "10.0.0.4",
@@ -50,7 +50,7 @@
           "_doc": "Should be auto-derived by engine from wireguard_public.hub == this VM's alias AND wireguard_public.port. Until that engine refactor, declared explicitly here so the hub actually receives WG handshakes."
         }
       ],
-      "wstunnel_server": false,
+      "wstunnel_server": true,
       "wstunnel_client": false
     },
     {
@@ -69,7 +69,7 @@
     },
     {
       "name": "gcp-E2-f_0",
-      "role": "hub",
+      "role": "spoke",
       "alias": "gcp-proxy",
       "public_ip": "35.226.147.64",
       "wg_ip": "10.0.0.1",
@@ -121,7 +121,7 @@
           "owned_by": "wireguard"
         }
       ],
-      "wstunnel_server": true,
+      "wstunnel_server": false,
       "wstunnel_client": false
     },
     {
@@ -153,7 +153,7 @@
   ],
   "peers": [
     {
-      "from": "gcp-E2-f_0",
+      "from": "oci-E2-f_1",
       "to": "oci-E2-f_0",
       "allowed_ips": [
         "10.0.0.3/32"
@@ -162,30 +162,14 @@
     },
     {
       "from": "oci-E2-f_0",
-      "to": "gcp-E2-f_0",
-      "allowed_ips": [
-        "10.0.0.0/24"
-      ],
-      "persistent_keepalive": 25
-    },
-    {
-      "from": "gcp-E2-f_0",
       "to": "oci-E2-f_1",
       "allowed_ips": [
-        "10.0.0.4/32"
+        "10.0.0.0/24"
       ],
       "persistent_keepalive": 25
     },
     {
       "from": "oci-E2-f_1",
-      "to": "gcp-E2-f_0",
-      "allowed_ips": [
-        "10.0.0.0/24"
-      ],
-      "persistent_keepalive": 25
-    },
-    {
-      "from": "gcp-E2-f_0",
       "to": "oci-A1-f_0",
       "allowed_ips": [
         "10.0.0.6/32"
@@ -194,14 +178,30 @@
     },
     {
       "from": "oci-A1-f_0",
-      "to": "gcp-E2-f_0",
+      "to": "oci-E2-f_1",
       "allowed_ips": [
         "10.0.0.0/24"
       ],
       "persistent_keepalive": 25
     },
     {
+      "from": "oci-E2-f_1",
+      "to": "gcp-E2-f_0",
+      "allowed_ips": [
+        "10.0.0.1/32"
+      ],
+      "persistent_keepalive": 25
+    },
+    {
       "from": "gcp-E2-f_0",
+      "to": "oci-E2-f_1",
+      "allowed_ips": [
+        "10.0.0.0/24"
+      ],
+      "persistent_keepalive": 25
+    },
+    {
+      "from": "oci-E2-f_1",
       "to": "gcp-L4-e_0",
       "allowed_ips": [
         "/32"
@@ -210,14 +210,14 @@
     },
     {
       "from": "gcp-L4-e_0",
-      "to": "gcp-E2-f_0",
+      "to": "oci-E2-f_1",
       "allowed_ips": [
         "10.0.0.0/24"
       ],
       "persistent_keepalive": 25
     },
     {
-      "from": "gcp-E2-f_0",
+      "from": "oci-E2-f_1",
       "to": "vast-RTX-p_0",
       "allowed_ips": [
         "/32"
@@ -226,7 +226,7 @@
     },
     {
       "from": "vast-RTX-p_0",
-      "to": "gcp-E2-f_0",
+      "to": "oci-E2-f_1",
       "allowed_ips": [
         "10.0.0.0/24"
       ],
@@ -239,7 +239,7 @@
       "label": "WireGuard direct (UDP)",
       "protocol": "udp",
       "port": 51820,
-      "endpoint": "35.226.147.64:51820",
+      "endpoint": "129.151.228.66:51820",
       "primary": true,
       "fallback": false,
       "active_peers": 5,
@@ -264,12 +264,12 @@
       "via_transport": "wg0"
     },
     {
-      "src_node": "oci-E2-f_1",
+      "src_node": "oci-A1-f_0",
       "dst_subnet": "10.0.0.0/24",
       "via_transport": "wg0"
     },
     {
-      "src_node": "oci-A1-f_0",
+      "src_node": "gcp-E2-f_0",
       "dst_subnet": "10.0.0.0/24",
       "via_transport": "wg0"
     },
@@ -312,11 +312,11 @@
     ],
     "hubs": [
       {
-        "name": "gcp-proxy",
+        "name": "oci-analytics",
         "mesh": "wg0",
-        "public_key": "vV/phXUwnCjxACQ5Df11Uw47BzJaK4r85jPYMu2HmDc=",
+        "public_key": "ugc3YpOgw9DokiM8yqT0uADF8UUkSTGad9WSODX1kC0=",
         "endpoints": [
-          "35.226.147.64:51820"
+          "129.151.228.66:51820"
         ]
       },
       {
@@ -337,9 +337,9 @@
       "routes": [
         {
           "remote": "127.0.0.1:51820",
-          "hub": "gcp-proxy",
+          "hub": "oci-analytics",
           "mesh": "wg0",
-          "public_key": "vV/phXUwnCjxACQ5Df11Uw47BzJaK4r85jPYMu2HmDc="
+          "public_key": "ugc3YpOgw9DokiM8yqT0uADF8UUkSTGad9WSODX1kC0="
         }
       ]
     },
