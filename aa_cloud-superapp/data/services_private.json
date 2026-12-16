@@ -30,6 +30,16 @@
     "db_engine": null
   },
   {
+    "name": "cloudy-ai-embeddings-front",
+    "service": "cloudy-ai-embeddings-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-ai-embeddings-api.mesh.diegonmarcos.com:7997",
+    "port": 7997,
+    "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
     "name": "cloudy-ai-embeddings-api",
     "service": "cloudy-ai-embeddings-api",
     "vm": "oci-A1-f_0",
