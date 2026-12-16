@@ -38,7 +38,7 @@ class OpsClientLegsTest {
         assertEquals("https://c3-pvt.diegonmarcos.com/c3-infra-api", legs.last().base)
     }
 
-    @Test fun `a phone on the old profile with no token: the mesh name and 10_0_0_6 are dead, 10_1_0_4 answers, no Authorization anywhere`() {
+    @Test fun `a phone on the old profile with no token - the mesh name and 10_0_0_6 are dead, 10_1_0_4 answers, no Authorization anywhere`() {
         val rec = Rec()
         val o = run(bearer = "", rec = rec) { l -> if (l.base.contains("10.1.0.4")) Raw(200, "{\"ok\":1}") else throw java.net.SocketTimeoutException() }
         assertTrue(o is Outcome.Ok)
@@ -60,7 +60,7 @@ class OpsClientLegsTest {
         assertEquals(listOf(null, null, null, "tok"), rec.calls.map { it.third })
     }
 
-    @Test fun `no leg works and no token: every leg's real error is in the first line, not only NO_TOKEN`() {
+    @Test fun `no leg works and no token - every leg's real error is in the first line, not only NO_TOKEN`() {
         val o = run(bearer = "") { throw java.net.UnknownHostException() } as Outcome.Failed
         assertEquals(Kind.NO_TOKEN, o.kind)
         val first = o.message.lineSequence().first()
