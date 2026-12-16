@@ -155,9 +155,6 @@ class StoresFragment : PagedFragment() {
         "stores_registry" -> StoresFactoryFragment.newInstance(FactoryViews.REGISTRY)
         "stores_matrix" -> StoresFactoryFragment.newInstance(FactoryViews.MATRIX)
         "stores_artifact" -> StoresFactoryFragment.newInstance(FactoryViews.ARTIFACT)
-        "stores_host", "stores_host_catalog" -> StoresFactoryFragment.newInstance(FactoryViews.CATALOG)
-        "stores_host_installed" -> StoresFactoryFragment.newInstance(FactoryViews.INSTALLED)
-        "stores_host_history" -> StoresFactoryFragment.newInstance(FactoryViews.HISTORY)
         "stores_builds" -> StoresBuildsFragment.newInstance()
         "stores_installs" -> StoresInstallsFragment.newInstance()
         "stores_home" -> OrchHomeFragment.newInstance()
@@ -168,6 +165,14 @@ class StoresFragment : PagedFragment() {
         "stores_gh_releases" -> GhReleasesViewerFragment.newInstance()
         "stores_ghcr" -> OrchRegistryFragment.newInstance(OrchRegistryFragment.KIND_GHCR)
         else -> null
+    }
+
+    /** #2149 By host nests Catalog, Installed and History: the nested page is the view after "stores_host_". */
+    override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
+        "catalog" -> StoresFactoryFragment.newInstance(FactoryViews.CATALOG)
+        "installed" -> StoresFactoryFragment.newInstance(FactoryViews.INSTALLED)
+        "history" -> StoresFactoryFragment.newInstance(FactoryViews.HISTORY)
+        else -> pageFragment(leafId)
     }
 }
 

@@ -213,7 +213,15 @@
    "api": [],
    "mcp": []
   },
-  "stores/factory/stores_host": {
+  "stores/factory/stores_host/catalog": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/factory/stores_host/installed": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/factory/stores_host/history": {
    "api": [],
    "mcp": []
   },

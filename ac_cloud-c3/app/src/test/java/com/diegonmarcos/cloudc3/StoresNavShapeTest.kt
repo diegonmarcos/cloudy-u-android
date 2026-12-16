@@ -48,7 +48,7 @@ class StoresNavShapeTest {
         for ((page, _) in FactoryViews.PAGE_VIEW) assertTrue("$page is declared", page in declared)
         assertEquals(listOf("stores_host_catalog", "stores_host_installed", "stores_host_history"), ids(top.first { it["id"]!!.jsonPrimitive.content == "stores_host" }))
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class StoresFragment").substringBefore("\n}\n")
-        for (page in FactoryViews.PAGE_VIEW.keys) assertTrue("$page is dispatched", dispatch.contains("\"$page\""))
+        for (page in FactoryViews.PAGE_VIEW.keys) { val key = page.removePrefix("stores_host_"); assertTrue("$page is dispatched (as $key)", dispatch.contains("\"$key\"")) }
     }
 
     @Test

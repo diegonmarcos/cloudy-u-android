@@ -29,11 +29,23 @@ def tree(ui):
         pages = {p["id"]: p for p in s.get("pages", [])}
         kids = []
         if s.get("groups"):
+            # #2149 a page of a group may nest pages (Stores > Factory > By host > Catalog): its leaves are the nodes, named like the ungrouped nesting below
+            def node(parent, p, path):
+                nid = strip(parent, p["id"])
+                at = f"{path}/{nid}"
+                if p.get("pages"):
+                    return {"id": nid, "label": p["label"], "children": [node(p["id"], q, at) for q in p["pages"]]}
+                ids[at] = p["id"]
+                return {"id": nid, "label": p["label"]}
             for g in s["groups"]:
                 gk = []
                 for pid in g["pages"]:
-                    gk.append({"id": pid, "label": pages[pid]["label"]})
-                    ids[f"{s['id']}/{g['id']}/{pid}"] = pid
+                    at = f"{s['id']}/{g['id']}/{pid}"
+                    if pages[pid].get("pages"):
+                        gk.append({"id": pid, "label": pages[pid]["label"], "children": [node(pid, q, at) for q in pages[pid]["pages"]]})
+                    else:
+                        gk.append({"id": pid, "label": pages[pid]["label"]})
+                        ids[at] = pid
                 kids.append({"id": g["id"], "label": g["label"], "children": gk})
         else:
             # #2047 a page nests to any depth (Network > VPN > Topo > Mesh WG WS CF1): a nested node's id is its own id minus "<parent>_"

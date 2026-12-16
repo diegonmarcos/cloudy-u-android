@@ -2664,8 +2664,26 @@
       {
        "id": "stores_host",
        "label": "By host",
-       "api": [],
-       "mcp": []
+       "children": [
+        {
+         "id": "catalog",
+         "label": "Catalog",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "installed",
+         "label": "Installed",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "history",
+         "label": "History",
+         "api": [],
+         "mcp": []
+        }
+       ]
       }
      ]
     },
