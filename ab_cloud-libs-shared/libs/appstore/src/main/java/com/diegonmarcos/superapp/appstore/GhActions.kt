@@ -135,9 +135,16 @@ object GhActions {
     fun moduleDir(repoUrl: String): String? =
         Regex("""/tree/[^/]+/([^/?#]+)""").find(repoUrl)?.groupValues?.get(1)
 
-    /** The app's Ship workflow file: the module dir without its sort prefix, lower-cased ("ac_cloud-store" gives "ship-cloud-store.yml"). */
+    /**
+     * The app's Ship workflow file: the module dir without its sort prefix, lower-cased ("ac_cloud-store" gives "ship-cloud-store.yml").
+     * Two families do not follow that rule: every lib of ab_cloud-libs-shared ships through the one Cloud Libs workflow, and a_solutions/<tool>
+     * ships as ship-<tool>.yml (the module dir "a_solutions" is only the folder that holds them).
+     */
     fun shipWorkflow(repoUrl: String): String? {
-        val name = moduleDir(repoUrl)?.substringAfter('_', "")?.lowercase().orEmpty()
+        val path = Regex("""/tree/[^/]+/([^?#]+)""").find(repoUrl)?.groupValues?.get(1).orEmpty()
+        if (path == "ab_cloud-libs-shared" || path.startsWith("ab_cloud-libs-shared/")) return "ship-cloud-libs.yml"
+        val dir = if (path.startsWith("a_solutions/")) path.substringAfter('/').substringBefore('/') else moduleDir(repoUrl).orEmpty()
+        val name = dir.substringAfter('_', "").lowercase()
         return if (name.isEmpty()) null else "ship-$name.yml"
     }
 
@@ -420,8 +427,33 @@ object GhActions {
     /** The latest runs of every workflow, [page] of 100, newest first. */
     fun recentRuns(page: Int = 1): List<Run> = parseRuns(get("$API/actions/runs?per_page=100&page=$page"))
 
+    /** [page] of one workflow file's runs (newest first), [perPage] each; the Builds "Load more" of a filtered list. */
+    fun workflowRunsPage(file: String, page: Int, perPage: Int = 50): List<Run> = parseRuns(get("$API/actions/workflows/$file/runs?per_page=$perPage&page=$page"))
+
+    /** [known] followed by the runs of [page] it does not hold yet (by id): what a "Load more" appends, newest first stays. */
+    fun appendPage(known: List<Run>, page: List<Run>): List<Run> {
+        val have = known.mapTo(HashSet()) { it.id }
+        return known + page.filter { have.add(it.id) }
+    }
+
     /** The newest [count] runs of one workflow file. */
     fun workflowRuns(file: String, count: Int = 1): List<Run> = parseRuns(get("$API/actions/workflows/$file/runs?per_page=$count"))
+
+    /** The latest run and the latest successful run of ONE Ship workflow on main; [ok] is null when none ever succeeded, [latest] null when it never ran. */
+    class ShipRuns(val latest: Run?, val ok: Run?)
+
+    fun shipLatestUrl(file: String) = "$API/actions/workflows/$file/runs?branch=main&per_page=1"
+    fun shipOkUrl(file: String) = "$API/actions/workflows/$file/runs?branch=main&status=success&per_page=1"
+
+    /**
+     * #2141 an app's own Ship status, independent of every other workflow's noise (the repo-wide list is only the last runs of all workflows).
+     * Latest = ?per_page=1; last successful = ?status=success&per_page=1, skipped (one request less) when the latest run is itself a success.
+     */
+    fun shipRuns(file: String): ShipRuns {
+        val latest = parseRuns(get(shipLatestUrl(file))).firstOrNull() ?: return ShipRuns(null, null)
+        if (latest.status == "completed" && latest.conclusion == "success") return ShipRuns(latest, latest)
+        return ShipRuns(latest, parseRuns(get(shipOkUrl(file))).firstOrNull())
+    }
 
     fun commits(path: String?, page: Int, perPage: Int = 30): List<Commit> =
         parseCommits(get("$API/commits?per_page=$perPage&page=$page" + if (path.isNullOrEmpty()) "" else "&path=" + java.net.URLEncoder.encode(path, "UTF-8")))

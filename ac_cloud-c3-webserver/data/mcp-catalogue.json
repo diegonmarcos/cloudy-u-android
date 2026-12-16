@@ -59,27 +59,27 @@
    "tools": [
     {
      "tool": "devops.repo.backlog_list",
-     "tree": "c3_stores registries.stores_gh_releases.devops_repo_backlog_list",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_backlog_list",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.repo.backlog_get",
-     "tree": "c3_stores registries.stores_gh_releases.devops_repo_backlog_get",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_backlog_get",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.repo.backlog_add",
-     "tree": "c3_stores registries.stores_gh_releases.devops_repo_backlog_add",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_backlog_add",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.repo.backlog_update",
-     "tree": "c3_stores registries.stores_gh_releases.devops_repo_backlog_update",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_backlog_update",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "browser.read",
@@ -155,27 +155,27 @@
     },
     {
      "tool": "devops.build.service",
-     "tree": "c3_stores registries.stores_gh_releases.devops_build_service",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_service",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.build.all",
-     "tree": "c3_stores registries.stores_gh_releases.devops_build_all",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_all",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.build.ship",
-     "tree": "c3_stores registries.stores_gh_releases.devops_build_ship",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_ship",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.build.docker",
-     "tree": "c3_stores registries.stores_gh_releases.devops_build_docker",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_docker",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.build.secrets_status",
@@ -185,27 +185,27 @@
     },
     {
      "tool": "devops.build.backup",
-     "tree": "c3_stores registries.stores_gh_releases.devops_build_backup",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_backup",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.repo.create",
-     "tree": "c3_stores registries.stores_gh_releases.devops_repo_create",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_create",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.repo.rename",
-     "tree": "c3_stores registries.stores_gh_releases.devops_repo_rename",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_rename",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.repo.delete_branch",
-     "tree": "c3_stores registries.stores_gh_releases.devops_repo_delete_branch",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_delete_branch",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.secrets.list",
@@ -348,31 +348,31 @@
     {
      "tool": "obs.health.cloud",
      "tree": "c3_ops ops_health.health.obs_health_cloud",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +6",
+     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
      "node": "ops/ops_health/health"
     },
     {
      "tool": "obs.health.cloud_up",
      "tree": "c3_ops ops_health.health.obs_health_cloud_up",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +6",
+     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
      "node": "ops/ops_health/health"
     },
     {
      "tool": "obs.health.resources_all",
      "tree": "c3_ops ops_health.health.obs_health_resources_all",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +6",
+     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
      "node": "ops/ops_health/health"
     },
     {
      "tool": "obs.health.resources_vm",
      "tree": "c3_ops ops_health.health.obs_health_resources_vm",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +6",
+     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
      "node": "ops/ops_health/health"
     },
     {
      "tool": "obs.health.resources_db",
      "tree": "c3_ops ops_health.health.obs_health_resources_db",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +6",
+     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
      "node": "ops/ops_health/health"
     },
     {
@@ -554,9 +554,9 @@
     },
     {
      "tool": "obs.debug.test",
-     "tree": "c3_ops ops_health.tests.obs_debug_test",
-     "route": "/ops/ops_health/tests <- /tests/*",
-     "node": "ops/ops_health/tests"
+     "tree": "c3_ops ops_health.tests.suites.obs_debug_test",
+     "route": "/ops/ops_health/tests/suites <- /tests/*",
+     "node": "ops/ops_health/tests/suites"
     },
     {
      "tool": "obs.debug.vm_status",
@@ -566,9 +566,9 @@
     },
     {
      "tool": "obs.debug.report",
-     "tree": "c3_stores pipeline.stores_home.obs_debug_report",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.obs_debug_report",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "obs.debug.db_health_history",
@@ -596,45 +596,45 @@
     },
     {
      "tool": "obs.notify.send",
-     "tree": "c3_ops alerts.notify.obs_notify_send",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.obs_notify_send",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "obs.notify.health_down",
-     "tree": "c3_ops alerts.notify.obs_notify_health_down",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.obs_notify_health_down",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "obs.notify.health_recovered",
-     "tree": "c3_ops alerts.notify.obs_notify_health_recovered",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.obs_notify_health_recovered",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "obs.notify.cert_expiring",
-     "tree": "c3_ops alerts.notify.obs_notify_cert_expiring",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.obs_notify_cert_expiring",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "obs.notify.disk_full",
-     "tree": "c3_ops alerts.notify.obs_notify_disk_full",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.obs_notify_disk_full",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "obs.db.alert_state",
-     "tree": "c3_ops alerts.alerts.obs_db_alert_state",
-     "route": "/ops/alerts/alerts <- /alerts/* /db/alert/*",
-     "node": "ops/alerts/alerts"
+     "tree": "c3_ops alerts.infra.obs_db_alert_state",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "obs.db.alert_update",
-     "tree": "c3_ops alerts.alerts.obs_db_alert_update",
-     "route": "/ops/alerts/alerts <- /alerts/* /db/alert/*",
-     "node": "ops/alerts/alerts"
+     "tree": "c3_ops alerts.infra.obs_db_alert_update",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "obs.db.prune",
@@ -1043,69 +1043,69 @@
     },
     {
      "tool": "devops.telegram.send",
-     "tree": "c3_ops alerts.notify.devops_telegram_send",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_send",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.send_file",
-     "tree": "c3_ops alerts.notify.devops_telegram_send_file",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_send_file",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.send_poll",
-     "tree": "c3_ops alerts.notify.devops_telegram_send_poll",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_send_poll",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.ask",
-     "tree": "c3_ops alerts.notify.devops_telegram_ask",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_ask",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.chats",
-     "tree": "c3_ops alerts.notify.devops_telegram_chats",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_chats",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.topics",
-     "tree": "c3_ops alerts.notify.devops_telegram_topics",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_topics",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.chat_info",
-     "tree": "c3_ops alerts.notify.devops_telegram_chat_info",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_chat_info",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.topic_create",
-     "tree": "c3_ops alerts.notify.devops_telegram_topic_create",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_topic_create",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.topic_rename",
-     "tree": "c3_ops alerts.notify.devops_telegram_topic_rename",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_topic_rename",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.topic_close",
-     "tree": "c3_ops alerts.notify.devops_telegram_topic_close",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_topic_close",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.telegram.topic_reopen",
-     "tree": "c3_ops alerts.notify.devops_telegram_topic_reopen",
-     "route": "/ops/alerts/notify <- /notify/*",
-     "node": "ops/alerts/notify"
+     "tree": "c3_ops alerts.infra.devops_telegram_topic_reopen",
+     "route": "/ops/alerts/infra <- /alerts/channels/probe /alerts/* /db/alert/* /notify/* +1",
+     "node": "ops/alerts/infra"
     },
     {
      "tool": "devops.vm.read_file",
@@ -1133,117 +1133,117 @@
     },
     {
      "tool": "devops.workflows.all",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_all",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_all",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_errors",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_errors",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_errors",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_ok",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_ok",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_ok",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_trigger",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_trigger",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_trigger",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_definition",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_definition",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_definition",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_runs",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_runs",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_runs",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_run",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_run",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_run",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_run_logs",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_run_logs",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_run_logs",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_cancel",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_cancel",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_cancel",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.release.assets",
-     "tree": "c3_stores registries.stores_gh_releases.devops_release_assets",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_release_assets",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.release.delete_asset",
-     "tree": "c3_stores registries.stores_gh_releases.devops_release_delete_asset",
-     "route": "/stores/registries/stores_gh_releases <- /updates",
-     "node": "stores/registries/stores_gh_releases"
+     "tree": "c3_stores stores_releases.stores_gh_releases.devops_release_delete_asset",
+     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
+     "node": "stores/stores_releases/stores_gh_releases"
     },
     {
      "tool": "devops.workflows.gha_artifacts",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_artifacts",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_artifacts",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_artifact_download",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_artifact_download",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_artifact_download",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.gha_rerun_job",
-     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_rerun_job",
-     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/pipeline/stores_home"
+     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_rerun_job",
+     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/stores_workflow/stores_home"
     },
     {
      "tool": "devops.workflows.dagu",
-     "tree": "c3_stores cicd.stores_dagu.devops_workflows_dagu",
-     "route": "/stores/cicd/stores_dagu <- /workflows/dagu",
-     "node": "stores/cicd/stores_dagu"
+     "tree": "c3_stores stores_workflow.stores_dagu.devops_workflows_dagu",
+     "route": "/stores/stores_workflow/stores_dagu <- /workflows/dagu",
+     "node": "stores/stores_workflow/stores_dagu"
     },
     {
      "tool": "devops.workflows.dagu_errors",
-     "tree": "c3_stores cicd.stores_dagu.devops_workflows_dagu_errors",
-     "route": "/stores/cicd/stores_dagu <- /workflows/dagu",
-     "node": "stores/cicd/stores_dagu"
+     "tree": "c3_stores stores_workflow.stores_dagu.devops_workflows_dagu_errors",
+     "route": "/stores/stores_workflow/stores_dagu <- /workflows/dagu",
+     "node": "stores/stores_workflow/stores_dagu"
     },
     {
      "tool": "devops.workflows.dagu_ok",
-     "tree": "c3_stores cicd.stores_dagu.devops_workflows_dagu_ok",
-     "route": "/stores/cicd/stores_dagu <- /workflows/dagu",
-     "node": "stores/cicd/stores_dagu"
+     "tree": "c3_stores stores_workflow.stores_dagu.devops_workflows_dagu_ok",
+     "route": "/stores/stores_workflow/stores_dagu <- /workflows/dagu",
+     "node": "stores/stores_workflow/stores_dagu"
     },
     {
      "tool": "devops.workflows.dagu_trigger",
-     "tree": "c3_stores cicd.stores_dagu.devops_workflows_dagu_trigger",
-     "route": "/stores/cicd/stores_dagu <- /workflows/dagu",
-     "node": "stores/cicd/stores_dagu"
+     "tree": "c3_stores stores_workflow.stores_dagu.devops_workflows_dagu_trigger",
+     "route": "/stores/stores_workflow/stores_dagu <- /workflows/dagu",
+     "node": "stores/stores_workflow/stores_dagu"
     }
    ]
   },
