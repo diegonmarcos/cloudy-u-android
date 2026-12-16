@@ -89,7 +89,8 @@ object StoreFeedPanels {
             // #2141 stale-while-revalidate: the last good rows (this run's, else the copy on disk) stay on screen beside the real error of a failed refresh
             val last = cache[feed.id]?.takeIf { it.entries.isNotEmpty() } ?: stored(feed.id)
             runCatching { FeedViewer.load(feed) }
-                .fold({ Loaded(it, null).also { ok -> store(feed.id, ok) } }, { Loaded(last?.entries.orEmpty(), FeedViewer.explain(it), last?.at ?: now) })
+                .fold({ Loaded(it, null).also { ok -> store(feed.id, ok) } }, { Loaded(emptyList(), FeedViewer.explain(it)) })
+                .let { r -> if (r.error != null && last != null) Loaded(last.entries, r.error, last.at) else r }
         }
         cache[feed.id] = l
         return l

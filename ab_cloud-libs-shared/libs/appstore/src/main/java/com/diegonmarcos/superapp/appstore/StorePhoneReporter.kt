@@ -224,7 +224,7 @@ object StorePhoneReporter {
     }
 
     /** The debug API's view ([StoreDebugApi] `store/report`): what was last built and sent, the status line and the parity result. */
-    fun json(): JSONObject = JSONObject().put("ok", true).put("status", lastStatus)
+    fun json(): JSONObject = JSONObject().put("ok", true).put("last_line", lastStatus)
         .put("host", lastReport?.host ?: JSONObject.NULL).put("apps", lastReport?.apps?.size ?: 0)
         .put("parity", lastParity?.let { p -> org.json.JSONArray(p) } ?: JSONObject.NULL)
         .put("sentAt", if (lastSentMs > 0) lastSentMs / 1000 else JSONObject.NULL)
