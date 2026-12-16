@@ -61,7 +61,7 @@ fun SectionScreen(sectionId: String, requestedPage: String?, modifier: Modifier 
     val section = Sections.byId(sectionId) ?: return
     /** The LEAF page on screen — a sub-page id when the tab is a container. */
     // #2153 a Profile detail view id (a deep link) opens under the tab that declares it
-    val detailRequest = Sections.detail(sectionId, requestedPage)
+    val detailRequest = Sections.detail(LocalContext.current, sectionId, requestedPage)
     var pageId by rememberSaveable(sectionId, requestedPage) {
         mutableStateOf(detailRequest?.let { section.page(it.tab)?.leaf()?.id } ?: section.page(requestedPage)?.leaf()?.id)
     }

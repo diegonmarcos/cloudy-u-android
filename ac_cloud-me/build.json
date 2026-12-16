@@ -2575,7 +2575,7 @@
         ]
       },
       {
-        "_doc": "#2153 Profile is exactly three top tabs in the shared navbar strip, each feeding the next (a one-line flow hint sits under them): Connect (the identity card: who you are, which source proved it and when, the evidence, the other identities proved on this phone; then ONE list of providers, Cloud Drive and the External drive first, each with a status dot, a live line, one action and a chevron), Repos (the You line, then the owner's repos from the drive scans, Cloud Drive and the forges, each with Pull or Clone), Sync (the You line, Sync all and Push changes back, then what can be synced to this phone, each with Sync). Everything the earlier Profile pages held (sign-in ways, offline file, App credentials, settings, vault source, repo keys, repo state, Drive/Git/Rclone/FUSE/Fsync, drift, push, import, health, activity, fleet data) is a DETAIL view in `details`, opened from a row of its tab (`tab`), never a tab: no strip sits inside a page. A detail's page file is data/ui/me-profile/<file>.json. The Repos tab id is profile-repos because Configs already owns the page id repos. test/test-profile-3tabs-2153.sh proves every old field and action is reachable. Me - Connect opens Connect.",
+        "_doc": "#2153 Profile = three tabs, each feeding the next: Connect (identity card, one provider list), Repos (the owner's repos, Pull / Clone), Sync (what can be synced, Sync). Every earlier Profile page is a detail view in `details` (not baked: asset details.json), opened from a row of its tab, never a tab. The Repos tab id is profile-repos (Configs owns repos). test-profile-3tabs-2153.sh proves the field parity.",
         "id": "me-profile",
         "label": "Profile",
         "icon": "profile",

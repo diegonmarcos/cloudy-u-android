@@ -69,7 +69,8 @@ private const val SECTION = "me-profile"
 fun ProfileTabScreen(decl: JSONObject, modifier: Modifier = Modifier) {
     val tab = decl.optString("tab")
     val req = LocalProfileDetailRequest.current
-    val details = remember { Sections.details(SECTION) }
+    val ctx = LocalContext.current
+    val details = remember { Sections.details(ctx, SECTION) }
     var open by rememberSaveable(tab, req) { mutableStateOf(req?.takeIf { id -> details.any { it.id == id && it.tab == tab } }) }
     val d = open?.let { o -> details.firstOrNull { it.id == o.substringBefore(':') } }
     if (d != null) {

@@ -21,7 +21,7 @@ def js(p): return json.load(open(p, encoding='utf-8'))
 def rd(p): return open(p, encoding='utf-8').read()
 fx = js(ME + 'test/data/profile-before-3tabs-2153.json')
 T = {'bj': js(ME + 'build.json'), 'files': {}, 'tabs': rd(C + 'ProfileTabs.kt'), 'pages': rd(C + 'AccountPages.kt'), 'repos': rd(C + 'ConnectReposScreen.kt'), 'keys': rd(C + 'ConnectKeysScreen.kt'), 'sync': rd(C + 'SyncScreens.kt'),
-     'ui': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSourceUi.kt'), 'vs': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSource.kt'), 'links': [], 'pl': rd(LIB + 'ProviderList.kt'), 'rows': rd(LIB + 'ProfileRows.kt'), 'idn': rd(LIB + 'ProfileIdentity.kt'), 'cw': rd(LIB + 'ConnectWays.kt'), 'run': rd(C + 'SyncRun.kt'), 'sec': rd(C + 'SectionScreen.kt'),
+     'ui': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSourceUi.kt'), 'vs': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSource.kt'), 'links': [], 'gradle': rd(ME + 'app/build.gradle'), 'sections': rd(C + 'Sections.kt'), 'pl': rd(LIB + 'ProviderList.kt'), 'rows': rd(LIB + 'ProfileRows.kt'), 'idn': rd(LIB + 'ProfileIdentity.kt'), 'cw': rd(LIB + 'ConnectWays.kt'), 'run': rd(C + 'SyncRun.kt'), 'sec': rd(C + 'SectionScreen.kt'),
      'idtest': rd(root + '/ac_cloud-account/app/src/test/java/com/diegonmarcos/superapp/profile/ProfileIdentityTest.kt') if os.path.exists(root + '/ac_cloud-account/app/src/test/java/com/diegonmarcos/superapp/profile/ProfileIdentityTest.kt') else ''}
 for dp, _, fs in os.walk(ME + 'data/ui/me-profile'):
     for f in fs:
@@ -147,9 +147,16 @@ def check(n, T):
         if 'data class Scope(' not in T['run']: f.append('SyncRun has no per-row scope')
         for k in ('fun ProfileRow(', 'onOpen', 'action'):
             if k not in T['rows']: f.append('ProfileRow lost %s' % k)
+    elif n == 'T10':
+        g = T['gradle']; sc = T['sections']
+        if "bare.remove('details')" not in g: f.append('the details are baked into UI_SECTIONS_B64 (javac caps the constant at 64KB)')
+        if "'details.json'" not in g or 'details.json' not in sc: f.append('the details are not written to, and read from, the details.json asset')
+        if "UI_SECTIONS_B64" in sc and 'ui.sections' in sc and 'BuildConfig.UI_SECTIONS_B64' in sc and 'optJSONArray("details")' in sc: f.append('Sections still reads details from the baked blob')
+        if "d.tab in (s.pages" not in g or 'has no data/ui/' not in g: f.append('app/build.gradle does not check a detail names a tab and has its page file')
+        if "(sec.details ?: [])" not in g: f.append('ui.renamed cannot name a detail view')
     return f
 TITLES = {'T1': 'Profile is exactly Connect, Repos, Sync (leaf tabs); every detail is declared with its file', 'T2': 'every page of the previous Profile is reachable (tab, detail or resolved old id)', 'T3': 'every data field of the previous Profile is in the new tree',
-          'T4': 'every action of the previous screens is still drawn and the tabs hold their lists', 'T5': 'no strip, chip row or tab row inside Profile', 'T6': 'nothing links to a removed id', 'T7': 'Cloud Drive and the External drive are providers, an unplugged drive says so', 'T8': 'the identity card, the drive proof, an unplugged drive proves nothing', 'T9': 'the three tabs hold their lists: You line, rows, actions, details, flow hint'}
+          'T4': 'every action of the previous screens is still drawn and the tabs hold their lists', 'T5': 'no strip, chip row or tab row inside Profile', 'T6': 'nothing links to a removed id', 'T7': 'Cloud Drive and the External drive are providers, an unplugged drive says so', 'T8': 'the identity card, the drive proof, an unplugged drive proves nothing', 'T9': 'the three tabs hold their lists: You line, rows, actions, details, flow hint', 'T10': 'details stay out of the baked sections blob (asset details.json) and are checked at build time'}
 fails = 0
 for n, t in TITLES.items():
     r = check(n, T); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r[:6])))); fails += bool(r)
@@ -193,6 +200,8 @@ mut('the You line is gone from Repos', 'T9', rep('tabs', 'YouLine(tick = tick)',
 mut('Sync all is gone', 'T9', rep('tabs', '"Sync all"', '"Go"'))
 mut('Push changes back is gone', 'T9', rep('tabs', '"Push changes back"', '"Back"'))
 mut('the flow hint is gone', 'T9', rep('tabs', 'Sync puts them on this phone', 'x'))
+mut('the details are baked again', 'T10', rep('gradle', "bare.remove('details')", "bare.remove('x')"))
+mut('details are read from the blob again', 'T10', rep('sections', 'details.json', 'x.json'))
 mut('Pull is gone', 'T9', rep('tabs', '"Pull"', '"x"'))
 print('== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)

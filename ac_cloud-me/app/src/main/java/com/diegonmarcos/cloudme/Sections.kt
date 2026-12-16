@@ -122,21 +122,21 @@ object Sections {
     /** #2153 a detail view of a section (`ui.sections[].details[]`): reached from a row of the tab [tab], never a tab itself; its page file is `data/ui/<section>/<file>.json`. */
     data class Detail(val id: String, val label: String, val icon: String, val tab: String, val file: String, val group: String = "", val caption: String = "")
 
-    private val detailIndex: Map<String, List<Detail>> by lazy {
-        runCatching {
-            val arr = JSONArray(String(Base64.decode(BuildConfig.UI_SECTIONS_B64, Base64.DEFAULT)))
-            (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.associate { s ->
-                s.optString("id") to (s.optJSONArray("details")?.let { a ->
-                    (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { Detail(it.optString("id"), it.optString("label"), it.optString("icon"), it.optString("tab"), it.optString("file"), it.optString("group"), it.optString("caption")) }
-                }.orEmpty())
-            }
-        }.getOrDefault(emptyMap())
-    }
+    /** The `details.json` asset app/build.gradle writes from ui.sections[].details (not baked into BuildConfig: the sections blob is near javac's 64KB constant cap), read once. */
+    @Volatile private var detailCache: Map<String, List<Detail>>? = null
 
-    fun details(sectionId: String): List<Detail> = detailIndex[sectionId].orEmpty()
+    private fun detailIndex(ctx: Context): Map<String, List<Detail>> = detailCache ?: runCatching {
+        val root = JSONObject(ctx.assets.open("details.json").bufferedReader().use { it.readText() })
+        root.keys().asSequence().associateWith { sid ->
+            val a = root.optJSONArray(sid) ?: JSONArray()
+            (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { Detail(it.optString("id"), it.optString("label"), it.optString("icon"), it.optString("tab"), it.optString("file"), it.optString("group"), it.optString("caption")) }
+        }
+    }.getOrDefault(emptyMap()).also { detailCache = it }
+
+    fun details(ctx: Context, sectionId: String): List<Detail> = detailIndex(ctx)[sectionId].orEmpty()
 
     /** The detail view [id] of [sectionId], or null (a tab id, an unknown id and null are not details). */
-    fun detail(sectionId: String, id: String?): Detail? = if (id == null) null else details(sectionId).firstOrNull { it.id == id }
+    fun detail(ctx: Context, sectionId: String, id: String?): Detail? = if (id == null) null else details(ctx, sectionId).firstOrNull { it.id == id }
 
     /** A detail view's content list (the same fail-soft read as [stack]). */
     fun detailStack(ctx: Context, sectionId: String, d: Detail): JSONArray = runCatching {
