@@ -180,11 +180,14 @@ class MainActivity : AppCompatActivity() {
 
     /** The open child page of [section]: the choice made on its strip, else the section's default. */
     private fun pageOf(section: NavSection): String {
-        val ids = section.pages.map { it.id }
+        // every declared leaf, at any depth (#2141: Cloud's Workflow and Drive are containers whose pages are the leaves)
+        val ids = section.allPages().filter { it.pages.isEmpty() }.map { it.id }
         return pageChoice[section.id]?.takeIf { it in ids } ?: StorePages.defaultPage(section.id, ids)
     }
 
-    private fun choose(section: String, page: String) {
+    private fun choose(section: String, requested: String) {
+        // #2141 a container page (Workflow, Drive) or an old alias opens its leaf; every other section passes through unchanged
+        val page = if (section == TAB_CLOUD) com.diegonmarcos.superapp.appstore.StoreCloudPages.resolve(requested) else requested
         pageChoice[section] = page
         StorePages.select(section, page)
     }
@@ -205,6 +208,8 @@ class MainActivity : AppCompatActivity() {
         if (tab == LEGACY_MESH) { choose(TAB_ACCESS, AccessPages.resolve(LEGACY_MESH)); return TAB_ACCESS }
         // Feed moved into the Cloud page (Commits and CI-CD panels): an intent asking for the old tab opens Cloud.
         if (tab == LEGACY_FEED) return TAB_CLOUD
+        // #2141 a deep link to one Cloud sub-page (releases, workflow, repos, commits, actions, drive, overview, processes)
+        if (tab == TAB_CLOUD) i?.getStringExtra(EXTRA_PAGE)?.let { pg -> if (NAV.section(TAB_CLOUD)?.allPages()?.any { it.id == pg } == true) choose(TAB_CLOUD, pg) }
         return tab?.takeIf { t -> NAV.section(t) != null }
     }
 

@@ -53,6 +53,9 @@ DECLARATION  1_cicd/src/data/nav-shape.json (the rules, the forbidden widgets, a
       itself (the surface comes from the declaration, through NavDecl.stripSurface), and an
       app that declares a non-dark background calls stripSurface( (else the line is dead).
 
+  N15 (#2141) a Cloud Store page draws no tab row of its own: Cloud's sub-pages (Releases | Workflow: Repos, Commits, Actions | Drive: Overview, Processes)
+      are declared in ac_cloud-store/build.json and drawn by the shared top navigation; libs:appstore builds no tab (Role.Tab, TabRow, ...) outside StoreTabs
+
   N12 (#1199) a page id names ONE page in the whole app: no two pages of ui.sections[].pages[] (at any depth) share an id,
       or the breadcrumb/title path resolves to the first owner (House's Listing showed "Jobs"). Holds for every app, exempt
       or not; nav-shape.json::duplicate_page_ids is the ledger of apps that still have duplicates (each with its reason and
@@ -825,6 +828,37 @@ def check_nav_ui(root, apps, uis, exempt, spec, bad):
             bad.append(f"N13 {app}: in {DATA}::nav_ui but exempt — exempt apps draw no shared nav")
 
 
+def check_store_pages(root, spec, bad):
+    """N15 (#2141): a Cloud Store page does not draw its own tab row. Its sub-pages are DECLARED in build.json (ui.sections[].pages, containers
+    nest their leaves) and drawn by the shared top navigation; so (a) the declaration holds exactly the pages nav-shape.json::store_pages names,
+    at the depth it names, and (b) no libs:appstore source (comments blanked) builds a tab of its own: the markers in store_pages.forbidden
+    (a semantics Role.Tab, TabRow, TabLayout, ...) appear only in the files store_pages.allowed_files names (the shared StoreTabs builder)."""
+    sp = spec.get("store_pages")
+    if not sp or not os.path.isdir(os.path.join(root, sp["lib"])):
+        return   # a synthetic fleet without libs:appstore has no Cloud Store pages to hold
+    bj = os.path.join(root, sp["build"])
+    if not os.path.isfile(bj):
+        bad.append(f"N15 {sp['build']}: missing — the Cloud Store declaration the sub-pages live in")
+        return
+    ui = (json.load(open(bj)).get("ui") or {})
+    sec = next((x for x in ui.get("sections") or [] if x.get("id") == sp["section"]), None)
+    want = sp["pages"]
+    got = {p.get("id"): [q.get("id") for q in p.get("pages") or []] for p in (sec or {}).get("pages") or []}
+    if got != {k: list(v) for k, v in want.items()}:
+        bad.append(f"N15 {sp['build']}: ui.sections[{sp['section']}].pages is {got} but the shared top navigation must declare {want} "
+                   f"(sub-pages are declared, not drawn by the page)")
+    src = os.path.join(root, sp["lib"])
+    for p in walk(src, (".kt",)):
+        rel = os.path.relpath(p, root)
+        if os.path.basename(p) in sp["allowed_files"]:
+            continue
+        code = blank_comments(read(p))
+        for marker in sp["forbidden"]:
+            if re.search(marker, code):
+                bad.append(f"N15 {rel}: draws its own tab row (`{marker}`) — declare the sub-pages in {sp['build']} ui.sections[{sp['section']}].pages "
+                           f"and let the shared top navigation draw them (StoreTabs, in {sorted(sp['allowed_files'])}, is the lib's own builder)")
+
+
 def main(argv):
     root = os.path.abspath(argv[0] if argv else ".")
     spec = json.load(open(os.path.join(root, DATA)))
@@ -931,6 +965,7 @@ def main(argv):
             bad.append(f"N12 {app}: in {DATA}::duplicate_page_ids but there is no such app (a[acd]_*/build.json)")
 
     check_nav_ui(root, apps, uis, exempt, spec, bad)
+    check_store_pages(root, spec, bad)
 
     for b in bad:
         print("FAIL     " + b)

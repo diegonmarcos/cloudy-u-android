@@ -392,4 +392,45 @@ for line in "${HOLDS[@]}"; do
     mutate "the source loses \`$hraw\`" "$hf" "s=s.replace($hneedle,'XXGONE')" "no longer carries \`$hraw\`"
 done
 
+
+# ── N15 (#2141): a Cloud Store page draws no tab row of its own; its sub-pages are declared for the shared top navigation ──
+SP="$WORK/sp"
+sp_stage() {
+    rm -rf "$SP"; mkdir -p "$SP/ac_cloud-store" "$SP/ab_cloud-libs-shared/libs/appstore" "$SP/1_cicd/src/data"
+    cp "$ROOT/ac_cloud-store/build.json" "$SP/ac_cloud-store/build.json"
+    cp -r "$ROOT/ab_cloud-libs-shared/libs/appstore/src" "$SP/ab_cloud-libs-shared/libs/appstore/src"
+    cp "$ROOT/$DATA" "$SP/$DATA"
+}
+sp_run() {
+    python3 - "$GUARD" "$SP" <<'PY'
+import json, os, sys
+g, root = sys.argv[1:3]
+src = open(g).read().split("if __name__")[0]
+ns = {"__name__": "guard"}; exec(compile(src, g, "exec"), ns)
+bad = []; ns["check_store_pages"](root, json.load(open(os.path.join(root, ns["DATA"]))), bad)
+print("\n".join("FAIL     " + b for b in bad)); sys.exit(1 if bad else 0)
+PY
+}
+sp_mutate() {   # sp_mutate <label> <file> <python-edit-of-s> <expected-substring>
+    sp_stage
+    local before after out rc
+    before="$(cat "$SP/$2")"
+    python3 -c "import re,json,sys; p=sys.argv[1]; s=open(p).read(); $3; open(p,'w').write(s)" "$SP/$2"
+    after="$(cat "$SP/$2")"
+    [ "$before" != "$after" ] || { fail "$1: the mutation did not land — the source moved"; return; }
+    out="$(sp_run)"; rc=$?
+    if [ "$rc" -eq 1 ] && grep -qF -- "$4" <<<"$out"; then ok "$1 goes red ($4)"; else fail "$1 stayed green or named the wrong thing (rc=$rc)"; printf '%s\n' "$out" | tail -3; fi
+}
+SPLIB=ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore
+sp_stage; out="$(sp_run)"; rc=$?
+[ "$rc" -eq 0 ] && ok "N15 the real Cloud Store passes: sub-pages declared, no tab row of its own" || { fail "N15 the real tree is red"; printf '%s\n' "$out" | tail -3; }
+sp_mutate "N15 a Cloud page builds a Role.Tab row"        "$SPLIB/StoreSubRow.kt"       "s=s.replace('internal object StoreSubRow {','internal object StoreSubRow {\n    val x = { role = Role.Tab }',1)" "N15 $SPLIB/StoreSubRow.kt: draws its own tab row"
+sp_mutate "N15 a Cloud page calls TabRow"                 "$SPLIB/StoreCloudFragment.kt" "s=s.replace('private class Tab(','private fun t() { TabRow(0) {} }\n    private class Tab(',1)" "N15 $SPLIB/StoreCloudFragment.kt: draws its own tab row"
+sp_mutate "N15 the in-page nav row comes back"            "$SPLIB/StoreCloudNav.kt"      "s=s.replace('internal object StoreCloudNav {','internal object StoreCloudNav {\n    val tag = \"store-cloudnav\"',1)" "N15 $SPLIB/StoreCloudNav.kt: draws its own tab row"
+sp_mutate "N15 Workflow is no longer declared"            "ac_cloud-store/build.json"    "d=json.loads(s); c=[x for x in d['ui']['sections'] if x['id']=='cloud'][0]; c['pages']=[p for p in c['pages'] if p['id']!='workflow']; s=json.dumps(d)" "N15 ac_cloud-store/build.json: ui.sections[cloud].pages is"
+sp_mutate "N15 Actions is dropped from Workflow"          "ac_cloud-store/build.json"    "d=json.loads(s); c=[x for x in d['ui']['sections'] if x['id']=='cloud'][0]; [p.update(pages=[q for q in p['pages'] if q['id']!='actions']) for p in c['pages'] if p['id']=='workflow']; s=json.dumps(d)" "N15 ac_cloud-store/build.json: ui.sections[cloud].pages is"
+# a comment that only MENTIONS the forbidden widget stays green (the guard reads code, not prose)
+sp_stage; echo '// the old Role.Tab row and TabRow(…) are gone' >> "$SP/$SPLIB/StoreStale.kt"; out="$(sp_run)"; rc=$?
+[ "$rc" -eq 0 ] && ok "N15 a comment naming Role.Tab stays green" || { fail "N15 a comment tripped the guard"; printf '%s\n' "$out" | tail -3; }
+
 [ "$FAILURES" -eq 0 ] && echo "nav-shape-guard.test: OK" || { echo "nav-shape-guard.test: $FAILURES FAILED"; exit 1; }

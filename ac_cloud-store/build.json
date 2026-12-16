@@ -304,7 +304,52 @@
         "id": "cloud",
         "label": "Cloud",
         "icon": "cloud",
-        "pages": []
+        "pages": [
+          {
+            "id": "releases",
+            "label": "Releases",
+            "icon": "download_done"
+          },
+          {
+            "id": "workflow",
+            "label": "Workflow",
+            "icon": "account_tree",
+            "pages": [
+              {
+                "id": "repos",
+                "label": "Repos",
+                "icon": "folder_open"
+              },
+              {
+                "id": "commits",
+                "label": "Commits",
+                "icon": "commit"
+              },
+              {
+                "id": "actions",
+                "label": "Actions",
+                "icon": "play_circle"
+              }
+            ]
+          },
+          {
+            "id": "drive",
+            "label": "Drive",
+            "icon": "storage",
+            "pages": [
+              {
+                "id": "overview",
+                "label": "Overview",
+                "icon": "bar_chart"
+              },
+              {
+                "id": "processes",
+                "label": "Processes",
+                "icon": "table_chart"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "phone",

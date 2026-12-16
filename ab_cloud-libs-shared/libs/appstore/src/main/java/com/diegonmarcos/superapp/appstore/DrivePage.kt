@@ -111,8 +111,6 @@ internal object DrivePage {
         }
         Column(Modifier.fillMaxWidth().testTag("store-drive"), verticalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S6))) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S4))) {
-                Chip("Overview", st.tab == DriveState.OVERVIEW, tag("tab:overview")) { st.tab = DriveState.OVERVIEW }
-                Chip("Processes", st.tab == DriveState.PROCESSES, tag("tab:processes")) { st.tab = DriveState.PROCESSES }
                 Tx(if (st.phoneBusy) "reading the phone…" else "", Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f).padding(start = sdp(StoreDensity.S8), top = sdp(StoreDensity.S4)))
                 Tx("refresh", BLUE, StoreDensity.T_CAPTION, bold = true, modifier = Modifier.testTag(tag("refresh")).tap { GhActions.clearBlock(); st.tick++ }.padding(vertical = sdp(StoreDensity.S4)))
             }

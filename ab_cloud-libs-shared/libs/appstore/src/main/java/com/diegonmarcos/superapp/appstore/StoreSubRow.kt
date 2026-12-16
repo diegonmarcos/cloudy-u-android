@@ -23,9 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,7 +43,7 @@ import kotlinx.coroutines.withContext
  *
  * All reads are [GhActions] (GitHub API, conditional requests, persisted in [RemoteCache]); a failure says which failure it was
  * ([FeedViewer.explain]) and a view never draws a failed read as an empty one.
- * #2141 The row now lives on the Cloud page's Workflow sub-page ([Workflow]), and EVERY view is stale-while-revalidate ([StoreStale]):
+ * #2141 The three views are the Cloud section's declared Workflow sub-pages (build.json, drawn by the shared top navigation, see [StoreCloudNav]), and EVERY view is stale-while-revalidate ([StoreStale]):
  * the last answer is drawn at once from disk with "as of HH:MM (age)", refreshed in the background, and a failed refresh (rate limit,
  * offline, doze) keeps that data and adds a banner with the real error and when the quota refills.
  */
@@ -79,37 +76,6 @@ internal object StoreSubRow {
             val wf = GhActions.shipWorkflow(a.repoUrl) ?: return@mapNotNull null
             AppRef(a.label, dir, wf)
         }.distinctBy { it.workflow }
-
-    /**
-     * The second row. [selected] is the open view's id or null; [onSelect] gets the new one (null closes). Drawn with the Store's own tab
-     * look (the group tab style) but with tags of its own, so the first row's `store-tabs` nodes stay the only ones of that name.
-     */
-    @Composable
-    fun SecondRow(selected: String?, onSelect: (String?) -> Unit) {
-        val style = rememberStoreControls().groupTab
-        Row(Modifier.fillMaxWidth().padding(bottom = sdp(StoreDensity.S8)).horizontalScroll(rememberScrollState()).testTag("store-subrow")) {
-            for ((id, label) in TABS) {
-                val on = id == selected
-                Box(Modifier.padding(end = sdp(StoreDensity.S8)).storeSurface(style, on).testTag(tabTag(id)).semantics(mergeDescendants = true) { role = Role.Tab }
-                    .tap { onSelect(if (on) null else id) }
-                    .padding(horizontal = sdp(StoreDensity.S12), vertical = sdp(StoreDensity.S6))) {
-                    Text(label, color = (if (on) style.textActive else style.text).ink(), fontSize = StoreDensity.T_BODY.sp,
-                        fontWeight = if (style.bold) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
-                }
-            }
-        }
-    }
-
-    /**
-     * #2141 THE WORKFLOW SUB-PAGE: the second row (Repos | Commits | Actions) and the open view under it, with the app chip filter. One of the
-     * three is always open here (Actions by default); the row's tags and every view are the ones the second row always had.
-     */
-    @Composable
-    fun Workflow(selected: String?, onSelect: (String?) -> Unit, apps: List<AppRef>) {
-        val id = selected ?: ACTIONS
-        SecondRow(id) { onSelect(it ?: id) }
-        Page(id, apps)
-    }
 
     /** The open view. */
     @Composable

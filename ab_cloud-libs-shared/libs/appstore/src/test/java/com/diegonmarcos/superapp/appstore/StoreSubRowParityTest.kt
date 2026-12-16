@@ -60,15 +60,31 @@ class StoreSubRowParityTest {
         assertTrue(s.contains("StoreChecks.status(ctx, app, force)"))
     }
 
-    @Test fun theTopRowIsReleasesWorkflowDriveAndEachPageIsReachable() {
+    /** #2141 the sub-pages are DECLARED in Cloud Store's build.json for the shared top navigation; the page draws no row of its own. */
+    @Test fun theCloudSubPagesAreDeclaredNotDrawn() {
         assertEquals(listOf("Releases", "Workflow", "Drive"), StoreCloudNav.PAGES.map { it.second })
         assertEquals(listOf("releases", "workflow", "drive"), StoreCloudNav.PAGES.map { it.first })
-        val s = src("StoreCloudFragment.kt")
-        assertTrue(s.contains("StoreCloudNav.Bar(cloudPage)"))
-        assertTrue("Workflow shows the second row", s.contains("StoreSubRow.Workflow(subOpen"))
-        assertTrue("Drive shows the processes page", s.contains("DrivePage.Content(drive"))
-        assertTrue("the top row sits above the first row", s.indexOf("StoreCloudNav.Bar(cloudPage) { cloudPage = it }\n            val openFeed") < s.lastIndexOf("            TabBar()"))
-        assertFalse("the second row left the Releases page", s.contains("StoreSubRow.SecondRow("))
+        assertEquals(listOf("repos", "commits", "actions"), StoreCloudNav.WORKFLOW_PAGES.map { it.first })
+        assertEquals(listOf("overview", "processes"), StoreCloudNav.DRIVE_PAGES.map { it.first })
+        val ui = org.json.JSONObject(File("../../../ac_cloud-store/build.json").readText()).getJSONObject("ui")
+        val cloud = (0 until ui.getJSONArray("sections").length()).map { ui.getJSONArray("sections").getJSONObject(it) }.first { it.getString("id") == "cloud" }
+        val pages = cloud.getJSONArray("pages")
+        assertEquals(listOf("releases", "workflow", "drive"), (0 until pages.length()).map { pages.getJSONObject(it).getString("id") })
+        fun kids(i: Int) = pages.getJSONObject(i).optJSONArray("pages")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }.orEmpty()
+        assertEquals(listOf("repos", "commits", "actions"), kids(1)); assertEquals(listOf("overview", "processes"), kids(2))
+        val f = src("StoreCloudFragment.kt")
+        assertTrue("the page follows the host's navigation through StorePages", f.contains("StorePages.observe(StoreCloudNav.SECTION"))
+        assertTrue(f.contains("StoreSubRow.Page(cloudPage") && f.contains("DrivePage.Content(drive"))
+        assertFalse("no in-page tab row", f.contains("StoreSubRow.SecondRow(") || f.contains("StoreCloudNav.Bar("))
+        assertFalse("the Role.Tab row is gone from the workflow views", src("StoreSubRow.kt").contains("Role.Tab"))
+    }
+
+    /** Old deep links keep working: a container or an alias opens its leaf, anything unknown opens Releases. */
+    @Test fun aliasesResolveToTheirLeaf() {
+        assertEquals("actions", StoreCloudNav.resolve("workflow")); assertEquals("overview", StoreCloudNav.resolve("drive"))
+        for (id in listOf("releases", "repos", "commits", "actions", "overview", "processes")) assertEquals(id, StoreCloudNav.resolve(id))
+        assertEquals("releases", StoreCloudNav.resolve(null)); assertEquals("releases", StoreCloudNav.resolve("nonsense"))
+        assertEquals("actions", StoreCloudPages.resolve("workflow"))
     }
 
     @Test fun workflowKeepsEveryFeatureOfTheSecondRow() {

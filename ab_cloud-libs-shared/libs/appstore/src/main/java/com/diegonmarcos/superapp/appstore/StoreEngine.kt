@@ -190,12 +190,14 @@ object StoreChecks {
     val gate = CheckGate<String, Fleet.State>(BuildConfig.DL_CHECK_TTL_MS)
     private val serial = Executors.newSingleThreadExecutor { r -> Thread(r, "store-checks").apply { isDaemon = true } }
     private val updatesFirst = Throttle(BuildConfig.DL_CHECK_TTL_MS)
+    private const val PASS_JOIN_MS = 90_000L
 
     fun status(ctx: Context, app: Fleet.App, force: Boolean): Fleet.State = gate.get(app.id, force) { Fleet.status(ctx, app) }
 
     /** Run [each] for every app, in parallel inside one pass, passes strictly one after another. Returns at once. */
     fun pass(apps: List<Fleet.App>, each: (Fleet.App) -> Unit) {
-        serial.execute { apps.map { a -> thread(name = "fleet-check-${a.id}") { runCatching { each(a) } } }.forEach { it.join() } }
+        // #2141 a check that hangs (a registry that never answers, a held install lock) no longer holds every later pass: the pass moves on after PASS_JOIN_MS, the check thread finishes on its own
+        serial.execute { apps.map { a -> thread(name = "fleet-check-${a.id}") { runCatching { each(a) } } }.forEach { it.join(PASS_JOIN_MS) } }
     }
 
     /** The "updates first" chain starts at most once per TTL: a tab switch asks, it does not start another. */

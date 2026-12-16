@@ -35,12 +35,15 @@ internal fun ColumnScope.StoreDrawer(
     val section = nav.section(selected)
     if (section != null && currentPage != null) {
         Eyebrow(section.label)
-        section.pages.forEach { page ->
+        // #2141 a container page (Cloud's Workflow and Drive) lists its leaves under it, indented: every declared page is reachable here
+        fun items(pages: List<com.diegonmarcos.superapp.bottomnav.NavPage>, depth: Int): List<Pair<com.diegonmarcos.superapp.bottomnav.NavPage, Int>> =
+            pages.flatMap { listOf(it to depth) + items(it.pages, depth + 1) }
+        items(section.pages, 0).forEach { (page, depth) ->
             NavigationDrawerItem(
                 label = { Text(page.label) },
                 selected = page.id == currentPage,
                 onClick = { onPage(section.id, page.id); close() },
-                modifier = Modifier.padding(horizontal = gutter).testTag("store_drawer_page_${page.id}"),
+                modifier = Modifier.padding(start = gutter * (depth + 1), end = gutter).testTag("store_drawer_page_${page.id}"),
             )
         }
     }

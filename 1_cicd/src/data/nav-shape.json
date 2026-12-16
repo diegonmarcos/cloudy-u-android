@@ -340,6 +340,15 @@
       }
     ]
   },
+  "store_pages": {
+    "_doc": "#2141 N15: Cloud Store's Cloud section declares its sub-pages for the shared top navigation; libs:appstore draws no tab row of its own (StoreTabs, the lib's strip builder used as the fallback for a host that draws no strips, is the only place a tab is built).",
+    "build": "ac_cloud-store/build.json",
+    "section": "cloud",
+    "pages": {"releases": [], "workflow": ["repos", "commits", "actions"], "drive": ["overview", "processes"]},
+    "lib": "ab_cloud-libs-shared/libs/appstore/src/main",
+    "forbidden": ["Role\\.Tab\\b", "\\bTabRow\\b", "\\bScrollableTabRow\\b", "\\bPrimaryTabRow\\b", "\\bTabLayout\\b", "store-cloudnav"],
+    "allowed_files": ["StoreBar.kt"]
+  },
   "duplicate_page_ids": {
     "_doc": "#1199 apps whose build.json::ui still reuses a page id under two parents (N12). Debt, not an exemption: the breadcrumb resolves such an id to its first owner. Each entry names the duplicated ids; fix the app (unique ids, legacy aliases for stored routes) and delete the entry.",
     "ac_cloud-news": {

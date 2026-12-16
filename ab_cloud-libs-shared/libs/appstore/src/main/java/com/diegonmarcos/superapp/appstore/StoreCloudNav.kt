@@ -1,48 +1,56 @@
 package com.diegonmarcos.superapp.appstore
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 
 /**
- * #2141 THE TOP-LEVEL SUB-PAGES of the Cloud page: Releases (today's page, every group tab, list, feed button and status as it was),
- * Workflow (the second row: Repos | Commits | Actions) and Drive (Overview | Processes). One row above everything; each page keeps its
- * own state while another is open.
+ * #2141 THE CLOUD SECTION'S SUB-PAGES. They are DECLARED in Cloud Store's build.json (ui.sections[cloud].pages) and drawn by the shared top
+ * navigation (libs:bottomnav NavDecl + libs:ui-nav-bars, the title "Cloud Store / Cloud / Releases" and its strips), exactly like Phone and
+ * Access; this object only names the ids the page reads from [StorePages]:
+ *   Releases (the old Cloud page) | Workflow: Repos, Commits, Actions | Drive: Overview, Processes.
+ * It draws NOTHING of its own on a host that draws the strips; a host that does not (SuperApp's embedded Store) gets [Fallback], the Store's
+ * own strip builder ([StoreTabs]) over the same declared ids, as the Phone page does.
  */
 internal object StoreCloudNav {
+    const val SECTION = "cloud"
     const val RELEASES = "releases"
     const val WORKFLOW = "workflow"
     const val DRIVE = "drive"
-    /** The sub-pages in order: id to label. */
+    const val REPOS = "repos"
+    const val COMMITS = "commits"
+    const val ACTIONS = "actions"
+    const val OVERVIEW = "overview"
+    const val PROCESSES = "processes"
+
+    /** The top-level sub-pages in order: id to label. */
     val PAGES: List<Pair<String, String>> = listOf(RELEASES to "Releases", WORKFLOW to "Workflow", DRIVE to "Drive")
+    /** The leaves of each container, in order. */
+    val WORKFLOW_PAGES: List<Pair<String, String>> = listOf(REPOS to "Repos", COMMITS to "Commits", ACTIONS to "Actions")
+    val DRIVE_PAGES: List<Pair<String, String>> = listOf(OVERVIEW to "Overview", PROCESSES to "Processes")
 
-    fun tabTag(id: String) = "store-cloudnav:$id"
-
-    @Composable
-    fun Bar(selected: String, onSelect: (String) -> Unit) {
-        val style = rememberStoreControls().groupTab
-        Row(Modifier.fillMaxWidth().padding(bottom = sdp(StoreDensity.S8)).horizontalScroll(rememberScrollState()).testTag("store-cloudnav")) {
-            for ((id, label) in PAGES) {
-                val on = id == selected
-                Box(Modifier.padding(end = sdp(StoreDensity.S8)).storeSurface(style, on).testTag(tabTag(id)).semantics(mergeDescendants = true) { role = Role.Tab }
-                    .tap { onSelect(id) }
-                    .padding(horizontal = sdp(StoreDensity.S12), vertical = sdp(StoreDensity.S8))) {
-                    Text(label, color = (if (on) style.textActive else style.text).ink(), fontSize = StoreDensity.T_TITLE.sp,
-                        fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-            }
-        }
+    /** The page that renders for any declared id or old alias: the containers open Actions (Workflow) and Overview (Drive). Unknown = Releases. */
+    fun resolve(id: String?): String = when (id) {
+        RELEASES, REPOS, COMMITS, ACTIONS, OVERVIEW, PROCESSES -> id
+        WORKFLOW -> ACTIONS
+        DRIVE -> OVERVIEW
+        else -> RELEASES
     }
+
+    fun isWorkflow(id: String) = WORKFLOW_PAGES.any { it.first == id }
+    fun isDrive(id: String) = DRIVE_PAGES.any { it.first == id }
+
+    /** The strips for a host that does not draw the declared pages: the Store's own [StoreTabs] over the same ids. */
+    @Composable
+    fun Fallback(page: String, onSelect: (String) -> Unit) {
+        val groupTab = rememberStoreControls().groupTab
+        fun controls(l: List<Pair<String, String>>) = l.map { StoreControls.Control(it.second, "", groupTab) }
+        val top = if (isWorkflow(page)) WORKFLOW else if (isDrive(page)) DRIVE else RELEASES
+        StoreTabs.Bar(listOf(controls(PAGES)), PAGES.indexOfFirst { it.first == top }.coerceAtLeast(0)) { onSelect(resolve(PAGES[it].first)) }
+        val kids = if (top == WORKFLOW) WORKFLOW_PAGES else if (top == DRIVE) DRIVE_PAGES else emptyList()
+        if (kids.isNotEmpty()) StoreTabs.Bar(listOf(controls(kids)), kids.indexOfFirst { it.first == page }.coerceAtLeast(0)) { onSelect(kids[it].first) }
+    }
+}
+
+/** The host-facing half of [StoreCloudNav]: how a host resolves a Cloud sub-page id (a container or an old alias opens its leaf). */
+object StoreCloudPages {
+    fun resolve(id: String?): String = StoreCloudNav.resolve(id)
 }

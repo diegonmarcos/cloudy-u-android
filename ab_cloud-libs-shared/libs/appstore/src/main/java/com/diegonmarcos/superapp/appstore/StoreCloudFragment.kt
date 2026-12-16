@@ -84,8 +84,8 @@ class StoreCloudFragment : KitComposeFragment() {
     /** #2131 the second row's open view ("repos" / "commits" / "actions"), or null for the group's list. */
     private var subOpen by mutableStateOf<String?>(null)
     private val subApps by lazy { StoreSubRow.appRefs(fleet) }
-    /** #2141 the Cloud page's top sub-page: Releases (this page as it always was), Workflow (the second row) or Drive (Overview | Processes). */
-    private var cloudPage by mutableStateOf(StoreCloudNav.RELEASES)
+    /** #2141 the open sub-page of the Cloud section, one of the ids declared in build.json (releases, repos, commits, actions, overview, processes); the host's shared top navigation picks it through [StorePages]. */
+    private var cloudPage by mutableStateOf(StoreCloudNav.resolve(StorePages.page(StoreCloudNav.SECTION, StoreCloudNav.RELEASES)))
     private val drive = DriveState()
     /** #1744 bumped whenever an adopt attempt ends, so rows and detail views re-read the installer. */
     private var adoptTick by mutableIntStateOf(0)
@@ -365,6 +365,8 @@ class StoreCloudFragment : KitComposeFragment() {
         DisposableEffect(Unit) {
             composed = true
             progress.attach()
+            cloudPage = StoreCloudNav.resolve(StorePages.page(StoreCloudNav.SECTION, StoreCloudNav.RELEASES))
+            val stopPages = StorePages.observe(StoreCloudNav.SECTION) { p -> main.post { cloudPage = StoreCloudNav.resolve(p) } }
             // THE ONLY PLACE Fleet.downgradePolicy IS EVER ASSIGNED.
             //
             // #496: Fleet.commit refuses a downgrade unconditionally by default —
@@ -379,6 +381,7 @@ class StoreCloudFragment : KitComposeFragment() {
                 confirmDowngrade(app, candidateCode, installedCode)
             }
             onDispose {
+                stopPages()
                 composed = false
                 progress.detach()
                 // Restore the unconditional-refuse default the moment this page is
@@ -417,7 +420,7 @@ class StoreCloudFragment : KitComposeFragment() {
             // The Fleet Data pane scrolls itself (tabs + lazy grid), so it takes the rest of the page after the caption and strip
             // instead of sitting inside the page scroll (a lazy list cannot measure in unbounded height). Same padding as the other tabs.
             Column(Modifier.fillMaxSize().padding(sdp(StoreDensity.S12))) {
-                StoreCloudNav.Bar(cloudPage) { cloudPage = it }
+                if (!StorePages.hostDrawsStrip) StoreCloudNav.Fallback(cloudPage) { StorePages.select(StoreCloudNav.SECTION, it) }
                 StoreCaption((tabs.map { "${it.rows.size} ${it.label}" } + "superapp is the fleet manager").joinToString(" · "))
                 TabBar()
                 pane(STORE_AUTHORITY, Modifier.weight(1f).fillMaxWidth())
@@ -430,10 +433,10 @@ class StoreCloudFragment : KitComposeFragment() {
             // build.json. A third copy here is how the old "Constellation
             // AppStore" heading outlived the rename it described.
             // #2141 the top sub-pages. Releases is this page as it always was; Workflow is the #2131 second row; Drive is new.
-            StoreCloudNav.Bar(cloudPage) { cloudPage = it }
+            if (!StorePages.hostDrawsStrip) StoreCloudNav.Fallback(cloudPage) { StorePages.select(StoreCloudNav.SECTION, it) }
             val openFeed = feedOpen
-            if (cloudPage == StoreCloudNav.WORKFLOW) StoreSubRow.Workflow(subOpen, { subOpen = it }, subApps)
-            else if (cloudPage == StoreCloudNav.DRIVE) DrivePage.Content(drive, fleet.map { it.pkg }.toSet())
+            if (StoreCloudNav.isWorkflow(cloudPage)) StoreSubRow.Page(cloudPage, subApps)
+            else if (StoreCloudNav.isDrive(cloudPage)) { drive.tab = if (cloudPage == StoreCloudNav.PROCESSES) DriveState.PROCESSES else DriveState.OVERVIEW; DrivePage.Content(drive, fleet.map { it.pkg }.toSet()) }
             else if (openFeed != null) StoreFeedPanels.Page(openFeed, onBack = { feedOpen = null }) else {
             ReleasesStale()
             StoreCaption((tabs.map { "${it.rows.size} ${it.label}" } + "superapp is the fleet manager").joinToString(" · "))
@@ -1108,6 +1111,10 @@ class StoreCloudFragment : KitComposeFragment() {
         if (force) ConstellationWorker.kick(ctx, StoreAuto.TRIGGER_STORE_REFRESH)
         for (app in list) main.post { checking[app.id] = true }
         // #1517 One pass at a time, per-app checks cached for a short TTL and de-duplicated in flight; a check reads metadata only.
+        // #2141 a check that has not answered in CHECK_WATCHDOG_MS stops saying "checking…": the row keeps its last known status and the banner says the re-check is still pending.
+        for (app in list) main.postDelayed({
+            if (checking.remove(app.id) != null) recheckErrors[app.label] = "no answer after ${CHECK_WATCHDOG_MS / 1000} s (the check is still running)"
+        }, CHECK_WATCHDOG_MS)
         StoreChecks.pass(list) { app ->
             try {
                 val fresh = StoreChecks.status(ctx, app, force)
@@ -1424,6 +1431,7 @@ class StoreCloudFragment : KitComposeFragment() {
     }
 
     private companion object {
+        const val CHECK_WATCHDOG_MS = 60_000L
         /** Sorts after every folder order and every application name. */
         const val UNSHELVED = "￿"
         const val OTHER = "Other"
