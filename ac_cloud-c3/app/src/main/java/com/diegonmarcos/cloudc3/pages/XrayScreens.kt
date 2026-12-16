@@ -89,7 +89,8 @@ private fun ItemRow(i: XrayItem, kind: String, onRun: () -> Unit, runnable: Bool
  */
 @Composable
 fun XrayScreen(full: XrayItem, vms: List<XrayItem>, services: List<XrayItem>, runNote: String, onRun: (String, String) -> Unit, suites: @Composable () -> Unit, initialTab: String = "full",
-    engines: @Composable () -> Unit = {}, fedBy: (String) -> List<String> = { emptyList() }, devices: List<XrayItem> = emptyList()) {
+    engines: @Composable () -> Unit = {}, fedBy: (String) -> List<String> = { emptyList() }, devices: List<XrayItem> = emptyList(),
+    declared: @Composable () -> Unit = {}) {
     var tab by remember { mutableStateOf(initialTab) }
     Column(Modifier.fillMaxSize().testTag(XrayTags.ROOT)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
@@ -101,6 +102,8 @@ fun XrayScreen(full: XrayItem, vms: List<XrayItem>, services: List<XrayItem>, ru
         if (runNote.isNotBlank()) XLine(runNote, color = KitStoreRow.UPDATE)
         // the Suites body (the old Tests map page) scrolls itself: it sits outside the tab scroll (a scroll inside a scroll crashes)
         if (tab == "suites") Column(Modifier.fillMaxWidth().weight(1f).testTag(XrayTags.SUITES)) { suites() }
+        // #2152 the declared tests list scrolls itself, like Suites
+        else if (tab == "declared") Column(Modifier.fillMaxWidth().weight(1f)) { declared() }
         else Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             when (tab) {
                 "engines" -> Column(Modifier.testTag(EngineTags.ROOT)) { engines() }

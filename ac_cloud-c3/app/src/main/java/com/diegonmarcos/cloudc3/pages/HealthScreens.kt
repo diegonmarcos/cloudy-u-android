@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,9 +55,11 @@ data class HealthUi(
     val notes: List<String>,
     val busy: Boolean = false,
     val probedAt: String = "",
+    /** #2152 the time of the last full run, per vantage (the c3 API suites, this phone). */
+    val lastRun: String = "",
 )
 
-private val HEALTH_TABS = listOf("overview" to "Overview", "lights" to "Lights", "containers" to "Containers", "vms" to "VMs", "mesh" to "Network / Mesh", "more" to "More layers", "profile" to "Profile", "cause" to "Cause")
+private val HEALTH_TABS = listOf("overview" to "Summary", "table" to "All checks", "lights" to "Lights", "containers" to "Containers", "vms" to "VMs", "mesh" to "Network / Mesh", "more" to "More layers", "profile" to "Profile", "cause" to "Cause")
 
 @Composable
 private fun inkOf(s: HealthModel.St): Color {
@@ -140,6 +145,11 @@ private fun Overview(ui: HealthUi, onTab: (String) -> Unit) {
         val ns = checks.count { it.status == HealthModel.St.NOT_SERVED || it.status == HealthModel.St.BLIND || it.status == HealthModel.St.PENDING }
         HLine("No root cause: $ok checks ok, $ns not read or not served.", color = KitStoreRow.UP, tag = HealthTags.BANNER)
     }
+    val problems = HealthModel.worstFirst(checks.filter { it.status == HealthModel.St.DOWN || it.status == HealthModel.St.WARN }).take(8)
+    if (problems.isNotEmpty()) {
+        HTitle("Top problems (${problems.size} of ${checks.count { it.status == HealthModel.St.DOWN || it.status == HealthModel.St.WARN }})")
+        problems.forEach { CheckRow(it, tag = "health_problem_${it.id}") }
+    }
     HTitle("Layers   ok  warn  down  caused  blocked  not served")
     val lights = ui.analysis?.lights.orEmpty().associateBy { it.layer }
     HealthModel.LAYERS.forEach { l ->
@@ -208,11 +218,67 @@ private fun Cause(ui: HealthUi) {
     }
 }
 
+/** #2152 The report header: overall state, root cause, time of the last full run and the counts. */
+@Composable
+private fun ReportHeader(ui: HealthUi) {
+    val h = HealthReport.header(ui.checks, ui.analysis, ui.lastRun)
+    val ink = when (h.overall) { "OK" -> KitStoreRow.UP; "DOWN" -> KitStoreRow.BAD; "DEGRADED" -> KitStoreRow.UPDATE; else -> LocalKitPalette.current.textSecondary }
+    Column(Modifier.fillMaxWidth().testTag(ReportTags.HEADER)) {
+        Text("Health  ${h.overall}", color = ink, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
+        HLine("root cause: ${h.root}")
+        HLine("last full run: ${h.lastRun}")
+        HLine(h.counts)
+    }
+}
+
+private fun bucketOf(c: HealthModel.Check) = when (c.status) { HealthModel.St.DOWN -> "down"; HealthModel.St.WARN -> "warn"; HealthModel.St.OK -> "ok"; else -> "unread" }
+
+/** #2152 ONE table of every check (target, layer, host, kind, last result, latency, since, history): filter by state and layer, search, sort. */
+@Composable
+private fun AllChecks(ui: HealthUi) {
+    val p = LocalKitPalette.current
+    var state by remember { mutableStateOf("all") }
+    var layer by remember { mutableStateOf<String?>(null) }
+    var sort by remember { mutableStateOf("status") }
+    var query by remember { mutableStateOf("") }
+    val shown = ui.checks.filter { c ->
+        (state == "all" || bucketOf(c) == state) && (layer == null || c.layer == layer) &&
+            (query.isBlank() || listOf(c.name, c.entity, c.details, c.kind, c.layer).any { it.contains(query, true) })
+    }
+    val sorted = when (sort) {
+        "layer" -> shown.sortedWith(compareBy({ it.layer }, { it.name }))
+        "name" -> shown.sortedBy { it.name.lowercase() }
+        "latency" -> shown.sortedByDescending { it.durationMs ?: (if (it.phases.any) it.phases.total else -1L) }
+        else -> HealthModel.worstFirst(shown)
+    }
+    HLine("${sorted.size} of ${ui.checks.size} checks", tag = "health_table_count")
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
+        listOf("all", "down", "warn", "ok", "unread").forEach { k -> HChip("health_state_$k", "$k ${if (k == "all") ui.checks.size else ui.checks.count { bucketOf(it) == k }}", state == k) { state = k } }
+    }
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
+        HChip("health_layer_all", "all layers", layer == null) { layer = null }
+        HealthModel.LAYERS.filter { l -> ui.checks.any { it.layer == l.id } }.forEach { l -> HChip("health_layerchip_${l.id}", "${l.id} ${ui.checks.count { it.layer == l.id }}", layer == l.id) { layer = if (layer == l.id) null else l.id } }
+    }
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
+        HLine("sort", color = p.textSecondary)
+        listOf("status", "layer", "name", "latency").forEach { k -> HChip("health_sort_$k", k, sort == k) { sort = k } }
+    }
+    BasicTextField(query, { query = it }, singleLine = true, cursorBrush = SolidColor(p.accent),
+        textStyle = TextStyle(color = p.textPrimary, fontSize = KitStoreRow.body, fontFamily = FontFamily.Monospace),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH).border(1.dp, p.hairline, RoundedCornerShape(KitStoreRow.tight)).padding(KitStoreRow.gap).testTag("health_table_query"))
+    sorted.take(400).forEach { c ->
+        HLine("${c.layer} · ${c.kind.ifBlank { "-" }} · ${c.entity.ifBlank { "-" }}", mono = true)
+        CheckRow(c, showFacts = true, tag = "health_table_row_${c.id}")
+    }
+    if (sorted.size > 400) HLine("and ${sorted.size - 400} more: narrow the filter")
+}
+
 /** The Health debugger: overview with the root cause and the layer lights, the Lights, Containers, VMs, Mesh, the other layers, the profiler and the cause view. */
 @Composable
 fun HealthScreen(ui: HealthUi, onProbe: () -> Unit, onOpenUrl: (String) -> Unit, initialTab: String = "overview") {
     var tab by remember { mutableStateOf(initialTab) }
     Column(Modifier.fillMaxSize().testTag(HealthTags.ROOT)) {
+        ReportHeader(ui)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
             HChip(HealthTags.PROBE, if (ui.busy) "Probing..." else "Probe now", true) { if (!ui.busy) onProbe() }
             HEALTH_TABS.forEach { (id, label) -> HChip(HealthTags.tab(id), label, tab == id) { tab = id } }
@@ -221,6 +287,7 @@ fun HealthScreen(ui: HealthUi, onProbe: () -> Unit, onOpenUrl: (String) -> Unit,
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             when (tab) {
                 "overview" -> Overview(ui) { tab = it }
+                "table" -> AllChecks(ui)
                 "lights" -> Lights(ui, onOpenUrl)
                 "containers" -> LayerList(ui, listOf("containers"))
                 "vms" -> LayerList(ui, listOf("vms"))

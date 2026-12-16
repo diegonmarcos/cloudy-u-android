@@ -80,7 +80,7 @@ class HealthModelTest {
         assertEquals(St.BLIND, mesh.single().status); assertEquals(HealthModel.NO_TOKEN_NOTE, mesh.single().details)
         assertEquals(St.BLIND, HealthPhone.controlChecks(false, why).single().status)
         val tok = HealthModel.vantageChecks(HealthModel.Vantage(false, null, null, false)).first { it.id == "vantage.token" }
-        assertEquals(St.BLIND, tok.status); assertEquals(HealthModel.NO_TOKEN_NOTE, tok.details)
+        assertEquals("#2152 no token is not a blind state", St.OK, tok.status); assertTrue(tok.details.contains("not needed on the mesh"))
     }
 
     @Test fun `a blocked vantage makes a Lights row blind with the reason, never down`() {
@@ -112,7 +112,7 @@ class HealthModelTest {
     }
 
     @Test fun `X-ray - the tabs, the allow-list and the not-served states`() {
-        assertEquals(listOf("engines", "full", "vms", "services", "suites"), XrayModel.TABS.map { it.first })
+        assertEquals(listOf("declared", "engines", "full", "vms", "services", "suites"), XrayModel.TABS.map { it.first })
         assertEquals(listOf("xray-vm", "xray-service", "xray-full"), XrayModel.KINDS)
         assertEquals("xray-full" to "fleet", XrayModel.runRequest("xray-full", "x", emptyList()))
         assertEquals("xray-vm" to "oci-apps", XrayModel.runRequest("xray-vm", "oci-apps", listOf("oci-apps")))

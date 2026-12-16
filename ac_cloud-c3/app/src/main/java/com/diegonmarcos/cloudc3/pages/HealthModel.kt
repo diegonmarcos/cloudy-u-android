@@ -182,8 +182,9 @@ object HealthModel {
 
     fun vantageChecks(v: Vantage): List<Check> = listOf(
         when (v.token) {
-            true -> Check("vantage.token", "vantage", "C3 token", St.OK, "an Authelia token is on this device", kind = "device")
-            false -> Check("vantage.token", "vantage", "C3 token", St.BLIND, NO_TOKEN_NOTE, kind = "device")
+            true -> Check("vantage.token", "vantage", "C3 token (public API leg only)", St.OK, "an Authelia token is on this device", kind = "device")
+            // #2152 the mesh needs no token (the server trusts the WireGuard source) and public URL checks need none: no token is a fact about the public API leg only, never a blind state
+            false -> Check("vantage.token", "vantage", "C3 token (public API leg only)", St.OK, "none on this device: not needed on the mesh; only the public API fallback takes one", kind = "device")
             null -> Check("vantage.token", "vantage", "C3 token", St.PENDING, "not read yet", kind = "device")
         },
         when (v.vpn) {

@@ -61,7 +61,7 @@ class C3NavTest {
         assertEquals("#1942 Health is Ops > Health > Health", Target("ops", "ops_health_health"), C3Nav.resolve(nav, aliases, "health"))
         assertEquals(Target("stores", "stores_dagu"), C3Nav.resolve(nav, aliases, "dagu"))
         assertEquals(Target("network", "net_wgmesh"), C3Nav.resolve(nav, aliases, "mesh"))
-        assertEquals(Target("ops", "alerts_stack"), C3Nav.resolve(nav, aliases, "observability"))
+        assertEquals(Target("ops", "alerts_infra"), C3Nav.resolve(nav, aliases, "observability"))
         assertEquals("the old Table id opens the All project's Table", Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "table"))
         assertEquals(Target("containers", "pj-cg-omniverse_table"), C3Nav.resolve(nav, aliases, "pj-cg-omniverse_table"))
         assertEquals("#1968 the old Lib ids resolve to Wiki", Target("containers", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "lib_topology"))

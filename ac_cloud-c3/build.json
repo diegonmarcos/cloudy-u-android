@@ -287,7 +287,7 @@
         "mail_map": "projects/mail_tables", "mail": "projects/mail", "mail_tables": "projects/mail_tables", "mail_topology_inbound": "projects/mail_topology_inbound", "mail_topology_outbound": "projects/mail_topology_outbound", "mail_topo": "projects/mail",
         "release": "stores/stores_gh_releases",
         "agents": "stores/stores_agents",
-        "observability": "ops/alerts_stack",
+        "observability": "ops/alerts_infra",
         "health": "ops/ops_health_health",
         "dagu": "stores/stores_dagu",
         "mesh": "network/net_wgmesh",
@@ -304,7 +304,9 @@
         "orch_flow": "stores/stores_home",
         "orch_home": "stores/stores_home", "orch_workflows": "stores/stores_workflows", "orch_deploys": "stores/stores_deploys", "orch_gh_releases": "stores/stores_gh_releases", "orch_ghcr": "stores/stores_ghcr", "orch_dagu": "stores/stores_dagu", "orch_agents": "stores/stores_agents",
         "control": "infra/gadgets", "net": "network/net", "topo": "network/net", "net_wgmesh": "network/net_wgmesh", "net_network": "network/net_network", "net_security": "network/net_security",
-        "obs_metrics": "ops/ops_health_metrics", "obs_alerts": "ops/alerts_alerts", "obs_notify": "ops/alerts_notify", "obs_stack": "ops/alerts_stack"
+        "obs_metrics": "ops/ops_health_metrics", "obs_alerts": "ops/alerts_infra", "obs_notify": "ops/alerts_infra", "obs_stack": "ops/alerts_infra",
+        "alerts_stack": "ops/alerts_infra", "alerts_alerts": "ops/alerts_infra", "alerts_notify": "ops/alerts_infra",
+        "ops_health_probe_url": "ops/ops_health_health", "ops_health_probe_ip": "ops/ops_health_health", "ops_health_probe_svc": "ops/ops_health_health", "ops_health_probe_api": "ops/ops_health_health"
       }
     },
     "projects_nav": {
@@ -1521,56 +1523,29 @@
             "separator_before": true,
             "pages": [
               {
-                "id": "ops_health_uptime",
-                "label": "Uptime",
-                "icon": "ic_p_c3_health"
+                "id": "ops_health_checks",
+                "label": "Checks",
+                "icon": "ic_code",
+                "source": "/tests/checks",
+                "_doc": "#2152 Health is a REPORT ONLY: Checks | Uptime | Probes | Tests. Checks = the summary (counts per layer and state, root cause, top problems) and ONE sortable, filterable table of every check (target, layer, host, kind, last result, latency, since, history). Sources: c3-infra-api GET /tests/checks and GET /health/report, read on the mesh with no token (OpsClient legs); the phone's own vantage checks join the same table."
               },
               {
-                "id": "ops_health_tests",
-                "label": "Tests",
-                "icon": "ic_code",
-                "_doc": "#1495 NEW CATEGORY: the /tests/run suites and the obs.debug.test tool. Data only: OpsMapFragment maps.hier_ops_health_tests."
+                "id": "ops_health_uptime",
+                "label": "Uptime",
+                "icon": "ic_p_c3_health",
+                "_doc": "#2152 availability over time per VM and per service, from the SAME checks (GET /v2/health/uptime, /v2/health/services/uptime), never a second list of checks; the declared services whose live state is not read say so with the real reason."
               },
               {
                 "id": "ops_health_health",
                 "label": "Probes",
                 "icon": "ic_p_c3_health",
-                "_doc": "#1942 the old Observ > Health page, kept whole (C3HealthFragment, both the public and the private table with their counts in one view). #2119 RENAMED Probes (was Health; the id stays, so every deep link and the `health` alias keep resolving); the four probe modes below sit beside it."
+                "_doc": "#2152 the probe RUNS: when, from which vantage (this phone, the prober VMs, CI) and what each covered. The id stays (the old Health page, then #2119 Probes), so every deep link and the `health` alias keep resolving. #2152 REMOVED the interactive tool pages Ping URL, Ping IP, Probe service and Probe API by order; their targets and results are the Checks table and these runs (ui.aliases.pages points the old ids here)."
               },
               {
-                "id": "ops_health_probe_url",
-                "label": "Ping URL",
-                "icon": "ic_link_tile",
-                "probe": "url",
-                "_doc": "#2119 Probes by URL: HTTP status, latency and TLS days of any declared fleet URL (c3-infra-api POST /tests/probe/run kind=url)."
-              },
-              {
-                "id": "ops_health_probe_ip",
-                "label": "Ping IP",
-                "icon": "ic_p_c3_stack",
-                "probe": "ip",
-                "_doc": "#2119 Probes by IP: TCP reachability and connect latency of a mesh or fleet IP and port (kind=ip)."
-              },
-              {
-                "id": "ops_health_probe_svc",
-                "label": "Probe service",
-                "icon": "ic_p_c3_health",
-                "probe": "service",
-                "_doc": "#2119 Probes per service: one declared alert-channel target (app backend, website or web service) with its catalogue probes (kind=service)."
-              },
-              {
-                "id": "ops_health_probe_api",
-                "label": "Probe API",
+                "id": "ops_health_tests",
+                "label": "Tests",
                 "icon": "ic_code",
-                "probe": "api",
-                "_doc": "#2119 API calls: method, URL, expected status and an optional JSON field check (kind=api)."
-              },
-              {
-                "id": "ops_health_checks",
-                "label": "Checks",
-                "icon": "ic_code",
-                "source": "/tests/checks",
-                "_doc": "#2119 the full health checker: every check of the Tests suites (connectivity, dns, tls, routes, containers, wireguard, deploy) as one filterable table with pass/fail, time and detail, pulled from /tests/checks."
+                "_doc": "#2152 every DECLARED test script (data/tests_declared.json, derived from the tester registry and the workflow sources): what it covers, script path, last run (time, result, duration, link), history, failing step on red; the X-ray engines and suites of #1495 stay under it."
               },
               {
                 "id": "ops_health_metrics",
@@ -1636,25 +1611,7 @@
             "pages": [
               {"id": "alerts_apps", "label": "Channels Apps", "icon": "ic_p_c3_stack", "section": "apps"},
               {"id": "alerts_websites", "label": "Channels Websites", "icon": "ic_link_tile", "section": "websites"},
-              {"id": "alerts_infra", "label": "Channels Infra", "icon": "ic_p_c3_health", "section": "infra"},
-              {
-                "id": "alerts_stack",
-                "label": "Observability",
-                "icon": "ic_p_c3_workflows",
-                "_doc": "#648 the SuperApp's Observability tab CARRIED WHOLE: C3StackFragment renders ui.sections[c3].stack_observability — the Index row, the FIVE feed cards (Analytics/github_run_stats, GHA/github_runs, Dagu/dagu_runs, GH Repos/github_commits, Gitea Repos/gitea_commits), the NTFY notification centre (stream=channels, last 5 per channel), and the More row.  #2119 MOVED here from Logs (id unchanged)."
-              },
-              {
-                "id": "alerts_alerts",
-                "label": "Alerts",
-                "icon": "ic_p_c3_health",
-                "_doc": "#1495 NEW CATEGORY: /alerts/*, /db/alert/* and the obs.db.alert_* tools. Data only: OpsMapFragment maps.hier_alerts_alerts.  #2119 MOVED here from Logs (id unchanged)."
-              },
-              {
-                "id": "alerts_notify",
-                "label": "Notify",
-                "icon": "mail",
-                "_doc": "#1495 NEW CATEGORY: /notify/*, the obs.notify.* tools and the Telegram bridge. Data only: OpsMapFragment maps.hier_alerts_notify.  #2119 MOVED here from Logs (id unchanged)."
-              }
+              {"id": "alerts_infra", "label": "Channels Infra", "icon": "ic_p_c3_health", "section": "infra"}
             ]
           }
         ]

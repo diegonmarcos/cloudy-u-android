@@ -42,9 +42,9 @@ if [p["label"] for p in ops["pages"]] != ["Health", "Logs", "Analytics", "Alerts
 # A7 (#2119 move): Logs keeps only its own page; the pages that left it are declared under Alerts (ntfy centre, Alerts, Notify) and Health (Metrics), none lost
 logs = [p for p in ops["pages"] if p["id"] == "obs"]
 if not logs or [p["id"] for p in logs[0].get("pages", [])] != ["obs_logs"] \
-   or [p["id"] for p in al[0].get("pages", [])[3:]] != ["alerts_stack", "alerts_alerts", "alerts_notify"] \
+   or [p["id"] for p in al[0].get("pages", [])] != ["alerts_apps", "alerts_websites", "alerts_infra"] \
    or "ops_health_metrics" not in [p["id"] for p in ops["pages"][0].get("pages", [])]:
-    bad.append("A7 Logs is not reduced to Logs, or Metrics / Observability / Alerts / Notify are not declared under Health and Alerts")
+    bad.append("A7 Logs is not reduced to Logs, Metrics is not under Health, or Alerts is not ONLY the three channel pages (#2152 removed Observability, Alerts, Notify)")
 tf = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt")).read()
 sc = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt")).read()
 if not all(re.search(r'^\s*"%s" -> alertsPage\(leafId\)$' % v, tf, re.M) for v in ("apps", "websites", "infra")) \
@@ -87,7 +87,7 @@ mutate "a new app is declared without regenerating the catalogue" 'f=json.loads(
 mutate "the copy is hand-edited (counts no longer add up)" 'c=json.loads(rd("app/data/alert_channels.json")); c["counts"]["infra"]+=1; wr("app/data/alert_channels.json", json.dumps(c))'
 mutate "a keyed topic is written into the copy" 'c=json.loads(rd("app/data/alert_channels.json")); c["channels"][0]["topic"]="al-app-x-0123456789abcdef0123"; wr("app/data/alert_channels.json", json.dumps(c, indent=2))'
 mutate "Alerts moves before Analytics" 'b=json.loads(rd("app/build.json")); o=[s for s in b["ui"]["sections"] if s["id"]=="ops"][0]; o["pages"][2],o["pages"][3]=o["pages"][3],o["pages"][2]; wr("app/build.json", json.dumps(b))'
-mutate "the Notify page is dropped from Alerts" 'b=json.loads(rd("app/build.json")); o=[s for s in b["ui"]["sections"] if s["id"]=="ops"][0]; a=[p for p in o["pages"] if p["id"]=="alerts"][0]; a["pages"]=[p for p in a["pages"] if p["id"]!="alerts_notify"]; wr("app/build.json", json.dumps(b))'
+mutate "the Notify page comes back under Alerts" 'b=json.loads(rd("app/build.json")); o=[s for s in b["ui"]["sections"] if s["id"]=="ops"][0]; a=[p for p in o["pages"] if p["id"]=="alerts"][0]; a["pages"].append({"id":"alerts_notify","label":"Notify"}); wr("app/build.json", json.dumps(b))'
 mutate "Metrics goes back under Logs" 'b=json.loads(rd("app/build.json")); o=[s for s in b["ui"]["sections"] if s["id"]=="ops"][0]; h=o["pages"][0]; m=[p for p in h["pages"] if p["id"]=="ops_health_metrics"][0]; h["pages"].remove(m); [p for p in o["pages"] if p["id"]=="obs"][0]["pages"].append(m); wr("app/build.json", json.dumps(b))'
 mutate "Channels Infra is dropped" 'b=json.loads(rd("app/build.json")); o=[s for s in b["ui"]["sections"] if s["id"]=="ops"][0]; a=[p for p in o["pages"] if p["id"]=="alerts"][0]; a["pages"]=a["pages"][:2]; wr("app/build.json", json.dumps(b))'
 mutate "the sub-pages lose their dispatch" "wr('app/$P/TabFragments.kt', rd('app/$P/TabFragments.kt').replace('\"infra\" -> alertsPage(leafId)', '\"infra\" -> null'))"

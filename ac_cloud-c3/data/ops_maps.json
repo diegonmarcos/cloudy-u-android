@@ -443,60 +443,6 @@
         }
       ]
     },
-    "hier_alerts_alerts": {
-      "summary": "Alerts: the API routes and MCP tools of this page, from the one hierarchy (data/c3_hierarchy.json, #1495). Old route paths and tool names stay as aliases.",
-      "sections": [
-        {
-          "title": "cloudy-c3-api routes",
-          "rows": [
-            {
-              "name": "/alerts/*",
-              "note": "also /ops/alerts/alerts/alerts/*"
-            },
-            {
-              "name": "/db/alert/*",
-              "note": "also /ops/alerts/alerts/db/alert/*"
-            }
-          ]
-        },
-        {
-          "title": "cloudy-c3-mcp tools",
-          "rows": [
-            {
-              "name": "c3_ops alerts.alerts.obs_db_alert_*",
-              "note": "legacy obs.db.alert_*"
-            }
-          ]
-        }
-      ]
-    },
-    "hier_alerts_notify": {
-      "summary": "Notify: the API routes and MCP tools of this page, from the one hierarchy (data/c3_hierarchy.json, #1495). Old route paths and tool names stay as aliases.",
-      "sections": [
-        {
-          "title": "cloudy-c3-api routes",
-          "rows": [
-            {
-              "name": "/notify/*",
-              "note": "also /ops/alerts/notify/notify/*"
-            }
-          ]
-        },
-        {
-          "title": "cloudy-c3-mcp tools",
-          "rows": [
-            {
-              "name": "c3_ops alerts.notify.obs_notify_*",
-              "note": "legacy obs.notify.*"
-            },
-            {
-              "name": "c3_ops alerts.notify.devops_telegram_*",
-              "note": "legacy devops.telegram.*"
-            }
-          ]
-        }
-      ]
-    },
     "hier_plugins": {
       "summary": "Plugins: the API routes and MCP tools of this page, from the one hierarchy (data/c3_hierarchy.json, #1495). Old route paths and tool names stay as aliases.",
       "sections": [

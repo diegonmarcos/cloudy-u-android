@@ -27,13 +27,13 @@ class ProbesModelTest {
     }
     private fun s(o: JsonObject, k: String) = (o[k] as JsonPrimitive).content
 
-    @Test fun healthDeclaresProbesTheFourModesChecksAndMetrics() {
+    @Test fun healthIsAReportChecksUptimeProbesTestsThenMetrics() {
         val health = (ops["pages"] as JsonArray).map { it as JsonObject }.first { s(it, "id") == "ops_health" }
         val pages = (health["pages"] as JsonArray).map { it as JsonObject }
-        assertEquals(listOf("ops_health_uptime", "ops_health_tests", "ops_health_health", "ops_health_probe_url", "ops_health_probe_ip", "ops_health_probe_svc",
-            "ops_health_probe_api", "ops_health_checks", "ops_health_metrics"), pages.map { s(it, "id") })
+        assertEquals(listOf("ops_health_checks", "ops_health_uptime", "ops_health_health", "ops_health_tests", "ops_health_metrics"), pages.map { s(it, "id") })
         assertEquals("Probes", s(pages.first { s(it, "id") == "ops_health_health" }, "label"))
-        // each mode page declares its mode, and the id ends with it (the dispatch reads the id)
+        // #2152 the four interactive probe pages are gone by order: none is declared
+        assertTrue(pages.none { s(it, "id").startsWith("ops_health_probe_") })
         pages.filter { s(it, "id").startsWith("ops_health_probe_") }.forEach { assertEquals(mapOf("svc" to "service").getOrDefault(s(it, "id").removePrefix("ops_health_probe_"), s(it, "id").removePrefix("ops_health_probe_")), s(it, "probe")); assertTrue(s(it, "probe") in Probes.MODES) }
         assertEquals("/tests/checks", s(pages.first { s(it, "id") == "ops_health_checks" }, "source"))
     }

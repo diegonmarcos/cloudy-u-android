@@ -61,13 +61,12 @@ class HealthComposeTest {
         return HealthUi(checks, null, listOf("the engine could not attribute the checks: no root cause is shown."))
     }
 
-    @Test fun `the Health screen has every tab, every layer row and the explicit device-side token state`() {
+    @Test fun `the Health screen has every tab, every layer row`() {
         compose.setContent { CloudKitTheme(palette) { HealthScreen(ui(), {}, {}) } }
-        listOf("overview", "lights", "containers", "vms", "mesh", "more", "profile", "cause").forEach { compose.onNodeWithTag(HealthTags.tab(it)).assertExists() }
+        listOf("overview", "table", "lights", "containers", "vms", "mesh", "more", "profile", "cause").forEach { compose.onNodeWithTag(HealthTags.tab(it)).assertExists() }
         compose.onNodeWithTag(HealthTags.PROBE).assertExists()
         HealthModel.LAYERS.forEach { compose.onNodeWithTag(HealthTags.layer(it.id)).assertExists() }
         compose.onNodeWithTag(HealthTags.BANNER).assertExists()
-        compose.onNodeWithText(HealthModel.NO_TOKEN_NOTE).assertExists()
     }
 
     @Test fun `the Lights tab keeps the old row tag on the first and the last service of each scope and the counts`() {

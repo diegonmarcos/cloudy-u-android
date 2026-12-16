@@ -202,7 +202,9 @@ object OpsClient {
             seen += leg to out
             if (method == "POST" && out.kind != Kind.NETWORK && leg !== legs.last() && !(leg.bearer)) return fail(out.kind, out.message)
         }
-        val last = seen.last().second
+        // #2152 a missing token is only the public leg's own limit (the mesh needs none): when a mesh leg failed for a real reason, THAT is
+        // the failure's kind, so the page says "mesh unreachable" and not "this device has no token".
+        val last = seen.map { it.second }.lastOrNull { it.kind != Kind.NO_TOKEN } ?: seen.last().second
         val line = seen.joinToString(" | ") { (l, f) -> "${l.name}: ${f.kind.name} ${f.message.lineSequence().first().take(120)}" }
         return fail(last.kind, line + "\n" + seen.joinToString("\n") { (l, f) -> "[${l.name}] ${f.message}" })
     }

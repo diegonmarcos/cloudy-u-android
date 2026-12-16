@@ -57,9 +57,12 @@ fun HealthDebugBody(onOpenUrl: (String) -> Unit) {
     var reports by remember { mutableStateOf<List<OpsLive.Report>?>(null) }
     var reportsWhy by remember { mutableStateOf("") }
     var fleet by remember { mutableStateOf<Map<String, XrayModel.State>>(emptyMap()) }
+    // #2152 the c3 API suites (GET /tests/checks) are checks of the SAME model: read on the mesh with no token, cached with their time
+    var suiteRead by remember { mutableStateOf<HealthReport.Read?>(null) }
 
     suspend fun readLive() {
         val src = ApiFleetLive(ctx.applicationContext)
+        suiteRead = HealthCache.read(ctx.applicationContext, Checks.path("all"))
         device = deviceVantage(ctx)
         runCatching { ContainersSource.refresh(src) }
         runCatching { topo.refresh(slice, src, { releaseRuns(ctx.applicationContext, Declarations.topology.release) }, true) }
@@ -81,6 +84,7 @@ fun HealthDebugBody(onOpenUrl: (String) -> Unit) {
         if (busy) return
         scope.launch {
             busy = true
+            val t0 = System.currentTimeMillis()
             readLive()
             val reason = HealthCore.unavailable()
             if (reason == null) {
@@ -96,6 +100,8 @@ fun HealthDebugBody(onOpenUrl: (String) -> Unit) {
                         .forEach { (id, p) -> if (p != null) out[id] = p }
                 }
                 probes = out
+                val okN = out.values.count { it.status == HealthModel.St.OK }
+                HealthCache.recordPhoneRun(ctx, HealthReport.PhoneRun(System.currentTimeMillis(), "${targets.size} declared public and private URLs", okN, targets.size - okN, System.currentTimeMillis() - t0))
             } else { internetRan = true; internet = null; probes = emptyMap() }
             ran = true
             probedAt = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
@@ -105,7 +111,9 @@ fun HealthDebugBody(onOpenUrl: (String) -> Unit) {
 
     val entries = remember(version) { ContainersSource.current().entries }
     val inputs = remember(version, topo.live) { TopologyModel.Inputs(ContainersSource.current(), slice, TopologyModel.parseInfra(Declarations.infraSlice), topo.live, Declarations.topology) }
-    val checks = remember(probes, ran, internet, internetRan, device, apiOk, apiWhy, reports, reportsWhy, fleet, topo.live, net.tunnels, net.tunnelsWhy, version, engineReason) {
+    val suiteSnap = remember(suiteRead) { suiteRead?.body?.let { runCatching { Checks.parse(it) }.getOrNull() } }
+    val suiteHist = remember(suiteSnap) { suiteSnap?.let { sn -> HealthCache.record(ctx.applicationContext, sn.rows.associate { it.id to it.passed }) } }
+    val checks = remember(probes, ran, internet, internetRan, device, apiOk, apiWhy, reports, reportsWhy, fleet, topo.live, net.tunnels, net.tunnelsWhy, version, engineReason, suiteSnap, suiteRead) {
         val v = HealthModel.Vantage(device.first, device.second, internet, internetRan)
         val base = HealthModel.vantageChecks(v) +
             HealthModel.lightsChecks(pub, priv, probes, v, engineReason, ran) +
@@ -113,7 +121,9 @@ fun HealthDebugBody(onOpenUrl: (String) -> Unit) {
             HealthPhone.vmChecks(slice.vms, topo.live.deployed) +
             HealthPhone.meshChecks(net.tunnels, net.tunnelsWhy, 180, 600) +
             HealthPhone.controlChecks(apiOk, apiWhy) +
-            HealthPhone.deliveryChecks(reports, reportsWhy)
+            HealthPhone.deliveryChecks(reports, reportsWhy) +
+            (suiteSnap?.let { HealthReport.suiteChecks(it, suiteHist?.first.orEmpty(), suiteHist?.second.orEmpty()) }
+                ?: listOf(HealthModel.Check("control.suite_read", "control", "c3 API checks (GET /tests/checks)", HealthModel.St.BLIND, "not read: ${suiteRead?.error ?: "reading..."}", kind = "api")))
         val have = base.map { it.layer }.toSet()
         // every other layer reads the fleet engine report: the explicit state of that read, never a made-up reading
         val st = fleet["cloud_health_layers"]
@@ -126,15 +136,17 @@ fun HealthDebugBody(onOpenUrl: (String) -> Unit) {
         HealthCore.analyze(HealthModel.reportJson(checks), HealthModel.layersJson()).okJson?.let { HealthModel.parseAnalysis(it) }
     }
     val shown = remember(checks, analysis) { if (analysis == null) checks else HealthModel.applied(checks, analysis) }
-    val notes = remember(engineReason, analysis, fleet) {
+    val notes = remember(engineReason, analysis, fleet, suiteRead) {
         buildList {
+            add("c3 API checks: ${HealthReport.asOf(suiteRead, System.currentTimeMillis())}; the mesh needs no token")
             engineReason?.let { add("$it: phone probes are not run and say so; nothing is guessed.") }
             if (engineReason == null && analysis == null) add("the engine could not attribute the checks: no root cause is shown.")
             add("https targets: the engine probes dns and tcp; tls and http phases are not served yet (health-core is std only, no TLS engine), so a public URL reads degraded with that reason, never up.")
             fleet.forEach { (f, s) -> add("fleet report $f: ${XrayModel.say(s)}") }
         }
     }
-    HealthScreen(HealthUi(shown, analysis, notes, busy, probedAt), onProbe = { probeAll() }, onOpenUrl = onOpenUrl)
+    val lastRun = remember(probedAt, suiteSnap) { listOfNotNull(suiteSnap?.ranAt?.let { "c3 API ${HealthReport.clock(it)}" }, probedAt.takeIf { it.isNotBlank() }?.let { "phone $it" }).joinToString(", ") }
+    HealthScreen(HealthUi(shown, analysis, notes, busy, probedAt, lastRun), onProbe = { probeAll() }, onOpenUrl = onOpenUrl)
 }
 
 class HealthDebugFragment : KitComposeFragment() {
@@ -148,7 +160,7 @@ class HealthDebugFragment : KitComposeFragment() {
     companion object { fun newInstance() = HealthDebugFragment() }
 }
 
-/** Ops > Health > Tests (#1955 C): X-ray C3 (per VM, per service, full) with the old Tests suites kept under Suites. */
+/** Ops > Health > Tests (#1955 C, #2152): the DECLARED tests first, then X-ray C3 (engines, per VM, per service, full) with the old Tests suites kept under Suites. */
 class XrayFragment : KitComposeFragment() {
     override fun palette(): KitPalette = c3KitPalette(requireContext())
 
@@ -210,7 +222,7 @@ class XrayFragment : KitComposeFragment() {
                 }
             }
         }
-        XrayScreen(full, vms, services, runNote, initialTab = "engines",
+        XrayScreen(full, vms, services, runNote, initialTab = "declared", declared = { DeclaredTestsBody() },
             engines = {
                 EnginesBody(engineItems, runs, runsWhy, subjects = mapOf("xray-vm" to vmIds, "xray-service" to svcNames), onRunSubject = runXray) { e ->
                     val body = EnginesModel.runBody(e.kind)

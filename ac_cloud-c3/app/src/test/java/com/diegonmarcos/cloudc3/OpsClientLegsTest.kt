@@ -62,7 +62,7 @@ class OpsClientLegsTest {
 
     @Test fun `no leg works and no token - every leg's real error is in the first line, not only NO_TOKEN`() {
         val o = run(bearer = "") { throw java.net.UnknownHostException() } as Outcome.Failed
-        assertEquals(Kind.NO_TOKEN, o.kind)
+        assertEquals("#2152 the mesh's real error is the kind, a missing token is only the public leg's note", Kind.NETWORK, o.kind)
         val first = o.message.lineSequence().first()
         for (h in listOf("c3-infra-api.mesh.diegonmarcos.com", "10.1.0.4", "10.0.0.6", "public: NO_TOKEN")) assertTrue("$h in: $first", first.contains(h))
         assertTrue(first.contains("UnknownHostException"))

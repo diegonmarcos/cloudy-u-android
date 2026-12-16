@@ -49,8 +49,8 @@ class OrchOpsReorgTest {
         "ops/orch_infrastructure" to "containers/all_table", "ops/orch_orchestration" to "containers/all_table",
         "ops/orch_release" to "stores/stores_gh_releases", "ops/orch_agents" to "stores/stores_agents",
         "ops/ops_health" to "ops/ops_health", "ops/ops_health_uptime" to "ops/ops_health_uptime", "ops/ops_health_tests" to "ops/ops_health_tests",
-        "ops/obs" to "ops/obs", "ops/obs_logs" to "ops/obs_logs", "ops/obs_metrics" to "ops/ops_health_metrics", "ops/obs_alerts" to "ops/alerts_alerts", "ops/obs_notify" to "ops/alerts_notify",
-        "observ" to "ops", "observ/observability" to "ops/alerts_stack", "observ/health" to "ops/ops_health_health",
+        "ops/obs" to "ops/obs", "ops/obs_logs" to "ops/obs_logs", "ops/obs_metrics" to "ops/ops_health_metrics", "ops/obs_alerts" to "ops/alerts_infra", "ops/obs_notify" to "ops/alerts_infra",
+        "observ" to "ops", "observ/observability" to "ops/alerts_infra", "observ/health" to "ops/ops_health_health",
         "observ/dagu" to "stores/stores_dagu", "observ/mesh" to "network/net_wgmesh",
     )
 
@@ -74,7 +74,7 @@ class OrchOpsReorgTest {
     @Test
     fun `every old page id still resolves through the aliases to its new place`() {
         val moved = mapOf(
-            "observability" to Target("ops", "alerts_stack"), "health" to Target("ops", "ops_health_health"), "dagu" to Target("stores", "stores_dagu"),
+            "observability" to Target("ops", "alerts_infra"), "health" to Target("ops", "ops_health_health"), "dagu" to Target("stores", "stores_dagu"),
             "mesh" to Target("network", "net_wgmesh"), "net_mesh" to Target("network", "net_wgmesh"), "net_wg" to Target("network", "net_wgmesh"), "net_auth" to Target("network", "net_security"),
             "net" to Target("network", "net"), "topo" to Target("network", "net"), "net_wgmesh" to Target("network", "net_wgmesh"), "net_network" to Target("network", "net_network"), "net_security" to Target("network", "net_security"),
             "net_dns" to Target("network", "net_dns"), "vpn" to Target("network", "vpn"), "vpn_keys" to Target("network", "vpn_keys"), "vpn_tiers" to Target("network", "vpn_tiers"), "service" to Target("containers", "all_table"), "infrastructure" to Target("containers", "all_table"), "orch_infrastructure" to Target("containers", "all_table"),
@@ -193,8 +193,8 @@ class OrchOpsReorgTest {
     fun `Health sits beside Uptime and Tests, WG Mesh is under Topo, and the Observability group is labelled Logs`() {
         val ops = nav.section("ops")!!
         assertEquals("#2047 Ops is labelled Obsv", "Obsv", ops.label)
-        assertEquals("#2119 Probes (was Health), the four probe modes, Checks and Metrics (moved from Logs)",
-            listOf("ops_health_uptime", "ops_health_tests", "ops_health_health", "ops_health_probe_url", "ops_health_probe_ip", "ops_health_probe_svc", "ops_health_probe_api", "ops_health_checks", "ops_health_metrics"),
+        assertEquals("#2152 Health is a report: Checks | Uptime | Probes | Tests, then Metrics (data only)",
+            listOf("ops_health_checks", "ops_health_uptime", "ops_health_health", "ops_health_tests", "ops_health_metrics"),
             ops.pages.first { it.id == "ops_health" }.pages.map { it.id })
         assertEquals("Probes", ops.pages.first { it.id == "ops_health" }.pages.first { it.id == "ops_health_health" }.label)
         val topo = nav.section("network")!!.pages.first { it.id == "vpn" }.pages.first { it.id == "net" }
@@ -205,7 +205,7 @@ class OrchOpsReorgTest {
         val obs = ops.pages.first { it.id == "obs" }
         assertEquals("#2047 Obsv > Obsv is renamed Logs", "Logs", obs.label)
         assertEquals("#2119 Logs keeps only Logs; Metrics, Alerts, Notify and Observability moved", listOf("obs_logs"), obs.pages.map { it.id })
-        assertEquals("Observability", ops.pages.first { it.id == "alerts" }.pages.first { it.id == "alerts_stack" }.label)
+        assertEquals("#2152 Alerts keeps only the three channel pages", listOf("alerts_apps", "alerts_websites", "alerts_infra"), ops.pages.first { it.id == "alerts" }.pages.map { it.id })
         assertFalse("no Ops entry duplicates the name Observability beside its page", ops.pages.any { it.label == "Observability" })
     }
 }

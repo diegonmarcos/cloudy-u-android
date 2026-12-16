@@ -2778,6 +2778,14 @@
      "label": "Health",
      "children": [
       {
+       "id": "checks",
+       "label": "Checks",
+       "api": [
+        "/tests/checks"
+       ],
+       "mcp": []
+      },
+      {
        "id": "uptime",
        "label": "Uptime",
        "api": [
@@ -2794,16 +2802,6 @@
        ]
       },
       {
-       "id": "tests",
-       "label": "Tests",
-       "api": [
-        "/tests/*"
-       ],
-       "mcp": [
-        "obs.debug.test"
-       ]
-      },
-      {
        "id": "health",
        "label": "Probes",
        "api": [
@@ -2816,7 +2814,9 @@
         "/health/tier2/:",
         "/health/tier3",
         "/health/tier3/:",
-        "/stream/health"
+        "/stream/health",
+        "/tests/probe/run",
+        "/tests/probe/targets"
        ],
        "mcp": [
         "obs.health.cloud*",
@@ -2824,39 +2824,14 @@
        ]
       },
       {
-       "id": "probe_url",
-       "label": "Ping URL",
+       "id": "tests",
+       "label": "Tests",
        "api": [
-        "/tests/probe/run",
-        "/tests/probe/targets"
+        "/tests/*"
        ],
-       "mcp": []
-      },
-      {
-       "id": "probe_ip",
-       "label": "Ping IP",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "probe_svc",
-       "label": "Probe service",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "probe_api",
-       "label": "Probe API",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "checks",
-       "label": "Checks",
-       "api": [
-        "/tests/checks"
-       ],
-       "mcp": []
+       "mcp": [
+        "obs.debug.test"
+       ]
       },
       {
        "id": "metrics",
@@ -2930,36 +2905,14 @@
        "id": "infra",
        "label": "Channels Infra",
        "api": [
-        "/alerts/channels/probe"
-       ],
-       "mcp": []
-      },
-      {
-       "id": "stack",
-       "label": "Observability",
-       "api": [
+        "/alerts/channels/probe",
+        "/alerts/*",
+        "/db/alert/*",
+        "/notify/*",
         "/events"
        ],
-       "mcp": []
-      },
-      {
-       "id": "alerts",
-       "label": "Alerts",
-       "api": [
-        "/alerts/*",
-        "/db/alert/*"
-       ],
        "mcp": [
-        "obs.db.alert_*"
-       ]
-      },
-      {
-       "id": "notify",
-       "label": "Notify",
-       "api": [
-        "/notify/*"
-       ],
-       "mcp": [
+        "obs.db.alert_*",
         "obs.notify.*",
         "devops.telegram.*"
        ]

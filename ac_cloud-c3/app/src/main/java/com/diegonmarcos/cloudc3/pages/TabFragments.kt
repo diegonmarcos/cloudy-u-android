@@ -172,7 +172,7 @@ class StoresFragment : PagedFragment() {
  * OPS, labelled Obsv since #2047 (id unchanged; its Network group is Network > VPN > Topo, its Obsv group is labelled Logs). (#1480, #1495: the catalog pages Security, Tests, Metrics, Alerts, Notify draw their API routes and MCP tools from data/c3_hierarchy.json via [OpsMapFragment]): Network Mail | Health Obsv (Orchestration moved to the Stores tab, #1942), one top page each, every one a nested strip of views (build.json,
  * ids `<page>_<view>`). Network and Mail are the maps of data/ops_maps.json ([OpsMapFragment], derived from mesh.json, infra_slice.json
  * and containers_declared.json); Orchestration is the CI/CD flow map, then the topology views and Agents ([TopologyViewFragment] over
- * ui.topology); Health is [OpsHealthFragment]; Observability is the logs catcher [OpsLogsFragment].
+ * ui.topology); Health is the report (HealthDebugFragment, UptimeFragment, ProbeRunsFragment, XrayFragment); Observability is the logs catcher [OpsLogsFragment].
  */
 class OpsFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.opsPages
@@ -186,22 +186,14 @@ class OpsFragment : PagedFragment() {
     override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
         // #2047 the Network group (Mesh WG WS CF1, Routes, Security) is Network > VPN > Topo now: NetworkFragment resolves it.
         // #2047 Mail (Mail-Topo) moved to Projects > Unix > Cloudy > Services > Mail: ProjectsFragment resolves its three pages by kind.
-        "uptime" -> OpsHealthFragment()
-        "health" -> HealthDebugFragment.newInstance()
-        // #2119 Health > Probes: Ping URL | Ping IP | Probe service | Probe API (one console, the mode is the declared `probe`), and Checks (Tests data)
-        "probe_url" -> ProbesFragment.newInstance(Probes.URL)
-        "probe_ip" -> ProbesFragment.newInstance(Probes.IP)
-        "probe_svc" -> ProbesFragment.newInstance(Probes.SERVICE)
-        "probe_api" -> ProbesFragment.newInstance(Probes.API)
-        "checks" -> ChecksFragment.newInstance()
-        // #2119 Metrics (now under Health), Observability = the ntfy centre, Alerts and Notify (now under Alerts) are `ops_health_metrics` / `alerts_stack` / `alerts_alerts` / `alerts_notify` (the old obs_* ids are ui.aliases)
-        "stack" -> C3StackFragment.newInstance(C3StackFragment.STACK_OBSERVABILITY)
-        "logs" -> OpsLogsFragment()
+        // #2152 Health is a report: Checks | Uptime | Probes | Tests (the interactive Ping URL / Ping IP / Probe service / Probe API pages are removed; ui.aliases sends their old ids to Probes)
+        "checks" -> HealthDebugFragment.newInstance()
+        "uptime" -> UptimeFragment.newInstance()
+        "health" -> ProbeRunsFragment.newInstance()
         "tests" -> XrayFragment.newInstance()
+        "logs" -> OpsLogsFragment()
         "metrics" -> OpsMapFragment.newInstance("hier_$leafId")
-        "alerts" -> OpsMapFragment.newInstance("hier_$leafId")
-        "notify" -> OpsMapFragment.newInstance("hier_$leafId")
-        // #2119 Obsv > Alerts > Channels Apps | Channels Websites | Channels Infra: the section is the declared page's `section`
+        // #2152 Obsv > Alerts keeps ONLY Channels Apps | Channels Websites | Channels Infra: the section is the declared page's `section`
         "apps" -> alertsPage(leafId)
         "websites" -> alertsPage(leafId)
         "infra" -> alertsPage(leafId)
