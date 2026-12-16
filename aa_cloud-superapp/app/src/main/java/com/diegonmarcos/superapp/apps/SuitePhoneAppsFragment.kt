@@ -147,7 +147,7 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
      *  The data holds phone apps only; since #1936 the Cloud app is neither a member nor the face: the page removes every fleet package ([PhonePageFleet]) and the face is the folder's first installed third-party app. */
     /** [opensFolder] (#1902, build.json `opens_folder`): the id of an All Apps folder (ui.phone_folders) this tile OPENS, instead of listing apps of its own: Services · Leisure's Social opens media_social. A folder with it needs no `packages`. */
     internal data class Folder(val label: String, val entries: List<Entry>, val iconPkg: String = "", val iconRes: String = "", val opensFolder: String = "", val links: List<Link> = emptyList(),
-        /** #2146 (build.json `icon_obj`, per folder): the drawable of the real-object icon that IS the folder tile ("ic_qm_obj_camera", ...); declared, never chosen in code. */
+        /** #2146 (build.json `icon_obj`, per folder): the drawable of the real-object icon that IS the folder tile (a drawable name declared in build.json); declared, never chosen in code. */
         val iconObj: String = "")
     /** #1764 A web-shortcut tile (build.json `links`): opens [url] in Cloud Browser, else the default browser. [icon] is a drawable name. */
     internal data class Link(val label: String, val url: String, val icon: String)
