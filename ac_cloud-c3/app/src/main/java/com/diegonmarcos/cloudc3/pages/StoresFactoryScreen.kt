@@ -85,14 +85,14 @@ private fun stGlyph(s: StoresFactory.St): String = when (s) {
 }
 
 @Composable
-private fun Chip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+private fun FChip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
     val p = LocalKitPalette.current
     Text(label, color = if (selected) p.tileInk else p.textPrimary, fontSize = KitDensity.caption,
         modifier = Modifier.padding(end = 6.dp).background(if (selected) p.accent else p.surface, RoundedCornerShape(6.dp)).border(1.dp, p.hairline, RoundedCornerShape(6.dp))
             .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 4.dp).testTag(tag))
 }
 
-private fun clock(ms: Long) = if (ms <= 0) "" else java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(ms))
+private fun fClock(ms: Long) = if (ms <= 0) "" else java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(ms))
 
 /**
  * Stores > Factory (#2149): the host bar and the filter views over ONE factory line. Floor (Build, Registry, Fetch, Download, Install, Verify; one card per artifact,
@@ -116,20 +116,20 @@ fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -
     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp).testTag(FactoryTags.ROOT)) {
         // freshness: the real error beside the stale answer, never one without the other
         Row(Modifier.fillMaxWidth()) {
-            Text(if (d.feed == null) "Factory  reading..." else "Factory  ${floor.size} artifacts  ${d.hosts.size} hosts  as of ${clock(d.at)}", color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.weight(1f))
+            Text(if (d.feed == null) "Factory  reading..." else "Factory  ${floor.size} artifacts  ${d.hosts.size} hosts  as of ${fClock(d.at)}", color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.weight(1f))
             Text(if (d.loading) "Reading..." else "Refresh", color = p.accent, fontSize = KitDensity.caption, modifier = Modifier.clickable(enabled = !d.loading, onClick = onRefresh).padding(6.dp))
         }
-        if (d.error.isNotBlank()) Text((if (d.feed != null) "stale since ${clock(d.at)}: " else "") + "x /ship/progress: ${d.error}", color = p.bad, fontSize = KitDensity.caption, modifier = Modifier.testTag(FactoryTags.STALE))
+        if (d.error.isNotBlank()) Text((if (d.feed != null) "stale since ${fClock(d.at)}: " else "") + "x /ship/progress: ${d.error}", color = p.bad, fontSize = KitDensity.caption, modifier = Modifier.testTag(FactoryTags.STALE))
         // host bar: All plus every declared host
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 3.dp).testTag(FactoryTags.HOSTBAR)) {
-            Chip("All", hostFilter.isBlank(), FactoryTags.host("all")) { hostFilter = "" }
+            FChip("All", hostFilter.isBlank(), FactoryTags.host("all")) { hostFilter = "" }
             bar.forEach { s ->
                 val disk = s.freeGb?.let { " ${it} GB free" } ?: ""
-                Chip("${orchGlyph(s.health)} ${s.host.label}$disk  ${s.badge()}", hostFilter == s.host.id, FactoryTags.host(s.host.id)) { hostFilter = s.host.id }
+                FChip("${orchGlyph(s.health)} ${s.host.label}$disk  ${s.badge()}", hostFilter == s.host.id, FactoryTags.host(s.host.id)) { hostFilter = s.host.id }
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 3.dp)) {
-            VIEWS.forEach { v -> Chip(when (v) { "floor" -> "Floor"; "registry" -> "Registry"; "matrix" -> "Matrix"; "artifact" -> "By artifact"; else -> "By host" }, view == v, FactoryTags.view(v)) { view = v } }
+            VIEWS.forEach { v -> FChip(when (v) { "floor" -> "Floor"; "registry" -> "Registry"; "matrix" -> "Matrix"; "artifact" -> "By artifact"; else -> "By host" }, view == v, FactoryTags.view(v)) { view = v } }
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             if (d.feed == null && d.error.isBlank()) Text("reading...", color = p.textSecondary, fontSize = KitDensity.caption)
@@ -202,7 +202,7 @@ fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -
                 }
                 "artifact" -> {
                     val names = (floor.map { it.name } + d.decls.map { it.name }).distinct().sorted()
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp)) { names.forEach { n -> Chip(n, n == artifactSel, FactoryTags.artifact("pick_$n")) { artifactSel = n } } }
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp)) { names.forEach { n -> FChip(n, n == artifactSel, FactoryTags.artifact("pick_$n")) { artifactSel = n } } }
                     val a = floor.firstOrNull { it.name == artifactSel }
                     if (artifactSel.isBlank()) Text("pick an artifact: its build, then its rollout across every host", color = p.textSecondary, fontSize = KitDensity.caption)
                     else if (a == null) {
@@ -225,7 +225,7 @@ fun StoresFactoryScreen(d: FactoryData, decl: OrchFlow.Decl?, onOpen: (String) -
                     val h = d.hosts.firstOrNull { it.id == hostFilter }
                     if (h == null) Text("pick a host in the bar above", color = p.textSecondary, fontSize = KitDensity.caption)
                     else {
-                        Row(Modifier.horizontalScroll(rememberScrollState())) { HOST_TABS.forEach { t -> Chip(t.replaceFirstChar { it.uppercase() }, hostTab == t, FactoryTags.hostTab(t)) { hostTab = t } } }
+                        Row(Modifier.horizontalScroll(rememberScrollState())) { HOST_TABS.forEach { t -> FChip(t.replaceFirstChar { it.uppercase() }, hostTab == t, FactoryTags.hostTab(t)) { hostTab = t } } }
                         val mine = d.decls.filter { h in StoresFactory.targetHosts(it, d.hosts) }
                         val live = h.ids.firstNotNullOfOrNull { d.running[it] }
                         val st = bar.firstOrNull { it.host.id == h.id }
