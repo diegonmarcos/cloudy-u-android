@@ -535,6 +535,21 @@
     "callers": []
    },
    {
+    "id": "op:process/self",
+    "kind": "op",
+    "name": "process/self",
+    "method": "fleet.ipc.v1",
+    "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+    "level": "signature",
+    "source": "libs:devtools/src/main/java/com/diegonmarcos/superapp/devtools/AppDebugServer.kt",
+    "callers": [
+     "aa_cloud-superapp",
+     "account",
+     "me",
+     "store"
+    ]
+   },
+   {
     "id": "op:system/info",
     "kind": "op",
     "name": "system/info",

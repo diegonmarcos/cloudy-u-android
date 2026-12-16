@@ -381,6 +381,7 @@
     "notify/alerts",
     "notify/groups",
     "overlays",
+    "process/self",
     "store/auto",
     "store/batch",
     "store/cache",
@@ -521,6 +522,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -568,6 +570,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -615,6 +618,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -664,6 +668,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "store/auto",
     "store/batch",
     "store/cache",
@@ -724,6 +729,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -855,6 +861,7 @@
     "keeper/status",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -1312,6 +1319,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -1376,6 +1384,7 @@
     "jev/route",
     "net/dns",
     "net/resolve",
+    "process/self",
     "sound/analyze",
     "sound/classify",
     "sound/generate",
@@ -1431,6 +1440,7 @@
     "image/route",
     "net/dns",
     "net/resolve",
+    "process/self",
     "sound/classify",
     "sound/route",
     "system/info",
@@ -1480,6 +1490,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -1527,6 +1538,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -1574,6 +1586,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -1621,6 +1634,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -1668,6 +1682,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "sim/allowance-set",
     "sim/allowances",
     "system/info",
@@ -1735,6 +1750,7 @@
     "log/tail",
     "net/dns",
     "net/resolve",
+    "process/self",
     "session",
     "system/info",
     "system/ping"
@@ -1783,6 +1799,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -1831,6 +1848,7 @@
     "keyboard/toolbar",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping",
     "writer/listen/status",
@@ -1881,6 +1899,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -1930,6 +1949,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -1977,6 +1997,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2029,6 +2050,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "store/auto",
     "store/batch",
     "store/cache",
@@ -2089,6 +2111,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2136,6 +2159,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping",
     "terminal/wakelock"
@@ -2184,6 +2208,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping",
     "tracker/daily",
@@ -2240,6 +2265,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2287,6 +2313,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "sysdns/state",
     "system/info",
     "system/ping",
@@ -2338,6 +2365,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2385,6 +2413,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2432,6 +2461,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "search/agents",
     "search/cloud",
     "search/query",
@@ -2486,6 +2516,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2535,6 +2566,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "store/auto",
     "store/batch",
     "store/cache",
@@ -2595,6 +2627,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2644,6 +2677,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "projects/list",
     "system/info",
     "system/ping"
@@ -2692,6 +2726,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "sysdns/state",
     "system/info",
     "system/ping",
@@ -2743,6 +2778,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2790,6 +2826,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2837,6 +2874,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2884,6 +2922,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2931,6 +2970,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -2978,6 +3018,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3025,6 +3066,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3072,6 +3114,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3152,6 +3195,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3199,6 +3243,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3246,6 +3291,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3293,6 +3339,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3343,6 +3390,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3390,6 +3438,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3437,6 +3486,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3484,6 +3534,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3531,6 +3582,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3578,6 +3630,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3625,6 +3678,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3672,6 +3726,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3719,6 +3774,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3766,6 +3822,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3813,6 +3870,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "system/info",
     "system/ping"
    ],
@@ -3860,6 +3918,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "sysdns/state",
     "system/info",
     "system/ping",
@@ -3911,6 +3970,7 @@
     "fleetalert/raise",
     "net/dns",
     "net/resolve",
+    "process/self",
     "sysdns/state",
     "system/info",
     "system/ping",
