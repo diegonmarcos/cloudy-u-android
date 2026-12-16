@@ -89,6 +89,8 @@ kotlin {
 dependencies {
     // #1160 the nav icon catalog: navEntry() / catalogEntries() draw every nav glyph from it.
     api project(':libs:ui-icons')
+    // #2140 the Profile page every app shows reads Cloud Account over AccountClient (the provider the apps already use); no new transport.
+    api project(':libs:fleet-endpoints-android')
     // Compose UI + Material3 + the extended icon set the island draws, and the
     // navigation-compose NavController that drives destination moves. Pinned to
     // the same BOM and versions cloud-mail's app module links, so this lib

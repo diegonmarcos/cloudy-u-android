@@ -272,10 +272,13 @@ class AppTopBarTest {
     }
 
     @Test
-    fun `Account launches Cloud Account by its OPEN intent, pinned to its package`() {
+    fun `Profile shows the in-app credential Profile first, whose Cloud Account button launches Cloud Account by its OPEN intent, pinned to its package`() {
         show(realAccount = true)
         tap(TopBarTags.SETTINGS)
         tap(TopBarTags.settingsItem("account"))
+        compose.onNodeWithTag(AppProfileTags.ROOT).assertIsDisplayed()
+        assertNull("the Profile entry no longer only launches Cloud Account", shadowOf(compose.activity).nextStartedActivity)
+        tap(AppProfileTags.OPEN_ACCOUNT)
         val started = shadowOf(compose.activity).nextStartedActivity
         assertNotNull("Account started an activity", started)
         assertEquals("com.diegonmarcos.cloudaccount.OPEN", started.action)

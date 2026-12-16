@@ -97,6 +97,8 @@
     "libs:writer-core": {"type": "library", "dir": "../ab_cloud-libs-shared/libs/writer-core", "_doc": "#1652 Writer tab: cloud-writer's UI as a shared lib (WriterSurface.Page per top-nav sub-page). Shared BY REFERENCE."},
     "libs:decisions": {"type": "library", "_doc": "#1652 Writer tab: cloud-writer's UI as a shared lib (WriterSurface.Page per top-nav sub-page). Shared BY REFERENCE.", "dir": "../ab_cloud-libs-shared/libs/decisions"},
     "libs:ml-l-image-ocr": {"type": "library", "_doc": "#1652 Writer tab: cloud-writer's UI as a shared lib (WriterSurface.Page per top-nav sub-page). Shared BY REFERENCE.", "dir": "../ab_cloud-libs-shared/libs/ml-l-image-ocr"},
+    "libs:fleet-endpoints": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints", "type": "library", "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."},
+    "libs:fleet-endpoints-android": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android", "type": "library", "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."},
     "libs:bottomnav": {"dir": "../ab_cloud-libs-shared/libs/bottomnav", "type": "library", "_doc": "libs:ui-nav-bars' `api` dependency; listed so settings.gradle resolves the path."},
     "libs:ui-icons": {"dir": "../ab_cloud-libs-shared/libs/ui-icons", "type": "library", "_doc": "libs:bottomnav's dependency; listed so settings.gradle resolves the path."},
     "libs:theme-background": {"dir": "../ab_cloud-libs-shared/libs/theme-background", "type": "library", "_doc": "libs:ui-nav-bars' `api` dependency (the page background); listed so settings.gradle resolves the path."},

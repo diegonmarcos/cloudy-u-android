@@ -106,6 +106,8 @@ fun VaultSourcePage() {
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (status.text.isNotBlank()) KitStatusBanner(status.text, status.state, tag = VaultSourceTags.STATUS)
         ActiveSourceCard(last)
+        // #2140 what of the private vault this device and user are exposed to, before the two ways to get the repos
+        VaultExposureCard()
         KitSectionHeader("Vault source", "where Fetch now reads the vault from", eyebrow = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (o in options) KitSelectableTile(o.label, o.note, o.selected, {

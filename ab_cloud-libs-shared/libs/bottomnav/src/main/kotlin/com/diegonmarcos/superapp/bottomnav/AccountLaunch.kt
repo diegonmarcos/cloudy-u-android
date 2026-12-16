@@ -5,6 +5,8 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
@@ -35,7 +37,9 @@ public fun rememberAccountLauncher(onMissing: (() -> Unit)? = null): () -> Unit 
     val ctx = LocalContext.current
     val missing = stringResource(R.string.app_top_bar_account_missing)
     val fallback by rememberUpdatedState(onMissing)
-    return remember(ctx, missing) {
+    // #2140 the Profile entry shows the credential Profile in the app (the user, what was shared with THIS app, when synced, valid / expired / missing); it links to Cloud Account from there.
+    var profile by remember { mutableStateOf(false) }
+    val openAccount = remember(ctx, missing) {
         {
             if (!AccountLaunch.open(ctx)) {
                 val handler = fallback
@@ -43,4 +47,6 @@ public fun rememberAccountLauncher(onMissing: (() -> Unit)? = null): () -> Unit 
             }
         }
     }
+    if (profile) AppProfileDialog(onClose = { profile = false }, onOpenAccount = { profile = false; openAccount() })
+    return remember(openAccount) { { profile = true } }
 }

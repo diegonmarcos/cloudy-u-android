@@ -111,7 +111,7 @@ object KeyboardChrome {
                 if (e.depth == 0) t?.let { picked = null; open(it.route) }
                 else t?.allPages?.firstOrNull { it.id == e.id }?.let { picked = it.id; open(it.route) }
             },
-            onAccount = { },
+            onAccount = com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher(),   // #2140 the in-app credential Profile
             onConfigs = { openConfigs(ctx) },
             // #1652 the settings window is edge-to-edge: the status bar is cleared HERE, once (statusBarsPadding also consumes the
             // inset, so no page below pads for it again). The scaffold paints its underlay behind the band itself.

@@ -152,6 +152,8 @@
       "dir": "../ab_cloud-libs-shared/libs/ai",
       "type": "library"
     },
+    "libs:fleet-endpoints": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints", "type": "library", "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."},
+    "libs:fleet-endpoints-android": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android", "type": "library", "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."},
     "libs:bottomnav": {
       "_doc": "#868 the fleet's bottom island (BottomNavIsland) and page-tab strip (PageTabs), and NavDecl, which reads ui.bottom_nav/ui.sections as baked into BuildConfig.",
       "dir": "../ab_cloud-libs-shared/libs/bottomnav",

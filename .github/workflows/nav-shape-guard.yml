@@ -41,16 +41,19 @@ on:
       - "*/src-tauri/gen/android/app/src/main/**"
       - "*/src/main/**"
       - "1_cicd/src/cicd/nav-shape-guard.yml"
+      - "1_cicd/src/data/app-profile.json"
       - "1_cicd/src/data/cache-stores.json"
       - "1_cicd/src/data/chrome-hide.json"
       - "1_cicd/src/data/configs-pages.json"
       - "1_cicd/src/data/nav-icons.json"
       - "1_cicd/src/data/nav-shape.json"
+      - "1_cicd/src/scripts/cloud-android-app-profile-guard.py"
       - "1_cicd/src/scripts/cloud-android-cache-stores-guard.py"
       - "1_cicd/src/scripts/cloud-android-chrome-hide-guard.py"
       - "1_cicd/src/scripts/cloud-android-configs-pages-guard.py"
       - "1_cicd/src/scripts/cloud-android-nav-icons-guard.py"
       - "1_cicd/src/scripts/cloud-android-nav-shape-guard.py"
+      - "1_cicd/src/scripts/test/app-profile-guard.test.sh"
       - "1_cicd/src/scripts/test/cache-stores-guard.test.sh"
       - "1_cicd/src/scripts/test/chrome-hide-guard.test.sh"
       - "1_cicd/src/scripts/test/configs-pages-guard.test.sh"
@@ -123,3 +126,7 @@ jobs:
         run: python3 1_cicd/src/scripts/cloud-android-chrome-hide-guard.py
       - name: The chrome-hide guard still fails on each way an app can draw or reserve chrome outside the shared libs
         run: bash 1_cicd/src/scripts/test/chrome-hide-guard.test.sh
+      - name: "#2140 every app's Settings > Profile is the shared in-app credential Profile (AP0 launcher and view, AP1 every onAccount, AP2 the modules)"
+        run: python3 1_cicd/src/scripts/cloud-android-app-profile-guard.py
+      - name: The app-profile guard still fails on each way an app can bypass or hollow out the shared Profile
+        run: bash 1_cicd/src/scripts/test/app-profile-guard.test.sh

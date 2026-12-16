@@ -275,6 +275,8 @@
       },
       "ui-nav-bars": { "_doc": "#1630 the fleet Configs tail (Agents, Perms, Logcat, X-Ray App, About): android/app links this module and the three fleetconfigs libs (patch 0009); the others are their dependencies. Linked because the project paths resolve against android/settings.gradle, which patch 0009 makes include them, and listed so a change re-ships this app.", "dir": "../ab_cloud-libs-shared/libs/ui-nav-bars", "materialize_to": "android/libs/ui-nav-bars"},
       "bottomnav": { "dir": "../ab_cloud-libs-shared/libs/bottomnav", "materialize_to": "android/libs/bottomnav"},
+      "fleet-endpoints": { "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints", "materialize_to": "android/libs/fleet-endpoints"},
+      "fleet-endpoints-android": { "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android", "materialize_to": "android/libs/fleet-endpoints-android"},
       "ui-icons": { "dir": "../ab_cloud-libs-shared/libs/ui-icons", "materialize_to": "android/libs/ui-icons"},
       "theme-background": { "dir": "../ab_cloud-libs-shared/libs/theme-background", "materialize_to": "android/libs/theme-background"},
       "perms": { "dir": "../ab_cloud-libs-shared/libs/perms", "materialize_to": "android/libs/perms"},

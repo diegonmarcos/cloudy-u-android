@@ -22,6 +22,9 @@ import java.util.concurrent.ConcurrentHashMap
  * conditional with ETags: an unchanged answer is a 304 and does not spend the anonymous quota, which is what lets the Actions view
  * refresh on its own. No token is added or hardcoded here; the fleet git-proxy serves only commits and runs lists (no jobs, tree,
  * contents or logs), so it cannot carry these reads yet. A quota refusal is reported as such by [FeedViewer.explain], never as empty.
+ * #2140 WITH A CREDENTIAL: the host hands in the scoped GitHub read token Cloud Account filed for it ([githubToken], read per request, never
+ * logged, sent only over https to api.github.com): the reads then spend the authenticated quota and the job logs are served. Without
+ * one nothing changes (anonymous, 60 requests an hour, logs refused). [quotaLine] says which, from GitHub's own rate-limit headers.
  *
  * THE TWO FIGURES (About):
  *  - Build time  = for each BUILD job of the last SUCCESSFUL run: completed_at minus started_at (the runner was executing it);
@@ -267,6 +270,26 @@ object GhActions {
 
     private val etags = ConcurrentHashMap<String, Pair<String, String>>()
 
+    /** #2140 the scoped GitHub read token, from the host (Cloud Account's app credential). Blank = anonymous. */
+    @Volatile var githubToken: () -> String = { "" }
+    @Volatile private var lastLimit: Int? = null
+    @Volatile private var lastRemaining: Int? = null
+    @Volatile private var lastAuthed = false
+
+    private fun authorize(c: HttpURLConnection) {
+        lastAuthed = false
+        val t = runCatching { githubToken() }.getOrDefault("")
+        if (t.isNotBlank() && c.url.protocol == "https" && c.url.host == "api.github.com") { c.setRequestProperty("Authorization", "Bearer $t"); lastAuthed = true }
+    }
+
+    private fun noteQuota(c: HttpURLConnection) {
+        c.getHeaderField("X-RateLimit-Limit")?.toIntOrNull()?.let { lastLimit = it }
+        c.getHeaderField("X-RateLimit-Remaining")?.toIntOrNull()?.let { lastRemaining = it }
+    }
+
+    /** What the last read spent: authenticated or anonymous, and GitHub's own remaining / limit when it said. */
+    fun quotaLine(): String = (if (lastAuthed) "authenticated" else "anonymous") + (if (lastLimit != null) ", ${lastRemaining ?: "?"} of $lastLimit requests left" else "")
+
     /** One GET of [url] on the GitHub API, conditional on the last ETag; a 304 answers from memory. Throws [SourceResolver.HttpStatus] / [IOException]. */
     fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -274,9 +297,11 @@ object GhActions {
             c.instanceFollowRedirects = true; c.connectTimeout = 10_000; c.readTimeout = 15_000
             c.setRequestProperty("Accept", "application/vnd.github+json")
             c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            authorize(c)
             val prev = etags[url]
             if (prev != null) c.setRequestProperty("If-None-Match", prev.first)
             val code = c.responseCode
+            noteQuota(c)
             if (code == 304 && prev != null) return prev.second
             if (code !in 200..299) throw failure(c, code, url)
             val body = c.inputStream.bufferedReader().use { it.readText() }
@@ -298,7 +323,9 @@ object GhActions {
         try {
             c.instanceFollowRedirects = true; c.connectTimeout = 10_000; c.readTimeout = 30_000
             c.setRequestProperty("Accept", "application/vnd.github+json")
+            authorize(c)
             val code = c.responseCode
+            noteQuota(c)
             if (code !in 200..299) throw failure(c, code, "$API/actions/jobs/$jobId/logs")
             return c.inputStream.bufferedReader().useLines { errorLines(it, max) }
         } finally { c.disconnect() }

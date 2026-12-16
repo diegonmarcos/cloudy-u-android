@@ -306,6 +306,8 @@ fun DriftTab(m: AccountModel, device: String, export: (name: String, text: Strin
     }
     Column(Modifier.fillMaxWidth().testTag(AccountTags.tab("drift")), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         KitSectionHeader(stringResource(R.string.account_drift_title), stringResource(R.string.account_drift_caption))
+        // #2140 credential drift per app (missing, stale, extra, expired) with Sync per app and for all
+        CredentialDriftPanel()
         KitCard {
             for (slot in Slot.values()) {
                 val d = m.doc(slot)

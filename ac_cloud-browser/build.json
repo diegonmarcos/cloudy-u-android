@@ -176,6 +176,8 @@
       "type": "library",
       "_doc": "#1164 shared navigation and theme design, shared BY REFERENCE."
     },
+    "libs:fleet-endpoints": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints", "type": "library", "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."},
+    "libs:fleet-endpoints-android": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android", "type": "library", "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."},
     "libs:bottomnav": {
       "_doc_dir": "#868 the fleet's bottom island + NavDecl, shared BY REFERENCE: MainActivity's island carries Browser | Search | Configs. The web tabs, the address bar and every overlay stay libs:browser's own UI.",
       "dir": "../ab_cloud-libs-shared/libs/bottomnav"

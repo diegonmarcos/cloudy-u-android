@@ -553,6 +553,8 @@ fun AccountConnectPage() {
         }
         // #1693 the credentials other apps used to ask for themselves are entered here (owner only)
         AppCredentialsPanel()
+        // #2140 who is connected, its accounts and services, its tokens and keys (fingerprints only)
+        ConnectInventoryPanel()
         KitSectionHeader("Origin", "", eyebrow = true)
         OriginPicker(tick) { tick++ }
         KitActionBar(listOf(KitAction("Fetch now", AccountPageTags.FETCH) { launchWay { ConnectWays.fetchNow(ctx) } }))

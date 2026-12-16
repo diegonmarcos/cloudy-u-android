@@ -70,6 +70,8 @@
       "type": "library"
     },
     "libs:ui-nav-bars": {"dir": "../ab_cloud-libs-shared/libs/ui-nav-bars", "type": "library", "_doc": "#1630 fleet Configs tail (Agents, Perms, Logcat, X-Ray App, About): ui-nav-bars and the three fleetconfigs libs are linked in android/app/build.gradle; the rest are their dependencies, listed so settings.gradle resolves the path and the ship path triggers see them."},
+    "libs:fleet-endpoints": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints", "type": "library", "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."},
+    "libs:fleet-endpoints-android": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android", "type": "library", "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."},
     "libs:bottomnav": {"dir": "../ab_cloud-libs-shared/libs/bottomnav", "type": "library"},
     "libs:ui-icons": {"dir": "../ab_cloud-libs-shared/libs/ui-icons", "type": "library"},
     "libs:theme-background": {"dir": "../ab_cloud-libs-shared/libs/theme-background", "type": "library"},

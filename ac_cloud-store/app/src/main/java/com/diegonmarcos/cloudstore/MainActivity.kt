@@ -62,6 +62,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // #2140 the scoped GitHub read token Cloud Account filed for Cloud Store (never the classic repo-scope token): Repos, Commits and Actions
+        // then spend the authenticated quota and read the job logs. Read per request over the app-credentials provider, cached a few minutes in memory; blank = anonymous.
+        val app = applicationContext
+        var cached = "" to 0L
+        com.diegonmarcos.superapp.appstore.GhActions.githubToken = {
+            val now = System.currentTimeMillis()
+            if (now - cached.second > 300_000L) cached = com.diegonmarcos.superapp.fleetendpoints.android.AccountClient.credential(
+                app, com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.GITHUB_STORE_ID, "GitHub read token").value to now
+            cached.first
+        }
         FleetChrome.apply(this)
         // #1728 the X-Ray App > Performance benchmarks of this app
         runCatching { StoreBenchmarks.register() }

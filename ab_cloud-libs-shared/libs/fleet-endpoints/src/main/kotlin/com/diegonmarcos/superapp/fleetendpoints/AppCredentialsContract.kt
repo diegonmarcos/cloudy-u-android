@@ -37,11 +37,14 @@ object AppCredentialsContract {
     const val PKG_BROWSER = "com.diegonmarcos.cloudbrowser"
     const val PKG_MAIL = "com.diegonmarcos.comms.mail"
     const val PKG_WEBSERVER = "com.diegonmarcos.cloudwebserver"
+    const val PKG_STORE = "com.diegonmarcos.cloudstore"
     const val PKG_SUPERINTEL = "com.diegonmarcos.cloudsuperintel"   // #2083 Cloud SI's Topics reads the Mattermost channels with the same login
 
     /** Grows with each migrated app (each batch adds its entries and a seed version in AccountVault). */
     val CATALOG: List<Entry> = listOf(
         Entry("git.github_token", "GitHub token", "personal access token for the in-app Git page (repo scope); Cloud Me hands it to Cloud Drive to clone the private cloud-me repos", listOf(PKG_DRIVE, "com.diegonmarcos.cloudkgstore", PKG_ME)),
+        // #2140 the scoped GitHub READ credential Cloud Store's Repos / Commits / Actions use (authenticated quota, run logs): a fine-grained read-only token; the classic repo-scope token above is never handed to Store.
+        Entry(AppProfileContract.GITHUB_STORE_ID, "GitHub read token for Cloud Store", "fine-grained, read-only token (contents, actions, metadata) for Cloud Store's Repos, Commits and Actions tabs; never the classic repo-scope token", listOf(PKG_STORE)),
         // #2091 P3 the private-repo keys Cloud Me fetches (from the vault bundle) and hands to Cloud Drive, which clones every cloud-me repo with them.
         Entry("git.deploy_key", "Repo deploy key", "the private half of the deploy key of the private cloud-me repos (PEM / OpenSSH), filed from the vault bundle; Cloud Me hands it to Cloud Drive", listOf(PKG_ME)),
         Entry("git.ssh_key", "Owner ssh key for the repos", "the owner's ssh private key for git over ssh (PEM / OpenSSH), the fallback when no token or deploy key is filed; Cloud Me hands it to Cloud Drive", listOf(PKG_ME)),

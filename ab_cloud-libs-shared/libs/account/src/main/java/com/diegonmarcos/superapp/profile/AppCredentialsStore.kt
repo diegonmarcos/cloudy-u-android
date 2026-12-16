@@ -22,6 +22,7 @@ object AppCredentialsStore {
         if (value.isBlank() || value.length > AppCredentialsContract.MAX_VALUE) return false
         vault.putConnection(AppCredentialsContract.vaultPath(id), value.trim())
         index(vault, id, add = true)
+        AppCredMeta.filed(vault, id, com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.fingerprint(value), System.currentTimeMillis())
         return true
     }
 
@@ -29,6 +30,7 @@ object AppCredentialsStore {
         if (AppCredentialsContract.entry(id) == null) return false
         vault.putConnection(AppCredentialsContract.vaultPath(id), "")
         index(vault, id, add = false)
+        AppCredMeta.filed(vault, id, "", System.currentTimeMillis())
         return true
     }
 
@@ -54,6 +56,8 @@ object AppCredentialsStore {
         fun refuse(why: String) = Bundle().apply { putBoolean(AppCredentialsContract.KEY_OK, false); putString(AppCredentialsContract.KEY_ERROR, why) }
         if (AppCredentialsContract.entry(id) == null) return refuse("unknown credential id")
         if (caller != ctx.packageName && !vault.grants.allow(caller, AppCredentialsContract.grant(id!!))) return refuse("no grant for $caller")
+        // #2140 the hand-over is recorded (who, which fingerprint, when): the Profile and Sync pages read it back, never the value
+        if (caller != ctx.packageName && get(vault, id!!).isNotBlank()) AppCredMeta.delivered(vault, id, caller, System.currentTimeMillis())
         return Bundle().apply { putBoolean(AppCredentialsContract.KEY_OK, true); putString(AppCredentialsContract.KEY_VALUE, get(vault, id!!)) }
     }
 }

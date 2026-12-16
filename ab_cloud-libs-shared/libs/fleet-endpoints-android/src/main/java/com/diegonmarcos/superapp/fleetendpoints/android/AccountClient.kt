@@ -134,6 +134,19 @@ object AccountClient {
         return AppCredentialsContract.Credential(id, v, if (v.isBlank()) AppCredentialsContract.missing(label) else "from Cloud Account")
     }
 
+    /** #2140 What Cloud Account holds for THIS app: user, its declared credentials with metadata (fingerprint only, never a value). BLOCKS; never throws; null + [reason] when it cannot answer. */
+    data class ProfileResult(val profile: com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.Profile?, val reason: String)
+
+    /** [all] asks for every entry with the apps that received it (Cloud Me only; Cloud Account refuses any other caller). */
+    fun appProfile(ctx: Context, all: Boolean = false): ProfileResult {
+        if (!installed(ctx)) return ProfileResult(null, SignInContract.missing(AppCredentialsContract.PROVIDER).line)
+        val r = call(ctx, if (all) com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.METHOD_ALL else com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.METHOD, null)
+            ?: return ProfileResult(null, "Cloud Account did not answer: update it or open it once")
+        if (!r.getBoolean(KEY_OK)) return ProfileResult(null, AppCredentialsContract.refusal(r.getString(KEY_ERROR)))
+        val p = com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.parse(r.getString(com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.KEY_JSON))
+        return ProfileResult(p, if (p == null) "Cloud Account answered with an unreadable profile" else "")
+    }
+
     /** Opens Cloud Account at the App credentials page; null when it opened, else the reason. */
     fun openCredentials(ctx: Context): String? = openSignIn(ctx, AppCredentialsContract.PROVIDER)
 }

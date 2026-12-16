@@ -295,6 +295,13 @@ object AccountData {
                 // #1693 the fleet's mail accounts (address + password + endpoints) for Cloud Mail: default deny, the `mail.accounts` grant
                 // #1693 a credential typed in Cloud Account's App credentials page, per-credential grant `cred.<id>`, default deny
                 com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract.METHOD -> AppCredentialsStore.read(ctx, caller(ctx), arg)
+                // #2140 metadata only (fingerprint, never a value): an app gets its own declared entries; every entry + the apps that received it is Cloud Account's own (Cloud Me too)
+                com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.METHOD, com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.METHOD_ALL -> {
+                    val who = caller(ctx)
+                    val all = method == com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.METHOD_ALL
+                    if (all && who != ctx.packageName && who != com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract.PKG_ME) error("no inventory for $who")
+                    else runCatching { AppProfileBuilder.answer(AppProfileBuilder.build(ctx, AccountVault(ctx), who, all)) }.getOrElse { error(it.javaClass.simpleName) }
+                }
                 // #1693 Cloud Mail's OAuth device grant runs HERE: start (a code to show) and one poll (the tokens once approved); grant `mail.oauth`, default deny
                 com.diegonmarcos.superapp.fleetendpoints.MailOAuthContract.METHOD_START, com.diegonmarcos.superapp.fleetendpoints.MailOAuthContract.METHOD_POLL -> {
                     val who = caller(ctx)

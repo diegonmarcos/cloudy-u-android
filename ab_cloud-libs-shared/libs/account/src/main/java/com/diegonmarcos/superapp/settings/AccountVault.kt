@@ -285,12 +285,14 @@ class AccountVault(context: Context) {
             27 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf(FleetEndpointsContract.GRANT_ENDPOINTS)),
             // #2092/#2103 Cloud SI holds the push wake on this device's ntfy topic (filed from the vault bundle), no Firebase.
             28 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf("cred.ntfy.wake_topic")),
+            // #2140 Cloud Store reads the scoped GitHub read token (fine-grained; the classic token is not in its grants).
+            29 to mapOf("com.diegonmarcos.cloudstore" to listOf("cred.git.github_store_token")),
         )
         const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
         const val KEYBOARD_PACKAGE = "com.diegonmarcos.cloudkeyboard"
         const val VAULT_PACKAGE = "com.diegonmarcos.cloudvault"
         const val MAIL_PACKAGE = "com.diegonmarcos.comms.mail"
-        const val SEED_VERSION = 28
+        const val SEED_VERSION = 29
         val DEFAULT_GRANTS: Map<String, List<String>> = DEFAULT_GRANTS_BY_VERSION.values
             .fold(emptyMap<String, List<String>>()) { acc, m -> acc + m.mapValues { (k, v) -> acc[k].orEmpty() + v } }
 

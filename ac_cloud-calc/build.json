@@ -262,6 +262,8 @@
       "dir": "../ab_cloud-libs-shared/libs/fleetconfig-model",
       "type": "library"
     },
+    "libs:fleet-endpoints": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints", "type": "library", "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."},
+    "libs:fleet-endpoints-android": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android", "type": "library", "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."},
     "libs:bottomnav": {
       "_doc_dir": "The fleet bottom-nav island: this app supplies its own five entries from ui.tabs (BottomNavEntry/BottomNavIsland/bottomNavInsets/rememberBottomNavCollapse), never cloud-mail's bottomNavItems.",
       "dir": "../ab_cloud-libs-shared/libs/bottomnav",

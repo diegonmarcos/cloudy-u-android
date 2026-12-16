@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Cloud Office <me@diegonmarcos.com>
+Date: Wed, 16 Dec 2026 12:00:00 +0000
+Subject: [PATCH] cloud-office: include the shared fleet-endpoints modules that
+ libs:bottomnav now carries
+
+libs:bottomnav declares `api project(':libs:fleet-endpoints-android')` since #2140:
+the shared Profile page reads Cloud Account over AccountClient. That module
+`api`s :libs:fleet-endpoints. Both paths resolve against THIS settings.gradle,
+so without an include the build stops at configuration. materialize places
+the shared modules at android/libs/<name>.
+---
+ android/settings.gradle | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/android/settings.gradle b/android/settings.gradle
+--- a/android/settings.gradle
++++ b/android/settings.gradle
+@@ -48,3 +48,9 @@
+     include ":libs:${n}"
+     project(":libs:${n}").projectDir = new File(settingsDir, "libs/${n}")
+ }
++
++// #2140 libs:bottomnav `api`s the Account client (the shared Profile page); it `api`s the contracts.
++['fleet-endpoints', 'fleet-endpoints-android'].each { n ->
++    include ":libs:${n}"
++    project(":libs:${n}").projectDir = new File(settingsDir, "libs/${n}")
++}
+-- 
+2.43.0
+
