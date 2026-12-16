@@ -1,20 +1,17 @@
 package com.diegonmarcos.superapp.appstore
 
 import android.app.ActivityManager
-import android.app.AppOpsManager
 import android.app.usage.StorageStatsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.Process
 import android.os.StatFs
 import android.os.storage.StorageManager
-import android.provider.Settings
 import com.diegonmarcos.superapp.appstore.DriveModel.Cell
 import com.diegonmarcos.superapp.appstore.DriveModel.Kind
 import com.diegonmarcos.superapp.appstore.DriveModel.Run
@@ -39,17 +36,10 @@ internal object DrivePhone {
 
     class Snapshot(val rows: List<DriveModel.Row>, val tiles: List<DriveModel.Tile>, val usageAccess: Boolean, val shell: ShellState, val at: Long)
 
-    fun hasUsageAccess(ctx: Context): Boolean = runCatching {
-        val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        @Suppress("DEPRECATION")
-        val m = if (Build.VERSION.SDK_INT >= 29) ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
-        else ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
-        m == AppOpsManager.MODE_ALLOWED
-    }.getOrDefault(false)
+    fun hasUsageAccess(ctx: Context): Boolean = com.diegonmarcos.superapp.perms.PermsUsageAccess.granted(ctx)
 
-    /** The Settings page where this app's Usage access is switched on. */
-    fun usageAccessIntent(ctx: Context): Intent =
-        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    /** The Settings page where this app's Usage access is switched on (owned by libs:perms). */
+    fun usageAccessIntent(ctx: Context): Intent = com.diegonmarcos.superapp.perms.PermsUsageAccess.intent(ctx)
 
     private const val NEEDS_USAGE = "usage access"
     private const val NEEDS_SHELL = ShellState.GRANT
