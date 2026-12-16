@@ -34,6 +34,7 @@ jobs:
       - name: Join the mesh
         env:
           TSKEY: ${{ secrets.MESH_TAILSCALE_AUTHKEY }}
+        shell: bash
         run: |
           curl -fsSL https://tailscale.com/install.sh | sh
           # The key goes through a file, never the command line (owner rule 2).
