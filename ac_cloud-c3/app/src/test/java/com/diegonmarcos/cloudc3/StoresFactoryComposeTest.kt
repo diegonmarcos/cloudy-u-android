@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -75,7 +76,7 @@ class StoresFactoryComposeTest {
         compose.onNodeWithTag(FactoryTags.cell("svc-a", "oci-mail", "download")).assertExists()
         compose.onNodeWithText("before any container was touched", substring = true).assertExists()
         compose.onNodeWithTag(FactoryTags.cell("svc-a", "samsung-a37", "install")).assertExists()
-        compose.onNodeWithText("Cloud Store", substring = true).assertExists()
+        assertTrue("the phone cells name Cloud Store as the missing source", compose.onAllNodesWithText("Cloud Store", substring = true).fetchSemanticsNodes().size >= 4)
         compose.onNodeWithText("error: cannot find module x", substring = true).assertExists()
     }
 
