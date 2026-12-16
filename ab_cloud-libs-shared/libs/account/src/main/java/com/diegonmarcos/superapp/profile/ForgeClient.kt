@@ -151,6 +151,27 @@ class ForgeClient(val forge: Forge, private val token: String, private val http:
             .map { Entry(it.optString("name"), it.optString("path"), it.optString("sha")) })
     }
 
+    /** #2153 one repository of the signed-in owner on this forge: its name, default branch and the time it last changed (ISO, "" when the forge says none). */
+    data class OwnRepo(val name: String, val branch: String, val updated: String)
+
+    /** Pure: the owner's repos out of a `/user/repos` answer (GitHub and Gitea share the shape: name, default_branch, updated_at); not an array = empty. */
+    fun parseOwnRepos(body: String): List<OwnRepo> {
+        val arr = runCatching { JSONArray(body) }.getOrNull() ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.mapNotNull {
+            val n = it.optString("name"); if (n.isBlank()) null else OwnRepo(n, it.optString("default_branch"), it.optString("updated_at"))
+        }.sortedBy { it.name }
+    }
+
+    /** #2153 the repositories the credential reaches as its owner (one page of up to 100): the Repos tab's forge rows. Blocking. */
+    fun ownRepos(): Result<List<OwnRepo>> {
+        if (token.isBlank()) return Result.Failed(0, "no credential for forge '${forge.id}'")
+        val github = forge.auth == Auth.BEARER
+        val url = forge.api.trimEnd('/') + (if (github) "/user/repos?per_page=100&sort=updated&affiliation=owner" else "/user/repos?limit=50")
+        val (status, body) = exchange("GET", url, null) ?: return Result.Failed(0, "network error")
+        if (status != 200) return Result.Failed(status, reason(status, body))
+        return Result.Ok(parseOwnRepos(body))
+    }
+
     /** The request [put] would send, without the content: target, method, body keys. For dry runs. */
     fun putShape(path: String, sha: String?, message: String, branch: String): JSONObject = JSONObject()
         .put("forge", forge.id).put("method", if (sha == null && forge.auth == Auth.TOKEN) "POST" else "PUT")

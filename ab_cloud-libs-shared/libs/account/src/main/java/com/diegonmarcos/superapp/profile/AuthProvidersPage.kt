@@ -68,8 +68,12 @@ class AuthProviderLog(private val read: (String) -> String, private val write: (
     private fun key(family: String) = "auth_identity.$family"
     fun get(family: String): String = runCatching { read(key(family)) }.getOrDefault("")
     fun all(families: Collection<String>): Map<String, String> = families.associateWith { get(it) }.filterValues { it.isNotBlank() }
-    fun record(family: String, identity: String) { if (identity.isNotBlank()) runCatching { write(key(family), identity) } }
-    fun forget(family: String) { runCatching { write(key(family), "") } }
+    /** #2153 when [family]'s identity was recorded (ISO instant, "" when unknown): the "proved at" of the Connect identity card. */
+    fun at(family: String): String = runCatching { read("auth_identity.at.$family") }.getOrDefault("")
+    fun record(family: String, identity: String, now: String = java.time.Instant.now().toString()) {
+        if (identity.isNotBlank()) runCatching { write(key(family), identity); write("auth_identity.at.$family", now) }
+    }
+    fun forget(family: String) { runCatching { write(key(family), ""); write("auth_identity.at.$family", "") } }
 }
 
 private tailrec fun Context.activityOrNull(): Activity? = when (this) {
@@ -100,7 +104,7 @@ private fun openUrl(ctx: Context, url: String): Boolean = runCatching {
 }.getOrDefault(false)
 
 @Composable
-fun AuthProvidersPage() {
+fun AuthProvidersPage(family: String = "") {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     var said by remember { mutableStateOf("") }
@@ -133,7 +137,7 @@ fun AuthProvidersPage() {
             }
         }
     }
-    val rows = ProviderStatus.rows(providers, signals)
+    val rows = ProviderStatus.rows(providers, signals).filter { family.isBlank() || it.family == family }
     // #1693 / #2091 only Cloud Me starts a sign-in: any other host draws the same rows as links to Cloud Me's page.
     if (!SignInOwner.isOwner(ctx)) { SignInLinkRows(rows.map { it.family to it.label }); return }
     val signedCount = rows.count { it.state == State.SIGNED_IN }

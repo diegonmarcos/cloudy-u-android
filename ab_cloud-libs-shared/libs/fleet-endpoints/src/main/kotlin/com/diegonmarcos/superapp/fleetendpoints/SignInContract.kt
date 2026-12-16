@@ -27,11 +27,11 @@ object SignInContract {
     const val OWNER_ACTIVITY = "$OWNER_PACKAGE.MainActivity"
     /** The extra Cloud Me's launcher intent takes: a target of its own grammar (`page:<section>/<page>`). */
     const val OPEN_EXTRA = "shortcut_action"
-    const val OWNER_PAGE_PROVIDERS = "page:me-profile/connect-signin-hub"
+    const val OWNER_PAGE_PROVIDERS = "page:me-profile/connect"
     const val OWNER_PAGE_SIGN_IN = "page:me-profile/connect-signin-way"
     const val OWNER_PAGE_SETTINGS = "page:me-profile/connect-signin-settings"
-    /** Cloud Account's Connect > Import configs: Cloud Me's Profile > Sync > Sync now (its Import configs sub-page). */
-    const val OWNER_PAGE_IMPORT = "page:me-profile/sync-now"
+    /** Cloud Account's Connect > Import configs: Cloud Me's Profile > Sync > Import configs (a detail view of the Sync tab). */
+    const val OWNER_PAGE_IMPORT = "page:me-profile/sync-import-configs"
     const val AUTHORITY = FleetEndpointsContract.AUTHORITY
     const val METHOD = "sign_in_status"
     const val KEY_OK = "ok"
@@ -124,20 +124,20 @@ object SignInContract {
         "config/infra" to "page:declarative/cfg-infra",
         "config/containers" to "page:declarative/cfg-containers",
         "config/repos" to "page:me-profile/connect-repos",
-        "connect" to "page:me-profile/sync-health",
-        "connect/status" to "page:me-profile/sync-health",
-        "connect/connections" to "page:me-profile/sync-health",
-        "connect/apps" to "page:me-profile/sync-health",
-        "connect/endpoints" to "page:me-profile/sync-health",
-        "connect/auth" to "page:me-profile/connect-signin-hub",
-        "connect/hub" to "page:me-profile/connect-signin-hub",
+        "connect" to "page:me-profile/sync-health-connections",
+        "connect/status" to "page:me-profile/sync-health-connections",
+        "connect/connections" to "page:me-profile/sync-health-connections",
+        "connect/apps" to "page:me-profile/sync-health-apps",
+        "connect/endpoints" to "page:me-profile/sync-health-endpoints",
+        "connect/auth" to "page:me-profile/connect",
+        "connect/hub" to "page:me-profile/connect",
         "connect/signin" to "page:me-profile/connect-signin-way",
-        "connect/import-configs" to "page:me-profile/sync-now",
+        "connect/import-configs" to "page:me-profile/sync-import-configs",
         "connect/settings" to "page:me-profile/connect-signin-settings",
         "connect/fleetsetup" to "page:declarative/devices-setup",
         "connect/services" to "page:declarative/devices-setup",
         "connect/drive" to "page:me-profile/connect-drive-setup",
-        "connect/push" to "page:me-profile/sync-now",
+        "connect/push" to "page:me-profile/sync-push",
         "connect/perms" to "page:declarative/devices-setup",
         "connect/adb-shell" to "page:declarative/devices-setup",
         "devices" to "page:declarative/devices-mesh",
@@ -147,12 +147,12 @@ object SignInContract {
         "devices/databases" to "page:declarative/devices-backup",
         "devices/bundle" to "page:declarative/devices-backup",
         "devices/me" to "page:declarative/devices-backup",
-        "devices/files" to "page:me-profile/sync-drift",
-        "devices/working" to "page:me-profile/sync-drift",
-        "devices/diff" to "page:me-profile/sync-drift",
+        "devices/files" to "page:me-profile/sync-drift-files",
+        "devices/working" to "page:me-profile/sync-drift-working",
+        "devices/diff" to "page:me-profile/sync-drift-diff",
         "activity" to "page:me-profile/sync-activity",
         "activity/activity" to "page:me-profile/sync-activity",
-        "activity/fleetdata" to "page:me-profile/sync-activity"
+        "activity/fleetdata" to "page:me-profile/sync-fleetdata"
     )
 
     /** [section]/[page] (resolved, null page = the section) of Cloud Account's old tree as the Cloud Me page that took it over; null = not forwarded. */

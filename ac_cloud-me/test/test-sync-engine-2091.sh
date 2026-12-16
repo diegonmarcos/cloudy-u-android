@@ -12,8 +12,8 @@ import json, re, sys, copy
 root = sys.argv[1]; ME = root + '/ac_cloud-me/'
 def rd(p): return open(p, encoding='utf-8').read()
 C = ME + 'app/src/main/java/com/diegonmarcos/cloudme/'
-T = {'eng': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/SyncEngine.kt'), 'run': rd(C + 'SyncRun.kt'), 'scr': rd(C + 'SyncScreens.kt'), 'jvm': rd(ME + 'app/src/test/java/com/diegonmarcos/cloudme/SyncEngine2091Test.kt'),
-     'pages': {n: json.load(open(ME + 'data/ui/me-profile/sync/%s.json' % n)) for n in ('sync-drift', 'sync-now', 'sync-health', 'sync-activity')}}
+T = {'eng': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/SyncEngine.kt'), 'run': rd(C + 'SyncRun.kt'), 'scr': rd(C + 'SyncScreens.kt') + rd(C + 'ProfileTabs.kt'), 'jvm': rd(ME + 'app/src/test/java/com/diegonmarcos/cloudme/SyncEngine2091Test.kt'),
+     'pages': {n: json.load(open(ME + 'data/ui/me-profile/%s.json' % n)) for n in ('sync/sync-drift', 'sync', 'sync/sync-health', 'sync/sync-activity')}}
 def check(n, T):
     f = []
     if n == 'Y1':
@@ -38,10 +38,12 @@ def check(n, T):
         if 'extapp:cloud-c3-webserver' not in T['scr']: f.append('Cloud C3 Webserver is not offered the token')
         if re.search(r'Log\.|println\(', r + T['scr'] + T['eng']): f.append('the sync code logs or prints')
     elif n == 'Y4':
-        for k, pg in (('sync-drift', 'drift'), ('sync-now', 'sync_now'), ('sync-health', 'health'), ('sync-activity', 'activity')):
+        # #2153 the Sync tab (sync.json) is the run itself; Drift, Health and Activity are detail views of it
+        for k, pg in (('sync/sync-drift', 'drift'), ('sync/sync-health', 'health_connections'), ('sync/sync-activity', 'activity')):
             b = T['pages'][k]
             if len(b) != 1 or b[0].get('id') != 'account_page' or b[0].get('page') != pg: f.append('%s is not the account_page %s fragment' % (k, pg))
-        for k in ('sync-drift', 'sync-now'):
+        if len(T['pages']['sync']) != 1 or T['pages']['sync'][0].get('id') != 'profile_tab' or T['pages']['sync'][0].get('tab') != 'sync': f.append('sync is not the profile_tab sync fragment')
+        for k in ('sync/sync-drift', 'sync'):
             if not T['pages'][k][0].get('secret_markers'): f.append('%s declares no secret_markers' % k)
         if 'syncMarkers(decl)' not in T['scr']: f.append('the screens do not read the declared markers')
     elif n == 'Y5':
@@ -68,8 +70,8 @@ mut('no push', 'Y3', rep('run', 'model.pushServerToRuntime(plan.push)', 'Unit'))
 mut('no commit back', 'Y3', rep('run', 'client.commit(', 'x.commit('))
 mut('the token is not delivered', 'Y3', rep('scr', 'extapp:cloud-c3-webserver', 'extapp:x'))
 mut('a value is logged', 'Y3', lambda t: t.__setitem__('run', t['run'] + '\nandroid.util.Log.d("x", v)'))
-mut('Drift is a link page again', 'Y4', lambda t: t['pages']['sync-drift'].__setitem__(0, {'kind': 'link_grid', 'links': []}))
-mut('no markers', 'Y4', lambda t: t['pages']['sync-now'][0].pop('secret_markers'))
+mut('Drift is a link page again', 'Y4', lambda t: t['pages']['sync/sync-drift'].__setitem__(0, {'kind': 'link_grid', 'links': []}))
+mut('no markers', 'Y4', lambda t: t['pages']['sync'][0].pop('secret_markers'))
 mut('a JVM test is gone', 'Y5', rep('jvm', 'fun everyStateIsReached', 'fun x'))
 print('== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)

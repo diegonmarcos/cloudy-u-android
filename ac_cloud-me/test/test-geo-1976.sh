@@ -33,7 +33,7 @@ if any("Personal Archives" in json.dumps(g) for g in pers.get("groups", [])) or 
 ren = ui["renamed"]["pages"]
 for old, to in (("pers/pers-instagram", "pers/ig0"), ("pers/pers-social", "pers/face0"), ("pers/achieves", "pers/geo"), ("experiences/achieves", "pers/geo")):
     if ren.get(old) != to: E("R1", "ui.renamed.pages[%s] is %r, want %s" % (old, ren.get(old), to))
-live = {s["id"]: {p["id"] for p in flat(s.get("pages"))} for s in ui["sections"]}
+live = {s["id"]: {p["id"] for p in flat(s.get("pages"))} | {d["id"] for d in s.get("details", [])} for s in ui["sections"]}   # #2153 a section's details (Profile's detail views) are live ids too
 for old, to in ren.items():
     s, _, p = to.partition("/")
     if s not in live or (p and p not in live[s]): E("R2", "ui.renamed.pages[%s] names %s, which is not a live page" % (old, to))

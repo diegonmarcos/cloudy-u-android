@@ -154,7 +154,7 @@ object ConnectWays {
     /** Fetch now: the primary forge (Connections forge.primary, else the first with a repo). */
     fun fetchNow(ctx: Context): Outcome {
         // #2080 the explicit source choice: a picked drive folder is read without any forge.
-        if (VaultSource.selected(ctx) == VaultSource.DRIVE_MOUNT) return fetchDrive(ctx)
+        if (VaultSource.isFolder(VaultSource.selected(ctx))) return fetchDrive(ctx, VaultSource.selected(ctx))
         val v = DeviceVault(ctx)
         val f = v.primary() ?: return record(ctx, fail("no usable forge declared (ui.account.forges with a repo)"))
         val c = v.client(f.id) ?: return record(ctx, fail("forge '${f.id}' unavailable"))
@@ -166,16 +166,20 @@ object ConnectWays {
     }
 
     /** #2080 Fetch from the picked drive folder: the same file, the same landing, the head read from the folder's own .git. */
-    fun fetchDrive(ctx: Context): Outcome {
-        val decl = VaultSource.declared(raw()).firstOrNull { it.kind == VaultSource.DRIVE_MOUNT }
-            ?: return record(ctx, fail("this build declares no drive_mount source (ui.account.vault.sources)"))
+    fun fetchDrive(ctx: Context, kind: String = VaultSource.DRIVE_MOUNT): Outcome {
+        val decl = VaultSource.declared(raw()).firstOrNull { it.kind == kind }
+            ?: return record(ctx, fail("this build declares no $kind source (ui.account.vault.sources)"))
         return when (val r = VaultSource.read(ctx, decl, decl().secretsFile, AccountModel.now())) {
             is VaultSource.Read.Fail -> record(ctx, fail(r.why))
             is VaultSource.Read.Ok -> {
                 val text = String(r.bytes)
                 val body = runCatching { JSONObject(text) }.getOrNull()
                     ?: return record(ctx, fail("${decl().secretsFile} in the picked folder is not JSON (${text.length} bytes read)")).also { stamp(ctx, r.head) }
-                land(ctx, body, VaultSource.DRIVE_MOUNT).also { stamp(ctx, r.head) }
+                // #2153 a successful read of the folder is also a PROOF of who the owner is (the bundle's primary identity, the owner of the folder's own git remote): recorded as names only, never a token
+                land(ctx, body, kind).also { o ->
+                    stamp(ctx, r.head)
+                    if (o.ok) runCatching { ProfileIdentity.recordDrive(AuthProviderLog(ctx), kind, UserRegistry.Current.registry?.primaryIdentity?.email.orEmpty(), r.head) }
+                }
             }
         }
     }

@@ -1,8 +1,8 @@
 [
   {
     "kind": "fragment",
-    "id": "account_page",
-    "page": "sync_now",
+    "id": "profile_tab",
+    "tab": "sync",
     "secret_markers": [
       "token",
       "secret",

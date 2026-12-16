@@ -422,6 +422,12 @@
               "label": "Mounted drive folder",
               "repo_dir": "cloud-me-pvt-vault",
               "hint": "pick the folder that holds the repos (a Cloud Drive folder, or an external drive mounted through Cloud Drive), or the vault repo folder itself"
+            },
+            {
+              "kind": "external_drive",
+              "label": "External drive (USB / OTG)",
+              "repo_dir": "cloud-me-pvt-vault",
+              "hint": "pick the folder on the external drive (a USB pendrive on OTG, an SD card) that holds the repos, or the vault repo folder itself; the app reads the credentials from it with no forge and no sign-in"
             }
           ]
         },
@@ -767,14 +773,14 @@
         "buro/c3": "declarative/c3",
         "buro/backup": "declarative/backup",
         "declarative/connect": "me-profile/connect",
-        "declarative/connect-signin": "me-profile/connect-signin",
-        "declarative/connect-signin-providers": "me-profile/connect-signin-providers",
-        "declarative/connect-signin-hub": "me-profile/connect-signin-hub",
+        "declarative/connect-signin": "me-profile/connect",
+        "declarative/connect-signin-providers": "me-profile/connect",
+        "declarative/connect-signin-hub": "me-profile/connect",
         "declarative/connect-signin-way": "me-profile/connect-signin-way",
         "declarative/connect-signin-settings": "me-profile/connect-signin-settings",
         "declarative/connect-keys": "me-profile/connect-keys",
         "declarative/connect-repos": "me-profile/connect-repos",
-        "declarative/connect-drive": "me-profile/connect-drive",
+        "declarative/connect-drive": "me-profile/profile-repos",
         "declarative/connect-drive-setup": "me-profile/connect-drive-setup",
         "declarative/connect-git": "me-profile/connect-git",
         "declarative/connect-rclone": "me-profile/connect-rclone",
@@ -782,10 +788,16 @@
         "declarative/connect-fsync": "me-profile/connect-fsync",
         "declarative/sync": "me-profile/sync",
         "declarative/sync-drift": "me-profile/sync-drift",
-        "declarative/sync-now": "me-profile/sync-now",
-        "declarative/sync-health": "me-profile/sync-health",
+        "declarative/sync-now": "me-profile/sync",
+        "declarative/sync-health": "me-profile/sync-health-connections",
         "declarative/sync-activity": "me-profile/sync-activity",
-        "declarative/me-profile": "me-profile/connect"
+        "declarative/me-profile": "me-profile/connect",
+        "me-profile/connect-signin": "me-profile/connect",
+        "me-profile/connect-signin-providers": "me-profile/connect",
+        "me-profile/connect-signin-hub": "me-profile/connect",
+        "me-profile/connect-drive": "me-profile/profile-repos",
+        "me-profile/sync-now": "me-profile/sync",
+        "me-profile/sync-health": "me-profile/sync-health-connections"
       }
     },
     "account_parity": {
@@ -894,7 +906,7 @@
         "ui_page": "repos"
       },
       "connect/hub": {
-        "me": "me-profile/connect-signin-hub",
+        "me": "me-profile/connect",
         "mode": "native_page",
         "account_page": "signin_hub"
       },
@@ -909,34 +921,29 @@
         "account_page": "signin_settings"
       },
       "connect/import-configs": {
-        "me": "me-profile/sync-now",
+        "me": "me-profile/sync-import-configs",
         "mode": "native_page",
-        "account_page": "sync_now",
-        "tab": "import-configs"
+        "account_page": "import_configs"
       },
       "connect/push": {
-        "me": "me-profile/sync-now",
+        "me": "me-profile/sync-push",
         "mode": "native_page",
-        "account_page": "sync_now",
-        "tab": "push"
+        "account_page": "push"
       },
       "connect/connections": {
-        "me": "me-profile/sync-health",
+        "me": "me-profile/sync-health-connections",
         "mode": "native_page",
-        "account_page": "health",
-        "tab": "connections"
+        "account_page": "health_connections"
       },
       "connect/apps": {
-        "me": "me-profile/sync-health",
+        "me": "me-profile/sync-health-apps",
         "mode": "native_page",
-        "account_page": "health",
-        "tab": "apps"
+        "account_page": "health_apps"
       },
       "connect/endpoints": {
-        "me": "me-profile/sync-health",
+        "me": "me-profile/sync-health-endpoints",
         "mode": "native_page",
-        "account_page": "health",
-        "tab": "endpoints"
+        "account_page": "health_endpoints"
       },
       "connect/drive": {
         "me": "me-profile/connect-drive-setup",
@@ -990,22 +997,19 @@
         "tab": "me"
       },
       "devices/files": {
-        "me": "me-profile/sync-drift",
+        "me": "me-profile/sync-drift-files",
         "mode": "native_page",
-        "account_page": "drift",
-        "tab": "files"
+        "account_page": "drift_files"
       },
       "devices/working": {
-        "me": "me-profile/sync-drift",
+        "me": "me-profile/sync-drift-working",
         "mode": "native_page",
-        "account_page": "drift",
-        "tab": "working"
+        "account_page": "drift_working"
       },
       "devices/diff": {
-        "me": "me-profile/sync-drift",
+        "me": "me-profile/sync-drift-diff",
         "mode": "native_page",
-        "account_page": "drift",
-        "tab": "diff"
+        "account_page": "drift_diff"
       },
       "activity/activity": {
         "me": "me-profile/sync-activity",
@@ -1013,10 +1017,9 @@
         "account_page": "activity"
       },
       "activity/fleetdata": {
-        "me": "me-profile/sync-activity",
+        "me": "me-profile/sync-fleetdata",
         "mode": "native_page",
-        "account_page": "activity",
-        "tab": "fleetdata"
+        "account_page": "fleet_data"
       },
       "configs/general": {
         "me": "configs/general",
@@ -2572,7 +2575,7 @@
         ]
       },
       {
-        "_doc": "#2091 Profile (its own bottom-nav page, owner correction: after Configs; before it nested as Configs > Profile): Connect (sign-in, repo keys, repos in Cloud Drive, Drive connections) and Sync (drift, sync now, health, activity), side by side. Every page, file and id is the one that was under Configs > Profile (page files moved from data/ui/declarative/me-profile to data/ui/me-profile); the old declarative/connect* and declarative/sync* page ids resolve here through ui.renamed. Me - Connect opens Connect.",
+        "_doc": "#2153 Profile is exactly three top tabs in the shared navbar strip, each feeding the next (a one-line flow hint sits under them): Connect (the identity card: who you are, which source proved it and when, the evidence, the other identities proved on this phone; then ONE list of providers, Cloud Drive and the External drive first, each with a status dot, a live line, one action and a chevron), Repos (the You line, then the owner's repos from the drive scans, Cloud Drive and the forges, each with Pull or Clone), Sync (the You line, Sync all and Push changes back, then what can be synced to this phone, each with Sync). Everything the earlier Profile pages held (sign-in ways, offline file, App credentials, settings, vault source, repo keys, repo state, Drive/Git/Rclone/FUSE/Fsync, drift, push, import, health, activity, fleet data) is a DETAIL view in `details`, opened from a row of its tab (`tab`), never a tab: no strip sits inside a page. A detail's page file is data/ui/me-profile/<file>.json. The Repos tab id is profile-repos because Configs already owns the page id repos. test/test-profile-3tabs-2153.sh proves every old field and action is reachable. Me - Connect opens Connect.",
         "id": "me-profile",
         "label": "Profile",
         "icon": "profile",
@@ -2580,112 +2583,217 @@
           {
             "id": "connect",
             "label": "Connect",
-            "icon": "link",
-            "pages": [
-              {
-                "id": "connect-signin",
-                "label": "Sign-in",
-                "icon": "login",
-                "_doc": "#2091 Sign-in (native, Cloud Me is the sign-in owner): Providers = every provider of Providers.kt (Cloudflare One Zero Trust SSO primary, Cloud-Authelia fallback), Sign-in providers = Cloud Account's old Connect > Authentication providers (live status and a Sign in action each), Sign in = its old Connect > Sign in (the forge ways, the offline file, App credentials), Settings = its old Connect > Settings.",
-                "pages": [
-                  {
-                    "id": "connect-signin-providers",
-                    "label": "Providers",
-                    "icon": "vpn_key"
-                  },
-                  {
-                    "id": "connect-signin-hub",
-                    "label": "Sign-in providers",
-                    "icon": "hub"
-                  },
-                  {
-                    "id": "connect-signin-way",
-                    "label": "Sign in",
-                    "icon": "login"
-                  },
-                  {
-                    "id": "connect-signin-settings",
-                    "label": "Settings",
-                    "icon": "settings"
-                  }
-                ]
-              },
-              {
-                "id": "connect-source",
-                "label": "Vault source",
-                "icon": "storage",
-                "_doc": "#2080 R1b: the explicit vault source selector (git clone through a forge, or a mounted Cloud Drive folder) with the Active source card (remote or path, commit, commit time, read time), the folder picker and Fetch now."
-              },
-              {
-                "id": "connect-keys",
-                "label": "Repo keys",
-                "icon": "key"
-              },
-              {
-                "id": "connect-repos",
-                "label": "Repos",
-                "icon": "account_tree"
-              },
-              {
-                "id": "connect-drive",
-                "label": "Drive connections",
-                "icon": "folder",
-                "pages": [
-                  {
-                    "id": "connect-drive-setup",
-                    "label": "Drive",
-                    "icon": "folder"
-                  },
-                  {
-                    "id": "connect-git",
-                    "label": "Git",
-                    "icon": "commit"
-                  },
-                  {
-                    "id": "connect-rclone",
-                    "label": "Rclone",
-                    "icon": "cloud"
-                  },
-                  {
-                    "id": "connect-fuse",
-                    "label": "FUSE",
-                    "icon": "lan"
-                  },
-                  {
-                    "id": "connect-fsync",
-                    "label": "Fsync",
-                    "icon": "sync"
-                  }
-                ]
-              }
-            ]
+            "icon": "link"
+          },
+          {
+            "id": "profile-repos",
+            "label": "Repos",
+            "icon": "account_tree"
           },
           {
             "id": "sync",
             "label": "Sync",
+            "icon": "sync"
+          }
+        ],
+        "details": [
+          {
+            "id": "connect-signin-provider",
+            "label": "Provider sign-in",
+            "icon": "hub",
+            "tab": "connect",
+            "file": "connect/connect-signin/connect-signin-provider",
+            "group": "Sign-in",
+            "caption": "one provider's live status and its sign-in ways (browser, device grant, Authelia bearer and web login), opened from its row"
+          },
+          {
+            "id": "connect-signin-way",
+            "label": "Sign in",
+            "icon": "login",
+            "tab": "connect",
+            "file": "connect/connect-signin/connect-signin-way",
+            "group": "Sign-in",
+            "caption": "the forge ways (gh WebAuth, PAT, SSH key, Gitea token), the offline file and App credentials"
+          },
+          {
+            "id": "connect-signin-settings",
+            "label": "Settings",
+            "icon": "settings",
+            "tab": "connect",
+            "file": "connect/connect-signin/connect-signin-settings",
+            "group": "Sign-in",
+            "caption": "Connect settings and the build line"
+          },
+          {
+            "id": "connect-source",
+            "label": "Vault source",
+            "icon": "storage",
+            "tab": "connect",
+            "file": "connect/connect-source",
+            "group": "Vault source",
+            "caption": "the source selector (forge or Cloud Drive folder), the Active source card, mounts, Fetch now"
+          },
+          {
+            "id": "connect-drive-setup",
+            "label": "Drive",
+            "icon": "folder",
+            "tab": "profile-repos",
+            "file": "connect/connect-drive/connect-drive-setup",
+            "group": "Drive connections",
+            "caption": "rclone remotes, git ssh, mounts"
+          },
+          {
+            "id": "connect-git",
+            "label": "Git",
+            "icon": "commit",
+            "tab": "profile-repos",
+            "file": "connect/connect-drive/connect-git",
+            "group": "Drive connections",
+            "caption": "sign-in auths, hosts and pull settings (in Cloud Drive)"
+          },
+          {
+            "id": "connect-rclone",
+            "label": "Rclone",
+            "icon": "cloud",
+            "tab": "profile-repos",
+            "file": "connect/connect-drive/connect-rclone",
+            "group": "Drive connections",
+            "caption": "rclone remotes and mounts (in Cloud Drive)"
+          },
+          {
+            "id": "connect-fuse",
+            "label": "FUSE",
+            "icon": "lan",
+            "tab": "profile-repos",
+            "file": "connect/connect-drive/connect-fuse",
+            "group": "Drive connections",
+            "caption": "FUSE mounts (in Cloud Drive)"
+          },
+          {
+            "id": "connect-fsync",
+            "label": "Fsync",
             "icon": "sync",
-            "pages": [
-              {
-                "id": "sync-drift",
-                "label": "Drift",
-                "icon": "compare_arrows"
-              },
-              {
-                "id": "sync-now",
-                "label": "Sync now",
-                "icon": "sync"
-              },
-              {
-                "id": "sync-health",
-                "label": "Health",
-                "icon": "monitor_heart"
-              },
-              {
-                "id": "sync-activity",
-                "label": "Activity",
-                "icon": "history"
-              }
-            ]
+            "tab": "profile-repos",
+            "file": "connect/connect-drive/connect-fsync",
+            "group": "Drive connections",
+            "caption": "file sync pairs (in Cloud Drive)"
+          },
+          {
+            "id": "connect-repos",
+            "label": "Repos",
+            "icon": "account_tree",
+            "tab": "profile-repos",
+            "file": "connect/connect-repos",
+            "group": "Repo state, commit and push",
+            "caption": "the repositories Cloud Drive holds: volume, branch, state, Commit all, Push, Refresh; the owner's forge repos below"
+          },
+          {
+            "id": "connect-keys",
+            "label": "Repo keys",
+            "icon": "key",
+            "tab": "profile-repos",
+            "file": "connect/connect-keys",
+            "group": "Keys",
+            "caption": "fetch the private-repo keys, hand them to Cloud Drive, clone what is missing"
+          },
+          {
+            "id": "sync-drift",
+            "label": "Drift per app",
+            "icon": "compare_arrows",
+            "tab": "sync",
+            "file": "sync/sync-drift",
+            "group": "Drift",
+            "caption": "where each field stands per app and lane"
+          },
+          {
+            "id": "sync-drift-files",
+            "label": "Files",
+            "icon": "compare_arrows",
+            "tab": "sync",
+            "file": "sync/sync-drift-files",
+            "group": "Drift",
+            "caption": "the device files of the profile"
+          },
+          {
+            "id": "sync-drift-working",
+            "label": "Working",
+            "icon": "compare_arrows",
+            "tab": "sync",
+            "file": "sync/sync-drift-working",
+            "group": "Drift",
+            "caption": "the working copy"
+          },
+          {
+            "id": "sync-drift-diff",
+            "label": "Diff",
+            "icon": "compare_arrows",
+            "tab": "sync",
+            "file": "sync/sync-drift-diff",
+            "group": "Drift",
+            "caption": "the diff between the copies"
+          },
+          {
+            "id": "sync-push",
+            "label": "Push",
+            "icon": "sync",
+            "tab": "sync",
+            "file": "sync/sync-push",
+            "group": "Push and import",
+            "caption": "push the declared values to the fleet"
+          },
+          {
+            "id": "sync-import-configs",
+            "label": "Import configs",
+            "icon": "sync",
+            "tab": "sync",
+            "file": "sync/sync-import-configs",
+            "group": "Push and import",
+            "caption": "import a configs file"
+          },
+          {
+            "id": "sync-health-connections",
+            "label": "Connections",
+            "icon": "monitor_heart",
+            "tab": "sync",
+            "file": "sync/sync-health",
+            "group": "Health",
+            "caption": "connection health"
+          },
+          {
+            "id": "sync-health-apps",
+            "label": "Apps",
+            "icon": "monitor_heart",
+            "tab": "sync",
+            "file": "sync/sync-health-apps",
+            "group": "Health",
+            "caption": "per-app profiles"
+          },
+          {
+            "id": "sync-health-endpoints",
+            "label": "Endpoints",
+            "icon": "monitor_heart",
+            "tab": "sync",
+            "file": "sync/sync-health-endpoints",
+            "group": "Health",
+            "caption": "fleet endpoints"
+          },
+          {
+            "id": "sync-activity",
+            "label": "Activity",
+            "icon": "history",
+            "tab": "sync",
+            "file": "sync/sync-activity",
+            "group": "Activity",
+            "caption": "the on-device log"
+          },
+          {
+            "id": "sync-fleetdata",
+            "label": "Fleet Data",
+            "icon": "history",
+            "tab": "sync",
+            "file": "sync/sync-fleetdata",
+            "group": "Activity",
+            "caption": "the fleet data browser"
           }
         ]
       },

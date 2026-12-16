@@ -113,10 +113,10 @@
       "fleet": "me",
       "activity": ".MainActivity",
       "extra": "shortcut_action",
-      "caption": "Open in Cloud Me > Profile > Connect",
+      "caption": "Open in Cloud Me > Profile > Repos > Drive connections",
       "missing": "Cloud Me is not installed",
       "pages": {
-        "drive": "page:me-profile/connect-drive",
+        "drive": "page:me-profile/connect-drive-setup",
         "git": "page:me-profile/connect-git",
         "fsync": "page:me-profile/connect-fsync",
         "mounts": "page:me-profile/connect-rclone"

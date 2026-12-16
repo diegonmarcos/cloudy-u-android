@@ -207,9 +207,9 @@ PY
   # 7. redesign task 4: Data > Devices files/working/diff
   local PP="$L/profile/ProfilesPages.kt"
   [ -f "$PP" ] || { bad "missing $PP"; return 99; }
-  local SS="$CM/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt"
+  local SS="$CM/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt"   # #2153 Files, Working and Diff are views of Profile > Sync (AccountPages.kt), no longer sub-tabs
   [ -f "$SS" ] || { bad "missing $SS"; return 99; }
-  for pg in 'AccountTab("files", "Files") { ProfilesDevicesPage() }' 'AccountTab("working", "Working") { ProfilesWorkingPage() }' 'AccountTab("diff", "Diff") { ProfilesDiffPage('; do
+  for pg in '"drift_files" -> ProfilesDevicesPage()' '"drift_working" -> ProfilesWorkingPage()' '"drift_diff" -> ProfilesDiffPage('; do
     strip "$SS" | grep -qF "$pg" && ok "Cloud Me mounts $pg" || bad "Cloud Me does not mount $pg"
   done
   strip "$PP" | grep -q '{ confirmDelete = id }' && strip "$PP" | grep -q 'KitConfirmDialog(' && ok "Delete opens a confirm; only the dialog's confirm deletes" || bad "Delete can fire without a confirm"
@@ -276,9 +276,9 @@ mutate "the page stops dispatching on kind" lib/profile/AccountPages.kt 'when (v
 mutate "Account mounts a page of the hosted tree again" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt '"configs" -> Unit' '"configs" -> Unit
             "tokens" -> Unit' || M=$((M+1))
 mutate "Page() loses the link page" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt '"connect" -> ConnectLinkPage()' '"connect" -> Unit' || M=$((M+1))
-mutate "devices page not mounted in Cloud Me" me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt 'AccountTab("files", "Files") { ProfilesDevicesPage() }' 'AccountTab("files", "Files") { Unit }' || M=$((M+1))
-mutate "working page not mounted in Cloud Me" me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt 'AccountTab("working", "Working") { ProfilesWorkingPage() }' 'AccountTab("working", "Working") { Unit }' || M=$((M+1))
-mutate "diff page not mounted in Cloud Me" me/app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt 'AccountTab("diff", "Diff") { ProfilesDiffPage(' 'AccountTab("diff", "Diff") { Unit; (' || M=$((M+1))
+mutate "devices page not mounted in Cloud Me" me/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt '"drift_files" -> ProfilesDevicesPage()' '"drift_files" -> Unit' || M=$((M+1))
+mutate "working page not mounted in Cloud Me" me/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt '"drift_working" -> ProfilesWorkingPage()' '"drift_working" -> Unit' || M=$((M+1))
+mutate "diff page not mounted in Cloud Me" me/app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt '"drift_diff" -> ProfilesDiffPage(' '"drift_diff" -> Unit; (' || M=$((M+1))
 mutate "Delete fires without confirm" lib/profile/ProfilesPages.kt '{ confirmDelete = id }' '{ io { vault.delete(id).optString("result") } }' || M=$((M+1))
 mutate "diff draws a secret-class value" lib/profile/ProfilesPages.kt 'if (secret) "file and phone hold a secret: fingerprints only" else' 'if (false) "file and phone hold a secret: fingerprints only" else' || M=$((M+1))
 mutate "diff drops a secret fingerprint" lib/profile/ProfilesPages.kt 'if (secret) KitFingerprint(f.a' 'if (false) KitFingerprint(f.a' || M=$((M+1))

@@ -45,6 +45,11 @@ import com.diegonmarcos.superapp.profile.AccountPermsPage
 import com.diegonmarcos.superapp.profile.AccountSettingsPage
 import com.diegonmarcos.superapp.profile.AuthProvidersPage
 import com.diegonmarcos.superapp.profile.ActivityPage
+import com.diegonmarcos.superapp.profile.AccountModel
+import com.diegonmarcos.superapp.profile.FleetSetupTab
+import com.diegonmarcos.superapp.profile.ProfilesDevicesPage
+import com.diegonmarcos.superapp.profile.ProfilesDiffPage
+import com.diegonmarcos.superapp.profile.ProfilesWorkingPage
 import com.diegonmarcos.superapp.profile.BackupsPage
 import com.diegonmarcos.superapp.profile.ConnectionsTab
 import com.diegonmarcos.superapp.profile.DevicesMeshPage
@@ -103,22 +108,25 @@ fun AccountPageScreen(decl: JSONObject, modifier: Modifier = Modifier) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { ShellBrokerPanel() }
                 },
             ))
-            "drift" -> SyncDriftScreen(decl)
-            "sync_now" -> SyncNowScreen(decl, pickText)
-            "health" -> Tabbed(listOf(
-                AccountTab("connections", "Connections") { ConnectionsPage(go) },
-                AccountTab("apps", "Apps") { AppProfilesPage() },
-                AccountTab("endpoints", "Endpoints") { FleetEndpointsPage() },
-            ))
+            // #2153 Profile > Sync detail views: each page that was a second strip (Drift: Per app | Files | Working | Diff; Sync now: Push | Import configs; Health: Connections | Apps |
+            // Endpoints; Activity: Activity | Fleet Data) is now a view of its own, opened from a row of the Sync tab, so no strip sits inside a page
+            "drift" -> SyncDriftEngine(decl)
+            "drift_files" -> ProfilesDevicesPage()
+            "drift_working" -> ProfilesWorkingPage()
+            "drift_diff" -> ProfilesDiffPage(AccountModel.get(ctx))
+            "push" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { FleetSetupTab(AccountModel.get(ctx)) }
+            "import_configs" -> HostedFragment("me:sync:import-configs", Modifier.fillMaxSize()) { com.diegonmarcos.superapp.settings.ImportConfigsFragment() }
+            "health_connections" -> ConnectionsPage(go)
+            "health_apps" -> AppProfilesPage()
+            "health_endpoints" -> FleetEndpointsPage()
             // #2091 Profile > Sync > Activity: the on-device log, and Fleet Data (Cloud Account's old Activity > Fleet Data) beside it. The Fleet Data page
             // browses THIS app's own endpoint over the declared account authority (App.kt registers its source): the same libs:fleet-data-ui page and the
             // same tiers 1-2 from the same authenticated route, with Cloud Me's vault bearer.
-            "activity" -> Tabbed(listOf(
-                AccountTab("activity", "Activity") { ActivityPage() },
-                AccountTab("fleetdata", "Fleet Data") { FleetDataPage(FleetDataRouting.ACCOUNT, Modifier.fillMaxSize()) },
-            ))
+            "activity" -> ActivityPage()
+            "fleet_data" -> FleetDataPage(FleetDataRouting.ACCOUNT, Modifier.fillMaxSize())
             // #2091 Profile > Connect > Sign-in: Cloud Account's old Connect pages, run here because Cloud Me is the sign-in owner (SignInOwner.isOwner)
-            "signin_hub" -> AuthProvidersPage()
+            // #2153 the Providers and Sign-in providers pages are ONE list, the Connect tab (ProfileTabs.kt); a row opens this view for ONE provider (the detail argument names its family): its sign-in ways
+            "signin_hub" -> AuthProvidersPage(LocalProfileDetailArg.current)
             "signin" -> AccountConnectPage()
             // #2080 R1b Profile > Connect > Vault source: the explicit source selector, the Active source card, the folder picker and Fetch now
             "vault_source" -> VaultSourcePage()

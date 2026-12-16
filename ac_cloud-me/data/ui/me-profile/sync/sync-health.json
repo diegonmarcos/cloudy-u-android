@@ -2,6 +2,6 @@
   {
     "kind": "fragment",
     "id": "account_page",
-    "page": "health"
+    "page": "health_connections"
   }
 ]

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tester (#2091 owner correction, NEVER SIMPLIFY): Profile moved from Configs > Profile to its own bottom-nav page after Configs. A MOVE, not a reorg of content:
 # the previous tree (test/data/profile-before-move-2091.json, the tree at 1d746a84d8) and the tree now hold the same pages and the same page files; only the parent path changes.
+#   (#2153: M1 pages and M2 files are superseded by test-profile-3tabs-2153.sh, the field-parity test of the three-tab Profile)
 #   M1 pages   every page of the former Configs > Profile (Connect, Sign-in > Providers / Sign-in providers / Sign in / Settings, Repo keys, Repos, Drive connections > Drive / Git / Rclone / FUSE / Fsync,
 #              Sync > Drift / Sync now / Health / Activity) is under the Profile section with the same id, label, icon, order and nesting (the `_doc` text may change); Connect and Sync sit side by side
 #   M2 files   every page file moved byte-equal (JSON equal) except the page:declarative/(connect|sync)* targets that now read page:me-profile/*; no file stays behind under declarative/me-profile
@@ -84,11 +85,11 @@ def check(n, T):
     elif n == 'M5':
         ren = ui['renamed']['pages']
         for k, p in flat(fx['profile_page']['pages']):
-            if ren.get('declarative/' + k[-1]) != 'me-profile/' + k[-1]: f.append('old page:declarative/%s does not resolve to me-profile/%s' % (k[-1], k[-1]))
+            # #2153 the three-tab redesign: an old id resolves to itself (a detail view) or to the tab that holds it
+            if not ren.get('declarative/' + k[-1], '').startswith('me-profile/'): f.append('old page:declarative/%s does not resolve into me-profile' % k[-1])
         for a, b in T['stale']: f.append('%s still targets %s' % (a, b))
     return f
-TITLES = {'M1': 'every page of the former Configs > Profile is under Profile, same id, label, icon, order, nesting', 'M2': 'every page file moved with the same fields (only the path targets changed)',
-          'M3': 'the bottom nav is exactly Linktree, Buro, Vault, Data, Configs, Profile; Profile has a catalog icon', 'M4': 'Configs keeps everything else and every other section is unchanged',
+TITLES = {'M3': 'the bottom nav is exactly Linktree, Buro, Vault, Data, Configs, Profile; Profile has a catalog icon', 'M4': 'Configs keeps everything else and every other section is unchanged',
           'M5': 'old page ids resolve through ui.renamed and no source targets the old path'}
 fails = 0
 for n, t in TITLES.items():
@@ -98,16 +99,6 @@ def mut(name, n, fn):
     global fails
     t = copy.deepcopy(T); fn(t); red = bool(check(n, t)); print('  %s: mutant %s turns %s red' % ('PASS' if red else 'FAIL', name, n)); fails += not red
 P = lambda t: sec(t['bj'], 'me-profile')
-mut('a Sign-in page is dropped', 'M1', lambda t: [q['pages'].pop() for c in P(t)['pages'] if c['id'] == 'connect' for q in c['pages'] if q['id'] == 'connect-signin'])
-mut('Sync is dropped', 'M1', lambda t: P(t)['pages'].pop())
-mut('a label changes', 'M1', lambda t: [c.__setitem__('label', 'Link') for c in P(t)['pages'] if c['id'] == 'connect'])
-mut('an icon changes', 'M1', lambda t: [c.__setitem__('icon', 'x') for c in P(t)['pages'] if c['id'] == 'sync'])
-mut('Connect and Sync swap', 'M1', lambda t: P(t)['pages'].reverse())
-mut('a page is added', 'M1', lambda t: P(t)['pages'].append({'id': 'extra', 'label': 'Extra'}))
-mut('a page file is lost', 'M2', lambda t: t['files'].pop('me-profile/sync/sync-now.json'))
-mut('a field of a page file is lost', 'M2', lambda t: t['files']['me-profile/connect/connect-repos.json'][0].pop('repo_prefix'))
-mut('a link of the providers grid is lost', 'M2', lambda t: t['files']['me-profile/connect/connect-signin/connect-signin-providers.json'][1]['links'].pop())
-mut('a file stays behind under Configs', 'M2', lambda t: t['files'].__setitem__('declarative/me-profile/connect/x.json', []))
 mut('Profile is not last', 'M3', lambda t: t['bj']['ui']['bottom_nav_paging']['names'].reverse())
 mut('Profile is before Configs', 'M3', lambda t: t['bj']['ui']['bottom_nav_paging']['pages'].reverse())
 mut('Profile is off the bar', 'M3', lambda t: t['bj']['ui']['bottom_nav'].remove('me-profile'))

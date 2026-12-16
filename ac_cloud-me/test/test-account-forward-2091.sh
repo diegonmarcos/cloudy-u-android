@@ -54,6 +54,7 @@ def pages_of_me(bj):
     idx = set()
     def w(n, sec):
         for p in n.get('pages', []): idx.add(sec + '/' + p['id']); w(p, sec)
+        for d in n.get('details', []): idx.add(sec + '/' + d['id'])   # #2153 detail views
     for s in bj['ui']['sections']: w(s, s['id'])
     return idx
 def resolve(h, s, p):

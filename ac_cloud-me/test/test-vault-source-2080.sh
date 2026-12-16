@@ -19,20 +19,22 @@ bj = json.load(open(M + 'build.json'))
 T = {'bj': bj, 'page': json.load(open(M + 'data/ui/me-profile/connect/connect-source.json')),
      'pages': rd(C + 'AccountPages.kt'), 'par': rd(M + 'test/test-account-parity-2091.sh'),
      'vs': rd(L + 'superapp/profile/VaultSource.kt'), 'ui': rd(L + 'superapp/profile/VaultSourceUi.kt'), 'cw': rd(L + 'superapp/profile/ConnectWays.kt'),
-     'sa': rd(C + 'SyncAlerts.kt'), 'sr': rd(C + 'SyncRun.kt'), 'main': rd(C + 'MainActivity.kt'), 'tr': rd(L + 'cloudaccount/alerts/AlertTransport.kt'),
+     'tabs': rd(C + 'ProfileTabs.kt'), 'pl': rd(L + 'superapp/profile/ProviderList.kt'), 'sa': rd(C + 'SyncAlerts.kt'), 'sr': rd(C + 'SyncRun.kt'), 'main': rd(C + 'MainActivity.kt'), 'tr': rd(L + 'cloudaccount/alerts/AlertTransport.kt'),
      'codes': json.load(open(root + '/ac_cloud-account/build.json'))['ui']['fleet_alert']['codes'],
      't1': os.path.exists(root + '/ac_cloud-account/app/src/test/java/com/diegonmarcos/superapp/profile/VaultSourceTest.kt'),
      't2': os.path.exists(M + 'app/src/test/java/com/diegonmarcos/cloudme/SyncAlerts2080Test.kt')}
 def find(sections, sid):
     for s in sections:
         if s.get('id') == sid: return s
+        for d in s.get('details', []):   # #2153 a section's detail views
+            if d.get('id') == sid: return d
         r = find(s.get('pages', []), sid)
         if r: return r
 def check(n, T):
     f = []; ui = T['bj']['ui']
     if n == 'S1':
         src = T['bj']['ui']['account']['vault'].get('sources', [])
-        if sorted(s.get('kind') for s in src) != ['drive_mount', 'git_clone']: f.append('the two sources are not both declared')
+        if sorted(s.get('kind') for s in src) != ['drive_mount', 'external_drive', 'git_clone']: f.append('the three sources (forge, Cloud Drive folder, external drive) are not all declared')
         for s in src:
             for k in ('label', 'repo_dir', 'hint'):
                 if not s.get(k): f.append('%s has no %s' % (s.get('kind'), k))
@@ -52,11 +54,22 @@ def check(n, T):
         if 'VaultSource.select(ctx, o.kind)' not in T['ui']: f.append('the selector does not select')
         if 'for (o in options)' not in T['ui']: f.append('the selector does not list every option')
     elif n == 'S4':
-        con = find(ui['sections'], 'connect')
-        ids = [p['id'] for p in con['pages']]
-        for i in ('connect-signin', 'connect-keys', 'connect-repos', 'connect-drive'):
-            if i not in ids: f.append('Connect lost %s' % i)
-        if [i for i in ids if i != 'connect-source'] != ['connect-signin', 'connect-keys', 'connect-repos', 'connect-drive']: f.append('Connect pages are out of order')
+        # #2153 the old Connect pages are the Connect and Repos tabs and the details of Connect and Repos (every old id is reachable)
+        prof = find(ui['sections'], 'me-profile'); tabs = [p['id'] for p in prof['pages']]; dets = {d['id']: d['tab'] for d in prof.get('details', [])}
+        for i in ('connect', 'profile-repos'):
+            if i not in tabs: f.append('Profile lost the %s tab' % i)
+        for i, tab in (('connect-signin-way', 'connect'), ('connect-signin-settings', 'connect'), ('connect-source', 'connect'), ('connect-drive-setup', 'profile-repos'), ('connect-keys', 'profile-repos')):
+            if dets.get(i) != tab: f.append('%s is not a detail of %s' % (i, tab))
+    elif n == 'S5':
+        # #2153 the external drive: its own source, its own pick, a clear state when it is unplugged (never a crash or a stale OK)
+        if 'EXTERNAL_DRIVE' not in T['vs'] or 'K_TREE_EXT' not in T['vs']: f.append('no external drive source or pick key')
+        if 'fun reachable()' not in T['vs'] or 'DriveState.NOT_CONNECTED' not in T['vs']: f.append('an unplugged drive is not told from a readable one')
+        if 'if (!tree.reachable()) return Read.Fail("the drive is not connected' not in T['vs']: f.append('a read does not refuse an unreachable drive')
+        if 'drive not connected' not in T['pl'] or 'DriveState.NOT_CONNECTED' not in T['pl']: f.append('the external drive row does not say drive not connected')
+        if '"external-drive" -> FolderProviderRow(e, VaultSource.EXTERNAL_DRIVE' not in T['pl'] or 'ProviderListRows(' not in T['tabs']: f.append('Connect does not list the external drive')
+        if 'ConnectWays.fetchDrive(ctx, kind' not in T['pl']: f.append('the external drive does not read through fetchDrive')
+        ids = [p['id'] for p in json.load(open(M + 'data/ui/me-profile/connect.json'))[0]['providers']]
+        if ids[:2] != ['cloud-drive', 'external-drive']: f.append('the provider list does not open with the two drives')
     elif n == 'A1':
         for c in T['codes']:
             if '"%s"' % c not in T['sa']: f.append('no producer constant for %s' % c)
@@ -72,7 +85,7 @@ def check(n, T):
         if not (T['t1'] and T['t2']): f.append('a unit test is missing')
     return f
 fails = 0
-for n, t in (('S1', 'both sources declared'), ('S2', 'Vault source is a Connect page'), ('S3', 'the card and every way record the head'), ('S4', 'Connect keeps every old page'),
+for n, t in (('S1', 'both sources declared'), ('S2', 'Vault source is a Connect page'), ('S3', 'the card and every way record the head'), ('S5', 'the external drive is a provider with its own scan and an unplugged state'), ('S4', 'Connect and Repos keep every old page'),
              ('A1', 'every closed-set code has a producer'), ('A2', 'Drift, Sync now and launch drain'), ('A3', 'unit tests exist')):
     r = check(n, T); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r[:6])))); fails += bool(r)
 print('== mutants ==')
@@ -81,12 +94,15 @@ def mut(name, n, fn):
     t = copy.deepcopy(T); fn(t); red = bool(check(n, t)); print('  %s: mutant %s turns %s red' % ('PASS' if red else 'FAIL', name, n)); fails += not red
 mut('the drive source is dropped', 'S1', lambda t: t['bj']['ui']['account']['vault']['sources'].pop())
 mut('a source loses its hint', 'S1', lambda t: t['bj']['ui']['account']['vault']['sources'][0].pop('hint'))
-mut('Connect drops the page', 'S2', lambda t: find(t['bj']['ui']['sections'], 'connect')['pages'].pop(1))
+mut('Connect drops the page', 'S2', lambda t: find(t['bj']['ui']['sections'], 'me-profile').__setitem__('details', [d for d in find(t['bj']['ui']['sections'], 'me-profile')['details'] if d['id'] != 'connect-source']))
 mut('the page is not dispatched', 'S2', lambda t: t.__setitem__('pages', t['pages'].replace('"vault_source" ->', '"vault_sourcex" ->')))
 mut('the card loses the commit time', 'S3', lambda t: t.__setitem__('ui', t['ui'].replace('line("commit_time"', 'lin("commit_time"')))
 mut('the ssh way stops recording', 'S3', lambda t: t.__setitem__('cw', t['cw'].replace('GitSshVault.lastHead', 'x')))
 mut('the selector hides an option', 'S3', lambda t: t.__setitem__('ui', t['ui'].replace('for (o in options)', 'for (o in options.take(1))')))
-mut('Connect loses Repos', 'S4', lambda t: find(t['bj']['ui']['sections'], 'connect')['pages'].__delitem__(3))
+mut('Connect loses Repos', 'S4', lambda t: find(t['bj']['ui']['sections'], 'me-profile')['pages'].__delitem__(1))
+mut('an unplugged drive reads as OK', 'S5', lambda t: t.__setitem__('vs', t['vs'].replace('if (!tree.reachable()) return Read.Fail', 'if (false) return Read.Fail')))
+mut('the external drive row is gone', 'S5', lambda t: t.__setitem__('pl', t['pl'].replace('"external-drive" ->', '"external-driveX" ->')))
+mut('the unplugged line is gone', 'S5', lambda t: t.__setitem__('pl', t['pl'].replace('drive not connected', 'ok')))
 mut('a code has no producer', 'A1', lambda t: t.__setitem__('sa', t['sa'].replace('"vault_unreadable"', '"x"')))
 mut('Sync now stops reporting rows', 'A1', lambda t: t.__setitem__('sr', t['sr'].replace('SyncAlerts.afterSyncCodes(', 'x(')))
 mut('Sync now stops draining', 'A2', lambda t: t.__setitem__('sr', t['sr'].replace('SyncAlerts.drain(', 'x(')))

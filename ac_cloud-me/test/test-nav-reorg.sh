@@ -333,7 +333,7 @@ for gone in ("health", "experiences", "socials"):
 # ---- N3 the rename map
 for old, to in ren.get("pages", {}).items():
     s, _, p = to.partition("/")
-    if s not in secs or (p and p not in ids(secs[s].get("pages"))): bad("renamed", f"ui.renamed.pages[{old}] names {to}, which is not a page of the tree")
+    if s not in secs or (p and p not in list(ids(secs[s].get("pages"))) + [d["id"] for d in secs[s].get("details", [])]): bad("renamed", f"ui.renamed.pages[{old}] names {to}, which is not a page of the tree")
 for old, to in ren.get("sections", {}).items():
     if to not in secs: bad("renamed", f"ui.renamed.sections[{old}] names {to}, which is not a section")
     if old in secs: bad("renamed", f"ui.renamed.sections[{old}] is a live section")

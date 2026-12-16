@@ -60,8 +60,10 @@ import org.json.JSONObject
 fun SectionScreen(sectionId: String, requestedPage: String?, modifier: Modifier = Modifier) {
     val section = Sections.byId(sectionId) ?: return
     /** The LEAF page on screen — a sub-page id when the tab is a container. */
+    // #2153 a Profile detail view id (a deep link) opens under the tab that declares it
+    val detailRequest = Sections.detail(sectionId, requestedPage)
     var pageId by rememberSaveable(sectionId, requestedPage) {
-        mutableStateOf(section.page(requestedPage)?.leaf()?.id)
+        mutableStateOf(detailRequest?.let { section.page(it.tab)?.leaf()?.id } ?: section.page(requestedPage)?.leaf()?.id)
     }
     val page = section.page(pageId)?.leaf() ?: return
     // #1980 which page the section shows for the page it was asked to open (a strip pick changes it later; this logs each change)
@@ -149,7 +151,7 @@ fun SectionScreen(sectionId: String, requestedPage: String?, modifier: Modifier 
             }
             if (tailTab) com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId.orEmpty(), modifier = Modifier.weight(1f).fillMaxWidth())
             else Box(Modifier.weight(1f).fillMaxWidth()) {
-                PageContent(section, page, Modifier.fillMaxSize())
+                PageContent(section, page, Modifier.fillMaxSize(), detailRequest?.id)
                 // #1938 a page whose background fetch failed shows its error with Retry; the other pages keep loading
                 val q = prefetcher?.queue
                 if (q != null && queueVersion >= 0 && q.stateOf(page.id) == PageFetchQueue.State.FAILED) PageFetchErrorStrip(q.errorOf(page.id).orEmpty(), { prefetcher.retry(page.id) }, Modifier.align(androidx.compose.ui.Alignment.TopCenter))
@@ -165,9 +167,18 @@ fun SectionScreen(sectionId: String, requestedPage: String?, modifier: Modifier 
 }
 
 @Composable
-private fun PageContent(section: Section, page: Page, modifier: Modifier) {
+private fun PageContent(section: Section, page: Page, modifier: Modifier, detailRequest: String? = null) {
     val ctx = LocalContext.current
     val stack = remember(section.id, page.id) { Sections.stack(ctx, section.id, page.id) }
+    // #2153 Profile: a deep link to a detail view (page:me-profile/<detail id>) opens that detail under its tab
+    androidx.compose.runtime.CompositionLocalProvider(LocalProfileDetailRequest provides detailRequest) {
+        StackBody(stack, "${section.id}/${page.id}", page, modifier)
+    }
+}
+
+/** A page's stack drawn: a single `fragment` block goes to the module that owns it, anything else to [StackScreen]. Shared by a tab page and a Profile detail view (#2153). */
+@Composable
+internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modifier: Modifier) {
     val single = if (stack.length() == 1) stack.optJSONObject(0) else null
     if (single != null && single.optString("kind") == "fragment") {
         // `{"kind":"fragment","id":"…"}` → the module that owns that surface.
@@ -180,7 +191,7 @@ private fun PageContent(section: Section, page: Page, modifier: Modifier) {
             // is the Activity metric narrowed to steps, distance and calories.
             // Both are declared here rather than in Kotlin so that narrowing a
             // page, or adding another one, stays a JSON edit.
-            "health" -> HostedFragment("${section.id}/${page.id}", modifier) { healthFragment(single) }
+            "health" -> HostedFragment(key, modifier) { healthFragment(single) }
             "healthpage" -> com.diegonmarcos.cloudme.health.HealthPage(single.optString("page"), modifier)
             "agenda" -> AgendaScreen(AgendaMode.EVENTS, modifier)
             // #1557 Buro > Secrets: the Vaultwarden export (me-secrets pack) as authenticator-first tables.
@@ -225,6 +236,8 @@ private fun PageContent(section: Section, page: Page, modifier: Modifier) {
             "account_ui" -> Box(modifier.fillMaxSize()) { com.diegonmarcos.superapp.accountui.AccountUiPage(single.optString("section"), single.optString("page")) { _, _ -> } }
             "connect_repos" -> ConnectReposScreen(single, modifier)
             "connect_keys" -> ConnectKeysScreen(single, modifier)
+            // #2153 Profile: its three top tabs (Connect, Repos, Sync), each a list whose rows open the detail views the section declares (ProfileTabs.kt)
+            "profile_tab" -> ProfileTabScreen(single, modifier)
             // #2091 P4 P5 P6 Cloud Account's Secrets, Devices and Sync pages, drawn natively over libs:account (AccountPages.kt)
             "account_page" -> AccountPageScreen(single, modifier)
             "fleet_about" -> Box(modifier) {

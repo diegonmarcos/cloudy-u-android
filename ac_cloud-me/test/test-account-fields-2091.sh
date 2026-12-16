@@ -26,7 +26,7 @@ for dp, _, fs in os.walk(ME + 'data/ui'):
     for f in fs:
         if f.endswith('.json'): T['files'][os.path.relpath(dp + '/' + f, ME)] = js(dp + '/' + f)
 # labels Cloud Me words differently (same page, same fields; the new name says where it sits among Cloud Me's pages, e.g. Cloud Me's Sign-in > Providers is another page)
-RENAMES = {'connect/connections': 'Connections', 'vault/ids': 'Account IDs', 'vault/providers': 'Provider keys', 'connect/hub': 'Sign-in providers'}
+RENAMES = {'connect/connections': 'Connections', 'vault/ids': 'Account IDs', 'vault/providers': 'Provider keys', 'connect/hub': 'Providers'}
 
 def walk(ps, sec, path=()):
     for p in ps:
@@ -38,6 +38,7 @@ def idx(bj):
         for p in n.get('pages', []):
             o[(sec, p['id'])] = (folder + '/' + p['id'] + '.json', p)
             if p.get('pages'): w(p, sec, folder + '/' + p['id'])
+        for d in n.get('details', []): o[(sec, d['id'])] = ('data/ui/' + sec + '/' + d['file'] + '.json', d)   # #2153 detail views
     for s in bj['ui']['sections']: w(s, s['id'], 'data/ui/' + s['id'])
     return o
 def texts(o):

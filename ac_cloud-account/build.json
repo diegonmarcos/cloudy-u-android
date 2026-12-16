@@ -802,6 +802,12 @@
             "label": "Mounted drive folder",
             "repo_dir": "cloud-me-pvt-vault",
             "hint": "pick the folder that holds the repos (a Cloud Drive folder, or an external drive mounted through Cloud Drive), or the vault repo folder itself"
+          },
+          {
+            "kind": "external_drive",
+            "label": "External drive (USB / OTG)",
+            "repo_dir": "cloud-me-pvt-vault",
+            "hint": "pick the folder on the external drive (a USB pendrive on OTG, an SD card) that holds the repos, or the vault repo folder itself; the app reads the credentials from it with no forge and no sign-in"
           }
         ]
       },

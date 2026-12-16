@@ -66,15 +66,24 @@ object SyncRun {
         return fetched to snap
     }
 
+    /**
+     * #2153 what one Sync button moves: [lanes] / [app] narrow the plan to one lane or one app (null = all), [push] is repo to the apps, [pull] is a newer
+     * device value back to the repo ("Push changes back"). The default moves everything, as Sync now always did.
+     */
+    data class Scope(val lanes: Set<SyncEngine.Lane>? = null, val app: String? = null, val push: Boolean = true, val pull: Boolean = true) {
+        fun allows(row: SyncEngine.Row) = (lanes == null || row.lane in lanes) && (app == null || row.app == app)
+    }
+
     /** SYNC NOW: refresh, then move the plan, then read back and remember what is in sync. Lines only. BLOCKS. */
-    fun run(ctx: Context, client: RepoWorkspaceClient, markers: List<String>): List<String> {
+    fun run(ctx: Context, client: RepoWorkspaceClient, markers: List<String>, scope: Scope = Scope()): List<String> {
         val lines = ArrayList<String>()
         val (fetched, snap) = refresh(ctx, client, markers)
         lines += fetched
         if (fetched.startsWith("✗")) return lines
         var writeBackRefused = false
         val model = AccountModel.get(ctx)
-        val plan = snap.plan
+        val allowed = snap.rows.filter { scope.allows(it) }.map { it.path }.toSet()
+        val plan = snap.plan.let { it.copy(push = if (scope.push) it.push.filter { p -> p in allowed } else emptyList(), pull = if (scope.pull) it.pull.filter { p -> p in allowed } else emptyList()) }
         lines += "plan: " + SyncEngine.line(plan)
         if (plan.push.isNotEmpty()) lines += model.pushServerToRuntime(plan.push).lines().map { "push: $it" }
         if (plan.pull.isNotEmpty()) {

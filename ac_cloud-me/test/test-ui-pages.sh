@@ -45,6 +45,16 @@ for s in secs:
             files[f] = json.load(open(f))
             if label == "Summary":
                 summaries[f] = files[f]
+    # #2153 a section's `details` are views opened from a row of a tab: each is a page id (unique in the section), its tab is a declared page, its file exists
+    for dt in s.get("details", []):
+        f = f"data/ui/{s['id']}/{dt['file']}.json"
+        ids.append(dt["id"])
+        if dt.get("tab") not in [i for i in ids if i != dt["id"]]:
+            bad.append(f"section {s['id']} detail {dt['id']} names tab {dt.get('tab')!r}, which is not a declared page")
+        if not os.path.exists(f):
+            bad.append(f"missing detail file {f}")
+        else:
+            files[f] = json.load(open(f))
     # Sections.kt::Section.page() resolves an id against the tab strip AND
     # every sub-strip in ONE flat list, so two pages in a section sharing an
     # id are not two destinations — the second is unreachable and the first

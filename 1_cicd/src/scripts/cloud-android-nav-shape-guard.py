@@ -157,6 +157,11 @@ def page_ids(pages):
             yield from page_ids(p.get("pages"))
 
 
+def detail_ids(section):
+    """#2153 the ids of a section's `details` (ui.sections[].details: detail views opened from a row of a tab, never a tab): live ids a `page:<section>/<id>` link may name."""
+    return [d.get("id") for d in (section.get("details") or []) if isinstance(d, dict)]
+
+
 def duplicate_page_ids(sections):
     """{id: [paths]} for every page id (any depth, section ids excluded) declared by more than one page."""
     seen = {}
@@ -443,7 +448,7 @@ def check_app(root, app, ui, spec, bad):
 
     # N4b
     decl_sections = ids
-    decl_pages = {i for s in sections for i in page_ids(s.get("pages"))}
+    decl_pages = {i for s in sections for i in list(page_ids(s.get("pages"))) + detail_ids(s)}
     calls = "|".join(re.escape(c) for c in spec["id_calls"])
     call_rx = re.compile(r"\b(?:%s)\(\s*\"([^\"\n]+)\"" % calls)
     page_rx = re.compile(r"\"page:([\w-]+)/([\w-]+)\"")
@@ -456,7 +461,7 @@ def check_app(root, app, ui, spec, bad):
             target = spec.get("external_page_targets", {}).get(app, {}).get(lit)
             if target:   # #2091 a page of another fleet app: it must be declared THERE
                 tui = (json.load(open(os.path.join(root, target, "build.json"))).get("ui") or {})
-                tsec = {s.get("id"): {i for i in page_ids(s.get("pages"))} for s in tui.get("sections") or [] if isinstance(s, dict)}
+                tsec = {s.get("id"): {i for i in page_ids(s.get("pages"))} | set(detail_ids(s)) for s in tui.get("sections") or [] if isinstance(s, dict)}
                 if m.group(1) not in tsec or m.group(2) not in tsec[m.group(1)]:
                     bad.append(f"N4 {app}: {rel(p)}:{line_of(text, m.start())} names {lit}, which {target}'s build.json does not declare")
                 continue

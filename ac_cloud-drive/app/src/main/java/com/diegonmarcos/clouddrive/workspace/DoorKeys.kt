@@ -33,7 +33,7 @@ object DoorKeys {
         !RepoWorkspace.validName(name) -> "not a repository name"
         name!!.trim() !in held -> "not a repository Cloud Drive holds for the door"
         name.trim() in cloned -> "already cloned"
-        kinds.isEmpty() -> "no keys yet: open Cloud Me > Configs > Profile > Connect > Repo keys and hand them over"
+        kinds.isEmpty() -> "no keys yet: open Cloud Me > Profile > Repos > Repo keys and hand them over"
         else -> ""
     }
 

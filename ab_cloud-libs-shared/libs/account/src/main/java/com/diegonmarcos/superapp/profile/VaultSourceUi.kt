@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,8 +86,12 @@ fun VaultSourcePage() {
     var status by remember { mutableStateOf(Said(KitState.IDLE, "")) }
     val decls = remember { VaultSource.declared(ConnectWays.raw()) }
     val driveDecl = decls.firstOrNull { it.kind == VaultSource.DRIVE_MOUNT }
+    val extDecl = decls.firstOrNull { it.kind == VaultSource.EXTERNAL_DRIVE }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) { VaultSource.pickTree(ctx, uri); tick++ }
+    }
+    val extPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) { VaultSource.pickTree(ctx, uri, VaultSource.EXTERNAL_DRIVE); tick++ }
     }
     fun run(block: () -> ConnectWays.Outcome) {
         status = Said(KitState.BUSY, "working")
@@ -98,7 +103,7 @@ fun VaultSourcePage() {
     val options = remember(tick) {
         val creds = DeviceVault(ctx).credentials()
         VaultSource.options(decls, VaultSource.selected(ctx), ConnectWays.decl().firstUsable() != null,
-            creds.keys().asSequence().any { creds.optBoolean(it) }, VaultSource.driveState(ctx, driveDecl))
+            creds.keys().asSequence().any { creds.optBoolean(it) }, VaultSource.driveState(ctx, driveDecl), VaultSource.driveState(ctx, extDecl))
     }
     val last = remember(tick) { ConnectWays.lastFetch(ctx) }
 
@@ -129,6 +134,38 @@ fun VaultSourcePage() {
                 }
             }
         }
+        if (extDecl != null) {
+            KitCard {
+                Text("External drive folder", color = p.textPrimary, style = MaterialTheme.typography.titleMedium)
+                Text(extDecl.hint, color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
+                val extPicked = remember(tick) { VaultSource.picked(ctx, VaultSource.EXTERNAL_DRIVE)?.second }
+                val extState = remember(tick) { VaultSource.driveState(ctx, extDecl) }
+                Text(when { extPicked == null -> "no folder picked yet"; extState == VaultSource.DriveState.NOT_CONNECTED -> "picked: $extPicked (drive not connected)"; else -> "picked: $extPicked" },
+                    color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
+                KitActionBar(listOf(KitAction("Pick folder on the drive", "source:ext:pick-page") { extPicker.launch(null) }))
+            }
+        }
         KitActionBar(listOf(KitAction("Fetch now", VaultSourceTags.FETCH) { run { ConnectWays.fetchNow(ctx) } }))
     }
+}
+
+/** #2153 the scan of the picked folder of [kind] (Cloud Drive or an external drive): null while nothing is picked, the drive is not connected or the scan runs, else the repos found in it (read off the main thread). */
+@Composable
+fun rememberDriveScan(tick: Int, kind: String = VaultSource.DRIVE_MOUNT): List<VaultSource.RepoFound>? {
+    val ctx = LocalContext.current
+    var found by remember { mutableStateOf<List<VaultSource.RepoFound>?>(null) }
+    LaunchedEffect(tick, kind) {
+        found = withContext(Dispatchers.IO) {
+            VaultSource.picked(ctx, kind)?.takeIf { it.first.reachable() }?.let { runCatching { VaultSource.scan(it.first) }.getOrDefault(emptyList()) }
+        }
+    }
+    return found
+}
+
+/** #2153 one row per repo of a Cloud Drive scan: its folder, the commit it is at, when it was last synced; [limit] rows, then a line naming the rest. */
+@Composable
+fun RepoFoundRows(found: List<VaultSource.RepoFound>, limit: Int = Int.MAX_VALUE, tagPrefix: String = "source:found:") {
+    for (r in found.take(limit)) Tile(r.name, tag = tagPrefix + r.name,
+        secondary = "commit " + r.commit.take(10).ifBlank { "-" } + " · synced " + r.syncedAt.let { if (it.isBlank()) "-" else KitDates.relative(it) })
+    if (found.size > limit) Tile("and ${found.size - limit} more", tag = tagPrefix + "more", secondary = "all of them are listed in Repos")
 }

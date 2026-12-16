@@ -1,0 +1,13 @@
+[
+  {
+    "kind": "fragment",
+    "id": "profile_tab",
+    "tab": "profile-repos",
+    "section": "configs",
+    "page": "repos",
+    "repo_prefix": "cloud-me-",
+    "skip_prefix": "z-archived",
+    "commit_message": "cloud-me: update",
+    "limit": 60
+  }
+]

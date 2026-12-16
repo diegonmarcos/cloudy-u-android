@@ -37,19 +37,9 @@ import org.json.JSONObject
 /** The lane markers a Sync page declares (`secret_markers`): data, never a name in Kotlin. */
 internal fun syncMarkers(decl: JSONObject): List<String> = decl.optJSONArray("secret_markers")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
 
-/** Profile > Sync > Drift: per app and lane (the engine), then the three files of Cloud Account's Drift as sub-pages (Files, Working, Diff). */
+/** Profile > Sync > Drift (a detail view of the Sync tab, #2153): per app and lane (the engine). Its Files, Working and Diff are views of their own (AccountPages.kt). */
 @Composable
-fun SyncDriftScreen(decl: JSONObject) {
-    Tabbed(listOf(
-        AccountTab("engine", "Per app") { SyncDriftEngine(decl) },
-        AccountTab("files", "Files") { ProfilesDevicesPage() },
-        AccountTab("working", "Working") { ProfilesWorkingPage() },
-        AccountTab("diff", "Diff") { ProfilesDiffPage(AccountModel.get(LocalContext.current)) },
-    ))
-}
-
-@Composable
-private fun SyncDriftEngine(decl: JSONObject) {
+internal fun SyncDriftEngine(decl: JSONObject) {
     val ctx = LocalContext.current
     val c = ThemeBackground.colors(true)
     val scope = rememberCoroutineScope()
@@ -88,43 +78,6 @@ private fun SyncDriftEngine(decl: JSONObject) {
                 if (off.isEmpty()) ConfigsRow("Result", "every observed field is in sync", c)
                 else ConfigsTable(listOf("Field", "Lane", "State"), off.map { listOf(it.path, it.lane.name.lowercase(), it.state.name.lowercase().replace('_', ' ')) }, c)
             }
-        }
-    }
-}
-
-/** Profile > Sync > Sync now: the run (secrets, configs, the fleet token), then Cloud Account's Push and Import configs as sub-pages. */
-@Composable
-fun SyncNowScreen(decl: JSONObject, pickText: ((String) -> Unit) -> Unit) {
-    Tabbed(listOf(
-        AccountTab("now", "Sync now") { SyncNowRun(decl) },
-        AccountTab("push", "Push") { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { FleetSetupTab(AccountModel.get(LocalContext.current)) } },
-        AccountTab("import-configs", "Import configs") { HostedFragment("me:sync:import-configs", Modifier.fillMaxSize()) { com.diegonmarcos.superapp.settings.ImportConfigsFragment() } },
-    ))
-}
-
-@Composable
-private fun SyncNowRun(decl: JSONObject) {
-    val ctx = LocalContext.current
-    val c = ThemeBackground.colors(true)
-    val scope = rememberCoroutineScope()
-    val target = LocalMeTarget.current
-    val client = remember { RepoWorkspaceClient(ctx) }
-    val markers = remember(decl) { syncMarkers(decl) }
-    var lines by remember { mutableStateOf<List<String>>(emptyList()) }
-    var busy by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().testTag("me:sync-now").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ConfigsCard("Sync now", c) {
-            ConfigsSubheading(decl.optString("body"), c)
-            ConfigsRow("Secrets lane", "repo to the apps only; a secret newer on the device is held back, never pulled", c)
-            ConfigsRow("Configs lane", "both ways: repo to the apps, and a newer device value is committed back through Cloud Drive", c)
-            ConfigsRow("Sync now", if (busy) "working" else "tap", c, Modifier.testTag("me:sync-now:run"), onClick = {
-                if (!busy) scope.launch { busy = true; lines = withContext(Dispatchers.IO) { runCatching { SyncRun.run(ctx, client, markers) }.getOrElse { listOf("✗ " + it.javaClass.simpleName) } }; busy = false }
-            })
-            lines.forEach { ConfigsRow("", it, c) }
-        }
-        ConfigsCard("Fleet token to Cloud C3 Webserver", c) {
-            ConfigsRow("Path", "repo file, then Cloud Me's credential store (fleet.mesh_token); Cloud C3 Webserver, which owns the token, takes it from the store when it is in front", c)
-            ConfigsRow("Open Cloud C3 Webserver", "tap", c, Modifier.testTag("me:sync-now:deliver"), onClick = { target("extapp:cloud-c3-webserver") })
         }
     }
 }
