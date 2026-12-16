@@ -38,6 +38,11 @@ include ':libs:fleetconfigs-xray'
 project(':libs:fleetconfigs-xray').projectDir = new File(rootDir, '../ab_cloud-libs-shared/libs/fleetconfigs-xray')
 include ':libs:bottomnav'
 project(':libs:bottomnav').projectDir = new File(rootDir, '../ab_cloud-libs-shared/libs/bottomnav')
+// #2140 libs:bottomnav `api`s the Account client (the shared Profile page) and that `api`s the contracts: the includes are not optional.
+include ':libs:fleet-endpoints'
+project(':libs:fleet-endpoints').projectDir = new File(rootDir, '../ab_cloud-libs-shared/libs/fleet-endpoints')
+include ':libs:fleet-endpoints-android'
+project(':libs:fleet-endpoints-android').projectDir = new File(rootDir, '../ab_cloud-libs-shared/libs/fleet-endpoints-android')
 include ':libs:ui-icons'
 project(':libs:ui-icons').projectDir = new File(rootDir, '../ab_cloud-libs-shared/libs/ui-icons')
 include ':libs:theme-background'

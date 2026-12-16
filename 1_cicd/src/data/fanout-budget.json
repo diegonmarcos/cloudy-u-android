@@ -311,6 +311,41 @@
       "glob": "ab_cloud-libs-shared/libs/appstore/**",
       "reason": "static lib compiled by the Store host: GhActions takes the scoped GitHub token (#2140)",
       "ticket": "#2140"
+    },
+    {
+      "glob": "ab_cloud-libs-shared/ui-baseline/settings.gradle",
+      "reason": "module include (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's own settings file; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-camera/settings.gradle.kts",
+      "reason": "module include (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's own settings file; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-chat/android/settings.gradle",
+      "reason": "module include (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's own settings file; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-dialer/settings.gradle.kts",
+      "reason": "module include (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's own settings file; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-matrix/settings.gradle.kts",
+      "reason": "module include (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's own settings file; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-nix-on-droid/settings.gradle",
+      "reason": "module include (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's own settings file; the same push already ships it through the lib",
+      "ticket": "#2140"
+    },
+    {
+      "glob": "ac_cloud-termux/settings.gradle",
+      "reason": "module include (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's own settings file; the same push already ships it through the lib",
+      "ticket": "#2140"
     }
   ]
 }

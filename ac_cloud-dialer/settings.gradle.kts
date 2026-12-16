@@ -53,6 +53,11 @@ include(":libs:ui-kit")
 project(":libs:ui-kit").projectDir = file("../ab_cloud-libs-shared/libs/ui-kit")
 include(":libs:bottomnav")
 project(":libs:bottomnav").projectDir = file("../ab_cloud-libs-shared/libs/bottomnav")
+// #2140 libs:bottomnav `api`s the Account client (the shared Profile page) and that `api`s the contracts: the includes are not optional.
+include(":libs:fleet-endpoints")
+project(":libs:fleet-endpoints").projectDir = file("../ab_cloud-libs-shared/libs/fleet-endpoints")
+include(":libs:fleet-endpoints-android")
+project(":libs:fleet-endpoints-android").projectDir = file("../ab_cloud-libs-shared/libs/fleet-endpoints-android")
 // #1160 the nav icon catalog libs:bottomnav draws every glyph from.
 include(":libs:ui-icons")
 project(":libs:ui-icons").projectDir = file("../ab_cloud-libs-shared/libs/ui-icons")

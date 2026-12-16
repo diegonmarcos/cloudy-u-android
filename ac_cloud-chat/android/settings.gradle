@@ -45,7 +45,7 @@ project(':libs:crash').projectDir = new File(rootDir, '../../ab_cloud-libs-share
 // #1630 the fleet Configs tail (Agents, Perms, Logcat, X-Ray App, About): libs:ui-nav-bars draws the shared Configs screen (FleetConfigsActivity,
 // reached through the launcher shortcuts it publishes); the three opt-in libs register their tabs on it. Compose libs: root build.gradle carries
 // the compose compiler plugin. Closure: ui-nav-bars -> bottomnav, ui-icons, theme-background, perms -> fleet-data-client; logcat -> devtools.
-["ui-nav-bars", "bottomnav", "ui-icons", "theme-background", "perms", "fleet-data-client",
+["ui-nav-bars", "bottomnav", "fleet-endpoints", "fleet-endpoints-android", "ui-icons", "theme-background", "perms", "fleet-data-client",
  "fleetconfigs-agents", "fleetconfigs-logcat", "fleetconfigs-xray"].each { n ->
     include ":libs:${n}"
     project(":libs:${n}").projectDir = new File(rootDir, "../../ab_cloud-libs-shared/libs/${n}")
