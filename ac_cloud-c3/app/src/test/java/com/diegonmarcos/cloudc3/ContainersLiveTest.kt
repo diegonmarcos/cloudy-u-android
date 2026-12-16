@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #1954 (rule 16) the deployed state left Orch (the Service and Declared pages) and is in Containers: this suite builds those two views, and the Release
+ * #1954 (rule 16) the deployed state left Stores (the Service and Declared pages) and is in Containers: this suite builds those two views, and the Release
  * view's declared-vs-running tags, from the fixture fleet and proves each field of each container node is a field of the Containers Table rows
  * ([ContainersLive.overlay]). Fixture data only (obviously fake names); the mutations below turn the parity red.
  */
@@ -65,7 +65,7 @@ class ContainersLiveTest {
                     val folder = if (p.label == "(no compose project)") "" else p.label
                     if (r.compose != folder) out += "declared/$name: Compose project '${r.compose}' != '$folder'"
                 }
-                if (vm.isNotBlank() && path.any { it.kind == "vm" && it.id.startsWith("orch/${it.label}") } && r.vmName != vm) out += "declared/$name: VM '${r.vmName}' != '$vm'"
+                if (vm.isNotBlank() && path.any { it.kind == "vm" && it.id.startsWith("stores/${it.label}") } && r.vmName != vm) out += "declared/$name: VM '${r.vmName}' != '$vm'"
             }
         }
 

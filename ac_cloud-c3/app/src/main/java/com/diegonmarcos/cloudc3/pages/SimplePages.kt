@@ -101,7 +101,7 @@ class HomeFragment : KitComposeFragment() {
                     stringResource(R.string.c3_health_section_private, priv),
                 ),
             )
-            Card(label("orch"), Declarations.orchPages.map { it.label })
+            Card(label("stores"), Declarations.storesPages.map { it.label })
             Card(label("ops"), Declarations.externalApps.map { "${it.display} · ${it.packageName}" })
             HomePagesCard(
                 HomeLive.rows(Declarations.nav, Declarations.home, live.copy(down = report?.let { HomeLive.Live.Ok(it) } ?: live.down), Declarations.containerProjects, ContainersSource.current(), Declarations.fleet),

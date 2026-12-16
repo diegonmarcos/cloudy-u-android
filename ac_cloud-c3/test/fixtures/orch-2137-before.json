@@ -1,0 +1,381 @@
+{
+ "_doc": "#2137 the Orch section as it was on main BEFORE the rename to Stores (captured from main, never regenerated): the full section declaration, its Home rows and aliases, the data/orch_flow.json pipeline, the hierarchy node tree and the route/tool map entries. Orch2137ParityTest proves every field is still there under the renamed ids.",
+ "section": {
+  "id": "orch",
+  "label": "Orch",
+  "icon": "ic_p_c3_stack",
+  "_doc": "#1942 Orch is a bottom tab. #1954 it is the CI/CD orchestration page, in three groups (the strip's rows): Pipeline = Home (the flow with live status per stage), Workflows (GHA workflows and their last runs), Deploy history; Registries = GH Releases ([Table | Graph]; one page, the former Release page is an alias), GHCR; CI/CD = Dagu, Agents (the static CI/CD flow map is the lower half of Home, orch_flow is an alias). What is DEPLOYED left Orch: the old Service and Declared pages are in Containers (Table: live state, drift 'running, not declared' / 'declared, not running', service, compose project, image tags) and their ids are ui.aliases.pages. Old ids (service, infrastructure, orchestration, orch_service, orch_orchestration, release, orch_release, agents, dagu) are aliases.",
+  "nav_mode": "horizontal_two_rows",
+  "groups": [
+   {
+    "id": "pipeline",
+    "label": "Pipeline",
+    "icon": "ic_p_c3_workflows",
+    "pages": [
+     "orch_home",
+     "orch_workflows",
+     "orch_deploys"
+    ]
+   },
+   {
+    "id": "registries",
+    "label": "Registries",
+    "icon": "ic_code",
+    "pages": [
+     "orch_gh_releases",
+     "orch_ghcr"
+    ]
+   },
+   {
+    "id": "cicd",
+    "label": "CI/CD",
+    "icon": "ic_robot",
+    "pages": [
+     "orch_dagu",
+     "orch_agents"
+    ]
+   }
+  ],
+  "pages": [
+   {
+    "id": "orch_home",
+    "datasets": [
+     "pipeline_stages",
+     "flow_map"
+    ],
+    "label": "Home",
+    "icon": "ic_home",
+    "_doc": "#1954 the CI/CD pipeline flow first: sources -> workflows -> builds -> registries (GHCR/ORAS, GH Releases) -> deploys -> running, each stage with its live last-run status, then the lane matrix (declared pipelines x stages), then the declared CI/CD flow map of data/ops_maps.json (maps.flow, the former Flow page: every row and edge kept). Declared in data/orch_flow.json (baked as ORCH_FLOW_B64), folded by pages/OrchFlow.kt from the sources the other Orch pages read; a stage that cannot be read prints why and is never green."
+   },
+   {
+    "id": "orch_workflows",
+    "datasets": [
+     "gha_workflows"
+    ],
+    "label": "Workflows",
+    "icon": "ic_p_c3_workflows",
+    "_doc": "#1954 every GitHub Actions workflow of the pipeline repos (data/orch_flow.json) with its last run and, on a tap, its recent runs; GHA only: the Dagu DAGs stay on the Dagu page."
+   },
+   {
+    "id": "orch_deploys",
+    "datasets": [
+     "deploy_history"
+    ],
+    "label": "Deploy history",
+    "icon": "ic_p_c3_reports",
+    "_doc": "#1954 the deploy history of c3-infra-api GET /db/deploy/history (deploy_log: ts, service, step, success, duration_ms, output), newest first, filtered by service."
+   },
+   {
+    "id": "orch_gh_releases",
+    "datasets": [
+     "releases_table",
+     "release_topology"
+    ],
+    "label": "GH Releases",
+    "icon": "ic_code",
+    "_doc": "#1954 ONE GH Releases page (the former Release page is merged in; the id orch_release is an alias). [Table | Graph]: Table = per repo (data/repos_declared.json) the GitHub release table: tag, assets, size, updated (each repo loads lazily when opened, GitHubFeed, 15-minute cache, anonymous 60/h quota; OrchRegistryFragment); Graph = the release topology view (the last Ship runs of ui.topology.release, then VM > service > declared vs running image tag; TopologyViewBody(release)). GhReleasesViewerFragment holds the switch."
+   },
+   {
+    "id": "orch_ghcr",
+    "datasets": [
+     "ghcr_packages"
+    ],
+    "label": "GHCR",
+    "icon": "ic_p_c3_stack",
+    "_doc": "#1942 the GHCR package table: package, tags, visibility, updated. Packages are derived in the app by OrchRegistries.packages (pages/OrchRegistries.kt) from the fleet images of the Containers document plus cgc-db-<repo> for every registry repo, hubs excluded (#1953; #1954: there is no ghcr_declared.json or generator, the packages are derived in the app); tags are read anonymously, a private package shows as private. No token in the APK."
+   },
+   {
+    "id": "orch_dagu",
+    "datasets": [
+     "dagu_dags"
+    ],
+    "label": "Dagu",
+    "icon": "ic_robot",
+    "_doc": "#648 the SuperApp's page:c3/dagu — libs:ops DaguFragment, the native DAG list with per-row Run buttons and the Authelia-bearer login whose server URL pre-fills from ui.sections[c3].pages[dagu].dagu_default_server. The same fragment the Dagu feed card's rows and the More row target."
+   },
+   {
+    "id": "orch_agents",
+    "datasets": [
+     "agents"
+    ],
+    "label": "Agents",
+    "icon": "ic_robot",
+    "_doc": "AgentsFragment (#1454): the launchable C3 siblings. Not a topology view."
+   }
+  ]
+ },
+ "home_section_rows": "orch_runs",
+ "home_pages": {
+  "orch_home": "orch_runs",
+  "orch_workflows": "orch_runs",
+  "orch_gh_releases": "orch_runs",
+  "orch_dagu": "dagu_runs"
+ },
+ "alias_pages": {
+  "orchestration": "containers/all_table",
+  "release": "orch/orch_gh_releases",
+  "agents": "orch/orch_agents",
+  "dagu": "orch/orch_dagu",
+  "orch_infrastructure": "containers/all_table",
+  "orch_service": "containers/all_table",
+  "orch_orchestration": "containers/all_table",
+  "orch_release": "orch/orch_gh_releases",
+  "orch_flow": "orch/orch_home"
+ },
+ "orch_flow": {
+  "_doc": "#1954 the Orch > Home pipeline flow: the stages a change passes (source -> CI workflows -> build -> registries -> deploy -> running) and the pipelines that cross them. Read by pages/OrchFlow.kt; the live last-run status of every stage is FOLDED from sources the Orch pages already read (GitHubFeed runs, DaguRunsFeed, c3-infra-api /db/deploy/history and /health/deployed/:vm), never typed here. `from` names the live sources, `open` is the declared Orch/Containers page that owns the stage (long-press). Workflow names are never typed: they are the distinct run names of the runs feed. Every pipeline repo must be in data/repos_declared.json (by name or github).",
+  "stages": [
+   {
+    "id": "sources",
+    "label": "Sources",
+    "from": [
+     "repos_declared",
+     "github_runs"
+    ],
+    "open": "orch_gh_releases"
+   },
+   {
+    "id": "workflows",
+    "label": "Workflows",
+    "from": [
+     "github_runs",
+     "dagu_runs"
+    ],
+    "open": "orch_workflows"
+   },
+   {
+    "id": "builds",
+    "label": "Builds",
+    "from": [
+     "github_runs"
+    ],
+    "open": "orch_workflows"
+   },
+   {
+    "id": "registries",
+    "label": "Registries",
+    "from": [
+     "ghcr_packages",
+     "github_releases"
+    ],
+    "open": "orch_ghcr"
+   },
+   {
+    "id": "deploys",
+    "label": "Deploys",
+    "from": [
+     "api:/db/deploy/history?limit=20"
+    ],
+    "open": "orch_deploys"
+   },
+   {
+    "id": "running",
+    "label": "Running",
+    "from": [
+     "api:/health/deployed/:vm"
+    ],
+    "open": "all_table"
+   }
+  ],
+  "pipelines": [
+   {
+    "id": "android",
+    "label": "android",
+    "repo": "cloudy-u-android",
+    "stages": [
+     "sources",
+     "workflows",
+     "builds",
+     "registries"
+    ]
+   },
+   {
+    "id": "containers",
+    "label": "containers",
+    "repo": "cloudy-u-containers",
+    "stages": [
+     "sources",
+     "workflows",
+     "builds",
+     "registries",
+     "deploys",
+     "running"
+    ]
+   },
+   {
+    "id": "infra",
+    "label": "infra",
+    "repo": "cloudy-t-infra",
+    "stages": [
+     "sources",
+     "workflows",
+     "builds",
+     "deploys",
+     "running"
+    ]
+   },
+   {
+    "id": "front",
+    "label": "front",
+    "repo": "diegonmarcos.github.io",
+    "stages": [
+     "sources",
+     "workflows",
+     "builds"
+    ]
+   },
+   {
+    "id": "dagu",
+    "label": "dagu",
+    "dagu": true,
+    "stages": [
+     "workflows",
+     "deploys"
+    ]
+   }
+  ],
+  "runs_per_repo": 30,
+  "stale_after_minutes": 1440,
+  "status_rules": {
+   "bad": "the newest run of any workflow failed",
+   "warn": "a run is in progress, or the newest run is older than stale_after_minutes",
+   "unknown": "the source could not be read (the stage prints why, never a zero)"
+  }
+ },
+ "hierarchy": {
+  "id": "orch",
+  "label": "Orch",
+  "children": [
+   {
+    "id": "pipeline",
+    "label": "Pipeline",
+    "children": [
+     {
+      "id": "orch_home",
+      "label": "Home",
+      "api": [
+       "/workflows",
+       "/workflows/gha",
+       "/workflows/dispatch",
+       "/reports/*",
+       "/files/report/:",
+       "/ops/push-event"
+      ],
+      "mcp": [
+       "devops.workflows.*",
+       "obs.debug.report"
+      ]
+     },
+     {
+      "id": "orch_workflows",
+      "label": "Workflows",
+      "api": [],
+      "mcp": []
+     },
+     {
+      "id": "orch_deploys",
+      "label": "Deploy history",
+      "api": [],
+      "mcp": []
+     }
+    ]
+   },
+   {
+    "id": "registries",
+    "label": "Registries",
+    "children": [
+     {
+      "id": "orch_gh_releases",
+      "label": "GH Releases",
+      "api": [
+       "/updates"
+      ],
+      "mcp": [
+       "devops.build.*",
+       "devops.release.*",
+       "devops.repo.*"
+      ]
+     },
+     {
+      "id": "orch_ghcr",
+      "label": "GHCR",
+      "api": [],
+      "mcp": []
+     }
+    ]
+   },
+   {
+    "id": "cicd",
+    "label": "CI/CD",
+    "children": [
+     {
+      "id": "orch_dagu",
+      "label": "Dagu",
+      "api": [
+       "/workflows/dagu"
+      ],
+      "mcp": [
+       "devops.workflows.dagu*"
+      ]
+     },
+     {
+      "id": "orch_agents",
+      "label": "Agents",
+      "api": [],
+      "mcp": []
+     }
+    ]
+   }
+  ]
+ },
+ "map": {
+  "orch/pipeline/orch_home": {
+   "api": [
+    "/workflows",
+    "/workflows/gha",
+    "/workflows/dispatch",
+    "/reports/*",
+    "/files/report/:",
+    "/ops/push-event"
+   ],
+   "mcp": [
+    "devops.workflows.*",
+    "obs.debug.report"
+   ]
+  },
+  "orch/pipeline/orch_workflows": {
+   "api": [],
+   "mcp": []
+  },
+  "orch/pipeline/orch_deploys": {
+   "api": [],
+   "mcp": []
+  },
+  "orch/cicd/orch_agents": {
+   "api": [],
+   "mcp": []
+  },
+  "orch/cicd/orch_dagu": {
+   "api": [
+    "/workflows/dagu"
+   ],
+   "mcp": [
+    "devops.workflows.dagu*"
+   ]
+  },
+  "orch/registries/orch_gh_releases": {
+   "api": [
+    "/updates"
+   ],
+   "mcp": [
+    "devops.build.*",
+    "devops.release.*",
+    "devops.repo.*"
+   ]
+  },
+  "orch/registries/orch_ghcr": {
+   "api": [],
+   "mcp": []
+  }
+ }
+}

@@ -29,14 +29,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * #1942 Orch > GH Releases and Orch > GHCR: per repo, the GitHub release table (tag, assets, size, updated) and the GHCR package
+ * #1942 Stores > GH Releases and Stores > GHCR: per repo, the GitHub release table (tag, assets, size, updated) and the GHCR package
  * table (package, tags, visibility, updated). Both load LAZILY, one group at a time when its header is opened, so a cold page
  * costs no request (GitHub's anonymous quota is 60/h per IP; GitHubFeed caches each repo 15 min). Nothing here holds a token:
  * GHCR tags are read anonymously (ghcr.io/token, then /v2/<owner>/<img>/tags/list); a package the anonymous client cannot read
  * is shown as private with no tags, never as a failure. The package list is derived at run time from the declared containers' image fields plus cgc-db-<repo> per declared repo.
  */
 object OrchRegistries {
-    // Tables are drawn by OrchReleasesScreen / OrchGhcrScreen below; OrchRegistryFragment hosts them on the Orch tab (#1942).
+    // Tables are drawn by OrchReleasesScreen / OrchGhcrScreen below; OrchRegistryFragment hosts them on the Stores tab (#1942).
 
     data class Pkg(val owner: String, val name: String, val repo: String)
 
@@ -97,11 +97,11 @@ object OrchRegistries {
     fun groupOf(p: Pkg) = p.repo.ifBlank { FLEET }
 
     object Tags {
-        fun repo(r: String) = "orch_repo_$r"
-        fun release(r: String, tag: String) = "orch_rel_${r}_$tag"
-        fun group(g: String) = "orch_ghcr_group_$g"
-        fun pkg(p: String) = "orch_ghcr_pkg_$p"
-        fun note(id: String) = "orch_note_$id"
+        fun repo(r: String) = "stores_repo_$r"
+        fun release(r: String, tag: String) = "stores_rel_${r}_$tag"
+        fun group(g: String) = "stores_ghcr_group_$g"
+        fun pkg(p: String) = "stores_ghcr_pkg_$p"
+        fun note(id: String) = "stores_note_$id"
     }
 
     /** The live source: GitHubFeed for releases, an anonymous GHCR client for packages. */
@@ -169,7 +169,7 @@ private fun Cell(text: String, weight: Float, tag: String? = null, strong: Boole
         modifier = Modifier.padding(2.dp).let { if (tag != null) it.testTag(tag) else it })
 }
 
-/** Orch > GH Releases: every declared repo as a header; opening one loads its release table (tag | assets | size | updated). */
+/** Stores > GH Releases: every declared repo as a header; opening one loads its release table (tag | assets | size | updated). */
 @Composable
 fun OrchReleasesScreen(repos: List<String>, source: OrchRegistries.Source, modifier: Modifier = Modifier) {
     val open = remember { mutableStateMapOf<String, Boolean>() }
@@ -183,7 +183,7 @@ fun OrchReleasesScreen(repos: List<String>, source: OrchRegistries.Source, modif
             }
         }
     }
-    LazyColumn(modifier.fillMaxWidth().testTag("orch_releases")) {
+    LazyColumn(modifier.fillMaxWidth().testTag("stores_releases")) {
         items(repos, key = { it }) { repo ->
             Text((if (open[repo] == true) "v " else "> ") + repo, color = p.accent, fontSize = 14.sp,
                 modifier = Modifier.fillMaxWidth().clickable { open[repo] = open[repo] != true }.padding(8.dp).testTag(OrchRegistries.Tags.repo(repo)))
@@ -208,7 +208,7 @@ fun OrchReleasesScreen(repos: List<String>, source: OrchRegistries.Source, modif
     }
 }
 
-/** Orch > GHCR: the declared packages grouped by repo (cgc-db-<repo>) and the fleet images; opening a group loads each package's tags anonymously (package | tags | visibility | updated). */
+/** Stores > GHCR: the declared packages grouped by repo (cgc-db-<repo>) and the fleet images; opening a group loads each package's tags anonymously (package | tags | visibility | updated). */
 @Composable
 fun OrchGhcrScreen(packages: List<OrchRegistries.Pkg>, source: OrchRegistries.Source, modifier: Modifier = Modifier) {
     val groups = remember(packages) { packages.groupBy(OrchRegistries::groupOf).toList().sortedBy { (g, _) -> if (g == OrchRegistries.FLEET) "" else g } }
@@ -218,7 +218,7 @@ fun OrchGhcrScreen(packages: List<OrchRegistries.Pkg>, source: OrchRegistries.So
     groups.filter { open[it.first] == true }.forEach { (g, pk) ->
         LaunchedEffect(g) { pk.forEach { if (data[it.name] == null) data[it.name] = source.ghcr(it) } }
     }
-    LazyColumn(modifier.fillMaxWidth().testTag("orch_ghcr")) {
+    LazyColumn(modifier.fillMaxWidth().testTag("stores_ghcr")) {
         items(groups, key = { it.first }) { (g, pk) ->
             Text((if (open[g] == true) "v " else "> ") + (if (g == OrchRegistries.FLEET) "Fleet images" else g) + " (${pk.size})", color = p.accent, fontSize = 14.sp,
                 modifier = Modifier.fillMaxWidth().clickable { open[g] = open[g] != true }.padding(8.dp).testTag(OrchRegistries.Tags.group(g)))
@@ -240,7 +240,7 @@ fun OrchGhcrScreen(packages: List<OrchRegistries.Pkg>, source: OrchRegistries.So
     }
 }
 
-/** The Orch > GH Releases / GHCR page: the live source over the declared repos and packages. */
+/** The Stores > GH Releases / GHCR page: the live source over the declared repos and packages. */
 class OrchRegistryFragment : KitComposeFragment() {
     override fun palette(): KitPalette = c3KitPalette(requireContext())
 

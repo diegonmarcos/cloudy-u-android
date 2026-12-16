@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
 /**
- * #1954 the DEPLOYED state of the fleet, in Containers. The old Orch Service and Declared pages (declared vs `docker ps`) left Orch: every field they
+ * #1954 the DEPLOYED state of the fleet, in Containers. The old Stores Service and Declared pages (declared vs `docker ps`) left Stores: every field they
  * showed per container is a column of the Containers Table now (Service, Role, Compose project, Image tag, Running tag, Live state, Drift), and a
  * container that runs without being declared is a row of its own ("running, not declared"). The semantics are the Declared page's, unchanged:
  * [TopologyModel.containerState] is the one function that reads a declared container against what `docker ps` shows.

@@ -212,14 +212,14 @@
   },
   "ui": {
     "_doc": "EVERY declarative list this app renders. app/build.gradle bakes each into BuildConfig as base64 JSON and Declarations.kt decodes it once; no screen reads a BuildConfig blob itself and no tab id, label or icon name is spelled in Kotlin.",
-    "_doc_nav": "#868 THE ONE navigation declaration (libs:bottomnav's NavDecl): ui.bottom_nav is the island's section ids in display order - Infra | Network | Services | Home | Containers | Orch | Ops (#2012; was Infra | Orch | Home | Containers | Ops, #1942), Home deliberately the centre item the way every other fleet five-tab shell places it; ui.sections[] holds each section's id, label, icon and its `pages` (the pill strip PageTabs draws over it); ui.default_section is the one it opens on (Home). Configs is a section that is NOT on the bar: the top bar's Settings > Configs opens it. Order is load-bearing: reordering ui.bottom_nav reorders the bottom nav and nothing else changes, which is the property test/test-c3-shell.sh asserts. The section ids are the ONLY tab ids in the app: C3Shell dispatches on them and the tester diffs that dispatch against the sections in both directions, so a section declared with no screen and a screen with no declared section are both build failures. ui.aliases maps the ids that moved in the 2026-10-16 renames to where they live now.",
+    "_doc_nav": "#868 THE ONE navigation declaration (libs:bottomnav's NavDecl): ui.bottom_nav is the island's section ids in display order - Infra | Network | Services | Home | Containers | Stores | Ops (#2012; was Infra | Stores | Home | Containers | Ops, #1942), Home deliberately the centre item the way every other fleet five-tab shell places it; ui.sections[] holds each section's id, label, icon and its `pages` (the pill strip PageTabs draws over it); ui.default_section is the one it opens on (Home). Configs is a section that is NOT on the bar: the top bar's Settings > Configs opens it. Order is load-bearing: reordering ui.bottom_nav reorders the bottom nav and nothing else changes, which is the property test/test-c3-shell.sh asserts. The section ids are the ONLY tab ids in the app: C3Shell dispatches on them and the tester diffs that dispatch against the sections in both directions, so a section declared with no screen and a screen with no declared section are both build failures. ui.aliases maps the ids that moved in the 2026-10-16 renames to where they live now.",
     "bottom_nav": [
       "infra",
       "network",
       "projects",
       "home",
       "containers",
-      "orch",
+      "stores",
       "ops"
     ],
     "default_section": "home",
@@ -239,19 +239,20 @@
       "identities": {"owner": "diegonmarcos", "repo": "cloud-me-pvt-configs", "ref": "main", "path": "profile/identities.json"}
     },
     "home": {
-      "_doc": "#1969 Home live rows: one dense row per declared section (section_rows) and page (the nav declaration; a page's source is `pages`, else its section's `section_pages`, else `default`). A source is one the pages already read: declared (the declaration only), containers_project (FleetDown + the project scope), infra_vms (FleetDown), infra_domains (fleet slice), projects_status (Infra Projects rows), orch_runs (GitHubFeed), dagu_runs (DaguRunsFeed), ops_reports / ops_uptime (OpsLive), mail_state (the mail stack answer). A source that cannot be read shows its reason on the row, never a zero.",
+      "_doc": "#1969 Home live rows: one dense row per declared section (section_rows) and page (the nav declaration; a page's source is `pages`, else its section's `section_pages`, else `default`). A source is one the pages already read: declared (the declaration only), containers_project (FleetDown + the project scope), infra_vms (FleetDown), infra_domains (fleet slice), projects_status (Infra Projects rows), stores_runs (GitHubFeed), dagu_runs (DaguRunsFeed), ops_reports / ops_uptime (OpsLive), mail_state (the mail stack answer). A source that cannot be read shows its reason on the row, never a zero.",
       "default": "declared",
-      "section_rows": {"infra": "infra_vms", "containers": "containers_project", "orch": "orch_runs", "ops": "ops_reports", "configs": "declared"},
+      "section_rows": {"infra": "infra_vms", "containers": "containers_project", "stores": "stores_runs", "ops": "ops_reports", "configs": "declared"},
       "section_pages": {"containers": "containers_project"},
       "pages": {
         "machines": "infra_vms", "providers": "infra_vms", "domains": "infra_domains", "domains_public": "infra_domains", "projects": "projects_status",
-        "orch_home": "orch_runs", "orch_workflows": "orch_runs", "orch_gh_releases": "orch_runs", "orch_dagu": "dagu_runs",
+        "stores_home": "stores_runs", "stores_workflows": "stores_runs", "stores_gh_releases": "stores_runs", "stores_dagu": "dagu_runs",
         "mail": "mail_state", "mail_tables": "mail_state", "mail_topology_inbound": "mail_state", "mail_topology_outbound": "mail_state",
         "ops_health": "ops_uptime", "ops_health_uptime": "ops_uptime", "ops_health_health": "ops_reports", "ops_health_tests": "ops_reports"
       }
     },
     "aliases": {
       "sections": {
+        "orch": "stores",
         "topology": "containers",
         "apps": "ops",
         "observ": "ops",
@@ -276,11 +277,11 @@
         "vpn_probes": "network/vpn_probes",
         "vpn_keys": "network/vpn_keys",
         "mail_map": "projects/mail_tables", "mail": "projects/mail", "mail_tables": "projects/mail_tables", "mail_topology_inbound": "projects/mail_topology_inbound", "mail_topology_outbound": "projects/mail_topology_outbound", "mail_topo": "projects/mail",
-        "release": "orch/orch_gh_releases",
-        "agents": "orch/orch_agents",
+        "release": "stores/stores_gh_releases",
+        "agents": "stores/stores_agents",
         "observability": "ops/alerts_stack",
         "health": "ops/ops_health_health",
-        "dagu": "orch/orch_dagu",
+        "dagu": "stores/stores_dagu",
         "mesh": "network/net_wgmesh",
         "net_mesh": "network/net_wgmesh",
         "lib": "containers/pj-wiki-modernsc_topology",
@@ -291,8 +292,9 @@
         "orch_infrastructure": "containers/all_table",
         "orch_service": "containers/all_table",
         "orch_orchestration": "containers/all_table",
-        "orch_release": "orch/orch_gh_releases",
-        "orch_flow": "orch/orch_home",
+        "orch_release": "stores/stores_gh_releases",
+        "orch_flow": "stores/stores_home",
+        "orch_home": "stores/stores_home", "orch_workflows": "stores/stores_workflows", "orch_deploys": "stores/stores_deploys", "orch_gh_releases": "stores/stores_gh_releases", "orch_ghcr": "stores/stores_ghcr", "orch_dagu": "stores/stores_dagu", "orch_agents": "stores/stores_agents",
         "control": "infra/gadgets", "net": "network/net", "topo": "network/net", "net_wgmesh": "network/net_wgmesh", "net_network": "network/net_network", "net_security": "network/net_security",
         "obs_metrics": "ops/ops_health_metrics", "obs_alerts": "ops/alerts_alerts", "obs_notify": "ops/alerts_notify", "obs_stack": "ops/alerts_stack"
       }
@@ -1372,20 +1374,29 @@
         "icon": "ic_home"
       },
       {
-        "id": "orch",
-        "label": "Orch",
+        "id": "stores",
+        "label": "Stores",
         "icon": "ic_p_c3_stack",
-        "_doc": "#1942 Orch is a bottom tab. #1954 it is the CI/CD orchestration page, in three groups (the strip's rows): Pipeline = Home (the flow with live status per stage), Workflows (GHA workflows and their last runs), Deploy history; Registries = GH Releases ([Table | Graph]; one page, the former Release page is an alias), GHCR; CI/CD = Dagu, Agents (the static CI/CD flow map is the lower half of Home, orch_flow is an alias). What is DEPLOYED left Orch: the old Service and Declared pages are in Containers (Table: live state, drift 'running, not declared' / 'declared, not running', service, compose project, image tags) and their ids are ui.aliases.pages. Old ids (service, infrastructure, orchestration, orch_service, orch_orchestration, release, orch_release, agents, dagu) are aliases.",
+        "_doc": "#2137 RENAMED Stores (was Orch #1942; owner order 2026-12-16): the section id is `stores` and its page ids are `stores_*`; every old id (`orch`, `orch_home`, `orch_workflows`, `orch_deploys`, `orch_gh_releases`, `orch_ghcr`, `orch_dagu`, `orch_agents`, `orch_release`, `orch_flow`, `orch_service`, `orch_infrastructure`, `orch_orchestration`) is an alias in ui.aliases, so a deep link, a saved tab or a launcher shortcut keeps resolving. Stores is the fleet progress watcher (the Cloud Store install-progress idea, for the container fleet) in four groups (the strip rows): Progress = Builds (per service, the Ship build job: queued, building, pushed; queued time and build time measured apart; last successful build; failing step and error lines on red) and Installs (per VM, the Ship deploy runs targeting it: per service pull, recreate, healthy; deployed sha against main; refusals such as the disk-headroom and consent gates as real states with their reason; the VM disk free), both read from c3-infra-api GET /ship/progress (mesh first, public bearer fallback) and refreshed while visible; Pipeline = Home (the flow with live status per stage), Workflows (GHA workflows and their last runs), Deploy history; Registries = GH Releases ([Table | Graph]), GHCR; CI/CD = Dagu, Agents (the static CI/CD flow map is the lower half of Home). Every Orch page and field is kept. What is DEPLOYED lives in Containers (Table: live state, drift, service, compose project, image tags).",
         "nav_mode": "horizontal_two_rows",
         "groups": [
+          {
+            "id": "progress",
+            "label": "Progress",
+            "icon": "ic_p_c3_workflows",
+            "pages": [
+              "stores_builds",
+              "stores_installs"
+            ]
+          },
           {
             "id": "pipeline",
             "label": "Pipeline",
             "icon": "ic_p_c3_workflows",
             "pages": [
-              "orch_home",
-              "orch_workflows",
-              "orch_deploys"
+              "stores_home",
+              "stores_workflows",
+              "stores_deploys"
             ]
           },
           {
@@ -1393,8 +1404,8 @@
             "label": "Registries",
             "icon": "ic_code",
             "pages": [
-              "orch_gh_releases",
-              "orch_ghcr"
+              "stores_gh_releases",
+              "stores_ghcr"
             ]
           },
           {
@@ -1402,56 +1413,70 @@
             "label": "CI/CD",
             "icon": "ic_robot",
             "pages": [
-              "orch_dagu",
-              "orch_agents"
+              "stores_dagu",
+              "stores_agents"
             ]
           }
         ],
         "pages": [
           {
-            "id": "orch_home",
+            "id": "stores_builds",
+            "datasets": ["ship_builds"],
+            "label": "Builds",
+            "icon": "ic_p_c3_workflows",
+            "_doc": "#2137 container BUILDS per service from the Ship workflow (cloudy-t-infra ship.yml, job Build -> <vm>): queued -> building -> pushed image; queued time (runner wait of the job, plus the wait for a parallel slot) and build time are separate figures; last successful build date per service; on red the failing step and the error lines of the service log. Source c3-infra-api GET /ship/progress (the server reads the runs, jobs and job logs); when the server cannot answer the page keeps the last answer and names the reason (no fabricated state). Refreshes every 15 s while visible; a build running or finishing posts a progress notification (Cloud Store parity)."
+          },
+          {
+            "id": "stores_installs",
+            "datasets": ["ship_installs"],
+            "label": "Installs",
+            "icon": "ic_robot",
+            "_doc": "#2137 per VM (every VM a Ship job names, declared ones listed even when idle) its INSTALLATIONS / DEPLOYMENTS: the Ship runs targeting it (job Deploy -> <vm>), live per-service progress pull -> recreate -> healthy from the job log, the deployed sha against main (commits behind), refusals as states with the gate's own reason (disk headroom SHIP_MIN_FREE_GB, the consent gate, auth plane held, build failed so not deployed), and the VM's disk free (the gate's last reading in GB, the poller's percent). Same source and refresh as Builds."
+          },
+          {
+            "id": "stores_home",
             "datasets": ["pipeline_stages", "flow_map"],
             "label": "Home",
             "icon": "ic_home",
-            "_doc": "#1954 the CI/CD pipeline flow first: sources -> workflows -> builds -> registries (GHCR/ORAS, GH Releases) -> deploys -> running, each stage with its live last-run status, then the lane matrix (declared pipelines x stages), then the declared CI/CD flow map of data/ops_maps.json (maps.flow, the former Flow page: every row and edge kept). Declared in data/orch_flow.json (baked as ORCH_FLOW_B64), folded by pages/OrchFlow.kt from the sources the other Orch pages read; a stage that cannot be read prints why and is never green."
+            "_doc": "#1954 the CI/CD pipeline flow first: sources -> workflows -> builds -> registries (GHCR/ORAS, GH Releases) -> deploys -> running, each stage with its live last-run status, then the lane matrix (declared pipelines x stages), then the declared CI/CD flow map of data/ops_maps.json (maps.flow, the former Flow page: every row and edge kept). Declared in data/orch_flow.json (baked as ORCH_FLOW_B64), folded by pages/OrchFlow.kt from the sources the other Stores pages read; a stage that cannot be read prints why and is never green."
           },
           {
-            "id": "orch_workflows",
+            "id": "stores_workflows",
             "datasets": ["gha_workflows"],
             "label": "Workflows",
             "icon": "ic_p_c3_workflows",
             "_doc": "#1954 every GitHub Actions workflow of the pipeline repos (data/orch_flow.json) with its last run and, on a tap, its recent runs; GHA only: the Dagu DAGs stay on the Dagu page."
           },
           {
-            "id": "orch_deploys",
+            "id": "stores_deploys",
             "datasets": ["deploy_history"],
             "label": "Deploy history",
             "icon": "ic_p_c3_reports",
             "_doc": "#1954 the deploy history of c3-infra-api GET /db/deploy/history (deploy_log: ts, service, step, success, duration_ms, output), newest first, filtered by service."
           },
           {
-            "id": "orch_gh_releases",
+            "id": "stores_gh_releases",
             "datasets": ["releases_table", "release_topology"],
             "label": "GH Releases",
             "icon": "ic_code",
-            "_doc": "#1954 ONE GH Releases page (the former Release page is merged in; the id orch_release is an alias). [Table | Graph]: Table = per repo (data/repos_declared.json) the GitHub release table: tag, assets, size, updated (each repo loads lazily when opened, GitHubFeed, 15-minute cache, anonymous 60/h quota; OrchRegistryFragment); Graph = the release topology view (the last Ship runs of ui.topology.release, then VM > service > declared vs running image tag; TopologyViewBody(release)). GhReleasesViewerFragment holds the switch."
+            "_doc": "#1954 ONE GH Releases page (the former Release page is merged in; the id stores_release is an alias). [Table | Graph]: Table = per repo (data/repos_declared.json) the GitHub release table: tag, assets, size, updated (each repo loads lazily when opened, GitHubFeed, 15-minute cache, anonymous 60/h quota; OrchRegistryFragment); Graph = the release topology view (the last Ship runs of ui.topology.release, then VM > service > declared vs running image tag; TopologyViewBody(release)). GhReleasesViewerFragment holds the switch."
           },
           {
-            "id": "orch_ghcr",
+            "id": "stores_ghcr",
             "datasets": ["ghcr_packages"],
             "label": "GHCR",
             "icon": "ic_p_c3_stack",
             "_doc": "#1942 the GHCR package table: package, tags, visibility, updated. Packages are derived in the app by OrchRegistries.packages (pages/OrchRegistries.kt) from the fleet images of the Containers document plus cgc-db-<repo> for every registry repo, hubs excluded (#1953; #1954: there is no ghcr_declared.json or generator, the packages are derived in the app); tags are read anonymously, a private package shows as private. No token in the APK."
           },
           {
-            "id": "orch_dagu",
+            "id": "stores_dagu",
             "datasets": ["dagu_dags"],
             "label": "Dagu",
             "icon": "ic_robot",
             "_doc": "#648 the SuperApp's page:c3/dagu — libs:ops DaguFragment, the native DAG list with per-row Run buttons and the Authelia-bearer login whose server URL pre-fills from ui.sections[c3].pages[dagu].dagu_default_server. The same fragment the Dagu feed card's rows and the More row target."
           },
           {
-            "id": "orch_agents",
+            "id": "stores_agents",
             "datasets": ["agents"],
             "label": "Agents",
             "icon": "ic_robot",
@@ -1463,7 +1488,7 @@
         "id": "ops",
         "label": "Obsv",
         "icon": "ic_robot",
-        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, and its Mail group is Mail-Topo under Projects > Unix > Cloudy > Services > Mail, so Obsv reads Health | Logs | Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Orch bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is alerts_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
+        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, and its Mail group is Mail-Topo under Projects > Unix > Cloudy > Services > Mail, so Obsv reads Health | Logs | Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Stores bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is alerts_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
         "pages": [
           {
             "id": "ops_health",
@@ -2445,6 +2470,7 @@
         "Infra: providers, VMs, storage, domains",
         "Containers: topology, table, agents",
         "Ops: services, orchestration, network, releases",
+        "Stores: container build and per-VM deploy progress (Ship), pipeline, registries, Dagu",
         "Observ: health, Dagu, WireGuard mesh",
         "Home: what needs attention now"
       ],
@@ -2456,6 +2482,10 @@
         {
           "name": "Containers",
           "what": "Topology, the container table and agents."
+        },
+        {
+          "name": "Stores",
+          "what": "Progress watcher for the container fleet: per-service builds (queued, building, pushed, errors) and per-VM installs (pull, recreate, healthy, refusals, disk), then the pipeline, registries and Dagu."
         },
         {
           "name": "Home",

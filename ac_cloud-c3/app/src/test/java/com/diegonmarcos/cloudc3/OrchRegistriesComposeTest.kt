@@ -29,7 +29,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** #1942 Orch > GH Releases and GHCR tables over a FAKE feed: lazy per-repo load, the four columns, the rate-limit note, a private package. */
+/** #1942 Stores > GH Releases and GHCR tables over a FAKE feed: lazy per-repo load, the four columns, the rate-limit note, a private package. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w2000dp-h900dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

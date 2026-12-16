@@ -81,16 +81,16 @@ object Declarations {
     val externalApps: List<ExternalAppDecl> by lazy { parseExternalApps(decode(BuildConfig.UI_EXTERNAL_APPS_B64)) }
     val infraPages: List<NavPage> get() = pages("infra")
     val containersPages: List<NavPage> get() = pages("containers")
-    val orchPages: List<NavPage> get() = pages("orch")
+    val storesPages: List<NavPage> get() = pages("stores")
     val configsPages: List<NavPage> get() = pages("configs")
     val opsPages: List<NavPage> get() = pages("ops")
     val networkPages: List<NavPage> get() = pages("network")
     /** #2047 the Projects tab (was Services): the tree data/gen_projects_nav.py generates from Cloud Me > Proj. */
     val projectsPages: List<NavPage> get() = pages("projects")
 
-    /** The Orch pages and the nested Ops pages (`<page>_<view>`) that show a topology [view]: its pivot target and label. #2047 the Network
+    /** The Stores pages and the nested Ops pages (`<page>_<view>`) that show a topology [view]: its pivot target and label. #2047 the Network
      *  view's page (Routes) moved with Ops > Network to Network > VPN > Topo: Topo's pages are searched too. */
-    fun opsViewPage(view: String): NavPage? = (orchPages + opsPages.flatMap { it.pages } + topoPages).firstOrNull { it.id.endsWith("_$view") }
+    fun opsViewPage(view: String): NavPage? = (storesPages + opsPages.flatMap { it.pages } + topoPages).firstOrNull { it.id.endsWith("_$view") }
 
     /** #2047 Topo's pages (Network > VPN > Topo, the former Ops > Network): the pages below the declared page `net`. */
     val topoPages: List<NavPage> get() = nav.section("network")?.allPages()?.firstOrNull { it.id == "net" }?.pages.orEmpty()
@@ -148,7 +148,7 @@ object Declarations {
         com.diegonmarcos.cloudc3.pages.C3Mcp.parse(decodeChunks(BuildConfig.API_PROVIDERS_B64))
     }
 
-    /** data/orch_flow.json (#1954): the Orch > Home pipeline stages and pipelines. */
+    /** data/orch_flow.json (#1954): the Stores > Home pipeline stages and pipelines. */
     val orchFlow: com.diegonmarcos.cloudc3.pages.OrchFlow.Decl by lazy { com.diegonmarcos.cloudc3.pages.OrchFlow.parse(decode(BuildConfig.ORCH_FLOW_B64)) }
 
     /** data/ops_maps.json (#1480): the Ops maps, and the wg-mesh snapshot (data/mesh.json) the Network map reads. */

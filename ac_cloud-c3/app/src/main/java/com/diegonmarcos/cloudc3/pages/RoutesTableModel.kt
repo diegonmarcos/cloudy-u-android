@@ -26,7 +26,7 @@ object RoutesTableModel {
         PRIVATE_URL("private_url"),
         VM_NAME("vm_name"),
         VM_ADDR("vm_addr"),
-        /** #1954 the deployed state the old Orch Service and Declared pages showed: the service, its role, the compose project, the declared and the running image tag, the live `docker ps` state and the declared-vs-running drift. */
+        /** #1954 the deployed state the old Stores Service and Declared pages showed: the service, its role, the compose project, the declared and the running image tag, the live `docker ps` state and the declared-vs-running drift. */
         SERVICE("service"),
         ROLE("role"),
         COMPOSE("compose"),

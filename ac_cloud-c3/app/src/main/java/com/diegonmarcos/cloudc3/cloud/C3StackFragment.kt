@@ -603,7 +603,7 @@ class C3StackFragment : KitComposeFragment() {
             FeedItem.Row(
                 title    = r.name,
                 meta     = "${daguStatusLabel(r.status)} · ${GitHubFeed.ago(now - ts)}",
-                url      = "page:orch/orch_dagu",
+                url      = "page:stores/stores_dagu",
                 severity = daguSeverity(r.status),
             )
         }

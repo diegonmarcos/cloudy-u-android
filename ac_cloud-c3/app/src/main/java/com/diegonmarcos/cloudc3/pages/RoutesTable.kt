@@ -553,7 +553,7 @@ class RoutesTableFragment : KitComposeFragment() {
         val store = remember { PrefsRoutesStateStore(ctx) }
         // The SAME document the Topology page reads (ContainersSource); the API copy replaces the baked one when it answers.
         val version = ContainersSource.version
-        // #1954 the deployed state (docker ps per VM, the old Orch Service and Declared pages) is read once per minute and shared with the Topology views
+        // #1954 the deployed state (docker ps per VM, the old Stores Service and Declared pages) is read once per minute and shared with the Topology views
         val slice = remember { Declarations.fleet }
         val liveState = TopologyLiveState.shared
         LaunchedEffect(Unit) {

@@ -32,7 +32,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** #1954 Orch > Home over a fake reading: six stage rows, the lane matrix with the declared stages only, a tap lists a stage's items, an unread stage prints why. */
+/** #1954 Stores > Home over a fake reading: six stage rows, the lane matrix with the declared stages only, a tap lists a stage's items, an unread stage prints why. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w2000dp-h2000dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

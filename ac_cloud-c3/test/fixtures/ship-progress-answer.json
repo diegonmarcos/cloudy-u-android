@@ -1,0 +1,45 @@
+{
+ "repo": "diegonmarcos/cloudy-t-infra", "workflow": "ship.yml", "fetchedAt": 1797382800, "mainSha": "bbbbbbbcccccccc",
+ "runs": [
+  {"id": 77, "number": 41, "title": "ship: caddy and mail", "status": "in_progress", "conclusion": null, "event": "push", "sha": "bbbbbbbcccccccc", "url": "https://github.com/x/y/actions/runs/77",
+   "createdAt": "2026-12-16T01:00:00Z", "startedAt": "2026-12-16T01:00:01Z", "updatedAt": "2026-12-16T01:05:00Z",
+   "vms": {"oci-apps": "building", "oci-mail": "refused", "oci-analytics": "deploying"},
+   "jobs": [
+    {"id": 1, "kind": "build", "vm": "oci-apps", "name": "Build → oci-apps", "state": "running", "url": "https://github.com/x/y/actions/runs/77/job/1", "createdAt": 1797382800, "startedAt": 1797382860, "completedAt": null, "queuedS": 60, "runS": 240,
+     "steps": [{"n": 1, "name": "Set up job", "state": "success", "startedAt": 1797382860, "completedAt": 1797382862}, {"n": 2, "name": "Ship via cloud-builder", "state": "running", "startedAt": 1797382862, "completedAt": null}],
+     "stepNow": "step 2/2 - Ship via cloud-builder",
+     "log": {"banner": {"vm": "oci-apps", "total": 5, "parallel": 2}, "stepStartedAt": 1797382862, "pending": 1, "refusals": [], "diskGate": null,
+      "services": [
+       {"name": "svc-a", "dir": "infra-api_svc-a", "verb": "build", "phase": "pushed", "startedAt": 1797382870, "endedAt": 1797382900, "runS": 30, "slotWaitS": 8, "stages": {"pull": null, "recreate": null, "healthy": null}, "reason": "ok", "errorLines": []},
+       {"name": "svc-b", "dir": "infra-api_svc-b", "verb": "build", "phase": "failed", "startedAt": 1797382871, "endedAt": 1797382905, "runS": 34, "slotWaitS": 9, "stages": {"pull": null, "recreate": null, "healthy": null}, "reason": "exit 1", "errorLines": ["error: cannot find module x", "FAIL svc-b (exit 1)"]},
+       {"name": "svc-c", "dir": "infra-api_svc-c", "verb": "build", "phase": "building", "startedAt": 1797382910, "endedAt": null, "runS": null, "slotWaitS": 48, "stages": {"pull": null, "recreate": null, "healthy": null}, "reason": "", "errorLines": []},
+       {"name": "svc-d", "dir": "infra-api_svc-d", "verb": "build", "phase": "skipped", "startedAt": 1797382912, "endedAt": 1797382912, "runS": 0, "slotWaitS": 50, "stages": {"pull": null, "recreate": null, "healthy": null}, "reason": "unchanged", "errorLines": []}
+      ]}},
+    {"id": 2, "kind": "build", "vm": "oci-mail", "name": "Build → oci-mail", "state": "queued", "url": "", "createdAt": 1797382800, "startedAt": null, "completedAt": null, "queuedS": 300, "runS": null, "steps": [], "stepNow": "", "log": null},
+    {"id": 3, "kind": "deploy", "vm": "oci-mail", "name": "Deploy → oci-mail", "state": "failure", "url": "", "createdAt": 1797382800, "startedAt": 1797382810, "completedAt": 1797382830, "queuedS": 10, "runS": 20, "steps": [], "stepNow": "",
+     "log": {"banner": {"vm": "oci-mail", "total": 2, "parallel": 2}, "stepStartedAt": 1797382811, "pending": 0, "services": [],
+      "refusals": [{"kind": "disk-headroom", "vm": "oci-mail", "freeGb": 4, "minGb": 5, "reason": "oci-mail has only 4 GB free after the prune (needs 5 GB): deploy refused before any container was touched"}],
+      "diskGate": {"vm": "oci-mail", "freeGb": 4, "minGb": 5, "ok": false, "pruned": true, "at": 1797382820}}},
+    {"id": 4, "kind": "deploy", "vm": "oci-analytics", "name": "Deploy → oci-analytics", "state": "running", "url": "", "createdAt": 1797382800, "startedAt": 1797382810, "completedAt": null, "queuedS": 10, "runS": 120,
+     "steps": [{"n": 1, "name": "Set up job", "state": "success", "startedAt": 1797382810, "completedAt": 1797382811}, {"n": 2, "name": "Ship via cloud-builder", "state": "running", "startedAt": 1797382811, "completedAt": null}], "stepNow": "step 2/2 - Ship via cloud-builder",
+     "log": {"banner": {"vm": "oci-analytics", "total": 3, "parallel": 3}, "stepStartedAt": 1797382811, "pending": 0, "refusals": [],
+      "diskGate": {"vm": "oci-analytics", "freeGb": 41, "minGb": 5, "ok": true, "pruned": false, "at": 1797382812},
+      "services": [
+       {"name": "an-a", "dir": "dir-a", "verb": "deploy", "phase": "pulling", "startedAt": 1797382815, "endedAt": null, "runS": null, "slotWaitS": 4, "stages": {"pull": 1797382820, "recreate": null, "healthy": null}, "reason": "", "errorLines": []},
+       {"name": "an-b", "dir": "dir-b", "verb": "deploy", "phase": "recreating", "startedAt": 1797382815, "endedAt": null, "runS": null, "slotWaitS": 4, "stages": {"pull": 1797382820, "recreate": 1797382830, "healthy": null}, "reason": "", "errorLines": []},
+       {"name": "an-c", "dir": "dir-c", "verb": "deploy", "phase": "healthy", "startedAt": 1797382815, "endedAt": 1797382840, "runS": 25, "slotWaitS": 4, "stages": {"pull": 1797382820, "recreate": 1797382830, "healthy": 1797382838}, "reason": "ok", "errorLines": []}
+      ]}}
+   ]},
+  {"id": 70, "number": 40, "title": "ship: older", "status": "completed", "conclusion": "success", "event": "push", "sha": "aaaaaaaddddddd", "url": "https://github.com/x/y/actions/runs/70",
+   "createdAt": "2026-12-15T01:00:00Z", "startedAt": "2026-12-15T01:00:01Z", "updatedAt": "2026-12-15T01:30:00Z", "vms": {"oci-apps": "deployed"}, "jobs": []}
+ ],
+ "vms": {
+  "oci-apps": {"lastDeploy": {"vm": "oci-apps", "runId": 70, "runNumber": 40, "sha": "aaaaaaaddddddd", "at": 1797296400}, "deployedSha": "aaaaaaaddddddd", "mainSha": "bbbbbbbcccccccc", "behindMain": 3, "gate": {"vm": "oci-apps", "freeGb": 62, "minGb": 5, "ok": true, "pruned": false, "at": 1797296300, "runId": 70}, "diskPercent": "57%"},
+  "oci-mail": {"lastDeploy": null, "deployedSha": "", "mainSha": "bbbbbbbcccccccc", "behindMain": null, "gate": null, "diskPercent": "93%"}
+ },
+ "lastBuilds": {
+  "svc-a": {"service": "svc-a", "vm": "oci-apps", "runId": 77, "runNumber": 41, "sha": "bbbbbbbcccccccc", "at": 1797382900, "runS": 30, "queuedS": 60, "slotWaitS": 8},
+  "svc-b": {"service": "svc-b", "vm": "oci-apps", "runId": 70, "runNumber": 40, "sha": "aaaaaaaddddddd", "at": 1797290000, "runS": 250, "queuedS": 31, "slotWaitS": 2},
+  "old-svc": {"service": "old-svc", "vm": "oci-apps", "runId": 60, "runNumber": 30, "sha": "ccccccc", "at": 1797000000, "runS": 99, "queuedS": 5, "slotWaitS": 0}
+ }
+}

@@ -17,7 +17,7 @@
 # So T6 is the centre of this file: a page the declaration lists must resolve to a
 # real fragment, and no placeholder body may exist for one to fall back into.
 #
-#   T1  ONE tab declaration: exactly the five tabs, in declared order - Infra | Orch |
+#   T1  ONE tab declaration: exactly the five tabs, in declared order - Infra | Stores |
 #       Home | Containers | Ops (owner order, #1942) - Home in the CENTRE, ui.default_section
 #       = home (the app opens on Home), and Configs a declared section that is NOT on the bar.
 #   T2  NO ORPHANS, BOTH DIRECTIONS: every declared tab has a branch in the shell's
@@ -88,7 +88,7 @@ secs = {s.get("id"): s for s in (ui.get("sections") or [])}
 ids = ui.get("bottom_nav") or []
 tabs = [secs.get(i) or {"id": i} for i in ids]
 labels = [t.get("label") for t in tabs]
-want = ["Infra", "Network", "Projects", "Home", "Containers", "Orch", "Obsv"]  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
+want = ["Infra", "Network", "Projects", "Home", "Containers", "Stores", "Obsv"]  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
 bad = []
 if len(ids) != 7: bad.append("ui.bottom_nav declares %d tabs, not seven: %s" % (len(ids), ids))
 if labels != want: bad.append("ui.bottom_nav labels are %s, not %s in that order" % (labels, want))
@@ -273,7 +273,7 @@ bad = []
 
 # (a) each paged tab's DECLARED pages must each resolve to a real fragment, and every
 #     dispatched page id must be declared. Read out of each pageFragment() when-block.
-for tab, cls in (("infra", "InfraFragment"), ("containers", "ContainersFragment"), ("orch", "OrchFragment"),
+for tab, cls in (("infra", "InfraFragment"), ("containers", "ContainersFragment"), ("stores", "StoresFragment"),
                  ("ops", "OpsFragment"), ("configs", "ConfigsFragment")):
     sec = next((s for s in (ui.get("sections") or []) if s.get("id") == tab), {})
     declared = [p["id"] for p in (sec.get("pages") or [])]
@@ -335,7 +335,7 @@ for dirpath, _d, files in os.walk(srcdir):
                            % (os.path.relpath(p, srcdir), b))
 
 # (c) no escape-hatch flag in the declaration: `implemented`, `stub`, `wip`, `placeholder`
-for tab in ("infra", "containers", "orch", "ops", "configs"):
+for tab in ("infra", "containers", "stores", "ops", "configs"):
     sec = next((s for s in (ui.get("sections") or []) if s.get("id") == tab), {})
     for p in (sec.get("pages") or []):
         for k in p:
@@ -568,8 +568,8 @@ def _kids(pages, i):
 # #2047 the Services tab (#2012) is Projects > Unix > Cloudy > Services, same ids; Mail carries Mail-Topo (the former Ops > Mail)
 if _kids((secs.get("projects") or {}).get("pages"), "prj-unix-cloudy_services") != ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"]: bad.append("Projects > Unix > Cloudy > Services pages are %s (#2012, #2047)" % _kids((secs.get("projects") or {}).get("pages"), "prj-unix-cloudy_services"))
 if _kids((secs.get("projects") or {}).get("pages"), "mail") != ["mail_tables", "mail_topology_inbound", "mail_topology_outbound"]: bad.append("Mail-Topo (mail) lost a page (#2047)")
-if pids("orch") != ["orch_home", "orch_workflows", "orch_deploys", "orch_gh_releases", "orch_ghcr", "orch_dagu", "orch_agents"]: bad.append("Orch pages are %s (#1942, #1954)" % pids("orch"))
-if "observ" in secs: bad.append("the observ section is merged into Ops and Orch (#1942)")
+if pids("stores") != ["stores_builds", "stores_installs", "stores_home", "stores_workflows", "stores_deploys", "stores_gh_releases", "stores_ghcr", "stores_dagu", "stores_agents"]: bad.append("Stores pages are %s (#1942, #1954, #2137)" % pids("stores"))
+if "observ" in secs: bad.append("the observ section is merged into Ops and Stores (#1942)")
 _ops = (secs.get("ops") or {}).get("pages") or []
 if [p["id"] for p in _ops if p.get("separator_before")] != ["ops_health"]: bad.append("Ops sub-group divider is not before Health")
 # #2105 Obsv > Analytics nests no pages: it is one console whose views (and data sources) are declared on the page itself
@@ -693,7 +693,7 @@ PY
 m_parallel()    { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/C3BottomNav.kt" <<'PY'
 import sys
 p=sys.argv[1]; s=open(p).read(); b=s
-s=s.replace("object C3BottomNav {",'object C3BottomNav {\n    val order = listOf("infra", "orch", "home", "containers", "ops")\n')
+s=s.replace("object C3BottomNav {",'object C3BottomNav {\n    val order = listOf("infra", "stores", "home", "containers", "ops")\n')
 assert s!=b
 open(p,"w").write(s)
 PY
@@ -722,7 +722,7 @@ open(p,"w").write(s)
 PY
 }
 # T6: the three shapes of "a shipped tab is empty"
-m_declare_unbuilt() { jqset "$1$A/build.json" 'sec("orch")["pages"].append(collections.OrderedDict([("id","workflows"),("label","Workflows"),("icon","ic_p_c3_workflows")]))'; }
+m_declare_unbuilt() { jqset "$1$A/build.json" 'sec("stores")["pages"].append(collections.OrderedDict([("id","workflows"),("label","Workflows"),("icon","ic_p_c3_workflows")]))'; }
 m_placeholder_body() { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" <<'PY'
 import sys
 p=sys.argv[1]; s=open(p).read(); b=s
@@ -732,8 +732,8 @@ assert s!=b
 open(p,"w").write(s)
 PY
 }
-m_escape_flag() { jqset "$1$A/build.json" 'sec("orch")["pages"][0]["implemented"]=False'; }
-m_empty_tab()   { jqset "$1$A/build.json" 'sec("orch")["pages"]=[]'; }
+m_escape_flag() { jqset "$1$A/build.json" 'sec("stores")["pages"][0]["implemented"]=False'; }
+m_empty_tab()   { jqset "$1$A/build.json" 'sec("stores")["pages"]=[]'; }
 # T7 / T8
 m_compose_screen() { printf 'package com.diegonmarcos.cloudc3.pages\nimport androidx.compose.runtime.Composable\n@Composable\nfun Reauthored(c: android.content.Context) { android.widget.TextView(c) }\n' > "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/Reauthored.kt"; }
 m_consume_insets() { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt" <<'PY'

@@ -100,7 +100,7 @@ jobs:
             # #1972 the API group is back before Personal
             infra-order)       pyj ac_cloud-c3/build.json 'i = next(s for s in d["ui"]["sections"] if s["id"] == "infra"); g = i["groups"]; g[1], g[2] = g[2], g[1]' ;;
             # #1972 the Orch Infrastructure page is back
-            orch-infra-back)   pyj ac_cloud-c3/build.json 'o = next(s for s in d["ui"]["sections"] if s["id"] == "orch"); o["pages"].insert(2, {"id": "orch_infrastructure", "label": "Infrastructure", "icon": "ic_p_c3_vms"})' ;;
+            orch-infra-back)   pyj ac_cloud-c3/build.json 'o = next(s for s in d["ui"]["sections"] if s["id"] == "stores"); o["pages"].insert(2, {"id": "orch_infrastructure", "label": "Infrastructure", "icon": "ic_p_c3_vms"})' ;;
             # #1955 A Network Graph: each leg breaks one guarantee of the graph; the named test must catch it
             net-edge-dropped)  rep $K/pages/NetGraphLayout.kt 'val bent = prims.map { e ->' 'val bent = prims.drop(1).map { e ->' ;;
             net-node-twice)    rep $K/pages/NetGraphLayout.kt 'return Layout(MailStack.Plan(nodes, finalEdges, bounds),' 'return Layout(MailStack.Plan(nodes + nodes.take(1), finalEdges, bounds),' ;;
@@ -132,10 +132,10 @@ jobs:
             net-leaf-share)    rep $K/pages/NetGraphLayout.kt 'val ws = (0 until n).map { k -> cw.getValue(k) }' 'val ws = (0 until n).map { share }' ;;
             net-minimap-corner) rep $K/pages/NetScene.kt 'return corners.filter { c -> busy.none { hit(c, it) } }.minByOrNull { c -> boxes.count { hit(c, it) } } ?: r' 'return r' ;;
             # #1954 Orch: each leg breaks one guarantee of the reorganisation; the named test must catch it
-            orch-dup-back)     pyj ac_cloud-c3/build.json 'o = next(s for s in d["ui"]["sections"] if s["id"] == "orch"); o["pages"].append({"id": "orch_release", "label": "Release", "icon": "ic_code"})' ;;
-            orch-home-lost)    pyj ac_cloud-c3/build.json 'o = next(s for s in d["ui"]["sections"] if s["id"] == "orch"); o["pages"] = [p for p in o["pages"] if p["id"] != "orch_home"]; [g.update(pages=[x for x in g["pages"] if x != "orch_home"]) for g in o["groups"]]' ;;
+            orch-dup-back)     pyj ac_cloud-c3/build.json 'o = next(s for s in d["ui"]["sections"] if s["id"] == "stores"); o["pages"].append({"id": "orch_release", "label": "Release", "icon": "ic_code"})' ;;
+            orch-home-lost)    pyj ac_cloud-c3/build.json 'o = next(s for s in d["ui"]["sections"] if s["id"] == "stores"); o["pages"] = [p for p in o["pages"] if p["id"] != "stores_home"]; [g.update(pages=[x for x in g["pages"] if x != "stores_home"]) for g in o["groups"]]' ;;
             deployed-field-lost) rep $K/pages/ContainersLive.kt 'r.copy(live = text, drift = drift, runningTag = running,' 'r.copy(live = text, drift = "", runningTag = running,' ;;
-            orch-page-twice)   pyj ac_cloud-c3/build.json 'o = next(s for s in d["ui"]["sections"] if s["id"] == "orch"); next(g for g in o["groups"] if g["id"] == "pipeline")["pages"].append("orch_ghcr"); next(q for q in o["pages"] if q["id"] == "orch_workflows")["datasets"].append("dagu_dags")' ;;
+            orch-page-twice)   pyj ac_cloud-c3/build.json 'o = next(s for s in d["ui"]["sections"] if s["id"] == "stores"); next(g for g in o["groups"] if g["id"] == "pipeline")["pages"].append("stores_ghcr"); next(q for q in o["pages"] if q["id"] == "stores_workflows")["datasets"].append("dagu_dags")' ;;
             # #1955 C A4 the Health debugger and X-ray C3: each leg breaks one guarantee; the named test must catch it
             health-field-lost) rep $K/pages/HealthModel.kt '"scope" to "Public", "auth" to s.auth, ' '"scope" to "Public", ' ;;
             health-root-cause-on-vm-when-token-missing) rep $K/pages/HealthPhone.kt 'if (noToken(d.why)) base.copy(status = St.BLIND, details = HealthModel.NO_TOKEN_NOTE)' 'if (noToken(d.why)) base.copy(status = St.DOWN, details = "the API could not read this VM")' ;;
@@ -245,9 +245,9 @@ jobs:
             net-leaf-share) C=NetSceneOverlapTest; N="T1g names at fit view on 412 x 739 and on the phone canvas 412 x 541 - a name is shortened only where its node is at the room its layout has, VM names read in full" ;;
             net-minimap-corner) C=NetSceneOverlapTest; N="T1h names at fit view on 412 x 739 and on the phone canvas 412 x 541 - every node on screen shows a name, none is blank" ;;
             orch-dup-back)     C=OrchOpsReorgTest; N="#1954 one GH Releases page - the Release page is merged in, its id is an alias, both bodies are modes of the one page" ;;
-            orch-home-lost)    C=OrchOpsReorgTest; N="#1954 Home is the first Orch page and the first of the Pipeline group, and its flow is declared" ;;
+            orch-home-lost)    C=OrchOpsReorgTest; N="#1954 Home is the first of the Pipeline group (#2137 Progress is the group before it), and its flow is declared" ;;
             deployed-field-lost) C=ContainersLiveTest; N="#1954 parity - every field of the removed Service and Declared pages is a column or a row of Containers" ;;
-            orch-page-twice)   C=OrchOpsReorgTest; N="#1954 every Orch page appears exactly once, in Pipeline, Registries or CI-CD" ;;
+            orch-page-twice)   C=OrchOpsReorgTest; N="#1954 every Stores page appears exactly once, in Progress, Pipeline, Registries or CI-CD" ;;
             health-field-lost) C=HealthModelTest; N="parity - every field of the old Health page rows is on its Lights row" ;;
             health-root-cause-on-vm-when-token-missing) C=HealthModelTest; N="a device with no token is a device-side state - no VM and no container is down, none is blamed" ;;
             health-layer-order) C=HealthModelTest; N="the layers are in the owner's order and the attribution ranks are distinct" ;;

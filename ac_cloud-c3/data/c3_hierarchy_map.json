@@ -197,7 +197,17 @@
    "api": [],
    "mcp": []
   },
-  "orch/pipeline/orch_home": {
+  "stores/progress/stores_builds": {
+   "api": [
+    "/ship/progress"
+   ],
+   "mcp": []
+  },
+  "stores/progress/stores_installs": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/pipeline/stores_home": {
    "api": [
     "/workflows",
     "/workflows/gha",
@@ -211,15 +221,15 @@
     "obs.debug.report"
    ]
   },
-  "orch/pipeline/orch_workflows": {
+  "stores/pipeline/stores_workflows": {
    "api": [],
    "mcp": []
   },
-  "orch/pipeline/orch_deploys": {
+  "stores/pipeline/stores_deploys": {
    "api": [],
    "mcp": []
   },
-  "orch/cicd/orch_agents": {
+  "stores/cicd/stores_agents": {
    "api": [],
    "mcp": []
   },
@@ -316,7 +326,7 @@
     "obs.health.resources_*"
    ]
   },
-  "orch/cicd/orch_dagu": {
+  "stores/cicd/stores_dagu": {
    "api": [
     "/workflows/dagu"
    ],
@@ -348,7 +358,7 @@
     "plugin.*"
    ]
   },
-  "orch/registries/orch_gh_releases": {
+  "stores/registries/stores_gh_releases": {
    "api": [
     "/updates"
    ],
@@ -358,7 +368,7 @@
     "devops.repo.*"
    ]
   },
-  "orch/registries/orch_ghcr": {
+  "stores/registries/stores_ghcr": {
    "api": [],
    "mcp": []
   },

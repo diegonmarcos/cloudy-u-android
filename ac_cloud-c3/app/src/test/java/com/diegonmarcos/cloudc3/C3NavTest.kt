@@ -37,9 +37,9 @@ class C3NavTest {
     }
 
     @Test
-    fun `the bottom nav order is Infra, Network, Services, Home, Containers, Orch, Ops`() {
-        assertEquals(listOf("infra", "network", "projects", "home", "containers", "orch", "ops"), nav.bottomNav)
-        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Containers", "Orch", "Obsv"), nav.bottomSections().map { it.label })
+    fun `the bottom nav order is Infra, Network, Services, Home, Containers, Stores, Ops`() {
+        assertEquals(listOf("infra", "network", "projects", "home", "containers", "stores", "ops"), nav.bottomNav)
+        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Containers", "Stores", "Obsv"), nav.bottomSections().map { it.label })
         assertNull("Configs is not on the island", nav.bottomNav.firstOrNull { it == "configs" })
         assertNotNull("but it is a declared section the top bar opens", nav.section("configs"))
     }
@@ -57,9 +57,9 @@ class C3NavTest {
     @Test
     fun `declared sections and pages resolve to themselves, unknown ids to nothing`() {
         assertEquals("the old Observ tab is merged into Ops", Target("ops"), C3Nav.resolve(nav, aliases, "observ"))
-        assertEquals(Target("orch"), C3Nav.resolve(nav, aliases, "orch"))
+        assertEquals(Target("stores"), C3Nav.resolve(nav, aliases, "stores"))
         assertEquals("#1942 Health is Ops > Health > Health", Target("ops", "ops_health_health"), C3Nav.resolve(nav, aliases, "health"))
-        assertEquals(Target("orch", "orch_dagu"), C3Nav.resolve(nav, aliases, "dagu"))
+        assertEquals(Target("stores", "stores_dagu"), C3Nav.resolve(nav, aliases, "dagu"))
         assertEquals(Target("network", "net_wgmesh"), C3Nav.resolve(nav, aliases, "mesh"))
         assertEquals(Target("ops", "alerts_stack"), C3Nav.resolve(nav, aliases, "observability"))
         assertEquals("the old Table id opens the All project's Table", Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "table"))
@@ -68,7 +68,7 @@ class C3NavTest {
         assertEquals(Target("containers", "pj-wiki-modernsc_table"), C3Nav.resolve(nav, aliases, "lib_table"))
         assertEquals(Target("containers", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "lib"))
         assertEquals(Target("containers", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "pj-lib"))
-        assertEquals(Target("orch", "orch_agents"), C3Nav.resolve(nav, aliases, "agents"))
+        assertEquals(Target("stores", "stores_agents"), C3Nav.resolve(nav, aliases, "agents"))
         assertNull(C3Nav.resolve(nav, aliases, "nope"))
         assertNull(C3Nav.resolve(nav, aliases, ""))
         assertNull(C3Nav.resolve(nav, aliases, null))

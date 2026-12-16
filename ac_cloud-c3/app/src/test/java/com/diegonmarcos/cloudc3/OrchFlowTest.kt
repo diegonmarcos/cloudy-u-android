@@ -10,7 +10,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** #1954 the Orch > Home flow: the declaration (data/orch_flow.json) and the fold of what the sources answered into one status per stage. */
+/** #1954 the Stores > Home flow: the declaration (data/orch_flow.json) and the fold of what the sources answered into one status per stage. */
 class OrchFlowTest {
 
     private val decl = Declarations.orchFlow

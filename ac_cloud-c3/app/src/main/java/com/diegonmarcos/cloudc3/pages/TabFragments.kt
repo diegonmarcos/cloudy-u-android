@@ -142,28 +142,30 @@ class ContainersFragment : PagedFragment() {
 }
 
 /**
- * ORCH (#1942, #1954) - the CI/CD orchestration page: Home (the pipeline flow with live status), Workflows, Deploy history, GH Releases
+ * STORES (#2137, renamed from Orch #1942/#1954) - the fleet progress watcher and the CI/CD orchestration page: Builds and Installs (the Ship progress per service and per VM), Home (the pipeline flow with live status), Workflows, Deploy history, GH Releases
  * ([Table | Graph], the former Release page is its Graph), GHCR, the static Flow map, Dagu (libs:ops' own [DaguFragment]) and Agents. What is
- * deployed (the old Service and Declared pages) is in Containers. Page ids keep their `orch_` names.
+ * deployed (the old Service and Declared pages) is in Containers. The page ids are `stores_*`; the old `orch_*` ids are ui.aliases.
  */
-class OrchFragment : PagedFragment() {
-    override fun pages(): List<NavPage> = Declarations.orchPages
-    /** #1954 the strip is three declared groups (Pipeline | Registries | CI/CD), as Infra's rows are. */
-    override fun section() = Declarations.nav.section("orch")
+class StoresFragment : PagedFragment() {
+    override fun pages(): List<NavPage> = Declarations.storesPages
+    /** #1954 the strip is four declared groups (Progress | Pipeline | Registries | CI/CD), as Infra's rows are. */
+    override fun section() = Declarations.nav.section("stores")
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
-        "orch_home" -> OrchHomeFragment.newInstance()
-        "orch_workflows" -> OrchWorkflowsFragment.newInstance()
-        "orch_deploys" -> OrchDeploysFragment.newInstance()
-        "orch_agents" -> AgentsFragment()
-        "orch_dagu" -> DaguFragment.newInstance()
-        "orch_gh_releases" -> GhReleasesViewerFragment.newInstance()
-        "orch_ghcr" -> OrchRegistryFragment.newInstance(OrchRegistryFragment.KIND_GHCR)
+        "stores_builds" -> StoresBuildsFragment.newInstance()
+        "stores_installs" -> StoresInstallsFragment.newInstance()
+        "stores_home" -> OrchHomeFragment.newInstance()
+        "stores_workflows" -> OrchWorkflowsFragment.newInstance()
+        "stores_deploys" -> OrchDeploysFragment.newInstance()
+        "stores_agents" -> AgentsFragment()
+        "stores_dagu" -> DaguFragment.newInstance()
+        "stores_gh_releases" -> GhReleasesViewerFragment.newInstance()
+        "stores_ghcr" -> OrchRegistryFragment.newInstance(OrchRegistryFragment.KIND_GHCR)
         else -> null
     }
 }
 
 /**
- * OPS, labelled Obsv since #2047 (id unchanged; its Network group is Network > VPN > Topo, its Obsv group is labelled Logs). (#1480, #1495: the catalog pages Security, Tests, Metrics, Alerts, Notify draw their API routes and MCP tools from data/c3_hierarchy.json via [OpsMapFragment]): Network Mail | Health Obsv (Orchestration moved to the Orch tab, #1942), one top page each, every one a nested strip of views (build.json,
+ * OPS, labelled Obsv since #2047 (id unchanged; its Network group is Network > VPN > Topo, its Obsv group is labelled Logs). (#1480, #1495: the catalog pages Security, Tests, Metrics, Alerts, Notify draw their API routes and MCP tools from data/c3_hierarchy.json via [OpsMapFragment]): Network Mail | Health Obsv (Orchestration moved to the Stores tab, #1942), one top page each, every one a nested strip of views (build.json,
  * ids `<page>_<view>`). Network and Mail are the maps of data/ops_maps.json ([OpsMapFragment], derived from mesh.json, infra_slice.json
  * and containers_declared.json); Orchestration is the CI/CD flow map, then the topology views and Agents ([TopologyViewFragment] over
  * ui.topology); Health is [OpsHealthFragment]; Observability is the logs catcher [OpsLogsFragment].

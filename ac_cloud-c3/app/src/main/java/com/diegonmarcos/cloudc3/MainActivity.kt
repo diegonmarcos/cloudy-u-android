@@ -36,7 +36,7 @@ import com.diegonmarcos.cloudc3.pages.ConfigsFragment
 import com.diegonmarcos.cloudc3.pages.ContainersFragment
 import com.diegonmarcos.cloudc3.pages.HomeFragment
 import com.diegonmarcos.cloudc3.pages.InfraFragment
-import com.diegonmarcos.cloudc3.pages.OrchFragment
+import com.diegonmarcos.cloudc3.pages.StoresFragment
 import com.diegonmarcos.cloudc3.pages.NetworkFragment
 import com.diegonmarcos.cloudc3.pages.OpsFragment
 import com.diegonmarcos.cloudc3.pages.ProjectsFragment
@@ -196,7 +196,7 @@ class MainActivity : AppCompatActivity(),
             "network" -> NetworkFragment()
             "projects" -> ProjectsFragment()
             "containers" -> ContainersFragment()
-            "orch" -> OrchFragment()
+            "stores" -> StoresFragment()
             "home" -> HomeFragment()
             "ops" -> OpsFragment()
             "configs" -> ConfigsFragment()

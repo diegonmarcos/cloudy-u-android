@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #2012 the nav-parity test: the full nav reorg (new bar Infra | Network | Services | Home | Containers | Orch | Ops, the new Network and
+ * #2012 the nav-parity test: the full nav reorg (new bar Infra | Network | Services | Home | Containers | Stores | Ops, the new Network and
  * Services tabs, the Ops Network merges) lost NOTHING but the two merges the owner named, and every page the in-page sections and the
  * Services pages declare resolves to a real body. Runs against this repository's own build.json and its data files.
  */
@@ -100,8 +100,8 @@ class NavParityTest {
 
     @Test
     fun `the new bar holds the seven sections and the old five are all still sections`() {
-        assertEquals(listOf("infra", "network", "projects", "home", "containers", "orch", "ops"), nav.bottomNav)
-        listOf("infra", "orch", "home", "containers", "ops", "configs", "projects").forEach { assertTrue("$it was dropped", nav.section(it) != null) }
+        assertEquals(listOf("infra", "network", "projects", "home", "containers", "stores", "ops"), nav.bottomNav)
+        listOf("infra", "stores", "home", "containers", "ops", "configs", "projects").forEach { assertTrue("$it was dropped", nav.section(it) != null) }
         assertEquals(emptyList<String>(), nav.problems())
         assertEquals(emptyList<String>(), nav.iconProblems())
     }

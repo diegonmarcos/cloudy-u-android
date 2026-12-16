@@ -290,7 +290,7 @@ fun TopologyViewBody(view: String, host: PagedFragment?, activity: android.app.A
             onPivot = { to, key ->
                 TopologyFocus.key = key
                 val page = Declarations.opsViewPage(to)?.id ?: to
-                // #1942 the views live on two tabs (Orch and Ops > Network): a pivot to the other tab goes through the host's page: seam
+                // #1942 the views live on two tabs (Stores and Ops > Network): a pivot to the other tab goes through the host's page: seam
                 if (host != null && host.hasPage(page)) host.openPage(page)
                 else (activity as? com.diegonmarcos.cloudc3.cloud.C3StackFragment.TargetListener)?.onTargetClicked("page:c3/$page")
             },

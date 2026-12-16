@@ -10,8 +10,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * #1954 Orch > Home: the pipeline flow (sources -> workflows -> builds -> registries -> deploys -> running) with a live last-run status per stage,
- * as pure functions: the declaration (data/orch_flow.json) and what the existing Orch sources answered in, a [Reading] out. The JVM suite runs the
+ * #1954 Stores > Home: the pipeline flow (sources -> workflows -> builds -> registries -> deploys -> running) with a live last-run status per stage,
+ * as pure functions: the declaration (data/orch_flow.json) and what the existing Stores sources answered in, a [Reading] out. The JVM suite runs the
  * same fold. Workflow names are never declared: they are the distinct run names of the runs feed.
  *
  * Fold rules (declared in orch_flow.json::status_rules): BAD = the newest run of any workflow failed; WARN = a run is in progress or the newest run

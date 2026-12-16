@@ -7,7 +7,7 @@
   "projects",
   "home",
   "containers",
-  "orch",
+  "stores",
   "ops"
  ],
  "sections": [
@@ -2630,15 +2630,35 @@
    ]
   },
   {
-   "id": "orch",
-   "label": "Orch",
+   "id": "stores",
+   "label": "Stores",
    "children": [
+    {
+     "id": "progress",
+     "label": "Progress",
+     "children": [
+      {
+       "id": "stores_builds",
+       "label": "Builds",
+       "api": [
+        "/ship/progress"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "stores_installs",
+       "label": "Installs",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
     {
      "id": "pipeline",
      "label": "Pipeline",
      "children": [
       {
-       "id": "orch_home",
+       "id": "stores_home",
        "label": "Home",
        "api": [
         "/workflows",
@@ -2654,13 +2674,13 @@
        ]
       },
       {
-       "id": "orch_workflows",
+       "id": "stores_workflows",
        "label": "Workflows",
        "api": [],
        "mcp": []
       },
       {
-       "id": "orch_deploys",
+       "id": "stores_deploys",
        "label": "Deploy history",
        "api": [],
        "mcp": []
@@ -2672,7 +2692,7 @@
      "label": "Registries",
      "children": [
       {
-       "id": "orch_gh_releases",
+       "id": "stores_gh_releases",
        "label": "GH Releases",
        "api": [
         "/updates"
@@ -2684,7 +2704,7 @@
        ]
       },
       {
-       "id": "orch_ghcr",
+       "id": "stores_ghcr",
        "label": "GHCR",
        "api": [],
        "mcp": []
@@ -2696,7 +2716,7 @@
      "label": "CI/CD",
      "children": [
       {
-       "id": "orch_dagu",
+       "id": "stores_dagu",
        "label": "Dagu",
        "api": [
         "/workflows/dagu"
@@ -2706,7 +2726,7 @@
        ]
       },
       {
-       "id": "orch_agents",
+       "id": "stores_agents",
        "label": "Agents",
        "api": [],
        "mcp": []

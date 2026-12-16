@@ -59,27 +59,27 @@
    "tools": [
     {
      "tool": "devops.repo.backlog_list",
-     "tree": "c3_orch registries.orch_gh_releases.devops_repo_backlog_list",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_repo_backlog_list",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.repo.backlog_get",
-     "tree": "c3_orch registries.orch_gh_releases.devops_repo_backlog_get",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_repo_backlog_get",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.repo.backlog_add",
-     "tree": "c3_orch registries.orch_gh_releases.devops_repo_backlog_add",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_repo_backlog_add",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.repo.backlog_update",
-     "tree": "c3_orch registries.orch_gh_releases.devops_repo_backlog_update",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_repo_backlog_update",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "browser.read",
@@ -155,27 +155,27 @@
     },
     {
      "tool": "devops.build.service",
-     "tree": "c3_orch registries.orch_gh_releases.devops_build_service",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_build_service",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.build.all",
-     "tree": "c3_orch registries.orch_gh_releases.devops_build_all",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_build_all",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.build.ship",
-     "tree": "c3_orch registries.orch_gh_releases.devops_build_ship",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_build_ship",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.build.docker",
-     "tree": "c3_orch registries.orch_gh_releases.devops_build_docker",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_build_docker",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.build.secrets_status",
@@ -185,27 +185,27 @@
     },
     {
      "tool": "devops.build.backup",
-     "tree": "c3_orch registries.orch_gh_releases.devops_build_backup",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_build_backup",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.repo.create",
-     "tree": "c3_orch registries.orch_gh_releases.devops_repo_create",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_repo_create",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.repo.rename",
-     "tree": "c3_orch registries.orch_gh_releases.devops_repo_rename",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_repo_rename",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.repo.delete_branch",
-     "tree": "c3_orch registries.orch_gh_releases.devops_repo_delete_branch",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_repo_delete_branch",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.secrets.list",
@@ -566,9 +566,9 @@
     },
     {
      "tool": "obs.debug.report",
-     "tree": "c3_orch pipeline.orch_home.obs_debug_report",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.obs_debug_report",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "obs.debug.db_health_history",
@@ -1133,117 +1133,117 @@
     },
     {
      "tool": "devops.workflows.all",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_all",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_all",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_errors",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_errors",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_errors",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_ok",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_ok",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_ok",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_trigger",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_trigger",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_trigger",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_definition",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_definition",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_definition",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_runs",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_runs",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_runs",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_run",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_run",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_run",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_run_logs",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_run_logs",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_run_logs",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_cancel",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_cancel",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_cancel",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.release.assets",
-     "tree": "c3_orch registries.orch_gh_releases.devops_release_assets",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_release_assets",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.release.delete_asset",
-     "tree": "c3_orch registries.orch_gh_releases.devops_release_delete_asset",
-     "route": "/orch/registries/orch_gh_releases <- /updates",
-     "node": "orch/registries/orch_gh_releases"
+     "tree": "c3_stores registries.stores_gh_releases.devops_release_delete_asset",
+     "route": "/stores/registries/stores_gh_releases <- /updates",
+     "node": "stores/registries/stores_gh_releases"
     },
     {
      "tool": "devops.workflows.gha_artifacts",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_artifacts",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_artifacts",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_artifact_download",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_artifact_download",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_artifact_download",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.gha_rerun_job",
-     "tree": "c3_orch pipeline.orch_home.devops_workflows_gha_rerun_job",
-     "route": "/orch/pipeline/orch_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "orch/pipeline/orch_home"
+     "tree": "c3_stores pipeline.stores_home.devops_workflows_gha_rerun_job",
+     "route": "/stores/pipeline/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
+     "node": "stores/pipeline/stores_home"
     },
     {
      "tool": "devops.workflows.dagu",
-     "tree": "c3_orch cicd.orch_dagu.devops_workflows_dagu",
-     "route": "/orch/cicd/orch_dagu <- /workflows/dagu",
-     "node": "orch/cicd/orch_dagu"
+     "tree": "c3_stores cicd.stores_dagu.devops_workflows_dagu",
+     "route": "/stores/cicd/stores_dagu <- /workflows/dagu",
+     "node": "stores/cicd/stores_dagu"
     },
     {
      "tool": "devops.workflows.dagu_errors",
-     "tree": "c3_orch cicd.orch_dagu.devops_workflows_dagu_errors",
-     "route": "/orch/cicd/orch_dagu <- /workflows/dagu",
-     "node": "orch/cicd/orch_dagu"
+     "tree": "c3_stores cicd.stores_dagu.devops_workflows_dagu_errors",
+     "route": "/stores/cicd/stores_dagu <- /workflows/dagu",
+     "node": "stores/cicd/stores_dagu"
     },
     {
      "tool": "devops.workflows.dagu_ok",
-     "tree": "c3_orch cicd.orch_dagu.devops_workflows_dagu_ok",
-     "route": "/orch/cicd/orch_dagu <- /workflows/dagu",
-     "node": "orch/cicd/orch_dagu"
+     "tree": "c3_stores cicd.stores_dagu.devops_workflows_dagu_ok",
+     "route": "/stores/cicd/stores_dagu <- /workflows/dagu",
+     "node": "stores/cicd/stores_dagu"
     },
     {
      "tool": "devops.workflows.dagu_trigger",
-     "tree": "c3_orch cicd.orch_dagu.devops_workflows_dagu_trigger",
-     "route": "/orch/cicd/orch_dagu <- /workflows/dagu",
-     "node": "orch/cicd/orch_dagu"
+     "tree": "c3_stores cicd.stores_dagu.devops_workflows_dagu_trigger",
+     "route": "/stores/cicd/stores_dagu <- /workflows/dagu",
+     "node": "stores/cicd/stores_dagu"
     }
    ]
   },

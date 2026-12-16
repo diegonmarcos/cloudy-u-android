@@ -134,9 +134,9 @@ def opsMapsB64Array = chunkedB64(opsMapsFile)
 def alertChannelsFile = file("../data/alert_channels.json")
 if (!alertChannelsFile.exists()) throw new GradleException("missing data/alert_channels.json - Obsv > Alerts would have no fallback catalogue")
 def alertChannelsB64Array = chunkedB64(alertChannelsFile)
-// #1954 Orch > Home: the declared pipeline flow (stages, pipelines); the live status of each stage is folded from the Orch sources.
+// #1954 Stores > Home: the declared pipeline flow (stages, pipelines); the live status of each stage is folded from the Stores sources.
 def orchFlowFile = file("../data/orch_flow.json")
-if (!orchFlowFile.exists()) throw new GradleException("missing data/orch_flow.json - Orch > Home would bake empty")
+if (!orchFlowFile.exists()) throw new GradleException("missing data/orch_flow.json - Stores > Home would bake empty")
 def orchFlowB64 = orchFlowFile.bytes.encodeBase64().toString()
 // #1926 Ops > Mail Tables and Topology-Inbound/Outbound: the declared tables, graphs and probe bindings.
 def mailStackFile = file("../data/mail_stack.json")

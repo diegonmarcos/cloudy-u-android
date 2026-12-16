@@ -129,11 +129,11 @@ class C3ShellComposeTest {
     private fun item(id: String) = "bottomnav_item_$id"
 
     @Test
-    fun `the island reads Infra, Network, Services, Home, Containers, Orch, Ops left to right, with no Configs`() {
+    fun `the island reads Infra, Network, Services, Home, Containers, Stores, Ops left to right, with no Configs`() {
         show()
-        val ids = listOf("infra", "network", "projects", "home", "containers", "orch", "ops")
+        val ids = listOf("infra", "network", "projects", "home", "containers", "stores", "ops")
         assertEquals(ids, Declarations.nav.bottomNav)
-        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Containers", "Orch", "Obsv"), Declarations.tabs.map { it.label })
+        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Containers", "Stores", "Obsv"), Declarations.tabs.map { it.label })
         val lefts = ids.map { compose.onNodeWithTag(item(it)).fetchSemanticsNode().boundsInRoot.left }
         assertEquals("island order", lefts.sorted(), lefts)
         assertEquals(7, lefts.toSet().size)

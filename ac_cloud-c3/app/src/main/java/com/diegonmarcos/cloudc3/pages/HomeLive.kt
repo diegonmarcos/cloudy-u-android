@@ -30,7 +30,7 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
 object HomeLive {
     data class Decl(val default: String = "declared", val sectionRows: Map<String, String> = emptyMap(), val sectionPages: Map<String, String> = emptyMap(), val pages: Map<String, String> = emptyMap())
 
-    val SOURCES = setOf("declared", "containers_project", "infra_vms", "infra_domains", "projects_status", "orch_runs", "dagu_runs", "ops_reports", "ops_uptime", "mail_state")
+    val SOURCES = setOf("declared", "containers_project", "infra_vms", "infra_domains", "projects_status", "stores_runs", "dagu_runs", "ops_reports", "ops_uptime", "mail_state")
 
     /** What one source read: a value, or why it could not be read. */
     sealed class Live<out T> {
@@ -110,7 +110,7 @@ object HomeLive {
             Reading(when { (by[InfraProjects.DOWN] ?: 0) > 0 -> StatusLight.State.OFF; (by[InfraProjects.UNKNOWN] ?: 0) > 0 -> StatusLight.State.UNKNOWN; else -> StatusLight.State.ON },
                 "${rows.size} projects: ${by[InfraProjects.UP] ?: 0} up, ${by[InfraProjects.DOWN] ?: 0} down, ${by[InfraProjects.UNKNOWN] ?: 0} unknown" + if (unreadable.isNotBlank()) " ($unreadable)" else "")
         }
-        "orch_runs" -> unread(i.runs, "GitHub runs") ?: (i.runs as Live.Ok).value.let { r ->
+        "stores_runs" -> unread(i.runs, "GitHub runs") ?: (i.runs as Live.Ok).value.let { r ->
             if (r.isEmpty()) Reading(StatusLight.State.UNKNOWN, "no run among the latest")
             else { val bad = r.count { it.conclusion == "failure" }
                 Reading(if (bad > 0) StatusLight.State.OFF else StatusLight.State.ON, "last ${r.size} runs: $bad failing, newest ${GitHubFeed.ago(System.currentTimeMillis() - r.first().tsMillis)} ago") }

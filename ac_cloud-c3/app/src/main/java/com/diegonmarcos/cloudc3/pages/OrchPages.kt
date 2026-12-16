@@ -43,22 +43,22 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-/** Test tags of the #1954 Orch pages. */
+/** Test tags of the #1954 Stores pages. */
 object OrchTags {
-    const val HOME = "orch_home"
-    const val SUMMARY = "orch_home_summary"
-    const val REFRESH = "orch_home_refresh"
-    const val LANES = "orch_lanes"
-    const val WORKFLOWS = "orch_workflows"
-    const val DEPLOYS = "orch_deploys"
-    fun stage(id: String) = "orch_stage_$id"
-    fun stageOpen(id: String) = "orch_stage_open_$id"
-    fun stageItem(id: String, n: Int) = "orch_stage_item_${id}_$n"
-    fun lane(pipeline: String, stage: String) = "orch_lane_${pipeline}_$stage"
-    fun wfRepo(repo: String) = "orch_wf_repo_$repo"
-    fun wf(repo: String, name: String) = "orch_wf_${repo}_$name"
-    fun deploy(n: Int) = "orch_deploy_$n"
-    fun deployService(s: String) = "orch_deploy_service_$s"
+    const val HOME = "stores_home"
+    const val SUMMARY = "stores_home_summary"
+    const val REFRESH = "stores_home_refresh"
+    const val LANES = "stores_lanes"
+    const val WORKFLOWS = "stores_workflows"
+    const val DEPLOYS = "stores_deploys"
+    fun stage(id: String) = "stores_stage_$id"
+    fun stageOpen(id: String) = "stores_stage_open_$id"
+    fun stageItem(id: String, n: Int) = "stores_stage_item_${id}_$n"
+    fun lane(pipeline: String, stage: String) = "stores_lane_${pipeline}_$stage"
+    fun wfRepo(repo: String) = "stores_wf_repo_$repo"
+    fun wf(repo: String, name: String) = "stores_wf_${repo}_$name"
+    fun deploy(n: Int) = "stores_deploy_$n"
+    fun deployService(s: String) = "stores_deploy_service_$s"
 }
 
 /** The live half of the three pipeline pages, read once per 60 s and shared (Home, Workflows and Deploy history open on the same read). Every failure is a named reason. */
@@ -80,7 +80,7 @@ class OrchLiveState {
     }
 }
 
-/** Reads the sources the Orch pages already use: GitHubFeed runs and releases (15-minute cache), DaguRunsFeed, c3-infra-api /db/deploy/history and /health/deployed/:vm. */
+/** Reads the sources the Stores pages already use: GitHubFeed runs and releases (15-minute cache), DaguRunsFeed, c3-infra-api /db/deploy/history and /health/deployed/:vm. */
 object OrchLive {
     private fun <T> feed(f: GitHubFeed.Feed<T>): HomeLive.Live<List<T>> =
         if (f.status != GitHubFeed.Status.OK && f.items.isEmpty()) HomeLive.Live.Failed(if (f.status == GitHubFeed.Status.RATE_LIMITED) "GitHub rate limit reached" else "GitHub unreachable")
@@ -142,7 +142,7 @@ fun orchGlyph(h: TopologyModel.Health): String = when (h) {
 private fun orchClock(ms: Long): String = if (ms <= 0) "" else java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(ms))
 
 /**
- * Orch > Home (#1954): the pipeline flow, one numbered row per declared stage with its live status and headline, a tap lists the stage's items in place
+ * Stores > Home (#1954): the pipeline flow, one numbered row per declared stage with its live status and headline, a tap lists the stage's items in place
  * and "open" goes to the page that owns the stage; under it the lane matrix (rows = declared pipelines, columns = stages, sideways scroll). Pure of Android.
  */
 @Composable
@@ -245,7 +245,7 @@ class OrchHomeFragment : KitComposeFragment() {
     companion object { fun newInstance() = OrchHomeFragment() }
 }
 
-/** Orch > Workflows: every GitHub Actions workflow of the pipeline repos with its last run (the distinct run names of the runs feed), a tap lists its recent runs;  */
+/** Stores > Workflows: every GitHub Actions workflow of the pipeline repos with its last run (the distinct run names of the runs feed), a tap lists its recent runs;  */
 @Composable
 fun OrchWorkflowsScreen(decl: OrchFlow.Decl, inputs: OrchFlow.Inputs?, onUrl: (String) -> Unit) {
     val p = LocalKitPalette.current
@@ -285,7 +285,7 @@ class OrchWorkflowsFragment : KitComposeFragment() {
     companion object { fun newInstance() = OrchWorkflowsFragment() }
 }
 
-/** Orch > Deploys: the deploy history of c3-infra-api (ts, service, step, result, duration), newest first, filtered by service. */
+/** Stores > Deploys: the deploy history of c3-infra-api (ts, service, step, result, duration), newest first, filtered by service. */
 @Composable
 fun OrchDeploysScreen(inputs: OrchFlow.Inputs?) {
     val p = LocalKitPalette.current
@@ -336,10 +336,17 @@ object GhReleasesViewer {
     const val TABLE = "table"
     const val GRAPH = "graph"
     val MODES = listOf(TABLE, GRAPH)
-    const val PAGE = "orch_gh_releases"
+    const val PAGE = "stores_gh_releases"
+    /** #2137 the viewer mode was remembered under the old page id (SharedPreferences c3_net_viewer, key = page id): read once, then kept under [PAGE]. */
+    const val LEGACY_PAGE = "orch_gh_releases"
+    fun migrate(prefs: ModeStore): String {
+        val old = prefs.get(LEGACY_PAGE, "")
+        if (old.isNotBlank() && prefs.get(PAGE, "").isBlank()) prefs.set(PAGE, old)
+        return prefs.get(PAGE, TABLE)
+    }
 }
 
-/** Orch > GH Releases: one page, [Table | Graph]. Table is the release table of every declared repo, Graph is the release topology view (the former Release page). */
+/** Stores > GH Releases: one page, [Table | Graph]. Table is the release table of every declared repo, Graph is the release topology view (the former Release page). */
 class GhReleasesViewerFragment : KitComposeFragment() {
     override fun palette(): KitPalette = c3KitPalette(requireContext())
 
@@ -348,7 +355,7 @@ class GhReleasesViewerFragment : KitComposeFragment() {
         val ctx = LocalContext.current
         val prefs = remember { NetViewerPrefs(ctx.applicationContext) }
         val src = remember { OrchRegistries.Live(ctx.applicationContext) }
-        var mode by remember { mutableStateOf(prefs.get(GhReleasesViewer.PAGE, GhReleasesViewer.TABLE)) }
+        var mode by remember { mutableStateOf(GhReleasesViewer.migrate(prefs)) }
         Column(Modifier.fillMaxSize()) {
             ViewerSwitch(GhReleasesViewer.PAGE, GhReleasesViewer.MODES, mode) { m -> mode = m; prefs.set(GhReleasesViewer.PAGE, m) }
             Box(Modifier.weight(1f).fillMaxWidth()) {
