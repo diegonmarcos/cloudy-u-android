@@ -142,7 +142,7 @@ pub fn public_page(d: &Value) -> Value {
             Some(row(&s(&v["id"]), vec![s(&v["kind"]), s(&v["policy"])].into_iter().filter(|b| !b.is_empty()).collect(), lines, vec![(url.clone(), url)]))
         })
         .collect();
-    page("Public Endpoints", "The public URLs of the fleet services, from the fleet endpoint declaration (Cloud Account). Reach them with the fleet bearer where the policy says so.", vec![group(&format!("{} public URLs", rows.len()), rows)])
+    page("Public Endpoints", "The public URLs of the fleet services, from the fleet endpoint declaration (Cloud Account). Reach them with the fleet bearer where the policy says so (the phone mesh listener itself needs none).", vec![group(&format!("{} public URLs", rows.len()), rows)])
 }
 
 /// #1725 The catalogue of THIS DEVICE: of every MCP server, only the tools that act on this phone (the device access model's
@@ -198,14 +198,14 @@ pub fn mesh_page(d: &Value, m: &Mesh, apps: &[App]) -> Value {
         .map(|a| {
             row(
                 &format!("http://{}:{}{}", a, m.port, m.route),
-                vec!["GET".into(), "Bearer".into(), "mesh only".into()],
-                vec![format!("the apps that export logs; peers from {} only; every path needs the fleet bearer", m.cidr_text())],
+                vec!["GET".into(), "mesh only".into()],
+                vec![format!("the apps that export logs; peers from {} only; no bearer needed on the private mesh", m.cidr_text())],
                 vec![],
             )
         })
         .collect();
-    head.push(row(&format!("{}{}/public | mesh", base, m.endpoints_route), vec!["GET".into(), "Bearer".into()], vec!["these Public and Mesh Endpoints pages as JSON (for cloudy-c3-mcp)".to_string()], vec![]));
-    head.push(row(&format!("{}{}/<app>?n=&errors=&crashes=&method=", base, m.route), vec!["GET".into(), "Bearer".into()], vec![format!("calls <package>.{} of that app: {}", m.suffix, m.methods.join(" | "))], vec![]));
+    head.push(row(&format!("{}{}/public | mesh", base, m.endpoints_route), vec!["GET".into(), "mesh only".into()], vec!["these Public and Mesh Endpoints pages as JSON (for cloudy-c3-mcp)".to_string()], vec![]));
+    head.push(row(&format!("{}{}/<app>?n=&errors=&crashes=&method=", base, m.route), vec!["GET".into(), "mesh only".into()], vec![format!("calls <package>.{} of that app: {}", m.suffix, m.methods.join(" | "))], vec![]));
     let logs: Vec<Value> = apps.iter().map(|a| row(&a.name, vec![a.id.clone()], vec![format!("{}.{}", a.package, m.suffix)], vec![(format!("{}{}/{}", base, m.route, a.id), format!("{}{}/{}", base, m.route, a.id))])).collect();
     let svc: Vec<Value> = d["services"]
         .as_array()

@@ -1,7 +1,7 @@
 //! #1835 the MCP endpoint of the phone's mesh listener: `POST /mcp` (JSON-RPC 2.0, stateless streamable-HTTP, JSON replies) lists this
 //! phone's own tools and runs them. It is a thin front over the routes the listener already serves, so it adds no reach of its own:
 //!   * it lives behind the SAME listener as `/ipc` and `/endpoints`: the mesh address only (meshlogs::start, `is_mesh`), and
-//!     [`crate::meshlogs::route`] checks the fleet bearer BEFORE this module is reached (no token known = 503, wrong = 401);
+//!     [`crate::meshlogs::route`] authorises the mesh peer BEFORE this module is reached (no bearer is required since 2026-12-16);
 //!   * every tool call becomes one internal GET carried with the caller's own authorization header, so the per-peer ACL and the
 //!     no-wake rules of the gateway apply unchanged.
 //! cloud-infra-mcp (lib-mcp mesh route, `mcp/peers/mesh-route.ts`) is the client; its API/sshd fallbacks read the same paths.

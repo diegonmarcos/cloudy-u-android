@@ -3,7 +3,7 @@
 #   K1 Keep alive defaults ON (build.json::power.default) and the API service flag defaults ON (power.rs::load)
 #   K2 the mesh supervisor re-arms a listener that exited while enabled (meshlogs.rs: dead_binds + listener_alive in the 3 s loop)
 #   K3 auth and bind unchanged: the peer filter still needs a mesh peer AND the API's ip_permitted, the bind is still the mesh address on m.port,
-#      the bearer gate still runs
+#      the authorise step (no bearer on the mesh since 2026-12-16) still runs first
 # Each check is proven red by a mutation of the text it reads (M1..M4); a mutation that stays green fails this script.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -7,7 +7,7 @@
   },
   "mesh": {
    "listener": "mesh address (build.json::mesh)",
-   "auth": "Bearer fleet token + mesh peers only"
+   "auth": "mesh peers only (the private mesh is trusted: no bearer, any Authorization header is ignored; owner decision 2026-12-16)"
   },
   "diag": {
    "listener": "loopback :8003",
@@ -435,7 +435,7 @@
   "diag.read": "read the SuperApp fleet diagnostics (fleetdiag provider)"
  },
  "peers": {
-  "_doc": "#1495/#1580 CENTRALIZED mesh-peer access, held once by the holder (Cloud-Webserver) instead of by each app. After the fleet-bearer membership gate (mesh-only + Bearer, meshlogs::authorize), the caller's peer identity is the `X-C3-Peer` header; no header means the default peer `fleet`. cloud-mesh (SuperApp > Networks > Mesh) owns peer DISCOVERY and the per-peer token binding (phase 2); NO token value is ever stored here. `fleet` keeps full access for back-compat (the SuperApp-minted fleet bearer).",
+  "_doc": "#1495/#1580 CENTRALIZED mesh-peer access, held once by the holder (Cloud-Webserver) instead of by each app. After the mesh-only membership gate (no bearer since 2026-12-16, meshlogs::authorize authorises every mesh peer), the caller's peer identity is the `X-C3-Peer` header; no header means the default peer `fleet`. cloud-mesh (SuperApp > Networks > Mesh) owns peer DISCOVERY and the per-peer token binding (phase 2); NO token value is ever stored here. `fleet` keeps full access for back-compat (the unauthenticated mesh peer).",
   "fleet": {
    "scopes": [
     "*"

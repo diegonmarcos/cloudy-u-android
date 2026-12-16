@@ -6,7 +6,7 @@
 #       Repos), and every declared route is a row of app.rs::ROUTES (cargo test's check_table also refuses the reverse).
 #   S2  the shell draws the sub-nav and every sub-page from the declaration (pure block under node), escaping what it draws.
 #   S3  the mesh listener can never be public: the declared bind comes from a WireGuard profile, the subnets are RFC 1918 ranges, the
-#       Rust source holds the bind guard and the bearer check before routing, and no wildcard address is bound.
+#       Rust source holds the bind guard and the authorise step before routing, and no wildcard address is bound.
 #   S4  the Repos exposures are loopback and mesh only; the store is a JSON file; ports are outside every other declared port.
 #   S5  the IPC contract the server calls is the one the apps export: authority suffix and method list equal LogExportContract.kt's.
 #   M   a mutation of each fails the check (a check that cannot go red proves nothing).
@@ -52,7 +52,7 @@ if "check_bind()" not in ml.split("pub fn start")[1].split("#[cfg(test)]")[0]:
     bad.append("S3 meshlogs::start does not run the bind guard first")
 route_src = ml.split("pub fn route")[1].split("pub fn start")[0]
 if route_src.index("authorize(") > route_src.index("strip_prefix"):
-    bad.append("S3 the bearer check no longer runs before any routing")
+    bad.append("S3 the authorise step no longer runs before any routing")
 for c in b["mesh"]["cidrs"]:
     a, n = c.split("/")
     o = [int(x) for x in a.split(".")]
@@ -105,7 +105,7 @@ JS
 
 run() { python3 "$WORK/check.py" "$APP" "$1" "$2" "$REPO" && node "$WORK/pure.js" "$1"; }
 if run "$APP/server/ui/shell.html" "$APP/build.json"; then
-  pass "S1-S5 the sub-pages are declared and routed, drawn from the declaration, the mesh listener is bearer-first and mesh-only, repos are loopback or mesh, the IPC contract matches"
+  pass "S1-S5 the sub-pages are declared and routed, drawn from the declaration, the mesh listener is authorise-first (no bearer) and mesh-only, repos are loopback or mesh, the IPC contract matches"
 else
   fail "S1-S5 the sub-pages, mesh log route or repos serving disagree with their declaration"
 fi

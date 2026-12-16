@@ -193,9 +193,8 @@ pub fn probe(id: &str, svc: &str, real: &Real, store: &Value) -> Probe {
     };
     let extras = format!("{} allow and {} deny CIDRs enforced per connection", na, nd);
     match id {
-        "api_bearer" if !real.api_on => Probe::Idle("the API service is OFF: the :8004 listener answers 503".into()),
-        "api_bearer" if !real.token_present => Probe::Active("fail-closed: no fleet token is set, every path answers 503".into()),
-        "api_bearer" => Probe::Active(format!("bearer required on every path (constant-time compare), token {}", real.token_fp.clone().unwrap_or_default())),
+        "api_bearer" if !real.api_on => Probe::Idle("the API service is OFF: nothing is listening".into()),
+        "api_bearer" => Probe::Idle(format!("not required on the :8004 mesh listener (owner decision 2026-12-16): peers inside the mesh CIDRs are trusted, any Authorization header is ignored; the fleet token ({}) still guards the other consumers", real.token_fp.clone().unwrap_or_else(|| "none set".into()))),
         "api_ip" if !real.api_on => Probe::Idle("the API service is OFF: nothing is listening".into()),
         "api_ip" => Probe::Active(format!("mesh peers only ({}); {}", real.mesh_cidrs.join(", "), extras)),
         "sshd_pubkey" if !real.sshd_running => Probe::Idle("the hosted sshd is not running".into()),
@@ -634,7 +633,7 @@ mod tests {
         let mut mesh_off = real();
         mesh_off.sshd_mesh_only = false;
         let cases: Vec<(&str, &str, &Real, &str)> = vec![
-            ("api", "token", &r, "enforced"), ("api", "token", &api_off, "idle"), ("api", "token", &no_token, "enforced"),
+            ("api", "token", &r, "idle"), ("api", "token", &api_off, "idle"), ("api", "token", &no_token, "idle"),
             ("api", "ip", &r, "enforced"), ("api", "ip", &api_off, "idle"),
             ("sshd", "pubkey", &r, "enforced"), ("sshd", "pubkey", &sshd_down, "idle"),
             ("sshd", "ip", &r, "enforced"), ("sshd", "ip", &mesh_off, "idle"), ("sshd", "ip", &sshd_down, "idle"),

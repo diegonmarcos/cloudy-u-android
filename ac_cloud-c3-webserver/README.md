@@ -36,7 +36,7 @@ Drive, Terminals and Repos sub-page routes still answer. Tests: `test/test-c3-we
 **Mesh log route.** Every fleet app exports its recent logcat and crash ring through its `<package>.logexport` provider
 (`libs:log-export`, signature permission). The mesh listener (`server/src/meshlogs.rs`, `runtime.mesh.port`) serves `/logs` and
 `/logs/<app>` by calling it. It binds the phone's mesh address only (resolved from the SuperApp's WireGuard profile, refused unless it
-lies in `mesh.cidrs`), answers mesh peers only, and needs the fleet bearer on every path; with no token known it answers 503.
+lies in `mesh.cidrs`), answers mesh peers only, and needs no bearer (owner decision 2026-12-16: the private mesh is trusted; any Authorization header is ignored, no token set is not an error).
 
 **Repos.** `build.json::repos` plus a JSON store: each entry (source, repo, start folder or entry file) is served on its own port by the
 shared web server (loopback, or the mesh address when the entry says `mesh`; never public), started and stopped on its own. Sources are

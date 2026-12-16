@@ -180,7 +180,7 @@ fn read_bridge(method: &str, arg: &str) -> Result<(String, String), String> {
 
 /// The fleet bearer token, OWNED by this app (#1835): its own `content://<own package>.fleettoken/token` (FleetTokenOwnerProvider, the
 /// Keystore-encrypted value of Configs > Fleet token; the provider also runs the one-time SuperApp import), first row, first column.
-/// None when no token is set; the mesh listener then answers 503, never open. The SuperApp is not read here.
+/// None when no token is set; the mesh listener no longer needs it (no bearer on the mesh since 2026-12-16). The SuperApp is not read here.
 fn read_token() -> Option<String> {
     let suffix = c3_webserver::apis::build()["mesh"]["token_authority_suffix"].as_str().unwrap_or("fleettoken").to_string();
     with_env(|env, activity| {

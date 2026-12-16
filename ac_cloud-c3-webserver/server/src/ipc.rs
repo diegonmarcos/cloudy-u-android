@@ -6,7 +6,7 @@
 //! `ipc_registry`) and dispatches every declared route through one surface. The registry is the single source of truth —
 //! MCP tool <-> gateway route <-> IPC target (`{package}.<authority>`) <-> required ACL scope.
 //!
-//! Access, fail closed (the mesh listener's bearer + mesh-only guard runs first, in [`crate::meshlogs::route`]):
+//! Access, fail closed (the mesh listener's mesh-only guard runs first, no bearer, in [`crate::meshlogs::route`]):
 //!   * the caller's PEER identity is the `X-C3-Peer` header; no header is the default peer `fleet` (full access, back-compat).
 //!     cloud-mesh owns peer discovery and the per-peer token binding (phase 2); this holder only reads the declared scopes.
 //!   * every route requires one ACL scope ([`Entry::acl`]); a peer is served only when its scopes contain it (or `*`).
@@ -69,7 +69,7 @@ pub struct Registry {
     pub app_aliases: BTreeMap<String, String>,
 }
 
-/// A caller after the fleet-bearer gate: its id and the scopes the registry grants it.
+/// A caller after the mesh listener's authorise step: its id and the scopes the registry grants it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Peer {
     pub id: String,
@@ -225,7 +225,7 @@ pub fn entry_json(reg: &Registry, e: &Entry) -> Value {
     })
 }
 
-/// The unified gateway, after the mesh listener's bearer + mesh-only gate. `rest` is the path after the `/ipc` prefix,
+/// The unified gateway, after the mesh listener's mesh-only gate. `rest` is the path after the `/ipc` prefix,
 /// `peer` the resolved caller, `no_wake` the packages a provider call must never wake. Pure: the tests feed it stubs.
 pub fn gateway(reg: &Registry, apps: &[App], rest: &str, req: &Req, peer: &Peer, no_wake: &[String], src: &LogSource) -> Resp {
     let rest = rest.trim_matches('/');

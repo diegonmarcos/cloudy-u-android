@@ -48,7 +48,7 @@ def checks(D, M, A, R):
     m = strip(R.get("server/src/meshlogs.rs", "")); rt = m[m.find("pub fn route("):]
     sc, call = gw.find("if !allowed(&peer.scopes, &entry.acl)"), gw.find("src(&authority")
     au, gi = rt.find("authorize(req.header(\"authorization\")"), rt.find("crate::ipc::gateway(")
-    out.append(("S3 bearer gate before the gateway, scope check before the provider call",
+    out.append(("S3 authorise step before the gateway, scope check before the provider call",
                 [] if (0 <= sc < call and 0 <= au < gi) else ["ipc.rs/meshlogs.rs"]))
     scopes = {a["acl"] for a in D["allowed"]}
     holders = sorted(p for p, v in M["peers"].items() if not p.startswith("_") and (set(v.get("scopes", [])) & scopes or "*" in v.get("scopes", [])))
@@ -81,7 +81,7 @@ plant("a declared route losing its cmd check", "S2", lambda D, M, A, R: first(M,
 plant("the declared method changing", "S2", lambda D, M, A, R: D["allowed"][0].__setitem__("method", "exec"))
 plant("an undeclared alias app on a relay route", "S6", lambda D, M, A, R: first(M, "exec").__setitem__("also_apps", first(M, "exec").get("also_apps", []) + ["x_other_app"]))
 plant("the gateway's scope check removed", "S3", lambda D, M, A, R: R.__setitem__("server/src/ipc.rs", R["server/src/ipc.rs"].replace("if !allowed(&peer.scopes, &entry.acl)", "if false")))
-plant("the bearer gate removed", "S3", lambda D, M, A, R: R.__setitem__("server/src/meshlogs.rs", R["server/src/meshlogs.rs"].replace('authorize(req.header("authorization")', 'Option::<Resp>::None.or(None).xor(None); let _ = (')))
+plant("the authorise step removed", "S3", lambda D, M, A, R: R.__setitem__("server/src/meshlogs.rs", R["server/src/meshlogs.rs"].replace('authorize(req.header("authorization")', 'Option::<Resp>::None.or(None).xor(None); let _ = (')))
 plant("the read-only peer granted shell.exec", "S4", lambda D, M, A, R: M["peers"]["ops-console"]["scopes"].append("shell.exec"))
 plant("a second peer granted the scope", "S4", lambda D, M, A, R: M["peers"]["browser-peer"]["scopes"].append("shell.exec"))
 plant("a second relay in another Rust file", "S5", lambda D, M, A, R: R.__setitem__("server/src/app.rs", R.get("server/src/app.rs", "") + '\nconst X: &str = "com.diegonmarcos.superapp.shellbroker";'))

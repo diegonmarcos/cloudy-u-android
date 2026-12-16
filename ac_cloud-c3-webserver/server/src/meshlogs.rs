@@ -11,8 +11,10 @@
 //!     build-time mesh.bind is only the declared fallback for display and the bind guard) and refuses to
 //!     start unless that address lies inside `mesh.cidrs`; 0.0.0.0, loopback and any public address are refused;
 //!   * it answers only peers inside `mesh.cidrs`;
-//!   * EVERY path needs `Authorization: Bearer <fleet token>` (the token THIS app owns and stores encrypted, #1835), compared in constant time; with no
-//!     token known the answer is 503, never open.
+//!   * NO bearer (owner decision 2026-12-16): the private mesh is the trust boundary. A peer inside `mesh.cidrs` is authorised on every path
+//!     without any `Authorization` header, and a header that is sent (a stale fleet token) is ignored, never a 401; no token known is no 503.
+//!     The bind restrictions and the mesh-only peer filter above are what keep everything else out. The fleet token (#1835) is unchanged for
+//!     its other consumers (per-app debug servers, loopback DevControlServer, FleetIpc); only this listener no longer asks for it.
 
 use crate::apis::{self, App};
 use fleet_webserver::http::{self, Req, Resp};
@@ -223,6 +225,7 @@ pub fn local_ipv4() -> Vec<Ipv4Addr> {
     out
 }
 
+#[allow(dead_code)]
 fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     let mut d = (a.len() ^ b.len()) as u8;
     for i in 0..a.len().max(b.len()) {
@@ -231,35 +234,27 @@ fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     d == 0
 }
 
-/// None = authorised. 503 when no token is known (fail closed), 401 for a missing or wrong bearer.
-pub fn authorize(header: Option<&str>, token: Option<&str>) -> Option<Resp> {
-    let token = match token.filter(|t| !t.is_empty()) {
-        Some(t) => t,
-        None => return Some(Resp::json(503, format!("{{\"error\":{}}}", jstr("no fleet token is set (Cloud C3 Webserver > Configs > Fleet token)")))),
-    };
-    let presented = header.and_then(|h| h.strip_prefix("Bearer ").or_else(|| h.strip_prefix("bearer "))).unwrap_or("");
-    if !presented.is_empty() && ct_eq(presented.as_bytes(), token.as_bytes()) {
-        None
-    } else {
-        Some(Resp::json(401, format!("{{\"error\":{}}}", jstr("bearer required"))).with("www-authenticate", "Bearer"))
-    }
+/// None = authorised. Owner decision 2026-12-16: this listener only ever sees peers the mesh-only filter let through (`mesh.cidrs`), and
+/// those are trusted: no bearer is required and any `Authorization` header (even a stale or wrong one) is ignored, with or without a token.
+pub fn authorize(_header: Option<&str>, _token: Option<&str>) -> Option<Resp> {
+    None
 }
 
 fn digits(v: Option<&str>, max: u32) -> Option<u32> {
     v.and_then(|x| x.parse::<u32>().ok()).map(|n| n.min(max))
 }
 
-/// The pure router: auth first, then `<route>` (index) and `<route>/<app>`.
+/// The pure router: the (bearer-free, mesh-peer) authorise step first, then `<route>` (index) and `<route>/<app>`.
 pub fn route(m: &Mesh, apps: &[App], req: &Req, token: Option<&str>, src: &LogSource) -> Resp {
     if let Some(deny) = authorize(req.header("authorization"), token) {
         return deny;
     }
     let p = req.path.trim_end_matches('/');
-    // #1835 the MCP endpoint of this listener, after the bearer gate: it lists this phone's tools and runs them as internal GETs.
+    // #1835 the MCP endpoint of this listener, after the authorise step: it lists this phone's tools and runs them as internal GETs.
     if p == crate::meshmcp::MCP_PATH {
         return crate::meshmcp::handle(req, &|r| route(m, apps, r, token, src));
     }
-    // #1495/#1580 the UNIFIED holder, after the bearer gate: /ipc/<app>/<route>, dispatched through the declared registry with
+    // #1495/#1580 the UNIFIED holder, after the authorise step: /ipc/<app>/<route>, dispatched through the declared registry with
     // centralized per-peer, per-route ACL (ipc.rs). #1580 the per-app /browser and /shell endpoints are now served ONLY here;
     // /logs is still served below too (kept until its mesh_page row moves to the gateway).
     if let Some(rest) = p.strip_prefix(m.ipc_route.as_str()).filter(|r| r.is_empty() || r.starts_with('/')) {
@@ -326,12 +321,12 @@ pub fn start(m: Mesh, stop: Arc<std::sync::atomic::AtomicBool>) -> Result<(), St
             if let Some(r) = crate::gate(crate::power::Service::Api, &crate::power::enabled_pair()) {
                 return r;
             }
-            // #2001 the bearer peers are the API's connected users (the peer was left by the filter below, on this thread)
+            // #2001 the mesh peers are the API's connected users (the peer was left by the filter below, on this thread)
             let peer = crate::auth::take_peer();
             let token = current_token();
             if let Some(ip) = peer {
                 if authorize(req.header("authorization"), token.as_deref()).is_none() {
-                    crate::auth::session_seen("api", req.header("x-c3-peer").filter(|p| !p.is_empty() && p.len() <= 80).unwrap_or("fleet"), "token", &ip.to_string());
+                    crate::auth::session_seen("api", req.header("x-c3-peer").filter(|p| !p.is_empty() && p.len() <= 80).unwrap_or("fleet"), "mesh", &ip.to_string());
                 }
             }
             match src {
@@ -341,7 +336,7 @@ pub fn start(m: Mesh, stop: Arc<std::sync::atomic::AtomicBool>) -> Result<(), St
         })
     };
     // #1845 one supervisor: a socket per mesh address (each its own stop flag), re-read every 3 s so a tunnel that comes up, goes down
-    // or changes address is followed; the peer filter and the bearer gate are the same on every socket.
+    // or changes address is followed; the peer filter and the authorise step are the same on every socket.
     std::thread::spawn(move || {
         let mut held: Vec<(Ipv4Addr, Arc<AtomicBool>)> = Vec::new();
         loop {
@@ -432,36 +427,39 @@ mod tests {
     }
 
     #[test]
-    fn every_path_needs_the_bearer() {
+    fn no_path_needs_a_bearer_on_the_mesh() {
+        // 2026-12-16: a mesh peer is authorised without a bearer, and a wrong or scheme-less Authorization header is ignored, not a 401.
         let (m, a) = (mesh(), apps());
-        for path in ["/logs", "/logs/calc", "/nope", "/"] {
-            assert_eq!(route(&m, &a, &get(path, None), Some("tok"), &stub).status, 401, "{} without a bearer", path);
-            assert_eq!(route(&m, &a, &get(path, Some("Bearer wrong")), Some("tok"), &stub).status, 401, "{} with a wrong bearer", path);
-            assert_eq!(route(&m, &a, &get(path, Some("tok")), Some("tok"), &stub).status, 401, "{} without the Bearer scheme", path);
+        for path in ["/logs", "/logs/calc", "/endpoints/mesh", "/ipc/x"] {
+            for auth in [None, Some("Bearer wrong"), Some("tok"), Some("Bearer ")] {
+                let st = route(&m, &a, &get(path, auth), Some("tok"), &stub).status;
+                assert!(st != 401 && st != 503, "{} with {:?} must not be refused by auth, got {}", path, auth, st);
+            }
         }
         let r = route(&m, &a, &get("/logs/calc", None), Some("tok"), &stub);
-        assert!(r.headers.iter().any(|(k, v)| k == "www-authenticate" && v == "Bearer"));
+        assert_eq!(r.status, 200);
+        assert!(!r.headers.iter().any(|(k, _)| k == "www-authenticate"));
     }
 
     #[test]
-    fn the_mcp_endpoint_needs_the_bearer_and_lists_tools() {
-        // #1835 /mcp is behind the same gate as every other path (and the listener itself binds the mesh address only).
+    fn the_mcp_endpoint_is_open_to_mesh_peers_and_lists_tools() {
+        // #1835 /mcp is behind the same authorise step as every other path (and the listener itself binds the mesh address only).
         let (m, a) = (mesh(), apps());
-        assert_eq!(route(&m, &a, &post("/mcp", None, "{}"), Some("tok"), &stub).status, 401);
-        assert_eq!(route(&m, &a, &post("/mcp", Some("Bearer wrong"), "{}"), Some("tok"), &stub).status, 401);
-        assert_eq!(route(&m, &a, &post("/mcp", Some("Bearer x"), "{}"), None, &stub).status, 503);
-        let ok = route(&m, &a, &post("/mcp", Some("Bearer tok"), "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"), Some("tok"), &stub);
-        assert_eq!(ok.status, 200);
-        assert!(String::from_utf8_lossy(&ok.body).contains("endpoints_mesh"));
-        let call = route(&m, &a, &post("/mcp", Some("Bearer tok"), "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"endpoints_mesh\"}}"), Some("tok"), &stub);
+        let list = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
+        for (auth, tok) in [(None, Some("tok")), (Some("Bearer wrong"), Some("tok")), (Some("Bearer x"), None), (Some("Bearer tok"), Some("tok"))] {
+            let ok = route(&m, &a, &post("/mcp", auth, list), tok, &stub);
+            assert_eq!(ok.status, 200, "{:?}", auth);
+            assert!(String::from_utf8_lossy(&ok.body).contains("endpoints_mesh"));
+        }
+        let call = route(&m, &a, &post("/mcp", None, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"endpoints_mesh\"}}"), Some("tok"), &stub);
         assert!(String::from_utf8_lossy(&call.body).contains("Endpoints"));
     }
 
     #[test]
-    fn the_endpoint_pages_are_bearer_guarded_too() {
+    fn the_endpoint_pages_need_no_bearer_either() {
         let (m, a) = (mesh(), apps());
         for k in ["public", "mesh"] {
-            assert_eq!(route(&m, &a, &get(&format!("/endpoints/{}", k), None), Some("tok"), &stub).status, 401, "{} without a bearer", k);
+            assert_eq!(route(&m, &a, &get(&format!("/endpoints/{}", k), None), Some("tok"), &stub).status, 200, "{} without a bearer", k);
             let ok = route(&m, &a, &get(&format!("/endpoints/{}", k), Some("Bearer tok")), Some("tok"), &stub);
             assert_eq!(ok.status, 200);
             assert!(String::from_utf8_lossy(&ok.body).contains("Endpoints"), "{}", k);
@@ -478,13 +476,13 @@ mod tests {
         assert!(set_token_source(Box::new(|| Some("webserver-token".to_string()))));
         assert_eq!(current_token().as_deref(), Some("webserver-token"));
         assert!(authorize(Some("Bearer webserver-token"), current_token().as_deref()).is_none());
-        assert_eq!(authorize(Some("Bearer superapp-token"), current_token().as_deref()).unwrap().status, 401);
+        assert!(authorize(Some("Bearer superapp-token"), current_token().as_deref()).is_none(), "a stale token is ignored on the mesh listener");
     }
 
     #[test]
-    fn with_no_token_known_it_fails_closed() {
-        assert_eq!(route(&mesh(), &apps(), &get("/logs", Some("Bearer anything")), None, &stub).status, 503);
-        assert_eq!(route(&mesh(), &apps(), &get("/logs", Some("Bearer ")), Some(""), &stub).status, 503);
+    fn with_no_token_known_a_mesh_peer_is_still_served() {
+        assert_eq!(route(&mesh(), &apps(), &get("/logs", Some("Bearer anything")), None, &stub).status, 200);
+        assert_eq!(route(&mesh(), &apps(), &get("/logs", None), Some(""), &stub).status, 200);
     }
 
     #[test]
@@ -612,7 +610,7 @@ mod tests {
 
     #[test]
     fn one_socket_per_address_answers_each_with_the_bearer_gate_first() {
-        // two loopback-range stand-ins for the two mesh addresses: each socket answers, a non-mesh peer is cut, the bearer is still first.
+        // two loopback-range stand-ins for the two mesh addresses: each socket answers, a non-mesh peer is cut by the filter, no bearer is needed.
         let m = Arc::new(Mesh { cidrs: vec![("127.0.0.0".parse().unwrap(), 8)], ..mesh() });
         let handler: Arc<http::Handler> = Arc::new(|req: &Req| route(&mesh(), &apps(), req, Some("tok"), &stub));
         let stop = Arc::new(AtomicBool::new(false));
@@ -633,8 +631,33 @@ mod tests {
                 let _ = c.read_to_string(&mut s);
                 s
             };
-            assert!(ask("").starts_with("HTTP/1.1 401"), "{}: the bearer gate answers first", addr);
+            assert!(ask("").starts_with("HTTP/1.1 200"), "{}: a mesh peer without a bearer is served", addr);
+            assert!(ask("authorization: Bearer wrong\r\n").starts_with("HTTP/1.1 200"), "{}: a wrong bearer is ignored", addr);
             assert!(ask("authorization: Bearer tok\r\n").starts_with("HTTP/1.1 200"), "{}: a bearer is served", addr);
+        }
+        stop.store(true, Ordering::SeqCst);
+    }
+
+    #[test]
+    fn a_non_mesh_peer_is_still_refused_by_the_filter() {
+        // the security boundary now: the peer filter (mesh.cidrs). Loopback is not inside 10.0.0.0/24 or 10.1.0.0/24, so it gets no answer
+        // at all, with or without a bearer.
+        let m = Arc::new(mesh());
+        assert!(!m.is_mesh("203.0.113.5".parse().unwrap()) && !m.is_mesh("127.0.0.1".parse().unwrap()) && m.is_mesh("10.1.0.12".parse().unwrap()));
+        let handler: Arc<http::Handler> = Arc::new(|req: &Req| route(&mesh(), &apps(), req, None, &stub));
+        let stop = Arc::new(AtomicBool::new(false));
+        let l = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = l.local_addr().unwrap().port();
+        let mm = m.clone();
+        http::listen_with(l, handler, Arc::new(move |ip| mm.is_mesh(ip)), Some(stop.clone()));
+        for auth in ["", "authorization: Bearer tok\r\n"] {
+            use std::io::{Read, Write};
+            let mut c = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+            c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            let _ = c.write_all(format!("GET /logs HTTP/1.1\r\nhost: x\r\n{}connection: close\r\n\r\n", auth).as_bytes());
+            let mut out = String::new();
+            let _ = c.read_to_string(&mut out);
+            assert!(!out.contains("HTTP/1.1 200"), "a non-mesh peer must be cut by the filter, got {:?}", out);
         }
         stop.store(true, Ordering::SeqCst);
     }
