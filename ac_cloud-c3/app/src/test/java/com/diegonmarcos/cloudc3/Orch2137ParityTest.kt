@@ -32,7 +32,7 @@ class Orch2137ParityTest {
     private fun read(p: String) = Json.parseToJsonElement(File(appDir(), p).readText())
     private val before by lazy { read("test/fixtures/orch-2137-before.json").jsonObject }
     private val ui by lazy { read("build.json").jsonObject["ui"]!!.jsonObject }
-    private fun String.ren() = if (this == "orch") "stores" else if (startsWith("orch_")) "stores_" + removePrefix("orch_") else if (startsWith("orch/")) "stores/" + removePrefix("orch/").split("/").joinToString("/") { it.ren() } else this
+    private fun String.ren(): String = if (this == "orch") "stores" else if (startsWith("orch_")) "stores_" + removePrefix("orch_") else if (startsWith("orch/")) "stores/" + removePrefix("orch/").split("/").joinToString("/") { it.ren() } else this
     private fun JsonObject.s(k: String) = this[k]?.jsonPrimitive?.content
     private fun JsonObject.ids(k: String) = this[k]!!.jsonArray.map { it.jsonPrimitive.content.ren() }
     private val aliases by lazy { Declarations.parseAliases(ui["aliases"]!!.toString()) }
@@ -72,7 +72,7 @@ class Orch2137ParityTest {
     }
 
     @Test
-    fun `nothing of the Orch section is lost: every page, group, label, icon, dataset and field is declared under its stores id`() {
+    fun `nothing of the Orch section is lost - every page, group, label, icon, dataset and field is declared under its stores id`() {
         assertEquals(emptyList<String>(), lostFields(storesOf(ui["sections"]!!.jsonArray)))
     }
 
@@ -131,7 +131,7 @@ class Orch2137ParityTest {
     }
 
     @Test
-    fun `every old Orch page still has its fragment: the dispatch maps each stores id to the class Orch used`() {
+    fun `every old Orch page still has its fragment - the dispatch maps each stores id to the class Orch used`() {
         val src = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt").readText()
         val body = src.substringAfter("class StoresFragment").substringBefore("\n}\n")
         val want = mapOf("stores_home" to "OrchHomeFragment", "stores_workflows" to "OrchWorkflowsFragment", "stores_deploys" to "OrchDeploysFragment", "stores_agents" to "AgentsFragment",
