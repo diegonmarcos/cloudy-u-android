@@ -65,8 +65,9 @@ else:
     if "SecondRowTags.icon(" not in t:
         bad("tab-style", "the icon pill does not draw an icon for every tab")
     # #1159 (owner, supersedes #1144's selected-only name): at rest EVERY tab shows its name, scrolled down (compact) only the selected one.
-    if "named = !compact || page.id == selectedId" not in t:
-        bad("tab-style", "the tab name is not gated by `named = !compact || page.id == selectedId` - every tab shows it at rest, only the selected one when compact")
+    # #2141 the selected test is page.isOn(selectedId) (a container tab is highlighted while its leaf is shown); the gate is otherwise the same
+    if "named = !compact || page.id == selectedId" not in t and "named = !compact || page.isOn(selectedId)" not in t:
+        bad("tab-style", "the tab name is not gated by `named = !compact || page.isOn(selectedId)` - every tab shows it at rest, only the selected one when compact")
     # #1937 an `emoji_only` tab has no glyph, so its name is never hidden: the gate is `named || page.emojiOnly`
     if not re.search(r"AnimatedVisibility\(\s*named(?: \|\| page\.emojiOnly)?,", t):
         bad("tab-style", "the tab name is not drawn inside AnimatedVisibility(named)")
@@ -532,7 +533,7 @@ mutant() { # id description sh-command-run-in-copy
 }
 BJ='python3 - "$@"'
 mutant nav-order "bar order swapped" "python3 -c \"import json;d=json.load(open('build.json'));b=d['ui']['bottom_nav'];b[0],b[1]=b[1],b[0];json.dump(d,open('build.json','w'))\""
-mutant tab-style "name drawn on every tab even when compact" "sed -i 's/named = !compact || page.id == selectedId/named = true/' ../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt"
+mutant tab-style "name drawn on every tab even when compact" "sed -i 's/named = !compact || page.isOn(selectedId)/named = true/' ../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt"
 mutant tab-style "SectionScreen back to text pills" "sed -i 's/iconFor = /xxx = /' app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"
 mutant settings "Settings entries reduced to one" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['settings']=['configs'];json.dump(d,open('build.json','w'))\""
 mutant settings "a dropdown comes back" "echo 'val x = DropdownMenu' >> app/src/main/java/com/diegonmarcos/cloudme/MeTopBar.kt"
