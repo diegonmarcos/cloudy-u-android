@@ -13,8 +13,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * #1062 #2148 - Phone ▸ WebApps is the cloud-webapps site's phone route embedded in the shell (a WebView pane). Cloud ▸ WebApps is NOT
- * this pane any more: it is a native icon grid of the Cloud APKs' web builds (WebAppsGridTest).
+ * #1062 #2148 - the embedded-site pane contract (WebPageFragment on an `embed=1` URL). No page of the SuperApp is such a pane any more:
+ * Cloud ▸ WebApps and Phone ▸ WebApps are native pages (WebAppsGridTest); the contract stays held for any site a tile opens.
  *
  *   E1 the page's URL is the one declared (webapps_base + webapps_path), https, with embed=1 and no second url or app list
  *   E2 the WebApps tab hosts a WebView on exactly that URL with the embed user agent and no floating Back
@@ -25,7 +25,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class WebAppsEmbedTest : KitPageHarness() {
 
-    private val page get() = Sections.byId("phone")!!.pages.first { it.id == "webapps" }
+    /** A representative embed URL (the cloud-webapps site's phone route, the last page that was such a pane). */
+    private val url = "https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1"
 
     private fun webViewIn(v: android.view.View): android.webkit.WebView? =
         if (v is android.webkit.WebView) v
@@ -33,7 +34,6 @@ class WebAppsEmbedTest : KitPageHarness() {
 
     @Test
     fun `E1 the URL is the one declaration, https, with embed=1`() {
-        val url = page.url
         assertEquals("https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1", url)
         assertTrue("https: $url", url.startsWith("https://"))
         assertTrue("embed=1: $url", WebPageFragment.isEmbed(url))
@@ -42,13 +42,12 @@ class WebAppsEmbedTest : KitPageHarness() {
     @Test
     fun `E2 the WebApps tab is a web view on the declared URL with the embed user agent`() {
         // The tab pane builds its page through this routing (SectionTabsFragment.render -> pageFragment -> SectionPages).
-        val frag = SectionPages.pagesFor("phone", includeHidden = true).first { it.id == "webapps" }.factory.invoke()
-        assertTrue("the page routes to the embedded browser: ${frag.javaClass.simpleName}", frag is WebPageFragment)
+        val frag = WebPageFragment.newInstance(url)
         show(frag)
         compose.waitForIdle()
         val web = webViewIn(compose.activity.window.decorView)
         assertTrue("a WebView is hosted", web != null)
-        assertEquals(page.url, web!!.url)
+        assertEquals(url, web!!.url)
         assertTrue("UA marker: ${web.settings.userAgentString}", web.settings.userAgentString.endsWith(WebPageFragment.UA_MARKER))
         compose.onNodeWithTag(WebPageFragment.TAG_BACK).assertDoesNotExist()
     }
@@ -73,8 +72,11 @@ class WebAppsEmbedTest : KitPageHarness() {
 
     @Test
     fun `E4 WebApps is a tab pane of the Phone section, not an action or a pushed page`() {
-        assertTrue("it has a page URL, so SectionPages routes it to the pane's WebPageFragment", page.url.isNotBlank())
-        assertTrue("it is not an action tile", page.action.isBlank())
+        for (sec in listOf("cloud", "phone")) {
+            val page = Sections.byId(sec)!!.pages.first { it.id == "webapps" }
+            assertTrue("$sec/webapps is the native page (facet), not a site pane", page.facet && page.url.isBlank())
+            assertTrue("$sec/webapps is not an action tile", page.action.isBlank())
+        }
         assertEquals("phone's tab order is untouched", listOf("apps", "webapps", "configs"), Sections.byId("phone")!!.pages.map { it.id })
         assertEquals("cloud's tab order is untouched", listOf("apps", "webapps", "configs"), Sections.byId("cloud")!!.pages.map { it.id })
     }

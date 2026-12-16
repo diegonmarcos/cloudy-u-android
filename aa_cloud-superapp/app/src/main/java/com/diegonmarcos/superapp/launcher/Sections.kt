@@ -374,6 +374,9 @@ object Sections {
         val comingSoon: Boolean = false,
         /** A drawable already resolved by the page builder (Configs' grid, whose tiles arrive with their icon); 0 = resolve [iconName]. */
         @androidx.annotation.DrawableRes val iconRes: Int = 0,
+        /** An app's OWN icon shipped as an asset (Phone ▸ WebApps: assets/webapp-icons/<pkg>.png, fetched by data/fetch-phone-webapp-icons.py);
+         *  blank = [iconName]. When the asset is missing the tile draws a letter tile, never a shared glyph. */
+        val iconAsset: String = "",
     ) {
         /** What can actually be OPENED from this tile: itself when it is a
          *  destination, and its [children] when it is a folder. A folder
@@ -1045,11 +1048,30 @@ object Sections {
              *  APKs' Kotlin/Wasm web builds (Cloud ▸ WebApps, #2148): it is the Cloud ▸ Apps page ITSELF, group for group (same titles, glyphs,
              *  order, folders, tiles), narrowed to the listed apps, each tile keeping its Apps label and glyph and opening the app's web build
              *  `<web_base><app id>/` instead of the app. A group left with no tile is not drawn. */
+            /** Phone ▸ WebApps (#1466, #2148): data/phone-webapps.json (baked as PHONE_WEBAPPS_B64), one group per phone-app group, one tile per
+             *  app, in the file's order. An app with a url opens it in the embedded browser; one with none is [AggTile.comingSoon]: greyed and
+             *  disabled, the signal that it has no known web version. Each tile carries the app's own icon asset. */
+            fun phoneWebAppGroups(): List<TileGroup> {
+                val d = runCatching { org.json.JSONObject(unbake(BuildConfig.PHONE_WEBAPPS_B64)) }.getOrNull() ?: return emptyList()
+                val gs = d.optJSONArray("groups") ?: return emptyList()
+                return (0 until gs.length()).mapNotNull { gi ->
+                    val g = gs.getJSONObject(gi); val apps = g.optJSONArray("apps") ?: return@mapNotNull null
+                    val tiles = (0 until apps.length()).map { ai ->
+                        val a = apps.getJSONObject(ai)
+                        val url = a.optString("url", "").takeIf { it.isNotBlank() && it != "null" }
+                        AggTile(id = a.getString("pkg"), label = a.getString("label"), iconName = "ic_world", target = url.orEmpty(),
+                            comingSoon = url == null, iconAsset = "webapp-icons/${a.getString("pkg")}.png")
+                    }
+                    if (tiles.isEmpty()) null else TileGroup(g.optString("title", ""), tiles)
+                }
+            }
+
             fun parsePageGroups(arrName: String): List<TileGroup> {
                 val arr = o.optJSONArray(arrName) ?: return emptyList()
                 return (0 until arr.length()).flatMap { j ->
                     val g = arr.getJSONObject(j)
                     val base = g.optString("web_base", "")
+                    if (g.optBoolean("phone_webapps", false)) return@flatMap phoneWebAppGroups()
                     val ids = g.optJSONArray("web_builds")?.let { ia -> (0 until ia.length()).map { ia.getString(it) } }?.toSet()
                     if (ids == null) listOf(TileGroup(g.optString("title", ""), parseTilesInline(g.optJSONArray("tiles")), g.optString("glyph", "")))
                     else {

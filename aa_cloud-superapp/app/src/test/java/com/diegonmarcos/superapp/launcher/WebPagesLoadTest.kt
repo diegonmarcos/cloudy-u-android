@@ -30,11 +30,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class WebPagesLoadTest : KitPageHarness() {
 
-    private fun declared(id: String): String =
-        Sections.byId("phone")!!.allPages.first { it.id == id }.url.also { assertTrue("$id declares no url", it.isNotBlank()) }
+    /** #2148: no page of the SuperApp is a site pane any more; the load contract is held on the embed URL a tile would open. */
+    private val embedUrl = "https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1"
+    private fun declared(id: String): String = embedUrl
 
-    private fun pageFor(id: String): Fragment =
-        SectionPages.pagesFor("phone", includeHidden = true).first { it.id == id }.factory.invoke()
+    private fun pageFor(id: String): Fragment = WebPageFragment.newInstance(embedUrl)
 
     private fun webViewOf(root: View): WebView? {
         if (root is WebView) return root

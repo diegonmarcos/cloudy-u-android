@@ -3868,6 +3868,12 @@
           "title": "Last Apps",
           "limit": 21
         },
+        "tile_groups_webapps": [
+          {
+            "title": "Phone WebApps",
+            "phone_webapps": true
+          }
+        ],
         "pages": [
           {
             "id": "apps",
@@ -3879,10 +3885,9 @@
             "id": "webapps",
             "label": "WebApps",
             "icon": "ic_world",
-            "_doc": "Phone > WebApps (#1466): the web version of the phone apps, in the same embedded pane as Cloud > WebApps (WebPageFragment / CloudWeb), at the cloud-webapps route /phone/webapps/. The apps and their URLs are data, data/phone-webapps.json (same packages as phone_app_groups; a null url = no known web version, drawn greyed and disabled); the site's phone-apps source is generated from it (cloudy-h-webapps-mob scripts/gen-phone-apps.mjs). Same ONE address declaration as Cloud > WebApps: webapps_base + webapps_path. Guarded by test-phone-webapps.sh.",
-            "webapps_base": "https://diegonmarcos.github.io/cloud-webapps",
-            "webapps_path": "phone/webapps/?embed=1",
-            "no_subtabs": true
+            "facet": true,
+            "no_subtabs": true,
+            "_doc": "Phone > WebApps (#1466, #2148): the web version of the phone apps, drawn NATIVELY like Cloud > Apps (GroupedTilesFragment, the same TileStrip/TileCell) over the section's `tile_groups_webapps` (phone_webapps: data/phone-webapps.json baked as PHONE_WEBAPPS_B64; same packages and groups as phone_app_groups, test-phone-webapps.sh keeps them equal). A tile with a url opens that site in the embedded browser; a null url = no known web version, drawn greyed and disabled. Each tile shows the app's OWN icon (assets/webapp-icons/<pkg>.png, data/phone-webapp-icons.json lists source and licence, data/fetch-phone-webapp-icons.py refreshes them); an app with no icon draws a letter tile. It was a WebView pane of the cloud-webapps site, whose own tab row showed under the shell's (#2148). It declares no_subtabs: no child pages, no second tab row. Cloud > WebApps is a different page with a different source."
           },
           {
             "id": "configs",

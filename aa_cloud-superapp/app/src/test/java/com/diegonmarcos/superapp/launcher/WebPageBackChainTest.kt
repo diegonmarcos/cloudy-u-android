@@ -34,7 +34,7 @@ class WebPageBackChainTest : KitPageHarness() {
     }
 
     private fun shown(id: String): Pair<WebPageFragment, WebView> {
-        val page = SectionPages.pagesFor("phone", includeHidden = true).first { it.id == id }.factory.invoke()
+        val page = WebPageFragment.newInstance("https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1")   // #2148: no page is a site pane any more
         assertTrue("page:phone/$id is not the embedded browser", page is WebPageFragment)
         show(page)
         compose.waitForIdle()

@@ -19,7 +19,10 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 import android.content.Context
 import android.os.Bundle
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -300,10 +303,21 @@ internal fun TileCell(tile: Sections.AggTile, click: (String) -> Unit, openFolde
             .padding(6.dp)
             .alpha(if (soon) 0.4f else 1f)
             .semantics { if (hint != null) contentDescription = hint; if (soon) disabled() }
-            .testTag(GroupedTilesFragment.tileTag(tile.target)),
+            .testTag(GroupedTilesFragment.tileTag(tile.target.ifBlank { tile.id })),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (iconRes != 0) {
+        if (tile.iconAsset.isNotBlank()) {
+            // Phone ▸ WebApps: the app's OWN icon (an asset), its coloured pixels untouched; no asset = a letter tile, never a shared glyph.
+            val bmp = remember(tile.iconAsset) {
+                runCatching { ctx.assets.open(tile.iconAsset).use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()
+            }
+            if (bmp != null) androidx.compose.foundation.Image(bmp, contentDescription = null,
+                modifier = Modifier.size(32.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp)).testTag(tileIconTag(tile.target.ifBlank { tile.id })))
+            else Box(Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.textSecondary.copy(alpha = 0.25f))
+                .testTag(tileIconTag(tile.target.ifBlank { tile.id })), contentAlignment = Alignment.Center) {
+                Text(tile.label.trim().take(1).uppercase(), color = p.textPrimary, fontSize = 16.sp)
+            }
+        } else if (iconRes != 0) {
             // A tile that declares tint:false keeps its glyph's own colours; the placeholder is always tinted.
             Icon(painterResource(iconRes), contentDescription = null,
                 tint = if (missing) p.textSecondary else if (tile.tint) p.textPrimary else androidx.compose.ui.graphics.Color.Unspecified,

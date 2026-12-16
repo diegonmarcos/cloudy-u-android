@@ -31,7 +31,8 @@ import java.io.File
  *      and cell bounds, no Actions / All Apps; and the source has one strip call site, no wrap or style switch for the page's own groups
  *   G4 no second tab row: the page draws no tab strip, and Sections parses Cloud and Phone WebApps with no child pages, tabs or hub
  *   G5 Cloud and Phone WebApps are different pages with different sources
- *   S1 writes build/configs-screens/webapps-vs-apps@{apps,webapps,pre-regression-chips,side-by-side}.png (uploaded by configs-screens.yml)
+ *   P1..P3 Phone ▸ WebApps: native, every app and group of phone-webapps.json, each app's own icon asset, same strip, no tab row
+ *   S1 writes build/configs-screens/webapps-vs-apps@{apps,webapps,pre-regression-chips,phone-webapps,side-by-side}.png (uploaded by configs-screens.yml)
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -117,13 +118,63 @@ class WebAppsGridTest : KitPageHarness() {
         assertTrue("Cloud WebApps is the native page, not a site pane", cloud.pages.first { it.id == "webapps" }.let { it.url.isBlank() && it.facet })
     }
 
+    // ---- Phone ▸ WebApps: native too, from data/phone-webapps.json, each app with its own icon -------------------------------------------------
+    private val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "aa_cloud-superapp/build.json").exists() }
+    private val data = File(root, "aa_cloud-superapp/data")
+    private val phoneJson get() = org.json.JSONObject(File(data, "phone-webapps.json").readText())
+    private val phoneGroups get() = Sections.byId("phone")!!.tileGroupsByPage["webapps"].orEmpty()
+
+    @Test fun `P1 every phone app and group of phone-webapps json is on the page, with its link or greyed`() {
+        val d = phoneJson.getJSONArray("groups")
+        val want = (0 until d.length()).map { d.getJSONObject(it) }.filter { it.getJSONArray("apps").length() > 0 }
+        assertEquals("groups, in order", want.map { it.getString("title") }, phoneGroups.map { it.title })
+        for ((gi, g) in want.withIndex()) {
+            val apps = g.getJSONArray("apps"); val tiles = phoneGroups[gi].tiles
+            assertEquals("${g.getString("title")} app count", apps.length(), tiles.size)
+            for (i in 0 until apps.length()) {
+                val a = apps.getJSONObject(i); val t = tiles[i]
+                assertEquals(a.getString("pkg"), t.id); assertEquals(a.getString("label"), t.label)
+                val url = a.optString("url", "").takeIf { it.isNotBlank() && it != "null" }
+                assertEquals("${t.label} link", url.orEmpty(), t.target)
+                assertEquals("${t.label}: greyed and disabled exactly when it has no web version", url == null, t.comingSoon)
+                assertEquals("${t.label} icon asset", "webapp-icons/${a.getString("pkg")}.png", t.iconAsset)
+            }
+        }
+        assertEquals("the known 106 apps", 106, phoneGroups.sumOf { it.tiles.size })
+        val labels = phoneGroups.flatMap { it.tiles }.map { it.label }.toSet()
+        for (n in listOf("Maps", "Organic Maps", "Camera", "SketchBook", "Gmail", "Slack", "Telegram", "GitHub", "Strava", "Santander", "Revolut", "Spotify", "YouTube", "Claude", "Termux", "Google")) assertTrue("$n is on the page", n in labels)
+    }
+
+    @Test fun `P2 every app with a web version has its own icon asset, none shares an image, the rest draw a letter tile`() {
+        val mf = org.json.JSONObject(File(data, "phone-webapp-icons.json").readText()).getJSONObject("icons")
+        val assets = File(root, "aa_cloud-superapp/app/src/main/assets/webapp-icons")
+        val hashes = HashMap<String, String>()
+        for (t in phoneGroups.flatMap { it.tiles }.filter { !it.comingSoon }) {
+            val f = File(assets, "${t.id}.png")
+            if (!mf.has(t.id)) { assertFalse("${t.id}: no asset when it has no icon entry", f.exists()); continue }
+            assertTrue("${t.id} has its icon asset", f.exists() && f.length() > 200)
+            assertTrue("${t.id} declares its source and licence", mf.getJSONObject(t.id).let { it.getString("source").startsWith("https://") && it.getString("licence").isNotBlank() })
+            val h = java.security.MessageDigest.getInstance("MD5").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+            assertFalse("${t.id} shares its image with ${hashes[h]}", h in hashes); hashes[h] = t.id
+        }
+        assertTrue("most web apps have a real icon", hashes.size >= 40)
+    }
+
+    @Test fun `P3 Phone WebApps is the Cloud Apps tile strip and cell, with no second tab row`() {
+        show(GroupedTilesFragment.newInstance("phone", pageId = "webapps"))
+        compose.onNodeWithTag(GroupedTilesFragment.TAG_LIST).assertExists()
+        compose.onAllNodesWithTag(PageTabsTags.STRIP).assertCountEquals(0)
+        compose.onNodeWithTag(GroupedTilesFragment.groupTag(phoneGroups.first().title)).assertExists()
+        val first = phoneGroups.first().tiles.first()
+        compose.onNodeWithTag(GroupedTilesFragment.tileTag(first.target.ifBlank { first.id })).assertExists()
+    }
+
     @Test fun `G5 Cloud WebApps and Phone WebApps are different pages with different sources`() {
         val phone = Sections.byId("phone")!!.pages.first { it.id == "webapps" }
-        assertEquals("https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1", phone.url)
-        assertFalse("Phone WebApps is not the native Cloud page", phone.facet)
-        assertTrue(Sections.byId("phone")!!.tileGroupsByPage["webapps"].isNullOrEmpty())
-        assertEquals(listOf("apps", "webapps", "configs"), Sections.byId("phone")!!.pages.map { it.id })
+        assertTrue("Phone WebApps is the native page, not a site pane", phone.facet && phone.url.isBlank() && phone.noSubtabs)
+        assertTrue(phoneGroups.flatMap { it.tiles }.none { it.target.startsWith(base) })
         assertTrue(tiles.all { it.target.startsWith(base) })
+        assertEquals(listOf("apps", "webapps", "configs"), Sections.byId("phone")!!.pages.map { it.id })
     }
 
     private fun snap(): Bitmap {
@@ -147,11 +198,12 @@ class WebAppsGridTest : KitPageHarness() {
         // the #1062 native version before the site pane (596c1935d: the Configs chip grid, fit mode, one chip per web app)
         show(TileGridFragment.newInstance("WebApps", tiles.map { TileGridFragment.Tile(it.target, it.label, Sections.iconResFor(compose.activity, it.iconName)) },
             columns = TileGridFragment.CHIP_COLUMNS, fit = true)); val old = snap(); clear()
+        show(GroupedTilesFragment.newInstance("phone", pageId = "webapps")); val phoneShot = snap(); clear()
         fun png(n: String, b: Bitmap) = File(out, "webapps-vs-apps@$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        png("apps", apps); png("webapps", web); png("pre-regression-chips", old)
-        val w = apps.width + web.width + old.width + 40
-        val side = Bitmap.createBitmap(w, maxOf(apps.height, web.height, old.height), Bitmap.Config.ARGB_8888)
-        Canvas(side).also { c -> c.drawColor(android.graphics.Color.GRAY); c.drawBitmap(apps, 0f, 0f, null); c.drawBitmap(web, apps.width + 20f, 0f, null); c.drawBitmap(old, apps.width + web.width + 40f, 0f, null) }
+        png("apps", apps); png("webapps", web); png("pre-regression-chips", old); png("phone-webapps", phoneShot)
+        val w = apps.width + web.width + old.width + phoneShot.width + 60
+        val side = Bitmap.createBitmap(w, maxOf(apps.height, web.height, old.height, phoneShot.height), Bitmap.Config.ARGB_8888)
+        Canvas(side).also { c -> c.drawColor(android.graphics.Color.GRAY); c.drawBitmap(apps, 0f, 0f, null); c.drawBitmap(web, apps.width + 20f, 0f, null); c.drawBitmap(old, apps.width + web.width + 40f, 0f, null); c.drawBitmap(phoneShot, apps.width + web.width + old.width + 60f, 0f, null) }
         png("side-by-side", side)
         assertTrue(File(out, "webapps-vs-apps@side-by-side.png").length() > 0)
     }

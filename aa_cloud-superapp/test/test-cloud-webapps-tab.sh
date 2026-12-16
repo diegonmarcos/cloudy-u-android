@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Cloud ▸ tabs: App | WebApps | Setup. Cloud ▸ WebApps (#2148, regression of #1062's embedded site pane) is a NATIVE icon grid of the Kotlin/Wasm web
 # builds of the Cloud APKs: the page's own build.json group `tile_groups_webapps`, drawn by GroupedTilesFragment like Cloud ▸ Apps, a tap opens
-# the app's web build in the embedded browser. Phone ▸ WebApps is a different page (the cloud-webapps site route phone/webapps/, data/phone-webapps.json).
+# the app's web build in the embedded browser. Phone ▸ WebApps is a different page, also native (data/phone-webapps.json, the app's own icons).
 #   T1 the Cloud section lists exactly apps, webapps, configs, in that order, read App | WebApps | Setup
 #   T2 Cloud WebApps is a facet with `no_subtabs`, no child pages (sub_pages/menu/tabs/hub_sections), no url, no site address
 #   T3 field parity with the pre-regression list: every one of the 17 Cloud APK web builds is present with the Apps page's label, glyph and its web link
-#   T4 Cloud WebApps and Phone WebApps stay different: no phone web URL in the Cloud grid, Phone declares no_subtabs and keeps its site route
+#   T4 Cloud WebApps and Phone WebApps stay different: no phone web URL in the Cloud grid; Phone is native too (phone-webapps.json), no_subtabs, no site pane
 #   T5 the Kotlin side drops child pages for `no_subtabs` pages, routes `tile_groups_<page>` ahead of the plain grid and draws it wrapped
 #   T6 the embedded pane (Phone WebApps) keeps its contract: UA marker on embed pages only, no floating Back, refresh, offline message, link rules
 #   M1..M6 mutants (child row re-added, no_subtabs dropped, grid replaced by a placeholder, a tile lost, Cloud showing phone apps, parser guard removed)
@@ -71,10 +71,11 @@ leak = [u for u in links if u in pu or "cloud-web/apps/" not in u]
 if leak: bad.append("T4 Cloud WebApps shows non-Cloud-APK links: %s" % leak[:3])
 pp = [p for p in phone["pages"] if p["id"] == "webapps"][0]
 if pp.get("no_subtabs") is not True: bad.append("T4 Phone WebApps does not declare no_subtabs")
-if pp.get("webapps_base", "").rstrip("/") != "https://diegonmarcos.github.io/cloud-webapps" or pp.get("webapps_path") != "phone/webapps/?embed=1": bad.append("T4 Phone WebApps lost its site route")
-for k in ("sub_pages", "menu", "tabs", "hub_sections", "pages", "tile_groups_webapps"):
-    if pp.get(k): bad.append("T4 Phone WebApps declares %s" % k)
-if phone.get("tile_groups_webapps"): bad.append("T4 Phone declares the Cloud grid")
+if not pp.get("facet"): bad.append("T4 Phone WebApps is not the native page")
+for k in ("sub_pages", "menu", "tabs", "hub_sections", "pages", "url", "webapps_base", "webapps_path"):
+    if pp.get(k): bad.append("T4 Phone WebApps declares %s (no child pages, and no site pane with its own tab row)" % k)
+pg = phone.get("tile_groups_webapps") or []
+if len(pg) != 1 or pg[0].get("phone_webapps") is not True or pg[0].get("web_builds"): bad.append("T4 Phone WebApps is not drawn from phone-webapps.json")
 for m in bad: print("FAIL " + m)
 PY
 }
@@ -96,7 +97,7 @@ kotlin_rules() {
 out="$(checker "$J" "$PW")"; [ -z "$out" ] && ok "T1-T4 the real build.json: App | WebApps | Setup, no_subtabs, 17 web builds with parity, Phone separate" || { while read -r l; do bad "${l#FAIL }"; done <<<"$out"; }
 out="$(kotlin_rules "$SEC" "$NAV" "$GT")"; [ -z "$out" ] && ok "T5 Sections.kt drops child pages for no_subtabs; the grid is routed and drawn by the one Cloud Apps strip" || { while read -r l; do bad "${l#FAIL }"; done <<<"$out"; }
 
-# T6 the embedded pane's contract (Phone WebApps is the one site pane left)
+# T6 the embedded browser's contract (WebPageFragment, used by every tile that opens a site)
 grep -qF 'const val UA_MARKER = " CloudSuperApp-Embed/1"' "$WP" && grep -qF 'if (embed) CloudWeb.appendUserAgent(this, UA_MARKER)' "$WP" \
   && ok "T6 the UA marker is appended on embed pages only" || bad "T6 the user-agent marker is missing or unconditional"
 grep -qF 'if (!embed) Icon(painterResource(R.drawable.ic_back)' "$WP" && ok "T6 an embed page has no floating Back" || bad "T6 an embed page floats a Back control over the site"
@@ -131,6 +132,8 @@ mut "M3b the grid emptied (page says it is live on the device)" 'cloud["tile_gro
 mut "M4 one web build icon lost" 'cloud["tile_groups_webapps"][0]["web_builds"].pop(5)'
 mut "M5 Cloud WebApps showing the phone apps" 'g=cloud["tile_groups_webapps"][0]; u=[a["url"] for gg in pw["groups"] for a in gg["apps"] if a.get("url")]; g["web_base"]=u[0].rsplit("/",1)[0]+"/"; g["web_builds"]=[x.rstrip("/").rsplit("/",1)[1] for x in u[:17]]'
 mut "M5b a phone app added to the Cloud grid" 'cloud["tile_groups_webapps"][0]["web_builds"].append("gmail")'
+mut "M6b Phone WebApps back to the site pane" 'pp=[p for p in phone["pages"] if p["id"]=="webapps"][0]; pp.pop("facet"); pp["webapps_base"]="https://diegonmarcos.github.io/cloud-webapps"; pp["webapps_path"]="phone/webapps/?embed=1"'
+mut "M6c a second tab row (sub_pages) on Phone WebApps" '[p for p in phone["pages"] if p["id"]=="webapps"][0]["sub_pages"]=[{"id":"apps","label":"Apps"}]'
 mut "M6 Cloud WebApps back to the site pane" 'cw.pop("facet"); cw["webapps_base"]="https://diegonmarcos.github.io/cloud-webapps"; cw["webapps_path"]="?embed=1"'
 # Kotlin mutants: the parser guard removed / the router branch removed must turn kotlin_rules red
 sed 's/if (subArr != null \&\& !noSubtabs)/if (subArr != null)/' "$SEC" > "$M/Sections.kt"

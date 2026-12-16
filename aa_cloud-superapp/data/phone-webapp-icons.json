@@ -1,0 +1,230 @@
+{
+ "_doc": "Phone > WebApps icons (#2148), written by data/fetch-phone-webapp-icons.py: one asset per web app (assets/webapp-icons/<pkg>.png), its source URL and a licence note. An app with no entry draws a letter tile.",
+ "icons": {
+  "com.google.android.apps.maps": {
+   "file": "com.google.android.apps.maps.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fmaps.google.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.google.android.apps.translate": {
+   "file": "com.google.android.apps.translate.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Ftranslate.google.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.google.android.gm": {
+   "file": "com.google.android.gm.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fmail.google.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.Slack": {
+   "file": "com.Slack.png",
+   "source": "https://a.slack-edge.com/9cc0056/img/icons/favicon-32.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.whatsapp.w4b": {
+   "file": "com.whatsapp.w4b.png",
+   "source": "https://static.whatsapp.net/rsrc.php/yI/r/EoOh62-jiPS.webp",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "org.telegram.messenger": {
+   "file": "org.telegram.messenger.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fweb.telegram.org",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.google.android.apps.docs": {
+   "file": "com.google.android.apps.docs.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fdrive.google.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.google.android.apps.photos": {
+   "file": "com.google.android.apps.photos.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fphotos.google.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.google.android.calendar": {
+   "file": "com.google.android.calendar.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fcalendar.google.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "co.mangotechnologies.clickup": {
+   "file": "co.mangotechnologies.clickup.png",
+   "source": "https://app.clickup.com/assets/favicons/apple-touch-icon.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.x8bit.bitwarden": {
+   "file": "com.x8bit.bitwarden.png",
+   "source": "https://vault.bitwarden.com/images/apple-touch-icon.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.strava": {
+   "file": "com.strava.png",
+   "source": "https://d3nn82uaxijpm6.cloudfront.net/icon-strava-chrome-192.png?v=dLlWydWlG8",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.fatsecret.android": {
+   "file": "com.fatsecret.android.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.fatsecret.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.instagram.android": {
+   "file": "com.instagram.android.png",
+   "source": "https://static.cdninstagram.com/rsrc.php/yr/r/rzWiSjZRxk5.webp",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.instagram.barcelona": {
+   "file": "com.instagram.barcelona.png",
+   "source": "https://static.cdninstagram.com/rsrc.php/yn/r/fFvbm7ecCaM.webp",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.facebook.katana": {
+   "file": "com.facebook.katana.png",
+   "source": "https://z-m-static.xx.fbcdn.net/rsrc.php/y4/r/M6oWJ5INQpg.webp",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.linkedin.android": {
+   "file": "com.linkedin.android.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.linkedin.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.pinterest": {
+   "file": "com.pinterest.png",
+   "source": "https://s.pinimg.com/webapp/logo_transparent_144x144-3da7a67b.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.tinder": {
+   "file": "com.tinder.png",
+   "source": "https://tinder.com/static/apple-touch-icon.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.bumble.app": {
+   "file": "com.bumble.app.png",
+   "source": "https://bumble.com/bumble-brand-assets/favicon/apple-touch-icon.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.memrise.android.memrisecompanion": {
+   "file": "com.memrise.android.memrisecompanion.png",
+   "source": "https://www.memrise.com/hubfs/memrise-flavicon.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "es.bancosantander.apps": {
+   "file": "es.bancosantander.apps.png",
+   "source": "https://assets.santandermedia.com/adobe/assets/urn:aaid:aem:650831ba-5e8f-41cd-9619-1b5e4c497baf/as/android-chrome-512x512.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.paypal.android.p2pmobile": {
+   "file": "com.paypal.android.p2pmobile.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.paypal.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.binance.dev": {
+   "file": "com.binance.dev.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.binance.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.btg.pactual.digital.mobile": {
+   "file": "com.btg.pactual.digital.mobile.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.btgpactual.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.fusionmedia.investing": {
+   "file": "com.fusionmedia.investing.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.investing.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.xe.currency": {
+   "file": "com.xe.currency.png",
+   "source": "https://www.xe.com/apple-touch-icon.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.amazon.mShop.android.shopping": {
+   "file": "com.amazon.mShop.android.shopping.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.amazon.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.urbansportsclub": {
+   "file": "com.urbansportsclub.png",
+   "source": "https://urbansportsclub.com/android-touch-icon-192x192.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.medantapatient.app": {
+   "file": "com.medantapatient.app.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.medanta.org",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.downdogapp": {
+   "file": "com.downdogapp.png",
+   "source": "https://www.downdogapp.com/favicon_large.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.motosumo.app": {
+   "file": "com.motosumo.app.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fmotosumo.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "de.is24.android": {
+   "file": "de.is24.android.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.immobilienscout24.de",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.indeed.android.jobsearch": {
+   "file": "com.indeed.android.jobsearch.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.indeed.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.ubercab": {
+   "file": "com.ubercab.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.uber.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.nomadmania.presentation": {
+   "file": "com.nomadmania.presentation.png",
+   "source": "https://nomadmania.com/wp-content/uploads/2023/04/cropped-favicon-300x300.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.google.android.apps.magazines": {
+   "file": "com.google.android.apps.magazines.png",
+   "source": "https://www.gstatic.com/gnews/logo/google_news_1024.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.devhd.feedly": {
+   "file": "com.devhd.feedly.png",
+   "source": "https://feedly.com/apple-touch-icon.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "de.eventim.mobile.app.Android": {
+   "file": "de.eventim.mobile.app.Android.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.eventim.de",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.aspiro.tidal": {
+   "file": "com.aspiro.tidal.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Flisten.tidal.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.anthropic.claude": {
+   "file": "com.anthropic.claude.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fclaude.ai",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.google.android.apps.bard": {
+   "file": "com.google.android.apps.bard.png",
+   "source": "https://www.gstatic.com/lamda/images/gemini_sparkle_4g_512_lt_f94943af3be039176192d.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.google.android.googlequicksearchbox": {
+   "file": "com.google.android.googlequicksearchbox.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fwww.google.com",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "com.android.vending": {
+   "file": "com.android.vending.png",
+   "source": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https%3A%2F%2Fplay.google.com%2Fstore",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  },
+  "org.fdroid.fdroid": {
+   "file": "org.fdroid.fdroid.png",
+   "source": "https://f-droid.org/assets/apple-touch-icon_ypJwtCrcixeH_qV6LdcMYk1anFIR9o-_ufR__1wNdJY=.png",
+   "licence": "Trademark/logo of the site's owner, used only to identify the link to that site; not relicensed."
+  }
+ }
+}

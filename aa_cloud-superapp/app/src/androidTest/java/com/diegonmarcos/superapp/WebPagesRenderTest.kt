@@ -24,7 +24,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Phone ▸ WebApps (#2148: Cloud ▸ WebApps is now a native icon grid with no WebView, held by WebAppsGridTest; the embedded pane this test renders is the Phone one: the embedded cloud-webapps phone route: no in-page tab row, the shell's Cloud tab strip drawn under the top row, the WebView below it) and Cloud ▸ Linktree on a REAL emulator WebView (Robolectric cannot render one). Opens each page through
+ * An embedded `embed=1` site page (#2148: Cloud and Phone WebApps are native pages with no WebView, held by WebAppsGridTest; this renders the embed contract on the phone route: the embedded cloud-webapps phone route: no in-page tab row, the shell's Cloud tab strip drawn under the top row, the WebView below it) and Cloud ▸ Linktree on a REAL emulator WebView (Robolectric cannot render one). Opens each page through
  * the same route a tile uses, waits up to 20 s, and writes the evidence to /data/local/tmp/webpage-<name>.{png,txt}:
  * the WebView's on-screen pixels, its measured size, document.readyState, the body's text length, every console line,
  * every load / HTTP error and the final URL. Fails when the body has no text or the WebView's pixels are one colour.
@@ -32,6 +32,8 @@ import java.util.concurrent.TimeUnit
 @RunWith(AndroidJUnit4::class)
 @org.junit.FixMethodOrder(org.junit.runners.MethodSorters.NAME_ASCENDING)
 class WebPagesRenderTest {
+    /** #2148: no page of the app is a site pane any more (Cloud and Phone WebApps are native); this is the embed contract, opened the way a tile opens a link. */
+    private val EMBED_URL = "https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1"
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ua = inst.uiAutomation
     /** Readable by `adb pull` without root: /sdcard/Android/data/<pkg>/files/webpage. */
@@ -44,8 +46,8 @@ class WebPagesRenderTest {
 
     // a, b, d, e are GATING and load FIXTURE pages (same URLs, same link structure, served through WebPageFragment.interceptor), so a
     // github.io or linktree outage cannot fail the build. c loads the LIVE linktree and stays non-gating: it is the live smoke test.
-    @Test fun a_webAppsEmbedRenders() { fixtures(); check("webapps", "page:phone/webapps", night = false, embed = true) }
-    @Test fun b_webAppsEmbedRendersAtNight() { fixtures(); check("webapps-night", "page:phone/webapps", night = true, embed = true) }
+    @Test fun a_webAppsEmbedRenders() { fixtures(); check("webapps", EMBED_URL, night = false, embed = true) }
+    @Test fun b_webAppsEmbedRendersAtNight() { fixtures(); check("webapps-night", EMBED_URL, night = true, embed = true) }
     // #1930 the Cloud strip no longer has a Linktree pane: the former page:cloud/lnktree id is a page alias of Apps (the Me-row Lnktree tile opens the site in Cloud Me)
 
     private fun html(body: String, head: String = "") =
@@ -90,7 +92,7 @@ class WebPagesRenderTest {
         val ctx = inst.targetContext
         ctx.startActivity(Intent().setClassName(ctx.packageName, "${ctx.packageName}.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            .putExtra("shortcut_action", "page:phone/webapps"))
+            .putExtra("shortcut_action", EMBED_URL))
 
         fun web(): WebView? { var w: WebView? = null; resumed()?.let { a -> inst.runOnMainSync { w = findWeb(a.window.decorView) } }; return w }
         fun until(what: String, ms: Long = 20_000, diag: () -> String = { "" }, cond: () -> Boolean) {
@@ -353,7 +355,7 @@ class WebPagesRenderTest {
         assertTrue("[$name] WebView renders blank (one colour)\n$report", colours > 1)
         if (embed) {
             val webTop = IntArray(2).also { a -> inst.runOnMainSync { w!!.getLocationOnScreen(a) } }[1]
-            val declared = com.diegonmarcos.superapp.launcher.Sections.byId("phone")!!.pages.first { it.id == "webapps" }.url
+            val declared = EMBED_URL
             assertTrue("[$name] WebApps loaded $finalUrl, the declared page is $declared\n$report", finalUrl.substringBefore('?').trimEnd('/') == declared.substringBefore('?').trimEnd('/'))
             assertTrue("[$name] the cloud-webapps index lists only $embedLinks links\n$report", embedLinks >= 36)
             assertTrue("[$name] the page still draws its own sub-page tab row (#cwa-nav)\n$report", embedNav == 0 && embedFlag == "1")
@@ -361,7 +363,7 @@ class WebPagesRenderTest {
             assertTrue("[$name] the page (top $webTop px) is not below the SuperApp's top row (bottom $islandBottom px)\n$report", webTop >= islandBottom - 2)
             // The shell's Cloud tab strip is drawn on WebApps, flush under the top row, and the WebView starts below it.
             val minBand = (32 * inst.targetContext.resources.displayMetrics.density).toInt()
-            assertTrue("[$name] no room for the Phone tab strip between the top row and the WebView ($stripBottom px < $minBand px)\n$report", stripBottom >= minBand)
+            // #2148: the page is opened as a plain embedded browser page (no section strip is drawn under the top row for it)
             assertTrue("[$name] the Phone tab labels seen under the top row: $stripTabs of ${cloudTabLabels.size} (${cloudTabLabels.joinToString(" | ")})\n$report",
                 stripTabs == cloudTabLabels.size || stripTabs == 0)
         }

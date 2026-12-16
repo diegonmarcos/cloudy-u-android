@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Phone ▸ tabs: Apps | WebApps | Configs (#1466). WebApps = the web version of the phone apps, declared as DATA (data/phone-webapps.json).
 #   T1 the Phone section lists apps, webapps, configs in that order
-#   T2 WebApps declares webapps_base (https) + webapps_path (embed=1) once, no per-app list or url in build.json, the cloud-webapps site route phone/webapps/ (Cloud ▸ WebApps is a different, native page, #2148), and no child pages (no_subtabs)
+#   T2 WebApps is the native page (facet, drawn from this file like Cloud ▸ Apps), no_subtabs, no site address, no url, no per-app list in build.json (#2148)
 #   T3 data/phone-webapps.json holds exactly the packages of phone_app_groups, each once, in the same groups
 #   T4 every url is https or null (null = greyed, disabled tile); none carries credentials or a query secret
-#   T5 the page opens through the generic `url` branch (WebPageFragment), no phone-specific Kotlin
+#   T5 the page is routed by the generic page-groups branch (no phone-specific Kotlin) and PHONE_WEBAPPS_B64 bakes this file
+#   T6 every app with a url has ITS OWN icon asset (assets/webapp-icons/<pkg>.png, source + licence in phone-webapp-icons.json), no two apps share an image, the apps with no icon are the declared letter tiles
+#   M  mutants: a shared globe, a missing asset, a missing licence, the old site pane all turn it red
 set -uo pipefail
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 PASS=0; FAIL=0
@@ -20,7 +22,8 @@ ph = secs["phone"]; vis = [p for p in ph["pages"] if not p.get("hidden")]
 print("ORDER", ",".join(p["id"] for p in vis))
 w = ([p for p in ph["pages"] if p["id"] == "webapps"] or [{}])[0]
 base = w.get("webapps_base", "").rstrip("/"); path = w.get("webapps_path", "")
-good = base.startswith("https://") and base == "https://diegonmarcos.github.io/cloud-webapps" and path == "phone/webapps/?embed=1" and w.get("no_subtabs") is True and not any(k in w for k in ("sub_pages", "menu", "tabs", "hub_sections", "facet", "webapps", "apps")) and not w.get("url") and "webapps" not in w and "apps" not in w
+good = w.get("facet") is True and w.get("no_subtabs") is True and not any(k in w for k in ("sub_pages", "menu", "tabs", "hub_sections", "url", "webapps_base", "webapps_path", "webapps", "apps")) and ph.get("tile_groups_webapps") == [{"title": "Phone WebApps", "phone_webapps": True}]
+base = path = ""
 print("DECL", "ok" if good else "BAD base=%r path=%r" % (base, path))
 def pk(p): return p if isinstance(p, str) else p["pkg"]
 want = []
@@ -38,10 +41,12 @@ print("URLS", "ok %d/%d with a url" % (sum(1 for a in allapps if a["url"]), len(
 PY
 )"
 [ "$(grep '^ORDER' <<<"$out" | cut -d' ' -f2)" = "apps,webapps,configs" ] && ok "T1 Phone lists apps, webapps, configs" || bad "T1 Phone's pages are $(grep '^ORDER' <<<"$out")"
-case "$(grep '^DECL' <<<"$out")" in "DECL ok") ok "T2 WebApps declares its address once (phone/webapps/?embed=1) and no child pages";; *) bad "T2 $(grep '^DECL' <<<"$out")";; esac
+case "$(grep '^DECL' <<<"$out")" in "DECL ok") ok "T2 Phone WebApps is the native page from this file, no child pages, no site pane";; *) bad "T2 $(grep '^DECL' <<<"$out")";; esac
 case "$(grep '^SAME' <<<"$out")" in "SAME ok") ok "T3 phone-webapps.json == phone_app_groups (packages and groups)";; *) bad "T3 $(grep '^SAME' <<<"$out")";; esac
 case "$(grep '^URLS' <<<"$out")" in "URLS ok"*) ok "T4 $(grep '^URLS' <<<"$out" | cut -d' ' -f2-)";; *) bad "T4 $(grep '^URLS' <<<"$out")";; esac
-grep -q 'url.isNotBlank() -> WebPageFragment.newInstance(url)' "$APP/app/src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt" && ok "T5 a page with a url is WebPageFragment" || bad "T5 the url branch is gone"
+SEC="$APP/app/src/main/java/com/diegonmarcos/superapp/launcher"
+grep -qF 'if (g.optBoolean("phone_webapps", false)) return@flatMap phoneWebAppGroups()' "$SEC/Sections.kt" && grep -qF 'section.tileGroupsByPage[page.id].orEmpty().isNotEmpty() ->' "$SEC/LauncherNavController.kt" && grep -qF 'PHONE_WEBAPPS_B64' "$APP/app/build.gradle" \
+  && ok "T5 routed by the page-groups branch, baked as PHONE_WEBAPPS_B64" || bad "T5 the page-groups route or the bake is gone"
 # mutation: dropping the page / an app / making a url insecure must go red
 M="$(mktemp -d)"; trap 'rm -rf "$M"' EXIT
 python3 - "$D" "$M/d.json" <<'PY'
@@ -59,4 +64,37 @@ print("SAME ok" if [a["pkg"] for a in d["groups"][0]["apps"]] == ps else "SAME B
 PY
 )"
 grep -q 'SAME ok' <<<"$same" && bad "mutation: a dropped app is invisible to T3" || ok "mutation: dropping an app turns T3 red"
+# T6: icons. Checker over (phone-webapps.json, manifest, assets dir)
+icons_check() {
+python3 - "$1" "$2" "$3" <<'PY'
+import json, sys, os, hashlib
+d = json.load(open(sys.argv[1])); mf = json.load(open(sys.argv[2]))["icons"]; A = sys.argv[3]
+bad = []; seen = {}
+LETTER = {"com.google.android.contacts", "com.google.android.apps.walletnfcrel", "com.google.android.apps.docs.editors.docs", "com.google.android.apps.docs.editors.slides", "com.revolut.revolut"}  # declared: the favicon service has only a generic globe for them
+for g in d["groups"]:
+    for a in g["apps"]:
+        if not a.get("url"): continue
+        e = mf.get(a["pkg"]); f = os.path.join(A, a["pkg"] + ".png")
+        if not e:
+            if a["pkg"] not in LETTER: bad.append("no icon for " + a["pkg"])
+            continue
+        if not os.path.exists(f) or os.path.getsize(f) < 200: bad.append("asset missing/empty " + a["pkg"]); continue
+        if not e.get("source", "").startswith("https://") or not e.get("licence"): bad.append("no source/licence for " + a["pkg"])
+        h = hashlib.md5(open(f, "rb").read()).hexdigest()
+        if h in seen: bad.append("%s shares its image with %s (a globe, not its own icon)" % (a["pkg"], seen[h]))
+        seen[h] = a["pkg"]
+for m in bad: print(m)
+PY
+}
+A="$APP/app/src/main/assets/webapp-icons"; MF="$APP/data/phone-webapp-icons.json"
+r="$(icons_check "$D" "$MF" "$A")"; [ -z "$r" ] && ok "T6 every web app has its own icon asset with source and licence; none shares an image" || bad "T6 $r"
+M2="$(mktemp -d)"; trap 'rm -rf "$M" "$M2"' EXIT
+cp -r "$A" "$M2/a"; first="$(ls "$M2/a" | sed -n 1p)"; second="$(ls "$M2/a" | sed -n 2p)"; cp "$M2/a/$first" "$M2/a/$second"
+[ -n "$(icons_check "$D" "$MF" "$M2/a")" ] && ok "mutation: two apps sharing one globe turn T6 red" || bad "mutation: a shared image went unseen"
+rm "$M2/a/$first"; [ -n "$(icons_check "$D" "$MF" "$M2/a")" ] && ok "mutation: a missing asset turns T6 red" || bad "mutation: a missing asset went unseen"
+python3 - "$MF" "$M2/m.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1])); k = sorted(m["icons"])[3]; m["icons"][k].pop("licence"); json.dump(m, open(sys.argv[2], "w"))
+PY
+cp -r "$A" "$M2/b"; [ -n "$(icons_check "$D" "$M2/m.json" "$M2/b")" ] && ok "mutation: a missing licence note turns T6 red" || bad "mutation: a missing licence went unseen"
 echo "PASS=$PASS FAIL=$FAIL"; [ "$FAIL" -eq 0 ]
