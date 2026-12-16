@@ -90,7 +90,7 @@ class OrchOpsReorgTest {
         assertEquals(listOf("infra", "network", "projects", "home", "containers", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
         assertEquals(
-            listOf("stores_builds", "stores_installs", "stores_home", "stores_workflows", "stores_deploys", "stores_gh_releases", "stores_ghcr", "stores_dagu", "stores_agents"),
+            listOf("stores_factory", "stores_builds", "stores_installs", "stores_home", "stores_workflows", "stores_deploys", "stores_gh_releases", "stores_ghcr", "stores_dagu", "stores_agents"),
             nav.section("stores")!!.pages.map { it.id },
         )
     }
@@ -100,7 +100,7 @@ class OrchOpsReorgTest {
         assertFalse("orch_infrastructure is back in Stores", nav.section("stores")!!.pages.any { it.id == "orch_infrastructure" })
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "orch_infrastructure"))
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "infrastructure"))
-        assertEquals("Stores has the seven #1954 pages and the two #2137 progress pages", 9, nav.section("stores")!!.pages.size)
+        assertEquals("Stores has the seven #1954 pages, the two #2137 progress pages and the #2149 factory floor", 10, nav.section("stores")!!.pages.size)
     }
 
     private fun orchSection() = ui()["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
@@ -110,11 +110,12 @@ class OrchOpsReorgTest {
     @Test
     fun `#1954 every Stores page appears exactly once, in Progress, Pipeline, Registries or CI-CD`() {
         val groups = orchGroups()
-        assertEquals(listOf("Progress", "Pipeline", "Registries", "CI/CD"), groups.map { it["label"]!!.jsonPrimitive.content })
-        assertEquals(listOf("stores_builds", "stores_installs"), groupPages(groups[0]))
-        assertEquals(listOf("stores_home", "stores_workflows", "stores_deploys"), groupPages(groups[1]))
-        assertEquals(listOf("stores_gh_releases", "stores_ghcr"), groupPages(groups[2]))
-        assertEquals(listOf("stores_dagu", "stores_agents"), groupPages(groups[3]))
+        assertEquals(listOf("Factory", "Progress", "Pipeline", "Registries", "CI/CD"), groups.map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("stores_factory"), groupPages(groups[0]))
+        assertEquals(listOf("stores_builds", "stores_installs"), groupPages(groups[1]))
+        assertEquals(listOf("stores_home", "stores_workflows", "stores_deploys"), groupPages(groups[2]))
+        assertEquals(listOf("stores_gh_releases", "stores_ghcr"), groupPages(groups[3]))
+        assertEquals(listOf("stores_dagu", "stores_agents"), groupPages(groups[4]))
         val declared = nav.section("stores")!!.pages.map { it.id }
         val inGroups = groups.flatMap { groupPages(it) }
         assertEquals("a page is declared once", declared.size, declared.toSet().size)
@@ -128,8 +129,8 @@ class OrchOpsReorgTest {
 
     @Test
     fun `#1954 Home is the first of the Pipeline group (#2137 Progress is the group before it), and its flow is declared`() {
-        assertEquals("stores_builds", nav.section("stores")!!.pages.first().id)
-        assertEquals("stores_home", groupPages(orchGroups()[1]).first())
+        assertEquals("stores_factory", nav.section("stores")!!.pages.first().id)
+        assertEquals("stores_home", groupPages(orchGroups()[2]).first())
         val flow = Declarations.orchFlow
         assertEquals(listOf("sources", "workflows", "builds", "registries", "deploys", "running"), flow.stages.map { it.id })
         assertTrue("Home is reachable by id", C3Nav.resolve(nav, aliases, "stores_home") == Target("stores", "stores_home"))

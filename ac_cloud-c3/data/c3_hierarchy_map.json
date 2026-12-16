@@ -197,6 +197,10 @@
    "api": [],
    "mcp": []
   },
+  "stores/factory/stores_factory": {
+   "api": [],
+   "mcp": []
+  },
   "stores/progress/stores_builds": {
    "api": [
     "/ship/progress"

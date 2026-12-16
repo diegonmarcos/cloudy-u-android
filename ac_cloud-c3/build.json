@@ -245,7 +245,7 @@
       "section_pages": {"containers": "containers_project"},
       "pages": {
         "machines": "infra_vms", "providers": "infra_vms", "domains": "infra_domains", "domains_public": "infra_domains", "projects": "projects_status",
-        "stores_home": "stores_runs", "stores_workflows": "stores_runs", "stores_gh_releases": "stores_runs", "stores_dagu": "dagu_runs",
+        "stores_factory": "stores_runs", "stores_home": "stores_runs", "stores_workflows": "stores_runs", "stores_gh_releases": "stores_runs", "stores_dagu": "dagu_runs",
         "mail": "mail_state", "mail_tables": "mail_state", "mail_topology_inbound": "mail_state", "mail_topology_outbound": "mail_state",
         "ops_health": "ops_uptime", "ops_health_uptime": "ops_uptime", "ops_health_health": "ops_reports", "ops_health_tests": "ops_reports"
       }
@@ -1381,6 +1381,14 @@
         "nav_mode": "horizontal_two_rows",
         "groups": [
           {
+            "id": "factory",
+            "label": "Factory",
+            "icon": "ic_p_c3_stack",
+            "pages": [
+              "stores_factory"
+            ]
+          },
+          {
             "id": "progress",
             "label": "Progress",
             "icon": "ic_p_c3_workflows",
@@ -1419,6 +1427,13 @@
           }
         ],
         "pages": [
+          {
+            "id": "stores_factory",
+            "datasets": ["factory_floor"],
+            "label": "Factory",
+            "icon": "ic_p_c3_stack",
+            "_doc": "#2149 the FACTORY FLOOR, the tab's first page: one factory line for containers on VMs and APKs on phones. Stage columns Build, Registry, Fetch, Download, Install, Verify; an artifact is built once, lands in the Registry, then fans out into one card per target host (VM: Fetch is the CI deploy job's trigger because there is no pull agent, Download is the image pull, Install is recreate then healthy; phone: Cloud Store's own check, download and install session, shown as not reported until C3 has a source for that state). Views: Floor, Registry (what was published and which hosts took it), Matrix (services x hosts: green latest build, amber behind, red failed, grey not declared), By artifact (its build then its rollout on every host, its deploys), By host (Catalog, Installed, History). Host bar over all views: every declared host with status, disk free, N behind / N failing. Mapping of the older pages (all stay as pages and ids): Builds and Installs are the floor columns, Home is the floor header, Workflows and Deploy history are the By artifact and History drill-downs, GH Releases and GHCR are the Registry, Dagu and Agents are items on their host. Data: GET /ship/progress, /db/deploy/history, /health/deployed/:vm, the Containers catalog."
+          },
           {
             "id": "stores_builds",
             "datasets": ["ship_builds"],

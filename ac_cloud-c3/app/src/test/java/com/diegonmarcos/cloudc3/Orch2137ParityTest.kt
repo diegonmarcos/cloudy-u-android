@@ -127,7 +127,7 @@ class Orch2137ParityTest {
         }
         val map = read("data/c3_hierarchy_map.json").jsonObject["nodes"]!!.jsonObject
         for ((path, v) in before["map"]!!.jsonObject) assertEquals("map $path", v, map[path.ren()])
-        assertEquals("only the two progress pages are new", setOf("stores/progress/stores_builds", "stores/progress/stores_installs"), newLeaves.keys - oldLeaves.keys.map { it.ren() }.toSet())
+        assertEquals("only the #2137 progress pages and the #2149 factory floor are new", setOf("stores/factory/stores_factory", "stores/progress/stores_builds", "stores/progress/stores_installs"), newLeaves.keys - oldLeaves.keys.map { it.ren() }.toSet())
         assertEquals(listOf("/ship/progress"), newLeaves["stores/progress/stores_builds"]!!["api"]!!.jsonArray.map { it.jsonPrimitive.content })
     }
 
