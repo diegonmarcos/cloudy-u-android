@@ -161,7 +161,7 @@ private fun ConnectTab(decl: JSONObject, details: List<Sections.Detail>, open: (
 // ── 2 Repos ───────────────────────────────────────────────────────────────────
 
 /** One row of the Repos list: the repo by name, where it was seen, and what is known of it. */
-internal data class RepoRow(
+internal data class ProfileRepoRow(
     val name: String, val sources: List<String>, val branch: String, val commit: String, val state: String,
     val onPhone: Boolean, val inDoor: Boolean, val keysHeld: Boolean,
 )
@@ -169,7 +169,7 @@ internal data class RepoRow(
 /** The filters of the Repos list, cycled by one button (a filter, not a navigation): everything, what is on this phone, then each source. */
 internal val REPO_FILTERS = listOf("All", "On this phone", "Cloud Drive", "External drive", "GitHub", "Gitea")
 
-internal fun repoMatches(r: RepoRow, filter: String): Boolean = when (filter) {
+internal fun repoMatches(r: ProfileRepoRow, filter: String): Boolean = when (filter) {
     "All" -> true
     "On this phone" -> r.onPhone
     else -> filter in r.sources
@@ -186,7 +186,7 @@ internal fun forgeLabel(id: String): String = when (id) { "github" -> "GitHub"; 
 internal fun mergeRepos(
     door: List<RepoWorkspace.RepoInfo>, held: List<RepoWorkspace.HeldRepo>,
     scans: Map<String, List<VaultSource.RepoFound>>, forges: Map<String, List<ForgeClient.OwnRepo>>,
-): List<RepoRow> {
+): List<ProfileRepoRow> {
     val names = LinkedHashSet<String>()
     door.forEach { names += it.name }; held.forEach { names += it.name }
     scans.values.forEach { l -> l.forEach { names += it.name } }; forges.values.forEach { l -> l.forEach { names += it.name } }
@@ -199,18 +199,18 @@ internal fun mergeRepos(
         forges.forEach { (label, l) -> if (l.any { it.name == n }) sources += label }
         val scanned = scans.values.firstNotNullOfOrNull { l -> l.firstOrNull { it.name == n } }
         val own = forges.values.firstNotNullOfOrNull { l -> l.firstOrNull { it.name == n } }
-        RepoRow(n, sources, d?.branch.orEmpty().ifBlank { own?.branch.orEmpty() }, scanned?.commit.orEmpty(), d?.state.orEmpty(),
+        ProfileRepoRow(n, sources, d?.branch.orEmpty().ifBlank { own?.branch.orEmpty() }, scanned?.commit.orEmpty(), d?.state.orEmpty(),
             onPhone = d != null || scanned != null || (h?.cloned == true), inDoor = d != null, keysHeld = h?.keys == true)
     }.sortedWith(compareBy({ !it.onPhone }, { it.name }))
 }
 
-internal fun repoDot(r: RepoRow): KitState = when {
+internal fun repoDot(r: ProfileRepoRow): KitState = when {
     !r.onPhone -> KitState.IDLE
     r.state.isBlank() || r.state.lowercase().let { "clean" in it || "up to date" in it || it == "ok" } -> KitState.OK
     else -> KitState.WARN
 }
 
-internal fun repoLine(r: RepoRow): String =
+internal fun repoLine(r: ProfileRepoRow): String =
     (r.sources.joinToString(" + ").ifBlank { "Cloud Drive" }) + " · " + r.branch.ifBlank { "-" } + (if (r.commit.isBlank()) "" else " @ " + r.commit.take(7)) + " · " +
         (if (r.onPhone) r.state.ifBlank { "on this phone" } else if (r.keysHeld) "not on this phone · keys held" else "not on this phone")
 
