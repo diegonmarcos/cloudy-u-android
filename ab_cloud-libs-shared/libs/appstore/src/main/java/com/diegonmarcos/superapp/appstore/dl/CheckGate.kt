@@ -17,6 +17,12 @@ class CheckGate<K : Any, V : Any>(private val ttlMs: Long, private val now: () -
 
     fun peek(key: K): V? = synchronized(this) { cache[key]?.value }
 
+    /** #2149 when [key] was last answered (epoch ms), null when never. */
+    fun stamp(key: K): Long? = synchronized(this) { cache[key]?.at }
+
+    /** #2149 a check of [key] is running now. */
+    fun running(key: K): Boolean = synchronized(this) { inFlight.containsKey(key) }
+
     fun invalidate(key: K) = synchronized(this) { cache.remove(key); Unit }
 
     fun get(key: K, force: Boolean = false, compute: () -> V): V {

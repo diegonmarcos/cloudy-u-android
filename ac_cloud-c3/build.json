@@ -1467,7 +1467,7 @@
             "_doc": "#2149 drill-down by host (the host picked in the host bar): Catalog = what is declared for it with the desired version, Installed = what actually runs against declared and latest with health, History = every deploy and install; Dagu and Agents are linked as the items that run on a host. Nested pages, drawn by the shared top nav.",
             "pages": [
               {"id": "stores_host_catalog", "datasets": ["factory_host_catalog"], "label": "Catalog", "icon": "ic_p_c3_stack", "_doc": "#2149 declared for this host: containers or APKs with the desired version."},
-              {"id": "stores_host_installed", "datasets": ["factory_host_installed"], "label": "Installed", "icon": "ic_p_c3_stack", "_doc": "#2149 actually running or installed, against declared and latest, health, disk free. Phones say not reported until Cloud Store's install-session state has a source."},
+              {"id": "stores_host_installed", "datasets": ["factory_host_installed"], "label": "Installed", "icon": "ic_p_c3_stack", "_doc": "#2149 actually running or installed, against declared and latest, health, disk free. A VM host shows each container's memory (docker stats) from GET /hosts/:host/installed; a phone host shows what Cloud Store reports to the c3 API (#2149 P4: Fetch = its update check, Download with progress and size, Install with the PackageInstaller result, Verify = installed versionCode == built), and says not reported until it has."},
               {"id": "stores_host_history", "datasets": ["factory_host_history"], "label": "History", "icon": "ic_p_c3_stack", "_doc": "#2149 every deploy and install of this host's services: time, step, result, duration, and the Ship runs that targeted it."}
             ]
           },

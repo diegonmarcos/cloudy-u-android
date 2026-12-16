@@ -150,6 +150,9 @@ class PackageInstallerReceiver : BroadcastReceiver() {
             val outcome = InstallDiagnostics.sessionOutcome(status, prefs.getBoolean(key, false))
             InstallDiagnostics.recordSession(context, gateKey, outcome,
                 if (outcome == "failed") "status $status ${legacyName ?: ""} $message".trim() else "session $sessionId")
+            // #2149 P4 the raw result Cloud Store reports as the phone's Install stage (a pending prompt is the hand-off, any terminal status replaces it)
+            ApkCache.installerResult(context, gateKey, status, message)
+            com.diegonmarcos.superapp.updater.report.PhoneStoreReport.onInstallerResult?.let { hook -> runCatching { hook(context, gateKey) } }
             if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) prefs.edit().remove(key).apply()
         }
 

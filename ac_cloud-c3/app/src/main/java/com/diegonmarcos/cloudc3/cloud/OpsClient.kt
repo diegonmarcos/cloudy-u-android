@@ -124,6 +124,20 @@ object OpsClient {
         return Outcome.Ok("✓ dispatched $workflow on $ref")
     }
 
+    /** #2149 P5 POST [json] to [path] on the c3 API (the c3-store MCP front `/mcp/stores`): mesh first, the same named failures. */
+    fun postJson(path: String, json: String, bearer: String, what: String): Outcome = post(path, bearer, what, json)
+
+    /**
+     * #2149 P5 The existing CI-gated Ship dispatch WITH its inputs (`POST /workflows/dispatch`, [body] from StoresActions.dispatchBody): the server holds the
+     * GitHub token, the workflow enforces disk headroom, consent, provenance and the lane. A 2xx without `{"ok":true}` is a failure, as in [dispatchWorkflow].
+     */
+    fun dispatchShip(body: String, what: String, bearer: String): Outcome {
+        val out = post("/workflows/dispatch", bearer, what, body)
+        if (out is Outcome.Failed) return out
+        if (!(out as Outcome.Ok).message.contains("\"ok\":true")) return fail(Kind.SERVER, "The dispatch proxy answered 2xx but did not confirm the run started.\n${out.message}")
+        return Outcome.Ok("dispatched $what")
+    }
+
     /**
      * Blocking POST. Call from a background thread.
      *

@@ -198,11 +198,17 @@
    "mcp": []
   },
   "stores/factory/stores_factory": {
-   "api": [],
+   "api": [
+    "/stores",
+    "/stores/*",
+    "/mcp/stores"
+   ],
    "mcp": []
   },
   "stores/factory/stores_registry": {
-   "api": [],
+   "api": [
+    "/hosts/:/registry"
+   ],
    "mcp": []
   },
   "stores/factory/stores_matrix": {
@@ -214,15 +220,22 @@
    "mcp": []
   },
   "stores/factory/stores_host/catalog": {
-   "api": [],
+   "api": [
+    "/hosts/:/catalog"
+   ],
    "mcp": []
   },
   "stores/factory/stores_host/installed": {
-   "api": [],
+   "api": [
+    "/hosts/:/installed",
+    "/fleet/resources"
+   ],
    "mcp": []
   },
   "stores/factory/stores_host/history": {
-   "api": [],
+   "api": [
+    "/hosts/:/history"
+   ],
    "mcp": []
   },
   "stores/progress/stores_builds": {

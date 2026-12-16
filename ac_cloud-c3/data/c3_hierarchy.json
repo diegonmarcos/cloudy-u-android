@@ -2640,13 +2640,19 @@
       {
        "id": "stores_factory",
        "label": "Floor",
-       "api": [],
+       "api": [
+        "/stores",
+        "/stores/*",
+        "/mcp/stores"
+       ],
        "mcp": []
       },
       {
        "id": "stores_registry",
        "label": "Registry",
-       "api": [],
+       "api": [
+        "/hosts/:/registry"
+       ],
        "mcp": []
       },
       {
@@ -2668,19 +2674,26 @@
         {
          "id": "catalog",
          "label": "Catalog",
-         "api": [],
+         "api": [
+          "/hosts/:/catalog"
+         ],
          "mcp": []
         },
         {
          "id": "installed",
          "label": "Installed",
-         "api": [],
+         "api": [
+          "/hosts/:/installed",
+          "/fleet/resources"
+         ],
          "mcp": []
         },
         {
          "id": "history",
          "label": "History",
-         "api": [],
+         "api": [
+          "/hosts/:/history"
+         ],
          "mcp": []
         }
        ]

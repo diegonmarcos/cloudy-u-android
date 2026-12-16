@@ -78,6 +78,9 @@ class App : Application() {
         // updates every constellation app (SuperApp included) and this one last.
         runCatching { ConstellationWorker.start(this) }
             .onFailure { Log.w(TAG, "fleet pass not scheduled", it) }
+        // #2149 P4 report this phone's per-app install state (Fetch, Download, Install, Verify) to the c3 API, mesh first: Cloud C3's Stores factory floor reads it
+        runCatching { com.diegonmarcos.superapp.appstore.StorePhoneReporter.start(this) }
+            .onFailure { Log.w(TAG, "phone report not armed", it) }
         // /api/store/... on the fleet debug server, as in SuperApp (#774).
         runCatching { StoreDebugApi.register(this) }
             .onFailure { Log.w(TAG, "store debug API not registered", it) }

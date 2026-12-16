@@ -130,6 +130,12 @@
         "*"
       ]
     },
+    "appstore-report": {
+      "tier": 3,
+      "consumers": [
+        "*"
+      ]
+    },
     "packs/hyg-stars": {
       "tier": 4,
       "consumers": [

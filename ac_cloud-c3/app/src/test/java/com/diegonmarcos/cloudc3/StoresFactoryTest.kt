@@ -8,6 +8,7 @@ import com.diegonmarcos.cloudc3.pages.StoresFactory.HostKind
 import com.diegonmarcos.cloudc3.pages.StoresFactory.Stage
 import com.diegonmarcos.cloudc3.pages.StoresFactory.St
 import com.diegonmarcos.cloudc3.pages.TopologyModel.Health
+import com.diegonmarcos.superapp.updater.report.PhoneStoreReport as PR
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -131,5 +132,67 @@ class StoresFactoryTest {
         }
         assertEquals("the factory pages come first", listOf("stores_factory", "stores_registry", "stores_matrix", "stores_artifact", "stores_host"), now.take(5))
         assertFalse("a mapping that names no place is not a mapping", StoresFactory.PAGE_MAP.values.any { it.isBlank() })
+    }
+
+    // ── #2149 P4 phone rollouts from what Cloud Store reports ───────────────────────────────────
+
+    private fun report(stale: Boolean = false, vararg apps: PR.App) = PR.Report("samsung-a37", "SM-A376B", 1000, 600, PR.checkOf(apps.toList(), false), apps.toList(), ageS = if (stale) 4000 else 5, stale = stale)
+    private fun app(id: String = "cloud-chat", over: PR.Inputs.() -> PR.Inputs = { this }) = PR.derive(PR.Inputs(id, id, "com.diegonmarcos.x$id".replace("-", ""), installedCode = 119, installedName = "1.1.9").over())
+
+    @Test
+    fun `a reported phone rollout draws each stage from the report - downloading is active with its progress, verify waits for the install`() {
+        val a = app { copy(remote = PR.Remote.UPDATE_AVAILABLE, checkedAt = 900, remoteBytes = 10_000_000, job = PR.Job.DOWNLOADING, jobBytes = 4_000_000, jobTotal = 10_000_000, jobPercent = 40, jobCode = 120, jobStage = "downloading") }
+        val r = StoresFactory.phoneRollout(a37, report(false, a), "cloud-chat")
+        assertEquals(St.DONE, r.cell(Stage.FETCH).st); assertEquals(St.ACTIVE, r.cell(Stage.DOWNLOAD).st); assertTrue(r.cell(Stage.DOWNLOAD).detail.contains("40%"))
+        assertEquals(St.PENDING, r.cell(Stage.INSTALL).st); assertEquals(St.PENDING, r.cell(Stage.VERIFY).st)
+        assertTrue(r.active); assertFalse(r.verified)
+    }
+
+    @Test
+    fun `a phone that runs the built version is settled - nothing to download, installed, verify done`() {
+        val a = app { copy(remote = PR.Remote.INSTALLED, checkedAt = 900, remoteBytes = 9_000_000) }
+        val r = StoresFactory.phoneRollout(a37, report(false, a), "cloud-chat")
+        assertTrue(r.settled); assertTrue(r.verified); assertEquals(Health.OK, r.health)
+    }
+
+    @Test
+    fun `a failed install is red and the installer result is the detail, a stale report is amber on every done cell`() {
+        val f = app { copy(remote = PR.Remote.UPDATE_AVAILABLE, cachedCode = 120, cachedBytes = 9, installerResult = PR.InstallerResult(7, "INSTALL_FAILED_VERSION_DOWNGRADE", 5)) }
+        val r = StoresFactory.phoneRollout(a37, report(false, f), "cloud-chat")
+        assertEquals(St.FAILED, r.cell(Stage.INSTALL).st); assertTrue(r.cell(Stage.INSTALL).detail.contains("INSTALL_FAILED_VERSION_DOWNGRADE")); assertEquals(St.FAILED, r.cell(Stage.VERIFY).st); assertEquals(Health.BAD, r.health)
+        val ok = app { copy(remote = PR.Remote.INSTALLED, checkedAt = 900) }
+        val s = StoresFactory.phoneRollout(a37, report(true, ok), "cloud-chat")
+        assertTrue(s.cell(Stage.FETCH).detail.startsWith("stale (")); assertEquals(Health.WARN, s.cell(Stage.VERIFY).health)
+    }
+
+    @Test
+    fun `no report, or a report without the app, still says not reported - never a guess`() {
+        assertTrue(StoresFactory.phoneRollout(a37, null, "cloud-chat").cells.all { it.st == St.UNREPORTED && it.detail == StoresFactory.PHONE_NOT_REPORTED })
+        val other = StoresFactory.phoneRollout(a37, report(false, app("cloud-mail")), "cloud-chat")
+        assertTrue(other.cells.all { it.st == St.UNREPORTED && it.detail.contains("does not list cloud-chat") })
+    }
+
+    @Test
+    fun `an APK is one artifact fanned out to every phone that reports it, with the Release as its registry`() {
+        val a = app { copy(remote = PR.Remote.UPDATE_AVAILABLE, cachedCode = 120, cachedBytes = 9_000_000, remoteSha12 = "abc123def456", remoteBytes = 9_000_000) }
+        val arts = StoresFactory.apkArtifacts(mapOf("samsung-a37" to report(false, a)), hosts)
+        assertEquals(listOf("cloud-chat"), arts.map { it.name }); assertEquals("apk", arts[0].kind)
+        assertEquals(St.DONE, arts[0].registry.st); assertTrue(arts[0].registry.detail.contains("versionCode 120")); assertTrue(arts[0].registry.detail.contains("abc123def456"))
+        assertEquals(listOf("samsung-a37"), arts[0].rollouts.map { it.host.id }); assertEquals(St.NONE, arts[0].build.st)
+        assertEquals(emptyList<StoresFactory.Artifact>(), StoresFactory.apkArtifacts(emptyMap(), hosts))
+        // the container floor is unchanged when no phone reports: the same artifacts as before
+        assertEquals(StoresFactory.floor(feed, hosts, decls, emptyMap()).map { it.name }, StoresFactory.floor(feed, hosts, decls, emptyMap(), emptyMap()).map { it.name })
+    }
+
+    @Test
+    fun `the host bar of a reporting phone counts what is behind and what failed, and says when it reported`() {
+        val behind = app("a") { copy(remote = PR.Remote.UPDATE_AVAILABLE, cachedCode = 120, cachedBytes = 9) }
+        val failed = app("b") { copy(remote = PR.Remote.UPDATE_AVAILABLE, cachedCode = 120, cachedBytes = 9, installerResult = PR.InstallerResult(7, "x", 5)) }
+        val phones = mapOf("samsung-a37" to report(false, behind, failed))
+        val arts = StoresFactory.apkArtifacts(phones, hosts)
+        val cells = StoresFactory.apkMatrix(hosts, arts, phones)
+        val bar = StoresFactory.hostBar(hosts, cells, null, emptyMap(), phones).first { it.host.id == "samsung-a37" }
+        assertEquals(1, bar.behind); assertEquals(1, bar.failing); assertEquals(Health.BAD, bar.health); assertTrue(bar.note, bar.note.contains("Cloud Store reported 5s ago"))
+        assertEquals("not reported", StoresFactory.hostBar(hosts, emptyList(), null, emptyMap(), emptyMap()).first { it.host.id == "samsung-a37" }.note.substringBefore(":"))
     }
 }

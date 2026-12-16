@@ -151,6 +151,8 @@ class ConstellationWorker(appCtx: Context, params: WorkerParameters) :
             // ("N installed", "needs confirmation") said the same thing a second time.
             FleetAlerts.withdraw(applicationContext, KEY_INSTALLED)
             FleetAlerts.withdraw(applicationContext, KEY_NO_CHANNEL)
+            // #2149 P4 the pass's checks are fresh: report this phone's per-app install state to the c3 API (mesh first)
+            runCatching { StorePhoneReporter.afterPass(applicationContext) }
         } catch (t: Throwable) {
             Log.w(TAG, "fleet auto-update failed: ${t.message}")
         }

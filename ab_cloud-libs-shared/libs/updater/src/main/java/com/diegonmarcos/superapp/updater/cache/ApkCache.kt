@@ -241,6 +241,22 @@ object ApkCache {
         notes(ctx).getString("status:$pkg", null)?.substringAfter('\n')
     }.getOrNull()
 
+    /**
+     * #2149 P4 The terminal answer of PackageInstaller's last session for [pkg]: its STATUS_* code and Android's own message, with the time. Kept apart from
+     * [installerStatus] (a sentence for a waiting row) and [note] (a failure sentence): this is the raw result Cloud Store REPORTS as the Install stage of a phone
+     * host. A later success overwrites a failure, so the stored result is always the latest one.
+     */
+    fun installerResult(ctx: Context, pkg: String, status: Int, message: String) {
+        if (pkg.isBlank()) return
+        notes(ctx).edit().putString("result:$pkg", "${System.currentTimeMillis()}\n$status\n${message.replace('\n', ' ').take(300)}").apply()
+    }
+
+    /** (unix seconds, status, message) of the last installer result of [pkg], or null. */
+    fun installerResultOf(ctx: Context, pkg: String): Triple<Long, Int, String>? = runCatching {
+        val p = notes(ctx).getString("result:$pkg", null)?.split('\n', limit = 3) ?: return null
+        Triple(p[0].toLong() / 1000, p[1].toInt(), p[2])
+    }.getOrNull()
+
     fun clearInstallerStatus(ctx: Context, pkg: String) {
         if (pkg.isNotBlank()) notes(ctx).edit().remove("status:$pkg").apply()
     }
