@@ -3173,7 +3173,7 @@
             "params_b": 26,
             "quant": ["bf16", "fp4", "fp8", "int4"],
             "trained_for": ["academia", "marketing", "roleplay", "translation", "trivia"],
-            "prompt": 0.0765, "completion": 0.2295,
+            "prompt": 0.09, "completion": 0.27,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
