@@ -39,7 +39,7 @@ class StoreSubRowParityTest {
             "StoreFeedPanels.Page(openFeed", "pane(STORE_AUTHORITY", "StoreActivityPanel(", "StoreTally.Area(", "StoreBar.Bar(StoreBar.Verbs("))
             assertTrue("Cloud page piece removed: $piece", s.contains(piece))
         // the second row sits right under the first
-        assertTrue(s.indexOf("StoreSubRow.Strip(subOpen)") > s.indexOf("            TabBar()"))
+        assertTrue(s.indexOf("StoreSubRow.SecondRow(subOpen)") > s.indexOf("            TabBar()"))
     }
 
     @Test fun theFeedDeclarationsAreStillServedAndReadable() {

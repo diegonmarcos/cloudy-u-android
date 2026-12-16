@@ -82,7 +82,7 @@ internal object StoreSubRow {
      * look (the group tab style) but with tags of its own, so the first row's `store-tabs` nodes stay the only ones of that name.
      */
     @Composable
-    fun Strip(selected: String?, onSelect: (String?) -> Unit) {
+    fun SecondRow(selected: String?, onSelect: (String?) -> Unit) {
         val style = rememberStoreControls().groupTab
         Row(Modifier.fillMaxWidth().padding(bottom = sdp(StoreDensity.S8)).horizontalScroll(rememberScrollState()).testTag("store-subrow")) {
             for ((id, label) in TABS) {
@@ -134,7 +134,7 @@ internal object StoreSubRow {
     }
 
     @Composable
-    private fun Chip(label: String, on: Boolean, tag: String, onTap: () -> Unit) {
+    private fun ScopeChip(label: String, on: Boolean, tag: String, onTap: () -> Unit) {
         Text(label, color = (if (on) Ink.WHITE else Ink.DIM).ink(), fontSize = StoreDensity.T_CAPTION.sp, maxLines = 1,
             fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
             modifier = Modifier.testTag(tag).tap(onTap).background((if (on) Ink.BLUE_FILL else Ink.GREY_FILL).ink())
@@ -142,7 +142,7 @@ internal object StoreSubRow {
     }
 
     @Composable
-    private fun Link(label: String, tag: String, onTap: () -> Unit) {
+    private fun SubLink(label: String, tag: String, onTap: () -> Unit) {
         Tx(label, BLUE, StoreDensity.T_CAPTION, bold = true, modifier = Modifier.testTag(tag).tap(onTap).padding(vertical = sdp(StoreDensity.S4)))
     }
 
@@ -153,15 +153,15 @@ internal object StoreSubRow {
     }
 
     @Composable
-    private fun Notice(text: String, error: Boolean = false) =
+    private fun SubNotice(text: String, error: Boolean = false) =
         Tx(text, if (error) AMBER else Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.padding(vertical = sdp(StoreDensity.S4)))
 
     /** The scope: All, or one app (its folder for Repos and Commits, its workflow for Actions). */
     @Composable
     private fun ScopeChips(apps: List<AppRef>) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S4))) {
-            Chip("All apps", scopeDir == null, "store-subrow:scope:all") { scopeDir = null }
-            for (a in apps) Chip(a.label, scopeDir == a.dir, "store-subrow:scope:${a.dir}") { scopeDir = a.dir }
+            ScopeChip("All apps", scopeDir == null, "store-subrow:scope:all") { scopeDir = null }
+            for (a in apps) ScopeChip(a.label, scopeDir == a.dir, "store-subrow:scope:${a.dir}") { scopeDir = a.dir }
         }
     }
 
@@ -183,18 +183,18 @@ internal object StoreSubRow {
         LaunchedEffect(file) { file?.let { f -> preview.fetch { GhActions.file(f) } } }
 
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S4))) {
-            Link(GhActions.REPO.substringAfter('/'), "store-subrow:crumb:root") { path = ""; file = null }
+            SubLink(GhActions.REPO.substringAfter('/'), "store-subrow:crumb:root") { path = ""; file = null }
             var acc = ""
             for (seg in path.split('/').filter { it.isNotEmpty() }) {
                 acc = if (acc.isEmpty()) seg else "$acc/$seg"
                 val to = acc
                 Tx("/", Ink.DIM, modifier = Modifier.padding(top = sdp(StoreDensity.S4)))
-                Link(seg, "store-subrow:crumb:$to") { path = to; file = null }
+                SubLink(seg, "store-subrow:crumb:$to") { path = to; file = null }
             }
-            Link("refresh", "store-subrow:repos:refresh") { tick++ }
+            SubLink("refresh", "store-subrow:repos:refresh") { tick++ }
         }
-        tree.error?.let { Notice(it, true) }
-        if (tree.busy && tree.value == null) Notice("loading…")
+        tree.error?.let { SubNotice(it, true) }
+        if (tree.busy && tree.value == null) SubNotice("loading…")
         tree.value?.let { entries ->
             Tx("${entries.count { it.dir }} folders · ${entries.count { !it.dir }} files", Ink.DIM, StoreDensity.T_CAPTION)
             if (path.isNotEmpty()) RowBox("store-subrow:up", { path = path.substringBeforeLast('/', ""); file = null }) { Tx("‹ ..", Ink.DIM) }
@@ -209,20 +209,20 @@ internal object StoreSubRow {
             RowBox("store-subrow:preview") {
                 Row(Modifier.fillMaxWidth()) {
                     Tx(f, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 2)
-                    Link("close", "store-subrow:preview:close") { file = null }
+                    SubLink("close", "store-subrow:preview:close") { file = null }
                 }
-                preview.error?.let { Notice(it, true) }
-                if (preview.busy && preview.value == null) Notice("loading…")
+                preview.error?.let { SubNotice(it, true) }
+                if (preview.busy && preview.value == null) SubNotice("loading…")
                 preview.value?.let { p ->
                     Tx("${sizeText(p.size)}${if (p.truncated) " · first ${sizeText(GhActions.PREVIEW_BYTES.toLong())} shown" else ""}", Ink.DIM, StoreDensity.T_CAPTION)
-                    p.note?.let { Notice(it) }
+                    p.note?.let { SubNotice(it) }
                     p.text?.let { txt ->
                         Column(Modifier.fillMaxWidth().heightIn(max = sdp(StoreDensity.SHEET)).verticalScroll(rememberScrollState())
                             .horizontalScroll(rememberScrollState()).testTag("store-subrow:preview:text")) {
                             Tx(txt, Ink.WHITE, StoreDensity.T_CAPTION, mono = true)
                         }
                     }
-                    Link("open on GitHub", "store-subrow:preview:open") { open(p.url) }
+                    SubLink("open on GitHub", "store-subrow:preview:open") { open(p.url) }
                 }
             }
         }
@@ -266,11 +266,11 @@ internal object StoreSubRow {
         val now = nowS()
         Row(Modifier.fillMaxWidth()) {
             Tx("${rows.size} commits · newest first${dir?.let { " · $it" } ?: ""}", Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f))
-            Link("refresh", "store-subrow:commits:refresh") { tick++ }
+            SubLink("refresh", "store-subrow:commits:refresh") { tick++ }
         }
-        feed.error?.let { Notice(it, true) }
-        if (feed.busy && rows.isEmpty()) Notice("loading…")
-        if (!feed.busy && feed.error == null && rows.isEmpty()) Notice("No commits for this folder.")
+        feed.error?.let { SubNotice(it, true) }
+        if (feed.busy && rows.isEmpty()) SubNotice("loading…")
+        if (!feed.busy && feed.error == null && rows.isEmpty()) SubNotice("No commits for this folder.")
         for (c in rows) RowBox("store-subrow:commit:${c.sha.take(7)}", { sel = if (sel == c.sha) null else c.sha }) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S6))) {
                 Tx(c.sha.take(7), BLUE, mono = true)
@@ -278,8 +278,8 @@ internal object StoreSubRow {
             }
             Tx("${GhActions.REPO.substringAfter('/')} · ${c.author} · ${GhActions.ago(now, c.date)} · ${c.date?.let { GhActions.dateTime(it) } ?: "—"}", Ink.DIM, StoreDensity.T_CAPTION, lines = 1)
             if (sel == c.sha) {
-                detail.error?.let { Notice(it, true) }
-                if (detail.busy && detail.value == null) Notice("loading…")
+                detail.error?.let { SubNotice(it, true) }
+                if (detail.busy && detail.value == null) SubNotice("loading…")
                 detail.value?.let { d ->
                     if (d.commit.message.contains('\n')) Tx(d.commit.message.substringAfter('\n').trim(), Ink.WHITE, StoreDensity.T_CAPTION, modifier = Modifier.padding(top = sdp(StoreDensity.S4)))
                     Tx("${d.files.size} files · +${d.additions} −${d.deletions} · ${d.total} lines changed", GREEN, StoreDensity.T_CAPTION, bold = true,
@@ -289,12 +289,12 @@ internal object StoreSubRow {
                         Tx("+${f.additions}", GREEN, StoreDensity.T_CAPTION); Tx(" −${f.deletions}", RED, StoreDensity.T_CAPTION)
                     }
                     if (d.files.size > 40) Tx("… ${d.files.size - 40} more files", Ink.DIM, StoreDensity.T_CAPTION)
-                    Link("open on GitHub", "store-subrow:commit:open") { open(d.commit.url) }
+                    SubLink("open on GitHub", "store-subrow:commit:open") { open(d.commit.url) }
                 }
             }
         }
-        loadMore.error?.let { Notice(it, true) }
-        if (more && rows.isNotEmpty()) Link(if (loadMore.busy) "loading…" else "load more", "store-subrow:commits:more") { if (!loadMore.busy) wantMore++ }
+        loadMore.error?.let { SubNotice(it, true) }
+        if (more && rows.isNotEmpty()) SubLink(if (loadMore.busy) "loading…" else "load more", "store-subrow:commits:more") { if (!loadMore.busy) wantMore++ }
     }
 
     // ── Actions ──────────────────────────────────────────────────────────────
@@ -328,9 +328,9 @@ internal object StoreSubRow {
         Row(Modifier.fillMaxWidth()) {
             Tx(if (snap == null) "reading Actions…" else "live · updated ${GhActions.dateTime(snap.at)} · refreshes every ${REFRESH_MS / 1000} s",
                 Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f))
-            Link("refresh", "store-subrow:actions:refresh") { reload++ }
+            SubLink("refresh", "store-subrow:actions:refresh") { reload++ }
         }
-        load.error?.let { Notice(it + if (snap != null) " (showing the last good read)" else "", true) }
+        load.error?.let { SubNotice(it + if (snap != null) " (showing the last good read)" else "", true) }
         if (snap == null) return
         QueueSection(snap, clock, open)
         RunningSection(snap, clock, open)
@@ -340,7 +340,7 @@ internal object StoreSubRow {
     @Composable
     private fun QueueSection(snap: Snap, clock: State<Long>, open: (String) -> Unit) {
         Tx("Queue · ${snap.queued.size} queued · ${snap.running.size} running", Ink.WHITE, StoreDensity.T_TITLE, bold = true)
-        if (snap.queued.isEmpty()) Notice("Nothing is waiting for a runner.")
+        if (snap.queued.isEmpty()) SubNotice("Nothing is waiting for a runner.")
         snap.queued.forEachIndexed { i, r ->
             RowBox("store-subrow:queued:${r.id}", { open(r.url) }) {
                 Row(Modifier.fillMaxWidth()) {
@@ -356,7 +356,7 @@ internal object StoreSubRow {
     @Composable
     private fun RunningSection(snap: Snap, clock: State<Long>, open: (String) -> Unit) {
         Tx("Running", Ink.WHITE, StoreDensity.T_TITLE, bold = true)
-        if (snap.running.isEmpty()) Notice("No run is in progress.")
+        if (snap.running.isEmpty()) SubNotice("No run is in progress.")
         for ((r, jobs) in snap.running) RowBox("store-subrow:running:${r.id}", { open(r.url) }) {
             Row(Modifier.fillMaxWidth()) {
                 Tx(r.name, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 1)
@@ -440,12 +440,12 @@ internal object StoreSubRow {
                 }
             }
         }
-        got.error?.let { Notice(it, true) }
-        if (got.busy && got.value == null) Notice("reading the failed jobs…")
+        got.error?.let { SubNotice(it, true) }
+        if (got.busy && got.value == null) SubNotice("reading the failed jobs…")
         for ((j, step, lines) in got.value.orEmpty()) {
             Tx("${j.name} · failed step: $step", RED, StoreDensity.T_CAPTION, bold = true, modifier = Modifier.padding(top = sdp(StoreDensity.S4)))
             for (l in lines) Tx(l, Ink.WHITE, StoreDensity.T_MICRO, mono = true)
         }
-        Link("open the run on GitHub", "store-subrow:run:open") { open(r.url) }
+        SubLink("open the run on GitHub", "store-subrow:run:open") { open(r.url) }
     }
 }

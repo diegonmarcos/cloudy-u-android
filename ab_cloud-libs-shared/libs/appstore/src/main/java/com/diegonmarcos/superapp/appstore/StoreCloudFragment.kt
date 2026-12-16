@@ -419,7 +419,7 @@ class StoreCloudFragment : KitComposeFragment() {
             StoreCaption((tabs.map { "${it.rows.size} ${it.label}" } + "superapp is the fleet manager").joinToString(" · "))
             TabBar()
             // #2131 the second row under the group tabs: Repos | Commits | Actions. None open = the page below as ever.
-            StoreSubRow.Strip(subOpen) { subOpen = it }
+            StoreSubRow.SecondRow(subOpen) { subOpen = it }
             val sub = subOpen
             // Each blurb is data beside its group, so the caption naming the out-of-process engines moves
             // with the engines. (#896.3: Apps Mesh left this page for Access, so every tab is a group.)
