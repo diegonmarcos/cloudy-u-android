@@ -99,4 +99,5 @@ o="$(printf '%s' '{"tool_name":"AskUserQuestion","tool_input":{"questions":[]}}'
 printf '%s' "$o" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s).hookSpecificOutput;process.exit(j.permissionDecision==="deny"&&/best decision to keep the system healthy, safe so you can deploy and the user can navigate the system/.test(j.permissionDecisionReason)?0:1)})' || { echo "FAIL owner-auto-answer: $o"; fail=$((fail+1)); }
 # #2098 Agents Memory hooks (memory-session-start, memory-stop-push): own suite, it needs the am tool beside the hooks
 bash "$(dirname "$0")/memory-hooks.sh" || fail=$((fail+1)); n=$((n+1))
+bash "$(dirname "$0")/beacon-ensure.sh" || fail=$((fail+1)); n=$((n+1))
 echo "hook tests: $n cases, $fail failed"; [ "$fail" = 0 ]

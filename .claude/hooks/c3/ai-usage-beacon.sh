@@ -4,6 +4,8 @@
 #   ai-usage-beacon.sh start      idempotent: start the tmux CLI + the 5 min tick loop (detached), return at once
 #   ai-usage-beacon.sh hook       SessionStart entry: like start, but only in cloud sessions (CLAUDE_CODE_REMOTE=true)
 #                                 or when C3_USAGE_BEACON=1; C3_USAGE_BEACON=0 disables it; never blocks, always exit 0
+#   ai-usage-beacon.sh ensure     self-heal for frequent hooks (UserPromptSubmit/Stop/PostToolUse/SessionStart): throttled to once
+#                                 per 60 s, starts whatever is dead (loop and/or CLI), < 50 ms when alive, always exit 0
 #   ai-usage-beacon.sh stop       stop the loop (by pidfile) and the tmux server (by its own socket)
 #   ai-usage-beacon.sh status     print state, last prompt age, last rate_limits render
 #   ai-usage-beacon.sh tick       one tick (the loop calls this): prompt only if the data is older than 5 min
@@ -25,7 +27,18 @@ IVL="${C3_BEACON_INTERVAL:-300}"; case "$IVL" in ""|*[!0-9]*) IVL=300;; esac
 MODEL="${C3_BEACON_MODEL:-haiku}"
 CLAUDE="${C3_BEACON_CLAUDE:-claude}"
 TM() { tmux -L c3-usage-beacon "$@"; }
-alive() { [ -f "$STATE/loop.pid" ] && kill -0 "$(cat "$STATE/loop.pid" 2>/dev/null)" 2>/dev/null; }
+# alive = the pid in loop.pid is up AND is really this beacon's loop. After a container restart /tmp (and loop.pid) survive while
+# pids restart low, so a bare kill -0 hits an unrelated process that reused the pid and the beacon is never started again.
+alive() {
+    local pid="" a=()
+    [ -f "$STATE/loop.pid" ] && read -r pid < "$STATE/loop.pid" 2>/dev/null
+    case "$pid" in ""|*[!0-9]*) return 1;; esac
+    kill -0 "$pid" 2>/dev/null || return 1
+    [ -r "/proc/$pid/cmdline" ] || return 0
+    mapfile -d '' a < "/proc/$pid/cmdline" 2>/dev/null
+    case "${a[*]}" in *ai-usage-beacon.sh*loop*) return 0;; esac
+    return 1
+}
 cli_up() { TM has-session -t beacon 2>/dev/null; }
 poster() { for p in "$HERE/ai-usage-post.sh" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/claude-ai-usage-post.sh"; do [ -f "$p" ] && { echo "$p"; return; }; done; }
 
@@ -51,6 +64,14 @@ EOV
 
 start_cli() {
     mkdir -p "$STATE/cwd" || return 1
+    # one CLI start at a time (loop tick vs ensure); the lock holds its pid and is stale when that process is gone or > 120 s old
+    L="$STATE/startcli.lock"
+    if ! ( set -C; echo $$ > "$L" ) 2>/dev/null; then
+        lp=""; read -r lp < "$L" 2>/dev/null
+        if [ -n "$lp" ] && [ -n "$(head -c1 "/proc/$lp/cmdline" 2>/dev/null)" ] && [ -z "$(find "$L" -mmin +2 2>/dev/null)" ]; then return 1; fi
+        rm -f "$L"; ( set -C; echo $$ > "$L" ) 2>/dev/null || return 1
+    fi
+    trap 'rm -f "$STATE/startcli.lock"; trap - RETURN' RETURN
     cat > "$STATE/settings.json" <<JSON
 {"statusLine":{"type":"command","command":"bash '$SELF' statusline","refreshInterval":$IVL,"padding":0},
  "alwaysThinkingEnabled":false,"model":"$MODEL"}
@@ -83,6 +104,39 @@ tick() {
 
 loop() { echo $$ > "$STATE/loop.pid"; while :; do tick; sleep "$IVL"; done; }
 
+# ensure: cheap, throttled liveness check for frequent hook events (UserPromptSubmit, Stop, PostToolUse, SessionStart).
+# At most once per C3_BEACON_ENSURE_MIN s (default 60; "force" skips the throttle); alive = two stats + one tmux call; otherwise
+# starts the loop (and, when only the CLI is gone or its rate_limits are stale, restarts the CLI) detached. Never blocks, exit 0.
+ensure() {
+    [ -n "${C3_BEACON_CHILD:-}" ] && return 0
+    [ "${C3_USAGE_BEACON:-}" = 0 ] && return 0
+    [ "${CLAUDE_CODE_REMOTE:-}" = true ] || [ "${C3_USAGE_BEACON:-}" = 1 ] || return 0
+    local min="${C3_BEACON_ENSURE_MIN:-60}" now prev=0 t
+    case "$min" in ""|*[!0-9]*) min=60;; esac
+    printf -v now '%(%s)T' -1
+    if [ "${1:-}" != force ]; then
+        [ -f "$STATE/ensure.stamp" ] && read -r prev < "$STATE/ensure.stamp" 2>/dev/null
+        case "$prev" in ""|*[!0-9]*) prev=0;; esac
+        [ $(( now - prev )) -ge "$min" ] || return 0
+    fi
+    mkdir -p "$STATE" 2>/dev/null && chmod 700 "$STATE" 2>/dev/null
+    echo "$now" > "$STATE/ensure.stamp" 2>/dev/null
+    if ! alive; then start >/dev/null 2>&1; return 0; fi
+    if ! cli_up; then ( setsid "$SELF" tick </dev/null >>"$STATE/beacon.log" 2>&1 & ); return 0; fi
+    # CLI up but its statusLine has not delivered rate_limits for > 4 intervals: hung CLI, bounce it (at most once per 20 min)
+    if [ -f "$STATE/last_rl" ]; then
+        read -r t < "$STATE/last_rl" 2>/dev/null; case "$t" in ""|*[!0-9]*) return 0;; esac
+        if [ $(( now - t )) -gt $(( IVL * 4 )) ]; then
+            prev=0; [ -f "$STATE/bounce.stamp" ] && read -r prev < "$STATE/bounce.stamp" 2>/dev/null
+            case "$prev" in ""|*[!0-9]*) prev=0;; esac
+            [ $(( now - prev )) -ge 1200 ] || return 0
+            echo "$now" > "$STATE/bounce.stamp"
+            ( setsid "$SELF" restart-cli </dev/null >>"$STATE/beacon.log" 2>&1 & )
+        fi
+    fi
+    return 0
+}
+
 start() {
     [ -n "${C3_BEACON_CHILD:-}" ] && return 0
     command -v tmux >/dev/null 2>&1 && command -v "$CLAUDE" >/dev/null 2>&1 || { echo "beacon: tmux and claude are required" >&2; return 0; }
@@ -95,12 +149,13 @@ start() {
 case "${1:-status}" in
     statusline) statusline ;;
     start) start ;;
-    hook) cat >/dev/null 2>&1; [ "${C3_USAGE_BEACON:-}" = 0 ] && exit 0
-          if [ "${CLAUDE_CODE_REMOTE:-}" = true ] || [ "${C3_USAGE_BEACON:-}" = 1 ]; then start >/dev/null 2>&1; fi; exit 0 ;;
+    hook) cat >/dev/null 2>&1; ensure force >/dev/null 2>&1; exit 0 ;;
+    ensure) [ -t 0 ] || cat >/dev/null 2>&1; ensure "${2:-}" >/dev/null 2>&1; exit 0 ;;
+    restart-cli) start_cli ;;
     loop) loop ;;
     tick) tick ;;
     stop) alive && kill "$(cat "$STATE/loop.pid")" 2>/dev/null; rm -f "$STATE/loop.pid"; TM kill-server 2>/dev/null; echo "beacon: stopped" ;;
     status) alive && echo "loop: running" || echo "loop: down"; cli_up && echo "cli: up" || echo "cli: down"
             now="$(date +%s)"; for f in last_prompt last_rl; do [ -f "$STATE/$f" ] && echo "$f: $(( now - $(cat "$STATE/$f") )) s ago"; done ;;
-    *) echo "usage: $0 start|hook|stop|status|tick|statusline" >&2; exit 2 ;;
+    *) echo "usage: $0 start|hook|ensure|stop|status|tick|statusline" >&2; exit 2 ;;
 esac
