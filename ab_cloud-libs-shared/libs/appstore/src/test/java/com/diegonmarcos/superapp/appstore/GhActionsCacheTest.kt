@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.appstore
 
-import com.sun.net.httpserver.HttpServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,7 +9,7 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import java.io.File
-import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -21,32 +20,46 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class GhActionsCacheTest {
     private lateinit var dir: File
-    private var server: HttpServer? = null
+    private var server: ServerSocket? = null
     private val hits = AtomicInteger()
     @Volatile private var mode = "ok"
     @Volatile private var clockNow = 1_000L
     private lateinit var url: String
 
+    /** A plain-socket HTTP/1.1 server (the Android unit-test classpath has no com.sun.net.httpserver): one request per connection, closed after the answer. */
+    private fun serve(s: ServerSocket) = Thread {
+        while (!s.isClosed) {
+            try {
+                s.accept().use { c ->
+                    val r = c.getInputStream().bufferedReader()
+                    var inm: String? = null
+                    while (true) { val l = r.readLine() ?: break; if (l.isEmpty()) break; if (l.startsWith("If-None-Match:", ignoreCase = true)) inm = l.substringAfter(':').trim() }
+                    hits.incrementAndGet()
+                    val out = c.getOutputStream()
+                    fun send(status: String, headers: List<String>, body: String) {
+                        val b = body.toByteArray()
+                        out.write(("HTTP/1.1 $status\r\n" + headers.joinToString("") { "$it\r\n" } + "Content-Length: ${b.size}\r\nConnection: close\r\n\r\n").toByteArray()); out.write(b); out.flush()
+                    }
+                    when {
+                        mode == "quota" -> send("403 Forbidden", listOf("X-RateLimit-Remaining: 0", "X-RateLimit-Reset: ${clockNow + 840}", "Content-Type: application/json"),
+                            """{"message":"API rate limit exceeded for 1.2.3.4"}""")
+                        inm == "\"v1\"" -> send("304 Not Modified", emptyList(), "")
+                        else -> send("200 OK", listOf("ETag: \"v1\"", "Content-Type: application/json"), """{"hello":"world"}""")
+                    }
+                }
+            } catch (ignored: java.io.IOException) { /* closed while accepting */ }
+        }
+    }.also { it.isDaemon = true; it.start() }
+
     @Before fun setUp() {
         RemoteCache.detach(); dir = Files.createTempDirectory("gh-cache").toFile(); RemoteCache.init(dir)
         GhActions.clearBlock(); GhActions.clock = { clockNow }
-        val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        s.createContext("/") { ex ->
-            hits.incrementAndGet()
-            val inm = ex.requestHeaders.getFirst("If-None-Match")
-            when {
-                mode == "quota" -> { ex.responseHeaders.add("X-RateLimit-Remaining", "0"); ex.responseHeaders.add("X-RateLimit-Reset", (clockNow + 840).toString())
-                    val b = """{"message":"API rate limit exceeded for 1.2.3.4"}""".toByteArray(); ex.sendResponseHeaders(403, b.size.toLong()); ex.responseBody.use { it.write(b) } }
-                inm == "\"v1\"" -> { ex.sendResponseHeaders(304, -1) }
-                else -> { ex.responseHeaders.add("ETag", "\"v1\""); val b = """{"hello":"world"}""".toByteArray(); ex.sendResponseHeaders(200, b.size.toLong()); ex.responseBody.use { it.write(b) } }
-            }
-            ex.close()
-        }
-        s.start(); server = s
-        url = "http://127.0.0.1:${s.address.port}/repos/x/actions/runs"
+        val s = ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
+        server = s; serve(s)
+        url = "http://127.0.0.1:${s.localPort}/repos/x/actions/runs"
     }
 
-    @After fun tearDown() { server?.stop(0); RemoteCache.detach(); dir.deleteRecursively(); GhActions.clock = { System.currentTimeMillis() / 1000 }; GhActions.clearBlock() }
+    @After fun tearDown() { server?.close(); RemoteCache.detach(); dir.deleteRecursively(); GhActions.clock = { System.currentTimeMillis() / 1000 }; GhActions.clearBlock() }
 
     @Test fun theFirstReadIsStoredAndTheRefreshIsConditional() {
         val a = GhActions.reading(false) { GhActions.get(url) }
@@ -73,7 +86,7 @@ class GhActionsCacheTest {
 
     @Test fun aRefusedQuotaIsNotHammeredBeforeItsResetTime() {
         mode = "quota"
-        try { GhActions.get(url) } catch (_: SourceResolver.HttpStatus) {}
+        try { GhActions.get(url) } catch (ignored: SourceResolver.HttpStatus) {}
         val after = hits.get()
         repeat(3) { try { GhActions.get(url); fail() } catch (e: SourceResolver.HttpStatus) { assertTrue(e.quota) } }
         assertEquals("no request goes out while GitHub says the quota is closed", after, hits.get())
@@ -85,7 +98,7 @@ class GhActionsCacheTest {
 
     @Test fun offlineKeepsTheStoredDataToo() {
         GhActions.reading(false) { GhActions.get(url) }
-        server!!.stop(0); server = null
+        server!!.close(); server = null
         try { GhActions.reading(false) { GhActions.get(url) }; fail("offline must surface") } catch (e: java.io.IOException) { assertFalse(e is GhActions.NotCached) }
         assertEquals("""{"hello":"world"}""", GhActions.reading(true) { GhActions.get(url) }.value)
     }
