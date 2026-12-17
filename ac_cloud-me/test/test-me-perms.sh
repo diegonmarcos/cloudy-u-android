@@ -33,7 +33,9 @@ man = open(app + "/app/src/main/AndroidManifest.xml").read()
 in_man = set(re.findall(r'<uses-permission\s+android:name="([^"]+)"', man))
 declared = {cat[i]["permission"] for i in ids if i in cat and cat[i].get("permission") and cat[i]["kind"] != "adb_only"}
 declared |= {x["perm"] for x in p["install"]} | set(p["health"]["read"]) | set(p["health"]["write"])
-if in_man - declared: bad("P2 in the manifest, not declared: %s" % sorted(in_man - declared))
+# #2159 a fleet SIGNATURE permission is granted at install to a fleet-signed APK, never asked of the person: no Perms page row. Only this one, named.
+SIGNATURE_NO_ROW = {"com.diegonmarcos.cloud.permission.VAULT_ADD_IDENTITY"}
+if in_man - declared - SIGNATURE_NO_ROW: bad("P2 in the manifest, not declared: %s" % sorted(in_man - declared - SIGNATURE_NO_ROW))
 if declared - in_man: bad("P2 declared, not in the manifest: %s" % sorted(declared - in_man))
 for need in ("special", "runtime"):
     if not any(cat.get(i, {}).get("section") == need or cat.get(i, {}).get("kind") == need for i in ids): bad("P2 no %s entry declared" % need)
