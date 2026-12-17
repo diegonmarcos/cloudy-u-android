@@ -93,23 +93,26 @@ class RoutingFragment : KitComposeFragment() {
     override fun Content() {
         val kind = remember { runCatching { RoutingModel.Kind.valueOf(arguments?.getString(ARG_KIND).orEmpty()) }.getOrDefault(RoutingModel.Kind.PUBLIC) }
         val ctx = LocalContext.current.applicationContext
-        when (kind) {
-            RoutingModel.Kind.PUBLIC -> {
-                val rows = remember { RoutingModel.publicRows(Services.publicServices().map { RoutingModel.PubIn(it.name, it.service, it.vm, it.publicUrl, it.auth, it.privateDns, it.category) }, Declarations.fleetEndpoints) }
-                val decl = remember { Declarations.routingDecl }
-                ProbeTablePage(kind, rows, RoutingProbeStore.publicStore, SystemRoutingIo, topology = { res ->
-                    RoutingTopo.publicTopology(rows, res, decl.dns.settings.firstOrNull { it.id == "cloudflare.proxy_ip" }?.value.orEmpty())
-                })
+        // the report of all four Routing pages: loads what has not run yet (or keeps the cached run, marked with its as-of), then reads exactly what the pages hold
+        val report = rememberReport(RoutingReport.KIND) { routingReport(ctx) }
+        Column(Modifier.fillMaxSize()) {
+            ReportBar(report, Modifier.padding(horizontal = KitStoreRow.padH))
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (kind) {
+                    RoutingModel.Kind.PUBLIC -> {
+                        val rows = remember { RoutingReport.publicRows() }
+                        val decl = remember { Declarations.routingDecl }
+                        ProbeTablePage(kind, rows, RoutingProbeStore.publicStore, SystemRoutingIo, topology = { res -> RoutingReport.publicTopology(decl, rows, res) })
+                    }
+                    RoutingModel.Kind.PRIVATE -> {
+                        val rows = remember { RoutingReport.privateRows() }
+                        val vd = remember { VpnFramework.parse(Declarations.vpnFramework) }
+                        ProbeTablePage(kind, rows, RoutingProbeStore.privateStore, SystemRoutingIo, topology = { res -> RoutingReport.privateTopology(vd, rows, res) })
+                    }
+                    RoutingModel.Kind.DNS -> DnsPage(Declarations.routingDecl, ctx)
+                    RoutingModel.Kind.CADDY -> CaddyPage(Declarations.routingDecl, ctx)
+                }
             }
-            RoutingModel.Kind.PRIVATE -> {
-                val rows = remember { RoutingModel.privateRows(Services.privateServices().map { RoutingModel.PrivIn(it.name, it.service, it.vm, it.privateDns, it.protocol, it.category, it.dbEngine) }, Declarations.fleetEndpoints) }
-                val vd = remember { VpnFramework.parse(Declarations.vpnFramework) }
-                ProbeTablePage(kind, rows, RoutingProbeStore.privateStore, SystemRoutingIo, topology = { res ->
-                    RoutingTopo.privateTopology(rows, res, vd.meshes.firstOrNull()?.hubAlias.orEmpty(), vd.meshes.map { "${it.id} ${it.cidr}" })
-                })
-            }
-            RoutingModel.Kind.DNS -> DnsPage(Declarations.routingDecl, ctx)
-            RoutingModel.Kind.CADDY -> CaddyPage(Declarations.routingDecl, ctx)
         }
     }
 
@@ -127,17 +130,22 @@ internal fun RSheet(tag: String, onDismiss: () -> Unit, content: @Composable () 
     }
 }
 
+/** The blocks of a detail sheet as the report builders give them ([RoutingReport]): the page and the report draw the same fields. */
+@Composable
+internal fun SheetSections(sections: List<RoutingReport.Sec>) {
+    val p = LocalKitPalette.current
+    sections.forEach { s ->
+        if (s.title.isNotBlank()) RHead(s.title)
+        s.facts.forEach { f -> RFact(f.key, f.value, if (f.tone < 0) p.textPrimary else toneColor(f.tone, p.textPrimary)) }
+        if (s.code.isNotBlank()) Text(s.code, color = p.textPrimary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace,
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.gap).testTag("routing_caddyfile"))
+        if (s.note.isNotBlank()) RCap(s.note, color = if (s.facts.isEmpty() && s.code.isBlank()) KitStoreRow.UPDATE else p.textSecondary)
+    }
+}
+
 // ───────────────────────── Public and Private: one probed table ─────────────────────────
 
-private fun verdictTone(v: RoutingModel.Verdict, r: RoutingModel.Result?): Int = when {
-    r == null -> 0
-    v == RoutingModel.Verdict.LEAK -> 3
-    r.observed == RoutingModel.Observed.DOWN -> 3
-    v == RoutingModel.Verdict.STRICTER -> 2
-    v == RoutingModel.Verdict.MATCH -> 1
-    r.observed == RoutingModel.Observed.OPEN || r.observed == RoutingModel.Observed.GATED -> 1
-    else -> 2
-}
+private fun verdictTone(v: RoutingModel.Verdict, r: RoutingModel.Result?): Int = RoutingReport.verdictTone(v, r)
 
 private fun matches(filter: String, row: RoutingModel.Row, r: RoutingModel.Result?): Boolean = when (filter) {
     "auth" -> row.gated == true
@@ -229,20 +237,7 @@ fun ProbeTablePage(
             val r = results[row.key]
             val v = RoutingModel.verdict(row, r)
             RHead(row.name)
-            RFact("Verdict", v.word, toneColor(verdictTone(v, r), p.textPrimary))
-            RFact("Probe URL", row.url)
-            RFact("HTTP status", r?.status?.toString() ?: (r?.note?.takeIf { it.isNotBlank() } ?: "no HTTP answer"))
-            RFact("Latency", r?.ms?.let { "$it ms" } ?: "-")
-            RFact("TLS days left", RoutingModel.tlsText(r?.tlsDays))
-            RFact("Gate declared", when (row.gated) { true -> "gated (${row.auth})"; false -> "open (${row.auth})"; null -> "not declared (${row.auth})" })
-            RFact("Gate observed", r?.observed?.word ?: "not probed")
-            RFact("Checked at", if (r == null) "never" else "${RK.at(r.atMs)} (${RoutingModel.ago(r.atMs, now())})")
-            if (r != null && r.location.isNotBlank()) RFact("Redirects to", r.location)
-            if (r != null && r.error.isNotBlank()) RFact("Error", r.error, KitStoreRow.BAD)
-            if (r != null && r.note.isNotBlank()) RFact("Note", r.note)
-            RHead("Declaration")
-            row.details.forEach { (k, v2) -> RFact(k, v2) }
-            RFact("Declared in", row.sources.joinToString(", "))
+            SheetSections(RoutingReport.probeSheet(row, r, now()))
             Row(Modifier.padding(horizontal = KitStoreRow.padH)) {
                 RButton("Re-test", RoutingTags.RETEST) { scope.launch { store.retest(row, io, now = now) } }
             }
@@ -362,6 +357,50 @@ class DnsLiveStore {
     companion object { val shared = DnsLiveStore() }
 }
 
+/** One read of the live DNS answers: the device's resolver for A and AAAA, the c3 API's Cloudflare read for the rest (the DNS page's Refresh live, and the report's load). */
+internal suspend fun refreshDnsLive(ctx: Context, dns: DeclEdit.Dns, live: DnsLiveStore = DnsLiveStore.shared) {
+    val api = ApiFleetLive(ctx)
+    var list: List<FleetModel.DnsRecord>? = null
+    var err = ""
+    when (val r = api.get("/cloud-data/cloudflare-dns")) {
+        is FleetLive.Result.Body -> list = FleetModel.parseLiveDns(r.text)
+        is FleetLive.Result.Failed -> err = "c3 API Cloudflare read: ${r.why}"
+    }
+    live.run(dns.records, list, err, ::systemResolve)
+}
+
+/** Waits (at most [maxMs]) for a run that is already in flight, so the report never reads a table half-filled. */
+private suspend fun awaitIdle(running: androidx.compose.runtime.State<Boolean>, maxMs: Long = 120_000L) {
+    var waited = 0L
+    while (running.value && waited < maxMs) { kotlinx.coroutines.delay(200); waited += 200 }
+}
+
+/**
+ * The Routing report of the phone: loads what no page has run yet (every table is probed once, the live DNS answers are read once), keeps what a page
+ * already holds (the cached run, its as-of printed), and builds the report from the very stores and rows the pages draw.
+ */
+internal suspend fun routingReport(ctx: Context): String {
+    val decl = Declarations.routingDecl
+    val pub = RoutingReport.publicRows()
+    val priv = RoutingReport.privateRows()
+    val cad = RoutingReport.caddyRows(decl.caddy)
+    val live = DnsLiveStore.shared
+    listOf(RoutingProbeStore.publicStore to pub, RoutingProbeStore.privateStore to priv, RoutingProbeStore.caddyStore to cad).forEach { (store, rows) ->
+        awaitIdle(store.running)
+        if (store.asOfMs.value == 0L && rows.isNotEmpty()) store.run(rows, SystemRoutingIo)
+    }
+    awaitIdle(live.running)
+    if (live.asOf.value == 0L) refreshDnsLive(ctx, decl.dns, live)
+    return RoutingReport.build(RoutingReport.In(
+        System.currentTimeMillis(), decl, VpnFramework.parse(Declarations.vpnFramework),
+        pub, RoutingProbeStore.publicStore.results.toMap(), RoutingProbeStore.publicStore.asOfMs.value,
+        priv, RoutingProbeStore.privateStore.results.toMap(), RoutingProbeStore.privateStore.asOfMs.value,
+        live.answers.toMap(), live.why.toMap(), live.asOf.value, live.apiWhy.value,
+        cad, RoutingProbeStore.caddyStore.results.toMap(), RoutingProbeStore.caddyStore.asOfMs.value,
+        RoutingStaged.dns.toList(), RoutingStaged.caddy.toList(),
+    ))
+}
+
 private suspend fun systemResolve(fqdn: String, type: String): Result<List<String>> = withContext(Dispatchers.IO) {
     runCatching {
         val all = java.net.InetAddress.getAllByName(fqdn).toList()
@@ -384,22 +423,9 @@ internal fun DnsPage(decl: DeclEdit.Decl, ctx: Context) {
     var addZone by remember { mutableStateOf<DeclEdit.Zone?>(null) }
     var settingSheet by remember { mutableStateOf<DeclEdit.Setting?>(null) }
     var topoOpen by remember { mutableStateOf(true) }
-    suspend fun refreshLive() {
-        val api = ApiFleetLive(ctx)
-        var list: List<FleetModel.DnsRecord>? = null
-        var err = ""
-        when (val r = api.get("/cloud-data/cloudflare-dns")) {
-            is FleetLive.Result.Body -> list = FleetModel.parseLiveDns(r.text)
-            is FleetLive.Result.Failed -> err = "c3 API Cloudflare read: ${r.why}"
-        }
-        live.run(dns.records, list, err, ::systemResolve)
-    }
+    suspend fun refreshLive() = refreshDnsLive(ctx, dns, live)
     LaunchedEffect(Unit) { if (live.asOf.value == 0L) refreshLive() }
-    val drifts = dns.records.associate { r ->
-        val l = if (r.id in live.answers) live.answers[r.id] else null
-        val declaredValue = if (r.value.startsWith("->")) dns.settings.firstOrNull { it.id == "cloudflare.proxy_ip" }?.value.orEmpty() else r.value
-        r.id to DeclEdit.drift(r.type, declaredValue, l)
-    }
+    val drifts = RoutingReport.drifts(dns, live.answers.toMap())
     val nDrift = drifts.values.count { it == DeclEdit.Drift.DRIFT }
     LazyColumn(Modifier.fillMaxSize().testTag(RoutingTags.ROOT)) {
         item("header") {
@@ -500,19 +526,7 @@ private fun RecordSheet(decl: DeclEdit.Decl, r: DeclEdit.Record, z: DeclEdit.Zon
     }
     RSheet(RoutingTags.SHEET, onDismiss) {
         RHead("${r.name} ${r.type}  (${z?.name.orEmpty()})")
-        RFact("Declared value", r.value)
-        RFact("TTL", r.ttl?.toString() ?: "-")
-        RFact("Origin", if (r.origin == "derived") "derived: ${r.note.ifBlank { "generated by the engine" }}" else "declared")
-        RFact("Generated zone", DeclEdit.generatedDrift(r))
-        RFact("Live answer", live?.joinToString(", ")?.ifBlank { "no answer" } ?: "not read: ${liveWhy ?: "not read yet"}")
-        RFact("Drift", d.word, toneColor(when (d) { DeclEdit.Drift.MATCH -> 1; DeclEdit.Drift.DRIFT -> 3; else -> 0 }, p.textPrimary))
-        if (r.proxied == true) RFact("Cloudflare proxy", "proxied: the live answer is Cloudflare's edge, not the declared address")
-        if (r.note.isNotBlank() && r.origin != "derived") RFact("Comment", r.note)
-        RHead("Where it is declared")
-        RFact("Source file", r.edit?.file ?: z?.sourceFile.orEmpty())
-        RFact("Lines", r.edit?.let { "${it.start}-${it.end}" } ?: "none (generated)")
-        z?.chain?.forEach { c -> RFact(c.step, "${c.what}  (${c.file})") }
-        if (r.fields.isNotEmpty()) { RHead("Fields"); r.fields.forEach { (k, v) -> RFact(k, v) } }
+        SheetSections(RoutingReport.recordSheet(r, z, d, live, liveWhy))
         if (editable) {
             RHead("Edit the declaration (stages a diff, never the live server)")
             inputs.keys.sorted().forEach { k -> RField(k, inputs[k].orEmpty(), RoutingTags.field(k)) { inputs[k] = it } }
@@ -563,10 +577,7 @@ private fun SettingSheet(s: DeclEdit.Setting, staged: androidx.compose.runtime.s
     var value by remember(s.id) { mutableStateOf(s.value) }
     RSheet(RoutingTags.SHEET + "_setting", onDismiss) {
         RHead("${s.label} (${s.source})")
-        RFact("Declared value", s.value)
-        RFact("Note", s.note)
-        RFact("Source file", s.file)
-        RFact("Lines", s.edit?.let { "${it.start}" } ?: "generated, not a declaration line")
+        SheetSections(RoutingReport.settingSheet(s))
         if (s.edit != null) {
             RField(s.label, value, RoutingTags.field(s.id)) { value = it }
             Row(Modifier.padding(horizontal = KitStoreRow.padH)) {
@@ -589,11 +600,7 @@ internal fun CaddyPage(decl: DeclEdit.Decl, ctx: Context) {
     val caddy = decl.caddy
     val staged = RoutingStaged.caddy
     val store = remember { RoutingProbeStore.caddyStore }
-    val probeRows = remember {
-        caddy.routes.filter { it.kind in setOf("route", "path") }.map { r ->
-            RoutingModel.Row(r.id, r.host + r.basePath, "https://" + r.host + r.basePath, r.host, r.auth ?: "default", if (r.wgOnly) null else RoutingModel.tierGated(r.auth ?: "two_factor"), "", r.kind, "https", r.upstream, listOf("caddy"), emptyList())
-        }
-    }
+    val probeRows = remember { RoutingReport.caddyRows(caddy) }
     var sheet by remember { mutableStateOf<DeclEdit.Route?>(null) }
     var gateSheet by remember { mutableStateOf(false) }
     var topoOpen by remember { mutableStateOf(true) }
@@ -675,33 +682,7 @@ private fun RouteSheet(decl: DeclEdit.Decl, r: DeclEdit.Route, res: RoutingModel
     var strip by remember(r.id) { mutableStateOf(r.stripAuthorization) }
     RSheet(RoutingTags.SHEET, onDismiss) {
         RHead("${r.host}${r.basePath}  (${r.kind})")
-        RHead("Declaration")
-        RFact("Auth tier", r.auth ?: "default (the edge default gate)")
-        RFact("Mesh only (wg_only)", r.wgOnly.toString())
-        RFact("Strips Authorization", r.stripAuthorization.toString())
-        RFact("In public_open", r.publicOpen.toString())
-        RFact("Upstream", r.upstream)
-        if (r.publicPaths.isNotEmpty()) RFact("Public paths", r.publicPaths.joinToString("  "))
-        RFact("Comment", r.comment)
-        RFact("Source", r.source?.let { "${it.file} (${it.container})" } ?: "no editable source line found: this route is declared elsewhere")
-        r.source?.edit?.forEach { (k, b) -> RFact("line of $k", b?.let { "${it.start}: ${it.text.firstOrNull().orEmpty().trim()}" } ?: "not declared (the default applies)") }
-        RHead("Generated Caddyfile route" + if (r.caddyfileLine > 0) " (line ${r.caddyfileLine})" else "")
-        val g = r.generated
-        if (g == null) RCap("no generated block for this host in the Caddyfile that was read", color = KitStoreRow.UPDATE)
-        else {
-            RFact("Upstreams", g.upstreams.joinToString(", "))
-            RFact("Gates", g.gates.joinToString(", ").ifBlank { "none rendered" })
-            RFact("forward_auth", g.forwardAuth.joinToString(", "))
-            RFact("Header strips", g.headerStrips.joinToString(", "))
-            Text(g.snippet.joinToString("\n"), color = p.textPrimary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.gap).testTag("routing_caddyfile"))
-            if (g.total > g.snippet.size) RCap("(${g.snippet.size} of ${g.total} lines)")
-        }
-        RHead("Live status")
-        RFact("HTTP", res?.status?.toString() ?: res?.error?.ifBlank { "no answer" } ?: "not probed")
-        RFact("Observed gate", res?.observed?.word ?: "not probed")
-        RFact("Latency", res?.ms?.let { "$it ms" } ?: "-")
-        RFact("TLS days", RoutingModel.tlsText(res?.tlsDays))
+        SheetSections(RoutingReport.routeSheet(r, res))
         if (r.source != null) {
             RHead("Edit the declaration (stages a diff, never the live server)")
             Row(Modifier.padding(horizontal = KitStoreRow.padH)) { (DeclEdit.ALL_TIERS.sorted()).forEach { t -> RPill(t, auth == t, "routing_auth_$t") { auth = t } } }
