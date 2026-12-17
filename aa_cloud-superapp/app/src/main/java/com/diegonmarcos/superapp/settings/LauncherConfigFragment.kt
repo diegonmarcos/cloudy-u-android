@@ -122,6 +122,13 @@ class LauncherConfigFragment : KitComposeFragment() {
         // switches, the heaviest consumers, the Battery Hunger panel), Tools (the device switch board, Connectivity,
         // Notifications, Others, default-launcher action) and All = UI + Battery Hungers + Tools in that order.
         val scope = arguments?.getString(ARG_SCOPE).orEmpty()
+        // #2169 the Actions pages (build.json ui.sections[actions]): the quick-settings panel and its topic pages, one model (ActionsPanel)
+        if (scope.startsWith(SCOPE_PANEL_PREFIX)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                ActionsPanelHost(this@LauncherConfigFragment, PanelTopic.byId(scope.removePrefix(SCOPE_PANEL_PREFIX)))
+            }
+            return
+        }
         val all = scope.isEmpty() || scope == SCOPE_ALL
         // #1915 Launcher ▸ UI is three subpages (Display | Background | Screen Saver); SCOPE_UI is their union
         // (what Panels ▸ All draws and what the page drew before the split), so no control was dropped.
@@ -292,39 +299,7 @@ class LauncherConfigFragment : KitComposeFragment() {
                 GapDp(8)
             }
 
-            toggleGrid(rows, settingsPrefs, epoch) { t, on ->
-                // Dark mode is a device-wide setting written over the shell
-                // channel, so it is the one switch that must not be flipped
-                // on this thread — and the one that has to say so when
-                // there is no channel, instead of lighting up and doing nothing.
-                if (t.store == LauncherSettingsPrefs.Config.STORE_NIGHTMODE) {
-                    if (!SystemDisplay.hasChannel(ctx)) Toast.makeText(
-                        ctx, "Dark mode needs the shell channel — turn on wireless debugging first.",
-                        Toast.LENGTH_LONG).show()
-                    // A switch thumb moved under the finger; a tile does not. So
-                    // the repaint has to be asked for, and only AFTER the write
-                    // lands — repaint eagerly and the grid draws the old value.
-                    else Thread({
-                        settingsPrefs.setToggle(t, on)
-                        view?.post { repaintFromStore() }
-                    }, "night-mode").start()
-                    return@toggleGrid
-                }
-                settingsPrefs.setToggle(t, on)
-                // Eye protection = the ANDROID SYSTEM night-light (blue-light
-                // filter), NOT a custom overlay — open its settings to enable.
-                if (t.id == "eye_protection" && on) {
-                    runCatching { startActivity(Intent("android.settings.NIGHT_DISPLAY_SETTINGS")) }
-                        .onFailure { runCatching { startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) } }
-                }
-                onToggleChanged()
-                // The tile that was tapped repaints itself, and the mode tiles
-                // refill — a hand-flip can move the selected mode into its
-                // "modified" state, and that label is derived, not stored. What
-                // this used to do was detach and re-attach the whole fragment
-                // for those two facts: #349's "the page reloads".
-                repaintFromStore()
-            }
+            toggleGrid(rows, settingsPrefs, epoch) { t, on -> flipToggle(t, on, settingsPrefs) }
             GapDp(8)
 
             // Scale lives in the Others box because it is the same kind of
@@ -349,6 +324,79 @@ class LauncherConfigFragment : KitComposeFragment() {
                 }
                 GapDp(8)
             }
+        }
+    }
+
+    /** One launcher switch flipped: the write, and every side effect its group has (dark mode over the shell, Night Light, the chrome).
+     *  The old tile grid and the Actions panel (#2169) both call this, so a switch does one thing wherever it is flipped. */
+    private fun flipToggle(t: LauncherSettingsPrefs.Item, on: Boolean, settingsPrefs: LauncherSettingsPrefs) {
+        val ctx = requireContext()
+        // Dark mode is a device-wide setting written over the shell
+        // channel, so it is the one switch that must not be flipped
+        // on this thread — and the one that has to say so when
+        // there is no channel, instead of lighting up and doing nothing.
+        if (t.store == LauncherSettingsPrefs.Config.STORE_NIGHTMODE) {
+            if (!SystemDisplay.hasChannel(ctx)) Toast.makeText(
+                ctx, "Dark mode needs the shell channel — turn on wireless debugging first.",
+                Toast.LENGTH_LONG).show()
+            // A switch thumb moved under the finger; a tile does not. So
+            // the repaint has to be asked for, and only AFTER the write
+            // lands — repaint eagerly and the grid draws the old value.
+            else Thread({
+                settingsPrefs.setToggle(t, on)
+                view?.post { repaintFromStore() }
+            }, "night-mode").start()
+            return
+        }
+        settingsPrefs.setToggle(t, on)
+        // Eye protection = the ANDROID SYSTEM night-light (blue-light
+        // filter), NOT a custom overlay — open its settings to enable.
+        if (t.id == "eye_protection" && on) {
+            runCatching { startActivity(Intent("android.settings.NIGHT_DISPLAY_SETTINGS")) }
+                .onFailure { runCatching { startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) } }
+        }
+        onToggleChanged()
+        // The tile that was tapped repaints itself, and the mode tiles
+        // refill — a hand-flip can move the selected mode into its
+        // "modified" state, and that label is derived, not stored. What
+        // this used to do was detach and re-attach the whole fragment
+        // for those two facts: #349's "the page reloads".
+        repaintFromStore()
+    }
+
+    /** #2169 the battery master flipped from the Actions panel: every child that is not user-owned follows it. */
+    private fun flipMaster(groupId: String, on: Boolean) {
+        val prefs = LauncherSettingsPrefs(requireContext())
+        LauncherSettingsPrefs.Config.toggles.filter { it.group == groupId }.filterNot { it.userOwned }.forEach { prefs.setToggle(it, on) }
+        onToggleChanged()
+        repaintFromStore()
+    }
+
+    /** #2169 what the Actions panel's live source needs from this page: the flips, the brightness grant, the Home picker, a message. */
+    internal fun panelHooks(): LivePanelSource.Hooks = object : LivePanelSource.Hooks {
+        override fun flipToggle(item: LauncherSettingsPrefs.Item, on: Boolean) {
+            this@LauncherConfigFragment.flipToggle(item, on, LauncherSettingsPrefs(requireContext()))
+        }
+        override fun flipMaster(groupId: String, on: Boolean) { this@LauncherConfigFragment.flipMaster(groupId, on) }
+        override fun applyBrightness(value: Int) { applySystemBrightness(requireContext(), value) }
+        override fun applyScale() { SystemDisplay.applyScale(requireContext()) }
+        override fun isDefaultLauncher(): Boolean = this@LauncherConfigFragment.isDefaultLauncher(requireContext())
+        override fun openDefaultLauncher() {
+            runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+                .onFailure { runCatching { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) } }
+        }
+        override fun say(message: String) { Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show() }
+        override fun epoch(): Int = repaintEpoch
+    }
+
+    /** #2169 the body of a panel SECTION item: the three that keep their own rows (Battery Hunger, the Display controls, the Background). */
+    @Composable
+    internal fun PanelSectionBody(item: PanelItem) {
+        val settingsPrefs = remember { LauncherSettingsPrefs(requireContext()) }
+        when (item.id) {
+            ActionsPanel.SEC_BATTERY_HUNGER -> com.diegonmarcos.superapp.bgpolicy.BatteryHungerPanel(requireActivity())
+            ActionsPanel.SEC_DISPLAY -> DisplayControlsSection()
+            ActionsPanel.SEC_BACKGROUND -> BackgroundSection(settingsPrefs, repaintEpoch)
         }
     }
 
@@ -837,6 +885,15 @@ class LauncherConfigFragment : KitComposeFragment() {
         const val SCOPE_SECURITY = "security"
         const val SCOPE_QUICK_UI = "quick_ui"
         const val SCOPE_NETWORK = "network"
+
+        /** #2169 the Actions pages: panel_all is the quick-settings panel, panel_<topic> the denser page of one topic (ActionsPanel). */
+        const val SCOPE_PANEL_PREFIX = "panel_"
+        const val SCOPE_PANEL_ALL = "panel_all"
+        const val SCOPE_PANEL_BATTERY = "panel_battery"
+        const val SCOPE_PANEL_SECURITY = "panel_security"
+        const val SCOPE_PANEL_UI = "panel_ui"
+        const val SCOPE_PANEL_NETWORK = "panel_network"
+        const val SCOPE_PANEL_OTHERS = "panel_others"
 
         // The same two numbers Configs ▸ Panel ▸ Control uses for its badges, so
         // the two grids read as one screen. #338 is why they are stated once:

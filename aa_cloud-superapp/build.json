@@ -2813,17 +2813,69 @@
         ]
       },
       {
-        "_doc": "#1848 Actions: the bottom-nav slot Boards left. A single-page section that IS Quick Actions (config/controls, the one-row Preset | Battery Security UI Network Others All page, #1846): SectionPages routes (actions, quick-actions) to that very strip, so there is one implementation. Boards moved into Notify as its second row; the Boards section stays declared (not in the bottom nav) so page:boards/<id> resolves.",
+        "_doc": "#2169 Actions is a tabbed section drawn in TWO rows by the shared navbar lib, declared exactly like Notify (tabs + row_groups, SectionTabsFragment draws one strip per group): row Modes = All | Sandboxes | Themes | Modes (the former Preset page, split by its three groups; the ADB shell status card shows on All and Modes, where the shell-dependent modes are), row Actions = All | Battery | Security | UI | Network | Others (the former one-row strip, minus Preset). Actions > All is the quick-settings panel (settings/ActionsPanel*); the other Actions pages are the denser grids of their own items drawn by the same components. Every action sits on exactly one topic page and in All (guard: test-actions-two-rows-2169.sh, ActionsPanelTest). The old page id quick-actions is an alias of act-all; page:config/controls (Configs > Launcher > Quick Actions, and Boards > Quick Actions) opens this section.",
         "id": "actions",
         "label": "Actions",
         "icon": "bolt",
         "module": null,
-        "single_page": true,
+        "tabs": true,
+        "page_aliases": {"quick-actions": "act-all"},
+        "row_groups": [
+          {"id": "modes", "label": "Modes", "pages": ["act-modes-all", "act-sandboxes", "act-themes", "act-modes"]},
+          {"id": "actions", "label": "Actions", "pages": ["act-all", "act-battery", "act-security", "act-ui", "act-network", "act-others"]}
+        ],
         "pages": [
           {
-            "id": "quick-actions",
-            "label": "Quick Actions",
+            "_doc": "Modes > All: the whole former Preset page, Sandboxes then Themes then Modes, with the ADB shell status card.",
+            "id": "act-modes-all",
+            "label": "All",
+            "icon": "ic_p_sol_personal"
+          },
+          {
+            "id": "act-sandboxes",
+            "label": "Sandboxes",
+            "icon": "ic_p_folder"
+          },
+          {
+            "id": "act-themes",
+            "label": "Themes",
+            "icon": "ic_sparkles"
+          },
+          {
+            "id": "act-modes",
+            "label": "Modes",
+            "icon": "ic_nav_powersave"
+          },
+          {
+            "_doc": "Actions > All: the Samsung One UI style quick panel (ActionsPanel); every action appears on it exactly once.",
+            "id": "act-all",
+            "label": "All",
             "icon": "ic_home"
+          },
+          {
+            "id": "act-battery",
+            "label": "Battery",
+            "icon": "ic_battery"
+          },
+          {
+            "id": "act-security",
+            "label": "Security",
+            "icon": "ic_lock"
+          },
+          {
+            "id": "act-ui",
+            "label": "UI",
+            "icon": "ic_ctl_brightness"
+          },
+          {
+            "id": "act-network",
+            "label": "Network",
+            "icon": "ic_wifi"
+          },
+          {
+            "id": "act-others",
+            "label": "Others",
+            "icon": "ic_apps"
           }
         ]
       },
@@ -12600,6 +12652,7 @@
               "icon": "ic_ctl_mobile_data",
               "label": "Mobile data",
               "battery_hungry": true,
+              "qs_pill": true,
               "subtitle": "Carrier data is a system-only switch."
             },
             {
@@ -12621,6 +12674,7 @@
               "icon": "ic_wg",
               "label": "WireGuard mesh",
               "battery_hungry": true,
+              "qs_pill": true,
               "subtitle": "The 10.0.0.x tunnel. Needs the engine APK and VPN consent."
             },
             {
