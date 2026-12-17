@@ -506,7 +506,8 @@ class TopicsModel(
 
     private fun publish() {
         data = synchronized(lock) {
-            if (me.isEmpty()) TopicsAssembler.initial(decl, note, sourceNotes)
+            // #2200 no identity yet (every source down) but the declared channels are listed: build from them, never the bare waiting default
+            if (me.isEmpty() && channels.isEmpty() && dm == null) TopicsAssembler.initial(decl, note, sourceNotes)
             else TopicsAssembler.build(decl, channels, dm, posts.toMap(), names.toMap(), me, reads.toMap(), totals.toMap(), note, meName, others, sourceNotes, offline, outbox.toList(), olderNow())
         }
     }
