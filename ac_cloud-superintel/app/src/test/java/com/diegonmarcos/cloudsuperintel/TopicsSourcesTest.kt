@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,10 +71,37 @@ class TopicsSourcesTest {
     }
 
     @Test fun withoutTheBearerTheC3BotEntriesSayTheBearerIsMissingNotMattermost() {
+        // the mesh leg refused (an old gate) and the public leg has no bearer: the feed is down with the delivery state, still no Mattermost word
+        feedApi.down = com.diegonmarcos.superapp.chat.FeedException(401, "No fleet bearer", missingBearer = true)
         val m = model(feed(token = ""), Chat(ChatBackend.Link.Down(mmNote), decl)); runBlocking { m.refresh() }
-        assertTrue(m.data.groups.single().waiting)
+        assertFalse("#2200 the declared channels list, the group is not waiting", m.data.groups.single().waiting)
         assertTrue(m.data.sourceNotes[Sources.FEED]!!.contains("bearer")); assertFalse(m.data.sourceNotes[Sources.FEED]!!.contains("Mattermost", true))
         assertEquals(mmNote, m.data.sourceNotes[Sources.CHAT])
+    }
+
+    /** #2200 root cause of "Waiting for the server": no Cloud Account credential used to make the feed Down, so no channel was listed at all. */
+    @Test fun noBearerStillReadsTheFeedOverTheTokenFreeMesh() {
+        feedApi.text("m1", "[c3:abc123] backlog", "summary")
+        val m = model(feed(token = ""), Chat(ChatBackend.Link.Down(mmNote), decl)); runBlocking { m.refresh() }
+        assertFalse(m.data.groups.single().waiting)
+        assertTrue(m.data.messages.values.flatten().any { it.text.contains("backlog") })
+        assertNull(m.data.sourceNotes[Sources.FEED]); assertTrue("the feed was asked", feedApi.reads.isNotEmpty())
+    }
+
+    /** #2200 planted defect: with the feed down and empty (and Cloud Chat down) the declared topics and the direct chat are listed, never "waiting". */
+    @Test fun channelsAppearWhileEverySourceIsDown() {
+        feedApi.down = com.diegonmarcos.superapp.chat.FeedException(0, "x")
+        val m = model(feed(), Chat(ChatBackend.Link.Down(mmNote), decl)); runBlocking { m.refresh() }
+        val g = m.data.groups.single()
+        assertFalse(g.waiting); assertEquals(decl.groups[0].topics.size, g.topics.count { it.channelId?.startsWith(FeedBackend.FEED_PREFIX) == true })
+        assertNotNull(m.data.dm?.channelId)
+        assertEquals("The ${decl.botName} feed did not answer", m.data.sourceNotes[Sources.FEED])
+    }
+
+    /** #2200 an empty feed (head 0) with the server up lists the declared channels too. */
+    @Test fun anEmptyFeedStillListsTheDeclaredChannels() {
+        val m = model(feed(), Chat(ChatBackend.Link.Down(mmNote), decl)); runBlocking { m.refresh() }
+        assertFalse(m.data.groups.single().waiting); assertEquals(0, m.data.messages.values.flatten().size)
     }
 
     // ── P5: Cloud Chat stays a separate source ──
@@ -225,7 +253,8 @@ class TopicsSourcesTest {
         feedApi.down = com.diegonmarcos.superapp.chat.FeedException(503, "x", """{"error":"not_configured"}""")
         val m = TopicsModel(CompositeBackend(feed(), Chat(ChatBackend.Link.Down(mmNote), decl), decl), decl, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, retryDelayMs = { 30L })
         m.start()
-        assertTrue(m.data.groups.single().waiting); assertTrue(m.data.note.contains("no relay token configured"))
+        // #2200 the declared channels list even while the feed answers a server fault: the group is not "waiting", the note names the fault
+        assertFalse(m.data.groups.single().waiting); assertTrue(m.data.note.contains("no relay token configured"))
         feedApi.text("m1", "hello", null); feedApi.down = null
         waitFor("the feed comes up") { !m.data.groups.single().waiting && m.data.messages.values.flatten().any { it.text == "hello" } }
         assertEquals(mmNote, m.data.sourceNotes[Sources.CHAT])

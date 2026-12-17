@@ -185,7 +185,7 @@ object PlainFeedTransport : FeedTransport {
  * address first (the [transport] takes it mesh first, public second), then any further edge route. A network failure, a 5xx, and a 3xx
  * or 4xx of any base but the last move to the next one; the last base's answer is final (and when the last base did not answer at all,
  * the earlier base's HTTP refusal is the error, since it names the fault). [bearer] is read per call and sent as `Authorization: Bearer`
- * on every base and every leg (the mesh gate checks it too); nothing here stores or logs it. No redirect is ever followed.
+ * on every base and every leg when there is one (#2200 the mesh leg needs none: blank = no header); nothing here stores or logs it. No redirect is ever followed.
  */
 class C3BotFeedClient(
     private val bases: List<String>,
@@ -200,7 +200,7 @@ class C3BotFeedClient(
         for ((i, b) in list.withIndex()) {
             val isLast = i == list.lastIndex
             try { return f(b + path) } catch (e: FeedException) {
-                if (isLast || e.missingBearer) throw e
+                if (isLast) throw e
                 if (e.code !in 500..599 && e.code != 0) refusal = e
                 last = e
             } catch (e: IOException) { last = e }
@@ -272,15 +272,17 @@ class C3BotFeedClient(
     private fun post(url: String, body: String): String = exec(url, "POST", body, 20_000).toString(Charsets.UTF_8)
 
     private fun exec(url: String, method: String, body: String?, readTimeoutMs: Int, raw: ByteArray? = null): ByteArray {
+        // #2200 the private mesh is token-free: with no bearer the request still goes (mesh first, no Authorization header) and the mesh leg
+        // answers; only the public leg needs the bearer. A refusal then is reported as the missing bearer (the delivery state), never as a server fault.
         val tok = bearer()
-        if (tok.isBlank()) throw FeedException(401, "No fleet bearer", missingBearer = true)
-        val headers = mapOf("Accept" to "application/json", "Authorization" to "Bearer $tok")
+        val headers = if (tok.isBlank()) mapOf("Accept" to "application/json") else mapOf("Accept" to "application/json", "Authorization" to "Bearer $tok")
         val r = when {
             raw != null -> transport.exchange(method, url, headers, raw, "application/octet-stream", readTimeoutMs)
             body != null -> transport.exchange(method, url, headers, body.toByteArray(Charsets.UTF_8), "application/json", readTimeoutMs)
             else -> transport.exchange(method, url, headers, null, null, readTimeoutMs)
         }
-        if (r.code !in 200..299) throw FeedException(r.code, "Feed HTTP ${r.code}", r.body.toString(Charsets.UTF_8).take(300), r.location)
+        if (r.code !in 200..299) throw FeedException(r.code, "Feed HTTP ${r.code}", r.body.toString(Charsets.UTF_8).take(300), r.location,
+            missingBearer = tok.isBlank() && (r.code in 300..399 || r.code in 401..403))
         return r.body
     }
 }
