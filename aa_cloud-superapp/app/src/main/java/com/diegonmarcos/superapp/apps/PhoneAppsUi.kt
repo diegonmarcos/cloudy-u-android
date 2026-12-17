@@ -189,11 +189,11 @@ internal fun allApps(ctx: Context, exclude: Set<String> = emptySet(), only: Set<
     // #1553 The Folders page is the source of truth: a Phone-scope assignment the user made there wins over the baked
     // keyword classification. No override set ⇒ the grouping is unchanged, so the default grid is exactly as before.
     // #1860 home shortcuts (pins) are filed like apps (same keywords, same overrides) on the Phone surfaces; Cloud's constellation view (only) has none.
-    val pinApps = if (only == null && source == null) com.diegonmarcos.superapp.launcher.pins.PinnedShortcutStore.list(ctx) else emptyList()
+    val pinApps = if (only == null) com.diegonmarcos.superapp.launcher.pins.PinnedShortcutStore.list(ctx) else emptyList()
     val me = android.os.Process.myUserHandle()
     val grouped = com.diegonmarcos.superapp.launcher.folders.FolderGridBridge.applyOverrides(
         com.diegonmarcos.superapp.launcher.pins.PinnedFolders.merge(
-            PhoneAppsFragment.groupedFor(apps, folders, unfiltered = exclude.isEmpty() && only == null && source == null), pinApps, folders,
+            PhoneAppsFragment.groupedFor(apps, folders, unfiltered = exclude.isEmpty() && only == null && source == null), if (source == null) pinApps else emptyList(), folders,
         ) { com.diegonmarcos.superapp.launcher.pins.PinnedFolders.toApp(it, com.diegonmarcos.superapp.launcher.pins.PinnedFolders.icon(ctx, it), me) },
         com.diegonmarcos.superapp.launcher.folders.FolderGridBridge.launcherOverrides(ctx),
         folders.map { it.id }.toSet(),
@@ -206,6 +206,9 @@ internal fun allApps(ctx: Context, exclude: Set<String> = emptySet(), only: Set<
         grouped,
     )
 }
+
+/** #2148 Phone ▸ WebApps: the SAME All Apps grouping, over the web versions of the phone apps ([source], installed or not). */
+internal fun allAppsOf(ctx: Context, source: List<PhoneApp>): AllApps = allApps(ctx, source = source)
 
 internal fun LazyListScope.allAppsItems(ctx: Context, data: AllApps, onOpen: (OpenFolder) -> Unit) {
     val columns = GridColumns.phone(ctx)

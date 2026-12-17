@@ -4537,7 +4537,7 @@
                   {
                     "id": "backup",
                     "label": "Backup",
-                    "icon": "ic_drive",
+                    "icon": "ic_file_stack",
                     "target": "intent:#Intent;action=android.settings.PRIVACY_SETTINGS;end",
                     "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
                   },
