@@ -517,6 +517,8 @@
         ],
         "gap_x": 32,
         "frame_pad": 6,
+        "open_w": 412,
+        "open_h": 541,
         "grid_lanes": [
           "transport"
         ],
