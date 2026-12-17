@@ -468,7 +468,7 @@
   "route_prefix": "/ipc",
   "app_aliases": {
    "_doc": "#1682 `/ipc/<alias>/<route>` resolves to the manifest app id on the right. `adb-owner` is the stable name of whichever app owns the ADB shell (1_cicd/src/data/adb-owner.json; the flip script re-points it); the shell routes also keep the old `/ipc/aa_cloud-superapp/...` path through their `also_apps`.",
-   "adb-owner": "ac_cloud-c3-webserver"
+   "adb-owner": "c3-webserver"
   },
   "entries": [
    {
