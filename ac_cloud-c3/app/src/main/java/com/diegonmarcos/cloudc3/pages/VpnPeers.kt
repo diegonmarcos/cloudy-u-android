@@ -77,7 +77,7 @@ object VpnPeers {
 
     /** Declared peers no live row names, of one group (Retired lists the retired ones even though no hub holds them). */
     fun declaredOnly(rows: List<VpnFramework.PeerRow>, decl: Decl, group: Group): List<DeclPeer> =
-        decl.peers.filter { it.status != "standby" }.filter { p -> rows.none { declPeer(it, decl)?.id == p.id } }.filter {
+        decl.peers.filter { p -> rows.none { declPeer(it, decl)?.id == p.id } }.filter {
             when (group) { Group.RETIRED -> it.status == "retired"; Group.HUB -> it.status != "retired" && it.cls == "hub"; Group.VM -> it.status != "retired" && it.cls == "vm"; Group.DEVICE -> it.status != "retired" && it.cls == "device"; else -> false }
         }
 

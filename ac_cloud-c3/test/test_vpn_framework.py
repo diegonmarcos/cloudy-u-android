@@ -337,8 +337,7 @@ def parity2(before, cur_files, d, cur_tests):
     meshes = {m["id"]: m for m in d["fleet"]["meshes"]}
     for m in b["fleet_meshes"]:
         now = meshes.get(m["id"])
-        # #2166 gcp-proxy is a STANDBY member since the hub move: named in `standby`, never drawn as a peer
-        if now is None or any(k not in now for k in m["keys"]) or any(p not in [x["name"] for x in now["peers"]] + [x["name"] for x in now.get("standby", [])] for p in m["peers"]):
+        if now is None or any(k not in now for k in m["keys"]) or any(p not in [x["name"] for x in now["peers"]] for p in m["peers"]):
             bad.append(f"mesh {m['id']} removed, or lost a key or a peer")
     for pid in b["fleet_profiles"]:
         if pid not in [p["id"] for p in d["fleet"]["profiles"]]:

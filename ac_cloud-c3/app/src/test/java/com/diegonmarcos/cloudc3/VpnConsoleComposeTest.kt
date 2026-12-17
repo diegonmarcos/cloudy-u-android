@@ -83,9 +83,9 @@ class VpnConsoleComposeTest {
     private val now = 1_800_000_000_000L
 
     private fun peer(ip: String, handshake: String, endpoint: String) = NetLive.WgPeer(endpoint, listOf("$ip/32"), handshake, "1 KiB")
-    // #2166 oci-analytics is the hub of BOTH meshes: one VM holds the peers of wg0 and wg-public
     private val wg = listOf(
-        NetLive.WgVm("oci-analytics", listOf(peer("10.0.0.9", "12 seconds ago", "203.0.113.7:40000"), peer("10.0.0.3", "20 seconds ago", "203.0.113.9:51820"), peer("10.1.0.9", "12 seconds ago", "203.0.113.7:40000"))),
+        NetLive.WgVm("gcp-proxy", listOf(peer("10.0.0.9", "12 seconds ago", "203.0.113.7:40000"), peer("10.0.0.3", "20 seconds ago", "203.0.113.9:51820"))),
+        NetLive.WgVm("oci-analytics", listOf(peer("10.1.0.9", "12 seconds ago", "203.0.113.7:40000"))),
     )
     private val probes = listOf(VpnModel.Probe("relay", true, 40, "TLS-443 trusted"), VpnModel.Probe("cloudflare", false, 80, "gateway=off: this device is not enrolled in Cloudflare One"))
     private val link = VpnFramework.Link(true, true, listOf("10.0.0.9", "10.1.0.9"), listOf("10.0.0.0/24", "10.1.0.0/24"), 1380, now)
