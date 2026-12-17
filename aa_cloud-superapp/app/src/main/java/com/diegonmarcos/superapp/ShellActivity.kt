@@ -1932,10 +1932,12 @@ open class ShellActivity : AppCompatActivity(),
                 // install it). SuperApp checks nothing and notifies nothing about updates itself.
                 routeTarget("page:config/store-cloud")
             actionType == "import_configs" -> {
-                // #1693 Import configs lives in Cloud Account now (libs:account is Cloud Account's): the shortcut opens it there,
-                // or offers to install Cloud Account, and says so instead of failing silently.
-                com.diegonmarcos.superapp.apps.AccountHandoff.openAt(this, "connect", "import-configs")
-                    ?.let { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show() }
+                // #2159 Import configs is Cloud Me > Profile > Sync > Import configs: the shortcut opens it there; without Cloud Me the
+                // Account page (Setup > Apps) says so and offers the install, instead of failing silently.
+                if (!com.diegonmarcos.superapp.accountpage.AccountPageData.openLink(this, "page:me-profile/sync-import-configs")) {
+                    android.widget.Toast.makeText(this, com.diegonmarcos.superapp.accountpage.AccountPageModel.MISSING, android.widget.Toast.LENGTH_LONG).show()
+                    openSectionPage("config", "profile")
+                }
             }
             // Config → Update tile: update EVERY constellation app. Opens
             // Store ▸ Cloud Constellation (per-app progress) and kicks
@@ -2079,13 +2081,9 @@ open class ShellActivity : AppCompatActivity(),
     }
 
     override fun onDrawerBusinessCardOpen() {
-        // The business card lived in libs:account's Account page, which Cloud Account
-        // redesign task 3 deleted: the drawer's identity row now opens Cloud Account
-        // (or starts its install when it is absent).
+        // #2159 The drawer's identity row opens the Account page of this app (Setup > Apps > Account: Connect | Sync).
         drawerLayout.closeDrawer(GravityCompat.START)
-        com.diegonmarcos.superapp.apps.AccountHandoff.openOrInstall(this)?.let { msg ->
-            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
-        }
+        openSectionPage("config", "profile")
     }
 
     /** Dynamic Island is now an [com.diegonmarcos.superapp.ui.IslandWave] (purely decorative

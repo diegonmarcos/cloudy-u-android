@@ -116,8 +116,8 @@ if "Setup" in by:
     EXP = {
         "Launcher": "page:config/launcher-hub",   # #1929 MOVED: Quick Actions (page:config/controls) and UI (page:config/panels-ui) are reached through it, see test-launcher-setup-1929.sh
         "NG Firewall": "page:config/ng-firewall",
-        "Store": "extapp:cloud-store", "Account": "extapp:cloud-account",
-        "C3": "extapp:cloud-c3", "Profile": "extapp:cloud-account", "About": "page:config/app-about",
+        "Store": "extapp:cloud-store", "Account": "page:config/profile",
+        "C3": "extapp:cloud-c3", "Profile": "page:config/profile", "About": "page:config/app-about",
     }
     for lab, tgt in EXP.items():
         if bytgt.get(lab) != tgt:

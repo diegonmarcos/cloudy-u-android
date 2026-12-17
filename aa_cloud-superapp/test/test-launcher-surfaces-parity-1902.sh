@@ -99,6 +99,7 @@ def surface(name, bj, ph, cl):
                     continue
                 for k in ('label', 'icon', 'target', 'coming_soon'):
                     if k == 'label' and OWNER_RENAMED.get(old['id']) == (old[k], n.get(k)): continue
+                    if k == 'target' and old['id'] in ('configs-account', 'configs-profile') and old[k] == 'extapp:cloud-account' and n.get(k) == 'page:config/profile': continue   # #2159 Cloud Account is a page of the SuperApp
                     if n.get(k) != old[k]: f.append('Cloud tile %s changed %s: %r -> %r' % (old['id'], k, old[k], n.get(k)))
     elif name == 'S3':
         pg = {g['title']: g for g in S['phone']['phone_app_groups']}

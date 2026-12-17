@@ -58,7 +58,7 @@ class SubgroupHubTest : KitPageHarness() {
         assertTrue("every Configs page is hidden_on setup (not `hidden`: the Home row, Canopus arc and Sirius tree keep them)", grp("Configs").size == 6 && grp("Configs").all { "setup" in it.hiddenOn })
         assertEquals(listOf("profile-app", "perms", "agents-watchdog", "logcat", "xray-app", "app-about"), grpAll("Configs").map { it.id })
         assertEquals(listOf("Profile", "Perms", "Agents", "Logcat app", "X-Ray App", "About"), grpAll("Configs").map { it.label })
-        assertEquals("extapp:cloud-account", config.allPages.first { it.id == "profile-app" }.action)
+        assertEquals("config/profile", config.allPages.first { it.id == "profile-app" }.redirect)   // #2159 the Account page of this app, not the APK
         assertEquals(listOf("X-Ray Device", "Logcat Fleet"),
             grp("C3").filter { it.id == "xray" || it.id == "logcat-fleet" }.map { it.label })
         // #1737 the Network group shows the individual icons on the Configs page, in the owner's order, `|` between the sub-groups:
@@ -125,7 +125,7 @@ class SubgroupHubTest : KitPageHarness() {
             row.map { it.label })
         // #1755 Watchdog left this row (owner order) and stays visible on the Configs page, Profiling group (rule 16).
         assertTrue("Watchdog launches the C3-Watchdog app from Configs > Profiling", config.pages.any { it.id == "c3-watchdog" && !it.hidden && it.group == "C3" && it.action == "extapp:c3-watchdog" })
-        assertTrue("Profile and Account launch the Cloud Account app", row.filter { it.label == "Profile" || it.label == "Account" }.all { it.target == "extapp:cloud-account" })
+        assertTrue("Profile and Account open the Account page of this app (#2159)", row.filter { it.label == "Profile" || it.label == "Account" }.all { it.target == "page:config/profile" })
         assertTrue("NG Firewall opens the hub", row.any { it.label == "NG Firewall" && it.target == "page:config/ng-firewall" })
         // Rule 16: Firewall and Wi-Fi left this row but stay declared and visible (hub + Configs Network group).
         val ids = Sections.all().single { it.id == "config" }.allPages.filter { !it.hidden }.map { it.id }

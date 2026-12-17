@@ -46,7 +46,7 @@ class WebAppsGridTest : KitPageHarness() {
         Triple("cloud-me", "Me", "ic_vcard"), Triple("cloud-browser", "Browser", "ic_world"), Triple("cloud-vault", "Vault", "ic_vault"),
         Triple("cloud-office", "Office", "ic_sheets"), Triple("cloud-camera", "Camera", "ic_camera"), Triple("cloud-notes", "Notes", "ic_notes"),
         Triple("cloud-search", "Search", "ic_cloud_search"), Triple("cloud-tools-small-llms", "Tools", "ic_tools_small_llms"),
-        Triple("cloud-store", "Store", "ic_refresh"), Triple("cloud-account", "Account", "ic_p_accounts"), Triple("cloud-drive", "Drive", "ic_drive"),
+        Triple("cloud-store", "Store", "ic_refresh"), Triple("cloud-drive", "Drive", "ic_drive"),   // #2159 no Account web build: Account is a page of the SuperApp, not an app tile
     )
     private val base = "https://diegonmarcos.github.io/cloud-web/apps/"
     private val cloud get() = Sections.byId("cloud")!!

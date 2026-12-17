@@ -75,8 +75,10 @@ object SectionPages {
         // #877 the hidden wg/status page is the Cloud Mesh page opened on its Status tab.
         sectionId == "wg"    && pageId == "status"      -> WireGuardFragment.newInstance("status")
         sectionId == "feed"  && pageId == "all"         -> RssFeedFragment.newInstance()
-        // #867 Account is its own app: a button that opens Cloud Account once it is installed, else the page itself.
-        sectionId == "config" && pageId == "profile"   -> com.diegonmarcos.superapp.apps.AccountHandoff.page()
+        // #2159 Cloud Account is a page of this app: `profile` declares `tabs` (the strip branch at the top answered it); these are its two
+        // declared pages, Cloud Me > Profile > Connect and > Sync read over IPC.
+        sectionId == "config" && pageId == "profile-connect" -> com.diegonmarcos.superapp.accountpage.AccountPageFragment.newInstance(pageId)
+        sectionId == "config" && pageId == "profile-sync"    -> com.diegonmarcos.superapp.accountpage.AccountPageFragment.newInstance(pageId)
         // Launcher's three tabs. The `launcher` id names the strip
         // (build.json::ui.sections[config].pages[launcher].tabs), so each screen
         // needed an id of its own — nothing any of them stores moved with the

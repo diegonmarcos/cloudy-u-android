@@ -42,7 +42,7 @@ EXP = [("cloud-dialer","Dialer","ic_p_dialer"),("cloud-myterminal","MyTerm.","ic
  ("cloud-news","News","ic_rss"),("cloud-wallet","Wallet","ic_wallet"),("cloud-me","Me","ic_vcard"),("cloud-browser","Browser","ic_world"),
  ("cloud-vault","Vault","ic_vault"),("cloud-office","Office","ic_sheets"),("cloud-camera","Camera","ic_camera"),("cloud-notes","Notes","ic_notes"),
  ("cloud-search","Search","ic_cloud_search"),("cloud-tools-small-llms","Tools","ic_tools_small_llms"),("cloud-store","Store","ic_refresh"),
- ("cloud-account","Account","ic_p_accounts"),("cloud-drive","Drive","ic_drive")]
+ ("cloud-drive","Drive","ic_drive")]   # #2159 no cloud-account: Account is a SuperApp page, not an app tile
 groups = cloud.get("tile_groups_webapps") or []
 if len(groups) != 1: bad.append("T3 Cloud WebApps has %d groups, expected 1" % len(groups))
 g0 = groups[0] if groups else {}

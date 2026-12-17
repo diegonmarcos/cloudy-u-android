@@ -100,11 +100,11 @@ sys.exit(0 if 0 <= f < d else 1)" \
   strip "$HK" | grep -q 'var readThrough: Boolean = false' && ok "read-through defaults off" || bad "read-through is not off by default"
 
   # 3. SuperApp: entry, row, hand-off, copy
-  python3 - "$B" <<'PY' && ok "Configs Account entry launches extapp:cloud-account and is not an action" || bad "Account entry does not launch extapp:cloud-account (or is_action moves it to the Actions row)"
+  python3 - "$B" <<'PY' && ok "Configs Account entry opens the Account page of the SuperApp (#2159: tabs Connect | Sync, no APK launch) and is not an action" || bad "Account entry does not open the Account page (or is_action moves it to the Actions row)"
 import json, sys
 b = json.load(open(sys.argv[1]))
 pg = [p for s in b['ui']['sections'] if s['id'] == 'config' for p in s['pages'] if p['id'] == 'profile']
-sys.exit(0 if len(pg) == 1 and pg[0].get('action') == 'extapp:cloud-account' and not pg[0].get('is_action') else 1)
+sys.exit(0 if len(pg) == 1 and pg[0].get('tabs') == ['profile-connect', 'profile-sync'] and not pg[0].get('action') and not pg[0].get('is_action') else 1)
 PY
   python3 - "$B" "$A/build.json" <<'PY' && ok "external_apps[cloud-account] resolves: package, folder and APK name match the app" || bad "external_apps[cloud-account] missing or disagrees with ac_cloud-account/build.json"
 import json, sys
@@ -114,7 +114,7 @@ ok = (len(r) == 1 and r[0]['hub_package'] == r[0]['install_package'] == a['andro
       and r[0]['folder'] == 'sys_account' and r[0]['install_apk_url'].endswith('/' + a['release']['gh_release']['asset_name']))
 sys.exit(0 if ok else 1)
 PY
-  strip "$SP" | grep -q 'pageId == "profile" *-> *com.diegonmarcos.superapp.apps.AccountHandoff.page()' && ok "SuperApp's Account page goes through the hand-off" || bad "SuperApp's Account page bypasses the hand-off"
+  strip "$SP" | grep -q 'pageId == "profile-connect" *-> *com.diegonmarcos.superapp.accountpage.AccountPageFragment.newInstance(pageId)' && ok "SuperApp's Account page is its own Connect | Sync page (#2159)" || bad "SuperApp's Account page lost its route"
   strip "$HO" | grep -q 'if (installed) OpenCloudAccount() else InstallCloudAccount()' && strip "$HO" | grep -q 'AppInstall.start(ctx, PKG, LABEL)' && ! strip "$HO" | grep -q 'ProfileFragment' && ok "hand-off opens Cloud Account, else offers its install (no embedded page)" || bad "hand-off does not open-or-install Cloud Account"
   local sa; sa="$(strip "$SA")"
   # #1693 the SuperApp holds no account store: no read-through switch, no copy, no libs:account class
@@ -256,9 +256,12 @@ mutate "slot copy overwrites" "$D" 'if (model.store.read(s) != null) continue' '
 mutate "profile copy overwrites" "$D" 'if (sp.all.keys.any { it !in generated }) return false' '' || M=$((M+1))
 mutate "done set before the answer" "$D" 'val b = fetch(ctx) ?: return emptyList()' 'ctx.getSharedPreferences(MIGRATION_FILE, Context.MODE_PRIVATE).edit().putBoolean(K_DONE, true).apply(); val b = fetch(ctx) ?: return emptyList()' || M=$((M+1))
 mutate "Cloud Account reads through" acc/app/src/main/java/com/diegonmarcos/cloudaccount/App.kt 'readThrough = false' 'readThrough = true' || M=$((M+1))
-mutate "Account page bypasses hand-off" super/launcher/SectionPages.kt 'AccountHandoff.page()' 'ProfileFragment.newInstance()' || M=$((M+1))
+mutate "Account page bypasses its fragment" super/launcher/SectionPages.kt 'pageId == "profile-connect" ' 'pageId == "profile-connectx" ' || M=$((M+1))
 mutate "SuperApp runs an account store again" super/App.kt 'override fun onCreate() {' 'override fun onCreate() { AccountData.migrate(applicationContext)' || M=$((M+1))
-mutate "Account entry loses its action" build.json '"action": "extapp:cloud-account",' '' || M=$((M+1))
+mutate "Account entry loses its tabs" build.json '"tabs": [
+              "profile-connect",
+              "profile-sync"
+            ],' '"tabs": [],' || M=$((M+1))
 mutate "package name drifts" acc/build.json '"application_id": "com.diegonmarcos.cloudaccount"' '"application_id": "com.diegonmarcos.account"' || M=$((M+1))
 mutate "OPEN action dropped" acc/app/src/main/AndroidManifest.xml '<action android:name="com.diegonmarcos.cloudaccount.OPEN" />' '' || M=$((M+1))
 mutate "island replaced by a plain box" acc/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt 'NavBarBottomHost(' 'Box(' || M=$((M+1))

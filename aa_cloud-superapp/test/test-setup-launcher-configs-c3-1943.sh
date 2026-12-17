@@ -61,6 +61,8 @@ def hub_sections(bj, hub_id='launcher-hub'):   # mirror of Sections.hubSections
 
 NEW_LABEL = {}   # #1967: kde reads Peer Control again (label only; id, icon, action unchanged); 'Fleet Control' kept as a search synonym (settings)
 
+ACTION_NOW = {'profile': '', 'profile-app': ''}   # #2159 Cloud Account is a page of this app (profile declares tabs, profile-app redirects)
+
 def check(n, bj):
     f = []; by = {p['id']: p for p in sec(bj)['pages']}; runs = setup_runs(bj); hub = hub_sections(bj)
     if n == 'P1':
@@ -68,7 +70,7 @@ def check(n, bj):
             p = by.get(pid)
             if p is None: f.append('LOST %s' % pid); continue
             if p['label'] != NEW_LABEL.get(pid, label): f.append('%s label %r != %r' % (pid, p['label'], label))
-            if p.get('action', '') != action: f.append('%s action %r != %r' % (pid, p.get('action', ''), action))
+            if p.get('action', '') != ACTION_NOW.get(pid, action): f.append('%s action %r != %r' % (pid, p.get('action', ''), ACTION_NOW.get(pid, action)))
             if p.get('icon', '') != icon: f.append('%s icon %r != %r' % (pid, p.get('icon', ''), icon))
             if p.get('separator'):
                 if grp == 'Configs':
