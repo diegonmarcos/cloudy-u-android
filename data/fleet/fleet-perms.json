@@ -53,17 +53,6 @@
    "helpers": []
   },
   {
-   "app": "ac_cloud-account",
-   "package": "com.diegonmarcos.cloudaccount",
-   "label": "cloud-account",
-   "needs": [
-    "notifications",
-    "install_unknown",
-    "battery_opt"
-   ],
-   "helpers": []
-  },
-  {
    "app": "ac_cloud-browser",
    "package": "com.diegonmarcos.cloudbrowser",
    "label": "cloud-browser",
