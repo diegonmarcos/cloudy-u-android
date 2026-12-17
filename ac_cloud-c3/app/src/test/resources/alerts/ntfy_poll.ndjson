@@ -1,0 +1,6 @@
+{"id":"o1","time":1765704600,"expires":1766309400,"event":"open","topic":"tp-app-cloud-c3,tp-app-cloud-drive"}
+{"id":"m2","time":1765704600,"event":"message","topic":"tp-app-cloud-c3","title":"[cloud-c3] crash: java.lang.IllegalStateException (v1.2.3)","message":"sync failed\n\tat com.diegonmarcos.cloudc3.Sync.run(Sync.kt:42)","priority":4,"tags":["boom"],"click":"https://example.org/crash/42"}
+{"id":"m1","time":1765616400,"event":"message","topic":"tp-app-cloud-c3","title":"[cloud-c3] RECOVERED: cloud-c3","message":"cloud-c3 is back up (84 ms).","tags":["white_check_mark"],"attachment":{"name":"log.txt","url":"https://example.org/f/log.txt"}}
+{"id":"d1","time":1765700000,"event":"message","topic":"tp-app-cloud-drive","message":"no title here"}
+{"id":"k1","time":1765704700,"event":"keepalive","topic":"tp-app-cloud-c3"}
+not json at all

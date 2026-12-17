@@ -39,45 +39,52 @@ class AlertsModelTest {
         assertEquals(listOf("Health", "Logs", "Analytics", "Alerts"), (ops["pages"] as JsonArray).map { ((it as JsonObject)["label"] as JsonPrimitive).contentOrNull })
     }
 
-    @Test fun theLiveAnswerIsReadWithEveryField() {
+    @Test fun theLiveAnswerIsReadAsChannelsWithTheirTopics() {
         val s = Alerts.parseLive(res("channels_live.json"))
-        assertTrue(s.live); assertEquals(true, s.keyHeld)
+        assertTrue(s.live)
         assertEquals(listOf(3, 3, 3), listOf("apps", "websites", "infra").map { Alerts.inSection(s, it).size })
         val c = s.channels.first { it.id == "app:cloud-c3" }
-        assertEquals(Alerts.UP, c.status); assertEquals(84L, c.latencyMs); assertEquals(200L, c.http); assertEquals("2025-12-13T21:04:00Z", c.releaseAt)
-        assertEquals(3, c.probes.size); assertEquals(3L, c.count7d); assertEquals(4L, c.lastPriority)
-        assertEquals("backend:gitea http://gitea.mesh.example:3002/: HTTP 502", s.channels.first { it.id == "app:cloud-drive" }.statusReason)
+        assertEquals("tp-app-cloud-c3", c.topic); assertEquals("ac_cloud-c3", c.group); assertEquals("cloud-c3", c.label)
         assertEquals("svc:redis", s.skipped.single().id)
     }
 
-    @Test fun unreadCountsPostsNewerThanThisPhonesLastRead() {
-        val c = Alerts.parseLive(res("channels_live.json")).channels.first { it.id == "app:cloud-c3" }
-        assertEquals(3, Alerts.unread(c, null))
-        assertEquals(1, Alerts.unread(c, now - 3600))
-        assertEquals(0, Alerts.unread(c, now))
+    @Test fun theCatalogueReadAsksTheApiNotToReadNtfy() {
+        val d = Alerts.decl(sections)
+        assertEquals("/alerts/channels?posts=0", Alerts.sourcePath(d))
+        assertEquals("/a?x=1&posts=0", Alerts.sourcePath(d.copy(source = "/a?x=1")))
     }
 
-    @Test fun ageSplitPerDayAndGroups() {
+    @Test fun theChannelAndPostViewsAreDeclaredWithThePage() {
+        assertEquals(listOf("channels", "channel", "post"), Alerts.decl(sections).views)
+    }
+
+    @Test fun ageAndPerDay() {
         assertEquals(listOf("now", "5m", "3h", "2d", "–"), listOf(now - 10, now - 300, now - 3 * 3600, now - 2 * 86_400, null).map { Alerts.age(now, it) })
-        val s = Alerts.parseLive(res("channels_live.json"))
-        assertEquals(Triple(1, 1, 1), Alerts.split(Alerts.inSection(s, "apps")))
-        val days = Alerts.perDay(Alerts.inSection(s, "infra"), now)
-        assertEquals(7, days.size); assertEquals(45.0, days.sumOf { it ?: 0.0 }, 0.0)
-        assertEquals("health" to 45L, Alerts.byGroup(Alerts.inSection(s, "infra")).first())
-        assertEquals(listOf(Alerts.DOWN, Alerts.UNKNOWN, Alerts.UP), listOf(Alerts.DOWN, Alerts.UNKNOWN, Alerts.UP).map { Alerts.statusName(Alerts.statusCode(it)) })
+        val days = Alerts.perDay(listOf(now - 10, now - 20, now - 2 * 86_400), now)
+        assertEquals(7, days.size); assertEquals(3.0, days.sumOf { it ?: 0.0 }, 0.0); assertEquals(2.0, days.last()!!, 0.0)
     }
 
-    @Test fun messagesAreReadNewestFirstAsServed() {
-        val m = Alerts.parseMessages(res("messages_cloud-c3.json"))
-        assertEquals(listOf("m2", "m1"), m.map { it.id }); assertEquals(4L, m[0].priority); assertEquals(listOf("boom"), m[0].tags)
+    /** The Channels pages are a reader: no uptime/health figure is a column, a field, a string or a chart of them any more (Obsv > Health owns those). */
+    @Test fun theChannelsPagesExposeNoUptimeColumns() {
+        assertEquals(listOf("name", "group", "unread", "last_time", "last_title"), Alerts.COLUMNS)
+        assertTrue(Alerts.COLUMNS.none { it in Alerts.UPTIME_WORDS } && Alerts.ROW_FIELDS.none { it in Alerts.UPTIME_WORDS })
+        val fields = Alerts.Channel::class.java.declaredFields.map { it.name.lowercase() }
+        for (w in listOf("status", "latency", "http", "tls", "crash", "probe")) assertTrue("Channel still carries $w", fields.none { it.contains(w) })
+        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt").readText().replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("//[^\n]*"), "")
+        for (w in listOf("OpsDonut", "OpsDataTable", "latency", "tls", "Crashes", "alerts_col_", "alerts_kpi_down", "alerts_split")) assertTrue("AlertsScreens still draws $w", !src.contains(w))
+        val strings = File(dir, "app/src/main/res/values/strings.xml").readText()
+        for (w in listOf("alerts_col_status", "alerts_col_latency", "alerts_col_http", "alerts_col_tls", "alerts_col_crashes", "alerts_split", "alerts_kpi_down", "alerts_kpi_unknown"))
+            assertTrue("strings.xml still has $w", !strings.contains("name=\"$w\""))
     }
 
-    @Test fun theBakedCatalogueListsEveryChannelUnknownWithTheReason() {
+    @Test fun theBakedCatalogueListsEveryChannelAndHoldsNoKeyedTopic() {
         val cat = json.parseToJsonElement(File(dir, "data/alert_channels.json").readText()) as JsonObject
         val s = Alerts.parseBaked(cat, "HTTP 401")
         assertTrue(!s.live)
         assertEquals((cat["channels"] as JsonArray).size, s.channels.size)
-        assertTrue(s.channels.all { it.status == Alerts.UNKNOWN && it.statusReason == "HTTP 401" })
+        assertEquals("HTTP 401", s.why)
+        assertTrue("the baked copy holds no keyed topic (those live only inside the API)", s.channels.none { it.topic?.startsWith("al-") == true })
+        assertTrue("the infra channels keep their plain topics, so they stay readable with no API", Alerts.inSection(s, "infra").all { it.topic != null })
         assertTrue(Alerts.inSection(s, "apps").isNotEmpty() && Alerts.inSection(s, "websites").isNotEmpty() && Alerts.inSection(s, "infra").isNotEmpty())
     }
 

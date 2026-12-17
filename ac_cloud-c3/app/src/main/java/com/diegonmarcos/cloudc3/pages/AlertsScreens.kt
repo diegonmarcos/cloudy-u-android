@@ -2,26 +2,38 @@ package com.diegonmarcos.cloudc3.pages
 
 import android.content.Context
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -31,51 +43,55 @@ import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.R
 import com.diegonmarcos.superapp.ops.charts.OpsBar
 import com.diegonmarcos.superapp.ops.charts.OpsBarList
-import com.diegonmarcos.superapp.ops.charts.OpsColumn
-import com.diegonmarcos.superapp.ops.charts.OpsDataTable
-import com.diegonmarcos.superapp.ops.charts.OpsDonut
 import com.diegonmarcos.superapp.ops.charts.OpsKpiCard
 import com.diegonmarcos.superapp.ops.charts.OpsPanel
-import com.diegonmarcos.superapp.ops.charts.OpsRow
-import com.diegonmarcos.superapp.ops.charts.OpsSlice
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitPalette
+import com.diegonmarcos.superapp.uikit.KitSearchBar
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 
 /** Test tags of the Alerts pages (one place, read by AlertsRenderTest). */
 object AlertsTags {
     const val HEADER = "alerts_header"
     const val KPIS = "alerts_kpis"
-    const val SPLIT = "alerts_split"
     const val GROUPS = "alerts_groups"
-    const val TABLE = "alerts_table"
+    const val LIST = "alerts_list"
+    const val SEARCH = "alerts_search"
+    const val GROUP_FILTER = "alerts_group_filter"
+    const val MARK_ALL = "alerts_mark_all"
     const val SKIPPED = "alerts_skipped"
-    const val DETAIL = "alerts_detail"
-    const val MESSAGES = "alerts_messages"
+    const val CHANNEL = "alerts_channel"
+    const val BACK = "alerts_back"
+    const val LOAD_MORE = "alerts_load_more"
+    const val POST = "alerts_post"
+    fun row(id: String) = "alerts_row:$id"
+    fun postRow(id: String) = "alerts_post_row:$id"
     fun field(f: String) = "alerts_field:$f"
 }
 
-/** What one channel's messages are: still loading, read, or why not. */
-sealed class AlertMessages {
-    object Loading : AlertMessages()
-    data class Ok(val messages: List<Alerts.Message>) : AlertMessages()
-    data class Failed(val why: String) : AlertMessages()
+/** The detail views of the reader, held as one saveable string: "" = the channel list, "c|<channel id>", "p|<channel id>|<post id>". */
+object AlertsView {
+    const val LIST = ""
+    fun channel(id: String) = "c|$id"
+    fun post(channelId: String, postId: String) = "p|$channelId|$postId"
+    fun channelOf(v: String): String? = v.split('|', limit = 3).takeIf { it.size >= 2 && (it[0] == "c" || it[0] == "p") }?.get(1)
+    fun postOf(v: String): String? = v.split('|', limit = 3).takeIf { it.size >= 3 && it[0] == "p" }?.get(2)
 }
 
-/** This phone's last read of each channel (epoch seconds), kept in the app's own SharedPreferences. */
+/** This phone's read state: per channel the epoch second of the newest post it has seen, kept in the app's own SharedPreferences. */
 class AlertsReadStore(ctx: Context) {
     private val prefs = ctx.applicationContext.getSharedPreferences("c3_alerts_read", Context.MODE_PRIVATE)
     fun all(): Map<String, Long> = prefs.all.mapNotNull { (k, v) -> (v as? Long)?.let { k to it } }.toMap()
-    fun mark(id: String, epochS: Long) { prefs.edit().putLong(id, epochS).apply() }
+    fun save(m: Map<String, Long>) { prefs.edit().apply { m.forEach { (k, v) -> putLong(k, v) } }.apply() }
 }
 
 /**
- * #2119 Obsv > Alerts > Channels Apps | Channels Websites | Channels Infra: one page per declared section ([ARG_SECTION]). Reads the
- * catalogue live from c3-infra-api (the declared `source`, mesh first then the public route with the bearer, via [ApiFleetLive]);
- * when the API does not answer, the baked catalogue (data/alert_channels.json) is drawn with every status unknown and the reason.
+ * Obsv > Alerts > Channels Apps | Channels Websites | Channels Infra: one page per declared section ([ARG_SECTION]), a channel READER.
+ * The channels (names, groups, topics) come from c3-infra-api (the declared `source`, mesh first then the public route with the bearer, via
+ * [ApiFleetLive]; the last answer is kept on disk); the posts are read from ntfy by the phone itself ([AlertsFeedClient] over [AlertsFeed]:
+ * batched, incremental, cached, backed off on 429) and shown cache first with an "as of" stamp.
  */
 class AlertsFragment : KitComposeFragment() {
     override fun palette(): KitPalette = c3KitPalette(requireContext())
@@ -86,31 +102,39 @@ class AlertsFragment : KitComposeFragment() {
         val section = arguments?.getString(ARG_SECTION).orEmpty()
         val decl = remember { Alerts.decl(Declarations.uiSectionsJson) }
         val live = remember { ApiFleetLive(ctx) }
+        val client = remember { AlertsFeedClient(ctx) }
         val store = remember { AlertsReadStore(ctx) }
-        val reads = remember { mutableStateMapOf<String, Long>().apply { putAll(store.all()) } }
-        val messages = remember { mutableStateMapOf<String, AlertMessages>() }
-        var snap by remember { mutableStateOf<Alerts.Snapshot?>(null) }
-        var refresh by remember { mutableIntStateOf(0) }
-        LaunchedEffect(refresh) {
-            snap = when (val r = live.get(decl.source)) {
-                is FleetLive.Result.Body -> runCatching { Alerts.parseLive(r.text) }.getOrElse { Alerts.parseBaked(Declarations.alertChannels, "answer not readable: ${it.message}") }
-                is FleetLive.Result.Failed -> Alerts.parseBaked(Declarations.alertChannels, r.why)
-            }
+        var reads by remember { mutableStateOf(store.all()) }
+        var cache by remember { mutableStateOf(client.loadCache()) }
+        var snap by remember {
+            mutableStateOf(client.loadCatalogue()?.let { runCatching { Alerts.parseLive(it) }.getOrNull() }
+                ?: Alerts.parseBaked(Declarations.alertChannels, ctx.getString(R.string.alerts_no_topics)))
         }
-        val s = snap ?: Alerts.parseBaked(Declarations.alertChannels, stringResource(R.string.alerts_loading))
-        AlertsBody(section, s, reads, System.currentTimeMillis() / 1000, messages,
-            onOpen = { c ->
-                if (messages[c.id] !is AlertMessages.Ok) {
-                    messages[c.id] = AlertMessages.Loading
-                    messages[c.id] = when (val r = withContext(Dispatchers.IO) { live.get(Alerts.messagesPath(decl, c.id)) }) {
-                        is FleetLive.Result.Body -> runCatching { AlertMessages.Ok(Alerts.parseMessages(r.text)) }.getOrElse { AlertMessages.Failed("answer not readable: ${it.message}") }
-                        is FleetLive.Result.Failed -> AlertMessages.Failed(r.why)
-                    }
-                }
-                val newest = (messages[c.id] as? AlertMessages.Ok)?.messages?.maxOfOrNull { it.time } ?: c.lastTime
-                if (newest != null) { store.mark(c.id, newest); reads[c.id] = newest }
-            },
-            onRefresh = { messages.clear(); refresh++ })
+        var catalogueWhy by remember { mutableStateOf<String?>(null) }
+        var refresh by remember { mutableIntStateOf(0) }
+        var manual by remember { mutableStateOf(false) }
+        LaunchedEffect(refresh) {
+            val force = manual; manual = false
+            cache = client.loadCache()
+            when (val r = live.get(Alerts.sourcePath(decl))) {
+                is FleetLive.Result.Body -> runCatching { Alerts.parseLive(r.text) }
+                    .onSuccess { snap = it; client.saveCatalogue(r.text); catalogueWhy = null }
+                    .onFailure { catalogueWhy = "channel list not readable: ${it.message}" }
+                is FleetLive.Result.Failed -> catalogueWhy = r.why
+            }
+            val topics = snap.channels.mapNotNull { it.topic }
+            if (topics.isNotEmpty()) cache = client.sync(cache, topics, System.currentTimeMillis() / 1000, force).cache
+        }
+        // a page that stays open keeps reading, at a pace the floor and the back-off bound
+        LaunchedEffect(Unit) { while (true) { delay(120_000); refresh++ } }
+        val error = listOfNotNull(
+            catalogueWhy?.let { if (snap.live) "$it (showing the last channel list)" else it },
+            cache.lastError?.let { if (cache.posts.isEmpty()) it else "$it (showing cached posts)" },
+        ).joinToString("\n").ifEmpty { null }
+        AlertsBody(section, snap, cache, reads, System.currentTimeMillis() / 1000, error,
+            onOpenChannel = { c -> reads = AlertsReader.markRead(reads, c, cache, System.currentTimeMillis() / 1000).also { store.save(it) } },
+            onMarkAllRead = { reads = AlertsReader.markAllRead(reads, snap.channels, cache, System.currentTimeMillis() / 1000).also { store.save(it) } },
+            onRefresh = { manual = true; refresh++ })
     }
 
     companion object {
@@ -119,65 +143,111 @@ class AlertsFragment : KitComposeFragment() {
     }
 }
 
-/** The page body: header, KPI cards, status split, posts per group, the channel table (a tap opens the messages), the skipped list. */
+/** "yyyy-MM-dd HH:mm" in the device zone. */
+fun alertsStamp(epochS: Long, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String =
+    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { timeZone = zone }.format(java.util.Date(epochS * 1000))
+
+/**
+ * The reader: the channel list, a channel's posts, one post. The three are detail views of one page (an in-page stack with Back, as the
+ * Routes and Mail detail views), declared in build.json (ui.sections[ops] pages[alerts].views) and never a tab row; the page itself, and the
+ * section it lists, are the declared pages the shared nav draws.
+ */
 @Composable
 fun AlertsBody(
-    section: String, snap: Alerts.Snapshot, reads: Map<String, Long>, nowS: Long, messages: SnapshotStateMap<String, AlertMessages>,
-    onOpen: suspend (Alerts.Channel) -> Unit, onRefresh: () -> Unit,
+    section: String, snap: Alerts.Snapshot, cache: AlertsFeed.Cache, reads: Map<String, Long>, nowS: Long, error: String?,
+    onOpenChannel: (Alerts.Channel) -> Unit, onMarkAllRead: () -> Unit, onRefresh: () -> Unit,
+) {
+    var view by rememberSaveable { mutableStateOf(AlertsView.LIST) }
+    var unreadSince by rememberSaveable { mutableStateOf(0L) }
+    val chans = Alerts.inSection(snap, section)
+    val channel = AlertsView.channelOf(view)?.let { id -> chans.firstOrNull { it.id == id } }
+    BackHandler(enabled = channel != null) { view = if (AlertsView.postOf(view) != null && channel != null) AlertsView.channel(channel.id) else AlertsView.LIST }
+    if (channel == null) {
+        ChannelList(section, snap, chans, cache, reads, nowS, error, onMarkAllRead, onRefresh) { c ->
+            unreadSince = reads[c.id] ?: 0L
+            onOpenChannel(c)
+            view = AlertsView.channel(c.id)
+        }
+        return
+    }
+    val post = AlertsView.postOf(view)?.let { id -> AlertsReader.postsOf(channel, cache).firstOrNull { it.id == id } }
+    if (post == null) ChannelPosts(channel, cache, unreadSince, nowS, error, onBack = { view = AlertsView.LIST }, onPost = { view = AlertsView.post(channel.id, it.id) })
+    else PostView(channel, post, nowS, onBack = { view = AlertsView.channel(channel.id) })
+}
+
+@Composable
+private fun Badge(n: Int) {
+    val p = LocalKitPalette.current
+    Box(Modifier.clip(RoundedCornerShape(10.dp)).background(p.accent).padding(horizontal = 7.dp, vertical = 1.dp)) {
+        Text("$n", color = p.surface, fontSize = KitDensity.caption, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Rule() { Box(Modifier.fillMaxWidth().height(1.dp).background(LocalKitPalette.current.hairline)) }
+
+/** The channel list: header (as of, unread, posts per group), search and group filter, then one row per channel, latest activity first. */
+@Composable
+private fun ChannelList(
+    section: String, snap: Alerts.Snapshot, chans: List<Alerts.Channel>, cache: AlertsFeed.Cache, reads: Map<String, Long>, nowS: Long, error: String?,
+    onMarkAllRead: () -> Unit, onRefresh: () -> Unit, onOpen: (Alerts.Channel) -> Unit,
 ) {
     val p = LocalKitPalette.current
-    val chans = Alerts.inSection(snap, section)
-    val (up, down, unknown) = Alerts.split(chans)
-    val unreadTotal = chans.sumOf { Alerts.unread(it, reads[it.id]) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var group by rememberSaveable { mutableStateOf("") }
+    var menu by remember { mutableStateOf(false) }
+    val rows = AlertsReader.rows(chans, cache, reads, nowS)
+    val unreadTotal = AlertsReader.totalUnread(rows)
+    val shown = AlertsReader.sorted(AlertsReader.filtered(rows, query, group))
+    val asOf = AlertsReader.asOf(cache.asOfS)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        val sub = listOfNotNull(
-            if (snap.live) stringResource(R.string.alerts_live, snap.generatedAt) else stringResource(R.string.alerts_baked),
-            snap.keyHeld?.let { if (it) stringResource(R.string.alerts_key_held) else stringResource(R.string.alerts_key_missing) },
-            snap.lastProbeRun?.let { stringResource(R.string.alerts_last_probe, Alerts.age(nowS, it / 1000)) },
-            snap.lastReport?.let { stringResource(R.string.alerts_last_report, Alerts.age(nowS, it / 1000)) },
+        val sub = listOf(
+            asOf?.let { stringResource(R.string.alerts_as_of, it) } ?: stringResource(R.string.alerts_never_read),
+            stringResource(R.string.alerts_unread_total, unreadTotal),
         ).joinToString(" · ")
-        OpsPanel(stringResource(R.string.alerts_title, chans.size), subtitle = sub, error = snap.why ?: snap.readError, retryLabel = stringResource(R.string.alerts_retry),
-            onRetry = onRefresh, tag = AlertsTags.HEADER) {
+        OpsPanel(stringResource(R.string.alerts_title, chans.size), subtitle = sub, error = error, retryLabel = stringResource(R.string.alerts_retry), onRetry = onRefresh,
+            trailing = { TextButton(onClick = onMarkAllRead, modifier = Modifier.testTag(AlertsTags.MARK_ALL)) { Text(stringResource(R.string.alerts_mark_all), color = p.accent, fontSize = KitDensity.caption) } },
+            tag = AlertsTags.HEADER) {
             Row(Modifier.fillMaxWidth().testTag(AlertsTags.KPIS), horizontalArrangement = Arrangement.spacedBy(KitDensity.small)) {
-                val spark = Alerts.perDay(chans, nowS)
-                OpsKpiCard(stringResource(R.string.alerts_kpi_channels), "${chans.size}", null, spark, Modifier.weight(1f))
-                OpsKpiCard(stringResource(R.string.alerts_kpi_down), "$down", null, emptyList(), Modifier.weight(1f), lowerIsBetter = true)
-                OpsKpiCard(stringResource(R.string.alerts_kpi_unknown), "$unknown", null, emptyList(), Modifier.weight(1f), lowerIsBetter = true)
-                OpsKpiCard(stringResource(R.string.alerts_kpi_unread), "$unreadTotal", null, emptyList(), Modifier.weight(1f))
+                val times = rows.flatMap { r -> AlertsReader.postsOf(r.channel, cache).map { it.time } }
+                OpsKpiCard(stringResource(R.string.alerts_kpi_channels), "${chans.size}", null, emptyList(), Modifier.weight(1f))
+                OpsKpiCard(stringResource(R.string.alerts_kpi_unread), "$unreadTotal", null, emptyList(), Modifier.weight(1f), lowerIsBetter = true)
+                OpsKpiCard(stringResource(R.string.alerts_kpi_posts), "${rows.sumOf { it.posts7d }}", null, Alerts.perDay(times, nowS), Modifier.weight(1f))
             }
         }
-        OpsPanel(stringResource(R.string.alerts_split), tag = AlertsTags.SPLIT) {
-            OpsDonut(listOf(OpsSlice(Alerts.UP, up.toDouble(), p.ok), OpsSlice(Alerts.DOWN, down.toDouble(), p.bad), OpsSlice(Alerts.UNKNOWN, unknown.toDouble(), p.warn)),
-                "$down", stringResource(R.string.alerts_kpi_down))
-        }
-        val groups = Alerts.byGroup(chans)
-        val top = groups.maxOfOrNull { it.second }?.takeIf { it > 0 } ?: 1L
+        val stats = AlertsReader.groupStats(rows)
+        val top = stats.maxOfOrNull { it.posts }?.takeIf { it > 0 } ?: 1
         OpsPanel(stringResource(R.string.alerts_groups), tag = AlertsTags.GROUPS) {
-            OpsBarList(groups.map { (g, n) -> OpsBar(g, "$n", n.toDouble() / top) }, tag = "${AlertsTags.GROUPS}:bars")
+            OpsBarList(stats.map { OpsBar(it.group + if (it.unread > 0) "  ·  ${stringResource(R.string.alerts_group_unread, it.unread)}" else "", "${it.posts}", it.posts.toDouble() / top) }, tag = "${AlertsTags.GROUPS}:bars")
         }
-        val cols = listOf(
-            OpsColumn("status", stringResource(R.string.alerts_col_status)), OpsColumn("unread", stringResource(R.string.alerts_col_unread)),
-            OpsColumn("last", stringResource(R.string.alerts_col_last)), OpsColumn("posts", stringResource(R.string.alerts_col_posts)),
-            OpsColumn("latency", stringResource(R.string.alerts_col_latency)), OpsColumn("http", stringResource(R.string.alerts_col_http)),
-            OpsColumn("tls", stringResource(R.string.alerts_col_tls)), OpsColumn("crashes", stringResource(R.string.alerts_col_crashes)),
-        )
-        val byId = chans.associateBy { it.id }
-        val rows = chans.map { c ->
-            OpsRow(c.id, c.label, mapOf(
-                "status" to Alerts.statusCode(c.status), "unread" to Alerts.unread(c, reads[c.id]).toDouble(),
-                "last" to c.lastTime?.let { (nowS - it).toDouble() }, "posts" to c.count7d.toDouble(), "latency" to c.latencyMs?.toDouble(),
-                "http" to c.http?.toDouble(), "tls" to c.tlsDays?.toDouble(), "crashes" to c.crashes?.toDouble(),
-            ), share = 0.0, lead = c.status, note = listOfNotNull(c.group, c.kind, c.statusReason).joinToString(" · "))
-        }
-        OpsPanel(stringResource(R.string.alerts_table), subtitle = stringResource(R.string.alerts_table_hint), tag = AlertsTags.TABLE) {
-            OpsDataTable(rows, cols, nameLabel = stringResource(R.string.alerts_col_name), searchHint = stringResource(R.string.alerts_search),
-                emptyText = stringResource(R.string.alerts_empty), initialSort = "status", tag = "${AlertsTags.TABLE}:rows",
-                format = { col, v -> when (col) {
-                    "status" -> Alerts.statusName(v)
-                    "last" -> if (v == null) "–" else Alerts.age(nowS, nowS - v.toLong())
-                    else -> if (v == null) "–" else v.toLong().toString()
-                } },
-                drill = { r -> byId[r.key]?.let { c -> ChannelDetail(c, reads[c.id], nowS, messages[c.id], onOpen) } })
+        OpsPanel(stringResource(R.string.alerts_table), subtitle = stringResource(R.string.alerts_table_hint), tag = AlertsTags.LIST) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                KitSearchBar(query, { query = it }, {}, Modifier.weight(1f).testTag(AlertsTags.SEARCH), placeholder = stringResource(R.string.alerts_search))
+                Box {
+                    TextButton(onClick = { menu = true }, modifier = Modifier.testTag(AlertsTags.GROUP_FILTER)) {
+                        Text(stringResource(R.string.alerts_group_filter, group.ifEmpty { stringResource(R.string.alerts_group_all) }), color = p.accent, fontSize = KitDensity.caption)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.alerts_group_all)) }, onClick = { group = ""; menu = false })
+                        AlertsReader.groups(rows).forEach { g -> DropdownMenuItem(text = { Text(g) }, onClick = { group = g; menu = false }) }
+                    }
+                }
+            }
+            if (shown.isEmpty()) Text(stringResource(R.string.alerts_empty), color = p.textSecondary, fontSize = KitDensity.body, modifier = Modifier.padding(vertical = 4.dp))
+            shown.forEach { r ->
+                Column(Modifier.fillMaxWidth().clickable { onOpen(r.channel) }.padding(vertical = 6.dp).testTag(AlertsTags.row(r.channel.id))) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(r.channel.label, color = p.textPrimary, fontSize = KitDensity.body, fontWeight = if (r.unread > 0) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag(AlertsTags.field("name")))
+                        if (r.unread > 0) Box(Modifier.testTag(AlertsTags.field("unread"))) { Badge(r.unread) }
+                        Text(Alerts.age(nowS, r.lastTime), color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.testTag(AlertsTags.field("last_time")))
+                    }
+                    Text(AlertsReader.groupOf(r.channel), color = p.textSecondary, fontSize = KitDensity.caption, maxLines = 1, modifier = Modifier.testTag(AlertsTags.field("group")))
+                    Text(r.lastTitle ?: stringResource(R.string.alerts_no_posts), color = if (r.lastTitle == null) p.textSecondary else p.textPrimary, fontSize = KitDensity.caption,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag(AlertsTags.field("last_title")))
+                }
+                Rule()
+            }
         }
         if (snap.skipped.isNotEmpty() && section == "websites") {
             OpsPanel(stringResource(R.string.alerts_skipped, snap.skipped.size), tag = AlertsTags.SKIPPED) {
@@ -187,54 +257,61 @@ fun AlertsBody(
     }
 }
 
-/** One channel: every field of its row, then its messages (opening it marks it read). */
 @Composable
-fun ChannelDetail(c: Alerts.Channel, lastReadS: Long?, nowS: Long, msgs: AlertMessages?, onOpen: suspend (Alerts.Channel) -> Unit) {
+private fun priorityLabel(n: Int): String = when (n) {
+    1 -> stringResource(R.string.alerts_p1); 2 -> stringResource(R.string.alerts_p2); 4 -> stringResource(R.string.alerts_p4); 5 -> stringResource(R.string.alerts_p5)
+    else -> stringResource(R.string.alerts_p3)
+}
+
+/** One channel's posts, newest first; the ones newer than this phone's last read before opening carry a dot. Load more shows the next page of the cache. */
+@Composable
+private fun ChannelPosts(c: Alerts.Channel, cache: AlertsFeed.Cache, unreadSince: Long, nowS: Long, error: String?, onBack: () -> Unit, onPost: (AlertsFeed.Post) -> Unit) {
     val p = LocalKitPalette.current
-    LaunchedEffect(c.id) { onOpen(c) }
-    Column(Modifier.fillMaxWidth().padding(KitDensity.small).testTag(AlertsTags.DETAIL)) {
-        @Composable
-        fun field(f: String, label: Int, value: String?) = Row(Modifier.fillMaxWidth().testTag(AlertsTags.field(f))) {
-            Text(stringResource(label), color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.weight(0.35f))
-            Text(value ?: "–", color = p.textPrimary, fontSize = KitDensity.caption, modifier = Modifier.weight(0.65f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+    var shownCount by rememberSaveable(c.id) { mutableStateOf(AlertsFeed.PAGE) }
+    val (page, more) = AlertsReader.page(AlertsReader.postsOf(c, cache), shownCount)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(AlertsTags.CHANNEL)) {
+        OpsPanel(c.label, subtitle = listOfNotNull(AlertsReader.groupOf(c), AlertsReader.asOf(cache.asOfS)?.let { stringResource(R.string.alerts_as_of, it) }).joinToString(" · "), error = error,
+            trailing = { TextButton(onClick = onBack, modifier = Modifier.testTag(AlertsTags.BACK)) { Text(stringResource(R.string.alerts_back), color = p.accent, fontSize = KitDensity.caption) } }, tag = "${AlertsTags.CHANNEL}:header") {
+            if (c.desc.isNotEmpty()) Text(c.desc, color = p.textSecondary, fontSize = KitDensity.caption)
         }
-        field("name", R.string.alerts_f_name, "${c.label} (${c.name})")
-        field("unread", R.string.alerts_f_unread, "${Alerts.unread(c, lastReadS)}")
-        field("last_time", R.string.alerts_f_last_time, Alerts.age(nowS, c.lastTime))
-        field("status", R.string.alerts_f_status, c.status)
-        field("status_reason", R.string.alerts_f_status_reason, c.statusReason)
-        field("status_since", R.string.alerts_f_status_since, Alerts.age(nowS, c.statusSince?.let { it / 1000 }))
-        field("last_check", R.string.alerts_f_last_check, Alerts.age(nowS, c.lastCheck?.let { it / 1000 }))
-        field("count_7d", R.string.alerts_f_count_7d, "${c.count7d}")
-        field("last_title", R.string.alerts_f_last_title, c.lastTitle)
-        field("last_priority", R.string.alerts_f_last_priority, c.lastPriority?.toString())
-        field("latency_ms", R.string.alerts_f_latency, c.latencyMs?.toString())
-        field("http", R.string.alerts_f_http, c.http?.toString())
-        field("tls_days", R.string.alerts_f_tls, c.tlsDays?.toString())
-        field("release_at", R.string.alerts_f_release, c.releaseAt)
-        field("crashes", R.string.alerts_f_crashes, c.crashes?.toString())
-        field("probes", R.string.alerts_f_probes, c.probes.joinToString("; ").ifEmpty { null })
-        field("group", R.string.alerts_f_group, c.group)
-        field("kind", R.string.alerts_f_kind, c.kind)
-        field("desc", R.string.alerts_f_desc, c.desc)
-        field("source", R.string.alerts_f_source, c.source)
-        field("topic", R.string.alerts_f_topic, if (c.topic != null) stringResource(R.string.alerts_topic_held) else null)
-        field("rss", R.string.alerts_f_rss, c.rss)
-        Column(Modifier.fillMaxWidth().padding(top = KitDensity.small).testTag(AlertsTags.MESSAGES)) {
-            Text(stringResource(R.string.alerts_messages), color = p.textPrimary, fontSize = KitDensity.caption, fontWeight = FontWeight.SemiBold)
-            when (msgs) {
-                null, AlertMessages.Loading -> Text(stringResource(R.string.alerts_loading), color = p.textSecondary, fontSize = KitDensity.caption)
-                is AlertMessages.Failed -> Text(msgs.why, color = p.bad, fontSize = KitDensity.caption)
-                is AlertMessages.Ok -> if (msgs.messages.isEmpty()) Text(stringResource(R.string.alerts_no_messages), color = p.textSecondary, fontSize = KitDensity.caption)
-                else msgs.messages.forEach { m ->
-                    val color = if (m.priority >= 4) p.bad else if (m.priority == 3L) p.textPrimary else p.textSecondary
-                    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text("${Alerts.age(nowS, m.time)} · p${m.priority} · ${m.title ?: ""}", color = color, fontSize = KitDensity.caption, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(m.message, color = p.textSecondary, fontSize = KitDensity.caption, maxLines = 6, overflow = TextOverflow.Ellipsis)
+        OpsPanel(stringResource(R.string.alerts_posts), tag = "${AlertsTags.CHANNEL}:posts") {
+            if (page.isEmpty()) Text(stringResource(R.string.alerts_no_posts), color = p.textSecondary, fontSize = KitDensity.body)
+            page.forEach { m ->
+                Column(Modifier.fillMaxWidth().clickable { onPost(m) }.padding(vertical = 6.dp).testTag(AlertsTags.postRow(m.id))) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (m.time > unreadSince) Text("●", color = p.accent, fontSize = KitDensity.caption)
+                        Text(m.title ?: m.message.lineSequence().firstOrNull().orEmpty(), color = p.textPrimary, fontSize = KitDensity.body, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(Alerts.age(nowS, m.time), color = p.textSecondary, fontSize = KitDensity.caption)
                     }
+                    val meta = listOfNotNull(if (m.priority != 3) priorityLabel(m.priority) else null, m.tags.takeIf { it.isNotEmpty() }?.joinToString(" ")).joinToString(" · ")
+                    if (meta.isNotEmpty()) Text(meta, color = if (m.priority >= 4) p.bad else p.textSecondary, fontSize = KitDensity.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (m.title != null && m.message.isNotBlank()) Text(m.message, color = p.textSecondary, fontSize = KitDensity.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                Rule()
             }
+            if (more) TextButton(onClick = { shownCount += AlertsFeed.PAGE }, modifier = Modifier.testTag(AlertsTags.LOAD_MORE)) { Text(stringResource(R.string.alerts_load_more), color = p.accent) }
         }
     }
 }
 
+/** One post in full: title, message, time, priority, tags, and its click and attachment addresses as links. */
+@Composable
+private fun PostView(c: Alerts.Channel, m: AlertsFeed.Post, nowS: Long, onBack: () -> Unit) {
+    val p = LocalKitPalette.current
+    val uri = LocalUriHandler.current
+    fun web(u: String?) = u?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(AlertsTags.POST)) {
+        OpsPanel(m.title ?: c.label, subtitle = "${c.label} · ${alertsStamp(m.time)} (${Alerts.age(nowS, m.time)})",
+            trailing = { TextButton(onClick = onBack, modifier = Modifier.testTag(AlertsTags.BACK)) { Text(stringResource(R.string.alerts_back), color = p.accent, fontSize = KitDensity.caption) } }, tag = "${AlertsTags.POST}:header") {
+            SelectionContainer { Text(m.message.ifBlank { "–" }, color = p.textPrimary, fontSize = KitDensity.body, modifier = Modifier.testTag(AlertsTags.field("message"))) }
+            Text("${stringResource(R.string.alerts_priority)}: ${m.priority} ${priorityLabel(m.priority)}", color = if (m.priority >= 4) p.bad else p.textSecondary, fontSize = KitDensity.caption,
+                modifier = Modifier.padding(top = 6.dp).testTag(AlertsTags.field("priority")))
+            if (m.tags.isNotEmpty()) Text("${stringResource(R.string.alerts_tags)}: ${m.tags.joinToString(", ")}", color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.testTag(AlertsTags.field("tags")))
+            listOf(Triple(R.string.alerts_link_click, web(m.click), "click"), Triple(R.string.alerts_link_attachment, web(m.attachment), "attachment")).forEach { (label, url, tag) ->
+                if (url != null) Text("${stringResource(label)}: $url", color = p.accent, fontSize = KitDensity.caption, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp).clickable { runCatching { uri.openUri(url) } }.testTag(AlertsTags.field(tag)))
+            }
+        }
+    }
+}
