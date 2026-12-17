@@ -435,7 +435,7 @@
     ],
     "_doc_functions": "The More sheet. 'gateway' = every agent served through the gateway. A toggle/select is shown only when the gateway's live /health.plugins lists its plugin (fetched each time the sheet opens); offline, the whole list falls back to this declaration, marked offline. kind: sessions/tools/info call the gateway route; toggle/select set a per-request header, persisted per agent; prompt sends the text as a message; login runs the Claude OAuth; client acts on the chat itself.",
     "account": {
-      "_doc": "Profile & Config > Account opens this fleet app (resolved like MyTerminal) and reads its OpenRouter key over libs:text-tools. #2159 Cloud Account is retired: the Account page is the SuperApp's.",
+      "_doc": "Profile & Config > Account opens this fleet app (resolved like MyTerminal) and reads its OpenRouter key over libs:text-tools.",
       "app": "cloud-superapp"
     },
     "about": {

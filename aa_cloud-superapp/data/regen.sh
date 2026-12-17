@@ -171,7 +171,7 @@ regen_constellation() {
     # DATA (the jq predicate below), never of the depth or the prefix.
     for bj in "$UNIX"/*/build.json "$UNIX"/*/*/build.json; do
         [ -f "$bj" ] || continue
-        # #2159 a retired app (a RETIRED.json beside its build.json whose `folder` is this directory) or an archived one (z_archive/)
+        # #2159 a retired app (a RETIRED.json beside its build.json, the Hardtech BioMed and Cloud Account precedent) or an archived one (z_archive/)
         # is not a fleet member, whatever its build.json still declares
         [ -f "$(dirname "$bj")/RETIRED.json" ] && [ "$(jq -r '.folder // ""' "$(dirname "$bj")/RETIRED.json")" = "$(basename "$(dirname "$bj")")" ] && continue
         case "$bj" in "$UNIX"/z_archive/*) continue ;; esac

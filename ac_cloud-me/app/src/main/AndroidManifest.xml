@@ -75,6 +75,8 @@
     <uses-permission android:name="android.permission.health.WRITE_SLEEP" />
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
     <uses-permission android:name="android.permission.health.WRITE_HYDRATION" />
+    <!-- #2159 the Account pages Cloud Me hosts hand an identity to Cloud Vault (VaultIdentityHandoff): the fleet-signature permission Cloud Account held -->
+    <uses-permission android:name="com.diegonmarcos.cloud.permission.VAULT_ADD_IDENTITY" />
 
     <queries>
         <!-- Package visibility. The first entry is this app (the installer

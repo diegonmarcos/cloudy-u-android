@@ -23,7 +23,7 @@
              task editor's Mail picker lists its messages, and a Mail attachment opens it. Without this line
              Cloud Mail is invisible on API 30+ and reads exactly like "not installed". -->
         <package android:name="${mailPackage}" />
-        <!-- Cloud Account: Profile ▸ Account opens it (com.diegonmarcos.cloudaccount.OPEN). -->
+        <!-- #2159 the Account door is the SuperApp's now: Profile ▸ Account opens it (com.diegonmarcos.superapp.ACCOUNT_OPEN). -->
         <package android:name="${accountPackage}" />
         <!-- #1975 Files > RoadMap > Trip roadmap: Cloud Me (page deep links), Cloud Nav (Maps) and Cloud MyTerminal (Docs) open from its tiles
              (assets/trip-roadmap.json::apps). -->

@@ -358,8 +358,14 @@ if ea.get("cloud-account") != "com.diegonmarcos.superapp":
 fleet = os.path.join(app, "../aa_cloud-superapp/data/constellation-fleet.json")
 if os.path.exists(fleet):
     pk = {a["id"]: a["package"] for a in json.load(open(fleet))["apps"]}
+<<<<<<< HEAD
     if "account" in pk:
         bad("account", "the fleet manifest still lists Cloud Account (retired, #2159)")
+=======
+    # #2159 Cloud Account is retired: its row left the fleet manifest (its record is z_archive/ac_cloud-account/RETIRED.json); while a row exists it must agree
+    if "account" in pk and pk.get("account") != ea.get("cloud-account"):
+        bad("account", "the fleet manifest's account package differs from ui.external_apps")
+>>>>>>> origin/main
 mf = open(os.path.join(MAIN, "AndroidManifest.xml")).read()
 if "com.diegonmarcos.superapp" not in mf:
     bad("account", "AndroidManifest <queries> does not list com.diegonmarcos.superapp (the launch would be invisible on API 30+)")
