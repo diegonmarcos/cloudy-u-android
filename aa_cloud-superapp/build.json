@@ -3075,9 +3075,10 @@
             "id": "webapps",
             "label": "WebApps",
             "icon": "ic_world",
-            "facet": true,
             "no_subtabs": true,
-            "_doc": "Cloud > WebApps (#2148): a native icon grid of the Kotlin/Wasm web builds of the Cloud APKs (the page's own groups, `tile_groups_webapps` below), drawn by GroupedTilesFragment exactly like Cloud > Apps. A tap opens that app's web build in the SuperApp's embedded browser. It is NOT a web view of the cloud-webapps site (that pane showed the site's own page chrome: a second tab row and an empty body, #2148) and it declares `no_subtabs`: no child pages, no second tab row. Guarded by test-cloud-webapps-tab.sh and WebAppsNoSubtabsTest."
+            "_doc": "EMBEDDED WEBPAGE, NOT NATIVE (owner order 2026-12-17, #2148): Cloud > WebApps is a WebView pane (WebPageFragment) of the cloud-webapps site route cloud/webapps/ (cloudy-h-webapps-mob, published on GitHub Pages), which lists ONLY the Kotlin/Wasm web builds of the Cloud APKs as the Cloud > Apps icon look; a tap opens that app's web build in the embedded browser. DO NOT replace it with a native grid (it was replaced on 2026-12-16 and the owner rejected it). ONE declaration of where it lives: `webapps_base` + `webapps_path`; `?embed=1` tells the site it is drawn inside the SuperApp (it hides its own status strip, top row, bottom island and page tab rows) and WebPageFragment appends the user-agent marker ' CloudSuperApp-Embed/1' for the same reason. `no_subtabs`: no child pages, no tabs, no menu, so the SuperApp never draws a second tab row of its own. Guarded by test-webapps-embedded-guard.sh (+ mutants), WebAppsEmbeddedGuardTest, WebAppsEmbedTest, WebPagesRenderTest, test-cloud-webapps-tab.sh.",
+            "webapps_base": "https://diegonmarcos.github.io/cloud-webapps",
+            "webapps_path": "cloud/webapps/?embed=1"
           },
           {
             "id": "configs",
@@ -3193,31 +3194,6 @@
             "label": "Me",
             "icon": "ic_p_c3_workflows",
             "target": "section:cloud"
-          }
-        ],
-        "tile_groups_webapps": [
-          {
-            "_doc": "Cloud > WebApps (#2148): the Cloud > Apps page ITSELF (same groups, titles, glyphs, folders, tiles, order and tile style: GroupedTilesFragment over `tile_groups`), narrowed to the Cloud APKs that have a Kotlin/Wasm web build (`web_builds`). Each tile keeps its Apps label and glyph and a tap opens that app's web build `<web_base><app id>/` in the SuperApp's embedded browser (ShellActivity.launchUri -> WebPageFragment). No Actions, no All Apps (those are not web builds). The page declares no_subtabs and has no child pages. Phone > WebApps is a different page with a different source (data/phone-webapps.json).",
-            "title": "WebApps",
-            "web_base": "https://diegonmarcos.github.io/cloud-web/apps/",
-            "web_builds": [
-              "cloud-dialer",
-              "cloud-myterminal",
-              "cloud-code",
-              "cloud-nav",
-              "cloud-news",
-              "cloud-wallet",
-              "cloud-me",
-              "cloud-browser",
-              "cloud-vault",
-              "cloud-office",
-              "cloud-camera",
-              "cloud-notes",
-              "cloud-search",
-              "cloud-tools-small-llms",
-              "cloud-store",
-              "cloud-drive"
-            ]
           }
         ],
         "tile_groups": [
@@ -3867,12 +3843,6 @@
           "title": "Last Apps",
           "limit": 21
         },
-        "tile_groups_webapps": [
-          {
-            "title": "Phone WebApps",
-            "phone_webapps": true
-          }
-        ],
         "pages": [
           {
             "id": "apps",
@@ -3884,9 +3854,8 @@
             "id": "webapps",
             "label": "WebApps",
             "icon": "ic_world",
-            "facet": true,
             "no_subtabs": true,
-            "_doc": "Phone > WebApps (#1466, #2148): the web version of the phone apps, drawn NATIVELY like Cloud > Apps (GroupedTilesFragment, the same TileStrip/TileCell) over the section's `tile_groups_webapps` (phone_webapps: data/phone-webapps.json served as the shared dataset phone-webapps, seed seed/phone-webapps.json; same packages and groups as phone_app_groups, test-phone-webapps.sh keeps them equal). A tile with a url opens that site in the embedded browser; a null url = no known web version, drawn greyed and disabled. Each tile shows the app's OWN icon (assets/webapp-icons/<pkg>.png, data/phone-webapp-icons.json lists source and licence, data/fetch-phone-webapp-icons.py refreshes them); an app with no icon draws a letter tile. It was a WebView pane of the cloud-webapps site, whose own tab row showed under the shell's (#2148). It declares no_subtabs: no child pages, no second tab row. Cloud > WebApps is a different page with a different source."
+            "_doc": "NATIVE BY OWNER ORDER (2026-12-17, #2148): Phone > WebApps is the Phone > Apps page itself (SuitePhoneAppsFragment web mode: the same Quickmarks + All components, sorting, search, icon size) over the web versions of the phone apps. data/phone-webapps.json (shared dataset phone-webapps, seed seed/phone-webapps.json; same packages and groups as phone_app_groups, test-phone-webapps.sh keeps them equal) gives each app's URL; a tap opens it in the embedded browser; a null url = no web version, drawn dimmed. Every app shows a real icon, never a letter tile: the installed app's launcher icon (PackageManager), else the shipped asset assets/webapp-icons/<pkg>.png (data/phone-webapp-icons.json lists source and licence, data/fetch-phone-webapp-icons.py refreshes them). no_subtabs: no child pages, no second tab row. Cloud > WebApps is the opposite, an embedded webpage. Guarded by test-phone-webapps.sh and test-webapps-embedded-guard.sh."
           },
           {
             "id": "configs",

@@ -61,9 +61,8 @@ class WebAndTabsComposeTest : KitPageHarness() {
     }
 
     @Test
-    fun `C2 an embed page hosts a web view on the embed URL with the embed user agent`() {
-        // #2148: both WebApps pages are native; the embed contract is held on a representative embed URL.
-        val url = "https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1"
+    fun `C2 WebApps hosts a web view on the embed URL with the embed user agent`() {
+        val url = Sections.byId("cloud")!!.pages.first { it.id == "webapps" }.url
         assertTrue("the declared URL asks for the embed layout: $url", WebPageFragment.isEmbed(url))
         show(WebPageFragment.newInstance(url))
         compose.onNodeWithTag(WebPageFragment.TAG_WEB).assertExists()
