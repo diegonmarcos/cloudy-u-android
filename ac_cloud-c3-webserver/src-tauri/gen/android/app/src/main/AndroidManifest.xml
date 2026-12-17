@@ -94,6 +94,8 @@
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
     <!-- battery_opt: the always-on keep-alive host asks to be exempt from Doze (the SuperApp gets it from a lib). -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- #2159 parity with the SuperApp (it holds this fleet permission now that it serves the autofill door) -->
+    <uses-permission android:name="com.diegonmarcos.cloud.permission.AUTOFILL_PROFILE_READ" />
 
     <!-- #2081 WebserverApp wires the ADB keep-alive gate at process start, before any receiver, service, worker or provider runs. -->
     <application

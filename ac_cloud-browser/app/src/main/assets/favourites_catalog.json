@@ -406,6 +406,11 @@
     },
     {
       "name": "cloudy-ai-embeddings-api",
+      "url": "http://cloudy-ai-embeddings-api:7997",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "cloudy-ai-embeddings-front",
       "url": "http://cloudy-ai-embeddings-api.mesh.diegonmarcos.com:7997",
       "group": "Cloudy Private/Other"
     },

@@ -3140,7 +3140,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-3.5-flash-lite",
-        "pricing_as_of": "2026-12-16",
+        "pricing_as_of": "2026-12-17",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -3220,7 +3220,7 @@
             "open": true,
             "quant": ["fp4", "fp8"],
             "trained_for": ["roleplay"],
-            "prompt": 0.28, "completion": 0.42,
+            "prompt": 0.26, "completion": 0.38,
             "note": "Translation and roleplay ranked; mid-price open weights."
           },
           {
@@ -3228,7 +3228,7 @@
             "name": "DeepSeek V4 Flash 0731",
             "open": true,
             "quant": ["fp32", "fp4", "fp8", "nvfp4"],
-            "trained_for": ["academia", "finance", "health", "marketing/seo", "roleplay", "translation", "trivia"],
+            "trained_for": ["academia", "finance", "health", "marketing", "marketing/seo", "roleplay", "translation", "trivia"],
             "prompt": 0.06, "completion": 0.18,
             "note": "Ranked in all twelve categories at the second-lowest price here."
           },

@@ -33,8 +33,8 @@
  },
  "json_max": 59,
  "gradle_max": 22,
- "b64_max": 250,
- "buildconfig_b64_reasons": {"ac_cloud-me/app/build.gradle": "5 -> 7 (2026-12-04, recorded after the fact): UI_BOTTOM_NAV_PAGING_B64 (#2043 4bd8c158e, the bottom nav in pages; libs:bottomnav NavDecl.fromBuildConfig takes the paging as a BuildConfig string) and UI_EXTERNAL_LINKS_B64 (#2035 f7c60fc75d, which links of an embedded page go to Android) both landed on 2026-12-02 without a baseline change. Both are app UI declarations read at start-up, like UI_SECTIONS_B64 beside them; moving them to the fleet data framework goes with the other five (ticket #1547 phase 2)."},
+ "b64_max": 251,
+ "buildconfig_b64_reasons": {"aa_cloud-superapp/app/build.gradle": "58 -> 59 (2026-12-17, #2159): FLEET_ENDPOINTS_B64, the fleet endpoint declaration the SuperApp's account doors publish (AccountHost.fleetEndpointsDecl), moved here from Cloud Account's own BuildConfig (ac_cloud-account/app/build.gradle) when the doors moved to the SuperApp. A move, not a new dataset: the Cloud Account site goes with that app's retirement and this ceiling is lowered by the same one; reading it from the fleet data framework goes with #1547 phase 2.", "ac_cloud-me/app/build.gradle": "5 -> 7 (2026-12-04, recorded after the fact): UI_BOTTOM_NAV_PAGING_B64 (#2043 4bd8c158e, the bottom nav in pages; libs:bottomnav NavDecl.fromBuildConfig takes the paging as a BuildConfig string) and UI_EXTERNAL_LINKS_B64 (#2035 f7c60fc75d, which links of an embedded page go to Android) both landed on 2026-12-02 without a baseline change. Both are app UI declarations read at start-up, like UI_SECTIONS_B64 beside them; moving them to the fleet data framework goes with the other five (ticket #1547 phase 2)."},
  "mock_files": [
   "shop.json",
   "mock-tasks.json",
@@ -293,7 +293,7 @@
   "ad_Capital-Stack-FinTerminal/app/build.gradle": 1
  },
  "buildconfig_b64": {
-  "aa_cloud-superapp/app/build.gradle": 58,
+  "aa_cloud-superapp/app/build.gradle": 59,
   "ab_cloud-libs-shared/keyboard-engines/app/build.gradle": 1,
   "ab_cloud-libs-shared/libs/account-ui/build.gradle": 2,
   "ab_cloud-libs-shared/libs/account/build.gradle": 7,

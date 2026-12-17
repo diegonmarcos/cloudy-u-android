@@ -15,7 +15,7 @@ DataStore / Room stores and declared files it cannot move yet.
 
 | app | package | covered | gaps | coverage |
 |---|---|---:|---:|---:|
-| cloud-superapp | `com.diegonmarcos.superapp` | 60 | 0 | 100% |
+| cloud-superapp | `com.diegonmarcos.superapp` | 65 | 1 | 98% |
 | c3-morpheus | `com.diegonmarcos.morpheus` | 5 | 0 | 100% |
 | c3-watchdog | `com.diegonmarcos.watchdog` | 5 | 0 | 100% |
 | c3-watchtower | `com.diegonmarcos.watchtower` | 4 | 0 | 100% |
@@ -58,14 +58,17 @@ DataStore / Room stores and declared files it cannot move yet.
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 5 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **478** | **58** | **89%** |
+| **fleet** | | **483** | **59** | **89%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
-Module `aa_cloud-superapp`; libs: lib-adb-grants, lib-adb-readiness, lib-adb-shell-core, lib-ai-usage, lib-analytics, lib-appstore, lib-auth, lib-battery, lib-bluetooth, lib-bottomnav, lib-chat, lib-clock-tools, lib-core, lib-crash, lib-databackend, lib-datamanager, lib-decisions-link, lib-devtools, lib-firewall, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-xray, lib-health, lib-kde-connect, lib-launcher-apptabs, lib-launcher-onehand, lib-launcher-zoomies, lib-light, lib-mail, lib-net, lib-ops, lib-perms, lib-search, lib-shared-store, lib-shell-broker, lib-shell-client, lib-shizuku-adb-debug-tools, lib-sysdns, lib-text-tools, lib-theme-background, lib-tile-grid, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-usb-drive, lib-web-core, lib-webserver, lib-wifi.
+Module `aa_cloud-superapp`; libs: lib-account, lib-account-ui, lib-adb-grants, lib-adb-readiness, lib-adb-shell-core, lib-ai-usage, lib-analytics, lib-appstore, lib-auth, lib-autofill, lib-battery, lib-bluetooth, lib-bottomnav, lib-chat, lib-clock-tools, lib-core, lib-crash, lib-databackend, lib-datamanager, lib-decisions-link, lib-devtools, lib-firewall, lib-fleet-data-client, lib-fleet-data-provider, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-xray, lib-git-core, lib-git-repos, lib-git-sync, lib-git-ui, lib-health, lib-kde-connect, lib-launcher-apptabs, lib-launcher-onehand, lib-launcher-zoomies, lib-light, lib-mail, lib-net, lib-ops, lib-perms, lib-search, lib-shared-store, lib-shell-broker, lib-shell-client, lib-shizuku-adb-debug-tools, lib-sysdns, lib-text-tools, lib-theme-background, lib-tile-grid, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-usb-drive, lib-web-core, lib-webserver, lib-wifi.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
+| `account_activity` | prefs | device | no | #1081 Cloud Account's Activity page: a short on-device log (newest last, capped at 200) of what the account did, as sentences naming a thing (revealed github.token, auto-backup ok). It never holds a secret value (ActivityFeed.record drops one that looks like it) and records this phone's history, never configuration. |
+| `account_data_migration` | prefs | device | no | #867 whether this app has already copied the imported configs, profile and S/R/L account files over from the Cloud Account app. It records this phone's progress, never configuration. |
+| `account_migrate` | prefs | device | no | #783 the new-phone migration journal: per app, the hash of the declared copy applied and its outcome, so a re-run resumes. It describes this phone's progress, never configuration. |
 | `account_page_cache` | prefs | device | no | #2159 SuperApp Account page cache: the last good answer of each Cloud Me IPC route (keys <route>.body, <route>.at) with the time it was read, shown stale when Cloud Me is not reachable; plain profile data, never a secret value. Re-read on every open, so it does not migrate. |
 | `adb_shell` | prefs | device | no | Per-install random token shared with the local adb shell server (install identity), the flag that this install was ever paired with Wireless Debugging (drives the Cloud Store channel control: not paired vs down), and channel_mode, the owner's Privileged channel choice (local \| embedded \| shizuku \| auto; default local where the app owns a local server). |
 | `adb_terminal` | prefs | config | yes | Configs > ADB Terminal: the owner's favourite shell commands (string set under key 'favourites', command ids from the shipped shell allowlist) pinned to the top of the terminal. Absent until the first star. |
@@ -75,6 +78,7 @@ Module `aa_cloud-superapp`; libs: lib-adb-grants, lib-adb-readiness, lib-adb-she
 | `app_tabs` | prefs | config | yes | User-arranged launcher app-tab entries (JSON list under 'entries'). |
 | `apps_mesh` | prefs | config | yes | #793 the Apps Mesh page's chosen chip filter (`filter`): which members the page shows first. A view preference, so it moves with the phone; the probe cache itself is a cacheDir file and never migrates. |
 | `auto_update` | prefs | config (keys: last_check_at→device, last_remote_bytes→device, last_remote_digest→device, unattended_pass→device) | yes | Auto-update toggles (enabled, require_silent/unmetered) are settings; last_check/remote digest/bytes/unattended_pass are state. |
+| `autofill_sot` | prefs | config (keys: next_id→device) | yes | The non-secret autofill Source of Truth Cloud Account owns (a0_docs/eng-specs/autofill-3-tier.md): profiles_json (names, emails, phones, postal addresses), rules_json (per-site form mapping rules), snippets_json (keyboard snippets), next_id. Served to Cloud Browser and Cloud Keyboard by AutofillSotProvider behind AUTOFILL_PROFILE_READ/WRITE. Never a password, code or card: there is no column for one. |
 | `badge_customization` | prefs | config | yes | Per-badge notification toggles (enabled/persistent/options) the user set in the notification center. |
 | `banking_mode` | prefs | config (keys: auto_applied→device) | yes | Banking Apps Mode's own settings (#1847): skip (items the mode leaves alone), vpn_off (also switch the VPN off), auto (off/offer/apply when a banking app opens) and added_banks (banks the owner added to the declared list). The prior device state the mode captures before it switches things off is DEVICE state (this install's grants and toggles) and lives in bg_policy, never here; auto_applied (the mode applied itself for a bank) is device state too. |
 | `battery_history` | prefs | device | no | The old ledger of completed battery sessions/days. Read once by the battery SoT (libs:battery BatteryRepository) to seed battery_sot.db, then cleared; hardware-specific telemetry. |
@@ -93,6 +97,7 @@ Module `aa_cloud-superapp`; libs: lib-adb-grants, lib-adb-readiness, lib-adb-she
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
 | `device_tuning` | prefs | device | no | DeviceTuning engine (aa_cloud-superapp/data/device-tuning.json): per-entry APPLIED/PENDING/FAILED state, detail and timestamp of the Android device tuning applied through the SuperApp's own ADB shell (phantom process killer off). Device-bound: a new phone re-applies from the declaration. |
 | `display_controls` | prefs | device | no | Cloud SuperApp QuickDisplay's smallest-width override (key sw_dp) used to compute the density/font ADB commands for THIS device's panel. It is calibrated to the current screen's pixels, so it must not migrate to a phone with a different display. |
+| `door_migration` | prefs | device | no | #2159 libs:account DoorMigration: the one-time Account-doors migration's progress marker in the SuperApp door host (keys done and last: a flag and a counts-only outcome line, never a value). Re-derived by running the migration again, so it does not migrate. |
 | `firewall` | prefs | config | yes | Firewall enabled toggle. |
 | `firewall_policies` | prefs | config | yes | Per-app firewall policies (wifi/cellular/background/vpn/direction) the user set. |
 | `fleet_alerts` | prefs | device | no | Local ring buffer (max 100) of received fleet alerts; derived inbox, regenerated by the fleet. |
@@ -106,9 +111,11 @@ Module `aa_cloud-superapp`; libs: lib-adb-grants, lib-adb-readiness, lib-adb-she
 | `floatingnav_prefs` | prefs | config | yes | Floating navigation button enabled toggle. |
 | `focus_mode_prefs` | prefs | device | no | Cloud SuperApp Focus mode's current on/off state (key active). This is momentary runtime state — whether Focus is engaged right now — not a configured preference, so it does not migrate (a new phone should not boot into Focus because the old one happened to be in it). |
 | `gh_feed_cache` | prefs | device | no | 15-minute TTL cache of GitHub commits/workflow-run feeds. |
+| `git-sync-credentials` | encrypted | secret | yes | Encrypted git credentials (tokens/passwords/keys). |
 | `gitea_feed_cache` | prefs | device | no | 15-minute TTL cache of Gitea commit feed responses (GiteaFeed PREFS constant), pure cache. |
 | `health_store` | prefs | device | no | Health Connect snapshots, history and source last-seen; cache of device data. |
 | `home_swipe_prefs` | prefs | config | yes | User's chosen action for swipe up/left/right/down on the launcher home. |
+| `import_configs` | encrypted | secret (keys: app_configs_json→secret, configs_json→secret, data_json→secret, grants_json→device, grants_seeded→device, mail_signatures→device) | yes | EncryptedSharedPreferences, THE Account vault's one keystore-backed file (#874): `configs_json` the Connections (the imported blob incl. auth.authelia_token and email, fleet bearer, mesh, DNS, Dagu, mail), `data_json` the identities, `app_configs_json` the Configs captured from every app; `grants_json` the per-app Secret grants (never migrates: a grant is the owner's decision on THIS phone) and `grants_seeded` its marker. Mostly credentials. `mail_signatures` is the copy of Mail's signatures the vault last held for the bundle (Mail's own store is the source of truth and travels through mail_signatures). |
 | `install_sessions_prompted` | prefs | device | no | #1675 Install sessions the updater already raised a confirm prompt for, so one session asks once: per-device session state, never a setting. |
 | `kdeconnect_clipboard` | prefs | content | no | Clipboard history exchanged with the peer. |
 | `kdeconnect_device_overrides` | prefs | config | yes | Per-device host/port/label overrides for paired KDE Connect peers. |
@@ -149,10 +156,13 @@ Module `aa_cloud-superapp`; libs: lib-adb-grants, lib-adb-readiness, lib-adb-she
 | `onehand_prefs` | prefs | config (keys: debug_visible→device, spurious_nones_pruned_v1→device) | yes | One-hand launcher enable, trigger and per-handle slot assignments. |
 | `pass_ledger` | prefs | device | no | #894 What the running fleet pass did per package (installed, needs a tap, failed), the summary signature last shown and the last failure reported per package: pass state, never a setting. |
 | `perm_ask_tracker` | prefs | device | no | Set of permissions already asked on this install; permission-asked tracker. #1274 libs:perms PermAskLog shares it with the app's PermAskTracker (one record of what was asked). |
+| `personal_info_secure` | encrypted | secret | yes | #1439 Cloud Account / Cloud Me > Personal Info: the owner's IDs, Pay Cards and Others entries (PersonalStore), one JSON array per kind. EncryptedSharedPreferences (key names AES256-SIV, values AES256-GCM) under an Android Keystore master key; the number fields are masked on screen. Personal documents and card numbers: they migrate through the vault, never in the clear. |
 | `phone_notif_store` | prefs | device | no | Local buffer (max 50) of captured phone notifications; transient local history not meant to move. |
+| `profile_prefs` | prefs | config (keys: banner_uri→device, install_id→device, install_secret→device, picture_uri→device, schema_version→device) | yes | Owner profile card fields (name, email, phone, birth, company, location, website, titles) plus install identity. |
 | `recent_cloud_tiles` | prefs | device | no | Most-recently-opened cloud tile list (max 12), usage history. |
 | `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
 | `search_scope_prefs` | prefs | config | yes | The SuperApp search's scope chips as each entry point was last left (scopes_home_star, scopes_home_sheet, scopes_cloud_apps_page: the build.json::ui.search_scopes ids that are on). Absent until the owner taps a chip there, so an entry never touched starts on its defaults. |
+| `signin_migration` | prefs | device | no | #2091 Cloud Me becomes the sign-in owner: whether the sessions (the identity each provider signed in as, the live Authelia lease) were taken from Cloud Account and verified, when, and the one-line outcome of the last pass. Never a value. It records this phone's progress, never configuration. |
 | `silent_readiness` | prefs | device | no | #1675 Whether this phone can update fleet apps silently (installer of record, target SDK) and the per-app will-prompt reason last computed: device state, never a setting. |
 | `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
 | `speedmeter` | prefs | device | no | #1446 the home strip's speedmeter: the rolling 24 h list of speed samples (key samples), pruned to 24 h. A measurement history of this phone's network, not configuration. |
@@ -175,11 +185,15 @@ Module `aa_cloud-superapp`; libs: lib-adb-grants, lib-adb-readiness, lib-adb-she
 | `store_sources` | prefs | config | yes | Cloud Store > Configs > Sources: the ids of the declared feeds the owner switched off (never urls; the declaration stays the only list of feeds); the owner's choice, so it moves with the phone. |
 | `store_ventoy` | prefs | device | no | #1405 Store > Ventoy: the per-path SAF tree URI the user granted for a Ventoy USB drive (key tree:<path>). Persisted URI permissions do not exist on a new phone, so it never migrates. |
 | `super_power_prefs` | prefs | device | no | #1689 Super power saving: enabled, and which of this app's own grants it released (released_admin, released_listener) and the foreground services it stopped (stopped_services), so turning it off restores exactly those. State of this install's grants, so it never migrates. |
+| `sync_baseline` | prefs | device | no | #2091 Cloud Me's Sync: per declared field, the fingerprint of the repo value the last Sync now pushed to an app (never a value), which is how a later run tells a field the repo moved (DRIFTED) from one the app moved (NEWER_ON_DEVICE). It records this phone's progress, never configuration. |
 | `unpack_after_install` | prefs | device | no | #1121 What the last explicit unpack of the Termux terminal / Nix-on-Droid said after Cloud Store installed it ('unpacking', 'unpacked', the error): one sentence per package, shown on the row. Never migrates. |
 | `updater_advisory` | prefs | device | no | Update advisory feed, snooze/shown/fail state per app. |
 | `updater_apk_cache_notes` | prefs | device | no | Notes about cached downloaded APKs. |
 | `updater_superseded_sessions` | prefs | device | no | #1551 PackageInstaller session ids this app abandoned because a newer session for the same package replaced them; their delayed INSTALL_FAILED_ABORTED answer is swallowed at the receiver. Device-local, ephemeral session ids; must not migrate to a new phone. |
 | `user_registry` | prefs | config (keys: applied_at→device, peer_id→device) | yes | Registry JSON, identity_email and peer_id: user identity/peer registry applied on this device. |
+| `vault_cockpit` | prefs | device | no | Only holds this phone's device_id used in the vault cockpit. |
+| `vault_migration` | prefs | device | no | #2091 Cloud Me's journal of taking the credential stores over from Cloud Account: done, when, the counts (credentials, grants, grantees) and the digest of the verified manifest, and the one-line outcome of the last pass. Never a value. It records this phone's progress, never configuration. |
+| `vault_owner` | prefs | device | no | #2091 whether Cloud Account reads its credential stores through to Cloud Me (set once the migration was verified and confirmed: a boolean and the manifest digest, never a value). It records this phone's progress, never configuration. |
 | `wd_keepalive` | prefs | config | yes | Wireless-debugging keepalive switch (`enabled`), the owner's choice in Configs ▸ Controls. |
 | `wd_keepalive_status` | prefs | device | no | Wireless-debugging keepalive worker status (ready, last tick/reconnect/failure times). |
 | `wd_keeper` | prefs | device | no | #1467 Keep wireless debugging on: the shared keeper's armed flag, write-permission flag and leader heartbeat; per-install state the keeper rebuilds from each app's switch, so it never migrates. |
@@ -201,9 +215,11 @@ Module `aa_cloud-superapp`; libs: lib-adb-grants, lib-adb-readiness, lib-adb-she
 | `shared pref file 'wd_keepalive' (key enabled)` | config | Wireless debugging keepalive enable toggle; present in code (WirelessDebugKeeper.kt:101) but not in the scanned list. |
 | `BuildConfig UI_* constants (UI_LAUNCHER_SETTINGS_B64, UI_PROFILE_*, UI_WG_*)` | config | Defaults baked into the APK from build.json; not device state but the fallback for unset prefs. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
+| `filesDir/git-sync/repos.json` | config | Registered repos to sync |
+| `filesDir/git-sync/known_hosts` | device | Pinned git SSH host keys |
 | `filesDir/<KEYSTORE_FILE>` | device | This device's KDE Connect TLS identity keystore; never migrate, re-pair |
 
-Coverage: 60 covered, 0 gaps.
+Coverage: 65 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## c3-morpheus — `com.diegonmarcos.morpheus`
 
@@ -310,6 +326,7 @@ Module `ac_cloud-account`; libs: lib-account, lib-account-ui, lib-appstore, lib-
 | `autofill_sot` | prefs | config (keys: next_id→device) | yes | The non-secret autofill Source of Truth Cloud Account owns (a0_docs/eng-specs/autofill-3-tier.md): profiles_json (names, emails, phones, postal addresses), rules_json (per-site form mapping rules), snippets_json (keyboard snippets), next_id. Served to Cloud Browser and Cloud Keyboard by AutofillSotProvider behind AUTOFILL_PROFILE_READ/WRITE. Never a password, code or card: there is no column for one. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
+| `door_migration` | prefs | device | no | #2159 libs:account DoorMigration: the one-time Account-doors migration's progress marker in the SuperApp door host (keys done and last: a flag and a counts-only outcome line, never a value). Re-derived by running the migration again, so it does not migrate. |
 | `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
 | `fleet_host` | prefs | device | no | #2101 libs:fleet-notify FleetHost (SuperApp side): the keep-alive hostings (package\|key, e.g. Cloud Mail's push, Cloud Store's batch) the SuperApp binds, kept so it binds them again after its own restart. Live process state of this phone: it never moves to a new phone (the apps ask again when their work starts). |
 | `fleet_notify_retire` | prefs | device | no | #2101 libs:fleet-notify FleetNotify.retireOwnNotifications: the version code whose first start already cancelled this app's old keep-alive / progress cards and deleted their channels. Per install: it never moves. |
@@ -494,6 +511,7 @@ Module `ac_cloud-c3-webserver`; libs: lib-account, lib-adb-grants, lib-adb-readi
 | `c3_links` | prefs | device | no | #1682 Cloud C3 Webserver's remembered link choice per link type (build.json::links: Open in browser / Open embedded); a per-device convenience the web shell kept in its WebView localStorage, reset in Configs > Links. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
+| `door_migration` | prefs | device | no | #2159 libs:account DoorMigration: the one-time Account-doors migration's progress marker in the SuperApp door host (keys done and last: a flag and a counts-only outcome line, never a value). Re-derived by running the migration again, so it does not migrate. |
 | `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
 | `fleet_host` | prefs | device | no | #2101 libs:fleet-notify FleetHost (SuperApp side): the keep-alive hostings (package\|key, e.g. Cloud Mail's push, Cloud Store's batch) the SuperApp binds, kept so it binds them again after its own restart. Live process state of this phone: it never moves to a new phone (the apps ask again when their work starts). |
 | `fleet_notify_retire` | prefs | device | no | #2101 libs:fleet-notify FleetNotify.retireOwnNotifications: the version code whose first start already cancelled this app's old keep-alive / progress cards and deleted their channels. Per install: it never moves. |
@@ -572,6 +590,7 @@ Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-core, lib-
 | `c3_net_viewer` | prefs | config | yes | #1955 Cloud C3 Network pages (NetViewerFragment NetViewerPrefs): the Table or Graph viewer mode chosen on each of the six Network pages, one key per page id. A viewing preference the owner set, so it migrates. |
 | `c3_private` | encrypted | secret | yes | #1454 Cloud C3's private-data source: the GitHub token (github_token) used to read the private identities file, in EncryptedSharedPreferences via libs:crash SafeEncryptedPrefs. A credential: shown masked, migrates through the vault. |
 | `c3_routes_table` | prefs | config | yes | Cloud C3 > Containers > Table: the chosen sort column and direction, the Auth Type and VM filters, the category filter and the search text, as one string under the key 'state'. |
+| `c3_stores_cache` | prefs | device | no | #2168 Cloud C3 Stores pages: the last good answer of each source (GitHub, GHCR, c3 API) by key with the time it was read, shown stale beside the real error when a refresh fails; no credential. Re-read on every refresh, so it does not migrate. |
 | `cloud_analytics` | prefs | config (keys: visitor_id→device) | yes | Analytics consent is a user choice; visitor_id is a per-install identity. |
 | `dagu_prefs` | encrypted | config (keys: bearer_token→secret) | yes | Dagu server URL and user label are account links; bearer_token is a credential. |
 | `dagu_prefs_fallback` | prefs | config (keys: bearer_token→secret) | yes | Plain-prefs fallback of dagu_prefs (same keys). |
@@ -1124,6 +1143,7 @@ Module `ac_cloud-me`; libs: lib-account, lib-account-ui, lib-analytics, lib-apps
 | `data_pages` | prefs | device | no | #2058 Cloud Me's Data bar page (DataPage.kt DataRead): the Cloud Drive folder chosen in the system picker (drive_tree, a document-tree URI whose read grant is persisted for this install only), so it does not migrate; a new phone picks the folder again. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
+| `door_migration` | prefs | device | no | #2159 libs:account DoorMigration: the one-time Account-doors migration's progress marker in the SuperApp door host (keys done and last: a flag and a counts-only outcome line, never a value). Re-derived by running the migration again, so it does not migrate. |
 | `experiences_user` | prefs | config | yes | Cloud Me > Achieves > Experiences user data, one JSON string under 'data': your own done and to-do experiences (accepted suggestions, edits, additions). Moves with the phone and the backup. |
 | `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
 | `fleet_host` | prefs | device | no | #2101 libs:fleet-notify FleetHost (SuperApp side): the keep-alive hostings (package\|key, e.g. Cloud Mail's push, Cloud Store's batch) the SuperApp binds, kept so it binds them again after its own restart. Live process state of this phone: it never moves to a new phone (the apps ask again when their work starts). |
