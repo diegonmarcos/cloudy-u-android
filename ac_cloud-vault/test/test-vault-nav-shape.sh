@@ -7,7 +7,7 @@
 #   S1 build.json::ui is ONE declaration: bottom_nav = vault|send|generator|settings, default_section vault.
 #   S2 the app compiles libs:bottomnav (app/build.gradle.kts + settings.gradle.kts include) and bakes
 #      UI_BOTTOM_NAV + UI_SECTIONS_B64 + UI_DEFAULT_SECTION.
-#   S3 VaultUnlockedNavBarScreen hands its scaffold to FleetNavScaffold (BottomNavHost fed by NavDecl) and no longer
+#   S3 VaultUnlockedNavBarScreen hands its scaffold to FleetNavScaffold (NavBarBottomHost fed by NavDecl, #2099) and no longer
 #      calls BitwardenScaffold itself; the four tabs and their click routing stay Bitwarden's.
 #   S4 no hand-rolled nav widget in the app sources (nav-shape-guard N3).
 # Each check is then run against planted mutations of the real sources; a mutation that leaves
@@ -37,7 +37,7 @@ CFG = json.loads(r'''{
  ],
  "must": {
   "app/src/main/kotlin/com/x8bit/bitwarden/ui/platform/feature/vaultunlockednavbar/FleetNavScaffold.kt": [
-   "BottomNavHost",
+   "NavBarBottomHost",
    "NavDecl.fromBuildConfig",
    "BuildConfig.UI_SECTIONS_B64",
    "BuildConfig.UI_BOTTOM_NAV",
@@ -60,7 +60,7 @@ CFG = json.loads(r'''{
  "must_token_mutations": [
   [
    "app/src/main/kotlin/com/x8bit/bitwarden/ui/platform/feature/vaultunlockednavbar/FleetNavScaffold.kt",
-   "BottomNavHost"
+   "NavBarBottomHost"
   ],
   [
    "app/src/main/kotlin/com/x8bit/bitwarden/ui/platform/feature/vaultunlockednavbar/FleetNavScaffold.kt",

@@ -167,4 +167,4 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
 }
 
 val LocalCalcApi = staticCompositionLocalOf<CalcApi> { error("no CalcApi provided") }
-val LocalCalcState = staticCompositionLocalOf<CalcState> { error("no CalcState provided") }
+val LocalCalcState = staticCompositionLocalOf<CalcState> { CalcState(null) }  // a detached state when none is provided (a screen under test); the shell always provides the real one

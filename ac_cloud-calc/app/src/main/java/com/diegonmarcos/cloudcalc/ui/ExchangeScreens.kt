@@ -219,7 +219,7 @@ fun ExchangeMode(mode: Declarations.Mode, geoCurrency: (Context) -> String? = { 
     val values = Exchange.values(state, table.perBase, Exchange.parseDecimal(text, locale))
 
     // A History tap on an Exchange entry: the same amount and currencies come back.
-    val calc = runCatching { LocalCalcState.current }.getOrNull()
+    val calc: CalcState? = LocalCalcState.current
     LaunchedEffect(calc?.exchangeJump) {
         val j = calc?.exchangeJump ?: return@LaunchedEffect
         calc.exchangeJump = null
