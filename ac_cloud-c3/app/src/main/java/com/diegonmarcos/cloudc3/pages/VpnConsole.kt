@@ -353,7 +353,7 @@ private fun Peers(c: VpnConsole, mesh: JsonObject) {
                     color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace)
                 Text("declared ${if (x.declared) "yes" else "NO"} · present ${when (x.present) { true -> "yes"; false -> "NO"; null -> "not read" }} · endpoint ${x.endpoint.ifBlank { "-" }} · arriving via ${x.via.ifBlank { "-" }}",
                     color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace)
-                Text("handshake ${x.ageS?.let { "${it}s ago" } ?: "none"} · rx/tx ${x.transfer.ifBlank { "-" }} · moving ${when (x.moving) { true -> "yes"; false -> "no"; null -> "one sample" }} · keepalive ${x.keepalive.ifBlank { "-" }}",
+                Text("handshake ${x.ageS?.let { "${it}s ago" } ?: "none"} · rx/tx ${x.transfer.ifBlank { "-" }} · moving ${when (x.moving) { true -> "yes"; false -> "no"; null -> "one sample" }} · keepalive ${x.keepalive.ifBlank { "-" }} · allowed ${x.allowedIps.joinToString(",").ifBlank { "-" }}",
                     color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace)
                 Text(x.evidence, color = color, fontSize = KitStoreRow.caption)
             }
