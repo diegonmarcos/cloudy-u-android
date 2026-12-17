@@ -195,11 +195,11 @@ object NetGraphLayout {
         }
 
         /** layered / star / dns_bands: one frame per lane; columns row-aligned; declared grid lanes three across; dns_bands folds 4 columns to two bands of 2. */
-        fun placeLayered(fold: Boolean, wideAt: Float? = null) {
+        fun placeLayered(fold: Boolean, wideAt: Float? = null, widenTo: Float? = null) {
             val grid = v.strs(g.page, "grid_lanes").toSet()
             val across = v.num(g.page, "grid_across", 3f).toInt().coerceAtLeast(1)
             val wideW = wideAt ?: (v.num(g.page, "wide_w", 158f) * unit); val wideGap = v.num(g.page, "wide_gap", 40f) * unit
-            val contentW = if (fold) 2 * wideW + wideGap + 2 * framePad else maxCol * colW + nodeW
+            val contentW = if (fold) 2 * wideW + wideGap + 2 * framePad else (widenTo ?: (maxCol * colW + nodeW))
             // #1955 A rev2.1 column widths: each column as wide as its longest name needs; when they do not all fit, the declared yield
             // columns give way first (WireGuard's roaming clients), then the widest share one level; room left over widens the gaps
             val cols = (0..maxCol).toList()
@@ -365,7 +365,23 @@ object NetGraphLayout {
 
         when (v.layoutOf(g.page)) {
             "radial" -> if (!placeRadial()) placeLayered(false)
-            "layered", "star" -> placeLayered(false)
+            "layered", "star" -> {
+                placeLayered(false)
+                // #2167 a world taller than the phone canvas opens scaled to its HEIGHT, and the canvas is then wider than the world: the world takes that width,
+                // so the names (fixed-size text) have the room the scale leaves them instead of being cut to a few characters
+                val ow = v.num(g.page, "open_w", 0f) * unit; val oh = v.num(g.page, "open_h", 0f) * unit
+                val box = rects.values + frames.map { it.rect }
+                if (ow > 0f && oh > 0f && box.isNotEmpty()) {
+                    val pad = 12f * unit; val capTop = if (g.columns.isNotEmpty()) sp.captionH * unit else 0f
+                    val bw = box.maxOf { it.r } - box.minOf { it.l }; val bh = box.maxOf { it.b } - box.minOf { it.t }
+                    val s = minOf((ow - 2 * pad) / bw, (oh - capTop - 2 * pad) / bh)
+                    if (s >= sp.farBelow && s < 1f) {
+                        val widened = (ow - 2 * pad) / s - 2 * framePad
+                        rects.clear(); frames.clear(); frameOf.clear(); laneRects.clear(); room.clear()
+                        placeLayered(false, widenTo = widened)
+                    }
+                }
+            }
             "dns_bands" -> {
                 placeLayered(true)
                 // #1955 A rev2.2 the phone opens this page whole, scaled to its height: the wide nodes grow (up to wide_w_max) so the

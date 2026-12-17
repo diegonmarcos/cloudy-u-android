@@ -510,7 +510,6 @@
         "yield_columns": [
           0
         ],
-        "collapse_over": 8,
         "column_shapes": [
           "stadium",
           "hub",
@@ -525,13 +524,6 @@
         "graph": {
           "from": "map",
           "map": "wg",
-          "cluster_by": "lane_column",
-          "cluster_columns": [
-            "0"
-          ],
-          "cluster_lanes": [
-            "mesh"
-          ],
           "columns": [
             "Clients",
             "Hubs",
