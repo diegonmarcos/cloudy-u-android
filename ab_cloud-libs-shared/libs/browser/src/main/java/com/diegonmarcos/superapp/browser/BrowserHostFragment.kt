@@ -879,11 +879,16 @@ class BrowserHostFragment : Fragment() {
         }
     }
 
-    /** Cloud Account, where autofill profiles, site rules and snippets are edited (its OPEN action). */
+    /** The Account page, where autofill profiles, site rules and snippets are edited: the SuperApp's OPEN door (new), Cloud Account's as the fallback. */
     private fun openCloudAccount() {
-        val i = android.content.Intent("com.diegonmarcos.cloudaccount.OPEN").setPackage(com.diegonmarcos.superapp.autofill.AutofillSot.PKG)
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(i) }.onFailure { toast("Cloud Account is not installed") }
+        val doors = listOf(
+            com.diegonmarcos.superapp.autofill.AutofillSot.NEW_PKG to "com.diegonmarcos.superapp.ACCOUNT_OPEN",
+            com.diegonmarcos.superapp.autofill.AutofillSot.PKG to "com.diegonmarcos.cloudaccount.OPEN",
+        )
+        val opened = doors.any { (pkg, action) ->
+            runCatching { startActivity(android.content.Intent(action).setPackage(pkg).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+        }
+        if (!opened) toast("The Account page is not installed")
     }
 
     // ── DETAIL mode (WebView) ────────────────────────────────────────

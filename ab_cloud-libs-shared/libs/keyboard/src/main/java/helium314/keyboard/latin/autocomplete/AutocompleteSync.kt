@@ -27,9 +27,14 @@ object AutocompleteSync {
 
     /** One call to Account's provider; blocking, so never on the main thread. */
     fun pull(context: Context, store: AutocompleteStore, now: Long = System.currentTimeMillis()): Outcome {
-        val r = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(context, AutocompleteContract.GRANT) { runCatching {
-            context.contentResolver.call(Uri.parse("content://${AutocompleteContract.AUTHORITY}"), AutocompleteContract.METHOD, null, null)
-        }.getOrNull() } ?: return Outcome.NoAccount
+        val r = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(context, AutocompleteContract.GRANT) { // #2159 the SuperApp's door first (new name), Cloud Account's as the fallback: the first one that answers ok wins
+            var first: android.os.Bundle? = null
+            for (a in AutocompleteContract.AUTHORITIES) {
+                val b = runCatching { context.contentResolver.call(Uri.parse("content://$a"), AutocompleteContract.METHOD, null, null) }.getOrNull() ?: continue
+                if (b.getBoolean(AutocompleteContract.KEY_OK)) { first = b; break }
+                if (first == null) first = b
+            }
+            first } ?: return Outcome.NoAccount
         return apply(store, r.getBoolean(AutocompleteContract.KEY_OK), r.getString(AutocompleteContract.KEY_JSON), r.getString("error"), now)
     }
 }

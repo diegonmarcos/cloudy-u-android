@@ -417,6 +417,7 @@
       "setPackage\\([^)]*(ACCOUNT_PKG|ACCOUNT_PACKAGE|cloudaccount|AccountLaunch\\.PKG|AutofillSot\\.PKG|CLOUD_ACCOUNT_PACKAGE)",
       "cloudaccount\\.OPEN",
       "AccountHandoff\\.(open|openAt|openOrInstall)\\(",
+      "AccountDoor\\.start\\(",
       "putExtra\\(\\s*EXTRA_GRANT"
     ],
     "text": [
@@ -430,12 +431,14 @@
     "allow": [
       "ac_cloud-account/",
       "ab_cloud-libs-shared/libs/account",
-      "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt"
+      "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt",
+      "ab_cloud-libs-shared/libs/fleet-endpoints-android/"
     ],
     "tolerated": {
       "ac_cloud-matrix/features/login/impl/src/main/kotlin/io/element/android/features/login/impl/screens/onboarding/OnBoardingView.kt": "opens the Matrix sign-in provider page in Cloud Account (an identity hand-off), not a permission or a vault grant",
       "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/connect/ConnectScreen.kt": "the OAuth browser trip Cloud Account runs for the handle it holds (the PKCE verifier lives there): a sign-in, the grant itself is mail.oauth on the Perms page",
       "ac_cloud-mail/app/src/main/kotlin/app/sterna/fleet/MailAccountSync.kt": "the mail sign-in link (a provider page), not a permission or a vault grant",
+      "ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ConfigImport.kt": "opens the Account page at the config import (a token hand-off for a phone with no C3 token, #1983), not a permission or a vault grant",
       "ab_cloud-libs-shared/libs/browser/src/main/java/com/diegonmarcos/superapp/browser/BrowserHostFragment.kt": "opens Cloud Account where autofill profiles and snippets are edited (an editor hand-off), not a permission or a vault grant"
     },
     "pending": {},

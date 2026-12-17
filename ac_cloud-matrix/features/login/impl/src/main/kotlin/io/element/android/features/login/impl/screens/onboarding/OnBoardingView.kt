@@ -374,10 +374,13 @@ private const val CLOUD_ACCOUNT_PACKAGE = "com.diegonmarcos.cloudaccount"
 
 /** Opens Cloud Account at the Matrix provider page; a missing Cloud Account is a toast naming the fix, never a crash. */
 private fun openCloudAccountSignIn(context: android.content.Context) {
-    val intent = android.content.Intent("$CLOUD_ACCOUNT_PACKAGE.OPEN").setPackage(CLOUD_ACCOUNT_PACKAGE)
+    // #2159 the SuperApp's OPEN door first (new action), Cloud Account's as the fallback
+    fun intent(pkg: String, action: String) = android.content.Intent(action).setPackage(pkg)
         .putExtra("section", "connect").putExtra("page", "hub").putExtra("provider", "matrix")
         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(intent) }.onFailure {
+    val opened = listOf(intent("com.diegonmarcos.superapp", "com.diegonmarcos.superapp.ACCOUNT_OPEN"), intent(CLOUD_ACCOUNT_PACKAGE, "$CLOUD_ACCOUNT_PACKAGE.OPEN"))
+        .any { i -> runCatching { context.startActivity(i); true }.getOrDefault(false) }
+    if (!opened) runCatching { error("no account door") }.onFailure {
         android.widget.Toast.makeText(context, context.getString(R.string.cloud_account_missing), android.widget.Toast.LENGTH_LONG).show()
     }
 }

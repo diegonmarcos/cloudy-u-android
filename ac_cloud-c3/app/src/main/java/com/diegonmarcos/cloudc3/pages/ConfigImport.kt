@@ -21,9 +21,11 @@ object ConfigImport {
 
     /** Null when Cloud Account opened at the import page, else the sentence to show (never throws). */
     fun open(ctx: Context): String? = runCatching {
-        val i = Intent(ACTION).setPackage(PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        extras().forEach { (k, v) -> i.putExtra(k, v) }
-        ctx.startActivity(i)
+        // #2159 the SuperApp's OPEN door first (new action), Cloud Account's as the fallback
+        val opened = com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.start(ctx, com.diegonmarcos.superapp.fleetendpoints.AccountDoors.NEW_ACTION_OPEN, ACTION) { i ->
+            extras().forEach { (k, v) -> i.putExtra(k, v) }
+        }
+        if (!opened) error("no account door")
         null
     }.getOrElse { "Cloud Account did not open (${it.javaClass.simpleName}): install it, then $WHERE" }
 }
