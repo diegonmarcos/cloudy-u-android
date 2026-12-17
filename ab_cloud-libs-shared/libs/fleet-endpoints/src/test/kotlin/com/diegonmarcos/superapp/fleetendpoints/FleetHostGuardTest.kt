@@ -158,7 +158,9 @@ object FleetHostScan {
         fun walk(v: Any?, path: List<String>) {
             when (v) {
                 is org.json.JSONObject -> v.keys().forEach { k ->
-                    if (k.startsWith("_doc") || k in proseKeys || (path.isEmpty() && k == "fleet_endpoints")) return@forEach
+                    if (k.startsWith("_doc") || k in proseKeys || (path.isEmpty() && k == "fleet_endpoints") ||
+                        // #2159 the SuperApp's copy of the declaration for the account doors (the same declaration, under the door's own key)
+                        (path == listOf("account_door") && k == "fleet_endpoints")) return@forEach
                     walk(v.get(k), path + k)
                 }
                 is org.json.JSONArray -> for (i in 0 until v.length()) walk(v.get(i), path + "*")

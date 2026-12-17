@@ -62,84 +62,8 @@ class InfraFragment : PagedFragment() {
     }
 }
 
-/**
- * CONTAINERS (was Topology) - #1941 four rows: the project category (the Cloud Me Proj groups, plus All), the project names of that
- * category, Topology | Table, and the page's own Filters row (see [ContainersChrome]). Every project is a declared page (build.json) with a
- * nested Topology | Table switch (#1454). `topology` is the SuperApp's Topology page minus its address cards: [C3StackFragment] over
- * ui.carried_c3.stack_topology, scoped to the project; `table` is [RoutesTableFragment]: the sortable, filterable table over the
- * same containers. Which project a container belongs to is data/container_projects.json (ContainerProjects), never code. Agents
- * moved to Ops (#1454).
- */
-class ContainersFragment : PagedFragment() {
-    /** #1982 the VM row's choice (a VM page id; blank = All) and the Projects row's category (blank = All); the project is the selected page. */
-    private var vmSel by androidx.compose.runtime.mutableStateOf("")
-    private var catSel by androidx.compose.runtime.mutableStateOf("")
-
-    override fun pages(): List<NavPage> = Declarations.containersPages
-    override fun pageFragment(pageId: String): Fragment? = null
-
-    @Composable
-    override fun Content() {
-        val decl = Declarations.containerProjects
-        val allPages = remember { pages() }
-        // #1982 the Projects row and the VM row are both always drawn and filter together (project AND VM; All = no filter on that row)
-        val declared = remember { allPages.filterNot { decl.isVmPage(it.id) } }
-        val vmPages = remember { allPages.filter { decl.isVmPage(it.id) } }
-        val allPage = remember { ContainersNav.allPageOf(decl, declared) }
-        val top = selectedTop ?: declared.first().id
-        val vmAll = decl.vm.prefix + decl.vm.all
-        // a VM page opened by id (a pivot link) is the All project page with that VM chosen
-        val vmTop = decl.isVmPage(top)
-        val projTop = if (vmTop) allPage.id else top
-        val leaf = selectedLeaf?.let { if (vmTop) projTop + it.removePrefix(top) else it }
-        val vmNow = if (vmTop) top else vmSel
-        val catNow = if (vmTop || decl.project(top) == null) catSel else ""
-        LaunchedEffect(top, leaf) {
-            val tab = arguments?.getString(PagedFragment.ARG_TAB)
-            val page = leaf ?: top
-            if (tab != null) (activity as? PagedFragment.PageListener)?.onPageShown(tab, page)
-        }
-        val category = decl.project(projTop)?.category ?: catNow.ifBlank { ContainersNav.categoryOf(decl, declared, projTop) }
-        val categories = ContainersNav.categories(decl, declared)
-        val view = leaf?.removePrefix("${projTop}_")?.let { "_$it" }.orEmpty()
-        // pick a page keeping the Topology | Table view; the VM choice is carried across a project pick
-        fun go(page: String) { if (vmTop) vmSel = top; openPage(page + view) }
-        // the scope the leaf pages draw: the AND of the chosen project (or category) and the chosen VM
-        val scope = ContainersNav.scope(decl, projTop, catNow, vmNow).ifBlank { projTop }
-        val views = allPages.firstOrNull { it.id == projTop }?.pages.orEmpty()
-        val topology = leaf?.endsWith("_topology") == true
-        val version = ContainersSource.version
-        ContainersChrome(
-            categories = categories, selectedCategory = category,
-            onCategory = { c -> catSel = if (c == allPage.label) "" else c; go(allPage.id) },
-            projects = ContainersNav.subProjects(decl, declared, category), selectedProject = projTop.takeIf { decl.project(it) != null },
-            onProject = { catSel = ""; go(it.id) },
-            vmPages = vmPages, selectedVm = vmNow.ifBlank { vmAll }, onVm = { v -> vmSel = if (v.id == vmAll) "" else v.id; if (vmTop) openPage(allPage.id + view) },
-            projectsLabel = decl.vm.modes.firstOrNull { it.first == "projects" }?.second ?: "Projects", vmLabel = decl.vm.modes.firstOrNull { it.first == "vm" }?.second ?: "VM",
-            views = views, selectedView = leaf, onView = { if (vmTop) { vmSel = top; openPage(it.id) } else selectLeaf(it.id) },
-            filters = {
-                if (topology) {
-                    val scoped = remember(version, scope) { ContainerProjects.scope(decl, ContainersSource.current(), scope.takeIf { decl.scopeKnown(it) }) }
-                    TopologyFilters(
-                        vms = remember(scoped) { RoutesTableModel.vmOptions(scoped.entries.map { RoutesTableModel.Row("", "", "", "", "", it.host, "") }) },
-                        types = remember(scoped) { RoutesTableModel.typeOptions(scoped.entries.map { RoutesTableModel.Row("", "", "", "", "", "", "", type = decl.typeOf(it)) }, decl.types) },
-                    )
-                }
-            },
-        ) { modifier ->
-            if (leaf != null) C3FragmentHost(
-                fm = childFragmentManager, containerId = R.id.page_container, key = "$leaf|$vmNow|$catNow", modifier = modifier,
-            ) { leafFragment(scope, leaf) ?: UndeclaredPageFragment.newInstance(leaf) }
-        }
-    }
-
-    /** A nested page `<project>_<view>` (build.json): the project is its parent page, the view the rest of its id. */
-    override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix(leafId.substringBeforeLast("_") + "_")) {
-        "topology" -> C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, parentId)
-        "table" -> RoutesTableFragment.newInstance(parentId)
-        else -> null
-    }
-}
+/* #2171 the Containers tab is merged into Projects (Apps by Proj | Apps by Host rows): ProjectsFragment (pages/ProjectsPages.kt) draws what
+ * ContainersFragment drew, ids unchanged. The maps of Cloud C3 are gathered in the Topology tab: TopologyFragment (pages/TopologyPages.kt). */
 
 /**
  * STORES (#2168) - TWO ROWS declared in build.json (`nav_mode: horizontal_two_rows` + `groups`) and drawn by the fleet's shared
@@ -223,21 +147,22 @@ class NetworkFragment : PagedFragment() {
     }
     /** A page of VPN > Topo (`net_<view>`: Hub, then the former Ops > Network pages). */
     override fun leafFragment(parentId: String, leafId: String): Fragment? = when (parentId) {
-        "net" -> topoLeaf(leafId)
+        "net" -> networkTopoLeaf(leafId)
         else -> null
     }
+}
 
-    /**
-     * #2047 Topo (was Ops > Network, the same pages and ids): Mesh WG WS CF1 (WireGuard + WG Mesh merged, #2012) and Security (Auth + Security
-     * merged) are pages with in-page sections (data/ops_maps.json nav_views); Routes is the Network topology viewer. #2167 Hub is the VPN drawing.
-     */
-    private fun topoLeaf(leafId: String): Fragment? = when (leafId.removePrefix("net_")) {
-        "hub" -> VpnTopoFragment.newInstance()
-        "wgmesh" -> SubTabsFragment.newInstance("net_wgmesh")
-        "network" -> NetViewerFragment.newInstance(leafId)
-        "security" -> SubTabsFragment.newInstance("net_security")
-        else -> null
-    }
+/**
+ * #2047 Topo (was Ops > Network, the same pages and ids): Mesh WG WS CF1 (WireGuard + WG Mesh merged, #2012) and Security (Auth + Security
+ * merged) are pages with in-page sections (data/ops_maps.json nav_views); Routes is the Network topology viewer. #2167 Hub is the VPN drawing.
+ * #2171 shared: the Topology tab draws the same four through this one function (`net_<view>` ids, or the bare view).
+ */
+internal fun networkTopoLeaf(leafId: String): Fragment? = when (leafId.removePrefix("net_")) {
+    "hub" -> VpnTopoFragment.newInstance()
+    "wgmesh" -> SubTabsFragment.newInstance("net_wgmesh")
+    "network" -> NetViewerFragment.newInstance("net_network")
+    "security" -> SubTabsFragment.newInstance("net_security")
+    else -> null
 }
 
 /* #2047 the Services tab (#2012) is the Projects tab now: ProjectsFragment (pages/ProjectsPages.kt). Its pages are Projects > Unix > Cloudy >

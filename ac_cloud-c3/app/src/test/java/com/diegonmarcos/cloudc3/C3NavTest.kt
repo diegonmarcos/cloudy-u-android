@@ -37,19 +37,20 @@ class C3NavTest {
     }
 
     @Test
-    fun `the bottom nav order is Infra, Network, Services, Home, Containers, Stores, Ops`() {
-        assertEquals(listOf("infra", "network", "projects", "home", "containers", "stores", "ops"), nav.bottomNav)
-        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Containers", "Stores", "Obsv"), nav.bottomSections().map { it.label })
+    fun `the bottom nav order is Infra, Network, Projects, Home, Topology, Stores, Obsv`() {
+        assertEquals(listOf("infra", "network", "projects", "home", "topology", "stores", "ops"), nav.bottomNav)
+        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Topology", "Stores", "Obsv"), nav.bottomSections().map { it.label })
         assertNull("Configs is not on the island", nav.bottomNav.firstOrNull { it == "configs" })
         assertNotNull("but it is a declared section the top bar opens", nav.section("configs"))
     }
 
     @Test
     fun `the old ids keep working through ui_aliases`() {
-        assertEquals("Topology became Containers", Target("containers"), C3Nav.resolve(nav, aliases, "topology"))
+        assertEquals("#2171 Containers is merged into Projects: its section id is an alias", Target("projects"), C3Nav.resolve(nav, aliases, "containers"))
+        assertEquals("#2171 Topology is a section of its own again", Target("topology"), C3Nav.resolve(nav, aliases, "topology"))
         assertEquals("Apps became Ops", Target("ops"), C3Nav.resolve(nav, aliases, "apps"))
-        assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "public"))
-        assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "private"))
+        assertEquals(Target("projects", "all_table"), C3Nav.resolve(nav, aliases, "public"))
+        assertEquals(Target("projects", "all_table"), C3Nav.resolve(nav, aliases, "private"))
         assertEquals("the old Stack id opens Infra's first page", Target("infra", "providers"), C3Nav.resolve(nav, aliases, "stack"))
         assertEquals("a restored old tab opens its new home", Target("ops"), C3Nav.start(nav, aliases, "apps"))
     }
@@ -62,12 +63,12 @@ class C3NavTest {
         assertEquals("#2168 Dagu is merged into Workflows", Target("stores", "stores_workflows"), C3Nav.resolve(nav, aliases, "dagu"))
         assertEquals(Target("network", "net_wgmesh"), C3Nav.resolve(nav, aliases, "mesh"))
         assertEquals(Target("ops", "alerts_infra"), C3Nav.resolve(nav, aliases, "observability"))
-        assertEquals("the old Table id opens the All project's Table", Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "table"))
-        assertEquals(Target("containers", "pj-cg-omniverse_table"), C3Nav.resolve(nav, aliases, "pj-cg-omniverse_table"))
-        assertEquals("#1968 the old Lib ids resolve to Wiki", Target("containers", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "lib_topology"))
-        assertEquals(Target("containers", "pj-wiki-modernsc_table"), C3Nav.resolve(nav, aliases, "lib_table"))
-        assertEquals(Target("containers", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "lib"))
-        assertEquals(Target("containers", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "pj-lib"))
+        assertEquals("the old Table id opens the All project's Table", Target("projects", "all_table"), C3Nav.resolve(nav, aliases, "table"))
+        assertEquals(Target("projects", "pj-cg-omniverse_table"), C3Nav.resolve(nav, aliases, "pj-cg-omniverse_table"))
+        assertEquals("#1968 the old Lib ids resolve to Wiki", Target("projects", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "lib_topology"))
+        assertEquals(Target("projects", "pj-wiki-modernsc_table"), C3Nav.resolve(nav, aliases, "lib_table"))
+        assertEquals(Target("projects", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "lib"))
+        assertEquals(Target("projects", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "pj-lib"))
         assertEquals("#2168 Agents is a group of Workflows", Target("stores", "stores_workflows"), C3Nav.resolve(nav, aliases, "agents"))
         assertNull(C3Nav.resolve(nav, aliases, "nope"))
         assertNull(C3Nav.resolve(nav, aliases, ""))
