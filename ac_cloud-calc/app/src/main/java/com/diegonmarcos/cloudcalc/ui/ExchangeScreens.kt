@@ -220,9 +220,9 @@ fun ExchangeMode(mode: Declarations.Mode, geoCurrency: (Context) -> String? = { 
 
     // A History tap on an Exchange entry: the same amount and currencies come back.
     val calc: CalcState? = LocalCalcState.current
-    android.util.Log.d("ExchangeJump", "compose calc=${System.identityHashCode(calc)} jump=${calc?.exchangeJump}")
+    prefs.edit().putString("dbg_compose", "calc=${System.identityHashCode(calc)} jump=${calc?.exchangeJump}").commit()   // TEMPORARY trace (#2160 diagnosis)
     LaunchedEffect(calc?.exchangeJump) {
-        android.util.Log.d("ExchangeJump", "effect calc=${System.identityHashCode(calc)} jump=${calc?.exchangeJump}")
+        prefs.edit().putString("dbg_effect", "calc=${System.identityHashCode(calc)} jump=${calc?.exchangeJump}").commit()   // TEMPORARY trace
         val j = calc?.exchangeJump ?: return@LaunchedEffect
         calc.exchangeJump = null
         val targets = (listOf(j.third) + state.targets).filter { it != j.first }.distinct().take(spec.maxTargets)
