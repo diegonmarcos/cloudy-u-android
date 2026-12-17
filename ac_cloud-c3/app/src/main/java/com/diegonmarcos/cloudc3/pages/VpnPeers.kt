@@ -24,7 +24,12 @@ object VpnPeers {
         val meshes: Map<String, MeshFacts>,
     )
     data class MeshFacts(val role: String, val ip4: String, val fingerprint: String, val endpoint: String)
-    data class Decl(val schema: String = "", val sotFile: String = "", val sotSha: String = "", val rule: String = "", val peers: List<DeclPeer> = emptyList()) {
+    /** One declared mesh (wg0, wg-public): its subnets, the hub peer id and the hub's VM id, and the member peer ids. */
+    data class MeshDecl(val id: String, val subnet: String, val subnetV6: String, val hub: String, val hubVm: String, val members: List<String>)
+    data class Decl(
+        val schema: String = "", val sotFile: String = "", val sotSha: String = "", val rule: String = "", val peers: List<DeclPeer> = emptyList(),
+        val meshes: List<MeshDecl> = emptyList(),
+    ) {
         val declared: Boolean get() = peers.isNotEmpty()
     }
 
@@ -44,7 +49,10 @@ object VpnPeers {
             )
         }
         val sot = root.o("sot")
-        return Decl(root.s("schema"), sot?.s("file").orEmpty(), sot?.s("sha256").orEmpty(), root.s("rule"), peers)
+        val meshes = root.o("meshes")?.entries.orEmpty().mapNotNull { (k, v) -> (v as? JsonObject)?.let { m ->
+            MeshDecl(k, m.s("subnet"), m.s("subnet_v6"), m.s("hub"), m.s("hub_vm"), m.a("members").mapNotNull { (it as? JsonPrimitive)?.contentOrNull })
+        } }
+        return Decl(root.s("schema"), sot?.s("file").orEmpty(), sot?.s("sha256").orEmpty(), root.s("rule"), peers, meshes)
     }
 
     /** The declared peer a live row names: by its id, or by an alias (surface = surface-pro8). */

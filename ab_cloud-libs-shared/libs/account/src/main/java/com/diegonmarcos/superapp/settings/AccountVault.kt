@@ -287,12 +287,14 @@ class AccountVault(context: Context) {
             28 to mapOf("com.diegonmarcos.cloudsuperintel" to listOf("cred.ntfy.wake_topic")),
             // #2140 Cloud Store reads the scoped GitHub read token (fine-grained; the classic token is not in its grants).
             29 to mapOf("com.diegonmarcos.cloudstore" to listOf("cred.git.github_store_token")),
+            // #2159 the SuperApp becomes the host of the account doors: it takes the whole export once (vault.migrate), signature-gated and revocable.
+            30 to mapOf("com.diegonmarcos.superapp" to listOf(com.diegonmarcos.superapp.profile.VaultMigration.GRANT)),
         )
         const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
         const val KEYBOARD_PACKAGE = "com.diegonmarcos.cloudkeyboard"
         const val VAULT_PACKAGE = "com.diegonmarcos.cloudvault"
         const val MAIL_PACKAGE = "com.diegonmarcos.comms.mail"
-        const val SEED_VERSION = 29
+        const val SEED_VERSION = 30
         val DEFAULT_GRANTS: Map<String, List<String>> = DEFAULT_GRANTS_BY_VERSION.values
             .fold(emptyMap<String, List<String>>()) { acc, m -> acc + m.mapValues { (k, v) -> acc[k].orEmpty() + v } }
 

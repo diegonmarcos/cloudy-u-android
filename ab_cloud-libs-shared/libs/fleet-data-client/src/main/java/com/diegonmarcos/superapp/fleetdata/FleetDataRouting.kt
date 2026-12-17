@@ -7,6 +7,8 @@ package com.diegonmarcos.superapp.fleetdata
  */
 object FleetDataRouting {
     const val ACCOUNT = "com.diegonmarcos.cloudaccount.accountdata"
+    /** #2159 the SuperApp serves the same tier-1/2 routes under its own authority; asked first, [ACCOUNT] (Cloud Account) is the fallback. */
+    const val ACCOUNT_NEW = "com.diegonmarcos.superapp.accountdata"
     const val STORE = "cloud.store.data"
 
     private val table = listOf("personal/" to ACCOUNT, "fleet/" to ACCOUNT, "infra/" to ACCOUNT)
@@ -17,6 +19,12 @@ object FleetDataRouting {
 
     /** The tier a name routes to: 1 or 2 (account) or 3 (store; 4 is declared by the manifest, not by the name). */
     fun accountOwned(dataset: String): Boolean = authorityFor(dataset) == ACCOUNT
+
+    /** Every authority that can serve [dataset], in the order a client asks (the account tiers: new door then old; the store's: one). */
+    fun authoritiesFor(dataset: String): List<String> = if (accountOwned(dataset)) listOf(ACCOUNT_NEW, ACCOUNT) else listOf(STORE)
+
+    /** True for either name of the account door (the provider side keeps its tier-1 keystore codec under both). */
+    fun isAccountAuthority(authority: String): Boolean = authority == ACCOUNT || authority == ACCOUNT_NEW
 
     /** `a`, `a-b`, `tools/sensors`: lower-case segments, no empty one, no dot-dot. */
     fun validDataset(dataset: String): Boolean = dataset.isNotEmpty() && dataset.split('/').all { SEGMENT.matches(it) && it != ".." && it != "." }

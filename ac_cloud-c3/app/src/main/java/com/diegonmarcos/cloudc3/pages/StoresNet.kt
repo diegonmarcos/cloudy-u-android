@@ -68,6 +68,9 @@ object StoresNet {
         return cache[key]?.second to whyFailed(r) + (if (cache[key] != null) ", showing the last answer" else "")
     }
 
+    /** #2168 one anonymous GitHub read as text for the cache-first store: the body (null when none) and the reason ("" when fresh). */
+    suspend fun githubText(path: String, force: Boolean): Pair<String?, String> = withContext(Dispatchers.IO) { github(path, force) }
+
     data class Loaded<T>(val rows: List<T>, val error: String, val at: Long)
 
     /** The commits of every repo, newest first across them; a repo that cannot be read adds its reason, the others still show. */

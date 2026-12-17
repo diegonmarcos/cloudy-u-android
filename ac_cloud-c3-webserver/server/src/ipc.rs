@@ -483,10 +483,10 @@ mod tests {
                 e["also_apps"] = json!(["aa_cloud-superapp"]);
             }
         }
-        m["ipc_registry"]["app_aliases"] = json!({"adb-owner": "ac_cloud-c3-webserver"});
+        m["ipc_registry"]["app_aliases"] = json!({"adb-owner": "c3-webserver"});
         let r = Registry::from_map(&m).unwrap();
         let mut a = apps();
-        a.push(App { id: "ac_cloud-c3-webserver".into(), name: "Cloud Webserver".into(), package: owner_pkg.into(), engines: vec![] });
+        a.push(App { id: "c3-webserver".into(), name: "Cloud Webserver".into(), package: owner_pkg.into(), engines: vec![] });
         let (seen, src) = spy();
         for path in ["adb-owner/exec", "aa_cloud-superapp/exec"] {
             let resp = gateway(&r, &a, path, &post(&format!("/ipc/{}", path), "{\"cmd\":\"id\"}"), &fleet_peer(), &no_wake(), &src);
@@ -495,5 +495,24 @@ mod tests {
         let s = seen.lock().unwrap().clone();
         assert_eq!(s.len(), 2);
         assert!(s.iter().all(|x| x.0 == format!("{}.shellbroker", owner_pkg) && x.1 == "exec_json"), "both reach the owner's provider: {:?}", s);
+    }
+
+    /// #2156 every committed alias names a manifest app by its fleet id (the manifest lists `c3-webserver`, never the repo dir name),
+    /// so `/ipc/adb-owner/exec` (peers.shell) reaches the owner; MUTATION: the dir-name alias is the 404 the phone returned.
+    #[test]
+    fn the_committed_adb_owner_alias_resolves_against_the_fleet_manifest_ids() {
+        let m = crate::topology::map().clone();
+        let mut a = apps();
+        a.push(App { id: "c3-webserver".into(), name: "Cloud C3 Webserver".into(), package: "com.diegonmarcos.cloudwebserver".into(), engines: vec![] });
+        let (seen, src) = spy();
+        let r = Registry::from_map(&m).unwrap();
+        let resp = gateway(&r, &a, "adb-owner/exec", &post("/ipc/adb-owner/exec", "{\"cmd\":\"id\"}"), &fleet_peer(), &no_wake(), &src);
+        assert_eq!(resp.status, 200, "adb-owner resolves: {}", String::from_utf8_lossy(&resp.body));
+        assert_eq!(seen.lock().unwrap().len(), 1);
+        let mut bad = m;
+        bad["ipc_registry"]["app_aliases"]["adb-owner"] = json!("ac_cloud-c3-webserver");
+        let r = Registry::from_map(&bad).unwrap();
+        let resp = gateway(&r, &a, "adb-owner/exec", &post("/ipc/adb-owner/exec", "{\"cmd\":\"id\"}"), &fleet_peer(), &no_wake(), &src);
+        assert_eq!(resp.status, 404, "the repo dir name is not a manifest app");
     }
 }

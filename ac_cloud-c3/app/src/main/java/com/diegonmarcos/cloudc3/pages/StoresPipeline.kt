@@ -367,11 +367,12 @@ object StoresPipeline {
 
     // ── old -> new ────────────────────────────────────────────────────────
 
-    /** Where every page of the previous Stores layouts lives now (page id to the new top page and sub-page); the old ids are also ui.aliases. */
+    /** Where every page of the previous Stores layouts lives now (page id to the new group and page); the old ids are also ui.aliases.pages (#2168). */
     val OLD_TO_NEW: Map<String, String> = linkedMapOf(
-        "stores_factory" to "Deployments > Drift", "stores_registry" to "Releases > Binaries", "stores_matrix" to "Deployments > Drift", "stores_artifact" to "Workflow > Apps",
-        "stores_host" to "Deployments > Drift", "stores_host_catalog" to "Deployments > Drift", "stores_host_installed" to "Deployments > Drift", "stores_host_history" to "Deployments > Drift",
-        "stores_builds" to "Workflow > Builds", "stores_installs" to "Deployments > Installs", "stores_home" to "Workflow > Pipeline", "stores_workflows" to "Workflow > Workflows",
-        "stores_deploys" to "Deployments > Deploy history", "stores_gh_releases" to "Releases > GH Releases", "stores_ghcr" to "Releases > GHCR", "stores_dagu" to "Workflow > Dagu", "stores_agents" to "Workflow > Agents",
+        "stores_factory" to "Deployments > Deployments", "stores_registry" to "Releases > Releases", "stores_matrix" to "Deployments > Deployments", "stores_artifact" to "Workflows > Containers",
+        "stores_host" to "Deployments > Deployments", "stores_host_catalog" to "Deployments > Deployments", "stores_host_installed" to "Deployments > Deployments", "stores_host_history" to "Deployments > Deployments",
+        "stores_workflow" to "Workflows > Workflows", "stores_workflow_commits" to "Workflows > Commits", "stores_workflow_queue" to "Workflows > Queues", "stores_workflow_apps" to "Workflows > Containers",
+        "stores_releases_binaries" to "Releases > Releases", "stores_installs" to "Deployments > Deployments", "stores_home" to "Workflows > Workflows", "stores_deployments_drift" to "Deployments > Deployments",
+        "stores_deploys" to "Deployments > History", "stores_gh_releases" to "Releases > Releases", "stores_ghcr" to "Releases > Images", "stores_dagu" to "Workflows > Workflows", "stores_agents" to "Workflows > Workflows",
     )
 }

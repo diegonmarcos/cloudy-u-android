@@ -58,7 +58,7 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  * documents (DNI/NIE, passport, Personalausweis, RG/CPF…). The headers say so, the store has no
  * column for any of them, and Import routes detected IDs to Cloud Vault instead.
  */
-private fun notifyAll(ctx: Context) = AutofillSot.PATHS.forEach { ctx.contentResolver.notifyChange(AutofillSot.uri(it), null) }
+private fun notifyAll(ctx: Context) = AutofillSot.PATHS.forEach { p -> AutofillSot.AUTHORITIES.forEach { a -> ctx.contentResolver.notifyChange(AutofillSot.uri(a, p), null) } }
 
 /** Human label for a profile / address column. Pure. */
 fun columnLabel(col: String): String = when (col) {

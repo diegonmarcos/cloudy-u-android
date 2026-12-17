@@ -134,8 +134,8 @@ class DeclarationsTest {
         assertEquals("#1454 every project page keeps the Topology | Table switch",
             pageIds("containers").map { listOf("${it}_topology", "${it}_table") },
             nav().section("containers")!!.pages.map { p -> p.pages.map { it.id } })
-        assertEquals("#2151 Stores = Releases | Workflow | Deployments, each with its sub-pages (the factory floor is gone)",
-            listOf("stores_releases", "stores_workflow", "stores_deployments"), pageIds("stores"))
+        assertEquals("#2168 Stores = Workflows | Releases | Deployments as two rows (groups), ten pages",
+            listOf("stores_workflows", "stores_commits", "stores_queues", "stores_builds", "stores_containers", "stores_releases", "stores_images", "stores_release_topology", "stores_deployments", "stores_deploy_history"), pageIds("stores"))
         assertEquals("#1852 Configs is the app's own Build card and Plugins, then General | Perms | About", listOf("build", "plugins", "general", "perms", "about"), pageIds("configs"))
     }
 
@@ -205,7 +205,7 @@ class DeclarationsTest {
         assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), cloudy.map { it.id })
         assertEquals(listOf("svc_dns"), cloudy.filter { it.separatorBefore }.map { it.id })
         assertEquals(listOf("ops_health"), nav().section("ops")!!.pages.filter { it.separatorBefore }.map { it.id })
-        assertTrue("Agents is an Stores page", "stores_agents" in nav().section("stores")!!.allPages().map { it.id })
+        assertTrue("Agents moved onto the Stores Workflows page (#2168)", "stores_workflows" in nav().section("stores")!!.allPages().map { it.id })
         assertTrue("Services and Tools are gone from Ops", pageIds("ops").none { it == "services" || it == "tools" })
         assertTrue("Agents left Containers", "agents" !in nav().section("containers")!!.allPages().map { it.id })
     }

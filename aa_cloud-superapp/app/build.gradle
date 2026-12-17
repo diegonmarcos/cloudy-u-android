@@ -901,6 +901,8 @@ android {
         // readers' one CONSTELLATION_FLEET_B64 String is unchanged and the manifest can
         // keep growing. The fleet-manifest guard fails any bake that goes back to one literal.
         buildConfigField "String", "CONSTELLATION_FLEET_B64", bakeB64(constellationFleetB64)
+        // #2159 the declaration the account doors publish (build.json::account_door.fleet_endpoints; this app routes nothing through it)
+        buildConfigField "String", "FLEET_ENDPOINTS_B64", bakeB64(groovy.json.JsonOutput.toJson(buildJson.account_door?.fleet_endpoints ?: [:]).bytes.encodeBase64().toString())
         // DECLARATIVE fleet token: build.sh exports SUPERAPP_FLEET_TOKEN from the
         // vault sops secret; empty on an unsigned dev build (falls back at runtime).
         buildConfigField "String", "FLEET_TOKEN", "\"${System.getenv('SUPERAPP_FLEET_TOKEN') ?: ''}\""
@@ -1016,6 +1018,11 @@ android {
         buildConfigField "int",    "STACK_BUILD_SAMPLE",             "${buildSampleSize}"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
+
+    // #2159 libs:account (JGit, BouncyCastle) joins this app for the account doors: the same merge list Cloud Account packs with.
+    packaging { resources { excludes += 'META-INF/versions/9/OSGI-INF/MANIFEST.MF'
+        excludes += ['META-INF/NOTICE.md', 'META-INF/LICENSE.md', 'META-INF/NOTICE', 'META-INF/LICENSE', 'META-INF/NOTICE.txt', 'META-INF/LICENSE.txt',
+                     'META-INF/DEPENDENCIES', 'META-INF/AL2.0', 'META-INF/LGPL2.1', 'META-INF/INDEX.LIST', 'META-INF/versions/*/OSGI-INF/MANIFEST.MF'] } }
 
     buildFeatures {
         buildConfig = true
@@ -1260,7 +1267,12 @@ dependencies {
     // #587 THE sign-in of the fleet: Configs ▸ Profile ▸ Connect's step 1 hosts the
     // shared Compose surface; providers, endpoints and the artifact fetches live there.
     implementation project(':libs:auth')
-    // #1693 no libs:account here: the Account pages, their stores and sign-ins are Cloud Account's; this app reads them over its provider.
+    // #2159 libs:account is linked for the DOORS only (the accountdata provider, the autofill provider, MAIL_OAUTH_CODE, ACCOUNT_OPEN under
+    // com.diegonmarcos.superapp.*) and the vault behind them: no Account island, no Account page of its own (the page reads Cloud Me over IPC).
+    implementation project(':libs:account')
+    implementation project(':libs:account-ui')   // the autofill provider and its store (AutofillSotProvider, AutofillStore)
+    implementation project(':libs:autofill')
+    implementation project(':libs:fleet-data-provider')
     // #1693 Cloud Account's client half (AccountClient: granted secrets, the profile, sign-in state, the picked mesh device).
     implementation project(':libs:fleet-endpoints-android')
     // #877 Cloud Mesh ▸ Profiles ▸ Show as QR: the same encoder libs:account draws its cards with.

@@ -140,7 +140,7 @@ def parity_problems(bj, decl, fw, before, srcs, services_public, endpoints, opsm
         n = eps.get(e["id"])
         if n is None or any(n.get(k) != e.get(k) for k in ("public_url", "mesh_url", "kind", "policy", "health", "auth", "source")):
             bad.append("N4 the c3 endpoint %s changed or is gone" % e["id"])
-    page = srcs["RoutingPages.kt"]
+    page = srcs["RoutingPages.kt"] + srcs.get("RoutingReport.kt", "")  # the page and the report build the rows through RoutingReport (the one place)
     for token, why in (('NetViewerScreen("net_dns"', "the DNS & Caddy graph and table"), ("OpsMapBody(", "the DNS & Caddy table"), ("NetGraphHost(", "the DNS & Caddy graph")):
         if token not in page:
             bad.append("N4 Routing no longer carries %s" % why)
@@ -164,7 +164,7 @@ def main():
     om = load("data/ops_maps.json")
     sp = load("data/services_public.json")
     ep = load("data/api_providers.json")["fleet_endpoints"]["services"]
-    srcs = {f: text(os.path.join(KT, f)) for f in ("RoutingPages.kt", "RoutingKit.kt", "RoutingTopo.kt", "VpnPages.kt", "TabFragments.kt")}
+    srcs = {f: text(os.path.join(KT, f)) for f in ("RoutingPages.kt", "RoutingKit.kt", "RoutingTopo.kt", "RoutingReport.kt", "VpnPages.kt", "TabFragments.kt")}
     bad = all_problems(bj, decl, fw, before, srcs, sp, ep, om)
     if bad:
         print("\n".join("  " + b for b in bad))
